@@ -227,3 +227,37 @@ Append-only. Uma entrada por decisão não coberta pela documentação, ou que a
    - **Onde fica:** o registro vai no arquivo de save (`aiLog`, até 3000 entradas), **fora do estado do motor**, para não afetar o replay nem o hash.
    - **Onde se vê:** em Diário → Registro da IA, com totais por função (chamadas, falhas, média, 90%, máximo, custo), o resumo do Diretor (respondidos, pulados, falhos, esperas) e a lista com cada conversa.
 **Consequências:** `GameContext` (`aiFetch`, `logAi`, `patchAi`), `lib/aiLog.ts`, `AiLogView.tsx`, `App.tsx` (lê `aiLog` ao carregar), todos os pontos de chamada de IA, `apps/server/src/app.ts` (cabeçalhos), `director.ts`, `balance.director.triggerGapMonths`, `systems/agenda.ts` (`counterOfferPreview`), `fake.ts` (`MP_FAKE_LLM_DELAY` e audiência escolhida pelo Estado do interlocutor). Testes: Diretor (gatilhos agrupados), audiência (contraproposta) e servidor (cabeçalhos); e2e `apps/web/e2e/ailog.mjs`.
+
+## 2026-10-07 — Paz em coalizão, paz separada e espólios que se podem manter
+**Contexto:** um membro de coalizão (a Sardenha, aliada da França) podia assinar sozinho a paz da guerra inteira, sem consultar o líder do seu lado e usando o placar de todos. Numa guerra colonial francesa, a Sardenha recebeu um oásis no Saara porque suas tropas o ocupavam.
+**Decisão:**
+1. **Paz pela coalizão** (`peace.propose` sem `mode`, ou `mode: 'coalition'`): quando quem propõe não lidera o seu lado, o líder precisa concordar (`leaderConsent`). Ele exige a sua parte dos ganhos: 50%, ou 35% se for amigo (relação > 50), ou 20% se estiver exausto. Indenização, prestígio, vassalagem e reformas contam para ele; as províncias contam para quem as recebe. O líder recusa uma paz branca enquanto está vencendo. As províncias podem ser destinadas a qualquer membro do lado.
+2. **Paz separada** (`mode: 'separate'`): só o membro sai da guerra. O inimigo julga os termos pelo peso militar desse membro na coalizão (`coalitionShare`). Os termos se limitam a províncias para si, uma indenização proporcional ou paz branca; o inimigo deixa o membro sair em paz branca desde que não esteja vencendo por mais de 25 pontos. A ocupação entre as partes é devolvida, abre-se uma trégua, o líder abandonado perde 25 de relação e os outros aliados perdem metade disso.
+3. **Espólios:** uma província só vai para quem pode mantê-la (`canHold`: fronteira, núcleo ou ambos no litoral); senão fica com o líder do lado. A regra vale para a paz da IA (inclusive "guerras coloniais: cada um fica com o que ocupa"), para os termos do jogador e numa verificação final em `concludePeace`.
+4. **Expedições ultramarinas** (`settings.overseasExpeditions`, desligada por padrão): nas guerras de um aliado, a alocação automática não manda tropas do jogador para desembarques além-mar. Nas guerras que o jogador lidera, sim. A IA não muda.
+**Consequências:** `systems/war.ts` (`sideLeader`, `coalitionShare`, `leaderConsent`, `evaluateSeparatePeace`, `separatePeace`, `canHold`), `tick.ts`, `host.peacePreview`, `WarCard.tsx` (abas "Pela coalizão" e "Paz separada", destinatário por província, veredito do líder e do inimigo). Valores em `balance.war` (`leaderShare*`, `separateWhiteFloor`, `separateResentment`). Testes em `packages/engine/test/peace.test.ts`; e2e `apps/web/e2e/coalition-peace.mjs`.
+
+## 2026-10-07 — Compra realista de províncias
+**Contexto:** a Sardenha comprou a Córsega da França só por serem aliadas: a amizade pesava demais e nada representava o custo de vender território.
+**Decisão:** na pauta `buy_province`, cada fator vira uma parcela da posição (`progression.cession`):
+- **Contra a venda:** perda de soberania (−20; grande potência, −35), província de núcleo do vendedor (−25), mesma cultura do vendedor (−30) e província citada na ambição do vendedor (−35).
+- **O que empurra a venda:** província isolada, ilha ou enclave (+10); um povo que quer sair, ou seja, movimento nacionalista da cultura da província com força 25+ (+15); aperto financeiro: dívida acima de 24 meses de receita (+20), tesouro vazio (+8) e falência recente (+20); vendedor em guerra (+10); província exposta a um rival (+10).
+- **Relações:** contam no máximo +10.
+- **Preço de referência:** passa de 6 para 10 anos da receita da província.
+- **Resultado:** a Córsega, numa aliança perfeita, sai de "fácil" para 2/45 pelo preço base.
+**Consequências:** `diplomacy.acceptance` (`buy_province`) e rótulos das parcelas na interface. A IA continua tentando comprar o que sua ambição cita, mas as vendas ficaram raras; o teste verifica a tentativa (`buyoffer`), não mais o sucesso.
+
+## 2026-10-07 — Kit de interface e fluxos repetidos
+**Contexto:** o jogador apontou que a interface estava inconsistente: modais com várias rolagens, selects de tamanhos diferentes, telas que vazavam para os lados no celular (a audiência em duas colunas, a tela inicial espremida, as abas do Estado em quatro linhas). Pediu também atenção ao que se repete a cada turno. Optou-se por um kit próprio em vez de uma biblioteca de componentes, porque os selects nativos funcionam melhor no celular e o visual do jogo teria de ser refeito de qualquer forma.
+**Decisão:** as regras do kit e dos atalhos estão em `docs/08-ui.md` §§ 10–11.
+**Consequências:** `styles.css` ganha a seção do kit, que prevalece sobre as regras antigas; `Modal` passa a ter corpo e rodapé; `Tabs` ganha a variante `compact`; `Sheet` ganha `rememberAs`; `GameContext` ganha `recent`, avisos com ação e eventos "não vistos"; a lista de diplomacia ganha filtros e gestos de um toque, e o menu do mapa ganha "Melhorar relações". Os testes de interface passam a usar `aria-label` nas abas e o seletor de Estado no celular.
+
+## 2026-10-07 — Audiência menos defensiva (prompt `audience.system/v6`)
+**Contexto:** o jogador achou o interlocutor teimoso: distorcia os argumentos, caçava contradições e estava sempre na defensiva. Também pediu um subsídio de 50000, muito além do tesouro do enviado.
+**Decisão:** o prompt manda ler o enviado de boa-fé, sem distorcer nem atribuir o que ele não disse, perguntar quando algo estiver vago, reconhecer o que for razoável e mover a posição pelos interesses do Estado, não pela retórica. Também dá uma régua explícita de `delta`: +4/+5 para argumento forte ligado aos interesses ou oferta valiosa, +2/+3 para argumento pertinente, +1 para boa vontade com conteúdo, 0 para nada novo, −1/−2 para bajulação ou insistência, −3/−5 para ameaça ou linha vermelha. O contexto passa a trazer o tesouro do enviado (`playerTreasury`), e os subsídios pedidos devem caber nele. Os limites do motor (±5 por fala, ±15 por audiência, +25 por ano) não mudam.
+**Consequências:** `prompts/audience.ts`, `host.audienceContext`. Ainda não medido com o modelo real; o Registro da IA mostra a inclinação pedida e a aplicada em cada fala.
+
+## 2026-10-07 — Calibração depois da compra realista
+**Contexto:** com a compra realista (preço de 10 anos e as novas parcelas), o critério A4 (≥ 25% das províncias trocam de dono em ≥ 80% das execuções) caiu para 75%. A IA só oferecia compras que coubessem em 80% do tesouro, e o preço novo as tirou do alcance.
+**Decisão:** a IA pode gastar o tesouro inteiro numa compra que sua ambição cita; as regras de aceitação, iguais para todos, não mudam. Com isso, A2, A3, A4 e A9 passam: 32,7% das províncias trocam de dono, contra 33,5% antes da compra realista.
+**Consequências:** `ai.ts` (filtro de preço da compra).

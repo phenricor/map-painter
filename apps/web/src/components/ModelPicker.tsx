@@ -44,8 +44,8 @@ export function ModelPicker({ fn, disabled }: { fn: ModelFn; disabled?: boolean 
   const setModel = useSetModel();
   if (!g.llm.online || g.llm.mode === 'fake') return null;
   return (
-    <label className="model-picker small">
-      <span className="quiet">Modelo</span>
+    <label className="field model-picker">
+      <span>Modelo de IA</span>
       <select value={model} disabled={disabled} onChange={(e) => void setModel(fn, e.target.value)} aria-label="Modelo de IA desta conversa">
         {MODELS.map((m) => (
           <option key={m.id} value={m.id}>

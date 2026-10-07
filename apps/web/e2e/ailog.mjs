@@ -44,8 +44,9 @@ await resolveEvents();
 
 // ---- audience with Russia: counter-offer
 await page.click('.topbar .tb-state');
-await page.click('.state .tabs button:has-text("Diplomacia")');
-await page.click('.diplo-list button:has-text("Império Russo")');
+await page.click('.state .tabs button[aria-label="Diplomacia"]');
+await page.click('.diplo-filter button:has-text("Todos")');
+  await page.click('.diplo-list button:has-text("Império Russo")');
 await page.waitForSelector('.diplo-target');
 await page.click('.diplo-target button:has-text("Ver Estado")');
 await page.click('.panel-foot button:has-text("Audiência")');

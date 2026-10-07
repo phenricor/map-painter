@@ -52,7 +52,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         )}
         {!s.isPlayer && s.visibility < 3 && <p className="small quiet">{s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Informação parcial; relações acima de 50 abrem tudo.'}</p>}
       </header>
-      <Tabs tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} value={cur} onChange={setTab} />
+      <Tabs compact tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} value={cur} onChange={setTab} />
       <div className="tab-body">
         {cur === 'overview' && <Overview s={s} />}
         {cur === 'rise' && <Rise />}
@@ -423,37 +423,77 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const g = useGame();
   const list = useView((e) => e.diplomacy(), []);
   const [target, setTarget] = useState<string | undefined>(initialTarget);
+  const [filter, setFilter] = useState<'recent' | 'neighbors' | 'allies' | 'war' | 'all'>(() => (g.recent.length ? 'recent' : 'neighbors'));
   useEffect(() => setTarget(initialTarget), [initialTarget]);
   if (!list) return <div className="quiet">Carregando…</div>;
   if (target) return <DiploTarget target={target} onBack={() => setTarget(undefined)} />;
+  const recentSet = new Set(g.recent);
+  const shown =
+    filter === 'recent'
+      ? g.recent.map((id) => list.find((r) => r.id === id)).filter((r): r is (typeof list)[number] => !!r)
+      : list.filter((r) => (filter === 'neighbors' ? r.neighbor : filter === 'allies' ? r.ally : filter === 'war' ? r.atWar : true));
+  const count = (f: typeof filter) => (f === 'recent' ? list.filter((r) => recentSet.has(r.id)).length : f === 'neighbors' ? list.filter((r) => r.neighbor).length : f === 'allies' ? list.filter((r) => r.ally).length : f === 'war' ? list.filter((r) => r.atWar).length : list.length);
   return (
-    <ul className="diplo-list">
-      {list.map((r) => (
-        <li key={r.id}>
-          <button className="diplo-row" onClick={() => setTarget(r.id)}>
-            <Swatch color={r.color} />
-            <span className="d-name">
-              <Icon name={r.tier} label={TIER_PT_ONE[r.tier]} className="tier-ico" /> {r.name}
-              {r.ally && (
-                <span className="tag">
-                  <Icon name="alliance" /> aliado
-                </span>
-              )}
-              {r.atWar && (
-                <span className="tag war">
-                  <Icon name="war" /> em guerra
-                </span>
-              )}
-            </span>
-            <span className={`att ${toneOf(r.attitude)}`}>
-              <Icon name={r.attitude} /> {r.attitude}
-            </span>
-            <span className="num">{signed(r.relation, 0)}</span>
-            <span className="d-why small quiet">{r.why}</span>
+    <>
+      <div className="seg diplo-filter" role="tablist" aria-label="Filtrar Estados">
+        {(
+          [
+            ['recent', 'Recentes'],
+            ['neighbors', 'Vizinhos'],
+            ['allies', 'Aliados'],
+            ['war', 'Em guerra'],
+            ['all', 'Todos'],
+          ] as const
+        ).map(([f, l]) => (
+          <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)} disabled={count(f) === 0 && f !== 'all'}>
+            {l}
+            {f !== 'all' && count(f) > 0 ? <span className="n"> {count(f)}</span> : null}
           </button>
-        </li>
-      ))}
-    </ul>
+        ))}
+      </div>
+      {shown.length === 0 && <p className="small quiet">Ninguém aqui ainda.</p>}
+      <ul className="diplo-list">
+        {shown.map((r) => (
+          <li key={r.id} className="diplo-item">
+            <button className="diplo-row" onClick={() => setTarget(r.id)}>
+              <Swatch color={r.color} />
+              <span className="d-name">
+                <Icon name={r.tier} label={TIER_PT_ONE[r.tier]} className="tier-ico" /> {r.name}
+                {r.ally && (
+                  <span className="tag">
+                    <Icon name="alliance" /> aliado
+                  </span>
+                )}
+                {r.atWar && (
+                  <span className="tag war">
+                    <Icon name="war" /> em guerra
+                  </span>
+                )}
+              </span>
+              <span className={`att ${toneOf(r.attitude)}`}>
+                <Icon name={r.attitude} /> {r.attitude}
+              </span>
+              <span className="num">{signed(r.relation, 0)}</span>
+              <span className="d-why small quiet">{r.why}</span>
+            </button>
+            <span className="diplo-quick">
+              <button
+                className="btn tiny"
+                disabled={!!r.improve}
+                title={r.improve ?? 'Melhorar relações (+8)'}
+                aria-label={`Melhorar relações com ${r.name}`}
+                onClick={() => void g.act({ type: 'diplo', action: 'improve_relations', target: r.id })}
+              >
+                <Icon name="improve_relations" />
+              </button>
+              <button className="btn tiny" title="Audiência" aria-label={`Audiência com ${r.name}`} onClick={() => g.openAudience(r.id)}>
+                <Icon name="audience" />
+              </button>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 

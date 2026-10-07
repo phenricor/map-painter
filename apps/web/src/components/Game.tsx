@@ -78,16 +78,28 @@ export function Game({ geo }: { geo: Geometry }) {
             >
               Ver Estado
             </button>
-            <button
-              role="menuitem"
-              className="danger"
-              onClick={() => {
-                g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: menuOwner });
-                setMenu(null);
-              }}
-            >
-              Declarar guerra…
-            </button>
+            {menuOwner !== g.views.top.player && (
+              <>
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    void g.act({ type: 'diplo', action: 'improve_relations', target: menuOwner });
+                    setMenu(null);
+                  }}
+                >
+                  Melhorar relações
+                </button>
+                <button
+                  role="menuitem"
+                  onClick={() => {
+                    g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: menuOwner });
+                    setMenu(null);
+                  }}
+                >
+                  Diplomacia (tratados, compra, guerra)…
+                </button>
+              </>
+            )}
           </div>
         )}
         <LeftPanel />
@@ -262,6 +274,11 @@ function Toasts() {
       {g.toasts.map((t) => (
         <p key={t.id} className={`toast ${t.tone}`}>
           {t.text}
+          {t.action && (
+            <button className="btn tiny toast-act" onClick={t.action.run}>
+              {t.action.label}
+            </button>
+          )}
         </p>
       ))}
     </div>

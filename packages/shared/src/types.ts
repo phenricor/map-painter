@@ -255,6 +255,8 @@ export interface Settings {
   models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice; advisor?: ModelChoice };
   economyDetail: 'simple' | 'full';
   autoWar: boolean;
+  /** the automatic allocation may send the player's troops on landings overseas (fronts with no land border) */
+  overseasExpeditions?: boolean;
   showAiAmbitions: boolean;
   showAiCost: boolean;
   /** player may annex a defeated state whole (capital and most land occupied, war score ≥ 90); off by default */
@@ -852,7 +854,8 @@ export type PlayerAction =
   | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal }
   | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
   | { type: 'war.mobilize'; mobilize: boolean }
-  | { type: 'peace.propose'; warId: WarId; terms: PeaceTerm[] }
+  /** mode: 'coalition' (ends the war for everyone; a non-leader needs the side leader's consent) or 'separate' (only the proposer leaves) */
+  | { type: 'peace.propose'; warId: WarId; terms: PeaceTerm[]; mode?: 'coalition' | 'separate' }
   | { type: 'nation.form'; nation: NationId }
   | { type: 'ambition.set'; ambition: Ambition }
   | { type: 'ambition.abandon'; id: AmbitionId }

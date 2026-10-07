@@ -68,6 +68,14 @@ export const DEFAULT_BALANCE = {
     hardPeace: 60,
     revancheYears: 15,
     aiPeaceExhaustion: 70,
+    /** coalition peace proposed by a non-leader: share of the spoils the side leader wants (less if friendly or exhausted) */
+    leaderShare: 0.5,
+    leaderShareFriendly: 0.35,
+    leaderShareExhausted: 0.2,
+    /** separate peace: the enemy lets a member go in white peace unless it is losing worse than this */
+    separateWhiteFloor: -25,
+    /** relations lost by the abandoned leader (allies lose half) */
+    separateResentment: 25,
     casualtyLoser: 0.035,
     casualtyWinner: 0.015,
   },
@@ -89,7 +97,9 @@ export const DEFAULT_BALANCE = {
     treatyEach: 0.5,
     treatyCap: 2,
     congressProposal: 5,
-    provincePriceYears: 6,
+    provincePriceYears: 10,
+    /** province purchase: what a sale costs the seller and what pushes it (docs/DECISIONS.md "Compra realista") */
+    cession: { relationsCap: 10, sovereignty: 20, sovereigntyGreat: 35, core: 25, heartland: 30, isolated: 10, restless: 15, debt: 20, emptyTreasury: 8, bankrupt: 20, atWar: 10, exposed: 10 },
     customsUnionNationalism: 6,
     unionPartnerRelation: 60,
   },

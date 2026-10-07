@@ -32,7 +32,7 @@ export function RightPanel() {
   // phones: a bottom sheet; the province panel opens low so the map stays in view
   if (mobile)
     return (
-      <Sheet label={title} onClose={() => g.setPanel(null)} className={`kind-${p.kind}`} initial={p.kind === 'province' ? 'peek' : p.kind === 'editor' ? 'half' : 'half'}>
+      <Sheet label={title} onClose={() => g.setPanel(null)} className={`kind-${p.kind}`} initial={p.kind === 'province' ? 'peek' : undefined} rememberAs={p.kind}>
         {body}
       </Sheet>
     );

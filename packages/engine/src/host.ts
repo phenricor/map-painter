@@ -12,7 +12,7 @@ import { audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } f
 import { TREATY_PT } from './rules/describe';
 import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
-import type { Concession, DiploActionKind } from '@mp/shared';
+import type { Concession, DiploActionKind, PeaceTerm } from '@mp/shared';
 import { acceptance, provincePrice } from './systems/diplomacy';
 import { compileCondition, DslError } from './rules/compile';
 import { worldIndex } from './director/validate';
@@ -21,7 +21,7 @@ import { attitude } from './systems/diplomacy';
 import { positionLabel } from './systems/audience';
 import { DIPLO_ACTION_PT } from './views';
 import { memoryBlock, scopeLabel } from './systems/memory';
-import { warForecast } from './systems/war';
+import { evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, warForecast } from './systems/war';
 import { interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
 
@@ -199,6 +199,15 @@ export class GameHost {
   }
 
   /** War forecast against `target` (declare-war box): both coalitions, strengths, chances, fronts, cost. */
+  /** Peace table: what the enemy and (for a non-leader) the side leader would say to these terms. Pure. */
+  peacePreview(warId: string, terms: PeaceTerm[], mode: 'coalition' | 'separate' = 'coalition') {
+    const ctx = new Ctx(this.state);
+    const w = this.state.wars[warId];
+    const me = this.state.meta.playerState;
+    if (!w) return null;
+    if (mode === 'separate') return { mode, enemy: evaluateSeparatePeace(ctx, w, me, terms), leader: null };
+    return { mode, enemy: evaluatePeaceProposal(ctx, w, me, terms), leader: leaderConsent(ctx, w, me, terms) };
+  }
   warForecast(target: StateId, mobilize = false) {
     return warForecast(new Ctx(this.state), this.state.meta.playerState, target, { mobilize });
   }
@@ -296,6 +305,7 @@ export class GameHost {
       topicBlocked: acc.impossible ? acc.reason ?? 'Inegociável.' : undefined,
       ties: tiesBetween(ctx, player, target),
       relations: Math.round(ctx.relation(player, target)),
+      playerTreasury: Math.round(s.states[player]?.treasury ?? 0),
       attitude: att.attitude,
       interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
       memory: (ch?.memory ?? []).filter((m) => m.withState === player).slice(-10).map((m) => `${formatDatePt(m.date)} (${m.kind}): ${m.summary}`),

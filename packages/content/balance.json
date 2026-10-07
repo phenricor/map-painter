@@ -7,15 +7,34 @@
     "hardPeace": 40,
     "peaceCost": {
       "province": 1.0
-    }
+    },
+    "leaderShare": 0.5,
+    "leaderShareFriendly": 0.35,
+    "leaderShareExhausted": 0.2,
+    "separateWhiteFloor": -25,
+    "separateResentment": 25
   },
   "progression": {
     "prestigeFloor": 20,
     "prestigeDecay": 0.04,
     "industry": 4,
     "literacy": 1.5,
-    "provincePriceYears": 6,
-    "customsUnionNationalism": 6
+    "provincePriceYears": 10,
+    "customsUnionNationalism": 6,
+    "cession": {
+      "relationsCap": 10,
+      "sovereignty": 20,
+      "sovereigntyGreat": 35,
+      "core": 25,
+      "heartland": 30,
+      "isolated": 10,
+      "restless": 15,
+      "debt": 20,
+      "emptyTreasury": 8,
+      "bankrupt": 20,
+      "atWar": 10,
+      "exposed": 10
+    }
   },
   "politics": {
     "revoltChancePerMonth": 0.09

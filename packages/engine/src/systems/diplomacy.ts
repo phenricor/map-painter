@@ -338,13 +338,33 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       const p = ctx.s.provinces[pid!];
       const base = provincePrice(ctx, pid!);
       const offered = Number(params.price ?? base);
-      if (p.culture === B.primaryCulture || B.acceptedCultures.includes(p.culture)) interest -= 30; // heartland
-      else interest += 10; // a foreign-speaking province is a burden as much as an asset
+      const c = ctx.bal.progression.cession;
+      // Selling land is a loss of sovereignty: friendship alone never pays for it (docs/DECISIONS.md "Compra realista").
+      parts.relacoes = Math.min(parts.relacoes, c.relationsCap);
+      parts.soberania = B.tier === 'great_power' ? -c.sovereigntyGreat : -c.sovereignty;
+      if (p.cores.includes(to)) parts.nucleo = -c.core; // a core province (Corsica for France)
+      if (p.culture === B.primaryCulture || B.acceptedCultures.includes(p.culture)) parts.coracao = -c.heartland;
+      if (provinceWanted(ctx, to, pid!)) parts.ambicao = -35;
+      // what actually pushes a seller (Alaska, the Danish Antilles, Lombardy in 1859)
+      const contiguous = ctx.adjacency(pid!).some((n) => ctx.s.provinces[n]?.owner === to);
+      if (!contiguous) parts.isolada = c.isolated; // an island or an exclave, costly to hold
+      const restless = B.movements.some((mid) => {
+        const m = ctx.s.movements[mid];
+        return m && !m.dead && (m.kind === 'nationalist' || m.kind === 'separatist') && m.culture === p.culture && m.culture !== B.primaryCulture && m.strength >= 25;
+      });
+      if (restless) parts.agitacao = c.restless; // a foreign people that wants out
+      let money = 0;
+      if (B.debt > Math.max(10, B.income * 24)) money += c.debt; // creditors at the door
+      if (B.treasury < B.income * 2) money += c.emptyTreasury;
+      if (B.flags.restructuring !== undefined && ctx.turn - Number(B.flags.restructuring) < 36) money += c.bankrupt; // recent bankruptcy
+      if (money) parts.financas = money;
+      if (ctx.atWar(to)) parts.vendedor_em_guerra = c.atWar;
+      const exposed = ctx.adjacency(pid!).some((n) => {
+        const o = ctx.s.provinces[n]?.owner;
+        return o && o !== to && o !== from && ctx.relation(to, o) < -30;
+      });
+      if (exposed) parts.exposta = c.exposed; // hard to defend next to a rival
       if (p.culture === A.primaryCulture) interest += 5;
-      if (provinceWanted(ctx, to, pid!)) interest -= 35;
-      if (B.debt > Math.max(10, B.income * 24)) interest += 15; // creditors at the door (Alaska, the Danish Antilles)
-      if (B.treasury < B.income * 2) interest += 5;
-      if (ctx.atWar(to)) interest += 10;
       if (B.tier === 'great_power' && A.tier !== 'great_power') traits -= 10;
       parts.preco = clamp(Math.round(((offered - base) / Math.max(1, base)) * 32), -40, 30);
       break;

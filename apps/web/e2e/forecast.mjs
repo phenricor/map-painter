@@ -12,13 +12,14 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
   await page.waitForSelector('.start-sheet', { timeout: 60000 });
-  await page.click('#st-SAR');
+  await (await page.$('#st-SAR') ? page.click('#st-SAR') : page.selectOption('.state-pick select', 'SAR'));
   await page.click('.start-actions .btn.primary');
   await page.waitForSelector('.topbar', { timeout: 30000 });
   if (await page.$('.tutorial')) await page.click('.tutorial .link');
   // own state → Diplomacy → Austria
   await page.click('.tb-state');
-  await page.click('[role="tab"]:has-text("Diplomacia")');
+  await page.click('[role="tab"][aria-label="Diplomacia"]');
+  await page.click('.diplo-filter button:has-text("Todos")');
   await page.click('.diplo-list button:has-text("Império Austríaco"), li:has-text("Império Austríaco") button >> nth=0').catch(async () => {
     await page.click('text=Império Austríaco >> nth=0');
   });

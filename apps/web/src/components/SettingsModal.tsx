@@ -100,6 +100,11 @@ export function SettingsModal() {
         <span className="small quiet"> — a IA aloca as frentes; você só decide a paz</span>
       </label>
       <label className="toggle">
+        <input type="checkbox" checked={!!s.overseasExpeditions} onChange={(e) => set('overseasExpeditions', e.target.checked)} />
+        <span>Expedições ultramarinas com aliados</span>
+        <span className="small quiet"> — nas guerras de um aliado, suas tropas podem desembarcar além-mar (até 35% do exército); nas suas guerras, sempre podem</span>
+      </label>
+      <label className="toggle">
         <input type="checkbox" checked={!!s.totalAnnexation} onChange={(e) => set('totalAnnexation', e.target.checked)} />
         <span>Permitir anexação total</span>
         <span className="small quiet"> — com a capital e 75% do território inimigo ocupados e placar alto, a mesa de paz oferece engolir o Estado inteiro, a um custo enorme de infâmia</span>

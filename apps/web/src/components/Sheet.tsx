@@ -1,16 +1,31 @@
 // Bottom sheet for phones: panels slide up from the bottom bar with three heights (peek, half, full) and a
 // drag handle, so the map stays visible above them.
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { storageGet, storageSet } from '../game/GameContext';
 
 export type Snap = 'peek' | 'half' | 'full';
 const SNAP_VH: Record<Snap, number> = { peek: 0.3, half: 0.56, full: 0.9 };
 
-export function Sheet(props: { label: string; onClose: () => void; children: ReactNode; className?: string; initial?: Snap }) {
-  const [snap, setSnap] = useState<Snap>(props.initial ?? 'half');
+export function Sheet(props: { label: string; onClose: () => void; children: ReactNode; className?: string; initial?: Snap; rememberAs?: string }) {
+  // each kind of panel reopens at the height the player left it (a state's panel read at full height stays full)
+  const key = `mp.sheet.${props.rememberAs ?? props.label}`;
+  const remembered = (): Snap | undefined => {
+    const v = storageGet(key);
+    return v === 'peek' || v === 'half' || v === 'full' ? v : undefined;
+  };
+  const [snap, setSnapRaw] = useState<Snap>(() => props.initial ?? remembered() ?? 'half');
+  const setSnap = (x: Snap | ((s: Snap) => Snap)) =>
+    setSnapRaw((cur) => {
+      const n = typeof x === 'function' ? x(cur) : x;
+      if (n !== 'peek') storageSet(key, n);
+      return n;
+    });
   const [dragH, setDragH] = useState<number | null>(null);
   const start = useRef<{ y: number; h: number } | null>(null);
   const ref = useRef<HTMLElement>(null);
-  useEffect(() => setSnap(props.initial ?? 'half'), [props.initial]);
+  useEffect(() => {
+    setSnapRaw(props.initial ?? remembered() ?? 'half');
+  }, [props.initial, props.rememberAs]);
   const avail = () => (ref.current?.parentElement?.clientHeight ?? window.innerHeight) || window.innerHeight;
   const onDown = (e: React.PointerEvent) => {
     start.current = { y: e.clientY, h: ref.current?.getBoundingClientRect().height ?? 0 };

@@ -73,6 +73,15 @@ const KEY_PT: Record<string, string> = {
   potencias: 'Medo das grandes potências',
   pacote: 'Pacote',
   contraproposta: 'Proposta deles',
+  soberania: 'Perda de soberania',
+  nucleo: 'Província de núcleo',
+  coracao: 'Mesma cultura do vendedor',
+  ambicao: 'Na ambição do vendedor',
+  isolada: 'Isolada (ilha ou enclave)',
+  agitacao: 'Povo que quer sair',
+  financas: 'Aperto financeiro',
+  vendedor_em_guerra: 'Vendedor em guerra',
+  exposta: 'Exposta a um rival',
 };
 export function keyPt(k: string): string {
   if (KEY_PT[k]) return KEY_PT[k];

@@ -12,7 +12,7 @@ async function start(page) {
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(base);
   await page.waitForSelector('.start-sheet', { timeout: 60000 });
-  await page.click('#st-SAR');
+  await (await page.$('#st-SAR') ? page.click('#st-SAR') : page.selectOption('.state-pick select', 'SAR'));
   await page.click('.start-actions .btn.primary');
   await page.waitForSelector('.topbar', { timeout: 30000 });
   if (await page.$('.tutorial')) await page.click('.tutorial .link');
@@ -32,8 +32,9 @@ const guide = await page.$$eval('.guide-box li', (xs) => xs.map((x) => x.textCon
 await page.screenshot({ path: `${out}/guide-desktop.png` });
 // guarantee France: refused with a reason
 await page.click('.topbar .tb-state');
-await page.click('.state .tabs button:has-text("Diplomacia")');
-await page.click('.diplo-list button:has-text("França")');
+await page.click('.state .tabs button[aria-label="Diplomacia"]');
+await page.click('.diplo-filter button:has-text("Todos")');
+  await page.click('.diplo-list button:has-text("França")');
 await page.waitForSelector('.diplo-target');
 const guarantee = await page.textContent('.diplo-opts li:has-text("Garantir independência")');
 await page.screenshot({ path: `${out}/diplo-icons.png` });

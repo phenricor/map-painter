@@ -84,12 +84,19 @@ describe('negotiated territory', () => {
     const heart = ctx.provincesOf('AUS').find((p) => s.provinces[p].culture === s.states.AUS.primaryCulture && p !== vienna)!;
     const accMilan = acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: pid, price });
     const accHeart = acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: heart, price: provincePrice(ctx, heart) });
-    expect(accMilan.parts.interesse).toBeGreaterThan(accHeart.parts.interesse);
+    expect(accMilan.S).toBeGreaterThan(accHeart.S);
+    expect(accHeart.parts.coracao).toBeLessThan(0);
+    expect(accMilan.parts.soberania).toBeLessThan(0); // selling land always costs sovereignty
     expect(acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: vienna, price: 999 }).impossible).toBe(true);
     const accForeign = acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: pid, price });
     // paying more convinces more
     expect(acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: pid, price: price * 2 }).S).toBeGreaterThan(accForeign.S);
-    // make Vienna willing (an audience went very well) and pay
+    // friendship alone never pays for a province: Vienna sells only under real pressure (debt, war) and a good audience
+    ctx.setRelation('SAR', 'AUS', 100);
+    expect(acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: pid, price }).parts.relacoes).toBeLessThanOrEqual(ctx.bal.progression.cession.relationsCap);
+    s.states.AUS.debt = s.states.AUS.income * 40;
+    s.states.AUS.treasury = 0;
+    expect(acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: pid, price }).parts.financas).toBeGreaterThan(0);
     s.audiences.sOffsets['SAR:AUS:buy_province'] = 60;
     s.states.SAR.treasury = price * 3;
     const r = h.act({ type: 'diplo', action: 'buy_province', target: 'AUS', params: { province: pid, price: price * 2 } });
@@ -116,16 +123,17 @@ describe('negotiated territory', () => {
     expect(h.state.states.FRA.vassals).not.toContain('SAR');
   });
 
-  it('the AI also buys provinces its ambition names, peacefully', () => {
-    // over a long observer run at least one negotiated cession happens somewhere
+  it('the AI also tries to buy the provinces its ambition names (sales are rare: sellers need a real reason)', () => {
     const h = host('SWI', 'b2');
     h.state.meta.observer = true;
-    let cessions = 0;
-    for (let i = 0; i < 20 && !cessions; i++) {
+    let offers = 0;
+    for (let i = 0; i < 20 && !offers; i++) {
+      // a rich treasury, so the (now dearer) price is not what stops it
+      for (const id of Object.keys(h.state.states)) if (!h.state.states[id].dead) h.state.states[id].treasury = Math.max(h.state.states[id].treasury, h.state.states[id].income * 200);
       h.advance(12);
-      cessions = Object.keys(h.state.worldFlags).filter((k) => k.startsWith('ceded:')).length;
+      offers = Object.keys(h.state.worldFlags).filter((k) => k.startsWith('buyoffer:')).length;
     }
-    expect(cessions).toBeGreaterThan(0);
+    expect(offers).toBeGreaterThan(0);
   }, 120000);
 });
 

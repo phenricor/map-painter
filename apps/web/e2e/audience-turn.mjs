@@ -61,8 +61,9 @@ if (!sawChip) fail('no background activity chip');
 await page.waitForTimeout(13000); // let the last Director answer land
 await resolveEvents();
 await page.click('.topbar .tb-state');
-await page.click('.state .tabs button:has-text("Diplomacia")');
-await page.click('.diplo-list button:has-text("Toscana")');
+await page.click('.state .tabs button[aria-label="Diplomacia"]');
+await page.click('.diplo-filter button:has-text("Todos")');
+  await page.click('.diplo-list button:has-text("Toscana")');
 await page.waitForSelector('.diplo-target');
 await page.click('.diplo-target button:has-text("Ver Estado")');
 await page.click('.panel-foot button:has-text("Audiência")');
