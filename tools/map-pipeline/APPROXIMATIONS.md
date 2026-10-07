@@ -23,5 +23,5 @@
 - **Enclaves e exclaves menores** dos Estados alemães (Turíngia, Anhalt, Oldemburgo-Birkenfeld) foram absorvidos pelo vizinho maior quando ficavam abaixo do limiar de fusão, exceto quando são lugares-chave.
 - **Heligolândia** e **Malta** são mantidas como províncias por serem lugares-chave; recebem uma área de renderização aumentada para serem clicáveis.
 - **Periferia** (Arábia, Hejaz, Cazaquistão, Sahara, norte da Rússia) usa províncias muito grandes, sem pretensão de precisão histórica — são palco, não foco.
-- **Zonas de mar** são polígonos desenhados à mão, não batimetria.
-- **Lagos** grandes (Ladoga, Onega, Genebra, Constança, Balaton) são recortados das províncias.
+- **Zonas de mar** (16) são definidas por pontos-semente escolhidos à mão; cada província costeira pertence à zona do ponto mais próximo — não há polígonos de mar nem batimetria.
+- **Lagos** da camada de lagos do Natural Earth são recortados das províncias.
