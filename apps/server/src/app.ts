@@ -15,6 +15,7 @@ import {
   audienceReply,
   chronicleChapter,
   directorAdvisor,
+  directorIntervene,
   directorCompile,
   directorPropose,
   directorRetcon,
@@ -162,6 +163,23 @@ export function createApp(opts: AppOptions = {}) {
     try {
       const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 6000) : undefined }, meta(c, b));
       return c.json({ text: r.value.text, actions: r.value.actions ?? [] });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/director/intervene', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const history = Array.isArray(b.history) ? (b.history as { who: string; text: string }[]).slice(-6).map((t) => ({ who: t.who === 'director' ? ('director' as const) : ('player' as const), text: String(t.text ?? '').slice(0, 1200) })) : [];
+      const r = await directorIntervene(
+        backend!,
+        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), mode: b.mode === 'decree' ? 'decree' : 'nudge', request: String(b.request ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined },
+        meta(c, b),
+      );
+      return c.json(r.value);
     } catch (e) {
       return fail(c, e);
     }

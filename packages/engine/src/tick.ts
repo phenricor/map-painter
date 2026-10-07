@@ -15,6 +15,7 @@ import { ambitionsMonthly } from './systems/ambitions';
 import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
 import { worldSummary } from './director/briefing';
 import { recalcTiers, prestigeYearly } from './systems/rank';
+import { applyIntervention } from './systems/intervention';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
 import { applyAudience, promisesMonthly } from './systems/audience';
@@ -220,6 +221,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'congress.withdraw':
       playerWithdraw(ctx, a.congressId);
       return ok(a.type, 'Delegação retirada.');
+    case 'intervention.apply': {
+      const r = applyIntervention(ctx, a.requestId, a);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'director.retcon': {
       const r = applyRetcon(ctx, a.requestId, a.narration, a.proposal);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);

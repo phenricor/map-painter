@@ -3,6 +3,8 @@ import { GOVERNMENTS, IDEOLOGIES, REFORM_IDS, type EditorNumberField, type Edito
 import { useGame, useView } from '../game/GameContext';
 import { content } from '../lib/content';
 import { GOVERNMENT_PT, IDEOLOGY_PT } from '../lib/format';
+import { Tabs } from './ui';
+import { InterventionChat } from './InterventionChat';
 
 type OpKind = 'transfer_province' | 'state_religion' | 'government' | 'ideology' | 'numbers' | 'kill_character' | 'force_peace' | 'reform' | 'movement_strength' | 'create_state';
 
@@ -47,7 +49,32 @@ const REFORM_PT: Record<string, string> = {
   constitution: 'Constituição',
 };
 
+/** Intervention panel: a conversation with the Director (default when the LLM is on) or the manual form. */
 export function EditorPanel() {
+  const g = useGame();
+  const [tab, setTab] = useState<'talk' | 'manual'>(g.llm.online ? 'talk' : 'manual');
+  const undo = async () => {
+    const ok = await g.engine.undoEditor();
+    await g.refresh();
+    g.toast(ok ? 'Última intervenção desfeita.' : 'Nada para desfazer.', ok ? 'good' : 'neutral');
+  };
+  return (
+    <div className="editor">
+      <h2>Intervenção</h2>
+      <Tabs
+        tabs={[
+          { id: 'talk', label: 'Conversar' },
+          { id: 'manual', label: 'Manual' },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+      {tab === 'talk' ? <InterventionChat /> : <ManualEditor />}
+    </div>
+  );
+}
+
+function ManualEditor() {
   const g = useGame();
   const states = g.views.map.states;
   const stateList = useMemo(() => Object.entries(states).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt')), [states]);
@@ -164,12 +191,6 @@ export function EditorPanel() {
       g.toast(`O Diretor não narrou a intervenção (${(e as Error).message}); ela fica registrada sem causa.`, 'neutral');
     }
   };
-  const undo = async () => {
-    const ok = await g.engine.undoEditor();
-    await g.refresh();
-    g.toast(ok ? 'Última intervenção desfeita.' : 'Nada para desfazer.', ok ? 'good' : 'neutral');
-  };
-
   const stateSel = (label: string, value: string, onChange: (v: string) => void) => (
     <label className="field">
       <span>{label}</span>
@@ -184,8 +205,7 @@ export function EditorPanel() {
   );
 
   return (
-    <div className="editor">
-      <h2>Intervenção</h2>
+    <div className="editor-manual">
       <p className="small quiet">Mude o mundo à mão. Toda intervenção entra na Crônica como fato histórico e pode ser desfeita uma vez.</p>
       <label className="field">
         <span>Operação</span>
@@ -411,10 +431,6 @@ export function EditorPanel() {
           Revisar intervenção
         </button>
       )}
-      <hr />
-      <button className="btn small ghost" onClick={undo}>
-        Desfazer última intervenção
-      </button>
     </div>
   );
 }

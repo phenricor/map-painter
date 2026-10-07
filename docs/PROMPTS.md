@@ -55,11 +55,13 @@ Se o jogador deu um prazo, use-o em `deadline`. Nunca recuse a ambição; se ela
 Se o compilador do jogo devolver um erro de condição, corrija somente a condição apontada.
 ```
 
-### 1.3 Conselheiro (`director.advisor`, v1)
+### 1.3 Conselheiro (`director.advisor`, v2)
 
 ```
 Responda ao jogador como um conselheiro de corte experiente, em português do Brasil, em até 200 palavras. Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
 ```
+
+v2: além do texto, até 3 `actions` num vocabulário fechado (diplomacia sem guerra, audiência, investimento, reforma, nação, colônia, impostos, tarifas, orçamento), validadas pelo motor (`advisorActions`) e executadas pelo jogador com um clique. Um cardápio do motor (`advisorMenu`) vai em `[AÇÕES POSSÍVEIS]`. Texto completo em `packages/llm/src/prompts/advisor.ts`.
 
 ### 1.4 Retcon do Editor (`director.retcon`, v1)
 
@@ -67,6 +69,16 @@ Responda ao jogador como um conselheiro de corte experiente, em português do Br
 O mundo mudou da seguinte forma, sem causa registrada: {diff legível}.
 Em um parágrafo (≤ 120 palavras), narre uma causa plausível para a época, como uma entrada de crônica. Em seguida, proponha até 2 complicações que sejam reações naturais do mundo a essa mudança, dentro do orçamento {R}. Nenhuma oportunidade.
 ```
+
+### 1.5 Intervenção conversada (`director.intervene`, v1)
+
+O jogador pede uma mudança em palavras. Mesmo system prompt do Diretor; a mensagem leva o briefing, `[IDS]` (ids que a conversa menciona, gerados pelo motor), a instrução do modo e a conversa até agora (sem sessão).
+
+- **Empurrão** (padrão): só `effects` na DSL do Diretor, com os mesmos tetos; cria condições, o mundo decide.
+- **Decreto**: só `ops` do editor (vocabulário fechado, até 10).
+- Sempre: `reply` (≤ 120 palavras; se ambíguo, uma pergunta com `question: true` e listas vazias), `narration` (crônica da época), até 2 `consequences` (itens da DirectorProposal, cada um confirmado pelo jogador), `memory` opcional. Nunca guerra ao jogador.
+
+O motor mostra a prévia item a item (`interventionPreview`, numa cópia) e aplica só o que o jogador manteve, numa ação registrada (`intervention.apply`). Texto completo em `packages/llm/src/prompts/intervene.ts`.
 
 ## 2. Audiência (`audience.system`, v1)
 
@@ -131,3 +143,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | Data | Função | Versão | Mudança |
 |---|---|---|---|
 | 2026-10-07 | todas | v1 | versão inicial |
+| 2026-10-07 | director.advisor | v2 | ações sugeridas validadas pelo motor |
+| 2026-10-07 | director.intervene | v1 | intervenção conversada (empurrão/decreto) |

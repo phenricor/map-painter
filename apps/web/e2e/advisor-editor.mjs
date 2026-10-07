@@ -27,6 +27,7 @@ await page.screenshot({ path: `${out}/advisor.png` });
 // editor: narrated government change
 await page.click('.dock button[aria-label="Intervenção"]');
 await page.waitForSelector('.editor');
+await page.click('.editor .tabs button:has-text("Manual")');
 await page.selectOption('.editor select >> nth=0', 'government');
 await page.click('.editor .btn:has-text("Revisar intervenção")');
 await page.waitForSelector('#editor-narrated');

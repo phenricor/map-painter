@@ -5,13 +5,14 @@ import type { Ambition, Milestone, Theme } from '@mp/shared';
 import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type Effort, type LlmBackend } from './client';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { AdvisorSchema, type AdvisorAction, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
 import { buildCompilePrompt, type CompileContext } from './prompts/compile';
 import { buildDirectorPrompt } from './prompts/director';
 import { buildRetconPrompt } from './prompts/retcon';
+import { buildInterventionPrompt, type InterventionTurn } from './prompts/intervene';
 import type { BriefingLike, BuiltPrompt } from './prompts/types';
 
 export interface FnConfig {
@@ -25,6 +26,7 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'director.compile': { effort: 'high', thinking: true, maxTokens: 16000 },
   'director.advisor': { effort: 'high', thinking: true, maxTokens: 8000 },
   'director.retcon': { effort: 'high', thinking: true, maxTokens: 12000 },
+  'director.intervene': { effort: 'high', thinking: true, maxTokens: 14000 },
   audience: { effort: 'medium', thinking: false, maxTokens: 2000 },
   'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000 },
 };
@@ -146,4 +148,15 @@ export async function directorRetcon(backend: LlmBackend, req: { turn?: number; 
   if (!req?.payload?.briefing || !req.payload.diff) throw new LlmCallError('schema', 'retcon sem diff ou briefing', 400);
   const r = await runStructured(backend, 'director.retcon', buildRetconPrompt(req.payload), RetconSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
   return { ...r, value: { narration: r.value.narration, proposal: { opportunities: [], complications: r.value.complications.map((c) => ({ ...c, kind: 'complication' as const })) } } };
+}
+
+// ------------------------------------------------------------------ conversational intervention
+export async function directorIntervene(
+  backend: LlmBackend,
+  input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[]; model?: string },
+  meta: Meta = {},
+): Promise<FnResult<Intervention>> {
+  if (!input?.briefing || !input.request) throw new LlmCallError('schema', 'intervenção sem briefing ou pedido', 400);
+  const mode = input.mode === 'decree' ? 'decree' : 'nudge';
+  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, mode, menu: String(input.menu ?? '') }), InterventionSchema, pickModel(input.model), meta);
 }

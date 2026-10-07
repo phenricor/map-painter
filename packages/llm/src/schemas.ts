@@ -2,7 +2,7 @@
 // Structural checks only: the engine re-validates semantics (ids, caps, budget, dedupe…) before applying.
 // zod/v4 (shipped inside zod 3.25) is used here because it has a native JSON Schema exporter.
 import * as z from 'zod/v4';
-import { THEMES, TREATY_TYPES, REFORM_IDS } from '@mp/shared';
+import { THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, TECH_AREAS } from '@mp/shared';
 
 const wordCount = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 const maxWords = (n: number) => (t: string) => wordCount(t) <= n;
@@ -187,11 +187,49 @@ export const RetconSchema = z.strictObject({
 });
 export type Retcon = z.infer<typeof RetconSchema>;
 
+// ---------------------------------------------------------------- Conversational intervention (editor)
+const GovEnum = z.enum(GOVERNMENTS as [string, ...string[]]);
+const NUMBER_FIELDS = ['treasury', 'debt', 'stability', 'legitimacy', 'prestige', 'infamy', 'armySize', 'armyQuality', 'navyShips', 'techIndustry', 'techMilitary', 'techNaval', 'techAdmin'] as const;
+/** The editor's closed vocabulary (packages/shared EditorOp); the engine re-validates every id and value. */
+export const EditorOpSchema = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.literal('transfer_province'), province: z.string(), to: z.string(), controller: z.string().optional() }),
+  z.strictObject({ op: z.literal('state_religion'), state: z.string(), religion: z.string() }),
+  z.strictObject({ op: z.literal('province_religion'), province: z.string(), religion: z.string(), share: z.number().min(0).max(1) }),
+  z.strictObject({ op: z.literal('province_culture'), province: z.string(), culture: z.string(), share: z.number().min(0).max(1) }),
+  z.strictObject({ op: z.literal('government'), state: z.string(), government: GovEnum }),
+  z.strictObject({ op: z.literal('ideology'), state: z.string(), ideology: z.enum(IDEOLOGIES as [string, ...string[]]) }),
+  z.strictObject({ op: z.literal('set_ruler'), state: z.string(), character: z.string().optional(), name: z.string().optional(), traits: z.array(z.string()).max(3).optional() }),
+  z.strictObject({ op: z.literal('create_state'), id: z.string().regex(/^[A-Z]{3}$/), name: z.string(), color: z.string(), provinces: z.array(z.string()).min(1).max(30), culture: z.string(), religion: z.string(), government: GovEnum, rulerName: z.string() }),
+  z.strictObject({ op: z.literal('dissolve_state'), state: z.string(), to: z.string() }),
+  z.strictObject({ op: z.literal('treaty_add'), type: TreatyEnum, members: z.array(z.string()).min(2).max(8) }),
+  z.strictObject({ op: z.literal('treaty_remove'), id: z.string() }),
+  z.strictObject({ op: z.literal('numbers'), state: z.string(), field: z.enum(NUMBER_FIELDS), value: z.number() }),
+  z.strictObject({ op: z.literal('kill_character'), character: z.string() }),
+  z.strictObject({ op: z.literal('character_trait'), character: z.string(), trait: z.string(), add: z.boolean() }),
+  z.strictObject({ op: z.literal('force_peace'), war: z.string() }),
+  z.strictObject({ op: z.literal('force_event'), eventId: z.string(), target: z.string().optional() }),
+  z.strictObject({ op: z.literal('advance_era'), area: z.enum(TECH_AREAS as [string, ...string[]]).optional() }),
+  z.strictObject({ op: z.literal('reform'), state: z.string(), reform: ReformEnum, level: z.number().int().min(0).max(3) }),
+  z.strictObject({ op: z.literal('movement_strength'), movement: z.string(), strength: z.number().min(0).max(100) }),
+  z.strictObject({ op: z.literal('movement_create'), state: z.string(), kind: z.enum(MOVEMENT_KINDS as [string, ...string[]]), goal: z.enum(MOVEMENT_GOALS as [string, ...string[]]), culture: z.string().optional(), strength: z.number().min(0).max(100) }),
+]);
+export const InterventionSchema = z.strictObject({
+  reply: z.string().min(1).refine(maxWords(140), { message: 'resposta com mais de 140 palavras' }),
+  question: z.boolean(),
+  ops: z.array(EditorOpSchema).max(10),
+  effects: z.array(EffectExpr).max(8),
+  narration: z.string().refine(maxWords(150), { message: 'narração > 150 palavras' }),
+  consequences: z.array(ProposalItemSchema).max(2),
+  memory: MemoryList.optional(),
+});
+export type Intervention = z.infer<typeof InterventionSchema>;
+
 export const SCHEMAS = {
   'director.propose': DirectorProposalSchema,
   'director.compile': AmbitionDraftSchema,
   'director.advisor': AdvisorSchema,
   'director.retcon': RetconSchema,
+  'director.intervene': InterventionSchema,
   audience: AudienceReplySchema,
   'chronicle.chapter': ChapterSchema,
 } as const;

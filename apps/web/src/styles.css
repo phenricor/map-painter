@@ -3011,3 +3011,34 @@ input[type='color'] {
 .is-mobile .rise .two {
   grid-template-columns: 1fr;
 }
+
+/* ---- Intervenção conversada ---- */
+.intervene .seg {
+  margin: 6px 0 4px;
+}
+.intervene .seg button {
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.int-proposal {
+  border: 1px solid var(--rule-2);
+  border-left: 3px solid var(--gilt);
+  padding: 8px 10px;
+  margin: 8px 0;
+}
+.int-proposal ul.plain li {
+  padding: 2px 0;
+}
+.int-proposal .invalid,
+.int-cons.invalid {
+  opacity: 0.6;
+}
+.int-cons {
+  border-top: 1px solid var(--rule);
+  padding: 6px 0;
+}
+.int-proposal .check {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+}

@@ -19,6 +19,7 @@ import { positionLabel } from './systems/audience';
 import { DIPLO_ACTION_PT } from './views';
 import { memoryBlock, scopeLabel } from './systems/memory';
 import { warForecast } from './systems/war';
+import { interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
 
 export interface AdvanceResult {
@@ -100,6 +101,23 @@ export class GameHost {
       turn: this.state.meta.turn,
       payload: { diff: last.text, briefing: this.briefing(), model: this.state.settings.models.director },
     };
+  }
+
+  /** Conversational intervention: applied as one logged action; "undo" restores the state before it. */
+  intervene(action: Extract<PlayerAction, { type: 'intervention.apply' }>): ActionResult {
+    const before = structuredClone(this.state);
+    const r = this.act(action);
+    if (!r.ok) this.state = before;
+    else this.beforeEditor = before;
+    return r;
+  }
+  /** Pure: item-by-item preview of a proposed intervention. */
+  interventionPreview(bundle: InterventionBundle) {
+    return previewIntervention(this.state, bundle);
+  }
+  /** Everything the intervention prompt needs: briefing (with campaign memory) and the ids the request mentions. */
+  interventionContext(text: string) {
+    return { briefing: this.briefing(), menu: interventionMenu(this.state, text), model: this.state.settings.models.director, date: formatDatePt(this.state.meta.date) };
   }
 
   undoEditor(): boolean {

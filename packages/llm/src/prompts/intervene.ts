@@ -1,0 +1,43 @@
+// Conversational intervention (PROMPTS.md § 1.5): the player asks in words; the Director proposes either a
+// decree (editor operations) or a nudge (capped effects), with narration and up to 2 consequences.
+// The engine previews and validates every item; the player confirms. Nothing here is applied directly.
+import { directorStableBlocks } from './director';
+import type { BriefingLike, BuiltPrompt } from './types';
+
+export const PROMPT_VERSION = 'director.intervene/v1';
+
+export type InterventionTurn = { who: 'player' | 'director'; text: string };
+
+const DECREE = `MODO DECRETO: o pedido acontece agora. Use "ops" (vocabulário fechado do editor) e deixe "effects" vazio.
+Operações: transfer_province {province,to,controller?} · state_religion {state,religion} · province_religion {province,religion,share 0–1} · province_culture {province,culture,share} · government {state,government} · ideology {state,ideology} · set_ruler {state,character?|name?,traits?} · create_state {id 3 letras maiúsculas novo,name,color "#rrggbb",provinces,culture,religion,government,rulerName} · dissolve_state {state,to} · treaty_add {type,members} · treaty_remove {id} · numbers {state,field (treasury|debt|stability|legitimacy|prestige|infamy|armySize|armyQuality|navyShips|techIndustry|techMilitary|techNaval|techAdmin),value} · kill_character {character} · character_trait {character,trait,add} · force_peace {war} · force_event {eventId,target?} · advance_era {area?} · reform {state,reform,level 0–3} · movement_strength {movement,strength 0–100} · movement_create {state,kind,goal,culture?,strength}.
+No máximo 10 operações; faça só o que o pedido exige.`;
+
+const NUDGE = `MODO EMPURRÃO (padrão): não decrete o resultado; crie as condições para que ele possa acontecer, e o mundo decide. Use "effects" (a mesma DSL de efeitos das propostas do Diretor, com os mesmos tetos; efeitos "state.*" sobre outro Estado vão dentro de ["as", ESTADO, efeito]; movimentos, províncias e personagens são citados pelo id, sem "as") e deixe "ops" vazio. Bons empurrões: movimento novo ou mais forte, inquietação em províncias, relações, estabilidade, legitimidade, um personagem novo, um evento agendado. No máximo 8 efeitos.`;
+
+export function interventionInstruction(mode: 'decree' | 'nudge'): string {
+  return `O jogador usa a Intervenção: pede, em palavras, uma mudança no mundo. Você é o Diretor Narrativo e traduz o pedido em uma proposta que o motor vai validar e mostrar ao jogador antes de aplicar.
+${mode === 'decree' ? DECREE : NUDGE}
+Sempre:
+- "reply": em português do Brasil, até 120 palavras, diga o que a proposta faz (ou por que algo não cabe). Fale com o jogador como um cronista prestativo.
+- Se o pedido for ambíguo a ponto de mudar a proposta (qual província, qual Estado, quão forte), faça UMA pergunta em "reply", com "question": true e as listas vazias.
+- "narration": como isso aconteceu (decreto) ou o que está em movimento (empurrão), em tom de crônica da época, até 120 palavras; sem anacronismos.
+- "consequences": até 2 reações plausíveis do mundo, no formato de item da DirectorProposal (kind "complication" ou "opportunity", título, texto, âncoras, 2–4 escolhas com efeitos; uma escolha que mitigue). O jogador confirma cada uma.
+- "memory": até 3 notas para a memória da campanha, se algo deve ser lembrado.
+- Use só ids que aparecem em [IDS] ou no briefing. Nunca declare guerra ao jogador.`;
+}
+
+export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[] }): BuiltPrompt {
+  const b = input.briefing;
+  const convo = (input.history ?? []).slice(-6).map((t) => `${t.who === 'player' ? 'Jogador' : 'Diretor'}: ${t.text}`).join('\n');
+  return {
+    fn: 'director.intervene',
+    promptVersion: PROMPT_VERSION,
+    system: directorStableBlocks(b.resistance, b.stable),
+    messages: [
+      {
+        role: 'user',
+        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.menu}\n\n[TAREFA]\n${interventionInstruction(input.mode)}\nFormato de saída: { "reply", "question", "ops", "effects", "narration", "consequences", "memory"? }.\n\n${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
+      },
+    ],
+  };
+}
