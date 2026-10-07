@@ -441,11 +441,9 @@ export function MapView(props: Props) {
     const parts: string[] = [];
     for (const [a, b, d] of geo.edges) if (data.owner[a] !== data.owner[b]) parts.push(d);
     return parts.join('');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [geo, ownerSig]);
   const labels = useMemo(
     () => computeLabels(geo, data),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [geo, ownerSig, data.states],
   );
   useEffect(() => {

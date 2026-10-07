@@ -17,3 +17,76 @@ Append-only. Uma entrada por decisão não coberta pela documentação, ou que a
 **Decisão:** dividir em `docs/00-…10-*.md` + `PROMPTS.md`, `GLOSSARY.md`, `DECISIONS.md`, com índice e ordem de leitura em `docs/README.md`.
 **Alternativas consideradas:** manter arquivo único com sumário.
 **Consequências:** `CLAUDE.md` aponta para `docs/README.md`; referências cruzadas no formato `documento § seção`.
+
+## 2026-10-07 — Pipeline de mapa em Python + mapshaper
+**Contexto:** `docs/02` descreve o pipeline sem fixar linguagem; a geometria (dissolve, Voronoi, buffers, projeção) é muito mais madura em shapely/pyproj do que em JS puro.
+**Decisão:** `tools/map-pipeline` usa Python (shapely 2, pyproj) para estágios 1 e 3 e `mapshaper` (Node) para a simplificação topológica do estágio 2 (Visvalingam 15%). Projeção LCC `+lat_1=40 +lat_2=60 +lat_0=52 +lon_0=15`. A saída é só JSON em `packages/content/map/`; o jogo nunca roda Python.
+**Alternativas consideradas:** turf.js + d3-geo (lento e frágil para dissolve de 10 mil polígonos).
+**Consequências:** `pnpm map:build` exige `python3` com `shapely`, `pyproj`; o resultado está commitado, então jogar não exige nada disso.
+
+## 2026-10-07 — Fontes de geometria e licenças
+**Contexto:** Natural Earth admin-1 é grosso demais na Alemanha e na Polônia para as fronteiras de 1840.
+**Decisão:** Natural Earth 10m admin-1 + lagos (domínio público) como base; geoBoundaries DEU ADM3 (DL-DE-BY-2.0) e POL ADM2 (ODbL, agrupado por `shapeID` porque há powiats homônimos) para recortar os Estados alemães e a Polônia. Atribuições em `tools/map-pipeline/APPROXIMATIONS.md`.
+**Alternativas consideradas:** desenhar fronteiras de 1840 à mão (inviável), usar só NE (Saxônia/Turíngia irreconhecíveis).
+**Consequências:** o mapa (635 províncias) carrega obrigação de atribuição ODbL/DL-DE-BY.
+
+## 2026-10-07 — Limiares de fusão de províncias
+**Contexto:** a primeira passada gerou 1062 províncias, acima do alvo de `docs/02` (500–700).
+**Decisão:** fusão de unidades vizinhas do mesmo dono até ≥ 9 000 km² (periferia 20 000, deserto/tundra 150 000), divisão por k-means/Voronoi acima de 60 000 km²; lugares-chave (`keyplaces.csv`) nunca são fundidos (Heligolândia, Malta, cidades livres).
+**Consequências:** 635 províncias; `aliases.json` mapeia ids antigos/alternativos.
+
+## 2026-10-07 — Extensões da DSL
+**Contexto:** eventos e o Diretor precisavam de efeitos que `docs/04` não lista.
+**Decisão:** adicionados `as` (escopo: aplica efeitos como outro Estado), `nation.form`, `state.release`, `state.annex`, `state.setRuler`, `state.movementGoal`, `state.loan`. Todos têm peso/limite em `dsl-vocab.ts` e passam pelos mesmos caps do validador.
+**Consequências:** `packages/shared/src/dsl-vocab.ts`, `rules/effects.ts`, `rules/describe.ts`.
+
+## 2026-10-07 — Culturas e religiões por província limitadas a 3 entradas
+**Contexto:** a demografia por província precisa ser curável à mão e caber no estado salvo.
+**Decisão:** cada província guarda no máximo 3 culturas e 3 religiões (o resto é arredondado na maior). 59 culturas, 8 religiões.
+**Consequências:** tabelas `provinces-1840.*.csv`; aproximações em `packages/content/APPROXIMATIONS.md` (Hejaz, Arábia, Cazaquistão são blocos grosseiros).
+
+## 2026-10-07 — Rebeldes como Estados temporários
+**Contexto:** `docs/03 § 3.4` fala em "guerra civil" sem modelar o lado rebelde.
+**Decisão:** uma revolta cria um Estado temporário `Q??` (flag `rebel`) que controla as províncias de apoio; a guerra civil usa o mesmo sistema de frentes. Ao fim, o Estado rebelde morre e as províncias voltam ao dono ou formam o novo Estado (independência). Movimentos separatistas tomam só as províncias onde sua cultura é ≥ 25%.
+**Consequências:** `systems/war.ts` (`startCivilWar`, `concludeCivil`).
+
+## 2026-10-07 — Unificação "de baixo": plebiscitos e revoluções
+**Contexto:** só a formação por ≥ 60% de núcleos deixava Alemanha e Itália quase sempre sem formar em 1914 (A4 falhava).
+**Decisão:** (1) depois de 1848, menores da mesma nação com movimento nacional ≥ 50 podem votar a união com o campeão (Prússia/Piemonte) — o jogador recebe evento; (2) fragmentos de nação dividida sempre têm um movimento de unificação; (3) uma revolução nacional vitoriosa num menor proclama a união com o campeão; (4) terras sublevadas de outra nação vão ao campeão que faz fronteira (Lombardia 1859); (5) o campeão com ambição de unificação não sofre o próprio nacionalismo (−30 no alvo); (6) um rival que perdeu uma guerra para o campeão deixa de "disputar a liderança" (Königgrätz) e a IA prioriza essa guerra; (7) secundários pequenos (Duas Sicílias) podem votar com metade da chance.
+**Alternativas consideradas:** eventos roteirizados de 1866/1870 (contraria `docs/00`: nada é trilho).
+**Consequências:** `systems/nations.ts`, `systems/politics.ts`, `systems/war.ts`, `ai/ai.ts`. O limiar de 60% de `docs/03 § 5.5` não mudou.
+
+## 2026-10-07 — Intervenção estrangeira em revoltas e independência por impasse
+**Contexto:** revoltas nacionais no Império Otomano sempre perdiam; os Bálcãs nunca se moviam.
+**Decisão:** ao estourar uma revolta separatista, uma grande potência com motivo (contém o opressor, ambição de independência ou mesma religião dos rebeldes) pode intervir do lado rebelde; monarquias absolutas vizinhas podem esmagar revoluções liberais. Uma revolta nacional que ainda controla território após 18 meses (com patrono) ou 36 meses (sem) conquista a independência. A força de movimentos separatistas usa a concentração regional da cultura, não a fatia do império.
+**Consequências:** `systems/war.ts` (`interveneInRevolt`, `isSeparatist`), `systems/politics.ts` (`movementTarget`).
+
+## 2026-10-07 — Partilha e Questão Oriental como reivindicações datadas
+**Contexto:** sem motivo para guerras coloniais, Tunísia, Marrocos e Egito ficavam intocados até 1914.
+**Decisão:** a partir de anos históricos, a potência recebe CB permanente e a IA trata o alvo como presa colonial: FRA→TUN 1875, FRA→MOR 1895, ESP→MOR 1855, GBR→EGY 1878, AUS→OTT 1870, RUS→OTT 1850, RUS→PER 1860. Não é roteiro: a guerra só acontece se força, alianças e Concerto permitirem.
+**Consequências:** `systems/exterior.ts` (`SCRAMBLE`). Candidata a migrar para `packages/content` quando houver um schema de "reivindicações".
+
+## 2026-10-07 — Termos de paz: anexação de menores e cessões
+**Contexto:** guerras vitoriosas terminavam só com indenização porque capitais nunca podiam ser tomadas e províncias não ocupadas nunca eram cedidas.
+**Decisão:** um menor da mesma nação do vencedor, com capital e ≥ metade das terras ocupadas, pode ser anexado inteiro (nunca o Estado do jogador); sem província ocupada, uma vitória pode forçar a cessão de até 2 províncias de fronteira/núcleo (custo ×1,5–2). Uma "liberação" nunca toma terras de um Estado da própria nação.
+**Consequências:** `desiredTerms` em `systems/war.ts`.
+
+## 2026-10-07 — Calibração registrada
+**Contexto:** `docs/09 § 5` exige que os valores [AJUSTÁVEL] calibrados fiquem em `balance.json`.
+**Decisão:** `truceMonths` 60→24, `hardPeace` 60→40, `peaceCost.province` 2→1. Com isso, 20 execuções (sementes 1000–1019 e 2000–2019) passam A2, A3, A4 e A9. `tools/autorun --balance '<json>'` permite varreduras sem editar arquivos.
+**Consequências:** `packages/content/balance.json`, `reports/latest.md`. A8 (jogador-heurístico Sardenha) ainda fica abaixo da faixa (≈ 10–20% contra 40–70%): a resistência dos congressos e da França é forte demais para o jogador-heurístico atual; pendente.
+
+## 2026-10-07 — Jogador ausente: piloto automático e governo no exílio
+**Contexto:** o autorun precisa de um "jogador" dirigido pela IA, e `docs/06` não fecha o que acontece quando o Estado do jogador desaparece.
+**Decisão:** `meta.autopilot` faz a IA heurística jogar pelo jogador (usado pelo jogador-heurístico). Se o Estado do jogador é destruído, um evento de continuidade oferece seguir com o sucessor, com um Estado aparentado, ou observar no exílio (modo observador). O modo completo "Nação sem Estado" da Fase 6 não foi implementado.
+**Consequências:** `systems/territory.ts` (`continuityEvent`), `systems/hooks.ts`.
+
+## 2026-10-07 — LLM: esquema JSON com profundidade limitada e modo falso
+**Contexto:** structured outputs da API não aceitam esquemas recursivos ilimitados; a DSL é recursiva. Este ambiente de desenvolvimento não tem `ANTHROPIC_API_KEY`.
+**Decisão:** o conversor Zod→JSON Schema desenrola condições/efeitos até profundidade 4 (o validador do motor continua sendo a autoridade). O servidor tem `MP_FAKE_LLM=1`, que responde com fixtures gravadas, e o cliente cai para o modo offline (Diretor de fallback do motor) quando o servidor não responde.
+**Consequências:** `packages/llm`, `apps/server`. Nenhuma chamada real ao modelo foi testada.
+
+## 2026-10-07 — Determinismo: nada de estado em módulo
+**Contexto:** um contador de ids em escopo de módulo (`freshStateId`) fazia duas execuções do mesmo seed divergirem no mesmo processo.
+**Decisão:** todo contador vive em `GameState.meta` (`nextUid`); caches de módulo só para dados estáticos de conteúdo. Caches por `Ctx` (vizinhos, zonas de mar, alcance, alianças) são invalidados em toda mudança de dono/tratado.
+**Consequências:** teste de determinismo de 1000 turnos volta a passar; desempenho ≈ 12 ms/turno.

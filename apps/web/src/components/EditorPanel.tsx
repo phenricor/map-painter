@@ -85,7 +85,7 @@ export function EditorPanel() {
       g.editorPickRef.current = null;
     };
   });
-  useEffect(() => () => g.setEditorSelection([]), []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => g.setEditorSelection([]), []);
 
   const sName = (id: string) => states[id]?.name ?? id;
   const pName = (id: string) => c.province.get(id)?.name ?? id;

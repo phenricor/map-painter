@@ -80,7 +80,6 @@ export function useView<T>(fetcher: (e: Engine) => Promise<T>, deps: unknown[]):
     return () => {
       alive = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engine, rev, ...deps]);
   return v;
 }
