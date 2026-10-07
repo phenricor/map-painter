@@ -18,7 +18,7 @@ const zoomText = () => page.textContent('.map-zoom .z');
 
 await page.goto(base);
 await page.waitForSelector('.start-sheet', { timeout: 60000 });
-await page.tap('#st-SAR');
+await page.selectOption('.state-pick select', 'SAR');
 await shot('01-start');
 await page.tap('.start-actions .btn.primary');
 await page.waitForSelector('.topbar.is-mobile', { timeout: 30000 });

@@ -16,10 +16,15 @@ export interface Views {
 
 export type AdvanceMode = 'turn' | 'until' | 'year';
 export type Theme = 'auto' | 'light' | 'dark';
+export interface ToastAction {
+  label: string;
+  run: () => void;
+}
 export interface Toast {
   id: number;
   text: string;
   tone: 'good' | 'bad' | 'neutral';
+  action?: ToastAction;
 }
 export interface LlmStatus {
   checked: boolean;
@@ -54,6 +59,8 @@ interface GameCtx {
   postponeEvent: (uid: string) => void;
   audience: string | null;
   openAudience: (target: string | null) => void;
+  /** states the player dealt with lately (most recent first), for one-tap access */
+  recent: string[];
   llm: LlmStatus;
   /** LLM requests running in the background (Director, Chronicle) */
   thinking: { id: string; fn: string; since: number }[];
@@ -67,7 +74,7 @@ interface GameCtx {
   patchAi: (id: string, extra: Partial<AiLogEntry>) => void;
   aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string }) => Promise<{ data: T; id: string }>;
   toasts: Toast[];
-  toast: (text: string, tone?: Toast['tone']) => void;
+  toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
   editorSelection: string[];
   setEditorSelection: (ids: string[]) => void;
@@ -169,6 +176,46 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const gameKey = useRef(props.initial.top.player);
   gameKey.current = views.top.player;
 
+  // ------------------------------------------------------------- recent states (quick access)
+  const recentKey = `mp.recent.${props.initial.top.player}`;
+  const [recent, setRecent] = useState<string[]>(() => {
+    try {
+      return JSON.parse(storageGet(recentKey) ?? '[]') as string[];
+    } catch {
+      return [];
+    }
+  });
+  const touchState = useCallback(
+    (id: string | undefined) => {
+      if (!id || id === viewsRef0.current.top.player) return;
+      setRecent((r) => {
+        const n = [id, ...r.filter((x) => x !== id)].slice(0, 8);
+        storageSet(recentKey, JSON.stringify(n));
+        return n;
+      });
+    },
+    [recentKey],
+  );
+  const viewsRef0 = useRef(views);
+  viewsRef0.current = views;
+  const setPanelT = useCallback(
+    (p: Panel) => {
+      if (p && p.kind === 'state') {
+        touchState(p.id);
+        touchState((p as { target?: string }).target);
+      }
+      setPanel(p);
+    },
+    [touchState],
+  );
+  const openAudienceT = useCallback(
+    (t: string | null) => {
+      if (t) touchState(t);
+      setAudience(t);
+    },
+    [touchState],
+  );
+
   // ------------------------------------------------------------- AI log (kept in the save, outside the engine state)
   const aiLogRef = useRef<AiLogEntry[]>(props.aiLog ?? []);
   const [aiRev, setAiRev] = useState(0);
@@ -214,11 +261,11 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   );
   const aiLogFile = useCallback(() => ({ version: 1 as const, entries: aiLogRef.current }), []);
 
-  const toast = useCallback((text: string, tone: Toast['tone'] = 'neutral') => {
+  const toast = useCallback((text: string, tone: Toast['tone'] = 'neutral', action?: ToastAction) => {
     if (!text) return;
     const id = toastId.current++;
-    setToasts((t) => [...t.filter((x) => x.text !== text).slice(-3), { id, text, tone }]);
-    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'bad' ? 6000 : 4000);
+    setToasts((t) => [...t.filter((x) => x.text !== text).slice(-3), { id, text, tone, action }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 9000 : tone === 'bad' ? 6000 : 4000);
   }, []);
 
   const refresh = useCallback(async () => {
@@ -301,6 +348,9 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     setThinking([...inflight.current.values()].map((x) => ({ id: x.req.id, fn: x.req.fn, since: x.since })));
   }, []);
   const eventOpenRef = useRef<string | null>(null);
+  /** events the player has had in front of him / events that arrived in the background and were not opened yet */
+  const seenEvents = useRef(new Set<string>());
+  const unseenEvents = useRef(new Set<string>());
   const audienceRef = useRef<string | null>(null);
   const openNextEventRef = useRef<((v: Views) => void) | null>(null);
   const stopWait = useRef<(() => void) | null>(null);
@@ -348,9 +398,15 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       const v = await refresh();
       void updateUsage();
       // a proposal that lands between turns opens its event right away (during an advance, the loop does it)
-      if (!busyRef.current && !eventOpenRef.current && !audienceRef.current && v.events.length) openNextEventRef.current?.(v);
+      // a decision that lands between turns does not jump over what the player is doing: a notice offers it, and the
+      // next end of turn opens it first (unseenEvents)
+      const fresh = v.events.filter((e) => !seenEvents.current.has(e.uid));
+      if (!busyRef.current && fresh.length && !eventOpenRef.current) {
+        fresh.forEach((e) => unseenEvents.current.add(e.uid));
+        toast(fresh.length > 1 ? `${fresh.length} novos acontecimentos pedem uma decisão.` : `Novo acontecimento: ${fresh[0].title}`, 'neutral', { label: 'Ver', run: () => openNextEventRef.current?.(v) });
+      }
     },
-    [engine, refresh, updateUsage, aiFetch, patchAi],
+    [engine, refresh, updateUsage, aiFetch, patchAi, toast],
   );
   const handleLlm = useCallback(
     (reqs: LlmRequest[]) => {
@@ -464,11 +520,22 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   }, []);
   openNextEventRef.current = openNextEvent;
   eventOpenRef.current = eventOpen;
+  if (eventOpen) {
+    seenEvents.current.add(eventOpen);
+    unseenEvents.current.delete(eventOpen);
+  }
   audienceRef.current = audience;
 
   const advance = useCallback(
     async (m: AdvanceMode) => {
       if (busyRef.current) return;
+      // a decision that arrived in the background and was never opened comes first
+      const pending = views.events.find((e) => unseenEvents.current.has(e.uid));
+      if (pending) {
+        unseenEvents.current.clear();
+        setEventOpen(pending.uid);
+        return;
+      }
       busyRef.current = true;
       stopRef.current = false;
       postponed.current.clear();
@@ -556,7 +623,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       ticker,
       clearTicker: () => setTicker([]),
       panel,
-      setPanel,
+      setPanel: setPanelT,
       overlay,
       setOverlay,
       mode,
@@ -565,7 +632,8 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       openEvent: setEventOpen,
       postponeEvent,
       audience,
-      openAudience: setAudience,
+      openAudience: openAudienceT,
+      recent,
       llm,
       thinking,
       waitingLlm,
@@ -587,7 +655,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       exportFile,
       exitToMenu: () => void exitToMenu(),
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

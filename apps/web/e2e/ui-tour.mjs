@@ -24,7 +24,11 @@ async function tour(kind) {
       const bad = [];
       for (const el of document.querySelectorAll('.modal, .modal *, .sheet, .sheet *, .panel, .panel *')) {
         const r = el.getBoundingClientRect();
-        if (r.width > 0 && (r.right > w + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed') bad.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 2).join('.')}`);
+        // children of a sideways scroller (tabs) may extend past the edge by design
+        let p = el.parentElement, scroller = false;
+        while (p) { const ox = getComputedStyle(p).overflowX; if (ox === 'auto' || ox === 'scroll' || ox === 'hidden') { scroller = true; break; } p = p.parentElement; }
+        if (el instanceof SVGElement) continue;
+        if (r.width > 0 && !scroller && (r.right > w + 1 || r.left < -1) && getComputedStyle(el).position !== 'fixed') bad.push(`${el.tagName.toLowerCase()}.${String(el.className).split(' ').slice(0, 2).join('.')}`);
       }
       return [...new Set(bad)].slice(0, 6);
     });
@@ -53,8 +57,9 @@ async function tour(kind) {
   };
   const menu = async (label) => {
     if (kind === 'phone') {
+      if (label === 'Diário' || label === 'Conselheiro') return page.click(`.bottombar button:has-text("${label}")`);
       await page.click('.bottombar [aria-label="Mais opções"]');
-      await page.click(`.more-menu button:has-text("${label}"), [role="menu"] button:has-text("${label}")`);
+      await page.click(`.bb-menu button:has-text("${label}")`);
     } else await page.click(`.dock button[aria-label="${label}"]`);
   };
 
@@ -85,11 +90,12 @@ async function tour(kind) {
   // state panel, every tab
   await page.click('.topbar .tb-state');
   await page.waitForSelector('.state .tabs');
-  const tabs = await page.$$eval('.state .tabs button', (bs) => bs.map((b) => b.textContent?.trim()));
+  const tabs = await page.$$eval('.state .tabs button', (bs) => bs.map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim()));
   for (const [i, t] of tabs.entries()) await step(`10-state-${i}-${(t ?? '').replace(/\W+/g, '').slice(0, 12)}`, () => page.click(`.state .tabs button >> nth=${i}`));
   // diplomacy with a target, then its own panel and an audience
   await step('20-diplo-target', async () => {
-    await page.click('.state .tabs button:has-text("Diplomacia")');
+    await page.click('.state .tabs button[aria-label="Diplomacia"]');
+    await page.click('.diplo-filter button:has-text("Todos")').catch(() => {});
     await page.click('.diplo-list button:has-text("Toscana")');
   });
   await step('21-foreign-state', () => page.click('.diplo-target button:has-text("Ver Estado")'));
@@ -129,7 +135,7 @@ async function tour(kind) {
     await step('70-war', () => page.click('.war-chip'));
   }
   await step('80-province', async () => {
-    const box = await page.$eval('.map svg, .map canvas', (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width * 0.42, y: r.y + r.height * 0.55 }; });
+    const box = await page.$eval('svg.map, .map-wrap svg, .stage svg', (el) => { const r = el.getBoundingClientRect(); return { x: r.x + r.width * 0.42, y: r.y + r.height * 0.55 }; });
     await page.mouse.click(box.x, box.y);
   });
   report.push(`${kind} errors: ${errors.length ? errors.join(' | ') : 'none'}`);

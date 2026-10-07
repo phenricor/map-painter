@@ -449,7 +449,21 @@ export function diplomacyOverview(s: GameState) {
     .filter((id) => id !== player)
     .map((id) => {
       const att = attitude(ctx, id, player);
-      return { id, name: s.states[id].name, color: s.states[id].color, tier: s.states[id].tier, relation: Math.round(ctx.relation(player, id)), attitude: att.attitude, why: att.why, rank: ranking.indexOf(id) + 1, ally: ctx.allies(player).includes(id), atWar: ctx.atWarWith(player, id) };
+      return {
+        id,
+        name: s.states[id].name,
+        color: s.states[id].color,
+        tier: s.states[id].tier,
+        relation: Math.round(ctx.relation(player, id)),
+        attitude: att.attitude,
+        why: att.why,
+        rank: ranking.indexOf(id) + 1,
+        ally: ctx.allies(player).includes(id),
+        atWar: ctx.atWarWith(player, id),
+        neighbor: ctx.neighbors(player).includes(id),
+        /** why "improve relations" cannot be done now (null = it can): the list offers it in one tap */
+        improve: ctx.atWarWith(player, id) ? 'Em guerra.' : diploBlocked(ctx, player, id, 'improve_relations'),
+      };
     });
 }
 

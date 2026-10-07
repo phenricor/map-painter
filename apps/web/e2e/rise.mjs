@@ -27,9 +27,10 @@ await page.screenshot({ path: `${out}/rise-tab.png` });
 
 // 2. diplomacy with Austria → buy a province
 await page.evaluate(() => document.querySelector('.panel-close, .ph .close')?.click());
-await page.click('.state .tabs button:has-text("Diplomacia")');
+await page.click('.state .tabs button[aria-label="Diplomacia"]');
 await page.waitForSelector('.diplo-list, .diplo-target', { timeout: 10000 });
-await page.click('.diplo-list button:has-text("Império Austríaco")').catch(() => undefined);
+await page.click('.diplo-filter button:has-text("Todos")');
+  await page.click('.diplo-list button:has-text("Império Austríaco")').catch(() => undefined);
 await page.waitForSelector('.diplo-target', { timeout: 10000 });
 await page.click('.cessions summary');
 await page.waitForSelector('.cessions li', { timeout: 10000 });
@@ -38,7 +39,8 @@ await page.screenshot({ path: `${out}/cessions.png` });
 
 // 3. audience with France: the fake reply asks for concessions; offer the non-aggression pact and close
 await page.click('.diplo-target button:has-text("Todos os Estados")');
-await page.click('.diplo-list button:has-text("França")');
+await page.click('.diplo-filter button:has-text("Todos")');
+  await page.click('.diplo-list button:has-text("França")');
 await page.click('.diplo-target button:has-text("Pedir audiência")');
 await page.waitForSelector('.audience', { timeout: 10000 });
 await page.selectOption('.audience select >> nth=1', 'non_aggression');

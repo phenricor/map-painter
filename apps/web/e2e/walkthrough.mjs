@@ -3,6 +3,20 @@
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 
+// end of turn that tolerates an event landing at any moment (the Director answers in the background)
+async function endTurn(page) {
+  for (let a = 0; a < 6; a++) {
+    for (let k = 0; k < 4 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0', { timeout: 3000 }).catch(() => {});
+    try {
+      await page.click('.tb-actions .btn.primary', { timeout: 3000 });
+      return;
+    } catch {
+      await page.waitForTimeout(300);
+    }
+  }
+  throw new Error('end of turn kept being blocked');
+}
+
 const out = process.argv[2] ?? 'test-results';
 const base = process.env.BASE_URL ?? 'http://localhost:5173/';
 const theme = process.env.THEME ?? 'light';
@@ -55,7 +69,7 @@ await shot('04-ambition');
 
 let eventShots = 0;
 for (let i = 0; i < 12; i++) {
-  await page.click('.tb-actions .btn.primary');
+  await endTurn(page);
   await page.waitForFunction(() => !document.querySelector('.tb-actions .btn.primary[disabled]'), null, { timeout: 30000 });
   await page.waitForTimeout(150);
   for (let k = 0; k < 4 && (await page.$('.modal.event')); k++) {
@@ -84,7 +98,7 @@ for (let i = 0; i < tabs.length; i++) {
   await shot(`08-state-${i}-${tabs[i].toLowerCase().replace(/[^a-z]+/g, '-')}`);
 }
 // diplomacy target
-await page.click('.state .tabs button:has-text("Diplomacia")');
+await page.click('.state .tabs button[aria-label="Diplomacia"]');
 await page.waitForSelector('.diplo-row');
 await page.click('.diplo-row:has-text("França")');
 await page.waitForSelector('.diplo-opts');
@@ -147,19 +161,20 @@ await shot('18-tooltip-treasury');
 await page.keyboard.press('Home');
 await page.click('.dock button[aria-label="Salvar"]').catch(() => {});
 await page.click('.tb-state');
-await page.click('.state .tabs button:has-text("Diplomacia")');
+await page.click('.state .tabs button[aria-label="Diplomacia"]');
 await page.click('.diplo-row:has-text("Modena")');
 await page.click('.declare-war .btn.danger');
 await page.click('.declare-war .btn.danger:has-text("Confirmar")');
 await page.waitForTimeout(400);
 for (let i = 0; i < 4; i++) {
-  await page.click('.tb-actions .btn.primary');
+  await endTurn(page);
   await page.waitForFunction(() => !document.querySelector('.tb-actions .btn.primary[disabled]'), null, { timeout: 30000 });
   for (let k = 0; k < 4 && (await page.$('.modal.event')); k++) {
     await page.click('.modal.event .choice >> nth=0');
     await page.waitForTimeout(300);
   }
 }
+for (let k = 0; k < 4 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0').catch(() => {});
 const warAlert = await page.$('.alert.war .link');
 if (warAlert) {
   await warAlert.click();

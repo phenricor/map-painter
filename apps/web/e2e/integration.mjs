@@ -20,7 +20,8 @@ await page.waitForTimeout(800);
 
 async function openAudience() {
   await page.click('.topbar .tb-state');
-  await page.click('.state .tabs button:has-text("Diplomacia")');
+  await page.click('.state .tabs button[aria-label="Diplomacia"]');
+  await page.click('.diplo-filter button:has-text("Todos")');
   await page.click('.diplo-list button:has-text("Toscana")');
   await page.waitForSelector('.diplo-target');
   await page.click('.diplo-target button:has-text("Ver Estado")');

@@ -5,6 +5,7 @@ import { LIGHT, DARK, mix } from '../lib/color';
 import { TIER_PT } from '../lib/format';
 import { PRESETS } from './SettingsModal';
 import { storageGet } from '../game/GameContext';
+import { useIsMobile } from '../lib/mobile';
 
 export interface StartOptions {
   playerState: string;
@@ -44,6 +45,7 @@ export function StartScreen(props: {
   }, [props.playable]);
   const cur = props.playable.find((p) => p.id === sel);
   const hasAutosave = !!storageGet('mp.autosave');
+  const mobile = useIsMobile();
   useEffect(() => {
     document.getElementById(`st-${sel}`)?.scrollIntoView({ block: 'nearest' });
   }, [sel]);
@@ -56,7 +58,24 @@ export function StartScreen(props: {
           <h1>Map Painter</h1>
           <p className="start-sub">Europa, janeiro de 1840. Escolha um trono e declare o que ele há de ser.</p>
         </header>
+        <SavedGames busy={props.busy} onLoad={props.onLoadSave} />
         <div className="start-cols">
+          {mobile ? (
+            <label className="field state-pick">
+              <span>Estado (ou toque no mapa)</span>
+              <select value={sel} onChange={(e) => setSel(e.target.value)}>
+                {groups.map(([tier, list]) => (
+                  <optgroup key={tier} label={TIER_PT[tier] ?? tier}>
+                    {list.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({p.provinces})
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+            </label>
+          ) : (
           <nav className="state-list" aria-label="Estados jogáveis">
             {groups.map(([tier, list]) => (
               <div key={tier}>
@@ -75,6 +94,7 @@ export function StartScreen(props: {
               </div>
             ))}
           </nav>
+          )}
           <div className="start-detail">
             {cur && (
               <>
@@ -123,7 +143,7 @@ export function StartScreen(props: {
               </button>
             </label>
             {props.error && <p className="neg small">{props.error}</p>}
-            <SavedGames busy={props.busy} onLoad={props.onLoadSave} />
+        </footer>
             <div className="start-actions">
               <button className="btn primary big" disabled={props.busy || !cur} onClick={() => props.onStart({ playerState: sel, seed: seed.trim() || randomSeed(), preset, name: `${cur?.name ?? sel}, ${seed}` })}>
                 {props.busy ? 'Preparando a Europa…' : `Começar como ${cur?.name ?? sel}`}
@@ -148,7 +168,6 @@ export function StartScreen(props: {
                 }}
               />
             </div>
-        </footer>
       </section>
     </div>
   );

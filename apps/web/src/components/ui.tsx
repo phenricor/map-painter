@@ -130,8 +130,11 @@ export function Swatch({ color, size = 12 }: { color: string; size?: number }) {
   return <span className="swatch" style={{ background: color, width: size, height: size }} aria-hidden />;
 }
 
-/** Modal shell with focus trap-lite and Esc handled by the global key handler. */
-export function Modal(props: { title?: string; onClose: () => void; children: ReactNode; className?: string; wide?: boolean; labelledBy?: string }) {
+/**
+ * Modal shell (kit): fixed header, one scrolling body, optional footer pinned at the bottom. On phones it fills the
+ * screen. Focus trap-lite; Esc is handled by the global key handler.
+ */
+export function Modal(props: { title?: string; onClose: () => void; children: ReactNode; className?: string; wide?: boolean; labelledBy?: string; footer?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -150,21 +153,39 @@ export function Modal(props: { title?: string; onClose: () => void; children: Re
             </button>
           </header>
         )}
-        {props.children}
+        <div className="modal-body">{props.children}</div>
+        {props.footer && <footer className="modal-foot">{props.footer}</footer>}
       </div>
     </div>
   );
 }
 
-export function Tabs<T extends string>(props: { tabs: { id: T; label: string; disabled?: boolean; icon?: string }[]; value: T; onChange: (t: T) => void }) {
+/**
+ * Tabs (kit). One row that scrolls sideways when it does not fit. `compact` shows icons only (the label is the
+ * tooltip and is announced) with the current tab's name beside them — for panels with many tabs.
+ */
+export function Tabs<T extends string>(props: { tabs: { id: T; label: string; disabled?: boolean; icon?: string }[]; value: T; onChange: (t: T) => void; compact?: boolean }) {
+  const cur = props.tabs.find((t) => t.id === props.value);
   return (
-    <div className="tabs" role="tablist">
-      {props.tabs.map((t) => (
-        <button key={t.id} role="tab" aria-selected={props.value === t.id} className={props.value === t.id ? 'on' : ''} disabled={t.disabled} onClick={() => props.onChange(t.id)}>
-          {t.icon && <Icon name={t.icon} />}
-          {t.label}
-        </button>
-      ))}
+    <div className={`tabs-wrap ${props.compact ? 'compact' : ''}`}>
+      <div className="tabs" role="tablist">
+        {props.tabs.map((t) => (
+          <button
+            key={t.id}
+            role="tab"
+            aria-selected={props.value === t.id}
+            aria-label={props.compact ? t.label : undefined}
+            title={props.compact ? t.label : undefined}
+            className={props.value === t.id ? 'on' : ''}
+            disabled={t.disabled}
+            onClick={() => props.onChange(t.id)}
+          >
+            {t.icon && <Icon name={t.icon} />}
+            {(!props.compact || !t.icon) && t.label}
+          </button>
+        ))}
+      </div>
+      {props.compact && cur && <span className="tabs-current">{cur.label}</span>}
     </div>
   );
 }

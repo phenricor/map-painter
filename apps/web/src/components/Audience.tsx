@@ -5,6 +5,7 @@ import { ROLE_PT } from '../lib/format';
 import { Modal, STBar } from './ui';
 import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
 import { Icon } from './icons';
+import { useIsMobile } from '../lib/mobile';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
 const TOPIC_PT: Record<string, string> = {
@@ -166,6 +167,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [agenda, setAgenda] = useState<AgendaDraft | null>(null);
   const [agendaParams, setAgendaParams] = useState<Record<string, unknown> | null>(null);
   const [framing, setFraming] = useState(false);
+  const mobile = useIsMobile();
+  const [sideOpen, setSideOpen] = useState(true);
   const [counter, setCounter] = useState<CounterView | null>(null);
   const [taken, setTaken] = useState<CounterView | null>(null);
   const keepSession = useRef(false);
@@ -345,6 +348,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       }
       if (rep.memory?.length) setNotes((n) => [...n, ...rep.memory!].slice(-4));
       setHistory([...h, { who: 'them', text: rep.reply }]);
+      if (mobile && prior.length === 0) setSideOpen(false);
       setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: message } : null);
       const co = rep.counterOffer ? await g.engine.counterOffer(target, rep.counterOffer) : null;
       setCounter(co && !(taken && co.topic === taken.topic) ? (co as CounterView) : null);
@@ -404,6 +408,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         <p className="neg">{props.canAudience.reason}.</p>
       ) : (
         <div className="aud-grid">
+          <details className="aud-side-wrap" open={!mobile || sideOpen} onToggle={(e) => setSideOpen((e.target as HTMLDetailsElement).open)}>
+            <summary className="aud-summary">
+              {TOPIC_PT[topic] ?? topic} · {base?.impossible ? 'fora de cogitação' : base ? `${Math.round(base.S + session + offer.value)}/${base.T}` : '…'} · humor {MOOD_PT[mood] ?? mood}
+              {asks.length ? ` · ${asks.length} pedido${asks.length > 1 ? 's' : ''}` : ''}
+              {counter ? ' · contraproposta' : ''}
+            </summary>
           <div className="aud-side">
             <label className="field">
               <span>Interlocutor</span>
@@ -566,6 +576,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             {reason && <p className="small quiet">{reason}</p>}
             {promise && <p className="small">Promessa registrada: {promise.summary}</p>}
           </div>
+          </details>
           <div className="aud-chat">
             <div className="msgs" ref={scroll}>
               {history.length === 0 && <p className="quiet small">Apresente seus argumentos. Argumentos repetidos não convencem ninguém.</p>}
@@ -587,7 +598,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                 </div>
               )}
             </div>
-            <div className="row gap">
+            <div className="aud-bottom">
+            <div className="aud-compose">
               <textarea
                 rows={2}
                 value={text}
@@ -605,7 +617,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                 {topic === 'open_agenda' && !agendaParams ? 'Montar a pauta' : 'Enviar'}
               </button>
             </div>
-            <div className="row gap">
+            <div className="row gap wrap aud-actions">
               <button className="btn small primary" onClick={close} disabled={!canClose || sending} title={canClose ? 'O motor confere a posição contra o limiar e aplica o acordo' : whyNot}>
                 Fechar acordo{offer.value ? ' com contrapartidas' : ''}
               </button>
@@ -614,6 +626,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
               </button>
             </div>
             {whyNot && history.length > 0 && <p className="small quiet">{whyNot}</p>}
+            </div>
           </div>
         </div>
       )}
