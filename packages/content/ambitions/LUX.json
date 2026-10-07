@@ -1,0 +1,163 @@
+[
+  {
+    "id": "LUX.historical.neutral_grand_duchy",
+    "state": "LUX",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver na Confederação: o grão-ducado neutro",
+    "text": "Luxemburgo é grão-ducado do rei dos Países Baixos, membro da Confederação e fortaleza federal com guarnição prussiana. Pequeno demais para escolher, deve sobreviver a todos.",
+    "themes": [
+      "neutrality",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "orange_link",
+        "title": "O vínculo com Haia",
+        "description": "Boas relações com o grão-duque-rei.",
+        "condition": [
+          "relations",
+          "LUX",
+          "NLD",
+          40
+        ],
+        "requires": [],
+        "hint": "Guilherme II é mais liberal que o pai."
+      },
+      {
+        "id": "own_constitution",
+        "title": "Constituição própria",
+        "description": "Luxemburgo recebe uma constituição.",
+        "condition": [
+          "reform",
+          "LUX",
+          "constitution",
+          1
+        ],
+        "requires": [
+          "orange_link"
+        ],
+        "hint": "A constituição de 1841 e depois a de 1848."
+      },
+      {
+        "id": "neutral",
+        "title": "A neutralidade de Londres",
+        "description": "Luxemburgo sobrevive à crise de 1867, nem francês nem prussiano.",
+        "condition": [
+          "and",
+          [
+            "exists",
+            "LUX"
+          ],
+          [
+            "owns",
+            "LUX",
+            "PROV_LUXEMBOURG"
+          ],
+          [
+            "dateAfter",
+            "1868-01"
+          ]
+        ],
+        "requires": [
+          "own_constitution"
+        ],
+        "hint": "Uma conferência em Londres pode desmilitarizar a fortaleza."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "NLD",
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.4,
+      "reform": 0.4,
+      "riskTolerance": 0.05
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "LUX.alt.full_independence",
+    "state": "LUX",
+    "historical": false,
+    "weight": 1,
+    "title": "Independência plena",
+    "text": "Mir wëlle bleiwe wat mir sinn. Luxemburgo não é nem holandês, nem belga, nem alemão: deve ter dinastia e soberania próprias.",
+    "themes": [
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "identity",
+        "title": "Identidade luxemburguesa",
+        "description": "Estabilidade e consciência nacional.",
+        "condition": [
+          "stability",
+          "LUX",
+          30
+        ],
+        "requires": [],
+        "hint": "O ferro do sul e o Zollverein trazem prosperidade."
+      },
+      {
+        "id": "friends",
+        "title": "Garantias estrangeiras",
+        "description": "Londres e Paris apoiam a independência.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "LUX",
+            "GBR",
+            40
+          ],
+          [
+            "relations",
+            "LUX",
+            "FRA",
+            30
+          ]
+        ],
+        "requires": [
+          "identity"
+        ],
+        "hint": "Ser útil como Estado-tampão."
+      },
+      {
+        "id": "independence",
+        "title": "Fim da união pessoal",
+        "description": "Luxemburgo independente.",
+        "condition": [
+          "independent",
+          "LUX"
+        ],
+        "requires": [
+          "friends"
+        ],
+        "hint": "A extinção da linha masculina de Orange abriria o caminho."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "BEL"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.4,
+      "reform": 0.4,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [
+      "NLD"
+    ],
+    "targets": []
+  }
+]

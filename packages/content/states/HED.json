@@ -1,0 +1,60 @@
+{
+  "id": "HED",
+  "name": "Hesse-Darmstadt",
+  "adjective": "hessiano",
+  "color": "#6a60a6",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_LOUIS_II_HESSE",
+  "heir": "CHAR_LOUIS_III_HESSE",
+  "headOfGovernment": "CHAR_DU_THIL",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 25,
+  "legitimacy": 65,
+  "prestige": 5,
+  "army": {
+    "size": 10,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.45,
+  "industry": 1,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "HED.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 30
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Grão-ducado dividido em duas partes, com Mainz como fortaleza federal."
+}

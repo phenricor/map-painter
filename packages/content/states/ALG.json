@@ -1,0 +1,48 @@
+{
+  "id": "ALG",
+  "name": "Emirado de Abd el-Kader",
+  "adjective": "argelino",
+  "color": "#a08060",
+  "tier": "insurgent",
+  "government": "theocracy",
+  "rulingIdeology": "clerical",
+  "primaryCulture": "arab",
+  "acceptedCultures": [
+    "berber"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_ABD_EL_KADER",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 25,
+  "legitimacy": 75,
+  "prestige": 15,
+  "army": {
+    "size": 25,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0,
+  "tech": {
+    "industry": 0.35,
+    "military": 0.5,
+    "naval": 0.1,
+    "admin": 0.35
+  },
+  "reforms": {},
+  "flags": {
+    "holy_war": true,
+    "tafna_treaty_broken": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false,
+  "notes": "Tribos do interior argelino em jihad contra a França; não jogável na v1."
+}

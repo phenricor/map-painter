@@ -1,0 +1,377 @@
+[
+  {
+    "id": "NLD.historical.empire_of_the_indies",
+    "state": "NLD",
+    "historical": true,
+    "weight": 1,
+    "title": "Império das Índias",
+    "text": "O sistema de cultivo de Java enche o tesouro de Haia. Aceita a perda da Bélgica, o reino deve viver do mar e das Índias, com uma constituição que acalme os liberais.",
+    "themes": [
+      "colonial",
+      "naval",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "accept_belgium",
+        "title": "Aceitar a Bélgica",
+        "description": "Haia normaliza relações com Bruxelas.",
+        "condition": [
+          "relations",
+          "NLD",
+          "BEL",
+          30
+        ],
+        "requires": [],
+        "hint": "Guilherme I abdicou; seu filho pode virar a página."
+      },
+      {
+        "id": "thorbecke",
+        "title": "A Constituição de Thorbecke",
+        "description": "Responsabilidade ministerial e eleições diretas.",
+        "condition": [
+          "reform",
+          "NLD",
+          "constitution",
+          3
+        ],
+        "requires": [
+          "accept_belgium"
+        ],
+        "hint": "O medo de 1848 converteu Guilherme II ao liberalismo \"da noite para o dia\"."
+      },
+      {
+        "id": "navy",
+        "title": "A frota das Índias",
+        "description": "Uma marinha capaz de proteger o arquipélago.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.NLD.navy.ships"
+          ],
+          50
+        ],
+        "requires": [
+          "thorbecke"
+        ],
+        "hint": "O tesouro colonial paga os navios."
+      },
+      {
+        "id": "outer_islands",
+        "title": "As ilhas exteriores",
+        "description": "O domínio holandês se estende além de Java.",
+        "condition": [
+          "colonyCount",
+          "NLD",
+          5
+        ],
+        "requires": [
+          "navy"
+        ],
+        "hint": "Bali, Bornéu, e um dia Aceh."
+      },
+      {
+        "id": "indies_empire",
+        "title": "Um império comercial",
+        "description": "Rico, liberal e senhor das Índias.",
+        "condition": [
+          "and",
+          [
+            "colonyCount",
+            "NLD",
+            5
+          ],
+          [
+            "industryTotal",
+            "NLD",
+            11
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.NLD.navy.ships"
+            ],
+            50
+          ]
+        ],
+        "requires": [
+          "thorbecke",
+          "outer_islands"
+        ],
+        "hint": "Abrir as Índias ao capital privado depois do fim do sistema de cultivo."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.1,
+      "industrialize": 0.5,
+      "reform": 0.5,
+      "riskTolerance": 0.25
+    },
+    "redLines": [
+      {
+        "description": "Luxemburgo não será vendido à França",
+        "condition": [
+          "not",
+          [
+            "owns",
+            "FRA",
+            "PROV_LUXEMBOURG"
+          ]
+        ],
+        "against": [
+          "FRA",
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "NLD.alt.united_netherlands",
+    "state": "NLD",
+    "historical": false,
+    "weight": 0.7,
+    "title": "Países Baixos unidos",
+    "text": "A revolta de 1830 foi um motim de padres e afrancesados. As Dezessete Províncias devem ser reunidas sob a Casa de Orange.",
+    "themes": [
+      "unification",
+      "dynastic",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Rearmar",
+        "description": "Um exército capaz de outra Campanha dos Dez Dias.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.NLD.army.size"
+          ],
+          80
+        ],
+        "requires": [],
+        "hint": "O tesouro colonial paga; os Estados Gerais resmungam."
+      },
+      {
+        "id": "prussian_friend",
+        "title": "O cunhado prussiano",
+        "description": "Berlim apoia as pretensões de Orange.",
+        "condition": [
+          "relations",
+          "NLD",
+          "PRU",
+          50
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os laços dinásticos com os Hohenzollern são antigos."
+      },
+      {
+        "id": "antwerp",
+        "title": "Antuérpia",
+        "description": "A grande cidade do Escalda volta a ser holandesa.",
+        "condition": [
+          "owns",
+          "NLD",
+          "PROV_ANTWERP"
+        ],
+        "requires": [
+          "prussian_friend"
+        ],
+        "hint": "Os orangistas flamengos ainda existem; Londres não deve ver nisso uma ameaça."
+      },
+      {
+        "id": "brussels",
+        "title": "Bruxelas",
+        "description": "O reino de 1815 é restaurado.",
+        "condition": [
+          "owns",
+          "NLD",
+          "PROV_BRUSSELS"
+        ],
+        "requires": [
+          "antwerp"
+        ],
+        "hint": "Uma Bélgica em crise e sem a garantia das potências."
+      },
+      {
+        "id": "united_netherlands",
+        "title": "Os Países Baixos unidos",
+        "description": "O Reino Unido dos Países Baixos renasce.",
+        "condition": [
+          "formed",
+          "united_netherlands",
+          "NLD"
+        ],
+        "requires": [
+          "brussels"
+        ],
+        "hint": "Liège e Luxemburgo completam o reino."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "PRU"
+      ],
+      "contain": [
+        "BEL",
+        "FRA"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.3,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [
+      {
+        "description": "Luxemburgo não será vendido à França",
+        "condition": [
+          "not",
+          [
+            "owns",
+            "FRA",
+            "PROV_LUXEMBOURG"
+          ]
+        ],
+        "against": [
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "BEL",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_ANTWERP",
+      "PROV_BRUSSELS",
+      "PROV_LIEGE"
+    ]
+  },
+  {
+    "id": "NLD.alt.rhine_entrepot",
+    "state": "NLD",
+    "historical": false,
+    "weight": 1,
+    "title": "O entreposto do Reno",
+    "text": "Roterdã e Amsterdã são a foz da Alemanha. Livre-comércio com o Zollverein e boas relações com Londres farão dos Países Baixos o armazém do continente.",
+    "themes": [
+      "industrialization",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "british_trade",
+        "title": "Amizade com Londres",
+        "description": "Comércio livre com a Grã-Bretanha.",
+        "condition": [
+          "relations",
+          "NLD",
+          "GBR",
+          50
+        ],
+        "requires": [],
+        "hint": "Abolir os direitos diferenciais de navegação."
+      },
+      {
+        "id": "zollverein_deal",
+        "title": "Acordo com o Zollverein",
+        "description": "Uma união aduaneira com a Prússia.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "NLD",
+            "PRU",
+            "customs_union"
+          ],
+          [
+            "relations",
+            "NLD",
+            "PRU",
+            60
+          ]
+        ],
+        "requires": [
+          "british_trade"
+        ],
+        "hint": "A navegação livre do Reno vale mais que tarifas."
+      },
+      {
+        "id": "industry",
+        "title": "Fábricas e canais",
+        "description": "Indústria e infraestrutura modernas.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "NLD",
+            12
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_AMSTERDAM.infrastructure"
+            ],
+            4
+          ]
+        ],
+        "requires": [
+          "zollverein_deal"
+        ],
+        "hint": "O canal do Mar do Norte e as ferrovias para a Renânia."
+      },
+      {
+        "id": "entrepot",
+        "title": "O armazém da Europa",
+        "description": "Próspero, neutro e em paz.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "NLD"
+          ],
+          [
+            "industryTotal",
+            "NLD",
+            14
+          ],
+          [
+            "stability",
+            "NLD",
+            40
+          ]
+        ],
+        "requires": [
+          "industry"
+        ],
+        "hint": "Nenhuma aventura; só comércio."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.8,
+      "reform": 0.5,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

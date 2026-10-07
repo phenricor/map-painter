@@ -1,0 +1,288 @@
+// The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import type { GameState, PlayerAction, Ambition } from '@mp/shared';
+import { addMonths, sortedIds } from '@mp/shared';
+import { Ctx, type StepOutput } from './ctx';
+import { aiMonthly } from './ai/ai';
+import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
+import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, mobilize, sideOf } from './systems/war';
+import { computeEconomy, startInvestment } from './systems/economy';
+import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
+import { charactersMonthly } from './systems/characters';
+import { techYearly } from './systems/tech';
+import { exteriorYearly, claimColony } from './systems/exterior';
+import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
+import { ambitionsMonthly } from './systems/ambitions';
+import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
+import { worldSummary } from './director/briefing';
+import { recalcTiers, prestigeYearly } from './systems/rank';
+import { applyIntervention } from './systems/intervention';
+import { nationsYearly, canFormNation, formNation } from './systems/nations';
+import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
+import { applyAudience, promisesMonthly } from './systems/audience';
+import { applyEditorOp } from './systems/editor';
+import { chronicleYearly } from './systems/chronicle';
+import { addMemoryNotes, forgetMemory } from './systems/memory';
+
+export interface ActionResult {
+  action: PlayerAction['type'];
+  ok: boolean;
+  text: string;
+}
+export interface StepResult {
+  state: GameState;
+  out: StepOutput & { results: ActionResult[] };
+}
+
+/** Pure step: clones the state, then mutates the clone. */
+export function step(state: GameState, actions: PlayerAction[] = []): StepResult {
+  const s = structuredClone(state);
+  return stepInPlace(s, actions);
+}
+
+/** Mutating step (autorun / worker hot path). */
+export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepResult {
+  const ctx = new Ctx(s);
+  const results: ActionResult[] = [];
+  // 1. input
+  for (const a of actions) {
+    s.log.push({ turn: s.meta.turn, kind: 'player', action: a });
+    results.push(applyAction(ctx, a));
+  }
+  // 2–13 systems
+  aiMonthly(ctx);
+  diplomacyMonthly(ctx);
+  congressMonthly(ctx);
+  warsMonthly(ctx);
+  ctx.invalidate();
+  economyCycles(ctx);
+  computeEconomy(ctx);
+  politicsMonthly(ctx);
+  charactersMonthly(ctx);
+  promisesMonthly(ctx);
+  if (s.meta.date.month === 1) {
+    techYearly(ctx);
+    exteriorYearly(ctx);
+    nationsYearly(ctx);
+  }
+  scriptedEventsMonthly(ctx);
+  ambitionsMonthly(ctx);
+  directorMonthly(ctx);
+  expirePending(ctx);
+  if (s.meta.date.month === 12) chronicleYearly(ctx);
+  if (s.meta.date.month === 1) {
+    prestigeYearly(ctx);
+    recalcTiers(ctx);
+  }
+  // advance time
+  s.meta.turn += 1;
+  s.meta.date = addMonths(s.meta.date, 1);
+  // freeze the Director's world summary for the new year before anyone reads it (prompt cache, pure UI reads)
+  if (s.director.worldSummary.year !== s.meta.date.year) worldSummary(new Ctx(s));
+  return { state: s, out: { ...ctx.out, results } };
+}
+
+function economyCycles(ctx: Ctx): void {
+  const s = ctx.s;
+  if (s.meta.date.month === 1 && s.worldFlags[`crisis_${s.meta.date.year}`] !== undefined) {
+    const vol = s.settings.volatility / 100;
+    s.worldFlags.crisis_active = s.meta.turn + Math.round(ctx.bal.economy.crisisMonths * (0.7 + 0.6 * vol));
+    ctx.chronicle('economy.crisis', [], `Pânico financeiro: bancos quebram de Londres a Viena e a crise de ${s.meta.date.year} se espalha pelas cidades industriais.`, {}, 3);
+  }
+  if (typeof s.worldFlags.crisis_active === 'number' && s.meta.turn >= s.worldFlags.crisis_active) {
+    delete s.worldFlags.crisis_active;
+    ctx.chronicle('economy.crisis', [], 'A crise econômica arrefece; o crédito volta a circular.', {}, 1);
+  }
+}
+
+function ok(action: PlayerAction['type'], text: string): ActionResult {
+  return { action, ok: true, text };
+}
+function fail(action: PlayerAction['type'], text: string): ActionResult {
+  return { action, ok: false, text };
+}
+
+export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
+  const s = ctx.s;
+  const me = ctx.player;
+  const st = s.states[me];
+  switch (a.type) {
+    case 'noop':
+      return ok(a.type, '');
+    case 'event.choose': {
+      const err = chooseEvent(ctx, a.uid, a.choiceId);
+      return err ? fail(a.type, err) : ok(a.type, 'Decisão tomada.');
+    }
+    case 'budget.set':
+      st.budgetPriorities = { ...a.priorities };
+      return ok(a.type, 'Prioridades de orçamento atualizadas.');
+    case 'tax.set':
+      st.taxLevel = a.level;
+      return ok(a.type, 'Impostos ajustados.');
+    case 'tariff.set':
+      st.tariffLevel = a.level;
+      return ok(a.type, 'Tarifas ajustadas.');
+    case 'invest':
+      return startInvestment(ctx, me, a.kind, a.province) ? ok(a.type, 'Investimento iniciado.') : fail(a.type, 'Investimento não permitido ou tesouro insuficiente.');
+    case 'reform.propose': {
+      const r = proposeReform(ctx, me, a.reform, a.direction);
+      if (r.wait) return fail(a.type, `Essa reforma já foi proposta este ano; de novo em ${r.wait} mês(es).`);
+      if (!r.passed && r.chance === 0) return fail(a.type, 'Reforma já no limite.');
+      return r.passed ? ok(a.type, 'Reforma aprovada.') : fail(a.type, `Reforma rejeitada (chance era ${Math.round(r.chance * 100)}%). Nova proposta em ${REFORM_COOLDOWN} meses.`);
+    }
+    case 'diplo': {
+      const r = playerDiplomacy(ctx, a.target, a.action, a.params);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'diplo.reply': {
+      const msg = s.diplomacy.incoming.find((m) => m.id === a.messageId);
+      if (msg?.action === 'propose_peace') {
+        s.diplomacy.incoming = s.diplomacy.incoming.filter((m) => m.id !== a.messageId);
+        const w = s.wars[String(msg.params?.war)];
+        if (!w) return fail(a.type, 'A guerra já terminou.');
+        if (!a.accept) return ok(a.type, 'Proposta de paz recusada.');
+        const side = sideOf(w, msg.from);
+        concludePeace(ctx, w, msg.params?.terms as never, side ?? 'none');
+        return ok(a.type, 'Paz assinada.');
+      }
+      return ok(a.type, replyToMessage(ctx, a.messageId, a.accept));
+    }
+    case 'war.declare': {
+      const w = declareWar(ctx, me, a.target, a.goal);
+      if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
+      const foes = w.defenders.slice(1).map((x) => ctx.stateName(x));
+      const friends = w.attackers.slice(1).map((x) => ctx.stateName(x));
+      return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}`);
+    }
+    case 'war.front': {
+      const w = s.wars[a.warId];
+      const f = w?.fronts.find((x) => x.id === a.frontId);
+      if (!w || !f) return fail(a.type, 'Frente inexistente.');
+      st.frontOrders = st.frontOrders ?? {};
+      const key = `${a.warId}/${a.frontId}`;
+      const cur = st.frontOrders[key] ?? { share: 1, posture: f.attacker === me ? f.attackerPosture : f.defenderPosture };
+      if (a.share !== undefined) cur.share = Math.max(0, Math.min(1, a.share));
+      if (a.posture) {
+        cur.posture = a.posture;
+        if (f.attacker === me) f.attackerPosture = a.posture;
+        else f.defenderPosture = a.posture;
+      }
+      st.frontOrders[key] = cur;
+      return ok(a.type, 'Ordens enviadas à frente.');
+    }
+    case 'war.mobilize':
+      mobilize(ctx, me, a.mobilize);
+      return ok(a.type, a.mobilize ? 'Exército mobilizado.' : 'Exército desmobilizado.');
+    case 'peace.propose': {
+      const w = s.wars[a.warId];
+      if (!w) return fail(a.type, 'Guerra inexistente.');
+      const r = evaluatePeaceProposal(ctx, w, me, a.terms);
+      if (!r.accept) return fail(a.type, r.reason);
+      const side = sideOf(w, me);
+      const white = a.terms.every((t) => t.kind === 'white_peace');
+      concludePeace(ctx, w, a.terms, white ? 'none' : side ?? 'none');
+      return ok(a.type, 'Paz assinada.');
+    }
+    case 'nation.form': {
+      const r = canFormNation(ctx, me, a.nation);
+      if (!r.ok) return fail(a.type, r.reason);
+      formNation(ctx, me, a.nation);
+      return ok(a.type, 'Nação proclamada!');
+    }
+    case 'ambition.set': {
+      const active = s.ambitions.player.filter((x) => x.status === 'active');
+      if (active.length >= 2) {
+        active[0].status = 'abandoned';
+        ctx.chronicle('milestone', [me], `${st.name} abandona a ambição "${active[0].title}".`, {}, 2);
+      }
+      const amb: Ambition = { ...a.ambition, owner: me, status: 'active', progress: 0, createdOn: { ...s.meta.date } };
+      s.ambitions.player.push(amb);
+      ctx.chronicle('milestone', [me], `${st.name} declara uma ambição: ${amb.title}.`, { ambition: amb.id }, 3);
+      s.director.pendingTriggers.push({ kind: 'ambition_set', turn: s.meta.turn, detail: amb.id });
+      return ok(a.type, 'Ambição declarada.');
+    }
+    case 'ambition.abandon': {
+      const amb = s.ambitions.player.find((x) => x.id === a.id && x.status === 'active');
+      if (!amb) return fail(a.type, 'Ambição não encontrada.');
+      amb.status = 'abandoned';
+      ctx.chronicle('milestone', [me], `${st.name} abandona a ambição "${amb.title}".`, {}, 2);
+      return ok(a.type, 'Ambição abandonada.');
+    }
+    case 'settings.set':
+      s.settings = { ...s.settings, ...a.settings };
+      return ok(a.type, 'Configurações atualizadas.');
+    case 'movement.repress': {
+      const wait = repressCooldown(ctx, a.movement);
+      if (wait > 0) return fail(a.type, `A polícia ainda está nas ruas; nova repressão em ${wait} mês(es).`);
+      return repressMovement(ctx, a.movement) ? ok(a.type, 'Repressão bem-sucedida.') : fail(a.type, 'A repressão falhou.');
+    }
+    case 'audience.apply':
+      return applyAudience(ctx, a);
+    case 'congress.propose':
+      playerPropose(ctx, a.congressId, a.proposal.description, a.proposal.effects);
+      return ok(a.type, 'Proposta apresentada ao congresso.');
+    case 'congress.vote':
+      playerVote(ctx, a.congressId, a.proposalId, a.vote);
+      return ok(a.type, 'Voto registrado.');
+    case 'congress.withdraw':
+      playerWithdraw(ctx, a.congressId);
+      return ok(a.type, 'Delegação retirada.');
+    case 'intervention.apply': {
+      const r = applyIntervention(ctx, a.requestId, a);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'director.retcon': {
+      const r = applyRetcon(ctx, a.requestId, a.narration, a.proposal);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'director.proposal': {
+      const r = intakeProposal(ctx, a.requestId, a.proposal);
+      return ok(a.type, `Diretor: ${r.accepted.length} proposta(s) aceita(s), ${r.rejections.length} rejeitada(s).`);
+    }
+    case 'colony.claim': {
+      const c = s.exterior.colonies[a.colony];
+      if (!s.exterior.scramble || !c || c.owner || (c.claimableFrom ?? 0) > s.meta.date.year) return fail(a.type, 'Colônia indisponível.');
+      if (st.navy.ships < 10 || st.prestige < 20) return fail(a.type, 'Exige marinha (10+ navios) e prestígio 20.');
+      claimColony(ctx, me, a.colony);
+      return ok(a.type, `${c.name} reivindicada.`);
+    }
+    case 'chronicle.prose': {
+      const ch = s.chronicle.find((e) => e.kind === 'chapter' && e.date.year === a.year);
+      if (!ch) return fail(a.type, 'Capítulo inexistente.');
+      ch.prose = String(a.prose).slice(0, 12000);
+      if (a.memory?.length) addMemoryNotes(ctx, a.memory, 'chronicle', { allowedScopes: (sc) => sc === 'world' || sc === 'thread' || sc.startsWith('state:') });
+      return ok(a.type, `Capítulo de ${a.year} escrito.`);
+    }
+    case 'memory.note': {
+      const src = a.source && a.source !== 'engine' ? a.source : 'player';
+      const r = addMemoryNotes(ctx, a.notes, src, { pinned: src === 'player' && !!a.pinned });
+      if (!r.added.length) return fail(a.type, r.rejected[0] ?? 'Nada a registrar.');
+      return ok(a.type, r.added.length === 1 ? 'Nota registrada na memória da campanha.' : `${r.added.length} notas registradas.`);
+    }
+    case 'memory.forget':
+      return forgetMemory(ctx, a.id) ? ok(a.type, 'Nota esquecida.') : fail(a.type, 'Nota inexistente.');
+    case 'llm.available':
+      if (a.on) s.worldFlags.llm_available = true;
+      else delete s.worldFlags.llm_available;
+      return ok(a.type, a.on ? 'IA conectada.' : 'IA desligada.');
+    case 'llm.timeout': {
+      const pending = s.worldFlags.director_pending as string | undefined;
+      if (pending?.startsWith(a.requestId)) s.worldFlags.director_pending = `${a.requestId}@-99`;
+      return ok(a.type, 'Diretor indisponível: usando eventos de reserva.');
+    }
+    default:
+      return fail((a as PlayerAction).type, 'Ação desconhecida.');
+  }
+}
+
+/** Editor ops are logged separately (docs/06 § 2). */
+export function applyEditor(state: GameState, op: Parameters<typeof applyEditorOp>[1]): { state: GameState; error?: string } {
+  const s = structuredClone(state);
+  const ctx = new Ctx(s);
+  const err = applyEditorOp(ctx, op);
+  if (err) return { state, error: err };
+  s.log.push({ turn: s.meta.turn, kind: 'editor', op });
+  return { state: s };
+}
+
+
+void sortedIds;

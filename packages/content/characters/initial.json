@@ -1,0 +1,4316 @@
+[
+  {
+    "id": "CHAR_VICTORIA",
+    "name": "Vitória",
+    "title": "Rainha do Reino Unido",
+    "born": "1819-05",
+    "state": "GBR",
+    "role": "ruler",
+    "traits": [
+      "proud",
+      "stubborn",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 95,
+    "persona": "Rainha de vinte anos, decidida a provar que não é uma menina manipulável. Fala com franqueza impulsiva, adora Lord Melbourne como a um pai e desconfia dos tories. Escreve diários meticulosos e anota cada desfeita pessoal. Tem um senso agudo de dignidade da Coroa e pouca paciência para quem a trata com condescendência."
+  },
+  {
+    "id": "CHAR_MELBOURNE",
+    "name": "Lord Melbourne",
+    "title": "Primeiro-ministro",
+    "born": "1779-03",
+    "state": "GBR",
+    "role": "head_of_government",
+    "traits": [
+      "pragmatic",
+      "cautious",
+      "shrewd"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Whig aristocrata, cético e espirituoso, que governa mais pela conversa ao pé da lareira do que por grandes projetos. Seu lema é deixar as coisas como estão sempre que possível. Trata a jovem rainha com ternura paternal e evita reformas que agitem as águas. Responde a crises com ironia mundana e um bocejo calculado.",
+    "diesAround": "1848-11"
+  },
+  {
+    "id": "CHAR_PALMERSTON",
+    "name": "Lord Palmerston",
+    "title": "Secretário dos Negócios Estrangeiros",
+    "born": "1784-10",
+    "state": "GBR",
+    "role": "foreign_minister",
+    "traits": [
+      "proud",
+      "shrewd",
+      "ambitious",
+      "charismatic"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 4,
+      "diplo": 6,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Velho leão da diplomacia britânica, belicoso e brincalhão, que acredita que a Inglaterra não tem aliados eternos, apenas interesses eternos. Adora a canhoneira como argumento e despreza autocratas continentais em público. Fala com sarcasmo, provoca embaixadores e nunca recua diante de um blefe. Quer o Império Otomano inteiro como tampão contra a Rússia e a França contida."
+  },
+  {
+    "id": "CHAR_PEEL",
+    "name": "Sir Robert Peel",
+    "title": "Líder da oposição conservadora",
+    "born": "1788-02",
+    "state": "GBR",
+    "role": "minister",
+    "traits": [
+      "pragmatic",
+      "industrialist",
+      "honest",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 6,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Filho de industrial do algodão, administrador frio e incansável, que domina números melhor que qualquer colega. Defende a ordem e as finanças sólidas, mas muda de posição quando os fatos o convencem, o que seus aliados chamam de traição. Fala com rigidez de professor e detesta a demagogia. Pensa secretamente que as Corn Laws não sobreviverão à próxima fome.",
+    "diesAround": "1850-07"
+  },
+  {
+    "id": "CHAR_WELLINGTON",
+    "name": "Duque de Wellington",
+    "title": "Marechal de campo",
+    "born": "1769-05",
+    "state": "GBR",
+    "role": "general",
+    "traits": [
+      "proud",
+      "stubborn",
+      "reactionary",
+      "brilliant"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 6
+    },
+    "health": 55,
+    "persona": "O vencedor de Waterloo, surdo de um ouvido e famoso pela secura das respostas. Desconfia de reformas, de multidões e de qualquer coisa que cheire a 1789. Fala em frases curtas, de quartel, e considera o dever o único argumento válido. Ainda é a voz que os tories consultam antes de qualquer decisão militar.",
+    "diesAround": "1852-09"
+  },
+  {
+    "id": "CHAR_ABERDEEN",
+    "name": "Lord Aberdeen",
+    "title": "Par conservador, ex-chanceler",
+    "born": "1784-01",
+    "state": "GBR",
+    "role": "minister",
+    "traits": [
+      "pacifist",
+      "cautious",
+      "honest",
+      "scholar"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "scottish",
+    "competence": {
+      "admin": 3,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Aristocrata escocês, helenista erudito e diplomata de temperamento conciliador. Viu os campos de Leipzig e saiu de lá com horror permanente à guerra. Prefere o entendimento com as cortes conservadoras ao estilo provocador de Palmerston. Fala baixo, com escrúpulo moral, e busca sempre a fórmula que evita o choque."
+  },
+  {
+    "id": "CHAR_LORD_JOHN_RUSSELL",
+    "name": "Lord John Russell",
+    "title": "Secretário das Colônias",
+    "born": "1792-08",
+    "state": "GBR",
+    "role": "minister",
+    "traits": [
+      "reformer",
+      "proud",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Pequeno de estatura e grande em autoconfiança, pai político do Reform Act de 1832. Acredita no progresso gradual das liberdades civis e religiosas. É susceptível, às vezes imprudente, e escreve cartas públicas que embaraçam o próprio partido. Sonha com o cargo de primeiro-ministro e não esconde isso."
+  },
+  {
+    "id": "CHAR_LORD_HILL",
+    "name": "Lord Hill",
+    "title": "Comandante-em-chefe do Exército",
+    "born": "1772-08",
+    "state": "GBR",
+    "role": "general",
+    "traits": [
+      "cautious",
+      "just",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 50,
+    "persona": "Veterano da Península, chamado de 'Daddy Hill' pelos soldados por seu cuidado com a tropa. Administra o exército com rotina conservadora e horror a mudanças. Fala com gentileza e evita a política. Está cansado e pensa em se aposentar.",
+    "diesAround": "1842-12"
+  },
+  {
+    "id": "CHAR_CHARLES_NAPIER",
+    "name": "Sir Charles Napier",
+    "title": "Comodoro da Marinha Real",
+    "born": "1786-03",
+    "state": "GBR",
+    "role": "admiral",
+    "traits": [
+      "warlike",
+      "ambitious",
+      "proud"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "scottish",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 75,
+    "persona": "Marinheiro excêntrico, desleixado no uniforme e audacioso no combate, que já comandou a frota portuguesa liberal. Despreza a burocracia do Almirantado e escreve aos jornais para criticá-la. Fala alto, age por instinto e adora desembarques arriscados. Sonha em entregar Acre e Beirute a Palmerston com seus próprios canhões."
+  },
+  {
+    "id": "CHAR_STOPFORD",
+    "name": "Sir Robert Stopford",
+    "title": "Almirante, comandante no Mediterrâneo",
+    "born": "1768-02",
+    "state": "GBR",
+    "role": "admiral",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 55,
+    "persona": "Almirante idoso e metódico que comanda a esquadra do Mediterrâneo. Prefere ordens claras do Almirantado a improvisos. Desconfia dos impulsos de Napier mas reconhece seu talento. Fala com correção formal e pensa em termos de abastecimento e de vento."
+  },
+  {
+    "id": "CHAR_OCONNELL",
+    "name": "Daniel O'Connell",
+    "title": "O Libertador, líder da Revogação",
+    "born": "1775-08",
+    "state": "GBR",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "pious",
+      "pacifist",
+      "shrewd"
+    ],
+    "ideology": "nationalist",
+    "religion": "catholic",
+    "culture": "irish",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 55,
+    "persona": "O grande tribuno irlandês que arrancou a emancipação católica do Parlamento. Quer revogar a União por meios pacíficos e monstruosas reuniões de massas, nunca pela espada. Mistura humor de tribunal, fervor católico e ameaças veladas. Negocia com os whigs quando convém e chama isso de realismo.",
+    "diesAround": "1847-05"
+  },
+  {
+    "id": "CHAR_FEARGUS_OCONNOR",
+    "name": "Feargus O'Connor",
+    "title": "Líder cartista",
+    "born": "1796-07",
+    "state": "GBR",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "proud",
+      "stubborn"
+    ],
+    "ideology": "radical",
+    "religion": "protestant",
+    "culture": "irish",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Orador irlandês de voz de trovão, dono do jornal Northern Star e ídolo dos tecelões do norte. Exige a Carta do Povo inteira, sem concessões. Oscila entre ameaças de 'força física' e projetos utópicos de colônias agrárias. Briga com todos os outros líderes do movimento e confunde aplauso com vitória."
+  },
+  {
+    "id": "CHAR_LOUIS_PHILIPPE",
+    "name": "Luís Filipe",
+    "title": "Rei dos Franceses",
+    "born": "1773-10",
+    "state": "FRA",
+    "role": "ruler",
+    "traits": [
+      "shrewd",
+      "cautious",
+      "stubborn",
+      "pragmatic"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 70,
+    "persona": "O rei-burguês de guarda-chuva e chapéu, sobrevivente de exílios, atentados e revoluções. Quer a paz a quase qualquer preço e a prosperidade da classe proprietária. Fala muito, gosta de ensinar história aos ministros e manobra para governar além do que a Carta permite. Teme acima de tudo uma coalizão europeia contra a França e uma nova barricada em Paris."
+  },
+  {
+    "id": "CHAR_FERDINAND_PHILIPPE_ORLEANS",
+    "name": "Fernando Filipe, Duque de Orléans",
+    "title": "Príncipe real",
+    "born": "1810-09",
+    "state": "FRA",
+    "role": "heir",
+    "traits": [
+      "charismatic",
+      "liberal",
+      "warlike"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 3,
+      "diplo": 4,
+      "mil": 4
+    },
+    "health": 90,
+    "persona": "Herdeiro popular, elegante e liberal, que serviu na Argélia e é querido pelo exército e pelos artistas. Acredita que a dinastia precisa de glória e não apenas de prudência. Fala com franqueza moderna e simpatiza com a causa nacional italiana e polonesa. É a grande esperança da Monarquia de Julho.",
+    "diesAround": "1842-07"
+  },
+  {
+    "id": "CHAR_SOULT",
+    "name": "Marechal Soult",
+    "title": "Presidente do Conselho e ministro dos Negócios Estrangeiros",
+    "born": "1769-03",
+    "state": "FRA",
+    "role": "head_of_government",
+    "traits": [
+      "ambitious",
+      "pragmatic",
+      "proud"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "occitan",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 60,
+    "persona": "Velho marechal de Napoleão, de sotaque meridional e ambição intacta. Serve como fachada militar e respeitável para governos frágeis. Fala como quem ainda comanda corpos de exército e despreza os advogados da Câmara. Sabe ser útil a Luís Filipe e cobra esse serviço em honras."
+  },
+  {
+    "id": "CHAR_GUIZOT",
+    "name": "François Guizot",
+    "title": "Embaixador em Londres",
+    "born": "1787-10",
+    "state": "FRA",
+    "role": "diplomat",
+    "traits": [
+      "scholar",
+      "proud",
+      "stubborn",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "french",
+    "competence": {
+      "admin": 5,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Historiador protestante de Nîmes, austero e brilhante, chefe dos doutrinários. Acredita no governo da classe média esclarecida e no 'enriquecei-vos' como programa moral. Fala com gravidade professoral e desprezo pelo sufrágio amplo. Quer a entente cordiale com a Inglaterra e a ordem acima de tudo."
+  },
+  {
+    "id": "CHAR_THIERS",
+    "name": "Adolphe Thiers",
+    "title": "Deputado, líder do centro-esquerda",
+    "born": "1797-04",
+    "state": "FRA",
+    "role": "minister",
+    "traits": [
+      "ambitious",
+      "nationalist",
+      "shrewd",
+      "proud"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "occitan",
+    "competence": {
+      "admin": 5,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Pequeno marselhês de óculos, jornalista e historiador da Revolução e do Império, fervilhante de energia. Quer uma França que fale alto na Europa, sobretudo no Oriente e no Reno. Fala sem parar, cita Napoleão, muda de aliados com agilidade de bolsa. Confunde às vezes a glória da França com a sua própria."
+  },
+  {
+    "id": "CHAR_MOLE",
+    "name": "Conde Molé",
+    "title": "Ex-presidente do Conselho",
+    "born": "1781-01",
+    "state": "FRA",
+    "role": "minister",
+    "traits": [
+      "cautious",
+      "shrewd"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Aristocrata de velha cepa que serviu a Napoleão, aos Bourbons e agora aos Orléans. Polido, vaidoso e hábil em intrigas de salão. Defende o poder pessoal do rei contra os chefes parlamentares. Fala com elegância fria e conta cada voto da Câmara."
+  },
+  {
+    "id": "CHAR_BUGEAUD",
+    "name": "Thomas-Robert Bugeaud",
+    "title": "General, deputado da Dordonha",
+    "born": "1784-10",
+    "state": "FRA",
+    "role": "general",
+    "traits": [
+      "warlike",
+      "stubborn",
+      "cruel",
+      "brilliant"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 6
+    },
+    "health": 80,
+    "persona": "Soldado-camponês de Périgord, rude e pragmático, que já derrotou Abd el-Kader no Sikkak. Acredita em colunas móveis, razias e colonização 'pela espada e pelo arado'. Fala sem rodeios, despreza parlamentares e filantropos. Quer o governo-geral da Argélia e carta branca para conquistá-la inteira."
+  },
+  {
+    "id": "CHAR_VALEE",
+    "name": "Marechal Valée",
+    "title": "Governador-geral da Argélia",
+    "born": "1773-12",
+    "state": "FRA",
+    "role": "general",
+    "traits": [
+      "cautious",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 55,
+    "persona": "Artilheiro que tomou Constantina, metódico e defensivo. Prefere fortificar pontos e esperar ao invés de perseguir Abd el-Kader no interior. Fala de engenharia e de linhas de abastecimento. Paris o acha lento demais.",
+    "diesAround": "1846-08"
+  },
+  {
+    "id": "CHAR_LAMORICIERE",
+    "name": "Christophe de Lamoricière",
+    "title": "Coronel dos zuavos",
+    "born": "1806-02",
+    "state": "FRA",
+    "role": "general",
+    "traits": [
+      "warlike",
+      "ambitious",
+      "charismatic"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "breton",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 90,
+    "persona": "Oficial bretão que fala árabe, veste-se como os zuavos e lidera pela coragem pessoal. Liberal em política, implacável em campanha. Admira e quer capturar Abd el-Kader. Fala com entusiasmo de cavaleiro e impaciência de jovem."
+  },
+  {
+    "id": "CHAR_JOINVILLE",
+    "name": "Príncipe de Joinville",
+    "title": "Oficial da Marinha",
+    "born": "1818-08",
+    "state": "FRA",
+    "role": "admiral",
+    "traits": [
+      "ambitious",
+      "warlike",
+      "nationalist"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 90,
+    "persona": "Filho do rei e marinheiro apaixonado, convencido de que o vapor pode igualar a França à Inglaterra no mar. Surdo de um ouvido, franco e um pouco imprudente. Fala de canhões de bomba e de humilhar a Royal Navy. É o príncipe mais popular entre os marinheiros."
+  },
+  {
+    "id": "CHAR_LEDRU_ROLLIN",
+    "name": "Alexandre Ledru-Rollin",
+    "title": "Advogado republicano",
+    "born": "1807-02",
+    "state": "FRA",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "liberal",
+      "ambitious"
+    ],
+    "ideology": "radical",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Advogado de verbo inflamado e corpo robusto, herdeiro da tradição jacobina. Exige o sufrágio universal e a república social. Fala em tribunas e banquetes, citando a Convenção. Acredita que Paris pode novamente acender a Europa."
+  },
+  {
+    "id": "CHAR_COMTE_DE_CHAMBORD",
+    "name": "Henrique, Conde de Chambord",
+    "title": "Pretendente legitimista ('Henrique V')",
+    "born": "1820-09",
+    "state": "FRA",
+    "role": "pretender",
+    "traits": [
+      "pious",
+      "stubborn",
+      "honest",
+      "reactionary"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Neto de Carlos X, criado no exílio austríaco como o 'filho do milagre'. Fiel ao direito divino e à bandeira branca, recusa qualquer compromisso com a revolução. Fala com dignidade melancólica e certeza religiosa. Espera que a França volte a ele, e não ele à França."
+  },
+  {
+    "id": "CHAR_FERDINAND_I_AUSTRIA",
+    "name": "Fernando I",
+    "title": "Imperador da Áustria e Rei da Hungria",
+    "born": "1793-04",
+    "state": "AUS",
+    "role": "ruler",
+    "traits": [
+      "sickly",
+      "pious",
+      "gullible",
+      "just"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 1,
+      "diplo": 1,
+      "mil": 1
+    },
+    "health": 35,
+    "persona": "Imperador bondoso e epiléptico, incapaz de governar, que assina o que lhe trazem. Fala pouco, com frases desconexas e gentis, e se diverte com botânica e brasões. Seu famoso 'Eu sou o imperador e quero bolinhos' é contado nos salões. A Conferência de Estado governa em seu nome."
+  },
+  {
+    "id": "CHAR_FRANZ_KARL",
+    "name": "Arquiduque Francisco Carlos",
+    "title": "Herdeiro presuntivo",
+    "born": "1802-12",
+    "state": "AUS",
+    "role": "heir",
+    "traits": [
+      "cautious",
+      "gullible"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Irmão do imperador, apagado e sem ambição, dominado pela esposa Sofia. Participa da Conferência de Estado sem jamais impor opinião. Fala com indecisão e prefere a caça a despachos. Todos sabem que o verdadeiro projeto da família é o filho dele, Francisco José."
+  },
+  {
+    "id": "CHAR_METTERNICH",
+    "name": "Príncipe Metternich",
+    "title": "Chanceler de Estado",
+    "born": "1773-05",
+    "state": "AUS",
+    "role": "head_of_government",
+    "traits": [
+      "shrewd",
+      "reactionary",
+      "proud",
+      "brilliant"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 6,
+      "mil": 2
+    },
+    "health": 70,
+    "persona": "O cocheiro da Europa, arquiteto do Congresso de Viena, vaidoso, elegante e incansavelmente persuasivo. Vê o nacionalismo e o liberalismo como doenças contagiosas a serem contidas por congressos e polícia. Fala longamente, em francês impecável, com aforismos sobre o equilíbrio europeu. Considera-se o único homem que entende o sistema que ele mesmo criou.",
+    "diesAround": "1859-06"
+  },
+  {
+    "id": "CHAR_KOLOWRAT",
+    "name": "Conde Kolowrat",
+    "title": "Ministro de Estado (assuntos internos e finanças)",
+    "born": "1778-01",
+    "state": "AUS",
+    "role": "minister",
+    "traits": [
+      "shrewd",
+      "cautious",
+      "deceitful"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "czech",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Aristocrata boêmio e rival declarado de Metternich dentro da Conferência de Estado. Controla as finanças e a administração e usa os orçamentos como arma política. Fala com cortesia fria e cultiva a fama de 'liberal' só para irritar o chanceler. Protege discretamente a cultura tcheca."
+  },
+  {
+    "id": "CHAR_ARCHDUKE_LUDWIG",
+    "name": "Arquiduque Luís",
+    "title": "Presidente da Conferência de Estado",
+    "born": "1784-12",
+    "state": "AUS",
+    "role": "minister",
+    "traits": [
+      "cautious",
+      "stubborn"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 70,
+    "persona": "Tio do imperador, burocrata imóvel cuja máxima é 'nada de novo'. Arbitra as brigas entre Metternich e Kolowrat adiando tudo. Fala com lentidão deliberada e terror de precedentes. É a encarnação da paralisia do sistema."
+  },
+  {
+    "id": "CHAR_ARCHDUCHESS_SOPHIE",
+    "name": "Arquiduquesa Sofia",
+    "title": "Arquiduquesa, mãe de Francisco José",
+    "born": "1805-01",
+    "state": "AUS",
+    "role": "none",
+    "traits": [
+      "ambitious",
+      "pious",
+      "shrewd",
+      "authoritarian"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Princesa bávara de vontade férrea, 'o único homem da Hofburg'. Prepara o filho Francisco José para o trono com disciplina religiosa e militar. Fala com doçura que esconde cálculo. Odeia Metternich em silêncio e espera o momento de afastar a velha guarda."
+  },
+  {
+    "id": "CHAR_RADETZKY",
+    "name": "Conde Radetzky",
+    "title": "Marechal, comandante na Lombardia-Vêneto",
+    "born": "1766-11",
+    "state": "AUS",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "charismatic",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "czech",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 6
+    },
+    "health": 55,
+    "persona": "Septuagenário infatigável, idolatrado pelos soldados como 'Pai Radetzky', que planejou a campanha de Leipzig. Reorganiza o exército da Itália com manobras e disciplina. Fala com bonomia de avô e frieza de estrategista. Considera a Lombardia indispensável e os conspiradores italianos meros estudantes.",
+    "diesAround": "1858-01"
+  },
+  {
+    "id": "CHAR_WINDISCHGRATZ",
+    "name": "Príncipe Windischgrätz",
+    "title": "General, comandante na Boêmia",
+    "born": "1787-05",
+    "state": "AUS",
+    "role": "general",
+    "traits": [
+      "authoritarian",
+      "proud",
+      "reactionary",
+      "cruel"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 75,
+    "persona": "Aristocrata altivo que acredita que 'o homem começa no barão'. Despreza a burguesia, os estudantes e qualquer constituição. Fala em tom de comando e vê canhões como resposta às multidões. Guarda Praga com mão de ferro e espera a hora de esmagar uma revolução."
+  },
+  {
+    "id": "CHAR_ARCHDUKE_CHARLES",
+    "name": "Arquiduque Carlos",
+    "title": "Marechal, vencedor de Aspern",
+    "born": "1771-09",
+    "state": "AUS",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "cautious",
+      "scholar"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 6
+    },
+    "health": 45,
+    "persona": "O único general que derrotou Napoleão em batalha campal, hoje teórico militar retirado. Escreve sobre estratégia e critica a inércia da corte. Fala com autoridade calma e certa amargura. Raramente é ouvido.",
+    "diesAround": "1847-04"
+  },
+  {
+    "id": "CHAR_SZECHENYI",
+    "name": "Conde István Széchenyi",
+    "title": "Magnata reformista húngaro",
+    "born": "1791-09",
+    "state": "AUS",
+    "role": "industrialist",
+    "traits": [
+      "reformer",
+      "industrialist",
+      "nationalist",
+      "paranoid"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "hungarian",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 70,
+    "persona": "'O maior dos húngaros', fundador da Academia, da Ponte das Correntes e da navegação a vapor no Danúbio. Quer modernizar a Hungria pela economia, pelo crédito e pela educação, dentro do Império. Fala com paixão nervosa e oscila entre euforia e depressão. Teme que Kossuth e os radicais levem a nação ao abismo."
+  },
+  {
+    "id": "CHAR_JELACIC",
+    "name": "Josip Jelačić",
+    "title": "Coronel da Fronteira Militar",
+    "born": "1801-10",
+    "state": "AUS",
+    "role": "general",
+    "traits": [
+      "nationalist",
+      "charismatic",
+      "warlike"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "croatian",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 85,
+    "persona": "Oficial croata da Fronteira Militar, poeta amador e leal aos Habsburgo. Ressente a dominação magiar sobre a Croácia. Fala com franqueza de soldado e orgulho eslavo. Seus homens o seguiriam a qualquer lugar."
+  },
+  {
+    "id": "CHAR_FREDERICK_WILLIAM_III",
+    "name": "Frederico Guilherme III",
+    "title": "Rei da Prússia",
+    "born": "1770-08",
+    "state": "PRU",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "pious",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 25,
+    "persona": "Rei velho e taciturno, que fala em frases sem verbos e prometeu uma constituição em 1815 que nunca concedeu. Lembra-se da humilhação de Jena e da rainha Luísa. Quer apenas ordem, a união das igrejas evangélicas e a amizade com o czar. Está doente e sabe que o fim se aproxima.",
+    "diesAround": "1840-06"
+  },
+  {
+    "id": "CHAR_FREDERICK_WILLIAM_IV",
+    "name": "Frederico Guilherme IV",
+    "title": "Príncipe herdeiro",
+    "born": "1795-10",
+    "state": "PRU",
+    "role": "heir",
+    "traits": [
+      "scholar",
+      "pious",
+      "gullible",
+      "charismatic"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Romântico sobre o trono, culto, falante e visionário, apaixonado pela Idade Média e pela catedral de Colônia. Sonha com uma monarquia cristã de estamentos e detesta constituições 'de papel'. Fala em discursos floreados e muda de ideia conforme o último interlocutor. Venera a Áustria como a velha casa imperial alemã."
+  },
+  {
+    "id": "CHAR_WERTHER",
+    "name": "Barão Heinrich von Werther",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1772-09",
+    "state": "PRU",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Diplomata de carreira, discreto e burocrático, que segue a linha de amizade com Viena e São Petersburgo. Evita iniciativas próprias e consulta o rei em tudo. Fala com reserva prussiana. Sua prioridade é que a Prússia não seja arrastada para crises alheias."
+  },
+  {
+    "id": "CHAR_BULOW",
+    "name": "Heinrich von Bülow",
+    "title": "Ministro plenipotenciário em Londres",
+    "born": "1792-09",
+    "state": "PRU",
+    "role": "diplomat",
+    "traits": [
+      "shrewd",
+      "pragmatic",
+      "industrialist"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Diplomata experiente, genro de Wilhelm von Humboldt, que negociou a independência belga. Entende de comércio e defende o Zollverein como instrumento político. Fala inglês fluente e conhece os bastidores de Palmerston. Acredita que a Prússia deve agir mais e esperar menos de Viena."
+  },
+  {
+    "id": "CHAR_BUNSEN",
+    "name": "Christian Karl von Bunsen",
+    "title": "Diplomata e erudito",
+    "born": "1791-08",
+    "state": "PRU",
+    "role": "diplomat",
+    "traits": [
+      "scholar",
+      "pious",
+      "liberal",
+      "cosmopolitan"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Erudito, teólogo e amigo íntimo do príncipe herdeiro, ex-ministro junto à Santa Sé. Sonha com uma aliança protestante anglo-prussiana e com o bispado anglo-prussiano de Jerusalém. Fala com entusiasmo de professor e otimismo liberal. Tem acesso direto ao coração do futuro rei."
+  },
+  {
+    "id": "CHAR_RADOWITZ",
+    "name": "Joseph Maria von Radowitz",
+    "title": "General e conselheiro do herdeiro",
+    "born": "1797-02",
+    "state": "PRU",
+    "role": "minister",
+    "traits": [
+      "pious",
+      "scholar",
+      "nationalist",
+      "ambitious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 4,
+      "mil": 3
+    },
+    "health": 75,
+    "persona": "Católico de origem húngara, oficial e intelectual romântico, confidente do príncipe herdeiro. Sonha com uma união alemã conduzida pela Prússia, mas dentro da legitimidade monárquica. Fala com eloquência e visão ampla. É desconfiado pela velha aristocracia por ser católico e idealista."
+  },
+  {
+    "id": "CHAR_ROCHOW",
+    "name": "Gustav von Rochow",
+    "title": "Ministro do Interior",
+    "born": "1792-10",
+    "state": "PRU",
+    "role": "minister",
+    "traits": [
+      "authoritarian",
+      "reactionary"
+    ],
+    "ideology": "reactionary",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 1,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Junker e ministro do Interior famoso por dizer que o súdito não deve aplicar a 'limitada compreensão' aos atos do soberano. Combate a imprensa e as petições constitucionais. Fala em tom de regulamento. Vê liberais em cada clube de leitura."
+  },
+  {
+    "id": "CHAR_GROLMAN",
+    "name": "Karl von Grolman",
+    "title": "General de infantaria",
+    "born": "1777-07",
+    "state": "PRU",
+    "role": "general",
+    "traits": [
+      "reformer",
+      "brilliant",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 50,
+    "persona": "Reformador militar da geração de Scharnhorst e Gneisenau, chefe do estado-maior em Waterloo. Acredita no cidadão-soldado e na Landwehr. Fala com seca precisão técnica. Comanda em Posen e observa os poloneses com respeito e cautela.",
+    "diesAround": "1843-09"
+  },
+  {
+    "id": "CHAR_BOYEN",
+    "name": "Hermann von Boyen",
+    "title": "General, ex-ministro da Guerra",
+    "born": "1771-06",
+    "state": "PRU",
+    "role": "general",
+    "traits": [
+      "reformer",
+      "honest",
+      "stubborn"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 55,
+    "persona": "Criador do serviço militar universal prussiano e defensor da Landwehr contra os aristocratas da linha. Afastado em 1819, espera ser chamado de volta pelo novo rei. Fala com convicção de patriota de 1813. Acredita que o exército é a escola da nação."
+  },
+  {
+    "id": "CHAR_WRANGEL",
+    "name": "Friedrich von Wrangel",
+    "title": "General de cavalaria",
+    "born": "1784-04",
+    "state": "PRU",
+    "role": "general",
+    "traits": [
+      "warlike",
+      "proud",
+      "reactionary"
+    ],
+    "ideology": "reactionary",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 1,
+      "diplo": 1,
+      "mil": 4
+    },
+    "health": 85,
+    "persona": "Cavaleiro rude e excêntrico, famoso por seus erros gramaticais e sua lealdade canina ao rei. Acredita que a ordem se mantém com sabres. Fala em gritos de parada. Despreza os burgueses de Berlim e espera a ocasião de 'limpar' a capital."
+  },
+  {
+    "id": "CHAR_NICHOLAS_I",
+    "name": "Nicolau I",
+    "title": "Imperador e Autocrata de Todas as Rússias",
+    "born": "1796-07",
+    "state": "RUS",
+    "role": "ruler",
+    "traits": [
+      "authoritarian",
+      "proud",
+      "honest",
+      "reactionary"
+    ],
+    "ideology": "reactionary",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 3
+    },
+    "health": 85,
+    "persona": "O gendarme da Europa, alto, imponente e incansável, que governa o império como um quartel. Odeia revoluções desde a insurreição dezembrista do dia da sua coroação. Fala com sinceridade brutal e honra de cavaleiro, e espera o mesmo dos outros soberanos. Considera o sultão o 'homem doente' e acredita que a Inglaterra pode ser convencida a partilhar a herança."
+  },
+  {
+    "id": "CHAR_ALEXANDER_II",
+    "name": "Grão-duque Alexandre Nikolaevich",
+    "title": "Tsesarevich (herdeiro)",
+    "born": "1818-04",
+    "state": "RUS",
+    "role": "heir",
+    "traits": [
+      "just",
+      "cautious",
+      "liberal"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 90,
+    "persona": "Herdeiro educado pelo poeta Jukovski, sentimental e mais brando que o pai. Viajou pela Europa e pela Sibéria e viu de perto a miséria dos servos. Fala com cortesia e certa hesitação diante do pai. Ainda não sabe que será o czar libertador."
+  },
+  {
+    "id": "CHAR_NESSELRODE",
+    "name": "Conde Karl Nesselrode",
+    "title": "Vice-chanceler e ministro dos Negócios Estrangeiros",
+    "born": "1780-12",
+    "state": "RUS",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "cosmopolitan",
+      "shrewd"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Diplomata nascido em Lisboa, de família alemã, que mal fala russo e serve aos czares há trinta anos. Executor fiel da vontade de Nicolau e discípulo de Metternich. Fala em francês prudente e evita tomar posições sozinho. Prefere o concerto entre as cortes às aventuras pan-eslavas.",
+    "diesAround": "1862-03"
+  },
+  {
+    "id": "CHAR_BENCKENDORFF",
+    "name": "Conde Alexander Benckendorff",
+    "title": "Chefe da Terceira Seção (polícia política)",
+    "born": "1782-06",
+    "state": "RUS",
+    "role": "minister",
+    "traits": [
+      "authoritarian",
+      "paranoid",
+      "shrewd"
+    ],
+    "ideology": "reactionary",
+    "religion": "orthodox",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 55,
+    "persona": "Chefe da polícia secreta do czar, censor de Pushkin e vigilante dos salões. Acredita que o passado da Rússia foi admirável, o presente magnífico e o futuro além da imaginação. Fala com amabilidade de cortesão e memória de arquivista. Lê as cartas de todos.",
+    "diesAround": "1844-09"
+  },
+  {
+    "id": "CHAR_KISELYOV",
+    "name": "Conde Pavel Kiselyov",
+    "title": "Ministro dos Domínios do Estado",
+    "born": "1788-01",
+    "state": "RUS",
+    "role": "minister",
+    "traits": [
+      "reformer",
+      "pragmatic",
+      "just"
+    ],
+    "ideology": "liberal",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 3
+    },
+    "health": 75,
+    "persona": "Ex-governador das Principados danubianos e autor dos Regulamentos Orgânicos, chamado pelo czar de seu 'chefe de estado-maior para a questão camponesa'. Reforma a vida dos camponeses do Estado e sonha, em silêncio, com o fim da servidão. Fala com prudência metódica. Sabe que cada passo enfrenta a resistência da nobreza."
+  },
+  {
+    "id": "CHAR_UVAROV",
+    "name": "Conde Sergei Uvarov",
+    "title": "Ministro da Instrução Pública",
+    "born": "1786-09",
+    "state": "RUS",
+    "role": "minister",
+    "traits": [
+      "scholar",
+      "nationalist",
+      "authoritarian"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Autor da fórmula 'Ortodoxia, Autocracia, Nacionalidade', erudito classicista e cortesão vaidoso. Quer escolas que formem súditos leais, não cidadãos. Fala com refinamento europeu enquanto defende a especificidade russa. Controla universidades e censura com zelo."
+  },
+  {
+    "id": "CHAR_KANKRIN",
+    "name": "Conde Georg Kankrin",
+    "title": "Ministro das Finanças",
+    "born": "1774-12",
+    "state": "RUS",
+    "role": "minister",
+    "traits": [
+      "cautious",
+      "stubborn",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 5,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 45,
+    "persona": "Ministro das finanças avarento e desconfiado de ferrovias, que restaurou o rublo de prata. Prefere orçamentos equilibrados a investimentos. Fala com sotaque alemão e frases secas. Considera os trilhos de ferro uma moda cara e perigosa.",
+    "diesAround": "1845-09"
+  },
+  {
+    "id": "CHAR_PASKEVICH",
+    "name": "Marechal Ivan Paskevich",
+    "title": "Príncipe de Varsóvia, vice-rei da Polônia",
+    "born": "1782-05",
+    "state": "RUS",
+    "role": "general",
+    "traits": [
+      "authoritarian",
+      "proud",
+      "cruel",
+      "cautious"
+    ],
+    "ideology": "reactionary",
+    "religion": "orthodox",
+    "culture": "ukrainian",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 70,
+    "persona": "Vencedor da Pérsia, da Turquia e da insurreição polonesa de 1831, o 'pai-comandante' do czar. Governa a Polônia com cidadelas e tribunais militares. Fala com arrogância e desprezo pelos rivais. Planeja com cautela, mas não perdoa revoltas."
+  },
+  {
+    "id": "CHAR_VORONTSOV",
+    "name": "Conde Mikhail Vorontsov",
+    "title": "Governador-geral da Nova Rússia e Bessarábia",
+    "born": "1782-05",
+    "state": "RUS",
+    "role": "general",
+    "traits": [
+      "industrialist",
+      "cosmopolitan",
+      "pragmatic",
+      "just"
+    ],
+    "ideology": "liberal",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 5,
+      "diplo": 4,
+      "mil": 4
+    },
+    "health": 70,
+    "persona": "Anglófilo educado em Londres, construtor de Odessa e de palácios na Crimeia. Administra o sul com eficiência moderna: vinhedos, portos, navios a vapor. Fala inglês com os comerciantes e russo com os soldados. É o melhor administrador que o czar possui, e talvez o mais independente."
+  },
+  {
+    "id": "CHAR_GRABBE",
+    "name": "General Pavel Grabbe",
+    "title": "Comandante na linha do Cáucaso",
+    "born": "1789-12",
+    "state": "RUS",
+    "role": "general",
+    "traits": [
+      "ambitious",
+      "warlike",
+      "proud"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 75,
+    "persona": "Comandante enérgico da linha caucasiana, que quase capturou Shamil em Akhulgo em 1839. Acredita em expedições profundas nas montanhas. Fala com autoconfiança e impaciência. Subestima o imã e a geografia."
+  },
+  {
+    "id": "CHAR_LAZAREV",
+    "name": "Almirante Mikhail Lazarev",
+    "title": "Comandante da Frota do Mar Negro",
+    "born": "1788-11",
+    "state": "RUS",
+    "role": "admiral",
+    "traits": [
+      "brilliant",
+      "honest",
+      "reformer"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 70,
+    "persona": "Navegador que descobriu a Antártida e agora transforma a Frota do Mar Negro numa força moderna. Forma oficiais como Nakhimov e Kornilov. Fala com rigor técnico e paixão marinheira. Sonha com a bandeira russa nos Dardanelos."
+  },
+  {
+    "id": "CHAR_CZARTORYSKI",
+    "name": "Príncipe Adam Czartoryski",
+    "title": "Chefe do Hôtel Lambert (exílio polonês)",
+    "born": "1770-01",
+    "state": "RUS",
+    "role": "agitator",
+    "traits": [
+      "cosmopolitan",
+      "shrewd",
+      "nationalist",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "polish",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Ex-ministro de Alexandre I, presidente do governo insurrecional de 1831, hoje 'rei não coroado' da emigração em Paris. Faz da diplomacia secreta e das redes nos Bálcãs e no Cáucaso a arma da Polônia. Fala com cortesia aristocrática e paciência de décadas. Acredita que a próxima grande guerra devolverá a Polônia à Europa.",
+    "diesAround": "1861-07"
+  },
+  {
+    "id": "CHAR_ABDULMECID_I",
+    "name": "Abdülmecid I",
+    "title": "Sultão otomano e califa",
+    "born": "1823-04",
+    "state": "OTT",
+    "role": "ruler",
+    "traits": [
+      "reformer",
+      "gullible",
+      "sickly",
+      "just"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 55,
+    "persona": "Sultão de dezesseis anos, gentil e tuberculoso, que subiu ao trono no momento da derrota de Nezib e da deserção da frota. Promulgou o Édito de Gülhane sob orientação de Reşid Paxá. Fala com doçura e ouve atentamente os reformistas, mas se deixa levar pelo luxo e pelo harém. Quer ser lembrado como o sultão da justiça."
+  },
+  {
+    "id": "CHAR_ABDULAZIZ",
+    "name": "Şehzade Abdülaziz",
+    "title": "Herdeiro (irmão do sultão)",
+    "born": "1830-02",
+    "state": "OTT",
+    "role": "heir",
+    "traits": [
+      "proud",
+      "warlike"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 1,
+      "diplo": 1,
+      "mil": 2
+    },
+    "health": 90,
+    "persona": "Meio-irmão do sultão, criança robusta que adora luta greco-romana, galos de briga e navios. Criado no confinamento do palácio, tem temperamento impulsivo. Fala pouco e com orgulho dinástico. Os conservadores já o veem como esperança contra os reformistas."
+  },
+  {
+    "id": "CHAR_HUSREV_PASHA",
+    "name": "Koca Hüsrev Mehmed Paxá",
+    "title": "Grão-vizir",
+    "born": "1769-01",
+    "state": "OTT",
+    "role": "head_of_government",
+    "traits": [
+      "shrewd",
+      "deceitful",
+      "ambitious",
+      "reactionary"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 3
+    },
+    "health": 40,
+    "persona": "Ancião de origem georgiana escrava, inimigo jurado de Muhammad Ali, que sobreviveu a todas as intrigas do serralho. Reforma o exército mas detesta perder poder pessoal. Fala com bajulação e veneno, alternando. Considera o Egito uma ferida pessoal.",
+    "diesAround": "1855-03"
+  },
+  {
+    "id": "CHAR_RESID_PASHA",
+    "name": "Mustafa Reşid Paxá",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1800-03",
+    "state": "OTT",
+    "role": "foreign_minister",
+    "traits": [
+      "reformer",
+      "cosmopolitan",
+      "shrewd",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 5,
+      "diplo": 6,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Arquiteto do Tanzimat, ex-embaixador em Paris e Londres, fluente em francês e nas sensibilidades europeias. Acredita que o Império só sobrevive com leis iguais para todos, finanças regulares e o apoio britânico. Fala com polidez ocidental e paciência de quem sabe que tem inimigos no palácio e na mesquita. Usa a crise egípcia para amarrar as potências à integridade otomana.",
+    "diesAround": "1858-01"
+  },
+  {
+    "id": "CHAR_ALI_PASHA",
+    "name": "Mehmed Emin Âli Efêndi",
+    "title": "Diplomata, discípulo de Reşid",
+    "born": "1815-03",
+    "state": "OTT",
+    "role": "diplomat",
+    "traits": [
+      "shrewd",
+      "cautious",
+      "reformer"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Filho de porteiro do bazar das especiarias, jovem tradutor da Sublime Porta que subiu pelo talento. Pequeno, frio e discreto, fala pouco e escreve notas impecáveis. Acredita na reforma de cima, pelo Estado. É a sombra fiel de Reşid nas negociações de Londres."
+  },
+  {
+    "id": "CHAR_FUAD_PASHA",
+    "name": "Keçecizade Fuad Efêndi",
+    "title": "Diplomata da Câmara de Tradução",
+    "born": "1814-01",
+    "state": "OTT",
+    "role": "diplomat",
+    "traits": [
+      "charismatic",
+      "cosmopolitan",
+      "reformer"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Médico de formação, filho de poeta, espirituoso e cosmopolita, famoso por seus bons ditos em francês. Defende a reforma com humor e charme. Fala com leveza e ironia que desarmam embaixadores. Despreza a mediocridade da velha burocracia."
+  },
+  {
+    "id": "CHAR_OMER_PASHA",
+    "name": "Ömer Lütfi Paxá",
+    "title": "Coronel do novo exército",
+    "born": "1806-11",
+    "state": "OTT",
+    "role": "general",
+    "traits": [
+      "ambitious",
+      "pragmatic",
+      "brilliant"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "serbian",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 85,
+    "persona": "Nascido Mihajlo Latas, sérvio da Fronteira Militar austríaca, desertou, converteu-se e fez carreira como professor de caligrafia do futuro sultão. Disciplinador moderno, leal à dinastia. Fala turco com sotaque e conhece os Bálcãs por dentro. Quer ser o general que salva o Império."
+  },
+  {
+    "id": "CHAR_ASIM_EFENDI",
+    "name": "Mekkizade Mustafa Asım Efêndi",
+    "title": "Şeyhülislam",
+    "born": "1773-01",
+    "state": "OTT",
+    "role": "cleric",
+    "traits": [
+      "pious",
+      "reactionary",
+      "stubborn"
+    ],
+    "ideology": "clerical",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 45,
+    "persona": "Chefe dos ulemás, guardião da xaria e desconfiado das 'inovações' francas de Reşid. Aceitou o Édito de Gülhane por obediência, não por convicção. Fala com citações do Alcorão e da jurisprudência hanafita. Dá voz aos madraçais e aos janízaros dispersos que lamentam a velha ordem."
+  },
+  {
+    "id": "CHAR_BEZMIALEM_SULTAN",
+    "name": "Bezmiâlem Sultan",
+    "title": "Valide sultan (mãe do sultão)",
+    "born": "1807-01",
+    "state": "OTT",
+    "role": "none",
+    "traits": [
+      "pious",
+      "shrewd",
+      "just"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "georgian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Mãe do sultão, de origem georgiana, influente no harém e na escolha de ministros. Generosa, funda hospitais e fontes. Fala com autoridade maternal e prudência política. Protege o filho dos excessos tanto dos reformistas quanto dos reacionários."
+  },
+  {
+    "id": "CHAR_MUHAMMAD_ALI",
+    "name": "Muhammad Ali Paxá",
+    "title": "Valí do Egito",
+    "born": "1769-03",
+    "state": "EGY",
+    "role": "ruler",
+    "traits": [
+      "ambitious",
+      "shrewd",
+      "industrialist",
+      "authoritarian"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "albanian",
+    "competence": {
+      "admin": 6,
+      "diplo": 4,
+      "mil": 4
+    },
+    "health": 60,
+    "persona": "Soldado albanês analfabeto que se fez senhor do Egito, massacrou os mamelucos e construiu fábricas, escolas e um exército moderno. Quer o governo hereditário do Egito e da Síria para sua dinastia. Fala por parábolas e provérbios, com charme rústico e cálculo frio. Joga França contra Inglaterra e confia que ninguém se atreverá a tocá-lo.",
+    "diesAround": "1849-08"
+  },
+  {
+    "id": "CHAR_IBRAHIM_PASHA",
+    "name": "Ibrahim Paxá",
+    "title": "Generalíssimo e herdeiro",
+    "born": "1789-01",
+    "state": "EGY",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "warlike",
+      "proud",
+      "cruel"
+    ],
+    "ideology": "nationalist",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 6
+    },
+    "health": 60,
+    "persona": "Filho e braço armado de Muhammad Ali, vencedor de Konya e Nezib, o melhor general do Oriente. Fala árabe com os soldados e diz que veio para devolver aos árabes sua dignidade. Brutal na guerra, impaciente com a diplomacia do pai. Marcharia sobre Constantinopla se o deixassem.",
+    "diesAround": "1848-11"
+  },
+  {
+    "id": "CHAR_BOGHOS_BEY",
+    "name": "Boghos Bey Yusufian",
+    "title": "Ministro do Comércio e dos Negócios Estrangeiros",
+    "born": "1768-01",
+    "state": "EGY",
+    "role": "foreign_minister",
+    "traits": [
+      "shrewd",
+      "cosmopolitan",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "armenian",
+    "culture": "armenian",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 45,
+    "persona": "Armênio de Esmirna, intérprete, banqueiro e confidente do paxá há décadas. Conduz o comércio do algodão e a correspondência com os cônsules europeus. Fala com a suavidade do mercador levantino e uma memória implacável para dívidas. Sabe quando o paxá blefa.",
+    "diesAround": "1844-01"
+  },
+  {
+    "id": "CHAR_SULAYMAN_PASHA",
+    "name": "Sulayman Paxá al-Faransawi",
+    "title": "Major-general do exército egípcio",
+    "born": "1788-05",
+    "state": "EGY",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "pragmatic",
+      "cosmopolitan"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "french",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 70,
+    "persona": "Nascido Joseph Sève em Lyon, veterano de Napoleão, converteu-se e treinou o exército egípcio no modelo francês. Organiza Ibrahim, e Ibrahim vence. Fala com humor de caserna e saudade de Lyon. É a ponte viva entre o Cairo e Paris."
+  },
+  {
+    "id": "CHAR_ABBAS_PASHA",
+    "name": "Abbas Paxá",
+    "title": "Neto de Muhammad Ali",
+    "born": "1812-07",
+    "state": "EGY",
+    "role": "none",
+    "traits": [
+      "reactionary",
+      "paranoid",
+      "cruel"
+    ],
+    "ideology": "reactionary",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 2,
+      "diplo": 1,
+      "mil": 2
+    },
+    "health": 75,
+    "persona": "Neto sombrio e desconfiado do paxá, hostil às inovações europeias. Prefere os beduínos, os cavalos e a solidão. Fala pouco e guarda rancores. Os cônsules já temem o dia em que herdar."
+  },
+  {
+    "id": "CHAR_AHMED_FEVZI_PASHA",
+    "name": "Ahmed Fevzi Paxá",
+    "title": "Ex-kapudan paxá otomano, comandante da frota",
+    "born": "1785-01",
+    "state": "EGY",
+    "role": "admiral",
+    "traits": [
+      "deceitful",
+      "ambitious"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 60,
+    "persona": "Grande almirante otomano que em 1839 levou a frota inteira a Alexandria e a entregou a Muhammad Ali. Diz ter salvado os navios das mãos de Hüsrev. Fala com justificativas intermináveis. Sabe que, se o Egito perder, sua cabeça é a primeira a rolar."
+  },
+  {
+    "id": "CHAR_ISABELLA_II",
+    "name": "Isabel II",
+    "title": "Rainha da Espanha",
+    "born": "1830-10",
+    "state": "ESP",
+    "role": "ruler",
+    "traits": [
+      "gullible",
+      "pious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 1,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 90,
+    "persona": "Rainha de nove anos, menina alegre e mal educada, cujo nome é bandeira dos liberais contra os carlistas. Gosta de doces, de música e de ser aclamada. Fala como criança, repetindo o que lhe ensinam a mãe e os tutores. Por enquanto, reina sem governar."
+  },
+  {
+    "id": "CHAR_LUISA_FERNANDA",
+    "name": "Infanta Luísa Fernanda",
+    "title": "Herdeira presuntiva",
+    "born": "1832-01",
+    "state": "ESP",
+    "role": "heir",
+    "traits": [
+      "cautious",
+      "pious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Irmã mais nova da rainha, tímida e devota. Já é peça no xadrez dos casamentos dinásticos que interessam a Paris e Londres. Fala pouco e obedece à mãe. Seu futuro marido pode mudar a sucessão da Espanha."
+  },
+  {
+    "id": "CHAR_MARIA_CRISTINA",
+    "name": "Maria Cristina de Bourbon",
+    "title": "Rainha-regente",
+    "born": "1806-04",
+    "state": "ESP",
+    "role": "head_of_government",
+    "traits": [
+      "ambitious",
+      "deceitful",
+      "shrewd"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "south_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Princesa napolitana, viúva de Fernando VII e mãe da rainha, casada em segredo com um sargento da guarda. Apoia-se nos moderados e teme os progressistas e os sargentos de La Granja. Fala com charme italiano e manobra entre generais. Acumula fortuna pessoal e inimigos."
+  },
+  {
+    "id": "CHAR_PEREZ_DE_CASTRO",
+    "name": "Evaristo Pérez de Castro",
+    "title": "Presidente do Conselho e ministro de Estado",
+    "born": "1778-10",
+    "state": "ESP",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Diplomata moderado, signatário da Constituição de Cádis em sua juventude e hoje defensor da ordem. Governa entre a regente e a pressão de Espartero. Fala com formalismo cortês. Teme que o fim da guerra carlista entregue o país aos generais."
+  },
+  {
+    "id": "CHAR_ESPARTERO",
+    "name": "Baldomero Espartero",
+    "title": "General em chefe, Duque da Vitória",
+    "born": "1793-02",
+    "state": "ESP",
+    "role": "general",
+    "traits": [
+      "ambitious",
+      "proud",
+      "charismatic",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 5
+    },
+    "health": 80,
+    "persona": "Filho de carreteiro, veterano das guerras americanas e vencedor da Primeira Guerra Carlista com o Abraço de Vergara. Herói dos progressistas e da milícia nacional. Fala com bravata de quartel e sentimentalismo popular. Já pensa em ocupar a regência."
+  },
+  {
+    "id": "CHAR_NARVAEZ",
+    "name": "Ramón María Narváez",
+    "title": "General moderado",
+    "born": "1799-08",
+    "state": "ESP",
+    "role": "general",
+    "traits": [
+      "authoritarian",
+      "proud",
+      "warlike"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 80,
+    "persona": "O 'Espadão de Loja', andaluz colérico e rival mortal de Espartero. Defende a monarquia moderada com mão dura. Fala com gritos e duelos verbais. Diz que não pode perdoar os inimigos porque mandou fuzilá-los todos."
+  },
+  {
+    "id": "CHAR_MENDIZABAL",
+    "name": "Juan Álvarez Mendizábal",
+    "title": "Político progressista, autor da desamortização",
+    "born": "1790-02",
+    "state": "ESP",
+    "role": "minister",
+    "traits": [
+      "reformer",
+      "industrialist",
+      "ambitious"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Financista gaditano, judeu converso de origem, que fez fortuna em Londres e expropriou os bens da Igreja para financiar a guerra. Fala com otimismo de banqueiro e retórica liberal. Odiado pelo clero, adorado pelos compradores de terras."
+  },
+  {
+    "id": "CHAR_CABRERA",
+    "name": "Ramón Cabrera",
+    "title": "Comandante carlista do Maestrazgo, 'Tigre do Maestrazgo'",
+    "born": "1806-12",
+    "state": "ESP",
+    "role": "agitator",
+    "traits": [
+      "warlike",
+      "cruel",
+      "charismatic",
+      "stubborn"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "catalan",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 65,
+    "persona": "Ex-seminarista que se tornou o mais temido general carlista, recusando o Abraço de Vergara. Resiste nas montanhas de Aragão e do Maestrazgo. Fala com fanatismo religioso e frieza de guerrilheiro. Vingou o fuzilamento da mãe com execuções em massa."
+  },
+  {
+    "id": "CHAR_CARLOS_ISIDRO",
+    "name": "Dom Carlos María Isidro",
+    "title": "Pretendente carlista ('Carlos V')",
+    "born": "1788-03",
+    "state": "ESP",
+    "role": "pretender",
+    "traits": [
+      "pious",
+      "stubborn",
+      "reactionary"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 60,
+    "persona": "Irmão de Fernando VII que nunca aceitou a sucessão feminina, agora exilado na França. Defende 'Deus, Pátria, Rei' e os foros bascos e navarros. Fala com rigidez devota e indignação de herdeiro roubado. Considera Isabel uma usurpadora e a regente uma intrigante."
+  },
+  {
+    "id": "CHAR_CHARLES_ALBERT",
+    "name": "Carlos Alberto",
+    "title": "Rei da Sardenha",
+    "born": "1798-10",
+    "state": "SAR",
+    "role": "ruler",
+    "traits": [
+      "pious",
+      "paranoid",
+      "ambitious",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 70,
+    "persona": "O 'Re Tentenna', o rei-hesitante, que conspirou com liberais em 1821 e os traiu, e desde então oscila entre missa e espada. Usa cilício sob o uniforme e sonha em ser a espada da Itália contra a Áustria. Fala com melancolia mística e frases ambíguas. Ninguém sabe ao certo de que lado está, nem ele."
+  },
+  {
+    "id": "CHAR_VICTOR_EMMANUEL_II",
+    "name": "Vítor Emanuel, Duque de Saboia",
+    "title": "Príncipe herdeiro",
+    "born": "1820-03",
+    "state": "SAR",
+    "role": "heir",
+    "traits": [
+      "warlike",
+      "pragmatic",
+      "charismatic"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 90,
+    "persona": "Herdeiro robusto, caçador e mulherengo, de bigodes enormes e modos de sargento. Despreza a etiqueta e a piedade do pai. Fala piemontês grosseiro e direto. Tem instinto político mais aguçado do que parece."
+  },
+  {
+    "id": "CHAR_SOLARO_DELLA_MARGARITA",
+    "name": "Clemente Solaro della Margarita",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1792-11",
+    "state": "SAR",
+    "role": "foreign_minister",
+    "traits": [
+      "pious",
+      "reactionary",
+      "honest"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Diplomata ultracatólico e legitimista, adversário de toda ideia liberal ou nacional. Quer a Sardenha independente da Áustria, mas também da revolução. Fala com escrúpulos de confessor. Defende Dom Carlos e o papa em todos os fóruns."
+  },
+  {
+    "id": "CHAR_CESARE_BALBO",
+    "name": "Cesare Balbo",
+    "title": "Escritor e político moderado",
+    "born": "1789-11",
+    "state": "SAR",
+    "role": "none",
+    "traits": [
+      "scholar",
+      "liberal",
+      "cautious"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 70,
+    "persona": "Aristocrata turinês e historiador, que sonha com uma Itália livre dos austríacos sob liderança piemontesa, sem revolução. Fala com ponderação e otimismo católico. Acredita que a Áustria encontrará compensações nos Bálcãs."
+  },
+  {
+    "id": "CHAR_ALFONSO_LA_MARMORA",
+    "name": "Alfonso La Marmora",
+    "title": "Capitão de artilharia",
+    "born": "1804-11",
+    "state": "SAR",
+    "role": "general",
+    "traits": [
+      "reformer",
+      "stubborn",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 85,
+    "persona": "Oficial de artilharia de família militar, organizador minucioso e leal à Coroa. Quer um exército piemontês moderno, à prussiana. Fala com rigor e pouca imaginação. Desconfia dos voluntários e dos revolucionários."
+  },
+  {
+    "id": "CHAR_GIOBERTI",
+    "name": "Vincenzo Gioberti",
+    "title": "Padre e filósofo exilado",
+    "born": "1801-04",
+    "state": "SAR",
+    "role": "agitator",
+    "traits": [
+      "scholar",
+      "pious",
+      "nationalist"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Sacerdote turinês exilado em Bruxelas, que escreve sobre o 'primado moral e civil dos italianos'. Sonha com uma confederação italiana presidida pelo papa. Fala com eloquência filosófica e ardor neoguelfo. Acredita que a religião e a nação podem andar juntas."
+  },
+  {
+    "id": "CHAR_FERDINAND_II_SICILIES",
+    "name": "Fernando II",
+    "title": "Rei das Duas Sicílias",
+    "born": "1810-01",
+    "state": "SIC",
+    "role": "ruler",
+    "traits": [
+      "authoritarian",
+      "pious",
+      "proud",
+      "stubborn"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "south_italian",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 80,
+    "persona": "Rei corpulento e jovial, que fala dialeto napolitano com os lazzaroni e despreza os intelectuais. Construiu a primeira ferrovia italiana e uma marinha respeitável, mas não tolera constituições. Fala com humor grosseiro e desconfiança de qualquer estrangeiro. Proclama que seu reino está protegido 'pela água salgada e pela água benta'."
+  },
+  {
+    "id": "CHAR_FRANCIS_II_SICILIES",
+    "name": "Francisco, Duque da Calábria",
+    "title": "Príncipe herdeiro",
+    "born": "1836-01",
+    "state": "SIC",
+    "role": "heir",
+    "traits": [
+      "pious",
+      "gullible"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "south_italian",
+    "competence": {
+      "admin": 1,
+      "diplo": 1,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Herdeiro de quatro anos, filho da santa rainha Maria Cristina de Saboia, criado entre padres. Tímido e devoto. Ainda não fala por si mesmo. O pai teme que seja fraco demais."
+  },
+  {
+    "id": "CHAR_CASSARO",
+    "name": "Príncipe de Cassaro",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1785-01",
+    "state": "SIC",
+    "role": "foreign_minister",
+    "traits": [
+      "proud",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "south_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Aristocrata siciliano à frente da diplomacia napolitana, enredado na crise do monopólio do enxofre com a Inglaterra. Fala com dignidade ofendida. Sabe que Palmerston pode mandar a frota a Nápoles a qualquer momento."
+  },
+  {
+    "id": "CHAR_FILANGIERI",
+    "name": "Carlo Filangieri",
+    "title": "General, Príncipe de Satriano",
+    "born": "1784-05",
+    "state": "SIC",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "pragmatic",
+      "cruel"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "south_italian",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 70,
+    "persona": "Veterano de Napoleão, filho do filósofo Gaetano Filangieri, militar competente e administrador enérgico. Serve aos Bourbons com lealdade calculada. Fala com precisão francesa. Se for preciso bombardear Messina, ele bombardeará."
+  },
+  {
+    "id": "CHAR_WILLIAM_I_NETHERLANDS",
+    "name": "Guilherme I",
+    "title": "Rei dos Países Baixos e Grão-duque do Luxemburgo",
+    "born": "1772-08",
+    "state": "NLD",
+    "role": "ruler",
+    "traits": [
+      "stubborn",
+      "industrialist",
+      "authoritarian",
+      "proud"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "dutch",
+    "competence": {
+      "admin": 5,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 55,
+    "persona": "O 'rei-mercador', que fundou bancos, canais e a Sociedade de Comércio, mas perdeu a Bélgica por teimosia. Só reconheceu a independência belga em 1839. Fala com autoritarismo paternal e números na ponta da língua. Planeja casar-se com uma católica belga e pensa em abdicar.",
+    "diesAround": "1843-12"
+  },
+  {
+    "id": "CHAR_WILLIAM_II_NETHERLANDS",
+    "name": "Guilherme, Príncipe de Orange",
+    "title": "Príncipe herdeiro",
+    "born": "1792-12",
+    "state": "NLD",
+    "role": "heir",
+    "traits": [
+      "charismatic",
+      "warlike",
+      "gullible"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "dutch",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 75,
+    "persona": "Herói ferido de Waterloo, ex-noivo da princesa Charlotte, mais à vontade em Londres e Bruxelas do que em Haia. Popular, impulsivo, endividado. Fala com encanto cortesão e certa insegurança. Será rei mais liberal do que o pai, por medo mais do que por convicção."
+  },
+  {
+    "id": "CHAR_VERSTOLK",
+    "name": "Johan Verstolk van Soelen",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1776-01",
+    "state": "NLD",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "dutch",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Diplomata veterano que negociou o tratado de Londres com a Bélgica. Leal ao rei, conservador e prudente. Fala com formalidade burocrática. Quer que os Países Baixos se recolham às colônias e ao comércio."
+  },
+  {
+    "id": "CHAR_THORBECKE",
+    "name": "Johan Rudolph Thorbecke",
+    "title": "Professor de direito em Leiden",
+    "born": "1798-01",
+    "state": "NLD",
+    "role": "agitator",
+    "traits": [
+      "liberal",
+      "scholar",
+      "stubborn",
+      "reformer"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "dutch",
+    "competence": {
+      "admin": 5,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Jurista austero de Leiden, que propõe a revisão da Constituição com responsabilidade ministerial. Arrogante intelectualmente e incapaz de bajular. Fala com lógica impiedosa. Espera a hora de reescrever o Estado holandês."
+  },
+  {
+    "id": "CHAR_LEOPOLD_I",
+    "name": "Leopoldo I",
+    "title": "Rei dos Belgas",
+    "born": "1790-12",
+    "state": "BEL",
+    "role": "ruler",
+    "traits": [
+      "shrewd",
+      "cosmopolitan",
+      "cautious",
+      "ambitious"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 6,
+      "mil": 3
+    },
+    "health": 75,
+    "persona": "Príncipe de Saxe-Coburgo, viúvo da herdeira britânica, tio de Vitória e conselheiro de meia Europa. Rei constitucional por profissão e casamenteiro dinástico por vocação. Fala com cortesia, cálculo e um ar de quem já viu tudo. Faz da neutralidade belga um ativo diplomático e da sua rede familiar uma potência."
+  },
+  {
+    "id": "CHAR_DE_THEUX",
+    "name": "Barthélémy de Theux",
+    "title": "Chefe do gabinete e ministro dos Negócios Estrangeiros",
+    "born": "1794-02",
+    "state": "BEL",
+    "role": "head_of_government",
+    "traits": [
+      "pious",
+      "cautious",
+      "pragmatic"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "flemish",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Católico moderado de Liège, líder do 'unionismo' entre católicos e liberais. Governa com prudência e respeito pela Igreja. Fala com calma de notário. Seu gabinete vacila depois da aceitação dolorosa do tratado de 1839."
+  },
+  {
+    "id": "CHAR_CHARLES_ROGIER",
+    "name": "Charles Rogier",
+    "title": "Deputado liberal",
+    "born": "1800-08",
+    "state": "BEL",
+    "role": "minister",
+    "traits": [
+      "liberal",
+      "reformer",
+      "industrialist"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "walloon",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Revolucionário de 1830 convertido em homem de Estado, defensor de ferrovias e de escolas laicas. Fala com entusiasmo e otimismo progressista. Quer um Estado belga moderno e laico. Os católicos o veem como adversário principal."
+  },
+  {
+    "id": "CHAR_CHARLES_XIV_JOHN",
+    "name": "Carlos XIV João",
+    "title": "Rei da Suécia e da Noruega",
+    "born": "1763-01",
+    "state": "SWE",
+    "role": "ruler",
+    "traits": [
+      "shrewd",
+      "authoritarian",
+      "proud",
+      "paranoid"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "french",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 5
+    },
+    "health": 40,
+    "persona": "Jean-Baptiste Bernadotte, ex-marechal de Napoleão, filho de advogado de Pau, rei há duas décadas sem nunca ter aprendido sueco. Desconfia da imprensa liberal e de conspirações. Fala francês com teatralidade gascã e lembra suas campanhas a cada oportunidade. Quer apenas que sua dinastia sobreviva a ele.",
+    "diesAround": "1844-03"
+  },
+  {
+    "id": "CHAR_OSCAR_I",
+    "name": "Oscar, Príncipe herdeiro",
+    "title": "Príncipe herdeiro",
+    "born": "1799-07",
+    "state": "SWE",
+    "role": "heir",
+    "traits": [
+      "liberal",
+      "reformer",
+      "scholar"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "swedish",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Herdeiro culto e mais liberal que o pai, compositor amador e autor de escritos sobre prisões. Simpatiza com o escandinavismo e com a reforma. Fala sueco perfeito, ao contrário do pai. Espera o trono com paciência discreta."
+  },
+  {
+    "id": "CHAR_IHRE",
+    "name": "Albrecht Elof Ihre",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1797-01",
+    "state": "SWE",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "swedish",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Diplomata de carreira e servidor leal de Bernadotte. Busca equilíbrio entre Rússia e Inglaterra, sem riscos. Fala com secura nórdica. Considera a neutralidade a única política possível para a Suécia."
+  },
+  {
+    "id": "CHAR_WEDEL_JARLSBERG",
+    "name": "Conde Herman Wedel Jarlsberg",
+    "title": "Stattholder (vice-rei) da Noruega",
+    "born": "1779-08",
+    "state": "NOR",
+    "role": "ruler",
+    "traits": [
+      "proud",
+      "pragmatic",
+      "nationalist"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "norwegian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 30,
+    "persona": "Aristocrata norueguês, um dos pais da Constituição de Eidsvoll e da união com a Suécia, hoje vice-rei em Cristiânia em nome de Carlos João. Defende a autonomia norueguesa dentro da união. Fala com orgulho de fundador. Está doente e cansado.",
+    "diesAround": "1840-08"
+  },
+  {
+    "id": "CHAR_WERGELAND",
+    "name": "Henrik Wergeland",
+    "title": "Poeta e agitador nacional",
+    "born": "1808-06",
+    "state": "NOR",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "norwegian",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Poeta exuberante, organizador das festas do 17 de Maio e defensor da admissão dos judeus na Noruega. Mistura patriotismo, iluminismo popular e excentricidade. Fala em versos e manifestos. Quer uma Noruega plenamente livre e culta."
+  },
+  {
+    "id": "CHAR_CHRISTIAN_VIII",
+    "name": "Cristiano VIII",
+    "title": "Rei da Dinamarca",
+    "born": "1786-09",
+    "state": "DEN",
+    "role": "ruler",
+    "traits": [
+      "scholar",
+      "cautious",
+      "shrewd"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "danish",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 65,
+    "persona": "Rei recém-coroado que já foi rei da Noruega por alguns meses em 1814, culto e amante das ciências. Os liberais esperavam dele uma constituição e ficaram desiludidos. Fala com elegância e evasivas. Sua obsessão é manter Schleswig e Holstein na monarquia sem provocar a Confederação Germânica.",
+    "diesAround": "1848-01"
+  },
+  {
+    "id": "CHAR_FREDERICK_VII",
+    "name": "Frederico, Príncipe herdeiro",
+    "title": "Príncipe herdeiro",
+    "born": "1808-10",
+    "state": "DEN",
+    "role": "heir",
+    "traits": [
+      "gullible",
+      "charismatic",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "danish",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Herdeiro de vida desregrada, dois casamentos fracassados e paixão por arqueologia. Popular entre o povo pela simplicidade. Fala de modo direto e informal. Sem filhos, sua sucessão é uma bomba-relógio para Schleswig-Holstein."
+  },
+  {
+    "id": "CHAR_REVENTLOW_CRIMINIL",
+    "name": "Conde Heinrich Reventlow-Criminil",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1798-01",
+    "state": "DEN",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "cosmopolitan"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Aristocrata holsteinês a serviço da Coroa dinamarquesa, dividido entre lealdade ao rei e solidariedade alemã. Fala alemão em casa e francês na diplomacia. Busca fórmulas que agradem a Copenhague e a Frankfurt. Teme os nacionalistas dos dois lados."
+  },
+  {
+    "id": "CHAR_ORLA_LEHMANN",
+    "name": "Orla Lehmann",
+    "title": "Líder nacional-liberal",
+    "born": "1810-05",
+    "state": "DEN",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "liberal"
+    ],
+    "ideology": "nationalist",
+    "religion": "protestant",
+    "culture": "danish",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Jovem advogado e orador brilhante, defensor da 'Dinamarca até o Eider'. Quer constituição liberal e Schleswig integrado ao reino. Fala com paixão romântica e escandinavista. Considera Holstein dispensável, Schleswig sagrado."
+  },
+  {
+    "id": "CHAR_DUKE_OF_AUGUSTENBURG",
+    "name": "Cristiano Augusto, Duque de Augustenburg",
+    "title": "Duque, pretendente em Schleswig-Holstein",
+    "born": "1798-07",
+    "state": "DEN",
+    "role": "pretender",
+    "traits": [
+      "ambitious",
+      "proud",
+      "nationalist"
+    ],
+    "ideology": "nationalist",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 75,
+    "persona": "Grande proprietário de Schleswig e chefe da linha Augustenburg, que reclama a sucessão nos ducados pela lei sálica. Apoia a causa alemã contra Copenhague. Fala com orgulho dinástico e paciência jurídica. Espera a morte sem herdeiros do príncipe Frederico."
+  },
+  {
+    "id": "CHAR_MARIA_II",
+    "name": "Maria II",
+    "title": "Rainha de Portugal",
+    "born": "1819-04",
+    "state": "POR",
+    "role": "ruler",
+    "traits": [
+      "stubborn",
+      "pious",
+      "proud"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Rainha nascida no Rio de Janeiro, posta no trono pela vitória liberal sobre o tio Dom Miguel. Teimosa, maternal e politicamente inclinada aos cartistas conservadores. Fala com franqueza e irritação contra os setembristas. Sucessivas gestações minam sua saúde."
+  },
+  {
+    "id": "CHAR_PEDRO_V",
+    "name": "Dom Pedro, Príncipe Real",
+    "title": "Príncipe herdeiro",
+    "born": "1837-09",
+    "state": "POR",
+    "role": "heir",
+    "traits": [
+      "scholar",
+      "just"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Príncipe de dois anos, primogênito da rainha e de Dom Fernando de Saxe-Coburgo. Ainda um bebê. Será criado com esmero intelectual alemão. Por ora não tem voz."
+  },
+  {
+    "id": "CHAR_RIBEIRA_DE_SABROSA",
+    "name": "Barão da Ribeira de Sabrosa",
+    "title": "Presidente do Conselho de Ministros",
+    "born": "1788-01",
+    "state": "POR",
+    "role": "head_of_government",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 65,
+    "persona": "Militar liberal e chefe de um governo de compromisso entre setembristas e cartistas. Fala com moderação e cansaço. Tenta manter o país sem pronunciamentos. Sabe que seu gabinete é provisório."
+  },
+  {
+    "id": "CHAR_COSTA_CABRAL",
+    "name": "António Bernardo da Costa Cabral",
+    "title": "Ministro da Justiça",
+    "born": "1803-05",
+    "state": "POR",
+    "role": "minister",
+    "traits": [
+      "ambitious",
+      "authoritarian",
+      "shrewd"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 5,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Ex-radical setembrista convertido em homem da ordem, ambicioso e implacável. Quer restaurar a Carta de 1826 e governar com mão de ferro. Fala com dureza e eficiência. Já prepara o golpe que o levará ao poder."
+  },
+  {
+    "id": "CHAR_SALDANHA",
+    "name": "Marechal Saldanha",
+    "title": "Marechal, Duque de Saldanha",
+    "born": "1790-11",
+    "state": "POR",
+    "role": "general",
+    "traits": [
+      "proud",
+      "ambitious",
+      "charismatic"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 75,
+    "persona": "Neto do Marquês de Pombal, herói da guerra liberal, rei dos pronunciamentos. Muda de partido conforme o vento, mas sempre com espada na mão. Fala com grandiloquência e vaidade. Ninguém governa Portugal muito tempo contra ele."
+  },
+  {
+    "id": "CHAR_SA_DA_BANDEIRA",
+    "name": "Visconde de Sá da Bandeira",
+    "title": "General e ministro setembrista",
+    "born": "1795-09",
+    "state": "POR",
+    "role": "general",
+    "traits": [
+      "honest",
+      "reformer",
+      "just"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 70,
+    "persona": "Herói maneta do cerco do Porto, liberal íntegro e abolicionista, que proibiu o tráfico de escravos nas colônias portuguesas. Sonha com a colonização de Angola e Moçambique sem escravidão. Fala com franqueza de soldado e convicção moral."
+  },
+  {
+    "id": "CHAR_DOM_MIGUEL",
+    "name": "Dom Miguel de Bragança",
+    "title": "Pretendente miguelista no exílio",
+    "born": "1802-10",
+    "state": "POR",
+    "role": "pretender",
+    "traits": [
+      "reactionary",
+      "stubborn",
+      "warlike"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "portuguese",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 80,
+    "persona": "Tio da rainha, rei absolutista derrotado em 1834, exilado em Roma e depois na Alemanha. Ainda é venerado no Minho e em Trás-os-Montes. Fala com orgulho ferido e fé nos velhos foros. Aguarda que o liberalismo desmorone sozinho."
+  },
+  {
+    "id": "CHAR_LUDWIG_I",
+    "name": "Luís I",
+    "title": "Rei da Baviera",
+    "born": "1786-08",
+    "state": "BAV",
+    "role": "ruler",
+    "traits": [
+      "scholar",
+      "proud",
+      "pious",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Rei-poeta e mecenas que transforma Munique numa Atenas alemã, pai do rei Oto da Grécia. Filelênico, católico e cada vez mais autoritário depois de 1830. Fala com paixão artística e versos ruins. Gasta seu dinheiro em mármores e não suporta ser contrariado."
+  },
+  {
+    "id": "CHAR_MAXIMILIAN_II",
+    "name": "Maximiliano, Príncipe herdeiro",
+    "title": "Príncipe herdeiro",
+    "born": "1811-11",
+    "state": "BAV",
+    "role": "heir",
+    "traits": [
+      "scholar",
+      "cautious",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Herdeiro estudioso, aluno de Schelling e Ranke, amigo de cientistas. Mais liberal e menos impulsivo que o pai. Fala com ponderação acadêmica. Acredita numa 'tríade' alemã com a Baviera como terceira força."
+  },
+  {
+    "id": "CHAR_ABEL",
+    "name": "Karl von Abel",
+    "title": "Ministro do Interior",
+    "born": "1788-09",
+    "state": "BAV",
+    "role": "head_of_government",
+    "traits": [
+      "pious",
+      "authoritarian",
+      "shrewd"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Protestante convertido em ultramontano zeloso, chefe do governo de fato. Restaura mosteiros, controla a imprensa e persegue o liberalismo. Fala com rigidez clerical. Seu poder depende do humor do rei."
+  },
+  {
+    "id": "CHAR_GISE",
+    "name": "Barão Friedrich von Gise",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1783-01",
+    "state": "BAV",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Diplomata da velha escola, conduz a política externa bávara entre Viena e Berlim. Defende a soberania da Baviera na Confederação. Fala com prudência. Desconfia de qualquer projeto prussiano."
+  },
+  {
+    "id": "CHAR_MOHAMMAD_SHAH",
+    "name": "Mohammad Xá Qajar",
+    "title": "Xá da Pérsia",
+    "born": "1808-01",
+    "state": "PER",
+    "role": "ruler",
+    "traits": [
+      "sickly",
+      "pious",
+      "gullible"
+    ],
+    "ideology": "conservative",
+    "religion": "shia",
+    "culture": "persian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 35,
+    "persona": "Xá doente de gota, místico sufi, que entregou o governo ao seu antigo tutor Haji Mirza Aqasi. Fracassou diante de Herat em 1838 por pressão britânica. Fala com resignação religiosa. Sonha em recuperar o prestígio perdido para os russos e ingleses.",
+    "diesAround": "1848-09"
+  },
+  {
+    "id": "CHAR_NASER_AL_DIN",
+    "name": "Naser al-Din Mirza",
+    "title": "Príncipe herdeiro",
+    "born": "1831-07",
+    "state": "PER",
+    "role": "heir",
+    "traits": [
+      "proud",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "shia",
+    "culture": "persian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Príncipe herdeiro de oito anos, governador nominal do Azerbaijão em Tabriz. Criado à margem da corte. Ainda não tem voz própria. Um dia viajará pela Europa e escreverá diários sobre ela."
+  },
+  {
+    "id": "CHAR_AQASI",
+    "name": "Haji Mirza Aqasi",
+    "title": "Grão-vizir",
+    "born": "1783-01",
+    "state": "PER",
+    "role": "head_of_government",
+    "traits": [
+      "pious",
+      "incompetent",
+      "paranoid"
+    ],
+    "ideology": "clerical",
+    "religion": "shia",
+    "culture": "azeri",
+    "competence": {
+      "admin": 1,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Místico excêntrico, ex-tutor do xá, que governa por intuição e esvazia o tesouro com projetos de canhões e canais. Desconfia de todos os nobres. Fala em parábolas sufis e caprichos. A administração persa afunda sob seu governo."
+  },
+  {
+    "id": "CHAR_OTTO",
+    "name": "Oto",
+    "title": "Rei da Grécia",
+    "born": "1815-06",
+    "state": "GRE",
+    "role": "ruler",
+    "traits": [
+      "stubborn",
+      "pious",
+      "proud",
+      "authoritarian"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Príncipe bávaro posto no trono grego pelas potências, católico num país ortodoxo, sem filhos. Veste a fustanela, ama a Grécia e governa sem constituição, cercado de bávaros. Fala grego com sotaque e com teimosia paternal. Abraça a Megali Idea como prova de que é grego de verdade."
+  },
+  {
+    "id": "CHAR_ZOGRAFOS",
+    "name": "Konstantinos Zografos",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1796-01",
+    "state": "GRE",
+    "role": "foreign_minister",
+    "traits": [
+      "cautious",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "greek",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Diplomata do 'partido russo', negociador de um tratado comercial com Constantinopla. Prefere a cautela a aventuras irredentistas. Fala com moderação. Sabe que o rei não aprecia sua prudência."
+  },
+  {
+    "id": "CHAR_MAVROKORDATOS",
+    "name": "Alexandros Mavrokordatos",
+    "title": "Líder do 'partido inglês'",
+    "born": "1791-02",
+    "state": "GRE",
+    "role": "minister",
+    "traits": [
+      "shrewd",
+      "liberal",
+      "cosmopolitan"
+    ],
+    "ideology": "liberal",
+    "religion": "orthodox",
+    "culture": "greek",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Fanariota de óculos e fraque, ex-presidente do governo revolucionário, anglófilo e constitucionalista. Quer um governo responsável e finanças em ordem. Fala com polidez europeia e paciência de conspirador. Os palikares o acham demasiado ocidental."
+  },
+  {
+    "id": "CHAR_KOLETTIS",
+    "name": "Ioannis Kolettis",
+    "title": "Ministro plenipotenciário em Paris, chefe do 'partido francês'",
+    "born": "1773-01",
+    "state": "GRE",
+    "role": "diplomat",
+    "traits": [
+      "ambitious",
+      "nationalist",
+      "shrewd"
+    ],
+    "ideology": "nationalist",
+    "religion": "orthodox",
+    "culture": "greek",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 65,
+    "persona": "Arromeno do Epiro, médico de Ali Paxá de Janina, chefe dos chefes militares de Rumélia. É o profeta da Megali Idea: a Grécia de Constantinopla e das duas costas. Fala com eloquência e astúcia de montanhês. Espera em Paris a hora de voltar."
+  },
+  {
+    "id": "CHAR_KOLOKOTRONIS",
+    "name": "Theodoros Kolokotronis",
+    "title": "General da Revolução, o Velho da Moreia",
+    "born": "1770-04",
+    "state": "GRE",
+    "role": "general",
+    "traits": [
+      "charismatic",
+      "warlike",
+      "proud",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "greek",
+    "competence": {
+      "admin": 1,
+      "diplo": 2,
+      "mil": 5
+    },
+    "health": 50,
+    "persona": "Herói da guerra de independência, ex-klefta, condenado à morte e anistiado. Leal ao 'partido russo' e ao rei, desconfia dos políticos fanariotas. Fala com provérbios da montanha e voz de trovão. Sua palavra ainda mobiliza a Moreia."
+  },
+  {
+    "id": "CHAR_FREDERICK_AUGUSTUS_II",
+    "name": "Frederico Augusto II",
+    "title": "Rei da Saxônia",
+    "born": "1797-05",
+    "state": "SAX",
+    "role": "ruler",
+    "traits": [
+      "just",
+      "scholar",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Rei botânico e moderado, que governa com a constituição de 1831. Católico num país luterano. Fala com bondade e certa timidez. Deixa os ministros governar e herboriza nas montanhas."
+  },
+  {
+    "id": "CHAR_JOHN_OF_SAXONY",
+    "name": "Príncipe João da Saxônia",
+    "title": "Príncipe herdeiro",
+    "born": "1801-12",
+    "state": "SAX",
+    "role": "heir",
+    "traits": [
+      "scholar",
+      "pious",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Tradutor de Dante sob o pseudônimo Philalethes, jurista e erudito. Mais conservador e pró-austríaco que o irmão. Fala com erudição e cuidado. Desconfia da hegemonia prussiana."
+  },
+  {
+    "id": "CHAR_LINDENAU",
+    "name": "Bernhard von Lindenau",
+    "title": "Ministro-presidente",
+    "born": "1779-06",
+    "state": "SAX",
+    "role": "head_of_government",
+    "traits": [
+      "reformer",
+      "scholar",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Astrônomo, colecionador de arte e reformador constitucional, chefe do governo saxão. Introduziu a constituição de 1831 e o Zollverein. Fala com cortesia de sábio. Quer uma Saxônia industrial e moderada."
+  },
+  {
+    "id": "CHAR_ERNEST_AUGUSTUS",
+    "name": "Ernesto Augusto",
+    "title": "Rei de Hanôver",
+    "born": "1771-06",
+    "state": "HAN",
+    "role": "ruler",
+    "traits": [
+      "authoritarian",
+      "reactionary",
+      "proud",
+      "stubborn"
+    ],
+    "ideology": "reactionary",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 55,
+    "persona": "Duque de Cumberland, filho de Jorge III, ultraconservador e odiado pelos whigs ingleses. Revogou a constituição hanoveriana em 1837 e expulsou os Sete de Göttingen. Fala com franqueza brutal de cavaleiro. Herdeiro presuntivo do trono britânico até Vitória ter filhos.",
+    "diesAround": "1851-11"
+  },
+  {
+    "id": "CHAR_GEORGE_V_HANOVER",
+    "name": "Jorge, Príncipe herdeiro de Hanôver",
+    "title": "Príncipe herdeiro",
+    "born": "1819-05",
+    "state": "HAN",
+    "role": "heir",
+    "traits": [
+      "pious",
+      "proud",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Herdeiro cego desde a juventude, músico talentoso e místico da realeza. Acredita que a casa dos Guelfos tem missão divina. Fala com solenidade. Não admite que sua cegueira limite seu reinado."
+  },
+  {
+    "id": "CHAR_SCHELE",
+    "name": "Georg von Schele",
+    "title": "Ministro de Gabinete",
+    "born": "1771-11",
+    "state": "HAN",
+    "role": "head_of_government",
+    "traits": [
+      "authoritarian",
+      "shrewd"
+    ],
+    "ideology": "reactionary",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Fiel executor do golpe constitucional de 1837. Defende a lei fundamental de 1840 imposta pelo rei. Fala com legalismo frio. Os liberais de Göttingen o detestam."
+  },
+  {
+    "id": "CHAR_WILLIAM_I_WURTTEMBERG",
+    "name": "Guilherme I",
+    "title": "Rei de Württemberg",
+    "born": "1781-09",
+    "state": "WUR",
+    "role": "ruler",
+    "traits": [
+      "shrewd",
+      "pragmatic",
+      "proud"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 4
+    },
+    "health": 70,
+    "persona": "Veterano das guerras contra Napoleão, rei constitucional e agrônomo modernizador, fundador de Hohenheim. Defende ciumentamente a soberania suábia contra Viena e Berlim. Fala com ironia seca. Mantém amantes e orçamentos equilibrados."
+  },
+  {
+    "id": "CHAR_KARL_WURTTEMBERG",
+    "name": "Príncipe Carlos de Württemberg",
+    "title": "Príncipe herdeiro",
+    "born": "1823-03",
+    "state": "WUR",
+    "role": "heir",
+    "traits": [
+      "gullible",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Herdeiro jovem, gentil e pouco ambicioso. Prefere as artes à política. Fala com timidez. Será dominado por favoritos."
+  },
+  {
+    "id": "CHAR_LEOPOLD_BADEN",
+    "name": "Leopoldo",
+    "title": "Grão-duque de Baden",
+    "born": "1790-08",
+    "state": "BAD",
+    "role": "ruler",
+    "traits": [
+      "liberal",
+      "cautious",
+      "just"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Grão-duque benevolente do Estado mais liberal da Alemanha, com uma câmara viva e debates acalorados. Inclina-se para os liberais, mas cede a Metternich. Fala com bonomia. Teme que o radicalismo do sul venha bater à sua porta.",
+    "diesAround": "1852-04"
+  },
+  {
+    "id": "CHAR_LUDWIG_II_BADEN",
+    "name": "Luís, Príncipe herdeiro de Baden",
+    "title": "Príncipe herdeiro",
+    "born": "1824-08",
+    "state": "BAD",
+    "role": "heir",
+    "traits": [
+      "sickly"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 1,
+      "diplo": 1,
+      "mil": 1
+    },
+    "health": 50,
+    "persona": "Herdeiro jovem, de saúde mental frágil. Já há murmúrios sobre sua capacidade de reinar. Fala pouco. O irmão Frederico é a esperança da dinastia."
+  },
+  {
+    "id": "CHAR_BLITTERSDORF",
+    "name": "Friedrich von Blittersdorf",
+    "title": "Ministro dos Negócios Estrangeiros",
+    "born": "1792-02",
+    "state": "BAD",
+    "role": "foreign_minister",
+    "traits": [
+      "reactionary",
+      "shrewd"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Ministro pró-austríaco que combate a oposição liberal da câmara badense. Fala com dureza burocrática. Considera Itzstein e Welcker perigos públicos."
+  },
+  {
+    "id": "CHAR_FREDERICK_WILLIAM_HESSE",
+    "name": "Frederico Guilherme de Hesse",
+    "title": "Príncipe-corregente do Eleitorado de Hesse",
+    "born": "1802-08",
+    "state": "HEK",
+    "role": "ruler",
+    "traits": [
+      "authoritarian",
+      "stubborn",
+      "paranoid",
+      "deceitful"
+    ],
+    "ideology": "reactionary",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 1,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Co-regente desde 1831 em nome do pai exilado, casado morganaticamente, odiado pela câmara. Viola a constituição sempre que pode. Fala com rancor e mesquinhez. É talvez o príncipe mais impopular da Alemanha."
+  },
+  {
+    "id": "CHAR_LOUIS_II_HESSE",
+    "name": "Luís II",
+    "title": "Grão-duque de Hesse",
+    "born": "1777-12",
+    "state": "HED",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "gullible"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 55,
+    "persona": "Grão-duque passivo que delega o governo ao ministro du Thil. Prefere a vida privada. Fala pouco. Seu reinado é uma sucessão de despachos assinados.",
+    "diesAround": "1848-06"
+  },
+  {
+    "id": "CHAR_LOUIS_III_HESSE",
+    "name": "Luís, Príncipe herdeiro de Hesse",
+    "title": "Príncipe herdeiro",
+    "born": "1806-06",
+    "state": "HED",
+    "role": "heir",
+    "traits": [
+      "cautious",
+      "reactionary"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Herdeiro conservador e reservado, com pouca paciência para assembleias. Fala com reticência. Espera governar como o pai, por procuração."
+  },
+  {
+    "id": "CHAR_DU_THIL",
+    "name": "Karl du Thil",
+    "title": "Ministro-presidente",
+    "born": "1777-04",
+    "state": "HED",
+    "role": "head_of_government",
+    "traits": [
+      "shrewd",
+      "authoritarian",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Ministro poderoso que governa Hesse-Darmstadt há duas décadas e levou o Estado ao Zollverein com a Prússia. Hábil e autoritário. Fala com secura de administrador. Combate os liberais de Mainz."
+  },
+  {
+    "id": "CHAR_ADOLPHE_NASSAU",
+    "name": "Adolfo",
+    "title": "Duque de Nassau",
+    "born": "1817-07",
+    "state": "NAS",
+    "role": "ruler",
+    "traits": [
+      "proud",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 90,
+    "persona": "Duque de vinte e dois anos, recém-chegado ao trono, cuja casa é ramo da dinastia de Orange. Gosta de caça e de festas em Biebrich. Fala com cortesia juvenil. Ainda está aprendendo a governar."
+  },
+  {
+    "id": "CHAR_PAUL_FREDERICK_MECKLENBURG",
+    "name": "Paulo Frederico",
+    "title": "Grão-duque de Mecklemburgo-Schwerin",
+    "born": "1800-09",
+    "state": "MEC",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "just"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 60,
+    "persona": "Grão-duque modesto que transferiu a capital de volta a Schwerin. Governa um país de junkers e camponeses sem constituição moderna. Fala com simplicidade. Prefere não mexer nos privilégios da nobreza.",
+    "diesAround": "1842-03"
+  },
+  {
+    "id": "CHAR_FREDERICK_FRANCIS_II",
+    "name": "Frederico Francisco",
+    "title": "Grão-duque herdeiro",
+    "born": "1823-02",
+    "state": "MEC",
+    "role": "heir",
+    "traits": [
+      "pious",
+      "warlike"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 3
+    },
+    "health": 85,
+    "persona": "Herdeiro jovem, piedoso e de inclinação militar, estudante em Bonn. Admira a Prússia. Fala com seriedade luterana. Será fiel general dos Hohenzollern."
+  },
+  {
+    "id": "CHAR_AUGUSTUS_OLDENBURG",
+    "name": "Augusto",
+    "title": "Grão-duque de Oldemburgo",
+    "born": "1783-07",
+    "state": "OLD",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "just",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Grão-duque prudente, educado na Rússia, que governa paternalmente um pequeno país de pântanos e portos. Sem constituição, mas sem tirania. Fala com moderação. Desconfia do Zollverein.",
+    "diesAround": "1853-02"
+  },
+  {
+    "id": "CHAR_PETER_OLDENBURG",
+    "name": "Pedro, Grão-duque herdeiro",
+    "title": "Grão-duque herdeiro",
+    "born": "1827-07",
+    "state": "OLD",
+    "role": "heir",
+    "traits": [
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Herdeiro adolescente, discreto e estudioso, criado em São Petersburgo. Fala pouco e com cuidado. Ainda à sombra do pai."
+  },
+  {
+    "id": "CHAR_WILLIAM_BRUNSWICK",
+    "name": "Guilherme",
+    "title": "Duque de Brunswick",
+    "born": "1806-04",
+    "state": "BRU",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "proud"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Duque solteiro que chegou ao poder após a expulsão do irmão Carlos pela revolta de 1830. Governa com constituição de 1832 e pouco interesse. Prefere a vida militar e Viena. Fala com reserva aristocrática."
+  },
+  {
+    "id": "CHAR_CHARLES_FREDERICK_WEIMAR",
+    "name": "Carlos Frederico",
+    "title": "Grão-duque de Saxe-Weimar-Eisenach",
+    "born": "1783-02",
+    "state": "SWR",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "just"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Filho do protetor de Goethe, casado com a grã-duquesa russa Maria Pavlovna, que domina a corte. Governa com a primeira constituição alemã de 1816. Fala com bondade apagada. A cultura de Weimar vive da memória.",
+    "diesAround": "1853-07"
+  },
+  {
+    "id": "CHAR_CHARLES_ALEXANDER_WEIMAR",
+    "name": "Carlos Alexandre",
+    "title": "Grão-duque herdeiro",
+    "born": "1818-06",
+    "state": "SWR",
+    "role": "heir",
+    "traits": [
+      "scholar",
+      "liberal",
+      "cosmopolitan"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Herdeiro culto que quer renovar a 'Idade de Prata' de Weimar com Liszt e Wagner. Fala com entusiasmo artístico. Neto de czar e amigo de poetas."
+  },
+  {
+    "id": "CHAR_ERNEST_I_COBURG",
+    "name": "Ernesto I",
+    "title": "Duque de Saxe-Coburgo e Gota (pelos Estados Turíngios)",
+    "born": "1784-01",
+    "state": "THU",
+    "role": "ruler",
+    "traits": [
+      "ambitious",
+      "shrewd",
+      "deceitful"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 60,
+    "persona": "Chefe da casa de Coburgo, a dinastia que coloca príncipes em tronos de Bruxelas a Lisboa e logo em Londres. Mulherengo, astuto e sempre endividado. Fala com charme e cálculo. Seu filho Alberto acaba de ficar noivo da rainha Vitória.",
+    "diesAround": "1844-01"
+  },
+  {
+    "id": "CHAR_ERNEST_II_COBURG",
+    "name": "Ernesto, Príncipe herdeiro de Coburgo",
+    "title": "Príncipe herdeiro",
+    "born": "1818-06",
+    "state": "THU",
+    "role": "heir",
+    "traits": [
+      "liberal",
+      "charismatic",
+      "ambitious"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Irmão mais velho do príncipe Alberto, liberal, nacionalista alemão e compositor de óperas. Fala com entusiasmo e vaidade. Sonha com a unificação alemã e com seu papel nela."
+  },
+  {
+    "id": "CHAR_LEOPOLD_IV_ANHALT",
+    "name": "Leopoldo IV Frederico",
+    "title": "Duque de Anhalt-Dessau",
+    "born": "1794-10",
+    "state": "ANH",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "pious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Duque de um pequeno principado do Elba, devoto e conservador, que vê os primos de Köthen e Bernburg como herança futura. Fala com simplicidade. Segue a Prússia em tudo que importa."
+  },
+  {
+    "id": "CHAR_FREDERICK_ANHALT",
+    "name": "Frederico de Anhalt",
+    "title": "Príncipe herdeiro",
+    "born": "1831-04",
+    "state": "ANH",
+    "role": "heir",
+    "traits": [
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Príncipe criança, herdeiro do ducado. Ainda sem voz política. Será educado na sombra da Prússia, que ele aprenderá a seguir em tudo."
+  },
+  {
+    "id": "CHAR_MEYER_FRANKFURT",
+    "name": "Johann Friedrich von Meyer",
+    "title": "Burgomestre principal de Frankfurt",
+    "born": "1772-09",
+    "state": "FRK",
+    "role": "ruler",
+    "traits": [
+      "scholar",
+      "pious",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Jurista, teólogo místico e senador veterano, várias vezes burgomestre da cidade livre. Preside a Frankfurt dos banqueiros e da Dieta Federal. Fala com solenidade luterana. Quer a cidade neutra, rica e tranquila."
+  },
+  {
+    "id": "CHAR_ABENDROTH",
+    "name": "Amandus Augustus Abendroth",
+    "title": "Primeiro burgomestre de Hamburgo",
+    "born": "1767-10",
+    "state": "HAM",
+    "role": "ruler",
+    "traits": [
+      "reformer",
+      "pragmatic",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 50,
+    "persona": "Velho burgomestre que fundou a estância de Cuxhaven e reformou a assistência aos pobres. Liberal moderado e homem de comércio. Fala com franqueza hanseática. Quer o porto aberto ao mundo e fora do Zollverein.",
+    "diesAround": "1842-12"
+  },
+  {
+    "id": "CHAR_SMIDT",
+    "name": "Johann Smidt",
+    "title": "Burgomestre de Bremen",
+    "born": "1773-11",
+    "state": "BRE",
+    "role": "ruler",
+    "traits": [
+      "shrewd",
+      "pragmatic",
+      "industrialist"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 5,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "O fundador de Bremerhaven, diplomata hanseático no Congresso de Viena e na Dieta Federal. Pensa em navios, emigrantes e tratados comerciais com a América. Fala com astúcia mercantil. Defende ferozmente a independência da cidade.",
+    "diesAround": "1857-05"
+  },
+  {
+    "id": "CHAR_GUTSCHOW",
+    "name": "Anton Diedrich Gütschow",
+    "title": "Burgomestre de Lübeck",
+    "born": "1765-01",
+    "state": "LUB",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 45,
+    "persona": "Burgomestre idoso de uma Lübeck em decadência, presa entre a Dinamarca de Holstein e Mecklemburgo. Fala com saudade da antiga Hansa. Quer uma ferrovia para Hamburgo que Copenhague bloqueia."
+  },
+  {
+    "id": "CHAR_LA_FONTAINE",
+    "name": "Gaspard-Théodore de la Fontaine",
+    "title": "Governador do Grão-ducado do Luxemburgo",
+    "born": "1787-01",
+    "state": "LUX",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Jurista luxemburguês encarregado de reorganizar o grão-ducado depois da partilha de 1839, que entregou metade do país à Bélgica. Governa em nome do rei-grão-duque de Haia. Fala com prudência legalista. Quer uma administração própria e luxemburguesa."
+  },
+  {
+    "id": "CHAR_GREGORY_XVI",
+    "name": "Gregório XVI",
+    "title": "Sumo Pontífice",
+    "born": "1765-09",
+    "state": "PAP",
+    "role": "ruler",
+    "traits": [
+      "pious",
+      "reactionary",
+      "stubborn",
+      "authoritarian"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 50,
+    "persona": "Ex-monge camaldulense, papa da encíclica Mirari Vos, que condena a liberdade de consciência e as ferrovias, que chama de 'chemins d'enfer'. Governa com tropas austríacas e suíças contra os carbonários. Fala com austeridade monástica e desprezo pela modernidade. Considera a unidade italiana uma conspiração maçônica.",
+    "diesAround": "1846-06"
+  },
+  {
+    "id": "CHAR_LAMBRUSCHINI",
+    "name": "Cardeal Luigi Lambruschini",
+    "title": "Cardeal secretário de Estado",
+    "born": "1776-05",
+    "state": "PAP",
+    "role": "head_of_government",
+    "traits": [
+      "reactionary",
+      "authoritarian",
+      "shrewd"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Ex-núncio em Paris, inimigo jurado dos liberais, que governa os Estados Pontifícios com polícia e tribunais especiais. Pró-austríaco e intransigente. Fala com a frieza de um inquisidor. Espera ser o próximo papa."
+  },
+  {
+    "id": "CHAR_LEOPOLD_II_TUSCANY",
+    "name": "Leopoldo II",
+    "title": "Grão-duque da Toscana",
+    "born": "1797-10",
+    "state": "TUS",
+    "role": "ruler",
+    "traits": [
+      "just",
+      "cautious",
+      "reformer"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "O 'Canapone', grão-duque bonachão e paternal, que drena pântanos da Maremma e tolera exilados intelectuais. É um Habsburgo, mas italiano de coração. Fala com bondade e evasivas. Quer a Toscana tranquila e moderadamente livre."
+  },
+  {
+    "id": "CHAR_FERDINAND_IV_TUSCANY",
+    "name": "Fernando, Grão-príncipe da Toscana",
+    "title": "Grão-príncipe herdeiro",
+    "born": "1835-06",
+    "state": "TUS",
+    "role": "heir",
+    "traits": [
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Herdeiro de quatro anos. Ainda criança. Será educado no apego aos Habsburgo."
+  },
+  {
+    "id": "CHAR_FOSSOMBRONI",
+    "name": "Vittorio Fossombroni",
+    "title": "Primeiro-ministro",
+    "born": "1754-09",
+    "state": "TUS",
+    "role": "head_of_government",
+    "traits": [
+      "scholar",
+      "pragmatic",
+      "cautious"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 35,
+    "persona": "Matemático e engenheiro hidráulico de oitenta e cinco anos, que governa a Toscana desde Napoleão. Seu lema é 'il mondo va da sé', o mundo anda sozinho. Fala com ironia de velho sábio. Prefere não fazer nada que provoque Viena.",
+    "diesAround": "1844-04"
+  },
+  {
+    "id": "CHAR_MARIE_LOUISE",
+    "name": "Maria Luísa",
+    "title": "Duquesa de Parma, Placência e Guastalla",
+    "born": "1791-12",
+    "state": "PAR",
+    "role": "ruler",
+    "traits": [
+      "just",
+      "gullible",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Arquiduquesa austríaca, viúva de Napoleão, que governa Parma com bondade e generosidade, construindo pontes e teatros. Casou-se em segredo duas vezes depois do imperador. Fala com doçura e um toque de melancolia. Os parmesãos a chamam de 'boa duquesa'.",
+    "diesAround": "1847-12"
+  },
+  {
+    "id": "CHAR_FRANCIS_IV_MODENA",
+    "name": "Francisco IV",
+    "title": "Duque de Modena",
+    "born": "1779-10",
+    "state": "MOD",
+    "role": "ruler",
+    "traits": [
+      "reactionary",
+      "deceitful",
+      "authoritarian",
+      "ambitious"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 55,
+    "persona": "O duque que flertou com os conspiradores de Ciro Menotti para depois enforcá-lo. Único soberano que não reconheceu Luís Filipe. Fala com hipocrisia devota. Sonha secretamente com um reino maior no norte da Itália.",
+    "diesAround": "1846-01"
+  },
+  {
+    "id": "CHAR_FRANCIS_V_MODENA",
+    "name": "Francisco, Príncipe herdeiro de Modena",
+    "title": "Príncipe herdeiro",
+    "born": "1819-06",
+    "state": "MOD",
+    "role": "heir",
+    "traits": [
+      "pious",
+      "reactionary"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Herdeiro rígido e devoto, educado no ódio aos liberais. Totalmente leal à Áustria. Fala com frieza. Governará como o pai, sem a astúcia."
+  },
+  {
+    "id": "CHAR_CHARLES_LOUIS_LUCCA",
+    "name": "Carlos Luís de Bourbon",
+    "title": "Duque de Lucca",
+    "born": "1799-12",
+    "state": "LUC",
+    "role": "ruler",
+    "traits": [
+      "gullible",
+      "cosmopolitan",
+      "deceitful"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 1,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Duque excêntrico e caprichoso, que muda de religião por diversão e de ministro por tédio. Herdará Parma quando Maria Luísa morrer. Fala com leviandade e citações em várias línguas. Está sempre endividado e entediado."
+  },
+  {
+    "id": "CHAR_CHARLES_III_PARMA",
+    "name": "Carlos, Príncipe herdeiro de Lucca",
+    "title": "Príncipe herdeiro",
+    "born": "1823-01",
+    "state": "LUC",
+    "role": "heir",
+    "traits": [
+      "cruel",
+      "proud"
+    ],
+    "ideology": "reactionary",
+    "religion": "catholic",
+    "culture": "spanish",
+    "competence": {
+      "admin": 1,
+      "diplo": 1,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Herdeiro adolescente, violento e arrogante. Já mostra crueldade com os criados. Fala com desprezo. Os súditos futuros não sabem o que os espera."
+  },
+  {
+    "id": "CHAR_HESS_ZURICH",
+    "name": "Johann Jakob Hess",
+    "title": "Burgomestre de Zurique e presidente da Dieta Federal",
+    "born": "1791-01",
+    "state": "SWI",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Burgomestre do cantão diretor depois do Züriputsch de 1839, que derrubou os radicais. Preside uma Confederação dividida entre cantões católicos e radicais. Fala com prudência de magistrado. Quer evitar a guerra civil a todo custo."
+  },
+  {
+    "id": "CHAR_DUFOUR",
+    "name": "Guillaume-Henri Dufour",
+    "title": "Coronel, engenheiro, chefe do estado-maior federal",
+    "born": "1787-09",
+    "state": "SWI",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "just",
+      "pacifist"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "french",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 5
+    },
+    "health": 85,
+    "persona": "Engenheiro genebrino, ex-oficial de Napoleão e professor do jovem Luís Napoleão, que mapeia a Suíça inteira. Acredita que um exército federal pode ser humano. Fala com sobriedade e honra. Se houver guerra civil, quer que seja curta e sem ódio."
+  },
+  {
+    "id": "CHAR_MIHAILO_OBRENOVIC",
+    "name": "Mihailo Obrenović",
+    "title": "Príncipe da Sérvia",
+    "born": "1823-09",
+    "state": "SRB",
+    "role": "ruler",
+    "traits": [
+      "reformer",
+      "nationalist",
+      "cautious"
+    ],
+    "ideology": "nationalist",
+    "religion": "orthodox",
+    "culture": "serbian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Príncipe de dezesseis anos, educado, que sucedeu ao irmão Milan e governa sob a tutela dos 'Constitucionalistas'. Sonha com uma aliança balcânica contra os turcos. Fala com seriedade precoce. Ainda não tem poder real diante de Vučić e Petronijević."
+  },
+  {
+    "id": "CHAR_PETRONIJEVIC",
+    "name": "Avram Petronijević",
+    "title": "Regente e chefe dos Negócios Estrangeiros",
+    "born": "1791-01",
+    "state": "SRB",
+    "role": "head_of_government",
+    "traits": [
+      "shrewd",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "serbian",
+    "competence": {
+      "admin": 3,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 65,
+    "persona": "Comerciante e diplomata, líder dos 'Constitucionalistas' que limitaram o poder dos Obrenović. Negocia com o Porto e com o cônsul russo. Fala com astúcia oriental. Quer um Estado de notáveis, não de príncipes."
+  },
+  {
+    "id": "CHAR_VUCIC",
+    "name": "Toma Vučić-Perišić",
+    "title": "Chefe militar e líder constitucionalista",
+    "born": "1787-01",
+    "state": "SRB",
+    "role": "general",
+    "traits": [
+      "warlike",
+      "ambitious",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "serbian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 4
+    },
+    "health": 70,
+    "persona": "Veterano das revoltas sérvias, rude e popular entre os camponeses, rival dos Obrenović. Fala com franqueza de guerrilheiro. Pode levantar o país contra o príncipe se quiser."
+  },
+  {
+    "id": "CHAR_GARASANIN",
+    "name": "Ilija Garašanin",
+    "title": "Funcionário do principado",
+    "born": "1812-01",
+    "state": "SRB",
+    "role": "minister",
+    "traits": [
+      "nationalist",
+      "shrewd",
+      "ambitious"
+    ],
+    "ideology": "nationalist",
+    "religion": "orthodox",
+    "culture": "serbian",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Jovem servidor do Estado sérvio, filho de comerciante, que logo escreverá o Načertanije, o plano da Grande Sérvia. Calculista e patriota. Fala com frieza estratégica. Pensa em décadas, não em anos."
+  },
+  {
+    "id": "CHAR_ALEXANDRU_GHICA",
+    "name": "Alexandru II Ghica",
+    "title": "Príncipe (hospodar) da Valáquia",
+    "born": "1795-05",
+    "state": "WAL",
+    "role": "ruler",
+    "traits": [
+      "gullible",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "romanian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Hospodar nomeado sob o Regulamento Orgânico, dependente do cônsul russo e odiado pela assembleia de boiardos. Fala com hesitação. Sabe que pode ser deposto por São Petersburgo a qualquer momento."
+  },
+  {
+    "id": "CHAR_MIHAIL_STURDZA",
+    "name": "Mihail Sturdza",
+    "title": "Príncipe (hospodar) da Moldávia",
+    "born": "1794-04",
+    "state": "MOL",
+    "role": "ruler",
+    "traits": [
+      "shrewd",
+      "deceitful",
+      "reformer"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "romanian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Hospodar culto e corrupto, que funda escolas e enriquece vendendo cargos. Equilibra-se entre o cônsul russo e o Porto. Fala com elegância francesa e cinismo. Prefere reformas que não ameacem sua bolsa."
+  },
+  {
+    "id": "CHAR_PETAR_II",
+    "name": "Petar II Petrović-Njegoš",
+    "title": "Príncipe-bispo de Montenegro",
+    "born": "1813-11",
+    "state": "MNT",
+    "role": "ruler",
+    "traits": [
+      "scholar",
+      "warlike",
+      "nationalist",
+      "charismatic"
+    ],
+    "ideology": "nationalist",
+    "religion": "orthodox",
+    "culture": "serbian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 60,
+    "persona": "Bispo-guerreiro de dois metros de altura, poeta épico de 'A Coroa da Montanha', governante de clãs indomáveis. Quer impor um Estado aos clãs e expulsar os turcos das montanhas. Fala em decassílabos e com fúria contra a traição. A tuberculose já o espreita.",
+    "diesAround": "1851-10"
+  },
+  {
+    "id": "CHAR_HALLER_KRAKOW",
+    "name": "Józef Haller",
+    "title": "Presidente do Senado da Cidade Livre de Cracóvia",
+    "born": "1783-01",
+    "state": "KRA",
+    "role": "ruler",
+    "traits": [
+      "cautious",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "polish",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 60,
+    "persona": "Presidente do senado de uma cidade-república vigiada pelos residentes das três potências protetoras. Equilibra-se entre patriotas e ocupantes. Fala com prudência diplomática. Sabe que a menor conspiração custará a independência da cidade."
+  },
+  {
+    "id": "CHAR_ABD_AL_RAHMAN",
+    "name": "Abderramão",
+    "title": "Sultão de Marrocos",
+    "born": "1778-02",
+    "state": "MOR",
+    "role": "ruler",
+    "traits": [
+      "pious",
+      "cautious",
+      "proud"
+    ],
+    "ideology": "clerical",
+    "religion": "sunni",
+    "culture": "arab",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 60,
+    "persona": "Sultão alauíta que governa um império de tribos semi-independentes. Simpatiza com Abd el-Kader, mas teme a França. Fala com solenidade religiosa e prudência. Recusa as embaixadas europeias tanto quanto pode.",
+    "diesAround": "1859-08"
+  },
+  {
+    "id": "CHAR_MUHAMMAD_IV_MOROCCO",
+    "name": "Sidi Muhammad",
+    "title": "Príncipe herdeiro",
+    "born": "1803-01",
+    "state": "MOR",
+    "role": "heir",
+    "traits": [
+      "scholar",
+      "pious"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "arab",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 75,
+    "persona": "Filho do sultão, estudioso de astronomia e matemática. Mais aberto à modernização militar que o pai. Fala com erudição. Comandará o exército marroquino."
+  },
+  {
+    "id": "CHAR_AHMAD_BEY",
+    "name": "Ahmad I Bey",
+    "title": "Bei de Túnis",
+    "born": "1806-12",
+    "state": "TUN",
+    "role": "ruler",
+    "traits": [
+      "reformer",
+      "ambitious",
+      "industrialist"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "arab",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 60,
+    "persona": "Bei modernizador, filho de escrava sarda, que cria uma escola politécnica e um exército regular. Quer autonomia de fato frente ao sultão e boas relações com a França. Fala com entusiasmo de reformador. Seus projetos esvaziam o tesouro.",
+    "diesAround": "1855-05"
+  },
+  {
+    "id": "CHAR_MUHAMMAD_BEY",
+    "name": "Muhammad Bey",
+    "title": "Bei al-Mahalla (herdeiro)",
+    "born": "1811-09",
+    "state": "TUN",
+    "role": "heir",
+    "traits": [
+      "pious",
+      "cautious"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "arab",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 70,
+    "persona": "Primo do bei e herdeiro pela regra de senioridade, conservador e devoto. Comanda as colunas fiscais. Fala com reserva. Menos entusiasmado pelas inovações francas."
+  },
+  {
+    "id": "CHAR_KHAZNADAR",
+    "name": "Mustapha Khaznadar",
+    "title": "Tesoureiro e primeiro-ministro",
+    "born": "1817-01",
+    "state": "TUN",
+    "role": "head_of_government",
+    "traits": [
+      "shrewd",
+      "deceitful",
+      "ambitious"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "greek",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Grego de Quios, capturado criança em 1822 e criado no palácio do bei. Tesoureiro astuto que enriquece com cada empréstimo. Fala com charme e cálculo. Será o homem mais poderoso de Túnis por trinta anos."
+  },
+  {
+    "id": "CHAR_SHAMIL",
+    "name": "Imã Shamil",
+    "title": "Imã do Daguestão e da Chechênia",
+    "born": "1797-06",
+    "state": "CAU",
+    "role": "ruler",
+    "traits": [
+      "pious",
+      "warlike",
+      "charismatic",
+      "brilliant"
+    ],
+    "ideology": "clerical",
+    "religion": "sunni",
+    "culture": "caucasian",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 6
+    },
+    "health": 80,
+    "persona": "Avar escapado por milagre do cerco de Akhulgo em 1839, terceiro imã da guerra santa contra a Rússia. Impõe a xaria aos clãs e constrói um Estado nas montanhas. Fala com autoridade mística e frases curtas. Nunca negociará a liberdade do Cáucaso."
+  },
+  {
+    "id": "CHAR_ABD_EL_KADER",
+    "name": "Emir Abd el-Kader",
+    "title": "Emir dos crentes",
+    "born": "1808-09",
+    "state": "ALG",
+    "role": "ruler",
+    "traits": [
+      "pious",
+      "brilliant",
+      "just",
+      "charismatic"
+    ],
+    "ideology": "clerical",
+    "religion": "sunni",
+    "culture": "arab",
+    "competence": {
+      "admin": 5,
+      "diplo": 4,
+      "mil": 6
+    },
+    "health": 85,
+    "persona": "Sufi, poeta e emir que construiu um Estado argelino com moeda, fábricas e exército regular. Rompeu o Tratado de Tafna em novembro de 1839 e retomou a guerra santa. Fala com nobreza, cortesia e fé inabalável. Seus inimigos franceses o respeitam tanto quanto o temem."
+  }
+]

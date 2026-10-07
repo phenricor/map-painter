@@ -1,0 +1,13 @@
+{
+  "name": "@mp/map-pipeline",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "download": "python3 src/download.py",
+    "build": "python3 src/download.py && python3 src/stage1_geometry.py && node src/stage2_simplify.mjs && python3 src/stage3_finalize.py"
+  },
+  "devDependencies": {
+    "mapshaper": "^0.7.80"
+  }
+}

@@ -1,0 +1,223 @@
+[
+  {
+    "id": "MOR.historical.independence_from_europe",
+    "state": "MOR",
+    "historical": true,
+    "weight": 1,
+    "title": "Independência frente à Europa",
+    "text": "O Makhzen deve manter os cristãos do lado de lá do estreito. Comércio, sim, mas nem um palmo de terra marroquina aos franceses ou aos espanhóis.",
+    "themes": [
+      "independence",
+      "religion"
+    ],
+    "milestones": [
+      {
+        "id": "peace_with_france",
+        "title": "Paz com a França",
+        "description": "Evitar ou encerrar a guerra pela causa de Abd el-Kader.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "MOR"
+          ],
+          [
+            "owns",
+            "MOR",
+            "PROV_TANGIER"
+          ]
+        ],
+        "requires": [],
+        "hint": "Isly mostrou que o exército do sultão não vence a França em campo."
+      },
+      {
+        "id": "british_treaty",
+        "title": "O tratado britânico",
+        "description": "Londres garante o comércio — e a independência.",
+        "condition": [
+          "relations",
+          "MOR",
+          "GBR",
+          40
+        ],
+        "requires": [
+          "peace_with_france"
+        ],
+        "hint": "Drummond-Hay é o diplomata mais influente de Tânger."
+      },
+      {
+        "id": "army_reform",
+        "title": "O Nizam marroquino",
+        "description": "Um exército regular.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.MOR.army.size"
+            ],
+            50
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.MOR.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [
+          "british_treaty"
+        ],
+        "hint": "Instrutores otomanos ou britânicos."
+      },
+      {
+        "id": "sovereign_makhzen",
+        "title": "O Makhzen soberano",
+        "description": "Marrocos independente e íntegro após 1880.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "MOR"
+          ],
+          [
+            "ownsAll",
+            "MOR",
+            [
+              "PROV_FEZ",
+              "PROV_TANGIER",
+              "PROV_MARRAKESH"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1880-01"
+          ]
+        ],
+        "requires": [
+          "british_treaty",
+          "army_reform"
+        ],
+        "hint": "Jogar as potências umas contra as outras."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "OTT"
+      ],
+      "contain": [
+        "FRA",
+        "ESP"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.2,
+      "reform": 0.3,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA",
+      "ESP"
+    ],
+    "targets": []
+  },
+  {
+    "id": "MOR.alt.maghreb_jihad",
+    "state": "MOR",
+    "historical": false,
+    "weight": 0.6,
+    "title": "A jihad do Magrebe",
+    "text": "Abd el-Kader reconhece o sultão como comendador dos crentes. Apoiá-lo é dever religioso — e Tlemcen e Orã foram marroquinas.",
+    "themes": [
+      "religion",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército do sultão",
+        "description": "Um exército capaz de cruzar a Muluia.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.MOR.army.size"
+          ],
+          60
+        ],
+        "requires": [],
+        "hint": "As tribos do Rif e do Atlas respondem ao chamado."
+      },
+      {
+        "id": "emir_alive",
+        "title": "O emir resiste",
+        "description": "Abd el-Kader ainda controla o interior argelino.",
+        "condition": [
+          "and",
+          [
+            "exists",
+            "ALG"
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "FRA",
+              "PROV_MASCARA"
+            ]
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Armas e refúgio para o emir."
+      },
+      {
+        "id": "oran",
+        "title": "Orã",
+        "description": "O Oranais volta ao Islã.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "MOR",
+            "PROV_ORAN"
+          ],
+          [
+            "owns",
+            "MOR",
+            "PROV_MASCARA"
+          ]
+        ],
+        "requires": [
+          "emir_alive"
+        ],
+        "hint": "Só se a França estiver em guerra na Europa."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "OTT"
+      ],
+      "contain": [
+        "FRA"
+      ],
+      "expand": 0.45,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.7
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": [
+      "PROV_ORAN",
+      "PROV_MASCARA"
+    ]
+  }
+]

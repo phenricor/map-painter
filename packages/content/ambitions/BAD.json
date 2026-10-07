@@ -1,0 +1,319 @@
+[
+  {
+    "id": "BAD.historical.survive_in_confederation",
+    "state": "BAD",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver na Confederação",
+    "text": "Baden tem a constituição mais liberal da Alemanha e a fronteira mais exposta à França. Sobreviver exige liberais satisfeitos e radicais contidos.",
+    "themes": [
+      "dynastic",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "federal_loyalty",
+        "title": "Fiel à Dieta federal",
+        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "BAD",
+            "AUS",
+            "confederation"
+          ],
+          [
+            "relations",
+            "BAD",
+            "AUS",
+            30
+          ],
+          [
+            "relations",
+            "BAD",
+            "PRU",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
+      },
+      {
+        "id": "domestic_order",
+        "title": "Ordem interna",
+        "description": "O governo é estável e as agitações contidas.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "BAD",
+            30
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "BAD",
+              "liberal",
+              60
+            ]
+          ]
+        ],
+        "requires": [
+          "federal_loyalty"
+        ],
+        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
+      },
+      {
+        "id": "prosperity",
+        "title": "O vale do Reno",
+        "description": "A economia cresce com o comércio alemão.",
+        "condition": [
+          "industryTotal",
+          "BAD",
+          3.8
+        ],
+        "requires": [],
+        "hint": "A ferrovia de Mannheim a Basileia."
+      },
+      {
+        "id": "survive",
+        "title": "O Estado sobrevive",
+        "description": "Independente e soberano depois das guerras alemãs.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BAD"
+          ],
+          [
+            "owns",
+            "BAD",
+            "PROV_KARLSRUHE"
+          ],
+          [
+            "dateAfter",
+            "1867-01"
+          ]
+        ],
+        "requires": [
+          "federal_loyalty",
+          "domestic_order"
+        ],
+        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.5,
+      "reform": 0.35,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BAD.alt.liberal_model",
+    "state": "BAD",
+    "historical": false,
+    "weight": 1,
+    "title": "O modelo liberal",
+    "text": "A Câmara de Karlsruhe é a escola do liberalismo alemão. Baden deve mostrar à Alemanha que liberdade e ordem são compatíveis.",
+    "themes": [
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "press",
+        "title": "Imprensa livre",
+        "description": "Fim da censura.",
+        "condition": [
+          "reform",
+          "BAD",
+          "press_freedom",
+          2
+        ],
+        "requires": [],
+        "hint": "Welcker e Itzstein na Câmara."
+      },
+      {
+        "id": "suffrage",
+        "title": "Sufrágio ampliado",
+        "description": "Mais cidadãos votam.",
+        "condition": [
+          "reform",
+          "BAD",
+          "suffrage",
+          2
+        ],
+        "requires": [
+          "press"
+        ],
+        "hint": "Ceder aos moderados antes que Hecker leve os radicais às ruas."
+      },
+      {
+        "id": "tolerance",
+        "title": "Emancipação",
+        "description": "Igualdade civil para judeus e católicos.",
+        "condition": [
+          "reform",
+          "BAD",
+          "religious_tolerance",
+          2
+        ],
+        "requires": [
+          "suffrage"
+        ],
+        "hint": "Baden seria o primeiro Estado alemão a emancipar os judeus."
+      },
+      {
+        "id": "liberal_model",
+        "title": "O Estado-modelo",
+        "description": "Monarquia parlamentar e estável.",
+        "condition": [
+          "and",
+          [
+            "government",
+            "BAD",
+            "parliamentary_monarchy"
+          ],
+          [
+            "stability",
+            "BAD",
+            30
+          ]
+        ],
+        "requires": [
+          "suffrage",
+          "tolerance"
+        ],
+        "hint": "Um grão-duque liberal como Frederico I."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "PRU",
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.5,
+      "reform": 0.85,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BAD.alt.align_with_prussia",
+    "state": "BAD",
+    "historical": false,
+    "weight": 1,
+    "title": "Alinhar com a Prússia",
+    "text": "O grão-duque Frederico é genro do príncipe da Prússia. Baden, na fronteira francesa, precisa da espada prussiana.",
+    "themes": [
+      "unification",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "berlin_friendship",
+        "title": "Amizade com Berlim",
+        "description": "Relações estreitas com a Prússia.",
+        "condition": [
+          "relations",
+          "BAD",
+          "PRU",
+          50
+        ],
+        "requires": [],
+        "hint": "O comércio já corre para Berlim e Magdeburgo."
+      },
+      {
+        "id": "military_convention",
+        "title": "A convenção militar",
+        "description": "As tropas do Estado treinam e marcham com as prussianas.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "BAD",
+            "PRU",
+            "military_access"
+          ],
+          [
+            "treaty",
+            "BAD",
+            "PRU",
+            "defensive_pact"
+          ],
+          [
+            "treaty",
+            "BAD",
+            "PRU",
+            "alliance"
+          ]
+        ],
+        "requires": [
+          "berlin_friendship"
+        ],
+        "hint": "Uma convenção como a de Coburgo-Gotha, oferecida por Berlim."
+      },
+      {
+        "id": "little_germany",
+        "title": "Um lugar na Alemanha prussiana",
+        "description": "A Alemanha se une sob Berlim, ou o Estado é seu aliado formal.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "germany",
+            "PRU"
+          ],
+          [
+            "and",
+            [
+              "independent",
+              "BAD"
+            ],
+            [
+              "treaty",
+              "BAD",
+              "PRU",
+              "alliance"
+            ]
+          ]
+        ],
+        "requires": [
+          "military_convention"
+        ],
+        "hint": "Ficar do lado certo em 1866 garante a coroa dentro do novo Reich."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "PRU"
+      ],
+      "contain": [
+        "AUS"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.6,
+      "reform": 0.3,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  }
+]

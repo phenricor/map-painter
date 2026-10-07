@@ -1,0 +1,3271 @@
+[
+  {
+    "id": "scripted.oriental_crisis_1840",
+    "kind": "crisis",
+    "target": "GBR",
+    "title": "A Questão Oriental: o paxá do Egito ameaça a Porta",
+    "text": "Despacho de Constantinopla. Depois de Nezib, o exército de Ibrahim Paxá ocupa Alepo, Damasco e Acre, e a frota do capitão-paxá entregou-se em Alexandria. O jovem sultão Abdülmecid implora socorro. Lorde Palmerston escreve a Viena e a Petersburgo: se Muhammad Ali não devolver a Síria, a Europa a devolverá por ele. Em Paris, Thiers fala em defender o paxá. O almirante Stopford aguarda ordens em Malta.",
+    "image": "ship",
+    "anchors": [
+      "EGY",
+      "OTT",
+      "CHAR_PALMERSTON",
+      "CHAR_MUHAMMAD_ALI",
+      "PROV_DAMASCUS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "exists",
+        "EGY"
+      ],
+      [
+        "exists",
+        "OTT"
+      ],
+      [
+        "owns",
+        "EGY",
+        "PROV_DAMASCUS"
+      ],
+      [
+        "flag",
+        "EGY",
+        "eastern_crisis"
+      ],
+      [
+        "dateBefore",
+        "1846-01"
+      ]
+    ],
+    "meanTimeToHappenMonths": 2,
+    "expiresInTurns": 4,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "convene",
+        "label": "Convocar as potências a Londres",
+        "aiWeight": 6,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A Questão Oriental: a Síria de Muhammad Ali",
+            [
+              "GBR",
+              "AUS",
+              "PRU",
+              "RUS",
+              "OTT"
+            ]
+          ],
+          [
+            "as",
+            "EGY",
+            [
+              "state.setFlag",
+              "london_ultimatum",
+              true
+            ]
+          ],
+          [
+            "state.relations",
+            "OTT",
+            10
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -10
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.prestige",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "stopford",
+        "label": "Mandar Stopford e Napier bombardear Beirute",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "as",
+            "EGY",
+            [
+              "state.setFlag",
+              "london_ultimatum",
+              true
+            ]
+          ],
+          [
+            "state.relations",
+            "OTT",
+            15
+          ],
+          [
+            "state.relations",
+            "EGY",
+            -20
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -15
+          ],
+          [
+            "state.treasury",
+            -80
+          ],
+          [
+            "state.prestige",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "abstain",
+        "label": "Deixar o sultão e o paxá se entenderem",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "declined_oriental_crisis",
+            true
+          ],
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.relations",
+            "OTT",
+            -10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.oriental_crisis_1840_alt",
+    "variantOf": "scripted.oriental_crisis_1840",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": [
+      "AUS",
+      "RUS",
+      "PRU"
+    ],
+    "title": "Sem Londres, a Síria pede outro protetor",
+    "text": "Despacho de Constantinopla. O Foreign Office cala-se, e Ibrahim Paxá continua senhor de Damasco e de Alepo. O reis-efêndi Reşid Paxá percorre as embaixadas de Pera com um pedido: que uma potência do continente assuma a iniciativa de devolver a Síria ao sultão. Quem o fizer ganhará a gratidão da Porta e a desconfiança de Paris.",
+    "image": "palace",
+    "anchors": [
+      "EGY",
+      "OTT",
+      "CHAR_RESID_PASHA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-06"
+      ],
+      [
+        "dateBefore",
+        "1848-01"
+      ],
+      [
+        "exists",
+        "EGY"
+      ],
+      [
+        "owns",
+        "EGY",
+        "PROV_DAMASCUS"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "EGY",
+          "london_ultimatum"
+        ]
+      ],
+      [
+        "or",
+        [
+          "not",
+          [
+            "exists",
+            "GBR"
+          ]
+        ],
+        [
+          "flag",
+          "GBR",
+          "declined_oriental_crisis"
+        ]
+      ],
+      [
+        "tier",
+        "$THIS",
+        "great_power"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 4,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "convene",
+        "label": "Convocar uma conferência sobre a Síria",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A Questão Oriental: a Síria de Muhammad Ali",
+            [
+              "AUS",
+              "PRU",
+              "RUS",
+              "OTT",
+              "FRA"
+            ]
+          ],
+          [
+            "as",
+            "EGY",
+            [
+              "state.setFlag",
+              "london_ultimatum",
+              true
+            ]
+          ],
+          [
+            "state.relations",
+            "OTT",
+            10
+          ],
+          [
+            "state.relations",
+            "EGY",
+            -10
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.prestige",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Não arriscar tropas no Levante",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.relations",
+            "OTT",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.oriental_crisis_france",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Thiers e a crise de 1840: a França isolada",
+    "text": "Paris, Hôtel des Affaires étrangères. A convenção das quatro potências foi assinada sem a França, e Adolphe Thiers fala em guerra no Reno se Muhammad Ali for humilhado. Os jornais cantam a Marselhesa, as fortificações de Paris são votadas às pressas. Luís Filipe, porém, teme uma coalizão como a de 1815 e lembra ao gabinete que o paxá do Egito não vale uma guerra europeia.",
+    "image": "parliament",
+    "anchors": [
+      "CHAR_THIERS",
+      "CHAR_LOUIS_PHILIPPE",
+      "EGY"
+    ],
+    "trigger": [
+      "and",
+      [
+        "exists",
+        "FRA"
+      ],
+      [
+        "exists",
+        "EGY"
+      ],
+      [
+        "flag",
+        "EGY",
+        "london_ultimatum"
+      ],
+      [
+        "dateBefore",
+        "1848-01"
+      ]
+    ],
+    "meanTimeToHappenMonths": 1,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "back_pasha",
+        "label": "Apoiar o paxá e armar o Reno",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "EGY",
+            15
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -15
+          ],
+          [
+            "state.relations",
+            "PRU",
+            -10
+          ],
+          [
+            "state.armySize",
+            40
+          ],
+          [
+            "state.treasury",
+            -120
+          ],
+          [
+            "state.prestige",
+            6
+          ],
+          [
+            "state.stability",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "dismiss_thiers",
+        "label": "Demitir Thiers e chamar Guizot",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.relations",
+            "GBR",
+            5
+          ],
+          [
+            "state.stability",
+            3
+          ],
+          [
+            "movement.strength",
+            "FRA.republicans",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.london_convention",
+    "kind": "crisis",
+    "target": "EGY",
+    "title": "O ultimato da Convenção de Londres",
+    "text": "Alexandria. O cônsul britânico entrega a Muhammad Ali a nota das potências: se evacuar a Síria, Adana e Creta em dez dias, o paxalato do Egito será hereditário em sua família, sob a suserania do sultão. Se recusar, as frotas de Stopford e do arquiduque Frederico atacarão a costa do Levante. Ibrahim Paxá diz que o exército aguenta; Boghos Bey diz que o tesouro não.",
+    "image": "palace",
+    "anchors": [
+      "CHAR_MUHAMMAD_ALI",
+      "CHAR_IBRAHIM_PASHA",
+      "PROV_DAMASCUS",
+      "PROV_ACRE",
+      "PROV_CRETE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "$THIS",
+        "london_ultimatum"
+      ],
+      [
+        "exists",
+        "OTT"
+      ]
+    ],
+    "meanTimeToHappenMonths": 1,
+    "expiresInTurns": 3,
+    "theme": "independence",
+    "choices": [
+      {
+        "id": "accept",
+        "label": "Aceitar: o Egito hereditário, a Síria ao sultão",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "province.transfer",
+            "PROV_DAMASCUS",
+            "OTT"
+          ],
+          [
+            "province.transfer",
+            "PROV_ALEPPO",
+            "OTT"
+          ],
+          [
+            "province.transfer",
+            "PROV_BEIRUT",
+            "OTT"
+          ],
+          [
+            "province.transfer",
+            "PROV_ACRE",
+            "OTT"
+          ],
+          [
+            "province.transfer",
+            "PROV_JERUSALEM",
+            "OTT"
+          ],
+          [
+            "province.transfer",
+            "PROV_CRETE",
+            "OTT"
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.prestige",
+            -15
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.armySize",
+            -40
+          ],
+          [
+            "state.setFlag",
+            "hereditary_pashalik",
+            true
+          ],
+          [
+            "state.clearFlag",
+            "eastern_crisis"
+          ],
+          [
+            "state.clearFlag",
+            "london_ultimatum"
+          ],
+          [
+            "state.relations",
+            "GBR",
+            10
+          ],
+          [
+            "as",
+            "OTT",
+            [
+              "state.prestige",
+              10
+            ],
+            [
+              "state.clearFlag",
+              "eastern_crisis"
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar e defender a Síria",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "GBR",
+            "$THIS",
+            "humiliate"
+          ],
+          [
+            "diplo.declareWar",
+            "AUS",
+            "$THIS",
+            "humiliate"
+          ],
+          [
+            "state.clearFlag",
+            "london_ultimatum"
+          ],
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.stability",
+            5
+          ],
+          [
+            "movement.strength",
+            "EGY.syrian_revolt",
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.prussian_succession_1840",
+    "kind": "character",
+    "target": "PRU",
+    "title": "Frederico Guilherme IV sobe ao trono da Prússia",
+    "text": "Berlim, junho de 1840. Morreu Frederico Guilherme III, o rei de Jena e de Leipzig. O príncipe herdeiro, romântico e devoto, fala de uma monarquia cristã e de catedrais góticas; os liberais da Prússia Oriental, reunidos em Königsberg, lembram-lhe a constituição prometida em 1815. O arcebispo de Colônia ainda está preso, e os católicos do Reno esperam um gesto.",
+    "image": "court",
+    "anchors": [
+      "CHAR_FREDERICK_WILLIAM_IV",
+      "CHAR_FREDERICK_WILLIAM_III",
+      "PRU.liberals",
+      "PROV_KONIGSBERG"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-06"
+      ],
+      [
+        "dateBefore",
+        "1846-01"
+      ],
+      [
+        "characterAlive",
+        "CHAR_FREDERICK_WILLIAM_IV"
+      ],
+      [
+        "or",
+        [
+          "characterRole",
+          "CHAR_FREDERICK_WILLIAM_III",
+          "ruler"
+        ],
+        [
+          "characterRole",
+          "CHAR_FREDERICK_WILLIAM_IV",
+          "ruler"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 1,
+    "expiresInTurns": 4,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "amnesty",
+        "label": "Anistia, censura branda e paz com Colônia",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.setRuler",
+            "CHAR_FREDERICK_WILLIAM_IV"
+          ],
+          [
+            "movement.strength",
+            "PRU.rhenish_catholics",
+            -8
+          ],
+          [
+            "movement.radicalism",
+            "PRU.liberals",
+            -8
+          ],
+          [
+            "movement.strength",
+            "PRU.liberals",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ],
+          [
+            "state.stability",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "fathers_order",
+        "label": "Manter a ordem do falecido rei",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setRuler",
+            "CHAR_FREDERICK_WILLIAM_IV"
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "movement.strength",
+            "PRU.liberals",
+            8
+          ],
+          [
+            "movement.strength",
+            "PRU.rhenish_catholics",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.dutch_abdication_1840",
+    "kind": "character",
+    "target": "NLD",
+    "title": "Guilherme I abdica em Haia",
+    "text": "Haia, outubro de 1840. Humilhado pela independência belga e decidido a casar com a condessa católica Henriette d'Oultremont, o velho rei Guilherme I anuncia que deixará o trono ao filho. Os Estados Gerais acabam de impor a responsabilidade ministerial; Thorbecke, em Leiden, diz que a revisão constitucional é só o começo. A corte calvinista fala em escândalo.",
+    "image": "court",
+    "anchors": [
+      "CHAR_WILLIAM_I_NETHERLANDS",
+      "CHAR_WILLIAM_II_NETHERLANDS",
+      "CHAR_THORBECKE",
+      "PROV_THE_HAGUE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-10"
+      ],
+      [
+        "dateBefore",
+        "1844-01"
+      ],
+      [
+        "characterRole",
+        "CHAR_WILLIAM_I_NETHERLANDS",
+        "ruler"
+      ],
+      [
+        "characterAlive",
+        "CHAR_WILLIAM_II_NETHERLANDS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 1,
+    "expiresInTurns": 4,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "abdicate",
+        "label": "Aceitar a abdicação em favor de Guilherme II",
+        "default": true,
+        "aiWeight": 5,
+        "effects": [
+          [
+            "state.setRuler",
+            "CHAR_WILLIAM_II_NETHERLANDS"
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "movement.strength",
+            "NLD.liberals",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "stay",
+        "label": "O rei renuncia ao casamento e fica",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -6
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "movement.strength",
+            "NLD.liberals",
+            10
+          ],
+          [
+            "movement.strength",
+            "NLD.catholic_brabant",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.espartero_regency_1840",
+    "kind": "crisis",
+    "target": "ESP",
+    "title": "Espartero contra a rainha-mãe",
+    "text": "Madri, setembro de 1840. A lei de ayuntamientos incendiou as cidades: juntas progressistas se erguem em Madri e Barcelona, e o general Baldomero Espartero, herói de Luchana e do Abraço de Vergara, é aclamado nas ruas. A regente Maria Cristina, ferida por boatos sobre seu casamento secreto com Muñoz, ameaça partir para Paris. A pequena Isabel II tem dez anos.",
+    "image": "street",
+    "anchors": [
+      "CHAR_ESPARTERO",
+      "CHAR_MARIA_CRISTINA",
+      "CHAR_ISABELLA_II",
+      "ESP.progressives",
+      "PROV_MADRID"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-09"
+      ],
+      [
+        "dateBefore",
+        "1845-01"
+      ],
+      [
+        "flag",
+        "ESP",
+        "regency"
+      ],
+      [
+        "characterAlive",
+        "CHAR_ESPARTERO"
+      ],
+      [
+        "characterRole",
+        "CHAR_MARIA_CRISTINA",
+        "head_of_government"
+      ]
+    ],
+    "meanTimeToHappenMonths": 2,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "espartero",
+        "label": "Espartero assume a regência",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "character.role",
+            "CHAR_ESPARTERO",
+            "head_of_government"
+          ],
+          [
+            "character.role",
+            "CHAR_MARIA_CRISTINA",
+            "none"
+          ],
+          [
+            "movement.strength",
+            "ESP.progressives",
+            -12
+          ],
+          [
+            "state.stability",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -8
+          ],
+          [
+            "state.relations",
+            "GBR",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "cristina_holds",
+        "label": "A rainha-mãe resiste com os moderados",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "ESP.progressives",
+            12
+          ],
+          [
+            "movement.radicalism",
+            "ESP.progressives",
+            8
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.relations",
+            "FRA",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.carlist_war_end",
+    "kind": "twist",
+    "target": "ESP",
+    "title": "Morella cai: Cabrera atravessa os Pirineus",
+    "text": "Baixo Aragão. O Tigre do Maestrazgo, Ramón Cabrera, abandona Morella e Berga e cruza a fronteira francesa com os últimos batalhões carlistas. Desde o Convênio de Vergara, as províncias bascas depuseram armas em troca da promessa de seus fueros. Resta decidir o que fazer com os vencidos: o perdão custa privilégios, a vingança custa sossego nas montanhas de Navarra.",
+    "image": "countryside",
+    "anchors": [
+      "CHAR_CABRERA",
+      "CHAR_ESPARTERO",
+      "ESP.carlists",
+      "PROV_NAVARRE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-05"
+      ],
+      [
+        "flag",
+        "ESP",
+        "first_carlist_war"
+      ],
+      [
+        "atPeace",
+        "ESP"
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 4,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "fueros",
+        "label": "Anistia e respeito aos fueros bascos",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.clearFlag",
+            "first_carlist_war"
+          ],
+          [
+            "movement.strength",
+            "ESP.carlists",
+            -15
+          ],
+          [
+            "province.unrest",
+            "PROV_NAVARRE",
+            -10
+          ],
+          [
+            "province.unrest",
+            "PROV_BILBAO",
+            -5
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "movement.strength",
+            "ESP.progressives",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "hard_line",
+        "label": "Abolir os fueros e caçar os carlistas",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.clearFlag",
+            "first_carlist_war"
+          ],
+          [
+            "movement.strength",
+            "ESP.carlists",
+            -10
+          ],
+          [
+            "movement.radicalism",
+            "ESP.carlists",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_NAVARRE",
+            12
+          ],
+          [
+            "state.armyQuality",
+            2
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.greek_constitution_1843",
+    "kind": "crisis",
+    "target": "GRE",
+    "title": "3 de Setembro: a guarnição de Atenas exige uma constituição",
+    "text": "Atenas, noite de 3 de setembro. O coronel Dimitrios Kallergis e o velho Makriyannis cercam o palácio com a guarnição e o povo da cidade: chega de regentes bávaros, chega de governo por decreto. Os ministros das potências protetoras observam da praça. O rei Oto, sem herdeiro e sem amigos, precisa responder antes do amanhecer.",
+    "image": "palace",
+    "anchors": [
+      "CHAR_OTTO",
+      "GRE.constitutionalists",
+      "PROV_ATHENS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1843-06"
+      ],
+      [
+        "government",
+        "GRE",
+        "absolute_monarchy"
+      ],
+      [
+        "movementStrength",
+        "GRE",
+        "liberal",
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 3,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "grant",
+        "label": "Conceder a constituição e despedir os bávaros",
+        "default": true,
+        "aiWeight": 4,
+        "effects": [
+          [
+            "state.government",
+            "constitutional_monarchy"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "movement.strength",
+            "GRE.constitutionalists",
+            -20
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "state.stability",
+            5
+          ],
+          [
+            "state.relations",
+            "GBR",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "resist",
+        "label": "Resistir com a guarda e esperar o tsar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "GRE.constitutionalists",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "GRE.constitutionalists",
+            10
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "state.relations",
+            "RUS",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.constitution_demand_alt",
+    "variantOf": "scripted.greek_constitution_1843",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": [
+      "SRB",
+      "WAL",
+      "MOL",
+      "TUS",
+      "HAN",
+      "HEK",
+      "PER",
+      "TUN"
+    ],
+    "title": "A guarnição da capital exige uma constituição",
+    "text": "Os oficiais da guarnição, aliados aos advogados e comerciantes do clube constitucional, cercam o palácio ao cair da noite e entregam ao soberano um papel com uma única exigência: uma carta escrita, um parlamento e o fim do governo por decreto. Os cônsules estrangeiros observam. Ninguém quer derramar sangue, mas ninguém pretende sair da praça de mãos vazias.",
+    "image": "palace",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1843-06"
+      ],
+      [
+        "not",
+        [
+          "exists",
+          "GRE"
+        ]
+      ],
+      [
+        "government",
+        "$THIS",
+        "absolute_monarchy"
+      ],
+      [
+        "movementStrength",
+        "$THIS",
+        "liberal",
+        30
+      ],
+      [
+        "not",
+        [
+          "stability",
+          "$THIS",
+          10
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 3,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "grant",
+        "label": "Conceder a constituição",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.government",
+            "constitutional_monarchy"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "state.stability",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "resist",
+        "label": "Dispersar a praça com a cavalaria",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.armyQuality",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.irish_famine",
+    "kind": "crisis",
+    "target": "GBR",
+    "title": "A praga da batata na Irlanda",
+    "text": "Dublin Castle, outono de 1845. Uma podridão negra transformou em lama os campos de batata de Cork a Mayo; metade da colheita está perdida, e a outra metade apodrece nos sacos. Os relatórios falam de famílias inteiras comendo urtigas enquanto navios carregados de aveia partem de Cork para Liverpool. Sir Robert Peel propõe milho americano e a revogação das Corn Laws; o Tesouro de Trevelyan prefere não interferir no mercado.",
+    "image": "countryside",
+    "anchors": [
+      "PROV_DUBLIN",
+      "PROV_CORK",
+      "CHAR_PEEL",
+      "GBR.irish_repeal",
+      "GBR.anti_corn_law_league"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1845-09"
+      ],
+      [
+        "dateBefore",
+        "1852-01"
+      ],
+      [
+        "owns",
+        "GBR",
+        "PROV_DUBLIN"
+      ],
+      [
+        "owns",
+        "GBR",
+        "PROV_CORK"
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "repeal_corn_laws",
+        "label": "Revogar as Corn Laws e importar milho",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.clearFlag",
+            "corn_laws"
+          ],
+          [
+            "state.setFlag",
+            "great_famine",
+            true
+          ],
+          [
+            "state.treasury",
+            -120
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "movement.strength",
+            "GBR.anti_corn_law_league",
+            -20
+          ],
+          [
+            "movement.strength",
+            "GBR.irish_repeal",
+            5
+          ],
+          [
+            "province.unrest",
+            "PROV_CORK",
+            8
+          ],
+          [
+            "province.development",
+            "PROV_CORK",
+            -1
+          ],
+          [
+            "event.schedule",
+            "scripted.irish_famine_emigration",
+            18
+          ]
+        ]
+      },
+      {
+        "id": "public_works",
+        "label": "Obras públicas e sopa, sem mexer nas tarifas",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "great_famine",
+            true
+          ],
+          [
+            "state.treasury",
+            -80
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "movement.strength",
+            "GBR.irish_repeal",
+            10
+          ],
+          [
+            "province.unrest",
+            "PROV_CORK",
+            12
+          ],
+          [
+            "province.development",
+            "PROV_CORK",
+            -1
+          ],
+          [
+            "province.development",
+            "PROV_DUBLIN",
+            -1
+          ],
+          [
+            "event.schedule",
+            "scripted.irish_famine_emigration",
+            18
+          ]
+        ]
+      },
+      {
+        "id": "laissez_faire",
+        "label": "Confiar no mercado e na caridade privada",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "great_famine",
+            true
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "movement.strength",
+            "GBR.irish_repeal",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "GBR.irish_repeal",
+            10
+          ],
+          [
+            "province.unrest",
+            "PROV_CORK",
+            20
+          ],
+          [
+            "province.unrest",
+            "PROV_DUBLIN",
+            12
+          ],
+          [
+            "province.development",
+            "PROV_CORK",
+            -2
+          ],
+          [
+            "province.development",
+            "PROV_DUBLIN",
+            -1
+          ],
+          [
+            "event.schedule",
+            "scripted.irish_famine_emigration",
+            12
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.irish_famine_emigration",
+    "kind": "news",
+    "target": "GBR",
+    "title": "Os navios-caixão partem de Cork",
+    "text": "Cobh e Liverpool, 1847. Os cais estão cheios de famílias com trouxas e bilhetes de terceira classe para Boston, Nova York e Quebec. Muitos navios chegam com um terço dos passageiros mortos de tifo. Nas aldeias de Clare, os despejos continuam; nas tavernas de Dublin, os jovens da Young Ireland leem em voz alta o Nation de Charles Gavan Duffy.",
+    "image": "port",
+    "anchors": [
+      "PROV_CORK",
+      "GBR.irish_repeal",
+      "EXT_USA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "GBR",
+        "great_famine"
+      ],
+      [
+        "owns",
+        "GBR",
+        "PROV_CORK"
+      ],
+      [
+        "dateAfter",
+        "1846-06"
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 3,
+    "theme": "independence",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "Que Deus tenha piedade da Irlanda",
+        "effects": [
+          [
+            "province.development",
+            "PROV_CORK",
+            -1
+          ],
+          [
+            "province.unrest",
+            "PROV_CORK",
+            -8
+          ],
+          [
+            "movement.radicalism",
+            "GBR.irish_repeal",
+            10
+          ],
+          [
+            "exterior.power",
+            "EXT_USA",
+            "GBR",
+            -5
+          ],
+          [
+            "chronicle.note",
+            "A Grande Fome esvazia o oeste da Irlanda; um milhão de mortos e outro milhão de emigrados."
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.irish_famine_alt",
+    "variantOf": "scripted.irish_famine",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A praga da batata chega à Irlanda",
+    "text": "Dublin, outono. A mesma podridão que destrói as lavouras de Flandres e da Renânia caiu sobre a Irlanda, onde três milhões de pessoas vivem quase só de batata. O novo governo em Dublin não tem o crédito de Londres nem os armazéns do Império; os bispos pedem trigo, os comerciantes pedem que não se feche o porto.",
+    "image": "countryside",
+    "anchors": [
+      "PROV_DUBLIN",
+      "PROV_CORK"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1845-09"
+      ],
+      [
+        "dateBefore",
+        "1852-01"
+      ],
+      [
+        "owns",
+        "$THIS",
+        "PROV_DUBLIN"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "GBR",
+          "PROV_DUBLIN"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "Fechar os portos à exportação e alimentar o povo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "province.unrest",
+            "PROV_CORK",
+            5
+          ],
+          [
+            "province.development",
+            "PROV_CORK",
+            -1
+          ]
+        ]
+      },
+      {
+        "id": "market",
+        "label": "Manter o comércio aberto",
+        "default": true,
+        "effects": [
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "province.unrest",
+            "PROV_CORK",
+            15
+          ],
+          [
+            "province.development",
+            "PROV_CORK",
+            -2
+          ],
+          [
+            "province.development",
+            "PROV_DUBLIN",
+            -1
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.galicia_krakow_1846",
+    "kind": "crisis",
+    "target": "AUS",
+    "title": "Cracóvia em armas, a Galícia em chamas",
+    "text": "Lemberg, fevereiro de 1846. Os conspiradores da Sociedade Democrática Polonesa proclamaram em Cracóvia um governo nacional. Mas na Galícia os camponeses de Jakub Szela, em vez de seguir os nobres, atacaram os solares de Tarnów e entregaram cabeças de senhores aos funcionários imperiais. Metternich propõe a Berlim e a Petersburgo pôr fim à Cidade Livre; Paris e Londres protestam contra mais uma violação dos tratados de Viena.",
+    "image": "countryside",
+    "anchors": [
+      "KRA",
+      "PROV_KRAKOW",
+      "PROV_TARNOW",
+      "CHAR_METTERNICH",
+      "AUS.polish_nationalists"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1846-01"
+      ],
+      [
+        "exists",
+        "KRA"
+      ],
+      [
+        "owns",
+        "AUS",
+        "PROV_LEMBERG"
+      ],
+      [
+        "atPeace",
+        "AUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 4,
+    "theme": "expansion",
+    "choices": [
+      {
+        "id": "annex",
+        "label": "Anexar Cracóvia com o aval de Berlim e Petersburgo",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "state.annex",
+            "KRA",
+            "$THIS"
+          ],
+          [
+            "state.infamy",
+            8
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -10
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "movement.strength",
+            "AUS.polish_nationalists",
+            10
+          ],
+          [
+            "movement.radicalism",
+            "AUS.polish_nationalists",
+            10
+          ],
+          [
+            "province.unrest",
+            "PROV_TARNOW",
+            10
+          ],
+          [
+            "state.prestige",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "occupy",
+        "label": "Ocupar a cidade e devolvê-la ao Senado",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "movement.strength",
+            "AUS.polish_nationalists",
+            -5
+          ],
+          [
+            "province.unrest",
+            "PROV_TARNOW",
+            10
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.krakow_1846_alt",
+    "variantOf": "scripted.galicia_krakow_1846",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": [
+      "RUS",
+      "PRU"
+    ],
+    "title": "A Cidade Livre de Cracóvia em revolta",
+    "text": "Os insurgentes poloneses tomaram a prefeitura de Cracóvia e chamam a Polônia inteira às armas. Viena já não é a protetora de outrora, e as tropas mais próximas são as suas. Os chanceleres discutem se a república minúscula, último resto livre da Polônia, deve sobreviver aos tratados de 1815.",
+    "image": "street",
+    "anchors": [
+      "KRA",
+      "PROV_KRAKOW"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1846-01"
+      ],
+      [
+        "exists",
+        "KRA"
+      ],
+      [
+        "or",
+        [
+          "not",
+          [
+            "exists",
+            "AUS"
+          ]
+        ],
+        [
+          "not",
+          [
+            "owns",
+            "AUS",
+            "PROV_LEMBERG"
+          ]
+        ]
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "independent",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 8,
+    "expiresInTurns": 4,
+    "theme": "expansion",
+    "choices": [
+      {
+        "id": "annex",
+        "label": "Anexar Cracóvia",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.annex",
+            "KRA",
+            "$THIS"
+          ],
+          [
+            "state.infamy",
+            8
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -10
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "state.prestige",
+            4
+          ]
+        ]
+      },
+      {
+        "id": "restore",
+        "label": "Restaurar o Senado da cidade",
+        "default": true,
+        "effects": [
+          [
+            "state.treasury",
+            -20
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.sonderbund",
+    "kind": "crisis",
+    "target": "SWI",
+    "title": "O Sonderbund: sete cantões católicos em liga separada",
+    "text": "Berna, Dieta Federal. Lucerna chamou os jesuítas para suas escolas, e com Uri, Schwyz, Unterwalden, Zug, Friburgo e Valais formou uma liga de defesa separada, o Sonderbund. Os radicais de Zurique e Berna exigem sua dissolução e a expulsão dos jesuítas. Metternich oferece armas aos católicos; Palmerston promete atrasar qualquer mediação. O general Guillaume-Henri Dufour aguarda ordens.",
+    "image": "battle",
+    "anchors": [
+      "SWI.catholic_conservatives",
+      "SWI.radicals",
+      "CHAR_DUFOUR",
+      "PROV_LUCERNE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1845-12"
+      ],
+      [
+        "government",
+        "SWI",
+        "confederation"
+      ],
+      [
+        "movementStrength",
+        "SWI",
+        "clerical",
+        25
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "dufour",
+        "label": "Dufour dissolve o Sonderbund pelas armas",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "movement.strength",
+            "SWI.catholic_conservatives",
+            -20
+          ],
+          [
+            "movement.strength",
+            "SWI.radicals",
+            -10
+          ],
+          [
+            "province.unrest",
+            "PROV_LUCERNE",
+            10
+          ],
+          [
+            "state.treasury",
+            -25
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.armyQuality",
+            3
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.setFlag",
+            "sonderbund_defeated",
+            true
+          ],
+          [
+            "event.schedule",
+            "scripted.swiss_federal_constitution",
+            9
+          ]
+        ]
+      },
+      {
+        "id": "negotiate",
+        "label": "Negociar com os cantões católicos",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "SWI.catholic_conservatives",
+            8
+          ],
+          [
+            "movement.radicalism",
+            "SWI.radicals",
+            12
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.swiss_federal_constitution",
+    "kind": "news",
+    "target": "SWI",
+    "title": "Berna, cidade federal: a Constituição de 1848",
+    "text": "Depois de uma guerra de vinte e seis dias e menos de cem mortos, a Dieta aprova uma constituição federal: um Conselho Federal de sete membros, duas câmaras à americana, moeda e correios comuns, fim das alfândegas entre cantões. Os católicos vencidos aceitam a nova ordem com resmungos; as potências, ocupadas com suas próprias revoluções, não intervêm.",
+    "image": "parliament",
+    "anchors": [
+      "PROV_BERN"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "SWI",
+        "sonderbund_defeated"
+      ],
+      [
+        "dateAfter",
+        "1847-06"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 3,
+    "theme": "neutrality",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "Viva a Confederação",
+        "effects": [
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "state.legitimacy",
+            10
+          ],
+          [
+            "state.treasury",
+            -15
+          ],
+          [
+            "movement.strength",
+            "SWI.catholic_conservatives",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.lucca_to_tuscany",
+    "kind": "twist",
+    "target": "LUC",
+    "title": "Carlos Luís vende Lucca à Toscana",
+    "text": "Lucca, outubro de 1847. Endividado e assustado com as manifestações liberais, o duque Carlos Luís de Bourbon antecipa o que o Tratado de Viena previa para a morte de Maria Luísa: cede Lucca ao grão-duque Leopoldo II da Toscana e se prepara para reinar em Parma. Os luqueses dividem-se entre a alegria de se juntar a Florença e o medo de virar uma província.",
+    "image": "palace",
+    "anchors": [
+      "CHAR_CHARLES_LOUIS_LUCCA",
+      "CHAR_LEOPOLD_II_TUSCANY",
+      "PROV_LUCCA",
+      "TUS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1847-09"
+      ],
+      [
+        "exists",
+        "LUC"
+      ],
+      [
+        "exists",
+        "TUS"
+      ],
+      [
+        "atPeace",
+        "LUC"
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 4,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "cede",
+        "label": "Ceder Lucca à Toscana, como manda o tratado",
+        "default": true,
+        "aiWeight": 9,
+        "effects": [
+          [
+            "state.annex",
+            "LUC",
+            "TUS"
+          ],
+          [
+            "chronicle.note",
+            "O ducado de Lucca é incorporado à Toscana; Carlos Luís parte para Parma."
+          ]
+        ]
+      },
+      {
+        "id": "stay",
+        "label": "Rasgar o tratado e ficar em Lucca",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "TUS",
+            -20
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -15
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.treasury",
+            -5
+          ],
+          [
+            "movement.strength",
+            "LUC.italian_nationalists",
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.february_revolution",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Paris, fevereiro: o banquete proibido",
+    "text": "Paris, 22 de fevereiro de 1848. Guizot proibiu o banquete reformista do XII arrondissement; estudantes e operários descem do Panthéon, as barricadas sobem na rue Saint-Denis, e a Guarda Nacional grita \"Viva a reforma!\". No boulevard des Capucines, uma salva disparada contra a multidão deixa dezenas de mortos, e os corpos são passeados à luz de tochas. Lamartine e Ledru-Rollin esperam no Hôtel de Ville; Luís Filipe hesita nas Tulherias.",
+    "image": "street",
+    "anchors": [
+      "CHAR_LOUIS_PHILIPPE",
+      "CHAR_GUIZOT",
+      "CHAR_LEDRU_ROLLIN",
+      "FRA.republicans",
+      "PROV_PARIS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1847-12"
+      ],
+      [
+        "government",
+        "FRA",
+        "constitutional_monarchy"
+      ],
+      [
+        "movementStrength",
+        "FRA",
+        "liberal",
+        30
+      ],
+      [
+        "not",
+        [
+          "stability",
+          "FRA",
+          40
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 3,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "republic",
+        "label": "O rei foge: proclamar a Segunda República",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "character.spawn",
+            {
+              "id": "CHAR_LAMARTINE",
+              "name": "Alphonse de Lamartine",
+              "state": "FRA",
+              "role": "ruler",
+              "traits": [
+                "liberal",
+                "charismatic"
+              ],
+              "ideology": "liberal",
+              "culture": "french",
+              "religion": "catholic",
+              "age": 57,
+              "persona": "Poeta das Méditations e historiador dos girondinos, orador que acalma multidões com uma frase e governa com metáforas. Recusou a bandeira vermelha diante do Hôtel de Ville."
+            }
+          ],
+          [
+            "state.government",
+            "republic"
+          ],
+          [
+            "state.setRuler",
+            "CHAR_LAMARTINE"
+          ],
+          [
+            "state.rulingIdeology",
+            "liberal"
+          ],
+          [
+            "state.reform",
+            "suffrage",
+            1
+          ],
+          [
+            "state.setFlag",
+            "february_revolution",
+            true
+          ],
+          [
+            "movement.strength",
+            "FRA.republicans",
+            -25
+          ],
+          [
+            "movement.strength",
+            "FRA.bonapartists",
+            10
+          ],
+          [
+            "movement.strength",
+            "FRA.workers",
+            10
+          ],
+          [
+            "state.legitimacy",
+            -10
+          ],
+          [
+            "state.stability",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "thiers",
+        "label": "Demitir Guizot e chamar Thiers e Barrot",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "movement.strength",
+            "FRA.republicans",
+            10
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -10
+          ],
+          [
+            "state.prestige",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "bugeaud",
+        "label": "Bugeaud limpa as ruas a canhão",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "FRA.republicans",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "FRA.republicans",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "FRA.workers",
+            10
+          ],
+          [
+            "province.unrest",
+            "PROV_PARIS",
+            20
+          ],
+          [
+            "state.stability",
+            -15
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.revolution_spark_alt",
+    "variantOf": "scripted.february_revolution",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Barricadas na capital: a primavera dos povos começa aqui",
+    "text": "A notícia de uma colheita perdida e de falências em cadeia encheu as ruas da capital. Estudantes, aprendizes e guardas cívicos ergueram barricadas com paralelepípedos e carroças; da sacada da universidade se lê uma petição por liberdade de imprensa, júri e assembleia eleita. Os embaixadores telegrafam para casa: se a coroa cair aqui, a Europa inteira seguirá.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1847-12"
+      ],
+      [
+        "dateBefore",
+        "1850-01"
+      ],
+      [
+        "not",
+        [
+          "government",
+          "FRA",
+          "constitutional_monarchy"
+        ]
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "FRA",
+          "february_revolution"
+        ]
+      ],
+      [
+        "government",
+        "$THIS",
+        "absolute_monarchy"
+      ],
+      [
+        "movementStrength",
+        "$THIS",
+        "liberal",
+        35
+      ],
+      [
+        "not",
+        [
+          "stability",
+          "$THIS",
+          15
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 3,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Conceder constituição e liberdade de imprensa",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.government",
+            "constitutional_monarchy"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "state.reform",
+            "press_freedom",
+            1
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "state.stability",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "promise",
+        "label": "Prometer reformas e trocar o ministério",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "repress",
+        "label": "Mandar a artilharia contra as barricadas",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -15
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.armyQuality",
+            -3
+          ],
+          [
+            "state.prestige",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.palermo_rising_1848",
+    "kind": "crisis",
+    "target": "SIC",
+    "title": "Palermo se levanta no aniversário do rei",
+    "text": "Palermo, 12 de janeiro de 1848. Cartazes anunciaram a data com dois dias de antecedência, e mesmo assim a polícia não impediu: Giuseppe La Masa e os esquadrões das montanhas expulsaram as tropas napolitanas da cidade e convocam o Parlamento siciliano de 1812. Fernando II, em Nápoles, ouve conselhos opostos: Filangieri quer bombardear Messina; os liberais da capital pedem uma constituição para todo o reino.",
+    "image": "street",
+    "anchors": [
+      "CHAR_FERDINAND_II_SICILIES",
+      "CHAR_FILANGIERI",
+      "SIC.sicilian_separatists",
+      "PROV_PALERMO",
+      "PROV_MESSINA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1847-12"
+      ],
+      [
+        "dateBefore",
+        "1851-01"
+      ],
+      [
+        "owns",
+        "SIC",
+        "PROV_PALERMO"
+      ],
+      [
+        "government",
+        "SIC",
+        "absolute_monarchy"
+      ],
+      [
+        "movementStrength",
+        "SIC",
+        "separatist",
+        25
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 3,
+    "theme": "independence",
+    "choices": [
+      {
+        "id": "constitution",
+        "label": "Outorgar uma constituição a todo o reino",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.government",
+            "constitutional_monarchy"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "movement.strength",
+            "SIC.liberals",
+            -15
+          ],
+          [
+            "movement.strength",
+            "SIC.sicilian_separatists",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "bombard",
+        "label": "Filangieri bombardeia Messina",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "province.unrest",
+            "PROV_MESSINA",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_PALERMO",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "SIC.sicilian_separatists",
+            15
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -10
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.treasury",
+            -30
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.statuto_albertino",
+    "kind": "opportunity",
+    "target": "SAR",
+    "title": "O Statuto: Carlos Alberto e a constituição",
+    "text": "Turim, fevereiro de 1848. Nápoles e Florença já têm constituições, e as multidões sob as janelas do Palazzo Reale gritam por uma. Camillo Cavour, no seu Risorgimento, escreve que a monarquia só se salva dando o primeiro passo. Carlos Alberto, o \"Re Tentenna\", pesa o juramento que fez à Áustria contra a chance de liderar a Itália. Solaro della Margarita implora que resista.",
+    "image": "palace",
+    "anchors": [
+      "CHAR_CHARLES_ALBERT",
+      "CHAR_SOLARO_DELLA_MARGARITA",
+      "SAR.liberals",
+      "PROV_TURIN"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-01"
+      ],
+      [
+        "government",
+        "SAR",
+        "absolute_monarchy"
+      ],
+      [
+        "movementStrength",
+        "SAR",
+        "liberal",
+        15
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "statuto",
+        "label": "Outorgar o Statuto Albertino",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "state.government",
+            "constitutional_monarchy"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "state.reform",
+            "press_freedom",
+            1
+          ],
+          [
+            "movement.strength",
+            "SAR.liberals",
+            -15
+          ],
+          [
+            "movement.strength",
+            "SAR.italian_nationalists",
+            5
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.relations",
+            "PAP",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Manter a monarquia de Solaro",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "SAR.liberals",
+            12
+          ],
+          [
+            "movement.radicalism",
+            "SAR.liberals",
+            8
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.relations",
+            "AUS",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.frankfurt_parliament",
+    "kind": "congress",
+    "target": "FRK",
+    "title": "A Assembleia Nacional na Paulskirche",
+    "text": "Frankfurt, maio de 1848. Quinhentos e oitenta e seis deputados eleitos em toda a Confederação, professores, juízes e advogados em sua maioria, sobem as escadas da igreja de São Paulo sob bandeiras preto-vermelho-dourado. Heinrich von Gagern preside. Querem uma Alemanha unida, com direitos fundamentais e um imperador constitucional. Faltam-lhes um exército, um tesouro e o acordo de Viena e Berlim.",
+    "image": "parliament",
+    "anchors": [
+      "PROV_FRANKFURT",
+      "FRK.german_nationalists",
+      "PRU.german_nationalists"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-02"
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "PRU"
+        ]
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "AUS"
+        ]
+      ],
+      [
+        "or",
+        [
+          "movementStrength",
+          "PRU",
+          "liberal",
+          30
+        ],
+        [
+          "movementStrength",
+          "BAD",
+          "liberal",
+          35
+        ],
+        [
+          "movementStrength",
+          "FRK",
+          "nationalist",
+          25
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "open",
+        "label": "Abrir as portas da Paulskirche",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.treasury",
+            -5
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "movement.strength",
+            "FRK.german_nationalists",
+            -10
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            10
+          ],
+          [
+            "movement.strength",
+            "BAD.german_nationalists",
+            10
+          ],
+          [
+            "movement.strength",
+            "BAV.german_nationalists",
+            8
+          ],
+          [
+            "as",
+            "PRU",
+            [
+              "state.setFlag",
+              "imperial_crown_offered",
+              true
+            ]
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "ban",
+        "label": "A Dieta Federal proíbe a assembleia",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "FRK.german_nationalists",
+            10
+          ],
+          [
+            "movement.radicalism",
+            "FRK.german_nationalists",
+            10
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.frankfurt_parliament_alt",
+    "variantOf": "scripted.frankfurt_parliament",
+    "kind": "congress",
+    "target": "$ANY",
+    "candidates": [
+      "BAD",
+      "WUR",
+      "HED",
+      "NAS",
+      "SAX",
+      "BAV"
+    ],
+    "title": "Um parlamento alemão longe de Frankfurt",
+    "text": "Com Frankfurt fora do jogo, o Pré-Parlamento procura outra cidade. Os liberais do sudoeste oferecem o seu palácio de Estados: deputados de toda a Alemanha chegam de diligência e de trem, com discursos sobre direitos fundamentais, uma marinha alemã e um imperador constitucional. Hospedar a nação é uma honra que irrita Viena e Berlim.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-02"
+      ],
+      [
+        "not",
+        [
+          "exists",
+          "FRK"
+        ]
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "PRU"
+        ]
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "AUS"
+        ]
+      ],
+      [
+        "movementStrength",
+        "$THIS",
+        "liberal",
+        25
+      ],
+      [
+        "not",
+        [
+          "government",
+          "$THIS",
+          "absolute_monarchy"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 8,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "host",
+        "label": "Hospedar a Assembleia Nacional",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.relations",
+            "PRU",
+            -5
+          ],
+          [
+            "as",
+            "PRU",
+            [
+              "state.setFlag",
+              "imperial_crown_offered",
+              true
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Recusar a honra perigosa",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.imperial_crown_offer",
+    "kind": "opportunity",
+    "target": "PRU",
+    "title": "A coroa da Paulskirche é oferecida em Berlim",
+    "text": "Berlim, abril de 1849. Uma delegação da Assembleia de Frankfurt, liderada por Eduard Simson, oferece ao rei da Prússia o título de Imperador dos Alemães, com uma constituição liberal. Frederico Guilherme IV chama-a em privado de \"coroa da sarjeta, cheirando a revolução\". Joseph von Radowitz sugere outro caminho: uma união dos príncipes sob a Prússia, sem a Áustria e sem os democratas.",
+    "image": "court",
+    "anchors": [
+      "CHAR_FREDERICK_WILLIAM_IV",
+      "CHAR_RADOWITZ",
+      "PRU.german_nationalists"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "PRU",
+        "imperial_crown_offered"
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "PRU"
+        ]
+      ],
+      [
+        "exists",
+        "AUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "accept",
+        "label": "Aceitar a coroa imperial dos alemães",
+        "requires": [
+          "ownsShare",
+          "PRU",
+          "germany",
+          0.5
+        ],
+        "aiWeight": 1,
+        "effects": [
+          [
+            "nation.form",
+            "germany",
+            "PRU"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -25
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -10
+          ],
+          [
+            "state.clearFlag",
+            "imperial_crown_offered"
+          ]
+        ]
+      },
+      {
+        "id": "erfurt",
+        "label": "Recusar, mas propor a União de Erfurt",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "erfurt_union",
+            true
+          ],
+          [
+            "state.clearFlag",
+            "imperial_crown_offered"
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -15
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            -5
+          ],
+          [
+            "state.treasury",
+            -30
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a coroa da sarjeta",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.clearFlag",
+            "imperial_crown_offered"
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            10
+          ],
+          [
+            "movement.strength",
+            "PRU.liberals",
+            10
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.first_schleswig_war",
+    "kind": "crisis",
+    "target": "DEN",
+    "title": "O Programa do Eider: Schleswig até o rio",
+    "text": "Copenhague, março de 1848. Com Cristiano VIII morto e Frederico VII inseguro no trono, Orla Lehmann leva ao Casino uma multidão que exige a incorporação de Schleswig à Dinamarca até o Eider. Em Kiel, os alemães de Holstein formam um governo provisório e chamam o duque de Augustenburg; a Dieta de Frankfurt já promete tropas prussianas.",
+    "image": "street",
+    "anchors": [
+      "PROV_SCHLESWIG",
+      "PROV_HOLSTEIN",
+      "CHAR_ORLA_LEHMANN",
+      "CHAR_DUKE_OF_AUGUSTENBURG",
+      "DEN.eider_danes",
+      "DEN.schleswig_holstein_germans"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-01"
+      ],
+      [
+        "dateBefore",
+        "1856-01"
+      ],
+      [
+        "owns",
+        "DEN",
+        "PROV_SCHLESWIG"
+      ],
+      [
+        "owns",
+        "DEN",
+        "PROV_HOLSTEIN"
+      ],
+      [
+        "movementStrength",
+        "DEN",
+        "nationalist",
+        20
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 3,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "eider",
+        "label": "Incorporar Schleswig e enfrentar Kiel",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "movement.strength",
+            "DEN.eider_danes",
+            -15
+          ],
+          [
+            "movement.strength",
+            "DEN.schleswig_holstein_germans",
+            20
+          ],
+          [
+            "movement.radicalism",
+            "DEN.schleswig_holstein_germans",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_HOLSTEIN",
+            20
+          ],
+          [
+            "diplo.grantCb",
+            "PRU",
+            "DEN",
+            "liberation",
+            36
+          ],
+          [
+            "state.relations",
+            "PRU",
+            -20
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.armySize",
+            15
+          ]
+        ]
+      },
+      {
+        "id": "helstat",
+        "label": "Manter o Estado unitário de antes",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "DEN.eider_danes",
+            15
+          ],
+          [
+            "state.stability",
+            -6
+          ],
+          [
+            "province.unrest",
+            "PROV_HOLSTEIN",
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.bonapartist_coup",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "O Dois de Dezembro: o Príncipe-Presidente prepara o golpe",
+    "text": "Paris, Eliseu. A Assembleia conservadora mutilou o sufrágio universal e recusa a reeleição do presidente. Luís Napoleão Bonaparte, sobrinho do imperador, reúne Morny, Persigny e o general Saint-Arnaud: no aniversário de Austerlitz, a tropa ocupará o Palais Bourbon e um plebiscito decidirá. Nos faubourgs, Victor Hugo e os montanheses juram resistir.",
+    "image": "palace",
+    "anchors": [
+      "CHAR_LOUIS_NAPOLEON",
+      "FRA.bonapartists",
+      "FRA.republicans",
+      "PROV_PARIS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1849-01"
+      ],
+      [
+        "government",
+        "FRA",
+        "republic"
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.FRA.legitimacy"
+        ],
+        45
+      ],
+      [
+        "characterAlive",
+        "CHAR_LOUIS_NAPOLEON"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 3,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "coup",
+        "label": "Apoiar o golpe e o plebiscito",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.setRuler",
+            "CHAR_LOUIS_NAPOLEON"
+          ],
+          [
+            "state.government",
+            "dictatorship"
+          ],
+          [
+            "state.rulingIdeology",
+            "nationalist"
+          ],
+          [
+            "state.reform",
+            "press_freedom",
+            -1
+          ],
+          [
+            "movement.strength",
+            "FRA.bonapartists",
+            -20
+          ],
+          [
+            "movement.strength",
+            "FRA.republicans",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "FRA.republicans",
+            10
+          ],
+          [
+            "state.legitimacy",
+            10
+          ],
+          [
+            "state.stability",
+            5
+          ],
+          [
+            "state.setFlag",
+            "second_empire",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "assembly",
+        "label": "Defender a Assembleia e a Constituição",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "FRA.bonapartists",
+            15
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "movement.strength",
+            "FRA.republicans",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.bonapartist_coup_alt",
+    "variantOf": "scripted.bonapartist_coup",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Um general salvador para a República",
+    "text": "Paris. Sem um Bonaparte à mão, a desordem procura outro salvador. O general Louis-Eugène Cavaignac, que esmagou as Jornadas de Junho, é cortejado pelo partido da ordem: estado de sítio, poderes de exceção e uma Assembleia domesticada. Os republicanos moderados hesitam; os legitimistas e os orleanistas fazem contas sobre quem herdaria a espada.",
+    "image": "palace",
+    "anchors": [
+      "FRA.republicans",
+      "FRA.legitimists",
+      "PROV_PARIS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1849-01"
+      ],
+      [
+        "government",
+        "FRA",
+        "republic"
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.FRA.legitimacy"
+        ],
+        35
+      ],
+      [
+        "not",
+        [
+          "characterAlive",
+          "CHAR_LOUIS_NAPOLEON"
+        ]
+      ],
+      [
+        "not",
+        [
+          "stability",
+          "FRA",
+          0
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 3,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "general",
+        "label": "Entregar a república à espada de Cavaignac",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "character.spawn",
+            {
+              "id": "CHAR_CAVAIGNAC",
+              "name": "Louis-Eugène Cavaignac",
+              "state": "FRA",
+              "role": "ruler",
+              "traits": [
+                "authoritarian",
+                "honest"
+              ],
+              "ideology": "conservative",
+              "culture": "french",
+              "religion": "catholic",
+              "age": 47,
+              "persona": "General da Argélia, republicano de família e homem da ordem. Esmagou os faubourgs em junho de 1848 sem remorso e sem gosto pelo poder."
+            }
+          ],
+          [
+            "state.setRuler",
+            "CHAR_CAVAIGNAC"
+          ],
+          [
+            "state.government",
+            "dictatorship"
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.stability",
+            8
+          ],
+          [
+            "movement.radicalism",
+            "FRA.republicans",
+            12
+          ],
+          [
+            "movement.strength",
+            "FRA.workers",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "parliament",
+        "label": "Confiar na Assembleia",
+        "default": true,
+        "effects": [
+          [
+            "state.stability",
+            -6
+          ],
+          [
+            "movement.strength",
+            "FRA.legitimists",
+            8
+          ]
+        ]
+      }
+    ]
+  }
+]

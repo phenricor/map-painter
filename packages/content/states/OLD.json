@@ -1,0 +1,56 @@
+{
+  "id": "OLD",
+  "name": "Oldemburgo",
+  "adjective": "oldemburguês",
+  "color": "#8fa35a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 40,
+  "ruler": "CHAR_AUGUSTUS_OLDENBURG",
+  "heir": "CHAR_PETER_OLDENBURG",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 35,
+  "legitimacy": 75,
+  "prestige": 3,
+  "army": {
+    "size": 5,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.45,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "public_education": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "OLD.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 15
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Ducado de pântanos e portos no mar do Norte, aparentado às casas russa e dinamarquesa."
+}

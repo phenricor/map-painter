@@ -1,0 +1,199 @@
+// Conversational intervention (docs/DECISIONS.md "Intervenção conversada"): the player asks in words, the LLM
+// proposes either a DECREE (editor operations: it happens now) or a NUDGE (Director-capped effects that set up
+// the conditions, the world decides), plus a narration and up to 2 consequences. The engine previews everything
+// on a copy, the player unticks what they don't want and confirms each consequence; only then is it applied,
+// as one logged action (replayable without the LLM).
+import type { EditorOp, GameState, MemoryNoteInput, StateId } from '@mp/shared';
+import { sortedIds } from '@mp/shared';
+import { Ctx } from '../ctx';
+import { applyEditorOp } from './editor';
+import { applyEffects } from '../rules/effects';
+import { compileEffects, DslError } from '../rules/compile';
+import { describeEffects } from '../rules/describe';
+import { worldIndex, validateItem, materialize, findAnachronisms, type ProposalItem } from '../director/validate';
+import { deAnachronize } from '../director/director';
+import { deliverEvent } from './events';
+import { addMemoryNotes } from './memory';
+
+export type InterventionMode = 'decree' | 'nudge';
+export const INTERVENTION_LIMITS = { ops: 10, effects: 8, consequences: 2, narration: 1200, request: 400 };
+
+export interface InterventionBundle {
+  mode: InterventionMode;
+  request: string;
+  narration: string;
+  ops: EditorOp[];
+  effects: unknown[];
+  consequences: unknown[];
+  memory?: MemoryNoteInput[];
+}
+
+export interface PreviewItem {
+  index: number;
+  label: string;
+  invalid?: string;
+}
+export interface InterventionPreview {
+  ops: PreviewItem[];
+  effects: PreviewItem[];
+  consequences: (PreviewItem & { title: string; text: string; choices: string[]; kind: string })[];
+  narration: string;
+}
+
+function opLabel(op: EditorOp): string {
+  return `${op.op}`;
+}
+
+/** Pure: what the bundle would do, item by item, computed on a copy of the state. */
+export function previewIntervention(s: GameState, b: InterventionBundle): InterventionPreview {
+  const copy = structuredClone(s);
+  const ctx = new Ctx(copy);
+  const player = s.meta.playerState;
+  const out: InterventionPreview = { ops: [], effects: [], consequences: [], narration: String(b.narration ?? '').slice(0, INTERVENTION_LIMITS.narration) };
+  (b.ops ?? []).forEach((op, i) => {
+    if (i >= INTERVENTION_LIMITS.ops) return out.ops.push({ index: i, label: opLabel(op), invalid: `no máximo ${INTERVENTION_LIMITS.ops} operações` });
+    if (b.mode !== 'decree') return out.ops.push({ index: i, label: opLabel(op), invalid: 'operações diretas só no modo decreto' });
+    const n = copy.chronicle.length;
+    let err: string | null;
+    try {
+      err = applyEditorOp(ctx, op);
+    } catch (e) {
+      err = (e as Error).message;
+    }
+    ctx.invalidate();
+    const diff = copy.chronicle.length > n ? copy.chronicle[copy.chronicle.length - 1].text : opLabel(op);
+    out.ops.push(err ? { index: i, label: opLabel(op), invalid: err } : { index: i, label: diff });
+  });
+  const idx = worldIndex(new Ctx(s));
+  const real = new Ctx(s);
+  (b.effects ?? []).forEach((e, i) => {
+    let label = 'efeito';
+    try {
+      label = describeEffects([e], real, player, { $THIS: player, $PLAYER: player });
+    } catch {
+      /* described below as invalid */
+    }
+    if (i >= INTERVENTION_LIMITS.effects) return out.effects.push({ index: i, label, invalid: `no máximo ${INTERVENTION_LIMITS.effects} efeitos` });
+    if (b.mode !== 'nudge') return out.effects.push({ index: i, label, invalid: 'efeitos de empurrão só no modo empurrão' });
+    try {
+      compileEffects([e], idx, { director: true, enforceCaps: true });
+      out.effects.push({ index: i, label });
+    } catch (err) {
+      out.effects.push({ index: i, label, invalid: (err as DslError).message });
+    }
+  });
+  (b.consequences ?? []).forEach((raw, i) => {
+    const item = raw as ProposalItem;
+    const kind = item?.kind === 'opportunity' ? 'opportunity' : 'complication';
+    const base = { index: i, title: String(item?.title ?? ''), text: String(item?.text ?? ''), choices: (item?.choices ?? []).map((c) => `${c.label}: ${describeEffects(c.effects ?? [], real, player, { $THIS: player, $PLAYER: player })}`), kind };
+    if (i >= INTERVENTION_LIMITS.consequences) return out.consequences.push({ ...base, label: base.title, invalid: `no máximo ${INTERVENTION_LIMITS.consequences} consequências` });
+    const r = validateItem(real, idx, { ...item, kind });
+    out.consequences.push('code' in r ? { ...base, label: base.title, invalid: r.reason } : { ...base, label: base.title });
+  });
+  return out;
+}
+
+/** Applies a confirmed bundle (only the items the player kept). All-or-nothing: any invalid item refuses it. */
+export function applyIntervention(ctx: Ctx, requestId: string, b: InterventionBundle): { ok: boolean; text: string } {
+  if (b.mode !== 'decree' && b.mode !== 'nudge') return { ok: false, text: 'Modo inválido.' };
+  const ops = (b.ops ?? []).slice();
+  const effects = (b.effects ?? []).slice();
+  const consequences = (b.consequences ?? []).slice();
+  if (!ops.length && !effects.length && !consequences.length) return { ok: false, text: 'Nada a aplicar.' };
+  const pv = previewIntervention(ctx.s, b);
+  const bad = [...pv.ops, ...pv.effects, ...pv.consequences].find((x) => x.invalid);
+  if (bad) return { ok: false, text: `Item inválido (${bad.label}): ${bad.invalid}` };
+  const player = ctx.player;
+  const request = String(b.request ?? '').replace(/\s+/g, ' ').trim().slice(0, INTERVENTION_LIMITS.request);
+  let narration = String(b.narration ?? '').replace(/\s+/g, ' ').trim().slice(0, INTERVENTION_LIMITS.narration);
+  const ana = findAnachronisms(ctx, narration);
+  if (ana.length) narration = deAnachronize(narration, ana);
+  const actors = new Set<StateId>([player]);
+  const firstEntry = ctx.s.chronicle.length;
+  for (const op of ops) {
+    const err = applyEditorOp(ctx, op);
+    ctx.invalidate();
+    if (err) return { ok: false, text: `Operação recusada: ${err}` }; // unreachable after the preview
+  }
+  if (effects.length) {
+    applyEffects(effects, ctx, player, { $THIS: player, $PLAYER: player }, { source: 'editor', label: 'Intervenção' });
+    ctx.invalidate();
+  }
+  // the structured log keeps what the player decreed or nudged, already narrated (no separate retcon)
+  for (let i = firstEntry; i < ctx.s.chronicle.length; i++) {
+    const e = ctx.s.chronicle[i];
+    if (e.kind === 'editor.intervention') {
+      e.data = { ...e.data, retcon: requestId };
+      for (const a of e.actors) actors.add(a);
+    }
+  }
+  if (b.mode === 'nudge')
+    ctx.chronicle('editor.intervention', [player], `Empurrão: ${request || 'intervenção conversada'}.`, { retcon: requestId, mode: 'nudge', effects: effects.length }, 2);
+  for (const op of ops) for (const k of ['state', 'to'] as const) if (k in op && typeof (op as Record<string, unknown>)[k] === 'string') actors.add((op as Record<string, string>)[k]);
+  if (narration) ctx.chronicle('news', sortedIds(Object.fromEntries([...actors].filter((a) => ctx.s.states[a]).map((a) => [a, 1]))), narration, { intervention: requestId, mode: b.mode }, 2);
+  // consequences the player confirmed one by one: delivered as Director events (normal validation, no budget)
+  if (consequences.length) {
+    const idx = worldIndex(ctx);
+    const accepted = consequences
+      .map((raw) => {
+        const item = { ...(raw as ProposalItem) };
+        item.kind = item.kind === 'opportunity' ? 'opportunity' : 'complication';
+        const r = validateItem(ctx, idx, item);
+        return 'code' in r ? undefined : { item, weight: r.weight, anachronisms: findAnachronisms(ctx, `${item.title} ${item.text}`) };
+      })
+      .filter((x): x is NonNullable<typeof x> => !!x);
+    for (const ev of materialize(ctx, accepted, 'director')) deliverEvent(ctx, ev);
+  }
+  if (b.memory?.length) addMemoryNotes(ctx, b.memory, 'director');
+  const n = ops.length + effects.length;
+  return { ok: true, text: `Intervenção aplicada: ${n} ${b.mode === 'decree' ? 'mudança(s)' : 'empurrão(ões)'}${consequences.length ? `, ${consequences.length} consequência(s)` : ''}.` };
+}
+
+// ------------------------------------------------------------------ context for the LLM
+const norm = (t: string) =>
+  t
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase();
+const stems = (t: string) => new Set(norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 5).map((w) => w.slice(0, 5)));
+
+/** Ids the intervention may need, chosen by what the request (and the conversation) mentions. Pure. */
+export function interventionMenu(s: GameState, text: string): string {
+  const ctx = new Ctx(s);
+  const player = s.meta.playerState;
+  const said = stems(text);
+  const hit = (name: string) => [...stems(name)].some((w) => said.has(w));
+  const states = ctx.liveStates();
+  const mentioned = new Set<StateId>([player]);
+  for (const id of states) {
+    const st = s.states[id];
+    if (hit(st.name) || hit(st.adjective ?? '') || said.has(norm(id).slice(0, 5))) mentioned.add(id);
+  }
+  const provs = new Set<string>();
+  for (const pid of sortedIds(s.provinces)) if (hit(s.provinces[pid].name)) provs.add(pid);
+  for (const nat of ctx.content.nations) if (hit(nat.name)) for (const p of ctx.content.provinces.filter((x) => nat.cultures.includes(x.culture)).map((x) => x.id)) provs.add(p);
+  for (const pid of [...provs]) mentioned.add(s.provinces[pid].owner);
+  for (const id of mentioned) for (const pid of ctx.provincesOf(id)) if (provs.size < 160) provs.add(pid);
+  const lines: string[] = [];
+  lines.push(`Estados: ${states.map((id) => `${id} (${s.states[id].name})`).join('; ')}.`);
+  lines.push(`Províncias relevantes: ${[...provs].slice(0, 160).map((p) => `${p} (${s.provinces[p].name}, ${s.provinces[p].owner})`).join('; ')}.`);
+  const chars = sortedIds(s.characters)
+    .map((c) => s.characters[c])
+    .filter((c) => !c.died && mentioned.has(c.state) && c.role !== 'none')
+    .slice(0, 40);
+  if (chars.length) lines.push(`Personagens: ${chars.map((c) => `${c.id} (${c.name}, ${c.role}, ${c.state})`).join('; ')}.`);
+  const mvs = sortedIds(s.movements)
+    .map((m) => s.movements[m])
+    .filter((m) => !m.dead && mentioned.has(m.state));
+  if (mvs.length) lines.push(`Movimentos: ${mvs.map((m) => `${m.id} (${m.name}, força ${Math.round(m.strength)})`).join('; ')}.`);
+  const wars = sortedIds(s.wars).map((w) => s.wars[w]);
+  if (wars.length) lines.push(`Guerras: ${wars.map((w) => `${w.id} (${w.name})`).join('; ')}.`);
+  const treaties = s.diplomacy.treaties.filter((t) => t.members.some((m) => mentioned.has(m)) && t.type !== 'truce').slice(0, 30);
+  if (treaties.length) lines.push(`Tratados: ${treaties.map((t) => `${t.id} (${t.type}: ${t.members.join(', ')})`).join('; ')}.`);
+  const cultures = new Set<string>();
+  for (const pid of provs) cultures.add(s.provinces[pid].culture);
+  lines.push(`Culturas: ${[...cultures].sort().join(', ')}. Religiões: ${ctx.content.religions.map((r) => r.id).join(', ')}.`);
+  const events = ctx.content.events.filter((e) => e.target === '$ANY' || mentioned.has(e.target)).slice(0, 25);
+  if (events.length) lines.push(`Eventos que podem ser forçados: ${events.map((e) => `${e.id} (${e.title})`).join('; ')}.`);
+  return lines.join('\n');
+}

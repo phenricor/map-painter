@@ -1,0 +1,709 @@
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { Geometry } from '../lib/geometry';
+import { edgeKey } from '../lib/geometry';
+import { content } from '../lib/content';
+import { DARK, LIGHT, desaturate, mix, ramp, type MapPalette } from '../lib/color';
+import type { MapData, MapMode } from '../game/types';
+import { useIsMobile } from '../lib/mobile';
+import { MAP_MODES } from '../game/types';
+
+interface Props {
+  geo: Geometry;
+  data: MapData;
+  mode: MapMode;
+  dark: boolean;
+  selected?: string | null;
+  highlight?: string[];
+  onProvince: (id: string) => void;
+  onState: (id: string) => void;
+  onContext: (id: string, x: number, y: number) => void;
+  onMode: (m: MapMode) => void;
+}
+
+const MIN_Z = 1;
+const MAX_Z = 12;
+const LABEL_ZOOM = 2.5;
+
+/** Static province layer: rendered once, recoloured imperatively. */
+const ProvincePaths = memo(function ProvincePaths({ geo }: { geo: Geometry }) {
+  return (
+    <>
+      {geo.ids.map((id) => (
+        <path key={id} id={`p-${id}`} data-id={id} d={geo.paths[id]} />
+      ))}
+    </>
+  );
+});
+
+interface Label {
+  state: string;
+  x: number;
+  y: number;
+  size: number;
+  angle: number;
+  name: string;
+  major: boolean;
+}
+
+function computeLabels(geo: Geometry, data: MapData): Label[] {
+  const prov = content().province;
+  const byState = new Map<string, string[]>();
+  for (const [pid, owner] of Object.entries(data.owner)) {
+    if (!byState.has(owner)) byState.set(owner, []);
+    byState.get(owner)!.push(pid);
+  }
+  const out: Label[] = [];
+  for (const [sid, pids] of byState) {
+    const st = data.states[sid];
+    if (!st) continue;
+    // connected components over land edges; label the largest one
+    const set = new Set(pids);
+    const seen = new Set<string>();
+    let best: string[] = [];
+    let bestArea = -1;
+    for (const p of pids) {
+      if (seen.has(p)) continue;
+      const comp: string[] = [];
+      const stack = [p];
+      seen.add(p);
+      while (stack.length) {
+        const c = stack.pop()!;
+        comp.push(c);
+        for (const n of geo.neighbours.get(c) ?? []) if (set.has(n) && !seen.has(n)) (seen.add(n), stack.push(n));
+      }
+      const area = comp.reduce((a, c) => a + (prov.get(c)?.area ?? 1000), 0);
+      if (area > bestArea) (bestArea = area), (best = comp);
+    }
+    let sw = 0;
+    let sx = 0;
+    let sy = 0;
+    for (const c of best) {
+      const ce = geo.centroids[c];
+      if (!ce) continue;
+      const w = (prov.get(c)?.area ?? 1000) * 0.7 + (prov.get(c)?.population ?? 100) * 20;
+      sw += w;
+      sx += ce[0] * w;
+      sy += ce[1] * w;
+    }
+    if (!sw) continue;
+    const cx = sx / sw;
+    const cy = sy / sw;
+    // principal axis for a gentle cartographic tilt
+    let cxx = 0;
+    let cyy = 0;
+    let cxy = 0;
+    for (const c of best) {
+      const ce = geo.centroids[c];
+      if (!ce) continue;
+      const w = prov.get(c)?.area ?? 1000;
+      cxx += w * (ce[0] - cx) ** 2;
+      cyy += w * (ce[1] - cy) ** 2;
+      cxy += w * (ce[0] - cx) * (ce[1] - cy);
+    }
+    let angle = best.length > 2 ? (0.5 * Math.atan2(2 * cxy, cxx - cyy) * 180) / Math.PI : 0;
+    if (angle > 90) angle -= 180;
+    if (angle < -90) angle += 180;
+    angle = Math.max(-28, Math.min(28, angle));
+    const major = st.tier === 'great_power' || sid === data.player;
+    const base = Math.sqrt(bestArea) * 0.115;
+    const name = st.name;
+    // shrink long names so they stay inside their territory
+    const lenFactor = Math.min(1, 12 / Math.max(8, name.length));
+    let size = Math.max(st.tier === 'great_power' ? 70 : 24, Math.min(190, base * (0.6 + 0.4 * lenFactor)));
+    if (sid === data.player && st.tier !== 'great_power') size = Math.max(size, 34);
+    out.push({ state: sid, x: cx, y: cy, size, angle, name, major });
+  }
+  return out;
+}
+
+function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): string {
+  const c = content();
+  const owner = d.owner[id];
+  const st = d.states[owner];
+  switch (mode) {
+    case 'political': {
+      if (!st) return P.tint(P.land);
+      if (st.overlord && d.states[st.overlord]) return P.tint(mix(d.states[st.overlord].color, '#ffffff', 0.42));
+      return P.tint(st.color);
+    }
+    case 'culture':
+    case 'religion': {
+      const key = mode === 'culture' ? d.culture[id] : d.religion[id];
+      const share = mode === 'culture' ? d.cultureShare[id] ?? 1 : d.religionShare[id] ?? 1;
+      const base = (mode === 'culture' ? c.culture.get(key)?.color : c.religion.get(key)?.color) ?? '#999999';
+      return P.tint(mix(desaturate(base, Math.max(0, Math.min(0.8, (1 - share) * 1.3))), P.land, Math.max(0, (0.9 - share) * 0.5)));
+    }
+    case 'development':
+      return P.tint(ramp(P.seqDev, (d.dev[id] ?? 0) / 22));
+    case 'unrest':
+      return P.tint(ramp(P.seqUnrest, Math.pow((d.unrest[id] ?? 0) / 100, 0.7)));
+    case 'diplomatic': {
+      if (owner === d.player) return P.tint(P.gilt);
+      if (st?.atWarWithPlayer) return P.tint(P.war);
+      const rel = st?.relation ?? 0;
+      return P.tint(ramp(P.diverging, (rel + 100) / 200));
+    }
+    case 'ambition': {
+      if (d.ambitionTargets.includes(id)) return P.tint(P.gilt);
+      if (d.antagonists.includes(owner)) return P.tint(mix(P.war, P.land, 0.35));
+      if (owner === d.player) return P.tint(mix(P.gilt, P.land, 0.6));
+      return P.tint(P.land);
+    }
+  }
+}
+
+export function MapView(props: Props) {
+  const mobile = useIsMobile();
+  const { geo, data, mode, dark } = props;
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<SVGGElement>(null);
+  const provRef = useRef<SVGGElement>(null);
+  const hoverRef = useRef<SVGPathElement>(null);
+  const hatchRef = useRef<SVGPatternElement>(null);
+  const tipRef = useRef<HTMLDivElement>(null);
+  const pathEls = useRef(new Map<string, SVGPathElement>());
+  const view = useRef({ x: 0, y: 0, z: 1, base: 1 });
+  const [zoomed, setZoomed] = useState(false);
+  const [zoomPct, setZoomPct] = useState(1);
+  const drag = useRef<{ x: number; y: number; moved: boolean; id: number; samples: { x: number; y: number; t: number }[] } | null>(null);
+  const inertia = useRef<number>(0);
+  const hovered = useRef<string | null>(null);
+  const suppressClick = useRef(false);
+  const P = dark ? DARK : LIGHT;
+
+  // ---------------------------------------------------------------- label declutter (screen space, after zoom settles)
+  const declutterTimer = useRef<number>(0);
+  const declutter = useCallback(() => {
+    const svg = wrapRef.current?.querySelector('svg.map');
+    if (!svg) return;
+    const zoomedNow = view.current.z >= LABEL_ZOOM;
+    const els = [...svg.querySelectorAll<SVGTextElement>('text.lbl')];
+    els.forEach((e) => e.classList.remove('clash'));
+    const vis = els
+      .filter((e) => zoomedNow || e.classList.contains('major'))
+      .map((e) => ({ e, r: e.getBoundingClientRect(), pri: (e.dataset.state === dataRef.current.player ? 1e9 : 0) + parseFloat(getComputedStyle(e).fontSize) * (e.textContent?.length ?? 1) }))
+      .sort((a, b) => b.pri - a.pri);
+    const kept: DOMRect[] = [];
+    for (const v of vis) {
+      const r = v.r;
+      const padX = r.width * 0.12;
+      const padY = r.height * 0.22;
+      const hit = kept.some((k) => r.left + padX < k.right && r.right - padX > k.left && r.top + padY < k.bottom && r.bottom - padY > k.top);
+      if (hit) v.e.classList.add('clash');
+      else kept.push(r);
+    }
+  }, []);
+  const scheduleDeclutter = useCallback(() => {
+    clearTimeout(declutterTimer.current);
+    declutterTimer.current = window.setTimeout(declutter, 140);
+  }, [declutter]);
+
+  // ---------------------------------------------------------------- transform
+  const apply = useCallback(() => {
+    const v = view.current;
+    const k = v.base * v.z;
+    const g = rootRef.current;
+    if (!g) return;
+    g.setAttribute('transform', `translate(${v.x.toFixed(2)} ${v.y.toFixed(2)}) scale(${k.toFixed(5)})`);
+    g.style.setProperty('--inv', String(1 / k));
+    hatchRef.current?.setAttribute('patternTransform', `rotate(45) scale(${(1 / k).toFixed(5)})`);
+    const z = v.z >= LABEL_ZOOM;
+    setZoomed((p) => (p === z ? p : z));
+    setZoomPct(Math.round(v.z * 10) / 10);
+    scheduleDeclutter();
+  }, [scheduleDeclutter]);
+
+  const clamp = useCallback(() => {
+    const v = view.current;
+    const el = wrapRef.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const k = v.base * v.z;
+    const mw = geo.viewBox[2] * k;
+    const mh = geo.viewBox[3] * k;
+    const margin = 0.35;
+    v.x = Math.min(w * (1 - margin), Math.max(w * margin - mw, v.x));
+    v.y = Math.min(h * (1 - margin), Math.max(h * margin - mh, v.y));
+  }, [geo]);
+
+  const fit = useCallback(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    const [, , W, H] = geo.viewBox;
+    const base = Math.min(w / W, h / H) * 1.12;
+    const v = view.current;
+    v.base = base;
+    v.z = 1;
+    v.x = (w - W * base) / 2;
+    v.y = (h - H * base) / 2;
+    apply();
+  }, [geo, apply]);
+
+  const zoomAt = useCallback(
+    (factor: number, px: number, py: number) => {
+      const v = view.current;
+      const nz = Math.max(MIN_Z, Math.min(MAX_Z, v.z * factor));
+      const f = nz / v.z;
+      if (f === 1) return;
+      v.x = px - (px - v.x) * f;
+      v.y = py - (py - v.y) * f;
+      v.z = nz;
+      clamp();
+      apply();
+    },
+    [apply, clamp],
+  );
+
+  useLayoutEffect(() => {
+    fit();
+    const el = wrapRef.current;
+    if (!el) return;
+    let lastW = el.clientWidth;
+    let lastH = el.clientHeight;
+    const ro = new ResizeObserver(() => {
+      const v = view.current;
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (!w || !h) return;
+      const [, , W, H] = geo.viewBox;
+      const base = Math.min(w / W, h / H) * 1.12;
+      // keep the centre of the view stable
+      const cx = (lastW / 2 - v.x) / (v.base * v.z);
+      const cy = (lastH / 2 - v.y) / (v.base * v.z);
+      v.base = base;
+      v.x = w / 2 - cx * base * v.z;
+      v.y = h / 2 - cy * base * v.z;
+      lastW = w;
+      lastH = h;
+      clamp();
+      apply();
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [fit, geo, apply, clamp]);
+
+  // wheel zoom (non-passive so we can prevent page zoom/scroll)
+  useEffect(() => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      cancelAnimationFrame(inertia.current);
+      const r = el.getBoundingClientRect();
+      const dy = e.deltaMode === 1 ? e.deltaY * 30 : e.deltaY;
+      zoomAt(Math.exp(-dy * 0.0016), e.clientX - r.left, e.clientY - r.top);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [zoomAt]);
+
+  // ---------------------------------------------------------------- pointer: pan with inertia, pinch zoom,
+  // double tap to zoom in, long press for the context menu (touch has no right click)
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
+  const longPress = useRef(0);
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
+  const localPoint = (cx: number, cy: number) => {
+    const r = wrapRef.current!.getBoundingClientRect();
+    return { x: cx - r.left, y: cy - r.top };
+  };
+  const pinchState = () => {
+    const [a, b] = [...touches.current.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (e.button !== 0) return;
+    cancelAnimationFrame(inertia.current);
+    clearTimeout(longPress.current);
+    suppressClick.current = false;
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.current.size === 2) {
+      // second finger: switch from pan to pinch
+      pinch.current = pinchState();
+      drag.current = null;
+      suppressClick.current = true;
+      hideTip();
+      return;
+    }
+    drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId, samples: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+    if (e.pointerType === 'touch') {
+      const target = e.target as Element;
+      const cx = e.clientX;
+      const cy = e.clientY;
+      longPress.current = window.setTimeout(() => {
+        const d = drag.current;
+        if (!d || d.moved || touches.current.size !== 1) return;
+        const id = target.getAttribute('data-id');
+        if (!id) return;
+        suppressClick.current = true;
+        drag.current = null;
+        if (navigator.vibrate) navigator.vibrate(12);
+        const pt = localPoint(cx, cy);
+        props.onContext(id, pt.x, pt.y);
+      }, 480);
+    }
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pz = pinch.current;
+    if (pz && touches.current.size >= 2) {
+      const now = pinchState();
+      const pt = localPoint(now.mx, now.my);
+      view.current.x += now.mx - pz.mx;
+      view.current.y += now.my - pz.my;
+      if (pz.dist > 0) zoomAt(now.dist / pz.dist, pt.x, pt.y);
+      else {
+        clamp();
+        apply();
+      }
+      pinch.current = now;
+      return;
+    }
+    const d = drag.current;
+    if (d && d.id === e.pointerId) {
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (!d.moved && Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 9 : 5)) {
+        d.moved = true;
+        clearTimeout(longPress.current);
+        wrapRef.current?.setPointerCapture(e.pointerId);
+        wrapRef.current?.classList.add('panning');
+        hideTip();
+      }
+      if (d.moved) {
+        view.current.x += dx;
+        view.current.y += dy;
+        d.x = e.clientX;
+        d.y = e.clientY;
+        d.samples.push({ x: e.clientX, y: e.clientY, t: performance.now() });
+        if (d.samples.length > 6) d.samples.shift();
+        clamp();
+        apply();
+        return;
+      }
+    }
+    if (!drag.current?.moved && e.pointerType === 'mouse') updateHover(e);
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    clearTimeout(longPress.current);
+    touches.current.delete(e.pointerId);
+    if (pinch.current) {
+      if (touches.current.size < 2) pinch.current = null;
+      // the remaining finger may keep panning from where it is
+      const rest = [...touches.current.entries()][0];
+      drag.current = rest ? { x: rest[1].x, y: rest[1].y, moved: true, id: rest[0], samples: [] } : null;
+      return;
+    }
+    const d = drag.current;
+    drag.current = null;
+    wrapRef.current?.classList.remove('panning');
+    if (!d) return;
+    if (!d.moved) {
+      // double tap zooms in around the finger
+      if (e.pointerType === 'touch') {
+        const now = performance.now();
+        const lt = lastTap.current;
+        if (lt && now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 36) {
+          lastTap.current = null;
+          suppressClick.current = true;
+          const pt = localPoint(e.clientX, e.clientY);
+          zoomAt(1.9, pt.x, pt.y);
+          return;
+        }
+        lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
+    suppressClick.current = true;
+    try {
+      wrapRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
+    const s = d.samples;
+    if (s.length < 2) return;
+    const a = s[0];
+    const b = s[s.length - 1];
+    const dt = Math.max(1, b.t - a.t);
+    if (performance.now() - b.t > 80) return;
+    let vx = (b.x - a.x) / dt;
+    let vy = (b.y - a.y) / dt;
+    let last = performance.now();
+    const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduce) return;
+    const step = (now: number) => {
+      const t = now - last;
+      last = now;
+      view.current.x += vx * t;
+      view.current.y += vy * t;
+      const decay = Math.pow(0.93, t / 16);
+      vx *= decay;
+      vy *= decay;
+      clamp();
+      apply();
+      if (Math.hypot(vx, vy) > 0.02) inertia.current = requestAnimationFrame(step);
+    };
+    inertia.current = requestAnimationFrame(step);
+  };
+
+  // ---------------------------------------------------------------- hover tooltip
+  const hideTip = () => {
+    hovered.current = null;
+    if (tipRef.current) tipRef.current.style.display = 'none';
+    hoverRef.current?.setAttribute('d', '');
+  };
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const updateHover = (e: React.PointerEvent) => {
+    const t = e.target as Element;
+    const id = t instanceof SVGPathElement ? t.getAttribute('data-id') : null;
+    const tip = tipRef.current;
+    if (!id || !tip) {
+      if (hovered.current) hideTip();
+      return;
+    }
+    const r = wrapRef.current!.getBoundingClientRect();
+    if (hovered.current !== id) {
+      hovered.current = id;
+      hoverRef.current?.setAttribute('d', geo.paths[id] ?? '');
+      const c = content();
+      const d = dataRef.current;
+      const owner = d.states[d.owner[id]]?.name ?? d.owner[id];
+      const ctl = d.controller[id] ? ` (ocupada por ${d.states[d.controller[id]]?.name ?? d.controller[id]})` : '';
+      const cul = c.culture.get(d.culture[id])?.name ?? d.culture[id];
+      const rel = c.religion.get(d.religion[id])?.name ?? d.religion[id];
+      tip.textContent = `${c.province.get(id)?.name ?? id}, ${owner}${ctl} — ${cul.toLowerCase()}, ${rel.toLowerCase()}`;
+      tip.style.display = 'block';
+    }
+    const x = e.clientX - r.left;
+    const y = e.clientY - r.top;
+    const tw = tip.offsetWidth;
+    tip.style.transform = `translate(${Math.min(x + 14, r.width - tw - 8)}px, ${y + 18}px)`;
+  };
+
+  // ---------------------------------------------------------------- clicks
+  const onClick = (e: React.MouseEvent) => {
+    if (suppressClick.current) {
+      suppressClick.current = false;
+      return;
+    }
+    const t = e.target as Element;
+    const sid = t.closest('[data-state]')?.getAttribute('data-state');
+    if (sid) return props.onState(sid);
+    const id = t.getAttribute('data-id');
+    if (id) props.onProvince(id);
+  };
+  const onContextMenu = (e: React.MouseEvent) => {
+    e.preventDefault();
+    const id = (e.target as Element).getAttribute('data-id');
+    if (!id) return;
+    const r = wrapRef.current!.getBoundingClientRect();
+    props.onContext(id, e.clientX - r.left, e.clientY - r.top);
+  };
+
+  // ---------------------------------------------------------------- recolour (attributes only)
+  useLayoutEffect(() => {
+    const g = provRef.current;
+    if (!g) return;
+    if (pathEls.current.size === 0) g.querySelectorAll<SVGPathElement>('path[data-id]').forEach((p) => pathEls.current.set(p.getAttribute('data-id')!, p));
+    for (const [id, el] of pathEls.current) {
+      el.setAttribute('fill', provinceFill(id, data, mode, P));
+      if (mode === 'diplomatic') {
+        const st = data.states[data.owner[id]];
+        if (st?.ally) el.setAttribute('class', 'ally');
+        else if (st?.rival) el.setAttribute('class', 'rival');
+        else el.removeAttribute('class');
+      } else if (el.hasAttribute('class')) el.removeAttribute('class');
+    }
+  }, [data, mode, P]);
+
+  // ---------------------------------------------------------------- derived layers (memoised by owner signature)
+  const ownerSig = useMemo(() => geo.ids.map((id) => data.owner[id]).join(','), [geo, data.owner]);
+  const borders = useMemo(() => {
+    const parts: string[] = [];
+    for (const [a, b, d] of geo.edges) if (data.owner[a] !== data.owner[b]) parts.push(d);
+    return parts.join('');
+  }, [geo, ownerSig]);
+  const labels = useMemo(
+    () => computeLabels(geo, data),
+    [geo, ownerSig, data.states],
+  );
+  useEffect(() => {
+    scheduleDeclutter();
+  }, [labels, zoomed, scheduleDeclutter]);
+  const fronts = useMemo(() => {
+    const parts: string[] = [];
+    const seen = new Set<string>();
+    for (const f of data.warFronts) {
+      const k = edgeKey(f.a, f.b);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      const d = geo.edgeIndex.get(k);
+      if (d) parts.push(d);
+    }
+    return parts.join('');
+  }, [geo, data.warFronts]);
+  const occupied = useMemo(() => Object.keys(data.controller), [data.controller]);
+  const capitals = useMemo(
+    () =>
+      Object.entries(data.states)
+        .filter(([, s]) => s.capital && geo.centroids[s.capital] && data.owner[s.capital])
+        .map(([sid, s]) => ({ sid, c: geo.centroids[s.capital], major: s.tier === 'great_power' || sid === data.player })),
+    [data.states, data.owner, data.player, geo],
+  );
+
+  const highlight = props.highlight ?? [];
+  const P2 = P;
+
+  return (
+    <div
+      className={`map-wrap${zoomed ? ' zoomed' : ''} mode-${mode}`}
+      ref={wrapRef}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerUp}
+      onPointerLeave={() => !drag.current && hideTip()}
+      onClick={onClick}
+      onContextMenu={onContextMenu}
+    >
+      <svg className="map" aria-label="Mapa político da Europa">
+        <defs>
+          <pattern ref={hatchRef} id="hatch" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+            <line x1="1" y1="0" x2="1" y2="7" stroke={P2.ink} strokeOpacity="0.6" strokeWidth="1.6" />
+          </pattern>
+        </defs>
+        <g ref={rootRef} className="map-root">
+          <g ref={provRef} className="provinces">
+            <ProvincePaths geo={geo} />
+          </g>
+          <path className="state-borders" d={borders} />
+          <g className="occupation">
+            {occupied.map((id) => (
+              <path key={id} d={geo.paths[id]} fill="url(#hatch)" />
+            ))}
+          </g>
+          {fronts && <path className="war-fronts" d={fronts} />}
+          <g className="highlights">
+            {highlight.map((id) => (
+              <path key={id} d={geo.paths[id]} className="hl-pick" />
+            ))}
+            {props.selected && geo.paths[props.selected] && <path d={geo.paths[props.selected]} className="hl-selected" />}
+            <path ref={hoverRef} d="" className="hl-hover" />
+          </g>
+          <g className="capitals">
+            {capitals.map((c) => (
+              <circle key={c.sid} data-state={c.sid} cx={c.c[0]} cy={c.c[1]} className={c.major ? 'cap major' : 'cap'} />
+            ))}
+          </g>
+          <g className="labels">
+            {labels.map((l) => (
+              <text
+                key={l.state}
+                data-state={l.state}
+                className={l.major ? 'lbl major' : 'lbl minor'}
+                x={l.x}
+                y={l.y}
+                style={{ fontSize: `clamp(calc(var(--inv) * ${l.state === data.player ? 12 : l.major ? 10 : 9}px), ${l.size.toFixed(0)}px, calc(var(--inv) * ${l.major ? 30 : 22}px))` }}
+                transform={l.angle ? `rotate(${l.angle.toFixed(1)} ${l.x.toFixed(0)} ${l.y.toFixed(0)})` : undefined}
+              >
+                {l.name}
+              </text>
+            ))}
+          </g>
+        </g>
+      </svg>
+      <div className="map-tip" ref={tipRef} role="tooltip" />
+      <div className="map-modes" role="toolbar" aria-label="Modos de mapa" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+        {mobile ? (
+          <label className="map-mode-select">
+            <span className="sr-only">Modo de mapa</span>
+            <select value={mode} onChange={(e) => props.onMode(e.target.value as typeof mode)}>
+              {MAP_MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          MAP_MODES.map((m) => (
+            <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => props.onMode(m.id)} title={`${m.label} (tecla ${m.key})`}>
+              <kbd>{m.key}</kbd>
+              {m.label}
+            </button>
+          ))
+        )}
+        <MapLegend mode={mode} P={P} />
+      </div>
+      <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+        <button
+          aria-label="Aproximar"
+          onClick={() => {
+            const el = wrapRef.current!;
+            zoomAt(1.5, el.clientWidth / 2, el.clientHeight / 2);
+          }}
+        >
+          +
+        </button>
+        <span className="z">{zoomPct.toLocaleString('pt-BR')}×</span>
+        <button
+          aria-label="Afastar"
+          onClick={() => {
+            const el = wrapRef.current!;
+            zoomAt(1 / 1.5, el.clientWidth / 2, el.clientHeight / 2);
+          }}
+        >
+          −
+        </button>
+        <button aria-label="Enquadrar a Europa" title="Enquadrar a Europa" onClick={fit}>
+          ⌂
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
+  const grad = (stops: string[]) => ({ background: `linear-gradient(90deg, ${stops.map((s) => P.tint(s)).join(',')})` });
+  switch (mode) {
+    case 'development':
+      return (
+        <div className="legend">
+          <span>baixo</span>
+          <i style={grad(P.seqDev)} />
+          <span>alto</span>
+        </div>
+      );
+    case 'unrest':
+      return (
+        <div className="legend">
+          <span>calma</span>
+          <i style={grad(P.seqUnrest)} />
+          <span>revolta</span>
+        </div>
+      );
+    case 'diplomatic':
+      return (
+        <div className="legend">
+          <span>hostil</span>
+          <i style={grad(P.diverging)} />
+          <span>amigo</span>
+        </div>
+      );
+    case 'ambition':
+      return (
+        <div className="legend">
+          <b style={{ background: P.tint(P.gilt) }} />
+          <span>alvos dos marcos</span>
+          <b style={{ background: P.tint(mix(P.war, P.land, 0.35)) }} />
+          <span>antagonistas</span>
+        </div>
+      );
+    default:
+      return null;
+  }
+}

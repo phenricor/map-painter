@@ -1,0 +1,244 @@
+[
+  {
+    "id": "BRE.historical.survive_in_confederation",
+    "state": "BRE",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver na Confederação",
+    "text": "Bremen, com seu novo porto de Bremerhaven, embarca os emigrantes alemães para a América. A cidade livre vive do mar e da independência.",
+    "themes": [
+      "dynastic",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "federal_loyalty",
+        "title": "Fiel à Dieta federal",
+        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "BRE",
+            "AUS",
+            "confederation"
+          ],
+          [
+            "relations",
+            "BRE",
+            "AUS",
+            30
+          ],
+          [
+            "relations",
+            "BRE",
+            "PRU",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
+      },
+      {
+        "id": "domestic_order",
+        "title": "Ordem interna",
+        "description": "O governo é estável e as agitações contidas.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "BRE",
+            30
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "BRE",
+              "liberal",
+              60
+            ]
+          ]
+        ],
+        "requires": [
+          "federal_loyalty"
+        ],
+        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
+      },
+      {
+        "id": "prosperity",
+        "title": "Bremerhaven",
+        "description": "A economia cresce com o comércio alemão.",
+        "condition": [
+          "industryTotal",
+          "BRE",
+          1
+        ],
+        "requires": [],
+        "hint": "Livre-comércio, navios a vapor e linhas para a América."
+      },
+      {
+        "id": "survive",
+        "title": "O Estado sobrevive",
+        "description": "Independente e soberano depois das guerras alemãs.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BRE"
+          ],
+          [
+            "owns",
+            "BRE",
+            "PROV_BREMEN"
+          ],
+          [
+            "dateAfter",
+            "1867-01"
+          ]
+        ],
+        "requires": [
+          "federal_loyalty",
+          "domestic_order"
+        ],
+        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.5,
+      "reform": 0.35,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BRE.alt.hanseatic_league",
+    "state": "BRE",
+    "historical": false,
+    "weight": 1,
+    "title": "A Liga Hanseática renovada",
+    "text": "As três cidades livres unidas pesam mais do que separadas. Uma liga hanseática moderna, com tarifas comuns e uma pequena frota, pode resistir à pressão de Hanôver e da Prússia.",
+    "themes": [
+      "naval",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "sister_cities",
+        "title": "As cidades irmãs",
+        "description": "Boas relações entre Hamburgo, Bremen e Lübeck.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "BRE",
+            "HAM",
+            50
+          ],
+          [
+            "relations",
+            "BRE",
+            "LUB",
+            50
+          ]
+        ],
+        "requires": [],
+        "hint": "Os senados hanseáticos já coordenam sua diplomacia."
+      },
+      {
+        "id": "common_tariff",
+        "title": "Tarifa comum",
+        "description": "Uma união aduaneira hanseática.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "BRE",
+            "HAM",
+            "customs_union"
+          ],
+          [
+            "treaty",
+            "BRE",
+            "LUB",
+            "customs_union"
+          ]
+        ],
+        "requires": [
+          "sister_cities"
+        ],
+        "hint": "Melhor uma tarifa hanseática baixa do que a tarifa prussiana."
+      },
+      {
+        "id": "hanse_fleet",
+        "title": "Uma frota hanseática",
+        "description": "Navios para proteger o comércio.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BRE.navy.ships"
+          ],
+          4
+        ],
+        "requires": [
+          "common_tariff"
+        ],
+        "hint": "A frota alemã de 1848 poderia ser comprada a preço de leilão."
+      },
+      {
+        "id": "free_hanse",
+        "title": "A Hansa livre",
+        "description": "As cidades independentes e prósperas após 1867.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BRE"
+          ],
+          [
+            "dateAfter",
+            "1867-01"
+          ],
+          [
+            "atPeace",
+            "BRE"
+          ]
+        ],
+        "requires": [
+          "common_tariff",
+          "hanse_fleet"
+        ],
+        "hint": "Neutralidade e bons cônsules em Londres."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "HAM",
+        "LUB",
+        "GBR"
+      ],
+      "contain": [
+        "PRU"
+      ],
+      "expand": 0,
+      "industrialize": 0.6,
+      "reform": 0.3,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [
+      "PRU",
+      "HAN"
+    ],
+    "targets": []
+  }
+]

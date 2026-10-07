@@ -1,0 +1,149 @@
+// Content bundle for the 1840 scenario. Validates every file with Zod on load.
+import {
+  AmbitionDefSchema,
+  CharacterDefSchema,
+  ColonyDefSchema,
+  CultureDefSchema,
+  NationDefSchema,
+  ReligionDefSchema,
+  ScriptedEventSchema,
+  StateDefSchema,
+  TraitDefSchema,
+  TreatyDefSchema,
+  WaitingCharacterDefSchema,
+} from '@mp/shared';
+import type { AmbitionDef, CharacterDef, NationDef, ScriptedEventDef, StateDef, WaitingCharacterDef } from '@mp/shared';
+import { z } from 'zod';
+import * as gen from './generated';
+
+export interface MapProvinceData {
+  id: string;
+  name: string;
+  modernName: string;
+  owner: string;
+  cores?: string[];
+  culture: string;
+  cultures: Record<string, number>;
+  religion: string;
+  religions: Record<string, number>;
+  population: number;
+  development: number;
+  industry?: number;
+  infrastructure?: number;
+  literacy?: number;
+  terrain: 'plains' | 'hills' | 'mountains' | 'forest' | 'marsh' | 'desert' | 'coast';
+  capitalOf?: string;
+  port: boolean;
+  fortLevel?: number;
+  seaZone?: string;
+  area: number;
+  centroid: [number, number];
+  region?: string;
+}
+
+export interface ExternalPowerDef {
+  id: string;
+  name: string;
+  power: number;
+  attitude: Record<string, number>;
+  interests: string[];
+}
+
+export interface GeneratorTemplate {
+  id: string;
+  kind: 'opportunity' | 'complication';
+  themes: string[];
+  title: string;
+  text: string;
+  image?: string;
+  /** slot requirements: which anchors the generator must find */
+  slots: string[];
+  choices: { id: string; label: string; effects: unknown[]; default?: boolean }[];
+}
+
+export interface ContentBundle {
+  states: StateDef[];
+  characters: CharacterDef[];
+  waiting: WaitingCharacterDef[];
+  ambitions: AmbitionDef[];
+  events: ScriptedEventDef[];
+  nations: NationDef[];
+  cultures: z.infer<typeof CultureDefSchema>[];
+  religions: z.infer<typeof ReligionDefSchema>[];
+  colonies: z.infer<typeof ColonyDefSchema>[];
+  treaties: z.infer<typeof TreatyDefSchema>[];
+  traits: z.infer<typeof TraitDefSchema>[];
+  provinces: MapProvinceData[];
+  adjacency: Record<string, string[]>;
+  aliases: Record<string, string>;
+  mapMeta: Record<string, unknown>;
+  seaZones: Record<string, { name: string; provinces: string[]; neighbors: string[] }>;
+  balance: Record<string, unknown>;
+  externalPowers: ExternalPowerDef[];
+  fronts: Record<string, string>;
+  generators: GeneratorTemplate[];
+}
+
+function parseList<S extends z.ZodTypeAny>(schema: S, data: unknown, where: string): z.output<S>[] {
+  if (data === undefined) return [];
+  const arr = Array.isArray(data) ? data : [data];
+  return arr.map((item, i) => {
+    const r = schema.safeParse(item);
+    if (!r.success) {
+      const id = (item as { id?: string })?.id ?? `#${i}`;
+      throw new Error(`Invalid content in ${where} (${id}): ${r.error.issues.map((x) => `${x.path.join('.')}: ${x.message}`).join('; ')}`);
+    }
+    return r.data as z.output<S>;
+  });
+}
+
+let cached: ContentBundle | undefined;
+
+export function loadContent(): ContentBundle {
+  if (cached) return cached;
+  void z;
+  const states: StateDef[] = [];
+  for (const [f, data] of Object.entries(gen.statesFiles)) states.push(...parseList(StateDefSchema, data, `states/${f}`));
+  const characters: CharacterDef[] = [];
+  const waiting: WaitingCharacterDef[] = [];
+  for (const [f, data] of Object.entries(gen.charactersFiles)) {
+    if (f.startsWith('waiting')) waiting.push(...parseList(WaitingCharacterDefSchema, data, `characters/${f}`));
+    else characters.push(...parseList(CharacterDefSchema, data, `characters/${f}`));
+  }
+  const ambitions: AmbitionDef[] = [];
+  for (const [f, data] of Object.entries(gen.ambitionsFiles)) ambitions.push(...parseList(AmbitionDefSchema, data, `ambitions/${f}`));
+  const events: ScriptedEventDef[] = [];
+  for (const [f, data] of Object.entries(gen.eventsFiles)) events.push(...parseList(ScriptedEventSchema, data, `events/${f}`));
+  states.sort((a, b) => (a.id < b.id ? -1 : 1));
+  characters.sort((a, b) => (a.id < b.id ? -1 : 1));
+  waiting.sort((a, b) => (a.id < b.id ? -1 : 1));
+  ambitions.sort((a, b) => (a.id < b.id ? -1 : 1));
+  events.sort((a, b) => (a.id < b.id ? -1 : 1));
+  cached = {
+    states,
+    characters,
+    waiting,
+    ambitions,
+    events,
+    nations: parseList(NationDefSchema, gen.nationsData, 'nations.json'),
+    cultures: parseList(CultureDefSchema, gen.culturesData, 'cultures.json'),
+    religions: parseList(ReligionDefSchema, gen.religionsData, 'religions.json'),
+    colonies: parseList(ColonyDefSchema, gen.coloniesData, 'colonies.json'),
+    treaties: parseList(TreatyDefSchema, gen.treatiesData, 'treaties.json'),
+    traits: parseList(TraitDefSchema, gen.traitsData, 'traits.json'),
+    provinces: ((gen.provincesData as MapProvinceData[] | undefined) ?? []).slice(),
+    adjacency: (gen.adjacencyData as Record<string, string[]>) ?? {},
+    aliases: (gen.aliasesData as Record<string, string>) ?? {},
+    mapMeta: (gen.mapMetaData as Record<string, unknown>) ?? {},
+    seaZones: (gen.seaZonesData as ContentBundle['seaZones']) ?? {},
+    balance: (gen.balanceData as Record<string, unknown>) ?? {},
+    externalPowers: (gen.externalPowersData as ExternalPowerDef[]) ?? [],
+    fronts: (gen.frontsData as Record<string, string>) ?? {},
+    generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
+  };
+  return cached!;
+}
+
+export function resetContentCache(): void {
+  cached = undefined;
+}

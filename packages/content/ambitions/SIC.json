@@ -1,0 +1,362 @@
+[
+  {
+    "id": "SIC.historical.survive",
+    "state": "SIC",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver: o reino fechado",
+    "text": "O Reino está protegido por água salgada de três lados e água benta do quarto. Fernando II não precisa de constituições nem de aliados incômodos — só de ordem.",
+    "themes": [
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "sulphur_crisis",
+        "title": "Resolver a crise do enxofre",
+        "description": "Londres e Nápoles fazem as pazes sobre o monopólio do enxofre.",
+        "condition": [
+          "relations",
+          "SIC",
+          "GBR",
+          20
+        ],
+        "requires": [],
+        "hint": "Aceitar a mediação francesa e indenizar os mercadores ingleses."
+      },
+      {
+        "id": "sicily_held",
+        "title": "A Sicília domada",
+        "description": "Palermo obedece e o separatismo é contido.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "SIC",
+            [
+              "PROV_PALERMO",
+              "PROV_MESSINA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "SIC",
+              "separatist",
+              45
+            ]
+          ]
+        ],
+        "requires": [
+          "sulphur_crisis"
+        ],
+        "hint": "O bombardeio de Messina deu ao rei o apelido de \"Re Bomba\" — mas funcionou."
+      },
+      {
+        "id": "loyal_army",
+        "title": "Um exército fiel",
+        "description": "Um exército grande e os regimentos suíços.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.SIC.army.size"
+          ],
+          100
+        ],
+        "requires": [
+          "sicily_held"
+        ],
+        "hint": "Os suíços são caros, mas não fazem revoluções."
+      },
+      {
+        "id": "kingdom_survives",
+        "title": "O reino sobrevive",
+        "description": "As Duas Sicílias continuam independentes e íntegras depois de 1870.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SIC"
+          ],
+          [
+            "ownsAll",
+            "SIC",
+            [
+              "PROV_NAPLES",
+              "PROV_PALERMO",
+              "PROV_MESSINA",
+              "PROV_BARI",
+              "PROV_CALABRIA"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1870-01"
+          ]
+        ],
+        "requires": [
+          "sicily_held",
+          "loyal_army"
+        ],
+        "hint": "Manter o Piemonte longe e a Áustria por perto."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "RUS"
+      ],
+      "contain": [
+        "SAR",
+        "GBR"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.2,
+      "reform": 0.05,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Nenhum desembarque piemontês na Sicília",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "SAR",
+            "PROV_PALERMO"
+          ]
+        ],
+        "against": [
+          "SAR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "SAR"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SIC.alt.modernized_south",
+    "state": "SIC",
+    "historical": false,
+    "weight": 1,
+    "title": "Reino do Sul modernizado",
+    "text": "Nápoles tem a primeira ferrovia da Itália e a maior frota da península. Com uma constituição e escolas, o Sul pode ser o motor da Itália, não o seu peso.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "constitution",
+        "title": "A Constituição de 1848",
+        "description": "O rei jura uma constituição.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "SIC",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "Uma insurreição em Palermo basta para assustar o rei."
+      },
+      {
+        "id": "railways",
+        "title": "Além da Nápoles–Portici",
+        "description": "A rede ferroviária cresce.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_NAPLES.infrastructure"
+          ],
+          3
+        ],
+        "requires": [
+          "constitution"
+        ],
+        "hint": "Pietrarsa já produz locomotivas."
+      },
+      {
+        "id": "southern_industry",
+        "title": "A indústria do Sul",
+        "description": "Estaleiros de Castellammare, fiações e enxofre.",
+        "condition": [
+          "industryTotal",
+          "SIC",
+          6
+        ],
+        "requires": [
+          "railways"
+        ],
+        "hint": "Tarifas protetoras e capital suíço."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas para os lazzaroni",
+        "description": "A alfabetização começa a subir.",
+        "condition": [
+          "avgLiteracy",
+          "SIC",
+          0.25
+        ],
+        "requires": [
+          "southern_industry"
+        ],
+        "hint": "Expulsar os jesuítas da educação seria um escândalo útil."
+      },
+      {
+        "id": "modern_south",
+        "title": "O Sul moderno",
+        "description": "Um reino constitucional, industrioso e estável.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "SIC",
+            8
+          ],
+          [
+            "stability",
+            "SIC",
+            30
+          ],
+          [
+            "not",
+            [
+              "government",
+              "SIC",
+              "absolute_monarchy"
+            ]
+          ]
+        ],
+        "requires": [
+          "southern_industry",
+          "schools"
+        ],
+        "hint": "Um rei reformador e paz com o Piemonte."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.75,
+      "reform": 0.7,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SIC.alt.italy_from_naples",
+    "state": "SIC",
+    "historical": false,
+    "weight": 0.6,
+    "title": "A Itália a partir de Nápoles",
+    "text": "O maior Estado italiano é o nosso. Se a península deve se unir, que seja sob os Bourbon de Nápoles, e não sob os Saboia, meio franceses.",
+    "themes": [
+      "unification",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "constitution",
+        "title": "Rei constitucional",
+        "description": "Fernando II concede uma constituição e conquista os liberais.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "SIC",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "Os liberais napolitanos aceitariam a coroa se viesse com estatuto."
+      },
+      {
+        "id": "benevento",
+        "title": "Benevento e Pontecorvo",
+        "description": "Os enclaves papais são absorvidos.",
+        "condition": [
+          "owns",
+          "SIC",
+          "PROV_BENEVENTO"
+        ],
+        "requires": [
+          "constitution"
+        ],
+        "hint": "Um acordo com Roma ou uma ocupação \"protetora\"."
+      },
+      {
+        "id": "marches",
+        "title": "As Marcas e a Úmbria",
+        "description": "O reino avança pelo Estado Pontifício.",
+        "condition": [
+          "ownsAll",
+          "SIC",
+          [
+            "PROV_ANCONA",
+            "PROV_PERUGIA"
+          ]
+        ],
+        "requires": [
+          "benevento"
+        ],
+        "hint": "A Romanha está em revolta crônica; o Papa precisa de protetores."
+      },
+      {
+        "id": "form_italy",
+        "title": "Rei da Itália em Nápoles",
+        "description": "A Itália é formada pelos Bourbon.",
+        "condition": [
+          "formed",
+          "italy",
+          "SIC"
+        ],
+        "requires": [
+          "marches"
+        ],
+        "hint": "Só possível se a Áustria e o Piemonte se esgotarem um no outro."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "SAR",
+        "AUS"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.3,
+      "reform": 0.3,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "SAR",
+      "AUS",
+      "PAP"
+    ],
+    "targets": [
+      "PROV_BENEVENTO",
+      "PROV_ROME",
+      "PROV_ANCONA",
+      "PROV_PERUGIA",
+      "PROV_FLORENCE",
+      "PROV_BOLOGNA"
+    ]
+  }
+]

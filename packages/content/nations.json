@@ -1,0 +1,748 @@
+[
+  {
+    "id": "germany",
+    "name": "Alemanha",
+    "adjective": "alemão",
+    "newStateId": "DEU",
+    "color": "#5b6670",
+    "cultures": [
+      "german"
+    ],
+    "include": [],
+    "exclude": [
+      "PROV_BERN",
+      "PROV_BOEMIA_DO_NORTE",
+      "PROV_GRAZ",
+      "PROV_INNSBRUCK",
+      "PROV_KLAGENFURT",
+      "PROV_LINZ",
+      "PROV_LUCERNE",
+      "PROV_LUXEMBOURG",
+      "PROV_METZ",
+      "PROV_NEUCHATEL",
+      "PROV_SALZBURG",
+      "PROV_STRASBOURG",
+      "PROV_VIENNA",
+      "PROV_ZURICH"
+    ],
+    "formableBy": [
+      "PRU",
+      "AUS",
+      "BAV",
+      "SAX",
+      "HAN",
+      "WUR"
+    ],
+    "plausibility": 60,
+    "formable": true
+  },
+  {
+    "id": "greater_germany",
+    "name": "Grande Alemanha",
+    "adjective": "alemão",
+    "newStateId": "DEU",
+    "color": "#5b6670",
+    "cultures": [
+      "german"
+    ],
+    "include": [
+      "PROV_BRUNN",
+      "PROV_PRAGUE"
+    ],
+    "exclude": [
+      "PROV_BERN",
+      "PROV_LUCERNE",
+      "PROV_LUXEMBOURG",
+      "PROV_METZ",
+      "PROV_STRASBOURG",
+      "PROV_ZURICH"
+    ],
+    "formableBy": [
+      "AUS",
+      "BAV",
+      "PRU"
+    ],
+    "plausibility": 35,
+    "formable": true
+  },
+  {
+    "id": "italy",
+    "name": "Itália",
+    "adjective": "italiano",
+    "newStateId": "ITA",
+    "color": "#4f9a5a",
+    "cultures": [
+      "north_italian",
+      "south_italian"
+    ],
+    "include": [],
+    "exclude": [
+      "PROV_TICINO"
+    ],
+    "formableBy": [
+      "SAR",
+      "SIC",
+      "PAP",
+      "TUS"
+    ],
+    "plausibility": 55,
+    "formable": true
+  },
+  {
+    "id": "poland",
+    "name": "Polônia",
+    "adjective": "polonês",
+    "newStateId": "POL",
+    "color": "#c9505a",
+    "cultures": [
+      "polish"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [
+      "KRA"
+    ],
+    "plausibility": 40,
+    "formable": true
+  },
+  {
+    "id": "romania",
+    "name": "Romênia",
+    "adjective": "romeno",
+    "newStateId": "ROM",
+    "color": "#d2b84e",
+    "cultures": [
+      "romanian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [
+      "WAL",
+      "MOL"
+    ],
+    "plausibility": 45,
+    "formable": true
+  },
+  {
+    "id": "yugoslavia",
+    "name": "Iugoslávia (Ilíria)",
+    "adjective": "iugoslavo",
+    "newStateId": "YUG",
+    "color": "#6d7fb0",
+    "cultures": [
+      "serbian",
+      "croatian",
+      "slovene",
+      "bosniak",
+      "macedonian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [
+      "SRB",
+      "MNT"
+    ],
+    "plausibility": 20,
+    "formable": true
+  },
+  {
+    "id": "scandinavia",
+    "name": "Escandinávia",
+    "adjective": "escandinavo",
+    "newStateId": "SCA",
+    "color": "#5d8fb5",
+    "cultures": [
+      "danish",
+      "swedish",
+      "norwegian",
+      "icelandic"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [
+      "SWE",
+      "DEN",
+      "NOR"
+    ],
+    "plausibility": 25,
+    "formable": true
+  },
+  {
+    "id": "hungary",
+    "name": "Hungria",
+    "adjective": "húngaro",
+    "newStateId": "HUN",
+    "color": "#b2604a",
+    "cultures": [
+      "hungarian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 40,
+    "formable": true
+  },
+  {
+    "id": "bohemia",
+    "name": "Boêmia",
+    "adjective": "boêmio",
+    "newStateId": "BOH",
+    "color": "#a07ab8",
+    "cultures": [
+      "czech"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 25,
+    "formable": true
+  },
+  {
+    "id": "ireland",
+    "name": "Irlanda",
+    "adjective": "irlandês",
+    "newStateId": "IRE",
+    "color": "#3f9a5c",
+    "cultures": [
+      "irish"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 30,
+    "formable": true
+  },
+  {
+    "id": "greater_greece",
+    "name": "Grécia ampliada",
+    "adjective": "grego",
+    "newStateId": "HEL",
+    "color": "#5fa8d8",
+    "cultures": [
+      "greek"
+    ],
+    "include": [
+      "PROV_CONSTANTINOPLE",
+      "PROV_SMYRNA",
+      "PROV_CRETE",
+      "PROV_CYPRUS"
+    ],
+    "exclude": [],
+    "formableBy": [
+      "GRE"
+    ],
+    "plausibility": 35,
+    "formable": true
+  },
+  {
+    "id": "bulgaria",
+    "name": "Bulgária",
+    "adjective": "búlgaro",
+    "newStateId": "BUL",
+    "color": "#7aa05a",
+    "cultures": [
+      "bulgarian",
+      "macedonian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 35,
+    "formable": true
+  },
+  {
+    "id": "albania",
+    "name": "Albânia",
+    "adjective": "albanês",
+    "newStateId": "ALB",
+    "color": "#9a3a3a",
+    "cultures": [
+      "albanian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 25,
+    "formable": true
+  },
+  {
+    "id": "arabia",
+    "name": "Arábia",
+    "adjective": "árabe",
+    "newStateId": "ARA",
+    "color": "#a8945a",
+    "cultures": [
+      "arab"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 25,
+    "formable": true
+  },
+  {
+    "id": "kurdistan",
+    "name": "Curdistão",
+    "adjective": "curdo",
+    "newStateId": "KUR",
+    "color": "#b0805a",
+    "cultures": [
+      "kurdish"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 10,
+    "formable": true
+  },
+  {
+    "id": "armenia",
+    "name": "Armênia",
+    "adjective": "armênio",
+    "newStateId": "ARM",
+    "color": "#c06a40",
+    "cultures": [
+      "armenian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 15,
+    "formable": true
+  },
+  {
+    "id": "ukraine",
+    "name": "Ucrânia",
+    "adjective": "ucraniano",
+    "newStateId": "UKR",
+    "color": "#d4c050",
+    "cultures": [
+      "ukrainian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 15,
+    "formable": true
+  },
+  {
+    "id": "finland",
+    "name": "Finlândia",
+    "adjective": "finlandês",
+    "newStateId": "FIN",
+    "color": "#e0e4f0",
+    "cultures": [
+      "finnish"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 30,
+    "formable": true
+  },
+  {
+    "id": "baltic",
+    "name": "Países Bálticos",
+    "adjective": "báltico",
+    "newStateId": "BAL",
+    "color": "#7096a8",
+    "cultures": [
+      "estonian",
+      "latvian",
+      "lithuanian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 15,
+    "formable": true
+  },
+  {
+    "id": "catalonia",
+    "name": "Catalunha",
+    "adjective": "catalão",
+    "newStateId": "CAT",
+    "color": "#d8b040",
+    "cultures": [
+      "catalan"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 15,
+    "formable": true
+  },
+  {
+    "id": "brittany",
+    "name": "Bretanha",
+    "adjective": "bretão",
+    "newStateId": "BRT",
+    "color": "#4a4a4a",
+    "cultures": [
+      "breton"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 5,
+    "formable": true
+  },
+  {
+    "id": "israel",
+    "name": "Israel",
+    "adjective": "israelita",
+    "newStateId": "ISR",
+    "color": "#5a80c0",
+    "cultures": [
+      "jewish"
+    ],
+    "include": [
+      "PROV_JERUSALEM",
+      "PROV_ACRE"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 3,
+    "formable": true
+  },
+  {
+    "id": "united_netherlands",
+    "name": "Países Baixos Unidos",
+    "adjective": "neerlandês",
+    "newStateId": "UNL",
+    "color": "#e88a3a",
+    "cultures": [
+      "dutch",
+      "flemish",
+      "walloon"
+    ],
+    "include": [
+      "PROV_LUXEMBOURG"
+    ],
+    "exclude": [],
+    "formableBy": [
+      "NLD",
+      "BEL"
+    ],
+    "plausibility": 15,
+    "formable": true
+  },
+  {
+    "id": "iberia",
+    "name": "Ibéria",
+    "adjective": "ibérico",
+    "newStateId": "IBE",
+    "color": "#c48a40",
+    "cultures": [
+      "spanish",
+      "catalan",
+      "galician",
+      "basque",
+      "portuguese"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [
+      "ESP",
+      "POR"
+    ],
+    "plausibility": 15,
+    "formable": true
+  },
+  {
+    "id": "latin_empire",
+    "name": "Império Latino",
+    "adjective": "latino",
+    "newStateId": "LAT",
+    "color": "#8a5aa0",
+    "cultures": [
+      "french",
+      "occitan",
+      "north_italian",
+      "south_italian",
+      "spanish",
+      "catalan",
+      "portuguese",
+      "romanian",
+      "walloon"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 3,
+    "formable": true
+  },
+  {
+    "id": "danubian_confederation",
+    "name": "Confederação Danubiana",
+    "adjective": "danubiano",
+    "newStateId": "DAN",
+    "color": "#c0a060",
+    "cultures": [
+      "hungarian",
+      "czech",
+      "slovak",
+      "croatian",
+      "slovene",
+      "romanian",
+      "serbian"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 5,
+    "formable": true,
+    "government": "confederation"
+  },
+  {
+    "id": "united_states_of_europe",
+    "name": "Estados Unidos da Europa",
+    "adjective": "europeu",
+    "newStateId": "EUR",
+    "color": "#3a4aa0",
+    "cultures": [],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 1,
+    "formable": true,
+    "government": "confederation"
+  },
+  {
+    "id": "north_germany",
+    "name": "Alemanha do Norte",
+    "adjective": "Alemanha do Norte",
+    "newStateId": "ZZA",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_HANOVER",
+      "PROV_HAMBURG",
+      "PROV_BREMEN",
+      "PROV_LUBECK",
+      "PROV_SCHWERIN",
+      "PROV_OLDENBURG",
+      "PROV_BRUNSWICK",
+      "PROV_KASSEL",
+      "PROV_DESSAU",
+      "PROV_WEIMAR",
+      "PROV_GOTHA",
+      "PROV_LEIPZIG",
+      "PROV_DRESDEN",
+      "PROV_MAGDEBURG",
+      "PROV_BERLIN",
+      "PROV_STETTIN",
+      "PROV_COLOGNE",
+      "PROV_MUNSTER",
+      "PROV_ERFURT",
+      "PROV_OSNABRUCK",
+      "PROV_DUSSELDORF",
+      "PROV_AACHEN",
+      "PROV_KOBLENZ",
+      "PROV_TRIER"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "south_germany",
+    "name": "Alemanha do Sul",
+    "adjective": "Alemanha do Sul",
+    "newStateId": "ZZB",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_MUNICH",
+      "PROV_NUREMBERG",
+      "PROV_WURZBURG",
+      "PROV_SPEYER",
+      "PROV_STUTTGART",
+      "PROV_SIGMARINGEN",
+      "PROV_KARLSRUHE",
+      "PROV_FREIBURG",
+      "PROV_DARMSTADT",
+      "PROV_MAINZ",
+      "PROV_FRANKFURT",
+      "PROV_WIESBADEN"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "northern_italy",
+    "name": "Itália do Norte",
+    "adjective": "Itália do Norte",
+    "newStateId": "ZZC",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_MILAN",
+      "PROV_VENICE",
+      "PROV_VERONA",
+      "PROV_MANTUA",
+      "PROV_TURIN",
+      "PROV_GENOA",
+      "PROV_PARMA",
+      "PROV_MODENA",
+      "PROV_LUCCA",
+      "PROV_FLORENCE",
+      "PROV_BOLOGNA",
+      "PROV_FERRARA",
+      "PROV_RAVENNA"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "the_straits",
+    "name": "Os Estreitos",
+    "adjective": "Os Estreitos",
+    "newStateId": "ZZD",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_CONSTANTINOPLE",
+      "PROV_EDIRNE",
+      "PROV_BURSA"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "balkans",
+    "name": "Bálcãs",
+    "adjective": "Bálcãs",
+    "newStateId": "ZZE",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_BELGRADE",
+      "PROV_KRAGUJEVAC",
+      "PROV_NIS",
+      "PROV_CETINJE",
+      "PROV_SARAJEVO",
+      "PROV_MOSTAR",
+      "PROV_SCUTARI",
+      "PROV_PRIZREN",
+      "PROV_USKUB",
+      "PROV_MONASTIR",
+      "PROV_JANINA",
+      "PROV_SALONICA",
+      "PROV_LARISSA",
+      "PROV_SOFIA",
+      "PROV_PHILIPPOPOLIS",
+      "PROV_TARNOVO",
+      "PROV_RUSTCHUK",
+      "PROV_VARNA",
+      "PROV_EDIRNE"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "danubian_principalities",
+    "name": "Principados Danubianos",
+    "adjective": "Principados Danubianos",
+    "newStateId": "ZZF",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_BUCHAREST",
+      "PROV_CRAIOVA",
+      "PROV_JASSY",
+      "PROV_GALATZ"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "levant",
+    "name": "Levante",
+    "adjective": "Levante",
+    "newStateId": "ZZG",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_ADANA",
+      "PROV_ALEPPO",
+      "PROV_DAMASCUS",
+      "PROV_BEIRUT",
+      "PROV_ACRE",
+      "PROV_JERUSALEM"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "maghreb",
+    "name": "Magreb",
+    "adjective": "Magreb",
+    "newStateId": "ZZH",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_ALGIERS",
+      "PROV_ORAN",
+      "PROV_CONSTANTINE",
+      "PROV_MASCARA",
+      "PROV_TUNIS",
+      "PROV_TRIPOLI",
+      "PROV_BENGHAZI",
+      "PROV_FEZ",
+      "PROV_TANGIER",
+      "PROV_MARRAKESH"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "schleswig_holstein",
+    "name": "Schleswig-Holstein",
+    "adjective": "Schleswig-Holstein",
+    "newStateId": "ZZI",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_SCHLESWIG",
+      "PROV_HOLSTEIN"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  },
+  {
+    "id": "lombardy_venetia",
+    "name": "Lombardia-Vêneto",
+    "adjective": "Lombardia-Vêneto",
+    "newStateId": "ZZJ",
+    "color": "#888888",
+    "cultures": [],
+    "include": [
+      "PROV_MILAN",
+      "PROV_VENICE",
+      "PROV_VERONA",
+      "PROV_MANTUA"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 0,
+    "formable": false
+  }
+]

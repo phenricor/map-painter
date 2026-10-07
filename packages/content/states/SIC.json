@@ -1,0 +1,80 @@
+{
+  "id": "SIC",
+  "name": "Reino das Duas Sicílias",
+  "adjective": "napolitano",
+  "color": "#c76a6a",
+  "tier": "secondary",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "south_italian",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 20,
+  "ruler": "CHAR_FERDINAND_II_SICILIES",
+  "heir": "CHAR_FRANCIS_II_SICILIES",
+  "foreignMinister": "CHAR_CASSARO",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 10,
+  "legitimacy": 55,
+  "prestige": 25,
+  "army": {
+    "size": 80,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 25,
+    "quality": 45,
+    "steam": true
+  },
+  "literacy": 0.15,
+  "industry": 4,
+  "tech": {
+    "industry": 0.7,
+    "military": 0.7,
+    "naval": 0.75,
+    "admin": 0.7
+  },
+  "reforms": {
+    "serfdom_abolition": 2
+  },
+  "flags": {
+    "sulphur_crisis": true
+  },
+  "movements": [
+    {
+      "id": "SIC.liberals",
+      "name": "Liberais napolitanos",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 25,
+      "radicalism": 40
+    },
+    {
+      "id": "SIC.sicilian_separatists",
+      "name": "Separatistas sicilianos",
+      "kind": "separatist",
+      "culture": "south_italian",
+      "goal": "autonomy",
+      "strength": 30,
+      "radicalism": 50,
+      "supportProvinces": [
+        "PROV_PALERMO",
+        "PROV_MESSINA"
+      ]
+    },
+    {
+      "id": "SIC.italian_nationalists",
+      "name": "Nacionalistas italianos",
+      "kind": "nationalist",
+      "goal": "unification",
+      "strength": 10,
+      "radicalism": 40,
+      "nation": "italy"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 4,
+  "playable": true,
+  "notes": "Crise do enxofre com a Grã-Bretanha em curso; primeira ferrovia italiana em obras."
+}

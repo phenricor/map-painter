@@ -1,0 +1,120 @@
+// Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import type { Ambition, StateId } from '@mp/shared';
+import { formatDatePt, sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { prestigeRanking } from '../systems/rank';
+import { attitude } from '../systems/diplomacy';
+import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
+import { directorBudget } from './budget';
+import { memoryBlock } from '../systems/memory';
+
+/** World summary: rebuilt each January (stable for a year → prompt cache). */
+export function worldSummary(ctx: Ctx): string {
+  if (ctx.s.director.worldSummary.year === ctx.date.year && ctx.s.director.worldSummary.text) return ctx.s.director.worldSummary.text;
+  const ranking = prestigeRanking(ctx);
+  const lines: string[] = [];
+  lines.push(`Ano de ${ctx.date.year}. Potências por prestígio: ${ranking.slice(0, 8).map((id) => `${ctx.stateName(id)} [${id}]`).join(', ')}.`);
+  for (const id of ranking.filter((x) => ctx.s.states[x].tier === 'great_power')) {
+    const st = ctx.s.states[id];
+    const ruler = ctx.s.characters[st.ruler];
+    const amb = ctx.s.ambitions.ai[id];
+    const strong = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead && m.strength > 35).map((m) => `${m.name} [${m.id}] ${Math.round(m.strength)}`);
+    lines.push(
+      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}; inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
+    );
+  }
+  const wars = sortedIds(ctx.s.wars).map((w) => ctx.s.wars[w]);
+  if (wars.length) lines.push(`Guerras: ${wars.map((w) => `${w.name} (${w.attackers.map((x) => ctx.stateName(x)).join('/')} × ${w.defenders.map((x) => ctx.stateName(x)).join('/')}, war score ${w.warScore})`).join('; ')}.`);
+  const open = ctx.s.diplomacy.congresses.filter((c) => c.status === 'open');
+  if (open.length) lines.push(`Congressos em curso: ${open.map((c) => `${c.city}: ${c.topic}`).join('; ')}.`);
+  lines.push(`Concerto da Europa: coesão ${Math.round(ctx.s.diplomacy.concert.cohesion)}${ctx.s.diplomacy.concert.active ? '' : ' (inativo)'}.`);
+  const text = lines.join('\n');
+  ctx.s.director.worldSummary = { year: ctx.date.year, text };
+  return text;
+}
+
+function ambitionBlock(ctx: Ctx, a: Ambition | undefined): string {
+  if (!a) return 'Sem ambição declarada.';
+  const ms = a.milestones.map((m) => `- [${m.achievedOn ? 'x' : ' '}] ${m.id}: ${m.title} — condição ${JSON.stringify(m.condition)}${m.hint ? ` (dica: ${m.hint})` : ''}`).join('\n');
+  const ants = a.antagonists.map((x) => `${x.state ?? x.movement ?? x.character}: ${x.why}`).join('; ');
+  return `Ambição "${a.title}" (${a.text}). Plausibilidade ${a.plausibility}. Progresso ${Math.round(a.progress * 100)}%${a.deadline ? `, prazo ${formatDatePt(a.deadline)}` : ''}.\nMarcos:\n${ms}\nAntagonistas: ${ants || 'nenhum'}.`;
+}
+
+export function recentProposals(ctx: Ctx): string {
+  const rec = ctx.s.director.proposals.filter((p) => ctx.turn - p.turn <= 24);
+  if (!rec.length) return 'Nenhuma proposta recente.';
+  return rec.map((p) => `- ${p.kind} "${p.title}" [${p.anchors.join(', ')}] tema ${p.theme ?? '-'} → escolha: ${p.choice ?? '(pendente)'}`).join('\n');
+}
+
+export function anchorIds(ctx: Ctx, player: StateId): string {
+  const st = ctx.s.states[player];
+  const mine = ctx.provincesOf(player);
+  const neighborProvs = new Set<string>();
+  for (const p of mine) for (const n of ctx.adjacency(p)) if (ctx.s.provinces[n]?.owner !== player) neighborProvs.add(n);
+  const chars = sortedIds(ctx.s.characters)
+    .map((c) => ctx.s.characters[c])
+    .filter((c) => !c.died && (c.state === player || ['ruler', 'head_of_government', 'foreign_minister'].includes(c.role)) && ctx.exists(c.state))
+    .slice(0, 60);
+  const movs = sortedIds(ctx.s.movements)
+    .map((m) => ctx.s.movements[m])
+    .filter((m) => !m.dead && (m.state === player || m.strength > 40));
+  const treaties = ctx.treatiesOf(player).map((t) => `${t.id} (${TREATY_PT[t.type]}: ${t.members.join(', ')})`);
+  return [
+    `Províncias de ${st.name}: ${mine.map((p) => `${p} (${ctx.provinceName(p)})`).join(', ')}`,
+    `Províncias vizinhas: ${[...neighborProvs].sort().map((p) => `${p} (${ctx.provinceName(p)}, ${ctx.s.provinces[p].owner})`).join(', ')}`,
+    `Personagens: ${chars.map((c) => `${c.id} (${c.name}, ${c.role}, ${c.state})`).join('; ')}`,
+    `Movimentos: ${movs.map((m) => `${m.id} (${m.name}, ${m.state}, força ${Math.round(m.strength)})`).join('; ')}`,
+    `Tratados: ${treaties.join('; ') || 'nenhum'}`,
+  ].join('\n');
+}
+
+export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string {
+  const entries = ctx.s.chronicle.filter((e) => e.turn >= sinceTurn && (e.importance >= 2 || e.actors.includes(player)));
+  const st = ctx.s.states[player];
+  const rel = ctx
+    .liveStates()
+    .filter((x) => x !== player && ctx.s.states[x].tier !== 'insurgent')
+    .map((x) => ({ x, r: ctx.relation(player, x) }))
+    .sort((a, b) => Math.abs(b.r) - Math.abs(a.r))
+    .slice(0, 10)
+    .map(({ x, r }) => `${ctx.stateName(x)} [${x}] ${Math.round(r)} (${attitude(ctx, x, player).attitude})`);
+  return [
+    `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.`,
+    `Relações principais: ${rel.join('; ')}.`,
+    `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
+  ].join('\n');
+}
+
+export interface Briefing {
+  stable: string;
+  dynamic: string;
+  budget: { opportunities: number; complications: number; deficit: number };
+  resistance: number;
+}
+
+/** Campaign memory for the Director: the world, open threads, the player and the ambition's antagonists. */
+function campaignMemory(ctx: Ctx, amb: Ambition | undefined): string {
+  const scopes = ['world', 'thread', `state:${ctx.player}`, ...(amb?.antagonists ?? []).flatMap((a) => [a.state ? `state:${a.state}` : '', a.character ? `character:${a.character}` : '']).filter(Boolean)];
+  const block = memoryBlock(ctx, scopes, 8);
+  return `Memória da campanha (notas guardadas em chamadas anteriores; é a sua única memória):\n${block || '(vazia)'}`;
+}
+
+export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
+  const player = ctx.player;
+  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
+  const budget = directorBudget(ctx, amb);
+  return {
+    stable: worldSummary(ctx),
+    dynamic: [
+      `Data: ${formatDatePt(ctx.date)}. Estado do jogador: ${ctx.stateName(player)} [${player}].`,
+      ambitionBlock(ctx, amb),
+      campaignMemory(ctx, amb),
+      `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
+      deltaSince(ctx, sinceTurn, player),
+      `Ids disponíveis para âncoras:\n${anchorIds(ctx, player)}`,
+      `Orçamento de oportunidades: ${budget.opportunities}. Orçamento de complicações: ${budget.complications}. Resistência do mundo: ${ctx.s.settings.resistance}/100.`,
+    ].join('\n\n'),
+    budget,
+    resistance: ctx.s.settings.resistance,
+  };
+}

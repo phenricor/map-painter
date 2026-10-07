@@ -1,0 +1,90 @@
+{
+  "id": "ESP",
+  "name": "Espanha",
+  "adjective": "espanhol",
+  "color": "#c97a3c",
+  "tier": "secondary",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "spanish",
+  "acceptedCultures": [
+    "catalan",
+    "galician",
+    "basque"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 20,
+  "ruler": "CHAR_ISABELLA_II",
+  "heir": "CHAR_LUISA_FERNANDA",
+  "headOfGovernment": "CHAR_MARIA_CRISTINA",
+  "foreignMinister": "CHAR_PEREZ_DE_CASTRO",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": -20,
+  "legitimacy": 45,
+  "prestige": 35,
+  "army": {
+    "size": 120,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 25,
+    "quality": 45,
+    "steam": false
+  },
+  "literacy": 0.2,
+  "industry": 5,
+  "tech": {
+    "industry": 0.75,
+    "military": 0.8,
+    "naval": 0.75,
+    "admin": 0.75
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "serfdom_abolition": 2,
+    "constitution": 2
+  },
+  "flags": {
+    "first_carlist_war": true,
+    "regency": true
+  },
+  "movements": [
+    {
+      "id": "ESP.carlists",
+      "name": "Carlistas",
+      "kind": "reactionary",
+      "goal": "restoration",
+      "strength": 35,
+      "radicalism": 60,
+      "leader": "CHAR_CABRERA"
+    },
+    {
+      "id": "ESP.progressives",
+      "name": "Progressistas",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 30,
+      "radicalism": 40
+    },
+    {
+      "id": "ESP.catalanists",
+      "name": "Particularistas catalães",
+      "kind": "nationalist",
+      "culture": "catalan",
+      "goal": "autonomy",
+      "strength": 8,
+      "radicalism": 20,
+      "nation": "catalonia"
+    }
+  ],
+  "colonies": [
+    "COL_ESP_CUBA",
+    "COL_ESP_PUERTO_RICO",
+    "COL_ESP_PHILIPPINES"
+  ],
+  "debtMonths": 18,
+  "playable": true,
+  "notes": "Regência de Maria Cristina; a guerra carlista agoniza no Maestrazgo; Espartero é o homem forte."
+}

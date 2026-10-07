@@ -1,0 +1,356 @@
+[
+ {
+  "id": "german",
+  "name": "Alemão",
+  "group": "germanic",
+  "color": "#649eb7"
+ },
+ {
+  "id": "dutch",
+  "name": "Holandês",
+  "group": "germanic",
+  "color": "#60a3d6"
+ },
+ {
+  "id": "flemish",
+  "name": "Flamengo",
+  "group": "germanic",
+  "color": "#4073b7"
+ },
+ {
+  "id": "danish",
+  "name": "Dinamarquês",
+  "group": "germanic",
+  "color": "#7592d6"
+ },
+ {
+  "id": "swedish",
+  "name": "Sueco",
+  "group": "germanic",
+  "color": "#5263b7"
+ },
+ {
+  "id": "norwegian",
+  "name": "Norueguês",
+  "group": "germanic",
+  "color": "#4a4fd6"
+ },
+ {
+  "id": "icelandic",
+  "name": "Islandês",
+  "group": "germanic",
+  "color": "#6d64b7"
+ },
+ {
+  "id": "english",
+  "name": "Inglês",
+  "group": "germanic",
+  "color": "#7b60d6"
+ },
+ {
+  "id": "scottish",
+  "name": "Escocês",
+  "group": "germanic",
+  "color": "#6c40b7"
+ },
+ {
+  "id": "welsh",
+  "name": "Galês",
+  "group": "germanic",
+  "color": "#a675d6"
+ },
+ {
+  "id": "french",
+  "name": "Francês",
+  "group": "latin",
+  "color": "#b76464"
+ },
+ {
+  "id": "occitan",
+  "name": "Occitano",
+  "group": "latin",
+  "color": "#d66960"
+ },
+ {
+  "id": "breton",
+  "name": "Bretão",
+  "group": "latin",
+  "color": "#b75240"
+ },
+ {
+  "id": "north_italian",
+  "name": "Italiano do Norte",
+  "group": "latin",
+  "color": "#d68b75"
+ },
+ {
+  "id": "south_italian",
+  "name": "Italiano do Sul",
+  "group": "latin",
+  "color": "#b77152"
+ },
+ {
+  "id": "spanish",
+  "name": "Espanhol",
+  "group": "latin",
+  "color": "#d6804a"
+ },
+ {
+  "id": "catalan",
+  "name": "Catalão",
+  "group": "latin",
+  "color": "#b78a64"
+ },
+ {
+  "id": "basque",
+  "name": "Basco",
+  "group": "latin",
+  "color": "#d69f60"
+ },
+ {
+  "id": "galician",
+  "name": "Galego",
+  "group": "latin",
+  "color": "#b78940"
+ },
+ {
+  "id": "portuguese",
+  "name": "Português",
+  "group": "latin",
+  "color": "#d6b875"
+ },
+ {
+  "id": "romanian",
+  "name": "Romeno",
+  "group": "latin",
+  "color": "#b79f52"
+ },
+ {
+  "id": "walloon",
+  "name": "Valão",
+  "group": "latin",
+  "color": "#d6bf4a"
+ },
+ {
+  "id": "russian",
+  "name": "Russo",
+  "group": "slavic",
+  "color": "#89b764"
+ },
+ {
+  "id": "ukrainian",
+  "name": "Ucraniano",
+  "group": "slavic",
+  "color": "#89d660"
+ },
+ {
+  "id": "belarusian",
+  "name": "Bielorrusso",
+  "group": "slavic",
+  "color": "#5fb740"
+ },
+ {
+  "id": "polish",
+  "name": "Polonês",
+  "group": "slavic",
+  "color": "#86d675"
+ },
+ {
+  "id": "czech",
+  "name": "Tcheco",
+  "group": "slavic",
+  "color": "#5bb752"
+ },
+ {
+  "id": "slovak",
+  "name": "Eslovaco",
+  "group": "slavic",
+  "color": "#4bd64a"
+ },
+ {
+  "id": "serbian",
+  "name": "Sérvio",
+  "group": "slavic",
+  "color": "#64b76b"
+ },
+ {
+  "id": "croatian",
+  "name": "Croata",
+  "group": "slavic",
+  "color": "#60d674"
+ },
+ {
+  "id": "slovene",
+  "name": "Esloveno",
+  "group": "slavic",
+  "color": "#40b75f"
+ },
+ {
+  "id": "bulgarian",
+  "name": "Búlgaro",
+  "group": "slavic",
+  "color": "#75d697"
+ },
+ {
+  "id": "bosniak",
+  "name": "Bósnio",
+  "group": "slavic",
+  "color": "#52b77e"
+ },
+ {
+  "id": "macedonian",
+  "name": "Macedônio",
+  "group": "slavic",
+  "color": "#4ad693"
+ },
+ {
+  "id": "hungarian",
+  "name": "Húngaro",
+  "group": "other",
+  "color": "#647cb7"
+ },
+ {
+  "id": "greek",
+  "name": "Grego",
+  "group": "other",
+  "color": "#6076d6"
+ },
+ {
+  "id": "turkish",
+  "name": "Turco",
+  "group": "other",
+  "color": "#404bb7"
+ },
+ {
+  "id": "arab",
+  "name": "Árabe",
+  "group": "other",
+  "color": "#7675d6"
+ },
+ {
+  "id": "armenian",
+  "name": "Armênio",
+  "group": "other",
+  "color": "#5c52b7"
+ },
+ {
+  "id": "kurdish",
+  "name": "Curdo",
+  "group": "other",
+  "color": "#664ad6"
+ },
+ {
+  "id": "albanian",
+  "name": "Albanês",
+  "group": "other",
+  "color": "#7c64b7"
+ },
+ {
+  "id": "irish",
+  "name": "Irlandês",
+  "group": "other",
+  "color": "#8d60d6"
+ },
+ {
+  "id": "finnish",
+  "name": "Finlandês",
+  "group": "other",
+  "color": "#7940b7"
+ },
+ {
+  "id": "estonian",
+  "name": "Estoniano",
+  "group": "other",
+  "color": "#ad75d6"
+ },
+ {
+  "id": "latvian",
+  "name": "Letão",
+  "group": "other",
+  "color": "#9652b7"
+ },
+ {
+  "id": "lithuanian",
+  "name": "Lituano",
+  "group": "other",
+  "color": "#b54ad6"
+ },
+ {
+  "id": "georgian",
+  "name": "Georgiano",
+  "group": "other",
+  "color": "#ac64b7"
+ },
+ {
+  "id": "tatar",
+  "name": "Tártaro",
+  "group": "other",
+  "color": "#d060d6"
+ },
+ {
+  "id": "jewish",
+  "name": "Judeu",
+  "group": "other",
+  "color": "#b740b1"
+ },
+ {
+  "id": "romani",
+  "name": "Cigano",
+  "group": "other",
+  "color": "#d675c8"
+ },
+ {
+  "id": "persian",
+  "name": "Persa",
+  "group": "other",
+  "color": "#b7529f"
+ },
+ {
+  "id": "azeri",
+  "name": "Azeri",
+  "group": "other",
+  "color": "#d64aa7"
+ },
+ {
+  "id": "berber",
+  "name": "Berbere",
+  "group": "other",
+  "color": "#b76494"
+ },
+ {
+  "id": "caucasian",
+  "name": "Montanhês do Cáucaso",
+  "group": "other",
+  "color": "#d66098"
+ },
+ {
+  "id": "maltese",
+  "name": "Maltês",
+  "group": "other",
+  "color": "#b7406d"
+ },
+ {
+  "id": "volga_finnic",
+  "name": "Fino-úgrico do Volga",
+  "group": "other",
+  "color": "#d67591"
+ },
+ {
+  "id": "kalmyk",
+  "name": "Calmuco",
+  "group": "other",
+  "color": "#b75265"
+ },
+ {
+  "id": "kazakh",
+  "name": "Cazaque",
+  "group": "other",
+  "color": "#d64a58"
+ },
+ {
+  "id": "sami",
+  "name": "Lapão",
+  "group": "other",
+  "color": "#b76464"
+ }
+]

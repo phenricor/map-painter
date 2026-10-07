@@ -1,0 +1,101 @@
+{
+  "id": "PRU",
+  "name": "Prússia",
+  "adjective": "prussiano",
+  "color": "#4a5c74",
+  "tier": "great_power",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 55,
+  "ruler": "CHAR_FREDERICK_WILLIAM_III",
+  "heir": "CHAR_FREDERICK_WILLIAM_IV",
+  "foreignMinister": "CHAR_WERTHER",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 40,
+  "legitimacy": 75,
+  "prestige": 75,
+  "army": {
+    "size": 270,
+    "quality": 65
+  },
+  "navy": {
+    "ships": 40,
+    "quality": 40,
+    "steam": false
+  },
+  "literacy": 0.6,
+  "industry": 20,
+  "tech": {
+    "industry": 0.95,
+    "military": 1.0,
+    "naval": 0.7,
+    "admin": 1.0
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 3,
+    "regional_autonomy": 1
+  },
+  "flags": {
+    "zollverein_leader": true,
+    "constitution_promised_1815": true
+  },
+  "movements": [
+    {
+      "id": "PRU.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 25,
+      "radicalism": 25
+    },
+    {
+      "id": "PRU.polish_posen",
+      "name": "Nacionalistas poloneses de Posen",
+      "kind": "nationalist",
+      "culture": "polish",
+      "goal": "autonomy",
+      "strength": 20,
+      "radicalism": 40,
+      "nation": "poland",
+      "supportProvinces": [
+        "PROV_POSEN"
+      ]
+    },
+    {
+      "id": "PRU.rhenish_catholics",
+      "name": "Católicos renanos",
+      "kind": "clerical",
+      "goal": "autonomy",
+      "strength": 15,
+      "radicalism": 30,
+      "supportProvinces": [
+        "PROV_COLOGNE",
+        "PROV_KOBLENZ",
+        "PROV_TRIER",
+        "PROV_AACHEN",
+        "PROV_DUSSELDORF",
+        "PROV_MUNSTER"
+      ]
+    },
+    {
+      "id": "PRU.german_nationalists",
+      "name": "Nacionalistas alemães",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "unification",
+      "strength": 20,
+      "radicalism": 30,
+      "nation": "germany"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 2,
+  "playable": true,
+  "notes": "Sem primeiro-ministro formal: o rei preside o Ministério de Estado. Frederico Guilherme III morre por volta de jun/1840."
+}

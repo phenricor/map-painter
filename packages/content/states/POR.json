@@ -1,0 +1,74 @@
+{
+  "id": "POR",
+  "name": "Portugal",
+  "adjective": "português",
+  "color": "#2f6d45",
+  "tier": "secondary",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "portuguese",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 25,
+  "ruler": "CHAR_MARIA_II",
+  "heir": "CHAR_PEDRO_V",
+  "headOfGovernment": "CHAR_RIBEIRA_DE_SABROSA",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 5,
+  "legitimacy": 55,
+  "prestige": 20,
+  "army": {
+    "size": 60,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 20,
+    "quality": 45,
+    "steam": false
+  },
+  "literacy": 0.15,
+  "industry": 3,
+  "tech": {
+    "industry": 0.7,
+    "military": 0.7,
+    "naval": 0.75,
+    "admin": 0.7
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "serfdom_abolition": 2,
+    "constitution": 2
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "POR.septembrists",
+      "name": "Setembristas",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 25,
+      "radicalism": 45
+    },
+    {
+      "id": "POR.miguelists",
+      "name": "Miguelistas",
+      "kind": "reactionary",
+      "goal": "restoration",
+      "strength": 20,
+      "radicalism": 45,
+      "leader": "CHAR_DOM_MIGUEL"
+    }
+  ],
+  "colonies": [
+    "COL_POR_ANGOLA",
+    "COL_POR_MOZAMBIQUE",
+    "COL_POR_GOA",
+    "COL_POR_MACAU",
+    "COL_POR_CAPE_VERDE"
+  ],
+  "debtMonths": 15,
+  "playable": true,
+  "notes": "Constituição de 1838 em vigor; Costa Cabral prepara a restauração da Carta."
+}

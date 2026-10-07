@@ -1,0 +1,587 @@
+[
+  {
+    "id": "GBR.historical.balance_and_trade",
+    "state": "GBR",
+    "historical": true,
+    "weight": 1,
+    "title": "Equilíbrio continental e império mercantil",
+    "text": "Nenhuma potência deve dominar o continente, e o comércio britânico deve correr livre de Bombaim a Buenos Aires. A Marinha Real é a garantia de ambos.",
+    "themes": [
+      "hegemony",
+      "colonial",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "eastern_question",
+        "title": "Resolver a Questão Oriental",
+        "description": "Muhammad Ali recua da Síria e a integridade otomana é preservada.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "EGY",
+              "PROV_DAMASCUS"
+            ]
+          ],
+          [
+            "independent",
+            "OTT"
+          ]
+        ],
+        "requires": [],
+        "hint": "A Convenção de Londres e a esquadra de Stopford diante de Acre podem resolver sem guerra geral."
+      },
+      {
+        "id": "corn_laws",
+        "title": "Revogar as Leis dos Cereais",
+        "description": "O livre-comércio substitui o protecionismo agrário dos lordes.",
+        "condition": [
+          "or",
+          [
+            "not",
+            [
+              "flag",
+              "GBR",
+              "corn_laws"
+            ]
+          ],
+          [
+            "industryTotal",
+            "GBR",
+            48
+          ]
+        ],
+        "requires": [
+          "eastern_question"
+        ],
+        "hint": "A Liga contra as Leis dos Cereais e uma má colheita podem convencer Peel a rachar o partido conservador."
+      },
+      {
+        "id": "two_power_standard",
+        "title": "O padrão das duas potências",
+        "description": "A Marinha Real supera em navios as duas frotas seguintes somadas.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.GBR.navy.ships"
+            ],
+            220
+          ],
+          [
+            "gt",
+            [
+              "get",
+              "state.GBR.navy.ships"
+            ],
+            [
+              "get",
+              "state.FRA.navy.ships"
+            ]
+          ],
+          [
+            "gt",
+            [
+              "get",
+              "state.GBR.navy.ships"
+            ],
+            [
+              "get",
+              "state.RUS.navy.ships"
+            ]
+          ]
+        ],
+        "requires": [
+          "corn_laws"
+        ],
+        "hint": "A corrida dos couraçados com a França exigirá orçamentos navais votados em pânico."
+      },
+      {
+        "id": "workshop_of_the_world",
+        "title": "A oficina do mundo",
+        "description": "Indústria e colônias fazem de Londres o centro financeiro do globo.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "GBR",
+            60
+          ],
+          [
+            "colonyCount",
+            "GBR",
+            10
+          ]
+        ],
+        "requires": [
+          "two_power_standard"
+        ],
+        "hint": "Ferrovias, a Grande Exposição e novas feitorias na Ásia e na África."
+      },
+      {
+        "id": "pax_britannica",
+        "title": "Pax Britannica",
+        "description": "A Grã-Bretanha é a primeira potência, em paz, com a Bélgica e a Porta intactas.",
+        "condition": [
+          "and",
+          [
+            "prestigeRank",
+            "GBR",
+            1
+          ],
+          [
+            "atPeace",
+            "GBR"
+          ],
+          [
+            "independent",
+            "BEL"
+          ],
+          [
+            "owns",
+            "OTT",
+            "PROV_CONSTANTINOPLE"
+          ]
+        ],
+        "requires": [
+          "workshop_of_the_world"
+        ],
+        "hint": "Basta não deixar nenhuma potência continental crescer demais — e intervir só quando necessário."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "OTT",
+        "AUS"
+      ],
+      "contain": [
+        "RUS",
+        "FRA"
+      ],
+      "expand": 0.15,
+      "industrialize": 0.8,
+      "reform": 0.4,
+      "riskTolerance": 0.4
+    },
+    "redLines": [
+      {
+        "description": "Constantinopla jamais cairá em mãos russas",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_CONSTANTINOPLE"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      },
+      {
+        "description": "Nenhuma grande potência em Antuérpia, a pistola apontada para a Inglaterra",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "FRA",
+              "PROV_ANTWERP"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "PRU",
+              "PROV_ANTWERP"
+            ]
+          ]
+        ],
+        "against": [
+          "FRA",
+          "PRU"
+        ]
+      },
+      {
+        "description": "A neutralidade belga é inviolável",
+        "condition": [
+          "independent",
+          "BEL"
+        ],
+        "against": [
+          "FRA",
+          "NLD",
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_CYPRUS",
+      "PROV_ALEXANDRIA"
+    ]
+  },
+  {
+    "id": "GBR.alt.splendid_isolation",
+    "state": "GBR",
+    "historical": false,
+    "weight": 1,
+    "title": "Esplêndido isolamento total",
+    "text": "Os assuntos do continente não valem um único soldado britânico. A frota, as colônias e o livre-comércio bastam.",
+    "themes": [
+      "naval",
+      "colonial",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "corn_laws",
+        "title": "Revogar as Leis dos Cereais",
+        "description": "O livre-comércio substitui o protecionismo agrário dos lordes.",
+        "condition": [
+          "or",
+          [
+            "not",
+            [
+              "flag",
+              "GBR",
+              "corn_laws"
+            ]
+          ],
+          [
+            "industryTotal",
+            "GBR",
+            48
+          ]
+        ],
+        "requires": [],
+        "hint": "A Liga contra as Leis dos Cereais e uma má colheita podem convencer Peel a rachar o partido conservador."
+      },
+      {
+        "id": "no_entanglements",
+        "title": "Nenhum compromisso continental",
+        "description": "Londres não está presa a nenhuma aliança europeia.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "GBR"
+          ],
+          [
+            "not",
+            [
+              "treaty",
+              "GBR",
+              "FRA",
+              "alliance"
+            ]
+          ],
+          [
+            "not",
+            [
+              "treaty",
+              "GBR",
+              "AUS",
+              "alliance"
+            ]
+          ],
+          [
+            "not",
+            [
+              "treaty",
+              "GBR",
+              "OTT",
+              "alliance"
+            ]
+          ]
+        ],
+        "requires": [
+          "corn_laws"
+        ],
+        "hint": "Deixar a Quádrupla Aliança expirar e recusar garantias novas."
+      },
+      {
+        "id": "navy_supreme",
+        "title": "Britannia rules the waves",
+        "description": "A frota cresce até não ter rival imaginável.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.GBR.navy.ships"
+          ],
+          230
+        ],
+        "requires": [
+          "no_entanglements"
+        ],
+        "hint": "Programas navais sucessivos e a transição para o vapor e o ferro."
+      },
+      {
+        "id": "empire_of_trade",
+        "title": "Império do comércio",
+        "description": "Novas colônias e feitorias sustentam a indústria da metrópole.",
+        "condition": [
+          "and",
+          [
+            "colonyCount",
+            "GBR",
+            12
+          ],
+          [
+            "industryTotal",
+            "GBR",
+            65
+          ]
+        ],
+        "requires": [
+          "navy_supreme"
+        ],
+        "hint": "Hong Kong, a costa africana e o Pacífico estão ao alcance de canhoneiras."
+      },
+      {
+        "id": "isolation_vindicated",
+        "title": "Isolamento triunfante",
+        "description": "A Grã-Bretanha é a primeira potência sem ter disparado um tiro na Europa.",
+        "condition": [
+          "and",
+          [
+            "prestigeRank",
+            "GBR",
+            1
+          ],
+          [
+            "atPeace",
+            "GBR"
+          ],
+          [
+            "industryTotal",
+            "GBR",
+            80
+          ]
+        ],
+        "requires": [
+          "empire_of_trade"
+        ],
+        "hint": "Paciência: deixar as potências continentais se esgotarem umas nas outras."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.9,
+      "reform": 0.3,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma potência hostil nos portos dos Países Baixos",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BEL"
+          ],
+          [
+            "independent",
+            "NLD"
+          ]
+        ],
+        "against": [
+          "FRA",
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "GBR.alt.liberal_league",
+    "state": "GBR",
+    "historical": false,
+    "weight": 1,
+    "title": "Liga liberal das nações constitucionais",
+    "text": "A Europa será mais segura quando for governada por parlamentos. Londres deve patrocinar os constitucionais de Lisboa a Atenas.",
+    "themes": [
+      "reform",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "reform_act",
+        "title": "Segundo Reform Act",
+        "description": "O sufrágio britânico é ampliado às classes médias urbanas.",
+        "condition": [
+          "reform",
+          "GBR",
+          "suffrage",
+          2
+        ],
+        "requires": [],
+        "hint": "Os cartistas e os whigs radicais pressionam; Russell e Gladstone podem ceder."
+      },
+      {
+        "id": "statuto",
+        "title": "Um Statuto em Turim",
+        "description": "O Piemonte adota uma constituição e torna-se o parceiro liberal na Itália.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "SAR",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [
+          "reform_act"
+        ],
+        "hint": "Carlos Alberto hesita; uma crise em 1848 pode decidir."
+      },
+      {
+        "id": "athens_constitution",
+        "title": "Constituição em Atenas",
+        "description": "Oto é obrigado a governar com uma assembleia.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "GRE",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [
+          "statuto"
+        ],
+        "hint": "As três potências protetoras podem forçar a mão do rei bávaro."
+      },
+      {
+        "id": "liberal_alliance",
+        "title": "Aliança das potências liberais",
+        "description": "Londres firma um pacto com Paris e Turim.",
+        "condition": [
+          "and",
+          [
+            "or",
+            [
+              "treaty",
+              "GBR",
+              "FRA",
+              "alliance"
+            ],
+            [
+              "treaty",
+              "GBR",
+              "FRA",
+              "defensive_pact"
+            ]
+          ],
+          [
+            "or",
+            [
+              "treaty",
+              "GBR",
+              "SAR",
+              "alliance"
+            ],
+            [
+              "treaty",
+              "GBR",
+              "SAR",
+              "defensive_pact"
+            ]
+          ]
+        ],
+        "requires": [
+          "athens_constitution"
+        ],
+        "hint": "Uma guerra contra a Rússia ou a Áustria pode cimentar a aliança."
+      },
+      {
+        "id": "europe_of_parliaments",
+        "title": "Uma Europa de parlamentos",
+        "description": "Viena e Berlim também passam a ter constituição.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "government",
+              "AUS",
+              "absolute_monarchy"
+            ]
+          ],
+          [
+            "not",
+            [
+              "government",
+              "PRU",
+              "absolute_monarchy"
+            ]
+          ],
+          [
+            "relations",
+            "GBR",
+            "FRA",
+            50
+          ]
+        ],
+        "requires": [
+          "liberal_alliance"
+        ],
+        "hint": "Revoluções contagiosas e herdeiros liberais podem conseguir o que a diplomacia não consegue."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "BEL",
+        "SAR",
+        "POR",
+        "ESP"
+      ],
+      "contain": [
+        "RUS",
+        "AUS"
+      ],
+      "expand": 0.1,
+      "industrialize": 0.6,
+      "reform": 0.8,
+      "riskTolerance": 0.45
+    },
+    "redLines": [
+      {
+        "description": "A Rússia não esmagará outra revolução constitucional fora de suas fronteiras",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_PEST"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "AUS"
+    ],
+    "targets": []
+  }
+]

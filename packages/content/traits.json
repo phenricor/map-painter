@@ -1,0 +1,142 @@
+[
+  {
+    "id": "ambitious",
+    "name": "Ambicioso",
+    "description": "Busca poder e glória; aumenta o peso dos avanços de ambição e tolera riscos maiores."
+  },
+  {
+    "id": "cautious",
+    "name": "Cauteloso",
+    "description": "Evita apostas arriscadas; o risco percebido pesa 60% mais nas decisões."
+  },
+  {
+    "id": "pious",
+    "name": "Piedoso",
+    "description": "Religião em primeiro lugar; maior afinidade com correligionários e resistência a reformas laicas."
+  },
+  {
+    "id": "reformer",
+    "name": "Reformista",
+    "description": "Inclinado a mudanças; reformas custam menos estabilidade e são mais aceitas."
+  },
+  {
+    "id": "reactionary",
+    "name": "Reacionário",
+    "description": "Quer o mundo de antes de 1789; reprime movimentos liberais e resiste a reformas."
+  },
+  {
+    "id": "warlike",
+    "name": "Belicoso",
+    "description": "Vê a guerra como instrumento normal; propõe e aceita conflitos com mais facilidade."
+  },
+  {
+    "id": "pacifist",
+    "name": "Pacífico",
+    "description": "Busca soluções negociadas; aceita mediações e congressos com mais facilidade."
+  },
+  {
+    "id": "proud",
+    "name": "Orgulhoso",
+    "description": "Não tolera humilhações; insultos e exigências reduzem muito sua disposição a ceder."
+  },
+  {
+    "id": "shrewd",
+    "name": "Astuto",
+    "description": "Lê bem as intenções alheias; difícil de enganar em audiências e negociações."
+  },
+  {
+    "id": "gullible",
+    "name": "Crédulo",
+    "description": "Confia facilmente; argumentos e promessas pesam mais do que deveriam."
+  },
+  {
+    "id": "charismatic",
+    "name": "Carismático",
+    "description": "Inspira lealdade; aumenta legitimidade e o efeito de discursos e audiências."
+  },
+  {
+    "id": "sickly",
+    "name": "Doentio",
+    "description": "Saúde frágil; maior probabilidade anual de morte ou incapacidade."
+  },
+  {
+    "id": "brilliant",
+    "name": "Brilhante",
+    "description": "Talento excepcional; bônus nas competências usadas pelo seu papel."
+  },
+  {
+    "id": "incompetent",
+    "name": "Incompetente",
+    "description": "Falta de talento; penalidade nas competências usadas pelo seu papel."
+  },
+  {
+    "id": "liberal",
+    "name": "Liberal",
+    "description": "Simpatiza com constituições e liberdades; favorece reformas e Estados liberais."
+  },
+  {
+    "id": "authoritarian",
+    "name": "Autoritário",
+    "description": "Governa com mão firme; reprime com mais eficácia, mas a repressão gera ressentimento."
+  },
+  {
+    "id": "nationalist",
+    "name": "Nacionalista",
+    "description": "Põe a nação acima de tudo; favorece unificação e reage mal a concessões territoriais."
+  },
+  {
+    "id": "cosmopolitan",
+    "name": "Cosmopolita",
+    "description": "À vontade em várias cortes; bônus de relações e audiências com estrangeiros."
+  },
+  {
+    "id": "industrialist",
+    "name": "Industrialista",
+    "description": "Entende de fábricas, crédito e ferrovias; investimentos rendem mais."
+  },
+  {
+    "id": "scholar",
+    "name": "Erudito",
+    "description": "Homem de letras e ciência; melhora educação e progresso tecnológico."
+  },
+  {
+    "id": "cruel",
+    "name": "Cruel",
+    "description": "Não hesita diante da violência; repressão mais dura, com infâmia e ódio maiores."
+  },
+  {
+    "id": "just",
+    "name": "Justo",
+    "description": "Respeitado pela equidade; aumenta legitimidade e reduz agitação."
+  },
+  {
+    "id": "paranoid",
+    "name": "Paranoico",
+    "description": "Vê conspirações em toda parte; desconfia de aliados e ministros, reduz confiança diplomática."
+  },
+  {
+    "id": "honest",
+    "name": "Honesto",
+    "description": "Cumpre a palavra; promessas são críveis, mas blefar é difícil para ele."
+  },
+  {
+    "id": "deceitful",
+    "name": "Dissimulado",
+    "description": "Mente quando convém; promessas valem menos e traições ficam mais prováveis."
+  },
+  {
+    "id": "stubborn",
+    "name": "Teimoso",
+    "description": "Não muda de ideia; resiste a argumentos e mantém posições mesmo contra o interesse."
+  },
+  {
+    "id": "pragmatic",
+    "name": "Pragmático",
+    "description": "Julga pelos resultados; aceita acordos que contrariam suas preferências ideológicas."
+  },
+  {
+    "id": "offended",
+    "name": "Ofendido",
+    "description": "Guarda rancor de uma ofensa recente; relações com o ofensor ficam bloqueadas até reparação."
+  }
+]

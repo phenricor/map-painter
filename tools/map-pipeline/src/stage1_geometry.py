@@ -1,0 +1,411 @@
+"""Stage 1: source units → 1840 sovereignty → split large → fuse small → provinces (projected, unsimplified).
+
+Deterministic: every iteration is over sorted keys; no randomness.
+Output: work/stage1.geojson (LCC metres) + work/stage1_meta.json
+"""
+import json, math, os, sys, csv
+from collections import defaultdict
+import numpy as np
+from shapely.geometry import shape, mapping, Point, box, MultiPolygon, Polygon, GeometryCollection, MultiPoint
+from shapely.ops import unary_union, transform
+from shapely.validation import make_valid
+from shapely import voronoi_polygons, STRtree
+from pyproj import Transformer
+
+sys.path.insert(0, os.path.dirname(__file__))
+import ownership as own
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.join(HERE, '..')
+DL = os.path.join(ROOT, '.download')
+WORK = os.path.join(ROOT, 'work')
+os.makedirs(WORK, exist_ok=True)
+
+MIN_AREA = 9000e6          # m² — fuse below (docs/02 § 4.2 says 4.000; raised to hit 450–650 provinces, see DECISIONS) [AJUSTÁVEL]
+MIN_AREA_PERIPHERY = 20000e6  # periphery accepted as imprecise (docs/02 § 7)
+MAX_AREA = 60000e6         # m² — split above (docs/02 § 4.3) [AJUSTÁVEL]
+MAX_AREA_DESERT = 150000e6  # deserts/steppes/tundra, see APPROXIMATIONS.md
+DESERT_COUNTRIES = {'DZA', 'LBY', 'EGY', 'SAU', 'IRQ', 'JOR', 'SYR', 'KAZ', 'MAR'}
+ISLAND_FUSE_DIST = 160e3
+
+PROJ = '+proj=lcc +lat_1=40 +lat_2=60 +lat_0=52 +lon_0=15 +datum=WGS84 +units=m +no_defs'
+to_proj = Transformer.from_crs('EPSG:4326', PROJ, always_xy=True).transform
+REGION = box(-25, 27, 62, 72)
+
+def log(*a):
+    print(*a, file=sys.stderr)
+
+def fix(g):
+    if not g.is_valid:
+        g = make_valid(g)
+    if isinstance(g, GeometryCollection):
+        g = unary_union([x for x in g.geoms if x.geom_type in ('Polygon', 'MultiPolygon')])
+    return g
+
+def polys(g):
+    if g.is_empty:
+        return []
+    if g.geom_type == 'Polygon':
+        return [g]
+    if g.geom_type == 'MultiPolygon':
+        return list(g.geoms)
+    if g.geom_type == 'GeometryCollection':
+        out = []
+        for x in g.geoms:
+            out += polys(x)
+        return out
+    return []
+
+# ---------------------------------------------------------------------------
+# 1. Load sources
+# ---------------------------------------------------------------------------
+units = []  # dicts: uid, source, country, name, geom_ll, owner
+
+ne = json.load(open(os.path.join(DL, 'ne_admin1.geojson')))
+deu_lands = []
+for f in ne['features']:
+    p = f['properties']
+    if p['adm0_a3'] == 'DEU':
+        deu_lands.append((p['name'], fix(shape(f['geometry']))))
+
+for f in sorted(ne['features'], key=lambda f: f['properties']['adm1_code']):
+    p = f['properties']
+    c = p['adm0_a3']
+    if c in ('DEU', 'POL'):
+        continue
+    g = fix(shape(f['geometry']))
+    if not g.intersects(REGION):
+        continue
+    rp = g.representative_point()
+    lon, lat = rp.x, rp.y
+    if not (-25 <= lon <= 62 and 26 <= lat <= 72):
+        # unit mostly outside; keep only if a big part is inside (e.g. Algeria north)
+        inside = g.intersection(REGION)
+        if inside.area < 0.5 * g.area:
+            continue
+    if own.excluded_ne(c, p['name'], lon, lat):
+        continue
+    g = fix(g.intersection(REGION))
+    if g.is_empty:
+        continue
+    if c == 'RUS':
+        g = unary_union([x for x in polys(g) if x.representative_point().y < 69.8]) if polys(g) else g
+    units.append({'uid': p['adm1_code'], 'source': 'ne', 'country': c, 'name': p['name'], 'geom_ll': g})
+
+def load_gb(path, country, prefix, group_by_name):
+    # DEU: same-name features are coastal parts of one Kreis → group by name.
+    # POL: many different powiats share a name (powiat brzeski…) → group by shapeID.
+    d = json.load(open(path))
+    grouped = defaultdict(list)
+    names = {}
+    for f in d['features']:
+        pr = f['properties']
+        k = pr['shapeName'] if group_by_name else pr['shapeID']
+        grouped[k].append(fix(shape(f['geometry'])))
+        names[k] = pr['shapeName']
+    for k in sorted(grouped):
+        g = fix(unary_union(grouped[k]))
+        units.append({'uid': f'{prefix}-{k}', 'source': prefix, 'country': country, 'name': names[k], 'geom_ll': g})
+
+load_gb(os.path.join(DL, 'gb_DEU_ADM3.geojson'), 'DEU', 'deu', True)
+load_gb(os.path.join(DL, 'gb_POL_ADM2.geojson'), 'POL', 'pol', False)
+log('source units', len(units))
+
+# natural lakes of 1840 (no modern reservoirs); IJsselmeer recreates the Zuiderzee
+lk = json.load(open(os.path.join(DL, 'ne_lakes.geojson')))
+lake_geoms = []
+for f in lk['features']:
+    p = f['properties']
+    nm = p.get('name') or ''
+    if any(x in nm for x in ('Reservoir', 'Baraj', 'Tekoj', 'Tharthar', 'Porttipahta', 'Assad', 'Mingevir', 'Sarygamysh', 'Aral')):
+        continue
+    g = fix(shape(f['geometry']))
+    if not g.intersects(REGION) or (p.get('scalerank') or 9) > 5 or g.area < 0.05:
+        continue
+    lake_geoms.append(g)
+LAKES = unary_union(lake_geoms)
+lake_tree = STRtree(lake_geoms)
+for u in units:
+    if len(lake_tree.query(u['geom_ll'], predicate='intersects')):
+        u['geom_ll'] = fix(u['geom_ll'].difference(LAKES))
+log('lakes subtracted', len(lake_geoms))
+
+# ---------------------------------------------------------------------------
+# 2. Explode selected units, assign owners
+# ---------------------------------------------------------------------------
+def land_of(pt):
+    for name, g in deu_lands:
+        if g.contains(pt):
+            return name
+    best = min(deu_lands, key=lambda x: x[1].distance(pt))
+    return best[0]
+
+assigned = []
+own_rows = []
+for u in units:
+    parts = [u['geom_ll']]
+    if (u['country'], u['name']) in own.EXPLODE_BY_PART:
+        parts = polys(u['geom_ll'])
+    for i, g in enumerate(parts):
+        rp = g.representative_point()
+        if u['country'] == 'DEU':
+            owner = own.owner_deu(u['name'], land_of(rp), rp.x, rp.y)
+        elif u['country'] == 'POL':
+            owner = own.owner_pol(u['name'], rp.x, rp.y)
+        else:
+            owner = own.owner_ne(u['country'], u['name'], rp.x, rp.y)
+        uid = u['uid'] if len(parts) == 1 else f"{u['uid']}#{i}"
+        assigned.append({**u, 'uid': uid, 'geom_ll': g, 'owner': owner})
+        own_rows.append((uid, u['country'], u['name'], owner, round(rp.x, 3), round(rp.y, 3)))
+
+with open(os.path.join(ROOT, 'ownership-1840.csv'), 'w', newline='') as fh:
+    w = csv.writer(fh)
+    w.writerow(['unit_id', 'country', 'modern_name', 'owner_1840', 'lon', 'lat'])
+    for r in sorted(own_rows):
+        w.writerow(r)
+
+# ---------------------------------------------------------------------------
+# 3. Project, keep lon/lat representative point
+# ---------------------------------------------------------------------------
+for u in assigned:
+    u['geom'] = fix(transform(to_proj, u['geom_ll']))
+    u['area'] = u['geom'].area
+    rp_ll = u['geom_ll'].representative_point()
+    u['periphery'] = u['country'] in DESERT_COUNTRIES | {'IRN', 'IRQ', 'KWT', 'AZE', 'ARM', 'GEO'} or (u['country'] == 'TUR' and rp_ll.x > 34.5) or (u['country'] == 'RUS' and rp_ll.x > 38.0)
+    u['desert'] = u['country'] in DESERT_COUNTRIES or (u['country'] == 'RUS' and rp_ll.y > 61.0) or u['name'] in ('Kalmyk', "Astrakhan'", 'Atyrau', 'West Kazakhstan', 'Orenburg')
+def _ll(u):
+    return u['geom_ll'].representative_point()
+KEEP_PTS = []
+with open(os.path.join(ROOT, 'keyplaces.csv')) as fh:
+    for r in csv.DictReader(fh):
+        if r['id'] in own.KEEP_KEYPLACES:
+            KEEP_PTS.append(Point(float(r['lon']), float(r['lat'])))
+def _has_keep(u):
+    return any(u['geom_ll'].buffer(0.05).contains(pt) for pt in KEEP_PTS)
+# drop slivers < 5 km² (unless they hold a kept key place) and the Atlantic islands south of 40°N (Canaries, Madeira)
+assigned = [u for u in assigned if (u['area'] > 5e6 or _has_keep(u)) and not (_ll(u).x < -12 and _ll(u).y < 40)]
+assigned.sort(key=lambda u: u['uid'])
+log('assigned units', len(assigned))
+
+# ---------------------------------------------------------------------------
+# 4. Split large units (k-means on interior grid + Voronoi)
+# ---------------------------------------------------------------------------
+def kmeans_split(geom, k):
+    minx, miny, maxx, maxy = geom.bounds
+    step = math.sqrt(geom.area / 1500)
+    xs = np.arange(minx + step / 2, maxx, step)
+    ys = np.arange(miny + step / 2, maxy, step)
+    pts = np.array([(x, y) for y in ys for x in xs])
+    from shapely import contains_xy
+    mask = contains_xy(geom, pts[:, 0], pts[:, 1])
+    pts = pts[mask]
+    if len(pts) < k * 3:
+        return [geom]
+    # deterministic farthest-point init
+    order = np.lexsort((pts[:, 1], pts[:, 0]))
+    centers = [pts[order[0]]]
+    for _ in range(1, k):
+        d = np.min([np.sum((pts - c) ** 2, axis=1) for c in centers], axis=0)
+        centers.append(pts[int(np.argmax(d))])
+    centers = np.array(centers)
+    for _ in range(40):
+        d = np.stack([np.sum((pts - c) ** 2, axis=1) for c in centers])
+        lab = np.argmin(d, axis=0)
+        new = np.array([pts[lab == i].mean(axis=0) if np.any(lab == i) else centers[i] for i in range(k)])
+        if np.allclose(new, centers):
+            break
+        centers = new
+    vor = voronoi_polygons(MultiPoint([tuple(c) for c in centers]), extend_to=geom.envelope.buffer(10000))
+    out = []
+    for cell in vor.geoms:
+        part = fix(cell.intersection(geom))
+        if not part.is_empty and part.area > 1e6:
+            out.append(part)
+    return out
+
+split_units = []
+for u in assigned:
+    mx = MAX_AREA_DESERT if u['desert'] else MAX_AREA
+    if u['area'] > mx:
+        k = math.ceil(u['area'] / (mx * 0.8))
+        parts = kmeans_split(u['geom'], k)
+        # sort parts north→south, west→east for stable naming
+        parts.sort(key=lambda g: (-round(g.centroid.y / 1e5), g.centroid.x))
+        for i, g in enumerate(parts):
+            split_units.append({**u, 'uid': f"{u['uid']}~{i + 1}", 'geom': g, 'area': g.area, 'splitOf': u['name'], 'splitIndex': i + 1, 'splitCount': len(parts)})
+    else:
+        split_units.append(u)
+log('after split', len(split_units))
+
+# ---------------------------------------------------------------------------
+# 5. Key places: anchor units
+# ---------------------------------------------------------------------------
+keyplaces = []
+with open(os.path.join(ROOT, 'keyplaces.csv')) as fh:
+    for r in csv.DictReader(fh):
+        x, y = to_proj(float(r['lon']), float(r['lat']))
+        keyplaces.append({'id': r['id'], 'name': r['name'], 'pt': Point(x, y)})
+
+tree = STRtree([u['geom'] for u in split_units])
+for u in split_units:
+    u['anchors'] = []
+for kp in keyplaces:
+    idx = tree.query(kp['pt'], predicate='intersects')
+    if len(idx) == 0:
+        near = tree.nearest(kp['pt'])
+        idx = [near]
+    u = split_units[int(sorted(idx)[0])]
+    u['anchors'].append(kp['id'])
+
+# ---------------------------------------------------------------------------
+# 6. Adjacency on units
+# ---------------------------------------------------------------------------
+def build_adjacency(items):
+    geoms = [it['geom'] for it in items]
+    t = STRtree(geoms)
+    adj = defaultdict(dict)
+    for i, g in enumerate(geoms):
+        for j in t.query(g.buffer(50), predicate='intersects'):
+            j = int(j)
+            if j <= i:
+                continue
+            inter = g.boundary.intersection(geoms[j].buffer(50))
+            length = inter.length
+            if length > 1000:
+                adj[i][j] = length
+                adj[j][i] = length
+    return adj
+
+# ---------------------------------------------------------------------------
+# 7. Fusion
+# ---------------------------------------------------------------------------
+provs = []
+for u in split_units:
+    provs.append({
+        'members': [u], 'geom': u['geom'], 'area': u['area'], 'owner': u['owner'],
+        'anchors': list(u['anchors']), 'keep': any(a in own.KEEP_KEYPLACES for a in u['anchors']),
+        'desert': u['desert'], 'periphery': u['periphery'],
+    })
+adj = build_adjacency(provs)
+alive = set(range(len(provs)))
+
+KEEP_ABSORB = {'PROV_MALTA', 'PROV_ALAND', 'PROV_FAROE', 'PROV_SYROS', 'PROV_RHODES', 'PROV_BREMEN', 'PROV_CORFU',
+               'PROV_CYPRUS', 'PROV_CRETE', 'PROV_KRAKOW', 'PROV_LUXEMBOURG', 'PROV_JERSEY', 'PROV_CORSICA', 'PROV_MAJORCA',
+               'PROV_EUBOEA'}
+def absorbs(p):
+    return any(a in KEEP_ABSORB for a in p['anchors'])
+def same_country(pa, pb):
+    return bool({m['country'] for m in pa['members']} & {m['country'] for m in pb['members']})
+def can_merge(a, b):
+    pa, pb = provs[a], provs[b]
+    if pa['owner'] != pb['owner']:
+        return False
+    if pa['keep'] or pb['keep']:
+        k, o = (pa, pb) if pa['keep'] else (pb, pa)
+        if o['keep'] or o['anchors'] or not absorbs(k) or not same_country(k, o):
+            return False
+        return True
+    if pa['anchors'] and pb['anchors']:
+        return False
+    mx = MAX_AREA_DESERT if (pa['desert'] or pb['desert']) else MAX_AREA
+    return pa['area'] + pb['area'] <= mx
+
+def merge(a, b):
+    """merge b into a"""
+    pa, pb = provs[a], provs[b]
+    pa['members'] += pb['members']
+    pa['geom'] = fix(unary_union([pa['geom'], pb['geom']]))
+    pa['area'] = pa['geom'].area
+    pa['anchors'] += pb['anchors']
+    pa['desert'] = pa['desert'] or pb['desert']
+    for n, l in list(adj[b].items()):
+        if n == a:
+            continue
+        adj[a][n] = adj[a].get(n, 0) + l
+        adj[n][a] = adj[n].get(a, 0) + l
+        del adj[n][b]
+    adj[a].pop(b, None)
+    del adj[b]
+    alive.discard(b)
+
+changed = True
+stuck = set()
+while changed:
+    changed = False
+    def min_for(p):
+        return MIN_AREA_PERIPHERY if p['periphery'] else MIN_AREA
+    smalls = sorted((i for i in alive if provs[i]['area'] < min_for(provs[i]) and i not in stuck and (not provs[i]['keep'] or absorbs(provs[i]))),
+                    key=lambda i: (provs[i]['area'], i))
+    for i in smalls:
+        if i not in alive or provs[i]['area'] >= min_for(provs[i]):
+            continue
+        cands = [j for j in sorted(adj[i]) if j in alive and can_merge(i, j)]
+        if not cands:
+            stuck.add(i)
+            continue
+        j = min(cands, key=lambda j: (provs[j]['area'], -adj[i][j], j))
+        # keep the anchor-bearing (or larger) one as base
+        a, b = (i, j) if (provs[i]['anchors'] or (provs[i]['area'] >= provs[j]['area'] and not provs[j]['anchors'])) else (j, i)
+        merge(a, b)
+        changed = True
+log('after land fusion', len(alive))
+
+# island fusion: small isolated provinces → nearest same-owner province
+for i in sorted(alive, key=lambda i: (provs[i]['area'], i)):
+    if i not in alive:
+        continue
+    p = provs[i]
+    if p['keep'] or p['area'] >= MIN_AREA / 3:
+        continue
+    same_owner_neighbors = [j for j in adj[i] if j in alive and provs[j]['owner'] == p['owner']]
+    if same_owner_neighbors:
+        continue
+    best, bd = None, ISLAND_FUSE_DIST
+    for j in sorted(alive):
+        if j == i or provs[j]['owner'] != p['owner']:
+            continue
+        if provs[j]['keep'] and not (absorbs(provs[j]) and same_country(provs[j], p)):
+            continue
+        if p['anchors'] and provs[j]['anchors']:
+            continue
+        d = p['geom'].distance(provs[j]['geom'])
+        if d < bd:
+            best, bd = j, d
+    if best is not None:
+        a, b = (best, i)
+        merge(a, b)
+log('after island fusion', len(alive))
+
+final = [provs[i] for i in sorted(alive)]
+
+# ---------------------------------------------------------------------------
+# 8. Output
+# ---------------------------------------------------------------------------
+features = []
+for k, p in enumerate(final):
+    members = sorted(p['members'], key=lambda m: -m['area'])
+    big = members[0]
+    to_ll = Transformer.from_crs(PROJ, 'EPSG:4326', always_xy=True).transform
+    rp = p['geom'].representative_point()
+    lon, lat = to_ll(rp.x, rp.y)
+    props = {
+        'pid': k,
+        'owner': p['owner'],
+        'anchors': sorted(p['anchors'], key=lambda a: [kp['id'] for kp in keyplaces].index(a)),
+        'keep': p['keep'],
+        'area_km2': round(p['area'] / 1e6, 1),
+        'country': big['country'],
+        'modern': big.get('splitOf') and f"{big['splitOf']} ({big['splitIndex']}/{big['splitCount']})" or big['name'],
+        'members': [m['name'] + (f" ({m['splitIndex']}/{m['splitCount']})" if m.get('splitOf') else '') for m in members],
+        'member_countries': sorted({m['country'] for m in members}),
+        'lon': round(lon, 3), 'lat': round(lat, 3),
+    }
+    features.append({'type': 'Feature', 'properties': props, 'geometry': mapping(p['geom'])})
+
+json.dump({'type': 'FeatureCollection', 'features': features}, open(os.path.join(WORK, 'stage1.geojson'), 'w'))
+by_owner = defaultdict(int)
+for f in features:
+    by_owner[f['properties']['owner']] += 1
+log('provinces', len(features))
+log(dict(sorted(by_owner.items(), key=lambda x: -x[1])))
+json.dump({'keyplaces': {kp['id']: kp['name'] for kp in keyplaces}}, open(os.path.join(WORK, 'stage1_meta.json'), 'w'), ensure_ascii=False)

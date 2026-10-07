@@ -1,0 +1,102 @@
+import { useGame } from '../game/GameContext';
+import { n0, ordinal, signed } from '../lib/format';
+import { Breakdown, Swatch, Tip } from './ui';
+import { Icon } from './icons';
+import { useIsMobile } from '../lib/mobile';
+
+export function TopBar() {
+  const g = useGame();
+  const mobile = useIsMobile();
+  const t = g.views.top;
+  const stabSum = Object.values(t.stabilityBreakdown ?? {}).reduce((a, b) => a + b, 0);
+  return (
+    <header className={`topbar ${mobile ? 'is-mobile' : ''}`}>
+      <button className="tb-state" onClick={() => g.setPanel({ kind: 'state', id: t.player })} title="Abrir o painel do seu Estado">
+        <Swatch color={t.color} size={16} />
+        <span className="tb-name">{t.name}</span>
+      </button>
+      <span className="tb-date" aria-live="polite">
+        {t.date}
+      </span>
+      <div className="tb-stats">
+        <Tip
+          tip={
+            <span className="bd-pair">
+              <Breakdown title={`Receita ${n0(t.income)}/mês`} rows={t.incomeBreakdown} signedRows={false} />
+              <Breakdown title={`Despesa ${n0(t.expenses)}/mês`} rows={t.expenseBreakdown} signedRows={false} />
+              {t.debt > 0 && <span className="bd-note">Dívida: {n0(t.debt)}</span>}
+            </span>
+          }
+        >
+          <span className="stat">
+            <span className="k"><Icon name="treasury" /><span className="k-t">Tesouro</span></span>
+            <span className="v">{n0(t.treasury)}</span>
+            <span className={`d ${t.monthlyNet >= 0 ? 'pos' : 'neg'}`}>{signed(t.monthlyNet)}/mês</span>
+          </span>
+        </Tip>
+        <Tip tip={<Breakdown title="Estabilidade por mês" rows={t.stabilityBreakdown} total={stabSum} />}>
+          <span className="stat">
+            <span className="k"><Icon name="stability" /><span className="k-t">Estabilidade</span></span>
+            <span className={`v ${t.stability < 0 ? 'neg' : ''}`}>{n0(t.stability)}</span>
+          </span>
+        </Tip>
+        <Tip tip={<Breakdown title={`Prestígio ${t.prestige} (${ordinal(t.prestigeRank)} em poder) — por ano, sem guerra`} rows={t.prestigeYearly} total={Object.values(t.prestigeYearly ?? {}).reduce((a, v) => a + v, 0)} />}>
+          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'rise' })}>
+            <span className="k"><Icon name="prestige" /><span className="k-t">Prestígio</span></span>
+            <span className="v">{ordinal(t.prestigeRank)}</span>
+          </span>
+        </Tip>
+        <Tip tip={<span className="bd">Infâmia acumulada por conquistas e exigências; deixa os vizinhos desconfiados.</span>}>
+          <span className="stat">
+            <span className="k"><Icon name="infamy" /><span className="k-t">Infâmia</span></span>
+            <span className={`v ${t.infamy >= 50 ? 'neg' : ''}`}>{n0(t.infamy)}</span>
+          </span>
+        </Tip>
+        {t.atWar && (
+          <Tip tip={<span className="bd">Em guerra. A exaustão sobe a cada mês de combate e pesa na estabilidade.</span>}>
+            <span className="stat war">
+              <span className="k"><Icon name="exhaustion" /><span className="k-t">Exaustão</span></span>
+              <span className="v">{t.warExhaustion}</span>
+            </span>
+          </Tip>
+        )}
+      </div>
+      <div className="tb-chips">
+        {g.views.wars.filter((w) => w.playerSide).length > 0 && (
+          <button className="chip war-chip" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'military' })} title="Abrir suas guerras (Estado → Militar)">
+            <Icon name="war" /> Em guerra ({g.views.wars.filter((w) => w.playerSide).length})
+          </button>
+        )}
+        {g.llm.checked && !g.llm.online && (
+          <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
+            <span className="chip"><Icon name="ai" /> IA offline</span>
+          </Tip>
+        )}
+        {g.llm.online && g.llm.totalUsd !== undefined && (
+          <Tip tip={<span className="bd">Custo de IA desta partida</span>}>
+            <span className="chip">US$ {g.llm.totalUsd.toFixed(2)}</span>
+          </Tip>
+        )}
+      </div>
+      {!mobile && <div className="tb-actions">
+        {g.advancing ? (
+          <button className="btn" onClick={g.stopAdvance}>
+            Parar
+          </button>
+        ) : (
+          <>
+            <button className="btn" onClick={() => g.advance('year')} title="Avança até 12 meses; para em eventos com escolha">
+              Avançar 12 meses
+            </button>
+            <button className="btn" onClick={() => g.advance('until')} title="Tecla Enter">
+              Avançar até algo acontecer <kbd>Enter</kbd>
+            </button>
+          </>
+        )}
+        <button className="btn primary" disabled={g.advancing} onClick={() => g.advance('turn')} title="Tecla Espaço">
+          Fim do turno <kbd>Espaço</kbd>
+        </button>
+      </div>}
+    </header>
+  );
+}

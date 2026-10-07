@@ -1,0 +1,370 @@
+[
+  {
+    "id": "SWE.historical.armed_neutrality",
+    "state": "SWE",
+    "historical": true,
+    "weight": 1,
+    "title": "Neutralidade armada",
+    "text": "Desde 1814 a Suécia não faz guerra, e a política de 1812 de Carlos João deve continuar: nada de aventuras contra a Rússia, uma frota forte e a união com a Noruega preservada.",
+    "themes": [
+      "neutrality",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "union_kept",
+        "title": "A união preservada",
+        "description": "A Noruega permanece em união com a Suécia.",
+        "condition": [
+          "vassalOf",
+          "NOR",
+          "SWE"
+        ],
+        "requires": [],
+        "hint": "Respeitar a constituição de Eidsvoll evita crises."
+      },
+      {
+        "id": "coastal_fleet",
+        "title": "A frota costeira",
+        "description": "Uma marinha capaz de defender o Báltico sueco.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.SWE.navy.ships"
+          ],
+          35
+        ],
+        "requires": [
+          "union_kept"
+        ],
+        "hint": "Canhoneiras a vapor e as fortificações de Karlskrona."
+      },
+      {
+        "id": "iron_and_timber",
+        "title": "Ferro e madeira",
+        "description": "A Suécia industrializa-se com seu minério e suas florestas.",
+        "condition": [
+          "industryTotal",
+          "SWE",
+          6
+        ],
+        "requires": [
+          "coastal_fleet"
+        ],
+        "hint": "Ferrovias estatais para o norte."
+      },
+      {
+        "id": "neutral_north",
+        "title": "O Norte neutro",
+        "description": "Em paz, armada e respeitada.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "SWE"
+          ],
+          [
+            "vassalOf",
+            "NOR",
+            "SWE"
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.SWE.navy.ships"
+            ],
+            40
+          ],
+          [
+            "industryTotal",
+            "SWE",
+            7
+          ]
+        ],
+        "requires": [
+          "coastal_fleet",
+          "iron_and_timber"
+        ],
+        "hint": "Recusar as seduções de Londres e Paris quando a Rússia estiver em guerra."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.6,
+      "reform": 0.4,
+      "riskTolerance": 0.15
+    },
+    "redLines": [
+      {
+        "description": "A Escânia permanece sueca",
+        "condition": [
+          "owns",
+          "SWE",
+          "PROV_SCANIA"
+        ],
+        "against": [
+          "DEN"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SWE.alt.scandinavism",
+    "state": "SWE",
+    "historical": false,
+    "weight": 1,
+    "title": "Escandinavismo",
+    "text": "Os estudantes de Uppsala e Copenhague cantam a mesma canção: três reinos, um povo. O rei da Suécia pode ser o rei do Norte.",
+    "themes": [
+      "unification",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "brotherhood",
+        "title": "Irmandade nórdica",
+        "description": "Estocolmo e Copenhague tornam-se próximas.",
+        "condition": [
+          "relations",
+          "SWE",
+          "DEN",
+          50
+        ],
+        "requires": [],
+        "hint": "Os congressos estudantis escandinavos e um rei simpático à causa."
+      },
+      {
+        "id": "alliance",
+        "title": "Aliança com a Dinamarca",
+        "description": "Um pacto defensivo nórdico.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "SWE",
+            "DEN",
+            "alliance"
+          ],
+          [
+            "treaty",
+            "SWE",
+            "DEN",
+            "defensive_pact"
+          ]
+        ],
+        "requires": [
+          "brotherhood"
+        ],
+        "hint": "Voluntários suecos no Schleswig selariam a fraternidade."
+      },
+      {
+        "id": "schleswig_defended",
+        "title": "O Eider defendido",
+        "description": "O Schleswig não cai em mãos alemãs.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "PRU",
+              "PROV_SCHLESWIG"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "AUS",
+              "PROV_SCHLESWIG"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1865-01"
+          ]
+        ],
+        "requires": [
+          "alliance"
+        ],
+        "hint": "Um corpo expedicionário sueco-norueguês em Fiônia."
+      },
+      {
+        "id": "scandinavia",
+        "title": "A Escandinávia unida",
+        "description": "Um único reino do Norte.",
+        "condition": [
+          "formed",
+          "scandinavia",
+          "SWE"
+        ],
+        "requires": [
+          "schleswig_defended"
+        ],
+        "hint": "Uma sucessão dinástica sem herdeiro direto em Copenhague."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "DEN",
+        "NOR"
+      ],
+      "contain": [
+        "PRU",
+        "RUS"
+      ],
+      "expand": 0.25,
+      "industrialize": 0.4,
+      "reform": 0.4,
+      "riskTolerance": 0.4
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma tropa alemã em Copenhague",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "PRU",
+            "PROV_COPENHAGEN"
+          ]
+        ],
+        "against": [
+          "PRU",
+          "AUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PRU"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SWE.alt.finland_revanche",
+    "state": "SWE",
+    "historical": false,
+    "weight": 0.7,
+    "title": "Revanche da Finlândia",
+    "text": "A Finlândia foi sueca por seiscentos anos. Quando o czar estiver em guerra com o Ocidente, a Suécia deve estar pronta para retomar Åbo e as Åland.",
+    "themes": [
+      "expansion",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "western_friends",
+        "title": "Amigos ocidentais",
+        "description": "Londres e Paris prometem apoio contra a Rússia.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "SWE",
+            "GBR",
+            50
+          ],
+          [
+            "relations",
+            "SWE",
+            "FRA",
+            40
+          ]
+        ],
+        "requires": [],
+        "hint": "Um tratado de novembro, como em 1855."
+      },
+      {
+        "id": "army",
+        "title": "Exército de campanha",
+        "description": "Um exército capaz de cruzar o Golfo de Bótnia.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.SWE.army.size"
+            ],
+            90
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.SWE.navy.ships"
+            ],
+            40
+          ]
+        ],
+        "requires": [
+          "western_friends"
+        ],
+        "hint": "O sistema de indelningsverket precisa de reforma."
+      },
+      {
+        "id": "aland",
+        "title": "As Åland",
+        "description": "As ilhas voltam à Suécia.",
+        "condition": [
+          "owns",
+          "SWE",
+          "PROV_ALAND"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Bomarsund cai fácil diante de uma esquadra aliada."
+      },
+      {
+        "id": "finland",
+        "title": "A Finlândia recuperada",
+        "description": "Åbo e Helsingfors sob a coroa sueca.",
+        "condition": [
+          "ownsAll",
+          "SWE",
+          [
+            "PROV_ABO",
+            "PROV_HELSINGFORS"
+          ]
+        ],
+        "requires": [
+          "aland"
+        ],
+        "hint": "Os finlandeses suecófonos podem acolher o exército."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [
+        "RUS"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.4,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "RUS"
+    ],
+    "targets": [
+      "PROV_ALAND",
+      "PROV_ABO",
+      "PROV_HELSINGFORS"
+    ]
+  }
+]

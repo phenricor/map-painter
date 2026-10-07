@@ -1,0 +1,99 @@
+{
+  "id": "GBR",
+  "name": "Reino Unido",
+  "adjective": "britânico",
+  "color": "#b02a3c",
+  "tier": "great_power",
+  "government": "parliamentary_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "english",
+  "acceptedCultures": [
+    "scottish",
+    "welsh"
+  ],
+  "stateReligion": "protestant",
+  "tolerance": 60,
+  "ruler": "CHAR_VICTORIA",
+  "headOfGovernment": "CHAR_MELBOURNE",
+  "foreignMinister": "CHAR_PALMERSTON",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 35,
+  "legitimacy": 80,
+  "prestige": 100,
+  "army": {
+    "size": 260,
+    "quality": 60
+  },
+  "navy": {
+    "ships": 200,
+    "quality": 90,
+    "steam": true
+  },
+  "literacy": 0.6,
+  "industry": 40,
+  "tech": {
+    "industry": 1.1,
+    "military": 1.0,
+    "naval": 1.15,
+    "admin": 1.05
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 2,
+    "association": 2,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 2,
+    "public_education": 1,
+    "labor_laws": 1,
+    "constitution": 3
+  },
+  "flags": {
+    "corn_laws": true,
+    "dominant_navy": true
+  },
+  "movements": [
+    {
+      "id": "GBR.chartists",
+      "name": "Cartistas",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 30,
+      "radicalism": 50,
+      "leader": "CHAR_FEARGUS_OCONNOR"
+    },
+    {
+      "id": "GBR.irish_repeal",
+      "name": "Revogação da União (Irlanda)",
+      "kind": "nationalist",
+      "culture": "irish",
+      "goal": "autonomy",
+      "strength": 30,
+      "radicalism": 30,
+      "leader": "CHAR_OCONNELL",
+      "nation": "ireland"
+    },
+    {
+      "id": "GBR.anti_corn_law_league",
+      "name": "Liga contra as Leis dos Cereais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 15
+    }
+  ],
+  "colonies": [
+    "COL_GBR_INDIA",
+    "COL_GBR_CANADA",
+    "COL_GBR_AUSTRALIA",
+    "COL_GBR_CARIBBEAN",
+    "COL_GBR_CAPE",
+    "COL_GBR_CEYLON",
+    "COL_GBR_STRAITS",
+    "COL_GBR_GOLD_COAST",
+    "COL_GBR_ADEN"
+  ],
+  "debtMonths": 6,
+  "playable": true,
+  "notes": "Senhora dos mares e oficina do mundo; Malta, Jônicas, Heligoland e Gibraltar são províncias no mapa."
+}

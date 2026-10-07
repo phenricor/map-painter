@@ -1,0 +1,70 @@
+{
+  "id": "SAX",
+  "name": "Saxônia",
+  "adjective": "saxão",
+  "color": "#4caf7a",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_FREDERICK_AUGUSTUS_II",
+  "heir": "CHAR_JOHN_OF_SAXONY",
+  "headOfGovernment": "CHAR_LINDENAU",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 30,
+  "legitimacy": 75,
+  "prestige": 15,
+  "army": {
+    "size": 20,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 4,
+  "tech": {
+    "industry": 1.0,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.95
+  },
+  "reforms": {
+    "suffrage": 1,
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 2,
+    "constitution": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "SAX.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 25
+    },
+    {
+      "id": "SAX.german_nationalists",
+      "name": "Nacionalistas alemães",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 25,
+      "nation": "germany"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "O Estado mais industrializado da Confederação; dinastia católica em país luterano."
+}

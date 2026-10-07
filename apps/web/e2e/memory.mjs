@@ -1,0 +1,32 @@
+// Campaign memory tab: a player note is stored, listed and forgotten. Usage: BASE_URL=… node e2e/memory.mjs [outDir]
+import { chromium } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+const out = process.argv[2] ?? 'test-results';
+const base = process.env.BASE_URL ?? 'http://localhost:5173/';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(base);
+await page.waitForSelector('.start-sheet', { timeout: 60000 });
+await page.click('#st-SAR');
+await page.click('.start-actions .btn.primary');
+await page.waitForSelector('.topbar', { timeout: 30000 });
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
+await page.click('.dock button[aria-label="Diário"]');
+await page.waitForSelector('.diary');
+await page.click('.diary [role="tab"]:has-text("Memória"), .diary button:has-text("Memória")');
+await page.waitForSelector('.memory');
+await page.fill('#memory-new', 'Cavour prometeu Nice e Saboia à França em troca de apoio contra a Áustria.');
+await page.click('.memory-add .btn');
+await page.waitForSelector('.memory-list li.pinned');
+await page.screenshot({ path: `${out}/memory-tab.png` });
+const n1 = await page.locator('.memory-list li').count();
+await page.click('.memory-list li button');
+await page.waitForTimeout(500);
+const n2 = await page.locator('.memory-list li').count();
+console.log('notes after add:', n1, 'after forget:', n2, 'errors:', errors.length ? errors : 'none');
+await browser.close();
+if (n1 !== 1 || n2 !== 0 || errors.length) process.exit(1);

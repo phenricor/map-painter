@@ -1,0 +1,56 @@
+{
+  "id": "NAS",
+  "name": "Nassau",
+  "adjective": "nassauense",
+  "color": "#e08f8f",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_ADOLPHE_NASSAU",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 25,
+  "legitimacy": 65,
+  "prestige": 3,
+  "army": {
+    "size": 6,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.45,
+  "industry": 0.8,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "NAS.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 15,
+      "radicalism": 25
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Ducado das estâncias termais e do vinho do Reno; dinastia aparentada aos Orange."
+}

@@ -1,0 +1,333 @@
+key,name_1840,modern_name,terrain,cultures,religions,population_k,development
+PROV_GRAZ,Estíria,"Estíria, Áustria",mountains,german:1,catholic:0.99;protestant:0.01,1000,7
+PROV_KLAGENFURT,Caríntia,"Caríntia, Áustria",mountains,german:0.8;slovene:0.2,catholic:0.95;protestant:0.05,320,5
+PROV_LINZ,Alta Áustria,Alta Áustria,hills,german:1,catholic:0.97;protestant:0.03,720,8
+PROV_SALZBURG,Salzburgo,"Salzburgo, Áustria",mountains,german:1,catholic:1,145,6
+PROV_INNSBRUCK,Tirol,"Tirol e Vorarlberg, Áustria",mountains,german:1,catholic:1,360,6
+PROV_VIENNA,Viena,Baixa Áustria e Viena,plains,german:0.93;czech:0.05;jewish:0.02,catholic:0.96;protestant:0.02;jewish:0.02,1450,14
+PROV_BRUSSELS,Bruxelas,"Bruxelas, Flandres Ocidental e Hainaut",plains,flemish:0.55;walloon:0.45,catholic:1,2220,15
+PROV_ANTWERP,Antuérpia,"Antuérpia, Gante e Limburgo",plains,flemish:1,catholic:1,1340,14
+PROV_LIEGE,Liège,Liège e Luxemburgo belga,hills,walloon:0.9;german:0.1,catholic:1,555,14
+PROV_GENEVA,Genebra,"Vaud, Friburgo e Genebra",hills,french:0.9;german:0.1,protestant:0.7;catholic:0.3,340,12
+PROV_NEUCHATEL,Neuchâtel,"Neuchâtel, Suíça",hills,french:1,protestant:0.95;catholic:0.05,60,11
+PROV_LUCERNE,Lucerna,Suíça Central e Argóvia,mountains,german:1,catholic:0.7;protestant:0.3,430,8
+PROV_TICINO,Ticino,"Valais e Ticino, Suíça",mountains,north_italian:0.55;french:0.3;german:0.15,catholic:1,195,5
+PROV_ZURICH,Zurique,"Zurique, São Galo e Grisões",mountains,german:0.95;north_italian:0.05,protestant:0.65;catholic:0.35,650,11
+PROV_BERN,Berna,"Berna, Basileia e Solothurn",hills,german:0.88;french:0.12,protestant:0.78;catholic:0.22,520,10
+CZE:Ústecký,Boêmia do Norte,Norte da Tchéquia,hills,german:0.55;czech:0.45,catholic:0.96;protestant:0.03;jewish:0.01,1500,11
+PROV_BRUNN,Brünn,"Brno, Tchéquia",hills,czech:0.75;german:0.22;jewish:0.03,catholic:0.95;protestant:0.02;jewish:0.03,950,10
+PROV_OLMUTZ,Olmütz,Olomouc e Pardubice,hills,czech:0.75;german:0.25,catholic:0.97;protestant:0.02;jewish:0.01,850,8
+CZE:Jihočeský,Boêmia do Sul,Boêmia do Sul e Plzeň,hills,czech:0.6;german:0.4,catholic:0.98;jewish:0.02,1000,7
+PROV_PRAGUE,Praga,Praga e Boêmia Central,hills,czech:0.75;german:0.2;jewish:0.05,catholic:0.93;jewish:0.05;protestant:0.02,1150,11
+DNK:Midtjylland,Jutlândia,Jutlândia Central e do Norte,plains,danish:1,protestant:1,420,6
+DNK:Syddanmark,Fiônia,Fiônia e Jutlândia do Sul,plains,danish:0.95;german:0.05,protestant:1,425,7
+PROV_COPENHAGEN,Copenhague,Zelândia e Copenhague,plains,danish:1,protestant:0.99;jewish:0.01,440,11
+PROV_ORAN,Orã,"Orã e Mostaganem, Argélia",coast,arab:0.85;berber:0.1;french:0.05,sunni:0.9;jewish:0.06;catholic:0.04,90,5
+DZA:Béchar (1/2),Saoura,"Béchar, Argélia",desert,arab:0.5;berber:0.5,sunni:1,25,1
+DZA:Béchar (2/2),Tabelbala,"Béchar meridional, Argélia",desert,berber:0.5;arab:0.5,sunni:1,5,1
+DZA:Naâma,Tlemcen,"Tlemcen e Sidi Bel Abbès, Argélia",hills,arab:0.75;berber:0.2;jewish:0.05,sunni:0.95;jewish:0.05,220,4
+DZA:Tindouf,Tinduf,"Tindouf, Argélia",desert,arab:0.6;berber:0.4,sunni:1,3,1
+DZA:Illizi,Tassili,"Illizi, Argélia",desert,berber:0.9;arab:0.1,sunni:1,3,1
+DZA:El Bayadh,Ouled Sidi Cheikh,"El Bayadh, Argélia",desert,arab:0.85;berber:0.15,sunni:1,40,1
+DZA:El Oued,Souf,"El Oued, Argélia",desert,arab:0.9;berber:0.1,sunni:1,40,1
+DZA:Ghardaïa,Mzab,"Ghardaïa, Argélia",desert,berber:0.7;arab:0.3,other:0.6;sunni:0.35;jewish:0.05,50,2
+DZA:Laghouat,Laghouat,"Laghouat, Argélia",desert,arab:0.85;berber:0.15,sunni:1,35,2
+DZA:Ouargla (1/2),Ouargla,"Ouargla, Argélia",desert,arab:0.7;berber:0.3,sunni:0.9;other:0.1,35,1
+DZA:Ouargla (2/2),El Goléa,"El Menia, Argélia",desert,arab:0.8;berber:0.2,sunni:1,10,1
+PROV_ALGIERS,Argel,"Argel e Blida, Argélia",hills,arab:0.85;berber:0.1;french:0.05,sunni:0.92;jewish:0.04;catholic:0.04,220,6
+PROV_MASCARA,Mascara,"Mascara, Chlef e Relizane, Argélia",hills,arab:0.85;berber:0.15,sunni:1,300,3
+DZA:Tiaret,Tiaret,"Tiaret, Argélia",plains,arab:0.85;berber:0.15,sunni:1,80,2
+DZA:Béjaïa,Bugia,"Béjaïa, Argélia",coast,berber:0.8;arab:0.15;french:0.05,sunni:0.97;catholic:0.03,60,3
+DZA:M'Sila,Titteri e Cabília,"Médéa, M'Sila e Tizi Ouzou, Argélia",mountains,berber:0.5;arab:0.5,sunni:1,400,3
+DZA:Biskra,Ziban,"Biskra, Argélia",desert,arab:0.8;berber:0.2,sunni:1,60,2
+DZA:Djelfa,Ouled Naïl,"Djelfa, Argélia",desert,arab:0.9;berber:0.1,sunni:1,60,1
+DZA:Batna,Sétif e Aurès,"Batna e Sétif, Argélia",mountains,berber:0.55;arab:0.45,sunni:1,330,3
+PROV_CONSTANTINE,Constantina,"Constantine e Annaba, Argélia",hills,arab:0.85;berber:0.1;french:0.05,sunni:0.94;jewish:0.04;catholic:0.02,260,5
+DZA:Tébessa,Tébessa,"Tébessa e Guelma, Argélia",hills,arab:0.6;berber:0.4,sunni:1,170,2
+ESP:Albacete,Albacete,Albacete,plains,spanish:1,catholic:1,160,5
+ESP:Asturias,Astúrias,Astúrias,mountains,spanish:1,catholic:1,420,6
+ESP:Badajoz,Badajoz,Badajoz,plains,spanish:1,catholic:1,325,5
+PROV_MAJORCA,Baleares,Ilhas Baleares,coast,catalan:1,catholic:1,210,7
+PROV_BARCELONA,Barcelona,Barcelona e Girona,hills,catalan:1,catholic:1,820,12
+ESP:Burgos,Burgos,Burgos,plains,spanish:1,catholic:1,265,5
+ESP:Cáceres,Cáceres,Cáceres,plains,spanish:1,catholic:1,240,4
+ESP:Cádiz,Cádis e Málaga,Cádis e Málaga,hills,spanish:1,catholic:1,675,8
+ESP:Castellón,Tarragona e Castelló,Castelló e Tarragona,hills,catalan:1,catholic:1,475,7
+ESP:Ciudad Real,La Mancha,Ciudad Real,plains,spanish:1,catholic:1,195,4
+ESP:Córdoba,Córdova,"Córdoba, Espanha",hills,spanish:1,catholic:1,280,6
+ESP:Cuenca,Cuenca,Cuenca,hills,spanish:1,catholic:1,185,4
+ESP:Granada,Granada,Granada,mountains,spanish:1,catholic:1,355,6
+ESP:Guadalajara,Guadalajara,"Guadalajara, Espanha",hills,spanish:1,catholic:1,160,4
+ESP:Huelva,Huelva,Huelva,hills,spanish:1,catholic:1,140,5
+ESP:Huesca,Alto Aragão,Huesca,mountains,spanish:0.95;catalan:0.05,catholic:1,205,4
+ESP:Jaén,Jaén,Jaén,hills,spanish:1,catholic:1,275,5
+ESP:León,Leão,"León, Espanha",hills,spanish:1,catholic:1,280,5
+ESP:Lérida,Lérida,Lleida e Andorra,mountains,catalan:1,catholic:1,245,5
+ESP:Lugo,Galiza,Corunha e Lugo,hills,galician:1,catholic:1,780,5
+PROV_MADRID,Madri,Madri e Segóvia,plains,spanish:1,catholic:1,495,11
+ESP:Murcia,Múrcia,Múrcia e Almería,hills,spanish:1,catholic:1,555,6
+PROV_NAVARRE,Navarra,Navarra e La Rioja,hills,spanish:0.7;basque:0.3,catholic:1,375,6
+ESP:Orense,Pontevedra e Ourense,Pontevedra e Ourense,hills,galician:1,catholic:1,640,5
+ESP:Salamanca,Salamanca,Salamanca e Ávila,plains,spanish:1,catholic:1,340,5
+PROV_SEVILLE,Sevilha,Sevilha,plains,spanish:1,catholic:1,370,9
+ESP:Soria,Sória,Soria,hills,spanish:1,catholic:1,118,4
+ESP:Teruel,Teruel,Teruel,mountains,spanish:1,catholic:1,190,3
+ESP:Toledo,Toledo,"Toledo, Espanha",plains,spanish:1,catholic:1,262,6
+PROV_VALENCIA,Valência,Valência e Alicante,hills,catalan:0.85;spanish:0.15,catholic:1,790,9
+ESP:Valladolid,Valladolid,Valladolid e Palência,plains,spanish:1,catholic:1,345,7
+PROV_BILBAO,Biscaia,País Basco e Cantábria,hills,basque:0.6;spanish:0.4,catholic:1,500,8
+ESP:Zamora,Zamora,Zamora,plains,spanish:1,catholic:1,200,4
+ESP:Zaragoza,Saragoça,Saragoça,plains,spanish:1,catholic:1,307,7
+FRA:Alpes-de-Haute-Provence,Alta Provença,Var e Alpes-de-Haute-Provence,hills,occitan:0.85;french:0.15,catholic:1,480,7
+PROV_NICE,Nice,Nice e Cuneo,mountains,north_italian:0.75;occitan:0.25,catholic:1,800,7
+FRA:Ariège,Rossilhão e Foix,Pireneus Orientais e Ariège,mountains,occitan:0.55;catalan:0.4;french:0.05,catholic:1,440,5
+FRA:Aveyron,Nîmes e Rouergue,Gard e Aveyron,hills,occitan:0.85;french:0.15,catholic:0.85;protestant:0.15,750,7
+PROV_STRASBOURG,Alsácia,Alsácia e Doubs,hills,german:0.72;french:0.28,catholic:0.8;protestant:0.17;jewish:0.03,1310,12
+PROV_MARSEILLE,Marselha,"Bouches-du-Rhône, Vaucluse e Ardèche",hills,occitan:0.8;french:0.2,catholic:0.95;protestant:0.04;jewish:0.01,990,11
+FRA:Cher,Berry e Nivernais,Cher e Nièvre,plains,french:1,catholic:1,584,7
+FRA:Corrèze,Alta Auvergne,Corrèze e Cantal,hills,occitan:0.9;french:0.1,catholic:1,567,4
+PROV_CORSICA,Córsega,Córsega,mountains,north_italian:0.95;french:0.05,catholic:1,221,4
+FRA:Côte-d'Or,Borgonha,Côte-d'Or e Yonne,hills,french:1,catholic:1,760,9
+FRA:Côtes-d'Armor,Baixa Bretanha,Finistère e Côtes-d'Armor,hills,breton:0.9;french:0.1,catholic:1,1184,6
+FRA:Creuse,Limousin,Haute-Vienne e Creuse,hills,occitan:0.9;french:0.1,catholic:1,571,5
+FRA:Deux-Sèvres,Angoumois,Charente e Deux-Sèvres,plains,french:0.8;occitan:0.2,catholic:0.9;protestant:0.1,678,7
+FRA:Dordogne,Périgord e Saintonge,Dordonha e Charente-Maritime,hills,occitan:0.6;french:0.4,catholic:0.96;protestant:0.04,951,7
+FRA:Drôme,Alto Delfinado,Drôme e Hautes-Alpes,mountains,occitan:0.8;french:0.2,catholic:0.9;protestant:0.1,444,5
+FRA:Gers,Gasconha,Gers e Hautes-Pyrénées,hills,occitan:0.95;french:0.05,catholic:1,556,5
+PROV_BORDEAUX,Bordéus,Gironda,plains,occitan:0.6;french:0.4,catholic:0.97;protestant:0.02;jewish:0.01,568,11
+PROV_TOULOUSE,Toulouse,Alta Garona e Aude,plains,occitan:0.85;french:0.15,catholic:1,752,9
+FRA:Haute-Marne,Alta Champanhe,Aube e Haute-Marne,plains,french:1,catholic:1,515,8
+FRA:Haute-Saône,Franco-Condado,Haute-Saône e Jura,hills,french:1,catholic:1,663,8
+FRA:Hérault,Languedoc,Hérault e Tarn,hills,occitan:0.85;french:0.15,catholic:0.92;protestant:0.08,719,8
+PROV_RENNES,Bretanha,Ille-et-Vilaine e Morbihan,hills,french:0.5;breton:0.5,catholic:1,998,7
+FRA:Isère,Delfinado,Isère e Ain,hills,french:0.6;occitan:0.4,catholic:1,944,8
+FRA:Landes,Béarn e Landes,Landes e Pyrénées-Atlantiques,forest,occitan:0.7;basque:0.2;french:0.1,catholic:0.97;protestant:0.02;jewish:0.01,740,5
+PROV_NANTES,Nantes,Loire-Atlantique e Vendée,plains,french:0.9;breton:0.1,catholic:1,826,9
+FRA:Loiret,Orleanês,Loiret e Loir-et-Cher,plains,french:1,catholic:1,567,8
+FRA:Lot-et-Garonne,Quercy e Agenais,"Lot, Lot-et-Garonne e Tarn-et-Garonne",hills,occitan:0.95;french:0.05,catholic:0.95;protestant:0.05,873,6
+FRA:Lozère,Gévaudan e Velay,Lozère e Haute-Loire,mountains,occitan:0.95;french:0.05,catholic:0.92;protestant:0.08,440,4
+FRA:Maine-et-Loire,Anjou e Cotentin,"Maine-et-Loire, Mayenne e Manche",plains,french:1,catholic:1,1448,8
+FRA:Marne,Champanhe,Marne e Aisne,plains,french:1,catholic:1,899,10
+PROV_NANCY,Lorena,Meurthe-et-Moselle e Vosges,hills,french:0.85;german:0.15,catholic:0.97;jewish:0.02;protestant:0.01,856,10
+FRA:Meuse,Mosa e Ardenas,Meuse e Ardennes,forest,french:1,catholic:1,633,8
+PROV_METZ,Metz,Mosela,hills,german:0.55;french:0.45,catholic:0.95;jewish:0.03;protestant:0.02,432,10
+PROV_LILLE,Lille,"Nord, Pas-de-Calais e Somme",plains,french:0.9;flemish:0.1,catholic:1,2330,14
+FRA:Orne,Perche e Beauce,Orne e Eure-et-Loir,plains,french:1,catholic:1,727,8
+PROV_PARIS,Paris,Île-de-France,plains,french:1,catholic:0.97;protestant:0.02;jewish:0.01,2397,19
+FRA:Puy-de-Dôme,Auvergne,Puy-de-Dôme e Allier,hills,occitan:0.7;french:0.3,catholic:1,911,6
+PROV_LYON,Lyon,"Ródano, Loire e Saône-et-Loire",hills,french:0.9;occitan:0.1,catholic:1,1485,13
+FRA:Sarthe,Maine e Turena,Sarthe e Indre-et-Loire,plains,french:1,catholic:1,777,8
+PROV_SAVOY,Saboia,"Saboia, França",mountains,french:1,catholic:1,560,5
+PROV_ROUEN,Normandia,Alta Normandia e Calvados,plains,french:1,catholic:1,1658,12
+FRA:Vienne,Poitou,Vienne e Indre,plains,french:0.9;occitan:0.1,catholic:1,551,6
+PROV_FAROE,Ilhas Faroé,Ilhas Faroé,coast,danish:1,protestant:1,8,2
+PROV_GLASGOW,Glasgow,Glasgow e Escócia Oriental,hills,scottish:0.92;irish:0.08,protestant:0.93;catholic:0.07,1200,16
+PROV_EDINBURGH,Edimburgo,"Lothian, Lanarkshire e Nordeste inglês",hills,scottish:0.5;english:0.45;irish:0.05,protestant:0.96;catholic:0.04,1250,16
+GBR:Devon,Devon e Cornualha,Sudoeste da Inglaterra,hills,english:1,protestant:1,1650,11
+GBR:Derbyshire,West Riding,Yorkshire Ocidental e Derbyshire,hills,english:1,protestant:0.97;catholic:0.03,1750,17
+PROV_LONDON,Londres,Londres e Sudeste da Inglaterra,plains,english:0.95;irish:0.04;jewish:0.01,protestant:0.95;catholic:0.04;jewish:0.01,3100,20
+GBR:Lincolnshire,Lincolnshire,Lincolnshire e Northamptonshire,plains,english:1,protestant:1,670,11
+PROV_BELFAST,Ulster,"Irlanda do Norte, Meath e Midlands irlandesas",plains,irish:0.62;scottish:0.24;english:0.14,catholic:0.6;protestant:0.4,2300,9
+GBR:Powys,Gales do Sul,Sul e Centro de Gales,hills,welsh:0.9;english:0.1,protestant:1,575,11
+PROV_CARDIFF,Gloucester e Hampshire,"Bristol, Oxford e Hampshire",hills,english:0.97;welsh:0.03,protestant:1,1450,13
+GBR:Argyll and Bute,Argyll e Galloway,"Argyll, Ayrshire, Galloway e Ilha de Man",hills,scottish:0.88;english:0.07;irish:0.05,protestant:0.95;catholic:0.05,630,10
+GBR:Norfolk,Ânglia Oriental,"Norfolk, Suffolk e Essex",plains,english:1,protestant:1,1450,12
+GBR:Highland,Highlands,Terras Altas e ilhas escocesas,mountains,scottish:1,protestant:0.93;catholic:0.07,300,4
+PROV_LIVERPOOL,Liverpool,"Lancashire, Cúmbria e North Yorkshire",hills,english:0.9;irish:0.1,protestant:0.88;catholic:0.12,1300,16
+PROV_MANCHESTER,Manchester,"Grande Manchester, Cheshire e Norte de Gales",hills,english:0.7;welsh:0.2;irish:0.1,protestant:0.9;catholic:0.1,1600,17
+PROV_BIRMINGHAM,Birmingham,Midlands,plains,english:1,protestant:0.97;catholic:0.03,1630,16
+PROV_GIBRALTAR,Gibraltar,Gibraltar,coast,english:0.4;spanish:0.35;north_italian:0.25,catholic:0.6;protestant:0.3;jewish:0.1,15,10
+PROV_CORFU,Ilhas Jônicas,"Corfu e Ilhas Jônicas, Grécia",coast,greek:0.95;north_italian:0.05,orthodox:0.93;catholic:0.05;jewish:0.02,210,6
+PROV_RAGUSA,Ragusa,"Dubrovnik, Split e Kotor",coast,croatian:0.85;serbian:0.1;north_italian:0.05,catholic:0.85;orthodox:0.15,300,5
+PROV_ZARA,Zara,"Zadar, Lika e Karlovac",mountains,croatian:0.8;serbian:0.15;north_italian:0.05,catholic:0.8;orthodox:0.2,450,4
+PROV_FIUME,Fiume,"Rijeka, Croácia",hills,croatian:0.65;slovene:0.3;north_italian:0.05,catholic:1,350,5
+HRV:Sisacko-Moslavacka,Eslavônia,"Eslavônia, Croácia",plains,croatian:0.8;serbian:0.15;german:0.05,catholic:0.8;orthodox:0.2,700,5
+PROV_AGRAM,Agram,Zagreb e Transdanúbio meridional,hills,hungarian:0.5;croatian:0.45;german:0.05,catholic:0.85;protestant:0.15,1000,6
+SRB:Južno-Banatski,Sírmia,"Srem e Banato do Sul, Sérvia",plains,serbian:0.55;german:0.25;croatian:0.2,orthodox:0.55;catholic:0.45,600,5
+HUN:Gyor-Moson-Sopron,Raab,"Győr, Sopron e Vas",plains,hungarian:0.7;german:0.25;slovene:0.05,catholic:0.8;protestant:0.18;jewish:0.02,750,8
+PROV_PEST,Pest,Budapeste e Transdanúbio,plains,hungarian:0.62;german:0.33;croatian:0.05,catholic:0.75;protestant:0.2;jewish:0.05,850,10
+HUN:Pest,Pest-Pilis e Neutra,Pest e Nitra,plains,hungarian:0.5;slovak:0.45;jewish:0.05,catholic:0.83;protestant:0.12;jewish:0.05,800,6
+HUN:Jász-Nagykun-Szolnok,Jazigia e Cumânia,"Szolnok, Heves e Nógrád",plains,hungarian:0.92;slovak:0.06;jewish:0.02,catholic:0.8;protestant:0.18;jewish:0.02,750,5
+PROV_SZEGED,Szeged,Bács-Kiskun e Csongrád,plains,hungarian:0.75;serbian:0.15;german:0.1,catholic:0.8;orthodox:0.1;protestant:0.1,850,6
+PROV_DEBRECEN,Debrecen,Hajdú-Bihar e Békés,plains,hungarian:0.88;romanian:0.07;slovak:0.05,protestant:0.65;catholic:0.25;orthodox:0.1,650,5
+PROV_CORK,Cork,"Cork e Kerry, Irlanda",hills,irish:1,catholic:0.92;protestant:0.08,1150,7
+PROV_DUBLIN,Dublin,Dublin e Leinster meridional,plains,irish:0.85;english:0.15,catholic:0.8;protestant:0.2,1050,11
+IRL:Galway,Connacht,"Galway e Mayo, Irlanda",hills,irish:1,catholic:0.96;protestant:0.04,820,4
+IRL:Clare,Munster,"Limerick, Tipperary, Clare e Waterford",plains,irish:1,catholic:0.94;protestant:0.06,1850,6
+IRL:Donegal,Donegal,"Donegal, Sligo, Roscommon e Derry",hills,irish:0.85;scottish:0.1;english:0.05,catholic:0.8;protestant:0.2,1000,5
+PROV_ICELAND,Islândia,Reykjavík e Islândia Ocidental,mountains,icelandic:1,protestant:1,15,3
+ISL:Vestfirðir,Fiordes Ocidentais,"Vestfirðir, Islândia",coast,icelandic:1,protestant:1,7,2
+ISL:Austurland,Islândia Oriental,"Austurland, Islândia",mountains,icelandic:1,protestant:1,7,2
+ISL:Norðurland vestra,Islândia do Noroeste,"Norðurland vestra, Islândia",mountains,icelandic:1,protestant:1,8,2
+ISL:Norðurland eystra,Islândia Setentrional,"Norðurland eystra, Islândia",mountains,icelandic:1,protestant:1,10,2
+ISL:Suðurland,Islândia Meridional,"Suðurland, Islândia",mountains,icelandic:1,protestant:1,11,2
+PROV_MODENA,Modena,"Modena, Reggio e Massa",hills,north_italian:0.99;jewish:0.01,catholic:0.99;jewish:0.01,400,8
+PROV_PARMA,Parma,Parma e Piacenza,plains,north_italian:1,catholic:1,480,8
+PROV_BOLOGNA,Bolonha,Bolonha,plains,north_italian:1,catholic:1,330,10
+PROV_FERRARA,Ferrara,Ferrara,plains,north_italian:0.99;jewish:0.01,catholic:0.99;jewish:0.01,230,8
+PROV_RAVENNA,Romanha,"Ravenna, Forlì e San Marino",plains,north_italian:1,catholic:1,400,8
+PROV_GENOA,Gênova,Ligúria e Alessandria,hills,north_italian:1,catholic:1,1300,10
+ITA:Sassari,Sassari,"Sassari e Oristano, Sardenha",hills,south_italian:1,catholic:1,250,4
+PROV_SARDINIA,Sardenha,"Cagliari e Nuoro, Sardenha",hills,south_italian:1,catholic:1,290,4
+PROV_LUCCA,Lucca,Lucca,hills,north_italian:1,catholic:1,165,9
+PROV_FLORENCE,Florença,Florença e Arezzo,hills,north_italian:1,catholic:1,750,10
+PROV_SIENA,Siena,"Pisa, Livorno, Siena e Grosseto",hills,north_italian:0.98;jewish:0.02,catholic:0.98;jewish:0.02,700,8
+PROV_CALABRIA,Calábria,Calábria,mountains,south_italian:0.95;albanian:0.05,catholic:1,1050,4
+PROV_NAPLES,Nápoles,Campânia e Capitanata,hills,south_italian:1,catholic:1,2600,10
+PROV_BENEVENTO,Benevento,Benevento,hills,south_italian:1,catholic:1,25,5
+PROV_BARI,Bari,Apúlia e Basilicata,hills,south_italian:0.98;greek:0.02,catholic:1,1300,6
+PROV_PALERMO,Palermo,Sicília Ocidental,hills,south_italian:1,catholic:1,850,7
+PROV_MESSINA,Messina,Sicília Oriental,hills,south_italian:1,catholic:1,1150,7
+ITA:L'Aquila,Abruzos,Abruzos e Molise,mountains,south_italian:1,catholic:1,1150,4
+PROV_ROME,Roma,Lácio meridional,hills,south_italian:0.99;jewish:0.01,catholic:0.99;jewish:0.01,560,10
+PROV_ANCONA,Marcas,Marcas e Rieti,hills,north_italian:0.99;jewish:0.01,catholic:0.99;jewish:0.01,720,7
+PROV_PERUGIA,Úmbria,Úmbria e Viterbo,hills,north_italian:1,catholic:1,520,6
+PROV_TURIN,Turim,Piemonte e Vale de Aosta,hills,north_italian:0.95;french:0.05,catholic:0.98;protestant:0.02,1550,11
+PROV_MANTUA,Mântua,Brescia e Mântua,plains,north_italian:0.99;jewish:0.01,catholic:0.99;jewish:0.01,600,10
+PROV_MILAN,Milão,Lombardia,plains,north_italian:1,catholic:1,1750,12
+PROV_TRIESTE,Trieste,"Friul, Trieste e Ístria",hills,north_italian:0.6;slovene:0.3;croatian:0.1,catholic:0.99;jewish:0.01,850,9
+PROV_TRENTO,Trento,"Trentino-Alto Ádige, Itália",mountains,north_italian:0.65;german:0.35,catholic:1,450,6
+PROV_VENICE,Veneza,Veneza e Pádua,plains,north_italian:0.99;jewish:0.01,catholic:0.99;jewish:0.01,750,11
+PROV_VERONA,Verona,"Verona, Vicenza e Treviso",hills,north_italian:1,catholic:1,1050,10
+PROV_JERSEY,Ilhas do Canal,Jersey e Guernsey,coast,english:0.5;french:0.5,protestant:1,75,10
+PROV_LUXEMBOURG,Luxemburgo,Luxemburgo,hills,german:1,catholic:1,175,8
+PROV_TANGIER,Tânger,"Tânger, Tetuão e Rabat",hills,arab:0.7;berber:0.25;jewish:0.05,sunni:0.95;jewish:0.05,650,5
+PROV_FEZ,Fez,"Fez, Marrocos",hills,arab:0.6;berber:0.35;jewish:0.05,sunni:0.95;jewish:0.05,550,5
+MAR:Taza - Al Hoceima - Taounate,Rife,"Taza e Al Hoceima, Marrocos",mountains,berber:0.85;arab:0.15,sunni:1,450,2
+MAR:Tadla - Azilal,Tadla e Chauia,"Casablanca, Doukkala e Tadla",plains,arab:0.6;berber:0.4,sunni:0.98;jewish:0.02,600,3
+MAR:Meknès - Tafilalet,Mequinez e Tafilalt,"Meknès e Tafilalt, Marrocos",mountains,berber:0.6;arab:0.35;jewish:0.05,sunni:0.95;jewish:0.05,450,3
+MAR:Oriental,Oujda,"Oriental, Marrocos",desert,arab:0.6;berber:0.4,sunni:1,200,2
+MAR:Souss - Massa - Draâ,Sus e Drá,"Souss-Massa e Drâa, Marrocos",mountains,berber:0.85;arab:0.12;jewish:0.03,sunni:0.97;jewish:0.03,500,2
+PROV_MARRAKESH,Marrakech,"Marrakech, Marrocos",plains,berber:0.55;arab:0.4;jewish:0.05,sunni:0.95;jewish:0.05,600,4
+MAR:Guelmim - Es-Semara,Uad Nun,"Guelmim, Marrocos",desert,arab:0.6;berber:0.4,sunni:1,60,1
+PROV_MALTA,Malta,Malta,coast,maltese:1,catholic:1,120,8
+PROV_THE_HAGUE,Haia,"Holanda do Sul, Brabante e Zelândia",plains,dutch:1,catholic:0.53;protestant:0.45;jewish:0.02,1075,13
+PROV_AMSTERDAM,Amsterdã,"Holanda do Norte, Utrecht e Gueldres",plains,dutch:0.97;jewish:0.03,protestant:0.55;catholic:0.41;jewish:0.04,1150,14
+NLD:Friesland,Frísia,"Frísia, Groninga e Overijssel",plains,dutch:1,protestant:0.85;catholic:0.13;jewish:0.02,680,10
+NOR:Finnmark,Finnmark,"Finnmark, Noruega",mountains,sami:0.4;norwegian:0.4;finnish:0.2,protestant:1,15,1
+NOR:Nordland,Nordland,"Nordland, Noruega",mountains,norwegian:0.9;sami:0.1,protestant:1,63,3
+NOR:Troms,Tromsø,"Troms, Noruega",mountains,norwegian:0.75;sami:0.2;finnish:0.05,protestant:1,36,2
+NOR:Møre og Romsdal,Romsdal,"Møre og Romsdal, Noruega",mountains,norwegian:1,protestant:1,77,4
+PROV_TRONDHEIM,Trondheim,"Sør-Trøndelag, Noruega",mountains,norwegian:1,protestant:1,86,6
+NOR:Aust-Agder,Nedenes,"Aust-Agder, Noruega",mountains,norwegian:1,protestant:1,54,4
+PROV_BERGEN,Bergen,"Hordaland, Noruega",mountains,norwegian:1,protestant:1,104,7
+NOR:Rogaland,Stavanger e Agder,"Rogaland e Vest-Agder, Noruega",mountains,norwegian:1,protestant:1,126,5
+NOR:Sogn og Fjordane,Sogn,"Sogn og Fjordane, Noruega",mountains,norwegian:1,protestant:1,68,3
+NOR:Buskerud,Buskerud,"Buskerud, Noruega",forest,norwegian:1,protestant:1,72,5
+NOR:Hedmark,Hedemarken,"Hedmark, Noruega",forest,norwegian:1,protestant:1,90,4
+NOR:Oppland,Oppland,"Oppland, Noruega",mountains,norwegian:1,protestant:1,95,4
+PROV_CHRISTIANIA,Cristiânia,"Oslo, Akershus e Østfold",hills,norwegian:1,protestant:1,180,8
+NOR:Telemark,Telemark e Jarlsberg,"Telemark e Vestfold, Noruega",forest,norwegian:1,protestant:1,130,5
+NOR:Nord-Trøndelag,Trøndelag do Norte,"Nord-Trøndelag, Noruega",forest,norwegian:0.95;sami:0.05,protestant:1,58,3
+PRT:Beja,Algarve,Faro e Beja,hills,portuguese:1,catholic:1,300,4
+PRT:Évora,Alentejo,Évora e Santarém,plains,portuguese:1,catholic:1,290,5
+PROV_LISBON,Lisboa,"Lisboa, Setúbal e Leiria",hills,portuguese:1,catholic:1,560,11
+PRT:Bragança,Minho e Trás-os-Montes,"Braga, Viana, Vila Real e Bragança",mountains,portuguese:1,catholic:1,820,6
+PRT:Castelo Branco,Beira Baixa,Castelo Branco e Portalegre,hills,portuguese:1,catholic:1,235,4
+PRT:Guarda,Beira Alta,Guarda e Viseu,mountains,portuguese:1,catholic:1,520,5
+PROV_PORTO,Porto,"Porto, Aveiro e Coimbra",hills,portuguese:1,catholic:1,850,9
+ROU:Arad,Arad,"Arad e Hunedoara, Romênia",hills,romanian:0.65;hungarian:0.25;german:0.1,orthodox:0.65;catholic:0.2;protestant:0.15,500,4
+PROV_TEMESVAR,Temesvár,"Banato, Romênia",plains,romanian:0.45;german:0.3;serbian:0.25,orthodox:0.65;catholic:0.35,650,6
+PROV_KLAUSENBURG,Klausenburg,"Cluj e Bihor, Romênia",hills,romanian:0.55;hungarian:0.4;jewish:0.05,catholic:0.4;orthodox:0.3;protestant:0.3,750,5
+HUN:Szabolcs-Szatmár-Bereg,Szatmár,Szabolcs-Szatmár e Satu Mare,plains,hungarian:0.6;romanian:0.3;ukrainian:0.1,catholic:0.55;protestant:0.35;orthodox:0.1,750,4
+PROV_HERMANNSTADT,Hermannstadt,"Sibiu e Alba, Romênia",mountains,romanian:0.6;german:0.3;hungarian:0.1,orthodox:0.4;protestant:0.35;catholic:0.25,450,6
+PROV_KRONSTADT,Kronstadt,"Brașov e Mureș, Romênia",mountains,hungarian:0.45;romanian:0.4;german:0.15,protestant:0.4;catholic:0.35;orthodox:0.25,600,6
+ROU:Suceava,Suceava e Csík,"Suceava e Harghita, Romênia",mountains,romanian:0.55;hungarian:0.4;jewish:0.05,orthodox:0.5;catholic:0.45;jewish:0.05,300,3
+PROV_KONIGSBERG,Königsberg,Kaliningrado e Klaipėda,plains,german:0.82;lithuanian:0.16;jewish:0.02,protestant:0.96;catholic:0.02;jewish:0.02,650,8
+PROV_NEUSATZ,Bácska,Voivodina e Osijek,plains,serbian:0.4;german:0.3;hungarian:0.3,catholic:0.6;orthodox:0.35;protestant:0.05,650,6
+PROV_PRESSBURG,Pressburg,Bratislava e Burgenland,plains,slovak:0.4;hungarian:0.35;german:0.25,catholic:0.85;protestant:0.12;jewish:0.03,700,9
+SVK:Banskobystrický,Neusohl,"Banská Bystrica, Eslováquia",mountains,slovak:0.6;hungarian:0.35;german:0.05,catholic:0.7;protestant:0.3,400,5
+SVK:Žilinský,Orava e Teschen,Žilina e Bielsko-Biała,mountains,polish:0.5;slovak:0.45;german:0.05,catholic:0.92;protestant:0.05;jewish:0.03,950,5
+CZE:Moravskoslezský,Silésia Austríaca,"Ostrava, Zlín e Trenčín",hills,czech:0.6;german:0.25;slovak:0.15,catholic:0.93;protestant:0.05;jewish:0.02,800,8
+PROV_KASCHAU,Kaschau,Košice e Miskolc,hills,hungarian:0.5;slovak:0.42;jewish:0.08,catholic:0.75;protestant:0.17;jewish:0.08,850,6
+SVK:Prešov,Eperjes e Przemyśl,Prešov e Przemyśl,hills,slovak:0.35;ukrainian:0.35;polish:0.3,catholic:0.9;jewish:0.08;protestant:0.02,1000,4
+PROV_LAIBACH,Laibach,"Liubliana, Eslovênia",mountains,slovene:0.9;german:0.1,catholic:1,650,6
+SWE:Gävleborg,Hälsingland,"Gävleborg, Suécia",forest,swedish:1,protestant:1,125,5
+SWE:Jönköping,Jönköping e Halland,"Jönköping e Halland, Suécia",forest,swedish:1,protestant:1,230,6
+SWE:Kalmar,Kalmar,"Kalmar, Suécia",forest,swedish:1,protestant:1,185,5
+SWE:Dalarna,Dalecárlia,"Dalarna, Suécia",forest,swedish:1,protestant:1,140,4
+SWE:Kronoberg,Kronoberg e Blekinge,"Kronoberg e Blekinge, Suécia",forest,swedish:1,protestant:1,220,5
+SWE:Orebro,Närke,"Örebro, Suécia",forest,swedish:1,protestant:1,125,6
+SWE:Östergötland,Gotalândia Oriental,"Östergötland, Suécia",plains,swedish:1,protestant:1,180,7
+SWE:Värmland,Vermelândia,"Värmland, Suécia",forest,swedish:1,protestant:1,215,5
+SWE:Jämtland,Jemtlândia,"Jämtland, Suécia",forest,swedish:0.95;sami:0.05,protestant:1,45,3
+SWE:Norrbotten (1/3),Lapônia de Torne,"Kiruna, Suécia",mountains,sami:0.5;finnish:0.3;swedish:0.2,protestant:1,5,1
+SWE:Norrbotten (2/3),Lapônia de Lule,"Jokkmokk e Arjeplog, Suécia",mountains,sami:0.5;swedish:0.5,protestant:1,5,1
+SWE:Norrbotten (3/3),Norrbotten,"Luleå e Haparanda, Suécia",forest,swedish:0.75;finnish:0.2;sami:0.05,protestant:1,40,3
+SWE:Västernorrland,Angermânia,"Västernorrland, Suécia",forest,swedish:1,protestant:1,100,4
+SWE:Västerbotten (1/2),Lapônia de Ume,"Lycksele e Storuman, Suécia",forest,swedish:0.65;sami:0.35,protestant:1,10,2
+SWE:Västerbotten (2/2),Västerbotten,"Umeå e Skellefteå, Suécia",forest,swedish:1,protestant:1,50,3
+SWE:Gotland,Gotlândia,"Gotland, Suécia",coast,swedish:1,protestant:1,43,5
+PROV_STOCKHOLM,Estocolmo,Estocolmo e Södermanland,plains,swedish:1,protestant:1,300,10
+SWE:Uppsala,Upsália,"Uppsala e Västmanland, Suécia",plains,swedish:1,protestant:1,180,7
+PROV_GOTHENBURG,Gotemburgo,"Västra Götaland, Suécia",plains,swedish:1,protestant:1,570,8
+PROV_SCANIA,Escânia,"Skåne, Suécia",plains,swedish:1,protestant:1,405,8
+TUN:Siliana,Béja,"Béja, Jendouba e Siliana, Tunísia",hills,arab:0.85;berber:0.15,sunni:1,140,3
+PROV_TUNIS,Túnis,"Túnis, Bizerta e Nabeul",plains,arab:0.9;jewish:0.06;berber:0.04,sunni:0.92;jewish:0.06;catholic:0.02,300,6
+TUN:Kassérine,Kef,"Le Kef e Kasserine, Tunísia",hills,arab:0.8;berber:0.2,sunni:1,80,2
+TUN:Gafsa,Djerid,"Gafsa e Tozeur, Tunísia",desert,arab:0.9;berber:0.1,sunni:1,50,2
+TUN:Médenine,Gabès e Djerba,"Gabès, Médenine e Djerba",desert,arab:0.7;berber:0.25;jewish:0.05,sunni:0.8;other:0.15;jewish:0.05,110,3
+TUN:Sfax,Sfax e Kairouan,"Sfax e Kairouan, Tunísia",plains,arab:1,sunni:0.99;jewish:0.01,150,4
+TUN:Mahdia,Sahel tunisino,"Sousse, Monastir e Mahdia",plains,arab:0.98;jewish:0.02,sunni:0.98;jewish:0.02,170,4
+TUN:Kebili,Nefzaoua,"Kebili, Tunísia",desert,arab:0.85;berber:0.15,sunni:1,20,1
+TUN:Tataouine,Tataouine,"Tataouine, Tunísia",desert,berber:0.5;arab:0.5,sunni:1,10,1
+PROV_CZERNOWITZ,Bucovina,Chernivtsi e Maramureș,mountains,romanian:0.5;ukrainian:0.4;jewish:0.1,orthodox:0.62;catholic:0.28;jewish:0.1,650,3
+UKR:Ivano-Frankivs'k,Stanislau,"Ivano-Frankivsk, Ucrânia",hills,ukrainian:0.7;polish:0.18;jewish:0.12,catholic:0.88;jewish:0.12,650,4
+PROV_LEMBERG,Lemberg,"Lviv, Ucrânia",plains,ukrainian:0.55;polish:0.33;jewish:0.12,catholic:0.88;jewish:0.12,1150,6
+UKR:Ternopil',Tarnopol,"Ternopil, Ucrânia",plains,ukrainian:0.6;polish:0.28;jewish:0.12,catholic:0.88;jewish:0.12,700,4
+UKR:Transcarpathia,Munkács,"Transcarpátia, Ucrânia",mountains,ukrainian:0.65;hungarian:0.25;jewish:0.1,catholic:0.85;jewish:0.1;protestant:0.05,350,3
+PROV_BERLIN,Berlim,"Berlim, Brandemburgo oriental e Pomerânia",plains,german:0.98;jewish:0.02,protestant:0.96;catholic:0.02;jewish:0.02,1050,15
+DEU:Ravensburg,Alta Suábia,"Reutlingen, Tübingen e Alta Suábia",hills,german:1,catholic:0.6;protestant:0.4,700,7
+DEU:Birkenfeld,Birkenfeld,Birkenfeld,hills,german:1,protestant:0.8;catholic:0.2,30,5
+PROV_BRUNSWICK,Brunswick,Braunschweig e Wolfenbüttel,plains,german:1,protestant:0.98;catholic:0.02,260,9
+PROV_BREMEN,Bremen,Bremen,coast,german:1,protestant:0.98;catholic:0.02,75,12
+PROV_DARMSTADT,Darmstadt,Starkenburg,hills,german:0.97;jewish:0.03,protestant:0.7;catholic:0.27;jewish:0.03,300,9
+PROV_DESSAU,Anhalt,Dessau e Anhalt,plains,german:0.98;jewish:0.02,protestant:0.98;jewish:0.02,160,8
+PROV_DRESDEN,Dresden,Dresden e Alta Lusácia,hills,german:1,protestant:0.97;catholic:0.03,750,12
+PROV_DUSSELDORF,Düsseldorf,Baixo Reno e Ruhr ocidental,plains,german:0.98;dutch:0.02,catholic:0.75;protestant:0.24;jewish:0.01,530,14
+PROV_ERFURT,Saxônia Prussiana,Saxônia-Anhalt e norte da Turíngia,plains,german:1,protestant:0.88;catholic:0.12,1100,9
+PROV_FRANKFURT,Frankfurt,Frankfurt am Main,plains,german:0.92;jewish:0.08,protestant:0.75;catholic:0.17;jewish:0.08,65,14
+PROV_FREIBURG,Friburgo,Brisgóvia e Floresta Negra,mountains,german:1,catholic:0.85;protestant:0.15,450,8
+PROV_GOTHA,Turíngia,Turíngia meridional e oriental,hills,german:1,protestant:0.97;catholic:0.03,650,7
+PROV_HAMBURG,Hamburgo,Hamburgo,coast,german:0.96;jewish:0.04,protestant:0.95;jewish:0.04;catholic:0.01,190,15
+DEU:Schwandorf,Alto Palatinado,Alto Palatinado e Alta Francônia oriental,hills,german:1,catholic:0.8;protestant:0.2,800,6
+PROV_KARLSRUHE,Karlsruhe,Baden do Norte,hills,german:0.97;jewish:0.03,catholic:0.55;protestant:0.42;jewish:0.03,850,10
+PROV_KASSEL,Kassel,"Hesse do Norte, Fulda e Waldeck",hills,german:0.97;jewish:0.03,protestant:0.82;catholic:0.15;jewish:0.03,720,7
+PROV_HOLSTEIN,Holstein,Holstein Oriental e Lauenburg,plains,german:1,protestant:1,330,8
+PROV_KOBLENZ,Coblença,Koblenz e Hunsrück,hills,german:1,catholic:0.7;protestant:0.28;jewish:0.02,480,10
+PROV_COLOGNE,Colônia,"Colônia, Wuppertal e Dortmund",plains,german:1,catholic:0.62;protestant:0.37;jewish:0.01,900,15
+PROV_LEIPZIG,Leipzig,"Leipzig, Chemnitz e Erzgebirge",hills,german:1,protestant:0.99;catholic:0.01,1000,13
+PROV_LUBECK,Lübeck,Lübeck,coast,german:1,protestant:1,45,10
+PROV_MAGDEBURG,Magdeburgo,Potsdam e Magdeburgo,plains,german:1,protestant:0.97;catholic:0.03,720,10
+PROV_MAINZ,Mainz,Hesse Renana,plains,german:0.97;jewish:0.03,catholic:0.55;protestant:0.42;jewish:0.03,220,10
+DEU:Traunstein,Baixa Baviera,Baixa Baviera e Alta Baviera oriental,hills,german:1,catholic:0.99;protestant:0.01,800,6
+PROV_MUNICH,Munique,Alta Baviera e Suábia bávara,plains,german:1,catholic:0.9;protestant:0.1,1050,9
+PROV_MUNSTER,Münster,Vestfália oriental e Lippe,plains,german:1,catholic:0.72;protestant:0.27;jewish:0.01,750,9
+DEU:Görlitz,Lusácia,Lusácia e Wittenberg,plains,german:1,protestant:0.95;catholic:0.05,760,7
+PROV_NUREMBERG,Nuremberg,Média Francônia,hills,german:0.98;jewish:0.02,protestant:0.7;catholic:0.28;jewish:0.02,550,10
+PROV_OLDENBURG,Oldemburgo,Oldemburgo,marsh,german:1,protestant:0.75;catholic:0.25,235,6
+PROV_OSNABRUCK,Osnabrück,"Osnabrück, Frísia Oriental e Stade",marsh,german:1,protestant:0.7;catholic:0.3,800,6
+PROV_HELIGOLAND,Heligoland,"Helgoland, Alemanha",coast,german:1,protestant:1,2,6
+PROV_HANOVER,Hanôver,"Hanôver, Göttingen e Lüneburg",plains,german:1,protestant:0.85;catholic:0.14;jewish:0.01,900,8
+PROV_SCHLESWIG,Schleswig,Schleswig e Holstein Ocidental,plains,german:0.6;danish:0.4,protestant:1,500,7
+PROV_SCHWERIN,Mecklemburgo,Mecklemburgo,plains,german:1,protestant:1,580,6
+PROV_SIGMARINGEN,Hohenzollern,Sigmaringen,hills,german:1,catholic:1,60,5
+PROV_SPEYER,Palatinado,Palatinado e Sarre oriental,hills,german:0.98;jewish:0.02,protestant:0.55;catholic:0.43;jewish:0.02,560,9
+PROV_STUTTGART,Estugarda,Estugarda e Württemberg oriental,hills,german:1,protestant:0.75;catholic:0.25,950,10
+PROV_AACHEN,Aachen,"Aachen, Bonn e Sauerland",hills,german:0.97;walloon:0.03,catholic:0.75;protestant:0.24;jewish:0.01,800,13
+PROV_TRIER,Trier,Trier e Sarre,hills,german:1,catholic:0.92;protestant:0.06;jewish:0.02,440,9
+PROV_WEIMAR,Weimar,"Weimar, Jena e Eisenach",hills,german:1,protestant:0.95;catholic:0.05,245,8
+DEU:Vogelsbergkreis,Alto Hesse,Gießen e Wetterau,hills,german:0.97;jewish:0.03,protestant:0.9;catholic:0.07;jewish:0.03,280,7
+PROV_WIESBADEN,Nassau,"Wiesbaden, Taunus e Westerwald",hills,german:0.98;jewish:0.02,protestant:0.55;catholic:0.43;jewish:0.02,390,8
+PROV_WURZBURG,Würzburg,Baixa Francônia e Bamberg,hills,german:0.97;jewish:0.03,catholic:0.75;protestant:0.22;jewish:0.03,650,8
+DEU:Märkisch-Oderland,Neumark,Frankfurt (Oder) e Lubúsquia,plains,german:0.85;polish:0.13;jewish:0.02,protestant:0.82;catholic:0.16;jewish:0.02,620,7
+POL:powiat opolski,Oppeln,"Alta Silésia, Polônia",plains,polish:0.55;german:0.42;jewish:0.03,catholic:0.88;protestant:0.1;jewish:0.02,950,7
+POL:powiat olsztyński,Marienwerder,"Olsztyn, Grudziądz e Kwidzyn, Polônia",plains,german:0.52;polish:0.45;jewish:0.03,catholic:0.52;protestant:0.45;jewish:0.03,580,5
+PROV_STETTIN,Stettin,Pomerânia Anterior e Szczecin,plains,german:1,protestant:0.98;catholic:0.01;jewish:0.01,620,9
+POL:powiat słupski,Köslin,"Pomerânia Central, Polônia",plains,german:0.75;polish:0.25,protestant:0.7;catholic:0.3,330,5
+POL:powiat czarnkowsko-trzcianecki,Netze,"Piła e Pomerânia Ocidental, Polônia",plains,german:0.65;polish:0.3;jewish:0.05,protestant:0.57;catholic:0.38;jewish:0.05,480,5
+POL:powiat szczycieński,Masúria,"Vármia-Masúria oriental, Polônia",forest,polish:0.5;german:0.5,protestant:0.75;catholic:0.25,520,4
+PROV_BRESLAU,Breslau,"Baixa Silésia, Polônia",plains,german:0.86;polish:0.11;jewish:0.03,protestant:0.52;catholic:0.45;jewish:0.03,1100,10
+PROV_POSEN,Posen,"Poznań e Glogau, Polônia",plains,polish:0.55;german:0.38;jewish:0.07,catholic:0.6;protestant:0.33;jewish:0.07,900,7
+PROV_TARNOW,Tarnów,Pequena Polônia oriental,hills,polish:0.86;jewish:0.09;ukrainian:0.05,catholic:0.91;jewish:0.09,1250,5
+PROV_DANZIG,Danzig,"Gdańsk, Bydgoszcz e Toruń",plains,german:0.55;polish:0.4;jewish:0.05,catholic:0.5;protestant:0.45;jewish:0.05,820,8

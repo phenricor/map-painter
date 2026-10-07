@@ -1,0 +1,233 @@
+[
+  {
+    "id": "NAS.historical.survive_in_confederation",
+    "state": "NAS",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver na Confederação",
+    "text": "Nassau vive das águas de Wiesbaden e de Ems e do vinho do Reno. O duque deve preservar o pequeno Estado entre Frankfurt e a Prússia renana.",
+    "themes": [
+      "dynastic",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "federal_loyalty",
+        "title": "Fiel à Dieta federal",
+        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "NAS",
+            "AUS",
+            "confederation"
+          ],
+          [
+            "relations",
+            "NAS",
+            "AUS",
+            30
+          ],
+          [
+            "relations",
+            "NAS",
+            "PRU",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
+      },
+      {
+        "id": "domestic_order",
+        "title": "Ordem interna",
+        "description": "O governo é estável e as agitações contidas.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "NAS",
+            30
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "NAS",
+              "liberal",
+              60
+            ]
+          ]
+        ],
+        "requires": [
+          "federal_loyalty"
+        ],
+        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
+      },
+      {
+        "id": "prosperity",
+        "title": "As termas e o vinho",
+        "description": "A economia cresce com o comércio alemão.",
+        "condition": [
+          "industryTotal",
+          "NAS",
+          1.2
+        ],
+        "requires": [],
+        "hint": "Wiesbaden e Ems atraem a aristocracia europeia."
+      },
+      {
+        "id": "survive",
+        "title": "O Estado sobrevive",
+        "description": "Independente e soberano depois das guerras alemãs.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "NAS"
+          ],
+          [
+            "owns",
+            "NAS",
+            "PROV_WIESBADEN"
+          ],
+          [
+            "dateAfter",
+            "1867-01"
+          ]
+        ],
+        "requires": [
+          "federal_loyalty",
+          "domestic_order"
+        ],
+        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.5,
+      "reform": 0.35,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "NAS.alt.align_with_austria",
+    "state": "NAS",
+    "historical": false,
+    "weight": 1,
+    "title": "Alinhar com a Áustria",
+    "text": "O duque Adolfo é amigo de Viena. Contra a Prússia que cerca Nassau pelo norte, a Áustria é o protetor natural.",
+    "themes": [
+      "dynastic",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "vienna_friendship",
+        "title": "Amizade com Viena",
+        "description": "Relações estreitas com a Áustria.",
+        "condition": [
+          "relations",
+          "NAS",
+          "AUS",
+          50
+        ],
+        "requires": [],
+        "hint": "Casamentos dinásticos e votos fiéis na Dieta."
+      },
+      {
+        "id": "austrian_pact",
+        "title": "O pacto com Viena",
+        "description": "Um tratado militar com a Áustria.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "NAS",
+            "AUS",
+            "alliance"
+          ],
+          [
+            "treaty",
+            "NAS",
+            "AUS",
+            "defensive_pact"
+          ]
+        ],
+        "requires": [
+          "vienna_friendship"
+        ],
+        "hint": "Uma crise na Confederação provocada por Berlim."
+      },
+      {
+        "id": "no_little_germany",
+        "title": "Nenhuma Pequena Alemanha",
+        "description": "A Prússia não unifica a Alemanha sozinha.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "germany",
+            "AUS"
+          ],
+          [
+            "and",
+            [
+              "independent",
+              "NAS"
+            ],
+            [
+              "relations",
+              "NAS",
+              "AUS",
+              60
+            ],
+            [
+              "not",
+              [
+                "formed",
+                "germany",
+                "PRU"
+              ]
+            ],
+            [
+              "dateAfter",
+              "1867-01"
+            ]
+          ]
+        ],
+        "requires": [
+          "austrian_pact"
+        ],
+        "hint": "Uma vitória austríaca na guerra alemã, ou uma Prússia contida pela França."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "BAV"
+      ],
+      "contain": [
+        "PRU"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.3,
+      "reform": 0.2,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "PRU"
+    ],
+    "targets": []
+  }
+]

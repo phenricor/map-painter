@@ -1,0 +1,918 @@
+import { useEffect, useState } from 'react';
+import type { BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
+import { useGame, useView } from '../game/GameContext';
+import type { StateTab, StateV } from '../game/types';
+import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, pop, signed, toneOf } from '../lib/format';
+import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
+import { Icon } from './icons';
+import { WarCard } from './WarCard';
+
+const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
+  { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
+  { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
+  { id: 'government', label: 'Governo e reformas', min: 2, icon: 'government' },
+  { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
+  { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
+  { id: 'military', label: 'Militar', min: 2, icon: 'military' },
+  { id: 'diplomacy', label: 'Diplomacia', min: 1, icon: 'diplomacy' },
+  { id: 'characters', label: 'Personagens', min: 1, icon: 'characters' },
+  { id: 'colonies', label: 'Colônias', min: 2, icon: 'colonies' },
+  { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
+];
+
+export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
+  const g = useGame();
+  const s = useView((e) => e.stateInfo(props.id), [props.id]);
+  const [tab, setTab] = useState<StateTab>(props.tab ?? 'overview');
+  useEffect(() => setTab(props.tab ?? 'overview'), [props.id, props.tab]);
+  if (!s) return <div className="pad quiet">Carregando…</div>;
+  const tabs = ALL_TABS.filter((t) => (!t.playerOnly || s.isPlayer) && s.visibility >= t.min);
+  const cur = tabs.some((t) => t.id === tab) ? tab : 'overview';
+  return (
+    <div className="state">
+      <header className="ph">
+        <h2>
+          <Swatch color={s.color} size={14} /> {s.name}
+        </h2>
+        <p className="small quiet">
+          <Icon name={s.tier} /> {TIER_PT_ONE[s.tier] ?? s.tier}, <Icon name="government" /> {s.government}
+          {s.overlord ? `, vassalo de ${s.overlord}` : ''}
+        </p>
+        {!s.isPlayer && (
+          <p className="small">
+            Relações {signed(s.relation, 0)}
+            {s.attitude && (
+              <>
+                {' '}
+                — <span className={`att ${toneOf(s.attitude)}`}>{s.attitude}</span>
+                {s.attitudeWhy ? `: ${s.attitudeWhy}` : ''}
+              </>
+            )}
+          </p>
+        )}
+        {!s.isPlayer && s.visibility < 3 && <p className="small quiet">{s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Informação parcial; relações acima de 50 abrem tudo.'}</p>}
+      </header>
+      <Tabs tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} value={cur} onChange={setTab} />
+      <div className="tab-body">
+        {cur === 'overview' && <Overview s={s} />}
+        {cur === 'rise' && <Rise />}
+        {cur === 'government' && <Government s={s} />}
+        {cur === 'movements' && <Movements s={s} />}
+        {cur === 'economy' && <Economy s={s} />}
+        {cur === 'military' && <Military s={s} />}
+        {cur === 'diplomacy' && (s.isPlayer ? <DiplomacyTab initialTarget={props.target} /> : <ForeignDiplomacy s={s} />)}
+        {cur === 'characters' && <Characters s={s} />}
+        {cur === 'colonies' && <Colonies s={s} />}
+        {cur === 'nations' && <Nations s={s} />}
+      </div>
+      {!s.isPlayer && (
+        <footer className="panel-foot row gap">
+          <button className="btn small" onClick={() => g.openAudience(s.id)}>
+            Audiência
+          </button>
+          <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: s.id })}>
+            Ações diplomáticas
+          </button>
+        </footer>
+      )}
+    </div>
+  );
+}
+
+function Overview({ s }: { s: StateV }) {
+  return (
+    <>
+      {s.ruler && (
+        <div className="ruler">
+          <span className="label">Governante</span>
+          <b>{s.ruler.name}</b>, {s.ruler.age} anos
+          {s.ruler.traits.length > 0 && <p className="small quiet">{s.ruler.traits.join(', ')}</p>}
+        </div>
+      )}
+      <dl className="facts">
+        <div>
+          <dt>Ideologia no poder</dt>
+          <dd>{s.ideology}</dd>
+        </div>
+        <div>
+          <dt>Capital</dt>
+          <dd>{s.capital ?? '—'}</dd>
+        </div>
+        <div>
+          <dt>Províncias</dt>
+          <dd>{s.provinces}</dd>
+        </div>
+        <div>
+          <dt>População</dt>
+          <dd>{pop(s.population)}</dd>
+        </div>
+        <div>
+          <dt>Cultura</dt>
+          <dd>{s.culture}</dd>
+        </div>
+        <div>
+          <dt>Religião</dt>
+          <dd>{s.religion}</dd>
+        </div>
+      </dl>
+      {s.treasury !== undefined && (
+        <div className="three">
+          <Tip tip={<span className="bd">Receita {n1(s.income)} − despesa {n1(s.expenses)} por mês</span>}>
+            <span className="big-stat">
+              <span className="v">{n0(s.treasury)}</span>
+              <span className="k">tesouro</span>
+            </span>
+          </Tip>
+          <span className="big-stat">
+            <span className={`v ${(s.income ?? 0) - (s.expenses ?? 0) < 0 ? 'neg' : 'pos'}`}>{signed((s.income ?? 0) - (s.expenses ?? 0))}</span>
+            <span className="k">por mês</span>
+          </span>
+          <span className="big-stat">
+            <span className="v">{n0(s.debt)}</span>
+            <span className="k">dívida</span>
+          </span>
+        </div>
+      )}
+      <div className="meters">
+        <Row label="Estabilidade" v={s.stability} min={-100} />
+        <Row label="Legitimidade" v={s.legitimacy} />
+        <Row label="Prestígio" v={s.prestige} max={Math.max(100, s.prestige)} />
+        <Row label="Infâmia" v={s.infamy} bad />
+        {s.atWar && <Row label="Exaustão de guerra" v={s.warExhaustion} bad />}
+      </div>
+      {s.treaties.length > 0 && (
+        <>
+          <h4>Tratados</h4>
+          <ul className="plain small">
+            {s.treaties.map((t) => (
+              <li key={t.id}>
+                <Icon name={t.type in TREATY_ICON ? TREATY_ICON[t.type] : 'treaty'} /> <b>{t.name || t.typeName}</b> — {t.members.join(', ')}
+                {t.expires ? <span className="quiet"> (até {t.expires})</span> : null}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {s.vassals.length > 0 && <p className="small">Vassalos: {s.vassals.join(', ')}</p>}
+      {s.casusBelli.length > 0 && <p className="small">Casus belli contra este Estado: {s.casusBelli.map((c) => `${c.type} (até ${c.expires})`).join('; ')}</p>}
+      {s.ambition && !s.isPlayer && (
+        <div className="their-amb">
+          <span className="label">Ambição</span>
+          <b>{s.ambition.title}</b>
+          <p className="small serif">{s.ambition.text}</p>
+          <Meter value={s.ambition.progress * 100} tone="gilt" />
+        </div>
+      )}
+    </>
+  );
+}
+
+const ROW_ICON: Record<string, string> = { Estabilidade: 'stability', Legitimidade: 'legitimacy', Prestígio: 'prestige', Infâmia: 'infamy', 'Exaustão de guerra': 'exhaustion' };
+function Row({ label, v, max = 100, min = 0, bad }: { label: string; v: number; max?: number; min?: number; bad?: boolean }) {
+  return (
+    <div className="meter-row">
+      <span>
+        {ROW_ICON[label] && <Icon name={ROW_ICON[label]} />} {label}
+      </span>
+      <Meter value={v - min} max={max - min} tone={bad ? (v > 50 ? 'bad' : 'ink') : v < 0 ? 'bad' : 'ink'} label={label} />
+      <span className="num">{v}</span>
+    </div>
+  );
+}
+
+function Government({ s }: { s: StateV }) {
+  const g = useGame();
+  return (
+    <>
+      <p className="small">
+        {s.government[0].toUpperCase() + s.government.slice(1)}, ideologia {s.ideology}.
+      </p>
+      <ul className="reforms">
+        {s.reforms.map((r) => (
+          <li key={r.id}>
+            <span className="r-name">{r.name}</span>
+            <span className="pips" aria-label={`nível ${r.level}`}>
+              {[1, 2, 3].map((i) => (
+                <i key={i} className={i <= r.level ? 'on' : ''} />
+              ))}
+            </span>
+            {s.isPlayer && (
+              <span className="r-act">
+                <Tip tip={<span className="bd">Chance de o governo aprovar a redução: {r.chanceDown}%</span>}>
+                  <button className="btn tiny" disabled={r.level <= 0 || r.wait > 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: -1 })} aria-label={`Reduzir ${r.name}`}>
+                    −1 <small>{r.chanceDown}%</small>
+                  </button>
+                </Tip>
+                <Tip tip={<span className="bd">Chance de o governo aprovar o avanço: {r.chanceUp}%</span>}>
+                  <button className="btn tiny" disabled={r.level >= 3 || r.wait > 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: 1 })} aria-label={`Avançar ${r.name}`}>
+                    +1 <small>{r.chanceUp}%</small>
+                  </button>
+                </Tip>
+                {r.wait > 0 && <span className="small quiet"> nova proposta em {r.wait} m</span>}
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {s.isPlayer && <p className="small quiet">Cada proposta mexe com facções: quem ganha agradece, quem perde se organiza.</p>}
+    </>
+  );
+}
+
+function Movements({ s }: { s: StateV }) {
+  const g = useGame();
+  if (!s.movements.length) return <Empty>Nenhum movimento organizado.</Empty>;
+  return (
+    <ul className="movements">
+      {s.movements.map((m) => (
+        <li key={m.id}>
+          <div className="row between">
+            <b>{m.name}</b>
+            <span className="small quiet">
+              {MOVEMENT_KIND_PT[m.kind] ?? m.kind}, quer {MOVEMENT_GOAL_PT[m.goal] ?? m.goal}
+            </span>
+          </div>
+          <div className="meter-row">
+            <span>Força</span>
+            <Meter value={m.strength} tone={m.strength > 60 ? 'bad' : 'ink'} />
+            <span className="num">{m.strength}</span>
+          </div>
+          <div className="meter-row">
+            <span>Radicalismo</span>
+            <Meter value={m.radicalism} tone={m.radicalism > 60 ? 'bad' : 'ink'} />
+            <span className="num">{m.radicalism}</span>
+          </div>
+          <p className="small quiet">
+            {m.leader ? `Liderado por ${m.leader}. ` : ''}Presente em {m.provinces} províncias.
+          </p>
+          {s.isPlayer && (
+            <Tip tip={<span className="bd">Reprimir enfraquece o movimento se der certo, mas radicaliza e custa estabilidade se falhar.</span>}>
+              <button className="btn small ghost" disabled={m.wait > 0} onClick={() => g.act({ type: 'movement.repress', movement: m.id })}>
+                Reprimir{m.wait > 0 ? ` (em ${m.wait} m)` : ''}
+              </button>
+            </Tip>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Economy({ s }: { s: StateV }) {
+  const g = useGame();
+  const t = g.views.top;
+  if (!s.isPlayer)
+    return (
+      <dl className="facts">
+        <div>
+          <dt>Tesouro</dt>
+          <dd>{n0(s.treasury)}</dd>
+        </div>
+        <div>
+          <dt>Receita/mês</dt>
+          <dd>{n1(s.income)}</dd>
+        </div>
+        <div>
+          <dt>Despesa/mês</dt>
+          <dd>{n1(s.expenses)}</dd>
+        </div>
+        <div>
+          <dt>Dívida</dt>
+          <dd>{n0(s.debt)}</dd>
+        </div>
+        <div>
+          <dt>Indústria</dt>
+          <dd>{s.industry}</dd>
+        </div>
+        <div>
+          <dt>Alfabetização</dt>
+          <dd>{s.literacy}%</dd>
+        </div>
+      </dl>
+    );
+  const pr = s.budgetPriorities!;
+  const setPr = (k: keyof BudgetPriorities, v: 0 | 1 | 2) => g.act({ type: 'budget.set', priorities: { ...pr, [k]: v } }, { quiet: true });
+  return (
+    <>
+      <div className="three">
+        <span className="big-stat">
+          <span className="v">{n1(t.income)}</span>
+          <span className="k">receita/mês</span>
+        </span>
+        <span className="big-stat">
+          <span className="v">{n1(t.expenses)}</span>
+          <span className="k">despesa/mês</span>
+        </span>
+        <span className="big-stat">
+          <span className="v">{n0(t.debt)}</span>
+          <span className="k">dívida</span>
+        </span>
+      </div>
+      <h4>Prioridades do orçamento</h4>
+      <ul className="prios">
+        {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => (
+          <li key={k}>
+            <span>{BUDGET_PT[k]}</span>
+            <span className="seg" role="radiogroup" aria-label={BUDGET_PT[k]}>
+              {([0, 1, 2] as const).map((v) => (
+                <button key={v} role="radio" aria-checked={pr[k] === v} className={pr[k] === v ? 'on' : ''} onClick={() => setPr(k, v)}>
+                  {['Mínima', 'Normal', 'Alta'][v]}
+                </button>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <h4>Impostos e tarifas</h4>
+      <ul className="prios">
+        {(['tax', 'tariff'] as const).map((k) => (
+          <li key={k}>
+            <span>{k === 'tax' ? 'Impostos' : 'Tarifas'}</span>
+            <span className="seg">
+              {(['low', 'medium', 'high'] as const).map((lv) => (
+                <button key={lv} className={(k === 'tax' ? s.taxLevel : s.tariffLevel) === lv ? 'on' : ''} onClick={() => g.act(k === 'tax' ? { type: 'tax.set', level: lv } : { type: 'tariff.set', level: lv })}>
+                  {LEVEL_PT[lv]}
+                </button>
+              ))}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <h4>Obras em andamento</h4>
+      {s.investments.length === 0 ? (
+        <Empty>Nenhuma. Clique numa província sua para investir.</Empty>
+      ) : (
+        <ul className="plain small">
+          {s.investments.map((i) => (
+            <li key={i.id}>
+              {INVEST_PT[i.kind] ?? i.kind} em {i.provinceName} — {i.monthsLeft} meses
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+function Military({ s }: { s: StateV }) {
+  const g = useGame();
+  const wars = g.views.wars.filter((w) => w.attackers.some((a) => a.id === s.id) || w.defenders.some((d) => d.id === s.id));
+  return (
+    <>
+      <dl className="facts">
+        <div>
+          <dt>
+            <Icon name="army" /> Exército
+          </dt>
+          <dd>{n0(s.army.size)} mil</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="quality" /> Qualidade
+          </dt>
+          <dd>{s.army.quality}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="doctrine" /> Doutrina
+          </dt>
+          <dd>{DOCTRINE_PT[s.army.doctrine] ?? s.army.doctrine}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="strength" /> Força efetiva
+          </dt>
+          <dd>{n0(s.army.strength)}</dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="navy" /> Marinha
+          </dt>
+          <dd>
+            {s.navy.ships} navios{s.navy.steam ? ', a vapor' : ''}
+          </dd>
+        </div>
+        <div>
+          <dt>
+            <Icon name="naval_quality" /> Qualidade naval
+          </dt>
+          <dd>{s.navy.quality}</dd>
+        </div>
+      </dl>
+      {s.isPlayer && (
+        <label className="toggle">
+          <input type="checkbox" checked={s.army.mobilized} onChange={(e) => g.act({ type: 'war.mobilize', mobilize: e.target.checked })} />
+          <span>Exército mobilizado</span>
+          <span className="small quiet"> — +50% de tropas, custo do exército ×1,6; fica mobilizado até você desmarcar</span>
+        </label>
+      )}
+      {wars.length === 0 ? <Empty>Em paz.</Empty> : wars.map((w) => <WarCard key={w.id} war={w} interactive={s.isPlayer} />)}
+    </>
+  );
+}
+
+const TREATY_ICON: Record<string, string> = { alliance: 'alliance', defensive_pact: 'defensive_pact', non_aggression: 'non_aggression', guarantee: 'guarantee', military_access: 'military_access', customs_union: 'customs_union', sphere: 'sphere', truce: 'truce', vassalage: 'vassalage', personal_union: 'personal_union', confederation: 'confederation', neutrality_guarantee: 'neutrality_guarantee' };
+
+const GOALS: { id: WarGoalKind; label: string }[] = [
+  { id: 'conquer', label: 'Conquistar províncias' },
+  { id: 'humiliate', label: 'Humilhar' },
+  { id: 'vassalize', label: 'Vassalizar' },
+];
+
+function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
+  const g = useGame();
+  const list = useView((e) => e.diplomacy(), []);
+  const [target, setTarget] = useState<string | undefined>(initialTarget);
+  useEffect(() => setTarget(initialTarget), [initialTarget]);
+  if (!list) return <div className="quiet">Carregando…</div>;
+  if (target) return <DiploTarget target={target} onBack={() => setTarget(undefined)} />;
+  return (
+    <ul className="diplo-list">
+      {list.map((r) => (
+        <li key={r.id}>
+          <button className="diplo-row" onClick={() => setTarget(r.id)}>
+            <Swatch color={r.color} />
+            <span className="d-name">
+              <Icon name={r.tier} label={TIER_PT_ONE[r.tier]} className="tier-ico" /> {r.name}
+              {r.ally && (
+                <span className="tag">
+                  <Icon name="alliance" /> aliado
+                </span>
+              )}
+              {r.atWar && (
+                <span className="tag war">
+                  <Icon name="war" /> em guerra
+                </span>
+              )}
+            </span>
+            <span className={`att ${toneOf(r.attitude)}`}>
+              <Icon name={r.attitude} /> {r.attitude}
+            </span>
+            <span className="num">{signed(r.relation, 0)}</span>
+            <span className="d-why small quiet">{r.why}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function DiploTarget({ target, onBack }: { target: string; onBack: () => void }) {
+  const g = useGame();
+  const opts = useView((e) => e.diplomacyOptions(target), [target]);
+  const info = useView((e) => e.stateInfo(target), [target]);
+  const [goal, setGoal] = useState<WarGoalKind>('conquer');
+  const [movement, setMovement] = useState('');
+  const [confirmWar, setConfirmWar] = useState(false);
+  const [ransom, setRansom] = useState(0);
+  const me = g.views.top.player;
+  const run = (action: DiploActionKind) => {
+    const params: Record<string, unknown> = {};
+    if (action === 'support_movement') {
+      if (!movement) return g.toast('Escolha um movimento para apoiar.', 'bad');
+      params.movement = movement;
+    }
+    if (action === 'request_independence') params.price = ransom;
+    return g.act({ type: 'diplo', action, target, params });
+  };
+  return (
+    <div className="diplo-target">
+      <button className="link small" onClick={onBack}>
+        ‹ Todos os Estados
+      </button>
+      <h3>
+        {info && <Swatch color={info.color} />} {info?.name ?? target}
+      </h3>
+      {info && (
+        <p className="small">
+          Relações {signed(info.relation, 0)}
+          {info.attitude ? `, ${info.attitude}` : ''}
+          {info.attitudeWhy ? `: ${info.attitudeWhy}` : ''}
+        </p>
+      )}
+      <div className="row gap">
+        <button className="btn small" onClick={() => g.openAudience(target)}>
+          <Icon name="audience" /> Pedir audiência
+        </button>
+        <button className="btn small ghost" onClick={() => g.setPanel({ kind: 'state', id: target })}>
+          Ver Estado
+        </button>
+      </div>
+      <ul className="diplo-opts">
+        {(opts ?? []).map((o) => (
+          <li key={o.action}>
+            <span className="o-label">
+              <Icon name={o.action} /> {o.label}
+            </span>
+            {o.reason ? <span className="small quiet">{o.reason}</span> : o.unilateral ? <span className="small quiet">ação unilateral</span> : <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />}
+            <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!!o.reason || (!o.unilateral && (o.T ?? 0) >= 999)}>
+              Executar
+            </button>
+            {o.action === 'request_independence' && (
+              <label className="o-extra small">
+                indenização{' '}
+                <input type="number" min={0} step={5} value={ransom} onChange={(e) => setRansom(Math.max(0, Number(e.target.value) || 0))} style={{ width: '5em' }} />
+              </label>
+            )}
+            {o.action === 'support_movement' && (
+              <select className="o-extra" value={movement} onChange={(e) => setMovement(e.target.value)} aria-label="Movimento a apoiar">
+                <option value="">movimento…</option>
+                {(info?.movements ?? []).map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </li>
+        ))}
+      </ul>
+      <Cessions target={target} />
+      <div className="declare-war">
+        <h4>
+          <Icon name="war" /> Declarar guerra
+        </h4>
+        <WarForecastBox target={target} />
+        <label>
+          <span className="small">Objetivo</span>
+          <select value={goal} onChange={(e) => setGoal(e.target.value as WarGoalKind)}>
+            {GOALS.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        {!confirmWar ? (
+          <button className="btn small danger" onClick={() => setConfirmWar(true)}>
+            Declarar guerra a {info?.name ?? target}
+          </button>
+        ) : (
+          <span className="row gap">
+            <button
+              className="btn small danger"
+              onClick={async () => {
+                setConfirmWar(false);
+                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target } });
+              }}
+            >
+              Confirmar guerra
+            </button>
+            <button className="btn small ghost" onClick={() => setConfirmWar(false)}>
+              Cancelar
+            </button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ForeignDiplomacy({ s }: { s: StateV }) {
+  return (
+    <>
+      <p className="small">
+        Relações com você: {signed(s.relation, 0)}
+        {s.attitude ? ` (${s.attitude})` : ''}.
+      </p>
+      {s.attitudeWhy && <p className="small quiet">{s.attitudeWhy}</p>}
+      <h4>Tratados</h4>
+      {s.treaties.length ? (
+        <ul className="plain small">
+          {s.treaties.map((t) => (
+            <li key={t.id}>
+              <Icon name={t.type in TREATY_ICON ? TREATY_ICON[t.type] : 'treaty'} /> {t.name || t.typeName} — {t.members.join(', ')}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Empty>Sem tratados conhecidos.</Empty>
+      )}
+    </>
+  );
+}
+
+function Characters({ s }: { s: StateV }) {
+  if (!s.characters.length) return <Empty>Ninguém de destaque.</Empty>;
+  return (
+    <ul className="chars">
+      {s.characters.map((c) => (
+        <li key={c.id}>
+          <div className="row between">
+            <b>{c.name}</b>
+            <span className="small quiet">{c.age} anos</span>
+          </div>
+          <p className="small">
+            {c.title || ROLE_PT[c.role] || c.role}
+            {c.ideology ? `, ${c.ideology}` : ''}
+          </p>
+          {c.traits.length > 0 && <p className="small quiet">{c.traits.join(', ')}</p>}
+          <p className="small num">
+            Administração {c.competence.admin}, diplomacia {c.competence.diplo}, guerra {c.competence.mil}
+          </p>
+          {c.persona && <p className="persona serif">{c.persona}</p>}
+          {!s.isPlayer && (
+            <details className="memory">
+              <summary>
+                O que ele lembra de você <span className="quiet">(opinião {signed(c.opinionOfPlayer, 0)})</span>
+              </summary>
+              {c.memoryOfPlayer.length === 0 ? (
+                <p className="small quiet">Ainda nada.</p>
+              ) : (
+                <ul className="plain small">
+                  {c.memoryOfPlayer.map((m, i) => (
+                    <li key={i} className={m.sentiment > 0 ? 'pos' : m.sentiment < 0 ? 'neg' : ''}>
+                      {m.date}: {m.summary}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </details>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function Colonies({ s }: { s: StateV }) {
+  const g = useGame();
+  const col = useView((e) => e.colonies(), []);
+  const mine = s.colonies;
+  return (
+    <>
+      <h4>{s.isPlayer ? 'Suas colônias' : 'Colônias'}</h4>
+      {mine.length === 0 ? (
+        <Empty>Nenhuma.</Empty>
+      ) : (
+        <ul className="plain small">
+          {mine.map((c) => (
+            <li key={c.id}>
+              {c.name} — valor {c.value}, agitação {c.unrest}
+            </li>
+          ))}
+        </ul>
+      )}
+      {s.isPlayer && col && (
+        <>
+          <h4>Mundo além do mapa</h4>
+          {!col.scramble && <p className="small quiet">A partilha colonial ainda não começou. Por ora, as terras abaixo têm donos ou estão fora de alcance.</p>}
+          <ul className="colonies">
+            {col.colonies.map((c) => (
+              <li key={c.id}>
+                <span>{c.name}</span>
+                <span className="small quiet">{c.ownerName ?? 'livre'}</span>
+                {c.claimable && (
+                  <button className="btn tiny" onClick={() => g.act({ type: 'colony.claim', colony: c.id })}>
+                    Reivindicar
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </>
+  );
+}
+
+/** How to rise without war: rank, the next tier, yearly prestige, nations and kin states within peaceful reach. */
+function Rise() {
+  const g = useGame();
+  const r = useView((e) => e.progression(), []);
+  if (!r) return <div className="pad quiet">Carregando…</div>;
+  const yearly = Object.values(r.prestigeYearly).reduce((a, v) => a + v, 0);
+  return (
+    <div className="rise">
+      <p>
+        <Icon name={r.tier} /> <b>{r.rank}º</b> em poder ({r.power}) — {TIER_PT_ONE[r.tier] ?? r.tier}.
+      </p>
+      <p className="small">{r.tierGoal.text}</p>
+      {r.tierGoal.gap > 0 && <p className="small quiet">Faltam {r.tierGoal.gap} pontos de poder{r.tierGoal.prestigeGap ? ` e ${r.tierGoal.prestigeGap} de prestígio` : ''}.</p>}
+      <div className="two">
+        <Breakdown title="Poder" rows={r.powerParts} signedRows={false} />
+        <Breakdown title={`Prestígio ${r.prestige} — por ano, sem guerra`} rows={r.prestigeYearly} total={yearly} />
+      </div>
+      {r.nations.length > 0 && (
+        <>
+          <h4>
+            <Icon name="nation" /> Nações ao alcance
+          </h4>
+          <ul className="nations">
+            {r.nations.map((n) => (
+              <li key={n.id}>
+                <div className="row between">
+                  <b>{n.name}</b>
+                  <button className="btn small" disabled={!n.ok} onClick={() => g.act({ type: 'nation.form', nation: n.id })}>
+                    Proclamar
+                  </button>
+                </div>
+                <Meter value={n.share} marker={60} tone="gilt" label={`Progresso para ${n.name}`} />
+                <p className="small quiet">
+                  {n.ok ? 'Pronto para proclamar.' : n.reason}
+                  {n.partners.length ? ` Contam como seus pela união aduaneira: ${n.partners.join(', ')}.` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {r.kin.length > 0 && (
+        <>
+          <h4>
+            <Icon name="people" /> Estados irmãos (união por plebiscito)
+          </h4>
+          <p className="small quiet">Votam pela união quando o sentimento nacional passa de 50, as relações de 40 e há fronteira ou união aduaneira com você. Sua união aduaneira faz o sentimento nacional crescer todo ano.</p>
+          <table className="kin small">
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Nacional</th>
+                <th>Relações</th>
+                <th>União aduaneira</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.kin.map((k) => (
+                <tr key={k.id}>
+                  <td>
+                    <button className="link" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: k.id })}>
+                      {k.name}
+                    </button>
+                  </td>
+                  <td className={k.national >= 50 ? 'pos' : ''}>{k.national}</td>
+                  <td className={k.relation >= 40 ? 'pos' : 'neg'}>{signed(k.relation, 0)}</td>
+                  <td>{k.union ? 'sim' : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      <h4>
+        <Icon name="peace" /> Caminhos sem guerra
+      </h4>
+      <ul className="small">
+        {r.paths.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Negotiated cession (docs/DECISIONS.md "Ascensão sem guerra"): buy a province at a price. */
+function Cessions({ target }: { target: string }) {
+  const g = useGame();
+  const [mult, setMult] = useState(1);
+  const [all, setAll] = useState(false);
+  const list = useView((e) => e.cessionOptions(target), [target]);
+  const treasury = g.views.top.treasury;
+  if (!list?.length) return null;
+  const shown = list.filter((c) => all || c.forMyAmbition || c.border).slice(0, all ? 60 : 8);
+  return (
+    <details className="cessions">
+      <summary>
+        <Icon name="buy_province" /> Comprar província
+      </summary>
+      <p className="small quiet">Cerca de seis anos da receita da província (o dobro se for do povo do vendedor). Ofertas acima do preço convencem mais; endividados e Estados com províncias de outro povo vendem mais fácil.</p>
+      <label className="small">
+        Oferta{' '}
+        <select value={mult} onChange={(e) => setMult(Number(e.target.value))}>
+          {[0.8, 1, 1.25, 1.5, 2].map((m) => (
+            <option key={m} value={m}>
+              {Math.round(m * 100)}% do preço
+            </option>
+          ))}
+        </select>
+      </label>
+      <ul className="diplo-opts">
+        {shown.map((c) => {
+          const price = Math.round(c.price * mult);
+          return (
+            <CessionRow key={c.id} target={target} c={c} price={price} poor={price > treasury} />
+          );
+        })}
+      </ul>
+      {!all && list.length > shown.length && (
+        <button className="link small" onClick={() => setAll(true)}>
+          Ver todas as {list.length} províncias
+        </button>
+      )}
+    </details>
+  );
+}
+
+function CessionRow({ target, c, price, poor }: { target: string; c: { id: string; name: string; culture: string; heartland: boolean; border: boolean; forMyAmbition: boolean; theirAmbition: boolean; blocked?: string }; price: number; poor: boolean }) {
+  const g = useGame();
+  const acc = useView((e) => e.audienceScore(target, 'buy_province', { province: c.id, price }), [target, c.id, price]);
+  return (
+    <li>
+      <span className="o-label">
+        {c.name}
+        <span className="small quiet">
+          {' '}
+          · {c.culture}
+          {c.forMyAmbition ? ' · sua ambição' : ''}
+          {c.theirAmbition ? ' · eles querem' : ''}
+        </span>
+      </span>
+      {c.blocked ? <span className="small quiet">{c.blocked}</span> : acc && <STBar S={acc.S} T={acc.T} parts={acc.parts} label={`${price}`} />}
+      <button className="btn tiny" disabled={!!c.blocked || poor} title={poor ? 'Tesouro insuficiente' : undefined} onClick={() => g.act({ type: 'diplo', action: 'buy_province', target, params: { province: c.id, price } })}>
+        Oferecer {price}
+      </button>
+    </li>
+  );
+}
+
+function Nations({ s }: { s: StateV }) {
+  const g = useGame();
+  if (!s.nations.length) return <Empty>Nenhuma nação pode ser formada por {s.name}.</Empty>;
+  return (
+    <ul className="nations">
+      {s.nations.map((n) => (
+        <li key={n.id}>
+          <div className="row between">
+            <b>{n.name}</b>
+            <button className="btn small" disabled={!n.ok} onClick={() => g.act({ type: 'nation.form', nation: n.id })}>
+              Proclamar
+            </button>
+          </div>
+          <Meter value={(n.share ?? 0) * 100} marker={60} tone="gilt" label={`Progresso para ${n.name}`} />
+          {!n.ok && n.reason && <p className="small quiet">{n.reason}</p>}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+const PCT = (x: number) => `${Math.round(x * 100)}%`;
+
+/** Before declaring: both coalitions with who comes for sure, who might, and the expected balance. */
+const RATIO = (r: number) => (r >= 1 ? `${n1(r)}×` : r > 0 ? `1 : ${n1(1 / r)}` : '—');
+
+function WarForecastBox({ target }: { target: string }) {
+  const [mob, setMob] = useState(false);
+  const [showOut, setShowOut] = useState(false);
+  const f = useView((e) => e.warForecast(target, mob), [target, mob]);
+  if (!f) return null;
+  const tone = f.label === 'vantagem clara' || f.label === 'vantagem' ? 'pos' : f.label === 'equilíbrio' ? '' : 'neg';
+  const side = (title: string, xs: typeof f.attacker) => (
+    <div className="fc-side">
+      <h5>{title}</h5>
+      <ul>
+        {xs.filter((x) => showOut || x.chance > 0).map((x) => (
+          <li key={x.id} className={x.chance === 0 ? 'out' : x.chance < 1 ? 'maybe' : ''}>
+            <span className="fc-name">
+              {x.name}
+              <span className="small quiet"> · {x.why}</span>
+            </span>
+            <span className="fc-chance small">{x.chance >= 1 ? 'certo' : x.chance === 0 ? 'não vem' : PCT(x.chance)}</span>
+            <Tip tip={<span className="bd">{n0(x.army)} mil homens · {x.ships} navios. Força de campo = tropas × qualidade × doutrina{x.player ? '' : ', já mobilizado'}.</span>}>
+              <span className="fc-str">{n0(x.strength)}</span>
+            </Tip>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  const total = f.mine.expected + f.theirs.expected || 1;
+  return (
+    <div className="forecast">
+      <p className="fc-head">
+        Estimativa: <b className={tone}>{f.label}</b>
+        <span className="small quiet">
+          {' '}
+          · razão de forças {RATIO(f.ratio)} (pior caso {RATIO(f.ratioWorst)})
+        </span>
+      </p>
+      <div className="fc-bar" aria-label={`Sua coalizão ${f.mine.expected} contra ${f.theirs.expected}`}>
+        <span className="fc-mine" style={{ width: `${(f.mine.expected / total) * 100}%` }} />
+        <span className="fc-theirs" />
+      </div>
+      <div className="fc-sides">
+        {side(`Seu lado · ${n0(f.mine.expected)}`, f.attacker)}
+        {side(`Lado inimigo · ${n0(f.theirs.expected)}`, f.defender)}
+      </div>
+      <p className="small">
+        Fronteira: {f.fronts.land ? `${f.fronts.provinces} ${f.fronts.provinces === 1 ? 'província' : 'províncias'} do outro lado, terreno ×${n1(f.fronts.terrain)} para quem defende${f.fronts.fort ? `, fortalezas até nível ${f.fronts.fort}` : ''}` : f.fronts.navalOk ? 'só por desembarque' : 'nenhuma'}.{' '}
+        {f.cb.has ? `Motivo de guerra: sim${f.cb.type ? ` (${f.cb.type})` : ''}.` : 'Sem motivo de guerra'}
+        {f.cb.infamy > 0 ? ` · infâmia +${f.cb.infamy}${f.cb.truce ? ' (rompe trégua)' : ''}.` : ''}
+      </p>
+      {f.notes.map((n, i) => (
+        <p key={i} className="small quiet">
+          {n}
+        </p>
+      ))}
+      <label className="toggle small">
+        <input type="checkbox" checked={mob} onChange={(e) => setMob(e.target.checked)} />
+        <span>Considerar meu exército mobilizado</span>
+      </label>
+      {[...f.attacker, ...f.defender].some((x) => x.chance === 0) && (
+        <button className="link small" onClick={() => setShowOut((v) => !v)}>
+          {showOut ? 'Esconder quem não viria' : 'Mostrar quem tem tratado mas não viria'}
+        </button>
+      )}
+    </div>
+  );
+}

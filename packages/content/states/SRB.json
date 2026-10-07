@@ -1,0 +1,69 @@
+{
+  "id": "SRB",
+  "name": "Sérvia",
+  "adjective": "sérvio",
+  "color": "#9f4848",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "nationalist",
+  "primaryCulture": "serbian",
+  "acceptedCultures": [],
+  "stateReligion": "orthodox",
+  "tolerance": 30,
+  "ruler": "CHAR_MIHAILO_OBRENOVIC",
+  "headOfGovernment": "CHAR_PETRONIJEVIC",
+  "taxLevel": "medium",
+  "tariffLevel": "low",
+  "stability": 5,
+  "legitimacy": 45,
+  "prestige": 8,
+  "army": {
+    "size": 15,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.45,
+    "military": 0.55,
+    "naval": 0.4,
+    "admin": 0.5
+  },
+  "reforms": {
+    "serfdom_abolition": 3,
+    "regional_autonomy": 2,
+    "constitution": 1
+  },
+  "overlord": "OTT",
+  "flags": {},
+  "movements": [
+    {
+      "id": "SRB.constitutionalists",
+      "name": "Constitucionalistas (ustavobranitelji)",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 30,
+      "radicalism": 35,
+      "leader": "CHAR_VUCIC"
+    },
+    {
+      "id": "SRB.greater_serbia",
+      "name": "Grande Sérvia",
+      "kind": "pan_national",
+      "culture": "serbian",
+      "goal": "unification",
+      "strength": 20,
+      "radicalism": 40,
+      "nation": "yugoslavia"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Principado autônomo sob suserania otomana e proteção russa; Constituição 'turca' de 1838."
+}

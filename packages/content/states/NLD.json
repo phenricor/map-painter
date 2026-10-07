@@ -1,0 +1,79 @@
+{
+  "id": "NLD",
+  "name": "Países Baixos",
+  "adjective": "neerlandês",
+  "color": "#ee9a4a",
+  "tier": "secondary",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "dutch",
+  "acceptedCultures": [
+    "flemish"
+  ],
+  "stateReligion": "protestant",
+  "tolerance": 70,
+  "ruler": "CHAR_WILLIAM_I_NETHERLANDS",
+  "heir": "CHAR_WILLIAM_II_NETHERLANDS",
+  "foreignMinister": "CHAR_VERSTOLK",
+  "taxLevel": "high",
+  "tariffLevel": "low",
+  "stability": 25,
+  "legitimacy": 55,
+  "prestige": 40,
+  "army": {
+    "size": 60,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 40,
+    "quality": 65,
+    "steam": false
+  },
+  "literacy": 0.4,
+  "industry": 8,
+  "tech": {
+    "industry": 0.95,
+    "military": 0.85,
+    "naval": 0.95,
+    "admin": 0.95
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 2,
+    "public_education": 2,
+    "constitution": 2
+  },
+  "flags": {
+    "cultivation_system": true
+  },
+  "movements": [
+    {
+      "id": "NLD.liberals",
+      "name": "Liberais de Thorbecke",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 25,
+      "radicalism": 20,
+      "leader": "CHAR_THORBECKE"
+    },
+    {
+      "id": "NLD.catholic_brabant",
+      "name": "Católicos do Brabante",
+      "kind": "clerical",
+      "goal": "reform",
+      "strength": 15,
+      "radicalism": 20
+    }
+  ],
+  "colonies": [
+    "COL_NLD_EAST_INDIES",
+    "COL_NLD_SURINAME",
+    "COL_NLD_CURACAO",
+    "COL_NLD_GOLD_COAST"
+  ],
+  "debtMonths": 6,
+  "playable": true,
+  "notes": "Guilherme I abdica em out/1840 por evento; o Sistema de Cultivo de Java sustenta o tesouro."
+}

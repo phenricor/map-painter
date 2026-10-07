@@ -1,0 +1,60 @@
+{
+  "id": "LUB",
+  "name": "Cidade Livre de Lübeck",
+  "adjective": "lubequense",
+  "color": "#8a3a6a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_GUTSCHOW",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 30,
+  "legitimacy": 70,
+  "prestige": 3,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 1,
+    "quality": 35,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.8,
+    "naval": 0.7,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 1,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {
+    "hanseatic": true
+  },
+  "movements": [
+    {
+      "id": "LUB.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 15
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "A velha rainha da Hansa, estrangulada comercialmente por Holstein dinamarquês."
+}

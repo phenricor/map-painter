@@ -1,0 +1,218 @@
+[
+  {
+    "id": "TR_GERMAN_CONFEDERATION",
+    "type": "confederation",
+    "members": [
+      "AUS",
+      "PRU",
+      "BAV",
+      "SAX",
+      "HAN",
+      "WUR",
+      "BAD",
+      "HEK",
+      "HED",
+      "NAS",
+      "MEC",
+      "OLD",
+      "BRU",
+      "SWR",
+      "THU",
+      "ANH",
+      "FRK",
+      "HAM",
+      "BRE",
+      "LUB",
+      "LUX",
+      "DEN",
+      "NLD"
+    ],
+    "leader": "AUS",
+    "name": "Confederação Germânica"
+  },
+  {
+    "id": "TR_ZOLLVEREIN",
+    "type": "customs_union",
+    "members": [
+      "PRU",
+      "BAV",
+      "WUR",
+      "SAX",
+      "HED",
+      "HEK",
+      "THU",
+      "BAD",
+      "NAS",
+      "FRK"
+    ],
+    "leader": "PRU",
+    "name": "Zollverein"
+  },
+  {
+    "id": "TR_BELGIAN_NEUTRALITY",
+    "type": "neutrality_guarantee",
+    "members": [
+      "BEL",
+      "GBR",
+      "FRA",
+      "PRU",
+      "AUS",
+      "RUS"
+    ],
+    "name": "Tratado de Londres (neutralidade belga)"
+  },
+  {
+    "id": "TR_RUS_GUARANTEE_WAL",
+    "type": "guarantee",
+    "members": [
+      "RUS",
+      "WAL"
+    ],
+    "leader": "RUS",
+    "name": "Proteção russa sobre a Valáquia"
+  },
+  {
+    "id": "TR_RUS_GUARANTEE_MOL",
+    "type": "guarantee",
+    "members": [
+      "RUS",
+      "MOL"
+    ],
+    "leader": "RUS",
+    "name": "Proteção russa sobre a Moldávia"
+  },
+  {
+    "id": "TR_RUS_GUARANTEE_SRB",
+    "type": "guarantee",
+    "members": [
+      "RUS",
+      "SRB"
+    ],
+    "leader": "RUS",
+    "name": "Proteção russa sobre a Sérvia"
+  },
+  {
+    "id": "TR_QUADRUPLE_ALLIANCE",
+    "type": "defensive_pact",
+    "members": [
+      "GBR",
+      "FRA",
+      "ESP",
+      "POR"
+    ],
+    "name": "Quádrupla Aliança (1834)",
+    "expires": "1846-12"
+  },
+  {
+    "id": "TR_OTT_VASSAL_SRB",
+    "type": "vassalage",
+    "members": [
+      "OTT",
+      "SRB"
+    ],
+    "leader": "OTT",
+    "name": "Suserania otomana sobre a Sérvia"
+  },
+  {
+    "id": "TR_OTT_VASSAL_WAL",
+    "type": "vassalage",
+    "members": [
+      "OTT",
+      "WAL"
+    ],
+    "leader": "OTT",
+    "name": "Suserania otomana sobre a Valáquia"
+  },
+  {
+    "id": "TR_OTT_VASSAL_MOL",
+    "type": "vassalage",
+    "members": [
+      "OTT",
+      "MOL"
+    ],
+    "leader": "OTT",
+    "name": "Suserania otomana sobre a Moldávia"
+  },
+  {
+    "id": "TR_OTT_VASSAL_TUN",
+    "type": "vassalage",
+    "members": [
+      "OTT",
+      "TUN"
+    ],
+    "leader": "OTT",
+    "name": "Suserania otomana sobre Túnis"
+  },
+  {
+    "id": "TR_OTT_VASSAL_EGY",
+    "type": "vassalage",
+    "members": [
+      "OTT",
+      "EGY"
+    ],
+    "leader": "OTT",
+    "name": "Suserania otomana sobre o Egito"
+  },
+  {
+    "id": "TR_UNION_NLD_LUX",
+    "type": "personal_union",
+    "members": [
+      "NLD",
+      "LUX"
+    ],
+    "leader": "NLD",
+    "name": "União pessoal Países Baixos–Luxemburgo"
+  },
+  {
+    "id": "TR_UNION_SWE_NOR",
+    "type": "personal_union",
+    "members": [
+      "SWE",
+      "NOR"
+    ],
+    "leader": "SWE",
+    "name": "União sueco-norueguesa"
+  },
+  {
+    "id": "TR_ANGLO_PORTUGUESE_ALLIANCE",
+    "type": "alliance",
+    "members": [
+      "GBR",
+      "POR"
+    ],
+    "leader": "GBR",
+    "name": "Aliança Luso-Britânica"
+  },
+  {
+    "id": "TR_MUNCHENGRATZ",
+    "type": "defensive_pact",
+    "members": [
+      "AUS",
+      "RUS",
+      "PRU"
+    ],
+    "name": "Convenção de Münchengrätz (Santa Aliança)"
+  },
+  {
+    "id": "TR_KRAKOW_PROTECTORATE",
+    "type": "guarantee",
+    "members": [
+      "KRA",
+      "AUS",
+      "PRU",
+      "RUS"
+    ],
+    "name": "Protetorado das três cortes sobre Cracóvia"
+  },
+  {
+    "id": "TR_GREECE_PROTECTING_POWERS",
+    "type": "guarantee",
+    "members": [
+      "GRE",
+      "GBR",
+      "FRA",
+      "RUS"
+    ],
+    "name": "Garantia das Potências Protetoras da Grécia"
+  }
+]

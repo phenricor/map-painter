@@ -17,3 +17,154 @@ Append-only. Uma entrada por decisão não coberta pela documentação, ou que a
 **Decisão:** dividir em `docs/00-…10-*.md` + `PROMPTS.md`, `GLOSSARY.md`, `DECISIONS.md`, com índice e ordem de leitura em `docs/README.md`.
 **Alternativas consideradas:** manter arquivo único com sumário.
 **Consequências:** `CLAUDE.md` aponta para `docs/README.md`; referências cruzadas no formato `documento § seção`.
+
+## 2026-10-07 — Pipeline de mapa em Python + mapshaper
+**Contexto:** `docs/02` descreve o pipeline sem fixar linguagem; a geometria (dissolve, Voronoi, buffers, projeção) é muito mais madura em shapely/pyproj do que em JS puro.
+**Decisão:** `tools/map-pipeline` usa Python (shapely 2, pyproj) para estágios 1 e 3 e `mapshaper` (Node) para a simplificação topológica do estágio 2 (Visvalingam 15%). Projeção LCC `+lat_1=40 +lat_2=60 +lat_0=52 +lon_0=15`. A saída é só JSON em `packages/content/map/`; o jogo nunca roda Python.
+**Alternativas consideradas:** turf.js + d3-geo (lento e frágil para dissolve de 10 mil polígonos).
+**Consequências:** `pnpm map:build` exige `python3` com `shapely`, `pyproj`; o resultado está commitado, então jogar não exige nada disso.
+
+## 2026-10-07 — Fontes de geometria e licenças
+**Contexto:** Natural Earth admin-1 é grosso demais na Alemanha e na Polônia para as fronteiras de 1840.
+**Decisão:** Natural Earth 10m admin-1 + lagos (domínio público) como base; geoBoundaries DEU ADM3 (DL-DE-BY-2.0) e POL ADM2 (ODbL, agrupado por `shapeID` porque há powiats homônimos) para recortar os Estados alemães e a Polônia. Atribuições em `tools/map-pipeline/APPROXIMATIONS.md`.
+**Alternativas consideradas:** desenhar fronteiras de 1840 à mão (inviável), usar só NE (Saxônia/Turíngia irreconhecíveis).
+**Consequências:** o mapa (635 províncias) carrega obrigação de atribuição ODbL/DL-DE-BY.
+
+## 2026-10-07 — Limiares de fusão de províncias
+**Contexto:** a primeira passada gerou 1062 províncias, acima do alvo de `docs/02` (500–700).
+**Decisão:** fusão de unidades vizinhas do mesmo dono até ≥ 9 000 km² (periferia 20 000, deserto/tundra 150 000), divisão por k-means/Voronoi acima de 60 000 km²; lugares-chave (`keyplaces.csv`) nunca são fundidos (Heligolândia, Malta, cidades livres).
+**Consequências:** 635 províncias; `aliases.json` mapeia ids antigos/alternativos.
+
+## 2026-10-07 — Extensões da DSL
+**Contexto:** eventos e o Diretor precisavam de efeitos que `docs/04` não lista.
+**Decisão:** adicionados `as` (escopo: aplica efeitos como outro Estado), `nation.form`, `state.release`, `state.annex`, `state.setRuler`, `state.movementGoal`, `state.loan`. Todos têm peso/limite em `dsl-vocab.ts` e passam pelos mesmos caps do validador.
+**Consequências:** `packages/shared/src/dsl-vocab.ts`, `rules/effects.ts`, `rules/describe.ts`.
+
+## 2026-10-07 — Culturas e religiões por província limitadas a 3 entradas
+**Contexto:** a demografia por província precisa ser curável à mão e caber no estado salvo.
+**Decisão:** cada província guarda no máximo 3 culturas e 3 religiões (o resto é arredondado na maior). 59 culturas, 8 religiões.
+**Consequências:** tabelas `provinces-1840.*.csv`; aproximações em `packages/content/APPROXIMATIONS.md` (Hejaz, Arábia, Cazaquistão são blocos grosseiros).
+
+## 2026-10-07 — Rebeldes como Estados temporários
+**Contexto:** `docs/03 § 3.4` fala em "guerra civil" sem modelar o lado rebelde.
+**Decisão:** uma revolta cria um Estado temporário `Q??` (flag `rebel`) que controla as províncias de apoio; a guerra civil usa o mesmo sistema de frentes. Ao fim, o Estado rebelde morre e as províncias voltam ao dono ou formam o novo Estado (independência). Movimentos separatistas tomam só as províncias onde sua cultura é ≥ 25%.
+**Consequências:** `systems/war.ts` (`startCivilWar`, `concludeCivil`).
+
+## 2026-10-07 — Unificação "de baixo": plebiscitos e revoluções
+**Contexto:** só a formação por ≥ 60% de núcleos deixava Alemanha e Itália quase sempre sem formar em 1914 (A4 falhava).
+**Decisão:** (1) depois de 1848, menores da mesma nação com movimento nacional ≥ 50 podem votar a união com o campeão (Prússia/Piemonte) — o jogador recebe evento; (2) fragmentos de nação dividida sempre têm um movimento de unificação; (3) uma revolução nacional vitoriosa num menor proclama a união com o campeão; (4) terras sublevadas de outra nação vão ao campeão que faz fronteira (Lombardia 1859); (5) o campeão com ambição de unificação não sofre o próprio nacionalismo (−30 no alvo); (6) um rival que perdeu uma guerra para o campeão deixa de "disputar a liderança" (Königgrätz) e a IA prioriza essa guerra; (7) secundários pequenos (Duas Sicílias) podem votar com metade da chance.
+**Alternativas consideradas:** eventos roteirizados de 1866/1870 (contraria `docs/00`: nada é trilho).
+**Consequências:** `systems/nations.ts`, `systems/politics.ts`, `systems/war.ts`, `ai/ai.ts`. O limiar de 60% de `docs/03 § 5.5` não mudou.
+
+## 2026-10-07 — Intervenção estrangeira em revoltas e independência por impasse
+**Contexto:** revoltas nacionais no Império Otomano sempre perdiam; os Bálcãs nunca se moviam.
+**Decisão:** ao estourar uma revolta separatista, uma grande potência com motivo (contém o opressor, ambição de independência ou mesma religião dos rebeldes) pode intervir do lado rebelde; monarquias absolutas vizinhas podem esmagar revoluções liberais. Uma revolta nacional que ainda controla território após 18 meses (com patrono) ou 36 meses (sem) conquista a independência. A força de movimentos separatistas usa a concentração regional da cultura, não a fatia do império.
+**Consequências:** `systems/war.ts` (`interveneInRevolt`, `isSeparatist`), `systems/politics.ts` (`movementTarget`).
+
+## 2026-10-07 — Partilha e Questão Oriental como reivindicações datadas
+**Contexto:** sem motivo para guerras coloniais, Tunísia, Marrocos e Egito ficavam intocados até 1914.
+**Decisão:** a partir de anos históricos, a potência recebe CB permanente e a IA trata o alvo como presa colonial: FRA→TUN 1875, FRA→MOR 1895, ESP→MOR 1855, GBR→EGY 1878, AUS→OTT 1870, RUS→OTT 1850, RUS→PER 1860. Não é roteiro: a guerra só acontece se força, alianças e Concerto permitirem.
+**Consequências:** `systems/exterior.ts` (`SCRAMBLE`). Candidata a migrar para `packages/content` quando houver um schema de "reivindicações".
+
+## 2026-10-07 — Termos de paz: anexação de menores e cessões
+**Contexto:** guerras vitoriosas terminavam só com indenização porque capitais nunca podiam ser tomadas e províncias não ocupadas nunca eram cedidas.
+**Decisão:** um menor da mesma nação do vencedor, com capital e ≥ metade das terras ocupadas, pode ser anexado inteiro (nunca o Estado do jogador); sem província ocupada, uma vitória pode forçar a cessão de até 2 províncias de fronteira/núcleo (custo ×1,5–2). Uma "liberação" nunca toma terras de um Estado da própria nação.
+**Consequências:** `desiredTerms` em `systems/war.ts`.
+
+## 2026-10-07 — Calibração registrada
+**Contexto:** `docs/09 § 5` exige que os valores [AJUSTÁVEL] calibrados fiquem em `balance.json`.
+**Decisão:** `truceMonths` 60→24, `hardPeace` 60→40, `peaceCost.province` 2→1. Com isso, 20 execuções (sementes 1000–1019 e 2000–2019) passam A2, A3, A4 e A9. `tools/autorun --balance '<json>'` permite varreduras sem editar arquivos.
+**Consequências:** `packages/content/balance.json`, `reports/latest.md`. A8 (jogador-heurístico Sardenha) ainda fica abaixo da faixa (≈ 10–20% contra 40–70%): a resistência dos congressos e da França é forte demais para o jogador-heurístico atual; pendente.
+
+## 2026-10-07 — Jogador ausente: piloto automático e governo no exílio
+**Contexto:** o autorun precisa de um "jogador" dirigido pela IA, e `docs/06` não fecha o que acontece quando o Estado do jogador desaparece.
+**Decisão:** `meta.autopilot` faz a IA heurística jogar pelo jogador (usado pelo jogador-heurístico). Se o Estado do jogador é destruído, um evento de continuidade oferece seguir com o sucessor, com um Estado aparentado, ou observar no exílio (modo observador). O modo completo "Nação sem Estado" da Fase 6 não foi implementado.
+**Consequências:** `systems/territory.ts` (`continuityEvent`), `systems/hooks.ts`.
+
+## 2026-10-07 — LLM: esquema JSON com profundidade limitada e modo falso
+**Contexto:** structured outputs da API não aceitam esquemas recursivos ilimitados; a DSL é recursiva. Este ambiente de desenvolvimento não tem `ANTHROPIC_API_KEY`.
+**Decisão:** o conversor Zod→JSON Schema desenrola condições/efeitos até profundidade 4 (o validador do motor continua sendo a autoridade). O servidor tem `MP_FAKE_LLM=1`, que responde com fixtures gravadas, e o cliente cai para o modo offline (Diretor de fallback do motor) quando o servidor não responde.
+**Consequências:** `packages/llm`, `apps/server`. Nenhuma chamada real ao modelo foi testada.
+
+## 2026-10-07 — Determinismo: nada de estado em módulo
+**Contexto:** um contador de ids em escopo de módulo (`freshStateId`) fazia duas execuções do mesmo seed divergirem no mesmo processo.
+**Decisão:** todo contador vive em `GameState.meta` (`nextUid`); caches de módulo só para dados estáticos de conteúdo. Caches por `Ctx` (vizinhos, zonas de mar, alcance, alianças) são invalidados em toda mudança de dono/tratado.
+**Consequências:** teste de determinismo de 1000 turnos volta a passar; desempenho ≈ 12 ms/turno.
+
+## 2026-10-07 — Memória da campanha
+**Contexto:** toda chamada ao LLM é sem estado (o motor reconstrói o contexto a cada vez), mas o Diretor, os interlocutores das audiências e o cronista precisam lembrar de coisas que o registro de eventos não guarda: promessas, rancores, segredos, fios narrativos que eles mesmos abriram.
+**Decisão:** `GameState.memory` guarda notas `{ scope, text }` com escopo `world`, `thread`, `state:<id>` ou `character:<id>`. O LLM propõe até 3 notas por chamada no campo `memory` das saídas do Diretor, das audiências e da crônica; o motor valida (ids existentes, ≤ 280 caracteres, sem repetição, escopos permitidos por função) e limita (10 por escopo, 16 em `world`/`thread`, 240 no total, descartando a mais antiga não fixada). O motor devolve a fatia relevante em cada prompt: briefing do Diretor (mundo, fios, jogador, antagonistas), audiência (personagem, os dois Estados, fios) e crônica (mundo, fios, jogador). O jogador vê, acrescenta (notas fixadas) e apaga notas no Diário → Memória. Notas entram por ações registradas (`memory.note`, `memory.forget`, e os campos `memory` de `audience.apply` e `chronicle.prose`), então save e replay as reproduzem. Save v2 (migração 1→2).
+**Alternativas consideradas:** arquivos markdown por campanha no servidor, editados pelo modelo (como um assistente pessoal faz) — rejeitado porque a memória ficaria fora do save, quebraria o replay e daria ao LLM escrita direta sem validação do motor.
+**Consequências:** `systems/memory.ts`, `MemoryNoteSchema` em `packages/llm`, prompts `director.system/v2`, `audience.system/v2`, `chronicle.chapter/v2`, aba Memória no Diário.
+
+## 2026-10-07 — Backend `claude -p` (assinatura)
+**Contexto:** o jogador quer usar a assinatura do Claude em vez de uma chave da API.
+**Decisão:** `MP_LLM_BACKEND=claude-cli` faz o servidor chamar o Claude Code em modo não interativo, uma chamada por pedido, sem sessão: `--system-prompt-file` substitui o prompt padrão pelo do jogo; o contexto montado pelo motor (incluindo a memória da campanha) vai inteiro na chamada; diálogos de audiência viram transcrição na própria mensagem; `--no-session-persistence`, diretório de trabalho vazio (`~/.map-painter/claude-cwd`), `--tools ""`, `--disallowedTools mcp__*`, `--strict-mcp-config`, `--disable-slash-commands`, `--permission-prompts none`; saída por `--json-schema` + `--output-format json`, com o JSON do texto como reserva — sempre revalidado pelo zod e pelo motor. `ANTHROPIC_API_KEY` é removida do ambiente do processo filho para não cobrar da API. Flags que uma versão antiga do CLI não conhece são descartadas uma vez e a chamada é repetida. `--bare` não é usado porque esse modo não lê o login da assinatura.
+**Alternativas consideradas:** retomar uma sessão do Claude Code por campanha (`--resume`) — rejeitado: a memória ficaria num histórico opaco, cresceria sem controle e não acompanharia o save.
+**Consequências:** `packages/llm/src/node/claude-cli.ts`, `apps/server` (`pnpm server:claude`). O uso aparece no contador com custo 0 e a estimativa do CLI em `estimatedUsd`. Não testado contra o CLI real neste ambiente; os testes usam um executável substituto.
+
+## 2026-10-07 — Conselheiro e retcon ligados na interface; leituras do host são puras
+**Contexto:** as rotas do servidor existiam, mas a interface não chamava o Conselheiro nem o retcon do Editor. Ao ligá-los, apareceu um bug: `GameHost.briefing()` gravava o cache do resumo do mundo no estado, então abrir o Conselheiro mudava o hash e quebrava o replay.
+**Decisão:** (1) Conselheiro: chat no painel direito, com as 4 perguntas sugeridas e pergunta livre, estimativa de custo antes de enviar (`/api/health` passa a expor `prices` e `mode`); cada pergunta é sem estado e cita as últimas trocas. (2) Retcon: o Editor tem o seletor Narrada/Silenciosa; narrada chama `director.retcon` e aplica a ação registrada `director.retcon` (narração na Crônica como notícia, até 2 complicações pela validação normal; uma vez por intervenção). Com o LLM ligado, a intervenção não enfileira mais a chamada extra do Diretor — o retcon ocupa esse lugar; offline, o gatilho continua para o fallback. (3) O resumo do mundo é congelado de forma determinística na criação e a cada virada de ano dentro do passo; as leituras do host não alteram o estado (teste de hash).
+**Consequências:** `RightPanel.tsx` (Conselheiro), `EditorPanel.tsx`, `director.ts` (`applyRetcon`), `host.ts` (`retconRequest`, `briefing` puro), `tick.ts`, `create.ts`.
+
+## 2026-10-07 — Mesa de paz com termos escolhidos pelo jogador
+**Contexto:** o painel de guerra só oferecia os termos sugeridos pelo motor ou paz branca; o jogador não podia pedir dinheiro ou províncias específicas.
+**Decisão:** `peaceOptions` lista, para o lado do jogador, indenização (com o valor estimado), humilhação, vassalização (só de um inimigo sozinho que não seja grande potência), cada província do inimigo (ocupada primeiro, depois reivindicada e de fronteira), libertação de nações e reformas impostas, cada um com o custo em placar. O custo de uma província escolhida pelo jogador é o do motor ×1,5 se não estiver ocupada e ×2 se for capital. O inimigo aceita se o total couber no placar (+15 se estiver exausto); recusa com o motivo. O termo "reforma imposta" passou a ter efeito (+1 nível no perdedor). A sugestão do motor continua disponível com um toque.
+**Consequências:** `systems/war.ts` (`peaceOptions`, `proposalTermCost`, `evaluatePeaceProposal`), `views.ts`, `WarCard.tsx`; no celular a barra superior quebra em duas linhas em vez de cortar os botões de turno.
+
+## 2026-10-07 — Anexação total como opção da partida
+**Contexto:** o placar de guerra (teto 100) e o custo por província impedem engolir um Estado grande numa única paz, de propósito (A3, plausibilidade). O jogador quis a possibilidade para casos extremos.
+**Decisão:** configuração `totalAnnexation` (desligada por padrão). Com ela ligada, a mesa de paz oferece o termo `annex` contra um inimigo cuja capital e ≥ 75% do desenvolvimento estejam ocupados pelo lado do jogador; custa 90 de placar (o inimigo exausto concede +15). Preço: infâmia +40 + 0,25 × desenvolvimento das terras que não eram núcleo do vencedor; relações −25 com cada grande potência; um movimento nacional de independência com força 45 nasce no vencedor para a cultura engolida. Só o jogador usa; a IA nunca anexa um Estado inteiro assim, então a calibração (A2–A4) não muda.
+**Consequências:** `systems/war.ts` (`ANNEX`, `applyAnnex`), `Settings.totalAnnexation`, `WarCard.tsx`, `SettingsModal.tsx`.
+
+## 2026-10-07 — Interface para celular
+**Contexto:** `docs/08` descreve a interface para desktop; jogando pelo celular, a barra superior cortava os botões de turno, os painéis se sobrepunham, não havia zoom por pinça nem menu de contexto (só clique direito) e as dicas só apareciam com o mouse.
+**Decisão:** abaixo de 760 px a interface muda de estrutura (`lib/mobile.ts`): barra superior em uma linha com os números rolando de lado; barra inferior com Diário, Conselheiro, "Fim do turno" (segurar abre os outros avanços) e "Mais" (avanços, Intervenção, Configurações, Salvar); painéis viram folhas que sobem de baixo com três alturas e alça de arrastar, uma por vez; a Ambição recolhe num chip com selo de alertas; modos de mapa num seletor; ticker em uma linha; modais em tela cheia com as escolhas do evento presas no rodapé. No mapa: pinça, toque duplo para aproximar, toque longo abre o menu de contexto. Dicas abrem com um toque. Em telas de toque: alvos ≥ 44 px, campos com 16 px (sem zoom automático do iOS) e sem a textura de papel. O jogo é instalável na tela inicial (manifest e ícones).
+**Consequências:** `MapView.tsx`, `Sheet.tsx`, `Game.tsx` (`BottomBar`), `TopBar.tsx`, `LeftPanel.tsx`, `RightPanel.tsx`, `ui.tsx` (`Tip`), `styles.css`, `public/manifest.webmanifest`; e2e `e2e/mobile.mjs` com toque emulado.
+
+## 2026-10-07 — Estimativa de guerra antes de declarar
+**Contexto:** o jogador não tinha como comparar coalizões antes de declarar; a soma de aliados e a chance de intervenção ficavam na cabeça dele.
+**Decisão:** `warForecast` monta as duas coalizões com a mesma regra da declaração real (`allyCandidates`, extraída de `callAllies` sem mudar o comportamento — hash idêntico): quem vem com certeza, quem pode intervir (com a chance) e quem tem tratado mas não viria; força de campo = tropas × qualidade × doutrina (IAs já mobilizadas); razão esperada e pior caso; terreno e fortalezas da fronteira; motivo de guerra e infâmia. O rótulo ("vantagem clara" … "provável derrota") desconta a vantagem do defensor (terreno × fortaleza). Um teste confere que a previsão bate com a declaração real. Selo "Em guerra (N)" na barra superior abre Estado → Militar.
+**Consequências:** `systems/war.ts` (`allyCandidates`, `warForecast`), `host.ts`, `StatePanel.tsx` (`WarForecastBox`), `TopBar.tsx`.
+
+## 2026-10-07 — Ascensão sem guerra
+**Contexto:** auditoria dos caminhos de ascensão. O prestígio só crescia com vitórias (e marcos, colônias, formação de nação); grande potência exige prestígio ≥ 50, então um Estado pacífico ficava preso. "Melhorar relações" era desfeito pelo desvio mensal das relações (−1/mês rumo à linha de base contra +8 a cada 6 meses). Território só mudava de dono por guerra, plebiscito de Estados menores ou evento. Plebiscitos exigiam prestígio do unificador ≥ 2× o do menor e sentimento nacional ≥ 50, raramente atingido. Vassalos só se libertavam por guerra. GRE, MNT, SRB e TUS não tinham nenhuma ambição sem conquista.
+**Decisão:**
+1. **Prestígio civil anual** (janeiro, antes do recálculo de tiers): indústria (raiz da fração do líder), alfabetização acima de 30%, ferrovias, ordem interna (estabilidade ≥ 40 em paz) — escalados pelo tamanho (raiz da população/10 milhões, entre 0,3 e 1) —, colônias (0,3 cada, até 3) e posição diplomática (garantias dadas, esferas, membros da união aduaneira liderada, confederação; 0,5 cada, até 2), menos **erosão** de 4% do que passar de 20. Prestígio de guerra não some, mas se dissolve se o Estado não prosperar. Proposta adotada em congresso dá +5 ao autor (+2 a quem convocou). A decomposição aparece na barra superior e na nova aba **Ascensão**.
+2. **Boa vontade duradoura** (`diplomacy.goodwill`, por par, ±30, perde 2/ano): melhorar relações (+5), casamento (+10), subsídio (+3), audiência (delta/4), insulto (−10). Soma-se à linha de base para onde as relações derivam, então diplomacia contínua fica.
+3. **Compra de província** (`buy_province`): preço ≈ 6 anos da receita da província (×2 no núcleo cultural do vendedor); aceita por relações, interesse, preço oferecido acima/abaixo do de referência, dívida e guerra do vendedor; capital, província ocupada, última província e Estado em guerra com o comprador são bloqueados; província citada na ambição do próprio vendedor pesa −35. A IA compra províncias da sua ambição quando tem 12 meses de receita em caixa (ao jogador, como proposta).
+4. **Independência negociada** (`request_independence`): o vassalo oferece indenização; pesam força relativa, guerra e instabilidade do suserano e grandes potências amigas do vassalo e frias com o suserano.
+5. **Caminho aduaneiro da unificação:** união aduaneira liderada por um Estado irmão dá +6/ano ao movimento nacional dos membros; dentro dela o plebiscito exige sentimento nacional ≥ 35 (como no alinhamento) e ganha +3 p.p. de chance; a comparação unificador × menor passa a ser por poder (2×), não por prestígio; o unificador designado recebe plebiscitos mesmo sendo o jogador (pode recusar); Estados secundários na união com relações ≥ 60 e no máximo metade do tamanho contam para formar a nação (Baviera, 1871).
+6. **Conversa vira ação:** a audiência tem "Fechar acordo": o motor aplica a pauta se S ≥ T (o assunto `join_war` coloca o interlocutor na guerra). As contrapartidas pedidas pelo LLM (`asks`) viram caixas de seleção com valor calculado pelo motor (subsídio, província, colônia, casamento, tratado, rompimento, promessa de reforma ou de apoio em congresso; total até +30 em S) e só são pagas se o acordo fechar. Novas pautas: comprar província e negociar independência. O Conselheiro (prompt `director.advisor/v2`) pode sugerir até 3 ações num vocabulário fechado; o motor as valida (`advisorActions`, leitura pura) e o jogador executa com um clique; nunca declara guerra por botão. Um cardápio gerado pelo motor (`advisorMenu`: reformas e chances, investimentos possíveis, províncias da ambição à venda, nações, colônias) vai junto da pergunta.
+7. **Aviso de entrada na guerra:** quando qualquer Estado entra numa guerra do jogador (aliado do inimigo, intervenção ou adesão posterior), o jogador recebe um evento com quem entrou e por quê, além do ticker; o resultado da declaração já lista quem entrou contra.
+**Alternativas consideradas:** prestígio por indústria sem erosão (inflação sem fim); compra de província sem preço de referência (o LLM decidiria valores).
+**Consequências:** `systems/rank.ts` (`prestigeSources`, `prestigeYearly`), `systems/diplomacy.ts` (`goodwill`, `provincePrice`, `cessionBlocked`, `buy_province`, `request_independence`, `join_war`), `systems/nations.ts`, `systems/congress.ts`, `systems/audience.ts` (`concludeTopic`, `concessionsValue`), `ai/ai.ts`, `views.ts` (`progressionView`, `cessionOptions`, `advisorActions`, `advisorMenu`), `systems/war.ts` (`notifyJoiners`), interface (aba Ascensão, "Comprar província", audiência com acordo, ações do Conselheiro). Valores em `balance.progression` [AJUSTÁVEL]. Testes em `packages/engine/test/progression.test.ts`; e2e `apps/web/e2e/rise.mjs`.
+
+## 2026-10-07 — Calibração da ascensão sem guerra
+**Contexto:** com as mudanças acima, a autorun passou a falhar A4 (6/20 execuções com menos de 25% de províncias trocadas) e, depois, A2 (uma execução com 2 ondas revolucionárias).
+**Decisão:** (1) a boa vontade duradoura só acumula em gestos que envolvem o jogador — entre IAs ela esfriava o mundo (menos guerras) e a diplomacia da IA já estava calibrada com o desvio mensal simples; (2) o termo de prestígio na legitimidade passa de prestígio/10 para prestígio/12 (teto 10), compensando o prestígio civil que agora sobe também nos Estados menores; (3) as ambições pacíficas novas de Sérvia e Montenegro têm peso 0,4 no sorteio da IA (são sobretudo para o jogador). Resultado: A2, A3, A4 e A9 OK (reports/latest.md). Valores registrados em `packages/content/balance.json` (`progression`).
+**Consequências:** `systems/diplomacy.ts` (`addGoodwill`), `systems/politics.ts`, `ambitions/SRB.json`, `ambitions/MNT.json`.
+
+## 2026-10-07 — Intervenção conversada
+**Contexto:** a Intervenção era um formulário: o jogador escolhia a operação e os valores, e só depois a IA inventava uma causa (retcon). O jogador sugeriu pedir a mudança em palavras.
+**Decisão:** o painel Intervenção ganhou a aba **Conversar** (padrão com a IA ligada) ao lado da **Manual** (o formulário de antes, também o caminho offline). O jogador escreve o pedido; o Diretor (`director.intervene/v1`) responde com uma proposta em um de dois modos: **empurrão** (padrão) — só efeitos da DSL do Diretor, com os mesmos tetos, que criam as condições e deixam o mundo decidir — ou **decreto** — só as operações do editor (vocabulário fechado, até 10), que acontecem na hora. Sempre com narração, até 2 consequências e notas de memória; se o pedido for ambíguo, uma pergunta em vez de proposta. O vocabulário do editor não foi ampliado. O motor gera os ids relevantes para o pedido (`interventionMenu`), faz a prévia item a item numa cópia do estado (`interventionPreview`, leitura pura) e marca os inválidos com o motivo; o jogador desmarca o que não quer, edita a narração e **confirma cada consequência individualmente** (vêm desmarcadas). A aplicação é uma única ação registrada (`intervention.apply`), tudo-ou-nada: replay sem o LLM; "Desfazer" volta ao estado anterior. A narração entra na Crônica e a intervenção não oferece retcon separado.
+**Alternativas consideradas:** o LLM aplicar direto (viola "o LLM só propõe"); ampliar o vocabulário do editor (desnecessário: o empurrão usa os efeitos que o Diretor já tem).
+**Consequências:** `systems/intervention.ts`, `host.ts` (`intervene`, `interventionPreview`, `interventionContext`), `tick.ts`, `packages/llm` (`InterventionSchema`, `EditorOpSchema`, `prompts/intervene.ts`, `directorIntervene`, fixtures), `apps/server` (`/api/llm/director/intervene`), `InterventionChat.tsx`, `EditorPanel.tsx`. Testes: `packages/engine/test/intervention.test.ts`, `packages/llm/test/pipeline.test.ts`; e2e `apps/web/e2e/intervene.mjs`.
+
+## 2026-10-07 — Correções a partir do jogo no celular
+**Contexto:** jogando, o jogador notou: (1) a Sardenha conseguia garantir a independência da França; (2) a mobilização desmarcava sozinha a cada turno; (3) a mesa de paz com a Suíça oferecia "libertar o Império Latino"; (4) não estava claro como avançar na ambição — o primeiro marco do Piemonte ("não ser monarquia absoluta") não tinha caminho direto; (5) a interface era quase só texto.
+**Decisão:**
+1. Garantia de independência só de um Estado menor e mais fraco (não de uma grande potência por quem não é uma, nem de quem tem mais poder). Toda proposta impossível agora diz o motivo (`Acceptance.reason`), mostrado no lugar da barra S/T.
+2. A desmobilização automática em paz vale só para a IA (e para o piloto automático); o jogador fica mobilizado até desmarcar, pagando o exército ×1,6.
+3. `isReleasable`: só se liberta (termo de paz, objetivo de guerra, sugestão da IA) uma nação de 1–2 culturas com plausibilidade ≥ 10 — Hungria, Polônia, Bulgária, Irlanda; projetos multinacionais (Império Latino, Confederação Danubiana, Ibéria, Escandinávia, Iugoslávia) só se formam.
+4. A reforma Constituição passa a ser o caminho entre monarquias: nível 1 numa monarquia absoluta → monarquia constitucional (carta outorgada, o Statuto); nível 3 com sufrágio ≥ 2 → monarquia parlamentar; revogada a 0 → volta à absoluta. Vale para a IA também: as mudanças de regime por partida subiram de ~6 para ~31 (inclui trocas de gabinete), com cronologia plausível (Dinamarca, Piemonte e Prússia constitucionais por volta de 1848–57; Áustria e Otomano absolutos); A2/A3/A4/A9 OK.
+5. **Como avançar:** cada marco aberto da ambição traz a condição traduzida em lista (`conditionGuide`, leitura pura): o que falta, o valor atual e a meta, e ações de um clique — propor a reforma (com a chance), investir na melhor província, prioridade de orçamento, melhorar relações, abrir audiência, propor o tratado (com S/T), comprar a província (com preço e S/T), união por plebiscito, negociar independência, proclamar a nação, abrir a aba certa. Marcos futuros abrem com um toque.
+6. **Ícones** (lucide, um vocabulário por significado em `components/icons.tsx`): barra superior (no celular só ícone + número), abas do Estado, ações diplomáticas, tratados, atitudes, nível do Estado, termos de paz, campos militares, medidores, Crônica, eventos, ambição e guia, ações do Conselheiro.
+**Consequências:** `systems/diplomacy.ts`, `ai/ai.ts`, `systems/nations.ts` (`isReleasable`), `systems/war.ts`, `systems/politics.ts`, `systems/guide.ts`, `views.ts`, interface (`icons.tsx`, `LeftPanel.tsx`, `StatePanel.tsx`, `TopBar.tsx`, `WarCard.tsx`, `Diary.tsx`, `EventModal.tsx`, `ui.tsx`). Testes `packages/engine/test/feedback.test.ts`; e2e `apps/web/e2e/guide.mjs`.
+
+## 2026-10-07 — Gestos diplomáticos sem repetição
+**Contexto:** o jogador casou a dinastia com o mesmo país várias vezes seguidas, ganhando relações e legitimidade a cada clique. A auditoria achou o mesmo problema em outras ações: insulto (+2 de prestígio por clique), subsídio e reconhecimento (relações), tratados já assinados (assinar de novo dava +15 de relações), apoio a movimento, reforjar reivindicação, propor a mesma reforma várias vezes no mesmo mês (até o nível 3 numa monarquia absoluta) e reprimir o mesmo movimento em sequência.
+**Decisão:** `diploBlocked` concentra os limites e devolve o motivo, mostrado no menu (botão desabilitado), na audiência e nas sugestões do Conselheiro; a IA respeita os mesmos limites. Prazos (`diplomacy.cooldowns`, por par): melhorar relações 6 meses, casamento dinástico 10 anos, subsídio e insulto 12 meses, apoio ao mesmo movimento 6 meses, reconhecimento uma vez. Tratado que já existe não se assina de novo (aliança, pacto defensivo, não agressão, acesso militar, garantia, esfera); reivindicação em andamento ou pronta não se reforja. Reforma: uma proposta por reforma a cada 12 meses (aprovada ou não); repressão: uma por movimento a cada 6 meses. Contrapartidas de audiência (casamento, tratado, garantia) seguem as mesmas regras.
+**Calibração:** com isso e a mudança de regime pela Constituição, uma execução da autorun ficou com 2 ondas revolucionárias (A2). Ajustes: prestígio/14 na legitimidade (era /12) e `politics.revoltChancePerMonth` 0,08 → 0,09 (`balance.json`). A2, A3, A4 e A9 OK.
+**Consequências:** `systems/diplomacy.ts` (`DIPLO_COOLDOWN`, `diploBlocked`), `systems/politics.ts` (`reformCooldown`, `repressCooldown`), `tick.ts`, `ai/ai.ts`, `systems/audience.ts`, `views.ts`, `StatePanel.tsx`. Testes em `feedback.test.ts`; e2e `apps/web/e2e/repeat.mjs`.

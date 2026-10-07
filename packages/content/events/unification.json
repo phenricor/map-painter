@@ -1,0 +1,2185 @@
+[
+  {
+    "id": "scripted.zollverein_hanover",
+    "kind": "opportunity",
+    "target": "HAN",
+    "title": "Hanôver diante do Zollverein",
+    "text": "Hanôver. A Steuerverein do noroeste está cercada pela união aduaneira prussiana; os comerciantes de Hildesheim e Osnabrück perdem mercados, e Berlim oferece um prêmio generoso sobre as receitas comuns se Hanôver aderir. O velho rei Ernesto Augusto detesta a Prússia e os liberais, mas o seu ministro das finanças mostra as contas: o porto de Harburg morre sem o interior alemão.",
+    "image": "port",
+    "anchors": [
+      "HAN",
+      "PRU",
+      "CHAR_ERNEST_AUGUSTUS",
+      "PROV_HANOVER"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-06"
+      ],
+      [
+        "exists",
+        "PRU"
+      ],
+      [
+        "independent",
+        "HAN"
+      ],
+      [
+        "not",
+        [
+          "treaty",
+          "HAN",
+          "PRU",
+          "customs_union"
+        ]
+      ],
+      [
+        "treaty",
+        "PRU",
+        "BAV",
+        "customs_union"
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "HAN",
+          "PRU"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "join",
+        "label": "Entrar no Zollverein",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.treaty",
+            "HAN",
+            "PRU",
+            "customs_union",
+            0
+          ],
+          [
+            "state.treasury",
+            15
+          ],
+          [
+            "state.relations",
+            "PRU",
+            15
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "stay_out",
+        "label": "Manter as alfândegas próprias",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "PRU",
+            -5
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.zollverein_oldenburg",
+    "kind": "opportunity",
+    "target": "OLD",
+    "title": "Oldemburgo pesa a união aduaneira",
+    "text": "Oldemburgo. Com Hanôver negociando em Berlim, o pequeno grão-ducado do Weser fica isolado entre a Prússia e o mar. Os armadores de Brake e os criadores de cavalos de Oldemburgo querem acesso aos mercados da Vestfália e da Saxônia. O grão-duque Augusto teme que a soberania de sua casa vire uma questão de tarifas decididas em Berlim.",
+    "image": "port",
+    "anchors": [
+      "OLD",
+      "PRU",
+      "CHAR_AUGUSTUS_OLDENBURG",
+      "PROV_OLDENBURG"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1851-06"
+      ],
+      [
+        "exists",
+        "PRU"
+      ],
+      [
+        "independent",
+        "OLD"
+      ],
+      [
+        "not",
+        [
+          "treaty",
+          "OLD",
+          "PRU",
+          "customs_union"
+        ]
+      ],
+      [
+        "treaty",
+        "PRU",
+        "BAV",
+        "customs_union"
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "OLD",
+          "PRU"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "join",
+        "label": "Entrar no Zollverein",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.treaty",
+            "OLD",
+            "PRU",
+            "customs_union",
+            0
+          ],
+          [
+            "state.treasury",
+            15
+          ],
+          [
+            "state.relations",
+            "PRU",
+            15
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "stay_out",
+        "label": "Manter as alfândegas próprias",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "PRU",
+            -5
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.zollverein_mecklenburg",
+    "kind": "opportunity",
+    "target": "MEC",
+    "title": "Mecklemburgo, o último feudo, e o Zollverein",
+    "text": "Schwerin. Os cavaleiros de Mecklemburgo, senhores das últimas propriedades quase feudais da Alemanha, sempre preferiram vender trigo pela costa do Báltico sem tarifas prussianas. Mas Rostock perde comércio para Stettin, e Berlim insinua que a independência aduaneira é um luxo que o grão-ducado não pode mais pagar.",
+    "image": "port",
+    "anchors": [
+      "MEC",
+      "PRU",
+      "PROV_SCHWERIN"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1865-01"
+      ],
+      [
+        "exists",
+        "PRU"
+      ],
+      [
+        "independent",
+        "MEC"
+      ],
+      [
+        "not",
+        [
+          "treaty",
+          "MEC",
+          "PRU",
+          "customs_union"
+        ]
+      ],
+      [
+        "treaty",
+        "PRU",
+        "BAV",
+        "customs_union"
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "MEC",
+          "PRU"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "join",
+        "label": "Entrar no Zollverein",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.treaty",
+            "MEC",
+            "PRU",
+            "customs_union",
+            0
+          ],
+          [
+            "state.treasury",
+            15
+          ],
+          [
+            "state.relations",
+            "PRU",
+            15
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "stay_out",
+        "label": "Manter as alfândegas próprias",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "PRU",
+            -5
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.zollverein_alt",
+    "variantOf": "scripted.zollverein_hanover",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": [
+      "HAN",
+      "OLD",
+      "MEC",
+      "BRU",
+      "SAX",
+      "BAV",
+      "WUR",
+      "BAD",
+      "HED",
+      "NAS",
+      "THU"
+    ],
+    "title": "Uma união aduaneira com Viena",
+    "text": "Sem a Prússia para organizar o comércio alemão, o barão von Bruck, ministro do comércio em Viena, propõe o seu velho sonho: uma união aduaneira de setenta milhões, do Mar do Norte ao Adriático. Os industriais de Viena temem a concorrência; os produtores de trigo e de linho dos Estados alemães sonham com os mercados da Hungria e do Danúbio.",
+    "image": "port",
+    "anchors": [
+      "AUS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "not",
+        [
+          "exists",
+          "PRU"
+        ]
+      ],
+      [
+        "exists",
+        "AUS"
+      ],
+      [
+        "independent",
+        "$THIS"
+      ],
+      [
+        "not",
+        [
+          "treaty",
+          "$THIS",
+          "AUS",
+          "customs_union"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "historical": false,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "join",
+        "label": "Aderir à união aduaneira austríaca",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.treaty",
+            "$THIS",
+            "AUS",
+            "customs_union",
+            0
+          ],
+          [
+            "state.treasury",
+            10
+          ],
+          [
+            "state.relations",
+            "AUS",
+            15
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "stay_out",
+        "label": "Manter as alfândegas próprias",
+        "default": true,
+        "effects": [
+          [
+            "state.relations",
+            "AUS",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.hohenzollern_cession",
+    "kind": "twist",
+    "target": "WUR",
+    "title": "Os principados de Hohenzollern passam à Prússia",
+    "text": "Sigmaringen, 1849. Assustados pela revolução que os expulsou de seus castelos, os príncipes Carlos Antônio de Hohenzollern-Sigmaringen e Constantino de Hechingen cedem suas terras ao primo, o rei da Prússia. Berlim ganha um enclave no coração da Suábia, a poucas horas de Estugarda. O rei Guilherme de Württemberg considera a manobra uma afronta à sua soberania sobre a região.",
+    "image": "court",
+    "anchors": [
+      "PROV_SIGMARINGEN",
+      "PRU",
+      "CHAR_WILLIAM_I_WURTTEMBERG"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1849-12"
+      ],
+      [
+        "dateBefore",
+        "1860-01"
+      ],
+      [
+        "flag",
+        "WUR",
+        "hohenzollern"
+      ],
+      [
+        "owns",
+        "WUR",
+        "PROV_SIGMARINGEN"
+      ],
+      [
+        "exists",
+        "PRU"
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "WUR",
+          "PRU"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 4,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "recognize",
+        "label": "Reconhecer a cessão a Berlim",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "province.transfer",
+            "PROV_SIGMARINGEN",
+            "PRU"
+          ],
+          [
+            "state.clearFlag",
+            "hohenzollern"
+          ],
+          [
+            "state.relations",
+            "PRU",
+            10
+          ],
+          [
+            "state.treasury",
+            10
+          ],
+          [
+            "state.prestige",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "federal_diet",
+        "label": "Levar a questão à Dieta Federal",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "PRU",
+            -12
+          ],
+          [
+            "state.relations",
+            "AUS",
+            5
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.treasury",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.olmutz_crisis",
+    "kind": "crisis",
+    "target": "PRU",
+    "title": "Hesse-Kassel: Prússia e Áustria à beira da guerra",
+    "text": "Kassel, novembro de 1850. O eleitor de Hesse chamou as tropas federais contra o próprio parlamento, e bávaros e austríacos marcham pela estrada militar que a Prússia considera sua. Em Bronnzell, as patrulhas já trocaram tiros. Schwarzenberg exige o fim da União de Erfurt; o tsar Nicolau apoia Viena. Em Olmütz, Manteuffel pode assinar o recuo, ou a Prússia pode mobilizar.",
+    "image": "battle",
+    "anchors": [
+      "AUS",
+      "HEK",
+      "PROV_KASSEL",
+      "CHAR_RADOWITZ"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "PRU",
+        "erfurt_union"
+      ],
+      [
+        "exists",
+        "AUS"
+      ],
+      [
+        "atPeace",
+        "PRU"
+      ],
+      [
+        "dateAfter",
+        "1849-06"
+      ]
+    ],
+    "meanTimeToHappenMonths": 8,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "punctation",
+        "label": "Assinar a Punctação de Olmütz",
+        "default": true,
+        "aiWeight": 4,
+        "effects": [
+          [
+            "state.clearFlag",
+            "erfurt_union"
+          ],
+          [
+            "state.prestige",
+            -15
+          ],
+          [
+            "state.relations",
+            "AUS",
+            10
+          ],
+          [
+            "state.relations",
+            "RUS",
+            5
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "mobilize",
+        "label": "Mobilizar e marchar sobre Kassel",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.clearFlag",
+            "erfurt_union"
+          ],
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "AUS",
+            "humiliate"
+          ],
+          [
+            "state.armySize",
+            50
+          ],
+          [
+            "state.treasury",
+            -120
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -15
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.austro_prussian_rivalry",
+    "kind": "crisis",
+    "target": "PRU",
+    "title": "Bismarck e a questão alemã: ferro e sangue",
+    "text": "Berlim, Wilhelmstrasse. Otto von Bismarck convenceu-se de que a Alemanha não cabe em dois senhores. Propõe à Dieta um parlamento federal eleito por sufrágio universal, sabendo que Viena jamais aceitará, e negocia em segredo com Florença uma aliança de três meses. Moltke tem os horários das ferrovias prontos; o rei Guilherme hesita em atirar contra o imperador Francisco José.",
+    "image": "court",
+    "anchors": [
+      "CHAR_BISMARCK",
+      "CHAR_MOLTKE",
+      "AUS",
+      "PROV_PRAGUE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1864-06"
+      ],
+      [
+        "exists",
+        "AUS"
+      ],
+      [
+        "characterAlive",
+        "CHAR_BISMARCK"
+      ],
+      [
+        "or",
+        [
+          "characterRole",
+          "CHAR_BISMARCK",
+          "head_of_government"
+        ],
+        [
+          "characterRole",
+          "CHAR_BISMARCK",
+          "minister"
+        ],
+        [
+          "characterRole",
+          "CHAR_BISMARCK",
+          "foreign_minister"
+        ]
+      ],
+      [
+        "treaty",
+        "PRU",
+        "AUS",
+        "confederation"
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "PRU"
+        ]
+      ],
+      [
+        "atPeace",
+        "PRU"
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "war",
+        "label": "Romper a Confederação e marchar sobre a Boêmia",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.breakTreaty",
+            "PRU",
+            "AUS",
+            "confederation"
+          ],
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "AUS",
+            "unify"
+          ],
+          [
+            "state.armySize",
+            40
+          ],
+          [
+            "state.treasury",
+            -150
+          ],
+          [
+            "state.infamy",
+            5
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            10
+          ],
+          [
+            "movement.strength",
+            "PRU.liberals",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "italian_alliance",
+        "label": "Primeiro, a aliança secreta com a Itália",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.treaty",
+            "PRU",
+            "SAR",
+            "alliance",
+            36
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -15
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -5
+          ],
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "state.armySize",
+            20
+          ]
+        ]
+      },
+      {
+        "id": "gastein",
+        "label": "Manter o condomínio de Gastein",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            8
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.austro_prussian_rivalry_alt",
+    "variantOf": "scripted.austro_prussian_rivalry",
+    "kind": "crisis",
+    "target": "AUS",
+    "title": "Viena decide o dualismo alemão",
+    "text": "Viena, Ballhausplatz. Sem um Bismarck para forçar a questão, é a Áustria quem perde a paciência com a Prússia: Berlim bloqueia todas as reformas da Confederação e corteja os Estados médios com tarifas. Os generais de Francisco José lembram que o exército imperial venceu em 1849; o ministro das finanças lembra que o tesouro não venceu nada.",
+    "image": "court",
+    "anchors": [
+      "PRU",
+      "PROV_VIENNA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1860-01"
+      ],
+      [
+        "exists",
+        "PRU"
+      ],
+      [
+        "not",
+        [
+          "characterAlive",
+          "CHAR_BISMARCK"
+        ]
+      ],
+      [
+        "treaty",
+        "PRU",
+        "AUS",
+        "confederation"
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "AUS",
+          "PRU",
+          -20
+        ]
+      ],
+      [
+        "atPeace",
+        "AUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "execution",
+        "label": "Executar a Confederação contra Berlim",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "PRU",
+            "contain"
+          ],
+          [
+            "state.armySize",
+            40
+          ],
+          [
+            "state.treasury",
+            -150
+          ],
+          [
+            "state.infamy",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "congress",
+        "label": "Convocar os príncipes a Frankfurt",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A reforma da Confederação Germânica",
+            [
+              "AUS",
+              "PRU",
+              "BAV",
+              "SAX",
+              "HAN",
+              "WUR"
+            ]
+          ],
+          [
+            "state.prestige",
+            3
+          ],
+          [
+            "state.treasury",
+            -30
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.second_schleswig_war",
+    "kind": "crisis",
+    "target": "DEN",
+    "title": "A Constituição de Novembro e Schleswig",
+    "text": "Copenhague, novembro de 1863. Frederico VII morreu dias depois de o Rigsraad aprovar uma constituição comum para a Dinamarca e Schleswig. O novo rei, Cristiano IX, hesita em assiná-la: em Frankfurt, a Dieta reconhece o jovem Frederico de Augustenburg como duque; em Berlim, Bismarck fala em nome dos tratados de Londres de 1852. O primeiro-ministro Monrad confia nas muralhas de Dannevirke e na Inglaterra.",
+    "image": "parliament",
+    "anchors": [
+      "PROV_SCHLESWIG",
+      "PROV_HOLSTEIN",
+      "CHAR_CHRISTIAN_IX",
+      "DEN.schleswig_holstein_germans"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1863-09"
+      ],
+      [
+        "owns",
+        "DEN",
+        "PROV_SCHLESWIG"
+      ],
+      [
+        "exists",
+        "PRU"
+      ],
+      [
+        "exists",
+        "AUS"
+      ],
+      [
+        "atPeace",
+        "DEN"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 3,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "sign",
+        "label": "Assinar a Constituição de Novembro",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.grantCb",
+            "PRU",
+            "DEN",
+            "treaty_violation",
+            24
+          ],
+          [
+            "diplo.grantCb",
+            "AUS",
+            "DEN",
+            "treaty_violation",
+            24
+          ],
+          [
+            "state.relations",
+            "PRU",
+            -20
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -15
+          ],
+          [
+            "movement.strength",
+            "DEN.eider_danes",
+            -10
+          ],
+          [
+            "movement.radicalism",
+            "DEN.schleswig_holstein_germans",
+            15
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.stability",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "withdraw",
+        "label": "Revogá-la e ceder à Dieta Federal",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "movement.strength",
+            "DEN.schleswig_holstein_germans",
+            -10
+          ],
+          [
+            "movement.strength",
+            "DEN.eider_danes",
+            10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.second_schleswig_war_alt",
+    "variantOf": "scripted.second_schleswig_war",
+    "kind": "crisis",
+    "target": "DEN",
+    "title": "Schleswig e os herdeiros da Confederação",
+    "text": "Copenhague. Sem a Prússia para falar em nome da Alemanha, são os Estados do sul e Viena que reclamam pelos alemães de Holstein. O Rigsraad quer selar a união com Schleswig por uma constituição comum. Os Estados alemães ameaçam com uma execução federal; Londres e Estocolmo prometem palavras, talvez navios.",
+    "image": "parliament",
+    "anchors": [
+      "PROV_SCHLESWIG",
+      "PROV_HOLSTEIN",
+      "DEN.schleswig_holstein_germans"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1860-01"
+      ],
+      [
+        "owns",
+        "DEN",
+        "PROV_SCHLESWIG"
+      ],
+      [
+        "not",
+        [
+          "exists",
+          "PRU"
+        ]
+      ],
+      [
+        "exists",
+        "AUS"
+      ],
+      [
+        "atPeace",
+        "DEN"
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 3,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "sign",
+        "label": "Proclamar a constituição comum",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.grantCb",
+            "AUS",
+            "DEN",
+            "treaty_violation",
+            24
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -15
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "movement.radicalism",
+            "DEN.schleswig_holstein_germans",
+            15
+          ]
+        ]
+      },
+      {
+        "id": "withdraw",
+        "label": "Adiar a constituição",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.stability",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.expedition_of_the_thousand",
+    "kind": "opportunity",
+    "target": "SAR",
+    "title": "Garibaldi em Quarto: a Expedição dos Mil",
+    "text": "Gênova, maio de 1860. Em Quarto, Giuseppe Garibaldi reúne mil e oitenta e nove voluntários de camisa vermelha e dois vapores velhos, o Piemonte e o Lombardo, para socorrer os insurgentes da Sicília. Cavour não pode autorizar uma agressão contra os Bourbons de Nápoles diante da Europa, mas pode decidir quantos fuzis chegam ao porto e quantos navios da marinha real olham para o outro lado.",
+    "image": "ship",
+    "anchors": [
+      "CHAR_GARIBALDI",
+      "CHAR_CAVOUR",
+      "SIC",
+      "PROV_PALERMO",
+      "PROV_GENOA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1859-06"
+      ],
+      [
+        "characterAlive",
+        "CHAR_GARIBALDI"
+      ],
+      [
+        "exists",
+        "SIC"
+      ],
+      [
+        "owns",
+        "SIC",
+        "PROV_PALERMO"
+      ],
+      [
+        "movementStrength",
+        "SAR",
+        "nationalist",
+        25
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "SAR",
+          "SIC"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 8,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "arm",
+        "label": "Fechar os olhos e mandar fuzis a Quarto",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "as",
+            "SIC",
+            [
+              "state.setFlag",
+              "garibaldi_landed",
+              true
+            ]
+          ],
+          [
+            "movement.strength",
+            "SIC.italian_nationalists",
+            20
+          ],
+          [
+            "movement.strength",
+            "SIC.sicilian_separatists",
+            10
+          ],
+          [
+            "province.unrest",
+            "PROV_PALERMO",
+            20
+          ],
+          [
+            "diplo.grantCb",
+            "SAR",
+            "SIC",
+            "liberation",
+            24
+          ],
+          [
+            "state.treasury",
+            -50
+          ],
+          [
+            "state.relations",
+            "SIC",
+            -25
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.infamy",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "disavow",
+        "label": "Desautorizar Garibaldi em público",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "SAR.italian_nationalists",
+            10
+          ],
+          [
+            "movement.radicalism",
+            "SAR.italian_nationalists",
+            10
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.relations",
+            "SIC",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.garibaldi_in_sicily",
+    "kind": "crisis",
+    "target": "SIC",
+    "title": "Os camisas-vermelhas desembarcam em Marsala",
+    "text": "Marsala, 11 de maio. Sob os canhões indecisos de dois navios britânicos, os Mil de Garibaldi desembarcam; em Calatafimi derrotam as tropas do general Landi, e os picciotti das montanhas descem para engrossar a coluna. O general Lanza tem vinte mil homens em Palermo, mas a cidade está em revolta e Francisco II, rei há um ano, não sabe em quem confiar.",
+    "image": "battle",
+    "anchors": [
+      "CHAR_GARIBALDI",
+      "PROV_PALERMO",
+      "PROV_MESSINA",
+      "SIC.italian_nationalists"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "SIC",
+        "garibaldi_landed"
+      ],
+      [
+        "owns",
+        "SIC",
+        "PROV_PALERMO"
+      ]
+    ],
+    "meanTimeToHappenMonths": 2,
+    "expiresInTurns": 3,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "fight",
+        "label": "Lanza deve esmagar os Mil em Palermo",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.clearFlag",
+            "garibaldi_landed"
+          ],
+          [
+            "state.armySize",
+            -15
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "province.unrest",
+            "PROV_PALERMO",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "constitution",
+        "label": "Restaurar a constituição e prometer autonomia",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.clearFlag",
+            "garibaldi_landed"
+          ],
+          [
+            "state.reform",
+            "regional_autonomy",
+            1
+          ],
+          [
+            "movement.strength",
+            "SIC.sicilian_separatists",
+            -15
+          ],
+          [
+            "state.legitimacy",
+            -10
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "abandon",
+        "label": "Evacuar a Sicília e salvar Nápoles",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.clearFlag",
+            "garibaldi_landed"
+          ],
+          [
+            "province.transfer",
+            "PROV_PALERMO",
+            "SAR"
+          ],
+          [
+            "province.transfer",
+            "PROV_MESSINA",
+            "SAR"
+          ],
+          [
+            "state.prestige",
+            -20
+          ],
+          [
+            "state.legitimacy",
+            -10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.expedition_of_the_thousand_alt",
+    "variantOf": "scripted.expedition_of_the_thousand",
+    "kind": "opportunity",
+    "target": "SAR",
+    "title": "Crispi e os exilados sicilianos pedem navios",
+    "text": "Gênova. Garibaldi não está mais entre os vivos, mas o advogado siciliano Francesco Crispi não desistiu: com Rosolino Pilo e um punhado de veteranos, prepara uma expedição para acender a Sicília contra os Bourbons. Sem o nome do general, os voluntários são poucos. Turim pode lhes dar navios e armas, ou entregá-los à polícia.",
+    "image": "port",
+    "anchors": [
+      "CHAR_CRISPI",
+      "SIC",
+      "PROV_PALERMO"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1859-06"
+      ],
+      [
+        "not",
+        [
+          "characterAlive",
+          "CHAR_GARIBALDI"
+        ]
+      ],
+      [
+        "characterAlive",
+        "CHAR_CRISPI"
+      ],
+      [
+        "exists",
+        "SIC"
+      ],
+      [
+        "owns",
+        "SIC",
+        "PROV_PALERMO"
+      ],
+      [
+        "movementStrength",
+        "SAR",
+        "nationalist",
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "arm",
+        "label": "Armar a expedição de Crispi",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "as",
+            "SIC",
+            [
+              "state.setFlag",
+              "garibaldi_landed",
+              true
+            ]
+          ],
+          [
+            "diplo.grantCb",
+            "SAR",
+            "SIC",
+            "liberation",
+            24
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.relations",
+            "SIC",
+            -20
+          ],
+          [
+            "state.infamy",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "police",
+        "label": "Entregar os exilados à polícia",
+        "default": true,
+        "effects": [
+          [
+            "movement.radicalism",
+            "SAR.italian_nationalists",
+            10
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.rome_question",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Roma capitale: a Porta Pia",
+    "text": "A Itália existe, mas sua capital natural ainda pertence ao papa. Pio IX, prisioneiro voluntário de sua própria cidade, excomunga quem tocar no patrimônio de São Pedro; o batalhão de zuavos pontifícios guarda as muralhas aurelianas. Os bersaglieri esperam na fronteira, e os deputados repetem a frase de Cavour: sem Roma, a Itália é um corpo sem cabeça.",
+    "image": "battle",
+    "anchors": [
+      "PAP",
+      "PROV_ROME",
+      "CHAR_PIUS_IX"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1861-01"
+      ],
+      [
+        "formed",
+        "italy",
+        "$THIS"
+      ],
+      [
+        "exists",
+        "PAP"
+      ],
+      [
+        "owns",
+        "PAP",
+        "PROV_ROME"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "or",
+        [
+          "atWar",
+          "FRA"
+        ],
+        [
+          "not",
+          [
+            "relations",
+            "FRA",
+            "PAP",
+            30
+          ]
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "breach",
+        "label": "Abrir a brecha da Porta Pia",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "PAP",
+            "unify"
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -10
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -5
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.prestige",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "wait",
+        "label": "Esperar: Roma virá um dia",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.ems_dispatch",
+    "kind": "crisis",
+    "target": "PRU",
+    "title": "O telegrama de Ems",
+    "text": "Berlim, 13 de julho de 1870. A candidatura do príncipe Leopoldo de Hohenzollern ao trono espanhol foi retirada, mas em Ems o embaixador Benedetti exigiu do rei Guilherme garantias de que nunca seria renovada. O rei recusou com cortesia e telegrafou o relato a Bismarck. Diante de Moltke e Roon, o chanceler pega o lápis: com alguns cortes, o despacho soará como uma bofetada em Paris.",
+    "image": "court",
+    "anchors": [
+      "CHAR_BISMARCK",
+      "CHAR_MOLTKE",
+      "FRA",
+      "PROV_PARIS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1868-06"
+      ],
+      [
+        "exists",
+        "FRA"
+      ],
+      [
+        "atPeace",
+        "PRU"
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "PRU",
+          "FRA",
+          10
+        ]
+      ],
+      [
+        "owns",
+        "FRA",
+        "PROV_STRASBOURG"
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 3,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "edit",
+        "label": "Editar o telegrama e publicá-lo",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "FRA",
+            "$THIS",
+            "humiliate"
+          ],
+          [
+            "diplo.treaty",
+            "PRU",
+            "BAV",
+            "alliance",
+            0
+          ],
+          [
+            "diplo.treaty",
+            "PRU",
+            "WUR",
+            "alliance",
+            0
+          ],
+          [
+            "diplo.treaty",
+            "PRU",
+            "BAD",
+            "alliance",
+            0
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            15
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.infamy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "full_text",
+        "label": "Publicar o relato integral do rei",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "FRA",
+            5
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "movement.strength",
+            "PRU.german_nationalists",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.ems_dispatch_alt",
+    "variantOf": "scripted.ems_dispatch",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Uma candidatura ao trono espanhol incendeia o Reno",
+    "text": "Madri procura um rei, e um príncipe alemão aceitou a coroa. Paris vê o cerco de Carlos V renascer e exige a retirada da candidatura, depois garantias, depois desculpas. A chancelaria alemã recebe o relato de uma audiência áspera entre o embaixador francês e o soberano. Basta mudar a ordem de algumas frases para que a imprensa dos dois lados do Reno peça sangue.",
+    "image": "court",
+    "anchors": [
+      "FRA",
+      "ESP"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1866-06"
+      ],
+      [
+        "formed",
+        "germany",
+        "$THIS"
+      ],
+      [
+        "exists",
+        "FRA"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "$THIS",
+          "FRA",
+          -10
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "provoke",
+        "label": "Publicar a versão afiada",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "FRA",
+            "$THIS",
+            "humiliate"
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.infamy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "calm",
+        "label": "Retirar a candidatura sem alarde",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.relations",
+            "FRA",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.paris_commune",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Os canhões de Montmartre: a Comuna de Paris",
+    "text": "Paris, 18 de março. A cidade que resistiu a um cerco de quatro meses não aceita a paz humilhante nem a Assembleia monarquista reunida em Versalhes. Quando as tropas de Thiers tentam levar os canhões da Guarda Nacional de Montmartre, a multidão confraterniza com os soldados e dois generais são fuzilados. O Hôtel de Ville proclama a Comuna; Louise Michel e Varlin falam em república social.",
+    "image": "street",
+    "anchors": [
+      "CHAR_THIERS",
+      "FRA.workers",
+      "PROV_PARIS"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "atPeace",
+        "FRA"
+      ],
+      [
+        "owns",
+        "FRA",
+        "PROV_PARIS"
+      ],
+      [
+        "or",
+        [
+          "not",
+          [
+            "owns",
+            "FRA",
+            "PROV_STRASBOURG"
+          ]
+        ],
+        [
+          "not",
+          [
+            "owns",
+            "FRA",
+            "PROV_METZ"
+          ]
+        ],
+        [
+          "flag",
+          "FRA",
+          "lost_war"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.FRA.warExhaustion"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 3,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "bloody_week",
+        "label": "Retomar Paris: a Semana Sangrenta",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "movement.strength",
+            "FRA.workers",
+            -20
+          ],
+          [
+            "movement.radicalism",
+            "FRA.workers",
+            20
+          ],
+          [
+            "province.unrest",
+            "PROV_PARIS",
+            15
+          ],
+          [
+            "province.development",
+            "PROV_PARIS",
+            -1
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.armySize",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "negotiate",
+        "label": "Negociar franquias municipais com a Comuna",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.reform",
+            "regional_autonomy",
+            1
+          ],
+          [
+            "movement.strength",
+            "FRA.workers",
+            15
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "movement.strength",
+            "FRA.legitimists",
+            8
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.paris_commune_alt",
+    "variantOf": "scripted.paris_commune",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": [
+      "AUS",
+      "PRU",
+      "RUS",
+      "OTT",
+      "ESP",
+      "SAR",
+      "SIC",
+      "BEL"
+    ],
+    "title": "A Comuna da capital vencida",
+    "text": "A guerra foi perdida e a paz é dura. Na capital, a guarda cívica recusa entregar as armas a um governo que considera traidor; operários, artesãos e veteranos ocupam a prefeitura, hasteiam a bandeira vermelha e proclamam a autonomia da cidade. O governo, refugiado nos arredores, conta seus regimentos fiéis.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1860-01"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.warExhaustion"
+        ],
+        50
+      ],
+      [
+        "movementStrength",
+        "$THIS",
+        "socialist",
+        20
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 3,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "storm",
+        "label": "Retomar a capital à força",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.armySize",
+            -15
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "negotiate",
+        "label": "Negociar com a Comuna",
+        "default": true,
+        "effects": [
+          [
+            "state.reform",
+            "regional_autonomy",
+            1
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "state.stability",
+            -6
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.ausgleich",
+    "kind": "crisis",
+    "target": "AUS",
+    "title": "Deák e o Compromisso: a Coroa de Santo Estêvão",
+    "text": "Viena e Pest. Depois de anos de resistência passiva, em que os condados húngaros se recusam a cobrar impostos e a recrutar, Ferenc Deák oferece um acordo: a Hungria reconhecerá o imperador e o exército comum se recuperar sua constituição de 1848, seu ministério e seu parlamento. Andrássy seria primeiro-ministro em Pest. Os tchecos e croatas avisam que também querem o seu compromisso.",
+    "image": "parliament",
+    "anchors": [
+      "CHAR_DEAK",
+      "CHAR_ANDRASSY",
+      "AUS.hungarian_nationalists",
+      "AUS.czech_nationalists",
+      "PROV_PEST"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1860-06"
+      ],
+      [
+        "owns",
+        "AUS",
+        "PROV_PEST"
+      ],
+      [
+        "movementStrength",
+        "AUS",
+        "nationalist",
+        40
+      ],
+      [
+        "or",
+        [
+          "movementGoal",
+          "AUS.hungarian_nationalists",
+          "autonomy"
+        ],
+        [
+          "movementGoal",
+          "AUS.hungarian_nationalists",
+          "independence"
+        ]
+      ],
+      [
+        "not",
+        [
+          "reform",
+          "AUS",
+          "regional_autonomy",
+          2
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "dual",
+        "label": "Aceitar a Monarquia Dual com Deák",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.reform",
+            "regional_autonomy",
+            1
+          ],
+          [
+            "movement.strength",
+            "AUS.hungarian_nationalists",
+            -25
+          ],
+          [
+            "movement.strength",
+            "AUS.czech_nationalists",
+            10
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.stability",
+            5
+          ],
+          [
+            "state.setFlag",
+            "dual_monarchy",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "federal",
+        "label": "Federalismo para todos os povos do império",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.reform",
+            "regional_autonomy",
+            1
+          ],
+          [
+            "movement.strength",
+            "AUS.hungarian_nationalists",
+            -10
+          ],
+          [
+            "movement.strength",
+            "AUS.czech_nationalists",
+            -10
+          ],
+          [
+            "movement.strength",
+            "AUS.polish_nationalists",
+            -5
+          ],
+          [
+            "state.treasury",
+            -100
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "centralism",
+        "label": "Manter o centralismo de Schmerling",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "AUS.hungarian_nationalists",
+            10
+          ],
+          [
+            "movement.radicalism",
+            "AUS.hungarian_nationalists",
+            10
+          ],
+          [
+            "state.stability",
+            -5
+          ]
+        ]
+      }
+    ]
+  }
+]

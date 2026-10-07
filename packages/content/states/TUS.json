@@ -1,0 +1,68 @@
+{
+  "id": "TUS",
+  "name": "Toscana",
+  "adjective": "toscano",
+  "color": "#a0503a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "north_italian",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 50,
+  "ruler": "CHAR_LEOPOLD_II_TUSCANY",
+  "heir": "CHAR_FERDINAND_IV_TUSCANY",
+  "headOfGovernment": "CHAR_FOSSOMBRONI",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 30,
+  "legitimacy": 70,
+  "prestige": 8,
+  "army": {
+    "size": 8,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 2,
+    "quality": 35,
+    "steam": false
+  },
+  "literacy": 0.25,
+  "industry": 1,
+  "tech": {
+    "industry": 0.85,
+    "military": 0.7,
+    "naval": 0.6,
+    "admin": 0.85
+  },
+  "reforms": {
+    "press_freedom": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 1,
+    "public_education": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "TUS.italian_nationalists",
+      "name": "Nacionalistas italianos",
+      "kind": "nationalist",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 30,
+      "nation": "italy"
+    },
+    {
+      "id": "TUS.liberals",
+      "name": "Liberais moderados toscanos",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 20
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "O mais brando dos Estados italianos; refúgio de exilados intelectuais."
+}

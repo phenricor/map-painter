@@ -1,0 +1,304 @@
+key,name_1840,modern_name,terrain,cultures,religions,population_k,development
+PROV_SCUTARI,Escútari,"Shkodër, Albânia",mountains,albanian:0.85;macedonian:0.1;serbian:0.05,sunni:0.7;catholic:0.25;orthodox:0.05,380,3
+PROV_ALAND,Åland,"Ilhas Åland, Finlândia",coast,swedish:1.0,protestant:1.0,13,4
+PROV_ERIVAN,Erivan,Armênia e Nakhichevan,mountains,armenian:0.55;azeri:0.4;kurdish:0.05,armenian:0.55;shia:0.4;other:0.05,260,3
+PROV_BAKU,Baku e Talysh,"Baku, Azerbaijão",coast,azeri:0.85;persian:0.1;armenian:0.05,shia:0.9;sunni:0.05;armenian:0.05,240,3
+PROV_SHEMAKHA,Shemakha (Shirvan),"Shamakhi, Azerbaijão",hills,azeri:0.8;armenian:0.15;caucasian:0.05,shia:0.6;sunni:0.25;armenian:0.15,450,3
+ARM:Aragatsotn,Elisavetpol (Ganja),"Ganja, Azerbaijão",hills,azeri:0.55;armenian:0.3;georgian:0.15,shia:0.45;armenian:0.3;sunni:0.25,400,3
+PROV_PHILIPPOPOLIS,Filipópolis,"Plovdiv, Bulgária",plains,bulgarian:0.6;turkish:0.3;greek:0.1,orthodox:0.7;sunni:0.3,480,5
+BGR:Pazardzhik,Ródope (Tatar Pazardjik),"Pazardzhik, Bulgária",mountains,bulgarian:0.5;turkish:0.45;greek:0.05,sunni:0.6;orthodox:0.4,320,3
+PROV_SOFIA,Sófia,"Sófia, Bulgária",mountains,bulgarian:0.45;albanian:0.3;macedonian:0.25,orthodox:0.65;sunni:0.35,450,4
+PROV_TARNOVO,Tarnovo,"Veliko Tarnovo, Bulgária",hills,bulgarian:0.7;turkish:0.3,orthodox:0.7;sunni:0.3,480,4
+BGR:Vratsa,Vidin,"Vidin, Bulgária",plains,bulgarian:0.75;turkish:0.2;romanian:0.05,orthodox:0.8;sunni:0.2,380,3
+BGR:Stara Zagora,Eski Zagra,"Stara Zagora, Bulgária",plains,bulgarian:0.6;turkish:0.35;greek:0.05,orthodox:0.65;sunni:0.35,380,4
+PROV_VARNA,Varna,"Varna, Bulgária",coast,bulgarian:0.45;turkish:0.45;greek:0.1,sunni:0.45;orthodox:0.55,480,4
+PROV_RUSTCHUK,Rustchuk (Silistra),"Ruse, Bulgária",plains,turkish:0.5;bulgarian:0.45;romanian:0.05,sunni:0.5;orthodox:0.5,430,4
+BGR:Blagoevgrad,Köprülü (Veles),"Veles, Macedônia do Norte",hills,macedonian:0.6;turkish:0.25;bulgarian:0.15,orthodox:0.7;sunni:0.3,450,3
+PROV_MOSTAR,Herzegovina,"Mostar, Bósnia e Herzegovina",mountains,croatian:0.4;serbian:0.35;bosniak:0.25,catholic:0.4;orthodox:0.35;sunni:0.25,280,3
+PROV_SARAJEVO,Bósnia,"Sarajevo, Bósnia e Herzegovina",mountains,bosniak:0.5;serbian:0.45;croatian:0.05,sunni:0.5;orthodox:0.45;catholic:0.05,360,4
+BIH:Banja Luka,Banja Luka (Krajina),"Banja Luka, Bósnia e Herzegovina",hills,serbian:0.5;bosniak:0.35;croatian:0.15,orthodox:0.5;sunni:0.35;catholic:0.15,280,3
+BIH:Zenica-Doboj,Zvornik (Posavina),"Tuzla, Bósnia e Herzegovina",hills,bosniak:0.45;serbian:0.35;croatian:0.2,sunni:0.45;orthodox:0.35;catholic:0.2,340,3
+BLR:Brest,Brest-Litovsk (Polésia),"Brest, Belarus",marsh,belarusian:0.7;jewish:0.15;polish:0.15,orthodox:0.65;jewish:0.15;catholic:0.2,420,3
+BLR:Gomel,Gomel (Polésia oriental),"Gomel, Belarus",marsh,belarusian:0.8;jewish:0.15;russian:0.05,orthodox:0.85;jewish:0.15,450,3
+PROV_MOGILEV,Mogilev,"Mogilev, Belarus",forest,belarusian:0.8;jewish:0.15;polish:0.05,orthodox:0.8;jewish:0.15;catholic:0.05,600,3
+PROV_VITEBSK,Vitebsk,"Vitebsk, Belarus",forest,belarusian:0.75;jewish:0.15;polish:0.1,orthodox:0.7;catholic:0.15;jewish:0.15,560,3
+PROV_GRODNO,Grodno,"Grodno, Belarus",forest,belarusian:0.65;polish:0.2;jewish:0.15,catholic:0.45;orthodox:0.4;jewish:0.15,500,4
+PROV_MINSK,Minsk,"Minsk, Belarus",forest,belarusian:0.75;jewish:0.15;polish:0.1,orthodox:0.7;catholic:0.15;jewish:0.15,850,4
+CYN:Northern Cyprus,Kyrenia (Chipre setentrional),"Kyrenia, Chipre",coast,greek:0.6;turkish:0.4,orthodox:0.6;sunni:0.4,30,3
+PROV_CYPRUS,Chipre,"Nicósia, Chipre",coast,greek:0.7;turkish:0.3,orthodox:0.7;sunni:0.3,90,4
+PROV_CAIRO,Cairo,"Cairo, Egito",plains,arab:1.0,sunni:0.9;other:0.1,1550,9
+EGY:Matruh (1/2),Deserto Ocidental (Matruh),"Marsa Matruh, Egito",desert,arab:0.6;berber:0.4,sunni:1.0,12,1
+EGY:Matruh (2/2),Siwa,"Siwa, Egito",desert,berber:0.7;arab:0.3,sunni:1.0,8,1
+PROV_ALEXANDRIA,Alexandria,"Alexandria, Egito",plains,arab:0.95;greek:0.03;turkish:0.02,sunni:0.92;other:0.06;orthodox:0.02,1600,8
+EGY:Al Jizah,Gizé,"Gizé, Egito",desert,arab:1.0,sunni:0.9;other:0.1,250,6
+EGY:Al Minya,Médio Egito (Minia e Faium),"Minya, Egito",plains,arab:1.0,sunni:0.82;other:0.18,1050,6
+EGY:Janub Sina',Sinai (Tor),"Sinai do Sul, Egito",desert,arab:1.0,sunni:0.97;orthodox:0.03,8,1
+EGY:Shamal Sina',El-Arish (Sinai setentrional),"Sinai do Norte, Egito",desert,arab:1.0,sunni:1.0,15,1
+PROV_REVAL,Reval (Estônia),"Tallinn, Estônia",coast,estonian:0.85;german:0.1;russian:0.05,protestant:0.95;orthodox:0.05,150,7
+EST:Lääne-Viru,Dorpat e Wierland,"Tartu, Estônia",forest,estonian:0.88;german:0.07;russian:0.05,protestant:0.9;orthodox:0.1,300,6
+EST:Pärnu,Pernau e Fellin,"Pärnu, Estônia",forest,estonian:0.75;latvian:0.18;german:0.07,protestant:0.97;orthodox:0.03,140,5
+EST:Saare,Ösel,"Saaremaa, Estônia",coast,estonian:0.92;german:0.05;swedish:0.03,protestant:0.97;orthodox:0.03,50,4
+FIN:Lapland (1/3),Inari (Lapônia),"Inari, Finlândia",forest,sami:0.6;finnish:0.4,protestant:1.0,3,1
+FIN:Lapland (2/3),Enontekiö (Lapônia de Tornio),"Enontekiö, Finlândia",forest,finnish:0.6;sami:0.4,protestant:1.0,4,1
+FIN:Lapland (3/3),Lapônia de Kemi,"Rovaniemi, Finlândia",forest,finnish:0.95;sami:0.05,protestant:1.0,20,1
+FIN:Central Finland,Jyväskylä (Finlândia Central),"Jyväskylä, Finlândia",forest,finnish:1.0,protestant:1.0,60,3
+FIN:Northern Savonia,Kuopio,"Kuopio, Finlândia",forest,finnish:1.0,protestant:1.0,115,3
+FIN:Kainuu,Kajaani,"Kajaani, Finlândia",forest,finnish:1.0,protestant:1.0,40,2
+FIN:Northern Ostrobothnia,Uleåborg,"Oulu, Finlândia",forest,finnish:0.97;swedish:0.03,protestant:1.0,120,3
+FIN:Ostrobothnia,Vasa,"Vaasa, Finlândia",coast,swedish:0.5;finnish:0.5,protestant:1.0,150,4
+FIN:Southern Ostrobothnia,Lappo (Ostrobótnia meridional),"Seinäjoki, Finlândia",plains,finnish:0.97;swedish:0.03,protestant:1.0,95,3
+FIN:Pirkanmaa,Tammerfors,"Tampere, Finlândia",forest,finnish:0.97;swedish:0.03,protestant:1.0,100,4
+FIN:South Karelia,Kymmene (Fredrikshamn),"Kymenlaakso, Finlândia",forest,finnish:0.92;swedish:0.08,protestant:0.95;orthodox:0.05,160,3
+FIN:Southern Savonia,Sankt Michel (Savônia),"Mikkeli, Finlândia",forest,finnish:1.0,protestant:1.0,90,3
+FIN:North Karelia,Joensuu (Carélia setentrional),"Joensuu, Finlândia",forest,finnish:1.0,protestant:0.85;orthodox:0.15,70,2
+PROV_ABO,Åbo,"Turku, Finlândia",coast,finnish:0.85;swedish:0.15,protestant:1.0,230,6
+PROV_HELSINGFORS,Helsingfors,"Helsinque, Finlândia",coast,finnish:0.7;swedish:0.3,protestant:1.0,180,6
+PROV_KUTAIS,Kutaisi (Imerécia e Mingrélia),"Kutaisi, Geórgia",hills,georgian:0.8;caucasian:0.2,orthodox:0.8;sunni:0.2,450,3
+PROV_TIFLIS,Tíflis,"Tbilisi, Geórgia",mountains,georgian:0.6;armenian:0.3;azeri:0.1,orthodox:0.6;armenian:0.3;shia:0.1,360,5
+PROV_ATHENS,Atenas,"Atenas, Grécia",coast,greek:1.0,orthodox:0.97;catholic:0.03,200,6
+PROV_TRIPOLITSA,Moreia,"Trípoli (Peloponeso), Grécia",hills,greek:1.0,orthodox:1.0,360,4
+PROV_PATRAS,Patras,"Patras, Grécia",hills,greek:1.0,orthodox:1.0,150,5
+GRC:Dytiki Makedonia,Kastória,"Kozani, Grécia",mountains,greek:0.4;macedonian:0.35;turkish:0.25,orthodox:0.7;sunni:0.3,170,3
+PROV_LARISSA,Tessália,"Larissa, Grécia",plains,greek:0.8;turkish:0.2,orthodox:0.8;sunni:0.2,320,4
+PROV_JANINA,Janina (Epiro),"Ioannina, Grécia",mountains,albanian:0.55;greek:0.45,sunni:0.5;orthodox:0.5,470,4
+GRC:Voreio Aigaio,Quios e Mitilene,"Lesbos, Grécia",coast,greek:0.9;turkish:0.1,orthodox:0.9;sunni:0.1,150,5
+PROV_LAMIA,Lâmia (Grécia Central),"Lamía, Grécia",mountains,greek:1.0,orthodox:1.0,120,3
+PROV_CRETE,Creta,"Heraklion, Grécia",mountains,greek:0.72;turkish:0.28,orthodox:0.7;sunni:0.3,250,4
+PROV_SALONICA,Salônica,"Tessalônica, Grécia",coast,greek:0.45;turkish:0.35;macedonian:0.2,orthodox:0.6;sunni:0.32;jewish:0.08,430,6
+GRC:Anatoliki Makedonia kai Thraki,Trácia ocidental (Gümülcine),"Komotini, Grécia",hills,turkish:0.5;greek:0.3;bulgarian:0.2,sunni:0.55;orthodox:0.45,270,3
+PROV_SYROS,Cíclades,"Siros, Grécia",coast,greek:1.0,orthodox:0.8;catholic:0.2,30,5
+PROV_RHODES,Rodes,"Rodes, Grécia",coast,greek:0.8;turkish:0.2,orthodox:0.8;sunni:0.2,80,4
+IRN:Bushehr,Bushehr (Dashtestão),"Bushehr, Irã",desert,persian:0.75;arab:0.25,shia:0.85;sunni:0.15,110,3
+IRN:Esfahan (1/3),Nain (Dasht-e Kavir),"Nain, Irã",desert,persian:1.0,shia:0.95;other:0.05,60,2
+IRN:Esfahan (2/3),Kashan,"Kashan, Irã",mountains,persian:1.0,shia:0.95;jewish:0.05,200,4
+PROV_ISFAHAN,Ispaã,"Isfahan, Irã",plains,persian:0.95;armenian:0.05,shia:0.92;armenian:0.05;jewish:0.03,260,6
+IRN:Fars (1/3),Persépolis (Kazerun),"Marvdasht, Irã",mountains,persian:1.0,shia:1.0,150,3
+PROV_SHIRAZ,Xiraz,"Shiraz, Irã",mountains,persian:1.0,shia:0.97;jewish:0.03,250,5
+IRN:Fars (3/3),Laristão (Darab),"Darab, Irã",mountains,persian:0.9;arab:0.1,shia:0.8;sunni:0.2,120,2
+IRN:Golestan,Astarabad,"Gorgan, Irã",plains,persian:0.65;azeri:0.35,shia:0.65;sunni:0.35,110,3
+IRN:Mazandaran,Mazandarã,"Sari, Irã",forest,persian:1.0,shia:1.0,300,4
+PROV_TEHRAN,Teerã,"Teerã, Irã",mountains,persian:0.85;azeri:0.15,shia:0.98;jewish:0.02,300,6
+IRN:Chahar Mahall and Bakhtiari,Bakhtiari,"Shahr-e Kord, Irã",mountains,persian:1.0,shia:1.0,150,2
+IRN:Khuzestan (1/2),Shushtar e Dezful,"Dezful, Irã",plains,persian:0.55;arab:0.45,shia:0.97;other:0.03,100,3
+IRN:Khuzestan (2/2),Cuzistão (Arabistão),"Ahvaz, Irã",plains,arab:0.8;persian:0.2,shia:0.95;other:0.05,100,2
+IRN:Lorestan,Luristão,"Khorramabad, Irã",mountains,persian:0.85;kurdish:0.15,shia:1.0,200,2
+IRN:Ardebil,Ardabil,"Ardabil, Irã",mountains,azeri:1.0,shia:1.0,150,3
+IRN:Markazi,Araque (Sultanabad),"Arak, Irã",mountains,persian:0.8;azeri:0.2,shia:1.0,200,3
+PROV_HAMADAN,Hamadã,"Hamadan, Irã",mountains,persian:0.6;azeri:0.3;kurdish:0.1,shia:0.95;jewish:0.05,200,4
+IRN:Zanjan,Zanjan (Khamseh),"Zanjan, Irã",mountains,azeri:1.0,shia:1.0,150,3
+IRN:West Azarbaijan,Urmia,"Urmia, Irã",mountains,azeri:0.5;kurdish:0.4;armenian:0.1,shia:0.5;sunni:0.35;other:0.15,250,3
+PROV_TABRIZ,Tabriz (Azerbaijão persa),"Tabriz, Irã",mountains,azeri:0.95;armenian:0.05,shia:0.95;armenian:0.05,520,6
+IRN:Kermanshah,Kermanshah,"Kermanshah, Irã",mountains,kurdish:0.9;persian:0.1,shia:0.85;sunni:0.1;jewish:0.05,250,3
+PROV_RASHT,Gilã,"Rasht, Irã",forest,persian:0.85;azeri:0.15,shia:1.0,450,4
+IRN:Kordestan,Ardalan (Senna),"Sanandaj, Irã",mountains,kurdish:1.0,sunni:0.95;jewish:0.05,200,2
+IRQ:Arbil,Shahrizor (Kirkuk e Arbil),"Erbil, Iraque",hills,kurdish:0.6;turkish:0.2;arab:0.2,sunni:0.9;other:0.1,150,3
+PROV_MOSUL,Mossul,"Mossul, Iraque",hills,arab:0.55;kurdish:0.3;turkish:0.15,sunni:0.75;other:0.25,200,4
+IRQ:Sala ad-Din,Tikrit e Samarra,"Tikrit, Iraque",desert,arab:1.0,sunni:0.9;shia:0.1,60,2
+IRQ:An-Najaf,Najaf e Kerbala (Shamiya),"Najaf, Iraque",desert,arab:1.0,shia:1.0,80,3
+PROV_BAGHDAD,Bagdá,"Bagdá, Iraque",plains,arab:0.92;kurdish:0.03;persian:0.05,shia:0.5;sunni:0.43;jewish:0.07,420,5
+PROV_BASRA,Baçorá,"Basra, Iraque",coast,arab:1.0,shia:0.65;sunni:0.35,120,4
+IRQ:Al-Muthannia,Samawa (Deserto Meridional),"Samawa, Iraque",desert,arab:1.0,shia:0.7;sunni:0.3,40,1
+IRQ:Maysan,Amara e Muntafiq,"Amarah, Iraque",marsh,arab:1.0,shia:0.95;other:0.05,150,2
+IRQ:Diyala,Baban (Sulaimânia),"Sulaymaniyah, Iraque",mountains,kurdish:0.8;arab:0.2,sunni:0.9;shia:0.1,150,2
+IRQ:Al-Anbar,Anbar (Hit e Ana),"Ramadi, Iraque",desert,arab:1.0,sunni:1.0,50,1
+PROV_ACRE,Acre e Nablus,"Nablus, Palestina",hills,arab:0.95;jewish:0.05,sunni:0.8;catholic:0.05;orthodox:0.15,210,4
+PROV_JERUSALEM,Jerusalém,"Jerusalém, Israel/Palestina",hills,arab:0.93;jewish:0.07,sunni:0.8;orthodox:0.12;jewish:0.08,180,4
+JOR:Mafraq,Badia setentrional (Mafraq),"Mafraq, Jordânia",desert,arab:1.0,sunni:1.0,10,1
+JOR:Ma`an,Ma'an (Petra),"Ma'an, Jordânia",desert,arab:1.0,sunni:1.0,15,1
+JOR:Amman,Transjordânia (Belqa e Kerak),"Amã, Jordânia",hills,arab:1.0,sunni:0.85;orthodox:0.15,60,2
+KAZ:Atyrau,Guriev,"Atyrau, Cazaquistão",desert,kazakh:0.85;russian:0.15,sunni:0.85;orthodox:0.15,80,1
+KAZ:West Kazakhstan,Uralsk e Horda Interior,"Oral, Cazaquistão",plains,kazakh:0.65;russian:0.35,sunni:0.65;orthodox:0.35,220,2
+PROV_PRIZREN,Prizren (Novi Pazar),"Prizren, Kosovo",mountains,albanian:0.55;serbian:0.3;bosniak:0.15,sunni:0.67;orthodox:0.28;catholic:0.05,420,3
+PROV_BEIRUT,Beirute (Monte Líbano),"Beirute, Líbano",mountains,arab:1.0,catholic:0.35;other:0.3;sunni:0.35,420,6
+LBY:Ghadamis,Gadamés,"Ghadames, Líbia",desert,berber:0.6;arab:0.4,sunni:1.0,15,1
+LBY:Al Jufrah,Fezã,"Sabha, Líbia",desert,arab:0.7;berber:0.3,sunni:1.0,35,1
+LBY:Ash Shati',Ghat (Fezã ocidental),"Ghat, Líbia",desert,berber:0.7;arab:0.3,sunni:1.0,20,1
+LBY:Misratah,Misrata,"Misrata, Líbia",coast,arab:0.85;berber:0.15,sunni:1.0,100,3
+LBY:Mizdah,Jebel Nafusa (Gharyan),"Mizda, Líbia",desert,berber:0.5;arab:0.5,sunni:0.7;other:0.3,85,2
+PROV_TRIPOLI,Trípoli (Tripolitânia),"Trípoli, Líbia",coast,arab:0.8;berber:0.15;jewish:0.05,sunni:0.95;jewish:0.05,220,4
+LBY:Ajdabiya (1/2),Aujila e Jalu,"Ajdabiya, Líbia",desert,arab:0.8;berber:0.2,sunni:1.0,10,1
+LBY:Ajdabiya (2/2),Deserto Líbio oriental,"Kufra (norte), Líbia",desert,arab:0.9;berber:0.1,sunni:1.0,5,1
+PROV_BENGHAZI,Cirenaica (Benghazi),"Benghazi, Líbia",coast,arab:0.95;jewish:0.05,sunni:0.95;jewish:0.05,120,3
+LBY:Surt,Sirte,"Sirte, Líbia",desert,arab:1.0,sunni:1.0,30,1
+LBY:Al Qubbah,Derna,"Derna, Líbia",coast,arab:1.0,sunni:1.0,50,2
+LBY:Al Butnan,Tobruk (Marmárica),"Tobruk, Líbia",desert,arab:1.0,sunni:1.0,15,1
+PROV_KOVNO,Kovno,"Kaunas, Lituânia",plains,lithuanian:0.7;jewish:0.15;polish:0.15,catholic:0.85;jewish:0.15,260,4
+LTU:Panevezio,Ponevej e Selônia,"Panevėžys, Lituânia",plains,lithuanian:0.55;latvian:0.3;jewish:0.15,catholic:0.55;protestant:0.3;jewish:0.15,240,4
+LTU:Šiauliai,Mitau e Shavli (Curlândia),"Jelgava, Letônia / Šiauliai, Lituânia",plains,latvian:0.45;lithuanian:0.4;german:0.15,protestant:0.5;catholic:0.4;jewish:0.1,240,6
+LTU:Utenos,Utena e Dünaburg setentrional,"Utena, Lituânia",forest,lithuanian:0.7;latvian:0.15;jewish:0.15,catholic:0.75;protestant:0.1;jewish:0.15,160,3
+PROV_VILNA,Vilna,"Vilnius, Lituânia",forest,polish:0.35;lithuanian:0.35;jewish:0.3,catholic:0.65;jewish:0.3;orthodox:0.05,260,6
+LTU:Telšiai,Samogícia (Telšiai),"Telšiai, Lituânia",plains,lithuanian:0.7;latvian:0.2;jewish:0.1,catholic:0.7;protestant:0.2;jewish:0.1,220,4
+LVA:Rezeknes,Latgália (Rezhitsa),"Rēzekne, Letônia",forest,latvian:0.6;russian:0.25;jewish:0.15,catholic:0.55;orthodox:0.3;jewish:0.15,170,3
+LVA:Madona,Dünaburg (Livônia oriental),"Daugavpils, Letônia",forest,latvian:0.65;russian:0.15;jewish:0.2,catholic:0.5;protestant:0.3;jewish:0.2,190,4
+LVA:Ventspils,Windau e Libau (Curlândia ocidental),"Ventspils, Letônia",coast,latvian:0.8;german:0.1;jewish:0.1,protestant:0.9;jewish:0.1,140,6
+PROV_RIGA,Riga (Livônia),"Riga, Letônia",coast,latvian:0.7;german:0.15;estonian:0.15,protestant:0.9;orthodox:0.05;jewish:0.05,320,8
+MDA:Făleşti,Bessarábia setentrional (Hotin e Soroca),"Bălți, Moldávia",plains,romanian:0.65;ukrainian:0.25;jewish:0.1,orthodox:0.9;jewish:0.1,420,3
+PROV_KISHINEV,Bessarábia (Quixinau),"Chișinău, Moldávia",plains,romanian:0.7;russian:0.15;bulgarian:0.15,orthodox:0.92;jewish:0.08,380,4
+PROV_MONASTIR,Monastir,"Bitola, Macedônia do Norte",mountains,macedonian:0.4;albanian:0.4;greek:0.2,orthodox:0.6;sunni:0.4,320,4
+PROV_USKUB,Üsküb,"Escópia, Macedônia do Norte",hills,macedonian:0.55;turkish:0.25;albanian:0.2,orthodox:0.6;sunni:0.4,380,4
+PROV_CETINJE,Montenegro,"Cetinje, Montenegro",mountains,serbian:1.0,orthodox:1.0,100,2
+PROV_CRAIOVA,Craiova (Oltênia),"Craiova, Romênia",plains,romanian:0.95;romani:0.05,orthodox:1.0,520,4
+PROV_BUCHAREST,Bucareste,"Bucareste, Romênia",plains,romanian:0.9;romani:0.06;greek:0.04,orthodox:0.98;jewish:0.02,900,6
+ROU:Tulcea,Dobruja,"Constança, Romênia",coast,turkish:0.4;bulgarian:0.35;tatar:0.25,sunni:0.6;orthodox:0.4,160,2
+ROU:Arges,Argeș e Teleorman,"Pitești, Romênia",hills,romanian:0.95;romani:0.05,orthodox:1.0,400,4
+ROU:Vâlcea,Vâlcea e Olt,"Râmnicu Vâlcea, Romênia",hills,romanian:0.95;romani:0.05,orthodox:1.0,280,3
+PROV_JASSY,Iaşi,"Iași, Romênia",hills,romanian:0.85;jewish:0.12;romani:0.03,orthodox:0.86;jewish:0.12;catholic:0.02,620,5
+ROU:Calarasi,Brăila e Ialomița,"Brăila, Romênia",plains,romanian:0.92;greek:0.04;romani:0.04,orthodox:1.0,300,4
+PROV_GALATZ,Galaţi,"Galați, Romênia",hills,romanian:0.88;jewish:0.07;romani:0.05,orthodox:0.88;jewish:0.07;catholic:0.05,780,4
+RUS:Adygey,Adigueia (Circássia ocidental),"Maikop, Rússia",mountains,caucasian:1.0,sunni:1.0,60,1
+RUS:Karachay-Cherkess,Abcásia e Karachai,Karachay-Cherkessia / Abcásia,mountains,caucasian:0.85;georgian:0.15,sunni:0.6;orthodox:0.4,130,1
+GEO:Kakheti,Kakhétia e Ossétia,"Telavi, Geórgia",mountains,georgian:0.7;caucasian:0.3,orthodox:0.85;sunni:0.15,200,3
+PROV_STAVROPOL,Stavropol,"Stavropol, Rússia",plains,russian:0.8;ukrainian:0.15;caucasian:0.05,orthodox:0.95;sunni:0.05,180,2
+RUS:Stavropol' (2/2),Piatigorsk (Linha do Cáucaso),"Piatigorsk, Rússia",hills,russian:0.6;caucasian:0.3;armenian:0.1,orthodox:0.65;sunni:0.3;armenian:0.05,140,2
+RUS:Murmansk (1/2),Kola,"Murmansk, Rússia",forest,sami:0.5;russian:0.5,orthodox:1.0,3,1
+RUS:Murmansk (2/2),Costa de Ter,"Umba, Rússia",forest,russian:0.7;sami:0.3,orthodox:1.0,5,1
+PROV_NOVGOROD,Novgorod,"Veliky Novgorod, Rússia",forest,russian:0.97;finnish:0.03,orthodox:1.0,850,4
+PROV_PSKOV,Pskov,"Pskov, Rússia",forest,russian:0.95;estonian:0.05,orthodox:1.0,720,4
+RUS:Leningrad (2/2),Tikhvin (Ladoga),"Tikhvin, Rússia",forest,russian:0.85;finnish:0.15,orthodox:1.0,260,3
+PROV_ST_PETERSBURG,São Petersburgo,"São Petersburgo, Rússia",coast,russian:0.75;finnish:0.13;german:0.12,orthodox:0.75;protestant:0.23;catholic:0.02,780,12
+RUS:Bryansk,Briansk,"Briansk, Rússia",forest,russian:0.9;ukrainian:0.05;jewish:0.05,orthodox:0.95;jewish:0.05,480,4
+PROV_SMOLENSK,Smolensk,"Smolensk, Rússia",forest,russian:0.85;belarusian:0.15,orthodox:1.0,1000,4
+RUS:Karelia (1/2),Kem (Carélia do Norte),"Kem, Rússia",forest,finnish:0.6;russian:0.4,orthodox:1.0,30,1
+RUS:Karelia (2/2),Olonets (Petrozavodsk),"Petrozavodsk, Rússia",forest,russian:0.6;finnish:0.4,orthodox:1.0,200,2
+RUS:Arkhangel'sk (1/3),Mezen e Kholmogory,"Mezen, Rússia",forest,russian:0.9;volga_finnic:0.1,orthodox:1.0,60,1
+PROV_ARKHANGELSK,Arcangel (Onega e Kargopol),"Arkhangelsk, Rússia",forest,russian:1.0,orthodox:1.0,170,2
+RUS:Arkhangel'sk (3/3),Solvychegodsk e Iarensk,"Kotlas, Rússia",forest,russian:0.85;volga_finnic:0.15,orthodox:1.0,120,2
+RUS:Ivanovo,Shuia (Ivanovo),"Ivanovo, Rússia",forest,russian:1.0,orthodox:1.0,420,5
+RUS:Kostroma,Kostroma,"Kostroma, Rússia",forest,russian:0.97;volga_finnic:0.03,orthodox:1.0,900,4
+RUS:Nizhegorod (1/2),Semionov e Varnavin,"Semyonov, Rússia",forest,russian:0.95;volga_finnic:0.05,orthodox:1.0,300,3
+PROV_NIZHNY_NOVGOROD,Níjni Novgorod,"Níjni Novgorod, Rússia",plains,russian:0.88;volga_finnic:0.07;tatar:0.05,orthodox:0.95;sunni:0.05,900,6
+PROV_TVER,Tver,"Tver, Rússia",forest,russian:0.85;finnish:0.15,orthodox:1.0,800,5
+RUS:Tver' (2/2),Rjev e Ostashkov,"Rzhev, Rússia",forest,russian:1.0,orthodox:1.0,500,4
+RUS:Vologda (1/3),Veliki Ustiug e Totma,"Veliky Ustyug, Rússia",forest,russian:1.0,orthodox:1.0,320,2
+RUS:Vologda (2/3),Beloozero (Kirillov),"Belozersk, Rússia",forest,russian:0.95;finnish:0.05,orthodox:1.0,260,2
+PROV_VOLOGDA,Vologda,"Vologda, Rússia",forest,russian:1.0,orthodox:1.0,300,3
+PROV_YAROSLAVL,Iaroslavl,"Iaroslavl, Rússia",plains,russian:1.0,orthodox:1.0,950,6
+PROV_KURSK,Kursk,"Kursk, Rússia",plains,russian:0.9;ukrainian:0.1,orthodox:1.0,1000,5
+RUS:Lipetsk,Lipetsk (Lebedian),"Lipetsk, Rússia",plains,russian:1.0,orthodox:1.0,520,4
+RUS:Moskovskaya,Kolomna (Moscóvia oriental),"Kolomna, Rússia",forest,russian:1.0,orthodox:1.0,900,7
+PROV_MOSCOW,Moscou,"Moscou e Kaluga, Rússia",plains,russian:0.98;german:0.02,orthodox:0.98;protestant:0.02,1400,11
+RUS:Orel,Orel,"Oriol, Rússia",plains,russian:1.0,orthodox:1.0,900,5
+RUS:Rostov (1/3),Ust-Medveditsa (Don setentrional),"Millerovo, Rússia",plains,russian:0.9;ukrainian:0.1,orthodox:1.0,230,2
+PROV_ROSTOV,Terra dos Cossacos do Don,"Rostov do Don, Rússia",plains,russian:0.75;ukrainian:0.2;armenian:0.05,orthodox:0.95;armenian:0.05,350,4
+RUS:Rostov (3/3),Estepe de Sal (Calmucos do Don),"Salsk, Rússia",plains,kalmyk:0.5;russian:0.5,other:0.5;orthodox:0.5,60,1
+PROV_TULA,Tula,"Tula, Rússia",plains,russian:1.0,orthodox:1.0,1100,6
+RUS:Volgograd (1/3),Khopior (Uriupinsk),"Uryupinsk, Rússia",plains,russian:0.95;ukrainian:0.05,orthodox:1.0,240,2
+RUS:Volgograd (2/3),Kamyshin,"Kamyshin, Rússia",plains,russian:0.6;german:0.3;kalmyk:0.1,orthodox:0.6;protestant:0.3;other:0.1,180,3
+RUS:Volgograd (3/3),Tsaritsyn,"Volgogrado, Rússia",plains,russian:0.85;kalmyk:0.1;ukrainian:0.05,orthodox:0.9;other:0.1,150,2
+RUS:Belgorod,Belgorod,"Belgorod, Rússia",plains,russian:0.6;ukrainian:0.4,orthodox:1.0,520,4
+RUS:Krasnodar (1/2),Ekaterinodar (Cossacos do Mar Negro),"Krasnodar, Rússia",plains,ukrainian:0.85;russian:0.15,orthodox:1.0,170,2
+PROV_KUBAN,Circássia,"Kuban, Rússia",hills,caucasian:0.75;ukrainian:0.15;russian:0.1,sunni:0.75;orthodox:0.25,170,1
+RUS:Mordovia,Saransk (Mordóvia),"Saransk, Rússia",forest,volga_finnic:0.5;russian:0.4;tatar:0.1,orthodox:0.9;sunni:0.1,480,3
+RUS:Penza,Penza,"Penza, Rússia",plains,russian:0.75;volga_finnic:0.15;tatar:0.1,orthodox:0.9;sunni:0.1,850,4
+RUS:Ryazan',Riazã,"Riazan, Rússia",plains,russian:1.0,orthodox:1.0,1200,5
+RUS:Tambov,Tambov,"Tambov, Rússia",plains,russian:0.9;volga_finnic:0.1,orthodox:1.0,1050,4
+RUS:Vladimir,Vladimir,"Vladimir, Rússia",forest,russian:1.0,orthodox:1.0,900,5
+PROV_VORONEZH,Voronej,"Voronezh, Rússia",plains,russian:0.6;ukrainian:0.4,orthodox:1.0,1400,4
+RUS:Bashkortostan (1/3),Bascortostão setentrional,"Mesyagutovo, Rússia",forest,tatar:0.7;russian:0.3,sunni:0.7;orthodox:0.3,300,2
+RUS:Bashkortostan (2/3),Ufa,"Ufa, Rússia",forest,tatar:0.6;russian:0.4,sunni:0.6;orthodox:0.4,550,3
+RUS:Bashkortostan (3/3),Sterlitamak,"Sterlitamak, Rússia",hills,tatar:0.65;russian:0.35,sunni:0.65;orthodox:0.35,350,2
+RUS:Nenets (1/2),Tundra Bolshezemelskaia,"Nenétsia oriental, Rússia",forest,volga_finnic:0.7;russian:0.3,orthodox:0.7;other:0.3,3,1
+RUS:Nenets (2/2),Pustozersk,"Naryan-Mar, Rússia",forest,russian:0.5;volga_finnic:0.5,orthodox:0.8;other:0.2,5,1
+RUS:Komi (1/4),Pechora,"Pechora, Rússia",forest,volga_finnic:0.8;russian:0.2,orthodox:1.0,8,1
+RUS:Komi (2/4),Ijma,"Izhma, Rússia",forest,volga_finnic:0.85;russian:0.15,orthodox:1.0,15,1
+RUS:Komi (3/4),Alto Pechora (Troitsko-Pechorsk),"Troitsko-Pechorsk, Rússia",forest,volga_finnic:0.85;russian:0.15,orthodox:1.0,10,1
+RUS:Komi (4/4),Ust-Sysolsk,"Syktyvkar, Rússia",forest,volga_finnic:0.85;russian:0.15,orthodox:1.0,70,1
+RUS:Kirov (1/3),Slobodskoi e Glazov,"Slobodskoy, Rússia",forest,russian:0.8;volga_finnic:0.2,orthodox:1.0,420,2
+RUS:Kirov (2/3),Orlov (Viatka setentrional),"Murashi, Rússia",forest,russian:1.0,orthodox:1.0,260,2
+RUS:Kirov (3/3),Viatka,"Kirov, Rússia",forest,russian:0.85;volga_finnic:0.1;tatar:0.05,orthodox:0.95;sunni:0.05,650,3
+RUS:Mariy-El,Cheboksary (Chuváchia e Mari),"Cheboksary, Rússia",forest,volga_finnic:0.7;russian:0.2;tatar:0.1,orthodox:0.85;other:0.08;sunni:0.07,620,3
+RUS:Udmurt,Sarapul (Udmúrtia),"Izhevsk, Rússia",forest,volga_finnic:0.5;russian:0.45;tatar:0.05,orthodox:0.9;other:0.05;sunni:0.05,550,3
+PROV_ASTRAKHAN,Astracã,"Astracã, Rússia",coast,russian:0.5;tatar:0.3;kalmyk:0.2,orthodox:0.5;sunni:0.3;other:0.2,280,3
+RUS:Kalmyk,Estepe Calmuca,"Elista, Rússia",desert,kalmyk:0.75;russian:0.25,other:0.75;orthodox:0.25,100,1
+PROV_ORENBURG,Oremburgo,"Orenburg, Rússia",plains,russian:0.55;tatar:0.3;kazakh:0.15,orthodox:0.55;sunni:0.45,450,2
+RUS:Samara,Samara,"Samara, Rússia",plains,russian:0.7;volga_finnic:0.15;tatar:0.15,orthodox:0.85;sunni:0.15,700,3
+RUS:Saratov (1/3),Novouzensk (Transvolga),"Novouzensk, Rússia",plains,russian:0.55;german:0.35;kazakh:0.1,orthodox:0.55;protestant:0.3;sunni:0.15,300,2
+RUS:Saratov (2/3),Balashov,"Balashov, Rússia",plains,russian:0.95;volga_finnic:0.05,orthodox:1.0,450,3
+PROV_SARATOV,Saratov,"Saratov, Rússia",plains,russian:0.8;german:0.15;tatar:0.05,orthodox:0.8;protestant:0.15;sunni:0.05,700,5
+PROV_KAZAN,Cazã,"Kazan, Rússia",plains,tatar:0.45;russian:0.4;volga_finnic:0.15,sunni:0.45;orthodox:0.55,900,5
+RUS:Tatarstan (2/2),Elabuga e Menzelinsk,"Yelabuga, Rússia",plains,tatar:0.55;russian:0.3;volga_finnic:0.15,sunni:0.55;orthodox:0.45,500,3
+RUS:Ul'yanovsk,Simbirsk,"Ulianovsk, Rússia",plains,russian:0.65;volga_finnic:0.2;tatar:0.15,orthodox:0.85;sunni:0.15,900,4
+PROV_CHECHNYA,Chechênia,"Chechênia e Inguchétia, Rússia",mountains,caucasian:1.0,sunni:1.0,170,2
+PROV_DAGESTAN,Daguestão,"Daguestão, Rússia",mountains,caucasian:0.9;azeri:0.05;russian:0.05,sunni:0.95;orthodox:0.05,170,2
+RUS:Perm' (1/4),Cherdyn,"Cherdyn, Rússia",forest,russian:0.85;volga_finnic:0.15,orthodox:1.0,100,1
+RUS:Perm' (2/4),Kudymkar (Komi-Permiacos),"Kudymkar, Rússia",forest,volga_finnic:0.6;russian:0.4,orthodox:1.0,160,2
+RUS:Perm' (3/4),Solikamsk,"Solikamsk, Rússia",forest,russian:0.9;volga_finnic:0.1,orthodox:1.0,200,3
+PROV_PERM,Perm,"Perm, Rússia",forest,russian:0.85;tatar:0.1;volga_finnic:0.05,orthodox:0.9;sunni:0.1,650,3
+PROV_SEVASTOPOL,Crimeia,Crimeia,coast,tatar:0.6;russian:0.25;ukrainian:0.15,sunni:0.6;orthodox:0.4,260,4
+SAU:Ha'il,Jabal Shammar (Hail),"Hail, Arábia Saudita",desert,arab:1.0,sunni:1.0,60,1
+SAU:Tabuk,Hejaz setentrional (Tabuk),"Tabuk, Arábia Saudita",desert,arab:1.0,sunni:1.0,20,1
+SAU:Al Hudud ash Shamaliyah,Badia setentrional (Arar),"Arar, Arábia Saudita",desert,arab:1.0,sunni:1.0,10,1
+SAU:Al Jawf,Jauf (Dumat al-Jandal),"Al-Jawf, Arábia Saudita",desert,arab:1.0,sunni:1.0,20,1
+PROV_NIS,Niš (Kosovo),"Niš, Sérvia",hills,serbian:0.45;albanian:0.4;turkish:0.15,orthodox:0.5;sunni:0.5,430,3
+PROV_BELGRADE,Belgrado,"Belgrado, Sérvia",hills,serbian:0.97;romani:0.03,orthodox:1.0,280,5
+PROV_KRAGUJEVAC,Kragujevac (Šumadija),"Kragujevac, Sérvia",hills,serbian:0.92;romanian:0.05;romani:0.03,orthodox:1.0,570,4
+PROV_ALEPPO,Alepo,"Alepo, Síria",plains,arab:0.75;turkish:0.15;armenian:0.1,sunni:0.75;other:0.1;catholic:0.15,470,6
+SYR:Homs (Hims),Homs e Palmira,"Homs, Síria",desert,arab:1.0,sunni:0.8;orthodox:0.1;other:0.1,120,3
+SYR:Hasaka (Al Haksa),Jazira (Hasaka),"Hasakah, Síria",plains,arab:0.5;kurdish:0.4;armenian:0.1,sunni:0.8;other:0.2,30,1
+SYR:Dayr Az Zawr,Deir ez-Zor,"Deir ez-Zor, Síria",desert,arab:1.0,sunni:1.0,30,1
+PROV_DAMASCUS,Damasco (Hauran),"Damasco, Síria",hills,arab:1.0,sunni:0.7;other:0.15;orthodox:0.15,420,6
+PROV_SMYRNA,Esmirna (Aidin),"Esmirna, Turquia",coast,turkish:0.6;greek:0.35;jewish:0.05,sunni:0.6;orthodox:0.35;jewish:0.05,600,9
+TUR:Balikesir,Karesi (Balıkesir),"Balıkesir, Turquia",hills,turkish:0.85;greek:0.15,sunni:0.85;orthodox:0.15,260,3
+TUR:Çanakkale,Dardanelos (Biga),"Çanakkale, Turquia",coast,turkish:0.75;greek:0.25,sunni:0.75;orthodox:0.25,150,4
+PROV_EDIRNE,Adrianópolis,"Edirne, Turquia",plains,turkish:0.5;greek:0.3;bulgarian:0.2,sunni:0.5;orthodox:0.5,480,6
+PROV_BURSA,Bursa,"Bursa, Turquia",hills,turkish:0.75;greek:0.15;armenian:0.1,sunni:0.75;orthodox:0.15;armenian:0.1,380,6
+PROV_CONSTANTINOPLE,Constantinopla,"Istambul, Turquia",coast,turkish:0.45;greek:0.3;armenian:0.25,sunni:0.45;orthodox:0.3;armenian:0.25,650,12
+TUR:Bilecik,Bilecik e Adapazarı,"Sakarya, Turquia",hills,turkish:0.85;armenian:0.1;greek:0.05,sunni:0.85;armenian:0.1;orthodox:0.05,220,3
+TUR:Bolu,Bolu e Çankırı,"Bolu, Turquia",mountains,turkish:1.0,sunni:1.0,260,3
+TUR:Eskisehir,Eskişehir,"Eskişehir, Turquia",plains,turkish:1.0,sunni:1.0,120,3
+TUR:Antalya,Adália (Teke),"Antalya, Turquia",coast,turkish:0.9;greek:0.1,sunni:0.9;orthodox:0.1,190,3
+TUR:Afyonkarahisar,Afyon Karahisar,"Afyonkarahisar, Turquia",plains,turkish:0.95;armenian:0.05,sunni:0.95;armenian:0.05,230,3
+TUR:Denizli,Denizli e Uşak,"Denizli, Turquia",hills,turkish:0.95;greek:0.05,sunni:0.95;orthodox:0.05,260,3
+TUR:Isparta,Isparta (Hamid),"Isparta, Turquia",mountains,turkish:0.9;greek:0.1,sunni:0.9;orthodox:0.1,230,3
+TUR:Kütahya,Kütahya,"Kütahya, Turquia",hills,turkish:0.95;armenian:0.05,sunni:0.95;armenian:0.05,210,3
+TUR:Manisa,Magnésia (Saruhan),"Manisa, Turquia",plains,turkish:0.85;greek:0.15,sunni:0.85;orthodox:0.15,300,5
+TUR:Mugla,Menteşe (Muğla),"Muğla, Turquia",mountains,turkish:0.75;greek:0.25,sunni:0.75;orthodox:0.25,220,3
+TUR:K. Maras,Marash e Malatya,"Kahramanmaraş, Turquia",mountains,turkish:0.45;kurdish:0.35;armenian:0.2,sunni:0.75;armenian:0.2;other:0.05,360,3
+TUR:Erzincan,Erzincan e Giresun,"Erzincan, Turquia",mountains,turkish:0.6;armenian:0.25;greek:0.15,sunni:0.6;armenian:0.25;orthodox:0.15,320,3
+PROV_SIVAS,Sivas,"Sivas, Turquia",hills,turkish:0.7;armenian:0.3,sunni:0.7;armenian:0.3,400,3
+TUR:Kastamonu,Kastamonu e Sinope,"Kastamonu, Turquia",hills,turkish:0.9;greek:0.1,sunni:0.9;orthodox:0.1,520,3
+TUR:Çorum,Amásia e Tokat,"Tokat, Turquia",hills,turkish:0.75;armenian:0.15;greek:0.1,sunni:0.75;armenian:0.15;orthodox:0.1,460,4
+PROV_ERZURUM,Erzurum (Kars),"Erzurum, Turquia",mountains,turkish:0.4;armenian:0.35;kurdish:0.25,sunni:0.62;armenian:0.35;orthodox:0.03,460,3
+PROV_TREBIZOND,Trebizonda,"Trabzon, Turquia",mountains,turkish:0.6;greek:0.3;armenian:0.1,sunni:0.6;orthodox:0.3;armenian:0.1,460,5
+TUR:Agri,Muş e Bayazid,"Muş, Turquia",mountains,kurdish:0.55;armenian:0.45,sunni:0.55;armenian:0.45,300,2
+PROV_DIYARBAKIR,Diarbaquir (Harput),"Diyarbakır, Turquia",hills,kurdish:0.45;armenian:0.35;turkish:0.2,sunni:0.62;armenian:0.33;other:0.05,420,3
+PROV_ANKARA,Angora,"Ancara, Turquia",plains,turkish:0.85;armenian:0.1;greek:0.05,sunni:0.85;armenian:0.1;orthodox:0.05,260,4
+TUR:Karabük,Bartın e Ereğli,"Zonguldak, Turquia",forest,turkish:0.95;greek:0.05,sunni:0.95;orthodox:0.05,200,3
+PROV_KONYA,Cônia,"Konya, Turquia",plains,turkish:0.95;greek:0.05,sunni:0.95;orthodox:0.05,320,4
+TUR:Karaman,Caramânia,"Karaman, Turquia",mountains,turkish:1.0,sunni:1.0,100,3
+TUR:Sanliurfa,Urfa (Edessa),"Şanlıurfa, Turquia",desert,kurdish:0.45;arab:0.35;armenian:0.2,sunni:0.75;armenian:0.2;other:0.05,250,3
+PROV_ADANA,Adana (Cilícia),"Adana, Turquia",plains,turkish:0.6;arab:0.2;armenian:0.2,sunni:0.72;armenian:0.2;other:0.08,200,4
+TUR:Kayseri,Cesareia (Kayseri),"Kayseri, Turquia",hills,turkish:0.7;armenian:0.15;greek:0.15,sunni:0.7;armenian:0.15;orthodox:0.15,420,4
+TUR:Yozgat,Bozok (Yozgat),"Yozgat, Turquia",plains,turkish:0.9;armenian:0.1,sunni:0.9;armenian:0.1,260,3
+TUR:Mardin,Mardin e Bitlis,"Mardin, Turquia",mountains,kurdish:0.6;arab:0.2;armenian:0.2,sunni:0.65;armenian:0.2;other:0.15,300,2
+PROV_VAN,Van (Hakkari),"Van, Turquia",mountains,kurdish:0.55;armenian:0.45,sunni:0.55;armenian:0.35;other:0.1,300,2
+UKR:Mykolayiv,Nikolaev,"Mykolaiv, Ucrânia",plains,ukrainian:0.7;russian:0.2;romanian:0.1,orthodox:0.95;jewish:0.05,220,4
+UKR:Chernihiv,Chernigov,"Chernihiv, Ucrânia",forest,ukrainian:0.85;jewish:0.08;russian:0.07,orthodox:0.92;jewish:0.08,750,4
+UKR:Rivne,Rovno,"Rivne, Ucrânia",marsh,ukrainian:0.75;jewish:0.15;polish:0.1,orthodox:0.75;jewish:0.15;catholic:0.1,420,3
+PROV_PODOLIA,Podólia (Kamenets),"Khmelnytskyi, Ucrânia",plains,ukrainian:0.8;jewish:0.12;polish:0.08,orthodox:0.8;jewish:0.12;catholic:0.08,820,4
+UKR:Volyn,Lutsk (Volínia ocidental),"Lutsk, Ucrânia",marsh,ukrainian:0.75;polish:0.15;jewish:0.1,orthodox:0.75;catholic:0.15;jewish:0.1,380,3
+UKR:Cherkasy,Cherkassy (Ucrânia do Dnieper),"Cherkasy, Ucrânia",plains,ukrainian:0.85;jewish:0.1;polish:0.05,orthodox:0.85;jewish:0.1;catholic:0.05,650,4
+UKR:Kirovohrad,Elisavetgrad,"Kropyvnytskyi, Ucrânia",plains,ukrainian:0.8;russian:0.12;jewish:0.08,orthodox:0.92;jewish:0.08,330,3
+PROV_ODESSA,Odessa,"Odessa, Ucrânia",coast,ukrainian:0.4;russian:0.35;jewish:0.25,orthodox:0.7;jewish:0.2;catholic:0.1,380,7
+UKR:Vinnytsya,Vinnitsa (Bratslav),"Vinnytsia, Ucrânia",plains,ukrainian:0.8;jewish:0.12;polish:0.08,orthodox:0.8;jewish:0.12;catholic:0.08,850,4
+PROV_ZHITOMIR,Volínia (Jitomir),"Zhytomyr, Ucrânia",forest,ukrainian:0.75;jewish:0.15;polish:0.1,orthodox:0.75;jewish:0.15;catholic:0.1,620,4
+UKR:Sumy,Sumy (Slobodá),"Sumy, Ucrânia",plains,ukrainian:0.8;russian:0.2,orthodox:1.0,550,4
+PROV_EKATERINOSLAV,Ekaterinoslav,"Dnipro, Ucrânia",plains,ukrainian:0.8;russian:0.15;jewish:0.05,orthodox:0.95;jewish:0.05,450,4
+UKR:Donets'k,Bakhmut,"Donetsk, Ucrânia",plains,ukrainian:0.6;russian:0.3;greek:0.1,orthodox:1.0,220,3
+PROV_KHARKOV,Kharkov,"Kharkiv, Ucrânia",plains,ukrainian:0.75;russian:0.25,orthodox:1.0,900,5
+UKR:Luhans'k,Lugan (Starobelsk),"Luhansk, Ucrânia",plains,ukrainian:0.6;russian:0.4,orthodox:1.0,260,3
+PROV_POLTAVA,Poltava (Pequena Rússia),"Poltava, Ucrânia",plains,ukrainian:0.92;jewish:0.05;russian:0.03,orthodox:0.95;jewish:0.05,1100,4
+UKR:Zaporizhzhya,Alexandrovsk (Táurida setentrional),"Zaporizhzhia, Ucrânia",plains,ukrainian:0.6;russian:0.25;german:0.15,orthodox:0.8;protestant:0.15;other:0.05,260,3
+PROV_KIEV,Kiev,"Kiev, Ucrânia",plains,ukrainian:0.8;jewish:0.12;polish:0.08,orthodox:0.8;jewish:0.12;catholic:0.08,760,6
+PROV_KHERSON,Kherson,"Kherson, Ucrânia",plains,ukrainian:0.65;russian:0.25;jewish:0.1,orthodox:0.9;jewish:0.1,170,3
+PROV_KRAKOW,Cracóvia,"Cracóvia, Polônia",plains,polish:0.85;jewish:0.15,catholic:0.85;jewish:0.15,145,7
+POL:powiat kielecki,Kielce,"Kielce, Polônia",hills,polish:0.88;jewish:0.12,catholic:0.88;jewish:0.12,500,5
+POL:powiat ostrołęcki,Ostrołęka e Pułtusk,"Ostrołęka, Polônia",forest,polish:0.8;jewish:0.12;belarusian:0.08,catholic:0.82;jewish:0.12;orthodox:0.06,420,4
+POL:powiat radomski,Radom,"Radom, Polônia",plains,polish:0.87;jewish:0.13,catholic:0.87;jewish:0.13,500,5
+LTU:Marijampoles,Augustów (Białystok e Suwałki),"Białystok, Polônia / Marijampolė, Lituânia",forest,polish:0.45;lithuanian:0.4;jewish:0.15,catholic:0.82;jewish:0.15;protestant:0.03,560,4
+PROV_WARSAW,Varsóvia,"Varsóvia, Polônia",plains,polish:0.8;jewish:0.15;german:0.05,catholic:0.82;jewish:0.15;protestant:0.03,720,9
+PROV_LUBLIN,Lublin,"Lublin, Polônia",plains,polish:0.82;jewish:0.15;ukrainian:0.03,catholic:0.82;jewish:0.15;orthodox:0.03,400,6
+PROV_PLOCK,Płock,"Płock, Polônia",plains,polish:0.85;jewish:0.1;german:0.05,catholic:0.85;jewish:0.1;protestant:0.05,450,5
+POL:powiat bialski,Podláquia (Siedlce),"Biała Podlaska, Polônia",plains,polish:0.65;ukrainian:0.2;jewish:0.15,catholic:0.65;orthodox:0.2;jewish:0.15,420,4
+PROV_KALISZ,Kalisz,"Kalisz, Polônia",plains,polish:0.8;german:0.1;jewish:0.1,catholic:0.82;jewish:0.1;protestant:0.08,560,6
+POL:powiat lubelski,Sandomierz e Puławy,"Puławy, Polônia",plains,polish:0.88;jewish:0.12,catholic:0.88;jewish:0.12,400,5

@@ -1,0 +1,361 @@
+// Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
+// score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
+import { REFORM_IDS, sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { militaryStrength } from '../systems/rank';
+import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
+import { declareWar, sideOf, interestedPowers } from '../systems/war';
+import { proposeReform, repressMovement } from '../systems/politics';
+import { evaluate } from '../rules/evaluate';
+import { pushSystemEvent } from '../systems/events';
+import { convokeCongress } from '../systems/congress';
+import { wageFactor } from '../systems/economy';
+import { nationCores, canFormNation } from '../systems/nations';
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
+
+function hashIdx(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
+  return h;
+}
+
+export function power(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  if (!st) return 0;
+  return st.army.size * (st.army.quality / 50) * (DOCTRINE[st.army.doctrine] ?? 1);
+}
+
+/** expected coalition strength if `defender` is attacked by `attacker` */
+export function defensiveCoalition(ctx: Ctx, defender: StateId, attacker: StateId): number {
+  let s = power(ctx, defender);
+  const seen = new Set([defender]);
+  for (const t of ctx.s.diplomacy.treaties) {
+    if (!t.members.includes(defender)) continue;
+    const others = t.members.filter((m) => m !== defender && m !== attacker);
+    const counts =
+      t.type === 'alliance' || t.type === 'defensive_pact' || (t.type === 'guarantee' && t.members[1] === defender) || (t.type === 'neutrality_guarantee' && t.members[0] === defender) || (t.type === 'confederation' && !t.members.includes(attacker));
+    if (!counts) continue;
+    for (const o of others) {
+      if (seen.has(o) || !ctx.exists(o) || ctx.allies(o).includes(attacker)) continue;
+      seen.add(o);
+      s += power(ctx, o) * (t.type === 'confederation' ? 0.35 : 0.7);
+    }
+  }
+  const st = ctx.s.states[defender];
+  if (st.overlord && st.overlord !== attacker) s += power(ctx, st.overlord) * 0.6;
+  for (const g of interestedPowers(ctx, attacker, defender)) if (!seen.has(g)) s += power(ctx, g) * 0.45;
+  return s;
+}
+
+function offensiveCoalition(ctx: Ctx, attacker: StateId, target: StateId): number {
+  let s = power(ctx, attacker);
+  for (const a of ctx.allies(attacker)) if (a !== target && !ctx.allies(a).includes(target) && ctx.relation(a, attacker) > 40) s += power(ctx, a) * 0.5;
+  for (const v of ctx.s.states[attacker].vassals) if (ctx.exists(v)) s += power(ctx, v) * 0.8;
+  return s;
+}
+
+function collectTargets(c: unknown, ctx: Ctx, out: Set<string>): void {
+  if (!Array.isArray(c)) {
+    if (typeof c === 'string' && c.startsWith('PROV_')) out.add(ctx.resolveProvince(c));
+    return;
+  }
+  if ((c[0] === 'ownsShare' || c[0] === 'formed') && typeof c[c[0] === 'formed' ? 1 : 2] === 'string') {
+    const nation = c[0] === 'formed' ? (c[1] as string) : (c[2] as string);
+    for (const p of nationCores(ctx, nation)) out.add(p);
+  }
+  for (const x of c) collectTargets(x, ctx, out);
+}
+
+function ambitionTargets(ctx: Ctx, id: StateId): Set<string> {
+  const amb = ctx.isPlayer(id) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[id];
+  const def = amb ? ctx.content.ambitions.find((a) => a.id === amb.id) : undefined;
+  const out = new Set((def?.targets ?? []).map((p) => ctx.resolveProvince(p)));
+  if (amb) for (const m of amb.milestones) if (!m.achievedOn) collectTargets(m.condition, ctx, out);
+  for (const p of [...out]) if (ctx.s.provinces[p]?.owner === id) out.delete(p);
+  return out;
+}
+
+export function aiMonthly(ctx: Ctx): void {
+  const turn = ctx.turn;
+  const iv = ctx.bal.diplomacy.aiActionIntervalMonths;
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    if (st.flags.rebel) continue;
+    military(ctx, id);
+    if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) continue;
+    if (st.tier === 'insurgent') continue;
+    if (ctx.date.month === 1) yearlyPolicy(ctx, id);
+    if ((turn + hashIdx(id)) % iv === 0) {
+      if (!considerWar(ctx, id)) diplomaticAction(ctx, id);
+    }
+    if (st.tier === 'great_power' && (turn + hashIdx(id)) % 3 === 1) redLines(ctx, id);
+  }
+  if (ctx.date.month === 6) gpMediation(ctx);
+}
+
+/** army/navy target by budget priority; applies to the player too (simple mode). */
+function military(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const income = Math.max(1, st.income);
+  const wage = wageFactor(ctx, id);
+  const perK = (ctx.bal.economy.armyCostPerK + ctx.bal.economy.armyCostPerQuality * st.army.quality) * wage;
+  const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
+  const manpower = ctx.population(id) * 0.012 * (st.army.mobilized ? 1.5 : 1);
+  const target = Math.min(manpower, (income * share) / Math.max(0.005, perK));
+  const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
+  if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
+  else if (st.army.size > target * (broke ? 1 : 1.25) && !ctx.atWar(id)) st.army.size = Math.round((st.army.size - (st.army.size - target) * (broke ? 0.06 : 0.03)) * 10) / 10;
+  // AIs stand down at peace; the player's mobilization is the player's decision (costly: ×1.6 army upkeep)
+  if (st.army.mobilized && !ctx.atWar(id) && (!ctx.isPlayer(id) || ctx.s.meta.autopilot)) {
+    st.army.mobilized = false;
+    st.army.size = Math.round(st.army.size / (1 + ctx.bal.war.mobilizeBonus));
+  }
+  // quality drifts toward a tech/budget target
+  const qTarget = clamp(25 + 18 * st.tech.military + 6 * st.budgetPriorities.army, 20, 95);
+  st.army.quality = Math.round(clamp(st.army.quality + (qTarget - st.army.quality) * 0.01, 5, 100) * 10) / 10;
+  // navy
+  const hasCoast = ctx.provincesOf(id).some((p) => ctx.s.provinces[p].port);
+  if (hasCoast) {
+    const navyShare = [0.03, 0.08, 0.16][st.budgetPriorities.navy];
+    const perShip = ctx.bal.economy.navyCostPerShip * (0.5 + st.navy.quality / 100) * wage * (st.navy.steam ? 1.3 : 1);
+    const nTarget = (income * navyShare) / Math.max(0.01, perShip);
+    if (st.navy.ships < nTarget && ctx.date.month % 3 === 0) st.navy.ships = Math.round(st.navy.ships + Math.max(1, nTarget * 0.03));
+    else if (st.navy.ships > nTarget * 1.3 && (ctx.date.month === 1 || broke)) st.navy.ships = Math.max(0, Math.round(st.navy.ships * 0.94) - (broke ? 1 : 0));
+    const nq = clamp(25 + 18 * st.tech.naval + 6 * st.budgetPriorities.navy, 15, 95);
+    st.navy.quality = Math.round(clamp(st.navy.quality + (nq - st.navy.quality) * 0.01, 5, 100) * 10) / 10;
+  }
+}
+
+function yearlyPolicy(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const strat = st.strategy ?? { expand: 0.3, industrialize: 0.5, reform: 0.3, align: [], contain: [], riskTolerance: 0.4 };
+  const lvl = (x: number) => (x > 0.6 ? 2 : x > 0.25 ? 1 : 0) as 0 | 1 | 2;
+  const coastal = ctx.provincesOf(id).filter((p) => ctx.s.provinces[p].port).length / Math.max(1, ctx.provincesOf(id).length);
+  st.budgetPriorities = {
+    army: lvl(strat.expand + (st.tier === 'great_power' ? 0.2 : 0)),
+    navy: lvl(coastal * 0.8 + (ctx.s.ambitions.ai[id]?.themes.includes('naval') || ctx.s.ambitions.ai[id]?.themes.includes('colonial') ? 0.4 : 0)),
+    education: lvl(strat.reform * 0.7 + strat.industrialize * 0.3),
+    infrastructure: lvl(strat.industrialize),
+    industry: lvl(strat.industrialize),
+  };
+  // taxes
+  if ((st.treasury < st.income * 2 && st.debt > st.income * 12) || st.expenses > st.income * 1.05) st.taxLevel = st.stability > -20 ? 'high' : 'medium';
+  else if (st.stability < -20 && st.treasury > st.income * 6) st.taxLevel = 'low';
+  else if (st.taxLevel !== 'medium' && st.treasury > st.income * 4 && st.stability > -10) st.taxLevel = 'medium';
+  // reforms
+  const rng = ctx.rng(`aipolicy/${id}`);
+  let libPressure = 0;
+  let worst: { id: string; strength: number; radicalism: number } | undefined;
+  for (const mid of st.movements) {
+    const m = ctx.s.movements[mid];
+    if (!m || m.dead) continue;
+    if (m.kind === 'liberal' || m.kind === 'socialist') libPressure = Math.max(libPressure, m.strength);
+    if (!worst || m.strength * m.radicalism > worst.strength * worst.radicalism) worst = { id: mid, strength: m.strength, radicalism: m.radicalism };
+  }
+  const reformWill = strat.reform * 0.5 + libPressure / 150 + (['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) ? 0.2 : 0) - (st.rulingIdeology === 'reactionary' ? 0.25 : 0);
+  if (rng.chance(clamp(reformWill, 0.02, 0.8))) {
+    const order: ReformId[] = libPressure > 40 ? ['constitution', 'press_freedom', 'suffrage', 'association'] : ['public_education', 'serfdom_abolition', 'religious_tolerance', 'press_freedom', 'labor_laws', 'constitution'];
+    const r = order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => (st.reforms[x] ?? 0) < 2);
+    if (r) proposeReform(ctx, id, r, 1);
+  } else if (st.rulingIdeology === 'reactionary' && rng.chance(0.15)) {
+    const r = (['press_freedom', 'association', 'suffrage'] as ReformId[]).find((x) => (st.reforms[x] ?? 0) > 0);
+    if (r) proposeReform(ctx, id, r, -1);
+  }
+  // repression by authoritarian regimes
+  if (worst && worst.strength > 50 && worst.radicalism > 50 && ['absolute_monarchy', 'dictatorship', 'theocracy'].includes(st.government) && rng.chance(0.5)) repressMovement(ctx, worst.id);
+}
+
+// ------------------------------------------------------------------ war decisions
+function considerWar(ctx: Ctx, id: StateId): boolean {
+  const st = ctx.s.states[id];
+  const strat = st.strategy;
+  if (!strat) return false;
+  if (ctx.warsOf(id).length > 0 || st.warExhaustion > 25 || st.stability < -30 || st.treasury < 0) return false;
+  if (st.overlord) return false;
+  const targets = ambitionTargets(ctx, id);
+  const rng = ctx.rng(`aiwar/${id}`);
+  const resistance = ctx.s.settings.resistance / 100;
+  type Cand = { t: StateId; score: number; goal: WarGoal; hasCb: boolean };
+  const blockers = new Set<StateId>();
+  if (ctx.s.ambitions.ai[id]?.themes.includes('unification'))
+    for (const n of ctx.content.nations) if (n.formable && n.formableBy.includes(id)) {
+      const r = canFormNation(ctx, id, n.id);
+      if (r.rival) blockers.add(r.rival);
+    }
+  let best: Cand | undefined;
+  for (const t of ctx.liveStates()) {
+    if (t === id || ctx.s.states[t].flags.rebel) continue;
+    const T = ctx.s.states[t];
+    if (ctx.allies(id).includes(t) || T.overlord === id || st.overlord === t) continue;
+    if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
+    if (ctx.s.diplomacy.treaties.some((x) => x.type === 'confederation' && x.members.includes(id) && x.members.includes(t)) && !strat.contain.includes(t)) continue;
+    if (!ctx.reachable(id, t)) continue;
+    const tProvs = ctx.provincesOf(t);
+    const wanted = tProvs.filter((p) => targets.has(p)).length;
+    const cores = tProvs.filter((p) => ctx.s.provinces[p].cores.includes(id)).length;
+    const cb = findCb(ctx, id, t);
+    let ambitionV = wanted * 10 + cores * 12;
+    // the rival that blocks our national unification must be fought (the German question)
+    if (blockers.has(t)) ambitionV += 35;
+    if (cb?.type === 'revanche') ambitionV += 15;
+    const contain = strat.contain.includes(t) ? 10 : 0;
+    const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
+    const weakness = clamp((ratio - 1) * 20, -40, 40);
+    let opportunism = strat.expand * weakness;
+    if (ctx.isPlayer(t) && ctx.s.ambitions.player.some((a) => a.antagonists.some((x) => x.state === id))) opportunism *= 0.5 + resistance;
+    const infamyCost = cb ? 0 : 20 + st.infamy * 0.5;
+    const gpRisk = ctx.s.diplomacy.concert.members.filter((g) => g !== id && g !== t && (ctx.hasTreaty(g, t, 'guarantee') || ctx.relation(g, t) > 60)).length * 12;
+    const need = 1.45 - 0.45 * strat.riskTolerance;
+    if (ratio < need) continue;
+    const lastWar = Number(st.flags.last_war_turn ?? 0);
+    const restless = Math.min(12, ((ctx.turn - lastWar) / 12) * 1) * strat.expand;
+    const diversion = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
+    const scramble = ctx.s.worldFlags[`scramble:${id}:${t}`] !== undefined;
+    const colonial = (T.tier === 'insurgent' && cb) || scramble ? 25 : 0;
+    const score = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) + rng.range(-5, 5);
+    if (score < ctx.bal.diplomacy.actionThreshold * 2) continue;
+    const goal: WarGoal =
+      wanted || cores || scramble ? { kind: 'conquer', by: id, target: t } : st.tier === 'great_power' && T.tier === 'minor' && ratio > 3 ? { kind: 'vassalize', by: id, target: t } : { kind: 'humiliate', by: id, target: t };
+    if (!best || score > best.score) best = { t, score, goal, hasCb: !!cb };
+  }
+  if (!best) return false;
+  if (!best.hasCb && (strat.riskTolerance < 0.7 || ctx.s.diplomacy.concert.active)) {
+    // build a claim first (12 months) unless one is already being fabricated
+    const k = `fabricate:${id}:${best.t}`;
+    if (ctx.s.worldFlags[k] === undefined) executeAction(ctx, id, best.t, 'fabricate_claim');
+    return true;
+  }
+  declareWar(ctx, id, best.t, best.goal);
+  return true;
+}
+
+// ------------------------------------------------------------------ diplomacy
+function diplomaticAction(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const strat = st.strategy;
+  if (!strat) return;
+  const rng = ctx.rng(`aidiplo/${id}`);
+  type Opt = { action: DiploActionKind; to: StateId; score: number; params?: Record<string, unknown> };
+  const opts: Opt[] = [];
+  const live = ctx.liveStates().filter((x) => x !== id && !ctx.s.states[x].flags.rebel && ctx.s.states[x].tier !== 'insurgent');
+  const allies = ctx.allies(id);
+  for (const t of live) {
+    const rel = ctx.relation(id, t);
+    const T = ctx.s.states[t];
+    const aligned = strat.align.includes(t) || T.strategy?.align.includes(id);
+    const rival = strat.contain.includes(t);
+    const shared = (T.strategy?.contain ?? []).filter((x) => strat.contain.includes(x)).length;
+    const free = !st.overlord && !T.overlord;
+    if (free && !allies.includes(t) && !rival && allies.length < (st.tier === 'great_power' ? 3 : 2)) {
+      const v = (aligned ? 25 : 0) + shared * 15 + rel / 4 + (T.tier === 'great_power' ? 8 : 0) - 10;
+      if (v > 20) opts.push({ action: rel > 50 ? 'alliance' : 'improve_relations', to: t, score: v });
+    }
+    if (aligned && rel < 50) opts.push({ action: 'improve_relations', to: t, score: 12 + (50 - rel) / 5 });
+    if (rival && rel > -60 && rng.chance(0.3)) opts.push({ action: 'insult', to: t, score: 6 + strat.riskTolerance * 10 });
+    if (rival && st.treasury > st.income * 6) {
+      const mv = T.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead && (m.kind === 'nationalist' || m.kind === 'separatist' || m.kind === 'liberal') && m.strength > 25).sort((a, b) => b.strength - a.strength)[0];
+      if (mv) opts.push({ action: 'support_movement', to: t, score: 14 + strat.riskTolerance * 6, params: { movement: mv.id } });
+    }
+    if (strat.industrialize > 0.5 && ctx.s.diplomacy.treaties.some((x) => x.type === 'customs_union' && x.leader === id) && T.primaryCulture === st.primaryCulture && !ctx.s.diplomacy.treaties.some((x) => x.type === 'customs_union' && x.members.includes(t)))
+      opts.push({ action: 'customs_union', to: t, score: 20 });
+    if (st.tier === 'great_power' && T.tier === 'minor' && !T.sphereOf && ctx.neighbors(id).includes(t) && rel > 30) opts.push({ action: 'sphere', to: t, score: 10 });
+  }
+  // peaceful expansion: buy a province its ambition names, when the treasury allows (Savoy-Nice, the Ionian Islands)
+  if (st.treasury > st.income * 12) {
+    for (const pid of [...ambitionTargets(ctx, id)].sort()) {
+      const owner = ctx.s.provinces[pid]?.owner;
+      // cheap checks first: this runs for every AI with a full treasury
+      if (!owner || owner === id || ctx.relation(id, owner) < 10 || strat.contain.includes(owner)) continue;
+      const asked = ctx.s.worldFlags[`buyoffer:${id}:${pid}`] as number | undefined;
+      if (asked !== undefined && ctx.turn - asked < 36) continue;
+      if (!ctx.exists(owner) || cessionBlocked(ctx, id, owner, pid)) continue;
+      const price = Math.round(provincePrice(ctx, pid) * 1.2);
+      if (price > st.treasury * 0.8) continue;
+      opts.push({ action: 'buy_province', to: owner, score: 16 + (ctx.relation(id, owner) > 40 ? 4 : 0), params: { province: pid, price } });
+    }
+  }
+  // the player can be courted too: send a message instead of auto-executing
+  for (let i = opts.length - 1; i >= 0; i--) if (diploBlocked(ctx, id, opts[i].to, opts[i].action, opts[i].params ?? {})) opts.splice(i, 1);
+  opts.sort((a, b) => b.score - a.score || (a.to < b.to ? -1 : 1));
+  const pick = opts[0];
+  if (!pick || pick.score < ctx.bal.diplomacy.actionThreshold) return;
+  const last = ctx.s.worldFlags[`improve:${id}:${pick.to}`] as number | undefined;
+  if (pick.action === 'improve_relations' && last !== undefined && ctx.turn - last < 6) return;
+  if (ctx.isPlayer(pick.to) && !ctx.s.meta.observer) {
+    if (['alliance', 'defensive_pact', 'customs_union', 'sphere', 'non_aggression', 'buy_province'].includes(pick.action)) {
+      if (ctx.s.diplomacy.incoming.some((m) => m.from === id)) return;
+      const names: Record<string, string> = { alliance: 'uma aliança', defensive_pact: 'um pacto defensivo', customs_union: 'a adesão à sua união aduaneira', sphere: 'que entre em sua esfera de influência', non_aggression: 'um pacto de não agressão' };
+      if (pick.action === 'buy_province') ctx.s.worldFlags[`buyoffer:${id}:${pick.params?.province}`] = ctx.turn;
+      if (pick.action === 'buy_province') names.buy_province = `comprar ${ctx.provinceName(String(pick.params?.province))} por ${pick.params?.price}`;
+      ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: id, to: pick.to, action: pick.action, turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${st.name} propõe ${names[pick.action] ?? pick.action}.`, params: pick.params });
+      ctx.out.interrupts.push(`Proposta de ${st.name}`);
+      return;
+    }
+    executeAction(ctx, id, pick.to, pick.action, pick.params);
+    if (pick.action === 'insult') ctx.out.interrupts.push(`${st.name} insulta ${ctx.stateName(pick.to)}`);
+    return;
+  }
+  const unilateral = ['improve_relations', 'insult', 'subsidy', 'support_movement'].includes(pick.action);
+  if (unilateral) {
+    executeAction(ctx, id, pick.to, pick.action, pick.params);
+    return;
+  }
+  if (pick.action === 'buy_province') ctx.s.worldFlags[`buyoffer:${id}:${pick.params?.province}`] = ctx.turn;
+  const acc = acceptance(ctx, id, pick.to, pick.action, pick.params);
+  if (acc.S >= acc.T) executeAction(ctx, id, pick.to, pick.action, pick.params);
+  else ctx.addRelation(id, pick.to, 1);
+}
+
+// ------------------------------------------------------------------ red lines (docs/03 § 6.5)
+function redLines(ctx: Ctx, id: StateId): void {
+  const amb = ctx.s.ambitions.ai[id];
+  if (!amb?.redLines?.length) return;
+  for (const [i, rl] of amb.redLines.entries()) {
+    if (evaluate(rl.condition, ctx, { $THIS: id })) continue;
+    const key = `redline:${id}:${i}`;
+    const last = ctx.s.worldFlags[key] as number | undefined;
+    if (last !== undefined && ctx.turn - last < 36) continue;
+    ctx.s.worldFlags[key] = ctx.turn;
+    for (const offender of rl.against ?? []) {
+      if (!ctx.exists(offender) || ctx.atWarWith(id, offender)) continue;
+      grantCb(ctx, id, offender, 'red_line', 24);
+      ctx.addRelation(id, offender, -20);
+      ctx.chronicle('news', [id, offender], `${ctx.stateName(id)} adverte ${ctx.stateName(offender)}: "${rl.description}".`, { redLine: rl.description }, 2);
+      if (ctx.isPlayer(offender) && !ctx.s.meta.observer) {
+        pushSystemEvent(ctx, offender, {
+          id: 'system.ultimatum',
+          kind: 'crisis',
+          title: `Ultimato de ${ctx.stateName(id)}`,
+          text: `O embaixador de ${ctx.stateName(id)} entrega uma nota seca: "${rl.description}". ${ctx.stateName(id)} considera ter motivo legítimo para guerra se nada mudar.`,
+          image: 'palace',
+          anchors: [id],
+          choices: [
+            { id: 'appease', label: 'Buscar conciliação', effects: [['state.prestige', -8], ['state.relations', id, 15]], default: true },
+            { id: 'defy', label: 'Desafiar o ultimato', effects: [['state.prestige', 4], ['state.relations', id, -15]] },
+          ],
+        });
+      }
+    }
+  }
+}
+
+/** A GP mediates long wars between others through a congress (docs/03 § 5.4). */
+function gpMediation(ctx: Ctx): void {
+  if (!ctx.s.diplomacy.concert.active) return;
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (w.civil || ctx.turn - w.startTurn < 18) continue;
+    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === wid)) continue;
+    const parties = [...w.attackers, ...w.defenders];
+    const mediator = ctx.s.diplomacy.concert.members.find((g) => !parties.includes(g) && ctx.exists(g) && !ctx.isPlayer(g));
+    if (!mediator) continue;
+    const rng = ctx.rng(`mediate/${wid}`);
+    if (!rng.chance(0.3)) continue;
+    convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: [...parties.filter((p) => ctx.s.states[p]?.tier !== 'minor'), w.leaders[0], w.leaders[1]], convokedBy: mediator, kind: 'war', warId: wid });
+  }
+  void sideOf;
+  void militaryStrength;
+}

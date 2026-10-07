@@ -1,0 +1,60 @@
+{
+  "request": {
+    "id": "dir_s5",
+    "fn": "director.propose",
+    "turn": 0,
+    "payload": {
+      "briefing": {
+        "stable": "Ano de 1840. Potências por prestígio: Reino Unido [GBR], Império Russo [RUS], França [FRA], Império Austríaco [AUS], Prússia [PRU], Império Otomano [OTT], Egito [EGY], Países Baixos [NLD].\nReino Unido [GBR]: monarquia parlamentar, ideologia liberal, governante Vitória [CHAR_VICTORIA]; estabilidade 35, exército 260 mil, marinha 200; inclinação: Equilíbrio continental e império mercantil.\nImpério Russo [RUS]: monarquia absoluta, ideologia reacionária, governante Nicolau I [CHAR_NICHOLAS_I]; estabilidade 35, exército 1200 mil, marinha 90; inclinação: Pan-eslavismo balcânico; movimentos fortes: Nacionalistas poloneses [RUS.polish_nationalists] 40.\nFrança [FRA]: monarquia constitucional, ideologia liberal, governante Luís Filipe [CHAR_LOUIS_PHILIPPE]; estabilidade 30, exército 525 mil, marinha 120; inclinação: Império latino mediterrâneo.\nImpério Austríaco [AUS]: monarquia absoluta, ideologia reacionária, governante Fernando I [CHAR_FERDINAND_I_AUSTRIA]; estabilidade 10, exército 400 mil, marinha 40; inclinação: Monarquia federal danubiana.\nPrússia [PRU]: monarquia absoluta, ideologia conservadora, governante Frederico Guilherme III [CHAR_FREDERICK_WILLIAM_III]; estabilidade 40, exército 270 mil, marinha 40; inclinação: Unificação alemã sob a Prússia.\nGuerras: Guerra francês-argelino de 1840 (França × Emirado de Abd el-Kader, war score 0); Guerra russo-caucasiano de 1840 (Império Russo × Imamato do Cáucaso, war score 0).\nConcerto da Europa: coesão 55.",
+        "dynamic": "Data: janeiro de 1840. Estado do jogador: Sardenha-Piemonte [SAR].\n\nSem ambição declarada.\n\nPropostas dos últimos 24 meses:\nNenhuma proposta recente.\n\nSituação de Sardenha-Piemonte: tesouro 56, receita 14.0/mês, dívida 42, estabilidade 30, legitimidade 70, prestígio 30, infâmia 0, exército 70 mil.\nRelações principais: Estados Pontifícios [PAP] 45 (amigável); Parma [PAR] 45 (amigável); França [FRA] 35 (neutro); Lucca [LUC] 25 (neutro); Toscana [TUS] 25 (neutro); Reino Unido [GBR] 20 (neutro); Confederação Suíça [SWI] 20 (ameaçado); Bélgica [BEL] 15 (neutro); Espanha [ESP] 15 (neutro); Portugal [POR] 15 (neutro).\nAcontecimentos desde a última chamada:\n- nada relevante\n\nIds disponíveis para âncoras:\nProvíncias de Sardenha-Piemonte: PROV_GENOA (Gênova), PROV_NICE (Nice), PROV_SARDINIA (Sardenha), PROV_SASSARI (Sassari), PROV_SAVOY (Saboia), PROV_TURIN (Turim)\nProvíncias vizinhas: PROV_ALTA_PROVENCA (Alta Provença, FRA), PROV_ALTO_DELFINADO (Alto Delfinado, FRA), PROV_CORSICA (Córsega, FRA), PROV_DELFINADO (Delfinado, FRA), PROV_GENEVA (Genebra, SWI), PROV_MILAN (Milão, AUS), PROV_MODENA (Modena, MOD), PROV_PARMA (Parma, PAR), PROV_TICINO (Ticino, SWI)\nPersonagens: CHAR_ABDULMECID_I (Abdülmecid I, ruler, OTT); CHAR_ABD_AL_RAHMAN (Abderramão, ruler, MOR); CHAR_ABD_EL_KADER (Emir Abd el-Kader, ruler, ALG); CHAR_ABEL (Karl von Abel, head_of_government, BAV); CHAR_ABENDROTH (Amandus Augustus Abendroth, ruler, HAM); CHAR_ADOLPHE_NASSAU (Adolfo, ruler, NAS); CHAR_AHMAD_BEY (Ahmad I Bey, ruler, TUN); CHAR_ALEXANDRU_GHICA (Alexandru II Ghica, ruler, WAL); CHAR_ALFONSO_LA_MARMORA (Alfonso La Marmora, general, SAR); CHAR_AQASI (Haji Mirza Aqasi, head_of_government, PER); CHAR_AUGUSTUS_OLDENBURG (Augusto, ruler, OLD); CHAR_BLITTERSDORF (Friedrich von Blittersdorf, foreign_minister, BAD); CHAR_BOGHOS_BEY (Boghos Bey Yusufian, foreign_minister, EGY); CHAR_CASSARO (Príncipe de Cassaro, foreign_minister, SIC); CHAR_CESARE_BALBO (Cesare Balbo, none, SAR); CHAR_CHARLES_ALBERT (Carlos Alberto, ruler, SAR); CHAR_CHARLES_FREDERICK_WEIMAR (Carlos Frederico, ruler, SWR); CHAR_CHARLES_LOUIS_LUCCA (Carlos Luís de Bourbon, ruler, LUC); CHAR_CHARLES_XIV_JOHN (Carlos XIV João, ruler, SWE); CHAR_CHRISTIAN_VIII (Cristiano VIII, ruler, DEN); CHAR_DE_THEUX (Barthélémy de Theux, head_of_government, BEL); CHAR_DU_THIL (Karl du Thil, head_of_government, HED); CHAR_ERNEST_AUGUSTUS (Ernesto Augusto, ruler, HAN); CHAR_ERNEST_I_COBURG (Ernesto I, ruler, THU); CHAR_FERDINAND_II_SICILIES (Fernando II, ruler, SIC); CHAR_FERDINAND_I_AUSTRIA (Fernando I, ruler, AUS); CHAR_FOSSOMBRONI (Vittorio Fossombroni, head_of_government, TUS); CHAR_FRANCIS_IV_MODENA (Francisco IV, ruler, MOD); CHAR_FREDERICK_AUGUSTUS_II (Frederico Augusto II, ruler, SAX); CHAR_FREDERICK_WILLIAM_HESSE (Frederico Guilherme de Hesse, ruler, HEK); CHAR_FREDERICK_WILLIAM_III (Frederico Guilherme III, ruler, PRU); CHAR_GIOBERTI (Vincenzo Gioberti, agitator, SAR); CHAR_GISE (Barão Friedrich von Gise, foreign_minister, BAV); CHAR_GREGORY_XVI (Gregório XVI, ruler, PAP); CHAR_GUTSCHOW (Anton Diedrich Gütschow, ruler, LUB); CHAR_HALLER_KRAKOW (Józef Haller, ruler, KRA); CHAR_HESS_ZURICH (Johann Jakob Hess, ruler, SWI); CHAR_HUSREV_PASHA (Koca Hüsrev Mehmed Paxá, head_of_government, OTT); CHAR_IHRE (Albrecht Elof Ihre, foreign_minister, SWE); CHAR_ISABELLA_II (Isabel II, ruler, ESP); CHAR_KHAZNADAR (Mustapha Khaznadar, head_of_government, TUN); CHAR_LAMBRUSCHINI (Cardeal Luigi Lambruschini, head_of_government, PAP); CHAR_LA_FONTAINE (Gaspard-Théodore de la Fontaine, ruler, LUX); CHAR_LEOPOLD_BADEN (Leopoldo, ruler, BAD); CHAR_LEOPOLD_I (Leopoldo I, ruler, BEL); CHAR_LEOPOLD_II_TUSCANY (Leopoldo II, ruler, TUS); CHAR_LEOPOLD_IV_ANHALT (Leopoldo IV Frederico, ruler, ANH); CHAR_LINDENAU (Bernhard von Lindenau, head_of_government, SAX); CHAR_LOUIS_II_HESSE (Luís II, ruler, HED); CHAR_LOUIS_PHILIPPE (Luís Filipe, ruler, FRA); CHAR_LUDWIG_I (Luís I, ruler, BAV); CHAR_MARIA_CRISTINA (Maria Cristina de Bourbon, head_of_government, ESP); CHAR_MARIA_II (Maria II, ruler, POR); CHAR_MARIE_LOUISE (Maria Luísa, ruler, PAR); CHAR_MELBOURNE (Lord Melbourne, head_of_government, GBR); CHAR_METTERNICH (Príncipe Metternich, head_of_government, AUS); CHAR_MEYER_FRANKFURT (Johann Friedrich von Meyer, ruler, FRK); CHAR_MIHAILO_OBRENOVIC (Mihailo Obrenović, ruler, SRB); CHAR_MIHAIL_STURDZA (Mihail Sturdza, ruler, MOL); CHAR_MOHAMMAD_SHAH (Mohammad Xá Qajar, ruler, PER)\nMovimentos: SAR.italian_nationalists (Nacionalistas italianos, SAR, força 20); SAR.liberals (Liberais moderados, SAR, força 20)\nTratados: nenhum\n\nOrçamento de oportunidades: 12. Orçamento de complicações: 12. Resistência do mundo: 50/100.",
+        "budget": {
+          "opportunities": 12,
+          "complications": 12,
+          "deficit": 0
+        },
+        "resistance": 50
+      },
+      "trigger": "agenda",
+      "model": "claude-opus-5-5"
+    }
+  },
+  "response": {
+    "opportunities": [
+      {
+        "kind": "opportunity",
+        "anchors": [
+          "PROV_TURIN"
+        ],
+        "expiresInTurns": 4,
+        "theme": "unification",
+        "image": "court",
+        "choices": [
+          {
+            "id": "accept",
+            "label": "Aceitar",
+            "effects": [
+              [
+                "state.prestige",
+                2
+              ]
+            ]
+          },
+          {
+            "id": "refuse",
+            "label": "Recusar",
+            "effects": []
+          }
+        ],
+        "text": "o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei disse que Turim espera o rei",
+        "title": "Assunto de corte"
+      }
+    ],
+    "complications": []
+  },
+  "model": "claude-opus-5-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "schema",
+  "engine": "schema",
+  "description": "texto de 500 palavras"
+}

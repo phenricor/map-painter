@@ -1,0 +1,82 @@
+{
+  "id": "BAV",
+  "name": "Baviera",
+  "adjective": "bávaro",
+  "color": "#5ea4cc",
+  "tier": "secondary",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 45,
+  "ruler": "CHAR_LUDWIG_I",
+  "heir": "CHAR_MAXIMILIAN_II",
+  "headOfGovernment": "CHAR_ABEL",
+  "foreignMinister": "CHAR_GISE",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 35,
+  "legitimacy": 75,
+  "prestige": 30,
+  "army": {
+    "size": 60,
+    "quality": 50
+  },
+  "navy": {
+    "ships": 5,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.4,
+  "industry": 5,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.9,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 2,
+    "constitution": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "BAV.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 15,
+      "radicalism": 20
+    },
+    {
+      "id": "BAV.german_nationalists",
+      "name": "Nacionalistas alemães",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 20,
+      "nation": "germany"
+    },
+    {
+      "id": "BAV.palatinate_radicals",
+      "name": "Radicais do Palatinado",
+      "kind": "liberal",
+      "goal": "republic",
+      "strength": 10,
+      "radicalism": 50,
+      "supportProvinces": [
+        "PROV_SPEYER"
+      ]
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 2,
+  "playable": true,
+  "notes": "O Palatinado é um exclave na margem esquerda do Reno; o rei Oto da Grécia é filho de Luís I."
+}

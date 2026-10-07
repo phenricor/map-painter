@@ -1,0 +1,303 @@
+// GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
+// the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
+import type { Ambition, EditorOp, GameState, LlmRequest, PlayerAction, Settings, StateId } from '@mp/shared';
+import { Ctx, type TickerItem } from './ctx';
+import { applyAction, stepInPlace, type ActionResult } from './tick';
+import { createInitialState } from './state/create';
+import { deserialize, serialize, type SaveFile } from './state/save';
+import { applyEditorOp } from './systems/editor';
+import { hashState } from './state/hash';
+import * as V from './views';
+import { clampReplyDelta, concessionsValue } from './systems/audience';
+import type { Concession, DiploActionKind } from '@mp/shared';
+import { acceptance, provincePrice } from './systems/diplomacy';
+import { compileCondition, DslError } from './rules/compile';
+import { worldIndex } from './director/validate';
+import { buildBriefing, anchorIds } from './director/briefing';
+import { attitude } from './systems/diplomacy';
+import { positionLabel } from './systems/audience';
+import { DIPLO_ACTION_PT } from './views';
+import { memoryBlock, scopeLabel } from './systems/memory';
+import { warForecast } from './systems/war';
+import { interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
+import { ageAt, formatDatePt } from '@mp/shared';
+
+export interface AdvanceResult {
+  months: number;
+  ticker: TickerItem[];
+  interrupts: string[];
+  llmRequests: LlmRequest[];
+  results: ActionResult[];
+}
+
+export class GameHost {
+  state!: GameState;
+  /** snapshot before the last editor intervention (undo) */
+  private beforeEditor?: GameState;
+
+  newGame(opts: { seed: string; playerState: StateId; settings?: Partial<Settings>; name?: string }): void {
+    this.state = createInitialState({ seed: opts.seed, playerState: opts.playerState, settings: opts.settings, gameName: opts.name });
+    this.beforeEditor = undefined;
+  }
+
+  load(file: unknown): void {
+    this.state = deserialize(file);
+    this.beforeEditor = undefined;
+  }
+
+  save(): SaveFile {
+    return serialize(this.state);
+  }
+
+  hash(): string {
+    return hashState(this.state);
+  }
+
+  /** Applies a player action now; it is logged at the current turn (replay applies it before that turn's step). */
+  act(action: PlayerAction): ActionResult {
+    const ctx = new Ctx(this.state);
+    this.state.log.push({ turn: this.state.meta.turn, kind: 'player', action });
+    return applyAction(ctx, action);
+  }
+
+  /** Advance up to `months`; with `untilSomething` it stops at the first interrupt (docs/03 § 1.1). */
+  advance(months = 1, untilSomething = false): AdvanceResult {
+    const res: AdvanceResult = { months: 0, ticker: [], interrupts: [], llmRequests: [], results: [] };
+    for (let i = 0; i < months; i++) {
+      const r = stepInPlace(this.state, []);
+      res.months++;
+      res.ticker.push(...r.out.ticker);
+      res.interrupts.push(...r.out.interrupts);
+      res.llmRequests.push(...r.out.llmRequests);
+      if (untilSomething && (r.out.interrupts.length || this.state.pendingEvents.length || this.state.meta.date.month === 1)) break;
+      if (!untilSomething && (this.state.pendingEvents.some((p) => p.event.choices.length > 1) || r.out.llmRequests.length)) break;
+    }
+    return res;
+  }
+
+  editor(op: EditorOp): string | null {
+    const before = structuredClone(this.state);
+    const err = applyEditorOp(new Ctx(this.state), op);
+    if (err) {
+      this.state = before;
+      return err;
+    }
+    this.beforeEditor = before;
+    this.state.log.push({ turn: this.state.meta.turn, kind: 'editor', op });
+    return null;
+  }
+
+  /**
+   * Retcon request for the last editor intervention (docs/06 § 1.5): the diff and a fresh briefing.
+   * Read-only: with the LLM available the editor does not queue the Director's extra "editor" call,
+   * the retcon takes its place.
+   */
+  retconRequest(): { id: string; fn: 'director.retcon'; turn: number; payload: { diff: string; briefing: ReturnType<GameHost['briefing']>; model: string } } | null {
+    const last = [...this.state.chronicle].reverse().find((e) => e.kind === 'editor.intervention');
+    if (!last || last.data.retcon) return null;
+    return {
+      id: `retcon_${this.state.meta.turn}_${this.state.chronicle.length}`,
+      fn: 'director.retcon',
+      turn: this.state.meta.turn,
+      payload: { diff: last.text, briefing: this.briefing(), model: this.state.settings.models.director },
+    };
+  }
+
+  /** Conversational intervention: applied as one logged action; "undo" restores the state before it. */
+  intervene(action: Extract<PlayerAction, { type: 'intervention.apply' }>): ActionResult {
+    const before = structuredClone(this.state);
+    const r = this.act(action);
+    if (!r.ok) this.state = before;
+    else this.beforeEditor = before;
+    return r;
+  }
+  /** Pure: item-by-item preview of a proposed intervention. */
+  interventionPreview(bundle: InterventionBundle) {
+    return previewIntervention(this.state, bundle);
+  }
+  /** Everything the intervention prompt needs: briefing (with campaign memory) and the ids the request mentions. */
+  interventionContext(text: string) {
+    return { briefing: this.briefing(), menu: interventionMenu(this.state, text), model: this.state.settings.models.director, date: formatDatePt(this.state.meta.date) };
+  }
+
+  undoEditor(): boolean {
+    if (!this.beforeEditor) return false;
+    this.state = this.beforeEditor;
+    this.beforeEditor = undefined;
+    return true;
+  }
+
+  // ------------------------------------------------------------ views
+  topBar() {
+    return V.topBar(this.state);
+  }
+  mapData() {
+    return V.mapData(this.state);
+  }
+  province(id: string) {
+    return V.provinceView(this.state, id);
+  }
+  stateInfo(id: StateId) {
+    return V.stateView(this.state, id);
+  }
+  diplomacy() {
+    return V.diplomacyOverview(this.state);
+  }
+  diplomacyOptions(target: StateId) {
+    return V.diplomacyOptions(this.state, target);
+  }
+  cessionOptions(target: StateId) {
+    return V.cessionOptions(this.state, target);
+  }
+  progression() {
+    return V.progressionView(this.state);
+  }
+  advisorMenu() {
+    return V.advisorMenu(this.state);
+  }
+  advisorActions(list: V.AdvisorSuggestion[]) {
+    return V.advisorActions(this.state, list);
+  }
+  wars() {
+    return V.warsView(this.state);
+  }
+  ambitions() {
+    return V.ambitionView(this.state);
+  }
+  events() {
+    return V.eventsView(this.state);
+  }
+  chronicle(opts?: Parameters<typeof V.chronicleView>[1]) {
+    return V.chronicleView(this.state, opts);
+  }
+  congresses() {
+    return V.congressesView(this.state);
+  }
+  incoming() {
+    return V.incomingView(this.state);
+  }
+  colonies() {
+    return V.coloniesView(this.state);
+  }
+  playable() {
+    return V.playableStates(this.state);
+  }
+  settings(): Settings {
+    return this.state.settings;
+  }
+  /** Read-only: the world-summary cache that buildBriefing refreshes is restored, so UI calls never change state. */
+  briefing() {
+    const saved = this.state.director.worldSummary;
+    try {
+      return buildBriefing(new Ctx(this.state), Math.max(0, this.state.meta.turn - 6));
+    } finally {
+      this.state.director.worldSummary = saved;
+    }
+  }
+
+  /** War forecast against `target` (declare-war box): both coalitions, strengths, chances, fronts, cost. */
+  warForecast(target: StateId, mobilize = false) {
+    return warForecast(new Ctx(this.state), this.state.meta.playerState, target, { mobilize });
+  }
+
+  /** Campaign memory notes, newest first (Diary → Memória). */
+  memory() {
+    const ctx = new Ctx(this.state);
+    return [...(this.state.memory?.notes ?? [])].reverse().map((n) => ({ ...n, scopeLabel: scopeLabel(ctx, n.scope) }));
+  }
+
+  // ------------------------------------------------------------ audiences (docs/05)
+  audienceScore(target: StateId, topic: DiploActionKind, params: Record<string, unknown> = {}) {
+    const a = acceptance(new Ctx(this.state), this.state.meta.playerState, target, topic, params);
+    return { S: a.S, T: a.T, parts: a.parts, impossible: !!a.impossible };
+  }
+  /** What a set of concessions is worth to `target` (bonus to S), or why one of them is invalid. */
+  concessionsValue(target: StateId, concessions: Concession[]) {
+    return concessionsValue(new Ctx(this.state), target, concessions);
+  }
+  clampAudienceReply(target: StateId, topic: DiploActionKind, delta: number, tags: string[], sessionSoFar: number) {
+    return clampReplyDelta(new Ctx(this.state), target, topic, delta, tags, sessionSoFar);
+  }
+  usedArguments(target: StateId): string[] {
+    return this.state.audiences.used[`${this.state.meta.playerState}:${target}`] ?? [];
+  }
+
+  /** Everything the audience prompt needs (docs/05, PROMPTS.md § 2), built deterministically by the engine. */
+  audienceContext(target: StateId, topic: DiploActionKind, characterId: string, params: Record<string, unknown> = {}) {
+    const ctx = new Ctx(this.state);
+    const s = this.state;
+    const player = s.meta.playerState;
+    const ch = s.characters[characterId];
+    const st = s.states[target];
+    const acc = acceptance(ctx, player, target, topic, params);
+    const pid = typeof params.province === 'string' ? params.province : undefined;
+    const detail =
+      topic === 'buy_province' && pid
+        ? `: ${s.provinces[pid]?.name ?? pid} por ${params.price ?? '?'} (preço de referência ${provincePrice(ctx, pid)})`
+        : topic === 'request_independence'
+          ? `${params.price ? ` mediante indenização de ${params.price}` : ''}`
+          : '';
+    const amb = s.ambitions.ai[target];
+    const att = attitude(ctx, target, player);
+    return {
+      date: formatDatePt(s.meta.date),
+      year: s.meta.date.year,
+      player,
+      playerName: s.states[player]?.name ?? player,
+      playerGovernment: s.states[player]?.government,
+      target,
+      targetName: st?.name ?? target,
+      topic,
+      topicName: `${DIPLO_ACTION_PT[topic] ?? topic}${detail}`,
+      character: ch
+        ? { id: ch.id, name: ch.name, role: ch.role, title: ch.title, persona: ch.persona, traits: ch.traits, ideology: ch.ideology, age: ageAt(ch.born, s.meta.date) }
+        : undefined,
+      S: acc.S,
+      T: acc.T,
+      position: positionLabel(acc.S, acc.T),
+      relations: Math.round(ctx.relation(player, target)),
+      attitude: att.attitude,
+      interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
+      memory: (ch?.memory ?? []).filter((m) => m.withState === player).slice(-10).map((m) => `${formatDatePt(m.date)} (${m.kind}): ${m.summary}`),
+      usedArguments: this.usedArguments(target),
+      campaignMemory: memoryBlock(ctx, [...(ch ? [`character:${ch.id}`] : []), `state:${target}`, `state:${player}`, 'thread'], 5),
+      provinces: ctx.provincesOf(target).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
+      playerProvinces: ctx.provincesOf(player).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
+      model: s.settings.models.audience,
+    };
+  }
+
+  /** Context for compiling a free-text ambition (docs/04 § 2, PROMPTS.md § 1.2). */
+  compileContext(text: string) {
+    const b = this.briefing();
+    const s = this.state;
+    const ctx = new Ctx(s);
+    const player = s.meta.playerState;
+    return {
+      text,
+      state: player,
+      stateName: s.states[player]?.name ?? player,
+      date: formatDatePt(s.meta.date),
+      dateShort: { ...s.meta.date },
+      worldSummary: b.stable,
+      anchors: anchorIds(ctx, player),
+      nations: ctx.content.nations.map((n) => ({ id: n.id, name: n.name, formable: n.formable })),
+      model: s.settings.models.director,
+    };
+  }
+
+  /** Validates a player-written or LLM-compiled ambition (DSL compile, docs/04 § 2). */
+  validateAmbition(a: Ambition): { ok: boolean; errors: string[] } {
+    const idx = worldIndex(new Ctx(this.state));
+    const errors: string[] = [];
+    if (a.milestones.length < 2 || a.milestones.length > 7) errors.push('A ambição precisa de 2 a 7 marcos.');
+    for (const m of a.milestones) {
+      try {
+        compileCondition(m.condition, idx, { forbidRandom: true, allowPlaceholders: true });
+      } catch (e) {
+        errors.push(`${m.title}: ${(e as DslError).message}`);
+      }
+    }
+    return { ok: errors.length === 0, errors };
+  }
+}

@@ -1,0 +1,71 @@
+{
+  "id": "FRK",
+  "name": "Cidade Livre de Frankfurt",
+  "adjective": "frankfurtiano",
+  "color": "#e0674a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 50,
+  "ruler": "CHAR_MEYER_FRANKFURT",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 35,
+  "legitimacy": 70,
+  "prestige": 8,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 1,
+  "tech": {
+    "industry": 0.95,
+    "military": 0.8,
+    "naval": 0.5,
+    "admin": 0.95
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 1,
+    "public_education": 2,
+    "constitution": 1
+  },
+  "flags": {
+    "federal_diet_seat": true
+  },
+  "movements": [
+    {
+      "id": "FRK.german_nationalists",
+      "name": "Nacionalistas alemães",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 25,
+      "nation": "germany"
+    },
+    {
+      "id": "FRK.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 15,
+      "radicalism": 20
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Sede da Dieta Federal e praça financeira dos Rothschild."
+}

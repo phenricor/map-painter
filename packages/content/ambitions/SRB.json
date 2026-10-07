@@ -1,0 +1,398 @@
+[
+  {
+    "id": "SRB.historical.greater_serbia",
+    "state": "SRB",
+    "historical": true,
+    "weight": 1,
+    "title": "A Grande Sérvia (Načertanije)",
+    "text": "O programa de Garašanin é claro: a Sérvia deve herdar o império de Dušan, reunindo os sérvios da Bósnia, da Herzegovina e da Velha Sérvia.",
+    "themes": [
+      "unification",
+      "independence",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "constitution",
+        "title": "Os defensores da constituição",
+        "description": "O príncipe governa com o conselho, sob a Constituição Turca.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "SRB",
+            "constitution",
+            2
+          ],
+          [
+            "stability",
+            "SRB",
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Os ustavobranitelji contra o absolutismo dos Obrenović."
+      },
+      {
+        "id": "nis",
+        "title": "Niš",
+        "description": "A fronteira avança para o sul.",
+        "condition": [
+          "owns",
+          "SRB",
+          "PROV_NIS"
+        ],
+        "requires": [
+          "constitution"
+        ],
+        "hint": "Uma guerra ao lado da Rússia."
+      },
+      {
+        "id": "independence",
+        "title": "Independência plena",
+        "description": "A vassalagem otomana termina.",
+        "condition": [
+          "independent",
+          "SRB"
+        ],
+        "requires": [
+          "nis"
+        ],
+        "hint": "Um congresso internacional pode reconhecê-la."
+      },
+      {
+        "id": "bosnia",
+        "title": "A Bósnia",
+        "description": "Sarajevo e Mostar unidas à Sérvia.",
+        "condition": [
+          "ownsAll",
+          "SRB",
+          [
+            "PROV_SARAJEVO",
+            "PROV_MOSTAR"
+          ]
+        ],
+        "requires": [
+          "nis"
+        ],
+        "hint": "Antes que a Áustria chegue primeiro."
+      },
+      {
+        "id": "dusan_empire",
+        "title": "O império de Dušan",
+        "description": "Bósnia, Herzegovina, Niš e Prizren sérvias.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SRB"
+          ],
+          [
+            "ownsAll",
+            "SRB",
+            [
+              "PROV_SARAJEVO",
+              "PROV_MOSTAR",
+              "PROV_NIS",
+              "PROV_PRIZREN"
+            ]
+          ]
+        ],
+        "requires": [
+          "independence",
+          "bosnia"
+        ],
+        "hint": "Kosovo é o coração sagrado."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "MNT"
+      ],
+      "contain": [
+        "OTT",
+        "AUS"
+      ],
+      "expand": 0.55,
+      "industrialize": 0.15,
+      "reform": 0.25,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT",
+      "AUS"
+    ],
+    "targets": [
+      "PROV_NIS",
+      "PROV_PRIZREN",
+      "PROV_SARAJEVO",
+      "PROV_MOSTAR",
+      "PROV_USKUB"
+    ]
+  },
+  {
+    "id": "SRB.alt.yugoslavia",
+    "state": "SRB",
+    "historical": false,
+    "weight": 1,
+    "title": "Iugoslávia: a união dos eslavos do sul",
+    "text": "Sérvios, croatas e eslovenos são um só povo com três nomes. Belgrado deve ser o Piemonte dos eslavos do sul, de Laibach ao Vardar.",
+    "themes": [
+      "unification",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "independence",
+        "title": "Independência",
+        "description": "Belgrado livre da Porta.",
+        "condition": [
+          "independent",
+          "SRB"
+        ],
+        "requires": [],
+        "hint": "O primeiro passo de qualquer programa nacional."
+      },
+      {
+        "id": "montenegro",
+        "title": "Pacto com Cetinje",
+        "description": "Aliança com Montenegro.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "SRB",
+            "MNT",
+            "alliance"
+          ],
+          [
+            "relations",
+            "SRB",
+            "MNT",
+            60
+          ]
+        ],
+        "requires": [
+          "independence"
+        ],
+        "hint": "Os dois Estados sérvios livres devem andar juntos."
+      },
+      {
+        "id": "croats",
+        "title": "Os ilíricos de Agram",
+        "description": "Os croatas olham para Belgrado.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "SRB",
+            "AUS",
+            0
+          ],
+          [
+            "movementStrength",
+            "AUS",
+            "nationalist",
+            45
+          ]
+        ],
+        "requires": [
+          "montenegro"
+        ],
+        "hint": "O movimento ilírico de Gaj e o bispo Strossmayer — mas Viena não pode se sentir ameaçada cedo demais."
+      },
+      {
+        "id": "bosnia",
+        "title": "A Bósnia",
+        "description": "A ponte entre sérvios e croatas.",
+        "condition": [
+          "owns",
+          "SRB",
+          "PROV_SARAJEVO"
+        ],
+        "requires": [
+          "independence"
+        ],
+        "hint": "Uma revolta camponesa cristã."
+      },
+      {
+        "id": "yugoslavia",
+        "title": "Iugoslávia",
+        "description": "O Estado dos eslavos do sul.",
+        "condition": [
+          "formed",
+          "yugoslavia",
+          "SRB"
+        ],
+        "requires": [
+          "montenegro",
+          "croats",
+          "bosnia"
+        ],
+        "hint": "Só possível com o colapso da monarquia dos Habsburgo."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "MNT",
+        "RUS",
+        "FRA"
+      ],
+      "contain": [
+        "AUS",
+        "OTT"
+      ],
+      "expand": 0.45,
+      "industrialize": 0.2,
+      "reform": 0.4,
+      "riskTolerance": 0.5
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS",
+      "OTT"
+    ],
+    "targets": [
+      "PROV_SARAJEVO",
+      "PROV_MOSTAR",
+      "PROV_AGRAM",
+      "PROV_NEUSATZ",
+      "PROV_LAIBACH"
+    ]
+  },
+  {
+    "id": "SRB.alt.modern_principality",
+    "state": "SRB",
+    "historical": false,
+    "weight": 0.4,
+    "title": "O principado moderno",
+    "text": "Antes de sonhar com Dušan, Belgrado precisa de escolas, estradas e uma constituição. A independência pode ser comprada à Porta com paciência e amigos em São Petersburgo e Paris.",
+    "themes": [
+      "reform",
+      "independence",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "constitution",
+        "title": "A constituição",
+        "description": "A Sérvia governada por leis.",
+        "condition": [
+          "reform",
+          "SRB",
+          "constitution",
+          2
+        ],
+        "requires": [],
+        "hint": "O conselho dos notáveis pede limites ao príncipe."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas sérvias",
+        "description": "Um em cada cinco sérvios lê.",
+        "condition": [
+          "avgLiteracy",
+          "SRB",
+          0.2
+        ],
+        "requires": [],
+        "hint": "Escolas e a reforma da educação pública."
+      },
+      {
+        "id": "friends",
+        "title": "Amigos na Europa",
+        "description": "Uma grande potência fiadora.",
+        "condition": [
+          "or",
+          [
+            "relations",
+            "SRB",
+            "RUS",
+            60
+          ],
+          [
+            "relations",
+            "SRB",
+            "FRA",
+            60
+          ],
+          [
+            "relations",
+            "SRB",
+            "GBR",
+            60
+          ]
+        ],
+        "requires": [],
+        "hint": "Audiências e gestões diplomáticas constantes."
+      },
+      {
+        "id": "independence",
+        "title": "Independência negociada",
+        "description": "A Porta reconhece a Sérvia soberana.",
+        "condition": [
+          "independent",
+          "SRB"
+        ],
+        "requires": [
+          "friends"
+        ],
+        "hint": "Negociar a independência com Constantinopla, com indenização e apoio de uma potência."
+      },
+      {
+        "id": "modern_serbia",
+        "title": "A Sérvia moderna",
+        "description": "Um Estado estável, alfabetizado e soberano.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SRB"
+          ],
+          [
+            "stability",
+            "SRB",
+            30
+          ],
+          [
+            "avgLiteracy",
+            "SRB",
+            0.3
+          ],
+          [
+            "reform",
+            "SRB",
+            "constitution",
+            2
+          ]
+        ],
+        "requires": [
+          "constitution",
+          "schools",
+          "independence"
+        ],
+        "hint": "Ordem, escolas e paz."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "FRA"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.4,
+      "reform": 0.7,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
+  }
+]

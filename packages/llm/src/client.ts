@@ -1,0 +1,166 @@
+// Anthropic client wrapper (docs/01 § 6.2). Structured outputs via `output_config.format` (JSON Schema derived
+// from the zod schemas); fallback to a forced tool call if the API refuses output_config. Never parses JSON out
+// of free text: the payload is either the structured-output text block or the forced tool's `input`.
+import Anthropic from '@anthropic-ai/sdk';
+import type * as z from 'zod/v4';
+import { toOutputSchema } from './json-schema';
+import { costUsd, type UsageRecord } from './pricing';
+import type { BuiltPrompt } from './prompts/types';
+
+export type Effort = 'low' | 'medium' | 'high';
+export type LlmErrorCode = 'refusal' | 'max_tokens' | 'timeout' | 'api' | 'no_output' | 'schema' | 'no_key' | 'no_fixture';
+
+/** Typed failure; the server maps it to HTTP 502 and the engine falls back (docs/04 § 10). */
+export class LlmCallError extends Error {
+  constructor(
+    public code: LlmErrorCode,
+    message: string,
+    public status = 502,
+  ) {
+    super(message);
+    this.name = 'LlmCallError';
+  }
+}
+
+export interface CallSpec {
+  fn: string;
+  model: string;
+  prompt: BuiltPrompt;
+  schema: z.ZodType;
+  maxTokens: number;
+  effort?: Effort;
+  /** adaptive thinking (Director family) */
+  thinking?: boolean;
+  meta?: { game?: string; turn?: number };
+}
+
+export interface RawResult {
+  /** the structured payload (object) or, if the structured text was not valid JSON, the raw text */
+  output: unknown;
+  /** true when `output` is the unparsed text (JSON.parse failed, e.g. truncated) */
+  unparsed?: boolean;
+  model: string;
+  usage: UsageRecord;
+}
+
+export interface LlmBackend {
+  readonly kind: 'anthropic' | 'fake' | 'claude-cli';
+  call(spec: CallSpec): Promise<RawResult>;
+}
+
+export interface AnthropicBackendOptions {
+  apiKey: string;
+  timeoutMs?: number;
+  onUsage?: (u: UsageRecord) => void;
+  /** 'output_config' (default) or 'tool' (forced tool call) */
+  structured?: 'output_config' | 'tool';
+  /** custom fetch (tests) */
+  fetch?: typeof fetch;
+}
+
+/** Models that accept `effort` and adaptive thinking. Haiku does not: we omit the params there. */
+export function supportsEffort(model: string): boolean {
+  return /^claude-(opus|sonnet)-(4-[5-9]|5)/.test(model);
+}
+export function supportsAdaptiveThinking(model: string): boolean {
+  return /^claude-(opus|sonnet)-(4-[6-9]|5)/.test(model);
+}
+
+const TOOL_NAME = 'emit_result';
+
+export class AnthropicBackend implements LlmBackend {
+  readonly kind = 'anthropic' as const;
+  private client: Anthropic;
+  private timeoutMs: number;
+  private structured: 'output_config' | 'tool';
+  /** features the API rejected once; not sent again in this process */
+  private disabled = new Set<string>();
+
+  constructor(private opts: AnthropicBackendOptions) {
+    if (!opts.apiKey) throw new LlmCallError('no_key', 'ANTHROPIC_API_KEY ausente', 503);
+    this.client = new Anthropic({ apiKey: opts.apiKey, maxRetries: 0, timeout: opts.timeoutMs ?? 60_000, ...(opts.fetch ? { fetch: opts.fetch } : {}) });
+    this.timeoutMs = opts.timeoutMs ?? 60_000;
+    this.structured = opts.structured ?? 'output_config';
+  }
+
+  private buildParams(spec: CallSpec, mode: 'output_config' | 'tool'): Anthropic.MessageCreateParamsNonStreaming {
+    const schema = toOutputSchema(spec.schema);
+    const params: Anthropic.MessageCreateParamsNonStreaming = {
+      model: spec.model,
+      max_tokens: spec.maxTokens,
+      system: spec.prompt.system.map((b) => ({ type: 'text' as const, text: b.text, ...(b.cache_control ? { cache_control: b.cache_control } : {}) })),
+      messages: spec.prompt.messages.map((m) => ({ role: m.role, content: m.content })),
+    };
+    const outputConfig: Anthropic.OutputConfig = {};
+    if (spec.effort && supportsEffort(spec.model) && !this.disabled.has('effort')) outputConfig.effort = spec.effort;
+    if (mode === 'output_config') {
+      outputConfig.format = { type: 'json_schema', schema };
+      if (spec.thinking && supportsAdaptiveThinking(spec.model) && !this.disabled.has('thinking')) params.thinking = { type: 'adaptive' };
+    } else {
+      // forced tool use is incompatible with thinking → no thinking in tool mode
+      params.tools = [{ name: TOOL_NAME, description: 'Entrega o resultado estruturado.', input_schema: schema as Anthropic.Tool.InputSchema }];
+      params.tool_choice = { type: 'tool', name: TOOL_NAME };
+    }
+    if (Object.keys(outputConfig).length) params.output_config = outputConfig;
+    return params;
+  }
+
+  async call(spec: CallSpec): Promise<RawResult> {
+    let mode = this.disabled.has('output_config') ? 'tool' : this.structured;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const params = this.buildParams(spec, mode);
+      let msg: Anthropic.Message;
+      try {
+        msg = await this.client.messages.create(params, { timeout: this.timeoutMs, maxRetries: 0 });
+      } catch (e) {
+        if (e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmCallError('timeout', 'tempo esgotado (60 s)');
+        if (e instanceof Anthropic.BadRequestError) {
+          // feature detection by rejection: drop the offending optional param once and retry
+          const text = String(e.message);
+          const feature = ['output_config', 'effort', 'thinking'].find((f) => text.includes(f) && !this.disabled.has(f) && (f !== 'output_config' || mode === 'output_config'));
+          if (feature) {
+            if (feature === 'output_config' && /format/.test(text)) {
+              this.disabled.add('output_config');
+              mode = 'tool';
+            } else this.disabled.add(feature === 'output_config' ? 'effort' : feature);
+            continue;
+          }
+        }
+        if (e instanceof Anthropic.APIError) throw new LlmCallError('api', `API ${e.status ?? '?'}: ${e.message}`);
+        throw new LlmCallError('api', (e as Error).message);
+      }
+      const usage = this.recordUsage(spec, msg);
+      if (msg.stop_reason === 'refusal') throw new LlmCallError('refusal', 'o modelo recusou a solicitação');
+      if (msg.stop_reason === 'max_tokens') throw new LlmCallError('max_tokens', 'resposta truncada (max_tokens)');
+      if (mode === 'tool') {
+        const tu = msg.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === TOOL_NAME);
+        if (!tu) throw new LlmCallError('no_output', 'sem chamada da ferramenta de saída');
+        return { output: tu.input, model: msg.model, usage };
+      }
+      const text = msg.content
+        .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+        .map((b) => b.text)
+        .join('');
+      if (!text) throw new LlmCallError('no_output', 'resposta sem bloco de texto estruturado');
+      try {
+        return { output: JSON.parse(text), model: msg.model, usage };
+      } catch {
+        return { output: text, unparsed: true, model: msg.model, usage };
+      }
+    }
+    throw new LlmCallError('api', 'parâmetros recusados pela API');
+  }
+
+  private recordUsage(spec: CallSpec, msg: Anthropic.Message): UsageRecord {
+    const u = msg.usage;
+    const tokens = {
+      input_tokens: u.input_tokens ?? 0,
+      output_tokens: u.output_tokens ?? 0,
+      cache_read_input_tokens: u.cache_read_input_tokens ?? 0,
+      cache_creation_input_tokens: u.cache_creation_input_tokens ?? 0,
+    };
+    const rec: UsageRecord = { ts: new Date().toISOString(), fn: spec.fn, model: spec.model, ...tokens, usd: costUsd(spec.model, tokens), game: spec.meta?.game, turn: spec.meta?.turn };
+    this.opts.onUsage?.(rec);
+    return rec;
+  }
+}

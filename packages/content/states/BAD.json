@@ -1,0 +1,79 @@
+{
+  "id": "BAD",
+  "name": "Baden",
+  "adjective": "badense",
+  "color": "#dccd62",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 50,
+  "ruler": "CHAR_LEOPOLD_BADEN",
+  "heir": "CHAR_LUDWIG_II_BADEN",
+  "foreignMinister": "CHAR_BLITTERSDORF",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 20,
+  "legitimacy": 70,
+  "prestige": 10,
+  "army": {
+    "size": 15,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 2.5,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 2,
+    "constitution": 2
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "BAD.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 30,
+      "radicalism": 35
+    },
+    {
+      "id": "BAD.german_nationalists",
+      "name": "Nacionalistas alemães",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 30,
+      "nation": "germany"
+    },
+    {
+      "id": "BAD.radicals",
+      "name": "Radicais democratas",
+      "kind": "liberal",
+      "goal": "republic",
+      "strength": 10,
+      "radicalism": 60
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "A câmara mais viva da Alemanha; terra natal do radicalismo de 1848."
+}

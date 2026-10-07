@@ -1,0 +1,263 @@
+import { useEffect, useState } from 'react';
+import { useGame, useView } from '../game/GameContext';
+import type { CongressV } from '../game/types';
+import { ProvincePanel } from './ProvincePanel';
+import { StatePanel } from './StatePanel';
+import { WarCard } from './WarCard';
+import { EditorPanel } from './EditorPanel';
+import { Icon } from './icons';
+import { advisorEstimate } from '../lib/llmCost';
+import { Empty } from './ui';
+import { Sheet } from './Sheet';
+import { useIsMobile } from '../lib/mobile';
+
+export function RightPanel() {
+  const g = useGame();
+  const mobile = useIsMobile();
+  const p = g.panel;
+  if (!p) return null;
+  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : 'Conselheiro';
+  const body = (
+    <>
+      {p.kind === 'province' && <ProvincePanel id={p.id} />}
+      {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
+      {p.kind === 'war' && <WarPanel id={p.id} />}
+      {p.kind === 'congress' && <CongressPanel id={p.id} />}
+      {p.kind === 'editor' && <EditorPanel />}
+      {p.kind === 'advisor' && <AdvisorPanel />}
+    </>
+  );
+  // phones: a bottom sheet; the province panel opens low so the map stays in view
+  if (mobile)
+    return (
+      <Sheet label={title} onClose={() => g.setPanel(null)} className={`kind-${p.kind}`} initial={p.kind === 'province' ? 'peek' : p.kind === 'editor' ? 'half' : 'half'}>
+        {body}
+      </Sheet>
+    );
+  return (
+    <aside className={`right panel kind-${p.kind}`} aria-label={title}>
+      <button className="x panel-x" onClick={() => g.setPanel(null)} aria-label="Fechar painel (Esc)" title="Fechar (Esc)">
+        ×
+      </button>
+      <div className="panel-scroll">{body}</div>
+    </aside>
+  );
+}
+
+function WarPanel({ id }: { id: string }) {
+  const g = useGame();
+  const w = g.views.wars.find((x) => x.id === id);
+  if (!w)
+    return (
+      <div className="pad">
+        <h2>Guerra encerrada</h2>
+        <Empty>Esta guerra já terminou. Veja o desfecho no Diário.</Empty>
+      </div>
+    );
+  return (
+    <div className="pad-top">
+      <WarCard war={w} interactive />
+    </div>
+  );
+}
+
+export function CongressCard({ c }: { c: CongressV }) {
+  const g = useGame();
+  const open = c.status === 'open';
+  return (
+    <article className="congress">
+      <h3>Congresso de {c.city}</h3>
+      <p className="serif">{c.topic}</p>
+      <p className="small quiet">
+        {open ? `Rodada ${c.round} de ${c.rounds}` : c.status === 'succeeded' ? 'Concluído com acordo' : 'Encerrado sem acordo'}
+        {c.member ? ' — você tem assento' : ' — você não tem assento'}
+      </p>
+      <p className="small">Delegações: {c.members.map((m) => m.name).join(', ')}</p>
+      <h4>Propostas na mesa</h4>
+      {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
+      <ul className="proposals">
+        {c.proposals.map((p) => {
+          const yes = p.votes.filter((v) => v.vote === 'yes').length;
+          const no = p.votes.filter((v) => v.vote === 'no').length;
+          return (
+            <li key={p.id}>
+              <p>
+                <b>{p.by}:</b> {p.description}
+              </p>
+              <p className="small quiet">
+                {yes} a favor, {no} contra{p.myVote ? `; seu voto: ${p.myVote === 'yes' ? 'sim' : p.myVote === 'no' ? 'não' : 'abstenção'}` : ''}
+              </p>
+              {open && c.member && (
+                <span className="seg">
+                  {(['yes', 'no', 'abstain'] as const).map((v) => (
+                    <button key={v} className={p.myVote === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
+                      {v === 'yes' ? 'Apoiar' : v === 'no' ? 'Rejeitar' : 'Abster-se'}
+                    </button>
+                  ))}
+                </span>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {open && c.member && (
+        <button className="btn small ghost" onClick={() => g.act({ type: 'congress.withdraw', congressId: c.id })}>
+          Retirar a delegação
+        </button>
+      )}
+    </article>
+  );
+}
+
+function CongressPanel({ id }: { id: string }) {
+  const g = useGame();
+  const c = g.views.congresses.find((x) => x.id === id);
+  if (!c) return <Empty>Congresso não encontrado.</Empty>;
+  return <CongressCard c={c} />;
+}
+
+type AdvisorAct = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['advisorActions']>>[number];
+type AdvisorMsg = { who: 'me' | 'advisor'; text: string; actions?: AdvisorAct[] };
+
+
+function AdvisorPanel() {
+  const g = useGame();
+  const amb = g.views.ambitions.find((a) => a.status === 'active');
+  const current = amb?.milestones.find((m) => m.current);
+  const qs = ['O que está acontecendo?', 'Como avanço no próximo marco?', 'Como crescer sem guerra?', 'Quem são meus aliados naturais?'];
+  const [done, setDone] = useState<Record<string, string>>({});
+  const [chat, setChat] = useState<AdvisorMsg[]>([]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [estimate, setEstimate] = useState('');
+  const settings = useView((e) => e.settings(), []);
+  const model = settings?.models.director && settings.models.director !== 'off' ? settings.models.director : 'claude-opus-5-5';
+  useEffect(() => {
+    if (!g.llm.online) return;
+    let alive = true;
+    g.engine.briefing().then((b) => alive && setEstimate(advisorEstimate(b.stable.length + b.dynamic.length, g.llm, model)));
+    return () => {
+      alive = false;
+    };
+  }, [g.engine, g.llm, model, g.rev]);
+
+  const ask = async (question: string) => {
+    const q = question.trim();
+    if (!q || busy) return;
+    setBusy(true);
+    setText('');
+    const prior = chat.slice(-4);
+    setChat((c) => [...c, { who: 'me', text: q }]);
+    try {
+      // every call is stateless: the briefing (with campaign memory) is rebuilt and the last exchange is quoted
+      const [briefing, menu] = await Promise.all([g.engine.briefing(), g.engine.advisorMenu()]);
+      const context = prior.length ? `Conversa anterior com o Conselheiro:\n${prior.map((m) => `${m.who === 'me' ? 'Soberano' : 'Conselheiro'}: ${m.text}`).join('\n')}\n\nPergunta atual: ` : '';
+      const r = await fetch('/api/llm/director/advisor', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
+        body: JSON.stringify({ briefing, question: context + q, model, menu }),
+      });
+      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+      const j = (await r.json()) as { text?: string; actions?: unknown[] };
+      // the engine validates every suggestion; the player decides with one click
+      const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
+      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions }]);
+    } catch (e) {
+      setChat((c) => c.slice(0, -1));
+      setText(q);
+      g.toast(`O Conselheiro não respondeu: ${(e as Error).message}`, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!g.llm.online)
+    return (
+      <div className="advisor">
+        <h2>Conselheiro</h2>
+        <p className="serif">O Conselheiro é o Diretor Narrativo em modo explicação: lê o estado do mundo e responde sem alterar nada.</p>
+        <p className="note">Ele precisa do servidor de IA, que não respondeu.</p>
+        {current?.hint && (
+          <p className="small">
+            <b>Dica do marco atual</b> ({current.title}): {current.hint}
+          </p>
+        )}
+      </div>
+    );
+  return (
+    <div className="advisor">
+      <h2>Conselheiro</h2>
+      <p className="small quiet">Explica e sugere ações concretas; nada acontece sem o seu clique, e o motor confere cada uma. Não gasta o orçamento do Diretor.</p>
+      {chat.length > 0 && (
+        <ol className="advisor-chat" aria-live="polite">
+          {chat.map((m, i) => (
+            <li key={i} className={m.who}>
+              {m.who === 'advisor' ? <p className="serif">{m.text}</p> : <p className="small">{m.text}</p>}
+              {m.actions && m.actions.length > 0 && (
+                <ul className="advisor-actions">
+                  {m.actions.map((a, j) => {
+                    const key = `${i}/${j}`;
+                    return (
+                      <li key={key} className={a.invalid ? 'invalid' : ''}>
+                        <div className="row between gap">
+                          <b className="small">
+                            <Icon name={a.action?.type === 'diplo' ? a.action.action : a.action?.type === 'invest' ? (a.action.kind === 'schools' ? 'school' : a.action.kind) : a.action?.type === 'reform.propose' ? 'reform' : a.open ? 'audience' : a.action?.type === 'nation.form' ? 'nation' : a.action?.type === 'colony.claim' ? 'colonies' : 'economy'} /> {a.label}
+                          </b>
+                          {a.invalid ? (
+                            <span className="small neg">{a.invalid}</span>
+                          ) : done[key] ? (
+                            <span className="small quiet">{done[key]}</span>
+                          ) : (
+                            <button
+                              className="btn tiny primary"
+                              onClick={async () => {
+                                if (a.open) {
+                                  g.openAudience(a.open.target);
+                                  setDone((d) => ({ ...d, [key]: 'audiência aberta' }));
+                                  return;
+                                }
+                                if (!a.action) return;
+                                const r = await g.act(a.action);
+                                setDone((d) => ({ ...d, [key]: r?.text ?? 'feito' }));
+                              }}
+                            >
+                              {a.open ? 'Abrir audiência' : 'Executar'}
+                            </button>
+                          )}
+                        </div>
+                        <p className="small quiet">
+                          {a.why}
+                          {a.odds ? ` · ${a.odds}` : ''}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </li>
+          ))}
+          {busy && <li className="advisor quiet small">O Conselheiro reflete…</li>}
+        </ol>
+      )}
+      <ul className="plain advisor-qs">
+        {qs.map((q) => (
+          <li key={q}>
+            <button className="btn small ghost" disabled={busy} onClick={() => ask(q)}>
+              {q}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <label className="field">
+        <span>Sua pergunta</span>
+        <textarea id="advisor-q" rows={2} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder="Ex.: devo aceitar a proposta francesa?" onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), ask(text))} />
+      </label>
+      <div className="row gap">
+        <button className="btn small" disabled={busy || !text.trim()} onClick={() => ask(text)}>
+          Perguntar
+        </button>
+        {estimate && <span className="small quiet">Custo por pergunta: {estimate}</span>}
+      </div>
+    </div>
+  );
+}

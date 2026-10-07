@@ -1,0 +1,32 @@
+// Repeated diplomatic gestures are limited, and the menu says why. Usage: BASE_URL=… node e2e/repeat.mjs [outDir]
+import { chromium } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+const out = process.argv[2] ?? 'test-results';
+const base = process.env.BASE_URL ?? 'http://localhost:8787/';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(base);
+await page.waitForSelector('.start-sheet', { timeout: 60000 });
+await page.click('#st-SAR');
+await page.click('.start-actions .btn.primary');
+await page.waitForSelector('.topbar', { timeout: 30000 });
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
+await page.waitForTimeout(1000);
+await page.click('.topbar .tb-state');
+await page.click('.state .tabs button:has-text("Diplomacia")');
+await page.click('.diplo-list button:has-text("Estados Pontifícios")');
+await page.waitForSelector('.diplo-target');
+const row = '.diplo-opts li:has-text("Insultar")';
+await page.click(`${row} button:has-text("Executar")`);
+await page.waitForTimeout(600);
+const after = await page.textContent(row);
+const disabled = await page.isDisabled(`${row} button:has-text("Executar")`);
+await page.screenshot({ path: `${out}/repeat-limit.png` });
+console.log('after insult:', after?.replace(/\s+/g, ' '), '| disabled:', disabled);
+console.log('errors:', errors.length ? errors : 'none');
+await browser.close();
+if (errors.length || !disabled) process.exit(1);

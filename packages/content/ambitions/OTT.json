@@ -1,0 +1,733 @@
+[
+  {
+    "id": "OTT.historical.tanzimat_survival",
+    "state": "OTT",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver e reformar (Tanzimat)",
+    "text": "O Estado Sublime deve renascer pela lei: segurança de vida, honra e propriedade para todos os súditos. Só assim o Homem Doente da Europa desmentirá os médicos.",
+    "themes": [
+      "reform",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "oriental_crisis",
+        "title": "Sobreviver à Crise Oriental",
+        "description": "A Síria volta ao sultão sem uma guerra prolongada.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "OTT"
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "EGY",
+              "PROV_DAMASCUS"
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Um congresso com apoio britânico e austríaco pode forçar o recuo egípcio."
+      },
+      {
+        "id": "tanzimat_edicts",
+        "title": "Consolidar o Tanzimat",
+        "description": "O Édito de Gülhane é aplicado: igualdade perante a lei e escolas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "OTT",
+            "religious_tolerance",
+            2
+          ],
+          [
+            "reform",
+            "OTT",
+            "public_education",
+            1
+          ]
+        ],
+        "requires": [
+          "oriental_crisis"
+        ],
+        "hint": "Reşid Paxá tem apoio de Londres; os ulemás resistirão."
+      },
+      {
+        "id": "new_army",
+        "title": "O novo exército",
+        "description": "Um exército regular moderno, treinado à europeia.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.OTT.army.size"
+            ],
+            200
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.OTT.army.quality"
+            ],
+            45
+          ]
+        ],
+        "requires": [
+          "tanzimat_edicts"
+        ],
+        "hint": "Instrutores prussianos e o recrutamento por sorteio."
+      },
+      {
+        "id": "islahat",
+        "title": "O Édito da Reforma",
+        "description": "Igualdade plena entre muçulmanos e não muçulmanos.",
+        "condition": [
+          "reform",
+          "OTT",
+          "religious_tolerance",
+          3
+        ],
+        "requires": [
+          "new_army"
+        ],
+        "hint": "Uma guerra ao lado das potências ocidentais renderá o pedido — e a pressão — para o édito."
+      },
+      {
+        "id": "constitution",
+        "title": "Promulgar a Constituição",
+        "description": "O sultão governa com um parlamento.",
+        "condition": [
+          "or",
+          [
+            "government",
+            "OTT",
+            "constitutional_monarchy"
+          ],
+          [
+            "reform",
+            "OTT",
+            "constitution",
+            1
+          ]
+        ],
+        "requires": [
+          "islahat"
+        ],
+        "hint": "Precisa de um sultão disposto, ou de Midhat Paxá e uma crise."
+      },
+      {
+        "id": "sick_man_rises",
+        "title": "O Homem Doente se levanta",
+        "description": "O império conserva Constantinopla, Salônica e Bagdá, estável e respeitado.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "OTT",
+            [
+              "PROV_CONSTANTINOPLE",
+              "PROV_SALONICA",
+              "PROV_BAGHDAD"
+            ]
+          ],
+          [
+            "stability",
+            "OTT",
+            25
+          ],
+          [
+            "prestigeRank",
+            "OTT",
+            6
+          ]
+        ],
+        "requires": [
+          "new_army",
+          "constitution"
+        ],
+        "hint": "Paz com a Rússia por uma geração e finanças sem bancarrota."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "AUS",
+        "FRA"
+      ],
+      "contain": [
+        "RUS",
+        "EGY"
+      ],
+      "expand": 0.3,
+      "industrialize": 0.4,
+      "reform": 0.7,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Nenhum soldado russo em Adrianópolis",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_EDIRNE"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      },
+      {
+        "description": "O Egito permanece vassalo da Porta",
+        "condition": [
+          "or",
+          [
+            "vassalOf",
+            "EGY",
+            "OTT"
+          ],
+          [
+            "not",
+            [
+              "exists",
+              "EGY"
+            ]
+          ]
+        ],
+        "against": [
+          "EGY",
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "EGY"
+    ],
+    "targets": [
+      "PROV_DAMASCUS",
+      "PROV_ALEPPO",
+      "PROV_ADANA",
+      "PROV_BEIRUT",
+      "PROV_ACRE",
+      "PROV_JERUSALEM",
+      "PROV_CRETE"
+    ]
+  },
+  {
+    "id": "OTT.alt.pan_islamic_caliphate",
+    "state": "OTT",
+    "historical": false,
+    "weight": 0.8,
+    "title": "Califado pan-islâmico",
+    "text": "O sultão é o califa de todos os crentes, de Fez a Bagdá. Diante dos infiéis que devoram a Argélia e o Cáucaso, a Porta deve erguer a bandeira do Profeta.",
+    "themes": [
+      "religion",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "oriental_crisis",
+        "title": "Sobreviver à Crise Oriental",
+        "description": "A Síria volta ao sultão sem uma guerra prolongada.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "OTT"
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "EGY",
+              "PROV_DAMASCUS"
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Um congresso com apoio britânico e austríaco pode forçar o recuo egípcio."
+      },
+      {
+        "id": "levant_restored",
+        "title": "O Levante restaurado",
+        "description": "Toda a Síria e a Palestina obedecem ao califa.",
+        "condition": [
+          "ownsShare",
+          "OTT",
+          "levant",
+          1
+        ],
+        "requires": [
+          "oriental_crisis"
+        ],
+        "hint": "Os notáveis árabes detestam os impostos de Ibrahim Paxá."
+      },
+      {
+        "id": "north_africa",
+        "title": "Laços com a África do Norte",
+        "description": "Trípoli é retomada diretamente e Túnis segue fiel.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "OTT",
+            [
+              "PROV_TRIPOLI",
+              "PROV_BENGHAZI"
+            ]
+          ],
+          [
+            "vassalOf",
+            "TUN",
+            "OTT"
+          ]
+        ],
+        "requires": [
+          "levant_restored"
+        ],
+        "hint": "Os Caramanli caíram; o bei de Túnis precisa de lembretes."
+      },
+      {
+        "id": "muslim_solidarity",
+        "title": "Solidariedade dos crentes",
+        "description": "Fez e Teerã reconhecem a liderança do califa.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "OTT",
+            "MOR",
+            50
+          ],
+          [
+            "relations",
+            "OTT",
+            "PER",
+            30
+          ]
+        ],
+        "requires": [
+          "north_africa"
+        ],
+        "hint": "Enviar ulemás e presentes; esquecer, por ora, a rivalidade com os xiitas."
+      },
+      {
+        "id": "caliphate",
+        "title": "O califado revigorado",
+        "description": "Egito e Túnis vassalos, Levante íntegro, e um império estável e respeitado.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "EGY",
+            "OTT"
+          ],
+          [
+            "vassalOf",
+            "TUN",
+            "OTT"
+          ],
+          [
+            "ownsShare",
+            "OTT",
+            "levant",
+            1
+          ],
+          [
+            "stability",
+            "OTT",
+            30
+          ],
+          [
+            "prestigeRank",
+            "OTT",
+            6
+          ]
+        ],
+        "requires": [
+          "levant_restored",
+          "north_africa",
+          "muslim_solidarity"
+        ],
+        "hint": "A ofensiva europeia contra a Argélia e o Cáucaso dará o pretexto."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "MOR",
+        "PER"
+      ],
+      "contain": [
+        "FRA",
+        "RUS",
+        "GBR"
+      ],
+      "expand": 0.45,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.5
+    },
+    "redLines": [
+      {
+        "description": "Os Lugares Santos de Jerusalém permanecem sob o califa",
+        "condition": [
+          "owns",
+          "OTT",
+          "PROV_JERUSALEM"
+        ],
+        "against": [
+          "EGY",
+          "FRA",
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "FRA",
+      "RUS",
+      "EGY"
+    ],
+    "targets": [
+      "PROV_DAMASCUS",
+      "PROV_JERUSALEM",
+      "PROV_ACRE",
+      "PROV_BEIRUT",
+      "PROV_ALEPPO",
+      "PROV_ADANA",
+      "PROV_ALGIERS",
+      "PROV_CONSTANTINE"
+    ]
+  },
+  {
+    "id": "OTT.alt.recover_egypt",
+    "state": "OTT",
+    "historical": false,
+    "weight": 1,
+    "title": "Recuperação do Egito",
+    "text": "Muhammad Ali é um paxá rebelde e nada mais. O Egito, a Síria e Creta devem voltar à obediência direta da Porta, e a dinastia albanesa ao seu lugar.",
+    "themes": [
+      "expansion",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "syria_back",
+        "title": "Retomar a Síria",
+        "description": "Adana, Alepo e Damasco são reconquistadas.",
+        "condition": [
+          "ownsAll",
+          "OTT",
+          [
+            "PROV_ADANA",
+            "PROV_ALEPPO",
+            "PROV_DAMASCUS"
+          ]
+        ],
+        "requires": [],
+        "hint": "A frota britânica e uma revolta dos montanheses libaneses."
+      },
+      {
+        "id": "crete",
+        "title": "Creta devolvida",
+        "description": "A ilha volta à administração otomana.",
+        "condition": [
+          "owns",
+          "OTT",
+          "PROV_CRETE"
+        ],
+        "requires": [
+          "syria_back"
+        ],
+        "hint": "Uma condição do acordo de paz com o paxá."
+      },
+      {
+        "id": "fleet_rebuilt",
+        "title": "Reconstruir a frota",
+        "description": "A frota que desertou para Alexandria é substituída.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.OTT.navy.ships"
+          ],
+          40
+        ],
+        "requires": [
+          "crete"
+        ],
+        "hint": "Estaleiros ingleses e a venda de concessões."
+      },
+      {
+        "id": "pasha_humbled",
+        "title": "O paxá humilhado",
+        "description": "O exército egípcio já não ameaça a Anatólia.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.OTT.army.size"
+            ],
+            [
+              "get",
+              "state.EGY.army.size"
+            ]
+          ],
+          [
+            "vassalOf",
+            "EGY",
+            "OTT"
+          ]
+        ],
+        "requires": [
+          "fleet_rebuilt"
+        ],
+        "hint": "A Convenção de Londres pode limitar o exército egípcio."
+      },
+      {
+        "id": "cairo_restored",
+        "title": "O paxalique do Cairo restaurado",
+        "description": "Cairo e Alexandria voltam à administração direta da Porta.",
+        "condition": [
+          "ownsAll",
+          "OTT",
+          [
+            "PROV_CAIRO",
+            "PROV_ALEXANDRIA"
+          ]
+        ],
+        "requires": [
+          "pasha_humbled"
+        ],
+        "hint": "Uma crise sucessória após a morte de Muhammad Ali é a chance."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "AUS"
+      ],
+      "contain": [
+        "EGY",
+        "FRA"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.3,
+      "reform": 0.3,
+      "riskTolerance": 0.55
+    },
+    "redLines": [
+      {
+        "description": "Nenhum soldado russo em Adrianópolis",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_EDIRNE"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "EGY",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_ADANA",
+      "PROV_ALEPPO",
+      "PROV_DAMASCUS",
+      "PROV_BEIRUT",
+      "PROV_ACRE",
+      "PROV_JERUSALEM",
+      "PROV_CRETE",
+      "PROV_ALEXANDRIA",
+      "PROV_CAIRO"
+    ]
+  },
+  {
+    "id": "OTT.alt.constitution_and_industry",
+    "state": "OTT",
+    "historical": false,
+    "weight": 1,
+    "title": "Constituição e indústria",
+    "text": "Um Império Otomano constitucional e industrializado, a primeira potência do Mediterrâneo oriental: as reformas devem ir até o fim, das fábricas de Bursa ao parlamento de Constantinopla.",
+    "themes": [
+      "reform",
+      "industrialization",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "tanzimat_edicts",
+        "title": "Consolidar o Tanzimat",
+        "description": "O Édito de Gülhane é aplicado: igualdade perante a lei e escolas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "OTT",
+            "religious_tolerance",
+            2
+          ],
+          [
+            "reform",
+            "OTT",
+            "public_education",
+            1
+          ]
+        ],
+        "requires": [],
+        "hint": "Reşid Paxá tem apoio de Londres; os ulemás resistirão."
+      },
+      {
+        "id": "first_factories",
+        "title": "As primeiras fábricas",
+        "description": "Fábricas estatais em Constantinopla, Bursa e Esmirna.",
+        "condition": [
+          "industryTotal",
+          "OTT",
+          7
+        ],
+        "requires": [
+          "tanzimat_edicts"
+        ],
+        "hint": "A fábrica de fez de Eyüp e as fiações de seda de Bursa."
+      },
+      {
+        "id": "railways",
+        "title": "A ferrovia chega a Esmirna",
+        "description": "A primeira ferrovia anatólia liga Esmirna ao interior.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_SMYRNA.infrastructure"
+          ],
+          3
+        ],
+        "requires": [
+          "first_factories"
+        ],
+        "hint": "Capital estrangeiro exigirá concessões."
+      },
+      {
+        "id": "constitution",
+        "title": "Promulgar a Constituição",
+        "description": "O sultão governa com um parlamento.",
+        "condition": [
+          "government",
+          "OTT",
+          "constitutional_monarchy"
+        ],
+        "requires": [
+          "tanzimat_edicts"
+        ],
+        "hint": "Os Jovens Otomanos e uma crise sucessória podem forçá-la."
+      },
+      {
+        "id": "industrial_base",
+        "title": "Base industrial",
+        "description": "O império dispõe de uma indústria respeitável.",
+        "condition": [
+          "industryTotal",
+          "OTT",
+          13
+        ],
+        "requires": [
+          "railways"
+        ],
+        "hint": "Salônica, Bursa e Constantinopla são os polos naturais."
+      },
+      {
+        "id": "eastern_med_primacy",
+        "title": "Primazia no Mediterrâneo oriental",
+        "description": "Constitucional, letrado e industrial, o império é respeitado.",
+        "condition": [
+          "and",
+          [
+            "government",
+            "OTT",
+            "constitutional_monarchy"
+          ],
+          [
+            "industryTotal",
+            "OTT",
+            16
+          ],
+          [
+            "avgLiteracy",
+            "OTT",
+            0.18
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.OTT.navy.ships"
+            ],
+            40
+          ],
+          [
+            "prestigeRank",
+            "OTT",
+            5
+          ]
+        ],
+        "requires": [
+          "constitution",
+          "industrial_base"
+        ],
+        "hint": "Egito submetido, marinha a vapor e o reconhecimento das potências."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [
+        "RUS"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.85,
+      "reform": 0.8,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Nenhum soldado russo em Adrianópolis",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_EDIRNE"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "EGY"
+    ],
+    "targets": []
+  }
+]

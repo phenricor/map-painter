@@ -1,0 +1,558 @@
+[
+  {
+    "id": "RUS.historical.constantinople_and_straits",
+    "state": "RUS",
+    "historical": true,
+    "weight": 1,
+    "title": "Constantinopla e os Estreitos",
+    "text": "A chave da nossa casa está nas mãos do sultão. A Rússia deve proteger os ortodoxos, fechar o Mar Negro aos estrangeiros e, um dia, rezar em Santa Sofia.",
+    "themes": [
+      "expansion",
+      "religion",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "pacify_caucasus",
+        "title": "Pacificar o Cáucaso",
+        "description": "Shamil é vencido e o Daguestão e a Chechênia são russos.",
+        "condition": [
+          "ownsAll",
+          "RUS",
+          [
+            "PROV_DAGESTAN",
+            "PROV_CHECHNYA"
+          ]
+        ],
+        "requires": [],
+        "hint": "Bariatinsky e a tática de desmatamento e fortes, paciência de décadas."
+      },
+      {
+        "id": "black_sea_fleet",
+        "title": "A Frota do Mar Negro",
+        "description": "Sebastopol abriga uma frota capaz de dominar o Mar Negro.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.RUS.navy.ships"
+          ],
+          110
+        ],
+        "requires": [
+          "pacify_caucasus"
+        ],
+        "hint": "Lazarev já constrói; falta vapor."
+      },
+      {
+        "id": "principalities",
+        "title": "Os Principados sob a águia",
+        "description": "Valáquia e Moldávia passam à soberania russa.",
+        "condition": [
+          "or",
+          [
+            "ownsAll",
+            "RUS",
+            [
+              "PROV_JASSY",
+              "PROV_BUCHAREST"
+            ]
+          ],
+          [
+            "and",
+            [
+              "vassalOf",
+              "WAL",
+              "RUS"
+            ],
+            [
+              "vassalOf",
+              "MOL",
+              "RUS"
+            ]
+          ]
+        ],
+        "requires": [
+          "black_sea_fleet"
+        ],
+        "hint": "O protetorado já existe por tratado; uma ocupação \"temporária\" pode se tornar permanente."
+      },
+      {
+        "id": "road_to_tsargrad",
+        "title": "Às portas de Tsargrad",
+        "description": "Os exércitos russos atravessam os Bálcãs e tomam Adrianópolis.",
+        "condition": [
+          "owns",
+          "RUS",
+          "PROV_EDIRNE"
+        ],
+        "requires": [
+          "black_sea_fleet",
+          "principalities"
+        ],
+        "hint": "Uma guerra pelos Lugares Santos, com a Europa dividida."
+      },
+      {
+        "id": "straits",
+        "title": "Constantinopla russa",
+        "description": "A cruz volta a Santa Sofia; os Estreitos são russos.",
+        "condition": [
+          "owns",
+          "RUS",
+          "PROV_CONSTANTINOPLE"
+        ],
+        "requires": [
+          "road_to_tsargrad"
+        ],
+        "hint": "Só será possível se Londres e Paris estiverem ocupadas em outro lugar."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "PRU"
+      ],
+      "contain": [
+        "OTT",
+        "GBR"
+      ],
+      "expand": 0.7,
+      "industrialize": 0.3,
+      "reform": 0.1,
+      "riskTolerance": 0.6
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma potência ocidental em Constantinopla",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "GBR",
+              "PROV_CONSTANTINOPLE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "FRA",
+              "PROV_CONSTANTINOPLE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_CONSTANTINOPLE"
+            ]
+          ]
+        ],
+        "against": [
+          "GBR",
+          "FRA",
+          "AUS"
+        ]
+      },
+      {
+        "description": "A Rússia não aceitará os Principados nas mãos da Áustria",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "AUS",
+              "PROV_BUCHAREST"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "AUS",
+              "PROV_JASSY"
+            ]
+          ]
+        ],
+        "against": [
+          "AUS"
+        ]
+      },
+      {
+        "description": "Varsóvia permanece russa",
+        "condition": [
+          "owns",
+          "RUS",
+          "PROV_WARSAW"
+        ],
+        "against": [
+          "FRA",
+          "AUS",
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "OTT",
+      "GBR",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_CONSTANTINOPLE",
+      "PROV_EDIRNE",
+      "PROV_JASSY",
+      "PROV_BUCHAREST",
+      "PROV_KUBAN",
+      "PROV_DAGESTAN",
+      "PROV_CHECHNYA",
+      "PROV_VARNA",
+      "PROV_ERZURUM"
+    ]
+  },
+  {
+    "id": "RUS.alt.reform_and_railways",
+    "state": "RUS",
+    "historical": false,
+    "weight": 1,
+    "title": "Reforma e ferrovias",
+    "text": "A Rússia não se emburra, recolhe-se. Antes de qualquer conquista, é preciso libertar os servos, construir ferrovias e educar o povo — ou ficaremos para trás da Europa.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "emancipation",
+        "title": "Emancipação dos servos",
+        "description": "A servidão é abolida por manifesto imperial.",
+        "condition": [
+          "reform",
+          "RUS",
+          "serfdom_abolition",
+          2
+        ],
+        "requires": [],
+        "hint": "Kiselyov já prepara reformas para os camponeses do Estado; é preciso coragem contra a nobreza."
+      },
+      {
+        "id": "zemstvos",
+        "title": "Os zemstvos",
+        "description": "Assembleias locais administram escolas e estradas.",
+        "condition": [
+          "reform",
+          "RUS",
+          "regional_autonomy",
+          2
+        ],
+        "requires": [
+          "emancipation"
+        ],
+        "hint": "Uma derrota militar deixaria claro que o sistema de Nicolau esgotou-se."
+      },
+      {
+        "id": "railways",
+        "title": "A ferrovia Moscou–São Petersburgo e além",
+        "description": "A Rússia dobra sua base industrial.",
+        "condition": [
+          "industryTotal",
+          "RUS",
+          14
+        ],
+        "requires": [
+          "zemstvos"
+        ],
+        "hint": "Capital francês e engenheiros americanos; Kankrin resiste."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas para o povo",
+        "description": "A alfabetização dobra.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "RUS",
+            "public_education",
+            2
+          ],
+          [
+            "avgLiteracy",
+            "RUS",
+            0.2
+          ]
+        ],
+        "requires": [
+          "railways"
+        ],
+        "hint": "Uvarov quer escolas, mas sob \"Ortodoxia, Autocracia, Nacionalidade\"."
+      },
+      {
+        "id": "modern_russia",
+        "title": "Uma Rússia moderna",
+        "description": "Indústria, estabilidade e paz.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "RUS",
+            20
+          ],
+          [
+            "stability",
+            "RUS",
+            30
+          ],
+          [
+            "atPeace",
+            "RUS"
+          ]
+        ],
+        "requires": [
+          "railways",
+          "schools"
+        ],
+        "hint": "Uma geração sem guerras grandes."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "PRU"
+      ],
+      "contain": [
+        "AUS"
+      ],
+      "expand": 0.15,
+      "industrialize": 0.85,
+      "reform": 0.75,
+      "riskTolerance": 0.25
+    },
+    "redLines": [
+      {
+        "description": "Varsóvia permanece russa",
+        "condition": [
+          "owns",
+          "RUS",
+          "PROV_WARSAW"
+        ],
+        "against": [
+          "FRA",
+          "AUS",
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  },
+  {
+    "id": "RUS.alt.balkan_panslavism",
+    "state": "RUS",
+    "historical": false,
+    "weight": 1,
+    "title": "Pan-eslavismo balcânico",
+    "text": "Os irmãos eslavos sob o jugo turco e a tutela alemã esperam o czar libertador. A Rússia deve criar nos Bálcãs uma família de Estados ortodoxos gratos.",
+    "themes": [
+      "religion",
+      "independence",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "free_serbia",
+        "title": "Sérvia livre",
+        "description": "Belgrado rompe a vassalagem otomana.",
+        "condition": [
+          "independent",
+          "SRB"
+        ],
+        "requires": [],
+        "hint": "Armas e dinheiro aos Obrenović — ou aos Karađorđević, se forem mais úteis."
+      },
+      {
+        "id": "slav_alliance",
+        "title": "Aliança eslava",
+        "description": "Sérvia e Montenegro ligam-se a São Petersburgo.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "RUS",
+            "SRB",
+            50
+          ],
+          [
+            "relations",
+            "RUS",
+            "MNT",
+            50
+          ]
+        ],
+        "requires": [
+          "free_serbia"
+        ],
+        "hint": "Subsídios a Cetinje e um tratado com Belgrado."
+      },
+      {
+        "id": "bosnia",
+        "title": "A Bósnia libertada",
+        "description": "Nem o sultão nem o imperador austríaco governam Sarajevo.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "OTT",
+              "PROV_SARAJEVO"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "AUS",
+              "PROV_SARAJEVO"
+            ]
+          ]
+        ],
+        "requires": [
+          "slav_alliance"
+        ],
+        "hint": "Uma revolta camponesa na Herzegovina pode incendiar a região."
+      },
+      {
+        "id": "bulgaria",
+        "title": "A Bulgária renasce",
+        "description": "O sultão perde Sófia e Tarnovo.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "OTT",
+              "PROV_SOFIA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "OTT",
+              "PROV_TARNOVO"
+            ]
+          ]
+        ],
+        "requires": [
+          "bosnia"
+        ],
+        "hint": "O despertar búlgaro e uma guerra de libertação russa."
+      },
+      {
+        "id": "slav_family",
+        "title": "A família eslava",
+        "description": "O Império Otomano mal se mantém nos Bálcãs.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "ownsShare",
+              "OTT",
+              "balkans",
+              0.3
+            ]
+          ],
+          [
+            "prestigeRank",
+            "RUS",
+            2
+          ]
+        ],
+        "requires": [
+          "bosnia",
+          "bulgaria"
+        ],
+        "hint": "Um congresso deve ratificar o novo mapa — sem que Viena o desfaça."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SRB",
+        "MNT",
+        "GRE"
+      ],
+      "contain": [
+        "OTT",
+        "AUS"
+      ],
+      "expand": 0.55,
+      "industrialize": 0.3,
+      "reform": 0.2,
+      "riskTolerance": 0.65
+    },
+    "redLines": [
+      {
+        "description": "A Áustria não anexará a Sérvia",
+        "condition": [
+          "not",
+          [
+            "owns",
+            "AUS",
+            "PROV_BELGRADE"
+          ]
+        ],
+        "against": [
+          "AUS"
+        ]
+      },
+      {
+        "description": "Nenhuma potência ocidental em Constantinopla",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "GBR",
+              "PROV_CONSTANTINOPLE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "FRA",
+              "PROV_CONSTANTINOPLE"
+            ]
+          ]
+        ],
+        "against": [
+          "GBR",
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "OTT",
+      "AUS"
+    ],
+    "targets": [
+      "PROV_SOFIA",
+      "PROV_TARNOVO",
+      "PROV_PHILIPPOPOLIS",
+      "PROV_VARNA",
+      "PROV_RUSTCHUK",
+      "PROV_NIS",
+      "PROV_SARAJEVO",
+      "PROV_EDIRNE"
+    ]
+  }
+]

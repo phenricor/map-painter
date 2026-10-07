@@ -1,0 +1,211 @@
+[
+  {
+    "id": "OLD.historical.survive_in_confederation",
+    "state": "OLD",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver na Confederação",
+    "text": "Oldemburgo é pequeno, luterano e próspero. Deve guardar sua independência entre Hanôver e o mar.",
+    "themes": [
+      "dynastic",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "federal_loyalty",
+        "title": "Fiel à Dieta federal",
+        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "OLD",
+            "AUS",
+            "confederation"
+          ],
+          [
+            "relations",
+            "OLD",
+            "AUS",
+            30
+          ],
+          [
+            "relations",
+            "OLD",
+            "PRU",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
+      },
+      {
+        "id": "domestic_order",
+        "title": "Ordem interna",
+        "description": "O governo é estável e as agitações contidas.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "OLD",
+            30
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "OLD",
+              "liberal",
+              60
+            ]
+          ]
+        ],
+        "requires": [
+          "federal_loyalty"
+        ],
+        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
+      },
+      {
+        "id": "prosperity",
+        "title": "O porto do Jade",
+        "description": "A economia cresce com o comércio alemão.",
+        "condition": [
+          "industryTotal",
+          "OLD",
+          0.6
+        ],
+        "requires": [],
+        "hint": "Uma baía profunda no Jade interessa a todas as marinhas alemãs."
+      },
+      {
+        "id": "survive",
+        "title": "O Estado sobrevive",
+        "description": "Independente e soberano depois das guerras alemãs.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "OLD"
+          ],
+          [
+            "owns",
+            "OLD",
+            "PROV_OLDENBURG"
+          ],
+          [
+            "dateAfter",
+            "1867-01"
+          ]
+        ],
+        "requires": [
+          "federal_loyalty",
+          "domestic_order"
+        ],
+        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.5,
+      "reform": 0.35,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "OLD.alt.align_with_prussia",
+    "state": "OLD",
+    "historical": false,
+    "weight": 1,
+    "title": "O tratado do Jade",
+    "text": "A Prússia quer um porto no Mar do Norte e Oldemburgo tem a baía do Jade. Vender o porto e comprar uma aliança.",
+    "themes": [
+      "unification",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "berlin_friendship",
+        "title": "Amizade com Berlim",
+        "description": "Relações estreitas com a Prússia.",
+        "condition": [
+          "relations",
+          "OLD",
+          "PRU",
+          50
+        ],
+        "requires": [],
+        "hint": "O comércio já corre para Berlim e Magdeburgo."
+      },
+      {
+        "id": "zollverein",
+        "title": "Entrar no Zollverein",
+        "description": "O Estado adere à união aduaneira prussiana.",
+        "condition": [
+          "treaty",
+          "OLD",
+          "PRU",
+          "customs_union"
+        ],
+        "requires": [
+          "berlin_friendship"
+        ],
+        "hint": "Tarifas mais baixas e receitas aduaneiras partilhadas compensam a perda de autonomia."
+      },
+      {
+        "id": "little_germany",
+        "title": "Um lugar na Alemanha prussiana",
+        "description": "A Alemanha se une sob Berlim, ou o Estado é seu aliado formal.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "germany",
+            "PRU"
+          ],
+          [
+            "and",
+            [
+              "independent",
+              "OLD"
+            ],
+            [
+              "treaty",
+              "OLD",
+              "PRU",
+              "alliance"
+            ]
+          ]
+        ],
+        "requires": [
+          "zollverein"
+        ],
+        "hint": "Ficar do lado certo em 1866 garante a coroa dentro do novo Reich."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "PRU"
+      ],
+      "contain": [
+        "AUS"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.6,
+      "reform": 0.3,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  }
+]

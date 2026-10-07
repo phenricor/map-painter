@@ -1,0 +1,1044 @@
+// Core game types shared by engine, llm, server and web.
+// Mirrors docs/01-architecture.md § 4. Deviations are recorded in docs/DECISIONS.md.
+
+export type StateId = string; // 3 uppercase letters, e.g. "PRU"
+export type ProvinceId = string; // "PROV_" + ASCII slug, e.g. "PROV_LEMBERG"
+export type CharacterId = string; // "CHAR_" + slug
+export type MovementId = string; // "<STATE>.<slug>", e.g. "OTT.reactionary_ulema"
+export type CultureId = string;
+export type ReligionId = string;
+export type NationId = string;
+export type WarId = string;
+export type AmbitionId = string;
+export type ColonyId = string;
+export type SeaZoneId = string;
+export type TraitId = string;
+export type ReformId =
+  | 'suffrage'
+  | 'press_freedom'
+  | 'association'
+  | 'serfdom_abolition'
+  | 'religious_tolerance'
+  | 'public_education'
+  | 'labor_laws'
+  | 'regional_autonomy'
+  | 'constitution';
+export const REFORM_IDS: ReformId[] = [
+  'suffrage',
+  'press_freedom',
+  'association',
+  'serfdom_abolition',
+  'religious_tolerance',
+  'public_education',
+  'labor_laws',
+  'regional_autonomy',
+  'constitution',
+];
+
+export type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
+export interface GameDate {
+  year: number;
+  month: Month;
+}
+
+export type Government =
+  | 'absolute_monarchy'
+  | 'constitutional_monarchy'
+  | 'parliamentary_monarchy'
+  | 'republic'
+  | 'dictatorship'
+  | 'theocracy'
+  | 'confederation';
+export const GOVERNMENTS: Government[] = [
+  'absolute_monarchy',
+  'constitutional_monarchy',
+  'parliamentary_monarchy',
+  'republic',
+  'dictatorship',
+  'theocracy',
+  'confederation',
+];
+
+export type Ideology =
+  | 'reactionary'
+  | 'conservative'
+  | 'liberal'
+  | 'radical'
+  | 'socialist'
+  | 'nationalist'
+  | 'clerical';
+export const IDEOLOGIES: Ideology[] = [
+  'reactionary',
+  'conservative',
+  'liberal',
+  'radical',
+  'socialist',
+  'nationalist',
+  'clerical',
+];
+
+export type Tier = 'great_power' | 'secondary' | 'minor' | 'insurgent';
+export const TIERS: Tier[] = ['great_power', 'secondary', 'minor', 'insurgent'];
+
+export type Terrain = 'plains' | 'hills' | 'mountains' | 'forest' | 'marsh' | 'desert' | 'coast';
+
+export type TreatyType =
+  | 'alliance'
+  | 'defensive_pact'
+  | 'guarantee'
+  | 'non_aggression'
+  | 'truce'
+  | 'vassalage'
+  | 'sphere'
+  | 'customs_union'
+  | 'personal_union'
+  | 'military_access'
+  | 'confederation'
+  | 'neutrality_guarantee';
+export const TREATY_TYPES: TreatyType[] = [
+  'alliance',
+  'defensive_pact',
+  'guarantee',
+  'non_aggression',
+  'truce',
+  'vassalage',
+  'sphere',
+  'customs_union',
+  'personal_union',
+  'military_access',
+  'confederation',
+  'neutrality_guarantee',
+];
+
+export type MovementKind =
+  | 'liberal'
+  | 'nationalist'
+  | 'socialist'
+  | 'reactionary'
+  | 'clerical'
+  | 'separatist'
+  | 'pan_national';
+export const MOVEMENT_KINDS: MovementKind[] = [
+  'liberal',
+  'nationalist',
+  'socialist',
+  'reactionary',
+  'clerical',
+  'separatist',
+  'pan_national',
+];
+export type MovementGoal =
+  | 'reform'
+  | 'independence'
+  | 'unification'
+  | 'restoration'
+  | 'republic'
+  | 'autonomy';
+export const MOVEMENT_GOALS: MovementGoal[] = [
+  'reform',
+  'independence',
+  'unification',
+  'restoration',
+  'republic',
+  'autonomy',
+];
+
+export type CharacterRole =
+  | 'ruler'
+  | 'heir'
+  | 'minister'
+  | 'general'
+  | 'admiral'
+  | 'diplomat'
+  | 'agitator'
+  | 'cleric'
+  | 'industrialist'
+  | 'pretender'
+  | 'head_of_government'
+  | 'foreign_minister'
+  | 'none';
+export const CHARACTER_ROLES: CharacterRole[] = [
+  'ruler',
+  'heir',
+  'minister',
+  'general',
+  'admiral',
+  'diplomat',
+  'agitator',
+  'cleric',
+  'industrialist',
+  'pretender',
+  'head_of_government',
+  'foreign_minister',
+  'none',
+];
+
+export type Theme =
+  | 'religion'
+  | 'unification'
+  | 'industrialization'
+  | 'reform'
+  | 'expansion'
+  | 'independence'
+  | 'colonial'
+  | 'dynastic'
+  | 'naval'
+  | 'hegemony'
+  | 'neutrality';
+export const THEMES: Theme[] = [
+  'religion',
+  'unification',
+  'industrialization',
+  'reform',
+  'expansion',
+  'independence',
+  'colonial',
+  'dynastic',
+  'naval',
+  'hegemony',
+  'neutrality',
+];
+
+export type EraId = 'railway' | 'rifle' | 'breech' | 'second_industrial' | 'modern';
+export const ERAS: { id: EraId; year: number; name: string }[] = [
+  { id: 'railway', year: 1840, name: 'Ferrovia e telégrafo' },
+  { id: 'rifle', year: 1850, name: 'Rifles e vapor' },
+  { id: 'breech', year: 1865, name: 'Retrocarga e aço' },
+  { id: 'second_industrial', year: 1880, name: 'Segunda revolução industrial' },
+  { id: 'modern', year: 1895, name: 'Era moderna' },
+];
+
+export type TechArea = 'industry' | 'military' | 'naval' | 'admin';
+export const TECH_AREAS: TechArea[] = ['industry', 'military', 'naval', 'admin'];
+
+export type ColonyRegion =
+  | 'india'
+  | 'east_indies'
+  | 'caribbean'
+  | 'africa_west'
+  | 'africa_south'
+  | 'africa_north'
+  | 'levant_ports'
+  | 'pacific'
+  | 'americas_other';
+
+export type ImageKey =
+  | 'court'
+  | 'battle'
+  | 'port'
+  | 'parliament'
+  | 'church'
+  | 'factory'
+  | 'street'
+  | 'palace'
+  | 'ship'
+  | 'countryside';
+
+// ---------------------------------------------------------------------------
+// DSL (docs/04-director.md § 7). JSON s-expressions.
+// ---------------------------------------------------------------------------
+export type DslValue = number | string | ['get', string];
+export type ConditionExpr = [string, ...unknown[]];
+export type EffectExpr = [string, ...unknown[]];
+
+// ---------------------------------------------------------------------------
+// Settings (docs/06 § 4)
+// ---------------------------------------------------------------------------
+export type DirectorPace = 'monthly' | 'quarterly' | 'yearly';
+export type ModelChoice = 'claude-opus-5-5' | 'claude-sonnet-5-5' | 'claude-haiku-4-5' | 'off';
+export interface Settings {
+  resistance: number; // 0..100
+  historicalFidelity: number; // 0..100
+  volatility: number; // 0..100
+  directorPace: DirectorPace;
+  models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice };
+  economyDetail: 'simple' | 'full';
+  autoWar: boolean;
+  showAiAmbitions: boolean;
+  showAiCost: boolean;
+  /** player may annex a defeated state whole (capital and most land occupied, war score ≥ 90); off by default */
+  totalAnnexation?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Map / provinces (docs/02-map.md § 3)
+// ---------------------------------------------------------------------------
+export interface Province {
+  id: ProvinceId;
+  name: string;
+  modernName: string;
+  owner: StateId;
+  controller: StateId;
+  cores: StateId[];
+  culture: CultureId;
+  cultures: Record<CultureId, number>;
+  religion: ReligionId;
+  religions: Record<ReligionId, number>;
+  population: number; // thousands
+  development: number; // 1..20
+  industry: number; // 0..10
+  infrastructure: number; // 0..5
+  literacy: number; // 0..1
+  unrest: number; // 0..100
+  terrain: Terrain;
+  capitalOf?: StateId;
+  port: boolean;
+  fortLevel: 0 | 1 | 2 | 3;
+  seaZone?: SeaZoneId;
+  area: number;
+  centroid: [number, number];
+  /** month counter for sieges/occupation; engine bookkeeping */
+  occupiedSince?: number;
+}
+
+// ---------------------------------------------------------------------------
+// State (nation)
+// ---------------------------------------------------------------------------
+export interface Army {
+  size: number; // thousands of soldiers
+  quality: number; // 0..100
+  generals: CharacterId[];
+  doctrine: 'linear' | 'rifled' | 'breech' | 'modern';
+  mobilized: boolean;
+  mobilizedMonths: number;
+}
+export interface Navy {
+  ships: number;
+  quality: number;
+  steam: boolean;
+}
+export interface TechState {
+  industry: number;
+  military: number;
+  naval: number;
+  admin: number;
+}
+export interface BudgetPriorities {
+  army: 0 | 1 | 2;
+  navy: 0 | 1 | 2;
+  education: 0 | 1 | 2;
+  infrastructure: 0 | 1 | 2;
+  industry: 0 | 1 | 2;
+}
+export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port';
+export interface Investment {
+  id: string;
+  kind: InvestmentKind;
+  province: ProvinceId;
+  monthsLeft: number;
+  cost: number;
+}
+
+export interface StrategyWeights {
+  expand: number;
+  industrialize: number;
+  reform: number;
+  align: StateId[];
+  contain: StateId[];
+  riskTolerance: number;
+}
+
+export interface State {
+  id: StateId;
+  name: string;
+  adjective: string;
+  color: string;
+  tier: Tier;
+  capital: ProvinceId;
+  primaryCulture: CultureId;
+  acceptedCultures: CultureId[];
+  stateReligion: ReligionId;
+  tolerance: number;
+  government: Government;
+  ruler: CharacterId;
+  heir?: CharacterId;
+  headOfGovernment?: CharacterId;
+  foreignMinister?: CharacterId;
+  treasury: number;
+  income: number;
+  expenses: number;
+  debt: number;
+  interestRate: number;
+  taxLevel: 'low' | 'medium' | 'high';
+  tariffLevel: 'low' | 'medium' | 'high';
+  highTaxMonths: number;
+  budgetPriorities: BudgetPriorities;
+  stability: number; // -100..100
+  legitimacy: number; // 0..100
+  prestige: number;
+  infamy: number; // 0..100
+  warExhaustion: number; // 0..100
+  army: Army;
+  navy: Navy;
+  tech: TechState;
+  reforms: Record<ReformId, number>;
+  rulingIdeology: Ideology;
+  movements: MovementId[];
+  colonies: ColonyId[];
+  overlord?: StateId;
+  vassals: StateId[];
+  sphereOf?: StateId;
+  flags: Record<string, true | number | string>;
+  aiAmbition?: AmbitionId;
+  investments: Investment[];
+  /** strategy weights from the AI ambition */
+  strategy?: StrategyWeights;
+  /** months since the state lost a hard peace (revanchism) */
+  defaulted?: boolean;
+  /** bookkeeping: last month the state took a diplomatic action */
+  lastDiploTurn?: number;
+  /** nation id this state represents if formed */
+  formedNation?: NationId;
+  /** dead states remain in record with this flag so history references resolve */
+  dead?: boolean;
+  /** last computed income breakdown for UI tooltips */
+  incomeBreakdown?: Record<string, number>;
+  expenseBreakdown?: Record<string, number>;
+  /** derived stability delta breakdown */
+  stabilityBreakdown?: Record<string, number>;
+  /** player-chosen allocation per front id (0..1) and posture */
+  frontOrders?: Record<string, { share: number; posture: FrontPosture }>;
+}
+
+// ---------------------------------------------------------------------------
+// Characters
+// ---------------------------------------------------------------------------
+export interface MemoryEntry {
+  date: GameDate;
+  kind: 'audience' | 'promise' | 'betrayal' | 'gift' | 'insult' | 'war' | 'treaty' | 'congress' | 'longterm';
+  summary: string;
+  sentiment: -2 | -1 | 0 | 1 | 2;
+  withState: StateId;
+  /** for promises: condition checked at deadline */
+  condition?: ConditionExpr;
+  deadline?: GameDate;
+  resolved?: boolean;
+}
+
+export interface Character {
+  id: CharacterId;
+  name: string;
+  born: GameDate;
+  died?: GameDate;
+  state: StateId;
+  role: CharacterRole;
+  traits: TraitId[];
+  ideology: Ideology;
+  religion: ReligionId;
+  culture: CultureId;
+  competence: { admin: number; diplo: number; mil: number };
+  health: number;
+  persona: string;
+  memory: MemoryEntry[];
+  opinionOf: Record<StateId, number>;
+  historical: boolean;
+  title?: string;
+}
+
+// ---------------------------------------------------------------------------
+// Movements
+// ---------------------------------------------------------------------------
+export interface Movement {
+  id: MovementId;
+  state: StateId;
+  name: string;
+  kind: MovementKind;
+  culture?: CultureId;
+  goal: MovementGoal;
+  strength: number;
+  radicalism: number;
+  leader?: CharacterId;
+  supportProvinces: ProvinceId[];
+  funds?: number;
+  cells?: Record<ProvinceId, number>;
+  /** nation the movement wants to create (independence/unification) */
+  nation?: NationId;
+  /** months since last revolt, to avoid spam */
+  cooldown?: number;
+  dead?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Diplomacy and war
+// ---------------------------------------------------------------------------
+export interface Treaty {
+  id: string;
+  type: TreatyType;
+  members: StateId[]; // bilateral: [a,b] (for vassalage/personal_union/sphere/guarantee: [overlord/guarantor, subject])
+  leader?: StateId; // multilateral leader (customs union, confederation)
+  name?: string;
+  started: GameDate;
+  expires?: GameDate;
+}
+
+export type CasusBelliType =
+  | 'core'
+  | 'fabricated'
+  | 'ally_protection'
+  | 'liberation'
+  | 'humiliation'
+  | 'counter_revolution'
+  | 'succession'
+  | 'treaty_violation'
+  | 'revanche'
+  | 'containment'
+  | 'red_line'
+  | 'director';
+export interface CasusBelli {
+  id: string;
+  from: StateId;
+  to: StateId;
+  type: CasusBelliType;
+  expires: GameDate;
+  province?: ProvinceId;
+}
+
+export interface Congress {
+  id: string;
+  topic: string;
+  city: string;
+  convokedBy: StateId;
+  members: StateId[];
+  round: number;
+  rounds: number;
+  started: GameDate;
+  status: 'open' | 'succeeded' | 'failed';
+  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic';
+  /** state(s) under scrutiny */
+  subject?: StateId;
+  proposals: CongressProposal[];
+  warId?: WarId;
+}
+export interface CongressProposal {
+  id: string;
+  by: StateId;
+  description: string;
+  effects: EffectExpr[];
+  votes: Record<StateId, 'yes' | 'no' | 'abstain'>;
+}
+
+export interface DiplomacyState {
+  relations: Record<string, number>;
+  treaties: Treaty[];
+  rivalries: Record<StateId, StateId[]>;
+  congresses: Congress[];
+  casusBelli: CasusBelli[];
+  concert: { active: boolean; members: StateId[]; cohesion: number };
+  /** pending AI→player proposals the player must answer */
+  incoming: DiploMessage[];
+  /** favors owed: key "A>B" means A owes B */
+  favors: Record<string, number>;
+  /** lasting goodwill (or grudge) between a pair, key pairKey(a, b): shifts the baseline relations drift toward
+   * it, so sustained diplomacy is not undone by the monthly drift; fades 2 points a year */
+  goodwill?: Record<string, number>;
+  /** repeat limits for one-shot gestures, key "action:from:to[:extra]" → turn until which it cannot be repeated */
+  cooldowns?: Record<string, number>;
+}
+
+export interface DiploMessage {
+  id: string;
+  from: StateId;
+  to: StateId;
+  action: DiploActionKind;
+  turn: number;
+  expiresTurn: number;
+  text: string;
+  params?: Record<string, unknown>;
+}
+
+/** A counterpart the player concedes in an audience (docs/05 § 2 "asks"), validated and priced by the engine. */
+export type Concession =
+  | { kind: 'subsidy'; amount: number; months?: number }
+  | { kind: 'province'; id: ProvinceId }
+  | { kind: 'support_in_congress'; congressId?: string; topic: string }
+  | { kind: 'marriage' }
+  | { kind: 'reform'; id: ReformId; level: number }
+  | { kind: 'treaty'; type: TreatyType; months?: number }
+  | { kind: 'break_treaty'; withState: StateId }
+  | { kind: 'colony'; id: ColonyId }
+  | { kind: 'military_access' };
+
+export type DiploActionKind =
+  | 'alliance'
+  | 'defensive_pact'
+  | 'guarantee'
+  | 'non_aggression'
+  | 'military_access'
+  | 'customs_union'
+  | 'dynastic_marriage'
+  | 'sphere'
+  | 'support_movement'
+  | 'recognize'
+  | 'mediate'
+  | 'convoke_congress'
+  | 'insult'
+  | 'demand_province'
+  | 'demand_tribute'
+  | 'subsidy'
+  | 'fabricate_claim'
+  | 'improve_relations'
+  | 'break_treaty'
+  | 'declare_war'
+  | 'propose_peace'
+  | 'join_war'
+  | 'buy_province'
+  | 'request_independence';
+
+export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
+export interface Front {
+  id: string;
+  name: string;
+  attacker: StateId; // primary state on the attacking side of this front
+  defender: StateId;
+  attackerProvinces: ProvinceId[]; // provinces on attacker side along this front
+  defenderProvinces: ProvinceId[];
+  attackerPosture: FrontPosture;
+  defenderPosture: FrontPosture;
+  /** last month's resolution, for UI decomposition */
+  last?: FrontResolution;
+  naval?: boolean;
+}
+export interface FrontResolution {
+  attackerForce: number;
+  defenderForce: number;
+  attackerBreakdown: Record<string, number>;
+  defenderBreakdown: Record<string, number>;
+  noise: number;
+  winner: 'attacker' | 'defender' | 'none';
+  occupied: ProvinceId[];
+  casualties: [number, number];
+}
+
+export type WarGoalKind =
+  | 'conquer'
+  | 'liberate'
+  | 'vassalize'
+  | 'humiliate'
+  | 'independence'
+  | 'regime'
+  | 'unify'
+  | 'contain';
+export interface WarGoal {
+  kind: WarGoalKind;
+  by: StateId;
+  target: StateId;
+  provinces?: ProvinceId[];
+  nation?: NationId;
+}
+
+export interface War {
+  id: WarId;
+  name: string;
+  started: GameDate;
+  startTurn: number;
+  attackers: StateId[];
+  defenders: StateId[];
+  leaders: [StateId, StateId];
+  goals: WarGoal[];
+  fronts: Front[];
+  warScore: number;
+  exhaustion: Record<StateId, number>;
+  battlesWon: [number, number];
+  monthsAdvantage: [number, number];
+  civil?: { movement: MovementId };
+  exhaustionPeaceOffered?: boolean;
+  cb?: CasusBelliType | 'none';
+}
+
+// ---------------------------------------------------------------------------
+// Exterior
+// ---------------------------------------------------------------------------
+export interface Colony {
+  id: ColonyId;
+  name: string;
+  owner: StateId | null;
+  region: ColonyRegion;
+  value: number;
+  unrest: number;
+  claimableFrom?: number; // year
+}
+export interface ExternalPower {
+  id: string;
+  name: string;
+  power: number;
+  attitude: Record<StateId, number>;
+  interests: string[];
+}
+export interface ExteriorState {
+  colonies: Record<ColonyId, Colony>;
+  powers: Record<string, ExternalPower>;
+  scramble: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Ambitions
+// ---------------------------------------------------------------------------
+export interface Milestone {
+  id: string;
+  title: string;
+  description: string;
+  condition: ConditionExpr;
+  requires: string[];
+  hint: string;
+  achievedOn?: GameDate;
+}
+export interface AmbitionAntagonist {
+  state?: StateId;
+  movement?: MovementId;
+  character?: CharacterId;
+  why: string;
+}
+export interface Ambition {
+  id: AmbitionId;
+  owner: StateId | MovementId;
+  text: string;
+  title: string;
+  plausibility: number;
+  deadline?: GameDate;
+  milestones: Milestone[];
+  antagonists: AmbitionAntagonist[];
+  themes: Theme[];
+  status: 'active' | 'achieved' | 'failed' | 'abandoned';
+  progress: number;
+  createdOn: GameDate;
+  historical?: boolean;
+  strategy?: StrategyWeights;
+  redLines?: { description: string; condition: ConditionExpr; against?: StateId[] }[];
+}
+
+// ---------------------------------------------------------------------------
+// Events
+// ---------------------------------------------------------------------------
+export type EventSource = 'scripted' | 'director' | 'system' | 'fallback';
+export type EventKind =
+  | 'opportunity'
+  | 'complication'
+  | 'twist'
+  | 'character'
+  | 'news'
+  | 'crisis'
+  | 'congress'
+  | 'milestone';
+export interface Choice {
+  id: string;
+  label: string;
+  tooltipEffects?: string;
+  effects: EffectExpr[];
+  aiWeight?: number;
+  requires?: ConditionExpr;
+  default?: boolean;
+}
+export interface GameEvent {
+  id: string;
+  source: EventSource;
+  kind: EventKind;
+  target: StateId | MovementId;
+  title: string;
+  text: string;
+  image?: ImageKey;
+  anchors: string[];
+  choices: Choice[];
+  expiresInTurns: number;
+  theme?: Theme;
+}
+export interface ScriptedEvent extends Omit<GameEvent, 'target' | 'source'> {
+  /** who receives the event: a fixed state id, or a role resolved at fire time */
+  target: StateId | '$ANY';
+  trigger: ConditionExpr;
+  meanTimeToHappenMonths: number;
+  once: boolean;
+  historical: boolean;
+  /** if target is $ANY, condition evaluated with $THIS bound to each candidate state */
+  candidates?: StateId[] | 'all';
+  /** variant used when the historical actor doesn't exist */
+  variantOf?: string;
+}
+export interface PendingEvent {
+  uid: string;
+  event: GameEvent;
+  firedTurn: number;
+  expiresTurn: number;
+  /** placeholder bindings ($THIS, $PROVINCE…) used to resolve the choice effects */
+  bindings?: Record<string, string>;
+}
+
+// ---------------------------------------------------------------------------
+// Director, chronicle, log
+// ---------------------------------------------------------------------------
+export interface DirectorTrigger {
+  kind: string;
+  turn: number;
+  detail?: string;
+}
+export interface ProposalRecord {
+  id: string;
+  turn: number;
+  kind: EventKind;
+  title: string;
+  anchors: string[];
+  theme?: Theme;
+  choice?: string;
+  signature: string;
+  source: EventSource;
+}
+export interface DirectorState {
+  nextScheduledTurn: number;
+  pendingTriggers: DirectorTrigger[];
+  proposals: ProposalRecord[];
+  rejections: { turn: number; reason: string; payloadHash: string }[];
+  introducedCharacters: CharacterId[];
+  themeCounts: Partial<Record<Theme, number>>;
+  worldSummary: { year: number; text: string };
+  budgetSpent: { opportunities: number; complications: number; quarter: string };
+  nudgesThisQuarter: number;
+  lastTwistYear?: number;
+}
+
+export type ChronicleKind =
+  | 'war.declared'
+  | 'war.peace'
+  | 'battle'
+  | 'revolt'
+  | 'regime.change'
+  | 'reform'
+  | 'treaty'
+  | 'congress'
+  | 'succession'
+  | 'nation.formed'
+  | 'nation.released'
+  | 'milestone'
+  | 'director.offer'
+  | 'director.choice'
+  | 'editor.intervention'
+  | 'economy.crisis'
+  | 'colony'
+  | 'exterior'
+  | 'news'
+  | 'chapter';
+export interface ChronicleEntry {
+  date: GameDate;
+  turn: number;
+  kind: ChronicleKind;
+  actors: string[];
+  summaryTemplate: string;
+  data: Record<string, unknown>;
+  text: string; // rendered pt-BR sentence
+  prose?: string;
+  fallback?: boolean;
+  importance: 1 | 2 | 3;
+}
+
+export type ActionLogEntry =
+  | { turn: number; kind: 'player'; action: PlayerAction }
+  | { turn: number; kind: 'llm'; requestId: string; requestHash: string; response: unknown }
+  | { turn: number; kind: 'llm.timeout'; requestId: string }
+  | { turn: number; kind: 'editor'; op: EditorOp };
+
+// Player actions ------------------------------------------------------------
+export type PlayerAction =
+  | { type: 'event.choose'; uid: string; choiceId: string }
+  | { type: 'budget.set'; priorities: BudgetPriorities }
+  | { type: 'tax.set'; level: 'low' | 'medium' | 'high' }
+  | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
+  | { type: 'invest'; kind: InvestmentKind; province: ProvinceId }
+  | { type: 'reform.propose'; reform: ReformId; direction: 1 | -1 }
+  | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
+  | { type: 'diplo.reply'; messageId: string; accept: boolean }
+  | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal }
+  | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
+  | { type: 'war.mobilize'; mobilize: boolean }
+  | { type: 'peace.propose'; warId: WarId; terms: PeaceTerm[] }
+  | { type: 'nation.form'; nation: NationId }
+  | { type: 'ambition.set'; ambition: Ambition }
+  | { type: 'ambition.abandon'; id: AmbitionId }
+  | { type: 'settings.set'; settings: Partial<Settings> }
+  | { type: 'movement.repress'; movement: MovementId }
+  | {
+      type: 'audience.apply';
+      target: StateId;
+      topic: DiploActionKind;
+      delta: number;
+      argumentTags: string[];
+      promise?: { summary: string; condition?: ConditionExpr };
+      mood?: string;
+      characterId?: CharacterId;
+      memory?: MemoryNoteInput[];
+      /** topic parameters (province and price for a purchase, ransom for independence) */
+      params?: Record<string, unknown>;
+      /** close the deal now: the engine executes the topic if S ≥ T after the session (and the concessions) */
+      conclude?: boolean;
+      /** what the player gives in exchange (the interlocutor's asks); applied only if the deal is concluded */
+      concessions?: Concession[];
+    }
+  | { type: 'congress.propose'; congressId: string; proposal: { description: string; effects: EffectExpr[] } }
+  | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
+  | { type: 'congress.withdraw'; congressId: string }
+  | { type: 'director.proposal'; proposal: unknown; requestId: string }
+  | { type: 'colony.claim'; colony: ColonyId }
+  | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
+  | { type: 'director.retcon'; requestId: string; narration: string; proposal?: unknown }
+  | {
+      type: 'intervention.apply';
+      requestId: string;
+      /** decree: editor operations, it happens now · nudge: Director-capped effects, the world decides */
+      mode: 'decree' | 'nudge';
+      request: string;
+      narration: string;
+      ops: EditorOp[];
+      effects: unknown[];
+      /** consequences the player confirmed one by one (Director event specs) */
+      consequences: unknown[];
+      memory?: MemoryNoteInput[];
+    }
+  | { type: 'memory.note'; notes: MemoryNoteInput[]; source?: MemorySource; pinned?: boolean }
+  | { type: 'memory.forget'; id: string }
+  | { type: 'llm.timeout'; requestId: string }
+  | { type: 'llm.available'; on: boolean }
+  | { type: 'noop' };
+
+export type PeaceTerm =
+  | { kind: 'province'; province: ProvinceId; to: StateId }
+  | { kind: 'liberate'; nation: NationId }
+  | { kind: 'release'; state: StateId }
+  | { kind: 'vassalize' }
+  | { kind: 'humiliate' }
+  | { kind: 'indemnity' }
+  | { kind: 'reform'; reform: ReformId }
+  | { kind: 'white_peace' }
+  /** total annexation of one enemy state (settings.totalAnnexation) */
+  | { kind: 'annex'; state: StateId };
+
+export type EditorOp =
+  | { op: 'transfer_province'; province: ProvinceId; to: StateId; controller?: StateId }
+  | { op: 'state_religion'; state: StateId; religion: ReligionId }
+  | { op: 'province_religion'; province: ProvinceId; religion: ReligionId; share: number }
+  | { op: 'province_culture'; province: ProvinceId; culture: CultureId; share: number }
+  | { op: 'government'; state: StateId; government: Government }
+  | { op: 'ideology'; state: StateId; ideology: Ideology }
+  | { op: 'set_ruler'; state: StateId; character?: CharacterId; name?: string; traits?: TraitId[] }
+  | { op: 'create_state'; id: StateId; name: string; color: string; provinces: ProvinceId[]; culture: CultureId; religion: ReligionId; government: Government; rulerName: string }
+  | { op: 'dissolve_state'; state: StateId; to: StateId }
+  | { op: 'treaty_add'; type: TreatyType; members: StateId[] }
+  | { op: 'treaty_remove'; id: string }
+  | { op: 'numbers'; state: StateId; field: EditorNumberField; value: number }
+  | { op: 'kill_character'; character: CharacterId }
+  | { op: 'character_trait'; character: CharacterId; trait: TraitId; add: boolean }
+  | { op: 'force_peace'; war: WarId }
+  | { op: 'force_event'; eventId: string; target?: StateId }
+  | { op: 'advance_era'; area?: TechArea }
+  | { op: 'reform'; state: StateId; reform: ReformId; level: number }
+  | { op: 'movement_strength'; movement: MovementId; strength: number }
+  | { op: 'movement_create'; state: StateId; kind: MovementKind; goal: MovementGoal; culture?: CultureId; strength: number };
+export type EditorNumberField =
+  | 'treasury'
+  | 'debt'
+  | 'stability'
+  | 'legitimacy'
+  | 'prestige'
+  | 'infamy'
+  | 'armySize'
+  | 'armyQuality'
+  | 'navyShips'
+  | 'techIndustry'
+  | 'techMilitary'
+  | 'techNaval'
+  | 'techAdmin';
+
+// LLM requests emitted by the engine ---------------------------------------
+export interface LlmRequest {
+  id: string;
+  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText';
+  turn: number;
+  payload: Record<string, unknown>;
+}
+
+// ---------------------------------------------------------------------------
+// GameState
+// ---------------------------------------------------------------------------
+export interface GameMeta {
+  seed: string;
+  date: GameDate;
+  turn: number;
+  version: number;
+  playerState: StateId | MovementId;
+  scenario: string;
+  /** observer mode: no human player (autorun) */
+  observer?: boolean;
+  nextUid: number;
+  /** settings at creation, for replay */
+  createSettings?: Partial<Settings>;
+  /** heuristic player: the AI also takes decisions for the player state (autorun A8) */
+  autopilot?: boolean;
+  /** player state at creation (the id may change after forming a nation) */
+  log0Player?: StateId;
+  gameName?: string;
+}
+
+export interface Stats {
+  wars: number;
+  revolutions: number;
+  revolutionWaves: number;
+  regimeChanges: number;
+  unifications: number;
+  dissolutions: number;
+  congresses: number;
+  congressesSucceeded: number;
+  bankruptcies: number;
+  provincesChangedOwner: string[]; // province ids that changed owner at least once
+  revolutionsByYear: Record<string, StateId[]>;
+  /** revolt outbreaks per year (successful or not) — revolutionary waves */
+  revoltsByYear?: Record<string, StateId[]>;
+}
+
+// ---------------------------------------------------------------------------
+// Campaign memory: durable narrative facts the LLM cannot keep between stateless calls.
+// Written by validated LLM outputs (Director, audiences, chronicle) or by the player; the engine
+// owns it, caps it, and renders the relevant slice into every prompt (docs/DECISIONS.md).
+// ---------------------------------------------------------------------------
+export type MemorySource = 'director' | 'audience' | 'chronicle' | 'player' | 'engine';
+export interface MemoryNote {
+  id: string;
+  /** 'world' | 'thread' | 'state:<id>' | 'character:<id>' */
+  scope: string;
+  text: string;
+  turn: number;
+  date: GameDate;
+  source: MemorySource;
+  /** pinned notes are never evicted by the per-scope cap */
+  pinned?: boolean;
+}
+export interface MemoryNoteInput {
+  scope: string;
+  text: string;
+}
+
+export interface GameState {
+  meta: GameMeta;
+  /** campaign memory (save v2+) */
+  memory: { notes: MemoryNote[]; seq: number };
+  settings: Settings;
+  provinces: Record<ProvinceId, Province>;
+  states: Record<StateId, State>;
+  characters: Record<CharacterId, Character>;
+  movements: Record<MovementId, Movement>;
+  diplomacy: DiplomacyState;
+  wars: Record<WarId, War>;
+  exterior: ExteriorState;
+  ambitions: { player: Ambition[]; ai: Record<StateId, Ambition> };
+  director: DirectorState;
+  chronicle: ChronicleEntry[];
+  pendingEvents: PendingEvent[];
+  log: ActionLogEntry[];
+  /** scripted events that already fired (once:true) */
+  firedEvents: Record<string, number>;
+  /** world-level flags (e.g. crisis cycles) */
+  worldFlags: Record<string, true | number | string>;
+  stats: Stats;
+  /** audiences: used argument tags per "PLAYER:STATE" and per-topic yearly delta */
+  audiences: {
+    used: Record<string, string[]>;
+    yearlyDelta: Record<string, number>;
+    lastTurn: Record<StateId, number>;
+    sOffsets: Record<string, number>;
+  };
+}

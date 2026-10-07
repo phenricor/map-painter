@@ -1,0 +1,301 @@
+// Territory changes: transfers, state creation/renaming/destruction. Keeps integrity invariants:
+// no province without owner, no live non-insurgent state without capital.
+import type { Government, Ideology, State, StateId } from '@mp/shared';
+import { sortedIds, pairKey } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { generateCharacter } from './characters';
+
+export function transferProvince(ctx: Ctx, pid: string, to: StateId, opts: { keepController?: boolean } = {}): void {
+  const p = ctx.s.provinces[pid];
+  if (!p || p.owner === to) return;
+  const from = p.owner;
+  p.owner = to;
+  if (!opts.keepController) p.controller = to;
+  p.occupiedSince = undefined;
+  if (p.capitalOf === from) p.capitalOf = undefined;
+  if (!ctx.s.stats.provincesChangedOwner.includes(pid)) ctx.s.stats.provincesChangedOwner.push(pid);
+  ctx.s.worldFlags[`acq:${pid}`] = `${ctx.turn}:${from}:${to}`;
+  // investments in transferred province are lost
+  const fs = ctx.s.states[from];
+  if (fs) fs.investments = fs.investments.filter((i) => i.province !== pid);
+  ctx.invalidate();
+  ensureCapital(ctx, from);
+  ensureCapital(ctx, to);
+  if (!ctx.exists(from)) onStateDestroyed(ctx, from, to);
+}
+
+export function ensureCapital(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  if (!st) return;
+  const provs = ctx.provincesOf(id);
+  if (!provs.length) return;
+  if (ctx.s.provinces[st.capital]?.owner === id) {
+    ctx.s.provinces[st.capital].capitalOf = id;
+    return;
+  }
+  // new capital: most developed × populous
+  const best = provs.slice().sort((a, b) => {
+    const pa = ctx.s.provinces[a];
+    const pb = ctx.s.provinces[b];
+    return pb.population * pb.development - pa.population * pa.development || (a < b ? -1 : 1);
+  })[0];
+  st.capital = best;
+  ctx.s.provinces[best].capitalOf = id;
+}
+
+function onStateDestroyed(ctx: Ctx, id: StateId, by: StateId): void {
+  const st = ctx.s.states[id];
+  if (!st || st.dead) return;
+  st.dead = true;
+  ctx.s.stats.dissolutions++;
+  // treaties involving it end
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties
+    .map((t) => ({ ...t, members: t.members.filter((m) => m !== id) }))
+    .filter((t) => t.members.length >= 2);
+  for (const v of st.vassals) {
+    const vs = ctx.s.states[v];
+    if (vs) vs.overlord = undefined;
+  }
+  if (st.overlord) {
+    const o = ctx.s.states[st.overlord];
+    if (o) o.vassals = o.vassals.filter((x) => x !== id);
+  }
+  // wars end for it
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    w.attackers = w.attackers.filter((x) => x !== id);
+    w.defenders = w.defenders.filter((x) => x !== id);
+  }
+  for (const mid of st.movements) {
+    const m = ctx.s.movements[mid];
+    if (m) m.dead = true;
+  }
+  if (by !== id) ctx.chronicle('nation.formed', [id, by], `${st.name} deixa de existir; suas terras passam a ${ctx.stateName(by)}.`, { id, by }, 3);
+  if (ctx.isPlayer(id)) {
+    ctx.s.director.pendingTriggers.push({ kind: 'player_lost_state', turn: ctx.turn, detail: by });
+    continuityEvent(ctx, id, by);
+  }
+}
+
+/** INVARIANT (docs/03 § 3.4, docs/06 § 3.1): losing the state is never game over. */
+function continuityEvent(ctx: Ctx, lost: StateId, by: StateId): void {
+  const st = ctx.s.states[lost];
+  const kin = ctx
+    .liveStates()
+    .filter((x) => x !== by && !ctx.s.states[x].flags.rebel && ctx.s.states[x].tier !== 'insurgent')
+    .sort((a, b) => {
+      const sa = (ctx.s.states[a].primaryCulture === st.primaryCulture ? 50 : 0) + ctx.relation(lost, a);
+      const sb = (ctx.s.states[b].primaryCulture === st.primaryCulture ? 50 : 0) + ctx.relation(lost, b);
+      return sb - sa || (a < b ? -1 : 1);
+    })[0];
+  const ev = {
+    id: 'system.continuity',
+    source: 'system' as const,
+    kind: 'crisis' as const,
+    target: lost,
+    title: 'Exílio ou abdicação',
+    text: `${st.name} deixou de existir como Estado soberano: suas terras estão sob ${ctx.stateName(by)}. A história continua — e você decide de que lado dela estará.`,
+    image: 'palace' as const,
+    anchors: [by, kin ?? by],
+    choices: [
+      { id: 'successor', label: `Servir ao novo regime (${ctx.stateName(by)})`.slice(0, 60), effects: [], tooltipEffects: `Passa a jogar com ${ctx.stateName(by)}`, default: true },
+      ...(kin ? [{ id: 'kin', label: `Assumir ${ctx.stateName(kin)}`.slice(0, 60), effects: [], tooltipEffects: `Passa a jogar com ${ctx.stateName(kin)}` }] : []),
+      { id: 'exile', label: 'Governo no exílio: observar a história', effects: [], tooltipEffects: 'O mundo segue; a Crônica continua' },
+    ],
+    expiresInTurns: 6,
+  };
+  ctx.s.pendingEvents.push({ uid: ctx.uid('ev'), event: ev, firedTurn: ctx.turn, expiresTurn: ctx.turn + 6 });
+  ctx.out.interrupts.push(ev.title);
+}
+
+/** Annex every province of `target` into `by`. */
+export function annexState(ctx: Ctx, target: StateId, by: StateId): void {
+  for (const pid of ctx.provincesOf(target).slice()) transferProvince(ctx, pid, by);
+}
+
+/** Rewrites every reference of `oldId` to `newId` (nation formation). */
+export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
+  const s = ctx.s;
+  const st = s.states[oldId];
+  if (!st || oldId === newId) return;
+  const ns: State = { ...structuredClone(st), id: newId };
+  s.states[newId] = ns;
+  st.dead = true;
+  st.flags[`renamed_to`] = newId;
+  ns.flags.renamed_from = oldId;
+  for (const pid of sortedIds(s.provinces)) {
+    const p = s.provinces[pid];
+    if (p.owner === oldId && !s.stats.provincesChangedOwner.includes(pid)) s.stats.provincesChangedOwner.push(pid);
+    if (p.owner === oldId) p.owner = newId;
+    if (p.controller === oldId) p.controller = newId;
+    if (p.capitalOf === oldId) p.capitalOf = newId;
+    p.cores = p.cores.map((c) => (c === oldId ? newId : c));
+  }
+  for (const cid of sortedIds(s.characters)) {
+    const ch = s.characters[cid];
+    if (ch.state === oldId) ch.state = newId;
+    if (ch.opinionOf[oldId] !== undefined) {
+      ch.opinionOf[newId] = ch.opinionOf[oldId];
+      delete ch.opinionOf[oldId];
+    }
+  }
+  for (const mid of sortedIds(s.movements)) if (s.movements[mid].state === oldId) s.movements[mid].state = newId;
+  for (const t of s.diplomacy.treaties) {
+    t.members = t.members.map((m) => (m === oldId ? newId : m));
+    if (t.leader === oldId) t.leader = newId;
+  }
+  ctx.treatiesChanged();
+  for (const id of sortedIds(s.states)) {
+    const o = s.states[id];
+    if (o.overlord === oldId) o.overlord = newId;
+    o.vassals = o.vassals.map((v) => (v === oldId ? newId : v));
+    if (o.sphereOf === oldId) o.sphereOf = newId;
+    if (o.strategy) {
+      o.strategy.align = o.strategy.align.map((x) => (x === oldId ? newId : x));
+      o.strategy.contain = o.strategy.contain.map((x) => (x === oldId ? newId : x));
+    }
+  }
+  const rel = s.diplomacy.relations;
+  for (const k of Object.keys(rel).sort()) {
+    const [a, b] = k.split(':');
+    if (a === oldId || b === oldId) {
+      const other = a === oldId ? b : a;
+      rel[pairKey(newId, other)] = rel[k];
+      delete rel[k];
+    }
+  }
+  s.diplomacy.casusBelli = s.diplomacy.casusBelli.map((c) => ({ ...c, from: c.from === oldId ? newId : c.from, to: c.to === oldId ? newId : c.to }));
+  for (const wid of sortedIds(s.wars)) {
+    const w = s.wars[wid];
+    w.attackers = w.attackers.map((x) => (x === oldId ? newId : x));
+    w.defenders = w.defenders.map((x) => (x === oldId ? newId : x));
+    w.leaders = w.leaders.map((x) => (x === oldId ? newId : x)) as [StateId, StateId];
+    if (w.exhaustion[oldId] !== undefined) {
+      w.exhaustion[newId] = w.exhaustion[oldId];
+      delete w.exhaustion[oldId];
+    }
+    for (const f of w.fronts) {
+      if (f.attacker === oldId) f.attacker = newId;
+      if (f.defender === oldId) f.defender = newId;
+    }
+    for (const g of w.goals) {
+      if (g.by === oldId) g.by = newId;
+      if (g.target === oldId) g.target = newId;
+    }
+  }
+  if (s.ambitions.ai[oldId]) {
+    s.ambitions.ai[newId] = { ...s.ambitions.ai[oldId], owner: newId };
+    delete s.ambitions.ai[oldId];
+  }
+  for (const a of s.ambitions.player) if (a.owner === oldId) a.owner = newId;
+  for (const c of Object.values(s.exterior.colonies)) if (c.owner === oldId) c.owner = newId;
+  if (s.meta.playerState === oldId) s.meta.playerState = newId;
+  for (const m of s.diplomacy.incoming) {
+    if (m.from === oldId) m.from = newId;
+    if (m.to === oldId) m.to = newId;
+  }
+  for (const pe of s.pendingEvents) if (pe.event.target === oldId) pe.event.target = newId;
+  for (const c of s.diplomacy.congresses) c.members = c.members.map((m) => (m === oldId ? newId : m));
+  ctx.invalidate();
+}
+
+export function freshStateId(ctx: Ctx): StateId {
+  const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  for (;;) {
+    const n = ctx.s.meta.nextUid++;
+    const id = 'X' + letters[Math.floor(n / 26) % 26] + letters[n % 26];
+    if (!ctx.s.states[id]) return id;
+  }
+}
+
+export interface NewStateSpec {
+  id?: StateId;
+  name: string;
+  adjective: string;
+  color: string;
+  provinces: string[];
+  culture: string;
+  religion?: string;
+  government: Government;
+  ideology: Ideology;
+  from?: StateId;
+  rulerName?: string;
+  tier?: State['tier'];
+}
+
+export function createStateFromProvinces(ctx: Ctx, spec: NewStateSpec): State | undefined {
+  const id = spec.id && !ctx.s.states[spec.id] ? spec.id : spec.id && ctx.s.states[spec.id]?.dead ? spec.id : freshStateId(ctx);
+  const provs = spec.provinces.filter((p) => ctx.s.provinces[p]);
+  if (!provs.length) return undefined;
+  const from = spec.from ? ctx.s.states[spec.from] : undefined;
+  const religion = spec.religion ?? ctx.s.provinces[provs[0]].religion;
+  const ruler = generateCharacter(ctx, {
+    state: id,
+    role: 'ruler',
+    culture: spec.culture,
+    religion,
+    ideology: spec.ideology,
+    minAge: 35,
+    maxAge: 60,
+    name: spec.rulerName,
+  });
+  const st: State = {
+    id,
+    name: spec.name,
+    adjective: spec.adjective,
+    color: spec.color,
+    tier: spec.tier ?? 'minor',
+    capital: provs[0],
+    primaryCulture: spec.culture,
+    acceptedCultures: [],
+    stateReligion: religion,
+    tolerance: 40,
+    government: spec.government,
+    ruler: ruler.id,
+    treasury: 20,
+    income: 0,
+    expenses: 0,
+    debt: 0,
+    interestRate: 0.06,
+    taxLevel: 'medium',
+    tariffLevel: 'medium',
+    highTaxMonths: 0,
+    budgetPriorities: { army: 1, navy: 0, education: 1, infrastructure: 1, industry: 1 },
+    stability: 20,
+    legitimacy: 50,
+    prestige: 10,
+    infamy: 0,
+    warExhaustion: 0,
+    army: { size: 0, quality: from ? from.army.quality * 0.8 : 35, generals: [], doctrine: from?.army.doctrine ?? 'linear', mobilized: false, mobilizedMonths: 0 },
+    navy: { ships: 0, quality: 30, steam: false },
+    tech: from ? { ...from.tech } : { industry: 1, military: 1, naval: 1, admin: 1 },
+    reforms: from ? { ...from.reforms } : ({} as State['reforms']),
+    rulingIdeology: spec.ideology,
+    movements: [],
+    colonies: [],
+    vassals: [],
+    flags: {},
+    investments: [],
+    strategy: { expand: 0.3, industrialize: 0.5, reform: 0.5, align: [], contain: spec.from ? [spec.from] : [], riskTolerance: 0.4 },
+  };
+  ctx.s.states[id] = st;
+  for (const p of provs) {
+    const prov = ctx.s.provinces[p];
+    const prevOwner = prov.owner;
+    prov.owner = id;
+    prov.controller = id;
+    if (prov.capitalOf === prevOwner) prov.capitalOf = undefined;
+    if (!prov.cores.includes(id)) prov.cores.push(id);
+    if (!ctx.s.stats.provincesChangedOwner.includes(p)) ctx.s.stats.provincesChangedOwner.push(p);
+  }
+  ctx.invalidate();
+  // army proportional to population
+  st.army.size = Math.round(Math.min(150, ctx.population(id) / 120));
+  ensureCapital(ctx, id);
+  if (spec.from) {
+    ensureCapital(ctx, spec.from);
+    ctx.setRelation(id, spec.from, -40);
+    if (!ctx.exists(spec.from)) onStateDestroyed(ctx, spec.from, id);
+  }
+  return st;
+}

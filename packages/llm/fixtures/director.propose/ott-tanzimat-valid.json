@@ -1,0 +1,149 @@
+{
+  "request": {
+    "id": "dir_0_ott",
+    "fn": "director.propose",
+    "turn": 0,
+    "payload": {
+      "briefing": {
+        "stable": "Ano de 1840. Potências por prestígio: Reino Unido [GBR], Império Russo [RUS], França [FRA], Império Austríaco [AUS], Prússia [PRU], Império Otomano [OTT], Egito [EGY], Países Baixos [NLD].\nReino Unido [GBR]: monarquia parlamentar, ideologia liberal, governante Vitória [CHAR_VICTORIA]; estabilidade 35, exército 260 mil, marinha 200; inclinação: Equilíbrio continental e império mercantil.\nImpério Russo [RUS]: monarquia absoluta, ideologia reacionária, governante Nicolau I [CHAR_NICHOLAS_I]; estabilidade 35, exército 1200 mil, marinha 90; inclinação: Pan-eslavismo balcânico; movimentos fortes: Nacionalistas poloneses [RUS.polish_nationalists] 40.\nFrança [FRA]: monarquia constitucional, ideologia liberal, governante Luís Filipe [CHAR_LOUIS_PHILIPPE]; estabilidade 30, exército 525 mil, marinha 120; inclinação: Império latino mediterrâneo.\nImpério Austríaco [AUS]: monarquia absoluta, ideologia reacionária, governante Fernando I [CHAR_FERDINAND_I_AUSTRIA]; estabilidade 10, exército 400 mil, marinha 40; inclinação: Monarquia federal danubiana.\nPrússia [PRU]: monarquia absoluta, ideologia conservadora, governante Frederico Guilherme III [CHAR_FREDERICK_WILLIAM_III]; estabilidade 40, exército 270 mil, marinha 40; inclinação: Unificação alemã sob a Prússia.\nGuerras: Guerra francês-argelino de 1840 (França × Emirado de Abd el-Kader, war score 0); Guerra russo-caucasiano de 1840 (Império Russo × Imamato do Cáucaso, war score 0).\nConcerto da Europa: coesão 55.",
+        "dynamic": "Data: janeiro de 1840. Estado do jogador: Império Otomano [OTT].\n\nSem ambição declarada.\n\nPropostas dos últimos 24 meses:\nNenhuma proposta recente.\n\nSituação de Império Otomano: tesouro 102, receita 25.5/mês, dívida 306, estabilidade -10, legitimidade 50, prestígio 45, infâmia 0, exército 150 mil.\nRelações principais: Tunísia [TUN] 75 (cauteloso); Egito [EGY] -60 (cauteloso); Reino Unido [GBR] 40 (amigável); Moldávia [MOL] 40 (cauteloso); Marrocos [MOR] 35 (neutro); França [FRA] -25 (cauteloso); Montenegro [MNT] -25 (hostil); Pérsia [PER] 25 (neutro); Império Russo [RUS] -25 (hostil); Império Austríaco [AUS] 20 (neutro).\nAcontecimentos desde a última chamada:\n- nada relevante\n\nIds disponíveis para âncoras:\nProvíncias de Império Otomano: PROV_ADALIA_TEKE (Adália (Teke)), PROV_AFYON_KARAHISAR (Afyon Karahisar), PROV_AMARA_E_MUNTAFIQ (Amara e Muntafiq), PROV_AMASIA_E_TOKAT (Amásia e Tokat), PROV_ANBAR_HIT_E_ANA (Anbar (Hit e Ana)), PROV_ANKARA (Angora), PROV_AUJILA_E_JALU (Aujila e Jalu), PROV_BABAN_SULAIMANIA (Baban (Sulaimânia)), PROV_BADIA_SETENTRIONAL_ARAR (Badia setentrional (Arar)), PROV_BAGHDAD (Bagdá), PROV_BANJA_LUKA_KRAJINA (Banja Luka (Krajina)), PROV_BART_N_E_EREGLI (Bartın e Ereğli), PROV_BASRA (Baçorá), PROV_BENGHAZI (Cirenaica (Benghazi)), PROV_BILECIK_E_ADAPAZAR (Bilecik e Adapazarı), PROV_BOLU_E_CANK_R (Bolu e Çankırı), PROV_BOZOK_YOZGAT (Bozok (Yozgat)), PROV_BURSA (Bursa), PROV_CARAMANIA (Caramânia), PROV_CESAREIA_KAYSERI (Cesareia (Kayseri)), PROV_CONSTANTINOPLE (Constantinopla), PROV_CYPRUS (Chipre), PROV_DARDANELOS_BIGA (Dardanelos (Biga)), PROV_DEIR_EZ_ZOR (Deir ez-Zor), PROV_DENIZLI_E_USAK (Denizli e Uşak), PROV_DERNA (Derna), PROV_DESERTO_LIBIO_ORIENTAL (Deserto Líbio oriental), PROV_DIYARBAKIR (Diarbaquir (Harput)), PROV_DOBRUJA (Dobruja), PROV_EDIRNE (Adrianópolis), PROV_ERZINCAN_E_GIRESUN (Erzincan e Giresun), PROV_ERZURUM (Erzurum (Kars)), PROV_ESKISEHIR (Eskişehir), PROV_ESKI_ZAGRA (Eski Zagra), PROV_FEZA (Fezã), PROV_GADAMES (Gadamés), PROV_GHAT_FEZA_OCIDENTAL (Ghat (Fezã ocidental)), PROV_HEJAZ_SETENTRIONAL_TABUK (Hejaz setentrional (Tabuk)), PROV_ISPARTA_HAMID (Isparta (Hamid)), PROV_JABAL_SHAMMAR_HAIL (Jabal Shammar (Hail)), PROV_JANINA (Janina (Epiro)), PROV_JAUF_DUMAT_AL_JANDAL (Jauf (Dumat al-Jandal)), PROV_JAZIRA_HASAKA (Jazira (Hasaka)), PROV_JEBEL_NAFUSA_GHARYAN (Jebel Nafusa (Gharyan)), PROV_KARESI_BAL_KESIR (Karesi (Balıkesir)), PROV_KASTAMONU_E_SINOPE (Kastamonu e Sinope), PROV_KASTORIA (Kastória), PROV_KONYA (Cônia), PROV_KOPRULU_VELES (Köprülü (Veles)), PROV_KUTAHYA (Kütahya), PROV_KYRENIA_CHIPRE_SETENTRIONAL (Kyrenia (Chipre setentrional)), PROV_LARISSA (Tessália), PROV_MAGNESIA_SARUHAN (Magnésia (Saruhan)), PROV_MARASH_E_MALATYA (Marash e Malatya), PROV_MARDIN_E_BITLIS (Mardin e Bitlis), PROV_MENTESE_MUGLA (Menteşe (Muğla)), PROV_MISRATA (Misrata), PROV_MONASTIR (Monastir), PROV_MOSTAR (Herzegovina), PROV_MOSUL (Mossul), PROV_MUS_E_BAYAZID (Muş e Bayazid), PROV_NAJAF_E_KERBALA_SHAMIYA (Najaf e Kerbala (Shamiya)), PROV_NIS (Niš (Kosovo)), PROV_PHILIPPOPOLIS (Filipópolis), PROV_PRIZREN (Prizren (Novi Pazar)), PROV_QUIOS_E_MITILENE (Quios e Mitilene), PROV_RHODES (Rodes), PROV_RODOPE_TATAR_PAZARDJIK (Ródope (Tatar Pazardjik)), PROV_RUSTCHUK (Rustchuk (Silistra)), PROV_SALONICA (Salônica), PROV_SAMAWA_DESERTO_MERIDIONAL (Samawa (Deserto Meridional)), PROV_SARAJEVO (Bósnia), PROV_SCUTARI (Escútari), PROV_SHAHRIZOR_KIRKUK_E_ARBIL (Shahrizor (Kirkuk e Arbil)), PROV_SIRTE (Sirte), PROV_SIVAS (Sivas), PROV_SMYRNA (Esmirna (Aidin)), PROV_SOFIA (Sófia), PROV_TARNOVO (Tarnovo), PROV_TIKRIT_E_SAMARRA (Tikrit e Samarra), PROV_TOBRUK_MARMARICA (Tobruk (Marmárica)), PROV_TRACIA_OCIDENTAL_GUMULCINE (Trácia ocidental (Gümülcine)), PROV_TREBIZOND (Trebizonda), PROV_TRIPOLI (Trípoli (Tripolitânia)), PROV_URFA_EDESSA (Urfa (Edessa)), PROV_USKUB (Üsküb), PROV_VAN (Van (Hakkari)), PROV_VARNA (Varna), PROV_VIDIN (Vidin), PROV_ZVORNIK_POSAVINA (Zvornik (Posavina))\nProvíncias vizinhas: PROV_ADANA (Adana (Cilícia), EGY), PROV_ALEPPO (Alepo, EGY), PROV_ARDALAN_SENNA (Ardalan (Senna), PER), PROV_ARGES_E_TELEORMAN (Argeș e Teleorman, WAL), PROV_BADIA_SETENTRIONAL_MAFRAQ (Badia setentrional (Mafraq), EGY), PROV_BEIRUT (Beirute (Monte Líbano), EGY), PROV_BELGRADE (Belgrado, SRB), PROV_BRAILA_E_IALOMITA (Brăila e Ialomița, WAL), PROV_BUCHAREST (Bucareste, WAL), PROV_CETINJE (Montenegro, MNT), PROV_CRAIOVA (Craiova (Oltênia), WAL), PROV_CUZISTAO_ARABISTAO (Cuzistão (Arabistão), PER), PROV_ELISAVETPOL_GANJA (Elisavetpol (Ganja), RUS), PROV_ERIVAN (Erivan, RUS), PROV_ESLAVONIA (Eslavônia, AUS), PROV_GABES_E_DJERBA (Gabès e Djerba, TUN), PROV_GALATZ (Galaţi, MOL), PROV_HOMS_E_PALMIRA (Homs e Palmira, EGY), PROV_KERMANSHAH (Kermanshah, PER), PROV_KRAGUJEVAC (Kragujevac (Šumadija), SRB), PROV_KUTAIS (Kutaisi (Imerécia e Mingrélia), RUS), PROV_LAMIA (Lâmia (Grécia Central), GRE), PROV_MA_AN_PETRA (Ma'an (Petra), EGY), PROV_ODESSA (Odessa, RUS), PROV_OUARGLA (Ouargla, ALG), PROV_PATRAS (Patras, GRE), PROV_RAGUSA (Ragusa, AUS), PROV_SHUSHTAR_E_DEZFUL (Shushtar e Dezful, PER), PROV_SIRMIA (Sírmia, AUS), PROV_SIWA (Siwa, EGY), PROV_TASSILI (Tassili, ALG), PROV_TATAOUINE (Tataouine, TUN), PROV_TIFLIS (Tíflis, RUS), PROV_TRANSJORDANIA_BELQA_E_KERAK (Transjordânia (Belqa e Kerak), EGY), PROV_URMIA (Urmia, PER), PROV_VALCEA_E_OLT (Vâlcea e Olt, WAL), PROV_ZARA (Zara, AUS)\nPersonagens: CHAR_ABDULAZIZ (Şehzade Abdülaziz, heir, OTT); CHAR_ABDULMECID_I (Abdülmecid I, ruler, OTT); CHAR_ABD_AL_RAHMAN (Abderramão, ruler, MOR); CHAR_ABD_EL_KADER (Emir Abd el-Kader, ruler, ALG); CHAR_ABEL (Karl von Abel, head_of_government, BAV); CHAR_ABENDROTH (Amandus Augustus Abendroth, ruler, HAM); CHAR_ADOLPHE_NASSAU (Adolfo, ruler, NAS); CHAR_AHMAD_BEY (Ahmad I Bey, ruler, TUN); CHAR_ALEXANDRU_GHICA (Alexandru II Ghica, ruler, WAL); CHAR_ALI_PASHA (Mehmed Emin Âli Efêndi, diplomat, OTT); CHAR_AQASI (Haji Mirza Aqasi, head_of_government, PER); CHAR_ASIM_EFENDI (Mekkizade Mustafa Asım Efêndi, cleric, OTT); CHAR_AUGUSTUS_OLDENBURG (Augusto, ruler, OLD); CHAR_BEZMIALEM_SULTAN (Bezmiâlem Sultan, none, OTT); CHAR_BLITTERSDORF (Friedrich von Blittersdorf, foreign_minister, BAD); CHAR_BOGHOS_BEY (Boghos Bey Yusufian, foreign_minister, EGY); CHAR_CASSARO (Príncipe de Cassaro, foreign_minister, SIC); CHAR_CHARLES_ALBERT (Carlos Alberto, ruler, SAR); CHAR_CHARLES_FREDERICK_WEIMAR (Carlos Frederico, ruler, SWR); CHAR_CHARLES_LOUIS_LUCCA (Carlos Luís de Bourbon, ruler, LUC); CHAR_CHARLES_XIV_JOHN (Carlos XIV João, ruler, SWE); CHAR_CHRISTIAN_VIII (Cristiano VIII, ruler, DEN); CHAR_DE_THEUX (Barthélémy de Theux, head_of_government, BEL); CHAR_DU_THIL (Karl du Thil, head_of_government, HED); CHAR_ERNEST_AUGUSTUS (Ernesto Augusto, ruler, HAN); CHAR_ERNEST_I_COBURG (Ernesto I, ruler, THU); CHAR_FERDINAND_II_SICILIES (Fernando II, ruler, SIC); CHAR_FERDINAND_I_AUSTRIA (Fernando I, ruler, AUS); CHAR_FOSSOMBRONI (Vittorio Fossombroni, head_of_government, TUS); CHAR_FRANCIS_IV_MODENA (Francisco IV, ruler, MOD); CHAR_FREDERICK_AUGUSTUS_II (Frederico Augusto II, ruler, SAX); CHAR_FREDERICK_WILLIAM_HESSE (Frederico Guilherme de Hesse, ruler, HEK); CHAR_FREDERICK_WILLIAM_III (Frederico Guilherme III, ruler, PRU); CHAR_FUAD_PASHA (Keçecizade Fuad Efêndi, diplomat, OTT); CHAR_GISE (Barão Friedrich von Gise, foreign_minister, BAV); CHAR_GREGORY_XVI (Gregório XVI, ruler, PAP); CHAR_GUTSCHOW (Anton Diedrich Gütschow, ruler, LUB); CHAR_HALLER_KRAKOW (Józef Haller, ruler, KRA); CHAR_HESS_ZURICH (Johann Jakob Hess, ruler, SWI); CHAR_HUSREV_PASHA (Koca Hüsrev Mehmed Paxá, head_of_government, OTT); CHAR_IHRE (Albrecht Elof Ihre, foreign_minister, SWE); CHAR_ISABELLA_II (Isabel II, ruler, ESP); CHAR_KHAZNADAR (Mustapha Khaznadar, head_of_government, TUN); CHAR_LAMBRUSCHINI (Cardeal Luigi Lambruschini, head_of_government, PAP); CHAR_LA_FONTAINE (Gaspard-Théodore de la Fontaine, ruler, LUX); CHAR_LEOPOLD_BADEN (Leopoldo, ruler, BAD); CHAR_LEOPOLD_I (Leopoldo I, ruler, BEL); CHAR_LEOPOLD_II_TUSCANY (Leopoldo II, ruler, TUS); CHAR_LEOPOLD_IV_ANHALT (Leopoldo IV Frederico, ruler, ANH); CHAR_LINDENAU (Bernhard von Lindenau, head_of_government, SAX); CHAR_LOUIS_II_HESSE (Luís II, ruler, HED); CHAR_LOUIS_PHILIPPE (Luís Filipe, ruler, FRA); CHAR_LUDWIG_I (Luís I, ruler, BAV); CHAR_MARIA_CRISTINA (Maria Cristina de Bourbon, head_of_government, ESP); CHAR_MARIA_II (Maria II, ruler, POR); CHAR_MARIE_LOUISE (Maria Luísa, ruler, PAR); CHAR_MELBOURNE (Lord Melbourne, head_of_government, GBR); CHAR_METTERNICH (Príncipe Metternich, head_of_government, AUS); CHAR_MEYER_FRANKFURT (Johann Friedrich von Meyer, ruler, FRK); CHAR_MIHAILO_OBRENOVIC (Mihailo Obrenović, ruler, SRB)\nMovimentos: OTT.arab_notables (Notáveis árabes, OTT, força 15); OTT.bulgarian_awakening (Despertar nacional búlgaro, OTT, força 10); OTT.greek_nationalists (Nacionalistas gregos, OTT, força 30); OTT.reactionary_ulema (Ulemás reacionários, OTT, força 35)\nTratados: TR_OTT_VASSAL_SRB (vassalagem: OTT, SRB); TR_OTT_VASSAL_WAL (vassalagem: OTT, WAL); TR_OTT_VASSAL_MOL (vassalagem: OTT, MOL); TR_OTT_VASSAL_TUN (vassalagem: OTT, TUN); TR_OTT_VASSAL_EGY (vassalagem: OTT, EGY)\n\nOrçamento de oportunidades: 12. Orçamento de complicações: 12. Resistência do mundo: 50/100.",
+        "budget": {
+          "opportunities": 12,
+          "complications": 12,
+          "deficit": 0
+        },
+        "resistance": 50
+      },
+      "trigger": "agenda",
+      "model": "claude-opus-5-5"
+    }
+  },
+  "response": {
+    "opportunities": [
+      {
+        "kind": "opportunity",
+        "title": "O banqueiro de Esmirna",
+        "text": "Um consórcio anglo-levantino liderado por David Baltazzi oferece financiar a linha Esmirna–Aydın em troca de uma concessão de 99 anos e isenção de tarifas sobre o material. Reşid Paxá apoia; os guildas de carroceiros e os ulemás de Esmirna protestam contra 'a serpente de ferro dos infiéis'.",
+        "anchors": [
+          "PROV_SMYRNA",
+          "CHAR_RESID_PASHA",
+          "OTT.reactionary_ulema"
+        ],
+        "choices": [
+          {
+            "id": "accept",
+            "label": "Aceitar a concessão",
+            "effects": [
+              [
+                "province.infrastructure",
+                "PROV_SMYRNA",
+                1
+              ],
+              [
+                "state.treasury",
+                -200
+              ],
+              [
+                "movement.strength",
+                "OTT.reactionary_ulema",
+                8
+              ],
+              [
+                "state.relations",
+                "GBR",
+                5
+              ]
+            ]
+          },
+          {
+            "id": "renegotiate",
+            "label": "Exigir participação do Estado",
+            "requires": [
+              "gte",
+              [
+                "get",
+                "state.OTT.prestige"
+              ],
+              30
+            ],
+            "effects": [
+              [
+                "state.prestige",
+                3
+              ],
+              [
+                "state.relations",
+                "GBR",
+                -3
+              ]
+            ]
+          },
+          {
+            "id": "refuse",
+            "label": "Recusar",
+            "effects": []
+          }
+        ],
+        "expiresInTurns": 4,
+        "theme": "industrialization",
+        "image": "port"
+      }
+    ],
+    "complications": [
+      {
+        "kind": "complication",
+        "title": "Muhammad Ali não devolve a Síria",
+        "text": "O paxá do Egito responde ao firmã do sultão com cortesias e nenhuma tropa retirada de Alepo. Seus agentes em Constantinopla compram favores no serralho. Esperar a esquadra britânica custa prestígio; marchar pela Anatólia custa dinheiro e homens.",
+        "anchors": [
+          "CHAR_MUHAMMAD_ALI",
+          "PROV_ALEPPO",
+          "EGY"
+        ],
+        "choices": [
+          {
+            "id": "mediation",
+            "label": "Pedir a mediação de Londres",
+            "effects": [
+              [
+                "state.relations",
+                "GBR",
+                5
+              ],
+              [
+                "state.prestige",
+                -5
+              ]
+            ]
+          },
+          {
+            "id": "mobilize",
+            "label": "Reforçar o exército da Anatólia",
+            "effects": [
+              [
+                "state.armySize",
+                20
+              ],
+              [
+                "state.treasury",
+                -150
+              ],
+              [
+                "state.warExhaustion",
+                5
+              ]
+            ]
+          }
+        ],
+        "expiresInTurns": 4,
+        "theme": "hegemony",
+        "image": "battle"
+      }
+    ],
+    "notes": "Exemplo de docs/04 § 8.1 sem o event.schedule (o id de evento não existe no conteúdo)."
+  },
+  "model": "claude-opus-5-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "valid",
+  "description": "OTT 1840, Tanzimat: exemplo canônico + complicação egípcia"
+}

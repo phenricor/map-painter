@@ -1,0 +1,1380 @@
+[
+  {
+    "id": "gen.foreign_bankers",
+    "kind": "opportunity",
+    "themes": [
+      "industrialization"
+    ],
+    "title": "Banqueiros estrangeiros oferecem uma ferrovia a {PROVINCE}",
+    "text": "Um consórcio de banqueiros de Londres e de Paris desembarcou em {CAPITAL} com plantas, engenheiros e uma proposta: uma linha férrea até {PROVINCE}, financiada por eles, com juros garantidos pelo Tesouro de {STATE} por trinta anos. Os carroceiros e barqueiros da região protestam; os comerciantes já sonham com os mercados do litoral.",
+    "image": "factory",
+    "slots": [
+      "PROVINCE"
+    ],
+    "choices": [
+      {
+        "id": "accept",
+        "label": "Garantir os juros e começar as obras",
+        "effects": [
+          [
+            "province.infrastructure",
+            "$PROVINCE",
+            1
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Recusar a oferta",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.inventor_workshop",
+    "kind": "opportunity",
+    "themes": [
+      "industrialization",
+      "reform"
+    ],
+    "title": "Uma oficina de máquinas em {PROVINCE}",
+    "text": "Um mecânico autodidata de {PROVINCE}, que aprendeu o ofício nas fábricas de Manchester, pede um empréstimo do Estado para montar uma fundição e uma oficina de máquinas a vapor. Os mestres das guildas locais dizem que ele arruinará os artesãos; o ministro do comércio de {STATE} vê nele o começo de uma indústria nacional.",
+    "image": "factory",
+    "slots": [
+      "PROVINCE"
+    ],
+    "choices": [
+      {
+        "id": "fund",
+        "label": "Financiar a fundição",
+        "effects": [
+          [
+            "province.industry",
+            "$PROVINCE",
+            1
+          ],
+          [
+            "state.treasury",
+            -50
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Deixar a iniciativa privada decidir",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.reformist_minister",
+    "kind": "opportunity",
+    "themes": [
+      "reform"
+    ],
+    "title": "{CHARACTER} propõe escolas em cada paróquia",
+    "text": "{CHARACTER} apresentou ao conselho um plano ambicioso: uma escola primária em cada paróquia de {STATE}, professores formados pelo Estado e inspeção laica dos currículos. O clero exige manter o catecismo; os proprietários reclamam do imposto; os liberais de {CAPITAL} aplaudem nas galerias.",
+    "image": "parliament",
+    "slots": [
+      "CHARACTER"
+    ],
+    "choices": [
+      {
+        "id": "adopt",
+        "label": "Adotar o plano de escolas",
+        "effects": [
+          [
+            "state.reform",
+            "public_education",
+            1
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Arquivar o plano",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.nationalist_congress",
+    "kind": "opportunity",
+    "themes": [
+      "unification"
+    ],
+    "title": "Um congresso patriótico em {CAPITAL}",
+    "text": "Professores, estudantes e jornalistas de {MOVEMENT} pedem licença para reunir em {CAPITAL} um congresso nacional, com bandeiras, canções e discursos sobre a união de todos os irmãos de língua. {RIVAL} já protestou pela via diplomática. Autorizar dá a {STATE} o prestígio de patrono da nação; também dá aos oradores um palco.",
+    "image": "street",
+    "slots": [
+      "MOVEMENT",
+      "RIVAL"
+    ],
+    "choices": [
+      {
+        "id": "patronize",
+        "label": "Autorizar e patrocinar o congresso",
+        "effects": [
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            8
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -10
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Negar a licença sem alarde",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.dynastic_marriage",
+    "kind": "opportunity",
+    "themes": [
+      "dynastic"
+    ],
+    "title": "Um casamento com a casa reinante de {ALLY}",
+    "text": "O embaixador de {ALLY} sugere, entre um brinde e outro, que uma princesa de sua casa reinante poderia se casar com um príncipe de {STATE}. O dote seria modesto e as despesas da corte, grandes; mas a aliança de sangue daria legitimidade ao trono e um amigo seguro em tempos de crise.",
+    "image": "court",
+    "slots": [
+      "ALLY"
+    ],
+    "choices": [
+      {
+        "id": "marry",
+        "label": "Aceitar o casamento",
+        "effects": [
+          [
+            "state.relations",
+            "$ALLY",
+            15
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.treasury",
+            -50
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Agradecer e adiar o assunto",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.border_claim",
+    "kind": "opportunity",
+    "themes": [
+      "expansion"
+    ],
+    "title": "Os notáveis de {PROVINCE} pedem proteção",
+    "text": "Uma delegação de notáveis de {PROVINCE} chegou a {CAPITAL} com uma petição: queixam-se dos impostos e da polícia de {ANTAGONIST} e pedem a proteção de {STATE}. Apoiar a petição abre um pretexto legal para o futuro, mas os chanceleres da Europa verão nisso o primeiro passo de uma anexação.",
+    "image": "palace",
+    "slots": [
+      "PROVINCE",
+      "ANTAGONIST"
+    ],
+    "choices": [
+      {
+        "id": "endorse",
+        "label": "Acolher a petição e reclamar direitos",
+        "effects": [
+          [
+            "diplo.grantCb",
+            "$THIS",
+            "$ANTAGONIST",
+            "fabricated",
+            24
+          ],
+          [
+            "state.infamy",
+            5
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -15
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Devolver a petição com cortesia",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.colonial_charter",
+    "kind": "opportunity",
+    "themes": [
+      "colonial",
+      "naval"
+    ],
+    "title": "Uma companhia de comércio pede carta régia",
+    "text": "Armadores e negociantes de {CAPITAL} formaram uma companhia para comerciar com a costa africana e as ilhas do Pacífico. Pedem uma carta régia, a proteção de dois navios de guerra e o direito de assinar tratados com os chefes locais. Os agentes de {RIVAL} já operam na mesma costa e não gostarão da concorrência.",
+    "image": "port",
+    "slots": [
+      "RIVAL"
+    ],
+    "choices": [
+      {
+        "id": "charter",
+        "label": "Conceder a carta e a escolta",
+        "effects": [
+          [
+            "state.navy",
+            2
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.treasury",
+            -80
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Negar a carta",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.naval_architect",
+    "kind": "opportunity",
+    "themes": [
+      "naval",
+      "industrialization"
+    ],
+    "title": "Um engenheiro naval oferece seus serviços",
+    "text": "Um engenheiro naval, demitido de um estaleiro de {RIVAL} depois de uma briga com o almirantado, oferece a {STATE} os planos de uma nova corveta a vapor com hélice e casco de ferro. Pede um salário de ministro e um estaleiro moderno. Os almirantes velhos desconfiam; os jovens oficiais estão entusiasmados.",
+    "image": "ship",
+    "slots": [
+      "RIVAL"
+    ],
+    "choices": [
+      {
+        "id": "hire",
+        "label": "Contratar o engenheiro e modernizar a frota",
+        "effects": [
+          [
+            "state.navy",
+            3
+          ],
+          [
+            "state.tech",
+            "naval",
+            0.1
+          ],
+          [
+            "state.treasury",
+            -90
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Mandá-lo bater em outra porta",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.neutral_mediation",
+    "kind": "opportunity",
+    "themes": [
+      "neutrality",
+      "hegemony"
+    ],
+    "title": "{STATE} convidado a mediar entre {ALLY} e {RIVAL}",
+    "text": "A disputa entre {ALLY} e {RIVAL} ameaça virar guerra, e as duas chancelarias, por motivos opostos, sugerem {CAPITAL} como lugar neutro para uma conferência. Um mediador bem-sucedido ganha a gratidão de ambos e o respeito da Europa; um mediador infeliz é culpado pelos dois lados.",
+    "image": "parliament",
+    "slots": [
+      "ALLY",
+      "RIVAL"
+    ],
+    "choices": [
+      {
+        "id": "mediate",
+        "label": "Oferecer {CAPITAL} para a conferência",
+        "effects": [
+          [
+            "state.prestige",
+            8
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -5
+          ],
+          [
+            "state.relations",
+            "$ALLY",
+            5
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Manter distância da disputa",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.religious_revival",
+    "kind": "opportunity",
+    "themes": [
+      "religion"
+    ],
+    "title": "{CHARACTER} lidera um despertar religioso",
+    "text": "Missões populares percorrem as aldeias de {STATE}: pregações ao ar livre, procissões, confissões em massa. {CHARACTER} propõe que o governo apoie o movimento, devolvendo à Igreja escolas e propriedades. A fé fortaleceria o trono; as minorias religiosas e os liberais de {CAPITAL} temem uma nova intolerância.",
+    "image": "church",
+    "slots": [
+      "CHARACTER"
+    ],
+    "choices": [
+      {
+        "id": "embrace",
+        "label": "Apoiar o despertar com recursos do Estado",
+        "effects": [
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "state.stability",
+            3
+          ],
+          [
+            "state.tolerance",
+            -5
+          ],
+          [
+            "state.treasury",
+            -30
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Manter o Estado à parte",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.independence_envoy",
+    "kind": "opportunity",
+    "themes": [
+      "independence"
+    ],
+    "title": "Um enviado secreto de {ALLY}",
+    "text": "Um oficial de {ALLY}, viajando com passaporte falso, chegou a {CAPITAL} com uma oferta: fuzis, instrutores e um empréstimo discreto para que {STATE} possa resistir às pressões de {ANTAGONIST}. Em troca, pede gratidão e, um dia, um tratado. Se o segredo vazar, {ANTAGONIST} considerará a ajuda uma provocação.",
+    "image": "court",
+    "slots": [
+      "ALLY",
+      "ANTAGONIST"
+    ],
+    "choices": [
+      {
+        "id": "accept",
+        "label": "Aceitar os fuzis e os instrutores",
+        "effects": [
+          [
+            "state.armyQuality",
+            3
+          ],
+          [
+            "state.relations",
+            "$ALLY",
+            10
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -10
+          ],
+          [
+            "state.treasury",
+            -40
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Recusar para não provocar",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.great_power_summit",
+    "kind": "opportunity",
+    "themes": [
+      "hegemony"
+    ],
+    "title": "Um encontro de soberanos em {CAPITAL}",
+    "text": "O soberano de {ALLY} aceitaria um encontro em {CAPITAL}: manobras militares, um baile, uma missa solene e conversas reservadas sobre o equilíbrio da Europa. Seria uma demonstração de força perante {ANTAGONIST}, que lerá cada brinde como uma ameaça. O tesouro de {STATE} pagará pela pompa.",
+    "image": "palace",
+    "slots": [
+      "ALLY",
+      "ANTAGONIST"
+    ],
+    "choices": [
+      {
+        "id": "host",
+        "label": "Receber o soberano com toda a pompa",
+        "effects": [
+          [
+            "state.prestige",
+            8
+          ],
+          [
+            "state.relations",
+            "$ALLY",
+            10
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -10
+          ],
+          [
+            "state.treasury",
+            -40
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Propor um encontro discreto mais tarde",
+        "effects": [],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "gen.strike_wave",
+    "kind": "complication",
+    "themes": [
+      "industrialization",
+      "reform"
+    ],
+    "title": "Greve nas fábricas de {PROVINCE}",
+    "text": "As fiações e fundições de {PROVINCE} pararam: os operários exigem jornada de dez horas e o fim das multas, e {MOVEMENT} distribui panfletos nas portas das fábricas. Os patrões pedem tropas ao governador; o bispo pede caridade; os jornais de {CAPITAL} pedem uma lei.",
+    "image": "factory",
+    "slots": [
+      "PROVINCE",
+      "MOVEMENT"
+    ],
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Arbitrar e conceder parte das exigências",
+        "effects": [
+          [
+            "state.treasury",
+            -50
+          ],
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            -5
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            -10
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "troops",
+        "label": "Mandar a tropa reabrir as fábricas",
+        "effects": [
+          [
+            "province.unrest",
+            "$PROVINCE",
+            -5
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "movement.radicalism",
+            "$MOVEMENT",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Deixar patrões e operários se entenderem",
+        "default": true,
+        "effects": [
+          [
+            "province.unrest",
+            "$PROVINCE",
+            10
+          ],
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            8
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.border_incident",
+    "kind": "complication",
+    "themes": [
+      "expansion",
+      "hegemony"
+    ],
+    "title": "Tiros na fronteira de {PROVINCE}",
+    "text": "Uma patrulha de {ANTAGONIST} perseguiu contrabandistas até dentro de {PROVINCE} e trocou tiros com a gendarmaria; há dois mortos e um oficial preso. A imprensa de ambos os lados exige reparações. O embaixador de {ANTAGONIST} em {CAPITAL} aguarda uma nota; os generais de {STATE} sugerem reforçar a fronteira.",
+    "image": "battle",
+    "slots": [
+      "PROVINCE",
+      "ANTAGONIST"
+    ],
+    "choices": [
+      {
+        "id": "apologize",
+        "label": "Devolver o oficial e propor uma comissão",
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "garrison",
+        "label": "Reforçar a guarnição de {PROVINCE}",
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.armySize",
+            5
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            -5
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "protest",
+        "label": "Uma nota de protesto e nada mais",
+        "default": true,
+        "effects": [
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -10
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.pretender_returns",
+    "kind": "complication",
+    "themes": [
+      "dynastic"
+    ],
+    "title": "Um pretendente agita {MOVEMENT}",
+    "text": "Um pretendente ao trono de {STATE}, exilado há anos, publicou um manifesto em jornais estrangeiros e mandou agentes a {CAPITAL}. {MOVEMENT} distribui seus retratos; oficiais descontentes brindam à sua saúde. Ignorar o manifesto pode parecer fraqueza; persegui-lo pode transformá-lo em mártir.",
+    "image": "court",
+    "slots": [
+      "MOVEMENT"
+    ],
+    "choices": [
+      {
+        "id": "pension",
+        "label": "Oferecer-lhe uma pensão para ficar longe",
+        "effects": [
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            -8
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "arrest",
+        "label": "Prender os agentes e cortar a imprensa",
+        "effects": [
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            -5
+          ],
+          [
+            "movement.radicalism",
+            "$MOVEMENT",
+            10
+          ],
+          [
+            "state.stability",
+            -4
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Fingir indiferença",
+        "default": true,
+        "effects": [
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            8
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.religious_riots",
+    "kind": "complication",
+    "themes": [
+      "religion"
+    ],
+    "title": "Motins religiosos em {PROVINCE}",
+    "text": "Um sermão inflamado e um boato sobre uma criança desaparecida bastaram: em {PROVINCE}, uma multidão atacou as casas e o templo de uma minoria religiosa. O governador pede reforços, os líderes da comunidade pedem proteção, e o clero majoritário pede que o governo \"compreenda a indignação dos fiéis\".",
+    "image": "church",
+    "slots": [
+      "PROVINCE"
+    ],
+    "choices": [
+      {
+        "id": "protect",
+        "label": "Proteger a minoria e punir os culpados",
+        "effects": [
+          [
+            "state.tolerance",
+            5
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            -10
+          ],
+          [
+            "state.stability",
+            -4
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "appease",
+        "label": "Restringir os cultos minoritários",
+        "effects": [
+          [
+            "state.tolerance",
+            -8
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            -5
+          ],
+          [
+            "state.prestige",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "wait",
+        "label": "Deixar o governador resolver",
+        "default": true,
+        "effects": [
+          [
+            "province.unrest",
+            "$PROVINCE",
+            10
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.separatist_agitation",
+    "kind": "complication",
+    "themes": [
+      "independence"
+    ],
+    "title": "{MOVEMENT} proclama um comitê em {PROVINCE}",
+    "text": "Em {PROVINCE}, {MOVEMENT} instalou um \"comitê provisório\" nos fundos de uma cervejaria, com bandeira, selo e coleta de impostos voluntários. Os camponeses pagam mais a ele que ao fisco de {STATE}. Os ministros discutem se é uma brincadeira de estudantes ou o embrião de um governo rival.",
+    "image": "street",
+    "slots": [
+      "MOVEMENT",
+      "PROVINCE"
+    ],
+    "choices": [
+      {
+        "id": "autonomy",
+        "label": "Negociar autonomia local",
+        "effects": [
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            -10
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.legitimacy",
+            -4
+          ]
+        ]
+      },
+      {
+        "id": "dissolve",
+        "label": "Dissolver o comitê e prender os líderes",
+        "effects": [
+          [
+            "province.unrest",
+            "$PROVINCE",
+            8
+          ],
+          [
+            "movement.radicalism",
+            "$MOVEMENT",
+            10
+          ],
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Ignorar a farsa",
+        "default": true,
+        "effects": [
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            10
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.foreign_press_campaign",
+    "kind": "complication",
+    "themes": [
+      "hegemony",
+      "neutrality"
+    ],
+    "title": "A imprensa de {ANTAGONIST} ataca {STATE}",
+    "text": "Os grandes jornais de {ANTAGONIST}, inspirados por seu ministério, publicam há semanas artigos sobre a \"tirania\" e a \"ruína\" de {STATE}: caricaturas do soberano, relatos de prisões, cálculos sobre a dívida. Os títulos de {STATE} caem nas bolsas, e os embaixadores amigos perguntam o que há de verdade.",
+    "image": "parliament",
+    "slots": [
+      "ANTAGONIST"
+    ],
+    "choices": [
+      {
+        "id": "counter",
+        "label": "Subsidiar jornais amigos no exterior",
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.prestige",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "protest",
+        "label": "Exigir que {ANTAGONIST} cale sua imprensa",
+        "effects": [
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -10
+          ],
+          [
+            "state.prestige",
+            2
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Não responder a calúnias",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.colonial_revolt",
+    "kind": "complication",
+    "themes": [
+      "colonial"
+    ],
+    "title": "Revolta nos postos de ultramar",
+    "text": "Despachos chegam com dois meses de atraso: chefes locais atacaram as feitorias de {STATE} no ultramar, mataram um administrador e cercam o forte principal. O governador pede um batalhão e dois navios. {RIVAL}, que comercia na mesma costa, oferece \"mediação\" e certamente espera ocupar o espaço deixado.",
+    "image": "port",
+    "slots": [
+      "RIVAL"
+    ],
+    "choices": [
+      {
+        "id": "expedition",
+        "label": "Mandar uma expedição punitiva",
+        "effects": [
+          [
+            "state.treasury",
+            -70
+          ],
+          [
+            "state.armySize",
+            -3
+          ],
+          [
+            "state.prestige",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "mediation",
+        "label": "Aceitar a mediação de {RIVAL}",
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            5
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "abandon",
+        "label": "Abandonar os postos do interior",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.naval_arms_race",
+    "kind": "complication",
+    "themes": [
+      "naval",
+      "hegemony"
+    ],
+    "title": "{RIVAL} lança uma nova esquadra",
+    "text": "Os adidos navais em {RIVAL} relatam que três novos navios de linha foram lançados ao mar, maiores e mais rápidos que qualquer unidade de {STATE}. O almirantado pede um programa extraordinário de construção; o ministro das finanças avisa que o orçamento não aguenta; a imprensa de {CAPITAL} publica tabelas comparando frotas.",
+    "image": "ship",
+    "slots": [
+      "RIVAL"
+    ],
+    "choices": [
+      {
+        "id": "build",
+        "label": "Votar um programa naval extraordinário",
+        "effects": [
+          [
+            "state.treasury",
+            -100
+          ],
+          [
+            "state.navy",
+            3
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "talks",
+        "label": "Propor limites navais a {RIVAL}",
+        "effects": [
+          [
+            "state.relations",
+            "$RIVAL",
+            5
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "accept",
+        "label": "Aceitar a inferioridade no mar",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -8
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.minister_scandal",
+    "kind": "complication",
+    "themes": [
+      "reform"
+    ],
+    "title": "{CHARACTER} acusado de corrupção",
+    "text": "Um deputado da oposição leu na tribuna de {CAPITAL} cartas que ligam {CHARACTER} a fornecedores do exército que venderam botas de papelão e farinha estragada. A galeria vaiou, a bolsa caiu. {CHARACTER} jura inocência e lembra seus serviços; os colegas de gabinete esperam a decisão do soberano.",
+    "image": "parliament",
+    "slots": [
+      "CHARACTER"
+    ],
+    "choices": [
+      {
+        "id": "dismiss",
+        "label": "Demitir {CHARACTER}",
+        "effects": [
+          [
+            "character.role",
+            "$CHARACTER",
+            "none"
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "inquiry",
+        "label": "Abrir uma comissão de inquérito",
+        "effects": [
+          [
+            "state.treasury",
+            -20
+          ],
+          [
+            "state.legitimacy",
+            2
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "defend",
+        "label": "Defender {CHARACTER} publicamente",
+        "default": true,
+        "effects": [
+          [
+            "state.legitimacy",
+            -6
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.neutrality_violation",
+    "kind": "complication",
+    "themes": [
+      "neutrality"
+    ],
+    "title": "Tropas de {ANTAGONIST} atravessam {PROVINCE}",
+    "text": "Um batalhão de {ANTAGONIST}, alegando perseguir desertores, cruzou o território de {PROVINCE} sem pedir licença e acampou uma noite numa aldeia. A neutralidade de {STATE}, sua melhor defesa, depende de que ninguém a viole impunemente. Os vizinhos observam o que {CAPITAL} fará.",
+    "image": "countryside",
+    "slots": [
+      "ANTAGONIST",
+      "PROVINCE"
+    ],
+    "choices": [
+      {
+        "id": "mobilize",
+        "label": "Mobilizar a milícia na fronteira",
+        "effects": [
+          [
+            "state.armySize",
+            5
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.prestige",
+            4
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -8
+          ]
+        ]
+      },
+      {
+        "id": "appeal",
+        "label": "Apelar às potências garantes",
+        "effects": [
+          [
+            "state.prestige",
+            -2
+          ],
+          [
+            "state.relations",
+            "$ANTAGONIST",
+            -5
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "protest",
+        "label": "Uma nota de protesto discreta",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -6
+          ],
+          [
+            "province.unrest",
+            "$PROVINCE",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.unification_backlash",
+    "kind": "complication",
+    "themes": [
+      "unification",
+      "hegemony"
+    ],
+    "title": "{RIVAL} exige que {STATE} contenha {MOVEMENT}",
+    "text": "O embaixador de {RIVAL} entregou em {CAPITAL} uma nota dura: os comícios de {MOVEMENT}, com seus mapas de uma nação unida que inclui províncias de {RIVAL}, são uma provocação. Pede a proibição das sociedades patrióticas e a expulsão de três agitadores. Ceder humilha; recusar envenena as relações.",
+    "image": "palace",
+    "slots": [
+      "RIVAL",
+      "MOVEMENT"
+    ],
+    "choices": [
+      {
+        "id": "restrain",
+        "label": "Proibir as sociedades patrióticas",
+        "effects": [
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            -8
+          ],
+          [
+            "movement.radicalism",
+            "$MOVEMENT",
+            8
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            10
+          ],
+          [
+            "state.prestige",
+            -4
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a nota em nome da liberdade",
+        "effects": [
+          [
+            "state.relations",
+            "$RIVAL",
+            -12
+          ],
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            5
+          ],
+          [
+            "state.prestige",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "stall",
+        "label": "Prometer estudar o assunto",
+        "default": true,
+        "effects": [
+          [
+            "state.relations",
+            "$RIVAL",
+            -5
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "gen.succession_doubts",
+    "kind": "complication",
+    "themes": [
+      "dynastic",
+      "reform"
+    ],
+    "title": "Dúvidas sobre {CHARACTER}",
+    "text": "Os médicos da corte falam baixo sobre a saúde e o temperamento de {CHARACTER}, e em {CAPITAL} já se fazem apostas sobre a sucessão. Facções se formam em torno de candidatos alternativos; {MOVEMENT} aproveita para dizer que uma dinastia doente não pode governar {STATE}.",
+    "image": "court",
+    "slots": [
+      "CHARACTER",
+      "MOVEMENT"
+    ],
+    "choices": [
+      {
+        "id": "regency",
+        "label": "Nomear um conselho de regência",
+        "effects": [
+          [
+            "state.legitimacy",
+            -4
+          ],
+          [
+            "state.stability",
+            5
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "silence",
+        "label": "Silenciar os boatos com a censura",
+        "effects": [
+          [
+            "state.stability",
+            2
+          ],
+          [
+            "movement.radicalism",
+            "$MOVEMENT",
+            8
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "wait",
+        "label": "Confiar na Providência",
+        "default": true,
+        "effects": [
+          [
+            "state.legitimacy",
+            -6
+          ],
+          [
+            "movement.strength",
+            "$MOVEMENT",
+            5
+          ]
+        ]
+      }
+    ]
+  }
+]

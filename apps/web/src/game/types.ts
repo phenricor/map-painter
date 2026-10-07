@@ -1,0 +1,45 @@
+// View types derived from the engine (type-only imports: nothing from the engine is bundled here).
+import type * as E from '@mp/engine';
+
+export type TopBarView = E.TopBarView;
+export type MapData = E.MapData;
+export type ProvinceV = NonNullable<ReturnType<typeof E.provinceView>>;
+export type StateV = NonNullable<ReturnType<typeof E.stateView>>;
+export type EventV = ReturnType<typeof E.eventsView>[number];
+export type IncomingV = ReturnType<typeof E.incomingView>[number];
+export type AmbitionV = ReturnType<typeof E.ambitionView>[number];
+export type WarV = ReturnType<typeof E.warsView>[number];
+export type FrontV = WarV['fronts'][number];
+export type CongressV = ReturnType<typeof E.congressesView>[number];
+export type DiploRowV = ReturnType<typeof E.diplomacyOverview>[number];
+export type DiploOptionV = ReturnType<typeof E.diplomacyOptions>[number];
+export type ChronicleV = ReturnType<typeof E.chronicleView>[number];
+export type ColoniesV = ReturnType<typeof E.coloniesView>;
+export type PlayableV = ReturnType<typeof E.playableStates>[number];
+export type AdvanceResult = E.AdvanceResult;
+export type TickerItem = E.TickerItem;
+export type ActionResult = E.ActionResult;
+
+export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition';
+export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
+  { id: 'political', label: 'Político', key: '1' },
+  { id: 'culture', label: 'Cultura', key: '2' },
+  { id: 'religion', label: 'Religião', key: '3' },
+  { id: 'development', label: 'Desenvolvimento', key: '4' },
+  { id: 'unrest', label: 'Agitação', key: '5' },
+  { id: 'diplomatic', label: 'Diplomático', key: '6' },
+  { id: 'ambition', label: 'Ambição', key: '7' },
+];
+
+export type StateTab = 'overview' | 'rise' | 'government' | 'movements' | 'economy' | 'military' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
+
+export type Panel =
+  | { kind: 'province'; id: string }
+  | { kind: 'state'; id: string; tab?: StateTab; target?: string }
+  | { kind: 'war'; id: string }
+  | { kind: 'congress'; id: string }
+  | { kind: 'editor' }
+  | { kind: 'advisor' }
+  | null;
+
+export type Overlay = 'diary' | 'settings' | null;

@@ -1,0 +1,233 @@
+// HTTP API (docs/01 § 1 "Servidor"): LLM proxy (keeps the API key), usage counter, saves, static web app.
+// INVARIANT (docs/04 § 1, docs/05 § 2): the server only returns proposals/inclinations. It never applies
+// effects and never decides diplomatic acceptance — the engine (in the browser Worker) does.
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { extname, join, normalize, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Hono, type Context } from 'hono';
+import {
+  AnthropicBackend,
+  FakeBackend,
+  LlmCallError,
+  MODELS,
+  PRICES,
+  PROMPT_VERSIONS,
+  audienceReply,
+  chronicleChapter,
+  directorAdvisor,
+  directorIntervene,
+  directorCompile,
+  directorPropose,
+  directorRetcon,
+  draftToAmbition,
+  type CompileContext,
+  type LlmBackend,
+} from '@mp/llm';
+import { appendUsage, ClaudeCliBackend, loadFixtures, readUsage } from '@mp/llm/node';
+import { listSaves, readSave, writeSave } from './saves';
+
+export const VERSION = '0.1.0';
+
+export interface AppOptions {
+  apiKey?: string;
+  fake?: boolean;
+  /** directory of the built web app (default apps/web/dist) */
+  webDist?: string;
+  /** run LLM calls through the local Claude Code CLI (`claude -p`) with the user's subscription */
+  claudeCli?: boolean;
+  /** inject a backend (tests) */
+  backend?: LlmBackend | null;
+}
+
+export function backendFromEnv(opts: AppOptions): LlmBackend | null {
+  if (opts.backend !== undefined) return opts.backend;
+  if (opts.fake) return new FakeBackend(loadFixtures(), appendUsage);
+  if (opts.claudeCli) return new ClaudeCliBackend({ onUsage: appendUsage });
+  if (opts.apiKey) return new AnthropicBackend({ apiKey: opts.apiKey, onUsage: appendUsage, structured: process.env.MP_LLM_STRUCTURED === 'tool' ? 'tool' : 'output_config' });
+  return null;
+}
+
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.woff2': 'font/woff2',
+  '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.webmanifest': 'application/manifest+json',
+};
+
+type Body = Record<string, unknown>;
+async function body(c: Context): Promise<Body> {
+  try {
+    const j = await c.req.json();
+    return j && typeof j === 'object' ? (j as Body) : {};
+  } catch {
+    return {};
+  }
+}
+const meta = (c: Context, b: Body) => ({ game: (typeof b.game === 'string' ? b.game : undefined) ?? c.req.header('x-mp-game') ?? undefined });
+
+function fail(c: Context, e: unknown) {
+  if (e instanceof LlmCallError) {
+    console.warn(`[llm] ${c.req.path}: ${e.code} — ${e.message}`);
+    return c.json({ error: e.code, message: e.message }, e.status as 400 | 502 | 503);
+  }
+  console.error(`[llm] ${c.req.path}:`, e);
+  return c.json({ error: 'internal', message: (e as Error).message }, 502);
+}
+
+export function createApp(opts: AppOptions = {}) {
+  const backend = backendFromEnv(opts);
+  const mode = !backend ? 'off' : backend.kind === 'fake' ? 'fake' : backend.kind === 'claude-cli' ? 'claude-cli' : 'live';
+  const app = new Hono();
+
+  const needLlm = (c: Context) => (backend ? null : c.json({ error: 'no_llm', message: 'Servidor sem ANTHROPIC_API_KEY (ou MP_FAKE_LLM=1).' }, 503));
+
+  // ------------------------------------------------------------------ status
+  app.get('/api/health', (c) => c.json({ ok: true, llm: !!backend, mode, models: MODELS, prices: PRICES, version: VERSION, prompts: PROMPT_VERSIONS }));
+  app.get('/api/usage', (c) => c.json(readUsage(c.req.query('game') || undefined)));
+
+  // ------------------------------------------------------------------ LLM
+  app.post('/api/llm/director/propose', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const r = await directorPropose(backend!, b.request as never, meta(c, b));
+      return c.json({ proposal: r.value, model: r.model, attempts: r.attempts });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/director/compile', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    let context = b.context as CompileContext | undefined;
+    if (!context) {
+      // legacy body: { request: { payload: { text, state, date } } } — no briefing available
+      const p = (b.request as { payload?: { text?: string; state?: string; date?: { year: number; month: number } } } | undefined)?.payload;
+      if (p?.text && p.state) {
+        const d = p.date ?? { year: 1840, month: 1 };
+        context = { text: p.text, state: p.state, stateName: p.state, date: `${d.month}/${d.year}`, dateShort: d, worldSummary: '(resumo indisponível)', anchors: '(ids indisponíveis: use apenas ids que você conhece com certeza)' };
+      }
+    }
+    if (!context) return c.json({ error: 'bad_request', message: 'esperado { context } (GameHost.compileContext)' }, 400);
+    try {
+      const feedback = Array.isArray(b.feedback) ? (b.feedback as unknown[]).map(String) : undefined;
+      const r = await directorCompile(backend!, context, { feedback, instruction: typeof b.instruction === 'string' ? b.instruction : undefined }, meta(c, b));
+      return c.json({ ambition: draftToAmbition(r.value, context), draft: r.value, model: r.model });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/audience', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    if (!b.context) return c.json({ error: 'bad_request', message: 'esperado { context, history, message } (GameHost.audienceContext)' }, 400);
+    try {
+      const r = await audienceReply(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined }, meta(c, b));
+      // an inclination only: the engine clamps it (clampAudienceReply) and decides acceptance
+      return c.json(r.value);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/chronicle/chapter', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const r = await chronicleChapter(backend!, b.request as never, meta(c, b));
+      return c.json({ prose: r.value.prose, title: r.value.title, memory: r.value.memory ?? [] });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/director/advisor', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 6000) : undefined }, meta(c, b));
+      return c.json({ text: r.value.text, actions: r.value.actions ?? [] });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/director/intervene', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const history = Array.isArray(b.history) ? (b.history as { who: string; text: string }[]).slice(-6).map((t) => ({ who: t.who === 'director' ? ('director' as const) : ('player' as const), text: String(t.text ?? '').slice(0, 1200) })) : [];
+      const r = await directorIntervene(
+        backend!,
+        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), mode: b.mode === 'decree' ? 'decree' : 'nudge', request: String(b.request ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined },
+        meta(c, b),
+      );
+      return c.json(r.value);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  app.post('/api/llm/director/retcon', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const r = await directorRetcon(backend!, b.request as never, meta(c, b));
+      return c.json(r.value);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // engine LlmRequest fns without a server function yet (routine.*): answer 501 so the client falls back
+  app.post('/api/llm/*', (c) => c.json({ error: 'not_implemented', message: `função ${c.req.path} não implementada` }, 501));
+
+  // ------------------------------------------------------------------ saves
+  app.get('/api/saves', (c) => c.json(listSaves()));
+  app.post('/api/saves', async (c) => {
+    const b = await body(c);
+    try {
+      return c.json(writeSave(String(b.name ?? 'partida'), b.file));
+    } catch (e) {
+      return c.json({ error: 'bad_request', message: (e as Error).message }, 400);
+    }
+  });
+  app.get('/api/saves/:name', (c) => {
+    const s = readSave(c.req.param('name'));
+    return s === null ? c.json({ error: 'not_found' }, 404) : c.json(s as object);
+  });
+
+  app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
+
+  // ------------------------------------------------------------------ static web app
+  const dist = resolve(opts.webDist ?? join(fileURLToPath(new URL('.', import.meta.url)), '../../web/dist'));
+  app.get('*', (c) => {
+    if (!existsSync(join(dist, 'index.html'))) return c.text('Web app não compilada: rode `pnpm build` (ou use `pnpm dev`).', 404);
+    const rel = normalize(decodeURIComponent(c.req.path)).replace(/^([/\\])+/, '');
+    let file = join(dist, rel);
+    if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
+    const type = MIME[extname(file)] ?? 'application/octet-stream';
+    const cache = file.includes(`${join(dist, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache';
+    return c.body(readFileSync(file), 200, { 'content-type': type, 'cache-control': cache });
+  });
+
+  return { app, mode };
+}

@@ -1,0 +1,19 @@
+{
+  "name": "@mp/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/main.ts",
+    "dev": "tsx watch src/main.ts",
+    "start:fake": "MP_FAKE_LLM=1 tsx src/main.ts",
+    "start:claude": "MP_LLM_BACKEND=claude-cli tsx src/main.ts"
+  },
+  "dependencies": {
+    "@hono/node-server": "^1.19.5",
+    "@mp/engine": "workspace:*",
+    "@mp/llm": "workspace:*",
+    "@mp/shared": "workspace:*",
+    "hono": "^4.10.4"
+  }
+}
