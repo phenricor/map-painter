@@ -23,7 +23,7 @@ import {
   type CompileContext,
   type LlmBackend,
 } from '@mp/llm';
-import { appendUsage, ClaudeCliBackend, loadFixtures, readUsage } from '@mp/llm/node';
+import { appendFeatureRequest, appendUsage, ClaudeCliBackend, featureRequestsPath, loadFixtures, readFeatureRequests, readUsage } from '@mp/llm/node';
 import { listSaves, readSave, writeSave } from './saves';
 
 export const VERSION = '0.1.0';
@@ -162,7 +162,7 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     try {
       const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 6000) : undefined }, meta(c, b));
-      return c.json({ text: r.value.text, actions: r.value.actions ?? [] });
+      return c.json({ text: r.value.text, actions: r.value.actions ?? [], featureRequest: r.value.featureRequest });
     } catch (e) {
       return fail(c, e);
     }
@@ -199,6 +199,27 @@ export function createApp(opts: AppOptions = {}) {
 
   // engine LlmRequest fns without a server function yet (routine.*): answer 501 so the client falls back
   app.post('/api/llm/*', (c) => c.json({ error: 'not_implemented', message: `função ${c.req.path} não implementada` }, 501));
+
+  // ------------------------------------------------------------------ feature requests (out of game)
+  // Something the player wanted that the game does not offer, filed from a conversation (or by hand).
+  // Appended to ~/.map-painter/feature-requests.jsonl, to be read by the developer or a coding agent.
+  app.post('/api/feedback', async (c) => {
+    const b = await body(c);
+    const summary = String(b.summary ?? '').trim().slice(0, 200);
+    const detail = String(b.detail ?? '').trim().slice(0, 2000);
+    if (!summary) return c.json({ error: 'bad_request', message: 'esperado { summary, detail? }' }, 400);
+    const g = (b.game ?? {}) as Record<string, unknown>;
+    appendFeatureRequest({
+      ts: new Date().toISOString(),
+      source: String(b.source ?? 'manual').slice(0, 40),
+      summary,
+      detail,
+      playerText: b.playerText ? String(b.playerText).slice(0, 2000) : undefined,
+      game: { state: g.state ? String(g.state).slice(0, 10) : undefined, date: g.date ? String(g.date).slice(0, 40) : undefined, turn: Number.isFinite(Number(g.turn)) ? Number(g.turn) : undefined, version: VERSION },
+    });
+    return c.json({ ok: true, file: featureRequestsPath() });
+  });
+  app.get('/api/feedback', (c) => c.json(readFeatureRequests()));
 
   // ------------------------------------------------------------------ saves
   app.get('/api/saves', (c) => c.json(listSaves()));

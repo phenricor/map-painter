@@ -47,8 +47,13 @@ Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para 
 5. **Diplomacia** pelo menu (cada proposta mostra a posição do outro lado contra o limiar de aceite) ou em **audiência**, uma conversa com o governante que pode terminar num tratado e em contrapartidas.
 6. **Guerra:** antes de declarar, veja a estimativa das duas coalizões (aliados certos e prováveis). Durante, distribua tropas e posturas pelas frentes; na **mesa de paz**, escolha os termos (províncias, indenização, vassalagem, libertação, reformas).
 7. **Conselheiro:** pergunte qualquer coisa; ele responde com base no estado do mundo e sugere ações de um clique, sempre validadas pelo motor.
-8. **Intervenção:** mude o mundo pedindo em palavras (empurrão, que prepara as condições, ou decreto, que faz acontecer) ou à mão pelo formulário. Tudo entra na Crônica e pode ser desfeito.
-9. **Diário:** Crônica anual em prosa, linha do tempo e a memória da campanha (o que a IA lembra entre chamadas).
+8. **Modelo de IA:** escolha por função em Configurações (padrão: Opus no Diretor, Sonnet nas audiências) ou no seletor dentro de cada conversa; se a resposta demorar, o jogo oferece cancelar ou tentar com um modelo mais rápido.
+9. **Intervenção:** mude o mundo pedindo em palavras (empurrão, que prepara as condições, ou decreto, que faz acontecer) ou à mão pelo formulário. Tudo entra na Crônica e pode ser desfeito.
+10. **Diário:** Crônica anual em prosa, linha do tempo e a memória da campanha (o que a IA lembra entre chamadas).
+
+## Sugestões de recurso
+
+Quando você pede numa conversa (Conselheiro, audiência, Intervenção) algo que o jogo não oferece, a resposta continua em personagem e aparece uma nota **Fora do jogo** oferecendo registrar a sugestão. Também dá para escrever uma em Configurações → Sugerir um recurso. As sugestões ficam em `~/.map-painter/feature-requests.jsonl`, uma por linha (data, origem, resumo, detalhe, o que você escreveu, Estado e data da partida), prontas para virar tarefa de desenvolvimento — inclusive para um agente de código ler.
 
 ## Estrutura
 

@@ -1,8 +1,9 @@
 // Audience (PROMPTS.md § 2, docs/05). The LLM only states an inclination (delta); the engine decides.
 import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
 import { memoryInstruction } from './memory';
+import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'audience.system/v2';
+export const PROMPT_VERSION = 'audience.system/v3';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -47,7 +48,9 @@ Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } 
 \`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
 Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.
 
-${memoryInstruction('"character:<id do seu personagem>", "state:<seu Estado>", "state:<Estado do enviado>" ou "thread"')}`;
+${memoryInstruction('"character:<id do seu personagem>", "state:<seu Estado>", "state:<Estado do enviado>" ou "thread"')}
+
+${FEATURE_REQUEST_INSTRUCTION}`;
 
 function roleLabel(c: AudienceContext): string {
   const ch = c.character;

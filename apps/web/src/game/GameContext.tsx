@@ -125,7 +125,7 @@ export async function fetchViews(engine: Engine): Promise<Views> {
   return { top, map, events, incoming, ambitions, wars, congresses };
 }
 
-const OFFLINE_MODELS = { models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } } as const;
+const DEFAULT_MODELS = { director: 'claude-opus-5-5', audience: 'claude-sonnet-5-5', chronicle: 'claude-opus-5-5', routine: 'claude-haiku-4-5', advisor: 'claude-opus-5-5' } as const;
 
 export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; onExit: () => void; children: ReactNode }) {
   const { engine } = props;
@@ -198,6 +198,9 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           // the engine only emits Director/chronicle LLM requests once this flag is set (once per engine)
           if (!llmFlagged.current) {
             llmFlagged.current = true;
+            // games saved by older versions while offline had every model set to 'off': bring the defaults back
+            const st = await engine.settings();
+            if (Object.values(st.models).every((m) => m === 'off')) await engine.act({ type: 'settings.set', settings: { models: DEFAULT_MODELS } as never });
             await engine.act({ type: 'llm.available', on: true });
             await refresh();
           }
@@ -206,7 +209,8 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       .catch(async () => {
         if (!alive) return;
         setLlm({ checked: true, online: false });
-        await engine.act({ type: 'settings.set', settings: OFFLINE_MODELS as never });
+        // offline: the engine stops emitting LLM requests; the player's model choices are kept for next time
+        await engine.act({ type: 'llm.available', on: false });
         await refresh();
       })
       .finally(() => clearTimeout(timer));

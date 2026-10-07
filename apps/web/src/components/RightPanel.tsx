@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import type { CongressV } from '../game/types';
 import { ProvincePanel } from './ProvincePanel';
@@ -7,6 +7,8 @@ import { WarCard } from './WarCard';
 import { EditorPanel } from './EditorPanel';
 import { Icon } from './icons';
 import { advisorEstimate } from '../lib/llmCost';
+import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
+import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 import { Empty } from './ui';
 import { Sheet } from './Sheet';
 import { useIsMobile } from '../lib/mobile';
@@ -117,7 +119,7 @@ function CongressPanel({ id }: { id: string }) {
 }
 
 type AdvisorAct = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['advisorActions']>>[number];
-type AdvisorMsg = { who: 'me' | 'advisor'; text: string; actions?: AdvisorAct[] };
+type AdvisorMsg = { who: 'me' | 'advisor'; text: string; actions?: AdvisorAct[]; featureRequest?: FeatureRequestV; asked?: string };
 
 
 function AdvisorPanel() {
@@ -130,8 +132,10 @@ function AdvisorPanel() {
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
   const [estimate, setEstimate] = useState('');
-  const settings = useView((e) => e.settings(), []);
-  const model = settings?.models.director && settings.models.director !== 'off' ? settings.models.director : 'claude-opus-5-5';
+  const model = useModel('advisor');
+  const setModel = useSetModel();
+  const req = useLlmRequest();
+  const inflight = useRef<Promise<void> | null>(null);
   useEffect(() => {
     if (!g.llm.online) return;
     let alive = true;
@@ -141,10 +145,14 @@ function AdvisorPanel() {
     };
   }, [g.engine, g.llm, model, g.rev]);
 
-  const ask = async (question: string) => {
+  const ask = (question: string, useModelId = model) => {
     const q = question.trim();
-    if (!q || busy) return;
+    if (!q || inflight.current) return;
+    inflight.current = askNow(q, useModelId).finally(() => (inflight.current = null));
+  };
+  const askNow = async (q: string, useModelId: string) => {
     setBusy(true);
+    const signal = req.start();
     setText('');
     const prior = chat.slice(-4);
     setChat((c) => [...c, { who: 'me', text: q }]);
@@ -155,20 +163,30 @@ function AdvisorPanel() {
       const r = await fetch('/api/llm/director/advisor', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ briefing, question: context + q, model, menu }),
+        body: JSON.stringify({ briefing, question: context + q, model: useModelId, menu }),
+        signal,
       });
       if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const j = (await r.json()) as { text?: string; actions?: unknown[] };
+      const j = (await r.json()) as { text?: string; actions?: unknown[]; featureRequest?: FeatureRequestV };
       // the engine validates every suggestion; the player decides with one click
       const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
-      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions }]);
+      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions, featureRequest: j.featureRequest, asked: q }]);
     } catch (e) {
       setChat((c) => c.slice(0, -1));
       setText(q);
-      g.toast(`O Conselheiro não respondeu: ${(e as Error).message}`, 'bad');
+      if (!isAbort(e)) g.toast(`O Conselheiro não respondeu: ${(e as Error).message}`, 'bad');
     } finally {
+      req.done();
       setBusy(false);
     }
+  };
+  /** Too slow: cancel and ask again with a faster model (and keep it for this conversation). */
+  const retryFaster = async (faster: string) => {
+    const last = [...chat].reverse().find((m) => m.who === 'me');
+    req.cancel();
+    await inflight.current;
+    await setModel('advisor', faster);
+    if (last) ask(last.text, faster);
   };
 
   if (!g.llm.online)
@@ -193,6 +211,7 @@ function AdvisorPanel() {
           {chat.map((m, i) => (
             <li key={i} className={m.who}>
               {m.who === 'advisor' ? <p className="serif">{m.text}</p> : <p className="small">{m.text}</p>}
+              {m.featureRequest && <FeatureRequestNote fr={m.featureRequest} source="advisor" playerText={m.asked} />}
               {m.actions && m.actions.length > 0 && (
                 <ul className="advisor-actions">
                   {m.actions.map((a, j) => {
@@ -236,7 +255,12 @@ function AdvisorPanel() {
               )}
             </li>
           ))}
-          {busy && <li className="advisor quiet small">O Conselheiro reflete…</li>}
+          {busy && (
+            <li className="advisor quiet small">
+              O Conselheiro reflete…
+              <SlowNotice elapsed={req.elapsed} model={model} onCancel={req.cancel} onFaster={retryFaster} />
+            </li>
+          )}
         </ol>
       )}
       <ul className="plain advisor-qs">
@@ -257,6 +281,7 @@ function AdvisorPanel() {
           Perguntar
         </button>
         {estimate && <span className="small quiet">Custo por pergunta: {estimate}</span>}
+        <ModelPicker fn="advisor" disabled={busy} />
       </div>
     </div>
   );

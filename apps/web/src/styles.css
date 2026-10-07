@@ -3142,3 +3142,50 @@ ul.guide li.ok > .gl-head .ico {
   white-space: normal;
   text-align: left;
 }
+
+/* ---- model choice, slow answers, feature requests ---- */
+.model-picker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0;
+}
+.model-picker select {
+  font-size: 12px;
+  padding: 2px 4px;
+}
+.slow-notice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-top: 4px;
+  font-style: normal;
+}
+.fr-note {
+  border: 1px dashed var(--rule-2);
+  background: var(--paper-2);
+  padding: 6px 8px;
+  margin: 6px 0;
+  font-family: var(--sans);
+}
+.fr-note textarea,
+.fr-form textarea {
+  width: 100%;
+  font: inherit;
+  font-size: 13px;
+  margin: 4px 0;
+}
+fieldset.models,
+fieldset.fr-form {
+  border: 1px solid var(--rule);
+  padding: 6px 10px 10px;
+  margin: 10px 0;
+}
+fieldset.models .field-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin: 4px 0;
+}

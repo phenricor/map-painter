@@ -3,8 +3,9 @@
 // The engine previews and validates every item; the player confirms. Nothing here is applied directly.
 import { directorStableBlocks } from './director';
 import type { BriefingLike, BuiltPrompt } from './types';
+import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.intervene/v1';
+export const PROMPT_VERSION = 'director.intervene/v2';
 
 export type InterventionTurn = { who: 'player' | 'director'; text: string };
 
@@ -23,7 +24,9 @@ Sempre:
 - "narration": como isso aconteceu (decreto) ou o que está em movimento (empurrão), em tom de crônica da época, até 120 palavras; sem anacronismos.
 - "consequences": até 2 reações plausíveis do mundo, no formato de item da DirectorProposal (kind "complication" ou "opportunity", título, texto, âncoras, 2–4 escolhas com efeitos; uma escolha que mitigue). O jogador confirma cada uma.
 - "memory": até 3 notas para a memória da campanha, se algo deve ser lembrado.
-- Use só ids que aparecem em [IDS] ou no briefing. Nunca declare guerra ao jogador.`;
+- Use só ids que aparecem em [IDS] ou no briefing. Nunca declare guerra ao jogador.
+- Se o pedido exigir algo que nem o decreto nem o empurrão conseguem expressar, diga isso em "reply" e:
+${FEATURE_REQUEST_INSTRUCTION}`;
 }
 
 export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[] }): BuiltPrompt {
@@ -36,7 +39,7 @@ export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: s
     messages: [
       {
         role: 'user',
-        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.menu}\n\n[TAREFA]\n${interventionInstruction(input.mode)}\nFormato de saída: { "reply", "question", "ops", "effects", "narration", "consequences", "memory"? }.\n\n${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
+        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.menu}\n\n[TAREFA]\n${interventionInstruction(input.mode)}\nFormato de saída: { "reply", "question", "ops", "effects", "narration", "consequences", "memory"?, "featureRequest"? }.\n\n${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
       },
     ],
   };

@@ -14,6 +14,37 @@ export function usagePath(): string {
   return join(dataDir(), 'usage.jsonl');
 }
 
+/** Feature requests filed from in-game conversations, one JSON per line, for the developer (or a coding agent). */
+export function featureRequestsPath(): string {
+  return process.env.MP_FEATURE_REQUESTS || join(dataDir(), 'feature-requests.jsonl');
+}
+export interface FeatureRequestRecord {
+  ts: string;
+  source: string;
+  summary: string;
+  detail: string;
+  playerText?: string;
+  game?: { state?: string; date?: string; turn?: number; version?: string };
+}
+export function appendFeatureRequest(rec: FeatureRequestRecord): void {
+  mkdirSync(dirname(featureRequestsPath()), { recursive: true });
+  appendFileSync(featureRequestsPath(), `${JSON.stringify(rec)}\n`);
+}
+export function readFeatureRequests(): FeatureRequestRecord[] {
+  if (!existsSync(featureRequestsPath())) return [];
+  return readFileSync(featureRequestsPath(), 'utf8')
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => {
+      try {
+        return JSON.parse(l) as FeatureRequestRecord;
+      } catch {
+        return null;
+      }
+    })
+    .filter((x): x is FeatureRequestRecord => !!x);
+}
+
 export function appendUsage(rec: UsageRecord): void {
   try {
     mkdirSync(dataDir(), { recursive: true });
@@ -57,7 +88,7 @@ export function readUsage(game?: string): UsageSummary {
 
 /** packages/llm/fixtures */
 export function fixturesDir(): string {
-  return resolve(dirname(fileURLToPath(import.meta.url)), '../../fixtures');
+  return process.env.MP_FIXTURES_DIR || resolve(dirname(fileURLToPath(import.meta.url)), '../../fixtures');
 }
 
 export function loadFixtures(dir = fixturesDir()): Fixture[] {

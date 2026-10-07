@@ -3,6 +3,8 @@ import type { Concession, DiploActionKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import { ROLE_PT } from '../lib/format';
 import { Modal, STBar } from './ui';
+import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
+import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
 const TOPICS: { id: DiploActionKind; label: string }[] = [
   { id: 'alliance', label: 'Aliança' },
@@ -58,6 +60,7 @@ interface Reply {
   asks: Concession[];
   promiseDetected?: { summary: string; condition?: unknown };
   memory?: { scope: string; text: string }[];
+  featureRequest?: FeatureRequestV;
 }
 
 export function Audience({ target }: { target: string }) {
@@ -108,6 +111,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [chosen, setChosen] = useState<number[]>([]);
   const [offer, setOffer] = useState<{ value: number; invalid?: string }>({ value: 0 });
   const [names, setNames] = useState<Record<string, string>>({});
+  const [fr, setFr] = useState<{ fr: FeatureRequestV; asked: string } | null>(null);
   const [province, setProvince] = useState('');
   const [price, setPrice] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
@@ -136,21 +140,40 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     scroll.current?.scrollTo({ top: scroll.current.scrollHeight });
   }, [history]);
 
-  const send = async () => {
-    const message = text.trim();
-    if (!message) return;
+  const model = useModel('audience', 'claude-sonnet-5-5');
+  const setModel = useSetModel();
+  const req = useLlmRequest();
+  const inflight = useRef<Promise<void> | null>(null);
+  const send = (again?: { text: string; model: string }) => {
+    const message = (again?.text ?? text).trim();
+    if (!message || inflight.current) return;
+    inflight.current = sendNow(message, again?.model).finally(() => (inflight.current = null));
+  };
+  /** Too slow: cancel and say it again to a faster model (kept for this conversation). */
+  const retryFaster = async (faster: string) => {
+    const last = [...history].reverse().find((m) => m.who === 'me');
+    req.cancel();
+    await inflight.current;
+    await setModel('audience', faster);
+    if (last) send({ text: last.text, model: faster });
+  };
+  const sendNow = async (message: string, modelOverride?: string) => {
     setSending(true);
+    const signal = req.start();
     setText('');
-    const h = [...history, { who: 'me' as const, text: message }];
+    const prior = history;
+    const h = [...prior, { who: 'me' as const, text: message }];
     setHistory(h);
     try {
       // the engine builds the prompt context deterministically; the server only returns an inclination
       const context = await g.engine.audienceContext(target, topic, character, params);
+      if (modelOverride) context.model = modelOverride as never;
       setNames(Object.fromEntries([...context.playerProvinces, ...context.provinces].map((p) => [p.id, p.name])));
       const r = await fetch('/api/llm/audience', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ context, history, message, mood }),
+        body: JSON.stringify({ context, history: prior, message, mood }),
+        signal,
       });
       if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
       const rep = (await r.json()) as Reply;
@@ -166,9 +189,13 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       }
       if (rep.memory?.length) setNotes((n) => [...n, ...rep.memory!].slice(-4));
       setHistory([...h, { who: 'them', text: rep.reply }]);
+      setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: message } : null);
     } catch (e) {
-      g.toast(`A conversa falhou: ${(e as Error).message}`, 'bad');
+      setHistory(prior);
+      setText(message);
+      if (!isAbort(e)) g.toast(`A conversa falhou: ${(e as Error).message}`, 'bad');
     } finally {
+      req.done();
       setSending(false);
     }
   };
@@ -219,6 +246,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             <p className="small">
               {who?.name}, humor: <b>{MOOD_PT[mood] ?? mood}</b>
             </p>
+            <ModelPicker fn="audience" disabled={sending} />
             <label className="field">
               <span>Pauta</span>
               <select value={topic} onChange={(e) => setTopic(e.target.value as DiploActionKind)} disabled={history.length > 0}>
@@ -257,6 +285,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
               </label>
             )}
             {base && <STBar S={base.S + session + offer.value} T={base.T} parts={{ ...base.parts, ...(offer.value ? { contrapartidas: offer.value } : {}) }} label={session ? `sessão ${session > 0 ? '+' : ''}${session}` : undefined} />}
+            {fr && <FeatureRequestNote key={fr.asked} fr={fr.fr} source="audience" playerText={fr.asked} />}
             {asks.length > 0 && (
               <div className="asks">
                 <p className="small">
@@ -281,7 +310,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                   {m.text}
                 </p>
               ))}
-              {sending && <p className="msg them quiet">…</p>}
+              {sending && (
+                <div className="msg them quiet">
+                  …
+                  <SlowNotice elapsed={req.elapsed} model={model} onCancel={req.cancel} onFaster={retryFaster} />
+                </div>
+              )}
             </div>
             <div className="row gap">
               <textarea
@@ -291,13 +325,13 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && !e.shiftKey) {
                     e.preventDefault();
-                    void send();
+                    send();
                   }
                 }}
                 placeholder="Fale com o enviado…"
                 disabled={sending}
               />
-              <button className="btn small primary" onClick={send} disabled={sending || !text.trim()}>
+              <button className="btn small primary" onClick={() => send()} disabled={sending || !text.trim()}>
                 Enviar
               </button>
             </div>

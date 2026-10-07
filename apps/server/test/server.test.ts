@@ -37,6 +37,22 @@ describe('server (fake LLM)', () => {
     expect(proposal.opportunities.length).toBeGreaterThan(0);
   });
 
+  it('feature requests: the advisor can flag one; /api/feedback appends it to a JSONL file the developer reads', async () => {
+    // the second advisor fixture asks for a map mode the game does not have
+    let fr: { summary: string; detail: string } | undefined;
+    for (let i = 0; i < 2 && !fr; i++) {
+      const j = await js(post(app, '/api/llm/director/advisor', { briefing: host.briefing(), question: 'Quero ver as ferrovias no mapa' }));
+      fr = j.featureRequest;
+    }
+    expect(fr?.summary).toMatch(/ferrovias/);
+    expect((await post(app, '/api/feedback', { summary: '' })).status).toBe(400);
+    const r = await js(post(app, '/api/feedback', { ...fr, source: 'advisor', playerText: 'Quero ver as ferrovias no mapa', game: { state: 'SAR', date: 'janeiro de 1840', turn: 0 } }));
+    expect(r.ok).toBe(true);
+    expect(r.file).toContain('feature-requests.jsonl');
+    const list = await js(app.request('/api/feedback'));
+    expect(list.at(-1)).toMatchObject({ source: 'advisor', summary: fr!.summary, game: { state: 'SAR', turn: 0 } });
+  });
+
   it('director.compile → Ambition accepted by validateAmbition and ambition.set', async () => {
     const r = await post(app, '/api/llm/director/compile', { context: host.compileContext('Quero a Itália') });
     const { ambition } = await js(r);
