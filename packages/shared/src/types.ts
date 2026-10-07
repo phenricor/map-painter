@@ -911,6 +911,8 @@ export interface GameMeta {
   nextUid: number;
   /** settings at creation, for replay */
   createSettings?: Partial<Settings>;
+  /** heuristic player: the AI also takes decisions for the player state (autorun A8) */
+  autopilot?: boolean;
   /** player state at creation (the id may change after forming a nation) */
   log0Player?: StateId;
   gameName?: string;
@@ -928,6 +930,8 @@ export interface Stats {
   bankruptcies: number;
   provincesChangedOwner: string[]; // province ids that changed owner at least once
   revolutionsByYear: Record<string, StateId[]>;
+  /** revolt outbreaks per year (successful or not) — revolutionary waves */
+  revoltsByYear?: Record<string, StateId[]>;
 }
 
 export interface GameState {

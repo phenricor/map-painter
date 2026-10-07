@@ -162,10 +162,11 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
     m.cooldown--;
     return;
   }
-  const revoltCond = (m.strength > b.revoltStrength && st.stability < 10) || m.strength > b.revoltStrengthAbsolute;
+  const inCrisisNow = ctx.s.worldFlags.crisis_active !== undefined;
+  const revoltCond = (m.strength > (inCrisisNow ? b.revoltStrength - 10 : b.revoltStrength) && st.stability < 10) || m.strength > b.revoltStrengthAbsolute;
   if (!revoltCond || ctx.atWar(id)) return;
   const vol = ctx.s.settings.volatility / 100;
-  const p = b.revoltChancePerMonth * (0.5 + m.radicalism / 100) * (0.6 + 0.8 * vol);
+  const p = b.revoltChancePerMonth * (0.5 + m.radicalism / 100) * (0.6 + 0.8 * vol) * (inCrisisNow ? 2.2 : 1);
   if (!rng.chance(p)) return;
   // a parliamentary/constitutional regime may concede peacefully to reformist movements
   const parliamentary = ['constitutional_monarchy', 'parliamentary_monarchy', 'republic', 'confederation'].includes(st.government);
@@ -200,10 +201,7 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
   ctx.s.stats.revolutions++;
   const y = String(ctx.date.year);
   const list = (ctx.s.stats.revolutionsByYear[y] ??= []);
-  if (!list.includes(stateId)) {
-    list.push(stateId);
-    if (list.length === 3) ctx.s.stats.revolutionWaves++;
-  }
+  if (!list.includes(stateId)) list.push(stateId);
   switch (m.goal) {
     case 'republic':
       setGovernment(ctx, stateId, 'republic', 'revolução');

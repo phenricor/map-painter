@@ -43,7 +43,10 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     const scale = b.moneyScale / 12;
     let tax = prod * b.taxRate[st.taxLevel] * eff * scale;
     let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2;
-    if (st.flags.creditor_commission !== undefined) tariffs *= 0.5;
+    if (st.flags.creditor_commission !== undefined) {
+      if (ctx.turn - Number(st.flags.creditor_commission) > 120) delete st.flags.creditor_commission;
+      else tariffs *= 0.5;
+    }
     let colonies = 0;
     for (const cid of sortedIds(ctx.s.exterior.colonies)) {
       const c = ctx.s.exterior.colonies[cid];
@@ -91,7 +94,8 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     // vassal pays tribute
     if (st.overlord && ctx.exists(st.overlord)) st.treasury -= Math.max(0, st.income) * b.vassalTribute;
     if (st.treasury < 0) {
-      st.debt += -st.treasury;
+      // insurgents live off levies and plunder: no credit market
+      if (st.tier !== 'insurgent') st.debt += -st.treasury;
       st.treasury = 0;
     } else if (st.debt > 0 && st.treasury > Math.max(10, income * 12)) {
       const pay = Math.min(st.debt, st.treasury - income * 6);
@@ -102,7 +106,14 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     const rate = b.interestMin + (b.interestMax - b.interestMin) * (0.5 - st.stability / 200) * (st.defaulted ? 1.4 : 1) - Math.min(0.02, st.prestige / 5000);
     st.interestRate = Math.max(b.interestMin, Math.min(b.interestMax, round4(rate)));
     // debt limit → restructuring (docs/03 § 2.3)
-    if (st.debt > Math.max(30, income * 12 * b.debtLimitYears) && st.flags.restructuring === undefined) restructuring(ctx, id);
+    const lastRestr = st.flags.restructuring as number | undefined;
+    if (st.debt > Math.max(5, income * 12 * b.debtLimitYears) && (lastRestr === undefined || ctx.turn - lastRestr > 60)) {
+      if (income < 1.5 && !ctx.isPlayer(id)) {
+        // micro-states: creditors quietly write off the excess
+        st.debt = income * 12 * 2;
+        st.flags.restructuring = ctx.turn;
+      } else restructuring(ctx, id);
+    }
     if (st.taxLevel === 'high') st.highTaxMonths++;
     else st.highTaxMonths = 0;
     progressInvestments(ctx, id);
@@ -113,8 +124,13 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
 
 function restructuring(ctx: Ctx, id: StateId): void {
   const st = ctx.s.states[id];
+  const lastCount = st.flags.bankruptcy_counted as number | undefined;
+  if (lastCount === undefined || ctx.turn - lastCount > 240) {
+    ctx.s.stats.bankruptcies++;
+    st.flags.bankruptcy_counted = ctx.turn;
+  }
   st.flags.restructuring = ctx.turn;
-  ctx.s.stats.bankruptcies++;
+  st.interestRate = ctx.bal.economy.interestMin;
   if (ctx.isPlayer(id)) {
     pushSystemEvent(ctx, id, {
       id: 'system.restructuring',
@@ -132,7 +148,7 @@ function restructuring(ctx: Ctx, id: StateId): void {
     if (rng.chance(0.75)) {
       st.flags.creditor_commission = ctx.turn;
       st.prestige = Math.max(0, st.prestige - 15);
-      st.debt *= 0.5;
+      st.debt = Math.min(st.debt * 0.5, Math.max(0, st.income) * 24);
       ctx.chronicle('economy.crisis', [id], `${st.name} aceita uma comissão de credores estrangeiros sobre suas alfândegas.`, {}, 2);
     } else {
       st.debt = 0;
@@ -147,7 +163,7 @@ function restructuring(ctx: Ctx, id: StateId): void {
 /** Applied when the player picks the restructuring choice (effects run first). */
 export function resolveRestructuring(ctx: Ctx, id: StateId): void {
   const st = ctx.s.states[id];
-  if (st.flags.creditor_commission !== undefined && st.flags.creditor_commission === st.flags.restructuring) st.debt *= 0.5;
+  if (st.flags.creditor_commission !== undefined && st.flags.creditor_commission === st.flags.restructuring) st.debt = Math.min(st.debt * 0.5, Math.max(0, st.income) * 24);
   if (st.flags.repudiated !== undefined) {
     st.debt = 0;
     st.defaulted = true;

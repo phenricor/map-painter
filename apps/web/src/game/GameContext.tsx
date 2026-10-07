@@ -1,0 +1,398 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import type { LlmRequest, PlayerAction } from '@mp/shared';
+import type { Engine } from '../engineClient';
+import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
+
+export interface Views {
+  top: TopBarView;
+  map: MapData;
+  events: EventV[];
+  incoming: IncomingV[];
+  ambitions: AmbitionV[];
+  wars: WarV[];
+  congresses: CongressV[];
+}
+
+export type AdvanceMode = 'turn' | 'until' | 'year';
+export type Theme = 'auto' | 'light' | 'dark';
+export interface Toast {
+  id: number;
+  text: string;
+  tone: 'good' | 'bad' | 'neutral';
+}
+export interface LlmStatus {
+  checked: boolean;
+  online: boolean;
+  totalUsd?: number;
+}
+
+interface GameCtx {
+  engine: Engine;
+  views: Views;
+  rev: number;
+  playable: PlayableV[];
+  refresh: () => Promise<Views>;
+  act: (a: PlayerAction, opts?: { quiet?: boolean }) => Promise<ActionResult>;
+  advance: (mode: AdvanceMode) => Promise<void>;
+  stopAdvance: () => void;
+  advancing: boolean;
+  ticker: TickerItem[];
+  clearTicker: () => void;
+  panel: Panel;
+  setPanel: (p: Panel) => void;
+  overlay: Overlay;
+  setOverlay: (o: Overlay) => void;
+  mode: MapMode;
+  setMode: (m: MapMode) => void;
+  eventOpen: string | null;
+  openEvent: (uid: string | null) => void;
+  postponeEvent: (uid: string) => void;
+  audience: string | null;
+  openAudience: (target: string | null) => void;
+  llm: LlmStatus;
+  toasts: Toast[];
+  toast: (text: string, tone?: Toast['tone']) => void;
+  editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
+  editorSelection: string[];
+  setEditorSelection: (ids: string[]) => void;
+  theme: Theme;
+  setTheme: (t: Theme) => void;
+  dark: boolean;
+  save: () => Promise<void>;
+  exitToMenu: () => void;
+}
+
+const Ctx = createContext<GameCtx | null>(null);
+
+export function useGame(): GameCtx {
+  const c = useContext(Ctx);
+  if (!c) throw new Error('useGame fora do GameProvider');
+  return c;
+}
+
+/** Re-fetches a view whenever the game revision (or deps) changes. */
+export function useView<T>(fetcher: (e: Engine) => Promise<T>, deps: unknown[]): T | undefined {
+  const { engine, rev } = useGame();
+  const [v, setV] = useState<T>();
+  useEffect(() => {
+    let alive = true;
+    fetcher(engine).then((x) => alive && setV(x)).catch(() => alive && setV(undefined));
+    return () => {
+      alive = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engine, rev, ...deps]);
+  return v;
+}
+
+export function storageGet(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+export function storageSet(key: string, value: string): void {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    /* storage unavailable or full: ignore */
+  }
+}
+
+function slug(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+}
+
+export async function fetchViews(engine: Engine): Promise<Views> {
+  const [top, map, events, incoming, ambitions, wars, congresses] = await Promise.all([
+    engine.topBar(),
+    engine.mapData(),
+    engine.events(),
+    engine.incoming(),
+    engine.ambitions(),
+    engine.wars(),
+    engine.congresses(),
+  ]);
+  return { top, map, events, incoming, ambitions, wars, congresses };
+}
+
+const OFFLINE_MODELS = { models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } } as const;
+
+export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; onExit: () => void; children: ReactNode }) {
+  const { engine } = props;
+  const [views, setViews] = useState<Views>(props.initial);
+  const [rev, setRev] = useState(0);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [overlay, setOverlay] = useState<Overlay>(null);
+  const [mode, setMode] = useState<MapMode>('political');
+  const [advancing, setAdvancing] = useState(false);
+  const [ticker, setTicker] = useState<TickerItem[]>([]);
+  const [eventOpen, setEventOpen] = useState<string | null>(null);
+  const [audience, setAudience] = useState<string | null>(null);
+  const [llm, setLlm] = useState<LlmStatus>({ checked: false, online: false });
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [editorSelection, setEditorSelection] = useState<string[]>([]);
+  const [theme, setThemeState] = useState<Theme>(() => (storageGet('mp.theme') as Theme) || 'auto');
+  const [prefersDark, setPrefersDark] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches);
+  const postponed = useRef(new Set<string>());
+  const stopRef = useRef(false);
+  const busyRef = useRef(false);
+  const editorPickRef = useRef<((pid: string) => void) | null>(null);
+  const toastId = useRef(1);
+  const llmRef = useRef(llm);
+  llmRef.current = llm;
+
+  const toast = useCallback((text: string, tone: Toast['tone'] = 'neutral') => {
+    if (!text) return;
+    const id = toastId.current++;
+    setToasts((t) => [...t.filter((x) => x.text !== text).slice(-3), { id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), tone === 'bad' ? 6000 : 4000);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const v = await fetchViews(engine);
+    setViews(v);
+    setRev((r) => r + 1);
+    return v;
+  }, [engine]);
+
+  const act = useCallback(
+    async (a: PlayerAction, opts?: { quiet?: boolean }) => {
+      let res: ActionResult;
+      try {
+        res = await engine.act(a);
+      } catch (e) {
+        res = { action: a.type, ok: false, text: (e as Error).message };
+      }
+      await refresh();
+      if (!opts?.quiet) toast(res.text, res.ok ? 'good' : 'bad');
+      return res;
+    },
+    [engine, refresh, toast],
+  );
+
+  // ------------------------------------------------------------- LLM server (optional)
+  useEffect(() => {
+    let alive = true;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 2500);
+    fetch('/api/health', { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: { llm?: boolean }) => {
+        if (!alive) return;
+        if (j && j.llm) {
+          setLlm({ checked: true, online: true });
+        } else throw new Error('llm off');
+      })
+      .catch(async () => {
+        if (!alive) return;
+        setLlm({ checked: true, online: false });
+        await engine.act({ type: 'settings.set', settings: OFFLINE_MODELS as never });
+        await refresh();
+      })
+      .finally(() => clearTimeout(timer));
+    return () => {
+      alive = false;
+      ctl.abort();
+    };
+  }, [engine, refresh]);
+
+  const updateUsage = useCallback(async () => {
+    if (!llmRef.current.online) return;
+    try {
+      const r = await fetch('/api/usage');
+      if (!r.ok) return;
+      const j = (await r.json()) as { totalUsd?: number };
+      setLlm((l) => ({ ...l, totalUsd: j.totalUsd }));
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  const handleLlm = useCallback(
+    async (reqs: LlmRequest[]) => {
+      for (const req of reqs) {
+        if (!llmRef.current.online) {
+          await engine.act({ type: 'llm.timeout', requestId: req.id });
+          continue;
+        }
+        try {
+          const r = await fetch(`/api/llm/${req.fn.replace(/\./g, '/')}`, {
+            method: 'POST',
+            headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ request: req }),
+          });
+          if (!r.ok) throw new Error(String(r.status));
+          const j = (await r.json()) as { proposal?: unknown; prose?: string; result?: unknown };
+          if (req.fn === 'director.propose') {
+            await engine.act({ type: 'director.proposal', requestId: req.id, proposal: j.proposal ?? j.result ?? j });
+          } else if (req.fn === 'chronicle.chapter') {
+            const year = Number((req.payload as { year?: number }).year ?? views.top.dateShort.year - 1);
+            const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
+            if (prose) await engine.act({ type: 'chronicle.prose', year, prose });
+          }
+        } catch {
+          await engine.act({ type: 'llm.timeout', requestId: req.id });
+        }
+      }
+      await refresh();
+      void updateUsage();
+    },
+    [engine, refresh, updateUsage, views.top.dateShort.year],
+  );
+
+  // ------------------------------------------------------------- save
+  const autosave = useCallback(async () => {
+    try {
+      const s = await engine.save();
+      storageSet('mp.autosave', JSON.stringify(s));
+    } catch {
+      /* ignore */
+    }
+  }, [engine]);
+
+  const save = useCallback(async () => {
+    const s = await engine.save();
+    const blob = new Blob([JSON.stringify(s)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `mapa-1840-${slug(views.top.name)}-${views.top.dateShort.year}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    storageSet('mp.autosave', JSON.stringify(s));
+    toast('Partida salva.', 'good');
+  }, [engine, views.top, toast]);
+
+  // ------------------------------------------------------------- advance
+  const openNextEvent = useCallback((v: Views) => {
+    const next = v.events.find((e) => !postponed.current.has(e.uid));
+    setEventOpen(next ? next.uid : null);
+  }, []);
+
+  const advance = useCallback(
+    async (m: AdvanceMode) => {
+      if (busyRef.current) return;
+      busyRef.current = true;
+      stopRef.current = false;
+      postponed.current.clear();
+      setEventOpen(null);
+      setAdvancing(true);
+      setTicker([]);
+      const max = m === 'turn' ? 1 : m === 'year' ? 12 : 120;
+      let last = views;
+      try {
+        for (let i = 0; i < max; i++) {
+          const r = await engine.advance(1, m === 'until');
+          if (r.ticker.length) setTicker((t) => [...t, ...r.ticker].slice(-200));
+          last = await refresh();
+          if (last.top.dateShort.month === 1) void autosave();
+          if (r.llmRequests.length) {
+            if (llmRef.current.online) {
+              await handleLlm(r.llmRequests);
+              last = await refresh();
+            } else void handleLlm(r.llmRequests);
+          }
+          if (stopRef.current || last.top.gameOver) break;
+          if (m === 'until' && (r.interrupts.length || last.events.length || last.top.dateShort.month === 1)) break;
+          if (m === 'year' && (last.events.some((e) => e.choices.length > 1) || r.llmRequests.length)) break;
+        }
+      } catch (e) {
+        toast(`Erro no motor: ${(e as Error).message}`, 'bad');
+      } finally {
+        busyRef.current = false;
+        setAdvancing(false);
+        void updateUsage();
+        openNextEvent(last);
+      }
+    },
+    [engine, refresh, autosave, handleLlm, views, toast, updateUsage, openNextEvent],
+  );
+
+  const stopAdvance = useCallback(() => {
+    stopRef.current = true;
+  }, []);
+
+  const postponeEvent = useCallback(
+    (uid: string) => {
+      postponed.current.add(uid);
+      openNextEvent(views);
+    },
+    [views, openNextEvent],
+  );
+
+  // after an event choice the next event (if any) opens
+  const lastEventsKey = useRef('');
+  useEffect(() => {
+    const key = views.events.map((e) => e.uid).join(',');
+    if (key === lastEventsKey.current) return;
+    lastEventsKey.current = key;
+    if (eventOpen && !views.events.some((e) => e.uid === eventOpen)) openNextEvent(views);
+  }, [views, eventOpen, openNextEvent]);
+
+  // ------------------------------------------------------------- theme
+  useEffect(() => {
+    if (typeof matchMedia === 'undefined') return;
+    const mq = matchMedia('(prefers-color-scheme: dark)');
+    const h = (e: MediaQueryListEvent) => setPrefersDark(e.matches);
+    mq.addEventListener('change', h);
+    return () => mq.removeEventListener('change', h);
+  }, []);
+  const setTheme = useCallback((t: Theme) => {
+    setThemeState(t);
+    storageSet('mp.theme', t);
+  }, []);
+  const dark = theme === 'dark' || (theme === 'auto' && prefersDark);
+  useEffect(() => {
+    if (theme === 'auto') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', theme);
+  }, [theme]);
+
+  const value = useMemo<GameCtx>(
+    () => ({
+      engine,
+      views,
+      rev,
+      playable: props.playable,
+      refresh,
+      act,
+      advance,
+      stopAdvance,
+      advancing,
+      ticker,
+      clearTicker: () => setTicker([]),
+      panel,
+      setPanel,
+      overlay,
+      setOverlay,
+      mode,
+      setMode,
+      eventOpen,
+      openEvent: setEventOpen,
+      postponeEvent,
+      audience,
+      openAudience: setAudience,
+      llm,
+      toasts,
+      toast,
+      editorPickRef,
+      editorSelection,
+      setEditorSelection,
+      theme,
+      setTheme,
+      dark,
+      save,
+      exitToMenu: props.onExit,
+    }),
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, toasts, toast, editorSelection, theme, setTheme, dark, save],
+  );
+
+  return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
+}

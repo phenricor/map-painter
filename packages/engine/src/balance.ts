@@ -64,7 +64,7 @@ export const DEFAULT_BALANCE = {
     exhaustionPerMonth: 0.7,
     mobilizeBonus: 0.5,
     mobilizeMonths: 12,
-    peaceCost: { province: 3, liberate: 25, vassalize: 40, humiliate: 10, indemnity: 10, reform: 15 },
+    peaceCost: { province: 2, liberate: 25, vassalize: 40, humiliate: 10, indemnity: 10, reform: 15 },
     hardPeace: 60,
     revancheYears: 15,
     aiPeaceExhaustion: 70,

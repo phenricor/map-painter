@@ -73,6 +73,7 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
     cb,
   };
   ctx.s.wars[id] = w;
+  for (const s0 of [attacker, defender]) if (ctx.s.states[s0]) ctx.s.states[s0].flags.last_war_turn = ctx.turn;
   // break peaceful treaties between belligerents
   ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter(
     (t) => !(t.members.includes(attacker) && t.members.includes(defender) && ['alliance', 'defensive_pact', 'non_aggression', 'truce', 'military_access', 'guarantee'].includes(t.type)),
@@ -162,8 +163,12 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
 /** Great powers with a stake in the defender (docs/03 § 6.5): alignment, containment of the attacker, red lines. */
 export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId): StateId[] {
   const out: StateId[] = [];
+  const D = ctx.s.states[defender];
+  // no great power defends insurgents or rebels; colonial and civil wars stay local
+  if (!D || D.tier === 'insurgent' || D.flags.rebel || ctx.s.states[attacker]?.flags.rebel) return out;
   for (const g of ctx.s.diplomacy.concert.members) {
     if (g === attacker || g === defender || !ctx.exists(g)) continue;
+    if (ctx.relation(g, defender) < 0) continue;
     const gs = ctx.s.states[g];
     if (ctx.allies(g).includes(attacker) || ctx.s.states[attacker]?.overlord === g) continue;
     const amb = ctx.s.ambitions.ai[g];
@@ -230,6 +235,16 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
     aiAmbition: undefined,
   };
   for (const p of provs) ctx.s.provinces[p].controller = rebelId;
+  // revolutionary waves: ≥ 3 states with uprisings in the same year (docs/00 A2)
+  const y = String(ctx.date.year);
+  const byYear = (ctx.s.stats.revoltsByYear ??= {});
+  const list = (byYear[y] ??= []);
+  if (!list.includes(stateId)) {
+    list.push(stateId);
+    const prev = byYear[String(ctx.date.year - 1)] ?? [];
+    // a wave spanning the turn of the year counts once
+    if (list.length === 3 && prev.length < 3) ctx.s.stats.revolutionWaves++;
+  }
   // loyal army loses the defectors
   st.army.size = Math.max(5, Math.round(st.army.size * (1 - m.strength / 400)));
   ctx.chronicle('revolt', [stateId], `Revolta em ${st.name}: ${m.name.toLowerCase()} tomam ${provs.slice(0, 3).map((p) => ctx.provinceName(p)).join(', ')}${provs.length > 3 ? ' e outras províncias' : ''}.`, { movement: movementId }, 3);
@@ -658,6 +673,10 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
 }
 
 /** Terms the winner wants within its war score budget. */
+function winnerSet0(w: StateId[]): Set<StateId> {
+  return new Set(w);
+}
+
 export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget: number): PeaceTerm[] {
   const winner = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
   const loserSide = winnerSide === 'att' ? w.defenders : w.attackers;
@@ -670,6 +689,29 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   const goal = w.goals.find((g) => winners.includes(g.by));
   if (goal?.kind === 'vassalize' && budget >= termCost(ctx, { kind: 'vassalize' }) && loserSide.length === 1) {
     return [{ kind: 'vassalize' }];
+  }
+  // colonial/insurgent wars: the winner keeps everything it holds
+  if (loserSide.every((l) => ctx.s.states[l]?.tier === 'insurgent')) {
+    const held = sortedIds(ctx.s.provinces).filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet0(winners).has(ctx.s.provinces[p].controller));
+    if (held.length) return held.map((p) => ({ kind: 'province', province: p, to: ctx.s.provinces[p].controller }) as PeaceTerm);
+  }
+  // liberation of oppressed nations by the victor (docs/03 § 5.5): Balkan independence, Polish or Italian causes
+  const ws = ctx.s.states[winner];
+  for (const l of loserSide) {
+    const L = ctx.s.states[l];
+    if (!L || L.tier === 'insurgent') continue;
+    for (const mid of L.movements) {
+      const m = ctx.s.movements[mid];
+      if (!m || m.dead || !m.nation || m.strength < 35 || (m.kind !== 'nationalist' && m.kind !== 'separatist')) continue;
+      const nd = nationDef(ctx, m.nation);
+      if (!nd || !nd.formable || ctx.exists(nd.newStateId) || nd.cultures.includes(ws.primaryCulture)) continue;
+      const cost = termCost(ctx, { kind: 'liberate', nation: m.nation });
+      const motive = ws.strategy?.contain.includes(l) || ctx.s.ambitions.ai[winner]?.themes.includes('independence') || ctx.s.ambitions.ai[winner]?.themes.includes('hegemony');
+      if (motive && spent + cost <= budget && terms.length < 2) {
+        terms.push({ kind: 'liberate', nation: m.nation });
+        spent += cost;
+      }
+    }
   }
   if (goal?.kind === 'liberate' && goal.nation) {
     terms.push({ kind: 'liberate', nation: goal.nation });
@@ -686,7 +728,8 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   for (const p of occupied) {
     if (p.capitalOf) continue;
     const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner);
-    if (!rel) continue;
+    // unrelated provinces only when the war was decisive (they are expensive to hold)
+    if (!rel && budget < 40) continue;
     const t: PeaceTerm = { kind: 'province', province: p.id, to: p.controller };
     const cst = termCost(ctx, t);
     if (spent + cst > budget) continue;

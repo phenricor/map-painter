@@ -27,3 +27,7 @@ export * from './director/briefing';
 export * from './director/director';
 export * from './director/fallback';
 export * from './ai/ai';
+export * from './views';
+export * from './host';
+export * from './systems/characters';
+export * from './systems/exterior';

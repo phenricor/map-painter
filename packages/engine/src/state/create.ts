@@ -360,6 +360,10 @@ export function createInitialState(opts: NewGameOptions): GameState {
     st.debt = Math.round(st.income * d.debtMonths);
   }
 
+  // standing colonial claims: France over Algeria, Russia over the Caucasus (docs/07 § 1.3)
+  for (const [a, b] of [['FRA', 'ALG'], ['RUS', 'CAU']] as const) {
+    if (states[a] && states[b]) state.diplomacy.casusBelli.push({ id: `cb_colonial_${a}_${b}`, from: a, to: b, type: 'core', expires: { year: 1914, month: 12 } });
+  }
   // ongoing colonial wars of 1840: France × Abd el-Kader, Russia × Imamate
   if (states.FRA && states.ALG) startWar(ctx, 'FRA', 'ALG', { kind: 'conquer', by: 'FRA', target: 'ALG' }, 'core', true);
   if (states.RUS && states.CAU) startWar(ctx, 'RUS', 'CAU', { kind: 'conquer', by: 'RUS', target: 'CAU' }, 'core', true);

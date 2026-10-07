@@ -3,7 +3,9 @@ import type { NationDef } from '@mp/shared';
 import type { StateId, State } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { renameState, createStateFromProvinces, transferProvince } from './territory';
+import { renameState, createStateFromProvinces, transferProvince, annexState } from './territory';
+import { pushSystemEvent } from './events';
+import { grantCb } from './diplomacy';
 import { prestigeRanking } from './rank';
 
 const coreCache = new Map<string, string[]>();
@@ -29,6 +31,19 @@ export function nationDef(ctx: Ctx, id: string): NationDef | undefined {
   return ctx.content.nations.find((n) => n.id === id);
 }
 
+export function unionPartners(ctx: Ctx, stateId: StateId, cultures: string[]): Set<StateId> {
+  const out = new Set<StateId>();
+  for (const t of ctx.s.diplomacy.treaties) {
+    if (t.type !== 'customs_union' || t.leader !== stateId) continue;
+    for (const m of t.members) {
+      const ms = ctx.s.states[m];
+      if (m !== stateId && ms && ctx.exists(m) && ms.tier === 'minor' && cultures.includes(ms.primaryCulture) && ctx.relation(stateId, m) >= 40 && !ctx.isPlayer(m)) out.add(m);
+    }
+  }
+  for (const v of ctx.s.states[stateId]?.vassals ?? []) if (ctx.exists(v) && cultures.includes(ctx.s.states[v].primaryCulture) && !ctx.isPlayer(v)) out.add(v);
+  return out;
+}
+
 export function canFormNation(ctx: Ctx, stateId: StateId, nationId: string): { ok: boolean; reason: string; share: number } {
   const def = nationDef(ctx, nationId);
   const st = ctx.s.states[stateId];
@@ -39,7 +54,9 @@ export function canFormNation(ctx: Ctx, stateId: StateId, nationId: string): { o
   if (!allowed) return { ok: false, reason: `${st.name} não pode formar ${def.name}`, share: 0 };
   const cores = nationCores(ctx, nationId);
   if (!cores.length) return { ok: false, reason: 'Sem províncias', share: 0 };
-  const share = cores.filter((p) => ctx.s.provinces[p].owner === stateId).length / cores.length;
+  // unification from above: minors of the same nation in a customs union led by the state count (docs/03 § 5.5)
+  const partners = unionPartners(ctx, stateId, def.cultures);
+  const share = cores.filter((p) => ctx.s.provinces[p].owner === stateId || partners.has(ctx.s.provinces[p].owner)).length / cores.length;
   if (share < 0.6) return { ok: false, reason: `Controla ${Math.round(share * 100)}% das províncias de ${def.name} (precisa de 60%)`, share };
   // prestige ≥ rivals of the same culture group that also could form it
   const ranking = prestigeRanking(ctx);
@@ -59,6 +76,12 @@ export function formNation(ctx: Ctx, stateId: StateId, nationId: string): StateI
   const st = ctx.s.states[stateId];
   const oldName = st.name;
   const newId = def.newStateId;
+  // union partners join the new empire
+  const joined: string[] = [];
+  for (const m of unionPartners(ctx, stateId, def.cultures)) {
+    joined.push(ctx.stateName(m));
+    annexState(ctx, m, stateId);
+  }
   renameState(ctx, stateId, newId);
   const ns = ctx.s.states[newId];
   ns.name = def.name;
@@ -82,7 +105,7 @@ export function formNation(ctx: Ctx, stateId: StateId, nationId: string): StateI
     }
   }
   ctx.s.stats.unifications++;
-  ctx.chronicle('nation.formed', [newId, stateId], `${oldName} proclama ${def.name}.`, { nation: nationId, from: stateId }, 3);
+  ctx.chronicle('nation.formed', [newId, stateId], `${oldName} proclama ${def.name}${joined.length ? `; ${joined.join(', ')} integram o novo Estado` : ''}.`, { nation: nationId, from: stateId }, 3);
   ctx.s.director.pendingTriggers.push({ kind: 'nation_formed', turn: ctx.turn, detail: nationId });
   return newId;
 }
@@ -93,6 +116,13 @@ export function releaseNation(ctx: Ctx, from: StateId, nationId: string): StateI
   if (!def) return undefined;
   const cores = nationCores(ctx, nationId).filter((p) => ctx.s.provinces[p].owner === from);
   if (!cores.length) return undefined;
+  // an existing state of that nation (e.g. Greece for the Greater Greece cause) receives the lands
+  const kin = ctx.liveStates().find((x) => x !== from && def.cultures.includes(ctx.s.states[x].primaryCulture) && (def.formableBy.includes(x) || ctx.s.states[x].formedNation === nationId) && !ctx.s.states[x].flags.rebel);
+  if (kin) {
+    for (const p of cores) transferProvince(ctx, p, kin);
+    ctx.chronicle('nation.released', [kin, from], `${ctx.stateName(from)} cede a ${ctx.stateName(kin)} as terras de ${def.name}.`, { nation: nationId, from, to: kin }, 3);
+    return kin;
+  }
   const id = ctx.exists(def.newStateId) ? undefined : def.newStateId;
   if (!id) {
     for (const p of cores) transferProvince(ctx, p, def.newStateId);
@@ -123,8 +153,69 @@ export function isUnification(ctx: Ctx, stateId: StateId, nationId: string): boo
   return nationCores(ctx, nationId).some((p) => ctx.s.provinces[p].owner === stateId && original.get(p) !== stateId && original.get(p) !== ctx.s.states[stateId]?.flags.renamed_from);
 }
 
+/** Unification "from above" (docs/03 § 5.5): minors of the same nation join a leading state by plebiscite. */
+export function peacefulUnification(ctx: Ctx): void {
+  const rng = ctx.rng('unify');
+  for (const x of ctx.liveStates()) {
+    const X = ctx.s.states[x];
+    if (X.tier === 'insurgent' || X.flags.rebel || X.tier === 'minor' || ctx.atWar(x) || X.overlord) continue;
+    const nats = ctx.content.nations.filter((n) => n.formable && n.plausibility >= 30 && (n.formableBy.includes(x) || (!n.formableBy.length && n.cultures.includes(X.primaryCulture))) && n.cultures.includes(X.primaryCulture));
+    if (!nats.length) continue;
+    const amb = ctx.isPlayer(x) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[x];
+    const wants = !!amb?.themes.includes('unification');
+    if (!wants || ctx.date.year < 1848) continue;
+    let done = 0;
+    for (const m of ctx.liveStates()) {
+      if (m === x || ctx.isPlayer(m) || done >= 1) continue;
+      const M = ctx.s.states[m];
+      if (M.tier !== 'minor' || M.flags.rebel || ctx.atWar(m) || !nats.some((n) => n.cultures.includes(M.primaryCulture))) continue;
+      if (M.government === 'theocracy' || M.government === 'confederation' || M.overlord) continue;
+      if (M.strategy?.align.some((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50)) continue;
+      const linked = ctx.neighbors(x).includes(m) || ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m));
+      if (!linked || ctx.relation(x, m) < 40 || X.prestige < M.prestige * 2) continue;
+      let national = 0;
+      for (const mid of M.movements) {
+        const mv = ctx.s.movements[mid];
+        if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture)) national = Math.max(national, mv.strength);
+      }
+      if (national < 55 && !(M.strategy?.align.includes(x) && national >= 40)) continue;
+      // a hostile great power guaranteeing the minor blocks the union
+      const blocked = ctx.s.diplomacy.treaties.some((t) => t.type === 'guarantee' && t.members[1] === m && t.members[0] !== x && ctx.relation(t.members[0], x) < 0);
+      if (blocked) continue;
+      const p = 0.015 + Math.max(0, national - 55) / 800 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.015 : 0);
+      if (!rng.chance(p)) continue;
+      done++;
+      if (ctx.isPlayer(x)) {
+        pushSystemEvent(ctx, x, {
+          id: `system.union_request.${m}`,
+          kind: 'opportunity',
+          title: `${M.name} pede a união`,
+          text: `Um plebiscito em ${M.name} aprova por ampla maioria a união com ${X.name}. Aceitar consolidará a causa nacional, mas outras potências podem ver nisso uma provocação.`,
+          image: 'parliament',
+          anchors: [m],
+          choices: [
+            { id: 'accept', label: 'Aceitar a união', effects: [['state.annex', m, x], ['state.prestige', 5], ['state.infamy', 5]] },
+            { id: 'decline', label: 'Recusar por prudência', effects: [], default: true },
+          ],
+        });
+        continue;
+      }
+      const leader = ctx.s.diplomacy.treaties.find((t) => t.type === 'confederation' && t.members.includes(m))?.leader;
+      const name = M.name;
+      annexState(ctx, m, x);
+      ctx.chronicle('nation.formed', [x, m], `Plebiscito: ${name} vota pela união com ${X.name}.`, { by: x, joined: m }, 3);
+      ctx.s.stats.unifications++;
+      if (leader && leader !== x && ctx.exists(leader) && ctx.relation(leader, x) < 30) {
+        grantCb(ctx, leader, x, 'treaty_violation', 36);
+        ctx.addRelation(leader, x, -20);
+      }
+    }
+  }
+}
+
 /** AI: form nations when possible (yearly check). Exotic nations are left to the player and the Director. */
 export function nationsYearly(ctx: Ctx): void {
+  peacefulUnification(ctx);
   for (const id of ctx.liveStates()) {
     if (ctx.isPlayer(id)) continue;
     const st: State = ctx.s.states[id];

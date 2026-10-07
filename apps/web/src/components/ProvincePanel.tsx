@@ -1,0 +1,126 @@
+import { useGame, useView } from '../game/GameContext';
+import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
+import { Meter, ShareBar, Tip } from './ui';
+import type { InvestmentKind } from '@mp/shared';
+
+export function ProvincePanel({ id }: { id: string }) {
+  const g = useGame();
+  const p = useView((e) => e.province(id), [id]);
+  if (!p) return <div className="pad quiet">Carregando província…</div>;
+  const occupied = p.controller !== p.owner;
+  return (
+    <div className="province">
+      <header className="ph">
+        <h2>{p.name}</h2>
+        <p className="modern">{p.modernName}</p>
+        <p className="owner">
+          <button className="link" onClick={() => g.setPanel({ kind: 'state', id: p.owner })}>
+            {p.ownerName}
+          </button>
+          {p.capitalOf && <span className="tag">capital</span>}
+          {occupied && (
+            <span className="neg">
+              {' '}
+              — ocupada por{' '}
+              <button className="link" onClick={() => g.setPanel({ kind: 'state', id: p.controller })}>
+                {p.controllerName}
+              </button>
+            </span>
+          )}
+        </p>
+        {p.cores.length > 0 && p.cores.some((c) => c.id !== p.owner) && <p className="small quiet">Reivindicada por {p.cores.map((c) => c.name).join(', ')}</p>}
+      </header>
+
+      <dl className="facts">
+        <div>
+          <dt>População</dt>
+          <dd>{pop(p.population)}</dd>
+        </div>
+        <div>
+          <dt>Produção</dt>
+          <dd>{n0(p.production)}</dd>
+        </div>
+        <div>
+          <dt>Terreno</dt>
+          <dd>{TERRAIN_PT[p.terrain] ?? p.terrain}</dd>
+        </div>
+        <div>
+          <dt>Porto</dt>
+          <dd>{p.port ? (p.seaZone ? `sim (${p.seaZone})` : 'sim') : 'não'}</dd>
+        </div>
+        <div>
+          <dt>Fortaleza</dt>
+          <dd>{p.fortLevel ? `nível ${p.fortLevel}` : 'nenhuma'}</dd>
+        </div>
+      </dl>
+
+      <h4>Cultura</h4>
+      <ShareBar items={p.cultures} />
+      <h4>Religião</h4>
+      <ShareBar items={p.religions} />
+
+      <h4>Economia e sociedade</h4>
+      <div className="meters">
+        <MeterRow label="Desenvolvimento" value={p.development} max={20} />
+        <MeterRow label="Indústria" value={p.industry} max={10} hint={`Teto atual: ${p.maxIndustry} (tecnologia industrial)`} />
+        <MeterRow label="Infraestrutura" value={p.infrastructure} max={5} />
+        <MeterRow label="Alfabetização" value={p.literacy} max={100} suffix="%" />
+        <MeterRow label="Agitação" value={p.unrest} max={100} tone={p.unrest > 40 ? 'bad' : 'ink'} />
+      </div>
+      {p.movements.length > 0 && (
+        <ul className="plain small">
+          {p.movements.map((m) => (
+            <li key={m.id}>
+              {m.name} <span className="quiet">({MOVEMENT_KIND_PT[m.kind] ?? m.kind}, força {m.strength})</span>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {p.isPlayer ? (
+        <>
+          <h4>Investimentos</h4>
+          <ul className="invest">
+            {p.investments.map((i) => (
+              <li key={i.kind}>
+                <span>{INVEST_PT[i.kind]}</span>
+                {i.inProgress !== undefined ? (
+                  <span className="quiet small">em obras, {i.inProgress} meses</span>
+                ) : (
+                  <Tip tip={i.blocked ? <span className="bd">{i.blocked}</span> : <span className="bd">Custa {n0(i.cost)} do tesouro.</span>}>
+                    <button className="btn small" disabled={!!i.blocked} onClick={() => g.act({ type: 'invest', kind: i.kind as InvestmentKind, province: p.id })}>
+                      Investir {n0(i.cost)}
+                    </button>
+                  </Tip>
+                )}
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <div className="row gap wrap">
+          <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: p.owner })}>
+            Ver {p.ownerName}
+          </button>
+          <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: p.owner })}>
+            Diplomacia
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function MeterRow(props: { label: string; value: number; max: number; suffix?: string; tone?: 'bad' | 'ink'; hint?: string }) {
+  const row = (
+    <div className="meter-row">
+      <span>{props.label}</span>
+      <Meter value={props.value} max={props.max} tone={props.tone} label={props.label} />
+      <span className="num">
+        {props.value}
+        {props.suffix ?? ''}
+      </span>
+    </div>
+  );
+  return props.hint ? <Tip tip={<span className="bd">{props.hint}</span>}>{row}</Tip> : row;
+}

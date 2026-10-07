@@ -10,7 +10,20 @@
     ],
     "include": [],
     "exclude": [
-      "PROV_NEUCHATEL"
+      "PROV_BERN",
+      "PROV_BOEMIA_DO_NORTE",
+      "PROV_GRAZ",
+      "PROV_INNSBRUCK",
+      "PROV_KLAGENFURT",
+      "PROV_LINZ",
+      "PROV_LUCERNE",
+      "PROV_LUXEMBOURG",
+      "PROV_METZ",
+      "PROV_NEUCHATEL",
+      "PROV_SALZBURG",
+      "PROV_STRASBOURG",
+      "PROV_VIENNA",
+      "PROV_ZURICH"
     ],
     "formableBy": [
       "PRU",
@@ -21,6 +34,35 @@
       "WUR"
     ],
     "plausibility": 60,
+    "formable": true
+  },
+  {
+    "id": "greater_germany",
+    "name": "Grande Alemanha",
+    "adjective": "alemão",
+    "newStateId": "DEU",
+    "color": "#5b6670",
+    "cultures": [
+      "german"
+    ],
+    "include": [
+      "PROV_BRUNN",
+      "PROV_PRAGUE"
+    ],
+    "exclude": [
+      "PROV_BERN",
+      "PROV_LUCERNE",
+      "PROV_LUXEMBOURG",
+      "PROV_METZ",
+      "PROV_STRASBOURG",
+      "PROV_ZURICH"
+    ],
+    "formableBy": [
+      "AUS",
+      "BAV",
+      "PRU"
+    ],
+    "plausibility": 35,
     "formable": true
   },
   {

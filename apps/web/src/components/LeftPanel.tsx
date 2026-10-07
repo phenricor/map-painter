@@ -1,0 +1,254 @@
+import { useState } from 'react';
+import { useGame } from '../game/GameContext';
+import { ambitionFromContent } from '../lib/content';
+import { n0, plural, toneOf } from '../lib/format';
+import { Meter, Tip } from './ui';
+
+export function LeftPanel() {
+  const g = useGame();
+  const [open, setOpen] = useState(true);
+  const alerts = useAlerts();
+  if (!open)
+    return (
+      <button className="left-tab" onClick={() => setOpen(true)} aria-label="Abrir painel de ambição e alertas">
+        <span>Ambição</span>
+        {alerts.length > 0 && <b className="count">{alerts.length}</b>}
+      </button>
+    );
+  return (
+    <aside className="left panel" aria-label="Ambição e alertas">
+      <button className="collapse" onClick={() => setOpen(false)} aria-label="Recolher painel" title="Recolher">
+        ‹
+      </button>
+      <AmbitionSection />
+      <section className="alerts">
+        <h3>Alertas</h3>
+        {alerts.length === 0 ? <p className="quiet">Nada exige sua atenção agora.</p> : <ul className="alert-list">{alerts}</ul>}
+      </section>
+      {g.advancing && <p className="quiet small">Avançando o tempo…</p>}
+    </aside>
+  );
+}
+
+function AmbitionSection() {
+  const g = useGame();
+  const active = g.views.ambitions.find((a) => a.status === 'active');
+  const achieved = g.views.ambitions.filter((a) => a.status === 'achieved');
+  const [choosing, setChoosing] = useState(false);
+  if (!active || choosing) return <DeclareAmbition onDone={() => setChoosing(false)} canCancel={!!active} />;
+  const a = active;
+  const behind = a.progress < a.expected - 0.1;
+  return (
+    <section className="ambition">
+      <h3>Ambição</h3>
+      <h2 className="amb-title">{a.title}</h2>
+      <Tip
+        tip={
+          <span className="bd">
+            Progresso {Math.round(a.progress * 100)}% · esperado para a data {Math.round(a.expected * 100)}%. Plausibilidade {a.plausibility}/100.
+            {a.deadline ? ` Prazo: ${a.deadline}.` : ''}
+          </span>
+        }
+      >
+        <span className="amb-progress">
+          <Meter value={a.progress * 100} marker={a.expected * 100} tone="gilt" label="Progresso da ambição" />
+          <span className={`small ${behind ? 'neg' : ''}`}>
+            {Math.round(a.progress * 100)}%{behind ? ' — atrás do esperado' : ''}
+          </span>
+        </span>
+      </Tip>
+      <ol className="milestones">
+        {a.milestones.map((m) => (
+          <li key={m.id} className={m.achieved ? 'done' : m.current ? 'current' : 'future'}>
+            <span className="ms-mark" aria-hidden>
+              {m.achieved ? '✓' : m.current ? '◆' : '◇'}
+            </span>
+            <div>
+              <span className="ms-title">{m.title}</span>
+              {m.achieved && <span className="ms-date"> — {m.achieved}</span>}
+              {m.current && (
+                <>
+                  <p className="ms-desc">{m.description}</p>
+                  {m.hint && <p className="ms-hint">{m.hint}</p>}
+                </>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+      {a.antagonists.length > 0 && (
+        <div className="antagonists">
+          <span className="label">Antagonistas</span>
+          {a.antagonists.map((x, i) => (
+            <button key={i} className="link" onClick={() => x.state && g.setPanel({ kind: 'state', id: x.state })}>
+              {x.name || x.state}
+              {x.attitude && <span className={`att ${toneOf(x.attitude)}`}> ({x.attitude})</span>}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="row gap">
+        <button className="btn small" onClick={() => g.setPanel({ kind: 'advisor' })}>
+          Falar com o Conselheiro
+        </button>
+        <button className="btn small ghost" onClick={() => setChoosing(true)}>
+          Trocar ambição
+        </button>
+      </div>
+      {achieved.length > 0 && <p className="quiet small">Alcançada: {achieved.map((x) => x.title).join('; ')}</p>}
+    </section>
+  );
+}
+
+function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
+  const g = useGame();
+  const me = g.playable.find((p) => p.id === g.views.top.player);
+  const [text, setText] = useState('');
+  const [sending, setSending] = useState(false);
+  const choose = async (id: string) => {
+    const amb = ambitionFromContent(id, g.views.top.player, g.views.top.dateShort);
+    if (!amb) return g.toast('Ambição não encontrada no conteúdo.', 'bad');
+    const r = await g.act({ type: 'ambition.set', ambition: amb });
+    if (r.ok) props.onDone();
+  };
+  const compile = async () => {
+    setSending(true);
+    try {
+      const r = await fetch('/api/llm/director/compile', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ request: { fn: 'director.compile', payload: { text, state: g.views.top.player, date: g.views.top.dateShort } } }),
+      });
+      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+      const j = (await r.json()) as { ambition?: unknown };
+      const amb = (j.ambition ?? j) as Parameters<typeof g.engine.validateAmbition>[0];
+      const v = await g.engine.validateAmbition(amb);
+      if (!v.ok) return g.toast(`O Diretor não conseguiu compilar a ambição: ${v.errors[0]}`, 'bad');
+      const res = await g.act({ type: 'ambition.set', ambition: amb });
+      if (res.ok) props.onDone();
+    } catch (e) {
+      g.toast(`Falha ao falar com o Diretor: ${(e as Error).message}`, 'bad');
+    } finally {
+      setSending(false);
+    }
+  };
+  return (
+    <section className="ambition declare">
+      <h3>Ambição</h3>
+      <p className="lede">Toda partida precisa de um roteiro. Declare o que {me?.name ?? 'seu Estado'} quer ser — o mundo vai reagir.</p>
+      <ul className="amb-choices">
+        {(me?.ambitions ?? []).map((a) => (
+          <li key={a.id}>
+            <button className="amb-choice" onClick={() => choose(a.id)}>
+              <span className="amb-choice-title">{a.title}</span>
+              <span className={`tag ${a.historical ? '' : 'alt'}`}>{a.historical ? 'histórica' : 'alternativa'}</span>
+              {a.text && <span className="amb-choice-text">{a.text}</span>}
+            </button>
+          </li>
+        ))}
+        {(me?.ambitions ?? []).length === 0 && <li className="quiet">Este Estado não tem ambições prontas.</li>}
+      </ul>
+      <label className="field">
+        <span>Escreva sua ambição</span>
+        <textarea rows={2} disabled={!g.llm.online || sending} value={text} onChange={(e) => setText(e.target.value)} placeholder="Ex.: uma Sardenha liberal que una a Itália sem guerra contra o Papa" />
+      </label>
+      {g.llm.online ? (
+        <button className="btn small" disabled={!text.trim() || sending} onClick={compile}>
+          {sending ? 'O Diretor está compilando…' : 'Enviar ao Diretor'}
+        </button>
+      ) : (
+        <p className="quiet small">Ambições livres exigem o servidor de IA. Escolha uma das prontas acima.</p>
+      )}
+      {props.canCancel && (
+        <button className="btn small ghost" onClick={props.onDone}>
+          Manter a ambição atual
+        </button>
+      )}
+    </section>
+  );
+}
+
+function useAlerts() {
+  const g = useGame();
+  const v = g.views;
+  const items: JSX.Element[] = [];
+  for (const w of v.wars.filter((w) => w.playerSide)) {
+    items.push(
+      <li key={`w${w.id}`} className="alert war">
+        <button className="link" onClick={() => g.setPanel({ kind: 'war', id: w.id })}>
+          <b>{w.name}</b>
+          <span className="small">
+            Placar {w.myScore > 0 ? '+' : ''}
+            {Math.round(w.myScore)} · {plural(w.months, 'mês', 'meses')}
+          </span>
+        </button>
+      </li>,
+    );
+  }
+  for (const e of v.events) {
+    items.push(
+      <li key={`e${e.uid}`} className="alert event">
+        <button className="link" onClick={() => g.openEvent(e.uid)}>
+          <b>{e.title}</b>
+          <span className="small">{e.expiresIn > 0 ? `Decidir em ${plural(e.expiresIn, 'mês', 'meses')}` : 'Decidir este mês'}</span>
+        </button>
+      </li>,
+    );
+  }
+  for (const m of v.incoming) {
+    items.push(
+      <li key={`m${m.id}`} className="alert msg">
+        <span>
+          <b>{m.fromName}</b>
+          <span className="msg-text">{m.text}</span>
+          <span className="small quiet">{m.expiresIn > 0 ? `Responder em ${plural(m.expiresIn, 'mês', 'meses')}` : 'Responder este mês'}</span>
+        </span>
+        <span className="row gap">
+          <button className="btn small" onClick={() => g.act({ type: 'diplo.reply', messageId: m.id, accept: true })}>
+            Aceitar
+          </button>
+          <button className="btn small ghost" onClick={() => g.act({ type: 'diplo.reply', messageId: m.id, accept: false })}>
+            Recusar
+          </button>
+        </span>
+      </li>,
+    );
+  }
+  for (const c of v.congresses.filter((c) => c.status === 'open')) {
+    items.push(
+      <li key={`c${c.id}`} className="alert congress">
+        <button className="link" onClick={() => g.setPanel({ kind: 'congress', id: c.id })}>
+          <b>Congresso de {c.city}</b>
+          <span className="small">
+            {c.topic} · rodada {c.round}/{c.rounds}
+            {c.member ? '' : ' · sem assento'}
+          </span>
+        </button>
+      </li>,
+    );
+  }
+  const t = v.top;
+  if (t.treasury < 0 || (t.debt > 0 && t.debt > Math.max(1, t.income) * 18)) {
+    items.push(
+      <li key="debt" className="alert debt">
+        <button className="link" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'economy' })}>
+          <b>{t.treasury < 0 ? 'Tesouro negativo' : 'Dívida pesada'}</b>
+          <span className="small">
+            Dívida {n0(t.debt)} · saldo {n0(t.monthlyNet)}/mês
+          </span>
+        </button>
+      </li>,
+    );
+  }
+  if (t.stability < -20) {
+    items.push(
+      <li key="stab" className="alert debt">
+        <button className="link" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'movements' })}>
+          <b>Estabilidade crítica</b>
+          <span className="small">Movimentos podem se levantar.</span>
+        </button>
+      </li>,
+    );
+  }
+  return items;
+}

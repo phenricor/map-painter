@@ -90,8 +90,10 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
   s.states[newId] = ns;
   st.dead = true;
   st.flags[`renamed_to`] = newId;
+  ns.flags.renamed_from = oldId;
   for (const pid of sortedIds(s.provinces)) {
     const p = s.provinces[pid];
+    if (p.owner === oldId && !s.stats.provincesChangedOwner.includes(pid)) s.stats.provincesChangedOwner.push(pid);
     if (p.owner === oldId) p.owner = newId;
     if (p.controller === oldId) p.controller = newId;
     if (p.capitalOf === oldId) p.capitalOf = newId;
