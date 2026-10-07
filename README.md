@@ -61,7 +61,7 @@ No celular, abra o endereço do servidor na rede local e use "Adicionar à tela 
 7. **Conselheiro:** pergunte qualquer coisa; ele responde com base no estado do mundo e sugere ações de um clique, sempre validadas pelo motor.
 8. **Modelo de IA:** escolha por função em Configurações (padrão: Opus no Diretor, Sonnet nas audiências) ou no seletor dentro de cada conversa; se a resposta demorar, o jogo oferece cancelar ou tentar com um modelo mais rápido.
 9. **Intervenção:** mude o mundo pedindo em palavras (empurrão, que prepara as condições, ou decreto, que faz acontecer) ou à mão pelo formulário. Tudo entra na Crônica e pode ser desfeito.
-10. **Diário:** Crônica anual em prosa, linha do tempo e a memória da campanha (o que a IA lembra entre chamadas).
+10. **Diário:** Crônica anual em prosa, linha do tempo, a memória da campanha (o que a IA lembra entre chamadas) e o **Registro da IA**: cada chamada com tempo, custo, resultado e o texto da conversa, guardado no save.
 
 ## Sugestões de recurso
 

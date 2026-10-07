@@ -35,7 +35,7 @@ export function LlmActivity() {
         }
       >
         <span className="chip llm-busy" role="status">
-          <Icon name="ai" /> {FN_PT[main.fn] ?? 'IA trabalhando'}… {secs}s
+          <Icon name="ai" /> <span className="chip-t">{FN_PT[main.fn] ?? 'IA trabalhando'}… </span>{secs}s
         </span>
       </Tip>
       {g.waitingLlm && dir && <WaitNotice secs={secs} />}

@@ -59,9 +59,13 @@ export class FakeBackend implements LlmBackend {
     await fakeDelay(spec.fn);
     const all = this.candidates(spec.fn);
     if (!all.length) throw new LlmCallError('no_fixture', `nenhuma fixture válida para ${spec.fn}`);
-    const text = spec.prompt.messages.map((m) => m.content).join('\n');
+    // audiences name the interlocutor's state in the system block ("… de Império Russo [RUS], em …")
+    const sys = spec.fn === 'audience' ? (spec.prompt.system ?? []).map((b) => (typeof b === 'string' ? b : b.text)) : [];
+    const text = [...sys, ...spec.prompt.messages.map((m) => m.content)].join('\n');
     // prefer fixtures recorded for the same state (e.g. compile "governando … [OTT]")
-    const want = promptState(text);
+    // audiences: the interlocutor's state, named where the character is introduced (memory notes may name others)
+    const who = spec.fn === 'audience' ? /Você interpreta [^\n]*?\[([A-Z]{3})\], em /.exec(text)?.[1] : undefined;
+    const want = who ?? promptState(text);
     const same = want ? all.filter((f) => fixtureState(f) === want) : [];
     const pool = same.length ? same : all;
     const key = `${spec.fn}|${same.length ? 'same' : 'all'}`;

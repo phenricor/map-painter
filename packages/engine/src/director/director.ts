@@ -46,15 +46,23 @@ export function directorMonthly(ctx: Ctx): void {
     return;
   }
   const scheduled = ctx.turn >= d.nextScheduledTurn;
-  const trigger = d.pendingTriggers.shift(); // max 1 extra call per turn (docs/04 § 4)
-  if (!scheduled && !trigger) return;
-  if (scheduled) d.nextScheduledTurn = ctx.turn + (PACE[ctx.s.settings.directorPace] ?? 3);
+  // Triggers are merged into one call and spaced by the pace (docs/DECISIONS.md "Ritmo do Diretor"): the briefing
+  // already covers everything since the last call, so a queue of triggers must not mean one call per month.
+  const lastCall = Number(ctx.s.worldFlags.director_last_trigger_call ?? -999);
+  const gap = ctx.bal.director.triggerGapMonths[ctx.s.settings.directorPace] ?? 2;
+  const triggerReady = d.pendingTriggers.length > 0 && ctx.turn - lastCall >= gap;
+  if (!scheduled && !triggerReady) return;
+  const triggers = d.pendingTriggers.splice(0); // all of them, into this one call
+  const trigger = triggers[0];
+  if (!scheduled) ctx.s.worldFlags.director_last_trigger_call = ctx.turn;
+  // a call (scheduled or triggered) restarts the clock of the scheduled one
+  d.nextScheduledTurn = ctx.turn + (PACE[ctx.s.settings.directorPace] ?? 3);
   if (!amb) return; // the Director serves an ambition; scripted events still run without one
   if (llmEnabled(ctx)) {
     const since = Number(ctx.s.worldFlags.director_last_call ?? 0);
     const briefing = buildBriefing(ctx, since);
     const id = `dir_${ctx.turn}_${hashString(briefing.dynamic).slice(0, 8)}`;
-    ctx.out.llmRequests.push({ id, fn: 'director.propose', turn: ctx.turn, payload: { briefing, trigger: trigger?.kind ?? 'agenda', model: ctx.s.settings.models.director } });
+    ctx.out.llmRequests.push({ id, fn: 'director.propose', turn: ctx.turn, payload: { briefing, trigger: triggers.length ? [...new Set(triggers.map((t) => t.kind))].join(', ') : 'agenda', model: ctx.s.settings.models.director } });
     ctx.s.worldFlags.director_pending = `${id}@${ctx.turn}`;
     ctx.s.worldFlags.director_last_call = ctx.turn;
   } else {

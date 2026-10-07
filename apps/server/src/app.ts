@@ -89,6 +89,18 @@ export function createApp(opts: AppOptions = {}) {
   const mode = !backend ? 'off' : backend.kind === 'fake' ? 'fake' : backend.kind === 'claude-cli' ? 'claude-cli' : 'live';
   const app = new Hono();
 
+  /** Telemetry for the client's AI log (kept in the save): model, cost, tokens, attempts and server time of a call. */
+  const usageHeaders = (c: Context, r: { model: string; attempts: number; usage: { usd: number; estimatedUsd?: number; input_tokens: number; output_tokens: number }[] }, t0: number) => {
+    const sum = (k: 'usd' | 'input_tokens' | 'output_tokens') => r.usage.reduce((a, u) => a + (Number(u[k]) || 0), 0);
+    const est = r.usage.reduce((a, u) => a + (Number(u.estimatedUsd) || 0), 0);
+    c.header('x-mp-model', r.model);
+    c.header('x-mp-attempts', String(r.attempts));
+    c.header('x-mp-usd', sum('usd').toFixed(6));
+    if (est) c.header('x-mp-usd-est', est.toFixed(6));
+    c.header('x-mp-tokens', `${sum('input_tokens')}/${sum('output_tokens')}`);
+    c.header('x-mp-ms', String(Date.now() - t0));
+    c.header('access-control-expose-headers', 'x-mp-model, x-mp-attempts, x-mp-usd, x-mp-usd-est, x-mp-tokens, x-mp-ms');
+  };
   const needLlm = (c: Context) => (backend ? null : c.json({ error: 'no_llm', message: 'Servidor sem ANTHROPIC_API_KEY (ou MP_FAKE_LLM=1).' }, 503));
 
   // ------------------------------------------------------------------ status
@@ -101,7 +113,9 @@ export function createApp(opts: AppOptions = {}) {
     if (no) return no;
     const b = await body(c);
     try {
+      const t0 = Date.now();
       const r = await directorPropose(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json({ proposal: r.value, model: r.model, attempts: r.attempts });
     } catch (e) {
       return fail(c, e);
@@ -124,7 +138,9 @@ export function createApp(opts: AppOptions = {}) {
     if (!context) return c.json({ error: 'bad_request', message: 'esperado { context } (GameHost.compileContext)' }, 400);
     try {
       const feedback = Array.isArray(b.feedback) ? (b.feedback as unknown[]).map(String) : undefined;
+      const t0 = Date.now();
       const r = await directorCompile(backend!, context, { feedback, instruction: typeof b.instruction === 'string' ? b.instruction : undefined }, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json({ ambition: draftToAmbition(r.value, context), draft: r.value, model: r.model });
     } catch (e) {
       return fail(c, e);
@@ -137,7 +153,9 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     if (!b.context) return c.json({ error: 'bad_request', message: 'esperado { context, history, message } (GameHost.audienceContext)' }, 400);
     try {
+      const t0 = Date.now();
       const r = await audienceReply(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined }, meta(c, b));
+      usageHeaders(c, r, t0);
       // an inclination only: the engine clamps it (clampAudienceReply) and decides acceptance
       return c.json(r.value);
     } catch (e) {
@@ -152,7 +170,9 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     if (!b.context) return c.json({ error: 'bad_request', message: 'esperado { context, message, menu } (GameHost.audienceContext + agendaMenu)' }, 400);
     try {
+      const t0 = Date.now();
       const r = await audienceFrame(backend!, { context: b.context as never, message: String(b.message ?? ''), menu: String(b.menu ?? ''), model: typeof b.model === 'string' ? b.model : undefined }, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);
@@ -164,7 +184,9 @@ export function createApp(opts: AppOptions = {}) {
     if (no) return no;
     const b = await body(c);
     try {
+      const t0 = Date.now();
       const r = await chronicleChapter(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json({ prose: r.value.prose, title: r.value.title, memory: r.value.memory ?? [] });
     } catch (e) {
       return fail(c, e);
@@ -176,7 +198,9 @@ export function createApp(opts: AppOptions = {}) {
     if (no) return no;
     const b = await body(c);
     try {
+      const t0 = Date.now();
       const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 6000) : undefined }, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json({ text: r.value.text, actions: r.value.actions ?? [], featureRequest: r.value.featureRequest });
     } catch (e) {
       return fail(c, e);
@@ -189,11 +213,13 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     try {
       const history = Array.isArray(b.history) ? (b.history as { who: string; text: string }[]).slice(-6).map((t) => ({ who: t.who === 'director' ? ('director' as const) : ('player' as const), text: String(t.text ?? '').slice(0, 1200) })) : [];
+      const t0 = Date.now();
       const r = await directorIntervene(
         backend!,
         { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), mode: b.mode === 'decree' ? 'decree' : 'nudge', request: String(b.request ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined },
         meta(c, b),
       );
+      usageHeaders(c, r, t0);
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);
@@ -205,7 +231,9 @@ export function createApp(opts: AppOptions = {}) {
     if (no) return no;
     const b = await body(c);
     try {
+      const t0 = Date.now();
       const r = await directorRetcon(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);

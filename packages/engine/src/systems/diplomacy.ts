@@ -380,6 +380,8 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   parts.favores = favors;
   parts.ameaca = action === 'non_aggression' || action === 'demand_province' || action === 'demand_tribute' || action === 'sphere' ? 0 : -threat;
   parts.audiencia = offset;
+  // a deal the interlocutor himself proposed in an audience (counter-offer) starts closer to yes
+  if (params.counterOffer === true && !impossible) parts.contraproposta = ctx.bal.audience.counterOfferBonus;
   const S = Object.values(parts).reduce((a, b) => a + b, 0);
   return { S: Math.round(S), T: impossible ? 999 : T, parts, impossible: impossible || T >= 999, reason: reason ?? (T >= 999 ? 'Inegociável.' : undefined) };
 }

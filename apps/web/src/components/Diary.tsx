@@ -4,8 +4,9 @@ import { CHRONICLE_KIND_PT, CHRONICLE_KIND_ICON } from '../lib/format';
 import { CongressCard } from './RightPanel';
 import { Empty, Modal, Tabs } from './ui';
 import { Icon } from './icons';
+import { AiLogView } from './AiLogView';
 
-type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory';
+type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory' | 'ai';
 
 export function Diary() {
   const g = useGame();
@@ -18,6 +19,7 @@ export function Diary() {
           { id: 'timeline', label: 'Linha do tempo' },
           { id: 'congresses', label: 'Congressos' },
           { id: 'memory', label: 'Memória' },
+          { id: 'ai', label: 'Registro da IA', icon: 'ai' },
         ]}
         value={tab}
         onChange={setTab}
@@ -27,6 +29,7 @@ export function Diary() {
         {tab === 'timeline' && <Timeline />}
         {tab === 'congresses' && <Congresses />}
         {tab === 'memory' && <Memory />}
+        {tab === 'ai' && <AiLogView />}
       </div>
     </Modal>
   );

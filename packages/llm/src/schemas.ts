@@ -146,6 +146,16 @@ export const CounterproposalSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('military_access') }),
 ]);
 
+/** Open audience agenda: the player's words framed as up to three ordinary asks (the engine judges them). */
+export const AGENDA_ACTIONS = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate'] as const;
+export const AgendaAskSchema = z.strictObject({
+  action: z.enum(AGENDA_ACTIONS),
+  province: z.string().optional(),
+  price: z.number().min(0).optional(),
+  level: z.enum(['confederation', 'personal_union', 'annex']).optional(),
+  terms: z.enum(['title', 'plebiscite']).optional(),
+});
+export type AgendaAsk = z.infer<typeof AgendaAskSchema>;
 export const AudienceReplySchema = z.strictObject({
   reply: z.string().min(1).refine(maxWords(120), { message: 'resposta com mais de 120 palavras' }),
   delta: z.number().int().min(-5).max(5),
@@ -156,6 +166,8 @@ export const AudienceReplySchema = z.strictObject({
   argumentTags: z.array(z.string().max(60)).max(6),
   memory: MemoryList.optional(),
   featureRequest: FeatureRequestSchema.optional(),
+  /** a different deal the interlocutor would rather sign (not something asked in exchange): the player may switch to it */
+  counterOffer: AgendaAskSchema.optional(),
 });
 export type AudienceReply = z.infer<typeof AudienceReplySchema>;
 
@@ -235,16 +247,6 @@ export const InterventionSchema = z.strictObject({
 });
 export type Intervention = z.infer<typeof InterventionSchema>;
 
-/** Open audience agenda: the player's words framed as up to three ordinary asks (the engine judges them). */
-export const AGENDA_ACTIONS = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate'] as const;
-export const AgendaAskSchema = z.strictObject({
-  action: z.enum(AGENDA_ACTIONS),
-  province: z.string().optional(),
-  price: z.number().min(0).optional(),
-  level: z.enum(['confederation', 'personal_union', 'annex']).optional(),
-  terms: z.enum(['title', 'plebiscite']).optional(),
-});
-export type AgendaAsk = z.infer<typeof AgendaAskSchema>;
 export const AgendaFrameSchema = z.strictObject({
   summary: z.string().min(1).max(240),
   asks: z.array(AgendaAskSchema).max(3),

@@ -84,14 +84,15 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
       // the engine picks the ids the whole conversation mentions; every call is stateless
       const said = [...history.filter((m) => m.who === 'player').map((m) => m.text), q].join(' ');
       const ctx = await g.engine.interventionContext(said);
-      const r = await fetch('/api/llm/director/intervene', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ briefing: ctx.briefing, menu: ctx.menu, mode, request: q, history, model: useModelId }),
+      const { data: rep, id: logId } = await g.aiFetch<Reply>({
+        fn: 'director.intervene',
+        url: '/api/llm/director/intervene',
+        body: { briefing: ctx.briefing, menu: ctx.menu, mode, request: q, history, model: useModelId },
         signal,
+        prompt: q,
+        topic: mode,
       });
-      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const rep = (await r.json()) as Reply;
+      g.patchAi(logId, { reply: rep.reply, result: `${rep.ops.length} mudança(s), ${rep.effects.length} efeito(s), ${rep.consequences.length} consequência(s)${rep.question ? '; pergunta de volta' : ''}` });
       setChat((c) => [...c, { who: 'director', text: rep.reply }]);
       setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: q } : null);
       const has = rep.ops.length + rep.effects.length + rep.consequences.length > 0;
@@ -130,6 +131,7 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
       memory: prop.reply.memory,
     });
     await g.refresh();
+    g.logAi({ fn: 'director.intervene.close', outcome: r.ok ? 'ok' : 'error', topic: prop.mode, prompt: prop.request, result: `${r.ok ? 'aplicada' : 'recusada'}: ${r.text} (${ops.length} mudança(s), ${effects.length} efeito(s), ${cons.length} consequência(s) confirmadas)` });
     g.toast(r.text, r.ok ? 'good' : 'bad');
     if (r.ok) {
       setChat((c) => [...c, { who: 'director', text: 'Aplicado. A Crônica registrou.' }]);

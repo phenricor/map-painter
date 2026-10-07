@@ -1,18 +1,18 @@
-# Autorun 2026-10-07 — repeat
+# Autorun 2026-10-07
 
-Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 114 s
+Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 106 s
 
 | Critério | Resultado |
 |---|---|
 | A2 dinamismo (≥6 guerras, ≥3 ondas, ≥1 unificação/dissolução, ≥2 mudanças de regime em TODAS) | OK |
 | A3 sem bola de neve (≤45% das províncias) | OK (máx 38.6%) |
 | A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | OK |
-| A9 desempenho (turno <150 ms, ano <3 s) | OK (máx turno 118 ms, ano 654 ms) |
+| A9 desempenho (turno <150 ms, ano <3 s) | OK (máx turno 102 ms, ano 602 ms) |
 
 
 ## Médias
 
-Guerras 90.2 (duração média 8.7 meses) · revoluções 17.3 · ondas 5 · unificações 11.5 · dissoluções 22 · mudanças de regime 32.1 · congressos 8.3 (bem-sucedidos 8.2) · falências 8.8 · províncias que trocaram de dono 33.5% · 12.1 ms/turno
+Guerras 90.2 (duração média 8.7 meses) · revoluções 17.3 · ondas 5 · unificações 11.5 · dissoluções 22 · mudanças de regime 32.1 · congressos 8.3 (bem-sucedidos 8.2) · falências 8.8 · províncias que trocaram de dono 33.5% · 11.3 ms/turno
 
 ## Por execução
 

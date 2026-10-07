@@ -96,6 +96,17 @@ interface Reply {
   promiseDetected?: { summary: string; condition?: unknown };
   memory?: { scope: string; text: string }[];
   featureRequest?: FeatureRequestV;
+  counterOffer?: { action: string; province?: string; price?: number; level?: string; terms?: string };
+}
+
+interface CounterView {
+  topic: DiploActionKind;
+  params: Record<string, unknown>;
+  label: string;
+  S: number;
+  T: number;
+  ok: boolean;
+  reason?: string;
 }
 
 export function Audience({ target }: { target: string }) {
@@ -155,12 +166,16 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [agenda, setAgenda] = useState<AgendaDraft | null>(null);
   const [agendaParams, setAgendaParams] = useState<Record<string, unknown> | null>(null);
   const [framing, setFraming] = useState(false);
+  const [counter, setCounter] = useState<CounterView | null>(null);
+  const [taken, setTaken] = useState<CounterView | null>(null);
+  const keepSession = useRef(false);
   const [province, setProvince] = useState('');
   const [price, setPrice] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
   const cessions = useView((e) => (topic === 'buy_province' ? e.cessionOptions(target) : Promise.resolve([])), [target, topic]);
-  const params: Record<string, unknown> =
-    topic === 'buy_province'
+  const params: Record<string, unknown> = taken && taken.topic === topic
+    ? taken.params
+    : topic === 'buy_province'
       ? { province, price }
       : topic === 'request_independence'
         ? { price }
@@ -196,12 +211,33 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   }, [topic, cessions, province]);
   useEffect(() => {
     g.engine.audienceScore(target, topic, params).then(setBase);
-  }, [g.engine, target, topic, province, price, level, terms, agendaParams, agenda]);
+  }, [g.engine, target, topic, province, price, level, terms, agendaParams, agenda, taken]);
   useEffect(() => {
-    setSession(0);
+    // accepting their counter-offer keeps what was won in the conversation; a manual switch starts over
+    if (keepSession.current) keepSession.current = false;
+    else {
+      setSession(0);
+      setTaken(null);
+    }
     setAgenda(null);
     setAgendaParams(null);
   }, [topic]);
+  const acceptCounter = () => {
+    if (!counter) return;
+    // their own proposal: what was won in the conversation carries over, a bad start on the old agenda does not
+    keepSession.current = counter.topic !== topic;
+    if (session < 0) setSession(0);
+    setTaken(counter);
+    const cp = counter.params as { level?: typeof level; terms?: typeof terms; province?: string; price?: number };
+    if (cp.level) setLevel(cp.level);
+    if (cp.terms) setTerms(cp.terms);
+    if (cp.province) setProvince(cp.province);
+    if (cp.price !== undefined) setPrice(cp.price);
+    setTopic(counter.topic);
+    setAsks([]);
+    setChosen([]);
+    setCounter(null);
+  };
   useEffect(() => {
     if (!integration || history.length) return;
     const cur = integration.levels.find((l) => l.level === level);
@@ -234,15 +270,17 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       const context = await g.engine.audienceContext(target, 'open_agenda', character, {});
       const menu = await g.engine.agendaMenu(target);
       setNames(Object.fromEntries([...context.playerProvinces, ...context.provinces].map((p) => [p.id, p.name])));
-      const r = await fetch('/api/llm/audience/frame', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ context, message, menu, model: routineModel }),
+      const { data: f, id } = await g.aiFetch<{ summary: string; asks: Parameters<typeof g.engine.agendaPreview>[1]; question?: string; featureRequest?: FeatureRequestV }>({
+        fn: 'audience.frame',
+        url: '/api/llm/audience/frame',
+        body: { context, message, menu, model: routineModel },
         signal,
+        prompt: message,
+        target,
+        topic: 'open_agenda',
       });
-      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const f = (await r.json()) as { summary: string; asks: Parameters<typeof g.engine.agendaPreview>[1]; question?: string; featureRequest?: FeatureRequestV };
       const preview = await g.engine.agendaPreview(target, f.asks ?? []);
+      g.patchAi(id, { reply: [f.summary, f.question].filter(Boolean).join(' — '), result: preview.impossible ? `pauta impossível: ${preview.reason}` : `pauta ${preview.items.map((i) => i.label).join(' + ')} (${preview.S}/${preview.T})` });
       setAgenda({ message, summary: f.summary, question: f.question, featureRequest: f.featureRequest, ...preview });
     } catch (e) {
       setText(message);
@@ -282,27 +320,34 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       const context = await g.engine.audienceContext(target, topic, character, params);
       if (modelOverride) context.model = modelOverride as never;
       setNames(Object.fromEntries([...context.playerProvinces, ...context.provinces].map((p) => [p.id, p.name])));
-      const r = await fetch('/api/llm/audience', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ context, history: prior, message, mood }),
+      const { data: rep, id: logId } = await g.aiFetch<Reply>({
+        fn: 'audience',
+        url: '/api/llm/audience',
+        body: { context, history: prior, message, mood },
         signal,
+        prompt: message,
+        target,
+        topic,
       });
-      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const rep = (await r.json()) as Reply;
       const cl = await g.engine.clampAudienceReply(target, topic, rep.delta, rep.argumentTags ?? [], session);
+      g.patchAi(logId, {
+        reply: rep.reply,
+        result: `inclinação ${rep.delta >= 0 ? '+' : ''}${rep.delta} → ${cl.delta >= 0 ? '+' : ''}${cl.delta} pelo motor${cl.repeated ? ' (argumento repetido)' : ''}; humor ${rep.mood}${rep.asks?.length ? `; pedidos: ${rep.asks.length}` : ''}${rep.counterOffer ? `; contraproposta: ${rep.counterOffer.action}` : ''}`,
+      });
       setSession((s) => s + cl.delta);
       setTags((t) => [...new Set([...t, ...(rep.argumentTags ?? [])])]);
       setMood(rep.mood);
       setReason(cl.repeated ? 'Ele já ouviu esse argumento.' : rep.reason);
       if (rep.promiseDetected) setPromise(rep.promiseDetected);
       if (rep.asks?.length) {
-        setAsks(rep.asks.slice(0, 4));
+        setAsks(rep.asks.filter((a) => !(rep.counterOffer && a.kind === 'treaty' && a.type === rep.counterOffer.action)).slice(0, 4));
         setChosen([]);
       }
       if (rep.memory?.length) setNotes((n) => [...n, ...rep.memory!].slice(-4));
       setHistory([...h, { who: 'them', text: rep.reply }]);
       setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: message } : null);
+      const co = rep.counterOffer ? await g.engine.counterOffer(target, rep.counterOffer) : null;
+      setCounter(co && !(taken && co.topic === taken.topic) ? (co as CounterView) : null);
     } catch (e) {
       setHistory(prior);
       setText(message);
@@ -312,7 +357,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       setSending(false);
     }
   };
-  const apply = (conclude: boolean) =>
+  const apply = async (conclude: boolean) => {
+    const r = await applyNow(conclude);
+    g.logAi({ fn: 'audience.close', outcome: 'ok', target, topic, result: `${conclude ? 'fechar acordo' : 'encerrar'}: ${r.text}${concessions.length && conclude ? ` (contrapartidas: ${concessions.length})` : ''}` });
+    return r;
+  };
+  const applyNow = (conclude: boolean) =>
     g.act({
       type: 'audience.apply',
       target,
@@ -371,7 +421,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             <ModelPicker fn="audience" disabled={sending} />
             <label className="field">
               <span>Pauta</span>
-              <select value={topic} onChange={(e) => setTopic(e.target.value as DiploActionKind)} disabled={history.length > 0}>
+              <select value={topic} onChange={(e) => setTopic(e.target.value as DiploActionKind)} disabled={sending || framing} title={history.length ? 'Trocar de pauta no meio da conversa zera o convencimento acumulado' : undefined}>
                 {(topics ?? []).map((t) => (
                   <option key={t.id} value={t.id} disabled={!t.ok}>
                     {TOPIC_PT[t.id] ?? t.id}
@@ -405,7 +455,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
               <>
                 <label className="field">
                   <span>Forma</span>
-                  <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)} disabled={history.length > 0}>
+                  <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)} disabled={sending}>
                     {integration.levels.map((l) => (
                       <option key={l.level} value={l.level} disabled={!l.ok}>
                         {l.label}
@@ -418,7 +468,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                 {level === 'annex' && (
                   <label className="field">
                     <span>Termos</span>
-                    <select value={terms} onChange={(e) => setTerms(e.target.value as typeof terms)} disabled={history.length > 0}>
+                    <select value={terms} onChange={(e) => setTerms(e.target.value as typeof terms)} disabled={sending}>
                       {(integration.levels.find((l) => l.level === 'annex')?.terms ?? []).map((t) => (
                         <option key={t.terms} value={t.terms} disabled={!t.ok}>
                           {t.terms === 'plebiscite' ? 'Plebiscito (o povo decide; pode rejeitar)' : `Abdicação com título e renda (${integration.cost})`}
@@ -480,6 +530,20 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             {base?.impossible && <p className="small neg">Fora de cogitação: {base.reason ?? 'inegociável.'}</p>}
             {base && !base.impossible && <STBar S={base.S + session + offer.value} T={base.T} parts={{ ...base.parts, ...(offer.value ? { contrapartidas: offer.value } : {}) }} label={session ? `sessão ${session > 0 ? '+' : ''}${session}` : undefined} />}
             {fr && <FeatureRequestNote key={fr.asked} fr={fr.fr} source="audience" playerText={fr.asked} />}
+            {counter && (
+              <div className="counter-card">
+                <p className="small">
+                  <Icon name="handshake" /> <b>Contraproposta:</b> {counter.label.charAt(0).toUpperCase() + counter.label.slice(1)}
+                  {counter.ok ? <span className="quiet"> — posição {counter.S}/{counter.T}{counter.S >= counter.T ? ', aceitaria agora' : ''}</span> : <span className="neg"> — {counter.reason}</span>}
+                </p>
+                {counter.ok && (
+                  <button className="btn small" onClick={acceptCounter} disabled={sending}>
+                    Aceitar contraproposta
+                  </button>
+                )}
+              </div>
+            )}
+            {taken && taken.topic === topic && <p className="small quiet">Pauta trocada pela contraproposta deles: o que a conversa conquistou foi mantido, o que perdeu na pauta anterior, não.</p>}
             {asks.length > 0 && (
               <div className="asks">
                 <p className="small">

@@ -160,16 +160,16 @@ function AdvisorPanel() {
       // every call is stateless: the briefing (with campaign memory) is rebuilt and the last exchange is quoted
       const [briefing, menu] = await Promise.all([g.engine.briefing(), g.engine.advisorMenu()]);
       const context = prior.length ? `Conversa anterior com o Conselheiro:\n${prior.map((m) => `${m.who === 'me' ? 'Soberano' : 'Conselheiro'}: ${m.text}`).join('\n')}\n\nPergunta atual: ` : '';
-      const r = await fetch('/api/llm/director/advisor', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ briefing, question: context + q, model: useModelId, menu }),
+      const { data: j, id } = await g.aiFetch<{ text?: string; actions?: unknown[]; featureRequest?: FeatureRequestV }>({
+        fn: 'director.advisor',
+        url: '/api/llm/director/advisor',
+        body: { briefing, question: context + q, model: useModelId, menu },
         signal,
+        prompt: q,
       });
-      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const j = (await r.json()) as { text?: string; actions?: unknown[]; featureRequest?: FeatureRequestV };
       // the engine validates every suggestion; the player decides with one click
       const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
+      g.patchAi(id, { reply: String(j.text ?? ''), result: `${actions.length} sugestão(ões) de ação${j.featureRequest ? '; sugestão de recurso' : ''}` });
       setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions, featureRequest: j.featureRequest, asked: q }]);
     } catch (e) {
       setChat((c) => c.slice(0, -1));

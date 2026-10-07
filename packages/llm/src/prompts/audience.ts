@@ -3,7 +3,7 @@ import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
 import { memoryInstruction } from './memory';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'audience.system/v4';
+export const PROMPT_VERSION = 'audience.system/v5';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -49,6 +49,7 @@ Depois preencha o objeto de saída: \`delta\` de -5 a +5 (sua inclinação após
 Você não decide o resultado da negociação; apenas sua inclinação.
 
 Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type: "non_aggression" | "military_access" | "guarantee" | "defensive_pact" | "alliance" | "customs_union", months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto. Nunca peça o que já existe entre os dois Estados (veja "Laços atuais").
+\`asks\` é só o que você quer RECEBER do enviado em troca de aceitar a pauta. Se, em vez da pauta, você estiver disposto a assinar OUTRO acordo (ex.: recusa a aliança mas aceitaria um pacto de não agressão), não o coloque em \`asks\`: preencha \`counterOffer\` com esse acordo — { action: "alliance" | "defensive_pact" | "non_aggression" | "military_access" | "customs_union" | "dynastic_marriage" | "guarantee" | "join_war" | "buy_province" | "request_independence" | "integrate", province?, price?, level?, terms? } — e diga-o na fala. Só ofereça o que você de fato aceitaria agora.
 \`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
 Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.
 

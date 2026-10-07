@@ -65,12 +65,12 @@ export function TopBar() {
       <div className="tb-chips">
         {g.views.wars.filter((w) => w.playerSide).length > 0 && (
           <button className="chip war-chip" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'military' })} title="Abrir suas guerras (Estado → Militar)">
-            <Icon name="war" /> Em guerra ({g.views.wars.filter((w) => w.playerSide).length})
+            <Icon name="war" /> <span className="chip-t">Em guerra </span>({g.views.wars.filter((w) => w.playerSide).length})
           </button>
         )}
         {g.llm.checked && !g.llm.online && (
           <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
-            <span className="chip"><Icon name="ai" /> IA offline</span>
+            <span className="chip"><Icon name="ai" /> <span className="chip-t">IA </span>offline</span>
           </Tip>
         )}
         <LlmActivity />
@@ -87,11 +87,12 @@ export function TopBar() {
           </button>
         ) : (
           <>
-            <button className="btn" onClick={() => g.advance('year')} title="Avança até 12 meses; para em eventos com escolha">
-              Avançar 12 meses
+            <button className="btn tb-year" onClick={() => g.advance('year')} title="Avança até 12 meses; para em eventos com escolha">
+              <span className="long">Avançar </span>12 meses
             </button>
-            <button className="btn" onClick={() => g.advance('until')} title="Tecla Enter">
-              Avançar até algo acontecer <kbd>Enter</kbd>
+            <button className="btn" onClick={() => g.advance('until')} title="Avançar até algo acontecer (tecla Enter)">
+              <span className="long">Avançar até algo acontecer</span>
+              <span className="short">Até algo acontecer</span> <kbd>Enter</kbd>
             </button>
           </>
         )}

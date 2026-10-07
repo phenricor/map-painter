@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LlmRequest, PlayerAction } from '@mp/shared';
 import type { Engine } from '../engineClient';
+import { AI_LOG_MAX, clip, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
 
 export interface Views {
@@ -59,6 +60,12 @@ interface GameCtx {
   /** the advance is waiting for a Director answer that would otherwise expire */
   waitingLlm: boolean;
   skipLlmWait: () => void;
+  /** AI log: every LLM call of this game (saved with it) */
+  aiLog: () => AiLogEntry[];
+  aiRev: number;
+  logAi: (e: Omit<AiLogEntry, 'id' | 'turn' | 'date' | 'at'> & Partial<Pick<AiLogEntry, 'turn' | 'date' | 'at'>>) => string;
+  patchAi: (id: string, extra: Partial<AiLogEntry>) => void;
+  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string }) => Promise<{ data: T; id: string }>;
   toasts: Toast[];
   toast: (text: string, tone?: Toast['tone']) => void;
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
@@ -134,7 +141,7 @@ export async function fetchViews(engine: Engine): Promise<Views> {
 
 const DEFAULT_MODELS = { director: 'claude-opus-5-5', audience: 'claude-sonnet-5-5', chronicle: 'claude-opus-5-5', routine: 'claude-haiku-4-5', advisor: 'claude-opus-5-5' } as const;
 
-export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; onExit: () => void; children: ReactNode }) {
+export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; aiLog?: AiLogEntry[]; onExit: () => void; children: ReactNode }) {
   const { engine } = props;
   const [views, setViews] = useState<Views>(props.initial);
   const [rev, setRev] = useState(0);
@@ -161,6 +168,51 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   /** usage key for /api/usage (the engine does not expose a game id to the UI yet: player state) */
   const gameKey = useRef(props.initial.top.player);
   gameKey.current = views.top.player;
+
+  // ------------------------------------------------------------- AI log (kept in the save, outside the engine state)
+  const aiLogRef = useRef<AiLogEntry[]>(props.aiLog ?? []);
+  const [aiRev, setAiRev] = useState(0);
+  const viewsRef = useRef(views);
+  viewsRef.current = views;
+  const aiSeq = useRef(0);
+  const logAi = useCallback((e: Omit<AiLogEntry, 'id' | 'turn' | 'date' | 'at'> & Partial<Pick<AiLogEntry, 'turn' | 'date' | 'at'>>): string => {
+    const id = `ai${Date.now().toString(36)}${(aiSeq.current++).toString(36)}`;
+    const top = viewsRef.current.top;
+    const entry: AiLogEntry = { turn: top.turn, date: top.date, at: new Date().toISOString(), ...e, id, prompt: clip(e.prompt), reply: clip(e.reply), result: clip(e.result) };
+    aiLogRef.current = [...aiLogRef.current, entry].slice(-AI_LOG_MAX);
+    setAiRev((r) => r + 1);
+    return id;
+  }, []);
+  const patchAi = useCallback((id: string, extra: Partial<AiLogEntry>) => {
+    aiLogRef.current = aiLogRef.current.map((x) => (x.id === id ? { ...x, ...extra, reply: clip(extra.reply ?? x.reply), result: clip(extra.result ?? x.result) } : x));
+    setAiRev((r) => r + 1);
+  }, []);
+  /** fetch to an /api/llm route, timed and logged; throws on failure (logged as error or aborted). */
+  const aiFetch = useCallback(
+    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number }): Promise<{ data: T; id: string }> => {
+      const t0 = o.started ?? Date.now();
+      const base = { fn: o.fn, at: new Date(t0).toISOString(), prompt: o.prompt, target: o.target, topic: o.topic };
+      let meta: Partial<AiLogEntry> = {};
+      let failed: string | undefined;
+      try {
+        const r = await fetch(o.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify(o.body), signal: o.signal });
+        meta = usageFromHeaders(r);
+        if (!r.ok) {
+          failed = ((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`;
+          throw new Error(failed);
+        }
+        const data = (await r.json()) as T;
+        return { data, id: logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: 'ok' }) };
+      } catch (e) {
+        const aborted = (e as { name?: string }).name === 'AbortError';
+        const id = logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: aborted ? 'aborted' : 'error', error: aborted ? undefined : (failed ?? (e as Error).message) });
+        if (e && typeof e === 'object') (e as { aiLogId?: string }).aiLogId = id;
+        throw e;
+      }
+    },
+    [logAi],
+  );
+  const aiLogFile = useCallback(() => ({ version: 1 as const, entries: aiLogRef.current }), []);
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'neutral') => {
     if (!text) return;
@@ -252,44 +304,66 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const audienceRef = useRef<string | null>(null);
   const openNextEventRef = useRef<((v: Views) => void) | null>(null);
   const stopWait = useRef<(() => void) | null>(null);
+  // time the month was held waiting for a request, and requests dropped by "Seguir sem esperar"
+  const blockedMs = useRef(new Map<string, number>());
+  const skippedIds = useRef(new Set<string>());
+  const reqLogId = useRef(new Map<string, string>());
   const runLlm = useCallback(
-    async (req: LlmRequest, signal: AbortSignal) => {
+    async (req: LlmRequest, signal: AbortSignal, started: number) => {
+      const payload = req.payload as { trigger?: string; year?: number; model?: string };
+      const prompt = req.fn === 'director.propose' ? `gatilho: ${payload.trigger ?? 'agenda'}` : req.fn === 'chronicle.chapter' ? `capítulo de ${payload.year}` : undefined;
       try {
-        const r = await fetch(`/api/llm/${req.fn.replace(/\./g, '/')}`, {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current },
-          body: JSON.stringify({ request: req }),
+        const { data: j, id } = await aiFetch<{ proposal?: { opportunities?: { title?: string }[]; complications?: { title?: string }[] }; prose?: string; title?: string; result?: unknown; memory?: { scope: string; text: string }[] }>({
+          fn: req.fn,
+          url: `/api/llm/${req.fn.replace(/\./g, '/')}`,
+          body: { request: req },
           signal,
+          prompt,
+          started,
         });
-        if (!r.ok) throw new Error(String(r.status));
-        const j = (await r.json()) as { proposal?: unknown; prose?: string; result?: unknown; memory?: { scope: string; text: string }[] };
+        let result = '';
+        let reply = '';
         if (req.fn === 'director.propose') {
-          await engine.act({ type: 'director.proposal', requestId: req.id, proposal: j.proposal ?? j.result ?? j });
+          const p = j.proposal ?? (j.result as typeof j.proposal) ?? (j as unknown as typeof j.proposal);
+          reply = [...(p?.opportunities ?? []).map((o) => `+ ${o.title}`), ...(p?.complications ?? []).map((c) => `− ${c.title}`)].join('\n');
+          result = (await engine.act({ type: 'director.proposal', requestId: req.id, proposal: p })).text;
         } else if (req.fn === 'chronicle.chapter') {
-          const year = Number((req.payload as { year?: number }).year ?? 0);
+          const year = Number(payload.year ?? 0);
           const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
-          if (year && prose) await engine.act({ type: 'chronicle.prose', year, prose, memory: Array.isArray(j.memory) ? j.memory : undefined });
+          reply = j.title ? String(j.title) : prose.slice(0, 200);
+          if (year && prose) result = (await engine.act({ type: 'chronicle.prose', year, prose, memory: Array.isArray(j.memory) ? j.memory : undefined })).text;
         }
-      } catch {
-        if (req.fn === 'director.propose') await engine.act({ type: 'llm.timeout', requestId: req.id });
+        reqLogId.current.set(req.id, id);
+        patchAi(id, { reply, result, blockedMs: blockedMs.current.get(req.id) });
+      } catch (e) {
+        const id = (e as { aiLogId?: string }).aiLogId;
+        const skipped = skippedIds.current.has(req.id);
+        if (id) reqLogId.current.set(req.id, id);
+        if (req.fn === 'director.propose') {
+          const r = await engine.act({ type: 'llm.timeout', requestId: req.id });
+          if (id) patchAi(id, { outcome: skipped ? 'skipped' : undefined, result: r.text, blockedMs: blockedMs.current.get(req.id) });
+        }
       }
+      skippedIds.current.delete(req.id);
       const v = await refresh();
       void updateUsage();
       // a proposal that lands between turns opens its event right away (during an advance, the loop does it)
       if (!busyRef.current && !eventOpenRef.current && !audienceRef.current && v.events.length) openNextEventRef.current?.(v);
     },
-    [engine, refresh, updateUsage],
+    [engine, refresh, updateUsage, aiFetch, patchAi],
   );
   const handleLlm = useCallback(
     (reqs: LlmRequest[]) => {
       for (const req of reqs) {
         if (!llmRef.current.online) {
+          logAi({ fn: req.fn, outcome: 'offline', result: 'Servidor de IA fora do ar: eventos de reserva.' });
           void engine.act({ type: 'llm.timeout', requestId: req.id });
           continue;
         }
         const ctl = new AbortController();
-        const entry = { req, ctl, since: Date.now(), done: Promise.resolve() };
-        entry.done = runLlm(req, ctl.signal).finally(() => {
+        const since = Date.now();
+        const entry = { req, ctl, since, done: Promise.resolve() };
+        entry.done = runLlm(req, ctl.signal, since).finally(() => {
           inflight.current.delete(req.id);
           syncThinking();
         });
@@ -297,24 +371,38 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       }
       syncThinking();
     },
-    [engine, runLlm, syncThinking],
+    [engine, runLlm, syncThinking, logAi],
   );
   /** Before a tick: wait for Director requests that this tick would otherwise expire. */
   const awaitDue = useCallback(async (turn: number) => {
     const due = [...inflight.current.values()].filter((x) => x.req.fn === 'director.propose' && turn - x.req.turn >= 2);
     if (!due.length) return;
     setWaitingLlm(true);
+    const t0 = Date.now();
+    // recorded before the answer is logged, so the entry carries how long the month was held
+    const note = () =>
+      due.forEach((x) => {
+        const total = (blockedMs.current.get(x.req.id) ?? 0) + Date.now() - t0;
+        blockedMs.current.set(x.req.id, total);
+        const id = reqLogId.current.get(x.req.id);
+        if (id) patchAi(id, { blockedMs: total }); // already answered; otherwise runLlm records it when it lands
+      });
     try {
       // "Parar" ends the wait too (the request keeps running in the background)
-      await Promise.race([Promise.all(due.map((x) => x.done)), new Promise<void>((r) => (stopWait.current = r))]);
+      await Promise.race([Promise.all(due.map((x) => x.done.then(() => undefined))), new Promise<void>((r) => (stopWait.current = r))]);
     } finally {
+      note();
       stopWait.current = null;
       setWaitingLlm(false);
     }
-  }, []);
+  }, [patchAi]);
   /** "Seguir sem esperar": drop the Director requests in flight (the engine falls back to scripted events). */
   const skipLlmWait = useCallback(() => {
-    for (const x of inflight.current.values()) if (x.req.fn === 'director.propose') x.ctl.abort();
+    for (const x of inflight.current.values())
+      if (x.req.fn === 'director.propose') {
+        skippedIds.current.add(x.req.id);
+        x.ctl.abort();
+      }
   }, []);
   useEffect(() => () => inflight.current.forEach((x) => x.ctl.abort()), []);
 
@@ -323,27 +411,27 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   // fallback for when the server cannot be reached; the JSON file is an export.
   const postSave = useCallback(
     async (kind: 'auto' | 'manual', label?: string) => {
-      const file = await engine.save();
+      const file = { ...(await engine.save()), aiLog: aiLogFile() };
       const r = await fetch('/api/saves', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file, kind, label }) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`);
       return { file, info: (await r.json()) as { id: number; stateName: string; date: string } };
     },
-    [engine],
+    [engine, aiLogFile],
   );
   const autosave = useCallback(async () => {
     try {
       await postSave('auto');
     } catch {
       try {
-        storageSet('mp.autosave', JSON.stringify(await engine.save()));
+        storageSet('mp.autosave', JSON.stringify({ ...(await engine.save()), aiLog: aiLogFile() }));
       } catch {
         /* ignore */
       }
     }
-  }, [engine, postSave]);
+  }, [engine, postSave, aiLogFile]);
 
   const exportFile = useCallback(async () => {
-    const s = await engine.save();
+    const s = { ...(await engine.save()), aiLog: aiLogFile() };
     const blob = new Blob([JSON.stringify(s)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -352,7 +440,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }, [engine, views.top]);
+  }, [engine, views.top, aiLogFile]);
 
   const save = useCallback(async () => {
     try {
@@ -482,6 +570,11 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       thinking,
       waitingLlm,
       skipLlmWait,
+      aiLog: () => aiLogRef.current,
+      aiRev,
+      logAi,
+      patchAi,
+      aiFetch,
       toasts,
       toast,
       editorPickRef,
@@ -494,7 +587,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       exportFile,
       exitToMenu: () => void exitToMenu(),
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, thinking, waitingLlm, skipLlmWait, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

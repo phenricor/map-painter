@@ -29,5 +29,15 @@
     "plebisciteRetryMonths": 36,
     "packageT": 50,
     "packageExtraAsk": 5
+  },
+  "audience": {
+    "counterOfferBonus": 15
+  },
+  "director": {
+    "triggerGapMonths": {
+      "monthly": 1,
+      "quarterly": 2,
+      "yearly": 4
+    }
   }
 }

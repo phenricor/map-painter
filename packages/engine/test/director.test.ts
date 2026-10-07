@@ -217,3 +217,32 @@ describe('malformed payloads', () => {
     void s;
   });
 });
+
+describe('Director pace (queued triggers merge into one call)', () => {
+  it('on a yearly pace, a burst of triggers yields one call, then nothing until the gap and the year pass', async () => {
+    const { directorMonthly } = await import('../src/director/director');
+    const { s, ctx } = setup('pace');
+    s.settings.directorPace = 'yearly';
+    s.worldFlags.llm_available = true;
+    s.director.nextScheduledTurn = ctx.turn + 100; // only triggers matter here
+    for (const kind of ['milestone', 'war_declared', 'congress', 'ruler_died'] as const) s.director.pendingTriggers.push({ kind, turn: ctx.turn });
+    const calls: number[] = [];
+    const triggers: string[] = [];
+    for (let m = 0; m < 12; m++) {
+      const c = new Ctx(s);
+      directorMonthly(c);
+      if (c.out.llmRequests.length) {
+        calls.push(m);
+        triggers.push(String((c.out.llmRequests[0].payload as { trigger: string }).trigger));
+        delete s.worldFlags.director_pending; // as if the answer arrived
+      }
+      if (m === 1) s.director.pendingTriggers.push({ kind: 'peace', turn: c.turn }); // a new trigger soon after
+      s.meta.turn++;
+    }
+    // one merged call now; the trigger of month 1 waits for the 4-month gap
+    expect(calls[0]).toBe(0);
+    expect(calls).toHaveLength(2);
+    expect(calls[1]).toBe(ctx.bal.director.triggerGapMonths.yearly);
+    expect(triggers).toEqual(['milestone, war_declared, congress, ruler_died', 'peace']);
+  });
+});
