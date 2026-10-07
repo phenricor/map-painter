@@ -147,4 +147,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-07 | director.intervene | v1 | intervenção conversada (empurrão/decreto) |
 | 2026-10-07 | director.advisor | v3 | `featureRequest` (fora do jogo) |
 | 2026-10-07 | audience.system | v3 | `featureRequest` (fora do jogo) |
+| 2026-10-07 | audience.system | v4 | "Laços atuais" entre os dois Estados (não pedir o que já existe), tipos de tratado permitidos nas contrapartidas (inclui união aduaneira) e aviso de pauta fora de cogitação |
 | 2026-10-07 | director.intervene | v2 | `featureRequest` (fora do jogo) |

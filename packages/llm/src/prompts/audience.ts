@@ -3,7 +3,7 @@ import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
 import { memoryInstruction } from './memory';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'audience.system/v3';
+export const PROMPT_VERSION = 'audience.system/v4';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -20,6 +20,10 @@ export interface AudienceContext {
   S: number;
   T: number;
   position: string;
+  /** why the agenda cannot be granted at all right now (pt-BR), when it cannot */
+  topicBlocked?: string;
+  /** what already binds the two states (treaties, unions, vassalage), in pt-BR */
+  ties?: string[];
   relations: number;
   attitude: string;
   interests: string;
@@ -44,7 +48,7 @@ Responda em caráter, em português do Brasil com registro da época, em até 12
 Depois preencha o objeto de saída: \`delta\` de -5 a +5 (sua inclinação após esta fala; só positiva diante de argumentos novos, ofertas concretas ou fatos; negativa diante de ameaças vazias, bajulação, desrespeito ou pedidos que cruzem linhas vermelhas), \`reason\` em 1 frase, \`asks\` (contrapropostas do vocabulário, se fizer sentido), \`mood\`, \`promiseDetected\` (se o interlocutor prometeu algo verificável), \`argumentTags\` (rótulos curtos, em inglês, dos argumentos novos que ele usou).
 Você não decide o resultado da negociação; apenas sua inclinação.
 
-Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type, months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto.
+Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type: "non_aggression" | "military_access" | "guarantee" | "defensive_pact" | "alliance" | "customs_union", months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto. Nunca peça o que já existe entre os dois Estados (veja "Laços atuais").
 \`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
 Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.
 
@@ -71,7 +75,7 @@ export function characterBlock(c: AudienceContext): string {
   ].filter(Boolean);
   return `Você interpreta ${name}, ${roleLabel(c)} de ${c.targetName} [${c.target}], em ${c.date}${ch?.age ? ` (${ch.age} anos)` : ''}. Persona: ${persona}. Traços: ${traits}.${ch?.ideology ? ` Ideologia: ${ch.ideology}.` : ''}
 Interesses do seu Estado (não os revele literalmente; deixe-os transparecer): ${c.interests || 'manter a posição do Estado e evitar riscos desnecessários'}.
-Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}). O que você lembra deste interlocutor: ${memory}.${c.campaignMemory ? `\nMemória da campanha (notas de conversas e acontecimentos anteriores):\n${c.campaignMemory}` : ''}${provs.length ? `\n${provs.join('\n')}` : ''}`;
+Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}). Laços atuais entre os dois Estados: ${c.ties?.length ? c.ties.join('; ') : 'nenhum'}. O que você lembra deste interlocutor: ${memory}.${c.campaignMemory ? `\nMemória da campanha (notas de conversas e acontecimentos anteriores):\n${c.campaignMemory}` : ''}${provs.length ? `\n${provs.join('\n')}` : ''}`;
 }
 
 /** Dynamic per turn: topic, position, used arguments, mood. */
@@ -79,7 +83,7 @@ export function situationBlock(c: AudienceContext, mood: string): string {
   const pos = c.T >= 999 ? 'inegociável' : c.position;
   const used = c.usedArguments.length ? c.usedArguments.join(', ') : 'nenhum';
   return `Humor atual: ${MOOD_PT[mood] ?? mood}.
-Pauta em discussão: "${c.topicName}". Sua posição atual: ${c.S}/${c.T >= 999 ? '∞' : c.T} (${pos}).
+Pauta em discussão: "${c.topicName}". Sua posição atual: ${c.S}/${c.T >= 999 ? '∞' : c.T} (${pos}).${c.topicBlocked ? `\nEsta pauta está fora de cogitação agora (${c.topicBlocked}). Diga isso em caráter, sem números, e, se fizer sentido, aponte o que seria possível em vez dela.` : ''}
 Argumentos que ele já usou nesta pauta (não valem de novo; se repetir, mostre impaciência e dê delta 0): ${used}.`;
 }
 

@@ -3189,3 +3189,24 @@ fieldset.models .field-row {
   gap: 8px;
   margin: 4px 0;
 }
+
+/* background AI work */
+.chip.llm-busy { animation: llm-pulse 1.6s ease-in-out infinite; }
+@keyframes llm-pulse { 50% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .chip.llm-busy { animation: none; } }
+.llm-wait {
+  position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 60;
+  max-width: min(560px, calc(100vw - 32px)); padding: 12px 16px;
+  background: var(--paper); border: 1px solid var(--gilt); color: var(--ink); border-radius: 8px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.18);
+}
+.llm-wait p { margin: 0 0 8px; }
+.asks .ask-bad { opacity: 0.7; }
+.asks .ask-bad .struck { text-decoration: line-through; text-decoration-color: var(--ink-3); }
+
+/* saved games on the start sheet */
+.saved-games { margin: 8px 0 12px; }
+.saved-games ul { list-style: none; margin: 4px 0; padding: 0; }
+.saved-games li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rule); }
+.saved-games li:last-child { border-bottom: 1px solid var(--rule); }
+.saved-games .sg-what { min-width: 0; overflow-wrap: anywhere; }

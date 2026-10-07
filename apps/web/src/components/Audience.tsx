@@ -6,20 +6,27 @@ import { Modal, STBar } from './ui';
 import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
-const TOPICS: { id: DiploActionKind; label: string }[] = [
-  { id: 'alliance', label: 'Aliança' },
-  { id: 'defensive_pact', label: 'Pacto defensivo' },
-  { id: 'non_aggression', label: 'Não agressão' },
-  { id: 'military_access', label: 'Acesso militar' },
-  { id: 'customs_union', label: 'União aduaneira' },
-  { id: 'dynastic_marriage', label: 'Casamento dinástico' },
-  { id: 'guarantee', label: 'Garantia de independência' },
-  { id: 'join_war', label: 'Entrar na guerra' },
-  { id: 'buy_province', label: 'Comprar uma província' },
-  { id: 'request_independence', label: 'Negociar a independência' },
-];
+const TOPIC_PT: Record<string, string> = {
+  alliance: 'Aliança',
+  defensive_pact: 'Pacto defensivo',
+  non_aggression: 'Não agressão',
+  military_access: 'Acesso militar',
+  customs_union: 'União aduaneira',
+  dynastic_marriage: 'Casamento dinástico',
+  guarantee: 'Garantia de independência',
+  join_war: 'Entrar na guerra',
+  buy_province: 'Comprar uma província',
+  request_independence: 'Negociar a sua independência',
+};
 
-const TREATY_ASK_PT: Record<string, string> = { non_aggression: 'pacto de não agressão', military_access: 'acesso militar', guarantee: 'garantia de independência', defensive_pact: 'pacto defensivo', alliance: 'aliança' };
+const TREATY_ASK_PT: Record<string, string> = {
+  non_aggression: 'pacto de não agressão',
+  military_access: 'acesso militar',
+  guarantee: 'garantia de independência',
+  defensive_pact: 'pacto defensivo',
+  alliance: 'aliança',
+  customs_union: 'união aduaneira',
+};
 
 function askLabel(a: Concession, names: Record<string, string>): string {
   switch (a.kind) {
@@ -96,8 +103,10 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const g = useGame();
   const { target } = props;
   const [topic, setTopic] = useState<DiploActionKind>('alliance');
+  const topics = useView((e) => e.audienceTopics(target), [target]);
+  const [checks, setChecks] = useState<{ value: number; invalid?: string }[]>([]);
   const [character, setCharacter] = useState<string>('');
-  const [base, setBase] = useState<{ S: number; T: number; parts: Record<string, number>; impossible?: boolean } | null>(null);
+  const [base, setBase] = useState<{ S: number; T: number; parts: Record<string, number>; impossible?: boolean; reason?: string } | null>(null);
   const [session, setSession] = useState(0);
   const [history, setHistory] = useState<Msg[]>([]);
   const [tags, setTags] = useState<string[]>([]);
@@ -122,6 +131,19 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   useEffect(() => {
     if (!character && props.interlocutors[0]) setCharacter(props.interlocutors[0].id);
   }, [props.interlocutors, character]);
+  // start on an agenda that can actually be discussed
+  useEffect(() => {
+    if (!topics || history.length) return;
+    const cur = topics.find((t) => t.id === topic);
+    if (!cur || !cur.ok) {
+      const first = topics.find((t) => t.ok);
+      if (first) setTopic(first.id);
+    }
+  }, [topics]);
+  useEffect(() => {
+    if (asks.length) g.engine.concessionsCheck(target, asks).then(setChecks);
+    else setChecks([]);
+  }, [g.engine, target, asks, g.rev]);
   useEffect(() => {
     if (topic === 'buy_province' && !province && cessions?.length) {
       const c = cessions.find((x) => !x.blocked) ?? cessions[0];
@@ -225,6 +247,15 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   };
   const total = base ? base.S + session + offer.value : 0;
   const canClose = !!base && !base.impossible && !offer.invalid && total >= base.T;
+  const whyNot = !base
+    ? ''
+    : base.impossible
+      ? 'Esta pauta está fora de cogitação; escolha outra antes de começar a conversa.'
+      : offer.invalid
+        ? `Contrapartida impossível: ${offer.invalid}.`
+        : total < base.T
+          ? `Faltam ${base.T - total} pontos: convença mais${asks.length ? ' ou marque contrapartidas' : ''}.`
+          : '';
   const who = props.interlocutors.find((i) => i.id === character);
   return (
     <Modal title={`Audiência com ${props.name}`} onClose={end} wide className="audience">
@@ -250,9 +281,10 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             <label className="field">
               <span>Pauta</span>
               <select value={topic} onChange={(e) => setTopic(e.target.value as DiploActionKind)} disabled={history.length > 0}>
-                {TOPICS.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.label}
+                {(topics ?? []).map((t) => (
+                  <option key={t.id} value={t.id} disabled={!t.ok}>
+                    {TOPIC_PT[t.id] ?? t.id}
+                    {t.ok ? '' : ' — indisponível'}
                   </option>
                 ))}
               </select>
@@ -280,22 +312,29 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             )}
             {(topic === 'buy_province' || topic === 'request_independence') && (
               <label className="field">
-                <span>{topic === 'buy_province' ? 'Oferta' : 'Indenização'}</span>
+                <span>{topic === 'buy_province' ? 'Oferta' : 'Indenização que você paga'}</span>
                 <input type="number" min={0} step={5} value={price} onChange={(e) => setPrice(Math.max(0, Number(e.target.value) || 0))} />
               </label>
             )}
-            {base && <STBar S={base.S + session + offer.value} T={base.T} parts={{ ...base.parts, ...(offer.value ? { contrapartidas: offer.value } : {}) }} label={session ? `sessão ${session > 0 ? '+' : ''}${session}` : undefined} />}
+            {base?.impossible && <p className="small neg">Fora de cogitação: {base.reason ?? 'inegociável.'}</p>}
+            {base && !base.impossible && <STBar S={base.S + session + offer.value} T={base.T} parts={{ ...base.parts, ...(offer.value ? { contrapartidas: offer.value } : {}) }} label={session ? `sessão ${session > 0 ? '+' : ''}${session}` : undefined} />}
             {fr && <FeatureRequestNote key={fr.asked} fr={fr.fr} source="audience" playerText={fr.asked} />}
             {asks.length > 0 && (
               <div className="asks">
                 <p className="small">
                   <b>O que pedem em troca</b> (entra só se o acordo for fechado):
                 </p>
-                {asks.map((a, i) => (
-                  <label key={i} className="small check">
-                    <input type="checkbox" checked={chosen.includes(i)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, i] : c.filter((x) => x !== i)))} /> {askLabel(a, names)}
-                  </label>
-                ))}
+                {asks.map((a, i) => {
+                  const bad = checks[i]?.invalid;
+                  return (
+                    <label key={i} className={`small check ${bad ? 'ask-bad' : ''}`} title={bad ? `Não dá para conceder: ${bad}` : undefined}>
+                      <input type="checkbox" disabled={!!bad} checked={!bad && chosen.includes(i)} onChange={(e) => setChosen((c) => (e.target.checked ? [...c, i] : c.filter((x) => x !== i)))} />{' '}
+                      <span className={bad ? 'struck' : ''}>{askLabel(a, names)}</span>
+                      {!bad && checks[i]?.value ? <span className="quiet"> (+{checks[i].value})</span> : null}
+                      {bad && <span className="quiet"> — {bad}</span>}
+                    </label>
+                  );
+                })}
                 {offer.invalid && <p className="small neg">{offer.invalid}</p>}
               </div>
             )}
@@ -336,13 +375,14 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
               </button>
             </div>
             <div className="row gap">
-              <button className="btn small primary" onClick={close} disabled={!canClose || sending} title={canClose ? 'O motor confere S ≥ T e aplica o tratado' : 'Ainda não há acordo: convença mais ou ofereça contrapartidas'}>
+              <button className="btn small primary" onClick={close} disabled={!canClose || sending} title={canClose ? 'O motor confere a posição contra o limiar e aplica o acordo' : whyNot}>
                 Fechar acordo{offer.value ? ' com contrapartidas' : ''}
               </button>
               <button className="btn small" onClick={end}>
                 Encerrar sem acordo
               </button>
             </div>
+            {whyNot && history.length > 0 && <p className="small quiet">{whyNot}</p>}
           </div>
         </div>
       )}

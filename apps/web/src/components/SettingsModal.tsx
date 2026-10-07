@@ -130,9 +130,14 @@ export function SettingsModal() {
       </div>
       <FeatureRequestForm />
       <footer className="row gap between">
-        <button className="btn small ghost" onClick={g.exitToMenu}>
-          Voltar ao menu
-        </button>
+        <span className="row gap">
+          <button className="btn small ghost" onClick={g.exitToMenu}>
+            Voltar ao menu
+          </button>
+          <button className="btn small ghost" onClick={() => void g.exportFile()} title="Baixa a partida como arquivo .json (para guardar ou levar a outro computador)">
+            Exportar arquivo
+          </button>
+        </span>
         <span className="row gap">
           <button className="btn small ghost" onClick={() => g.setOverlay(null)}>
             Cancelar

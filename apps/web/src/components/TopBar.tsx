@@ -3,6 +3,7 @@ import { n0, ordinal, signed } from '../lib/format';
 import { Breakdown, Swatch, Tip } from './ui';
 import { Icon } from './icons';
 import { useIsMobile } from '../lib/mobile';
+import { LlmActivity } from './LlmActivity';
 
 export function TopBar() {
   const g = useGame();
@@ -72,6 +73,7 @@ export function TopBar() {
             <span className="chip"><Icon name="ai" /> IA offline</span>
           </Tip>
         )}
+        <LlmActivity />
         {g.llm.online && g.llm.totalUsd !== undefined && (
           <Tip tip={<span className="bd">Custo de IA desta partida</span>}>
             <span className="chip">US$ {g.llm.totalUsd.toFixed(2)}</span>

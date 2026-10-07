@@ -8,6 +8,7 @@ import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeA
 import { transferProvince } from './territory';
 import { joinWar, sideOf } from './war';
 import { evaluate } from '../rules/evaluate';
+import { TREATY_PT } from '../rules/describe';
 import type { ActionResult } from '../tick';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -40,6 +41,26 @@ export function interlocutors(ctx: Ctx, target: StateId): CharacterId[] {
   if (st.foreignMinister && st.foreignMinister !== st.headOfGovernment) out.push(st.foreignMinister);
   if (!out.length) out.push(st.ruler);
   return out.filter((c) => ctx.s.characters[c] && !ctx.s.characters[c].died);
+}
+
+/** Audience agendas, in menu order. */
+export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence'];
+
+/** Pure: which agendas make sense with `target` now, and why the others do not. Independence only for a vassal. */
+export function audienceTopics(ctx: Ctx, target: StateId): { id: DiploActionKind; ok: boolean; reason?: string }[] {
+  const me = ctx.s.states[ctx.player];
+  return AUDIENCE_TOPICS.filter((t) => t !== 'request_independence' || me?.overlord === target).map((t) => {
+    // buy_province is judged per province: the menu only needs to know that some province can be discussed
+    if (t === 'buy_province') {
+      const any = ctx.provincesOf(target).some((p) => !cessionBlockedFor(ctx, target, p));
+      return any ? { id: t, ok: true } : { id: t, ok: false, reason: 'Nenhuma província negociável.' };
+    }
+    const acc = acceptance(ctx, ctx.player, target, t);
+    return acc.impossible ? { id: t, ok: false, reason: acc.reason ?? 'Inegociável.' } : { id: t, ok: true };
+  });
+}
+function cessionBlockedFor(ctx: Ctx, target: StateId, pid: string): boolean {
+  return !!acceptance(ctx, ctx.player, target, 'buy_province', { province: pid }).impossible;
 }
 
 export function positionLabel(S: number, T: number): string {
@@ -163,19 +184,19 @@ function concessionValue(ctx: Ctx, target: StateId, c: Concession): { value: num
   switch (c.kind) {
     case 'subsidy': {
       const amount = Math.round(Number(c.amount));
-      if (!(amount > 0)) return { value: 0, invalid: 'valor do subsídio' };
+      if (!(amount > 0)) return { value: 0, invalid: 'subsídio sem valor' };
       if (me.treasury < amount) return { value: 0, invalid: `tesouro insuficiente para ${amount}` };
       return { value: Math.min(15, Math.round(3 + (amount / Math.max(1, them.income)) * 2)) };
     }
     case 'province': {
       const p = ctx.s.provinces[c.id];
-      if (!p || p.owner !== ctx.player || p.capitalOf || me.capital === c.id) return { value: 0, invalid: 'província' };
+      if (!p || p.owner !== ctx.player || p.capitalOf || me.capital === c.id) return { value: 0, invalid: 'essa província não pode ser cedida' };
       if (ctx.provincesOf(ctx.player).length <= 1) return { value: 0, invalid: 'seria a última província' };
       return { value: 25 };
     }
     case 'colony': {
       const col = ctx.s.exterior.colonies[c.id];
-      if (!col || col.owner !== ctx.player) return { value: 0, invalid: 'colônia' };
+      if (!col || col.owner !== ctx.player) return { value: 0, invalid: 'essa colônia não é sua' };
       return { value: 15 };
     }
     case 'marriage': {
@@ -185,14 +206,20 @@ function concessionValue(ctx: Ctx, target: StateId, c: Concession): { value: num
     }
     case 'military_access':
       return ctx.hasTreaty(ctx.player, target, 'military_access') ? { value: 0, invalid: 'o acesso militar já existe' } : { value: 5 };
-    case 'treaty':
-      if (!(c.type in TREATY_VALUE)) return { value: 0, invalid: `tratado ${c.type}` };
-      if (ctx.hasTreaty(ctx.player, target, c.type)) return { value: 0, invalid: `já existe ${c.type}` };
+    case 'treaty': {
+      const name = TREATY_PT[c.type] ?? c.type;
+      if (c.type === 'customs_union') {
+        const same = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(ctx.player) && t.members.includes(target));
+        return same ? { value: 0, invalid: `${me.name} e ${them.name} já estão na mesma união aduaneira` } : { value: 6 };
+      }
+      if (!(c.type in TREATY_VALUE)) return { value: 0, invalid: `${name} não pode ser oferecida como contrapartida` };
+      if (ctx.hasTreaty(ctx.player, target, c.type)) return { value: 0, invalid: `já existe ${name} entre ${me.name} e ${them.name}` };
       if (c.type === 'guarantee') {
         const g = acceptance(ctx, ctx.player, target, 'guarantee');
         if (g.impossible && g.reason && !g.reason.startsWith('Já')) return { value: 0, invalid: g.reason };
       }
       return { value: TREATY_VALUE[c.type] };
+    }
     case 'break_treaty': {
       const has = ctx.hasTreaty(ctx.player, c.withState, 'alliance') || ctx.hasTreaty(ctx.player, c.withState, 'defensive_pact');
       return has ? { value: 12 } : { value: 0, invalid: `não há aliança com ${ctx.stateName(c.withState)}` };
@@ -202,7 +229,12 @@ function concessionValue(ctx: Ctx, target: StateId, c: Concession): { value: num
     case 'support_in_congress':
       return { value: 4 };
   }
-  return { value: 0, invalid: 'desconhecida' };
+  return { value: 0, invalid: 'contrapartida desconhecida' };
+}
+
+/** Pure: value or reason for each ask on its own (the interlocutor may ask for things that cannot be given). */
+export function concessionsCheck(ctx: Ctx, target: StateId, cs: Concession[]): { value: number; invalid?: string }[] {
+  return cs.slice(0, 4).map((c) => concessionValue(ctx, target, c));
 }
 
 /** Pure: total bonus to S of a set of concessions (capped), or the first invalid one. */
@@ -250,9 +282,10 @@ function applyConcession(ctx: Ctx, target: StateId, c: Concession, characterId?:
       addTreaty(ctx, 'military_access', [target, me], addMonths(ctx.date, 60));
       return 'acesso militar';
     case 'treaty': {
+      if (c.type === 'customs_union') return executeAction(ctx, target, me, 'customs_union');
       const months = c.months && c.months > 0 ? c.months : c.type === 'non_aggression' ? 120 : undefined;
       addTreaty(ctx, c.type, c.type === 'guarantee' ? [me, target] : [me, target], months ? addMonths(ctx.date, months) : undefined);
-      return c.type === 'guarantee' ? `garantia de ${B.name}` : `tratado (${c.type})`;
+      return c.type === 'guarantee' ? `garantia de ${B.name}` : (TREATY_PT[c.type] ?? c.type);
     }
     case 'break_treaty':
       breakTreaty(ctx, me, c.withState, 'alliance');

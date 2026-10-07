@@ -54,6 +54,11 @@ interface GameCtx {
   audience: string | null;
   openAudience: (target: string | null) => void;
   llm: LlmStatus;
+  /** LLM requests running in the background (Director, Chronicle) */
+  thinking: { id: string; fn: string; since: number }[];
+  /** the advance is waiting for a Director answer that would otherwise expire */
+  waitingLlm: boolean;
+  skipLlmWait: () => void;
   toasts: Toast[];
   toast: (text: string, tone?: Toast['tone']) => void;
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
@@ -63,6 +68,8 @@ interface GameCtx {
   setTheme: (t: Theme) => void;
   dark: boolean;
   save: () => Promise<void>;
+  /** downloads the game as a .json file */
+  exportFile: () => Promise<void>;
   exitToMenu: () => void;
 }
 
@@ -232,49 +239,110 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     }
   }, []);
 
+  // LLM requests emitted by the engine run in the background: the month advances while the Director writes.
+  // The engine waits 2 turns for a Director proposal before using its fallback, so the game only blocks
+  // (with "Seguir sem esperar") when the next tick would expire a request still in flight.
+  const inflight = useRef(new Map<string, { req: LlmRequest; ctl: AbortController; since: number; done: Promise<void> }>());
+  const [thinking, setThinking] = useState<{ id: string; fn: string; since: number }[]>([]);
+  const [waitingLlm, setWaitingLlm] = useState(false);
+  const syncThinking = useCallback(() => {
+    setThinking([...inflight.current.values()].map((x) => ({ id: x.req.id, fn: x.req.fn, since: x.since })));
+  }, []);
+  const eventOpenRef = useRef<string | null>(null);
+  const audienceRef = useRef<string | null>(null);
+  const openNextEventRef = useRef<((v: Views) => void) | null>(null);
+  const stopWait = useRef<(() => void) | null>(null);
+  const runLlm = useCallback(
+    async (req: LlmRequest, signal: AbortSignal) => {
+      try {
+        const r = await fetch(`/api/llm/${req.fn.replace(/\./g, '/')}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current },
+          body: JSON.stringify({ request: req }),
+          signal,
+        });
+        if (!r.ok) throw new Error(String(r.status));
+        const j = (await r.json()) as { proposal?: unknown; prose?: string; result?: unknown; memory?: { scope: string; text: string }[] };
+        if (req.fn === 'director.propose') {
+          await engine.act({ type: 'director.proposal', requestId: req.id, proposal: j.proposal ?? j.result ?? j });
+        } else if (req.fn === 'chronicle.chapter') {
+          const year = Number((req.payload as { year?: number }).year ?? 0);
+          const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
+          if (year && prose) await engine.act({ type: 'chronicle.prose', year, prose, memory: Array.isArray(j.memory) ? j.memory : undefined });
+        }
+      } catch {
+        if (req.fn === 'director.propose') await engine.act({ type: 'llm.timeout', requestId: req.id });
+      }
+      const v = await refresh();
+      void updateUsage();
+      // a proposal that lands between turns opens its event right away (during an advance, the loop does it)
+      if (!busyRef.current && !eventOpenRef.current && !audienceRef.current && v.events.length) openNextEventRef.current?.(v);
+    },
+    [engine, refresh, updateUsage],
+  );
   const handleLlm = useCallback(
-    async (reqs: LlmRequest[]) => {
+    (reqs: LlmRequest[]) => {
       for (const req of reqs) {
         if (!llmRef.current.online) {
-          await engine.act({ type: 'llm.timeout', requestId: req.id });
+          void engine.act({ type: 'llm.timeout', requestId: req.id });
           continue;
         }
-        try {
-          const r = await fetch(`/api/llm/${req.fn.replace(/\./g, '/')}`, {
-            method: 'POST',
-            headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current },
-            body: JSON.stringify({ request: req }),
-          });
-          if (!r.ok) throw new Error(String(r.status));
-          const j = (await r.json()) as { proposal?: unknown; prose?: string; result?: unknown; memory?: { scope: string; text: string }[] };
-          if (req.fn === 'director.propose') {
-            await engine.act({ type: 'director.proposal', requestId: req.id, proposal: j.proposal ?? j.result ?? j });
-          } else if (req.fn === 'chronicle.chapter') {
-            const year = Number((req.payload as { year?: number }).year ?? views.top.dateShort.year - 1);
-            const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
-            if (prose) await engine.act({ type: 'chronicle.prose', year, prose, memory: Array.isArray(j.memory) ? j.memory : undefined });
-          }
-        } catch {
-          await engine.act({ type: 'llm.timeout', requestId: req.id });
-        }
+        const ctl = new AbortController();
+        const entry = { req, ctl, since: Date.now(), done: Promise.resolve() };
+        entry.done = runLlm(req, ctl.signal).finally(() => {
+          inflight.current.delete(req.id);
+          syncThinking();
+        });
+        inflight.current.set(req.id, entry);
       }
-      await refresh();
-      void updateUsage();
+      syncThinking();
     },
-    [engine, refresh, updateUsage, views.top.dateShort.year],
+    [engine, runLlm, syncThinking],
   );
+  /** Before a tick: wait for Director requests that this tick would otherwise expire. */
+  const awaitDue = useCallback(async (turn: number) => {
+    const due = [...inflight.current.values()].filter((x) => x.req.fn === 'director.propose' && turn - x.req.turn >= 2);
+    if (!due.length) return;
+    setWaitingLlm(true);
+    try {
+      // "Parar" ends the wait too (the request keeps running in the background)
+      await Promise.race([Promise.all(due.map((x) => x.done)), new Promise<void>((r) => (stopWait.current = r))]);
+    } finally {
+      stopWait.current = null;
+      setWaitingLlm(false);
+    }
+  }, []);
+  /** "Seguir sem esperar": drop the Director requests in flight (the engine falls back to scripted events). */
+  const skipLlmWait = useCallback(() => {
+    for (const x of inflight.current.values()) if (x.req.fn === 'director.propose') x.ctl.abort();
+  }, []);
+  useEffect(() => () => inflight.current.forEach((x) => x.ctl.abort()), []);
 
   // ------------------------------------------------------------- save
+  // Saves live in the server's SQLite database (apps/server/src/saves.ts). The browser's storage is only a
+  // fallback for when the server cannot be reached; the JSON file is an export.
+  const postSave = useCallback(
+    async (kind: 'auto' | 'manual', label?: string) => {
+      const file = await engine.save();
+      const r = await fetch('/api/saves', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file, kind, label }) });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`);
+      return { file, info: (await r.json()) as { id: number; stateName: string; date: string } };
+    },
+    [engine],
+  );
   const autosave = useCallback(async () => {
     try {
-      const s = await engine.save();
-      storageSet('mp.autosave', JSON.stringify(s));
+      await postSave('auto');
     } catch {
-      /* ignore */
+      try {
+        storageSet('mp.autosave', JSON.stringify(await engine.save()));
+      } catch {
+        /* ignore */
+      }
     }
-  }, [engine]);
+  }, [engine, postSave]);
 
-  const save = useCallback(async () => {
+  const exportFile = useCallback(async () => {
     const s = await engine.save();
     const blob = new Blob([JSON.stringify(s)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -284,15 +352,31 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    storageSet('mp.autosave', JSON.stringify(s));
-    toast('Partida salva.', 'good');
-  }, [engine, views.top, toast]);
+  }, [engine, views.top]);
+
+  const save = useCallback(async () => {
+    try {
+      const { info } = await postSave('manual');
+      toast(`Partida salva: ${info.stateName}, ${info.date}.`, 'good');
+    } catch (e) {
+      toast(`Não foi possível salvar no servidor (${(e as Error).message}). Baixando o arquivo da partida.`, 'bad');
+      await exportFile();
+    }
+  }, [postSave, exportFile, toast]);
+
+  const exitToMenu = useCallback(async () => {
+    await autosave();
+    props.onExit();
+  }, [autosave, props.onExit]);
 
   // ------------------------------------------------------------- advance
   const openNextEvent = useCallback((v: Views) => {
     const next = v.events.find((e) => !postponed.current.has(e.uid));
     setEventOpen(next ? next.uid : null);
   }, []);
+  openNextEventRef.current = openNextEvent;
+  eventOpenRef.current = eventOpen;
+  audienceRef.current = audience;
 
   const advance = useCallback(
     async (m: AdvanceMode) => {
@@ -307,34 +391,32 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       let last = views;
       try {
         for (let i = 0; i < max; i++) {
+          await awaitDue(last.top.turn);
+          if (stopRef.current) break;
           const r = await engine.advance(1, m === 'until');
           if (r.ticker.length) setTicker((t) => [...t, ...r.ticker].slice(-200));
           last = await refresh();
-          if (last.top.dateShort.month === 1) void autosave();
-          if (r.llmRequests.length) {
-            if (llmRef.current.online) {
-              await handleLlm(r.llmRequests);
-              last = await refresh();
-            } else void handleLlm(r.llmRequests);
-          }
+          if (r.llmRequests.length) handleLlm(r.llmRequests);
           if (stopRef.current || last.top.gameOver) break;
           if (m === 'until' && (r.interrupts.length || last.events.length || last.top.dateShort.month === 1)) break;
-          if (m === 'year' && (last.events.some((e) => e.choices.length > 1) || r.llmRequests.length)) break;
+          if (m === 'year' && last.events.some((e) => e.choices.length > 1)) break;
         }
       } catch (e) {
         toast(`Erro no motor: ${(e as Error).message}`, 'bad');
       } finally {
         busyRef.current = false;
         setAdvancing(false);
+        void autosave();
         void updateUsage();
         openNextEvent(last);
       }
     },
-    [engine, refresh, autosave, handleLlm, views, toast, updateUsage, openNextEvent],
+    [engine, refresh, autosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent],
   );
 
   const stopAdvance = useCallback(() => {
     stopRef.current = true;
+    stopWait.current?.();
   }, []);
 
   const postponeEvent = useCallback(
@@ -397,6 +479,9 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       audience,
       openAudience: setAudience,
       llm,
+      thinking,
+      waitingLlm,
+      skipLlmWait,
       toasts,
       toast,
       editorPickRef,
@@ -406,9 +491,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       setTheme,
       dark,
       save,
-      exitToMenu: props.onExit,
+      exportFile,
+      exitToMenu: () => void exitToMenu(),
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, toasts, toast, editorSelection, theme, setTheme, dark, save],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, thinking, waitingLlm, skipLlmWait, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;
