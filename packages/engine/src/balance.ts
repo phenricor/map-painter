@@ -97,7 +97,9 @@ export const DEFAULT_BALANCE = {
     treatyEach: 0.5,
     treatyCap: 2,
     congressProposal: 5,
-    provincePriceYears: 6,
+    provincePriceYears: 10,
+    /** province purchase: what a sale costs the seller and what pushes it (docs/DECISIONS.md "Compra realista") */
+    cession: { relationsCap: 10, sovereignty: 20, sovereigntyGreat: 35, core: 25, heartland: 30, isolated: 10, restless: 15, debt: 20, emptyTreasury: 8, bankrupt: 20, atWar: 10, exposed: 10 },
     customsUnionNationalism: 6,
     unionPartnerRelation: 60,
   },

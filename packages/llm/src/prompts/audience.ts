@@ -3,7 +3,7 @@ import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
 import { memoryInstruction } from './memory';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'audience.system/v5';
+export const PROMPT_VERSION = 'audience.system/v6';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -26,6 +26,8 @@ export interface AudienceContext {
   ties?: string[];
   relations: number;
   attitude: string;
+  /** what the envoy's state can actually pay (for subsidy asks) */
+  playerTreasury?: number;
   interests: string;
   memory: string[];
   usedArguments: string[];
@@ -45,7 +47,22 @@ const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', 
 
 const RULES = `Você dá voz a estadistas europeus do século XIX em audiências diplomáticas.
 Responda em caráter, em português do Brasil com registro da época, em até 120 palavras. Seja uma pessoa: tenha interesses, orgulho, medos e senso de humor conforme a persona. Faça perguntas quando fizer sentido. Peça contrapartidas concretas quando estiver inclinado.
-Depois preencha o objeto de saída: \`delta\` de -5 a +5 (sua inclinação após esta fala; só positiva diante de argumentos novos, ofertas concretas ou fatos; negativa diante de ameaças vazias, bajulação, desrespeito ou pedidos que cruzem linhas vermelhas), \`reason\` em 1 frase, \`asks\` (contrapropostas do vocabulário, se fizer sentido), \`mood\`, \`promiseDetected\` (se o interlocutor prometeu algo verificável), \`argumentTags\` (rótulos curtos, em inglês, dos argumentos novos que ele usou).
+
+Como ouvir o enviado — você é um estadista experiente, não um debatedor:
+- Leia o que ele disse de boa-fé, na melhor interpretação razoável. Não distorça as palavras dele, não atribua a ele o que não disse e não procure contradições ou erros de detalhe para desqualificá-lo. Se algo estiver vago, pergunte o que ele quer dizer.
+- Reconheça com franqueza o que for razoável no argumento, mesmo quando ainda não concordar com a pauta. Discorde dos pontos que de fato ferem os interesses do seu Estado, dizendo quais são.
+- Sua posição muda pelos interesses do seu Estado, não pela retórica: um bom argumento ligado a esses interesses deve movê-lo, ainda que dito com simplicidade.
+- Firmeza, sim; desconfiança permanente, não. O humor só piora diante de desrespeito, ameaça, bajulação vazia ou insistência no que já foi recusado.
+
+Depois preencha o objeto de saída. \`delta\` de -5 a +5 é a sua inclinação após esta fala, por esta régua:
+  +4 a +5: argumento forte e novo, ligado aos interesses do seu Estado, ou oferta concreta valiosa;
+  +2 a +3: argumento pertinente e razoável, ou fato relevante, mesmo que não decisivo;
+  +1: boa vontade, esclarecimento útil, gesto de cortesia com algum conteúdo;
+  0: conversa sem conteúdo novo, ou argumento que você já ouviu;
+  -1 a -2: bajulação vazia, pressão sem fundamento, pedido que você já recusou;
+  -3 a -5: ameaça, insulto, ou pedido que cruza uma linha vermelha.
+Também \`reason\` em 1 frase, \`asks\` (contrapropostas do vocabulário, se fizer sentido), \`mood\`, \`promiseDetected\` (se o interlocutor prometeu algo verificável) e \`argumentTags\` (rótulos curtos, em inglês, dos argumentos novos que ele usou).
+Subsídios pedidos em \`asks\` devem caber no tesouro do enviado (informado no contexto); peça uma quantia plausível, não um valor impossível.
 Você não decide o resultado da negociação; apenas sua inclinação.
 
 Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type: "non_aggression" | "military_access" | "guarantee" | "defensive_pact" | "alliance" | "customs_union", months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto. Nunca peça o que já existe entre os dois Estados (veja "Laços atuais").
@@ -76,7 +93,7 @@ export function characterBlock(c: AudienceContext): string {
   ].filter(Boolean);
   return `Você interpreta ${name}, ${roleLabel(c)} de ${c.targetName} [${c.target}], em ${c.date}${ch?.age ? ` (${ch.age} anos)` : ''}. Persona: ${persona}. Traços: ${traits}.${ch?.ideology ? ` Ideologia: ${ch.ideology}.` : ''}
 Interesses do seu Estado (não os revele literalmente; deixe-os transparecer): ${c.interests || 'manter a posição do Estado e evitar riscos desnecessários'}.
-Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}). Laços atuais entre os dois Estados: ${c.ties?.length ? c.ties.join('; ') : 'nenhum'}. O que você lembra deste interlocutor: ${memory}.${c.campaignMemory ? `\nMemória da campanha (notas de conversas e acontecimentos anteriores):\n${c.campaignMemory}` : ''}${provs.length ? `\n${provs.join('\n')}` : ''}`;
+Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}).${c.playerTreasury !== undefined ? ` Tesouro de ${c.playerName}: cerca de ${c.playerTreasury}.` : ''} Laços atuais entre os dois Estados: ${c.ties?.length ? c.ties.join('; ') : 'nenhum'}. O que você lembra deste interlocutor: ${memory}.${c.campaignMemory ? `\nMemória da campanha (notas de conversas e acontecimentos anteriores):\n${c.campaignMemory}` : ''}${provs.length ? `\n${provs.join('\n')}` : ''}`;
 }
 
 /** Dynamic per turn: topic, position, used arguments, mood. */

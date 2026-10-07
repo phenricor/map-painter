@@ -186,7 +186,7 @@ describe('coalition peace and separate peace', () => {
     const { host, ctx, w, milan } = coalitionWar();
     const relBefore = ctx.relation('FRA', 'SAR');
     const pre = host.peacePreview(w.id, [{ kind: 'province', province: milan.id, to: 'SAR' }], 'separate')!;
-    expect(pre.enemy.budget).toBeLessThan(40);
+    expect((pre.enemy as { budget: number }).budget).toBeLessThan(40);
     // asking for vassalage is not a separate-peace term
     expect(host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'vassalize' }], mode: 'separate' }).ok).toBe(false);
     const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'white_peace' }], mode: 'separate' });

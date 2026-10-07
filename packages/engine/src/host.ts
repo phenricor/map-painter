@@ -305,6 +305,7 @@ export class GameHost {
       topicBlocked: acc.impossible ? acc.reason ?? 'Inegociável.' : undefined,
       ties: tiesBetween(ctx, player, target),
       relations: Math.round(ctx.relation(player, target)),
+      playerTreasury: Math.round(s.states[player]?.treasury ?? 0),
       attitude: att.attitude,
       interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
       memory: (ch?.memory ?? []).filter((m) => m.withState === player).slice(-10).map((m) => `${formatDatePt(m.date)} (${m.kind}): ${m.summary}`),
