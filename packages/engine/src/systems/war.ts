@@ -760,6 +760,8 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       if (!m || m.dead || !m.nation || m.strength < 35 || (m.kind !== 'nationalist' && m.kind !== 'separatist')) continue;
       const nd = nationDef(ctx, m.nation);
       if (!nd || !nd.formable || ctx.exists(nd.newStateId) || nd.cultures.includes(ws.primaryCulture)) continue;
+      // a state cannot be "liberated" from its own nation (Piedmont is the Italian cause, not its oppressor)
+      if (nd.formableBy.includes(l) || nd.cultures.includes(L.primaryCulture)) continue;
       const cost = termCost(ctx, { kind: 'liberate', nation: m.nation });
       const motive = ws.strategy?.contain.includes(l) || ctx.s.ambitions.ai[winner]?.themes.includes('independence') || ctx.s.ambitions.ai[winner]?.themes.includes('hegemony');
       if (motive && spent + cost <= budget && terms.length < 2) {
@@ -787,9 +789,9 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
     const L = ctx.s.states[l];
     const provs = ctx.provincesOf(l);
     const occ = provs.filter((x) => winnerSet.has(ctx.s.provinces[x].controller));
-    if (L && L.tier === 'minor' && provs.length && winnerSet.has(ctx.s.provinces[L.capital]?.controller) && occ.length * 2 >= provs.length) {
+    if (L && L.tier === 'minor' && !ctx.isPlayer(l) && provs.length && winnerSet.has(ctx.s.provinces[L.capital]?.controller) && occ.length * 2 >= provs.length) {
       const kin = L.primaryCulture === ws.primaryCulture || ctx.content.nations.some((n) => n.formable && n.formableBy.includes(winner) && n.cultures.includes(L.primaryCulture));
-      const claimed = kin || provs.some((x) => ctx.s.provinces[x].cores.includes(winner) || targets.has(x));
+      const claimed = kin;
       const total = provs.reduce((t, x) => t + termCost(ctx, { kind: 'province', province: x, to: winner }), 0);
       if (claimed && total <= budget + spent) return [...terms, ...provs.map((x) => ({ kind: 'province', province: x, to: winner }) as PeaceTerm)];
     }
@@ -1053,7 +1055,13 @@ function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
       if ((m.goal === 'independence' || isSeparatist(m, ctx.s.states[owner])) && held.length) {
         const nd = m.nation ? nationDef(ctx, m.nation) : undefined;
         const provs = held.filter((p) => ctx.s.provinces[p].owner === owner);
-        if (nd && !ctx.exists(nd.newStateId)) {
+        // the lands of a divided nation go to its champion when one borders them (Lombardy to Piedmont, 1859)
+        const champ = nd?.formableBy.find((c) => c !== owner && ctx.exists(c) && nd.cultures.includes(ctx.s.states[c].primaryCulture) && provs.some((p) => ctx.adjacency(p).some((n) => ctx.s.provinces[n]?.owner === c)));
+        if (champ && provs.length) {
+          for (const p of provs) transferProvince(ctx, p, champ);
+          ctx.chronicle('nation.released', [champ, owner], `As províncias sublevadas de ${ctx.stateName(owner)} votam a união com ${ctx.stateName(champ)}.`, { from: owner, to: champ }, 3);
+          newState = champ;
+        } else if (nd && !ctx.exists(nd.newStateId)) {
           const st = createStateFromProvinces(ctx, { id: nd.newStateId, name: nd.name, adjective: nd.adjective, color: nd.color, provinces: provs, culture: m.culture ?? nd.cultures[0], government: 'constitutional_monarchy', ideology: 'nationalist', from: owner });
           if (st) st.formedNation = nd.id;
           newState = st?.id;

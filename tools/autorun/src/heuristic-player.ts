@@ -25,8 +25,12 @@ export function heuristicPlayerActions(s: GameState, spec: HeuristicSpec, init: 
   }
   const me = s.meta.playerState;
   // events: choose the option whose effects most help the next milestone, else the default
+  const amb0 = s.ambitions.player.find((a) => a.status === 'active');
+  const foes = new Set((amb0?.antagonists ?? []).map((a) => a.state));
   for (const pe of s.pendingEvents) {
-    const ch = pe.event.choices.find((c) => c.effects.length > 0 && pe.event.kind === 'opportunity') ?? pe.event.choices.find((c) => c.default) ?? pe.event.choices[0];
+    // allies keep allies: honour calls to arms unless the caller is an antagonist
+    const honor = pe.event.id === 'system.call_to_arms' && !foes.has(pe.event.anchors[1]) ? pe.event.choices.find((c) => c.id === 'honor') : undefined;
+    const ch = honor ?? pe.event.choices.find((c) => c.effects.length > 0 && pe.event.kind === 'opportunity') ?? pe.event.choices.find((c) => c.default) ?? pe.event.choices[0];
     if (ch) actions.push({ type: 'event.choose', uid: pe.uid, choiceId: ch.id });
   }
   // incoming proposals: accept alliances with non-antagonists, accept peace offers
@@ -35,6 +39,14 @@ export function heuristicPlayerActions(s: GameState, spec: HeuristicSpec, init: 
   for (const m of s.diplomacy.incoming) {
     const accept = m.action === 'propose_peace' ? true : !antagonists.has(m.from);
     actions.push({ type: 'diplo.reply', messageId: m.id, accept });
+  }
+  // the Cavour play: court a great power that also wants to contain our main antagonist, then ally with it
+  if (amb && s.meta.date.month % 3 === 0 && !ctx.allies(me).some((a) => s.states[a]?.tier === 'great_power')) {
+    const main = amb.antagonists.map((a) => a.state).find((x): x is string => !!x && s.states[x]?.tier === 'great_power');
+    const patron = s.diplomacy.concert.members
+      .filter((g) => g !== me && g !== main && ctx.exists(g) && !antagonists.has(g) && (!main || s.states[g].strategy?.contain.includes(main)))
+      .sort((a, b) => ctx.relation(me, b) - ctx.relation(me, a))[0];
+    if (patron) actions.push({ type: 'diplo', action: ctx.relation(me, patron) > 50 ? 'alliance' : 'improve_relations', target: patron });
   }
   // form nations when possible
   for (const n of loadContent().nations) if (n.formable && canFormNation(ctx, me, n.id).ok) actions.push({ type: 'nation.form', nation: n.id });
