@@ -38,6 +38,9 @@ export class Ctx {
   private ownerIdx?: Map<StateId, string[]>;
   private neighborIdx?: Map<StateId, StateId[]>;
   private popIdx = new Map<StateId, number>();
+  private seaIdx = new Map<StateId, Set<string>>();
+  private reachIdx = new Map<string, boolean>();
+  private alliesCache?: { ref: Treaty[]; len: number; m: Map<StateId, StateId[]> };
   readonly out: StepOutput;
 
   constructor(
@@ -76,6 +79,13 @@ export class Ctx {
     this.ownerIdx = undefined;
     this.neighborIdx = undefined;
     this.popIdx.clear();
+    this.seaIdx.clear();
+    this.reachIdx.clear();
+    this.alliesCache = undefined;
+  }
+  /** call after mutating treaty members in place */
+  treatiesChanged(): void {
+    this.alliesCache = undefined;
   }
 
   private buildOwnerIdx(): Map<StateId, string[]> {
@@ -165,14 +175,35 @@ export class Ctx {
   }
 
   /** neighbours by land or sharing a sea zone (for naval powers) */
+  private seaZonesOf(a: StateId): Set<string> {
+    let z = this.seaIdx.get(a);
+    if (!z) {
+      z = new Set();
+      for (const p of this.provincesOf(a)) {
+        const sz = this.s.provinces[p].seaZone;
+        if (sz) z.add(sz);
+      }
+      this.seaIdx.set(a, z);
+    }
+    return z;
+  }
+
   reachable(a: StateId, b: StateId): boolean {
+    const key = `${a}>${b}`;
+    const hit = this.reachIdx.get(key);
+    if (hit !== undefined) return hit;
+    const r = this.computeReachable(a, b);
+    this.reachIdx.set(key, r);
+    return r;
+  }
+
+  private computeReachable(a: StateId, b: StateId): boolean {
     if (this.neighbors(a).includes(b)) return true;
-    const za = new Set(this.provincesOf(a).map((p) => this.s.provinces[p].seaZone).filter(Boolean));
+    const za = this.seaZonesOf(a);
     if (za.size === 0) return false;
-    for (const p of this.provincesOf(b)) {
-      const z = this.s.provinces[p].seaZone;
-      if (z && za.has(z)) return true;
-      if (z) for (const n of this.content.seaZones[z]?.neighbors ?? []) if (za.has(n)) return true;
+    for (const z of this.seaZonesOf(b)) {
+      if (za.has(z)) return true;
+      for (const n of this.content.seaZones[z]?.neighbors ?? []) if (za.has(n)) return true;
     }
     return false;
   }
@@ -197,6 +228,16 @@ export class Ctx {
     return this.s.diplomacy.treaties.some((t) => t.type === type && t.members.includes(a) && t.members.includes(b));
   }
   allies(a: StateId): StateId[] {
+    const ts = this.s.diplomacy.treaties;
+    if (!this.alliesCache || this.alliesCache.ref !== ts || this.alliesCache.len !== ts.length) this.alliesCache = { ref: ts, len: ts.length, m: new Map() };
+    let r = this.alliesCache.m.get(a);
+    if (!r) {
+      r = this.computeAllies(a);
+      this.alliesCache.m.set(a, r);
+    }
+    return r.slice();
+  }
+  private computeAllies(a: StateId): StateId[] {
     const out = new Set<StateId>();
     for (const t of this.treatiesOf(a)) {
       if (t.type === 'alliance' || t.type === 'defensive_pact') for (const m of t.members) if (m !== a) out.add(m);

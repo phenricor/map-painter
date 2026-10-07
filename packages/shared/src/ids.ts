@@ -1,6 +1,9 @@
 /** Deterministic id iteration (INVARIANT: never iterate Object.keys directly in simulation code). */
 export function sortedIds<T>(record: Record<string, T>): string[] {
-  return Object.keys(record).sort();
+  const keys = Object.keys(record);
+  // fast path: records are usually built in sorted order; the result is identical either way
+  for (let i = 1; i < keys.length; i++) if (keys[i - 1] > keys[i]) return keys.sort();
+  return keys;
 }
 export function pairKey(a: string, b: string): string {
   return a < b ? `${a}:${b}` : `${b}:${a}`;

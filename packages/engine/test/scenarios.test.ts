@@ -523,7 +523,7 @@ describe('battle noise', () => {
     startWar(ctx, 'PRU', 'AUS', { kind: 'humiliate', by: 'PRU', target: 'AUS' }, 'none', false);
     startWar(ctx, 'RUS', 'OTT', { kind: 'humiliate', by: 'RUS', target: 'OTT' }, 'none', false);
     let resolutions = 0;
-    for (let m = 0; m < 150; m++) {
+    for (let m = 0; m < 240; m++) {
       stepInPlace(s);
       for (const w of Object.values(s.wars))
         for (const f of w.fronts) {

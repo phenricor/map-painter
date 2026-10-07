@@ -1,8 +1,33 @@
 // The world outside the map (docs/03 § 9): colonies as assets, scramble, external powers.
 import { sortedIds } from '@mp/shared';
+import type { StateId } from '@mp/shared';
+import { grantCb } from './diplomacy';
 import type { Ctx } from '../ctx';
 
+/** The scramble for North Africa and the Eastern question (docs/07 § 1.3): from these years the great power
+ * holds a standing claim and its AI treats the target as colonial prey. Historical windows, not scripts:
+ * whether the war happens depends on strength, alliances and the Concert. */
+const SCRAMBLE: { from: StateId; to: StateId; year: number }[] = [
+  { from: 'FRA', to: 'TUN', year: 1875 },
+  { from: 'FRA', to: 'MOR', year: 1895 },
+  { from: 'GBR', to: 'EGY', year: 1878 },
+  { from: 'ESP', to: 'MOR', year: 1855 },
+  { from: 'AUS', to: 'OTT', year: 1870 },
+  { from: 'RUS', to: 'OTT', year: 1850 },
+  { from: 'RUS', to: 'PER', year: 1860 },
+];
+
+function scrambleYearly(ctx: Ctx): void {
+  for (const sc of SCRAMBLE) {
+    if (ctx.date.year < sc.year || !ctx.exists(sc.from) || !ctx.exists(sc.to) || ctx.isPlayer(sc.from)) continue;
+    const key = `scramble:${sc.from}:${sc.to}`;
+    if (ctx.s.worldFlags[key] === undefined) ctx.s.worldFlags[key] = ctx.turn;
+    grantCb(ctx, sc.from, sc.to, 'core', 24);
+  }
+}
+
 export function exteriorYearly(ctx: Ctx): void {
+  scrambleYearly(ctx);
   const rng = ctx.rng('exterior');
   const ext = ctx.s.exterior;
   // colony unrest and value drift

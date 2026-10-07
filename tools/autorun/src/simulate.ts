@@ -1,9 +1,11 @@
 // One headless simulation 1840→until with no player (observer) or a heuristic player.
-import { createInitialState, stepInPlace, hashState } from '@mp/engine';
+import { createInitialState, stepInPlace, hashState, setBalanceOverride } from '@mp/engine';
 import type { GameState, Settings, StateId } from '@mp/shared';
 import { heuristicPlayerActions, type HeuristicSpec } from './heuristic-player';
 
 export interface RunOptions {
+  /** balance override for calibration sweeps (merged over packages/content/balance.json) */
+  balance?: unknown;
   seed: string;
   until: number;
   settings?: Partial<Settings>;
@@ -55,6 +57,7 @@ function largest(s: GameState): { id: StateId; share: number } {
 }
 
 export function simulate(opts: RunOptions): RunResult {
+  if (opts.balance) setBalanceOverride(opts.balance);
   const playerState = opts.player?.state ?? 'LUX';
   const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } }, observer: !opts.player });
   const initialOwners = Object.fromEntries(Object.values(s.provinces).map((p) => [p.id, p.owner]));

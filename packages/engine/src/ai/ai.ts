@@ -11,7 +11,7 @@ import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
 import { convokeCongress } from '../systems/congress';
 import { wageFactor } from '../systems/economy';
-import { nationCores } from '../systems/nations';
+import { nationCores, canFormNation } from '../systems/nations';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
@@ -178,6 +178,12 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   const rng = ctx.rng(`aiwar/${id}`);
   const resistance = ctx.s.settings.resistance / 100;
   type Cand = { t: StateId; score: number; goal: WarGoal; hasCb: boolean };
+  const blockers = new Set<StateId>();
+  if (ctx.s.ambitions.ai[id]?.themes.includes('unification'))
+    for (const n of ctx.content.nations) if (n.formable && n.formableBy.includes(id)) {
+      const r = canFormNation(ctx, id, n.id);
+      if (r.rival) blockers.add(r.rival);
+    }
   let best: Cand | undefined;
   for (const t of ctx.liveStates()) {
     if (t === id || ctx.s.states[t].flags.rebel) continue;
@@ -191,6 +197,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     const cores = tProvs.filter((p) => ctx.s.provinces[p].cores.includes(id)).length;
     const cb = findCb(ctx, id, t);
     let ambitionV = wanted * 10 + cores * 12;
+    // the rival that blocks our national unification must be fought (the German question)
+    if (blockers.has(t)) ambitionV += 35;
     if (cb?.type === 'revanche') ambitionV += 15;
     const contain = strat.contain.includes(t) ? 10 : 0;
     const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
@@ -204,11 +212,12 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     const lastWar = Number(st.flags.last_war_turn ?? 0);
     const restless = Math.min(12, ((ctx.turn - lastWar) / 12) * 1) * strat.expand;
     const diversion = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
-    const colonial = T.tier === 'insurgent' && cb ? 25 : 0;
+    const scramble = ctx.s.worldFlags[`scramble:${id}:${t}`] !== undefined;
+    const colonial = (T.tier === 'insurgent' && cb) || scramble ? 25 : 0;
     const score = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) + rng.range(-5, 5);
     if (score < ctx.bal.diplomacy.actionThreshold * 2) continue;
     const goal: WarGoal =
-      wanted || cores ? { kind: 'conquer', by: id, target: t } : st.tier === 'great_power' && T.tier === 'minor' && ratio > 3 ? { kind: 'vassalize', by: id, target: t } : { kind: 'humiliate', by: id, target: t };
+      wanted || cores || scramble ? { kind: 'conquer', by: id, target: t } : st.tier === 'great_power' && T.tier === 'minor' && ratio > 3 ? { kind: 'vassalize', by: id, target: t } : { kind: 'humiliate', by: id, target: t };
     if (!best || score > best.score) best = { t, score, goal, hasCb: !!cb };
   }
   if (!best) return false;

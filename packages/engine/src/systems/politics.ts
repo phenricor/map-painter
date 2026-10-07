@@ -3,6 +3,7 @@ import type { Government, Ideology, Movement, ReformId, StateId } from '@mp/shar
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { startCivilWar } from './war';
+import { annexState } from './territory';
 import { reformName } from '../rules/effects';
 import { GOVERNMENT_PT } from '../rules/describe';
 
@@ -131,10 +132,25 @@ function movementTarget(ctx: Ctx, id: StateId, m: Movement): number {
       }
       const share = pop ? cpop / pop : 0;
       if (m.culture === st.primaryCulture || st.acceptedCultures.includes(m.culture)) {
-        // unification nationalism inside a nation-state (e.g. German nationalists in Baden)
-        return 18 + 50 * lit - (st.formedNation ? 25 : 0);
+        // unification nationalism inside a nation-state (e.g. German nationalists in Baden); the state that
+        // champions the national cause (Prussia, Piedmont pursuing unification) channels it instead of facing it
+        const champion = ctx.content.nations.some((n) => n.formable && n.formableBy.includes(id) && n.cultures.includes(m.culture!)) && (ctx.s.ambitions.ai[id]?.themes.includes('unification') || ctx.isPlayer(id));
+        return 18 + 50 * lit - (st.formedNation ? 25 : 0) - (champion ? 30 : 0);
       }
-      return Math.min(90, share * 150 * (0.5 + lit) + 10 - 7 * (st.reforms.regional_autonomy ?? 0));
+      // regional concentration matters more than the share of the whole empire (Greeks in the Morea, Serbs in Belgrade)
+      let rpop = 0;
+      let rcpop = 0;
+      for (const pid of provs) {
+        const p = ctx.s.provinces[pid];
+        const sh = p.cultures[m.culture] ?? 0;
+        if (sh < 0.3) continue;
+        rpop += p.population;
+        rcpop += p.population * sh;
+      }
+      const conc = rpop ? rcpop / rpop : 0;
+      const era = Math.min(12, Math.max(0, (year - 1840) / 5));
+      const regional = conc * 55 * (0.4 + lit) + era;
+      return Math.min(90, Math.max(share * 150 * (0.5 + lit), regional) + 10 - 7 * (st.reforms.regional_autonomy ?? 0));
     }
     case 'socialist':
       return year < 1845 ? 2 : 4 + 9 * indAvg + 25 * lit - 9 * (st.reforms.labor_laws ?? 0) + (year > 1880 ? 8 : 0);
@@ -202,7 +218,8 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
   const y = String(ctx.date.year);
   const list = (ctx.s.stats.revolutionsByYear[y] ??= []);
   if (!list.includes(stateId)) list.push(stateId);
-  switch (m.goal) {
+  // a separatist victory creates a new state; the old one keeps its regime
+  switch (independenceState ? 'independence' : m.goal) {
     case 'republic':
       setGovernment(ctx, stateId, 'republic', 'revolução');
       st.rulingIdeology = m.kind === 'socialist' ? 'socialist' : 'radical';
@@ -220,20 +237,36 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
       st.reforms.regional_autonomy = Math.min(3, (st.reforms.regional_autonomy ?? 0) + 2);
       if (m.culture && !st.acceptedCultures.includes(m.culture)) st.acceptedCultures.push(m.culture);
       break;
-    case 'unification':
+    case 'unification': {
+      // a victorious national revolution in a fragment of a divided nation hands it to the national champion
+      if (st.tier === 'minor' && !independenceState && !ctx.isPlayer(stateId)) {
+        const champ = ctx.content.nations
+          .filter((n) => n.formable && n.cultures.includes(st.primaryCulture) && !n.formableBy.includes(stateId))
+          .flatMap((n) => n.formableBy)
+          .find((c) => ctx.exists(c) && !ctx.atWar(c) && !ctx.isPlayer(c) && (ctx.neighbors(c).includes(stateId) || ctx.reachable(c, stateId)) && ctx.s.states[c].primaryCulture && ctx.relation(c, stateId) > -20);
+        if (champ) {
+          const name = st.name;
+          ctx.chronicle('nation.formed', [champ, stateId], `Os revolucionários de ${name} proclamam a união com ${ctx.stateName(champ)}.`, { by: champ, joined: stateId }, 3);
+          annexState(ctx, stateId, champ);
+          ctx.s.stats.unifications++;
+          m.dead = true;
+          return;
+        }
+      }
       // the national-liberal revolutions of 1848: constitution and a push toward national union
       if (st.government === 'absolute_monarchy') setGovernment(ctx, stateId, 'constitutional_monarchy', 'revolução nacional');
       st.reforms.constitution = Math.min(3, (st.reforms.constitution ?? 0) + 1);
       st.reforms.press_freedom = Math.min(3, (st.reforms.press_freedom ?? 0) + 1);
       st.rulingIdeology = 'nationalist';
       break;
+    }
     default:
       break;
   }
   m.strength = 10;
   m.radicalism = 20;
   m.cooldown = ctx.bal.politics.movementCooldownMonths;
-  if (m.goal === 'independence' || m.goal === 'unification') m.dead = true;
+  if (independenceState || m.goal === 'independence' || m.goal === 'unification') m.dead = true;
   // contagion (INVARIANT docs/03 § 3.3)
   const vol = ctx.s.settings.volatility / 100;
   const bonus = (ctx.bal.politics.contagion * (2 + 2 * vol)) / 3; // +10..+20 by volatility (docs/06 § 4)

@@ -144,6 +144,7 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
     t.members = t.members.map((m) => (m === oldId ? newId : m));
     if (t.leader === oldId) t.leader = newId;
   }
+  ctx.treatiesChanged();
   for (const id of sortedIds(s.states)) {
     const o = s.states[id];
     if (o.overlord === oldId) o.overlord = newId;
@@ -198,11 +199,10 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
   ctx.invalidate();
 }
 
-let createdCounter = 0;
 export function freshStateId(ctx: Ctx): StateId {
   const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
   for (;;) {
-    const n = ctx.s.meta.nextUid++ + createdCounter++;
+    const n = ctx.s.meta.nextUid++;
     const id = 'X' + letters[Math.floor(n / 26) % 26] + letters[n % 26];
     if (!ctx.s.states[id]) return id;
   }

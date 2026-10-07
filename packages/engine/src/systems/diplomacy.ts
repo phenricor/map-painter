@@ -18,6 +18,7 @@ export function addTreaty(ctx: Ctx, type: TreatyType, members: StateId[], expire
     const existing = ctx.s.diplomacy.treaties.find((t) => t.type === type && t.members.includes(members[0]));
     if (existing) {
       for (const m of members) if (!existing.members.includes(m)) existing.members.push(m);
+      ctx.treatiesChanged();
       return existing;
     }
   }
@@ -239,7 +240,10 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       return `${B.name} concede acesso militar.`;
     case 'customs_union': {
       const existing = ctx.s.diplomacy.treaties.find((t) => t.type === 'customs_union' && t.members.includes(from));
-      if (existing) existing.members.push(to);
+      if (existing) {
+        existing.members.push(to);
+        ctx.treatiesChanged();
+      }
       else addTreaty(ctx, 'customs_union', [from, to], undefined, `União aduaneira de ${A.name}`, from);
       if (existing) ctx.chronicle('treaty', [from, to], `${B.name} entra na ${existing.name ?? 'união aduaneira'}.`, { type: 'customs_union' }, 2);
       return `${B.name} adere à união aduaneira.`;

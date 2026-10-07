@@ -24,6 +24,7 @@ const volatility = Number(arg('volatility', '50'));
 const playerArg = arg('player', 'none')!;
 const check = args.includes('--check');
 const label = arg('label', '');
+const balanceOverride = arg('balance');
 
 let player: RunOptions['player'];
 if (playerArg.startsWith('heuristic:')) {
@@ -32,7 +33,7 @@ if (playerArg.startsWith('heuristic:')) {
 }
 
 const jobs: RunOptions[] = [];
-for (let i = 0; i < runs; i++) jobs.push({ seed: `autorun-${seedBase + i}`, until, settings: { resistance, historicalFidelity: fidelity, volatility }, player });
+for (let i = 0; i < runs; i++) jobs.push({ seed: `autorun-${seedBase + i}`, until, settings: { resistance, historicalFidelity: fidelity, volatility }, player, balance: balanceOverride ? JSON.parse(balanceOverride) : undefined });
 
 const threads = Math.max(1, Math.min(cpus().length, runs));
 const chunks: RunOptions[][] = Array.from({ length: threads }, () => []);

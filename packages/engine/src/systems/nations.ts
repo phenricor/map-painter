@@ -3,6 +3,7 @@ import type { NationDef } from '@mp/shared';
 import type { StateId, State } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { movementName } from '../rules/effects';
 import { renameState, createStateFromProvinces, transferProvince, annexState } from './territory';
 import { pushSystemEvent } from './events';
 import { grantCb } from './diplomacy';
@@ -44,7 +45,7 @@ export function unionPartners(ctx: Ctx, stateId: StateId, cultures: string[]): S
   return out;
 }
 
-export function canFormNation(ctx: Ctx, stateId: StateId, nationId: string): { ok: boolean; reason: string; share: number } {
+export function canFormNation(ctx: Ctx, stateId: StateId, nationId: string): { ok: boolean; reason: string; share: number; rival?: StateId } {
   const def = nationDef(ctx, nationId);
   const st = ctx.s.states[stateId];
   if (!def || !st || !def.formable) return { ok: false, reason: 'Nação inexistente', share: 0 };
@@ -64,8 +65,10 @@ export function canFormNation(ctx: Ctx, stateId: StateId, nationId: string): { o
   for (const other of ranking) {
     if (other === stateId) continue;
     const o = ctx.s.states[other];
+    // a rival beaten in war no longer disputes the leadership (Königgrätz, 1866)
+    if (ctx.s.worldFlags[`beaten:${other}:${stateId}`] !== undefined) continue;
     if (def.cultures.includes(o.primaryCulture) && ranking.indexOf(other) < myRank && o.tier === 'great_power' && share < 0.75)
-      return { ok: false, reason: `${o.name} disputa a liderança de ${def.name}`, share };
+      return { ok: false, reason: `${o.name} disputa a liderança de ${def.name}`, share, rival: other };
   }
   return { ok: true, reason: '', share };
 }
@@ -163,27 +166,32 @@ export function peacefulUnification(ctx: Ctx): void {
     if (!nats.length) continue;
     const amb = ctx.isPlayer(x) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[x];
     const wants = !!amb?.themes.includes('unification');
-    if (!wants || ctx.date.year < 1848) continue;
+    // the designated unifier (Prussia, Sardinia) attracts plebiscites even without the ambition, less often
+    const designated = nats.some((n) => n.formableBy.includes(x));
+    if ((!wants && !(designated && !ctx.isPlayer(x))) || ctx.date.year < 1848) continue;
+    const pScale = wants ? 1 : 0.5;
     let done = 0;
     for (const m of ctx.liveStates()) {
       if (m === x || ctx.isPlayer(m) || done >= 1) continue;
       const M = ctx.s.states[m];
-      if (M.tier !== 'minor' || M.flags.rebel || ctx.atWar(m) || !nats.some((n) => n.cultures.includes(M.primaryCulture))) continue;
+      // secondary kin states (the Two Sicilies, 1860) may also vote, if much smaller than the unifier
+      const smallSecondary = M.tier === 'secondary' && ctx.provincesOf(m).length * 2 <= ctx.provincesOf(x).length && M.stability < 20;
+      if ((M.tier !== 'minor' && !smallSecondary) || M.flags.rebel || ctx.atWar(m) || !nats.some((n) => n.cultures.includes(M.primaryCulture))) continue;
       if (M.government === 'theocracy' || M.government === 'confederation' || M.overlord) continue;
-      if (M.strategy?.align.some((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50)) continue;
-      const linked = ctx.neighbors(x).includes(m) || ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m));
+      if (M.strategy?.align.some((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50 && ctx.relation(m, a) > ctx.relation(m, x))) continue;
+      const linked = ctx.neighbors(x).includes(m) || ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m)) || (ctx.date.year >= 1855 && ctx.reachable(x, m));
       if (!linked || ctx.relation(x, m) < 40 || X.prestige < M.prestige * 2) continue;
       let national = 0;
       for (const mid of M.movements) {
         const mv = ctx.s.movements[mid];
         if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture)) national = Math.max(national, mv.strength);
       }
-      if (national < 55 && !(M.strategy?.align.includes(x) && national >= 40)) continue;
+      if (national < 50 && !(M.strategy?.align.includes(x) && national >= 35)) continue;
       // a hostile great power guaranteeing the minor blocks the union
       const blocked = ctx.s.diplomacy.treaties.some((t) => t.type === 'guarantee' && t.members[1] === m && t.members[0] !== x && ctx.relation(t.members[0], x) < 0);
       if (blocked) continue;
-      const p = 0.015 + Math.max(0, national - 55) / 800 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.015 : 0);
-      if (!rng.chance(p)) continue;
+      const p = 0.03 + Math.max(0, national - 50) / 500 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.03 : 0);
+      if (!rng.chance(p * pScale * (smallSecondary ? 0.5 : 1))) continue;
       done++;
       if (ctx.isPlayer(x)) {
         pushSystemEvent(ctx, x, {
@@ -214,7 +222,43 @@ export function peacefulUnification(ctx: Ctx): void {
 }
 
 /** AI: form nations when possible (yearly check). Exotic nations are left to the player and the Director. */
+/** Fragments of a divided nation (German and Italian minors, docs/03 § 3) always carry a unification
+ * movement; when one dies (success, repression) a new one is seeded after a calm period. */
+export function seedUnificationMovements(ctx: Ctx): void {
+  if (ctx.date.year < 1842) return;
+  for (const m of ctx.liveStates()) {
+    const M = ctx.s.states[m];
+    if (M.tier !== 'minor' || M.flags.rebel || M.formedNation) continue;
+    const nat = ctx.content.nations.find((n) => n.formable && n.formableBy.length > 0 && !n.formableBy.includes(m) && n.cultures.includes(M.primaryCulture) && n.plausibility >= 40 && !ctx.exists(n.newStateId));
+    if (!nat || !nationCores(ctx, nat.id).includes(M.capital)) continue;
+    const has = M.movements.some((id) => {
+      const mv = ctx.s.movements[id];
+      return mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture);
+    });
+    if (has) continue;
+    const key = `unimove:${m}`;
+    const last = ctx.s.worldFlags[key] as number | undefined;
+    if (last !== undefined && ctx.turn - last < 60) continue;
+    ctx.s.worldFlags[key] = ctx.turn;
+    const id = `${m}.unification_${ctx.turn}_${ctx.s.meta.nextUid++}`;
+    ctx.s.movements[id] = {
+      id,
+      state: m,
+      name: movementName('nationalist', M.primaryCulture, ctx),
+      kind: 'nationalist',
+      culture: M.primaryCulture,
+      goal: 'unification',
+      nation: nat.id,
+      strength: 20,
+      radicalism: 20,
+      supportProvinces: ctx.provincesOf(m).slice(0, 12),
+    };
+    M.movements.push(id);
+  }
+}
+
 export function nationsYearly(ctx: Ctx): void {
+  seedUnificationMovements(ctx);
   peacefulUnification(ctx);
   for (const id of ctx.liveStates()) {
     if (ctx.isPlayer(id)) continue;

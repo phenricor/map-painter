@@ -1,5 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
-import type { CasusBelliType, Front, FrontPosture, FrontResolution, PeaceTerm, StateId, War, WarGoal } from '@mp/shared';
+import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces } from './territory';
@@ -210,7 +210,12 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
   const m = ctx.s.movements[movementId];
   const st = ctx.s.states[stateId];
   if (!m || !st) return undefined;
-  const provs = m.supportProvinces.filter((p) => ctx.s.provinces[p]?.owner === stateId && ctx.s.provinces[p].controller === stateId);
+  let provs = m.supportProvinces.filter((p) => ctx.s.provinces[p]?.owner === stateId && ctx.s.provinces[p].controller === stateId);
+  // a national rising holds the lands where its people actually live
+  if (m.culture && m.culture !== st.primaryCulture) {
+    const core = provs.filter((p) => (ctx.s.provinces[p].cultures[m.culture!] ?? 0) >= 0.25);
+    if (core.length) provs = core;
+  }
   if (!provs.length) return undefined;
   const rebelId = `Q${(ctx.s.meta.nextUid++ % 1296).toString(36).toUpperCase().padStart(2, '0')}`;
   const nation = m.nation ? nationDef(ctx, m.nation) : undefined;
@@ -241,9 +246,14 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
   const list = (byYear[y] ??= []);
   if (!list.includes(stateId)) {
     list.push(stateId);
+    // a wave: ≥ 3 states rising within a rolling two-year window; it counts once until two calm years pass
     const prev = byYear[String(ctx.date.year - 1)] ?? [];
-    // a wave spanning the turn of the year counts once
-    if (list.length === 3 && prev.length < 3) ctx.s.stats.revolutionWaves++;
+    const affected = new Set([...prev, ...list]);
+    const until = (ctx.s.worldFlags.wave_until as number | undefined) ?? 0;
+    if (affected.size >= 3 && ctx.date.year > until) {
+      ctx.s.stats.revolutionWaves++;
+      ctx.s.worldFlags.wave_until = ctx.date.year + 2;
+    } else if (affected.size >= 3) ctx.s.worldFlags.wave_until = Math.max(until, ctx.date.year + 1);
   }
   // loyal army loses the defectors
   st.army.size = Math.max(5, Math.round(st.army.size * (1 - m.strength / 400)));
@@ -251,9 +261,46 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
   const w = startWar(ctx, rebelId, stateId, { kind: m.goal === 'independence' ? 'independence' : 'regime', by: rebelId, target: stateId }, 'none', true);
   w.civil = { movement: movementId };
   w.name = `Revolução em ${st.name} (${ctx.date.year})`;
-  // intervention against revolution: GPs with conservative governments may help (docs/03 § 5.3)
+  interveneInRevolt(ctx, w, stateId, rebelId, m, provs);
   if (ctx.isPlayer(stateId)) ctx.s.director.pendingTriggers.push({ kind: 'revolution', turn: ctx.turn, detail: movementId });
   return w;
+}
+
+/** Foreign intervention in revolutions (docs/03 § 5.3): patrons of oppressed nations back independence
+ * risings (Russia for the Orthodox Balkans, rivals of the oppressor); conservative great powers may help
+ * a fellow monarchy crush a liberal revolution next door. The player is never pulled in. */
+function interveneInRevolt(ctx: Ctx, w: War, stateId: StateId, rebelId: StateId, m: Movement, provs: string[]): void {
+  const st = ctx.s.states[stateId];
+  const rng = ctx.rng(`revolt-intervene/${w.id}`);
+  const relCount: Record<string, number> = {};
+  for (const p of provs) {
+    for (const [r, sh] of Object.entries(ctx.s.provinces[p].religions)) relCount[r] = (relCount[r] ?? 0) + sh;
+  }
+  const rebelReligion = Object.entries(relCount).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+  let joined = 0;
+  for (const g of ctx.s.diplomacy.concert.members) {
+    if (joined >= 1 || g === stateId || ctx.isPlayer(g) || !ctx.exists(g) || ctx.atWar(g)) continue;
+    const G = ctx.s.states[g];
+    if (ctx.allies(g).includes(stateId) || G.overlord) continue;
+    if (isSeparatist(m, st)) {
+      const amb = ctx.s.ambitions.ai[g];
+      const motive =
+        (G.strategy?.contain.includes(stateId) ? 1 : 0) +
+        (amb?.themes.includes('independence') ? 1 : 0) +
+        (rebelReligion && rebelReligion === G.stateReligion && rebelReligion !== st.stateReligion ? 1 : 0);
+      if (!motive || ctx.relation(g, stateId) > 20 || !ctx.reachable(g, stateId)) continue;
+      if (!rng.chance(0.2 + 0.15 * motive)) continue;
+      joinWar(ctx, w.id, g, 'att');
+      ctx.chronicle('war.declared', [g, stateId, rebelId], `${G.name} intervém em apoio à revolta em ${st.name}.`, { war: w.id }, 3);
+      joined++;
+    } else if (m.kind === 'liberal' || m.kind === 'socialist') {
+      if (G.government !== 'absolute_monarchy' || !ctx.neighbors(g).includes(stateId) || ctx.relation(g, stateId) < 30) continue;
+      if (!rng.chance(0.25)) continue;
+      joinWar(ctx, w.id, g, 'def');
+      ctx.chronicle('war.declared', [g, stateId, rebelId], `${G.name} envia tropas para esmagar a revolução em ${st.name}.`, { war: w.id }, 3);
+      joined++;
+    }
+  }
 }
 
 // ------------------------------------------------------------------ fronts
@@ -544,6 +591,13 @@ function occupiedDev(ctx: Ctx, side: StateId[], by: StateId[]): number {
   for (const s of side) for (const p of ctx.provincesOf(s)) if (set.has(ctx.s.provinces[p].controller)) d += ctx.s.provinces[p].development * (ctx.s.provinces[p].capitalOf ? 3 : 1);
   return d;
 }
+/** a movement of a culture that is not the state's own (independence even when its goal says unification) */
+export function isSeparatist(m: Movement, st: { primaryCulture: string; acceptedCultures: string[] } | undefined): boolean {
+  if (m.goal === 'independence') return true;
+  if (!st || !m.culture || (m.kind !== 'nationalist' && m.kind !== 'separatist')) return false;
+  return m.culture !== st.primaryCulture && !st.acceptedCultures.includes(m.culture);
+}
+
 function rebelHeldDev(ctx: Ctx, rebel: StateId): number {
   let d = 0;
   for (const pid of sortedIds(ctx.s.provinces)) if (ctx.s.provinces[pid].controller === rebel) d += ctx.s.provinces[pid].development;
@@ -726,9 +780,23 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       const score = (x: typeof a) => (x.cores.includes(winner) ? 3 : 0) + (targets.has(x.id) ? 2 : 0) + (ctx.adjacency(x.id).some((n) => ctx.s.provinces[n]?.owner === winner) ? 1 : 0);
       return score(b) - score(a) || b.development - a.development || (a.id < b.id ? -1 : 1);
     });
+  // a minor whose capital and most of its land are occupied can be annexed outright (Italian and German
+  // unification wars): kin culture, cores or the winner's ambition targets
+  if (loserSide.length === 1 && !ctx.s.states[winner]?.flags.rebel) {
+    const l = loserSide[0];
+    const L = ctx.s.states[l];
+    const provs = ctx.provincesOf(l);
+    const occ = provs.filter((x) => winnerSet.has(ctx.s.provinces[x].controller));
+    if (L && L.tier === 'minor' && provs.length && winnerSet.has(ctx.s.provinces[L.capital]?.controller) && occ.length * 2 >= provs.length) {
+      const kin = L.primaryCulture === ws.primaryCulture || ctx.content.nations.some((n) => n.formable && n.formableBy.includes(winner) && n.cultures.includes(L.primaryCulture));
+      const claimed = kin || provs.some((x) => ctx.s.provinces[x].cores.includes(winner) || targets.has(x));
+      const total = provs.reduce((t, x) => t + termCost(ctx, { kind: 'province', province: x, to: winner }), 0);
+      if (claimed && total <= budget + spent) return [...terms, ...provs.map((x) => ({ kind: 'province', province: x, to: winner }) as PeaceTerm)];
+    }
+  }
   for (const p of occupied) {
     if (p.capitalOf) continue;
-    const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner);
+    const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner) || ctx.s.worldFlags[`scramble:${winner}:${p.owner}`] !== undefined;
     // unrelated provinces only when the war was decisive (they are expensive to hold)
     if (!rel && budget < 40) continue;
     const t: PeaceTerm = { kind: 'province', province: p.id, to: p.controller };
@@ -737,6 +805,28 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
     terms.push(t);
     spent += cst;
     if (terms.length >= 6) break;
+  }
+  // a decisive victory can force the cession of border lands that were never occupied (treaty cessions)
+  if (!terms.some((t) => t.kind === 'province') && (!goal || goal.kind === 'conquer' || goal.kind === 'humiliate') && loserSide.length === 1 && !ctx.s.states[winner]?.flags.rebel) {
+    const l = loserSide[0];
+    const adj = (pid: string) => ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === winner);
+    const kin = (pid: string) => ctx.s.provinces[pid].cores.includes(winner) || targets.has(pid) || (ctx.s.provinces[pid].cultures[ws.primaryCulture] ?? 0) >= 0.5;
+    const border = ctx
+      .provincesOf(l)
+      .filter((pid) => !ctx.s.provinces[pid].capitalOf && (adj(pid) || kin(pid)))
+      .map((pid) => ctx.s.provinces[pid])
+      .sort((a, b) => {
+        const score = (x: typeof a) => (x.cores.includes(winner) ? 3 : 0) + (targets.has(x.id) ? 2 : 0) + (adj(x.id) ? 1 : 0);
+        return score(b) - score(a) || a.development - b.development || (a.id < b.id ? -1 : 1);
+      });
+    for (const p of border) {
+      const t: PeaceTerm = { kind: 'province', province: p.id, to: winner };
+      const cst = termCost(ctx, t) * (adj(p.id) ? 1.5 : 2);
+      if (spent + cst > budget) continue;
+      terms.push(t);
+      spent += cst;
+      if (terms.length >= 2) break;
+    }
   }
   if (budget - spent >= termCost(ctx, { kind: 'indemnity' })) {
     terms.push({ kind: 'indemnity' });
@@ -756,6 +846,14 @@ function aiPeace(ctx: Ctx, w: War): void {
   // civil wars resolve on control
   if (w.civil) {
     if (w.warScore >= 60 || (w.warScore >= 25 && dEx > 60)) return concludeCivil(ctx, w, true);
+    // a national rising that still holds its homeland after years of war wins its independence
+    // (Greece 1830, Belgium 1831): faster when a great power backs it
+    const cm = ctx.s.movements[w.civil.movement];
+    const owner = ctx.s.states[dl];
+    if (cm && owner && isSeparatist(cm, owner) && rebelHeldDev(ctx, al) > 0) {
+      const backed = w.attackers.length > 1;
+      if ((backed && months > 18 && w.warScore > -15) || (months > 36 && w.warScore > -5)) return concludeCivil(ctx, w, true);
+    }
     if (w.warScore <= -45 || (months > 6 && rebelHeldDev(ctx, w.attackers[0]) === 0)) return concludeCivil(ctx, w, false);
     if (months > 30 && w.warScore < 10) return concludeCivil(ctx, w, false);
     return;
@@ -924,12 +1022,13 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       }
     }
   }
+  if (winnerSide !== 'none' && !w.civil && ll && wl) ctx.s.worldFlags[`beaten:${ll}:${wl}`] = ctx.turn;
   delete ctx.s.wars[w.id];
   for (const k of Object.keys(ctx.s.worldFlags)) if (k.startsWith(`siege:${w.id}:`) || k.startsWith(`occ:${w.id}:`) || k === `peaceoffer:${w.id}`) delete ctx.s.worldFlags[k];
   const text =
     winnerSide === 'none'
       ? `Paz branca encerra a ${w.name.toLowerCase()}.`
-      : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? ' e paga indenização' : ''}.`;
+      : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? (transferred.length ? ' e paga indenização' : `; ${ctx.stateName(ll)} paga indenização`) : ''}.`;
   ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide }, 3);
   if (all.includes(ctx.player)) {
     ctx.out.interrupts.push('Paz');
@@ -951,7 +1050,7 @@ function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
   let newState: StateId | undefined;
   if (m) {
     if (rebelsWin) {
-      if (m.goal === 'independence' && held.length) {
+      if ((m.goal === 'independence' || isSeparatist(m, ctx.s.states[owner])) && held.length) {
         const nd = m.nation ? nationDef(ctx, m.nation) : undefined;
         const provs = held.filter((p) => ctx.s.provinces[p].owner === owner);
         if (nd && !ctx.exists(nd.newStateId)) {
