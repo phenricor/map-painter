@@ -109,6 +109,11 @@ import f105 from '../events/eastern_question.json';
 import f106 from '../events/late_century.json';
 import f107 from '../events/society.json';
 import f108 from '../events/unification.json';
+import provincesJson from '../map/provinces.json';
+import adjacencyJson from '../map/adjacency.json';
+import aliasesJson from '../map/aliases.json';
+import mapMetaJson from '../map/meta.json';
+import seaZonesJson from '../map/sea-zones.json';
 import nationsJson from '../nations.json';
 import culturesJson from '../cultures.json';
 import religionsJson from '../religions.json';
@@ -236,11 +241,11 @@ export const eventsFiles: Record<string, unknown> = {
   "society.json": f107,
   "unification.json": f108,
 };
-export const provincesData: unknown = undefined;
-export const adjacencyData: unknown = undefined;
-export const aliasesData: unknown = undefined;
-export const mapMetaData: unknown = undefined;
-export const seaZonesData: unknown = undefined;
+export const provincesData: unknown = provincesJson;
+export const adjacencyData: unknown = adjacencyJson;
+export const aliasesData: unknown = aliasesJson;
+export const mapMetaData: unknown = mapMetaJson;
+export const seaZonesData: unknown = seaZonesJson;
 export const nationsData: unknown = nationsJson;
 export const culturesData: unknown = culturesJson;
 export const religionsData: unknown = religionsJson;

@@ -1,0 +1,58 @@
+{
+ "viewBox": [
+  0,
+  0,
+  6891.6,
+  5460.9
+ ],
+ "projection": "+proj=lcc +lat_1=40 +lat_2=60 +lat_0=52 +lon_0=15 +datum=WGS84 +units=m +no_defs",
+ "unit": "km",
+ "straits": [
+  [
+   "Dover",
+   "PROV_LONDON",
+   "PROV_LILLE"
+  ],
+  [
+   "Øresund",
+   "PROV_COPENHAGEN",
+   "PROV_SCANIA"
+  ],
+  [
+   "Grande Belt",
+   "PROV_SYDDANMARK",
+   "PROV_COPENHAGEN"
+  ],
+  [
+   "Bósforo",
+   "PROV_CONSTANTINOPLE",
+   "PROV_CONSTANTINOPLE"
+  ],
+  [
+   "Dardanelos",
+   "PROV_CANAKKALE",
+   "PROV_CANAKKALE"
+  ],
+  [
+   "Messina",
+   "PROV_MESSINA",
+   "PROV_CALABRIA"
+  ],
+  [
+   "Gibraltar",
+   "PROV_GIBRALTAR",
+   "PROV_TANGIER"
+  ],
+  [
+   "Kerch",
+   "PROV_SEVASTOPOL",
+   "PROV_KRASNODAR_1_2"
+  ],
+  [
+   "Bonifácio",
+   "PROV_CORSICA",
+   "PROV_SARDINIA"
+  ]
+ ],
+ "provinceCount": 635
+}

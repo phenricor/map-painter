@@ -1,0 +1,458 @@
+{
+ "SEA_NORTH": {
+  "name": "Mar do Norte",
+  "provinces": [
+   "PROV_AMSTERDAM",
+   "PROV_ANTWERP",
+   "PROV_AUST_AGDER",
+   "PROV_BREMEN",
+   "PROV_BUSKERUD",
+   "PROV_CHRISTIANIA",
+   "PROV_DERBYSHIRE",
+   "PROV_FRIESLAND",
+   "PROV_GOTHENBURG",
+   "PROV_HELIGOLAND",
+   "PROV_JONKOPING",
+   "PROV_LINCOLNSHIRE",
+   "PROV_MIDTJYLLAND",
+   "PROV_NORFOLK",
+   "PROV_OLDENBURG",
+   "PROV_OSNABRUCK",
+   "PROV_ROGALAND",
+   "PROV_SCHLESWIG",
+   "PROV_SYDDANMARK",
+   "PROV_TELEMARK",
+   "PROV_THE_HAGUE",
+   "PROV_VARMLAND"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_BALTIC",
+   "SEA_CHANNEL"
+  ]
+ },
+ "SEA_BALTIC": {
+  "name": "Mar Báltico",
+  "provinces": [
+   "PROV_ABO",
+   "PROV_ALAND",
+   "PROV_BERLIN",
+   "PROV_CENTRAL_FINLAND",
+   "PROV_COPENHAGEN",
+   "PROV_DANZIG",
+   "PROV_GAVLEBORG",
+   "PROV_GOTLAND",
+   "PROV_HELSINGFORS",
+   "PROV_HOLSTEIN",
+   "PROV_JAMTLAND",
+   "PROV_KAINUU",
+   "PROV_KALMAR",
+   "PROV_KONIGSBERG",
+   "PROV_KRONOBERG",
+   "PROV_LAANE_VIRU",
+   "PROV_LAPLAND_3_3",
+   "PROV_LENINGRAD_2_2",
+   "PROV_NORRBOTTEN_3_3",
+   "PROV_NORTHERN_OSTROBOTHNIA",
+   "PROV_NORTHERN_SAVONIA",
+   "PROV_NORTH_KARELIA",
+   "PROV_NOVGOROD",
+   "PROV_OREBRO",
+   "PROV_OSTERGOTLAND",
+   "PROV_OSTROBOTHNIA",
+   "PROV_PARNU",
+   "PROV_PIRKANMAA",
+   "PROV_POWIAT_SZCZYCIENSKI",
+   "PROV_POWIAT_S_UPSKI",
+   "PROV_PSKOV",
+   "PROV_REVAL",
+   "PROV_RIGA",
+   "PROV_SAARE",
+   "PROV_SCANIA",
+   "PROV_SCHWERIN",
+   "PROV_SOUTHERN_SAVONIA",
+   "PROV_SOUTH_KARELIA",
+   "PROV_STETTIN",
+   "PROV_STOCKHOLM",
+   "PROV_ST_PETERSBURG",
+   "PROV_UPPSALA",
+   "PROV_VASTERBOTTEN_2_2",
+   "PROV_VASTERNORRLAND",
+   "PROV_VENTSPILS"
+  ],
+  "neighbors": [
+   "SEA_NORTH"
+  ]
+ },
+ "SEA_CHANNEL": {
+  "name": "Canal da Mancha",
+  "provinces": [
+   "PROV_BRUSSELS",
+   "PROV_CARDIFF",
+   "PROV_COTES_D_ARMOR",
+   "PROV_DEVON",
+   "PROV_JERSEY",
+   "PROV_LILLE",
+   "PROV_LONDON",
+   "PROV_MAINE_ET_LOIRE",
+   "PROV_POWYS",
+   "PROV_RENNES",
+   "PROV_ROUEN"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_BISCAY",
+   "SEA_NORTH"
+  ]
+ },
+ "SEA_BISCAY": {
+  "name": "Golfo da Biscaia",
+  "provinces": [
+   "PROV_ASTURIAS",
+   "PROV_BILBAO",
+   "PROV_BORDEAUX",
+   "PROV_DORDOGNE",
+   "PROV_LANDES",
+   "PROV_LUGO",
+   "PROV_NANTES"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_CHANNEL"
+  ]
+ },
+ "SEA_ATLANTIC": {
+  "name": "Atlântico Norte",
+  "provinces": [
+   "PROV_ARGYLL_AND_BUTE",
+   "PROV_AUSTURLAND",
+   "PROV_BECHAR_2_2",
+   "PROV_BEJA",
+   "PROV_BELFAST",
+   "PROV_BERGEN",
+   "PROV_BRAGANCA",
+   "PROV_CADIZ",
+   "PROV_CLARE",
+   "PROV_CORK",
+   "PROV_DONEGAL",
+   "PROV_DUBLIN",
+   "PROV_EDINBURGH",
+   "PROV_FAROE",
+   "PROV_FINNMARK",
+   "PROV_GALWAY",
+   "PROV_GLASGOW",
+   "PROV_GUELMIM_ES_SEMARA",
+   "PROV_HIGHLAND",
+   "PROV_HUELVA",
+   "PROV_ICELAND",
+   "PROV_LAPLAND_1_3",
+   "PROV_LISBON",
+   "PROV_LIVERPOOL",
+   "PROV_MANCHESTER",
+   "PROV_MARRAKESH",
+   "PROV_M_RE_OG_ROMSDAL",
+   "PROV_NORDLAND",
+   "PROV_NORD_TR_NDELAG",
+   "PROV_NOR_URLAND_EYSTRA",
+   "PROV_NOR_URLAND_VESTRA",
+   "PROV_ORENSE",
+   "PROV_PORTO",
+   "PROV_SEVILLE",
+   "PROV_SOGN_OG_FJORDANE",
+   "PROV_SOUSS_MASSA_DRAA",
+   "PROV_SU_URLAND",
+   "PROV_TADLA_AZILAL",
+   "PROV_TANGIER",
+   "PROV_TINDOUF",
+   "PROV_TROMS",
+   "PROV_TRONDHEIM",
+   "PROV_VESTFIR_IR"
+  ],
+  "neighbors": [
+   "SEA_BISCAY",
+   "SEA_CHANNEL",
+   "SEA_NORTH",
+   "SEA_WHITE",
+   "SEA_WMED"
+  ]
+ },
+ "SEA_WHITE": {
+  "name": "Mar Branco e Ártico",
+  "provinces": [
+   "PROV_ARKHANGELSK",
+   "PROV_ARKHANGEL_SK_1_3",
+   "PROV_KARELIA_1_2",
+   "PROV_KARELIA_2_2",
+   "PROV_KOMI_1_4",
+   "PROV_KOMI_3_4",
+   "PROV_MURMANSK_1_2",
+   "PROV_MURMANSK_2_2",
+   "PROV_NENETS_1_2",
+   "PROV_NENETS_2_2",
+   "PROV_VOLOGDA",
+   "PROV_VOLOGDA_2_3"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC"
+  ]
+ },
+ "SEA_WMED": {
+  "name": "Mediterrâneo Ocidental",
+  "provinces": [
+   "PROV_ALGIERS",
+   "PROV_ALPES_DE_HAUTE_PROVENCE",
+   "PROV_ARIEGE",
+   "PROV_AVEYRON",
+   "PROV_BARCELONA",
+   "PROV_BATNA",
+   "PROV_BECHAR_1_2",
+   "PROV_BEJAIA",
+   "PROV_CASTELLON",
+   "PROV_CONSTANTINE",
+   "PROV_CORSICA",
+   "PROV_EL_BAYADH",
+   "PROV_GENEVA",
+   "PROV_GENOA",
+   "PROV_GHARDAIA",
+   "PROV_GRANADA",
+   "PROV_HERAULT",
+   "PROV_LUCCA",
+   "PROV_MAJORCA",
+   "PROV_MARSEILLE",
+   "PROV_MASCARA",
+   "PROV_MODENA",
+   "PROV_MURCIA",
+   "PROV_M_SILA",
+   "PROV_NAAMA",
+   "PROV_NICE",
+   "PROV_ORAN",
+   "PROV_ORIENTAL",
+   "PROV_SAVOY",
+   "PROV_SILIANA",
+   "PROV_TAZA_AL_HOCEIMA_TAOUNATE",
+   "PROV_TOULOUSE",
+   "PROV_VALENCIA"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_IONIAN",
+   "SEA_TYRRHENIAN"
+  ]
+ },
+ "SEA_TYRRHENIAN": {
+  "name": "Mar Tirreno",
+  "provinces": [
+   "PROV_NAPLES",
+   "PROV_PALERMO",
+   "PROV_PERUGIA",
+   "PROV_ROME",
+   "PROV_SARDINIA",
+   "PROV_SASSARI",
+   "PROV_SIENA"
+  ],
+  "neighbors": [
+   "SEA_IONIAN",
+   "SEA_WMED"
+  ]
+ },
+ "SEA_ADRIATIC": {
+  "name": "Mar Adriático",
+  "provinces": [
+   "PROV_AGRAM",
+   "PROV_ANCONA",
+   "PROV_FERRARA",
+   "PROV_FIUME",
+   "PROV_FREIBURG",
+   "PROV_INNSBRUCK",
+   "PROV_L_AQUILA",
+   "PROV_MUNICH",
+   "PROV_PRIZREN",
+   "PROV_RAGUSA",
+   "PROV_RAVENNA",
+   "PROV_RAVENSBURG",
+   "PROV_SCUTARI",
+   "PROV_TRIESTE",
+   "PROV_VENICE",
+   "PROV_ZARA",
+   "PROV_ZURICH"
+  ],
+  "neighbors": [
+   "SEA_IONIAN"
+  ]
+ },
+ "SEA_IONIAN": {
+  "name": "Mar Jônico",
+  "provinces": [
+   "PROV_AJDABIYA_1_2",
+   "PROV_AJDABIYA_2_2",
+   "PROV_AL_JUFRAH",
+   "PROV_ASH_SHATI",
+   "PROV_BARI",
+   "PROV_CALABRIA",
+   "PROV_CORFU",
+   "PROV_JANINA",
+   "PROV_MAHDIA",
+   "PROV_MALTA",
+   "PROV_MEDENINE",
+   "PROV_MESSINA",
+   "PROV_MISRATAH",
+   "PROV_PATRAS",
+   "PROV_SFAX",
+   "PROV_SURT",
+   "PROV_TRIPOLI",
+   "PROV_TUNIS"
+  ],
+  "neighbors": [
+   "SEA_ADRIATIC",
+   "SEA_AEGEAN",
+   "SEA_LEVANT",
+   "SEA_TYRRHENIAN",
+   "SEA_WMED"
+  ]
+ },
+ "SEA_AEGEAN": {
+  "name": "Mar Egeu",
+  "provinces": [
+   "PROV_ANATOLIKI_MAKEDONIA_KAI_THRAKI",
+   "PROV_ATHENS",
+   "PROV_CANAKKALE",
+   "PROV_CRETE",
+   "PROV_LAMIA",
+   "PROV_LARISSA",
+   "PROV_MUGLA",
+   "PROV_RHODES",
+   "PROV_SALONICA",
+   "PROV_SMYRNA",
+   "PROV_SYROS",
+   "PROV_TRIPOLITSA",
+   "PROV_VOREIO_AIGAIO"
+  ],
+  "neighbors": [
+   "SEA_IONIAN",
+   "SEA_LEVANT",
+   "SEA_MARMARA"
+  ]
+ },
+ "SEA_MARMARA": {
+  "name": "Mar de Mármara",
+  "provinces": [
+   "PROV_BALIKESIR",
+   "PROV_BURSA",
+   "PROV_EDIRNE"
+  ],
+  "neighbors": [
+   "SEA_AEGEAN",
+   "SEA_BLACK"
+  ]
+ },
+ "SEA_BLACK": {
+  "name": "Mar Negro",
+  "provinces": [
+   "PROV_BILECIK",
+   "PROV_CONSTANTINOPLE",
+   "PROV_DONETS_K",
+   "PROV_EKATERINOSLAV",
+   "PROV_ERIVAN",
+   "PROV_ERZINCAN",
+   "PROV_ERZURUM",
+   "PROV_KARABUK",
+   "PROV_KARACHAY_CHERKESS",
+   "PROV_KASTAMONU",
+   "PROV_KHERSON",
+   "PROV_KIROVOHRAD",
+   "PROV_KRASNODAR_1_2",
+   "PROV_KUBAN",
+   "PROV_KUTAIS",
+   "PROV_MARDIN",
+   "PROV_MYKOLAYIV",
+   "PROV_ODESSA",
+   "PROV_POLTAVA",
+   "PROV_ROSTOV",
+   "PROV_SEVASTOPOL",
+   "PROV_TREBIZOND",
+   "PROV_TULCEA",
+   "PROV_VAN",
+   "PROV_VARNA",
+   "PROV_ZAPORIZHZHYA"
+  ],
+  "neighbors": [
+   "SEA_MARMARA"
+  ]
+ },
+ "SEA_LEVANT": {
+  "name": "Mar do Levante",
+  "provinces": [
+   "PROV_ACRE",
+   "PROV_ADANA",
+   "PROV_ALEPPO",
+   "PROV_ALEXANDRIA",
+   "PROV_AL_BUTNAN",
+   "PROV_AL_JAWF",
+   "PROV_AL_JIZAH",
+   "PROV_AL_MINYA",
+   "PROV_AL_QUBBAH",
+   "PROV_AMMAN",
+   "PROV_ANKARA",
+   "PROV_ANTALYA",
+   "PROV_BEIRUT",
+   "PROV_BENGHAZI",
+   "PROV_CAIRO",
+   "PROV_CYPRUS",
+   "PROV_DAMASCUS",
+   "PROV_JANUB_SINA",
+   "PROV_JERUSALEM",
+   "PROV_KAYSERI",
+   "PROV_KONYA",
+   "PROV_MATRUH_1_2",
+   "PROV_MATRUH_2_2",
+   "PROV_NORTHERN_CYPRUS",
+   "PROV_SHAMAL_SINA",
+   "PROV_TABUK"
+  ],
+  "neighbors": [
+   "SEA_AEGEAN",
+   "SEA_IONIAN"
+  ]
+ },
+ "SEA_CASPIAN": {
+  "name": "Mar Cáspio",
+  "provinces": [
+   "PROV_ASTRAKHAN",
+   "PROV_ATYRAU",
+   "PROV_BAKU",
+   "PROV_DAGESTAN",
+   "PROV_ESFAHAN_1_3",
+   "PROV_ESFAHAN_2_3",
+   "PROV_GOLESTAN",
+   "PROV_KALMYK",
+   "PROV_MAZANDARAN",
+   "PROV_ORENBURG",
+   "PROV_RASHT",
+   "PROV_SHEMAKHA",
+   "PROV_TABRIZ",
+   "PROV_TEHRAN",
+   "PROV_WEST_AZARBAIJAN",
+   "PROV_WEST_KAZAKHSTAN"
+  ],
+  "neighbors": []
+ },
+ "SEA_GULF": {
+  "name": "Golfo Pérsico",
+  "provinces": [
+   "PROV_AL_ANBAR",
+   "PROV_AL_HUDUD_ASH_SHAMALIYAH",
+   "PROV_AL_MUTHANNIA",
+   "PROV_BAGHDAD",
+   "PROV_BASRA",
+   "PROV_BUSHEHR",
+   "PROV_FARS_1_3",
+   "PROV_FARS_3_3",
+   "PROV_HA_IL",
+   "PROV_ISFAHAN",
+   "PROV_KHUZESTAN_2_2",
+   "PROV_MAYSAN",
+   "PROV_SHIRAZ"
+  ],
+  "neighbors": []
+ }
+}

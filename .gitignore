@@ -9,3 +9,5 @@ apps/web/dist
 tools/map-pipeline/.download
 test-results
 playwright-report
+tools/map-pipeline/work
+__pycache__
