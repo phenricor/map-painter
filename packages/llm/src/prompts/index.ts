@@ -14,6 +14,7 @@ export { buildInterventionPrompt, type InterventionTurn } from './intervene';
 export { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './audience';
 export { buildChapterPrompt, type ChapterPayload } from './chronicle';
 export { effectsVocabulary, conditionGrammar } from './vocab';
+export { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
 import { PROMPT_VERSION as D } from './director';
 import { PROMPT_VERSION as C } from './compile';

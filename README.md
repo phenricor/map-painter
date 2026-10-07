@@ -2,13 +2,21 @@
 
 Grand strategy pessoal na Europa de 1840–1914, no espírito de Victoria II e EU4, com foco em história e diplomacia. Um Diretor Narrativo opcional, movido a LLM, propõe oportunidades e complicações, dá voz a governantes em audiências, aconselha e escreve a crônica — mas **só propõe**: o motor determinístico valida e aplica tudo. O design completo está em [`docs/`](docs/README.md).
 
-## Requisitos
+## Baixar e jogar (sem clonar o repositório)
+
+1. Instale o [Node.js 22 ou mais novo](https://nodejs.org).
+2. Baixe o `.zip` (ou `.tar.gz`) da versão mais recente em [Releases](https://github.com/phenricor/map-painter/releases/latest) e descompacte.
+3. Rode `./start.sh` (macOS/Linux) ou dê dois cliques em `start.cmd` (Windows) e abra http://localhost:8787.
+
+Para ligar a IA, defina antes `ANTHROPIC_API_KEY=sk-ant-...` (API) ou `MP_LLM_BACKEND=claude-cli` (assinatura do Claude Code). O `LEIA-ME.md` dentro do pacote tem os detalhes. O pacote é o servidor num arquivo só (`map-painter.mjs`) mais a interface compilada; não precisa de `pnpm` nem de `node_modules`.
+
+## Requisitos (para desenvolver)
 
 - Node 22+ e pnpm 10 (`corepack enable`)
 - Opcional: uma chave da API da Anthropic **ou** o Claude Code logado na sua assinatura, para as funções de IA
 - Opcional (só para regenerar o mapa): Python 3.11+ com `shapely`, `pyproj` e `numpy`
 
-## Instalação
+## Instalação a partir do código
 
 ```sh
 git clone https://github.com/phenricor/map-painter.git
@@ -47,8 +55,13 @@ Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para 
 5. **Diplomacia** pelo menu (cada proposta mostra a posição do outro lado contra o limiar de aceite) ou em **audiência**, uma conversa com o governante que pode terminar num tratado e em contrapartidas.
 6. **Guerra:** antes de declarar, veja a estimativa das duas coalizões (aliados certos e prováveis). Durante, distribua tropas e posturas pelas frentes; na **mesa de paz**, escolha os termos (províncias, indenização, vassalagem, libertação, reformas).
 7. **Conselheiro:** pergunte qualquer coisa; ele responde com base no estado do mundo e sugere ações de um clique, sempre validadas pelo motor.
-8. **Intervenção:** mude o mundo pedindo em palavras (empurrão, que prepara as condições, ou decreto, que faz acontecer) ou à mão pelo formulário. Tudo entra na Crônica e pode ser desfeito.
-9. **Diário:** Crônica anual em prosa, linha do tempo e a memória da campanha (o que a IA lembra entre chamadas).
+8. **Modelo de IA:** escolha por função em Configurações (padrão: Opus no Diretor, Sonnet nas audiências) ou no seletor dentro de cada conversa; se a resposta demorar, o jogo oferece cancelar ou tentar com um modelo mais rápido.
+9. **Intervenção:** mude o mundo pedindo em palavras (empurrão, que prepara as condições, ou decreto, que faz acontecer) ou à mão pelo formulário. Tudo entra na Crônica e pode ser desfeito.
+10. **Diário:** Crônica anual em prosa, linha do tempo e a memória da campanha (o que a IA lembra entre chamadas).
+
+## Sugestões de recurso
+
+Quando você pede numa conversa (Conselheiro, audiência, Intervenção) algo que o jogo não oferece, a resposta continua em personagem e aparece uma nota **Fora do jogo** oferecendo registrar a sugestão. Também dá para escrever uma em Configurações → Sugerir um recurso. As sugestões ficam em `~/.map-painter/feature-requests.jsonl`, uma por linha (data, origem, resumo, detalhe, o que você escreveu, Estado e data da partida), prontas para virar tarefa de desenvolvimento — inclusive para um agente de código ler.
 
 ## Estrutura
 
@@ -62,6 +75,14 @@ Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para 
 | `apps/server` | Servidor local (Hono): proxy do LLM, custo, saves |
 | `tools/map-pipeline` | Gera o mapa a partir de Natural Earth + geoBoundaries |
 | `tools/autorun` | Simulações em lote para calibração e critérios de aceite |
+
+## Publicar uma versão
+
+```sh
+pnpm release 0.2.0     # gera release/map-painter-v0.2.0/ (+ .zip e .tar.gz)
+```
+
+Ao enviar uma tag `v*` para o GitHub, o workflow `.github/workflows/release.yml` roda os testes, gera o pacote e o anexa à release.
 
 ## Testes e calibração
 

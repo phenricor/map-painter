@@ -145,3 +145,6 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-07 | todas | v1 | versão inicial |
 | 2026-10-07 | director.advisor | v2 | ações sugeridas validadas pelo motor |
 | 2026-10-07 | director.intervene | v1 | intervenção conversada (empurrão/decreto) |
+| 2026-10-07 | director.advisor | v3 | `featureRequest` (fora do jogo) |
+| 2026-10-07 | audience.system | v3 | `featureRequest` (fora do jogo) |
+| 2026-10-07 | director.intervene | v2 | `featureRequest` (fora do jogo) |

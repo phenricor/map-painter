@@ -4,8 +4,10 @@
 // consequence, and applies. Nothing changes until "Aplicar".
 import { useEffect, useRef, useState } from 'react';
 import type { EditorOp, MemoryNoteInput } from '@mp/shared';
-import { useGame, useView } from '../game/GameContext';
+import { useGame } from '../game/GameContext';
 import { advisorEstimate } from '../lib/llmCost';
+import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
+import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
 type Mode = 'nudge' | 'decree';
 type Msg = { who: 'player' | 'director'; text: string };
@@ -17,6 +19,7 @@ interface Reply {
   narration: string;
   consequences: unknown[];
   memory?: MemoryNoteInput[];
+  featureRequest?: FeatureRequestV;
 }
 type Preview = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['interventionPreview']>>;
 interface Proposal {
@@ -44,9 +47,12 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
   const [cons, setCons] = useState<number[]>([]);
   const [narration, setNarration] = useState('');
   const [estimate, setEstimate] = useState('');
+  const [fr, setFr] = useState<{ fr: FeatureRequestV; asked: string } | null>(null);
   const seq = useRef(0);
-  const settings = useView((e) => e.settings(), []);
-  const model = settings?.models.director && settings.models.director !== 'off' ? settings.models.director : 'claude-opus-5-5';
+  const model = useModel('director');
+  const setModel = useSetModel();
+  const req = useLlmRequest();
+  const inflight = useRef<Promise<void> | null>(null);
   useEffect(() => {
     let alive = true;
     g.engine.interventionContext('').then((c) => alive && setEstimate(advisorEstimate(c.briefing.stable.length + c.briefing.dynamic.length + c.menu.length, g.llm, model, 3000, 30000)));
@@ -55,10 +61,22 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
     };
   }, [g.engine, g.llm, model, g.rev]);
 
-  const send = async () => {
-    const q = text.trim();
-    if (!q || busy) return;
+  const send = (again?: { text: string; model: string }) => {
+    const q = (again?.text ?? text).trim();
+    if (!q || inflight.current) return;
+    inflight.current = sendNow(q, again?.model ?? model).finally(() => (inflight.current = null));
+  };
+  /** Too slow: cancel and ask again with a faster model (kept for the rest of the conversation). */
+  const retryFaster = async (faster: string) => {
+    const last = [...chat].reverse().find((m) => m.who === 'player');
+    req.cancel();
+    await inflight.current;
+    await setModel('director', faster);
+    if (last) send({ text: last.text, model: faster });
+  };
+  const sendNow = async (q: string, useModelId: string) => {
     setBusy(true);
+    const signal = req.start();
     setText('');
     const history = chat.slice(-6);
     setChat((c) => [...c, { who: 'player', text: q }]);
@@ -69,11 +87,13 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
       const r = await fetch('/api/llm/director/intervene', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ briefing: ctx.briefing, menu: ctx.menu, mode, request: q, history, model }),
+        body: JSON.stringify({ briefing: ctx.briefing, menu: ctx.menu, mode, request: q, history, model: useModelId }),
+        signal,
       });
       if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
       const rep = (await r.json()) as Reply;
       setChat((c) => [...c, { who: 'director', text: rep.reply }]);
+      setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: q } : null);
       const has = rep.ops.length + rep.effects.length + rep.consequences.length > 0;
       if (rep.question || !has) {
         setProp(null);
@@ -88,8 +108,9 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
     } catch (e) {
       setChat((c) => c.slice(0, -1));
       setText(q);
-      g.toast(`O Diretor não respondeu: ${(e as Error).message}`, 'bad');
+      if (!isAbort(e)) g.toast(`O Diretor não respondeu: ${(e as Error).message}`, 'bad');
     } finally {
+      req.done();
       setBusy(false);
     }
   };
@@ -143,9 +164,15 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
               {m.who === 'director' ? <p className="serif">{m.text}</p> : <p className="small">{m.text}</p>}
             </li>
           ))}
-          {busy && <li className="advisor quiet small">O Diretor pondera…</li>}
+          {busy && (
+            <li className="advisor quiet small">
+              O Diretor pondera…
+              <SlowNotice elapsed={req.elapsed} model={model} onCancel={req.cancel} onFaster={retryFaster} />
+            </li>
+          )}
         </ol>
       )}
+      {fr && <FeatureRequestNote key={fr.asked} fr={fr.fr} source="intervention" playerText={fr.asked} />}
       {prop && (
         <div className="int-proposal">
           <h4>Proposta ({prop.mode === 'nudge' ? 'empurrão' : 'decreto'})</h4>
@@ -208,14 +235,15 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
           disabled={busy}
           onChange={(e) => setText(e.target.value)}
           placeholder="Ex.: que a Lombardia se revolte contra a Áustria e peça ajuda a Turim"
-          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), void send())}
+          onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), send())}
         />
       </label>
       <div className="row gap">
-        <button className="btn small" disabled={busy || !text.trim()} onClick={send}>
+        <button className="btn small" disabled={busy || !text.trim()} onClick={() => send()}>
           {chat.length ? 'Responder' : 'Pedir'}
         </button>
         {estimate && <span className="small quiet">Custo por mensagem: {estimate}</span>}
+        <ModelPicker fn="director" disabled={busy} />
       </div>
     </div>
   );

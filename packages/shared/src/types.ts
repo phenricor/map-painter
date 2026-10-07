@@ -251,7 +251,8 @@ export interface Settings {
   historicalFidelity: number; // 0..100
   volatility: number; // 0..100
   directorPace: DirectorPace;
-  models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice };
+  /** model per LLM function; advisor (Conselheiro) falls back to the director's when unset */
+  models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice; advisor?: ModelChoice };
   economyDetail: 'simple' | 'full';
   autoWar: boolean;
   showAiAmbitions: boolean;

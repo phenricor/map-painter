@@ -125,6 +125,14 @@ export const AmbitionDraftSchema = z
   });
 export type AmbitionDraft = z.infer<typeof AmbitionDraftSchema>;
 
+// ---------------------------------------------------------------- feature requests (out of game)
+/** Something the player asked for that the game does not offer; the player may file it for the developer. */
+export const FeatureRequestSchema = z.strictObject({
+  summary: z.string().min(1).max(160),
+  detail: z.string().min(1).max(800),
+});
+export type FeatureRequest = z.infer<typeof FeatureRequestSchema>;
+
 // ---------------------------------------------------------------- Audience reply (docs/05 § 2)
 export const CounterproposalSchema = z.discriminatedUnion('kind', [
   z.strictObject({ kind: z.literal('subsidy'), amount: z.number().positive(), months: z.number().int().positive() }),
@@ -147,6 +155,7 @@ export const AudienceReplySchema = z.strictObject({
   promiseDetected: z.strictObject({ summary: z.string().min(1), condition: DslExpr.optional() }).optional(),
   argumentTags: z.array(z.string().max(60)).max(6),
   memory: MemoryList.optional(),
+  featureRequest: FeatureRequestSchema.optional(),
 });
 export type AudienceReply = z.infer<typeof AudienceReplySchema>;
 
@@ -179,6 +188,7 @@ export type AdvisorAction = z.infer<typeof AdvisorActionSchema>;
 export const AdvisorSchema = z.strictObject({
   text: z.string().min(1).refine((t) => wordCount(t) <= 260, { message: 'resposta longa demais' }),
   actions: z.array(AdvisorActionSchema).max(3).optional(),
+  featureRequest: FeatureRequestSchema.optional(),
 });
 
 export const RetconSchema = z.strictObject({
@@ -221,6 +231,7 @@ export const InterventionSchema = z.strictObject({
   narration: z.string().refine(maxWords(150), { message: 'narração > 150 palavras' }),
   consequences: z.array(ProposalItemSchema).max(2),
   memory: MemoryList.optional(),
+  featureRequest: FeatureRequestSchema.optional(),
 });
 export type Intervention = z.infer<typeof InterventionSchema>;
 

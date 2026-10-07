@@ -1,0 +1,4 @@
+// Feature requests (docs/DECISIONS.md "Sugestões de recurso"): when the player asks for something the game does not
+// offer, the model stays in character in its reply and fills an out-of-game note the player may file for the developer.
+
+export const FEATURE_REQUEST_INSTRUCTION = `Se o jogador pedir algo que o jogo não oferece — uma ação, mecânica, informação, tela ou opção que não existe no vocabulário que você recebeu —, responda em personagem como sempre (sem quebrar a imersão: diga, na voz da época, que isso não está ao alcance) e preencha também "featureRequest": { "summary": resumo técnico curto em português (≤ 120 caracteres, o que o jogo deveria permitir), "detail": o que o jogador pediu e por quê, em 1–3 frases }. Esse campo fica fora do jogo: o jogador decide se registra como sugestão para o desenvolvimento. Não preencha quando o pedido cabe no que o jogo já faz, nem por pedidos vagos.`;

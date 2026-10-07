@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Settings } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import { Modal } from './ui';
+import { MODELS } from './ModelPicker';
+import { FeatureRequestForm } from './FeatureRequest';
 
 export const PRESETS: { id: string; label: string; r: number; f: number; v: number; note: string }[] = [
   { id: 'aventura', label: 'Aventura', r: 25, f: 40, v: 60, note: 'O mundo cede mais e muda depressa.' },
@@ -20,10 +22,12 @@ export function SettingsModal() {
   if (!s) return null;
   const set = <K extends keyof Settings>(k: K, v: Settings[K]) => setS({ ...s, [k]: v });
   const apply = async () => {
-    const { models: _m, ...rest } = s;
-    await g.act({ type: 'settings.set', settings: rest });
+    // offline the models stay 'off' (the server is down); otherwise the choices here are saved with the game
+    const { models, ...rest } = s;
+    await g.act({ type: 'settings.set', settings: g.llm.online ? { ...rest, models } : rest });
     g.setOverlay(null);
   };
+  const setModelOf = (fn: keyof Settings['models'], v: string) => setS({ ...s, models: { ...s.models, [fn]: v as never } });
   return (
     <Modal title="Configurações da partida" onClose={() => g.setOverlay(null)} className="settings">
       <div className="presets row gap wrap">
@@ -63,6 +67,33 @@ export function SettingsModal() {
           </button>
         </span>
       </div>
+      {g.llm.online && (
+        <fieldset className="models">
+          <legend>Modelos de IA</legend>
+          <p className="small quiet">Opus é o mais capaz e o mais lento; Haiku, o mais rápido. Dá para trocar também no meio de uma conversa.</p>
+          {(
+            [
+              ['director', 'Diretor e Intervenção'],
+              ['advisor', 'Conselheiro'],
+              ['audience', 'Audiências'],
+              ['chronicle', 'Crônica anual'],
+              ['routine', 'Rotina (textos curtos)'],
+            ] as const
+          ).map(([fn, label]) => (
+            <label key={fn} className="field-row">
+              <span>{label}</span>
+              <select value={s.models[fn] ?? s.models.director} onChange={(e) => setModelOf(fn, e.target.value)}>
+                {MODELS.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.label} — {m.note}
+                  </option>
+                ))}
+                <option value="off">Desligado</option>
+              </select>
+            </label>
+          ))}
+        </fieldset>
+      )}
       <label className="toggle">
         <input type="checkbox" checked={s.autoWar} onChange={(e) => set('autoWar', e.target.checked)} />
         <span>Guerra automática</span>
@@ -97,6 +128,7 @@ export function SettingsModal() {
           ))}
         </span>
       </div>
+      <FeatureRequestForm />
       <footer className="row gap between">
         <button className="btn small ghost" onClick={g.exitToMenu}>
           Voltar ao menu
