@@ -19,10 +19,12 @@
     "server": "pnpm --filter @mp/server start",
     "server:claude": "pnpm --filter @mp/server start:claude",
     "llm:record": "pnpm --filter @mp/llm record",
-    "replay": "pnpm --filter @mp/autorun replay"
+    "replay": "pnpm --filter @mp/autorun replay",
+    "release": "node tools/release/build.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.20.5",
+    "esbuild": "^0.28.2",
     "eslint": "^9.39.5",
     "prettier": "^3.9.9",
     "tsx": "^4.23.15",

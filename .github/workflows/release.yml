@@ -1,0 +1,29 @@
+# Builds the self-contained package (tools/release) and attaches it to a GitHub release when a v* tag is pushed.
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - run: pnpm release "${GITHUB_REF_NAME#v}"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v="${GITHUB_REF_NAME#v}"
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "map-painter $GITHUB_REF_NAME" --notes "Pacote pronto: descompacte e rode ./start.sh (ou start.cmd) com Node 22+."
+          gh release upload "$GITHUB_REF_NAME" "release/map-painter-v$v.zip" "release/map-painter-v$v.tar.gz" --clobber

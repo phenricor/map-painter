@@ -26,7 +26,7 @@ import {
 import { appendFeatureRequest, appendUsage, ClaudeCliBackend, featureRequestsPath, loadFixtures, readFeatureRequests, readUsage } from '@mp/llm/node';
 import { listSaves, readSave, writeSave } from './saves';
 
-export const VERSION = '0.1.0';
+export const VERSION = process.env.MP_VERSION ?? '0.1.0';
 
 export interface AppOptions {
   apiKey?: string;

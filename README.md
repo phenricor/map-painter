@@ -2,13 +2,21 @@
 
 Grand strategy pessoal na Europa de 1840–1914, no espírito de Victoria II e EU4, com foco em história e diplomacia. Um Diretor Narrativo opcional, movido a LLM, propõe oportunidades e complicações, dá voz a governantes em audiências, aconselha e escreve a crônica — mas **só propõe**: o motor determinístico valida e aplica tudo. O design completo está em [`docs/`](docs/README.md).
 
-## Requisitos
+## Baixar e jogar (sem clonar o repositório)
+
+1. Instale o [Node.js 22 ou mais novo](https://nodejs.org).
+2. Baixe o `.zip` (ou `.tar.gz`) da versão mais recente em [Releases](https://github.com/phenricor/map-painter/releases/latest) e descompacte.
+3. Rode `./start.sh` (macOS/Linux) ou dê dois cliques em `start.cmd` (Windows) e abra http://localhost:8787.
+
+Para ligar a IA, defina antes `ANTHROPIC_API_KEY=sk-ant-...` (API) ou `MP_LLM_BACKEND=claude-cli` (assinatura do Claude Code). O `LEIA-ME.md` dentro do pacote tem os detalhes. O pacote é o servidor num arquivo só (`map-painter.mjs`) mais a interface compilada; não precisa de `pnpm` nem de `node_modules`.
+
+## Requisitos (para desenvolver)
 
 - Node 22+ e pnpm 10 (`corepack enable`)
 - Opcional: uma chave da API da Anthropic **ou** o Claude Code logado na sua assinatura, para as funções de IA
 - Opcional (só para regenerar o mapa): Python 3.11+ com `shapely`, `pyproj` e `numpy`
 
-## Instalação
+## Instalação a partir do código
 
 ```sh
 git clone https://github.com/phenricor/map-painter.git
@@ -67,6 +75,14 @@ Quando você pede numa conversa (Conselheiro, audiência, Intervenção) algo qu
 | `apps/server` | Servidor local (Hono): proxy do LLM, custo, saves |
 | `tools/map-pipeline` | Gera o mapa a partir de Natural Earth + geoBoundaries |
 | `tools/autorun` | Simulações em lote para calibração e critérios de aceite |
+
+## Publicar uma versão
+
+```sh
+pnpm release 0.2.0     # gera release/map-painter-v0.2.0/ (+ .zip e .tar.gz)
+```
+
+Ao enviar uma tag `v*` para o GitHub, o workflow `.github/workflows/release.yml` roda os testes, gera o pacote e o anexa à release.
 
 ## Testes e calibração
 
