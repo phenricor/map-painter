@@ -10,7 +10,7 @@ import { hashState } from './state/hash';
 import * as V from './views';
 import { audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { TREATY_PT } from './rules/describe';
-import { agendaMenu, agendaPreview, askLabelPt, packageAsks } from './systems/agenda';
+import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
 import type { Concession, DiploActionKind } from '@mp/shared';
 import { acceptance, provincePrice } from './systems/diplomacy';
@@ -228,6 +228,10 @@ export class GameHost {
       return { level, label: INTEGRATION_PT[level], ...pick(a), ok: terms ? terms.some((t) => t.ok) : !a.impossible, terms };
     });
     return { levels, cost: abdicationCost(ctx, target), concerns: powerConcerns(ctx, me, target) };
+  }
+  /** A deal the interlocutor proposed instead of the agenda, as a topic the player can switch to. */
+  counterOffer(target: StateId, offer: { action: string; province?: string; price?: number; level?: string; terms?: string }) {
+    return counterOfferPreview(new Ctx(this.state), this.state.meta.playerState, target, offer);
   }
   /** Open agenda: the state of every possible ask with `target`, for the framing prompt. */
   agendaMenu(target: StateId) {

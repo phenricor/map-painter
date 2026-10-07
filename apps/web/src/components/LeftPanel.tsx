@@ -164,13 +164,13 @@ function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
       type Amb = Parameters<typeof g.engine.validateAmbition>[0];
       const context = await g.engine.compileContext(text);
       const ask = async (feedback?: string[]): Promise<Amb> => {
-        const r = await fetch('/api/llm/director/compile', {
-          method: 'POST',
-          headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-          body: JSON.stringify({ context, feedback }),
+        const { data: j, id } = await g.aiFetch<{ ambition?: { title?: string; milestones?: unknown[] } }>({
+          fn: 'director.compile',
+          url: '/api/llm/director/compile',
+          body: { context, feedback },
+          prompt: feedback?.length ? `${text}\n[correção: ${feedback.join('; ')}]` : text,
         });
-        if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-        const j = (await r.json()) as { ambition?: unknown };
+        g.patchAi(id, { reply: `${j.ambition?.title ?? ''} (${j.ambition?.milestones?.length ?? 0} marcos)` });
         return (j.ambition ?? j) as Amb;
       };
       // the engine compiles the DSL; on error the Director gets the message back once (docs/04 § 2)

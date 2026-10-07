@@ -178,15 +178,10 @@ function ManualEditor() {
     const req = await g.engine.retconRequest();
     if (!req) return;
     try {
-      const r = await fetch('/api/llm/director/retcon', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ request: req }),
-      });
-      if (!r.ok) throw new Error(String(r.status));
-      const j = (await r.json()) as { narration?: string; proposal?: unknown };
+      const { data: j, id } = await g.aiFetch<{ narration?: string; proposal?: unknown }>({ fn: 'director.retcon', url: '/api/llm/director/retcon', body: { request: req }, prompt: 'narrar a última intervenção' });
       if (!j.narration) throw new Error('sem narração');
-      await g.act({ type: 'director.retcon', requestId: req.id, narration: j.narration, proposal: j.proposal });
+      const r = await g.act({ type: 'director.retcon', requestId: req.id, narration: j.narration, proposal: j.proposal });
+      g.patchAi(id, { reply: j.narration, result: r.text });
     } catch (e) {
       g.toast(`O Diretor não narrou a intervenção (${(e as Error).message}); ela fica registrada sem causa.`, 'neutral');
     }

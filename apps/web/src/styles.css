@@ -3214,3 +3214,65 @@ fieldset.models .field-row {
 .agenda-card.on { border-style: solid; }
 .agenda-card ul { list-style: none; margin: 4px 0; padding: 0; }
 .agenda-card li { padding: 2px 0; }
+.counter-card { border: 1px solid var(--gilt); border-radius: 6px; padding: 8px 10px; margin: 8px 0; background: var(--paper-2); }
+.counter-card p { margin: 0 0 6px; }
+
+/* Diário → Registro da IA */
+.ailog-sum { width: 100%; border-collapse: collapse; margin: 8px 0; }
+.ailog-sum th, .ailog-sum td { text-align: right; padding: 4px 6px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+.ailog-sum th:first-child, .ailog-sum td:first-child { text-align: left; }
+.ailog-sum tbody tr { cursor: pointer; }
+.ailog-sum tbody tr.on { background: var(--paper-2); }
+.ailog { overflow-x: auto; }
+.ailog-list { list-style: none; margin: 8px 0; padding: 0; }
+.ailog-item { border-top: 1px solid var(--rule); }
+.ailog-item.bad .ailog-head b { color: var(--war); }
+.ailog-head { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 6px 0; color: inherit; cursor: pointer; font: inherit; }
+.ailog-body { padding: 0 0 8px 12px; }
+.ailog-body p { margin: 4px 0; white-space: pre-wrap; }
+
+/* top bar: the turn buttons never leave the screen; stats and chips give way first */
+.topbar > .tb-state,
+.topbar > .tb-date,
+.tb-actions {
+  flex-shrink: 0;
+}
+.tb-stats,
+.tb-chips {
+  min-width: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
+}
+.tb-chips {
+  flex-shrink: 2;
+}
+.tb-actions .short {
+  display: none;
+}
+@media (max-width: 1560px) {
+  .tb-chips .chip-t {
+    display: none;
+  }
+  .tb-actions .long {
+    display: none;
+  }
+  .tb-actions .short {
+    display: inline;
+  }
+}
+@media (max-width: 1240px) {
+  .tb-actions .tb-year {
+    display: none;
+  }
+  .tb-stats .stat .d {
+    display: none;
+  }
+}
+@media (max-width: 1320px) {
+  .topbar:not(.is-mobile) .stat .k {
+    display: inline-flex;
+  }
+  .topbar:not(.is-mobile) .stat .k-t {
+    display: none;
+  }
+}

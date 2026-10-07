@@ -5,8 +5,9 @@ import type { MapData, PlayableV } from './game/types';
 import { loadGeometry, type Geometry } from './lib/geometry';
 import { Game } from './components/Game';
 import { StartScreen, type StartOptions } from './components/StartScreen';
+import { readAiLog, type AiLogEntry } from './lib/aiLog';
 
-type Phase = { kind: 'loading' } | { kind: 'start' } | { kind: 'game'; views: Views; playable: PlayableV[]; n: number };
+type Phase = { kind: 'loading' } | { kind: 'start' } | { kind: 'game'; views: Views; playable: PlayableV[]; aiLog: AiLogEntry[]; n: number };
 
 function usePrefersDark(): boolean {
   const [d, setD] = useState(() => {
@@ -51,9 +52,9 @@ export function App() {
       .catch((e) => setError(String((e as Error).message ?? e)));
   }, [prepareMenu]);
 
-  const enter = useCallback(async () => {
+  const enter = useCallback(async (aiLog: AiLogEntry[] = []) => {
     const [views, pl] = await Promise.all([fetchViews(engine), engine.playable()]);
-    setPhase((p) => ({ kind: 'game', views, playable: pl.length ? pl : playable, n: (p.kind === 'game' ? p.n : 0) + 1 }));
+    setPhase((p) => ({ kind: 'game', views, playable: pl.length ? pl : playable, aiLog, n: (p.kind === 'game' ? p.n : 0) + 1 }));
   }, [engine, playable]);
 
   const start = async (o: StartOptions) => {
@@ -74,7 +75,7 @@ export function App() {
     setError(undefined);
     try {
       await engine.load(json);
-      await enter();
+      await enter(readAiLog(json));
     } catch (e) {
       setError(`Arquivo de partida inválido: ${(e as Error).message}`);
     } finally {
@@ -117,7 +118,7 @@ export function App() {
   if (phase.kind === 'start')
     return <StartScreen geo={geo} map={menuMap} playable={playable} dark={dark} busy={busy} error={error} onStart={start} onLoad={load} onContinue={cont} onLoadSave={(id) => void loadSave(id)} />;
   return (
-    <GameProvider key={phase.n} engine={engine} initial={phase.views} playable={phase.playable} onExit={exit}>
+    <GameProvider key={phase.n} engine={engine} initial={phase.views} playable={phase.playable} aiLog={phase.aiLog} onExit={exit}>
       <Game geo={geo} />
     </GameProvider>
   );

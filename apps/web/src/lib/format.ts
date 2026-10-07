@@ -72,6 +72,7 @@ const KEY_PT: Record<string, string> = {
   instabilidade: 'Instabilidade',
   potencias: 'Medo das grandes potências',
   pacote: 'Pacote',
+  contraproposta: 'Proposta deles',
 };
 export function keyPt(k: string): string {
   if (KEY_PT[k]) return KEY_PT[k];

@@ -90,6 +90,17 @@ describe('server (fake LLM)', () => {
     expect(u.byFn['director.advisor'].calls).toBe(1);
   });
 
+  it('LLM responses carry call telemetry headers (model, cost, tokens, attempts, server time) for the AI log', async () => {
+    const req = { id: 'dir_h', fn: 'director.propose', turn: 0, payload: { briefing: host.briefing(), model: 'claude-opus-5-5' } };
+    const r = await post(app, '/api/llm/director/propose', { request: req });
+    expect(r.status).toBe(200);
+    expect(r.headers.get('x-mp-model')).toBeTruthy();
+    expect(Number(r.headers.get('x-mp-attempts'))).toBeGreaterThanOrEqual(1);
+    expect(r.headers.get('x-mp-usd')).toMatch(/^\d+\.\d+$/);
+    expect(r.headers.get('x-mp-tokens')).toMatch(/^\d+\/\d+$/);
+    expect(Number(r.headers.get('x-mp-ms'))).toBeGreaterThanOrEqual(0);
+  });
+
   it('saves live in SQLite: manual saves add rows, the autosave keeps one row per campaign, legacy files are imported', async () => {
     // a save from an earlier version, before the database exists
     const dir = join(process.env.MP_HOME!, 'saves');

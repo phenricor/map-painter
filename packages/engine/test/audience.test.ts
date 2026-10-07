@@ -162,3 +162,20 @@ describe('audience agendas and asks (what can actually be negotiated)', () => {
     expect(c.topicBlocked).toMatch(/união aduaneira/);
   });
 });
+
+describe('counter-offer (the interlocutor proposes another deal)', () => {
+  it('becomes a topic with a bounded bonus; impossible deals get no bonus', () => {
+    const { ctx } = setup();
+    const h = new GameHost();
+    h.newGame({ seed: 'counter', playerState: P });
+    const plain = h.audienceScore('RUS', 'non_aggression');
+    const co = h.counterOffer('RUS', { action: 'non_aggression' })!;
+    expect(co.topic).toBe('non_aggression');
+    expect(co.params.counterOffer).toBe(true);
+    expect(co.S - plain.S).toBe(ctx.bal.audience.counterOfferBonus);
+    expect(h.counterOffer('RUS', { action: 'declare_war' })).toBeNull();
+    const imp = h.counterOffer('AUS', { action: 'integrate', level: 'annex' })!;
+    expect(imp.ok).toBe(false);
+    expect(imp.S).toBeLessThanOrEqual(h.audienceScore('AUS', 'integrate', { level: 'annex' }).S);
+  });
+});

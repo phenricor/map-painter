@@ -149,3 +149,12 @@ export function agendaPreview(ctx: Ctx, from: StateId, to: StateId, raw: { actio
   return { params, items, S: total.S, T: total.T, impossible: !!total.impossible, reason: total.reason };
 }
 
+/** Pure: an audience counter-offer (flat LLM shape) as a topic the player can switch to, with the engine's verdict. */
+export function counterOfferPreview(ctx: Ctx, from: StateId, to: StateId, raw: { action: string; province?: string; price?: number; level?: string; terms?: string }) {
+  const [ask] = packageAsks({ package: { asks: [{ action: raw?.action, params: Object.fromEntries(Object.entries({ province: raw?.province, price: raw?.price, level: raw?.level, terms: raw?.terms }).filter(([, v]) => v !== undefined)) }] } });
+  if (!ask) return null;
+  const params = { ...(ask.params ?? {}), counterOffer: true };
+  const acc = acceptance(ctx, from, to, ask.action, params);
+  return { topic: ask.action, params, label: askLabelPt(ctx, ask), S: acc.S, T: acc.T, ok: !acc.impossible, reason: acc.impossible ? acc.reason : undefined };
+}
+

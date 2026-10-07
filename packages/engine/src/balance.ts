@@ -72,8 +72,10 @@ export const DEFAULT_BALANCE = {
     casualtyWinner: 0.015,
   },
   tech: { frontierPerYear: 0.078, diffusion: 0.07, ownGrowth: 0.05 },
-  director: { budgetBase: 12, maxExtraCallsPerTurn: 1, dedupeMonths: 36 },
-  audience: { deltaPerAudience: 15, deltaPerYear: 25, deltaCapPerReply: 5 },
+  /** triggerGapMonths: minimum months between trigger-driven calls, by pace (queued triggers merge into one call) */
+  director: { budgetBase: 12, maxExtraCallsPerTurn: 1, dedupeMonths: 36, triggerGapMonths: { monthly: 1, quarterly: 2, yearly: 4 } as Record<string, number> },
+  /** counterOfferBonus: the interlocutor proposed that deal himself in the audience */
+  audience: { deltaPerAudience: 15, deltaPerYear: 25, deltaCapPerReply: 5, counterOfferBonus: 15 },
   // non-military ascent (docs/DECISIONS.md "Ascensão sem guerra")
   progression: {
     prestigeFloor: 20,

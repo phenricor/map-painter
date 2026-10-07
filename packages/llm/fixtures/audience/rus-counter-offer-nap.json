@@ -1,0 +1,42 @@
+{
+  "model": "claude-sonnet-5-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "valid",
+  "request": {
+    "context": {
+      "date": "janeiro de 1840",
+      "year": 1840,
+      "player": "SAR",
+      "playerName": "Sardenha-Piemonte",
+      "target": "RUS",
+      "targetName": "Império Russo",
+      "topic": "alliance",
+      "topicName": "Propor aliança",
+      "S": -23,
+      "T": 50,
+      "position": "muito relutante",
+      "relations": 0,
+      "attitude": "neutro",
+      "interests": "",
+      "memory": [],
+      "usedArguments": []
+    },
+    "history": [],
+    "message": "A Galícia é formada por eslavos que a Rússia tem por direito.",
+    "mood": "cold"
+  },
+  "response": {
+    "reply": "Mon cher comte, o Imperador não reclama província que pertence à Casa d'Áustria, e sua generosidade em dispor dos territórios de Viena em nosso favor me causa mais embaraço que gratidão. Se deseja de fato ser ouvido, apresente-me algo sóbrio: um pacto de não agressão, por exemplo, que não ofenda ninguém. Aliança, não.",
+    "delta": -2,
+    "reason": "O enviado dispõe de território alheio; Petersburgo prefere um pacto modesto.",
+    "asks": [],
+    "mood": "cold",
+    "argumentTags": [
+      "galicia_slavs"
+    ],
+    "counterOffer": {
+      "action": "non_aggression"
+    }
+  }
+}
