@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
-import { CHRONICLE_KIND_PT } from '../lib/format';
+import { CHRONICLE_KIND_PT, CHRONICLE_KIND_ICON } from '../lib/format';
 import { CongressCard } from './RightPanel';
 import { Empty, Modal, Tabs } from './ui';
+import { Icon } from './icons';
 
 type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory';
 
@@ -147,7 +148,9 @@ function Timeline() {
             .map((e, i) => (
               <li key={i} className={`imp${e.importance}`}>
                 <span className="when">{e.date}</span>
-                <span className="kind">{CHRONICLE_KIND_PT[e.kind] ?? e.kind}</span>
+                <span className="kind">
+                  <Icon name={CHRONICLE_KIND_ICON[e.kind] ?? 'dot'} /> {CHRONICLE_KIND_PT[e.kind] ?? e.kind}
+                </span>
                 <span className="serif">{e.text}</span>
               </li>
             ))}

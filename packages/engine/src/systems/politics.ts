@@ -307,6 +307,13 @@ export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | 
         m.strength = clamp(m.strength + (liberalDir ? -8 : 8), 0, 100);
       if (m.kind === 'reactionary' || (m.kind === 'clerical' && reform === 'religious_tolerance')) m.strength = clamp(m.strength + (liberalDir ? 5 : -5), 0, 100);
     }
+    // the constitution reform is also the road between monarchies (the Statuto of 1848 was a granted charter)
+    if (reform === 'constitution' || reform === 'suffrage') {
+      const lvl = st.reforms.constitution ?? 0;
+      if (reform === 'constitution' && dir > 0 && lvl >= 1 && st.government === 'absolute_monarchy') setGovernment(ctx, id, 'constitutional_monarchy', 'carta constitucional');
+      else if (dir > 0 && lvl >= 3 && (st.reforms.suffrage ?? 0) >= 2 && st.government === 'constitutional_monarchy') setGovernment(ctx, id, 'parliamentary_monarchy', 'governo parlamentar');
+      else if (reform === 'constitution' && dir < 0 && lvl === 0 && (st.government === 'constitutional_monarchy' || st.government === 'parliamentary_monarchy')) setGovernment(ctx, id, 'absolute_monarchy', 'constituição revogada');
+    }
     const fits = ['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) === liberalDir;
     st.legitimacy = clamp(st.legitimacy + (fits ? 3 : -3), 0, 100);
     st.stability = clamp(st.stability + (fits ? 2 : -4), -100, 100);

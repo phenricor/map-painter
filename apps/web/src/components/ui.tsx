@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { keyPt, n1, signed } from '../lib/format';
+import { Icon } from './icons';
 
 /** Hover/focus tooltip rendered in a fixed-position portal so scrolling panels never clip it. */
 export function Tip(props: { tip: ReactNode; children: ReactNode; className?: string; place?: 'below' | 'above' }) {
@@ -155,11 +156,12 @@ export function Modal(props: { title?: string; onClose: () => void; children: Re
   );
 }
 
-export function Tabs<T extends string>(props: { tabs: { id: T; label: string; disabled?: boolean }[]; value: T; onChange: (t: T) => void }) {
+export function Tabs<T extends string>(props: { tabs: { id: T; label: string; disabled?: boolean; icon?: string }[]; value: T; onChange: (t: T) => void }) {
   return (
     <div className="tabs" role="tablist">
       {props.tabs.map((t) => (
         <button key={t.id} role="tab" aria-selected={props.value === t.id} className={props.value === t.id ? 'on' : ''} disabled={t.disabled} onClick={() => props.onChange(t.id)}>
+          {t.icon && <Icon name={t.icon} />}
           {t.label}
         </button>
       ))}

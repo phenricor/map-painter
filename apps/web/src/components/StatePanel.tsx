@@ -4,19 +4,20 @@ import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, pop, signed, toneOf } from '../lib/format';
 import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
+import { Icon } from './icons';
 import { WarCard } from './WarCard';
 
-const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean }[] = [
-  { id: 'overview', label: 'Visão geral', min: 1 },
-  { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true },
-  { id: 'government', label: 'Governo e reformas', min: 2 },
-  { id: 'movements', label: 'Movimentos', min: 2 },
-  { id: 'economy', label: 'Economia', min: 2 },
-  { id: 'military', label: 'Militar', min: 2 },
-  { id: 'diplomacy', label: 'Diplomacia', min: 1 },
-  { id: 'characters', label: 'Personagens', min: 1 },
-  { id: 'colonies', label: 'Colônias', min: 2 },
-  { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true },
+const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
+  { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
+  { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
+  { id: 'government', label: 'Governo e reformas', min: 2, icon: 'government' },
+  { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
+  { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
+  { id: 'military', label: 'Militar', min: 2, icon: 'military' },
+  { id: 'diplomacy', label: 'Diplomacia', min: 1, icon: 'diplomacy' },
+  { id: 'characters', label: 'Personagens', min: 1, icon: 'characters' },
+  { id: 'colonies', label: 'Colônias', min: 2, icon: 'colonies' },
+  { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
 ];
 
 export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
@@ -34,7 +35,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
           <Swatch color={s.color} size={14} /> {s.name}
         </h2>
         <p className="small quiet">
-          {TIER_PT_ONE[s.tier] ?? s.tier}, {s.government}
+          <Icon name={s.tier} /> {TIER_PT_ONE[s.tier] ?? s.tier}, <Icon name="government" /> {s.government}
           {s.overlord ? `, vassalo de ${s.overlord}` : ''}
         </p>
         {!s.isPlayer && (
@@ -51,7 +52,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         )}
         {!s.isPlayer && s.visibility < 3 && <p className="small quiet">{s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Informação parcial; relações acima de 50 abrem tudo.'}</p>}
       </header>
-      <Tabs tabs={tabs.map((t) => ({ id: t.id, label: t.label }))} value={cur} onChange={setTab} />
+      <Tabs tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} value={cur} onChange={setTab} />
       <div className="tab-body">
         {cur === 'overview' && <Overview s={s} />}
         {cur === 'rise' && <Rise />}
@@ -145,7 +146,7 @@ function Overview({ s }: { s: StateV }) {
           <ul className="plain small">
             {s.treaties.map((t) => (
               <li key={t.id}>
-                <b>{t.name || t.typeName}</b> — {t.members.join(', ')}
+                <Icon name={t.type in TREATY_ICON ? TREATY_ICON[t.type] : 'treaty'} /> <b>{t.name || t.typeName}</b> — {t.members.join(', ')}
                 {t.expires ? <span className="quiet"> (até {t.expires})</span> : null}
               </li>
             ))}
@@ -166,10 +167,13 @@ function Overview({ s }: { s: StateV }) {
   );
 }
 
+const ROW_ICON: Record<string, string> = { Estabilidade: 'stability', Legitimidade: 'legitimacy', Prestígio: 'prestige', Infâmia: 'infamy', 'Exaustão de guerra': 'exhaustion' };
 function Row({ label, v, max = 100, min = 0, bad }: { label: string; v: number; max?: number; min?: number; bad?: boolean }) {
   return (
     <div className="meter-row">
-      <span>{label}</span>
+      <span>
+        {ROW_ICON[label] && <Icon name={ROW_ICON[label]} />} {label}
+      </span>
       <Meter value={v - min} max={max - min} tone={bad ? (v > 50 ? 'bad' : 'ink') : v < 0 ? 'bad' : 'ink'} label={label} />
       <span className="num">{v}</span>
     </div>
@@ -356,29 +360,41 @@ function Military({ s }: { s: StateV }) {
     <>
       <dl className="facts">
         <div>
-          <dt>Exército</dt>
+          <dt>
+            <Icon name="army" /> Exército
+          </dt>
           <dd>{n0(s.army.size)} mil</dd>
         </div>
         <div>
-          <dt>Qualidade</dt>
+          <dt>
+            <Icon name="quality" /> Qualidade
+          </dt>
           <dd>{s.army.quality}</dd>
         </div>
         <div>
-          <dt>Doutrina</dt>
+          <dt>
+            <Icon name="doctrine" /> Doutrina
+          </dt>
           <dd>{DOCTRINE_PT[s.army.doctrine] ?? s.army.doctrine}</dd>
         </div>
         <div>
-          <dt>Força efetiva</dt>
+          <dt>
+            <Icon name="strength" /> Força efetiva
+          </dt>
           <dd>{n0(s.army.strength)}</dd>
         </div>
         <div>
-          <dt>Marinha</dt>
+          <dt>
+            <Icon name="navy" /> Marinha
+          </dt>
           <dd>
             {s.navy.ships} navios{s.navy.steam ? ', a vapor' : ''}
           </dd>
         </div>
         <div>
-          <dt>Qualidade naval</dt>
+          <dt>
+            <Icon name="naval_quality" /> Qualidade naval
+          </dt>
           <dd>{s.navy.quality}</dd>
         </div>
       </dl>
@@ -386,13 +402,15 @@ function Military({ s }: { s: StateV }) {
         <label className="toggle">
           <input type="checkbox" checked={s.army.mobilized} onChange={(e) => g.act({ type: 'war.mobilize', mobilize: e.target.checked })} />
           <span>Exército mobilizado</span>
-          <span className="small quiet"> — mais força, mais gasto e exaustão</span>
+          <span className="small quiet"> — +50% de tropas, custo do exército ×1,6; fica mobilizado até você desmarcar</span>
         </label>
       )}
       {wars.length === 0 ? <Empty>Em paz.</Empty> : wars.map((w) => <WarCard key={w.id} war={w} interactive={s.isPlayer} />)}
     </>
   );
 }
+
+const TREATY_ICON: Record<string, string> = { alliance: 'alliance', defensive_pact: 'defensive_pact', non_aggression: 'non_aggression', guarantee: 'guarantee', military_access: 'military_access', customs_union: 'customs_union', sphere: 'sphere', truce: 'truce', vassalage: 'vassalage', personal_union: 'personal_union', confederation: 'confederation', neutrality_guarantee: 'neutrality_guarantee' };
 
 const GOALS: { id: WarGoalKind; label: string }[] = [
   { id: 'conquer', label: 'Conquistar províncias' },
@@ -414,11 +432,21 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
           <button className="diplo-row" onClick={() => setTarget(r.id)}>
             <Swatch color={r.color} />
             <span className="d-name">
-              {r.name}
-              {r.ally && <span className="tag">aliado</span>}
-              {r.atWar && <span className="tag war">em guerra</span>}
+              <Icon name={r.tier} label={TIER_PT_ONE[r.tier]} className="tier-ico" /> {r.name}
+              {r.ally && (
+                <span className="tag">
+                  <Icon name="alliance" /> aliado
+                </span>
+              )}
+              {r.atWar && (
+                <span className="tag war">
+                  <Icon name="war" /> em guerra
+                </span>
+              )}
             </span>
-            <span className={`att ${toneOf(r.attitude)}`}>{r.attitude}</span>
+            <span className={`att ${toneOf(r.attitude)}`}>
+              <Icon name={r.attitude} /> {r.attitude}
+            </span>
             <span className="num">{signed(r.relation, 0)}</span>
             <span className="d-why small quiet">{r.why}</span>
           </button>
@@ -463,7 +491,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       )}
       <div className="row gap">
         <button className="btn small" onClick={() => g.openAudience(target)}>
-          Pedir audiência
+          <Icon name="audience" /> Pedir audiência
         </button>
         <button className="btn small ghost" onClick={() => g.setPanel({ kind: 'state', id: target })}>
           Ver Estado
@@ -472,9 +500,11 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       <ul className="diplo-opts">
         {(opts ?? []).map((o) => (
           <li key={o.action}>
-            <span className="o-label">{o.label}</span>
-            {o.unilateral ? <span className="small quiet">ação unilateral</span> : <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />}
-            <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!o.unilateral && (o.T ?? 0) >= 999}>
+            <span className="o-label">
+              <Icon name={o.action} /> {o.label}
+            </span>
+            {o.unilateral ? <span className="small quiet">ação unilateral</span> : o.reason ? <span className="small quiet">{o.reason}</span> : <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />}
+            <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!o.unilateral && (!!o.reason || (o.T ?? 0) >= 999)}>
               Executar
             </button>
             {o.action === 'request_independence' && (
@@ -498,7 +528,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       </ul>
       <Cessions target={target} />
       <div className="declare-war">
-        <h4>Declarar guerra</h4>
+        <h4>
+          <Icon name="war" /> Declarar guerra
+        </h4>
         <WarForecastBox target={target} />
         <label>
           <span className="small">Objetivo</span>
@@ -548,7 +580,7 @@ function ForeignDiplomacy({ s }: { s: StateV }) {
         <ul className="plain small">
           {s.treaties.map((t) => (
             <li key={t.id}>
-              {t.name || t.typeName} — {t.members.join(', ')}
+              <Icon name={t.type in TREATY_ICON ? TREATY_ICON[t.type] : 'treaty'} /> {t.name || t.typeName} — {t.members.join(', ')}
             </li>
           ))}
         </ul>
@@ -652,7 +684,7 @@ function Rise() {
   return (
     <div className="rise">
       <p>
-        <b>{r.rank}º</b> em poder ({r.power}) — {TIER_PT_ONE[r.tier] ?? r.tier}.
+        <Icon name={r.tier} /> <b>{r.rank}º</b> em poder ({r.power}) — {TIER_PT_ONE[r.tier] ?? r.tier}.
       </p>
       <p className="small">{r.tierGoal.text}</p>
       {r.tierGoal.gap > 0 && <p className="small quiet">Faltam {r.tierGoal.gap} pontos de poder{r.tierGoal.prestigeGap ? ` e ${r.tierGoal.prestigeGap} de prestígio` : ''}.</p>}
@@ -662,7 +694,9 @@ function Rise() {
       </div>
       {r.nations.length > 0 && (
         <>
-          <h4>Nações ao alcance</h4>
+          <h4>
+            <Icon name="nation" /> Nações ao alcance
+          </h4>
           <ul className="nations">
             {r.nations.map((n) => (
               <li key={n.id}>
@@ -684,7 +718,9 @@ function Rise() {
       )}
       {r.kin.length > 0 && (
         <>
-          <h4>Estados irmãos (união por plebiscito)</h4>
+          <h4>
+            <Icon name="people" /> Estados irmãos (união por plebiscito)
+          </h4>
           <p className="small quiet">Votam pela união quando o sentimento nacional passa de 50, as relações de 40 e há fronteira ou união aduaneira com você. Sua união aduaneira faz o sentimento nacional crescer todo ano.</p>
           <table className="kin small">
             <thead>
@@ -712,7 +748,9 @@ function Rise() {
           </table>
         </>
       )}
-      <h4>Caminhos sem guerra</h4>
+      <h4>
+        <Icon name="peace" /> Caminhos sem guerra
+      </h4>
       <ul className="small">
         {r.paths.map((p) => (
           <li key={p}>{p}</li>
@@ -733,7 +771,9 @@ function Cessions({ target }: { target: string }) {
   const shown = list.filter((c) => all || c.forMyAmbition || c.border).slice(0, all ? 60 : 8);
   return (
     <details className="cessions">
-      <summary>Comprar província</summary>
+      <summary>
+        <Icon name="buy_province" /> Comprar província
+      </summary>
       <p className="small quiet">Cerca de seis anos da receita da província (o dobro se for do povo do vendedor). Ofertas acima do preço convencem mais; endividados e Estados com províncias de outro povo vendem mais fácil.</p>
       <label className="small">
         Oferta{' '}

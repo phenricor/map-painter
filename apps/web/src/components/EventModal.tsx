@@ -1,6 +1,7 @@
 import { useGame } from '../game/GameContext';
 import { plural } from '../lib/format';
 import { Vignette } from './Vignettes';
+import { Icon } from './icons';
 
 export function EventModal() {
   const g = useGame();
@@ -16,7 +17,12 @@ export function EventModal() {
         </div>
         <div className="ev-body">
           <div className="ev-meta">
-            {badge && <span className={`seal ${ev.kind}`}>{badge}</span>}
+            {badge && (
+              <span className={`seal ${ev.kind}`}>
+                <Icon name={ev.kind} /> {badge}
+              </span>
+            )}
+            {!badge && <Icon name={ev.kind} className="ev-kind" />}
             <span className="small quiet">
               {g.views.events.length > 1 ? `${idx + 1} de ${g.views.events.length} · ` : ''}decida em {plural(Math.max(0, ev.expiresIn), 'mês', 'meses')}
             </span>

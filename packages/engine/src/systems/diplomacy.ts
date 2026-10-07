@@ -3,7 +3,7 @@
 import type { CasusBelli, CasusBelliType, DiploActionKind, GameDate, StateId, Treaty, TreatyType } from '@mp/shared';
 import { addMonths, compareDates, pairKey, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { militaryStrength } from './rank';
+import { militaryStrength, powerScore } from './rank';
 import { TREATY_PT } from '../rules/describe';
 import { transferProvince } from './territory';
 import { provinceProduction } from './economy';
@@ -129,6 +129,8 @@ export interface Acceptance {
   T: number;
   parts: Record<string, number>;
   impossible?: boolean;
+  /** why it cannot even be discussed (pt-BR), when impossible */
+  reason?: string;
 }
 
 function sharedRivals(ctx: Ctx, a: StateId, b: StateId): number {
@@ -212,6 +214,11 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   const offset = ctx.s.audiences.sOffsets[`${from}:${to}:${action}`] ?? 0;
   let T = THRESHOLD[action] ?? 30;
   let impossible = false;
+  let reason: string | undefined;
+  const no = (why: string) => {
+    impossible = true;
+    reason ??= why;
+  };
   switch (action) {
     case 'alliance':
     case 'defensive_pact':
@@ -224,10 +231,13 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       interest += threat; // threatened states like non-aggression
       break;
     case 'guarantee':
+      // a guarantee is protection: only of a smaller, weaker state (Piedmont cannot guarantee France)
+      if ((B.tier === 'great_power' && A.tier !== 'great_power') || powerScore(ctx, to) > powerScore(ctx, from)) no(`Só se garante a independência de um Estado menor e mais fraco que ${A.name}.`);
+      if (ctx.hasTreaty(from, to, 'guarantee')) no('A garantia já existe.');
       interest += 10;
       break;
     case 'customs_union': {
-      if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(to) && t.members.includes(from))) impossible = true;
+      if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(to) && t.members.includes(from))) no('Já estão na mesma união aduaneira.');
       const leaderIsBigger = ctx.industryTotal(from) > ctx.industryTotal(to);
       interest += leaderIsBigger ? 10 : -20;
       if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(to) && !t.members.includes(from))) interest -= 40;
@@ -235,19 +245,19 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       break;
     }
     case 'dynastic_marriage':
-      if (![A, B].every((s) => s.government.includes('monarchy'))) impossible = true;
+      if (![A, B].every((s) => s.government.includes('monarchy'))) no('Casamento dinástico só entre monarquias.');
       break;
     case 'sphere':
-      if (A.tier !== 'great_power' || B.tier === 'great_power') impossible = true;
+      if (A.tier !== 'great_power' || B.tier === 'great_power') no('Esfera de influência: só de uma grande potência sobre quem não é.');
       interest += threat;
       break;
     case 'join_war': {
       interest += 10 * sharedRivals(ctx, from, to);
       const w = ctx.warsOf(from).find((x) => !x.attackers.includes(to) && !x.defenders.includes(to));
-      if (!w) impossible = true;
+      if (!w) no('Não há guerra sua em que ele possa entrar.');
       else {
         const foes = w.attackers.includes(from) ? w.defenders : w.attackers;
-        if (foes.some((f) => ctx.allies(to).includes(f))) impossible = true;
+        if (foes.some((f) => ctx.allies(to).includes(f))) no('Ele é aliado do seu inimigo.');
         if (foes.some((f) => strat?.contain.includes(f))) interest += 15;
       }
       break;
@@ -255,7 +265,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     case 'demand_province': {
       const pid = params.province as string | undefined;
       const p = pid ? ctx.s.provinces[pid] : undefined;
-      if (p && p.capitalOf) impossible = true;
+      if (p && p.capitalOf) no('Ninguém cede a capital.');
       if (sa > sb * 3 && A.tier === 'great_power') T = 70;
       interest += threat;
       break;
@@ -265,8 +275,9 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       break;
     case 'buy_province': {
       const pid = params.province as string | undefined;
-      if (cessionBlocked(ctx, from, to, pid)) {
-        impossible = true;
+      const blockedWhy = cessionBlocked(ctx, from, to, pid);
+      if (blockedWhy) {
+        no(blockedWhy);
         break;
       }
       const p = ctx.s.provinces[pid!];
@@ -285,7 +296,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     }
     case 'request_independence': {
       if (A.overlord !== to) {
-        impossible = true;
+        no(`${A.name} não é vassalo de ${B.name}.`);
         break;
       }
       const ransom = Number(params.price ?? 0);
@@ -308,7 +319,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   parts.ameaca = action === 'non_aggression' || action === 'demand_province' || action === 'demand_tribute' || action === 'sphere' ? 0 : -threat;
   parts.audiencia = offset;
   const S = Object.values(parts).reduce((a, b) => a + b, 0);
-  return { S: Math.round(S), T: impossible ? 999 : T, parts, impossible: impossible || T >= 999 };
+  return { S: Math.round(S), T: impossible ? 999 : T, parts, impossible: impossible || T >= 999, reason: reason ?? (T >= 999 ? 'Inegociável.' : undefined) };
 }
 
 /** Executes an accepted (or unilateral) diplomatic action. Returns pt-BR outcome text. */
@@ -479,7 +490,7 @@ export function playerDiplomacy(ctx: Ctx, to: StateId, action: DiploActionKind, 
     return { ok: true, text, acc };
   }
   ctx.addRelation(from, to, -2);
-  return { ok: false, text: acc.impossible ? `${ctx.stateName(to)} considera isso inegociável.` : `${ctx.stateName(to)} recusa (${acc.S}/${acc.T}).`, acc };
+  return { ok: false, text: acc.impossible ? acc.reason ?? `${ctx.stateName(to)} considera isso inegociável.` : `${ctx.stateName(to)} recusa (${acc.S}/${acc.T}).`, acc };
 }
 
 // ------------------------------------------------------------------ monthly

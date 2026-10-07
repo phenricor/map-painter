@@ -3,7 +3,7 @@ import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, Pe
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces } from './territory';
-import { releaseNation, nationDef, nationCores } from './nations';
+import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
 import { revolutionSucceeds, revolutionFails } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
@@ -895,7 +895,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       const m = ctx.s.movements[mid];
       if (!m || m.dead || !m.nation || m.strength < 35 || (m.kind !== 'nationalist' && m.kind !== 'separatist')) continue;
       const nd = nationDef(ctx, m.nation);
-      if (!nd || !nd.formable || ctx.exists(nd.newStateId) || nd.cultures.includes(ws.primaryCulture)) continue;
+      if (!nd || !isReleasable(nd) || ctx.exists(nd.newStateId) || nd.cultures.includes(ws.primaryCulture)) continue;
       // a state cannot be "liberated" from its own nation (Piedmont is the Italian cause, not its oppressor)
       if (nd.formableBy.includes(l) || nd.cultures.includes(L.primaryCulture)) continue;
       const cost = termCost(ctx, { kind: 'liberate', nation: m.nation });
@@ -906,7 +906,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       }
     }
   }
-  if (goal?.kind === 'liberate' && goal.nation) {
+  if (goal?.kind === 'liberate' && goal.nation && isReleasable(nationDef(ctx, goal.nation))) {
     terms.push({ kind: 'liberate', nation: goal.nation });
     spent += termCost(ctx, terms[0]);
   }
@@ -1287,6 +1287,7 @@ function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t
       return null;
     }
     case 'liberate':
+      if (!isReleasable(nationDef(ctx, t.nation))) return 'essa nação só pode ser formada, não libertada';
       return enemies.some((e) => nationCores(ctx, t.nation).some((p) => ctx.s.provinces[p].owner === e)) ? null : 'nação sem terras do inimigo';
     case 'reform':
       return (ctx.s.states[leader]?.reforms[t.reform] ?? 0) >= 3 ? 'reforma já no máximo' : null;
@@ -1334,7 +1335,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
   const L = ctx.s.states[other];
   const liberate: PeaceOptions['liberate'] = [];
   for (const n of ctx.content.nations) {
-    if (!n.formable || ctx.exists(n.newStateId) || n.formableBy.some((x) => enemies.includes(x))) continue;
+    if (!isReleasable(n) || ctx.exists(n.newStateId) || n.formableBy.some((x) => enemies.includes(x))) continue;
     const provs = nationCores(ctx, n.id).filter((p) => enemies.includes(ctx.s.provinces[p].owner));
     if (provs.length && provs.length < enemies.reduce((t, e) => t + ctx.provincesOf(e).length, 0))
       liberate.push({ nation: n.id, name: n.name, cost: termCost(ctx, { kind: 'liberate', nation: n.id }), provinces: provs.length });

@@ -14,6 +14,7 @@ import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
 import { reformName } from './rules/effects';
 import { currentEraName, maxIndustryFor } from './systems/tech';
 import { expectedProgress, directorBudget } from './director/budget';
+import { conditionGuide } from './systems/guide';
 
 export interface MapData {
   turn: number;
@@ -432,7 +433,7 @@ export function diplomacyOptions(s: GameState, target: StateId) {
   return actions.map((a) => {
     const unilateral = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement'].includes(a);
     const acc = unilateral ? undefined : acceptance(ctx, player, target, a);
-    return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined };
+    return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined, reason: acc?.impossible ? acc.reason : undefined };
   });
 }
 
@@ -513,7 +514,18 @@ export function ambitionView(s: GameState) {
       expected: Math.round(expectedProgress(ctx, a) * 100) / 100,
       plausibility: a.plausibility,
       deadline: a.deadline ? formatDatePt(a.deadline) : undefined,
-      milestones: a.milestones.map((m) => ({ id: m.id, title: m.title, description: m.description, hint: m.hint, achieved: m.achievedOn ? formatDatePt(m.achievedOn) : undefined, current: next?.id === m.id, ready: evaluate(m.condition, ctx, { $THIS: s.meta.playerState }) })),
+      milestones: a.milestones.map((m) => ({
+        id: m.id,
+        title: m.title,
+        description: m.description,
+        hint: m.hint,
+        achieved: m.achievedOn ? formatDatePt(m.achievedOn) : undefined,
+        current: next?.id === m.id,
+        ready: evaluate(m.condition, ctx, { $THIS: s.meta.playerState }),
+        requires: m.requires.map((r) => a.milestones.find((x) => x.id === r)?.title ?? r).filter((_, i) => !a.milestones.find((x) => x.id === m.requires[i])?.achievedOn),
+        // "Como avançar": the condition as a checklist with one-click actions (only while it is still open)
+        guide: m.achievedOn || a.status !== 'active' ? [] : conditionGuide(ctx, m.condition, s.meta.playerState),
+      })),
       antagonists: a.antagonists.map((x) => ({ ...x, name: x.state ? s.states[x.state]?.name : x.movement ? s.movements[x.movement]?.name : x.character ? s.characters[x.character]?.name : '', attitude: x.state && ctx.exists(x.state) ? attitude(ctx, x.state, s.meta.playerState).attitude : undefined })),
       budget: directorBudget(ctx, a),
     };

@@ -33,3 +33,4 @@ export * from './systems/characters';
 export * from './systems/exterior';
 export * from './systems/memory';
 export * from './systems/intervention';
+export * from './systems/guide';

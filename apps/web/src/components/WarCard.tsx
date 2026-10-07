@@ -4,6 +4,7 @@ import { useGame } from '../game/GameContext';
 import type { FrontV, WarV } from '../game/types';
 import { POSTURE_PT, n0 } from '../lib/format';
 import { Breakdown, Tip } from './ui';
+import { Icon } from './icons';
 
 export function WarCard({ war, interactive }: { war: WarV; interactive: boolean }) {
   const g = useGame();
@@ -184,7 +185,7 @@ function PeaceBox({ war }: { war: WarV }) {
       <label className={`term ${has(t) ? 'on' : ''} ${disabled ? 'off' : ''}`}>
         <input type="checkbox" checked={has(t)} disabled={disabled} onChange={() => toggle(t)} />
         <span className="term-label">
-          {label}
+          <Icon name={t.kind} /> {label}
           {note && <span className="small quiet"> · {note}</span>}
         </span>
         <span className="term-cost">{cost}</span>

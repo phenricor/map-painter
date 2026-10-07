@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Sheet } from './Sheet';
 import { isMobileNow, useIsMobile } from '../lib/mobile';
+import { Icon } from './icons';
 import { useGame } from '../game/GameContext';
+import type { AmbitionV, StateTab } from '../game/types';
 import { ambitionFromContent } from '../lib/content';
 import { n0, plural, toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
@@ -67,6 +69,7 @@ function AmbitionSection() {
   const active = g.views.ambitions.find((a) => a.status === 'active');
   const achieved = g.views.ambitions.filter((a) => a.status === 'achieved');
   const [choosing, setChoosing] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   if (!active || choosing) return <DeclareAmbition onDone={() => setChoosing(false)} canCancel={!!active} />;
   const a = active;
   const behind = a.progress < a.expected - 0.1;
@@ -93,15 +96,27 @@ function AmbitionSection() {
         {a.milestones.map((m) => (
           <li key={m.id} className={m.achieved ? 'done' : m.current ? 'current' : 'future'}>
             <span className="ms-mark" aria-hidden>
-              {m.achieved ? '✓' : m.current ? '◆' : '◇'}
+              <Icon name={m.achieved ? 'done' : m.current ? 'current' : 'todo'} />
             </span>
             <div>
-              <span className="ms-title">{m.title}</span>
+              {m.current || m.achieved ? (
+                <span className="ms-title">{m.title}</span>
+              ) : (
+                <button className="ms-title link" onClick={() => setOpen(open === m.id ? null : m.id)} aria-expanded={open === m.id}>
+                  {m.title}
+                </button>
+              )}
               {m.achieved && <span className="ms-date"> — {m.achieved}</span>}
-              {m.current && (
+              {(m.current || open === m.id) && !m.achieved && (
                 <>
                   <p className="ms-desc">{m.description}</p>
-                  {m.hint && <p className="ms-hint">{m.hint}</p>}
+                  {!m.current && m.requires.length > 0 && <p className="small quiet">Depois de: {m.requires.join(', ')}.</p>}
+                  <Guide lines={m.guide} />
+                  {m.hint && (
+                    <p className="ms-hint">
+                      <Icon name="tip" /> {m.hint}
+                    </p>
+                  )}
                 </>
               )}
             </div>
@@ -293,4 +308,51 @@ function useAlerts() {
     );
   }
   return items;
+}
+
+type GuideLineV = AmbitionV['milestones'][number]['guide'][number];
+
+/** "Como avançar": the milestone condition as a checklist, with where you stand and one-click actions. */
+function Guide({ lines }: { lines: GuideLineV[] }) {
+  const g = useGame();
+  const [done, setDone] = useState<Record<string, string>>({});
+  if (!lines.length) return null;
+  const run = async (key: string, a: GuideLineV['actions'][number]) => {
+    if (a.open?.kind === 'audience') return g.openAudience(a.open.target);
+    if (a.open?.kind === 'state') return g.setPanel({ kind: 'state', id: a.open.id, tab: a.open.tab as StateTab | undefined, target: a.open.target });
+    if (!a.action) return;
+    const r = await g.act(a.action);
+    setDone((d) => ({ ...d, [key]: r.text }));
+  };
+  const item = (l: GuideLineV, k: string) => (
+    <li key={k} className={l.ok ? 'ok' : ''}>
+      <div className="gl-head">
+        <Icon name={l.ok ? 'done' : l.icon} className={l.ok ? 'pos' : ''} />
+        <span>{l.text}</span>
+        {l.progress && <span className="gl-prog small quiet">{l.progress}</span>}
+      </div>
+      {l.any && <ul className="guide any">{l.any.map((x, i) => item(x, `${k}.${i}`))}</ul>}
+      {l.actions.length > 0 && (
+        <div className="gl-actions">
+          {l.actions.map((a, i) => {
+            const key = `${k}:${i}`;
+            return (
+              <button key={key} className={`btn tiny ${a.action ? '' : 'ghost'}`} onClick={() => run(key, a)} title={a.odds}>
+                {done[key] ?? a.label}
+                {a.odds && !done[key] && <span className="quiet"> · {a.odds}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </li>
+  );
+  return (
+    <div className="guide-box">
+      <span className="label">
+        <Icon name="target" /> Como avançar
+      </span>
+      <ul className="guide">{lines.map((l, i) => item(l, String(i)))}</ul>
+    </div>
+  );
 }

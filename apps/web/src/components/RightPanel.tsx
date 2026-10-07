@@ -5,6 +5,7 @@ import { ProvincePanel } from './ProvincePanel';
 import { StatePanel } from './StatePanel';
 import { WarCard } from './WarCard';
 import { EditorPanel } from './EditorPanel';
+import { Icon } from './icons';
 import { advisorEstimate } from '../lib/llmCost';
 import { Empty } from './ui';
 import { Sheet } from './Sheet';
@@ -199,7 +200,9 @@ function AdvisorPanel() {
                     return (
                       <li key={key} className={a.invalid ? 'invalid' : ''}>
                         <div className="row between gap">
-                          <b className="small">{a.label}</b>
+                          <b className="small">
+                            <Icon name={a.action?.type === 'diplo' ? a.action.action : a.action?.type === 'invest' ? (a.action.kind === 'schools' ? 'school' : a.action.kind) : a.action?.type === 'reform.propose' ? 'reform' : a.open ? 'audience' : a.action?.type === 'nation.form' ? 'nation' : a.action?.type === 'colony.claim' ? 'colonies' : 'economy'} /> {a.label}
+                          </b>
                           {a.invalid ? (
                             <span className="small neg">{a.invalid}</span>
                           ) : done[key] ? (

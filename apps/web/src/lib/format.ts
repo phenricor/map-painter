@@ -166,6 +166,27 @@ export const DOCTRINE_PT: Record<string, string> = {
   breech: 'retrocarga',
   modern: 'moderna',
 };
+export const CHRONICLE_KIND_ICON: Record<string, string> = {
+  'war.declared': 'war',
+  'war.peace': 'peace',
+  battle: 'war',
+  revolt: 'revolt',
+  'regime.change': 'government',
+  reform: 'reform',
+  treaty: 'treaty',
+  congress: 'congress',
+  succession: 'crown',
+  'nation.formed': 'nation',
+  'nation.released': 'flag',
+  milestone: 'milestone',
+  'director.offer': 'opportunity',
+  'director.choice': 'target',
+  'editor.intervention': 'editor',
+  'economy.crisis': 'economy_crisis',
+  colony: 'colonies',
+  exterior: 'globe',
+  news: 'news',
+};
 export const CHRONICLE_KIND_PT: Record<string, string> = {
   'war.declared': 'Guerra',
   'war.peace': 'Paz',

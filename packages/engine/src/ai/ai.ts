@@ -108,7 +108,8 @@ function military(ctx: Ctx, id: StateId): void {
   const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
   if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
   else if (st.army.size > target * (broke ? 1 : 1.25) && !ctx.atWar(id)) st.army.size = Math.round((st.army.size - (st.army.size - target) * (broke ? 0.06 : 0.03)) * 10) / 10;
-  if (st.army.mobilized && !ctx.atWar(id)) {
+  // AIs stand down at peace; the player's mobilization is the player's decision (costly: ×1.6 army upkeep)
+  if (st.army.mobilized && !ctx.atWar(id) && (!ctx.isPlayer(id) || ctx.s.meta.autopilot)) {
     st.army.mobilized = false;
     st.army.size = Math.round(st.army.size / (1 + ctx.bal.war.mobilizeBonus));
   }

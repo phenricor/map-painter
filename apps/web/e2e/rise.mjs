@@ -20,7 +20,7 @@ if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.waitForTimeout(1200);
 
 // 1. prestige → Ascensão tab
-await page.click('.topbar .stat:has(.k:text("Prestígio"))');
+await page.click('.topbar .stat:has-text("Prestígio")');
 await page.waitForSelector('.rise', { timeout: 10000 });
 const rise = await page.textContent('.rise');
 await page.screenshot({ path: `${out}/rise-tab.png` });

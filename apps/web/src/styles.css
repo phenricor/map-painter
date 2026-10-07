@@ -782,14 +782,14 @@ svg.map {
   margin: 12px 0 8px;
   padding: 0;
 }
-.milestones li {
+.milestones > li {
   display: grid;
   grid-template-columns: 18px 1fr;
   gap: 4px;
   padding: 4px 0;
   position: relative;
 }
-.milestones li:not(:last-child)::after {
+.milestones > li:not(:last-child)::after {
   content: '';
   position: absolute;
   left: 6px;
@@ -3041,4 +3041,104 @@ input[type='color'] {
   display: inline-flex;
   gap: 6px;
   align-items: baseline;
+}
+
+/* ---- icons ---- */
+.ico {
+  display: inline-block;
+  vertical-align: -0.16em;
+  flex: none;
+}
+.tabs button .ico {
+  margin-right: 4px;
+}
+.topbar .stat .k {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.topbar.is-mobile .stat .k-t {
+  display: none;
+}
+.topbar.is-mobile .stat .k .ico {
+  width: 18px;
+  height: 18px;
+}
+.tag .ico,
+.att .ico,
+.chip .ico {
+  margin-right: 2px;
+}
+.tier-ico {
+  color: var(--gilt);
+}
+.ev-kind {
+  color: var(--ink-3);
+}
+.ms-mark .ico {
+  color: var(--gilt);
+}
+.milestones li.done .ms-mark .ico {
+  color: var(--good);
+}
+.milestones .ms-title.link {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  text-align: left;
+}
+/* "Como avançar" checklist */
+.guide-box {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--rule-2);
+  border-left: 3px solid var(--gilt);
+  background: var(--paper-2);
+}
+.guide-box .label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+ul.guide {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+ul.guide.any {
+  margin: 4px 0 0 18px;
+  padding-left: 8px;
+  border-left: 1px dashed var(--rule-2);
+}
+ul.guide li .gl-head {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: 4px;
+  align-items: baseline;
+}
+ul.guide li.ok > .gl-head {
+  color: var(--ink-3);
+}
+ul.guide li.ok > .gl-head .ico {
+  color: var(--good);
+}
+.gl-prog {
+  grid-column: 2;
+}
+.gl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 4px 0 0 20px;
+}
+.gl-actions .btn.tiny {
+  white-space: normal;
+  text-align: left;
 }
