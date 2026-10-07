@@ -8,13 +8,26 @@ Grand strategy pessoal na Europa de 1840–1914, no espírito de Victoria II e E
 - Opcional: uma chave da API da Anthropic **ou** o Claude Code logado na sua assinatura, para as funções de IA
 - Opcional (só para regenerar o mapa): Python 3.11+ com `shapely`, `pyproj` e `numpy`
 
+## Instalação
+
+```sh
+git clone https://github.com/phenricor/map-painter.git
+cd map-painter
+corepack enable          # ativa o pnpm na versão do projeto (packageManager no package.json)
+pnpm install
+pnpm build               # compila a interface em apps/web/dist
+```
+
+O mapa já vem gerado em `packages/content/map/`; o Python só é necessário para regerá-lo (`pnpm map:build`).
+
 ## Rodar
 
 ```sh
-pnpm install
-pnpm build                                  # compila a interface (apps/web/dist)
-ANTHROPIC_API_KEY=sk-ant-... pnpm server    # abre em http://localhost:8787
+pnpm server                                 # offline, sem IA — abre em http://localhost:8787
+ANTHROPIC_API_KEY=sk-ant-... pnpm server    # com o Diretor, audiências, Conselheiro e Crônica em prosa
 ```
+
+A porta muda com `PORT=…`. Depois de atualizar o código (`git pull`), rode `pnpm install && pnpm build` de novo.
 
 | Modo | Comando | Observação |
 |---|---|---|
