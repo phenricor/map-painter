@@ -1,0 +1,256 @@
+{
+  "request": {
+    "context": {
+      "date": "janeiro de 1840",
+      "year": 1840,
+      "player": "SAR",
+      "playerName": "Sardenha-Piemonte",
+      "playerGovernment": "absolute_monarchy",
+      "target": "FRA",
+      "targetName": "França",
+      "topic": "alliance",
+      "topicName": "Propor aliança",
+      "character": {
+        "id": "CHAR_LOUIS_PHILIPPE",
+        "name": "Luís Filipe",
+        "role": "ruler",
+        "title": "Rei dos Franceses",
+        "persona": "O rei-burguês de guarda-chuva e chapéu, sobrevivente de exílios, atentados e revoluções. Quer a paz a quase qualquer preço e a prosperidade da classe proprietária. Fala muito, gosta de ensinar história aos ministros e manobra para governar além do que a Carta permite. Teme acima de tudo uma coalizão europeia contra a França e uma nova barricada em Paris.",
+        "traits": [
+          "shrewd",
+          "cautious",
+          "stubborn",
+          "pragmatic"
+        ],
+        "ideology": "liberal",
+        "age": 66
+      },
+      "S": 33,
+      "T": 50,
+      "position": "relutante",
+      "relations": 35,
+      "attitude": "neutro",
+      "interests": "Inclinação: Império latino mediterrâneo. Linha vermelha: Nenhuma potência europeia em Túnis além da França",
+      "memory": [],
+      "usedArguments": [
+        "cession_savoy_nice",
+        "austria_out_of_med"
+      ],
+      "provinces": [
+        {
+          "id": "PROV_ALGIERS",
+          "name": "Argel"
+        },
+        {
+          "id": "PROV_ALTA_AUVERGNE",
+          "name": "Alta Auvergne"
+        },
+        {
+          "id": "PROV_ALTA_CHAMPANHE",
+          "name": "Alta Champanhe"
+        },
+        {
+          "id": "PROV_ALTA_PROVENCA",
+          "name": "Alta Provença"
+        },
+        {
+          "id": "PROV_ALTO_DELFINADO",
+          "name": "Alto Delfinado"
+        },
+        {
+          "id": "PROV_ANGOUMOIS",
+          "name": "Angoumois"
+        },
+        {
+          "id": "PROV_ANJOU_E_COTENTIN",
+          "name": "Anjou e Cotentin"
+        },
+        {
+          "id": "PROV_AUVERGNE",
+          "name": "Auvergne"
+        },
+        {
+          "id": "PROV_BAIXA_BRETANHA",
+          "name": "Baixa Bretanha"
+        },
+        {
+          "id": "PROV_BEARN_E_LANDES",
+          "name": "Béarn e Landes"
+        },
+        {
+          "id": "PROV_BERRY_E_NIVERNAIS",
+          "name": "Berry e Nivernais"
+        },
+        {
+          "id": "PROV_BORDEAUX",
+          "name": "Bordéus"
+        },
+        {
+          "id": "PROV_BORGONHA",
+          "name": "Borgonha"
+        },
+        {
+          "id": "PROV_BUGIA",
+          "name": "Bugia"
+        },
+        {
+          "id": "PROV_CHAMPANHE",
+          "name": "Champanhe"
+        },
+        {
+          "id": "PROV_CONSTANTINE",
+          "name": "Constantina"
+        },
+        {
+          "id": "PROV_CORSICA",
+          "name": "Córsega"
+        },
+        {
+          "id": "PROV_DELFINADO",
+          "name": "Delfinado"
+        },
+        {
+          "id": "PROV_FRANCO_CONDADO",
+          "name": "Franco-Condado"
+        },
+        {
+          "id": "PROV_GASCONHA",
+          "name": "Gasconha"
+        },
+        {
+          "id": "PROV_GEVAUDAN_E_VELAY",
+          "name": "Gévaudan e Velay"
+        },
+        {
+          "id": "PROV_LANGUEDOC",
+          "name": "Languedoc"
+        },
+        {
+          "id": "PROV_LILLE",
+          "name": "Lille"
+        },
+        {
+          "id": "PROV_LIMOUSIN",
+          "name": "Limousin"
+        },
+        {
+          "id": "PROV_LYON",
+          "name": "Lyon"
+        },
+        {
+          "id": "PROV_MAINE_E_TURENA",
+          "name": "Maine e Turena"
+        },
+        {
+          "id": "PROV_MARSEILLE",
+          "name": "Marselha"
+        },
+        {
+          "id": "PROV_METZ",
+          "name": "Metz"
+        },
+        {
+          "id": "PROV_MOSA_E_ARDENAS",
+          "name": "Mosa e Ardenas"
+        },
+        {
+          "id": "PROV_NANCY",
+          "name": "Lorena"
+        },
+        {
+          "id": "PROV_NANTES",
+          "name": "Nantes"
+        },
+        {
+          "id": "PROV_NIMES_E_ROUERGUE",
+          "name": "Nîmes e Rouergue"
+        },
+        {
+          "id": "PROV_ORAN",
+          "name": "Orã"
+        },
+        {
+          "id": "PROV_ORLEANES",
+          "name": "Orleanês"
+        },
+        {
+          "id": "PROV_PARIS",
+          "name": "Paris"
+        },
+        {
+          "id": "PROV_PERCHE_E_BEAUCE",
+          "name": "Perche e Beauce"
+        },
+        {
+          "id": "PROV_PERIGORD_E_SAINTONGE",
+          "name": "Périgord e Saintonge"
+        },
+        {
+          "id": "PROV_POITOU",
+          "name": "Poitou"
+        },
+        {
+          "id": "PROV_QUERCY_E_AGENAIS",
+          "name": "Quercy e Agenais"
+        },
+        {
+          "id": "PROV_RENNES",
+          "name": "Bretanha"
+        }
+      ],
+      "playerProvinces": [
+        {
+          "id": "PROV_GENOA",
+          "name": "Gênova"
+        },
+        {
+          "id": "PROV_NICE",
+          "name": "Nice"
+        },
+        {
+          "id": "PROV_SARDINIA",
+          "name": "Sardenha"
+        },
+        {
+          "id": "PROV_SASSARI",
+          "name": "Sassari"
+        },
+        {
+          "id": "PROV_SAVOY",
+          "name": "Saboia"
+        },
+        {
+          "id": "PROV_TURIN",
+          "name": "Turim"
+        }
+      ],
+      "model": "claude-opus-5-5"
+    },
+    "history": [
+      {
+        "who": "me",
+        "text": "Saboia e Nice, Majestade."
+      },
+      {
+        "who": "them",
+        "text": "Já ouvi."
+      }
+    ],
+    "message": "Repito: Saboia e Nice serão da França."
+  },
+  "response": {
+    "reply": "Já ouvi essa oferta, conde. Repeti-la não a torna mais sólida.",
+    "delta": 2,
+    "reason": "O modelo deu +2, mas o argumento é repetido: o motor corta para 0.",
+    "asks": [],
+    "mood": "irritated",
+    "argumentTags": [
+      "cession_savoy_nice"
+    ]
+  },
+  "model": "claude-opus-5-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "clamp",
+  "description": "Argumento repetido: o motor corta delta > 0 para 0"
+}

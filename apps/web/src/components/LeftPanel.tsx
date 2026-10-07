@@ -114,15 +114,25 @@ function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
   const compile = async () => {
     setSending(true);
     try {
-      const r = await fetch('/api/llm/director/compile', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ request: { fn: 'director.compile', payload: { text, state: g.views.top.player, date: g.views.top.dateShort } } }),
-      });
-      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const j = (await r.json()) as { ambition?: unknown };
-      const amb = (j.ambition ?? j) as Parameters<typeof g.engine.validateAmbition>[0];
-      const v = await g.engine.validateAmbition(amb);
+      type Amb = Parameters<typeof g.engine.validateAmbition>[0];
+      const context = await g.engine.compileContext(text);
+      const ask = async (feedback?: string[]): Promise<Amb> => {
+        const r = await fetch('/api/llm/director/compile', {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
+          body: JSON.stringify({ context, feedback }),
+        });
+        if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+        const j = (await r.json()) as { ambition?: unknown };
+        return (j.ambition ?? j) as Amb;
+      };
+      // the engine compiles the DSL; on error the Director gets the message back once (docs/04 § 2)
+      let amb = await ask();
+      let v = await g.engine.validateAmbition(amb);
+      if (!v.ok) {
+        amb = await ask(v.errors);
+        v = await g.engine.validateAmbition(amb);
+      }
       if (!v.ok) return g.toast(`O Diretor não conseguiu compilar a ambição: ${v.errors[0]}`, 'bad');
       const res = await g.act({ type: 'ambition.set', ambition: amb });
       if (res.ok) props.onDone();

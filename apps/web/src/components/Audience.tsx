@@ -95,10 +95,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     const h = [...history, { who: 'me' as const, text: message }];
     setHistory(h);
     try {
+      // the engine builds the prompt context deterministically; the server only returns an inclination
+      const context = await g.engine.audienceContext(target, topic, character);
       const r = await fetch('/api/llm/audience', {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ target, topic, characterId: character, history, message }),
+        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
+        body: JSON.stringify({ context, history, message, mood }),
       });
       if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
       const rep = (await r.json()) as Reply;

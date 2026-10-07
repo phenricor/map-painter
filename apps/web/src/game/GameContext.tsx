@@ -147,6 +147,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const toastId = useRef(1);
   const llmRef = useRef(llm);
   llmRef.current = llm;
+  const llmFlagged = useRef(false);
+  /** usage key for /api/usage (the engine does not expose a game id to the UI yet: player state) */
+  const gameKey = useRef(props.initial.top.player);
+  gameKey.current = views.top.player;
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'neutral') => {
     if (!text) return;
@@ -184,10 +188,16 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     const timer = setTimeout(() => ctl.abort(), 2500);
     fetch('/api/health', { signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((j: { llm?: boolean }) => {
+      .then(async (j: { llm?: boolean }) => {
         if (!alive) return;
         if (j && j.llm) {
           setLlm({ checked: true, online: true });
+          // the engine only emits Director/chronicle LLM requests once this flag is set (once per engine)
+          if (!llmFlagged.current) {
+            llmFlagged.current = true;
+            await engine.act({ type: 'llm.available', on: true });
+            await refresh();
+          }
         } else throw new Error('llm off');
       })
       .catch(async () => {
@@ -206,7 +216,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const updateUsage = useCallback(async () => {
     if (!llmRef.current.online) return;
     try {
-      const r = await fetch('/api/usage');
+      const r = await fetch(`/api/usage?game=${encodeURIComponent(gameKey.current)}`);
       if (!r.ok) return;
       const j = (await r.json()) as { totalUsd?: number };
       setLlm((l) => ({ ...l, totalUsd: j.totalUsd }));
@@ -225,7 +235,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         try {
           const r = await fetch(`/api/llm/${req.fn.replace(/\./g, '/')}`, {
             method: 'POST',
-            headers: { 'content-type': 'application/json' },
+            headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current },
             body: JSON.stringify({ request: req }),
           });
           if (!r.ok) throw new Error(String(r.status));

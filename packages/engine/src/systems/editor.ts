@@ -1,6 +1,6 @@
 // Editor — "Intervenção divina" (docs/06 § 2). Every op passes integrity validation; invalid ops are refused with a reason.
 import type { EditorOp, StateId } from '@mp/shared';
-import { sortedIds, ERAS, TECH_AREAS } from '@mp/shared';
+import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REFORM_IDS, MOVEMENT_KINDS, MOVEMENT_GOALS, TRAITS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces, annexState } from './territory';
 import { setGovernment } from './politics';
@@ -12,6 +12,8 @@ import { applyEffect } from '../rules/effects';
 import { GOVERNMENT_PT } from '../rules/describe';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const NUMBER_FIELDS = ['treasury', 'debt', 'stability', 'legitimacy', 'prestige', 'infamy', 'armySize', 'armyQuality', 'navyShips', 'techIndustry', 'techMilitary', 'techNaval', 'techAdmin'];
+const isOneOf = (v: unknown, list: readonly string[]) => typeof v === 'string' && list.includes(v);
 
 function live(ctx: Ctx, id: StateId): boolean {
   return ctx.exists(id);
@@ -56,11 +58,13 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     }
     case 'government':
       if (!live(ctx, op.state)) return 'Estado inexistente';
+      if (!isOneOf(op.government, GOVERNMENTS)) return 'Governo inexistente';
       setGovernment(ctx, op.state, op.government, 'intervenção');
       diff = `${ctx.stateName(op.state)} tornou-se ${GOVERNMENT_PT[op.government]}`;
       break;
     case 'ideology':
       if (!live(ctx, op.state)) return 'Estado inexistente';
+      if (!isOneOf(op.ideology, IDEOLOGIES)) return 'Ideologia inexistente';
       s.states[op.state].rulingIdeology = op.ideology;
       diff = `${ctx.stateName(op.state)} passou a ser governado por ${op.ideology}s`;
       break;
@@ -80,6 +84,9 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     case 'create_state': {
       if (!/^[A-Z]{3}$/.test(op.id) || (s.states[op.id] && !s.states[op.id].dead)) return 'Id inválido ou já usado (3 letras maiúsculas)';
       if (!op.provinces.length || op.provinces.some((p) => !s.provinces[p])) return 'Províncias inválidas';
+      if (!ctx.content.cultures.some((c) => c.id === op.culture)) return 'Cultura inexistente';
+      if (op.religion !== undefined && !ctx.content.religions.some((r) => r.id === op.religion)) return 'Religião inexistente';
+      if (!isOneOf(op.government, GOVERNMENTS)) return 'Governo inexistente';
       const prevOwners = [...new Set(op.provinces.map((p) => s.provinces[p].owner))];
       const st = createStateFromProvinces(ctx, { id: op.id, name: op.name, adjective: op.name, color: op.color, provinces: op.provinces, culture: op.culture, religion: op.religion, government: op.government, ideology: 'nationalist', rulerName: op.rulerName, from: prevOwners[0] });
       if (!st) return 'Falha ao criar Estado';
@@ -95,6 +102,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       break;
     }
     case 'treaty_add':
+      if (!isOneOf(op.type, TREATY_TYPES)) return 'Tipo de tratado inexistente';
       if (op.members.length < 2 || op.members.some((m) => !live(ctx, m))) return 'Tratado precisa de Estados existentes';
       addTreaty(ctx, op.type, op.members);
       diff = `firmou-se ${op.type} entre ${op.members.map((m) => ctx.stateName(m)).join(', ')}`;
@@ -111,6 +119,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!st || !live(ctx, op.state)) return 'Estado inexistente';
       const v = op.value;
       if (!Number.isFinite(v)) return 'Valor inválido';
+      if (!NUMBER_FIELDS.includes(op.field)) return 'Campo inexistente';
       switch (op.field) {
         case 'treasury':
           st.treasury = v;
@@ -165,6 +174,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     case 'character_trait': {
       const c = s.characters[op.character];
       if (!c) return 'Personagem inexistente';
+      if (!isOneOf(op.trait, TRAITS)) return 'Traço inexistente';
       if (op.add && !c.traits.includes(op.trait)) c.traits.push(op.trait);
       if (!op.add) c.traits = c.traits.filter((t) => t !== op.trait);
       diff = `${c.name} mudou de temperamento`;
@@ -188,6 +198,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       break;
     }
     case 'advance_era': {
+      if (op.area !== undefined && !isOneOf(op.area, TECH_AREAS)) return 'Área inexistente';
       const areas = op.area ? [op.area] : TECH_AREAS;
       for (const id of ctx.liveStates()) for (const a of areas) s.states[id].tech[a] = Math.min(ERAS.length, s.states[id].tech[a] + 1);
       diff = `o progresso técnico deu um salto (${op.area ?? 'todas as áreas'})`;
@@ -196,6 +207,8 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     case 'reform': {
       const st = s.states[op.state];
       if (!st || !live(ctx, op.state)) return 'Estado inexistente';
+      if (!isOneOf(op.reform, REFORM_IDS)) return 'Reforma inexistente';
+      if (!Number.isFinite(op.level)) return 'Nível inválido';
       st.reforms[op.reform] = clamp(Math.round(op.level), 0, 3);
       diff = `${st.name}: reforma ${op.reform} no nível ${st.reforms[op.reform]}`;
       break;
@@ -203,12 +216,16 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     case 'movement_strength': {
       const m = s.movements[op.movement];
       if (!m || m.dead) return 'Movimento inexistente';
+      if (!Number.isFinite(op.strength)) return 'Valor inválido';
       m.strength = clamp(op.strength, 0, 100);
       diff = `${m.name} em ${ctx.stateName(m.state)} tem agora força ${m.strength}`;
       break;
     }
     case 'movement_create': {
       if (!live(ctx, op.state)) return 'Estado inexistente';
+      if (!isOneOf(op.kind, MOVEMENT_KINDS) || !isOneOf(op.goal, MOVEMENT_GOALS)) return 'Tipo ou objetivo de movimento inexistente';
+      if (op.culture !== undefined && !ctx.content.cultures.some((c) => c.id === op.culture)) return 'Cultura inexistente';
+      if (!Number.isFinite(op.strength)) return 'Valor inválido';
       applyEffect(['movement.spawn', op.state, op.kind, op.culture ?? null, op.goal, op.strength], ctx, op.state, {}, { source: 'editor' });
       diff = `surgiu um movimento ${op.kind} em ${ctx.stateName(op.state)}`;
       break;

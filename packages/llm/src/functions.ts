@@ -1,0 +1,149 @@
+// High-level LLM functions used by the server and the record script. Each one: build prompt → call backend →
+// zod-validate → (1 retry with the reason appended) → typed result. They never touch game state:
+// the engine validates and decides (docs/04 § 1, docs/05 § 2).
+import type { Ambition, Milestone, Theme } from '@mp/shared';
+import type * as z from 'zod/v4';
+import { LlmCallError, type CallSpec, type Effort, type LlmBackend } from './client';
+import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
+import { AdvisorSchema, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { buildAdvisorPrompt } from './prompts/advisor';
+import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
+import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
+import { buildCompilePrompt, type CompileContext } from './prompts/compile';
+import { buildDirectorPrompt } from './prompts/director';
+import { buildRetconPrompt } from './prompts/retcon';
+import type { BriefingLike, BuiltPrompt } from './prompts/types';
+
+export interface FnConfig {
+  effort: Effort;
+  thinking: boolean;
+  maxTokens: number;
+}
+/** docs/01 § 6: Director family = high effort + adaptive thinking; audiences/chronicle = medium. */
+export const FN_CONFIG: Record<LlmFn, FnConfig> = {
+  'director.propose': { effort: 'high', thinking: true, maxTokens: 16000 },
+  'director.compile': { effort: 'high', thinking: true, maxTokens: 16000 },
+  'director.advisor': { effort: 'high', thinking: true, maxTokens: 8000 },
+  'director.retcon': { effort: 'high', thinking: true, maxTokens: 12000 },
+  audience: { effort: 'medium', thinking: false, maxTokens: 2000 },
+  'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000 },
+};
+
+export function pickModel(m: unknown): string {
+  return typeof m === 'string' && MODELS.includes(m) ? m : DEFAULT_MODEL;
+}
+
+export interface Meta {
+  game?: string;
+  turn?: number;
+}
+export interface FnResult<T> {
+  value: T;
+  model: string;
+  attempts: number;
+  usage: UsageRecord[];
+}
+
+/** Calls the backend and validates with zod; on failure retries once with the rejection reason appended. */
+export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: BuiltPrompt, schema: z.ZodType<T>, model: string, meta: Meta = {}, retries = 1): Promise<FnResult<T>> {
+  const cfg = FN_CONFIG[fn];
+  const usage: UsageRecord[] = [];
+  let p = prompt;
+  let lastReason = '';
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta };
+    const r = await backend.call(spec);
+    usage.push(r.usage);
+    const parsed = r.unparsed ? ({ ok: false, reason: 'JSON inválido ou truncado' } as const) : parseOutput(schema, r.output);
+    if (parsed.ok) return { value: parsed.value, model: r.model, attempts: attempt + 1, usage };
+    lastReason = parsed.reason;
+    const msgs = p.messages.map((m) => ({ ...m }));
+    const last = msgs[msgs.length - 1];
+    last.content += `\n\n[CORREÇÃO] A resposta anterior foi rejeitada pela validação: ${parsed.reason}. Gere novamente o objeto completo, corrigido.`;
+    p = { ...p, messages: msgs };
+  }
+  throw new LlmCallError('schema', `saída fora do schema após ${retries + 1} tentativa(s): ${lastReason}`);
+}
+
+// ------------------------------------------------------------------ director.propose
+export interface ProposeRequest {
+  id?: string;
+  fn?: string;
+  turn?: number;
+  payload: { briefing: BriefingLike; trigger?: string; model?: string } & Record<string, unknown>;
+}
+export async function directorPropose(backend: LlmBackend, req: ProposeRequest, meta: Meta = {}): Promise<FnResult<DirectorProposalOut>> {
+  if (!req?.payload?.briefing) throw new LlmCallError('schema', 'pedido sem briefing', 400);
+  const prompt = buildDirectorPrompt(req.payload);
+  return runStructured(backend, 'director.propose', prompt, DirectorProposalSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+
+// ------------------------------------------------------------------ director.compile
+export async function directorCompile(backend: LlmBackend, context: CompileContext, opts: { feedback?: string[]; instruction?: string } = {}, meta: Meta = {}): Promise<FnResult<AmbitionDraft>> {
+  if (!context?.text || !context.state) throw new LlmCallError('schema', 'contexto de compilação incompleto', 400);
+  const prompt = buildCompilePrompt(context, opts);
+  return runStructured(backend, 'director.compile', prompt, AmbitionDraftSchema, pickModel(context.model), meta);
+}
+
+function slug(s: string): string {
+  return (
+    s
+      .normalize('NFD')
+      .replace(/[̀-ͯ]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '_')
+      .replace(/^_|_$/g, '')
+      .slice(0, 40) || 'ambicao'
+  );
+}
+
+/** Draft → Ambition ready for `act({ type: 'ambition.set' })` (the engine re-sets owner/status/progress anyway). */
+export function draftToAmbition(d: AmbitionDraft, c: Pick<CompileContext, 'state' | 'text' | 'dateShort'>): Ambition {
+  const deadline = d.deadline ? { year: d.deadline.year, month: d.deadline.month as Ambition['createdOn']['month'] } : undefined;
+  return {
+    id: `player.${slug(d.title)}`,
+    owner: c.state,
+    text: c.text,
+    title: d.title,
+    plausibility: d.plausibility,
+    ...(deadline ? { deadline } : {}),
+    milestones: d.milestones.map((m) => ({ id: m.id, title: m.title, description: m.description, condition: m.condition as Milestone['condition'], requires: m.requires, hint: m.hint })),
+    antagonists: d.antagonists.map((a) => ({ ...(a.state ? { state: a.state } : {}), ...(a.movement ? { movement: a.movement } : {}), ...(a.character ? { character: a.character } : {}), why: a.why })),
+    themes: d.themes as Theme[],
+    status: 'active',
+    progress: 0,
+    createdOn: { year: c.dateShort.year, month: c.dateShort.month as Ambition['createdOn']['month'] },
+  };
+}
+
+// ------------------------------------------------------------------ audience
+export interface AudienceInput {
+  context: AudienceContext;
+  history: AudienceTurn[];
+  message: string;
+  mood?: string;
+}
+export async function audienceReply(backend: LlmBackend, input: AudienceInput, meta: Meta = {}): Promise<FnResult<AudienceReply>> {
+  if (!input?.context?.target || typeof input.message !== 'string' || !input.message.trim()) throw new LlmCallError('schema', 'audiência sem contexto ou mensagem', 400);
+  const prompt = buildAudiencePrompt(input);
+  return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta);
+}
+
+// ------------------------------------------------------------------ chronicle
+export async function chronicleChapter(backend: LlmBackend, req: { turn?: number; payload: ChapterPayload }, meta: Meta = {}): Promise<FnResult<Chapter>> {
+  if (!req?.payload?.year) throw new LlmCallError('schema', 'pedido de capítulo sem ano', 400);
+  return runStructured(backend, 'chronicle.chapter', buildChapterPrompt(req.payload), ChapterSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+
+// ------------------------------------------------------------------ advisor
+export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string }, meta: Meta = {}): Promise<FnResult<{ text: string }>> {
+  if (!input?.briefing || !input.question) throw new LlmCallError('schema', 'conselheiro sem briefing ou pergunta', 400);
+  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question), AdvisorSchema, pickModel(input.model), meta);
+}
+
+// ------------------------------------------------------------------ retcon
+export async function directorRetcon(backend: LlmBackend, req: { turn?: number; payload: { diff: string; briefing: BriefingLike; model?: string } }, meta: Meta = {}) {
+  if (!req?.payload?.briefing || !req.payload.diff) throw new LlmCallError('schema', 'retcon sem diff ou briefing', 400);
+  const r = await runStructured(backend, 'director.retcon', buildRetconPrompt(req.payload), RetconSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+  return { ...r, value: { narration: r.value.narration, proposal: { opportunities: [], complications: r.value.complications.map((c) => ({ ...c, kind: 'complication' as const })) } } };
+}

@@ -205,14 +205,16 @@ function infamyCongresses(ctx: Ctx): void {
   for (const id of ctx.liveStates()) {
     const st = ctx.s.states[id];
     const key = `infamy75:${id}`;
-    if (st.infamy <= ctx.bal.diplomacy.infamyCongress) {
-      delete ctx.s.worldFlags[key];
-      continue;
-    }
+    const over = st.infamy > ctx.bal.diplomacy.infamyCongress;
+    // once infamy crosses the threshold the congress is due even if decay brings it back under meanwhile
+    if (!over && ctx.s.worldFlags[key] === undefined) continue;
     if (ctx.s.worldFlags[key] === undefined) ctx.s.worldFlags[key] = ctx.turn;
     const since = ctx.turn - (ctx.s.worldFlags[key] as number);
     const last = ctx.s.worldFlags[`infamyCongress:${id}`] as number | undefined;
-    if (ctx.s.diplomacy.congresses.some((c) => c.kind === 'infamy' && c.subject === id && c.status === 'open') || (last !== undefined && ctx.turn - last < 24)) continue;
+    if (ctx.s.diplomacy.congresses.some((c) => c.kind === 'infamy' && c.subject === id && c.status === 'open') || (last !== undefined && ctx.turn - last < 24)) {
+      if (!over) delete ctx.s.worldFlags[key];
+      continue;
+    }
     const rng = ctx.rng(`infcong/${id}`);
     if (since >= 5 || rng.chance(0.35)) {
       const gps = ctx.s.diplomacy.concert.members.filter((g) => g !== id && ctx.exists(g));
@@ -220,6 +222,7 @@ function infamyCongresses(ctx: Ctx): void {
       if (by) {
         convokeCongress(ctx, { topic: `A agressividade de ${st.name}`, members: [...gps, id], convokedBy: by, kind: 'infamy', subject: id });
         ctx.s.worldFlags[`infamyCongress:${id}`] = ctx.turn;
+        if (!over) delete ctx.s.worldFlags[key];
       }
     }
   }

@@ -1,0 +1,101 @@
+// Audience (PROMPTS.md § 2, docs/05). The LLM only states an inclination (delta); the engine decides.
+import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
+
+export const PROMPT_VERSION = 'audience.system/v1';
+
+/** GameHost.audienceContext(target, topic, characterId) */
+export interface AudienceContext {
+  date: string;
+  year: number;
+  player: string;
+  playerName: string;
+  playerGovernment?: string;
+  target: string;
+  targetName: string;
+  topic: string;
+  topicName: string;
+  character?: { id: string; name: string; role: string; title?: string; persona?: string; traits: string[]; ideology?: string; age?: number };
+  S: number;
+  T: number;
+  position: string;
+  relations: number;
+  attitude: string;
+  interests: string;
+  memory: string[];
+  usedArguments: string[];
+  provinces?: { id: string; name: string }[];
+  playerProvinces?: { id: string; name: string }[];
+  model?: string;
+}
+
+export interface AudienceTurn {
+  who: 'me' | 'them';
+  text: string;
+}
+
+const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', neutral: 'neutro', cold: 'frio', irritated: 'irritado', offended: 'ofendido' };
+
+const RULES = `Você dá voz a estadistas europeus do século XIX em audiências diplomáticas.
+Responda em caráter, em português do Brasil com registro da época, em até 120 palavras. Seja uma pessoa: tenha interesses, orgulho, medos e senso de humor conforme a persona. Faça perguntas quando fizer sentido. Peça contrapartidas concretas quando estiver inclinado.
+Depois preencha o objeto de saída: \`delta\` de -5 a +5 (sua inclinação após esta fala; só positiva diante de argumentos novos, ofertas concretas ou fatos; negativa diante de ameaças vazias, bajulação, desrespeito ou pedidos que cruzem linhas vermelhas), \`reason\` em 1 frase, \`asks\` (contrapropostas do vocabulário, se fizer sentido), \`mood\`, \`promiseDetected\` (se o interlocutor prometeu algo verificável), \`argumentTags\` (rótulos curtos, em inglês, dos argumentos novos que ele usou).
+Você não decide o resultado da negociação; apenas sua inclinação.
+
+Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type, months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto.
+\`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
+Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.`;
+
+function roleLabel(c: AudienceContext): string {
+  const ch = c.character;
+  if (!ch) return 'representante';
+  return ch.title || ch.role;
+}
+
+/** Stable per audience (cached): who the character is, interests, memory. */
+export function characterBlock(c: AudienceContext): string {
+  const ch = c.character;
+  const name = ch?.name ?? `o representante de ${c.targetName}`;
+  const persona = ch?.persona ?? 'diplomata de carreira, prudente';
+  const traits = ch?.traits?.join(', ') || 'nenhum notável';
+  const memory = c.memory.length ? c.memory.join(' | ') : 'nada de particular';
+  const provs = [
+    c.provinces?.length ? `Províncias de ${c.targetName}: ${c.provinces.map((p) => `${p.id} (${p.name})`).join(', ')}` : '',
+    c.playerProvinces?.length ? `Províncias de ${c.playerName}: ${c.playerProvinces.map((p) => `${p.id} (${p.name})`).join(', ')}` : '',
+  ].filter(Boolean);
+  return `Você interpreta ${name}, ${roleLabel(c)} de ${c.targetName} [${c.target}], em ${c.date}${ch?.age ? ` (${ch.age} anos)` : ''}. Persona: ${persona}. Traços: ${traits}.${ch?.ideology ? ` Ideologia: ${ch.ideology}.` : ''}
+Interesses do seu Estado (não os revele literalmente; deixe-os transparecer): ${c.interests || 'manter a posição do Estado e evitar riscos desnecessários'}.
+Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}). O que você lembra deste interlocutor: ${memory}.${provs.length ? `\n${provs.join('\n')}` : ''}`;
+}
+
+/** Dynamic per turn: topic, position, used arguments, mood. */
+export function situationBlock(c: AudienceContext, mood: string): string {
+  const pos = c.T >= 999 ? 'inegociável' : c.position;
+  const used = c.usedArguments.length ? c.usedArguments.join(', ') : 'nenhum';
+  return `Humor atual: ${MOOD_PT[mood] ?? mood}.
+Pauta em discussão: "${c.topicName}". Sua posição atual: ${c.S}/${c.T >= 999 ? '∞' : c.T} (${pos}).
+Argumentos que ele já usou nesta pauta (não valem de novo; se repetir, mostre impaciência e dê delta 0): ${used}.`;
+}
+
+export function buildAudiencePrompt(input: { context: AudienceContext; history: AudienceTurn[]; message: string; mood?: string }): BuiltPrompt {
+  const c = input.context;
+  const msgs: ChatMessage[] = [];
+  const push = (role: ChatMessage['role'], content: string) => {
+    const last = msgs[msgs.length - 1];
+    if (last && last.role === role) last.content += `\n\n${content}`;
+    else msgs.push({ role, content });
+  };
+  for (const h of input.history ?? []) {
+    if (!h?.text) continue;
+    if (!msgs.length && h.who === 'them') continue; // conversation must start with the visitor
+    push(h.who === 'me' ? 'user' : 'assistant', h.who === 'me' ? `Fala do enviado de ${c.playerName}: ${h.text}` : h.text);
+  }
+  push('user', `[SITUAÇÃO]\n${situationBlock(c, input.mood ?? 'neutral')}\n\nFala do enviado de ${c.playerName}: ${input.message}`);
+  return {
+    fn: 'audience',
+    promptVersion: PROMPT_VERSION,
+    system: [
+      { type: 'text', text: RULES },
+      { type: 'text', text: characterBlock(c), cache_control: EPHEMERAL },
+    ],
+    messages: msgs,
+  };
+}

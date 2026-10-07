@@ -1,0 +1,27 @@
+{
+  "request": {
+    "id": "chapter_1840_fixture",
+    "fn": "chronicle.chapter",
+    "turn": 11,
+    "payload": {
+      "year": 1840,
+      "log": [
+        "janeiro de 1840: Sardenha-Piemonte declara uma ambição: A Itália sob a casa de Saboia.",
+        "outubro de 1840: a Crise Oriental agita as chancelarias."
+      ],
+      "previous": "",
+      "state": "Sardenha-Piemonte",
+      "ambition": "A Itália sob a casa de Saboia",
+      "progress": 0,
+      "model": "claude-opus-5-5"
+    }
+  },
+  "response": {
+    "title": "O mapa na gaveta",
+    "prose": "O ano de 1840 abriu-se em Turim com a cautela de sempre. Carlos Alberto, rei que muitos julgavam liberal por inclinação e absolutista por medo, passou o inverno entre missas e despachos, recebendo de Viena as notas corteses de Metternich e de Paris as promessas vagas de Luís Filipe. Ninguém então sabia que aquele reino de montanhas e de um único grande porto seria, em poucas décadas, o centro de gravidade da península.\n\nNas tipografias de Turim e de Gênova discutia-se a Itália como se discute um parente distante: com afeto, com orgulho e com a certeza de que nada mudaria tão cedo. Os liberais moderados, reunidos em torno de homens como Cesare Balbo, falavam de confederação e de progresso material; os nacionalistas, mais jovens, falavam de Mazzini a meia-voz, porque o nome ainda custava a liberdade de quem o pronunciasse alto demais.\n\nA Europa olhava para outro lado. No Levante, a crise entre o sultão e Muhammad Ali ameaçava arrastar as potências para uma guerra que ninguém desejava e todos preparavam. Em Londres, Palmerston calculava; em Paris, Thiers inflamava a imprensa; em São Petersburgo, Nicolau I observava os Estreitos com a paciência dos que se julgam herdeiros naturais. O Piemonte, pequeno demais para pesar, aprendeu naquele ano uma lição que repetiria muitas vezes: as grandes crises dos outros são as oportunidades dos pequenos, desde que estes saibam esperar.\n\nEm Gênova, armadores e comerciantes começaram a falar de trilhos. A ideia parecia temerária num país de vales e passos alpinos, e o Tesouro torcia o nariz para qualquer garantia de juros. Mas a semente estava lançada: o porto queria a planície, e a planície queria o mar.\n\nQuando dezembro chegou, nada de essencial havia mudado nas fronteiras. Mudara, porém, o tom das conversas. Em Turim já não se perguntava se a Áustria um dia deixaria Milão, mas quando — e a que preço. O rei, dizem as memórias da corte, mandou guardar numa gaveta um mapa da Lombardia. Não o mostrou a ninguém. Também não o jogou fora."
+  },
+  "model": "claude-opus-5-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "valid"
+}
