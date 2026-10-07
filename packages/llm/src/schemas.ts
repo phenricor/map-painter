@@ -158,7 +158,28 @@ export const ChapterSchema = z.strictObject({
 });
 export type Chapter = z.infer<typeof ChapterSchema>;
 
-export const AdvisorSchema = z.strictObject({ text: z.string().min(1).refine((t) => wordCount(t) <= 260, { message: 'resposta longa demais' }) });
+/** A concrete move the Advisor suggests; the engine validates it and the player decides (one click). */
+export const AdvisorActionSchema = z.strictObject({
+  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget']),
+  why: z.string().min(1).max(200),
+  target: z.string().optional(),
+  action: z.string().optional(),
+  topic: z.string().optional(),
+  province: z.string().optional(),
+  price: z.number().optional(),
+  invest: z.enum(['railway', 'industry', 'schools', 'fortress', 'port']).optional(),
+  reform: ReformEnum.optional(),
+  direction: z.number().int().min(-1).max(1).optional(),
+  nation: z.string().optional(),
+  colony: z.string().optional(),
+  level: z.enum(['low', 'medium', 'high']).optional(),
+  focus: z.enum(['army', 'navy', 'education', 'infrastructure', 'industry']).optional(),
+});
+export type AdvisorAction = z.infer<typeof AdvisorActionSchema>;
+export const AdvisorSchema = z.strictObject({
+  text: z.string().min(1).refine((t) => wordCount(t) <= 260, { message: 'resposta longa demais' }),
+  actions: z.array(AdvisorActionSchema).max(3).optional(),
+});
 
 export const RetconSchema = z.strictObject({
   narration: z.string().min(1).refine((t) => wordCount(t) <= 150, { message: 'narração > 120 palavras' }),

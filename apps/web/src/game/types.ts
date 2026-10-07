@@ -31,7 +31,7 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'ambition', label: 'Ambição', key: '7' },
 ];
 
-export type StateTab = 'overview' | 'government' | 'movements' | 'economy' | 'military' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
+export type StateTab = 'overview' | 'rise' | 'government' | 'movements' | 'economy' | 'military' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
 
 export type Panel =
   | { kind: 'province'; id: string }

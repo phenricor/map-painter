@@ -81,8 +81,8 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
   );
   ctx.addRelation(attacker, defender, -50);
   if (!civil) {
-    callAllies(ctx, w, 'def');
-    callAllies(ctx, w, 'att');
+    const joined = [...callAllies(ctx, w, 'def'), ...callAllies(ctx, w, 'att')];
+    if (!silent) notifyJoiners(ctx, w, joined);
   }
   for (const s of [...w.attackers, ...w.defenders]) {
     const st = ctx.s.states[s];
@@ -156,7 +156,41 @@ export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 
   return out;
 }
 
-function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
+interface Joined {
+  id: StateId;
+  why: string;
+  side: 'att' | 'def';
+}
+
+/** The player always learns who entered a war they fight in (and why), not only through the Chronicle. */
+function notifyJoiners(ctx: Ctx, w: War, joined: Joined[]): void {
+  const me = ctx.player;
+  const mySide = sideOf(w, me);
+  if (!mySide || ctx.s.meta.observer || !joined.length) return;
+  const enemies = joined.filter((j) => j.side !== mySide);
+  const friends = joined.filter((j) => j.side === mySide && j.id !== me);
+  const list = (js: Joined[]) => js.map((j) => `${ctx.stateName(j.id)} (${j.why})`).join(', ');
+  const parts: string[] = [];
+  if (enemies.length) parts.push(`Ao lado do inimigo: ${list(enemies)}.`);
+  if (friends.length) parts.push(`Ao nosso lado: ${list(friends)}.`);
+  const title = enemies.length
+    ? `${enemies.map((j) => ctx.stateName(j.id)).join(', ')} ${enemies.length > 1 ? 'entram' : 'entra'} na guerra contra nós`
+    : `${friends.map((j) => ctx.stateName(j.id)).join(', ')} ${friends.length > 1 ? 'entram' : 'entra'} na guerra ao nosso lado`;
+  for (const j of joined) ctx.ticker(`${ctx.stateName(j.id)} entra na ${w.name.toLowerCase()} (${j.why}).`, { kind: 'war', id: w.id }, j.side !== mySide ? 3 : 2, false);
+  pushSystemEvent(ctx, me, {
+    id: `system.war_joined.${w.id}.${ctx.turn}`,
+    kind: 'news',
+    title,
+    text: `${w.name}. ${parts.join(' ')} A relação de forças mudou: reveja as frentes e a mobilização.`,
+    image: 'battle',
+    choices: [{ id: 'ok', label: 'Entendido', effects: [], default: true }],
+    anchors: [w.id, ...joined.map((j) => j.id)],
+    expiresInTurns: 2,
+  });
+}
+
+function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): Joined[] {
+  const joined: Joined[] = [];
   const leader = side === 'att' ? w.attackers[0] : w.defenders[0];
   const enemy = side === 'att' ? w.defenders[0] : w.attackers[0];
   const list = side === 'att' ? w.attackers : w.defenders;
@@ -182,7 +216,9 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
     if (!willing) continue;
     list.push(c.id);
     w.exhaustion[c.id] = 0;
+    joined.push({ id: c.id, why: c.why, side });
   }
+  return joined;
 }
 
 /** Great powers with a stake in the defender (docs/03 § 6.5): alignment, containment of the attacker, red lines. */
@@ -208,13 +244,14 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
   return out;
 }
 
-export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'def'): void {
+export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'def', why?: string): void {
   const w = ctx.s.wars[warId];
   if (!w || sideOf(w, who)) return;
   (side === 'att' ? w.attackers : w.defenders).push(who);
   w.exhaustion[who] = 0;
   rebuildFronts(ctx, w);
   ctx.chronicle('war.declared', [who, ...w.leaders], `${ctx.stateName(who)} entra na ${w.name.toLowerCase()}.`, { war: warId }, 2);
+  if (!ctx.isPlayer(who)) notifyJoiners(ctx, w, [{ id: who, why: why ?? 'intervenção', side }]);
 }
 
 export function mobilize(ctx: Ctx, id: StateId, on: boolean): void {

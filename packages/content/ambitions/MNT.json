@@ -213,5 +213,134 @@
       "PROV_SARAJEVO",
       "PROV_SCUTARI"
     ]
+  },
+  {
+    "id": "MNT.alt.enlightened_cetinje",
+    "state": "MNT",
+    "historical": false,
+    "weight": 0.4,
+    "title": "Cetinje esclarecida",
+    "text": "O príncipe-bispo poeta quer leis escritas, um senado e escolas nas montanhas. Montenegro pode ser respeitado pela ordem, não só pela espada.",
+    "themes": [
+      "reform",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "senate",
+        "title": "O senado e o código",
+        "description": "Leis escritas no lugar da vingança de sangue.",
+        "condition": [
+          "reform",
+          "MNT",
+          "constitution",
+          1
+        ],
+        "requires": [],
+        "hint": "Njegoš funda o senado; a reforma constitucional consolida."
+      },
+      {
+        "id": "schools",
+        "title": "A gráfica e as escolas",
+        "description": "Montenegro começa a ler.",
+        "condition": [
+          "avgLiteracy",
+          "MNT",
+          0.15
+        ],
+        "requires": [],
+        "hint": "A gráfica de Cetinje e a educação pública."
+      },
+      {
+        "id": "patrons",
+        "title": "Protetores distantes",
+        "description": "São Petersburgo e outra corte amigas.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "MNT",
+            "RUS",
+            60
+          ],
+          [
+            "or",
+            [
+              "relations",
+              "MNT",
+              "FRA",
+              40
+            ],
+            [
+              "relations",
+              "MNT",
+              "GBR",
+              40
+            ],
+            [
+              "relations",
+              "MNT",
+              "SRB",
+              60
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Audiências e casamentos dinásticos."
+      },
+      {
+        "id": "respected",
+        "title": "Um principado respeitado",
+        "description": "Ordem interna, paz e prestígio.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "MNT"
+          ],
+          [
+            "stability",
+            "MNT",
+            35
+          ],
+          [
+            "atPeace",
+            "MNT"
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.MNT.prestige"
+            ],
+            30
+          ]
+        ],
+        "requires": [
+          "senate",
+          "schools",
+          "patrons"
+        ],
+        "hint": "O prestígio vem também das escolas e da ordem."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "SRB"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.1,
+      "reform": 0.6,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
   }
 ]

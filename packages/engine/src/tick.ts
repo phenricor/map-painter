@@ -14,7 +14,7 @@ import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/eve
 import { ambitionsMonthly } from './systems/ambitions';
 import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
 import { worldSummary } from './director/briefing';
-import { recalcTiers } from './systems/rank';
+import { recalcTiers, prestigeYearly } from './systems/rank';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
 import { applyAudience, promisesMonthly } from './systems/audience';
@@ -68,7 +68,10 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   directorMonthly(ctx);
   expirePending(ctx);
   if (s.meta.date.month === 12) chronicleYearly(ctx);
-  if (s.meta.date.month === 1) recalcTiers(ctx);
+  if (s.meta.date.month === 1) {
+    prestigeYearly(ctx);
+    recalcTiers(ctx);
+  }
   // advance time
   s.meta.turn += 1;
   s.meta.date = addMonths(s.meta.date, 1);
@@ -142,7 +145,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'war.declare': {
       const w = declareWar(ctx, me, a.target, a.goal);
-      return w ? ok(a.type, `Guerra declarada: ${w.name}.`) : fail(a.type, 'Não foi possível declarar guerra.');
+      if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
+      const foes = w.defenders.slice(1).map((x) => ctx.stateName(x));
+      const friends = w.attackers.slice(1).map((x) => ctx.stateName(x));
+      return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}`);
     }
     case 'war.front': {
       const w = s.wars[a.warId];

@@ -261,5 +261,138 @@
       "PROV_NEUSATZ",
       "PROV_LAIBACH"
     ]
+  },
+  {
+    "id": "SRB.alt.modern_principality",
+    "state": "SRB",
+    "historical": false,
+    "weight": 0.4,
+    "title": "O principado moderno",
+    "text": "Antes de sonhar com Dušan, Belgrado precisa de escolas, estradas e uma constituição. A independência pode ser comprada à Porta com paciência e amigos em São Petersburgo e Paris.",
+    "themes": [
+      "reform",
+      "independence",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "constitution",
+        "title": "A constituição",
+        "description": "A Sérvia governada por leis.",
+        "condition": [
+          "reform",
+          "SRB",
+          "constitution",
+          2
+        ],
+        "requires": [],
+        "hint": "O conselho dos notáveis pede limites ao príncipe."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas sérvias",
+        "description": "Um em cada cinco sérvios lê.",
+        "condition": [
+          "avgLiteracy",
+          "SRB",
+          0.2
+        ],
+        "requires": [],
+        "hint": "Escolas e a reforma da educação pública."
+      },
+      {
+        "id": "friends",
+        "title": "Amigos na Europa",
+        "description": "Uma grande potência fiadora.",
+        "condition": [
+          "or",
+          [
+            "relations",
+            "SRB",
+            "RUS",
+            60
+          ],
+          [
+            "relations",
+            "SRB",
+            "FRA",
+            60
+          ],
+          [
+            "relations",
+            "SRB",
+            "GBR",
+            60
+          ]
+        ],
+        "requires": [],
+        "hint": "Audiências e gestões diplomáticas constantes."
+      },
+      {
+        "id": "independence",
+        "title": "Independência negociada",
+        "description": "A Porta reconhece a Sérvia soberana.",
+        "condition": [
+          "independent",
+          "SRB"
+        ],
+        "requires": [
+          "friends"
+        ],
+        "hint": "Negociar a independência com Constantinopla, com indenização e apoio de uma potência."
+      },
+      {
+        "id": "modern_serbia",
+        "title": "A Sérvia moderna",
+        "description": "Um Estado estável, alfabetizado e soberano.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SRB"
+          ],
+          [
+            "stability",
+            "SRB",
+            30
+          ],
+          [
+            "avgLiteracy",
+            "SRB",
+            0.3
+          ],
+          [
+            "reform",
+            "SRB",
+            "constitution",
+            2
+          ]
+        ],
+        "requires": [
+          "constitution",
+          "schools",
+          "independence"
+        ],
+        "hint": "Ordem, escolas e paz."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "FRA"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.4,
+      "reform": 0.7,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
   }
 ]

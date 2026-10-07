@@ -528,6 +528,9 @@ export interface DiplomacyState {
   incoming: DiploMessage[];
   /** favors owed: key "A>B" means A owes B */
   favors: Record<string, number>;
+  /** lasting goodwill (or grudge) between a pair, key pairKey(a, b): shifts the baseline relations drift toward
+   * it, so sustained diplomacy is not undone by the monthly drift; fades 2 points a year */
+  goodwill?: Record<string, number>;
 }
 
 export interface DiploMessage {
@@ -540,6 +543,18 @@ export interface DiploMessage {
   text: string;
   params?: Record<string, unknown>;
 }
+
+/** A counterpart the player concedes in an audience (docs/05 § 2 "asks"), validated and priced by the engine. */
+export type Concession =
+  | { kind: 'subsidy'; amount: number; months?: number }
+  | { kind: 'province'; id: ProvinceId }
+  | { kind: 'support_in_congress'; congressId?: string; topic: string }
+  | { kind: 'marriage' }
+  | { kind: 'reform'; id: ReformId; level: number }
+  | { kind: 'treaty'; type: TreatyType; months?: number }
+  | { kind: 'break_treaty'; withState: StateId }
+  | { kind: 'colony'; id: ColonyId }
+  | { kind: 'military_access' };
 
 export type DiploActionKind =
   | 'alliance'
@@ -563,7 +578,9 @@ export type DiploActionKind =
   | 'break_treaty'
   | 'declare_war'
   | 'propose_peace'
-  | 'join_war';
+  | 'join_war'
+  | 'buy_province'
+  | 'request_independence';
 
 export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
 export interface Front {
@@ -834,7 +851,23 @@ export type PlayerAction =
   | { type: 'ambition.abandon'; id: AmbitionId }
   | { type: 'settings.set'; settings: Partial<Settings> }
   | { type: 'movement.repress'; movement: MovementId }
-  | { type: 'audience.apply'; target: StateId; topic: DiploActionKind; delta: number; argumentTags: string[]; promise?: { summary: string; condition?: ConditionExpr } ; mood?: string; characterId?: CharacterId; memory?: MemoryNoteInput[] }
+  | {
+      type: 'audience.apply';
+      target: StateId;
+      topic: DiploActionKind;
+      delta: number;
+      argumentTags: string[];
+      promise?: { summary: string; condition?: ConditionExpr };
+      mood?: string;
+      characterId?: CharacterId;
+      memory?: MemoryNoteInput[];
+      /** topic parameters (province and price for a purchase, ransom for independence) */
+      params?: Record<string, unknown>;
+      /** close the deal now: the engine executes the topic if S ≥ T after the session (and the concessions) */
+      conclude?: boolean;
+      /** what the player gives in exchange (the interlocutor's asks); applied only if the deal is concluded */
+      concessions?: Concession[];
+    }
   | { type: 'congress.propose'; congressId: string; proposal: { description: string; effects: EffectExpr[] } }
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
   | { type: 'congress.withdraw'; congressId: string }

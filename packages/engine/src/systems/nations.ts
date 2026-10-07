@@ -7,7 +7,7 @@ import { movementName } from '../rules/effects';
 import { renameState, createStateFromProvinces, transferProvince, annexState } from './territory';
 import { pushSystemEvent } from './events';
 import { grantCb } from './diplomacy';
-import { prestigeRanking } from './rank';
+import { powerScore, prestigeRanking } from './rank';
 
 const coreCache = new Map<string, string[]>();
 
@@ -38,7 +38,10 @@ export function unionPartners(ctx: Ctx, stateId: StateId, cultures: string[]): S
     if (t.type !== 'customs_union' || t.leader !== stateId) continue;
     for (const m of t.members) {
       const ms = ctx.s.states[m];
-      if (m !== stateId && ms && ctx.exists(m) && ms.tier === 'minor' && cultures.includes(ms.primaryCulture) && ctx.relation(stateId, m) >= 40 && !ctx.isPlayer(m)) out.add(m);
+      if (m === stateId || !ms || !ctx.exists(m) || ctx.isPlayer(m) || !cultures.includes(ms.primaryCulture)) continue;
+      // minors follow the leader of their customs union; secondary states (Bavaria, 1871) only when close friends
+      const rel = ctx.relation(stateId, m);
+      if ((ms.tier === 'minor' && rel >= 40) || (ms.tier === 'secondary' && rel >= ctx.bal.progression.unionPartnerRelation && ctx.provincesOf(m).length * 2 <= ctx.provincesOf(stateId).length)) out.add(m);
     }
   }
   for (const v of ctx.s.states[stateId]?.vassals ?? []) if (ctx.exists(v) && cultures.includes(ctx.s.states[v].primaryCulture) && !ctx.isPlayer(v)) out.add(v);
@@ -168,7 +171,7 @@ export function peacefulUnification(ctx: Ctx): void {
     const wants = !!amb?.themes.includes('unification');
     // the designated unifier (Prussia, Sardinia) attracts plebiscites even without the ambition, less often
     const designated = nats.some((n) => n.formableBy.includes(x));
-    if ((!wants && !(designated && !ctx.isPlayer(x))) || ctx.date.year < 1848) continue;
+    if ((!wants && !designated) || ctx.date.year < 1848) continue;
     const pScale = wants ? 1 : 0.5;
     let done = 0;
     for (const m of ctx.liveStates()) {
@@ -179,18 +182,20 @@ export function peacefulUnification(ctx: Ctx): void {
       if ((M.tier !== 'minor' && !smallSecondary) || M.flags.rebel || ctx.atWar(m) || !nats.some((n) => n.cultures.includes(M.primaryCulture))) continue;
       if (M.government === 'theocracy' || M.government === 'confederation' || M.overlord) continue;
       if (M.strategy?.align.some((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50 && ctx.relation(m, a) > ctx.relation(m, x))) continue;
-      const linked = ctx.neighbors(x).includes(m) || ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m)) || (ctx.date.year >= 1855 && ctx.reachable(x, m));
-      if (!linked || ctx.relation(x, m) < 40 || X.prestige < M.prestige * 2) continue;
+      const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m));
+      const linked = ctx.neighbors(x).includes(m) || inUnion || (ctx.date.year >= 1855 && ctx.reachable(x, m));
+      if (!linked || ctx.relation(x, m) < 40 || powerScore(ctx, x) < powerScore(ctx, m) * 2) continue;
       let national = 0;
       for (const mid of M.movements) {
         const mv = ctx.s.movements[mid];
         if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture)) national = Math.max(national, mv.strength);
       }
-      if (national < 50 && !(M.strategy?.align.includes(x) && national >= 35)) continue;
+      // a shared customs union (the Zollverein) makes the nation feel real: a lower bar, like alignment
+      if (national < 50 && !((M.strategy?.align.includes(x) || inUnion) && national >= 35)) continue;
       // a hostile great power guaranteeing the minor blocks the union
       const blocked = ctx.s.diplomacy.treaties.some((t) => t.type === 'guarantee' && t.members[1] === m && t.members[0] !== x && ctx.relation(t.members[0], x) < 0);
       if (blocked) continue;
-      const p = 0.03 + Math.max(0, national - 50) / 500 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.03 : 0);
+      const p = 0.03 + Math.max(0, national - 50) / 500 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.03 : 0) + (inUnion ? 0.03 : 0);
       if (!rng.chance(p * pScale * (smallSecondary ? 0.5 : 1))) continue;
       done++;
       if (ctx.isPlayer(x)) {
@@ -257,8 +262,29 @@ export function seedUnificationMovements(ctx: Ctx): void {
   }
 }
 
+/** A customs union led by a kin state feeds national feeling in its smaller members (the Zollverein effect):
+ * trade, railways and a common tariff make the nation look like a fact before it is a state. */
+export function customsUnionNationalism(ctx: Ctx): void {
+  const gain = ctx.bal.progression.customsUnionNationalism;
+  for (const t of ctx.s.diplomacy.treaties) {
+    if (t.type !== 'customs_union' || !t.leader || !ctx.exists(t.leader)) continue;
+    const L = ctx.s.states[t.leader];
+    const nat = ctx.content.nations.find((n) => n.formable && n.cultures.includes(L.primaryCulture) && (n.formableBy.includes(t.leader!) || !n.formableBy.length) && !ctx.exists(n.newStateId));
+    if (!nat) continue;
+    for (const m of t.members) {
+      const M = ctx.s.states[m];
+      if (m === t.leader || !M || !ctx.exists(m) || M.tier === 'great_power' || !nat.cultures.includes(M.primaryCulture)) continue;
+      for (const mid of M.movements) {
+        const mv = ctx.s.movements[mid];
+        if (mv && !mv.dead && (mv.goal === 'unification' || mv.kind === 'pan_national' || (mv.kind === 'nationalist' && mv.culture === M.primaryCulture))) mv.strength = Math.min(100, mv.strength + gain);
+      }
+    }
+  }
+}
+
 export function nationsYearly(ctx: Ctx): void {
   seedUnificationMovements(ctx);
+  customsUnionNationalism(ctx);
   peacefulUnification(ctx);
   for (const id of ctx.liveStates()) {
     if (ctx.isPlayer(id)) continue;

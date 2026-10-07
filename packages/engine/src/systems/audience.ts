@@ -1,10 +1,12 @@
 // Conversational diplomacy mechanics (docs/05): delta bands, repeated arguments, promises, memory.
 // INVARIANT: the LLM never decides acceptance; it only proposes a bounded delta that the engine clamps.
-import type { CharacterId, DiploActionKind, MemoryEntry, PlayerAction, StateId } from '@mp/shared';
+import type { CharacterId, Concession, DiploActionKind, MemoryEntry, PlayerAction, StateId } from '@mp/shared';
 import { addMonths, compareDates, sortedIds } from '@mp/shared';
 import { addMemoryNotes } from './memory';
 import type { Ctx } from '../ctx';
-import { acceptance } from './diplomacy';
+import { acceptance, addGoodwill, addTreaty, breakTreaty, executeAction } from './diplomacy';
+import { transferProvince } from './territory';
+import { joinWar, sideOf } from './war';
 import { evaluate } from '../rules/evaluate';
 import type { ActionResult } from '../tick';
 
@@ -94,8 +96,9 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
   const used = ctx.s.audiences.used[usedKey] ?? [];
   for (const t of a.argumentTags) if (!used.includes(t)) used.push(t);
   ctx.s.audiences.used[usedKey] = used.slice(-60);
-  // relations move a little with tone
+  // relations move a little with tone, and a good conversation is remembered
   ctx.addRelation(ctx.player, target, delta / 3);
+  addGoodwill(ctx, ctx.player, target, delta / 4);
   const ch = a.characterId ? ctx.s.characters[a.characterId] : undefined;
   if (ch) {
     remember(ctx, ch.id, {
@@ -122,8 +125,140 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
     const ok = new Set([`state:${target}`, `state:${ctx.player}`, 'thread', ...(a.characterId ? [`character:${a.characterId}`] : [])]);
     addMemoryNotes(ctx, a.memory, 'audience', { allowedScopes: (sc) => ok.has(sc) });
   }
-  const acc = acceptance(ctx, ctx.player, target, a.topic);
-  return { action: a.type, ok: true, text: `Posição de ${ctx.stateName(target)}: ${acc.S}/${acc.T >= 999 ? '∞' : acc.T} (${positionLabel(acc.S, acc.T)}).` };
+  const acc = acceptance(ctx, ctx.player, target, a.topic, a.params ?? {});
+  const position = `Posição de ${ctx.stateName(target)}: ${acc.S}/${acc.T >= 999 ? '∞' : acc.T} (${positionLabel(acc.S, acc.T)}).`;
+  if (!a.conclude) return { action: a.type, ok: true, text: position };
+  // closing the deal at the table: what was said becomes a treaty (or a refusal), the engine decides
+  const offer = concessionsValue(ctx, target, a.concessions ?? []);
+  if (offer.invalid) return { action: a.type, ok: false, text: `${position} Contrapartida inválida: ${offer.invalid}` };
+  if (acc.impossible || acc.S + offer.value < acc.T) {
+    ctx.addRelation(ctx.player, target, -2);
+    return { action: a.type, ok: false, text: `${position}${offer.value ? ` Com as contrapartidas: ${acc.S + offer.value}.` : ''} ${ctx.stateName(target)} não fecha o acordo.` };
+  }
+  const given = (a.concessions ?? []).map((c) => applyConcession(ctx, target, c, a.characterId));
+  const done = concludeTopic(ctx, target, a.topic, a.params ?? {});
+  if (ch) remember(ctx, ch.id, { date: { ...ctx.date }, kind: 'audience', summary: `Fechou com ${ctx.stateName(ctx.player)}: ${done}`, sentiment: 1, withState: ctx.player });
+  return { action: a.type, ok: true, text: `${done}${given.length ? ` Em troca: ${given.join('; ')}.` : ''}` };
+}
+
+/** Executes an audience topic once agreed. join_war needs the war machinery, the rest is ordinary diplomacy. */
+export function concludeTopic(ctx: Ctx, target: StateId, topic: DiploActionKind, params: Record<string, unknown>): string {
+  if (topic === 'join_war') {
+    const w = ctx.warsOf(ctx.player).find((x) => !sideOf(x, target));
+    if (!w) return 'Não há guerra em curso para a qual chamá-lo.';
+    const side = sideOf(w, ctx.player)!;
+    joinWar(ctx, w.id, target, side, 'acordo em audiência');
+    return `${ctx.stateName(target)} entra na ${w.name.toLowerCase()} ao nosso lado.`;
+  }
+  return executeAction(ctx, ctx.player, target, topic, params);
+}
+
+// ------------------------------------------------------------------ concessions (the interlocutor's "asks")
+const TREATY_VALUE: Record<string, number> = { non_aggression: 5, military_access: 5, guarantee: 8, defensive_pact: 8, alliance: 10 };
+const CONCESSION_CAP = 30;
+
+function concessionValue(ctx: Ctx, target: StateId, c: Concession): { value: number; invalid?: string } {
+  const me = ctx.s.states[ctx.player];
+  const them = ctx.s.states[target];
+  switch (c.kind) {
+    case 'subsidy': {
+      const amount = Math.round(Number(c.amount));
+      if (!(amount > 0)) return { value: 0, invalid: 'valor do subsídio' };
+      if (me.treasury < amount) return { value: 0, invalid: `tesouro insuficiente para ${amount}` };
+      return { value: Math.min(15, Math.round(3 + (amount / Math.max(1, them.income)) * 2)) };
+    }
+    case 'province': {
+      const p = ctx.s.provinces[c.id];
+      if (!p || p.owner !== ctx.player || p.capitalOf || me.capital === c.id) return { value: 0, invalid: 'província' };
+      if (ctx.provincesOf(ctx.player).length <= 1) return { value: 0, invalid: 'seria a última província' };
+      return { value: 25 };
+    }
+    case 'colony': {
+      const col = ctx.s.exterior.colonies[c.id];
+      if (!col || col.owner !== ctx.player) return { value: 0, invalid: 'colônia' };
+      return { value: 15 };
+    }
+    case 'marriage':
+      if (![me, them].every((x) => x.government.includes('monarchy'))) return { value: 0, invalid: 'casamento só entre monarquias' };
+      return { value: 8 };
+    case 'military_access':
+      return { value: 5 };
+    case 'treaty':
+      if (!(c.type in TREATY_VALUE)) return { value: 0, invalid: `tratado ${c.type}` };
+      return { value: TREATY_VALUE[c.type] };
+    case 'break_treaty': {
+      const has = ctx.hasTreaty(ctx.player, c.withState, 'alliance') || ctx.hasTreaty(ctx.player, c.withState, 'defensive_pact');
+      return has ? { value: 12 } : { value: 0, invalid: `não há aliança com ${ctx.stateName(c.withState)}` };
+    }
+    case 'reform':
+      return { value: 6 };
+    case 'support_in_congress':
+      return { value: 4 };
+  }
+  return { value: 0, invalid: 'desconhecida' };
+}
+
+/** Pure: total bonus to S of a set of concessions (capped), or the first invalid one. */
+export function concessionsValue(ctx: Ctx, target: StateId, cs: Concession[]): { value: number; invalid?: string; each: number[] } {
+  let value = 0;
+  const each: number[] = [];
+  for (const c of cs.slice(0, 4)) {
+    const v = concessionValue(ctx, target, c);
+    if (v.invalid) return { value: 0, invalid: v.invalid, each };
+    each.push(v.value);
+    value += v.value;
+  }
+  return { value: Math.min(CONCESSION_CAP, value), each };
+}
+
+function applyConcession(ctx: Ctx, target: StateId, c: Concession, characterId?: CharacterId): string {
+  const me = ctx.player;
+  const A = ctx.s.states[me];
+  const B = ctx.s.states[target];
+  const promise = (summary: string, condition?: unknown) => {
+    if (!characterId) return;
+    remember(ctx, characterId, { date: { ...ctx.date }, kind: 'promise', summary, sentiment: 1, withState: me, condition: condition as never, deadline: addMonths(ctx.date, 24) });
+  };
+  switch (c.kind) {
+    case 'subsidy': {
+      const amount = Math.round(c.amount);
+      A.treasury -= amount;
+      B.treasury += amount;
+      return `subsídio de ${amount}`;
+    }
+    case 'province': {
+      const name = ctx.provinceName(c.id);
+      transferProvince(ctx, c.id, target);
+      ctx.chronicle('treaty', [me, target], `${A.name} cede ${name} a ${B.name}.`, { province: c.id }, 2);
+      return `cessão de ${name}`;
+    }
+    case 'colony': {
+      const col = ctx.s.exterior.colonies[c.id];
+      col.owner = target;
+      return `cessão da colônia ${col.name}`;
+    }
+    case 'marriage':
+      return executeAction(ctx, me, target, 'dynastic_marriage');
+    case 'military_access':
+      addTreaty(ctx, 'military_access', [target, me], addMonths(ctx.date, 60));
+      return 'acesso militar';
+    case 'treaty': {
+      const months = c.months && c.months > 0 ? c.months : c.type === 'non_aggression' ? 120 : undefined;
+      addTreaty(ctx, c.type, c.type === 'guarantee' ? [me, target] : [me, target], months ? addMonths(ctx.date, months) : undefined);
+      return c.type === 'guarantee' ? `garantia de ${B.name}` : `tratado (${c.type})`;
+    }
+    case 'break_treaty':
+      breakTreaty(ctx, me, c.withState, 'alliance');
+      breakTreaty(ctx, me, c.withState, 'defensive_pact');
+      return `rompimento com ${ctx.stateName(c.withState)}`;
+    case 'reform':
+      promise(`Prometeu a reforma ${c.id} (nível ${c.level}).`, ['reform', me, c.id, c.level]);
+      return `promessa de reforma (${c.id})`;
+    case 'support_in_congress':
+      promise(`Prometeu apoio no congresso: ${c.topic}.`);
+      return 'apoio no próximo congresso';
+  }
+  return '';
 }
 
 export function remember(ctx: Ctx, charId: CharacterId, m: MemoryEntry): void {

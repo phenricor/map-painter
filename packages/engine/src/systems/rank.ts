@@ -29,6 +29,56 @@ export function prestigeRanking(ctx: Ctx): StateId[] {
   return ranking;
 }
 
+/** Yearly prestige that does not come from war (docs/03 § 1.2 step 13, "prestígio relativo"):
+ * industry relative to the leader, schooling, railways, internal order, colonies and diplomatic standing,
+ * minus a slow erosion above a floor, so prestige won in battle fades unless the state also prospers.
+ * Pure: the same function feeds the yearly update and the UI breakdown. */
+function maxIndustry(ctx: Ctx): number {
+  let m = 1;
+  for (const x of ctx.liveStates()) m = Math.max(m, ctx.industryTotal(x));
+  return m;
+}
+
+export function prestigeSources(ctx: Ctx, id: StateId, maxInd = maxIndustry(ctx)): Record<string, number> {
+  const b = ctx.bal.progression;
+  const st = ctx.s.states[id];
+  const out: Record<string, number> = {};
+  if (!st || st.tier === 'insurgent' || st.flags.rebel) return out;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  // a small state's schools and railways impress less than a large one's: scale by size (population)
+  const size = Math.max(0.3, Math.min(1, Math.sqrt(ctx.population(id) / 1000 / 10)));
+  out['indústria'] = r1(size * b.industry * Math.sqrt(ctx.industryTotal(id) / maxInd));
+  out['educação'] = r1(size * b.literacy * Math.max(0, ctx.avgLiteracy(id) - 0.3) / 0.7);
+  const provs = ctx.provincesOf(id);
+  const infra = provs.length ? provs.reduce((a, p) => a + ctx.s.provinces[p].infrastructure, 0) / provs.length : 0;
+  out['ferrovias'] = r1(size * b.infrastructure * Math.min(1, infra / 4));
+  out['ordem interna'] = st.stability >= 40 && !ctx.atWar(id) ? r1(size * b.stability) : 0;
+  let colonies = 0;
+  for (const cid of sortedIds(ctx.s.exterior.colonies)) if (ctx.s.exterior.colonies[cid].owner === id) colonies++;
+  out['colônias'] = r1(Math.min(b.colonyCap, colonies * b.colonyEach));
+  let standing = 0;
+  for (const t of ctx.s.diplomacy.treaties) {
+    if (t.type === 'guarantee' && t.members[0] === id) standing++;
+    else if (t.type === 'customs_union' && t.leader === id) standing += t.members.length - 1;
+    else if (t.type === 'sphere' && t.members[0] === id) standing++;
+    else if (t.type === 'confederation' && t.leader === id) standing++;
+  }
+  out['diplomacia'] = r1(Math.min(b.treatyCap, standing * b.treatyEach));
+  out['erosão'] = r1(-Math.max(0, st.prestige - b.prestigeFloor) * b.prestigeDecay);
+  for (const k of Object.keys(out)) if (out[k] === 0) delete out[k];
+  return out;
+}
+
+export function prestigeYearly(ctx: Ctx): void {
+  if (ctx.date.year <= 1840) return;
+  const mx = maxIndustry(ctx);
+  const deltas = ctx.liveStates().map((id) => [id, Object.values(prestigeSources(ctx, id, mx)).reduce((a, v) => a + v, 0)] as const);
+  for (const [id, d] of deltas) {
+    const st = ctx.s.states[id];
+    st.prestige = Math.max(0, Math.round((st.prestige + d) * 10) / 10);
+  }
+}
+
 /** January recalculation of tiers by rank (top 6 GPs, next 12 secondaries). */
 export function recalcTiers(ctx: Ctx): void {
   if (ctx.date.year <= 1840) return;

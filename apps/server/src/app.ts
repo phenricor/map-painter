@@ -160,8 +160,8 @@ export function createApp(opts: AppOptions = {}) {
     if (no) return no;
     const b = await body(c);
     try {
-      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined }, meta(c, b));
-      return c.json({ text: r.value.text });
+      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 6000) : undefined }, meta(c, b));
+      return c.json({ text: r.value.text, actions: r.value.actions ?? [] });
     } catch (e) {
       return fail(c, e);
     }

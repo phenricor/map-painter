@@ -4,7 +4,7 @@ import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
 import { REFORM_IDS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { militaryStrength } from '../systems/rank';
-import { acceptance, executeAction, findCb, grantCb } from '../systems/diplomacy';
+import { acceptance, cessionBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
 import { declareWar, sideOf, interestedPowers } from '../systems/war';
 import { proposeReform, repressMovement } from '../systems/politics';
 import { evaluate } from '../rules/evaluate';
@@ -262,6 +262,19 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
       opts.push({ action: 'customs_union', to: t, score: 20 });
     if (st.tier === 'great_power' && T.tier === 'minor' && !T.sphereOf && ctx.neighbors(id).includes(t) && rel > 30) opts.push({ action: 'sphere', to: t, score: 10 });
   }
+  // peaceful expansion: buy a province its ambition names, when the treasury allows (Savoy-Nice, the Ionian Islands)
+  if (st.treasury > st.income * 12) {
+    for (const pid of [...ambitionTargets(ctx, id)].sort()) {
+      const owner = ctx.s.provinces[pid]?.owner;
+      if (!owner || owner === id || !ctx.exists(owner) || cessionBlocked(ctx, id, owner, pid)) continue;
+      const price = Math.round(provincePrice(ctx, pid) * 1.2);
+      if (price > st.treasury * 0.8) continue;
+      if (ctx.relation(id, owner) < 10 || strat.contain.includes(owner)) continue;
+      const asked = ctx.s.worldFlags[`buyoffer:${id}:${pid}`] as number | undefined;
+      if (asked !== undefined && ctx.turn - asked < 36) continue;
+      opts.push({ action: 'buy_province', to: owner, score: 16 + (ctx.relation(id, owner) > 40 ? 4 : 0), params: { province: pid, price } });
+    }
+  }
   // the player can be courted too: send a message instead of auto-executing
   opts.sort((a, b) => b.score - a.score || (a.to < b.to ? -1 : 1));
   const pick = opts[0];
@@ -269,10 +282,12 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
   const last = ctx.s.worldFlags[`improve:${id}:${pick.to}`] as number | undefined;
   if (pick.action === 'improve_relations' && last !== undefined && ctx.turn - last < 6) return;
   if (ctx.isPlayer(pick.to) && !ctx.s.meta.observer) {
-    if (['alliance', 'defensive_pact', 'customs_union', 'sphere', 'non_aggression'].includes(pick.action)) {
+    if (['alliance', 'defensive_pact', 'customs_union', 'sphere', 'non_aggression', 'buy_province'].includes(pick.action)) {
       if (ctx.s.diplomacy.incoming.some((m) => m.from === id)) return;
       const names: Record<string, string> = { alliance: 'uma aliança', defensive_pact: 'um pacto defensivo', customs_union: 'a adesão à sua união aduaneira', sphere: 'que entre em sua esfera de influência', non_aggression: 'um pacto de não agressão' };
-      ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: id, to: pick.to, action: pick.action, turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${st.name} propõe ${names[pick.action] ?? pick.action}.` });
+      if (pick.action === 'buy_province') ctx.s.worldFlags[`buyoffer:${id}:${pick.params?.province}`] = ctx.turn;
+      if (pick.action === 'buy_province') names.buy_province = `comprar ${ctx.provinceName(String(pick.params?.province))} por ${pick.params?.price}`;
+      ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: id, to: pick.to, action: pick.action, turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${st.name} propõe ${names[pick.action] ?? pick.action}.`, params: pick.params });
       ctx.out.interrupts.push(`Proposta de ${st.name}`);
       return;
     }
@@ -285,6 +300,7 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
     executeAction(ctx, id, pick.to, pick.action, pick.params);
     return;
   }
+  if (pick.action === 'buy_province') ctx.s.worldFlags[`buyoffer:${id}:${pick.params?.province}`] = ctx.turn;
   const acc = acceptance(ctx, id, pick.to, pick.action, pick.params);
   if (acc.S >= acc.T) executeAction(ctx, id, pick.to, pick.action, pick.params);
   else ctx.addRelation(id, pick.to, 1);

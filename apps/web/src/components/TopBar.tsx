@@ -39,8 +39,8 @@ export function TopBar() {
             <span className={`v ${t.stability < 0 ? 'neg' : ''}`}>{n0(t.stability)}</span>
           </span>
         </Tip>
-        <Tip tip={<span className="bd">Legitimidade {t.legitimacy} · Prestígio {t.prestige} pontos</span>}>
-          <span className="stat">
+        <Tip tip={<Breakdown title={`Prestígio ${t.prestige} (${ordinal(t.prestigeRank)} em poder) — por ano, sem guerra`} rows={t.prestigeYearly} total={Object.values(t.prestigeYearly ?? {}).reduce((a, v) => a + v, 0)} />}>
+          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'rise' })}>
             <span className="k">Prestígio</span>
             <span className="v">{ordinal(t.prestigeRank)}</span>
           </span>

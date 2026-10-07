@@ -8,9 +8,9 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
-import { clampReplyDelta } from './systems/audience';
-import type { DiploActionKind } from '@mp/shared';
-import { acceptance } from './systems/diplomacy';
+import { clampReplyDelta, concessionsValue } from './systems/audience';
+import type { Concession, DiploActionKind } from '@mp/shared';
+import { acceptance, provincePrice } from './systems/diplomacy';
 import { compileCondition, DslError } from './rules/compile';
 import { worldIndex } from './director/validate';
 import { buildBriefing, anchorIds } from './director/briefing';
@@ -128,6 +128,18 @@ export class GameHost {
   diplomacyOptions(target: StateId) {
     return V.diplomacyOptions(this.state, target);
   }
+  cessionOptions(target: StateId) {
+    return V.cessionOptions(this.state, target);
+  }
+  progression() {
+    return V.progressionView(this.state);
+  }
+  advisorMenu() {
+    return V.advisorMenu(this.state);
+  }
+  advisorActions(list: V.AdvisorSuggestion[]) {
+    return V.advisorActions(this.state, list);
+  }
   wars() {
     return V.warsView(this.state);
   }
@@ -177,9 +189,13 @@ export class GameHost {
   }
 
   // ------------------------------------------------------------ audiences (docs/05)
-  audienceScore(target: StateId, topic: DiploActionKind) {
-    const a = acceptance(new Ctx(this.state), this.state.meta.playerState, target, topic);
-    return { S: a.S, T: a.T, parts: a.parts };
+  audienceScore(target: StateId, topic: DiploActionKind, params: Record<string, unknown> = {}) {
+    const a = acceptance(new Ctx(this.state), this.state.meta.playerState, target, topic, params);
+    return { S: a.S, T: a.T, parts: a.parts, impossible: !!a.impossible };
+  }
+  /** What a set of concessions is worth to `target` (bonus to S), or why one of them is invalid. */
+  concessionsValue(target: StateId, concessions: Concession[]) {
+    return concessionsValue(new Ctx(this.state), target, concessions);
   }
   clampAudienceReply(target: StateId, topic: DiploActionKind, delta: number, tags: string[], sessionSoFar: number) {
     return clampReplyDelta(new Ctx(this.state), target, topic, delta, tags, sessionSoFar);
@@ -189,13 +205,20 @@ export class GameHost {
   }
 
   /** Everything the audience prompt needs (docs/05, PROMPTS.md § 2), built deterministically by the engine. */
-  audienceContext(target: StateId, topic: DiploActionKind, characterId: string) {
+  audienceContext(target: StateId, topic: DiploActionKind, characterId: string, params: Record<string, unknown> = {}) {
     const ctx = new Ctx(this.state);
     const s = this.state;
     const player = s.meta.playerState;
     const ch = s.characters[characterId];
     const st = s.states[target];
-    const acc = acceptance(ctx, player, target, topic);
+    const acc = acceptance(ctx, player, target, topic, params);
+    const pid = typeof params.province === 'string' ? params.province : undefined;
+    const detail =
+      topic === 'buy_province' && pid
+        ? `: ${s.provinces[pid]?.name ?? pid} por ${params.price ?? '?'} (preço de referência ${provincePrice(ctx, pid)})`
+        : topic === 'request_independence'
+          ? `${params.price ? ` mediante indenização de ${params.price}` : ''}`
+          : '';
     const amb = s.ambitions.ai[target];
     const att = attitude(ctx, target, player);
     return {
@@ -207,7 +230,7 @@ export class GameHost {
       target,
       targetName: st?.name ?? target,
       topic,
-      topicName: DIPLO_ACTION_PT[topic] ?? topic,
+      topicName: `${DIPLO_ACTION_PT[topic] ?? topic}${detail}`,
       character: ch
         ? { id: ch.id, name: ch.name, role: ch.role, title: ch.title, persona: ch.persona, traits: ch.traits, ideology: ch.ideology, age: ageAt(ch.born, s.meta.date) }
         : undefined,

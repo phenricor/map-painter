@@ -188,6 +188,11 @@ export function congressMonthly(ctx: Ctx): void {
         else concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
       }
       ctx.s.diplomacy.concert.cohesion = clamp(ctx.s.diplomacy.concert.cohesion + 10, 0, 100);
+      // diplomatic success is prestige too: the author of the adopted settlement and the host city's convener
+      const author = ctx.s.states[best.by];
+      if (author && ctx.exists(best.by)) author.prestige += ctx.bal.progression.congressProposal;
+      const host = ctx.s.states[c.convokedBy];
+      if (host && c.convokedBy !== best.by && ctx.exists(c.convokedBy)) host.prestige += Math.round(ctx.bal.progression.congressProposal / 2);
       ctx.chronicle('congress', c.members, `O Congresso de ${c.city} chega a um acordo: ${best.description}.`, { congress: c.id, proposal: best.id }, 3);
     } else {
       c.status = 'failed';

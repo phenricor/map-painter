@@ -5,7 +5,7 @@ import type { Ambition, Milestone, Theme } from '@mp/shared';
 import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type Effort, type LlmBackend } from './client';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { AdvisorSchema, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { AdvisorSchema, type AdvisorAction, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
@@ -136,9 +136,9 @@ export async function chronicleChapter(backend: LlmBackend, req: { turn?: number
 }
 
 // ------------------------------------------------------------------ advisor
-export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string }, meta: Meta = {}): Promise<FnResult<{ text: string }>> {
+export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string }, meta: Meta = {}): Promise<FnResult<{ text: string; actions?: AdvisorAction[] }>> {
   if (!input?.briefing || !input.question) throw new LlmCallError('schema', 'conselheiro sem briefing ou pergunta', 400);
-  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question), AdvisorSchema, pickModel(input.model), meta);
+  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question, input.menu), AdvisorSchema, pickModel(input.model), meta);
 }
 
 // ------------------------------------------------------------------ retcon

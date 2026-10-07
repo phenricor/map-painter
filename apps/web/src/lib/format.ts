@@ -59,6 +59,8 @@ const KEY_PT: Record<string, string> = {
   legitimidade: 'Legitimidade',
   guerra: 'Guerra',
   reforma: 'Reforma recente',
+  preco: 'Preço oferecido',
+  contrapartidas: 'Contrapartidas',
 };
 export function keyPt(k: string): string {
   if (KEY_PT[k]) return KEY_PT[k];

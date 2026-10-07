@@ -2950,3 +2950,64 @@ input[type='color'] {
   border-color: var(--war);
   color: var(--war);
 }
+
+/* ---- Ascensão (rise without war), purchases, audience deals, advisor actions ---- */
+.rise .two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 8px 0;
+}
+.rise .two .bd {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  padding: 6px 8px;
+}
+.rise table.kin {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rise table.kin th,
+.rise table.kin td {
+  text-align: left;
+  padding: 3px 4px;
+  border-bottom: 1px solid var(--rule);
+}
+.cessions {
+  margin: 10px 0;
+}
+.cessions summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.asks {
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+  padding-top: 6px;
+}
+.asks .check {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px 0;
+}
+.advisor-actions {
+  list-style: none;
+  padding: 0;
+  margin: 6px 0 0;
+  display: grid;
+  gap: 6px;
+}
+.advisor-actions li {
+  border: 1px solid var(--rule-2);
+  border-left: 3px solid var(--gilt);
+  padding: 5px 8px;
+}
+.advisor-actions li.invalid {
+  border-left-color: var(--rule-2);
+  opacity: 0.75;
+}
+.is-mobile .rise .two {
+  grid-template-columns: 1fr;
+}

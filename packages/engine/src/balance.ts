@@ -74,6 +74,23 @@ export const DEFAULT_BALANCE = {
   tech: { frontierPerYear: 0.078, diffusion: 0.07, ownGrowth: 0.05 },
   director: { budgetBase: 12, maxExtraCallsPerTurn: 1, dedupeMonths: 36 },
   audience: { deltaPerAudience: 15, deltaPerYear: 25, deltaCapPerReply: 5 },
+  // non-military ascent (docs/DECISIONS.md "Ascensão sem guerra")
+  progression: {
+    prestigeFloor: 20,
+    prestigeDecay: 0.04,
+    industry: 4,
+    literacy: 1.5,
+    infrastructure: 1,
+    stability: 1,
+    colonyEach: 0.3,
+    colonyCap: 3,
+    treatyEach: 0.5,
+    treatyCap: 2,
+    congressProposal: 5,
+    provincePriceYears: 6,
+    customsUnionNationalism: 6,
+    unionPartnerRelation: 60,
+  },
   congress: { leakChance: 0.5, cohesionFail: 15 },
   effectCaps: { relations: 20, stability: 20, legitimacy: 20, convert: 0.15, movementStrength: 25 },
   anachronisms: [

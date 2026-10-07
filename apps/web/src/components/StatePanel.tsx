@@ -3,11 +3,12 @@ import type { BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, pop, signed, toneOf } from '../lib/format';
-import { Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
+import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { WarCard } from './WarCard';
 
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean }[] = [
   { id: 'overview', label: 'Visão geral', min: 1 },
+  { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true },
   { id: 'government', label: 'Governo e reformas', min: 2 },
   { id: 'movements', label: 'Movimentos', min: 2 },
   { id: 'economy', label: 'Economia', min: 2 },
@@ -53,6 +54,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
       <Tabs tabs={tabs.map((t) => ({ id: t.id, label: t.label }))} value={cur} onChange={setTab} />
       <div className="tab-body">
         {cur === 'overview' && <Overview s={s} />}
+        {cur === 'rise' && <Rise />}
         {cur === 'government' && <Government s={s} />}
         {cur === 'movements' && <Movements s={s} />}
         {cur === 'economy' && <Economy s={s} />}
@@ -433,6 +435,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [goal, setGoal] = useState<WarGoalKind>('conquer');
   const [movement, setMovement] = useState('');
   const [confirmWar, setConfirmWar] = useState(false);
+  const [ransom, setRansom] = useState(0);
   const me = g.views.top.player;
   const run = (action: DiploActionKind) => {
     const params: Record<string, unknown> = {};
@@ -440,6 +443,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       if (!movement) return g.toast('Escolha um movimento para apoiar.', 'bad');
       params.movement = movement;
     }
+    if (action === 'request_independence') params.price = ransom;
     return g.act({ type: 'diplo', action, target, params });
   };
   return (
@@ -473,6 +477,12 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
             <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!o.unilateral && (o.T ?? 0) >= 999}>
               Executar
             </button>
+            {o.action === 'request_independence' && (
+              <label className="o-extra small">
+                indenização{' '}
+                <input type="number" min={0} step={5} value={ransom} onChange={(e) => setRansom(Math.max(0, Number(e.target.value) || 0))} style={{ width: '5em' }} />
+              </label>
+            )}
             {o.action === 'support_movement' && (
               <select className="o-extra" value={movement} onChange={(e) => setMovement(e.target.value)} aria-label="Movimento a apoiar">
                 <option value="">movimento…</option>
@@ -486,6 +496,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           </li>
         ))}
       </ul>
+      <Cessions target={target} />
       <div className="declare-war">
         <h4>Declarar guerra</h4>
         <WarForecastBox target={target} />
@@ -629,6 +640,147 @@ function Colonies({ s }: { s: StateV }) {
         </>
       )}
     </>
+  );
+}
+
+/** How to rise without war: rank, the next tier, yearly prestige, nations and kin states within peaceful reach. */
+function Rise() {
+  const g = useGame();
+  const r = useView((e) => e.progression(), []);
+  if (!r) return <div className="pad quiet">Carregando…</div>;
+  const yearly = Object.values(r.prestigeYearly).reduce((a, v) => a + v, 0);
+  return (
+    <div className="rise">
+      <p>
+        <b>{r.rank}º</b> em poder ({r.power}) — {TIER_PT_ONE[r.tier] ?? r.tier}.
+      </p>
+      <p className="small">{r.tierGoal.text}</p>
+      {r.tierGoal.gap > 0 && <p className="small quiet">Faltam {r.tierGoal.gap} pontos de poder{r.tierGoal.prestigeGap ? ` e ${r.tierGoal.prestigeGap} de prestígio` : ''}.</p>}
+      <div className="two">
+        <Breakdown title="Poder" rows={r.powerParts} signedRows={false} />
+        <Breakdown title={`Prestígio ${r.prestige} — por ano, sem guerra`} rows={r.prestigeYearly} total={yearly} />
+      </div>
+      {r.nations.length > 0 && (
+        <>
+          <h4>Nações ao alcance</h4>
+          <ul className="nations">
+            {r.nations.map((n) => (
+              <li key={n.id}>
+                <div className="row between">
+                  <b>{n.name}</b>
+                  <button className="btn small" disabled={!n.ok} onClick={() => g.act({ type: 'nation.form', nation: n.id })}>
+                    Proclamar
+                  </button>
+                </div>
+                <Meter value={n.share} marker={60} tone="gilt" label={`Progresso para ${n.name}`} />
+                <p className="small quiet">
+                  {n.ok ? 'Pronto para proclamar.' : n.reason}
+                  {n.partners.length ? ` Contam como seus pela união aduaneira: ${n.partners.join(', ')}.` : ''}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {r.kin.length > 0 && (
+        <>
+          <h4>Estados irmãos (união por plebiscito)</h4>
+          <p className="small quiet">Votam pela união quando o sentimento nacional passa de 50, as relações de 40 e há fronteira ou união aduaneira com você. Sua união aduaneira faz o sentimento nacional crescer todo ano.</p>
+          <table className="kin small">
+            <thead>
+              <tr>
+                <th>Estado</th>
+                <th>Nacional</th>
+                <th>Relações</th>
+                <th>União aduaneira</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.kin.map((k) => (
+                <tr key={k.id}>
+                  <td>
+                    <button className="link" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: k.id })}>
+                      {k.name}
+                    </button>
+                  </td>
+                  <td className={k.national >= 50 ? 'pos' : ''}>{k.national}</td>
+                  <td className={k.relation >= 40 ? 'pos' : 'neg'}>{signed(k.relation, 0)}</td>
+                  <td>{k.union ? 'sim' : '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
+      )}
+      <h4>Caminhos sem guerra</h4>
+      <ul className="small">
+        {r.paths.map((p) => (
+          <li key={p}>{p}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Negotiated cession (docs/DECISIONS.md "Ascensão sem guerra"): buy a province at a price. */
+function Cessions({ target }: { target: string }) {
+  const g = useGame();
+  const [mult, setMult] = useState(1);
+  const [all, setAll] = useState(false);
+  const list = useView((e) => e.cessionOptions(target), [target]);
+  const treasury = g.views.top.treasury;
+  if (!list?.length) return null;
+  const shown = list.filter((c) => all || c.forMyAmbition || c.border).slice(0, all ? 60 : 8);
+  return (
+    <details className="cessions">
+      <summary>Comprar província</summary>
+      <p className="small quiet">Cerca de seis anos da receita da província (o dobro se for do povo do vendedor). Ofertas acima do preço convencem mais; endividados e Estados com províncias de outro povo vendem mais fácil.</p>
+      <label className="small">
+        Oferta{' '}
+        <select value={mult} onChange={(e) => setMult(Number(e.target.value))}>
+          {[0.8, 1, 1.25, 1.5, 2].map((m) => (
+            <option key={m} value={m}>
+              {Math.round(m * 100)}% do preço
+            </option>
+          ))}
+        </select>
+      </label>
+      <ul className="diplo-opts">
+        {shown.map((c) => {
+          const price = Math.round(c.price * mult);
+          return (
+            <CessionRow key={c.id} target={target} c={c} price={price} poor={price > treasury} />
+          );
+        })}
+      </ul>
+      {!all && list.length > shown.length && (
+        <button className="link small" onClick={() => setAll(true)}>
+          Ver todas as {list.length} províncias
+        </button>
+      )}
+    </details>
+  );
+}
+
+function CessionRow({ target, c, price, poor }: { target: string; c: { id: string; name: string; culture: string; heartland: boolean; border: boolean; forMyAmbition: boolean; theirAmbition: boolean; blocked?: string }; price: number; poor: boolean }) {
+  const g = useGame();
+  const acc = useView((e) => e.audienceScore(target, 'buy_province', { province: c.id, price }), [target, c.id, price]);
+  return (
+    <li>
+      <span className="o-label">
+        {c.name}
+        <span className="small quiet">
+          {' '}
+          · {c.culture}
+          {c.forMyAmbition ? ' · sua ambição' : ''}
+          {c.theirAmbition ? ' · eles querem' : ''}
+        </span>
+      </span>
+      {c.blocked ? <span className="small quiet">{c.blocked}</span> : acc && <STBar S={acc.S} T={acc.T} parts={acc.parts} label={`${price}`} />}
+      <button className="btn tiny" disabled={!!c.blocked || poor} title={poor ? 'Tesouro insuficiente' : undefined} onClick={() => g.act({ type: 'diplo', action: 'buy_province', target, params: { province: c.id, price } })}>
+        Oferecer {price}
+      </button>
+    </li>
   );
 }
 

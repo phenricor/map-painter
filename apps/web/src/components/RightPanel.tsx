@@ -114,7 +114,8 @@ function CongressPanel({ id }: { id: string }) {
   return <CongressCard c={c} />;
 }
 
-type AdvisorMsg = { who: 'me' | 'advisor'; text: string };
+type AdvisorAct = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['advisorActions']>>[number];
+type AdvisorMsg = { who: 'me' | 'advisor'; text: string; actions?: AdvisorAct[] };
 
 /** Rough pre-send estimate (docs/08 § 7): briefing + system prompt in, a short answer out. */
 function advisorEstimate(chars: number, llm: ReturnType<typeof useGame>['llm'], model: string): string {
@@ -131,7 +132,8 @@ function AdvisorPanel() {
   const g = useGame();
   const amb = g.views.ambitions.find((a) => a.status === 'active');
   const current = amb?.milestones.find((m) => m.current);
-  const qs = ['O que está acontecendo?', 'Como avanço no próximo marco?', 'Quem são meus aliados naturais?', 'Por que meus vizinhos estão hostis?'];
+  const qs = ['O que está acontecendo?', 'Como avanço no próximo marco?', 'Como crescer sem guerra?', 'Quem são meus aliados naturais?'];
+  const [done, setDone] = useState<Record<string, string>>({});
   const [chat, setChat] = useState<AdvisorMsg[]>([]);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -156,16 +158,18 @@ function AdvisorPanel() {
     setChat((c) => [...c, { who: 'me', text: q }]);
     try {
       // every call is stateless: the briefing (with campaign memory) is rebuilt and the last exchange is quoted
-      const briefing = await g.engine.briefing();
+      const [briefing, menu] = await Promise.all([g.engine.briefing(), g.engine.advisorMenu()]);
       const context = prior.length ? `Conversa anterior com o Conselheiro:\n${prior.map((m) => `${m.who === 'me' ? 'Soberano' : 'Conselheiro'}: ${m.text}`).join('\n')}\n\nPergunta atual: ` : '';
       const r = await fetch('/api/llm/director/advisor', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
-        body: JSON.stringify({ briefing, question: context + q, model }),
+        body: JSON.stringify({ briefing, question: context + q, model, menu }),
       });
       if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
-      const j = (await r.json()) as { text?: string };
-      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? '') }]);
+      const j = (await r.json()) as { text?: string; actions?: unknown[] };
+      // the engine validates every suggestion; the player decides with one click
+      const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
+      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions }]);
     } catch (e) {
       setChat((c) => c.slice(0, -1));
       setText(q);
@@ -191,12 +195,51 @@ function AdvisorPanel() {
   return (
     <div className="advisor">
       <h2>Conselheiro</h2>
-      <p className="small quiet">Explica e sugere, sem mudar nada no mundo e sem gastar o orçamento do Diretor.</p>
+      <p className="small quiet">Explica e sugere ações concretas; nada acontece sem o seu clique, e o motor confere cada uma. Não gasta o orçamento do Diretor.</p>
       {chat.length > 0 && (
         <ol className="advisor-chat" aria-live="polite">
           {chat.map((m, i) => (
             <li key={i} className={m.who}>
               {m.who === 'advisor' ? <p className="serif">{m.text}</p> : <p className="small">{m.text}</p>}
+              {m.actions && m.actions.length > 0 && (
+                <ul className="advisor-actions">
+                  {m.actions.map((a, j) => {
+                    const key = `${i}/${j}`;
+                    return (
+                      <li key={key} className={a.invalid ? 'invalid' : ''}>
+                        <div className="row between gap">
+                          <b className="small">{a.label}</b>
+                          {a.invalid ? (
+                            <span className="small neg">{a.invalid}</span>
+                          ) : done[key] ? (
+                            <span className="small quiet">{done[key]}</span>
+                          ) : (
+                            <button
+                              className="btn tiny primary"
+                              onClick={async () => {
+                                if (a.open) {
+                                  g.openAudience(a.open.target);
+                                  setDone((d) => ({ ...d, [key]: 'audiência aberta' }));
+                                  return;
+                                }
+                                if (!a.action) return;
+                                const r = await g.act(a.action);
+                                setDone((d) => ({ ...d, [key]: r?.text ?? 'feito' }));
+                              }}
+                            >
+                              {a.open ? 'Abrir audiência' : 'Executar'}
+                            </button>
+                          )}
+                        </div>
+                        <p className="small quiet">
+                          {a.why}
+                          {a.odds ? ` · ${a.odds}` : ''}
+                        </p>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </li>
           ))}
           {busy && <li className="advisor quiet small">O Conselheiro reflete…</li>}

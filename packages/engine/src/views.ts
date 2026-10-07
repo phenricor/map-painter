@@ -1,11 +1,11 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import type { DiploActionKind, GameState, ReformId, StateId } from '@mp/shared';
+import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateId } from '@mp/shared';
 import { REFORM_IDS, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
-import { prestigeRanking, militaryStrength } from './systems/rank';
-import { attitude, acceptance } from './systems/diplomacy';
+import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from './systems/rank';
+import { attitude, acceptance, cessionBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
 import { reformChance } from './systems/politics';
-import { canFormNation, nationCores } from './systems/nations';
+import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
 import { investmentAllowed, investmentCost, provinceProduction } from './systems/economy';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
@@ -102,6 +102,8 @@ export interface TopBarView {
   legitimacy: number;
   prestige: number;
   prestigeRank: number;
+  prestigeYearly: Record<string, number>;
+  tier: string;
   infamy: number;
   warExhaustion: number;
   government: string;
@@ -138,6 +140,8 @@ export function topBar(s: GameState): TopBarView {
     legitimacy: Math.round(st?.legitimacy ?? 0),
     prestige: Math.round(st?.prestige ?? 0),
     prestigeRank: rank,
+    prestigeYearly: st ? prestigeSources(ctx, id) : {},
+    tier: st?.tier ?? 'minor',
     infamy: Math.round(st?.infamy ?? 0),
     warExhaustion: Math.round(st?.warExhaustion ?? 0),
     government: GOVERNMENT_PT[st?.government ?? 'absolute_monarchy'],
@@ -318,12 +322,114 @@ export const DIPLO_ACTION_PT: Record<string, string> = {
   declare_war: 'Declarar guerra',
   join_war: 'Pedir entrada na guerra',
   demand_province: 'Exigir província',
+  buy_province: 'Comprar província',
+  request_independence: 'Negociar a independência',
 };
+
+/** Provinces of `target` the player could negotiate to buy (docs/DECISIONS.md "Ascensão sem guerra"). */
+export function cessionOptions(s: GameState, target: StateId) {
+  const ctx = new Ctx(s);
+  const player = s.meta.playerState;
+  const mine = new Set(ctx.provincesOf(player));
+  return ctx
+    .provincesOf(target)
+    .map((pid) => {
+      const p = s.provinces[pid];
+      const price = provincePrice(ctx, pid);
+      const blocked = cessionBlocked(ctx, player, target, pid);
+      const acc = blocked ? undefined : acceptance(ctx, player, target, 'buy_province', { province: pid, price });
+      return {
+        id: pid,
+        name: p.name,
+        culture: ctx.content.cultures.find((c) => c.id === p.culture)?.name ?? p.culture,
+        heartland: p.culture === s.states[target].primaryCulture,
+        border: ctx.adjacency(pid).some((n) => mine.has(n)),
+        forMyAmbition: provinceWanted(ctx, player, pid),
+        theirAmbition: provinceWanted(ctx, target, pid),
+        price,
+        S: acc?.S,
+        T: acc?.T,
+        position: acc ? positionLabel(acc.S, acc.T) : undefined,
+        parts: acc?.parts,
+        blocked: blocked ?? undefined,
+      };
+    })
+    .sort((a, b) => Number(b.forMyAmbition) - Number(a.forMyAmbition) || Number(b.border) - Number(a.border) || (b.S ?? -999) - (b.T ?? 0) - ((a.S ?? -999) - (a.T ?? 0)) || (a.id < b.id ? -1 : 1));
+}
+
+/** How the player rises without war: rank, tier thresholds, yearly prestige and the peaceful levers open now. */
+export function progressionView(s: GameState) {
+  const ctx = new Ctx(s);
+  const id = s.meta.playerState;
+  const st = s.states[id];
+  if (!st) return null;
+  const ranking = prestigeRanking(ctx);
+  const rank = ranking.indexOf(id) + 1;
+  const score = (x: StateId) => Math.round(powerScore(ctx, x));
+  const parts = {
+    prestígio: Math.round(st.prestige),
+    'força militar': Math.round(militaryStrength(ctx, id) * 0.05),
+    indústria: Math.round(ctx.industryTotal(id) * 1.5),
+    população: Math.round(ctx.population(id) / 1000),
+  };
+  const fifth = ranking[4];
+  const eighteenth = ranking[17];
+  const tierGoal =
+    st.tier === 'great_power'
+      ? { text: 'Grande potência. Mantém o status enquanto estiver entre os 8 primeiros.', gap: 0 }
+      : st.tier === 'secondary'
+        ? { text: `Para grande potência: ficar entre os 5 primeiros em poder por dois anos seguidos e ter prestígio ≥ 50. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, score(fifth) - score(id)), prestigeGap: Math.max(0, 50 - Math.round(st.prestige)) }
+        : { text: `Para potência secundária: ficar entre os 18 primeiros em poder. O 18º (${s.states[eighteenth]?.name}) tem ${score(eighteenth)}.`, gap: Math.max(0, score(eighteenth) - score(id)) };
+  // nations within peaceful reach
+  const nations = ctx.content.nations
+    .filter((n) => n.formable && !ctx.exists(n.newStateId) && (n.formableBy.includes(id) || n.cultures.includes(st.primaryCulture)))
+    .map((n) => {
+      const r = canFormNation(ctx, id, n.id);
+      const partners = [...unionPartners(ctx, id, n.cultures)].map((x) => s.states[x]?.name ?? x);
+      return { id: n.id, name: nationDef(ctx, n.id)?.name ?? n.id, share: Math.round(r.share * 100), ok: r.ok, reason: r.reason, partners };
+    });
+  // kin states that could vote to join (plebiscite): national feeling, relations, link
+  const kinCultures = new Set(ctx.content.nations.filter((n) => n.formable && n.plausibility >= 40 && !ctx.exists(n.newStateId) && (n.formableBy.includes(id) || n.cultures.includes(st.primaryCulture))).flatMap((n) => n.cultures));
+  const kin = ctx
+    .liveStates()
+    .filter((m) => m !== id && kinCultures.has(s.states[m].primaryCulture) && s.states[m].tier !== 'great_power' && !s.states[m].flags.rebel)
+    .map((m) => {
+      const M = s.states[m];
+      let national = 0;
+      for (const mid of M.movements) {
+        const mv = s.movements[mid];
+        if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national')) national = Math.max(national, Math.round(mv.strength));
+      }
+      const union = s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.leader === id && t.members.includes(m));
+      return { id: m, name: M.name, tier: M.tier, relation: Math.round(ctx.relation(id, m)), national, union };
+    });
+  return {
+    rank,
+    tier: st.tier,
+    prestige: Math.round(st.prestige),
+    prestigeYearly: prestigeSources(ctx, id),
+    power: score(id),
+    powerParts: parts,
+    tierGoal,
+    nations,
+    kin,
+    paths: [
+      'Indústria, escolas e ferrovias rendem prestígio todo ano e pesam no poder.',
+      'Garantias, esferas e uma união aduaneira liderada por você contam como prestígio diplomático.',
+      'Na sua união aduaneira, Estados irmãos ganham sentimento nacional e podem votar pela união (plebiscito).',
+      'Províncias podem ser compradas: veja "Comprar província" na diplomacia de cada Estado.',
+      'Congressos: a proposta adotada dá prestígio a quem a apresentou.',
+      'Colônias (com marinha) e marcos de ambição também somam.',
+    ],
+  };
+}
 
 export function diplomacyOptions(s: GameState, target: StateId) {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  return DIPLO_ACTIONS.map((a) => {
+  const actions = [...DIPLO_ACTIONS];
+  if (s.states[player]?.overlord === target) actions.push('request_independence');
+  return actions.map((a) => {
     const unilateral = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement'].includes(a);
     const acc = unilateral ? undefined : acceptance(ctx, player, target, a);
     return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined };
@@ -470,4 +576,210 @@ export function playableStates(s: GameState) {
     .filter((id) => s.states[id].tier !== 'insurgent')
     .map((id) => ({ id, name: s.states[id].name, tier: s.states[id].tier, color: s.states[id].color, provinces: ctx.provincesOf(id).length, government: GOVERNMENT_PT[s.states[id].government], ambitions: ctx.content.ambitions.filter((a) => a.state === id).map((a) => ({ id: a.id, title: a.title, text: a.text, historical: a.historical })) }))
     .sort((a, b) => ['great_power', 'secondary', 'minor'].indexOf(a.tier) - ['great_power', 'secondary', 'minor'].indexOf(b.tier) || a.name.localeCompare(b.name, 'pt'));
+}
+
+// ------------------------------------------------------------------ Advisor: from advice to action
+/** What the Advisor may suggest (mirrors @mp/llm AdvisorActionSchema; the engine does not depend on @mp/llm). */
+export interface AdvisorSuggestion {
+  kind: string;
+  why: string;
+  target?: string;
+  action?: string;
+  topic?: string;
+  province?: string;
+  price?: number;
+  invest?: string;
+  reform?: string;
+  direction?: number;
+  nation?: string;
+  colony?: string;
+  level?: string;
+  focus?: string;
+}
+export interface AdvisorActionView {
+  label: string;
+  why: string;
+  /** one-click player action (validated again by the engine when executed) */
+  action?: PlayerAction;
+  /** UI navigation instead of an action (audiences are conversations) */
+  open?: { kind: 'audience'; target: StateId; topic: DiploActionKind };
+  /** S/T for negotiated actions */
+  odds?: string;
+  invalid?: string;
+}
+
+const ADVISOR_DIPLO: DiploActionKind[] = ['improve_relations', 'alliance', 'defensive_pact', 'non_aggression', 'guarantee', 'military_access', 'customs_union', 'dynastic_marriage', 'sphere', 'subsidy', 'recognize', 'buy_province', 'request_independence'];
+const INVEST_PT: Record<string, string> = { railway: 'Ferrovia', industry: 'Fomento industrial', schools: 'Escolas', fortress: 'Fortaleza', port: 'Porto e estaleiro' };
+const LEVEL_PT_V: Record<string, string> = { low: 'baixo', medium: 'médio', high: 'alto' };
+const FOCUS_PT: Record<string, string> = { army: 'exército', navy: 'marinha', education: 'educação', infrastructure: 'infraestrutura', industry: 'indústria' };
+
+/** Pure: turns the Advisor's suggestions into validated one-click actions (or says why not). */
+export function advisorActions(s: GameState, list: AdvisorSuggestion[]): AdvisorActionView[] {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const st = s.states[me];
+  const out: AdvisorActionView[] = [];
+  for (const a of (list ?? []).slice(0, 3)) {
+    const why = String(a.why ?? '').slice(0, 200);
+    const bad = (label: string, invalid: string) => out.push({ label, why, invalid });
+    const target = a.target && s.states[a.target] && ctx.exists(a.target) && a.target !== me ? a.target : undefined;
+    switch (a.kind) {
+      case 'diplo': {
+        const action = a.action as DiploActionKind;
+        const label = `${DIPLO_ACTION_PT[action] ?? action}${target ? `: ${s.states[target].name}` : ''}`;
+        if (!ADVISOR_DIPLO.includes(action)) {
+          bad(label, 'ação fora do vocabulário');
+          break;
+        }
+        if (!target) {
+          bad(label, 'Estado desconhecido');
+          break;
+        }
+        const params: Record<string, unknown> = {};
+        if (action === 'buy_province') {
+          const pid = a.province ? ctx.resolveProvince(a.province) : '';
+          const why2 = cessionBlocked(ctx, me, target, pid);
+          if (why2) {
+            bad(label, why2);
+            break;
+          }
+          params.province = pid;
+          params.price = Math.round(a.price && a.price > 0 ? a.price : provincePrice(ctx, pid));
+        }
+        if (action === 'request_independence' && a.price) params.price = Math.round(a.price);
+        if (action === 'subsidy' && a.price) params.amount = Math.round(a.price);
+        const unilateral = ['improve_relations', 'subsidy', 'recognize'].includes(action);
+        const acc = unilateral ? undefined : acceptance(ctx, me, target, action, params);
+        const full = action === 'buy_province' ? `Comprar ${s.provinces[String(params.province)]?.name} de ${s.states[target].name} por ${params.price}` : label;
+        if (acc?.impossible) {
+          bad(full, `${s.states[target].name} considera isso inegociável`);
+          break;
+        }
+        out.push({ label: full, why, action: { type: 'diplo', action, target, params }, odds: acc ? `${acc.S}/${acc.T} (${positionLabel(acc.S, acc.T)})` : undefined });
+        break;
+      }
+      case 'audience': {
+        const topic = (a.topic ?? 'alliance') as DiploActionKind;
+        if (!target) {
+          bad('Audiência', 'Estado desconhecido');
+          break;
+        }
+        const av = audienceAvailable(ctx, target);
+        const label = `Audiência com ${s.states[target].name} (${DIPLO_ACTION_PT[topic] ?? topic})`;
+        if (!av.ok) bad(label, av.reason);
+        else out.push({ label, why, open: { kind: 'audience', target, topic } });
+        break;
+      }
+      case 'invest': {
+        const pid = a.province ? ctx.resolveProvince(a.province) : '';
+        const kind = a.invest as InvestmentKind;
+        const label = `${INVEST_PT[kind] ?? kind} em ${s.provinces[pid]?.name ?? a.province ?? '?'}`;
+        if (!INVEST_PT[kind] || !s.provinces[pid]) {
+          bad(label, 'investimento ou província inválidos');
+          break;
+        }
+        const no = investmentAllowed(ctx, me, kind, pid);
+        if (no) {
+          bad(label, no);
+          break;
+        }
+        const cost = investmentCost(ctx, me, kind, pid);
+        if (cost > st.treasury) bad(`${label} (${cost})`, 'tesouro insuficiente');
+        else out.push({ label: `${label} (${cost})`, why, action: { type: 'invest', kind, province: pid } });
+        break;
+      }
+      case 'reform': {
+        const r = a.reform as ReformId;
+        const dir = (a.direction === -1 ? -1 : 1) as 1 | -1;
+        if (!REFORM_IDS.includes(r)) {
+          bad(`Reforma ${a.reform}`, 'reforma desconhecida');
+          break;
+        }
+        const label = `${dir > 0 ? 'Propor' : 'Reverter'}: ${reformName(r)}`;
+        const chance = Math.round(reformChance(ctx, me, r, dir) * 100);
+        if (chance <= 0) bad(label, 'sem chance de aprovação agora');
+        else out.push({ label, why, action: { type: 'reform.propose', reform: r, direction: dir }, odds: `${chance}% de aprovação` });
+        break;
+      }
+      case 'nation': {
+        const n = a.nation ?? '';
+        const r = canFormNation(ctx, me, n);
+        const label = `Proclamar ${nationDef(ctx, n)?.name ?? n}`;
+        if (!r.ok) bad(label, r.reason);
+        else out.push({ label, why, action: { type: 'nation.form', nation: n } });
+        break;
+      }
+      case 'colony': {
+        const c = a.colony ? s.exterior.colonies[a.colony] : undefined;
+        const label = `Reivindicar ${c?.name ?? a.colony}`;
+        if (!c || c.owner || !s.exterior.scramble) bad(label, 'colônia indisponível');
+        else if (st.navy.ships < 10 || st.prestige < 20) bad(label, 'exige marinha (10+ navios) e prestígio 20');
+        else out.push({ label, why, action: { type: 'colony.claim', colony: a.colony! } });
+        break;
+      }
+      case 'tax':
+      case 'tariff': {
+        const level = a.level as 'low' | 'medium' | 'high';
+        const label = `${a.kind === 'tax' ? 'Impostos' : 'Tarifas'} em nível ${LEVEL_PT_V[level] ?? level}`;
+        if (!LEVEL_PT_V[level]) bad(label, 'nível inválido');
+        else out.push({ label, why, action: a.kind === 'tax' ? { type: 'tax.set', level } : { type: 'tariff.set', level } });
+        break;
+      }
+      case 'budget': {
+        const f = a.focus as keyof BudgetPriorities;
+        if (!FOCUS_PT[f]) {
+          bad('Orçamento', 'foco inválido');
+          break;
+        }
+        const pr = { ...st.budgetPriorities, [f]: 2 } as BudgetPriorities;
+        out.push({ label: `Prioridade máxima para ${FOCUS_PT[f]}`, why, action: { type: 'budget.set', priorities: pr } });
+        break;
+      }
+      default:
+        bad(String(a.kind), 'sugestão fora do vocabulário');
+    }
+  }
+  return out;
+}
+
+/** The menu the Advisor may draw on (ids the briefing does not list): reforms, investments, purchases, nations. */
+export function advisorMenu(s: GameState): string {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const st = s.states[me];
+  if (!st) return '';
+  const lines: string[] = [];
+  lines.push(`Tesouro ${Math.round(st.treasury)}; ${st.overlord ? `vassalo de ${st.overlord} (request_independence possível)` : 'independente'}.`);
+  const reforms = REFORM_IDS.map((r) => {
+    const up = Math.round(reformChance(ctx, me, r, 1) * 100);
+    return `${r} nível ${st.reforms[r] ?? 0}${up > 0 ? ` (subir: ${up}%)` : ''}`;
+  });
+  lines.push(`Reformas: ${reforms.join('; ')}.`);
+  const provs = ctx
+    .provincesOf(me)
+    .slice()
+    .sort((a, b) => s.provinces[b].population - s.provinces[a].population || (a < b ? -1 : 1))
+    .slice(0, 8);
+  const inv: string[] = [];
+  for (const pid of provs)
+    for (const k of ['railway', 'industry', 'schools', 'port'] as InvestmentKind[]) if (!investmentAllowed(ctx, me, k, pid)) inv.push(`${k}@${pid} (${investmentCost(ctx, me, k, pid)})`);
+  lines.push(`Investimentos possíveis: ${inv.slice(0, 16).join(', ') || 'nenhum'}.`);
+  const amb = s.ambitions.player.find((a) => a.status === 'active');
+  const buys: string[] = [];
+  if (amb)
+    for (const x of ctx.liveStates())
+      if (x !== me)
+        for (const pid of ctx.provincesOf(x))
+          if (provinceWanted(ctx, me, pid) && !cessionBlocked(ctx, me, x, pid)) {
+            const acc = acceptance(ctx, me, x, 'buy_province', { province: pid, price: provincePrice(ctx, pid) });
+            buys.push(`${pid} de ${x} por ${provincePrice(ctx, pid)} (${acc.S}/${acc.T})`);
+          }
+  if (buys.length) lines.push(`Províncias da sua ambição que podem ser compradas: ${buys.slice(0, 6).join('; ')}.`);
+  const nations = ctx.content.nations.filter((n) => n.formable && !ctx.exists(n.newStateId) && (n.formableBy.includes(me) || n.cultures.includes(st.primaryCulture)));
+  if (nations.length) lines.push(`Nações: ${nations.map((n) => `${n.id} (${Math.round(canFormNation(ctx, me, n.id).share * 100)}%)`).join(', ')}.`);
+  if (s.exterior.scramble) {
+    const free = sortedIds(s.exterior.colonies).filter((c) => !s.exterior.colonies[c].owner && (s.exterior.colonies[c].claimableFrom ?? 0) <= s.meta.date.year);
+    if (free.length) lines.push(`Colônias livres: ${free.slice(0, 8).join(', ')}.`);
+  }
+  return lines.join('\n');
 }

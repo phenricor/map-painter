@@ -13,7 +13,27 @@
     "question": "Devemos provocar a Áustria agora?"
   },
   "response": {
-    "text": "Majestade, ainda não. Viena tem quatrocentos mil homens e Metternich lê cada gesto de Turim como um desafio; sozinhos, perderíamos Gênova antes de ver Milão. A França é amiga, mas Luís Filipe quer paz a quase qualquer preço. Sugiro três coisas: uma constituição moderada, que faça de Turim a esperança dos liberais italianos; ferrovias e crédito, que tornem o reino rico o bastante para uma guerra curta; e paciência com Paris, até que a França precise de nós tanto quanto precisamos dela."
+    "text": "Majestade, ainda não. Viena tem quatrocentos mil homens e Metternich lê cada gesto de Turim como um desafio; sozinhos, perderíamos Gênova antes de ver Milão. A França é amiga, mas Luís Filipe quer paz a quase qualquer preço. Sugiro três coisas: uma constituição moderada, que faça de Turim a esperança dos liberais italianos; ferrovias e crédito, que tornem o reino rico o bastante para uma guerra curta; e paciência com Paris, até que a França precise de nós tanto quanto precisamos dela.",
+    "actions": [
+      {
+        "kind": "reform",
+        "reform": "constitution",
+        "direction": 1,
+        "why": "Uma constituição moderada faz de Turim a esperança dos liberais italianos."
+      },
+      {
+        "kind": "invest",
+        "invest": "railway",
+        "province": "PROV_GENOA",
+        "why": "Ferrovias até Gênova: comércio, crédito e prestígio."
+      },
+      {
+        "kind": "diplo",
+        "action": "improve_relations",
+        "target": "FRA",
+        "why": "Paciência com Paris: a amizade francesa é a chave."
+      }
+    ]
   },
   "model": "claude-opus-5-5",
   "recordedAt": "2026-10-07T00:00:00Z",

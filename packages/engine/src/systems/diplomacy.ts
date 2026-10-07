@@ -6,6 +6,7 @@ import type { Ctx } from '../ctx';
 import { militaryStrength } from './rank';
 import { TREATY_PT } from '../rules/describe';
 import { transferProvince } from './territory';
+import { provinceProduction } from './economy';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -59,6 +60,22 @@ export function breakTreaty(ctx: Ctx, a: StateId, b: StateId, type: TreatyType):
     ctx.addRelation(a, b, -15);
     ctx.chronicle('treaty', [a, b], `Rompida a ${TREATY_PT[type] ?? type} entre ${ctx.stateName(a)} e ${ctx.stateName(b)}.`, { type }, 1);
   }
+}
+
+// ------------------------------------------------------------------ goodwill (lasting diplomacy)
+export const GOODWILL_CAP = 30;
+export function goodwill(ctx: Ctx, a: StateId, b: StateId): number {
+  return ctx.s.diplomacy.goodwill?.[pairKey(a, b)] ?? 0;
+}
+/** Only gestures involving the player accrue lasting goodwill: the AI's diplomacy was calibrated on the plain
+ * monthly drift (autorun A4), and the problem goodwill solves — sustained courtship undone by drift — is the player's. */
+export function addGoodwill(ctx: Ctx, a: StateId, b: StateId, d: number): void {
+  if (!ctx.isPlayer(a) && !ctx.isPlayer(b)) return;
+  const g = (ctx.s.diplomacy.goodwill ??= {});
+  const k = pairKey(a, b);
+  const v = clamp((g[k] ?? 0) + d, -GOODWILL_CAP, GOODWILL_CAP);
+  if (Math.abs(v) < 0.5) delete g[k];
+  else g[k] = Math.round(v * 10) / 10;
 }
 
 // ------------------------------------------------------------------ casus belli
@@ -134,7 +151,42 @@ const THRESHOLD: Partial<Record<DiploActionKind, number>> = {
   recognize: 0,
   mediate: 20,
   propose_peace: 0,
+  buy_province: 45,
+  request_independence: 40,
 };
+
+// ------------------------------------------------------------------ peaceful territory (docs/DECISIONS.md "Ascensão sem guerra")
+/** Price of a province in a negotiated cession: about six years of the revenue it yields (×2 for the seller's heartland). */
+export function provincePrice(ctx: Ctx, pid: string): number {
+  const p = ctx.s.provinces[pid];
+  if (!p) return 0;
+  const st = ctx.s.states[p.owner];
+  const b = ctx.bal.economy;
+  const yearly = provinceProduction(ctx, pid) * b.taxRate.medium * b.moneyScale + (p.port ? provinceProduction(ctx, pid) * b.tariffRate.medium * b.moneyScale * 2 : 0);
+  const heart = st && p.culture === st.primaryCulture ? 2 : 1;
+  return Math.max(8, Math.round(yearly * ctx.bal.progression.provincePriceYears * heart));
+}
+
+function mentions(ctx: Ctx, c: unknown, pid: string): boolean {
+  if (typeof c === 'string') return c.startsWith('PROV_') && ctx.resolveProvince(c) === pid;
+  return Array.isArray(c) && c.some((x) => mentions(ctx, x, pid));
+}
+/** The owner's own active ambition names this province: it is not for sale. */
+export function provinceWanted(ctx: Ctx, owner: StateId, pid: string): boolean {
+  const amb = ctx.isPlayer(owner) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[owner];
+  return !!amb?.milestones.some((m) => mentions(ctx, m.condition, pid));
+}
+
+/** Why a cession cannot even be discussed (null = negotiable). */
+export function cessionBlocked(ctx: Ctx, buyer: StateId, seller: StateId, pid: string | undefined): string | null {
+  const p = pid ? ctx.s.provinces[pid] : undefined;
+  if (!p || p.owner !== seller) return 'Escolha uma província deste Estado.';
+  if (p.capitalOf || ctx.s.states[seller].capital === pid) return 'A capital não está à venda.';
+  if (ctx.atWarWith(buyer, seller)) return 'Em guerra, territórios se negociam na mesa de paz.';
+  if (ctx.provincesOf(seller).length <= 1) return 'Seria o fim do Estado: só por anexação.';
+  if (p.controller !== seller) return 'Província ocupada.';
+  return null;
+}
 
 export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): Acceptance {
   const A = ctx.s.states[from];
@@ -175,6 +227,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       interest += 10;
       break;
     case 'customs_union': {
+      if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(to) && t.members.includes(from))) impossible = true;
       const leaderIsBigger = ctx.industryTotal(from) > ctx.industryTotal(to);
       interest += leaderIsBigger ? 10 : -20;
       if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(to) && !t.members.includes(from))) interest -= 40;
@@ -188,9 +241,17 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       if (A.tier !== 'great_power' || B.tier === 'great_power') impossible = true;
       interest += threat;
       break;
-    case 'join_war':
+    case 'join_war': {
       interest += 10 * sharedRivals(ctx, from, to);
+      const w = ctx.warsOf(from).find((x) => !x.attackers.includes(to) && !x.defenders.includes(to));
+      if (!w) impossible = true;
+      else {
+        const foes = w.attackers.includes(from) ? w.defenders : w.attackers;
+        if (foes.some((f) => ctx.allies(to).includes(f))) impossible = true;
+        if (foes.some((f) => strat?.contain.includes(f))) interest += 15;
+      }
       break;
+    }
     case 'demand_province': {
       const pid = params.province as string | undefined;
       const p = pid ? ctx.s.provinces[pid] : undefined;
@@ -202,6 +263,42 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     case 'demand_tribute':
       interest += threat;
       break;
+    case 'buy_province': {
+      const pid = params.province as string | undefined;
+      if (cessionBlocked(ctx, from, to, pid)) {
+        impossible = true;
+        break;
+      }
+      const p = ctx.s.provinces[pid!];
+      const base = provincePrice(ctx, pid!);
+      const offered = Number(params.price ?? base);
+      if (p.culture === B.primaryCulture || B.acceptedCultures.includes(p.culture)) interest -= 30; // heartland
+      else interest += 10; // a foreign-speaking province is a burden as much as an asset
+      if (p.culture === A.primaryCulture) interest += 5;
+      if (provinceWanted(ctx, to, pid!)) interest -= 35;
+      if (B.debt > Math.max(10, B.income * 24)) interest += 15; // creditors at the door (Alaska, the Danish Antilles)
+      if (B.treasury < B.income * 2) interest += 5;
+      if (ctx.atWar(to)) interest += 10;
+      if (B.tier === 'great_power' && A.tier !== 'great_power') traits -= 10;
+      parts.preco = clamp(Math.round(((offered - base) / Math.max(1, base)) * 32), -40, 30);
+      break;
+    }
+    case 'request_independence': {
+      if (A.overlord !== to) {
+        impossible = true;
+        break;
+      }
+      const ransom = Number(params.price ?? 0);
+      const fair = Math.max(10, B.income * 12);
+      parts.preco = clamp(Math.round((ransom / fair) * 20), 0, 30);
+      if (sa > sb * 0.5) interest += 15; // a vassal strong enough to be a costly enemy
+      if (ctx.atWar(to)) interest += 10;
+      if (B.stability < 0) interest += 10;
+      const backers = ctx.s.diplomacy.concert.members.filter((g) => g !== to && g !== from && ctx.relation(g, from) > 40 && ctx.relation(g, to) < 10);
+      interest += Math.min(20, backers.length * 10);
+      if (A.primaryCulture === B.primaryCulture) interest -= 10;
+      break;
+    }
     default:
       break;
   }
@@ -240,6 +337,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       return `${B.name} concede acesso militar.`;
     case 'customs_union': {
       const existing = ctx.s.diplomacy.treaties.find((t) => t.type === 'customs_union' && t.members.includes(from));
+      if (existing?.members.includes(to)) return `${B.name} já é membro da união aduaneira.`;
       if (existing) {
         existing.members.push(to);
         ctx.treatiesChanged();
@@ -250,6 +348,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
     }
     case 'dynastic_marriage':
       ctx.addRelation(from, to, 20);
+      addGoodwill(ctx, from, to, 10);
       A.legitimacy = clamp(A.legitimacy + 3, 0, 100);
       ctx.chronicle('treaty', [from, to], `Casamento dinástico une as casas reinantes de ${A.name} e ${B.name}.`, {}, 1);
       return 'O casamento é celebrado.';
@@ -259,10 +358,12 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       return `${B.name} entra na esfera de influência de ${A.name}.`;
     case 'improve_relations':
       ctx.addRelation(from, to, 8);
+      addGoodwill(ctx, from, to, 5);
       ctx.s.worldFlags[`improve:${from}:${to}`] = ctx.turn;
       return `Relações com ${B.name} melhoram.`;
     case 'insult':
       ctx.addRelation(from, to, -25);
+      addGoodwill(ctx, from, to, -10);
       grantCb(ctx, to, from, 'humiliation', 24);
       A.prestige += 2;
       ctx.chronicle('news', [from, to], `${A.name} insulta publicamente ${B.name}.`, {}, 1);
@@ -274,6 +375,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       B.treasury += amount;
       ctx.addRelation(from, to, Math.min(20, 5 + amount / Math.max(1, B.income)));
       ctx.s.diplomacy.favors[`${to}>${from}`] = (ctx.s.diplomacy.favors[`${to}>${from}`] ?? 0) + 5;
+      addGoodwill(ctx, from, to, 3);
       return `${B.name} agradece o subsídio.`;
     }
     case 'fabricate_claim': {
@@ -313,6 +415,39 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       A.treasury += amount;
       ctx.addRelation(from, to, -30);
       return `${B.name} paga tributo.`;
+    }
+    case 'buy_province': {
+      const pid = params.province as string;
+      const why = cessionBlocked(ctx, from, to, pid);
+      if (why) return why;
+      const price = Math.round(Number(params.price ?? provincePrice(ctx, pid)));
+      if (A.treasury < price) return `Tesouro insuficiente (preço ${price}).`;
+      A.treasury -= price;
+      B.treasury += price;
+      const name = ctx.provinceName(pid);
+      transferProvince(ctx, pid, from);
+      ctx.addRelation(from, to, 5);
+      A.prestige += 2;
+      B.prestige = Math.max(0, B.prestige - 2);
+      ctx.s.worldFlags[`ceded:${pid}`] = ctx.turn;
+      ctx.chronicle('treaty', [from, to], `${B.name} cede ${name} a ${A.name} mediante pagamento de ${price}.`, { province: pid, price }, 2);
+      return `${B.name} cede ${name} por ${price}.`;
+    }
+    case 'request_independence': {
+      const price = Math.round(Number(params.price ?? 0));
+      if (price > 0) {
+        if (A.treasury < price) return `Tesouro insuficiente (${price}).`;
+        A.treasury -= price;
+        B.treasury += price;
+      }
+      breakTreaty(ctx, from, to, 'vassalage');
+      breakTreaty(ctx, from, to, 'personal_union');
+      if (A.overlord === to) A.overlord = undefined;
+      B.vassals = B.vassals.filter((v) => v !== from);
+      ctx.addRelation(from, to, 20);
+      A.prestige += 5;
+      ctx.chronicle('treaty', [from, to], `${B.name} reconhece por tratado a plena independência de ${A.name}${price > 0 ? ` mediante indenização de ${price}` : ''}.`, {}, 3);
+      return `${B.name} reconhece a independência de ${A.name}.`;
     }
     case 'break_treaty': {
       const type = params.type as TreatyType;
@@ -364,7 +499,8 @@ function baseline(ctx: Ctx, a: StateId, b: StateId): number {
   if (A.overlord === b || B.overlord === a) v += 20;
   if (A.infamy > 50) v -= (A.infamy - 50) / 2;
   if (B.infamy > 50) v -= (B.infamy - 50) / 2;
-  return clamp(v, -60, 60);
+  v += goodwill(ctx, a, b);
+  return clamp(v, -60, 70);
 }
 
 export function diplomacyMonthly(ctx: Ctx): void {
@@ -382,6 +518,15 @@ export function diplomacyMonthly(ctx: Ctx): void {
       const base = baseline(ctx, a, b);
       if (Math.abs(r - base) < 0.5) continue;
       ctx.setRelation(a, b, r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)));
+    }
+  }
+  // goodwill fades slowly
+  if (ctx.date.month === 1 && ctx.s.diplomacy.goodwill) {
+    for (const k of Object.keys(ctx.s.diplomacy.goodwill).sort()) {
+      const v = ctx.s.diplomacy.goodwill[k];
+      const nv = Math.sign(v) * Math.max(0, Math.abs(v) - 2);
+      if (nv === 0) delete ctx.s.diplomacy.goodwill[k];
+      else ctx.s.diplomacy.goodwill[k] = nv;
     }
   }
   // treaties expire
