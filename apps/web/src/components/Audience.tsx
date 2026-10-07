@@ -408,7 +408,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         <p className="neg">{props.canAudience.reason}.</p>
       ) : (
         <div className="aud-grid">
-          <details className="aud-side-wrap" open={!mobile || sideOpen} onToggle={(e) => setSideOpen((e.target as HTMLDetailsElement).open)}>
+          <details className={`aud-side-wrap ${history.length ? 'started' : ''}`} open={!mobile || sideOpen} onToggle={(e) => setSideOpen((e.target as HTMLDetailsElement).open)}>
             <summary className="aud-summary">
               {TOPIC_PT[topic] ?? topic} · {base?.impossible ? 'fora de cogitação' : base ? `${Math.round(base.S + session + offer.value)}/${base.T}` : '…'} · humor {MOOD_PT[mood] ?? mood}
               {asks.length ? ` · ${asks.length} pedido${asks.length > 1 ? 's' : ''}` : ''}

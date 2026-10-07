@@ -1,53 +1,53 @@
 # Autorun 2026-10-07
 
-Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 106 s
+Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 98 s
 
 | Critério | Resultado |
 |---|---|
 | A2 dinamismo (≥6 guerras, ≥3 ondas, ≥1 unificação/dissolução, ≥2 mudanças de regime em TODAS) | OK |
-| A3 sem bola de neve (≤45% das províncias) | OK (máx 38.6%) |
+| A3 sem bola de neve (≤45% das províncias) | OK (máx 34.3%) |
 | A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | OK |
-| A9 desempenho (turno <150 ms, ano <3 s) | OK (máx turno 102 ms, ano 602 ms) |
+| A9 desempenho (turno <150 ms, ano <3 s) | OK (máx turno 122 ms, ano 766 ms) |
 
 
 ## Médias
 
-Guerras 90.2 (duração média 8.7 meses) · revoluções 17.3 · ondas 5 · unificações 11.5 · dissoluções 22 · mudanças de regime 32.1 · congressos 8.3 (bem-sucedidos 8.2) · falências 8.8 · províncias que trocaram de dono 33.5% · 11.3 ms/turno
+Guerras 78.3 (duração média 8.7 meses) · revoluções 16.6 · ondas 4.9 · unificações 11.8 · dissoluções 21.9 · mudanças de regime 30.7 · congressos 7.2 (bem-sucedidos 7.1) · falências 7.3 · províncias que trocaram de dono 32.7% · 10.6 ms/turno
 
 ## Por execução
 
 | seed | guerras | ondas | revoluções | unif./dissol. | regimes | maior Estado | trocaram | nações formadas | top prestígio |
 |---|---|---|---|---|---|---|---|---|---|
-| autorun-1000 | 89 | 6 | 17 | 12/23 | 29 | RUS 35.3% | 43% | ireland:IRE, bulgaria:BUL, arabia:ARA, germany:DEU | AUS RUS NLD POR SIC GRE |
-| autorun-1001 | 103 | 6 | 9 | 13/23 | 29 | RUS 38.6% | 43% | hungary:HUN, bohemia:BOH, arabia:ARA, bulgaria:BUL, italy:ITA, germany:DEU | DEU RUS ITA BEL MNT POR |
-| autorun-1002 | 90 | 5 | 21 | 9/25 | 34 | RUS 25.2% | 28% | ireland:IRE, poland:POL, finland:FIN, italy:ITA, bohemia:BOH, bulgaria:BUL, hungary:HUN | ESP NLD POR OTT ITA AUS |
-| autorun-1003 | 79 | 4 | 23 | 8/15 | 36 | RUS 24.9% | 32% | hungary:HUN, bohemia:BOH, arabia:ARA, bulgaria:BUL | ESP FRA NLD SAR POR BAV |
-| autorun-1004 | 95 | 5 | 20 | 13/24 | 30 | RUS 25.7% | 41% | ireland:IRE, poland:POL, finland:FIN, bulgaria:BUL, arabia:ARA, greater_greece:HEL, germany:DEU | AUS ESP BAV SIC ARA POR |
-| autorun-1005 | 63 | 3 | 19 | 15/26 | 27 | RUS 24.9% | 29% | hungary:HUN, italy:ITA, poland:POL, bohemia:BOH, germany:DEU, italy:QTC | ESP BEL POR ITA DEU EGY |
-| autorun-1006 | 97 | 5 | 20 | 14/24 | 30 | RUS 31.8% | 36% | hungary:HUN, poland:POL, germany:DEU, bulgaria:BUL, arabia:ARA | RUS ESP AUS BAV DEU NLD |
-| autorun-1007 | 81 | 3 | 16 | 6/23 | 31 | RUS 25.5% | 33% | ireland:IRE, hungary:HUN, bohemia:BOH, arabia:ARA, poland:POL, bulgaria:BUL, germany:DEU, italy:ITA | ESP DEU POR AUS NLD BAV |
-| autorun-1008 | 67 | 6 | 22 | 13/19 | 30 | RUS 25.5% | 28% | arabia:ARA, bulgaria:BUL, germany:DEU | GBR ESP DEU POR AUS NLD |
-| autorun-1009 | 85 | 6 | 9 | 3/16 | 35 | RUS 25.0% | 25% | ireland:IRE, greater_greece:HEL, hungary:HUN, germany:DEU | GBR ESP NLD SIC PAP DEU |
-| autorun-1010 | 122 | 5 | 16 | 9/20 | 30 | RUS 28.5% | 36% | arabia:ARA, bulgaria:BUL, germany:DEU | DEU RUS ESP SIC NLD ARA |
-| autorun-1011 | 76 | 6 | 19 | 14/22 | 35 | RUS 30.7% | 42% | ireland:IRE, arabia:ARA, poland:POL, germany:DEU, finland:FIN, bulgaria:BUL | GBR AUS DEU NLD POR SIC |
-| autorun-1012 | 86 | 5 | 17 | 14/22 | 36 | RUS 27.9% | 24% | ireland:IRE, finland:FIN, germany:DEU, poland:POL | ESP NLD AUS DEU OTT SAR |
-| autorun-1013 | 118 | 4 | 21 | 13/26 | 37 | RUS 37.2% | 47% | ireland:IRE, arabia:ARA, hungary:HUN, poland:POL, bulgaria:BUL, greater_greece:HEL, bohemia:BOH, germany:DEU | RUS DEU POR GRE ARA SIC |
-| autorun-1014 | 118 | 4 | 11 | 13/20 | 35 | RUS 36.2% | 33% | hungary:HUN, bulgaria:BUL, arabia:ARA, bohemia:BOH, germany:DEU, poland:POL | RUS ESP NLD PAP AUS DEU |
-| autorun-1015 | 99 | 7 | 17 | 10/23 | 32 | RUS 30.7% | 36% | ireland:IRE, poland:POL, arabia:ARA, finland:FIN, bulgaria:BUL, hungary:HUN | RUS SIC ESP POR SAR MNT |
-| autorun-1016 | 99 | 5 | 25 | 12/21 | 29 | RUS 25.4% | 41% | poland:POL, ireland:IRE, finland:FIN, hungary:HUN, bohemia:BOH, italy:ITA, bulgaria:BUL | GBR ITA ESP POR NLD BEL |
-| autorun-1017 | 66 | 5 | 16 | 11/22 | 34 | RUS 24.4% | 17% | ireland:IRE, germany:DEU, hungary:HUN, bohemia:BOH, poland:POL | GBR POR ESP AUS OTT BAV |
-| autorun-1018 | 107 | 4 | 12 | 15/26 | 30 | RUS 25.2% | 28% | hungary:HUN, bohemia:BOH, poland:POL, finland:FIN, ireland:IRE, italy:ITA, germany:DEU | DEU GBR ESP RUS POR NLD |
-| autorun-1019 | 64 | 5 | 16 | 12/20 | 33 | RUS 24.6% | 27% | hungary:HUN, arabia:ARA, bulgaria:BUL, ireland:IRE | GBR AUS POR ESP NLD BAV |
+| autorun-1000 | 113 | 3 | 16 | 9/22 | 30 | RUS 33.9% | 44% | ireland:IRE, bulgaria:BUL, arabia:ARA, poland:POL, hungary:HUN, bohemia:BOH | RUS ESP SIC POR NLD GRE |
+| autorun-1001 | 55 | 4 | 18 | 10/20 | 29 | RUS 25.5% | 23% | bulgaria:BUL, hungary:HUN, bohemia:BOH, poland:POL | FRA ESP POR NLD EGY SIC |
+| autorun-1002 | 114 | 6 | 17 | 13/22 | 28 | RUS 28.2% | 34% | arabia:ARA, ireland:IRE, bulgaria:BUL, italy:ITA, bohemia:BOH | GBR POR ESP FRA NLD AUS |
+| autorun-1003 | 63 | 4 | 14 | 12/19 | 31 | RUS 24.6% | 28% | hungary:HUN, bohemia:BOH, poland:POL, bulgaria:BUL, germany:DEU, italy:ITA | ESP POR DEU NLD ITA BEL |
+| autorun-1004 | 45 | 5 | 19 | 14/25 | 33 | RUS 26.9% | 38% | ireland:IRE, poland:POL, bulgaria:BUL, arabia:ARA, hungary:HUN, italy:ITA, bohemia:BOH | ESP BAV NLD ITA IRE BEL |
+| autorun-1005 | 94 | 4 | 16 | 16/26 | 24 | RUS 32.6% | 36% | bulgaria:BUL, arabia:ARA, italy:ITA, italy:QQM | AUS RUS BAV POR PRU NLD |
+| autorun-1006 | 79 | 5 | 19 | 17/26 | 30 | RUS 24.4% | 30% | poland:POL, finland:FIN, hungary:HUN, bohemia:BOH, italy:ITA, germany:DEU | ESP ITA DEU POR BEL PER |
+| autorun-1007 | 91 | 7 | 20 | 11/23 | 34 | RUS 28.2% | 40% | ireland:IRE, arabia:ARA, germany:DEU, hungary:HUN, bohemia:BOH, bulgaria:BUL, poland:POL | ESP AUS DEU POR BAV GRE |
+| autorun-1008 | 86 | 4 | 19 | 16/24 | 26 | RUS 25.7% | 27% | arabia:ARA, bulgaria:BUL, poland:POL | ESP ARA AUS NLD POR BEL |
+| autorun-1009 | 55 | 6 | 19 | 8/21 | 28 | RUS 24.9% | 28% | ireland:IRE, hungary:HUN, bohemia:BOH, poland:POL | GBR ESP NLD POR MOR BAV |
+| autorun-1010 | 81 | 5 | 8 | 11/23 | 32 | RUS 27.6% | 37% | bulgaria:BUL, arabia:ARA, germany:DEU, poland:POL, finland:FIN | FRA ESP DEU SAR NLD GRE |
+| autorun-1011 | 112 | 6 | 20 | 12/23 | 31 | RUS 29.1% | 49% | ireland:IRE, arabia:ARA, germany:DEU, poland:POL, finland:FIN, hungary:HUN, bulgaria:BUL | AUS NLD SIC DEU RUS GRE |
+| autorun-1012 | 39 | 5 | 17 | 13/19 | 35 | RUS 25.8% | 19% | ireland:IRE, bulgaria:BUL | POR NLD AUS SWE SIC BEL |
+| autorun-1013 | 62 | 6 | 24 | 8/17 | 36 | RUS 26.8% | 31% | ireland:IRE, hungary:HUN, bohemia:BOH, bulgaria:BUL, arabia:ARA | ESP SAR POR NLD BEL BAV |
+| autorun-1014 | 78 | 6 | 10 | 14/21 | 29 | RUS 34.3% | 30% | hungary:HUN, bulgaria:BUL, arabia:ARA, poland:POL | ESP AUS NLD POR BAV BEL |
+| autorun-1015 | 68 | 4 | 12 | 4/18 | 34 | RUS 25.8% | 24% | ireland:IRE, germany:DEU, poland:POL, finland:FIN | GBR RUS FRA DEU BEL NLD |
+| autorun-1016 | 107 | 4 | 14 | 11/21 | 27 | RUS 26.8% | 39% | bulgaria:BUL, arabia:ARA, ireland:IRE, germany:DEU | GBR ESP POR NLD BEL SIC |
+| autorun-1017 | 89 | 6 | 18 | 16/28 | 33 | RUS 24.6% | 40% | ireland:IRE, hungary:HUN, poland:POL, finland:FIN, arabia:ARA, bohemia:BOH, germany:DEU, bulgaria:BUL | DEU OTT NLD POR AUS EGY |
+| autorun-1018 | 72 | 3 | 12 | 13/25 | 28 | RUS 26.0% | 37% | hungary:HUN, bohemia:BOH, poland:POL, germany:DEU, bulgaria:BUL, arabia:ARA | DEU ESP POR NLD SWE BEL |
+| autorun-1019 | 63 | 5 | 20 | 8/15 | 36 | RUS 24.6% | 19% | hungary:HUN, bohemia:BOH | GBR NLD AUS BAV POR BEL |
 
 ## Maior Estado por década (primeira execução)
 
-- 1850: RUS 27.2% · 47 Estados
-- 1860: RUS 29.8% · 44 Estados
-- 1870: RUS 32.1% · 38 Estados
-- 1880: RUS 35.0% · 38 Estados
-- 1890: RUS 35.3% · 36 Estados
-- 1900: RUS 35.3% · 36 Estados
-- 1910: RUS 35.3% · 36 Estados
+- 1850: RUS 26.9% · 47 Estados
+- 1860: RUS 26.9% · 47 Estados
+- 1870: RUS 27.1% · 43 Estados
+- 1880: RUS 29.6% · 43 Estados
+- 1890: RUS 32.6% · 43 Estados
+- 1900: RUS 33.2% · 43 Estados
+- 1910: RUS 33.9% · 43 Estados
 
 ## Crônica resumida (primeira execução, importância 3)
 
@@ -161,13 +161,13 @@ Guerras 90.2 (duração média 8.7 meses) · revoluções 17.3 · ondas 5 · uni
 - 1851: Marrocos cede a Arábia as terras de Arábia.
 - 1851: Tunísia cede a Arábia as terras de Arábia.
 - 1851: Reino Unido cede a Arábia as terras de Arábia.
-- 1851: Império Russo vence a guerra russo-otomano de 1850.
-- 1851: Império Russo vence a guerra sardo-russo de 1850; Sardenha-Piemonte cede Saboia, Gênova, Nice e paga indenização.
+- 1851: Império Russo vence a guerra russo-otomano de 1850; Império Otomano cede Karesi (Balıkesir), Niš (Kosovo), Magnésia (Saruhan), Angora.
+- 1851: Império Russo vence a guerra sardo-russo de 1850; Sardenha-Piemonte cede Saboia e paga indenização.
+- 1851: Revolta em Hesse-Kassel: nacionalistas (alemão) tomam Kassel.
 - 1851: Marrocos (com Império Otomano) declara guerra a Arábia.
 - 1851: Grécia (com Império Russo) declara guerra a Egito.
+- 1851: Os revolucionários de Hesse-Kassel proclamam a união com Prússia.
+- 1851: Hesse-Kassel deixa de existir; suas terras passam a Prússia.
 - 1851: Revolta em Espanha: particularistas catalães tomam Barcelona, Lérida, Baleares e outras províncias.
 - 1851: Marrocos vence a guerra marroquino-árabe de 1851; Arábia cede Tânger, Fez, Tadla e Chauia, Oujda, Uad Nun, Alexandria e paga indenização.
 - 1851: Revolta em Brunswick: nacionalistas (alemão) tomam Brunswick.
-- 1851: Guilherme morre sem herdeiro direto; crise sucessória em Brunswick: Karl Camphausen assume, contestado.
-- 1851: Suécia (com Dinamarca) declara guerra a República Norueguês.
-- 1852: Grécia vence a guerra grego-egípcio de 1851; Egito cede Damasco (Hauran), Acre e Nablus, Jerusalém, Homs e Palmira, Transjordânia (Belqa e Kerak), Badia setentrional (Mafraq) e paga indenização.

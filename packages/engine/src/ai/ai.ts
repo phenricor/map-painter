@@ -273,7 +273,7 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
       if (asked !== undefined && ctx.turn - asked < 36) continue;
       if (!ctx.exists(owner) || cessionBlocked(ctx, id, owner, pid)) continue;
       const price = Math.round(provincePrice(ctx, pid) * 1.2);
-      if (price > st.treasury * 0.8) continue;
+      if (price > st.treasury) continue;
       opts.push({ action: 'buy_province', to: owner, score: 16 + (ctx.relation(id, owner) > 40 ? 4 : 0), params: { province: pid, price } });
     }
   }

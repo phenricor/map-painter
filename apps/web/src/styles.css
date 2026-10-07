@@ -3937,3 +3937,8 @@ input[type='radio'] {
     max-width: calc(100vw - 32px);
   }
 }
+@media (max-width: 760px) {
+  .aud-side-wrap:not(.started) > summary {
+    display: none;
+  }
+}

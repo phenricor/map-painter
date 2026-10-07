@@ -13,7 +13,8 @@ const browser = await chromium.launch();
 const report = [];
 
 async function tour(kind) {
-  const ctx = kind === 'phone' ? await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2 }) : await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const scheme = process.env.DARK ? 'dark' : 'light';
+  const ctx = kind === 'phone' ? await browser.newContext({ ...devices['iPhone 13'], deviceScaleFactor: 2, colorScheme: scheme }) : await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: scheme });
   const page = await ctx.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
