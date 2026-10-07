@@ -1,9 +1,10 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
-import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, StateId, War, WarGoal } from '@mp/shared';
+import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces } from './territory';
-import { releaseNation, nationDef } from './nations';
+import { releaseNation, nationDef, nationCores } from './nations';
+import { reformName } from '../rules/effects';
 import { revolutionSucceeds, revolutionFails } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
@@ -976,8 +977,12 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         ctx.s.states[wl].treasury += amount;
         break;
       }
-      case 'reform':
+      case 'reform': {
+        // imposed reform: the loser's institutions move one level (Polish constitution, Ottoman Tanzimat)
+        const lp = ctx.s.states[ll];
+        if (lp && ctx.exists(ll)) lp.reforms[t.reform] = Math.min(3, (lp.reforms[t.reform] ?? 0) + 1);
         break;
+      }
       case 'white_peace':
         break;
     }
@@ -1093,19 +1098,139 @@ function endWarByCollapse(ctx: Ctx, w: War): void {
 }
 
 /** Player peace proposal: AI leader accepts if terms fit the war score (docs/03 § 6.4). */
+/** What the proposer's side may demand and what each term costs (player term picker, docs/03 § 6.6). */
+export interface PeaceOptions {
+  /** score the other side will honour: war score + slack when it is exhausted */
+  budget: number;
+  score: number;
+  enemies: { id: StateId; name: string }[];
+  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; cost: number }[];
+  indemnity?: { cost: number; amount: number };
+  humiliate?: { cost: number; prestige: number };
+  vassalize?: { cost: number };
+  liberate: { nation: string; name: string; cost: number; provinces: number }[];
+  reforms: { reform: ReformId; name: string; cost: number }[];
+}
+
+function enemySide(w: War, side: 'att' | 'def'): StateId[] {
+  return side === 'att' ? w.defenders : w.attackers;
+}
+
+/** Cost of one term when the proposer chooses it: unoccupied land is dearer (×1.5), a capital doubly so. */
+export function proposalTermCost(ctx: Ctx, w: War, side: 'att' | 'def', t: PeaceTerm): number {
+  const base = termCost(ctx, t);
+  if (t.kind !== 'province') return base;
+  const p = ctx.s.provinces[t.province];
+  if (!p) return base;
+  const mine = new Set(side === 'att' ? w.attackers : w.defenders);
+  return Math.round(base * (mine.has(p.controller) ? 1 : 1.5) * (p.capitalOf === p.owner ? 2 : 1));
+}
+
+/** Is this term something the proposer may ask in this war? Returns the reason when it is not. */
+function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t: PeaceTerm): string | null {
+  const enemies = enemySide(w, side);
+  const leader = side === 'att' ? w.leaders[1] : w.leaders[0];
+  switch (t.kind) {
+    case 'province': {
+      const p = ctx.s.provinces[t.province];
+      if (!p || !enemies.includes(p.owner)) return `${ctx.provinceName(t.province)} não pertence ao inimigo`;
+      if (ctx.s.states[p.owner]?.flags.rebel) return 'rebeldes não cedem terras';
+      return null;
+    }
+    case 'vassalize': {
+      const L = ctx.s.states[leader];
+      if (enemies.length !== 1 || !L || L.tier === 'great_power' || L.overlord) return 'vassalagem só de um inimigo sozinho, que não seja grande potência';
+      return null;
+    }
+    case 'liberate':
+      return enemies.some((e) => nationCores(ctx, t.nation).some((p) => ctx.s.provinces[p].owner === e)) ? null : 'nação sem terras do inimigo';
+    case 'reform':
+      return (ctx.s.states[leader]?.reforms[t.reform] ?? 0) >= 3 ? 'reforma já no máximo' : null;
+    case 'release':
+      return 'termo indisponível';
+    default:
+      return null;
+  }
+}
+
+export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions | undefined {
+  const side = sideOf(w, proposer);
+  if (!side || w.civil) return undefined;
+  const score = side === 'att' ? w.warScore : -w.warScore;
+  const other = side === 'att' ? w.leaders[1] : w.leaders[0];
+  const slack = (w.exhaustion[other] ?? 0) > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
+  const enemies = enemySide(w, side);
+  const mine = new Set(side === 'att' ? w.attackers : w.defenders);
+  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
+  const claimed = new Set<string>();
+  if (amb) for (const m of amb.milestones) if (!m.achievedOn) JSON.stringify(m.condition).replace(/"(PROV_[A-Z0-9_]+)"/g, (_x, id: string) => (claimed.add(ctx.resolveProvince(id)), ''));
+  const provinces: PeaceOptions['provinces'] = [];
+  for (const e of enemies) {
+    if (ctx.s.states[e]?.flags.rebel) continue;
+    for (const pid of ctx.provincesOf(e)) {
+      const p = ctx.s.provinces[pid];
+      const t: PeaceTerm = { kind: 'province', province: pid, to: proposer };
+      provinces.push({
+        id: pid,
+        name: p.name,
+        owner: e,
+        ownerName: ctx.stateName(e),
+        occupied: mine.has(p.controller),
+        capital: p.capitalOf === e,
+        claim: p.cores.includes(proposer) || claimed.has(pid),
+        border: ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === proposer),
+        cost: proposalTermCost(ctx, w, side, t),
+      });
+    }
+  }
+  const rank = (x: PeaceOptions['provinces'][number]) => (x.occupied ? 4 : 0) + (x.claim ? 2 : 0) + (x.border ? 1 : 0);
+  provinces.sort((a, b) => rank(b) - rank(a) || a.cost - b.cost || (a.id < b.id ? -1 : 1));
+  const L = ctx.s.states[other];
+  const liberate: PeaceOptions['liberate'] = [];
+  for (const n of ctx.content.nations) {
+    if (!n.formable || ctx.exists(n.newStateId) || n.formableBy.some((x) => enemies.includes(x))) continue;
+    const provs = nationCores(ctx, n.id).filter((p) => enemies.includes(ctx.s.provinces[p].owner));
+    if (provs.length && provs.length < enemies.reduce((t, e) => t + ctx.provincesOf(e).length, 0))
+      liberate.push({ nation: n.id, name: n.name, cost: termCost(ctx, { kind: 'liberate', nation: n.id }), provinces: provs.length });
+  }
+  const reforms = (['constitution', 'press_freedom', 'religious_tolerance', 'serfdom_abolition'] as ReformId[])
+    .filter((r) => (L?.reforms[r] ?? 0) < 3)
+    .map((r) => ({ reform: r, name: reformName(r), cost: termCost(ctx, { kind: 'reform', reform: r }) }));
+  return {
+    budget: score + slack,
+    score,
+    enemies: enemies.map((e) => ({ id: e, name: ctx.stateName(e) })),
+    provinces,
+    indemnity: L ? { cost: termCost(ctx, { kind: 'indemnity' }), amount: Math.round(Math.max(5, L.income * 12)) } : undefined,
+    humiliate: L ? { cost: termCost(ctx, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, L.prestige * 0.2)) } : undefined,
+    vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: termCost(ctx, { kind: 'vassalize' }) },
+    liberate,
+    reforms,
+  };
+}
+
 export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; cost: number } {
   const side = sideOf(w, proposer);
   if (!side) return { accept: false, reason: 'Não participa da guerra', cost: 0 };
+  if (!terms.length) return { accept: false, reason: 'Escolha ao menos um termo', cost: 0 };
   const myScore = side === 'att' ? w.warScore : -w.warScore;
   const other = side === 'att' ? w.leaders[1] : w.leaders[0];
   const otherEx = w.exhaustion[other] ?? 0;
   const white = terms.every((t) => t.kind === 'white_peace');
-  const cost = terms.reduce((t, x) => t + termCost(ctx, x), 0);
   if (white) {
     const ok = myScore >= -10 || otherEx > 60;
     return { accept: ok, reason: ok ? 'Aceita a paz branca' : 'O inimigo acredita estar vencendo', cost: 0 };
   }
+  const seen = new Set<string>();
+  for (const t of terms) {
+    const key = JSON.stringify(t);
+    if (seen.has(key)) return { accept: false, reason: 'Termo repetido', cost: 0 };
+    seen.add(key);
+    const bad = termInvalid(ctx, w, side, proposer, t);
+    if (bad) return { accept: false, reason: bad, cost: 0 };
+  }
+  const cost = terms.reduce((t, x) => t + proposalTermCost(ctx, w, side, x), 0);
   const slack = otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
   const ok = cost <= myScore + slack;
-  return { accept: ok, reason: ok ? 'Termos aceitos' : `Custo ${cost} acima do war score ${myScore}`, cost };
+  return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o placar sustenta ${Math.max(0, myScore + slack)}`, cost };
 }

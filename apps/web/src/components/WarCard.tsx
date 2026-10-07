@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { FrontPosture, PeaceTerm } from '@mp/shared';
 import { useGame } from '../game/GameContext';
 import type { FrontV, WarV } from '../game/types';
@@ -127,27 +127,137 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
   );
 }
 
+type Pick = Record<string, PeaceTerm>;
+const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind);
+
+/** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
 function PeaceBox({ war }: { war: WarV }) {
   const g = useGame();
-  const st = war.suggestedTerms;
-  const propose = (terms: PeaceTerm[]) => g.act({ type: 'peace.propose', warId: war.id, terms });
+  const opt = war.peace;
+  const sug = war.suggestedTerms;
+  const me = g.views.top.player;
+  const [pick, setPick] = useState<Pick>({});
+  const [showAll, setShowAll] = useState(false);
+  const [sending, setSending] = useState(false);
+  if (!opt) return null;
+  const costOf = (t: PeaceTerm): number => {
+    if (t.kind === 'province') return opt.provinces.find((p) => p.id === t.province)?.cost ?? 0;
+    if (t.kind === 'indemnity') return opt.indemnity?.cost ?? 0;
+    if (t.kind === 'humiliate') return opt.humiliate?.cost ?? 0;
+    if (t.kind === 'vassalize') return opt.vassalize?.cost ?? 0;
+    if (t.kind === 'liberate') return opt.liberate.find((l) => l.nation === t.nation)?.cost ?? 0;
+    if (t.kind === 'reform') return opt.reforms.find((r) => r.reform === t.reform)?.cost ?? 0;
+    return 0;
+  };
+  const terms = Object.values(pick);
+  const total = terms.reduce((a, t) => a + costOf(t), 0);
+  const budget = Math.max(0, opt.budget);
+  const fits = total <= budget;
+  const toggle = (t: PeaceTerm) =>
+    setPick((p) => {
+      const k = keyOf(t);
+      const n = { ...p };
+      if (n[k]) delete n[k];
+      else n[k] = t;
+      return n;
+    });
+  const has = (t: PeaceTerm) => !!pick[keyOf(t)];
+  const useSuggestion = () => {
+    const n: Pick = {};
+    for (const t of (sug?.terms ?? []) as PeaceTerm[]) if (t.kind !== 'white_peace') n[keyOf(t.kind === 'province' ? { ...t, to: me } : t)] = t.kind === 'province' ? { ...t, to: me } : t;
+    setPick(n);
+  };
+  const send = async (ts: PeaceTerm[]) => {
+    setSending(true);
+    try {
+      const r = await g.act({ type: 'peace.propose', warId: war.id, terms: ts });
+      if (r.ok) setPick({});
+    } finally {
+      setSending(false);
+    }
+  };
+  const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
+  const hidden = opt.provinces.length - provs.length;
+  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string) => (
+    <li key={keyOf(t)}>
+      <label className={`term ${has(t) ? 'on' : ''}`}>
+        <input type="checkbox" checked={has(t)} onChange={() => toggle(t)} />
+        <span className="term-label">
+          {label}
+          {note && <span className="small quiet"> · {note}</span>}
+        </span>
+        <span className="term-cost">{cost}</span>
+      </label>
+    </li>
+  );
   return (
     <div className="peace">
-      <h4>Propor paz</h4>
-      {st && st.terms.length > 0 ? (
-        <>
-          <p className="small">{st.text}</p>
-          <p className="small quiet">Custo em placar: {n0(st.cost)} (placar atual {Math.round(war.myScore)})</p>
-          <button className="btn small" onClick={() => propose(st.terms as PeaceTerm[])}>
-            Propor estes termos
+      <h4>Mesa de paz</h4>
+      <p className="small quiet">
+        Cada exigência custa pontos de placar. {opt.enemies.map((e) => e.name).join(', ')} aceita{opt.enemies.length > 1 ? 'm' : ''} se o total couber em <b>{budget}</b>
+        {opt.budget > opt.score ? ' (o inimigo está exausto e cede um pouco mais)' : ''}. Terras não ocupadas custam 50% mais; capitais, o dobro.
+      </p>
+      <div className={`peace-meter ${fits ? '' : 'over'}`} aria-label={`Custo ${total} de ${budget}`}>
+        <span style={{ width: `${Math.min(100, budget ? (total / budget) * 100 : total ? 100 : 0)}%` }} />
+      </div>
+      <p className={`small ${fits ? '' : 'neg'}`}>
+        Exigências: {total} de {budget}
+        {!fits && ' — será recusado'}
+      </p>
+      <div className="terms-scroll">
+        <h5>Dinheiro e prestígio</h5>
+        <ul className="terms">
+          {opt.indemnity && row({ kind: 'indemnity' }, 'Indenização de guerra', opt.indemnity.cost, `≈ ${n0(opt.indemnity.amount)} para o seu tesouro`)}
+          {opt.humiliate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`)}
+          {opt.vassalize && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa')}
+        </ul>
+        {opt.provinces.length > 0 && (
+          <>
+            <h5>Províncias</h5>
+            <ul className="terms">
+              {provs.map((p) =>
+                row(
+                  { kind: 'province', province: p.id, to: me },
+                  <>
+                    {p.name}
+                    {opt.enemies.length > 1 && <span className="small quiet"> ({p.ownerName})</span>}
+                  </>,
+                  p.cost,
+                  [p.occupied ? 'ocupada' : 'não ocupada', p.capital ? 'capital' : '', p.claim ? 'reivindicada' : '', p.border && !p.occupied ? 'fronteira' : ''].filter(Boolean).join(', '),
+                ),
+              )}
+            </ul>
+            {hidden > 0 && !showAll && (
+              <button className="link small" onClick={() => setShowAll(true)}>
+                Mostrar todas as {opt.provinces.length} províncias
+              </button>
+            )}
+          </>
+        )}
+        {(opt.liberate.length > 0 || opt.reforms.length > 0) && <h5>Imposições</h5>}
+        <ul className="terms">
+          {opt.liberate.map((l) => row({ kind: 'liberate', nation: l.nation }, `Libertar ${l.name}`, l.cost, `${l.provinces} províncias viram Estado independente`))}
+          {opt.reforms.map((r) => row({ kind: 'reform', reform: r.reform }, `Impor: ${r.name}`, r.cost))}
+        </ul>
+      </div>
+      <div className="row gap wrap">
+        <button className="btn small primary" disabled={!terms.length || sending} onClick={() => send(terms)}>
+          Propor {terms.length ? `${terms.length} termo${terms.length > 1 ? 's' : ''}` : 'termos'}
+        </button>
+        {sug && sug.terms.length > 0 && (
+          <button className="btn small ghost" onClick={useSuggestion} title={sug.text}>
+            Usar sugestão ({sug.cost})
           </button>
-        </>
-      ) : (
-        <p className="small quiet">O placar ainda não sustenta exigências.</p>
-      )}
-      <button className="btn small ghost" onClick={() => propose([{ kind: 'white_peace' }])}>
-        Paz branca
-      </button>
+        )}
+        <button className="btn small ghost" disabled={sending} onClick={() => send([{ kind: 'white_peace' }])}>
+          Paz branca
+        </button>
+        {terms.length > 0 && (
+          <button className="link small" onClick={() => setPick({})}>
+            Limpar
+          </button>
+        )}
+      </div>
     </div>
   );
 }

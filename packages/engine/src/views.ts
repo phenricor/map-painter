@@ -7,7 +7,7 @@ import { attitude, acceptance } from './systems/diplomacy';
 import { reformChance } from './systems/politics';
 import { canFormNation, nationCores } from './systems/nations';
 import { investmentAllowed, investmentCost, provinceProduction } from './systems/economy';
-import { describeTerms, desiredTerms, sideOf, termCost } from './systems/war';
+import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { evaluate } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
@@ -384,9 +384,10 @@ export function warsView(s: GameState) {
             naval: !!f.naval,
           };
         }),
+      peace: side ? peaceOptions(ctx, w, player) : undefined,
       suggestedTerms: side ? (() => {
         const t = desiredTerms(ctx, w, side, Math.max(0, myScore));
-        return { terms: t, text: describeTerms(ctx, t), cost: t.reduce((a, x) => a + termCost(ctx, x), 0) };
+        return { terms: t, text: describeTerms(ctx, t), cost: t.reduce((a, x) => a + proposalTermCost(ctx, w, side, x), 0) };
       })() : undefined,
     };
   });
