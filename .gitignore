@@ -11,4 +11,4 @@ test-results
 playwright-report
 tools/map-pipeline/work
 __pycache__
-release/
+/release/
