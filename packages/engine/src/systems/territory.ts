@@ -73,7 +73,39 @@ function onStateDestroyed(ctx: Ctx, id: StateId, by: StateId): void {
   if (by !== id) ctx.chronicle('nation.formed', [id, by], `${st.name} deixa de existir; suas terras passam a ${ctx.stateName(by)}.`, { id, by }, 3);
   if (ctx.isPlayer(id)) {
     ctx.s.director.pendingTriggers.push({ kind: 'player_lost_state', turn: ctx.turn, detail: by });
+    continuityEvent(ctx, id, by);
   }
+}
+
+/** INVARIANT (docs/03 § 3.4, docs/06 § 3.1): losing the state is never game over. */
+function continuityEvent(ctx: Ctx, lost: StateId, by: StateId): void {
+  const st = ctx.s.states[lost];
+  const kin = ctx
+    .liveStates()
+    .filter((x) => x !== by && !ctx.s.states[x].flags.rebel && ctx.s.states[x].tier !== 'insurgent')
+    .sort((a, b) => {
+      const sa = (ctx.s.states[a].primaryCulture === st.primaryCulture ? 50 : 0) + ctx.relation(lost, a);
+      const sb = (ctx.s.states[b].primaryCulture === st.primaryCulture ? 50 : 0) + ctx.relation(lost, b);
+      return sb - sa || (a < b ? -1 : 1);
+    })[0];
+  const ev = {
+    id: 'system.continuity',
+    source: 'system' as const,
+    kind: 'crisis' as const,
+    target: lost,
+    title: 'Exílio ou abdicação',
+    text: `${st.name} deixou de existir como Estado soberano: suas terras estão sob ${ctx.stateName(by)}. A história continua — e você decide de que lado dela estará.`,
+    image: 'palace' as const,
+    anchors: [by, kin ?? by],
+    choices: [
+      { id: 'successor', label: `Servir ao novo regime (${ctx.stateName(by)})`.slice(0, 60), effects: [], tooltipEffects: `Passa a jogar com ${ctx.stateName(by)}`, default: true },
+      ...(kin ? [{ id: 'kin', label: `Assumir ${ctx.stateName(kin)}`.slice(0, 60), effects: [], tooltipEffects: `Passa a jogar com ${ctx.stateName(kin)}` }] : []),
+      { id: 'exile', label: 'Governo no exílio: observar a história', effects: [], tooltipEffects: 'O mundo segue; a Crônica continua' },
+    ],
+    expiresInTurns: 6,
+  };
+  ctx.s.pendingEvents.push({ uid: ctx.uid('ev'), event: ev, firedTurn: ctx.turn, expiresTurn: ctx.turn + 6 });
+  ctx.out.interrupts.push(ev.title);
 }
 
 /** Annex every province of `target` into `by`. */

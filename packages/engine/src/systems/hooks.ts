@@ -31,6 +31,18 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
     case 'system.restructuring':
       resolveRestructuring(ctx, target);
       return;
+    case 'system.continuity': {
+      const next = choice.id === 'successor' ? ev.anchors[0] : choice.id === 'kin' ? ev.anchors[1] : undefined;
+      if (next && ctx.exists(next)) {
+        ctx.s.meta.playerState = next;
+        for (const a of ctx.s.ambitions.player) if (a.status === 'active') a.status = 'abandoned';
+        ctx.chronicle('regime.change', [next], `A partir de agora, a história é contada de ${ctx.stateName(next)}.`, { from: target }, 2);
+      } else {
+        ctx.s.meta.observer = true;
+        ctx.chronicle('news', [target], 'O governo no exílio observa, de longe, o rumo da Europa.', {}, 2);
+      }
+      return;
+    }
     case 'system.ultimatum': {
       const from = ev.anchors[0];
       if (choice.id === 'defy') ctx.s.worldFlags[`ultimatum_defied:${from}:${target}`] = ctx.turn;

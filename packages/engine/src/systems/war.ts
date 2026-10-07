@@ -501,8 +501,9 @@ function applyCasualties(ctx: Ctx, id: StateId, k: number): void {
 function advance(ctx: Ctx, w: War, winner: StateId, loser: StateId, candidates: string[], margin: number, siege: boolean, f: Front): string[] {
   const out: string[] = [];
   const pkey = `occ:${w.id}:${f.id}:${winner}`;
-  let prog = ((ctx.s.worldFlags[pkey] as number) ?? 0) + Math.min(1.6, 0.35 + margin * 1.2);
-  if (ctx.s.states[loser]?.tier === 'insurgent') prog *= 0.25; // guerrilla war drags on
+  let inc = Math.min(1.6, 0.35 + margin * 1.2);
+  if (ctx.s.states[loser]?.tier === 'insurgent') inc *= 0.3; // guerrilla war drags on
+  let prog = ((ctx.s.worldFlags[pkey] as number) ?? 0) + inc;
   const own = ctx.provincesOf(winner).filter((p) => ctx.s.provinces[p].controller === loser && candidates.includes(p));
   const pool = own.length ? own : candidates.filter((p) => ctx.s.provinces[p].controller === loser);
   const sorted = pool.slice().sort((a, b) => ctx.s.provinces[a].fortLevel - ctx.s.provinces[b].fortLevel || ctx.s.provinces[b].development - ctx.s.provinces[a].development || (a < b ? -1 : 1));

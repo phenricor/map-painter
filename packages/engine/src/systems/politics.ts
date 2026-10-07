@@ -236,7 +236,7 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
   if (m.goal === 'independence' || m.goal === 'unification') m.dead = true;
   // contagion (INVARIANT docs/03 § 3.3)
   const vol = ctx.s.settings.volatility / 100;
-  const bonus = 10 + 10 * vol;
+  const bonus = (ctx.bal.politics.contagion * (2 + 2 * vol)) / 3; // +10..+20 by volatility (docs/06 § 4)
   for (const n of ctx.neighbors(stateId)) {
     const ns = ctx.s.states[n];
     if (!ns) continue;
