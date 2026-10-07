@@ -1,29 +1,55 @@
-# Builds the self-contained package (tools/release) and attaches it to a GitHub release when a v* tag is pushed.
+# Builds the self-contained package (tools/release) and publishes it as a GitHub release.
+# Runs on every push to main: if apps/server/package.json has a version without a release yet, it tests, builds,
+# creates the tag v<version> on that commit and attaches the .zip/.tar.gz. Bumping the version is how you publish.
+# Also runs on a pushed v* tag and by hand (Actions → release → Run workflow).
 name: release
 on:
   push:
+    branches: [main]
     tags: ['v*']
+  workflow_dispatch:
 permissions:
   contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
   release:
     runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - name: Version
+        id: v
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then v="${GITHUB_REF_NAME#v}"; else v=$(node -p "require('./apps/server/package.json').version"); fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if [ "$GITHUB_REF_TYPE" != tag ] && gh release view "v$v" >/dev/null 2>&1; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"; echo "v$v já publicada — nada a fazer."
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.v.outputs.skip == 'false'
+        uses: pnpm/action-setup@v4
+      - if: steps.v.outputs.skip == 'false'
+        uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm typecheck
-      - run: pnpm test
-      - run: pnpm build
-      - run: pnpm release "${GITHUB_REF_NAME#v}"
-      - name: Publish
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - if: steps.v.outputs.skip == 'false'
+        run: pnpm install --frozen-lockfile
+      - if: steps.v.outputs.skip == 'false'
+        run: pnpm typecheck
+      - if: steps.v.outputs.skip == 'false'
+        run: pnpm test
+      - if: steps.v.outputs.skip == 'false'
+        run: pnpm build
+      - if: steps.v.outputs.skip == 'false'
+        run: pnpm release "${{ steps.v.outputs.version }}"
+      - if: steps.v.outputs.skip == 'false'
+        name: Publish
         run: |
-          v="${GITHUB_REF_NAME#v}"
-          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "map-painter $GITHUB_REF_NAME" --notes "Pacote pronto: descompacte e rode ./start.sh (ou start.cmd) com Node 22+."
-          gh release upload "$GITHUB_REF_NAME" "release/map-painter-v$v.zip" "release/map-painter-v$v.tar.gz" --clobber
+          v="${{ steps.v.outputs.version }}"
+          gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" --target "$GITHUB_SHA" --title "map-painter v$v" --notes-file .github/release-notes.md
+          gh release upload "v$v" "release/map-painter-v$v.zip" "release/map-painter-v$v.tar.gz" --clobber
