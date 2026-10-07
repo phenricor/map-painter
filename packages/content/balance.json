@@ -1,5 +1,20 @@
 {
-  "_comment": "Calibrated by tools/autorun (20 runs, seeds 1000-1019 and 2000-2019, 1840-1914, no player). See reports/latest.md and docs/DECISIONS.md.",
-  "diplomacy": { "truceMonths": 24 },
-  "war": { "hardPeace": 40, "peaceCost": { "province": 1.0 } }
+  "_comment": "Calibrated by tools/autorun (20 runs, seeds 1000-1019, 1840-1914, no player). progression = ascensão sem guerra (2026-10-07). See reports/latest.md and docs/DECISIONS.md.",
+  "diplomacy": {
+    "truceMonths": 24
+  },
+  "war": {
+    "hardPeace": 40,
+    "peaceCost": {
+      "province": 1.0
+    }
+  },
+  "progression": {
+    "prestigeFloor": 20,
+    "prestigeDecay": 0.04,
+    "industry": 4,
+    "literacy": 1.5,
+    "provincePriceYears": 6,
+    "customsUnionNationalism": 6
+  }
 }

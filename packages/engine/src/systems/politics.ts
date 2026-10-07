@@ -72,7 +72,7 @@ export function politicsMonthly(ctx: Ctx): void {
     // legitimacy
     const ruler = ctx.s.characters[st.ruler];
     const comp = ruler && !ruler.died ? (ruler.competence.admin + ruler.competence.diplo) / 2 : 2;
-    const legTarget = clamp(50 + coherence(st.government, st.rulingIdeology) * 20 + (comp - 3) * 4 + (st.flags.lost_war !== undefined ? -10 : 0) + Math.min(10, st.prestige / 10), 0, 100);
+    const legTarget = clamp(50 + coherence(st.government, st.rulingIdeology) * 20 + (comp - 3) * 4 + (st.flags.lost_war !== undefined ? -10 : 0) + Math.min(10, st.prestige / 12), 0, 100);
     st.legitimacy = clamp(st.legitimacy + clamp((legTarget - st.legitimacy) * 0.05, -1, 1), 0, 100);
     // stability (INVARIANT: +2/month recovery when negative and at peace)
     const unrest = avgUnrest(ctx, id);

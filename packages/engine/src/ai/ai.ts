@@ -266,12 +266,13 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
   if (st.treasury > st.income * 12) {
     for (const pid of [...ambitionTargets(ctx, id)].sort()) {
       const owner = ctx.s.provinces[pid]?.owner;
-      if (!owner || owner === id || !ctx.exists(owner) || cessionBlocked(ctx, id, owner, pid)) continue;
-      const price = Math.round(provincePrice(ctx, pid) * 1.2);
-      if (price > st.treasury * 0.8) continue;
-      if (ctx.relation(id, owner) < 10 || strat.contain.includes(owner)) continue;
+      // cheap checks first: this runs for every AI with a full treasury
+      if (!owner || owner === id || ctx.relation(id, owner) < 10 || strat.contain.includes(owner)) continue;
       const asked = ctx.s.worldFlags[`buyoffer:${id}:${pid}`] as number | undefined;
       if (asked !== undefined && ctx.turn - asked < 36) continue;
+      if (!ctx.exists(owner) || cessionBlocked(ctx, id, owner, pid)) continue;
+      const price = Math.round(provincePrice(ctx, pid) * 1.2);
+      if (price > st.treasury * 0.8) continue;
       opts.push({ action: 'buy_province', to: owner, score: 16 + (ctx.relation(id, owner) > 40 ? 4 : 0), params: { province: pid, price } });
     }
   }
