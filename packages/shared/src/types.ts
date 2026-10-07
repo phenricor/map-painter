@@ -256,6 +256,8 @@ export interface Settings {
   autoWar: boolean;
   showAiAmbitions: boolean;
   showAiCost: boolean;
+  /** player may annex a defeated state whole (capital and most land occupied, war score ≥ 90); off by default */
+  totalAnnexation?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -854,7 +856,9 @@ export type PeaceTerm =
   | { kind: 'humiliate' }
   | { kind: 'indemnity' }
   | { kind: 'reform'; reform: ReformId }
-  | { kind: 'white_peace' };
+  | { kind: 'white_peace' }
+  /** total annexation of one enemy state (settings.totalAnnexation) */
+  | { kind: 'annex'; state: StateId };
 
 export type EditorOp =
   | { op: 'transfer_province'; province: ProvinceId; to: StateId; controller?: StateId }

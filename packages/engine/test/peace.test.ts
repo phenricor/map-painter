@@ -58,3 +58,49 @@ describe('peace table', () => {
     expect(hashState(replay(host.state))).toBe(hashState(host.state));
   });
 });
+
+describe('total annexation (settings.totalAnnexation)', () => {
+  function setup(on: boolean, occupyShare: number, capital: boolean) {
+    const host = new GameHost();
+    host.newGame({ seed: 'annex', playerState: 'SAR', settings: { totalAnnexation: on } });
+    const ctx = new Ctx(host.state);
+    const w = startWar(ctx, 'SAR', 'AUS', { kind: 'conquer', by: 'SAR', target: 'AUS' }, 'core', false);
+    const provs = ctx.provincesOf('AUS').map((p) => host.state.provinces[p]).sort((a, b) => b.development - a.development);
+    const total = provs.reduce((t, p) => t + p.development, 0);
+    let held = 0;
+    for (const p of provs) {
+      if (p.capitalOf === 'AUS' && !capital) continue;
+      if (held / total >= occupyShare) break;
+      p.controller = 'SAR';
+      held += p.development;
+    }
+    w.warScore = 100;
+    return { host, w };
+  }
+
+  it('is not offered when the setting is off', () => {
+    const { host, w } = setup(false, 0.9, true);
+    expect(peaceOptions(new Ctx(host.state), w, 'SAR')!.annex).toEqual([]);
+    expect(host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'annex', state: 'AUS' }] }).ok).toBe(false);
+  });
+
+  it('needs the capital and 75% of the land', () => {
+    const noCap = setup(true, 0.9, false);
+    expect(peaceOptions(new Ctx(noCap.host.state), noCap.w, 'SAR')!.annex[0].blocked).toMatch(/capital/);
+    const little = setup(true, 0.4, true);
+    expect(peaceOptions(new Ctx(little.host.state), little.w, 'SAR')!.annex[0].blocked).toMatch(/75%/);
+  });
+
+  it('swallows the whole state at a heavy price: infamy, great-power anger, a strong national resistance', () => {
+    const { host, w } = setup(true, 0.8, true);
+    const relBefore = new Ctx(host.state).relation('GBR', 'SAR');
+    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'annex', state: 'AUS' }] });
+    expect(r.ok).toBe(true);
+    const ctx = new Ctx(host.state);
+    expect(ctx.exists('AUS')).toBe(false);
+    expect(host.state.states.SAR.infamy).toBeGreaterThanOrEqual(40);
+    expect(ctx.relation('GBR', 'SAR')).toBeLessThan(relBefore);
+    expect(Object.values(host.state.movements).some((m) => m.state === 'SAR' && !m.dead && m.goal === 'independence' && m.strength >= 40)).toBe(true);
+    expect(host.state.chronicle.some((e) => e.text.includes('anexa Império Austríaco por inteiro'))).toBe(true);
+  });
+});

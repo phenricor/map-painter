@@ -725,7 +725,81 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
       return c.reform;
     case 'white_peace':
       return 0;
+    case 'annex':
+      return ANNEX.cost;
   }
+}
+
+/** Total annexation (settings.totalAnnexation): conditions and price (docs/DECISIONS.md). */
+export const ANNEX = { cost: 90, minOccupied: 0.75, infamyBase: 40, infamyPerDev: 0.25, gpRelation: -25, rebelStrength: 45 } as const;
+
+/** Share of a state's development held by `side`, and whether its capital is held. */
+function occupation(ctx: Ctx, target: StateId, side: Set<StateId>): { share: number; capital: boolean } {
+  let tot = 0;
+  let held = 0;
+  let capital = false;
+  for (const pid of ctx.provincesOf(target)) {
+    const p = ctx.s.provinces[pid];
+    tot += p.development;
+    if (side.has(p.controller)) {
+      held += p.development;
+      if (p.capitalOf === target) capital = true;
+    }
+  }
+  return { share: tot ? held / tot : 0, capital };
+}
+
+function annexBlocked(ctx: Ctx, w: War, side: 'att' | 'def', target: StateId): string | null {
+  if (!ctx.s.settings.totalAnnexation) return 'anexação total desligada nas configurações';
+  if (!enemySide(w, side).includes(target) || !ctx.exists(target)) return 'esse Estado não é inimigo nesta guerra';
+  if (ctx.isPlayer(target)) return 'o Estado do jogador não pode ser anexado';
+  const mine = new Set(side === 'att' ? w.attackers : w.defenders);
+  const o = occupation(ctx, target, mine);
+  if (!o.capital) return 'é preciso ocupar a capital';
+  if (o.share < ANNEX.minOccupied) return `é preciso ocupar ${Math.round(ANNEX.minOccupied * 100)}% do território (agora ${Math.round(o.share * 100)}%)`;
+  return null;
+}
+
+/** Infamy the annexation would cost: heavy, scaled by what is swallowed (lands that were never yours). */
+function annexInfamy(ctx: Ctx, target: StateId, by: StateId): number {
+  let dev = 0;
+  for (const pid of ctx.provincesOf(target)) if (!ctx.s.provinces[pid].cores.includes(by)) dev += ctx.s.provinces[pid].development;
+  return Math.round(ANNEX.infamyBase + dev * ANNEX.infamyPerDev);
+}
+
+function applyAnnex(ctx: Ctx, target: StateId, by: StateId): string[] {
+  const T = ctx.s.states[target];
+  const name = T.name;
+  const culture = T.primaryCulture;
+  const B = ctx.s.states[by];
+  B.infamy = clamp(B.infamy + annexInfamy(ctx, target, by), 0, 100);
+  const names: string[] = [];
+  for (const pid of ctx.provincesOf(target).slice()) {
+    names.push(ctx.provinceName(pid));
+    transferProvince(ctx, pid, by);
+  }
+  // the great powers take note
+  for (const g of ctx.s.diplomacy.concert.members) if (g !== by && ctx.exists(g)) ctx.addRelation(g, by, ANNEX.gpRelation);
+  // the swallowed nation does not disappear from people's minds
+  if (culture !== B.primaryCulture && !B.acceptedCultures.includes(culture)) {
+    const nat = ctx.content.nations.find((n) => n.formable && n.cultures.includes(culture) && !ctx.exists(n.newStateId));
+    const id = `${by}.annexed_${target}_${ctx.turn}`;
+    ctx.s.movements[id] = {
+      id,
+      state: by,
+      name: `Resistência ${T.adjective ? T.adjective.toLowerCase() : culture}`,
+      kind: 'nationalist',
+      culture,
+      goal: 'independence',
+      nation: nat?.id,
+      strength: ANNEX.rebelStrength,
+      radicalism: 45,
+      supportProvinces: ctx.provincesOf(by).filter((p) => (ctx.s.provinces[p].cultures[culture] ?? 0) >= 0.25).slice(0, 12),
+    };
+    B.movements.push(id);
+  }
+  ctx.chronicle('nation.released', [by, target], `${B.name} anexa ${name} inteiro. As cortes da Europa reagem com alarme.`, { annexed: target }, 3);
+  return names;
 }
 
 /** Terms the winner wants within its war score budget. */
@@ -917,6 +991,8 @@ export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
           return `reforma imposta`;
         case 'white_peace':
           return 'paz branca';
+        case 'annex':
+          return `anexação total de ${ctx.stateName(t.state)}`;
       }
     })
     .join('; ');
@@ -985,6 +1061,9 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       }
       case 'white_peace':
         break;
+      case 'annex':
+        if (ctx.exists(t.state) && losers.includes(t.state)) transferred.push(...applyAnnex(ctx, t.state, wl));
+        break;
     }
   }
   // restore control, demobilize, truce, flags
@@ -1035,7 +1114,9 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   const text =
     winnerSide === 'none'
       ? `Paz branca encerra a ${w.name.toLowerCase()}.`
-      : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? (transferred.length ? ' e paga indenização' : `; ${ctx.stateName(ll)} paga indenização`) : ''}.`;
+      : terms.some((t) => t.kind === 'annex')
+        ? `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()} e anexa ${terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => ctx.stateName(t.state)).join(' e ')} por inteiro.`
+        : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? (transferred.length ? ' e paga indenização' : `; ${ctx.stateName(ll)} paga indenização`) : ''}.`;
   ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide }, 3);
   if (all.includes(ctx.player)) {
     ctx.out.interrupts.push('Paz');
@@ -1110,6 +1191,8 @@ export interface PeaceOptions {
   vassalize?: { cost: number };
   liberate: { nation: string; name: string; cost: number; provinces: number }[];
   reforms: { reform: ReformId; name: string; cost: number }[];
+  /** total annexation candidates (only when the setting is on); `blocked` says what is missing */
+  annex: { state: StateId; name: string; cost: number; infamy: number; occupied: number; capital: boolean; blocked: string | null }[];
 }
 
 function enemySide(w: War, side: 'att' | 'def'): StateId[] {
@@ -1148,6 +1231,8 @@ function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t
       return (ctx.s.states[leader]?.reforms[t.reform] ?? 0) >= 3 ? 'reforma já no máximo' : null;
     case 'release':
       return 'termo indisponível';
+    case 'annex':
+      return annexBlocked(ctx, w, side, t.state);
     default:
       return null;
   }
@@ -1206,6 +1291,15 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
     vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: termCost(ctx, { kind: 'vassalize' }) },
     liberate,
     reforms,
+    annex: ctx.s.settings.totalAnnexation
+      ? enemies
+          .filter((e) => ctx.exists(e) && !ctx.s.states[e].flags.rebel)
+          .map((e) => {
+            const o = occupation(ctx, e, mine);
+            const blocked = annexBlocked(ctx, w, side, e);
+            return { state: e, name: ctx.stateName(e), cost: ANNEX.cost, infamy: annexInfamy(ctx, e, proposer), occupied: Math.round(o.share * 100), capital: o.capital, blocked };
+          })
+      : [],
   };
 }
 
@@ -1229,6 +1323,8 @@ export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms
     const bad = termInvalid(ctx, w, side, proposer, t);
     if (bad) return { accept: false, reason: bad, cost: 0 };
   }
+  const annexed = new Set(terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => t.state));
+  if (terms.some((t) => t.kind === 'province' && annexed.has(ctx.s.provinces[t.province]?.owner))) return { accept: false, reason: 'a anexação já inclui todas as províncias desse Estado', cost: 0 };
   const cost = terms.reduce((t, x) => t + proposalTermCost(ctx, w, side, x), 0);
   const slack = otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
   const ok = cost <= myScore + slack;

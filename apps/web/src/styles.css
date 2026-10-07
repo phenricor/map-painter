@@ -1534,6 +1534,13 @@ svg.map {
 .term-label {
   min-width: 0;
 }
+.term.off {
+  cursor: default;
+  opacity: 0.6;
+}
+.term.off:hover {
+  background: none;
+}
 .term-cost {
   font-variant-numeric: tabular-nums;
   font-weight: 600;

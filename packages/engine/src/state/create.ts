@@ -22,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   autoWar: false,
   showAiAmbitions: false,
   showAiCost: true,
+  totalAnnexation: false,
 };
 
 export const PRESETS: Record<string, Pick<Settings, 'resistance' | 'historicalFidelity' | 'volatility'>> = {

@@ -128,7 +128,7 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
 }
 
 type Pick = Record<string, PeaceTerm>;
-const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind);
+const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind);
 
 /** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
 function PeaceBox({ war }: { war: WarV }) {
@@ -147,6 +147,7 @@ function PeaceBox({ war }: { war: WarV }) {
     if (t.kind === 'vassalize') return opt.vassalize?.cost ?? 0;
     if (t.kind === 'liberate') return opt.liberate.find((l) => l.nation === t.nation)?.cost ?? 0;
     if (t.kind === 'reform') return opt.reforms.find((r) => r.reform === t.reform)?.cost ?? 0;
+    if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
     return 0;
   };
   const terms = Object.values(pick);
@@ -178,10 +179,10 @@ function PeaceBox({ war }: { war: WarV }) {
   };
   const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
   const hidden = opt.provinces.length - provs.length;
-  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string) => (
+  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean) => (
     <li key={keyOf(t)}>
-      <label className={`term ${has(t) ? 'on' : ''}`}>
-        <input type="checkbox" checked={has(t)} onChange={() => toggle(t)} />
+      <label className={`term ${has(t) ? 'on' : ''} ${disabled ? 'off' : ''}`}>
+        <input type="checkbox" checked={has(t)} disabled={disabled} onChange={() => toggle(t)} />
         <span className="term-label">
           {label}
           {note && <span className="small quiet"> · {note}</span>}
@@ -232,6 +233,22 @@ function PeaceBox({ war }: { war: WarV }) {
                 Mostrar todas as {opt.provinces.length} províncias
               </button>
             )}
+          </>
+        )}
+        {opt.annex.length > 0 && (
+          <>
+            <h5>Anexação total</h5>
+            <ul className="terms">
+              {opt.annex.map((a) =>
+                row(
+                  { kind: 'annex', state: a.state },
+                  <>Anexar {a.name} inteiro</>,
+                  a.cost,
+                  a.blocked ? `${a.blocked}` : `infâmia +${a.infamy}; as potências reagem e a resistência nacional nasce forte`,
+                  !!a.blocked,
+                ),
+              )}
+            </ul>
           </>
         )}
         {(opt.liberate.length > 0 || opt.reforms.length > 0) && <h5>Imposições</h5>}
