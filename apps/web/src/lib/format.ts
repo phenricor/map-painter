@@ -61,6 +61,17 @@ const KEY_PT: Record<string, string> = {
   reforma: 'Reforma recente',
   preco: 'Preço oferecido',
   contrapartidas: 'Contrapartidas',
+  uniao_aduaneira: 'União aduaneira',
+  nacao_comum: 'Nação comum',
+  ameaca_comum: 'Ameaça comum',
+  casamento: 'Casamento dinástico',
+  sem_herdeiro: 'Sem herdeiro',
+  compensacao: 'Compensação ao soberano',
+  plebiscito: 'Plebiscito',
+  confederacao: 'Já confederados',
+  instabilidade: 'Instabilidade',
+  potencias: 'Medo das grandes potências',
+  pacote: 'Pacote',
 };
 export function keyPt(k: string): string {
   if (KEY_PT[k]) return KEY_PT[k];

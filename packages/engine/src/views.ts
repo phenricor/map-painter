@@ -326,6 +326,8 @@ export const DIPLO_ACTION_PT: Record<string, string> = {
   demand_province: 'Exigir província',
   buy_province: 'Comprar província',
   request_independence: 'Negociar a independência',
+  integrate: 'Integração',
+  open_agenda: 'Pauta aberta',
 };
 
 /** Provinces of `target` the player could negotiate to buy (docs/DECISIONS.md "Ascensão sem guerra"). */

@@ -7,6 +7,8 @@ import { militaryStrength, powerScore } from './rank';
 import { TREATY_PT } from '../rules/describe';
 import { transferProvince } from './territory';
 import { provinceProduction } from './economy';
+import { assessIntegration, executeIntegration } from './integration';
+import { packageAcceptance, executePackage } from './agenda';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -110,6 +112,7 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
     if (action === 'recognize') return `${B.name} já foi reconhecido.`;
     const left = until - ctx.turn;
     const when = left >= 12 ? `${Math.ceil(left / 12)} ano(s)` : `${left} mês(es)`;
+    if (action === 'integrate') return `Um plebiscito acaba de rejeitar a união; nova consulta só em ${when}.`;
     return action === 'dynastic_marriage' ? `Já houve um casamento entre as casas reinantes; outro só em ${when}.` : `Feito há pouco; de novo em ${when}.`;
   }
   const treatyOf: Partial<Record<DiploActionKind, TreatyType>> = { alliance: 'alliance', defensive_pact: 'defensive_pact', non_aggression: 'non_aggression', military_access: 'military_access', guarantee: 'guarantee', sphere: 'sphere' };
@@ -240,6 +243,7 @@ export function cessionBlocked(ctx: Ctx, buyer: StateId, seller: StateId, pid: s
 }
 
 export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): Acceptance {
+  if (action === 'open_agenda') return packageAcceptance(ctx, from, to, params);
   const A = ctx.s.states[from];
   const B = ctx.s.states[to];
   const rel = ctx.relation(from, to);
@@ -343,6 +347,13 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       if (ctx.atWar(to)) interest += 10;
       if (B.tier === 'great_power' && A.tier !== 'great_power') traits -= 10;
       parts.preco = clamp(Math.round(((offered - base) / Math.max(1, base)) * 32), -40, 30);
+      break;
+    }
+    case 'integrate': {
+      const ia = assessIntegration(ctx, from, to, params);
+      for (const b of ia.blockers) no(b);
+      T = ia.T;
+      Object.assign(parts, ia.parts); // each reason as its own part of S (nação comum, união aduaneira, potências…)
       break;
     }
     case 'request_independence': {
@@ -501,6 +512,10 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       ctx.chronicle('treaty', [from, to], `${B.name} cede ${name} a ${A.name} mediante pagamento de ${price}.`, { province: pid, price }, 2);
       return `${B.name} cede ${name} por ${price}.`;
     }
+    case 'integrate':
+      return executeIntegration(ctx, from, to, params);
+    case 'open_agenda':
+      return executePackage(ctx, from, to, params);
     case 'request_independence': {
       const price = Math.round(Number(params.price ?? 0));
       if (price > 0) {

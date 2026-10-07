@@ -4,6 +4,7 @@ import { useGame, useView } from '../game/GameContext';
 import { ROLE_PT } from '../lib/format';
 import { Modal, STBar } from './ui';
 import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
+import { Icon } from './icons';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
 const TOPIC_PT: Record<string, string> = {
@@ -17,6 +18,8 @@ const TOPIC_PT: Record<string, string> = {
   join_war: 'Entrar na guerra',
   buy_province: 'Comprar uma província',
   request_independence: 'Negociar a sua independência',
+  integrate: 'Integração (confederação, união, anexação)',
+  open_agenda: 'Outro assunto (pauta aberta)',
 };
 
 const TREATY_ASK_PT: Record<string, string> = {
@@ -50,6 +53,31 @@ function askLabel(a: Concession, names: Record<string, string>): string {
       return `Apoio no congresso: ${a.topic}`;
   }
   return 'Contrapartida';
+}
+
+const LEVEL_HINT: Record<string, string> = {
+  confederation: 'Cada um mantém o governante; defesa e política externa passam a ser comuns.',
+  personal_union: 'A mesma coroa nas duas casas; exige casamento dinástico ou uma casa sem herdeiro.',
+  annex: 'O outro Estado deixa de existir e passa a fazer parte do seu.',
+};
+
+interface AgendaDraft {
+  message: string;
+  summary: string;
+  question?: string;
+  featureRequest?: FeatureRequestV;
+  params: Record<string, unknown>;
+  items: { label: string; ok: boolean; reason?: string; S?: number; T?: number }[];
+  S: number;
+  T: number;
+  impossible: boolean;
+  reason?: string;
+}
+
+function positionPt(S?: number, T?: number): string {
+  if (S === undefined || T === undefined) return '';
+  const gap = T - S;
+  return gap <= 0 ? 'favorável' : gap <= 10 ? 'inclinado' : gap <= 25 ? 'relutante' : 'muito relutante';
 }
 
 const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', neutral: 'neutro', cold: 'frio', irritated: 'irritado', offended: 'ofendido' };
@@ -121,11 +149,26 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [offer, setOffer] = useState<{ value: number; invalid?: string }>({ value: 0 });
   const [names, setNames] = useState<Record<string, string>>({});
   const [fr, setFr] = useState<{ fr: FeatureRequestV; asked: string } | null>(null);
+  const [level, setLevel] = useState<'confederation' | 'personal_union' | 'annex'>('confederation');
+  const [terms, setTerms] = useState<'plebiscite' | 'title'>('plebiscite');
+  const integration = useView((e) => (topic === 'integrate' ? e.integrationOptions(target) : Promise.resolve(undefined)), [target, topic]);
+  const [agenda, setAgenda] = useState<AgendaDraft | null>(null);
+  const [agendaParams, setAgendaParams] = useState<Record<string, unknown> | null>(null);
+  const [framing, setFraming] = useState(false);
   const [province, setProvince] = useState('');
   const [price, setPrice] = useState(0);
   const scroll = useRef<HTMLDivElement>(null);
   const cessions = useView((e) => (topic === 'buy_province' ? e.cessionOptions(target) : Promise.resolve([])), [target, topic]);
-  const params: Record<string, unknown> = topic === 'buy_province' ? { province, price } : topic === 'request_independence' ? { price } : {};
+  const params: Record<string, unknown> =
+    topic === 'buy_province'
+      ? { province, price }
+      : topic === 'request_independence'
+        ? { price }
+        : topic === 'integrate'
+          ? { level, terms }
+          : topic === 'open_agenda'
+            ? (agendaParams ?? agenda?.params ?? {})
+            : {};
   const concessions = chosen.map((i) => asks[i]).filter(Boolean);
 
   useEffect(() => {
@@ -153,8 +196,24 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   }, [topic, cessions, province]);
   useEffect(() => {
     g.engine.audienceScore(target, topic, params).then(setBase);
-  }, [g.engine, target, topic, province, price]);
-  useEffect(() => setSession(0), [topic]);
+  }, [g.engine, target, topic, province, price, level, terms, agendaParams, agenda]);
+  useEffect(() => {
+    setSession(0);
+    setAgenda(null);
+    setAgendaParams(null);
+  }, [topic]);
+  useEffect(() => {
+    if (!integration || history.length) return;
+    const cur = integration.levels.find((l) => l.level === level);
+    if (!cur?.ok) {
+      const first = integration.levels.find((l) => l.ok);
+      if (first) setLevel(first.level);
+    }
+    if (level === 'annex') {
+      const t = integration.levels.find((l) => l.level === 'annex')?.terms?.find((x) => x.terms === terms);
+      if (t && !t.ok) setTerms(terms === 'plebiscite' ? 'title' : 'plebiscite');
+    }
+  }, [integration, level]);
   useEffect(() => {
     g.engine.concessionsValue(target, concessions).then(setOffer);
   }, [g.engine, target, chosen, asks]);
@@ -166,9 +225,41 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const setModel = useSetModel();
   const req = useLlmRequest();
   const inflight = useRef<Promise<void> | null>(null);
+  const routineModel = useModel('routine', 'claude-haiku-4-5');
+  /** Open agenda, first step: the secretary frames the player's words as a package (the engine judges it). */
+  const frame = async (message: string) => {
+    setFraming(true);
+    const signal = req.start();
+    try {
+      const context = await g.engine.audienceContext(target, 'open_agenda', character, {});
+      const menu = await g.engine.agendaMenu(target);
+      setNames(Object.fromEntries([...context.playerProvinces, ...context.provinces].map((p) => [p.id, p.name])));
+      const r = await fetch('/api/llm/audience/frame', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
+        body: JSON.stringify({ context, message, menu, model: routineModel }),
+        signal,
+      });
+      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+      const f = (await r.json()) as { summary: string; asks: Parameters<typeof g.engine.agendaPreview>[1]; question?: string; featureRequest?: FeatureRequestV };
+      const preview = await g.engine.agendaPreview(target, f.asks ?? []);
+      setAgenda({ message, summary: f.summary, question: f.question, featureRequest: f.featureRequest, ...preview });
+    } catch (e) {
+      setText(message);
+      if (!isAbort(e)) g.toast(`Não foi possível montar a pauta: ${(e as Error).message}`, 'bad');
+    } finally {
+      req.done();
+      setFraming(false);
+    }
+  };
   const send = (again?: { text: string; model: string }) => {
     const message = (again?.text ?? text).trim();
     if (!message || inflight.current) return;
+    if (topic === 'open_agenda' && !agendaParams && !again) {
+      setText('');
+      inflight.current = frame(message).finally(() => (inflight.current = null));
+      return;
+    }
     inflight.current = sendNow(message, again?.model).finally(() => (inflight.current = null));
   };
   /** Too slow: cancel and say it again to a faster model (kept for this conversation). */
@@ -310,6 +401,76 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                 </label>
               </>
             )}
+            {topic === 'integrate' && integration && (
+              <>
+                <label className="field">
+                  <span>Forma</span>
+                  <select value={level} onChange={(e) => setLevel(e.target.value as typeof level)} disabled={history.length > 0}>
+                    {integration.levels.map((l) => (
+                      <option key={l.level} value={l.level} disabled={!l.ok}>
+                        {l.label}
+                        {l.ok ? '' : ' — indisponível'}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <p className="small quiet">{LEVEL_HINT[level]}</p>
+                {level === 'annex' && (
+                  <label className="field">
+                    <span>Termos</span>
+                    <select value={terms} onChange={(e) => setTerms(e.target.value as typeof terms)} disabled={history.length > 0}>
+                      {(integration.levels.find((l) => l.level === 'annex')?.terms ?? []).map((t) => (
+                        <option key={t.terms} value={t.terms} disabled={!t.ok}>
+                          {t.terms === 'plebiscite' ? 'Plebiscito (o povo decide; pode rejeitar)' : `Abdicação com título e renda (${integration.cost})`}
+                          {t.ok ? '' : ' — indisponível'}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                )}
+                {integration.concerns.length > 0 && (
+                  <p className="small">
+                    <Icon name="war" /> <b>Reação provável:</b> {integration.concerns.map((c) => `${c.name} (${c.why})`).join('; ')}.
+                  </p>
+                )}
+              </>
+            )}
+            {topic === 'open_agenda' && !agenda && <p className="small quiet">Diga com suas palavras o que quer propor. O secretário transforma isso numa pauta formal, que você confere antes da conversa.</p>}
+            {topic === 'open_agenda' && agenda && (
+              <div className={`agenda-card ${agendaParams ? 'on' : ''}`}>
+                <p className="small">
+                  <b>Pauta:</b> {agenda.summary}
+                </p>
+                {agenda.question && <p className="small quiet">Secretário: {agenda.question}</p>}
+                <ul>
+                  {agenda.items.map((it, i) => (
+                    <li key={i} className={`small ${it.ok ? '' : 'neg'}`}>
+                      <Icon name={it.ok ? 'done' : 'break'} /> {it.label.charAt(0).toUpperCase() + it.label.slice(1)}
+                      {it.ok ? <span className="quiet"> ({positionPt(it.S, it.T)})</span> : <span> — {it.reason}</span>}
+                    </li>
+                  ))}
+                </ul>
+                {agenda.featureRequest && <FeatureRequestNote fr={agenda.featureRequest} source="audience.frame" playerText={agenda.message} />}
+                {!agendaParams && (
+                  <div className="row gap">
+                    <button
+                      className="btn small primary"
+                      disabled={!agenda.items.length || agenda.impossible}
+                      title={agenda.impossible ? (agenda.reason ?? 'Pauta impossível: reformule') : undefined}
+                      onClick={() => {
+                        setAgendaParams(agenda.params);
+                        send({ text: agenda.message, model });
+                      }}
+                    >
+                      Negociar esta pauta
+                    </button>
+                    <button className="btn small ghost" onClick={() => (setText(agenda.message), setAgenda(null))}>
+                      Reformular
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             {(topic === 'buy_province' || topic === 'request_independence') && (
               <label className="field">
                 <span>{topic === 'buy_province' ? 'Oferta' : 'Indenização que você paga'}</span>
@@ -349,6 +510,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                   {m.text}
                 </p>
               ))}
+              {framing && (
+                <div className="msg them quiet">
+                  O secretário redige a pauta…
+                  <SlowNotice elapsed={req.elapsed} model={routineModel} onCancel={req.cancel} onFaster={() => undefined} />
+                </div>
+              )}
               {sending && (
                 <div className="msg them quiet">
                   …
@@ -367,11 +534,11 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                     send();
                   }
                 }}
-                placeholder="Fale com o enviado…"
-                disabled={sending}
+                placeholder={topic === 'open_agenda' && !agendaParams ? 'O que você quer propor?' : 'Fale com o enviado…'}
+                disabled={sending || framing}
               />
-              <button className="btn small primary" onClick={() => send()} disabled={sending || !text.trim()}>
-                Enviar
+              <button className="btn small primary" onClick={() => send()} disabled={sending || framing || !text.trim()}>
+                {topic === 'open_agenda' && !agendaParams ? 'Montar a pauta' : 'Enviar'}
               </button>
             </div>
             <div className="row gap">

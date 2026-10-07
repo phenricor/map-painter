@@ -235,6 +235,24 @@ export const InterventionSchema = z.strictObject({
 });
 export type Intervention = z.infer<typeof InterventionSchema>;
 
+/** Open audience agenda: the player's words framed as up to three ordinary asks (the engine judges them). */
+export const AGENDA_ACTIONS = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate'] as const;
+export const AgendaAskSchema = z.strictObject({
+  action: z.enum(AGENDA_ACTIONS),
+  province: z.string().optional(),
+  price: z.number().min(0).optional(),
+  level: z.enum(['confederation', 'personal_union', 'annex']).optional(),
+  terms: z.enum(['title', 'plebiscite']).optional(),
+});
+export type AgendaAsk = z.infer<typeof AgendaAskSchema>;
+export const AgendaFrameSchema = z.strictObject({
+  summary: z.string().min(1).max(240),
+  asks: z.array(AgendaAskSchema).max(3),
+  question: z.string().max(300).optional(),
+  featureRequest: FeatureRequestSchema.optional(),
+});
+export type AgendaFrame = z.infer<typeof AgendaFrameSchema>;
+
 export const SCHEMAS = {
   'director.propose': DirectorProposalSchema,
   'director.compile': AmbitionDraftSchema,
@@ -242,6 +260,7 @@ export const SCHEMAS = {
   'director.retcon': RetconSchema,
   'director.intervene': InterventionSchema,
   audience: AudienceReplySchema,
+  'audience.frame': AgendaFrameSchema,
   'chronicle.chapter': ChapterSchema,
 } as const;
 export type LlmFn = keyof typeof SCHEMAS;

@@ -16,6 +16,7 @@ No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
 ## O que tem
 - 52 Estados jogáveis, ambições com guia "Como avançar", ascensão pacífica (indústria, reformas, união aduaneira, compra de províncias, independência negociada, congressos).
-- Diretor Narrativo, audiências que fecham acordos, Conselheiro com ações de um clique, Intervenção por conversa ou formulário.
+- Diretor Narrativo, audiências que fecham acordos (inclusive integração entre Estados e pauta livre), Conselheiro com ações de um clique, Intervenção por conversa ou formulário.
 - Modelo de IA por função (Configurações ou dentro da conversa), com opção de trocar por um mais rápido quando demora.
+- Saves em SQLite (`~/.map-painter/map-painter.db`), autosave por partida e lista de partidas na tela inicial.
 - Sugestões de recurso "fora do jogo" gravadas em `~/.map-painter/feature-requests.jsonl`.

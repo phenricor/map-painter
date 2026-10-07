@@ -13,6 +13,7 @@ import {
   PRICES,
   PROMPT_VERSIONS,
   audienceReply,
+  audienceFrame,
   chronicleChapter,
   directorAdvisor,
   directorIntervene,
@@ -138,6 +139,20 @@ export function createApp(opts: AppOptions = {}) {
     try {
       const r = await audienceReply(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined }, meta(c, b));
       // an inclination only: the engine clamps it (clampAudienceReply) and decides acceptance
+      return c.json(r.value);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // open agenda: the player's words framed as a package of asks (the engine judges it, the player confirms it)
+  app.post('/api/llm/audience/frame', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    if (!b.context) return c.json({ error: 'bad_request', message: 'esperado { context, message, menu } (GameHost.audienceContext + agendaMenu)' }, 400);
+    try {
+      const r = await audienceFrame(backend!, { context: b.context as never, message: String(b.message ?? ''), menu: String(b.menu ?? ''), model: typeof b.model === 'string' ? b.model : undefined }, meta(c, b));
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);
