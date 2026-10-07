@@ -235,7 +235,8 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
   }
   integrityCheck(ctx);
   ctx.chronicle('editor.intervention', [ctx.player], diff.charAt(0).toUpperCase() + diff.slice(1) + '.', { op }, 2);
-  s.director.pendingTriggers.unshift({ kind: 'editor', turn: ctx.turn, detail: diff });
+  // with the LLM on, the narrated retcon (director.retcon) is the Director's reaction; offline, the fallback reacts
+  if (s.worldFlags.llm_available === undefined) s.director.pendingTriggers.unshift({ kind: 'editor', turn: ctx.turn, detail: diff });
   return null;
 }
 

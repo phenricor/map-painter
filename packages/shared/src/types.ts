@@ -839,6 +839,7 @@ export type PlayerAction =
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
   | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
+  | { type: 'director.retcon'; requestId: string; narration: string; proposal?: unknown }
   | { type: 'memory.note'; notes: MemoryNoteInput[]; source?: MemorySource; pinned?: boolean }
   | { type: 'memory.forget'; id: string }
   | { type: 'llm.timeout'; requestId: string }

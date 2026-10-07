@@ -24,6 +24,10 @@ export interface LlmStatus {
   checked: boolean;
   online: boolean;
   totalUsd?: number;
+  /** 'live' (API key), 'claude-cli' (subscription), 'fake' (fixtures) */
+  mode?: string;
+  /** US$ per million tokens, by model (from /api/health) */
+  prices?: Record<string, { input: number; output: number }>;
 }
 
 interface GameCtx {
@@ -187,10 +191,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     const timer = setTimeout(() => ctl.abort(), 2500);
     fetch('/api/health', { signal: ctl.signal })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(async (j: { llm?: boolean }) => {
+      .then(async (j: { llm?: boolean; mode?: string; prices?: LlmStatus['prices'] }) => {
         if (!alive) return;
         if (j && j.llm) {
-          setLlm({ checked: true, online: true });
+          setLlm({ checked: true, online: true, mode: j.mode, prices: j.prices });
           // the engine only emits Director/chronicle LLM requests once this flag is set (once per engine)
           if (!llmFlagged.current) {
             llmFlagged.current = true;

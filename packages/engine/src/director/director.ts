@@ -17,7 +17,7 @@ export function llmEnabled(ctx: Ctx): boolean {
   return ctx.s.settings.models.director !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
 }
 
-function deAnachronize(text: string, words: string[]): string {
+export function deAnachronize(text: string, words: string[]): string {
   let t = text;
   for (const w of words) t = t.replace(new RegExp(w, 'gi'), REWRITE[w] ?? '…');
   return t;
@@ -109,4 +109,26 @@ export function intakeProposal(ctx: Ctx, requestId: string, raw: unknown): Valid
   }
   if (!evs.length && res.rejections.length) runFallback(ctx, 'rejected');
   return res;
+}
+
+/**
+ * Editor retcon (docs/06 § 1.5): the Director narrates a plausible cause for the last intervention and may add
+ * up to 2 complications. The narration enters the Chronicle as a world event; the structured log keeps
+ * `editor.intervention`. Complications go through the normal proposal validation.
+ */
+export function applyRetcon(ctx: Ctx, requestId: string, narration: string, proposal: unknown): { ok: boolean; text: string } {
+  const last = [...ctx.s.chronicle].reverse().find((e) => e.kind === 'editor.intervention');
+  if (!last) return { ok: false, text: 'Nenhuma intervenção a narrar.' };
+  if (last.data.retcon) return { ok: false, text: 'Esta intervenção já foi narrada.' };
+  let text = String(narration ?? '').replace(/\s+/g, ' ').trim().slice(0, 1200);
+  if (!text) return { ok: false, text: 'Narração vazia.' };
+  const ana = findAnachronisms(ctx, text);
+  if (ana.length) text = deAnachronize(text, ana);
+  last.data = { ...last.data, retcon: requestId };
+  ctx.chronicle('news', last.actors.length ? last.actors : [ctx.player], text, { retcon: requestId, intervention: last.turn }, 2);
+  if (proposal && typeof proposal === 'object') {
+    const p = proposal as { complications?: unknown[] };
+    intakeProposal(ctx, requestId, { opportunities: [], complications: (p.complications ?? []).slice(0, 2) });
+  }
+  return { ok: true, text: 'A Crônica registrou uma causa para a mudança.' };
 }

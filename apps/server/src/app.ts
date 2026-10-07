@@ -10,6 +10,7 @@ import {
   FakeBackend,
   LlmCallError,
   MODELS,
+  PRICES,
   PROMPT_VERSIONS,
   audienceReply,
   chronicleChapter,
@@ -88,7 +89,7 @@ export function createApp(opts: AppOptions = {}) {
   const needLlm = (c: Context) => (backend ? null : c.json({ error: 'no_llm', message: 'Servidor sem ANTHROPIC_API_KEY (ou MP_FAKE_LLM=1).' }, 503));
 
   // ------------------------------------------------------------------ status
-  app.get('/api/health', (c) => c.json({ ok: true, llm: !!backend, mode, models: MODELS, version: VERSION, prompts: PROMPT_VERSIONS }));
+  app.get('/api/health', (c) => c.json({ ok: true, llm: !!backend, mode, models: MODELS, prices: PRICES, version: VERSION, prompts: PROMPT_VERSIONS }));
   app.get('/api/usage', (c) => c.json(readUsage(c.req.query('game') || undefined)));
 
   // ------------------------------------------------------------------ LLM

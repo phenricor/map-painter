@@ -1,4 +1,5 @@
-import { useGame } from '../game/GameContext';
+import { useEffect, useState } from 'react';
+import { useGame, useView } from '../game/GameContext';
 import type { CongressV } from '../game/types';
 import { ProvincePanel } from './ProvincePanel';
 import { StatePanel } from './StatePanel';
@@ -100,27 +101,113 @@ function CongressPanel({ id }: { id: string }) {
   return <CongressCard c={c} />;
 }
 
+type AdvisorMsg = { who: 'me' | 'advisor'; text: string };
+
+/** Rough pre-send estimate (docs/08 § 7): briefing + system prompt in, a short answer out. */
+function advisorEstimate(chars: number, llm: ReturnType<typeof useGame>['llm'], model: string): string {
+  if (llm.mode === 'claude-cli') return 'pela sua assinatura';
+  if (llm.mode === 'fake') return 'resposta gravada, sem custo';
+  const p = llm.prices?.[model] ?? Object.values(llm.prices ?? {})[0];
+  if (!p) return '';
+  const inTok = (chars + 24000) / 3.5;
+  const usd = (inTok * p.input + 1500 * p.output) / 1e6;
+  return `≈ US$ ${usd.toFixed(usd < 0.1 ? 3 : 2)}`;
+}
+
 function AdvisorPanel() {
   const g = useGame();
+  const amb = g.views.ambitions.find((a) => a.status === 'active');
+  const current = amb?.milestones.find((m) => m.current);
   const qs = ['O que está acontecendo?', 'Como avanço no próximo marco?', 'Quem são meus aliados naturais?', 'Por que meus vizinhos estão hostis?'];
+  const [chat, setChat] = useState<AdvisorMsg[]>([]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [estimate, setEstimate] = useState('');
+  const settings = useView((e) => e.settings(), []);
+  const model = settings?.models.director && settings.models.director !== 'off' ? settings.models.director : 'claude-opus-5-5';
+  useEffect(() => {
+    if (!g.llm.online) return;
+    let alive = true;
+    g.engine.briefing().then((b) => alive && setEstimate(advisorEstimate(b.stable.length + b.dynamic.length, g.llm, model)));
+    return () => {
+      alive = false;
+    };
+  }, [g.engine, g.llm, model, g.rev]);
+
+  const ask = async (question: string) => {
+    const q = question.trim();
+    if (!q || busy) return;
+    setBusy(true);
+    setText('');
+    const prior = chat.slice(-4);
+    setChat((c) => [...c, { who: 'me', text: q }]);
+    try {
+      // every call is stateless: the briefing (with campaign memory) is rebuilt and the last exchange is quoted
+      const briefing = await g.engine.briefing();
+      const context = prior.length ? `Conversa anterior com o Conselheiro:\n${prior.map((m) => `${m.who === 'me' ? 'Soberano' : 'Conselheiro'}: ${m.text}`).join('\n')}\n\nPergunta atual: ` : '';
+      const r = await fetch('/api/llm/director/advisor', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
+        body: JSON.stringify({ briefing, question: context + q, model }),
+      });
+      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+      const j = (await r.json()) as { text?: string };
+      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? '') }]);
+    } catch (e) {
+      setChat((c) => c.slice(0, -1));
+      setText(q);
+      g.toast(`O Conselheiro não respondeu: ${(e as Error).message}`, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (!g.llm.online)
+    return (
+      <div className="advisor">
+        <h2>Conselheiro</h2>
+        <p className="serif">O Conselheiro é o Diretor Narrativo em modo explicação: lê o estado do mundo e responde sem alterar nada.</p>
+        <p className="note">Ele precisa do servidor de IA, que não respondeu.</p>
+        {current?.hint && (
+          <p className="small">
+            <b>Dica do marco atual</b> ({current.title}): {current.hint}
+          </p>
+        )}
+      </div>
+    );
   return (
     <div className="advisor">
       <h2>Conselheiro</h2>
-      <p className="serif">O Conselheiro é o Diretor Narrativo falando em modo explicação: lê o estado do mundo e responde sem alterar nada.</p>
-      <ul className="plain">
+      <p className="small quiet">Explica e sugere, sem mudar nada no mundo e sem gastar o orçamento do Diretor.</p>
+      {chat.length > 0 && (
+        <ol className="advisor-chat" aria-live="polite">
+          {chat.map((m, i) => (
+            <li key={i} className={m.who}>
+              {m.who === 'advisor' ? <p className="serif">{m.text}</p> : <p className="small">{m.text}</p>}
+            </li>
+          ))}
+          {busy && <li className="advisor quiet small">O Conselheiro reflete…</li>}
+        </ol>
+      )}
+      <ul className="plain advisor-qs">
         {qs.map((q) => (
           <li key={q}>
-            <button className="btn small ghost" disabled>
+            <button className="btn small ghost" disabled={busy} onClick={() => ask(q)}>
               {q}
             </button>
           </li>
         ))}
       </ul>
-      <p className="note">
-        {g.llm.online
-          ? 'O servidor de IA está ativo, mas a conversa com o Conselheiro ainda não foi ligada nesta versão da interface.'
-          : 'O Conselheiro precisa do servidor de IA, que não respondeu. Enquanto isso, o painel de Ambição mostra a dica do marco atual.'}
-      </p>
+      <label className="field">
+        <span>Sua pergunta</span>
+        <textarea id="advisor-q" rows={2} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder="Ex.: devo aceitar a proposta francesa?" onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), ask(text))} />
+      </label>
+      <div className="row gap">
+        <button className="btn small" disabled={busy || !text.trim()} onClick={() => ask(text)}>
+          Perguntar
+        </button>
+        {estimate && <span className="small quiet">Custo por pergunta: {estimate}</span>}
+      </div>
     </div>
   );
 }

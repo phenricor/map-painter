@@ -12,7 +12,8 @@ import { techYearly } from './systems/tech';
 import { exteriorYearly, claimColony } from './systems/exterior';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
 import { ambitionsMonthly } from './systems/ambitions';
-import { directorMonthly, intakeProposal } from './director/director';
+import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
+import { worldSummary } from './director/briefing';
 import { recalcTiers } from './systems/rank';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
@@ -71,6 +72,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   // advance time
   s.meta.turn += 1;
   s.meta.date = addMonths(s.meta.date, 1);
+  // freeze the Director's world summary for the new year before anyone reads it (prompt cache, pure UI reads)
+  if (s.director.worldSummary.year !== s.meta.date.year) worldSummary(new Ctx(s));
   return { state: s, out: { ...ctx.out, results } };
 }
 
@@ -211,6 +214,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'congress.withdraw':
       playerWithdraw(ctx, a.congressId);
       return ok(a.type, 'Delegação retirada.');
+    case 'director.retcon': {
+      const r = applyRetcon(ctx, a.requestId, a.narration, a.proposal);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'director.proposal': {
       const r = intakeProposal(ctx, a.requestId, a.proposal);
       return ok(a.type, `Diretor: ${r.accepted.length} proposta(s) aceita(s), ${r.rejections.length} rejeitada(s).`);

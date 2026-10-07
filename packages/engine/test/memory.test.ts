@@ -88,3 +88,49 @@ describe('campaign memory', () => {
     expect(memoryBlock(new Ctx(host.state), ['world'])).toContain('fixada');
   });
 });
+
+describe('editor retcon (docs/06 § 1.5)', () => {
+  it('with the LLM on, the retcon replaces the Director trigger, enters the Chronicle once and replays', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'retcon', playerState: 'SAR' });
+    host.act({ type: 'llm.available', on: true });
+    host.advance(2);
+    const prov = Object.values(host.state.provinces).find((p) => p.owner === 'AUS' && !p.capitalOf)!;
+    expect(host.editor({ op: 'transfer_province', province: prov.id, to: 'SAR' })).toBeNull();
+    expect(host.state.director.pendingTriggers.some((t) => t.kind === 'editor')).toBe(false);
+    const req = host.retconRequest()!;
+    expect(req.payload.diff).toContain(prov.name);
+    expect(req.payload.briefing.dynamic).toContain('Memória da campanha');
+    const r = host.act({ type: 'director.retcon', requestId: req.id, narration: 'Uma revolta de camponeses entregou a cidade aos piemonteses.', proposal: { complications: [] } });
+    expect(r.ok).toBe(true);
+    expect(host.state.chronicle.some((e) => e.kind === 'news' && e.text.startsWith('Uma revolta de camponeses'))).toBe(true);
+    expect(host.retconRequest()).toBeNull();
+    expect(host.act({ type: 'director.retcon', requestId: 'again', narration: 'de novo' }).ok).toBe(false);
+    host.advance(2);
+    expect(hashState(replay(host.state))).toBe(hashState(host.state));
+  });
+
+  it('offline, the editor still queues the Director (fallback) trigger', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'retcon-off', playerState: 'SAR' });
+    expect(host.editor({ op: 'government', state: 'SAR', government: 'republic' })).toBeNull();
+    expect(host.state.director.pendingTriggers.some((t) => t.kind === 'editor')).toBe(true);
+  });
+});
+
+describe('host read-only calls', () => {
+  it('briefing, compile/audience contexts, memory and retconRequest never change the state hash', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'readonly', playerState: 'SAR' });
+    host.act({ type: 'llm.available', on: true });
+    host.advance(13);
+    host.editor({ op: 'government', state: 'SAR', government: 'republic' });
+    const before = hashState(host.state);
+    host.briefing();
+    host.compileContext('uma Itália unida');
+    host.audienceContext('FRA', 'alliance', '');
+    host.memory();
+    host.retconRequest();
+    expect(hashState(host.state)).toBe(before);
+  });
+});

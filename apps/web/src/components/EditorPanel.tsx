@@ -53,6 +53,7 @@ export function EditorPanel() {
   const stateList = useMemo(() => Object.entries(states).sort((a, b) => a[1].name.localeCompare(b[1].name, 'pt')), [states]);
   const c = content();
   const [kind, setKind] = useState<OpKind>('transfer_province');
+  const [narrated, setNarrated] = useState(true);
   const [province, setProvince] = useState<string>('');
   const [state, setState] = useState<string>(g.views.top.player);
   const [to, setTo] = useState<string>(g.views.top.player);
@@ -142,6 +143,25 @@ export function EditorPanel() {
     else {
       g.toast('O mundo mudou.', 'good');
       g.setEditorSelection([]);
+      if (narrated && g.llm.online) void retcon();
+    }
+  };
+  /** docs/06 § 1.5: the Director narrates a cause and may add up to 2 complications; offline, nothing changes. */
+  const retcon = async () => {
+    const req = await g.engine.retconRequest();
+    if (!req) return;
+    try {
+      const r = await fetch('/api/llm/director/retcon', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-mp-game': g.views.top.player },
+        body: JSON.stringify({ request: req }),
+      });
+      if (!r.ok) throw new Error(String(r.status));
+      const j = (await r.json()) as { narration?: string; proposal?: unknown };
+      if (!j.narration) throw new Error('sem narração');
+      await g.act({ type: 'director.retcon', requestId: req.id, narration: j.narration, proposal: j.proposal });
+    } catch (e) {
+      g.toast(`O Diretor não narrou a intervenção (${(e as Error).message}); ela fica registrada sem causa.`, 'neutral');
     }
   };
   const undo = async () => {
@@ -368,6 +388,15 @@ export function EditorPanel() {
       {pending ? (
         <div className="confirm">
           <p className="serif">{pending.summary}</p>
+          {g.llm.online && (
+            <label className="field">
+              <span>Na Crônica</span>
+              <select id="editor-narrated" value={narrated ? 'narrated' : 'silent'} onChange={(e) => setNarrated(e.target.value === 'narrated')}>
+                <option value="narrated">Narrada: o Diretor inventa uma causa da época e o mundo pode reagir</option>
+                <option value="silent">Silenciosa: só o registro da mudança</option>
+              </select>
+            </label>
+          )}
           <div className="row gap">
             <button className="btn primary small" onClick={confirm}>
               Confirmar intervenção

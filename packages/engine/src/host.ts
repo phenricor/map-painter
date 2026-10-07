@@ -85,6 +85,22 @@ export class GameHost {
     return null;
   }
 
+  /**
+   * Retcon request for the last editor intervention (docs/06 § 1.5): the diff and a fresh briefing.
+   * Read-only: with the LLM available the editor does not queue the Director's extra "editor" call,
+   * the retcon takes its place.
+   */
+  retconRequest(): { id: string; fn: 'director.retcon'; turn: number; payload: { diff: string; briefing: ReturnType<GameHost['briefing']>; model: string } } | null {
+    const last = [...this.state.chronicle].reverse().find((e) => e.kind === 'editor.intervention');
+    if (!last || last.data.retcon) return null;
+    return {
+      id: `retcon_${this.state.meta.turn}_${this.state.chronicle.length}`,
+      fn: 'director.retcon',
+      turn: this.state.meta.turn,
+      payload: { diff: last.text, briefing: this.briefing(), model: this.state.settings.models.director },
+    };
+  }
+
   undoEditor(): boolean {
     if (!this.beforeEditor) return false;
     this.state = this.beforeEditor;
@@ -138,8 +154,14 @@ export class GameHost {
   settings(): Settings {
     return this.state.settings;
   }
+  /** Read-only: the world-summary cache that buildBriefing refreshes is restored, so UI calls never change state. */
   briefing() {
-    return buildBriefing(new Ctx(this.state), Math.max(0, this.state.meta.turn - 6));
+    const saved = this.state.director.worldSummary;
+    try {
+      return buildBriefing(new Ctx(this.state), Math.max(0, this.state.meta.turn - 6));
+    } finally {
+      this.state.director.worldSummary = saved;
+    }
   }
 
   /** Campaign memory notes, newest first (Diary → Memória). */
