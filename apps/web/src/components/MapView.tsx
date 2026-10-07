@@ -4,6 +4,7 @@ import { edgeKey } from '../lib/geometry';
 import { content } from '../lib/content';
 import { DARK, LIGHT, desaturate, mix, ramp, type MapPalette } from '../lib/color';
 import type { MapData, MapMode } from '../game/types';
+import { useIsMobile } from '../lib/mobile';
 import { MAP_MODES } from '../game/types';
 
 interface Props {
@@ -152,6 +153,7 @@ function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): str
 }
 
 export function MapView(props: Props) {
+  const mobile = useIsMobile();
   const { geo, data, mode, dark } = props;
   const wrapRef = useRef<HTMLDivElement>(null);
   const rootRef = useRef<SVGGElement>(null);
@@ -298,20 +300,75 @@ export function MapView(props: Props) {
     return () => el.removeEventListener('wheel', onWheel);
   }, [zoomAt]);
 
-  // ---------------------------------------------------------------- pointer: pan with inertia
+  // ---------------------------------------------------------------- pointer: pan with inertia, pinch zoom,
+  // double tap to zoom in, long press for the context menu (touch has no right click)
+  const touches = useRef(new Map<number, { x: number; y: number }>());
+  const pinch = useRef<{ dist: number; mx: number; my: number } | null>(null);
+  const longPress = useRef(0);
+  const lastTap = useRef<{ t: number; x: number; y: number } | null>(null);
+  const localPoint = (cx: number, cy: number) => {
+    const r = wrapRef.current!.getBoundingClientRect();
+    return { x: cx - r.left, y: cy - r.top };
+  };
+  const pinchState = () => {
+    const [a, b] = [...touches.current.values()];
+    return { dist: Math.hypot(a.x - b.x, a.y - b.y), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+  };
   const onPointerDown = (e: React.PointerEvent) => {
     if (e.button !== 0) return;
     cancelAnimationFrame(inertia.current);
+    clearTimeout(longPress.current);
     suppressClick.current = false;
+    touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (touches.current.size === 2) {
+      // second finger: switch from pan to pinch
+      pinch.current = pinchState();
+      drag.current = null;
+      suppressClick.current = true;
+      hideTip();
+      return;
+    }
     drag.current = { x: e.clientX, y: e.clientY, moved: false, id: e.pointerId, samples: [{ x: e.clientX, y: e.clientY, t: performance.now() }] };
+    if (e.pointerType === 'touch') {
+      const target = e.target as Element;
+      const cx = e.clientX;
+      const cy = e.clientY;
+      longPress.current = window.setTimeout(() => {
+        const d = drag.current;
+        if (!d || d.moved || touches.current.size !== 1) return;
+        const id = target.getAttribute('data-id');
+        if (!id) return;
+        suppressClick.current = true;
+        drag.current = null;
+        if (navigator.vibrate) navigator.vibrate(12);
+        const pt = localPoint(cx, cy);
+        props.onContext(id, pt.x, pt.y);
+      }, 480);
+    }
   };
   const onPointerMove = (e: React.PointerEvent) => {
+    if (touches.current.has(e.pointerId)) touches.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const pz = pinch.current;
+    if (pz && touches.current.size >= 2) {
+      const now = pinchState();
+      const pt = localPoint(now.mx, now.my);
+      view.current.x += now.mx - pz.mx;
+      view.current.y += now.my - pz.my;
+      if (pz.dist > 0) zoomAt(now.dist / pz.dist, pt.x, pt.y);
+      else {
+        clamp();
+        apply();
+      }
+      pinch.current = now;
+      return;
+    }
     const d = drag.current;
     if (d && d.id === e.pointerId) {
       const dx = e.clientX - d.x;
       const dy = e.clientY - d.y;
-      if (!d.moved && Math.hypot(dx, dy) > 5) {
+      if (!d.moved && Math.hypot(dx, dy) > (e.pointerType === 'touch' ? 9 : 5)) {
         d.moved = true;
+        clearTimeout(longPress.current);
         wrapRef.current?.setPointerCapture(e.pointerId);
         wrapRef.current?.classList.add('panning');
         hideTip();
@@ -328,15 +385,44 @@ export function MapView(props: Props) {
         return;
       }
     }
-    if (!drag.current?.moved) updateHover(e);
+    if (!drag.current?.moved && e.pointerType === 'mouse') updateHover(e);
   };
   const onPointerUp = (e: React.PointerEvent) => {
+    clearTimeout(longPress.current);
+    touches.current.delete(e.pointerId);
+    if (pinch.current) {
+      if (touches.current.size < 2) pinch.current = null;
+      // the remaining finger may keep panning from where it is
+      const rest = [...touches.current.entries()][0];
+      drag.current = rest ? { x: rest[1].x, y: rest[1].y, moved: true, id: rest[0], samples: [] } : null;
+      return;
+    }
     const d = drag.current;
     drag.current = null;
     wrapRef.current?.classList.remove('panning');
-    if (!d || !d.moved) return;
+    if (!d) return;
+    if (!d.moved) {
+      // double tap zooms in around the finger
+      if (e.pointerType === 'touch') {
+        const now = performance.now();
+        const lt = lastTap.current;
+        if (lt && now - lt.t < 320 && Math.hypot(e.clientX - lt.x, e.clientY - lt.y) < 36) {
+          lastTap.current = null;
+          suppressClick.current = true;
+          const pt = localPoint(e.clientX, e.clientY);
+          zoomAt(1.9, pt.x, pt.y);
+          return;
+        }
+        lastTap.current = { t: now, x: e.clientX, y: e.clientY };
+      }
+      return;
+    }
     suppressClick.current = true;
-    wrapRef.current?.releasePointerCapture(e.pointerId);
+    try {
+      wrapRef.current?.releasePointerCapture(e.pointerId);
+    } catch {
+      /* already released */
+    }
     const s = d.samples;
     if (s.length < 2) return;
     const a = s[0];
@@ -362,7 +448,6 @@ export function MapView(props: Props) {
     };
     inertia.current = requestAnimationFrame(step);
   };
-
 
   // ---------------------------------------------------------------- hover tooltip
   const hideTip = () => {
@@ -533,12 +618,25 @@ export function MapView(props: Props) {
       </svg>
       <div className="map-tip" ref={tipRef} role="tooltip" />
       <div className="map-modes" role="toolbar" aria-label="Modos de mapa" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        {MAP_MODES.map((m) => (
-          <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => props.onMode(m.id)} title={`${m.label} (tecla ${m.key})`}>
-            <kbd>{m.key}</kbd>
-            {m.label}
-          </button>
-        ))}
+        {mobile ? (
+          <label className="map-mode-select">
+            <span className="sr-only">Modo de mapa</span>
+            <select value={mode} onChange={(e) => props.onMode(e.target.value as typeof mode)}>
+              {MAP_MODES.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.label}
+                </option>
+              ))}
+            </select>
+          </label>
+        ) : (
+          MAP_MODES.map((m) => (
+            <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => props.onMode(m.id)} title={`${m.label} (tecla ${m.key})`}>
+              <kbd>{m.key}</kbd>
+              {m.label}
+            </button>
+          ))
+        )}
         <MapLegend mode={mode} P={P} />
       </div>
       <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>

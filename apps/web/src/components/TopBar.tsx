@@ -1,13 +1,15 @@
 import { useGame } from '../game/GameContext';
 import { n0, ordinal, signed } from '../lib/format';
 import { Breakdown, Swatch, Tip } from './ui';
+import { useIsMobile } from '../lib/mobile';
 
 export function TopBar() {
   const g = useGame();
+  const mobile = useIsMobile();
   const t = g.views.top;
   const stabSum = Object.values(t.stabilityBreakdown ?? {}).reduce((a, b) => a + b, 0);
   return (
-    <header className="topbar">
+    <header className={`topbar ${mobile ? 'is-mobile' : ''}`}>
       <button className="tb-state" onClick={() => g.setPanel({ kind: 'state', id: t.player })} title="Abrir o painel do seu Estado">
         <Swatch color={t.color} size={16} />
         <span className="tb-name">{t.name}</span>
@@ -70,7 +72,7 @@ export function TopBar() {
           </Tip>
         )}
       </div>
-      <div className="tb-actions">
+      {!mobile && <div className="tb-actions">
         {g.advancing ? (
           <button className="btn" onClick={g.stopAdvance}>
             Parar
@@ -88,7 +90,7 @@ export function TopBar() {
         <button className="btn primary" disabled={g.advancing} onClick={() => g.advance('turn')} title="Tecla Espaço">
           Fim do turno <kbd>Espaço</kbd>
         </button>
-      </div>
+      </div>}
     </header>
   );
 }

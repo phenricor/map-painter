@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Sheet } from './Sheet';
+import { isMobileNow, useIsMobile } from '../lib/mobile';
 import { useGame } from '../game/GameContext';
 import { ambitionFromContent } from '../lib/content';
 import { n0, plural, toneOf } from '../lib/format';
@@ -6,26 +8,56 @@ import { Meter, Tip } from './ui';
 
 export function LeftPanel() {
   const g = useGame();
-  const [open, setOpen] = useState(true);
+  const mobile = useIsMobile();
+  const [open, setOpen] = useState(() => !isMobileNow());
   const alerts = useAlerts();
-  if (!open)
-    return (
-      <button className="left-tab" onClick={() => setOpen(true)} aria-label="Abrir painel de ambição e alertas">
-        <span>Ambição</span>
-        {alerts.length > 0 && <b className="count">{alerts.length}</b>}
-      </button>
-    );
-  return (
-    <aside className="left panel" aria-label="Ambição e alertas">
-      <button className="collapse" onClick={() => setOpen(false)} aria-label="Recolher painel" title="Recolher">
-        ‹
-      </button>
+  const amb = g.views.ambitions.find((a) => a.status === 'active');
+  // phones: one sheet at a time — a panel opening closes this one, and opening this closes the panel
+  useEffect(() => {
+    if (mobile && g.panel) setOpen(false);
+  }, [mobile, g.panel]);
+  useEffect(() => {
+    if (mobile) setOpen(false);
+  }, [mobile]);
+  const openIt = () => {
+    if (mobile) g.setPanel(null);
+    setOpen(true);
+  };
+  const content = (
+    <>
       <AmbitionSection />
       <section className="alerts">
         <h3>Alertas</h3>
         {alerts.length === 0 ? <p className="quiet">Nada exige sua atenção agora.</p> : <ul className="alert-list">{alerts}</ul>}
       </section>
       {g.advancing && <p className="quiet small">Avançando o tempo…</p>}
+    </>
+  );
+  if (!open)
+    return mobile ? (
+      <button className={`amb-chip ${alerts.length ? 'has-alerts' : ''}`} onClick={openIt} aria-label={`Ambição e alertas: ${alerts.length} alerta(s)`}>
+        <span className="amb-chip-title">{amb ? amb.title : 'Declarar ambição'}</span>
+        {amb && <span className="amb-chip-pct">{Math.round(amb.progress * 100)}%</span>}
+        {alerts.length > 0 && <b className="count">{alerts.length}</b>}
+      </button>
+    ) : (
+      <button className="left-tab" onClick={openIt} aria-label="Abrir painel de ambição e alertas">
+        <span>Ambição</span>
+        {alerts.length > 0 && <b className="count">{alerts.length}</b>}
+      </button>
+    );
+  if (mobile)
+    return (
+      <Sheet label="Ambição e alertas" onClose={() => setOpen(false)} className="left-sheet">
+        {content}
+      </Sheet>
+    );
+  return (
+    <aside className="left panel" aria-label="Ambição e alertas">
+      <button className="collapse" onClick={() => setOpen(false)} aria-label="Recolher painel" title="Recolher">
+        ‹
+      </button>
+      {content}
     </aside>
   );
 }

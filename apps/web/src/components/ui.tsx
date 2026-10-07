@@ -15,8 +15,23 @@ export function Tip(props: { tip: ReactNode; children: ReactNode; className?: st
     setPos({ x, y: below ? r.bottom + 6 : r.top - 6, below });
   };
   const hide = () => setPos(null);
+  // touch: a tap on the number toggles its explanation (no hover on phones); taps on controls inside still act
+  const onTouch = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'touch') return;
+    if ((e.target as Element).closest('button, a, input, select, textarea, label')) return;
+    if (pos) hide();
+    else {
+      show();
+      const off = (ev: PointerEvent) => {
+        if (ref.current?.contains(ev.target as Node)) return;
+        hide();
+        document.removeEventListener('pointerdown', off, true);
+      };
+      document.addEventListener('pointerdown', off, true);
+    }
+  };
   return (
-    <span ref={ref} className={`tip ${props.className ?? ''}`} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>
+    <span ref={ref} className={`tip ${props.className ?? ''}`} onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide} onPointerUp={onTouch}>
       {props.children}
       {pos &&
         createPortal(

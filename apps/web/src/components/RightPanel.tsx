@@ -6,25 +6,38 @@ import { StatePanel } from './StatePanel';
 import { WarCard } from './WarCard';
 import { EditorPanel } from './EditorPanel';
 import { Empty } from './ui';
+import { Sheet } from './Sheet';
+import { useIsMobile } from '../lib/mobile';
 
 export function RightPanel() {
   const g = useGame();
+  const mobile = useIsMobile();
   const p = g.panel;
   if (!p) return null;
   const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : 'Conselheiro';
+  const body = (
+    <>
+      {p.kind === 'province' && <ProvincePanel id={p.id} />}
+      {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
+      {p.kind === 'war' && <WarPanel id={p.id} />}
+      {p.kind === 'congress' && <CongressPanel id={p.id} />}
+      {p.kind === 'editor' && <EditorPanel />}
+      {p.kind === 'advisor' && <AdvisorPanel />}
+    </>
+  );
+  // phones: a bottom sheet; the province panel opens low so the map stays in view
+  if (mobile)
+    return (
+      <Sheet label={title} onClose={() => g.setPanel(null)} className={`kind-${p.kind}`} initial={p.kind === 'province' ? 'peek' : p.kind === 'editor' ? 'half' : 'half'}>
+        {body}
+      </Sheet>
+    );
   return (
     <aside className={`right panel kind-${p.kind}`} aria-label={title}>
       <button className="x panel-x" onClick={() => g.setPanel(null)} aria-label="Fechar painel (Esc)" title="Fechar (Esc)">
         ×
       </button>
-      <div className="panel-scroll">
-        {p.kind === 'province' && <ProvincePanel id={p.id} />}
-        {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
-        {p.kind === 'war' && <WarPanel id={p.id} />}
-        {p.kind === 'congress' && <CongressPanel id={p.id} />}
-        {p.kind === 'editor' && <EditorPanel />}
-        {p.kind === 'advisor' && <AdvisorPanel />}
-      </div>
+      <div className="panel-scroll">{body}</div>
     </aside>
   );
 }

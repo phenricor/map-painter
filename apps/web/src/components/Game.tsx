@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
 import { MAP_MODES } from '../game/types';
@@ -13,9 +13,11 @@ import { SettingsModal } from './SettingsModal';
 import { Audience } from './Audience';
 import { Tutorial } from './Tutorial';
 import { content } from '../lib/content';
+import { useIsMobile } from '../lib/mobile';
 
 export function Game({ geo }: { geo: Geometry }) {
   const g = useGame();
+  const mobile = useIsMobile();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   useKeyboard(() => setMenu(null), !!menu);
 
@@ -35,7 +37,7 @@ export function Game({ geo }: { geo: Geometry }) {
   const sel = g.panel?.kind === 'province' ? g.panel.id : null;
   const menuOwner = menu ? g.views.map.owner[menu.id] : '';
   return (
-    <div className={`game ${g.dark ? 'is-dark' : ''}`}>
+    <div className={`game ${g.dark ? 'is-dark' : ''} ${mobile ? 'is-mobile' : ''}`}>
       <TopBar />
       <main className="stage" onPointerDown={() => menu && setMenu(null)}>
         <MapView
@@ -91,7 +93,7 @@ export function Game({ geo }: { geo: Geometry }) {
         <LeftPanel />
         <RightPanel />
         <Ticker />
-        <CornerDock />
+        {mobile ? <BottomBar /> : <CornerDock />}
         <Toasts />
       </main>
       {g.overlay === 'diary' && <Diary />}
@@ -167,6 +169,86 @@ function CornerDock() {
         </button>
       ))}
     </nav>
+  );
+}
+
+/** Phones: tools and the turn button within thumb reach. Hold the turn button (or "Mais") for the other advances. */
+function BottomBar() {
+  const g = useGame();
+  const [more, setMore] = useState(false);
+  const hold = useRef(0);
+  const held = useRef(false);
+  const close = () => setMore(false);
+  const tool = (id: string, label: string, on: boolean, run: () => void) => (
+    <button key={id} className={`bb-tool ${on ? 'on' : ''}`} onClick={run} aria-label={label} aria-pressed={on}>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
+        {ICONS[id]}
+      </svg>
+      <span>{label}</span>
+    </button>
+  );
+  return (
+    <>
+      {more && (
+        <div className="bb-menu-back" onPointerDown={close}>
+          <div className="bb-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
+            <button role="menuitem" disabled={g.advancing} onClick={() => (close(), void g.advance('until'))}>
+              Avançar até algo acontecer
+            </button>
+            <button role="menuitem" disabled={g.advancing} onClick={() => (close(), void g.advance('year'))}>
+              Avançar 12 meses
+            </button>
+            <hr />
+            <button role="menuitem" onClick={() => (close(), g.setPanel(g.panel?.kind === 'editor' ? null : { kind: 'editor' }))}>
+              Intervenção
+            </button>
+            <button role="menuitem" onClick={() => (close(), g.setOverlay('settings'))}>
+              Configurações
+            </button>
+            <button role="menuitem" onClick={() => (close(), void g.save())}>
+              Salvar
+            </button>
+          </div>
+        </div>
+      )}
+      <nav className="bottombar" aria-label="Turno e ferramentas">
+        {tool('diary', 'Diário', g.overlay === 'diary', () => g.setOverlay(g.overlay === 'diary' ? null : 'diary'))}
+        {tool('advisor', 'Conselheiro', g.panel?.kind === 'advisor', () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }))}
+        {g.advancing ? (
+          <button className="btn primary bb-turn" onClick={g.stopAdvance}>
+            Parar
+          </button>
+        ) : (
+          <button
+            className="btn primary bb-turn"
+            onPointerDown={() => {
+              held.current = false;
+              hold.current = window.setTimeout(() => {
+                held.current = true;
+                if (navigator.vibrate) navigator.vibrate(12);
+                setMore(true);
+              }, 450);
+            }}
+            onPointerUp={() => clearTimeout(hold.current)}
+            onPointerLeave={() => clearTimeout(hold.current)}
+            onContextMenu={(e) => e.preventDefault()}
+            onClick={() => {
+              if (held.current) return;
+              void g.advance('turn');
+            }}
+            title="Segure para avançar vários meses"
+          >
+            Fim do turno
+          </button>
+        )}
+        <button className={`bb-tool ${more ? 'on' : ''}`} onClick={() => setMore((m) => !m)} aria-label="Mais opções" aria-expanded={more}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
+            <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />
+          </svg>
+          <span>Mais</span>
+        </button>
+      </nav>
+    </>
   );
 }
 

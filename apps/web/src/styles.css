@@ -2467,38 +2467,410 @@ input[type='color'] {
   display: none;
 }
 
-/* ---- mobile: the top bar wraps instead of cutting the turn buttons */
-@media (max-width: 760px) {
-  .topbar {
-    flex-wrap: wrap;
-    overflow: visible;
-    row-gap: 6px;
-    column-gap: 12px;
-    padding: 6px 10px;
+/* ======================================================================= phones (.game.is-mobile)
+   Layout: one-line top bar (stats scroll sideways) · map · bottom sheets · bottom bar with the turn button.
+   Toggled by JS (lib/mobile.ts, max-width 760px) so components can render different structures. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.game.is-mobile {
+  --bb-h: calc(58px + env(safe-area-inset-bottom, 0px));
+}
+.topbar.is-mobile {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: 'state date chips' 'stats stats stats';
+  row-gap: 4px;
+  column-gap: 10px;
+  padding: calc(4px + env(safe-area-inset-top, 0px)) 12px 5px;
+  overflow: visible;
+  min-height: 0;
+}
+.topbar.is-mobile .tb-state {
+  grid-area: state;
+  min-width: 0;
+}
+.topbar.is-mobile .tb-name {
+  font-size: 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.topbar.is-mobile .tb-date {
+  grid-area: date;
+  font-size: 14px;
+}
+.topbar.is-mobile .tb-chips {
+  grid-area: chips;
+}
+.topbar.is-mobile .tb-chips .chip {
+  font-size: 11px;
+  padding: 1px 6px;
+}
+.topbar.is-mobile .tb-stats {
+  grid-area: stats;
+  gap: 14px;
+  overflow-x: auto;
+  flex-wrap: nowrap;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 1px;
+}
+.topbar.is-mobile .tb-stats::-webkit-scrollbar {
+  display: none;
+}
+.topbar.is-mobile .stat .k {
+  display: inline;
+  font-size: 10.5px;
+}
+.topbar.is-mobile .stat .v {
+  font-size: 15px;
+}
+
+/* bottom bar */
+.bottombar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: var(--bb-h);
+  padding: 6px 8px env(safe-area-inset-bottom, 0px);
+  display: grid;
+  grid-template-columns: 1fr 1fr 2.2fr 1fr;
+  gap: 6px;
+  align-items: center;
+  background: var(--paper);
+  border-top: 1px solid var(--rule-2);
+  box-shadow: 0 -2px 10px rgba(43, 33, 23, 0.08);
+  z-index: 40;
+}
+.bb-tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  font: 500 10.5px/1.1 var(--sans);
+  min-height: 44px;
+  justify-content: center;
+  border-radius: 6px;
+}
+.bb-tool svg {
+  width: 22px;
+  height: 22px;
+}
+.bb-tool.on {
+  color: var(--ink);
+  background: var(--paper-2);
+}
+.bb-turn {
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 15px;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.bb-menu-back {
+  position: absolute;
+  inset: 0;
+  z-index: 45;
+  background: rgba(20, 15, 10, 0.25);
+}
+.bb-menu {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(var(--bb-h) + 8px);
+  background: var(--paper);
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  padding: 6px 0;
+}
+.bb-menu button {
+  min-height: 48px;
+  text-align: left;
+  padding: 0 18px;
+  background: none;
+  border: 0;
+  font: 15px var(--sans);
+  color: var(--ink);
+}
+.bb-menu button:disabled {
+  color: var(--ink-3);
+}
+.bb-menu hr {
+  border: 0;
+  border-top: 1px solid var(--rule);
+  margin: 4px 0;
+}
+
+/* bottom sheets */
+.sheet {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--bb-h, 0px);
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border-top: 1px solid var(--rule-2);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -8px 24px rgba(20, 15, 10, 0.18);
+  transition: height 0.2s ease;
+}
+.sheet.snap-peek {
+  height: 30%;
+}
+.sheet.snap-half {
+  height: 56%;
+}
+.sheet.snap-full {
+  height: calc(100% - var(--bb-h, 0px) - 6px);
+}
+.sheet-handle {
+  flex: none;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  cursor: grab;
+}
+.sheet-handle span {
+  width: 42px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rule-2);
+}
+.sheet-x {
+  position: absolute;
+  top: 4px;
+  right: 8px;
+  min-width: 44px;
+  min-height: 40px;
+  font-size: 22px;
+}
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 16px 16px;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-body > h2:first-child,
+.sheet-body > div > h2:first-child {
+  padding-right: 40px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    transition: none;
   }
-  .tb-stats {
-    gap: 10px;
-    flex-wrap: wrap;
+}
+
+/* ambition chip (the left panel, collapsed) */
+.amb-chip {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  max-width: calc(100% - 76px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 4px 12px;
+  background: var(--paper);
+  border: 1px solid var(--rule-2);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+  z-index: 12;
+  font: 500 13px/1.2 var(--sans);
+  color: var(--ink);
+}
+.amb-chip-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.amb-chip-pct {
+  color: var(--gilt);
+  font-variant-numeric: tabular-nums;
+}
+.amb-chip .count {
+  background: var(--war);
+  color: #fff;
+  border-radius: 10px;
+  padding: 0 7px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+/* map chrome on phones */
+.is-mobile .map-modes {
+  left: 10px;
+  right: auto;
+  top: 58px;
+  bottom: auto;
+  padding: 2px;
+  flex-wrap: nowrap;
+}
+.is-mobile .map-mode-select select {
+  font: 500 13px var(--sans);
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  padding: 0 6px;
+}
+.is-mobile .legend {
+  position: absolute;
+  top: calc(100% + 6px);
+  bottom: auto;
+  left: 0;
+  white-space: nowrap;
+}
+.is-mobile .map-zoom {
+  top: 10px;
+  right: 10px;
+  bottom: auto;
+}
+.is-mobile .map-zoom button {
+  min-width: 40px;
+  min-height: 40px;
+  font-size: 18px;
+}
+.is-mobile .ticker {
+  left: 8px;
+  right: 8px;
+  width: auto;
+  min-width: 0;
+  transform: none;
+  bottom: calc(var(--bb-h) + 8px);
+}
+.is-mobile .ticker:not(.expanded) ol {
+  max-height: none;
+}
+.is-mobile .ticker:not(.expanded) li:not(:last-child) {
+  display: none;
+}
+.is-mobile .ticker:not(.expanded) .ticker-ctl button:not(:first-child) {
+  display: none;
+}
+.is-mobile .ticker.expanded ol {
+  max-height: 40vh;
+}
+.is-mobile .toasts {
+  top: 104px;
+  width: calc(100% - 24px);
+}
+.is-mobile .ctx-menu {
+  left: 8px !important;
+  right: 8px;
+  top: auto !important;
+  bottom: calc(var(--bb-h) + 8px);
+  border-radius: 10px;
+  z-index: 46;
+}
+.is-mobile .ctx-menu button {
+  min-height: 48px;
+  font-size: 15px;
+}
+.is-mobile .gameover {
+  bottom: calc(var(--bb-h) + 70px);
+}
+
+/* modals: full screen, event choices pinned to the bottom */
+.is-mobile .modal-back,
+.is-mobile ~ .modal-back {
+  padding: 0;
+}
+.is-mobile .modal {
+  width: 100%;
+  max-width: 100%;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  overflow-y: auto;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.is-mobile .modal.event {
+  display: flex;
+  flex-direction: column;
+}
+.is-mobile .modal.event .ev-art {
+  padding: 8px 20px 4px;
+}
+.is-mobile .modal.event .vignette {
+  max-height: 90px;
+}
+.is-mobile .modal.event .ev-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.is-mobile .modal.event .choices {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 10px 0 6px;
+  background: var(--paper);
+  box-shadow: 0 -10px 12px -8px rgba(20, 15, 10, 0.15);
+}
+
+/* touch: bigger targets, no hover-only affordances */
+@media (pointer: coarse) {
+  .btn {
+    min-height: 44px;
   }
-  .stat .k {
-    display: inline;
-    font-size: 10px;
+  .btn.small {
+    min-height: 40px;
   }
-  .tb-actions {
-    margin-left: 0;
-    width: 100%;
-    flex-wrap: nowrap;
+  .link.small,
+  button.link {
+    padding: 8px 2px;
   }
-  .tb-actions .btn {
-    flex: 1 1 0;
-    min-width: 0;
-    white-space: normal;
-    line-height: 1.15;
-    padding: 6px 4px;
-    font-size: 13px;
+  .term {
+    padding: 10px 6px;
   }
-  .right,
-  .left {
-    max-height: calc(100% - 70px);
+  .term input[type='checkbox'],
+  .toggle input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+  }
+  .tabs button,
+  [role='tab'] {
+    min-height: 42px;
+  }
+  .choice {
+    min-height: 52px;
+  }
+  select,
+  input,
+  textarea {
+    font-size: 16px; /* iOS zooms into smaller inputs */
+  }
+  /* performance: no paper grain on phones */
+  :root:root {
+    --grain: none;
+  }
+  .map-wrap {
+    -webkit-touch-callout: none;
   }
 }
