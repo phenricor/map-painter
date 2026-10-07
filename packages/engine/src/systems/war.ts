@@ -108,11 +108,18 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
   return w;
 }
 
-function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
-  const leader = side === 'att' ? w.attackers[0] : w.defenders[0];
-  const enemy = side === 'att' ? w.defenders[0] : w.attackers[0];
-  const list = side === 'att' ? w.attackers : w.defenders;
-  const enemies = side === 'att' ? w.defenders : w.attackers;
+/** Who may join `leader` against `enemy` (docs/03 § 6.5): treaty partners, vassals, overlord, interested powers.
+ * Shared by the real call to arms and by the player's war forecast, so the forecast is faithful. */
+export interface AllyCandidate {
+  id: StateId;
+  why: string;
+  obliged: boolean;
+  /** probability of joining (1 / 0 for treaty decisions, 0.35–0.75 for interventions) */
+  chance: number;
+  /** the player decides through an event */
+  player: boolean;
+}
+export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 'att' | 'def', exclude: StateId[] = []): AllyCandidate[] {
   const candidates: { id: StateId; why: string; obliged: boolean }[] = [];
   for (const t of ctx.s.diplomacy.treaties) {
     if (!t.members.includes(leader)) continue;
@@ -124,16 +131,38 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
     if (t.type === 'neutrality_guarantee' && side === 'def' && t.members[0] === leader) others.forEach((o) => candidates.push({ id: o, why: 'garantia de neutralidade', obliged: true }));
   }
   const ls = ctx.s.states[leader];
-  for (const v of ls.vassals) candidates.push({ id: v, why: 'vassalagem', obliged: true });
+  for (const v of ls?.vassals ?? []) candidates.push({ id: v, why: 'vassalagem', obliged: true });
   if (side === 'def') for (const g of interestedPowers(ctx, enemy, leader)) candidates.push({ id: g, why: 'intervenção', obliged: false });
-  if (ls.overlord && side === 'def') candidates.push({ id: ls.overlord, why: 'suserania', obliged: true });
+  if (ls?.overlord && side === 'def') candidates.push({ id: ls.overlord, why: 'suserania', obliged: true });
+  const out: AllyCandidate[] = [];
   const seen = new Set<StateId>();
   for (const c of candidates) {
-    if (seen.has(c.id) || list.includes(c.id) || enemies.includes(c.id) || !ctx.exists(c.id)) continue;
+    if (seen.has(c.id) || c.id === leader || c.id === enemy || exclude.includes(c.id) || !ctx.exists(c.id)) continue;
     seen.add(c.id);
     // won't fight its own ally/overlord
-    if (ctx.allies(c.id).includes(enemy) || ctx.s.states[enemy].overlord === c.id || ctx.s.states[c.id].overlord === enemy) continue;
+    if (ctx.allies(c.id).includes(enemy) || ctx.s.states[enemy]?.overlord === c.id || ctx.s.states[c.id].overlord === enemy) continue;
     if (ctx.isPlayer(c.id)) {
+      out.push({ ...c, chance: 1, player: true });
+      continue;
+    }
+    const rel = ctx.relation(c.id, leader);
+    let chance = c.obliged ? (rel > -20 ? 1 : 0) : rel > 20 && ctx.relation(c.id, enemy) < 0 ? 1 : 0;
+    if (c.why === 'intervenção') {
+      const gs = ctx.s.states[c.id];
+      chance = !ctx.atWar(c.id) && ctx.relation(c.id, enemy) < 25 ? 0.35 + 0.4 * (gs.strategy?.riskTolerance ?? 0.4) : 0;
+    }
+    out.push({ ...c, chance, player: false });
+  }
+  return out;
+}
+
+function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
+  const leader = side === 'att' ? w.attackers[0] : w.defenders[0];
+  const enemy = side === 'att' ? w.defenders[0] : w.attackers[0];
+  const list = side === 'att' ? w.attackers : w.defenders;
+  const enemies = side === 'att' ? w.defenders : w.attackers;
+  for (const c of allyCandidates(ctx, leader, enemy, side, [...list, ...enemies])) {
+    if (c.player) {
       pushSystemEvent(ctx, c.id, {
         id: `system.call_to_arms`,
         kind: 'crisis',
@@ -148,13 +177,8 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
       }, { $THIS: c.id, $FROM: leader, $TARGET: w.id } as never);
       continue;
     }
-    const rel = ctx.relation(c.id, leader);
-    let willing = c.obliged ? rel > -20 : rel > 20 && ctx.relation(c.id, enemy) < 0;
-    if (c.why === 'intervenção') {
-      const gs = ctx.s.states[c.id];
-      const rng = ctx.rng(`intervene/${w.id}/${c.id}`);
-      willing = !ctx.atWar(c.id) && ctx.relation(c.id, enemy) < 25 && rng.chance(0.35 + 0.4 * (gs.strategy?.riskTolerance ?? 0.4));
-    }
+    let willing = c.chance >= 1;
+    if (c.why === 'intervenção') willing = c.chance > 0 && ctx.rng(`intervene/${w.id}/${c.id}`).chance(c.chance);
     if (!willing) continue;
     list.push(c.id);
     w.exhaustion[c.id] = 0;
@@ -1329,4 +1353,110 @@ export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms
   const slack = otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
   const ok = cost <= myScore + slack;
   return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o placar sustenta ${Math.max(0, myScore + slack)}`, cost };
+}
+
+// ------------------------------------------------------------------ war forecast (player, before declaring)
+
+export interface ForecastMember {
+  id: StateId;
+  name: string;
+  why: string;
+  /** 1 = certain, 0 = will not come, in between = intervention chance */
+  chance: number;
+  /** expected field strength once at war (AIs mobilize on entry) */
+  strength: number;
+  army: number;
+  ships: number;
+  player?: boolean;
+}
+export interface WarForecast {
+  attacker: ForecastMember[];
+  defender: ForecastMember[];
+  /** sums: certain only, and expected (strength × chance) */
+  mine: { certain: number; expected: number };
+  theirs: { certain: number; expected: number; worst: number };
+  ratio: number;
+  ratioWorst: number;
+  label: string;
+  fronts: { land: boolean; naval: boolean; navalOk: boolean; terrain: number; fort: number; provinces: number };
+  cb: { has: boolean; type?: string; infamy: number; truce: boolean };
+  notes: string[];
+}
+
+/** Field strength as the front resolution sees it: men × quality × doctrine, mobilized. */
+function fieldStrength(ctx: Ctx, id: StateId, assumeMobilized: boolean): number {
+  const st = ctx.s.states[id];
+  if (!st) return 0;
+  const mob = st.army.mobilized || !assumeMobilized ? 1 : 1 + ctx.bal.war.mobilizeBonus;
+  return st.army.size * mob * (st.army.quality / 50) * (DOCTRINE[st.army.doctrine] ?? 1);
+}
+
+export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobilize?: boolean } = {}): WarForecast | undefined {
+  if (!ctx.exists(me) || !ctx.exists(target) || me === target) return undefined;
+  const member = (id: StateId, why: string, chance: number, player = false): ForecastMember => ({
+    id,
+    name: ctx.stateName(id),
+    why,
+    chance: Math.round(chance * 100) / 100,
+    strength: Math.round(fieldStrength(ctx, id, !(player || ctx.isPlayer(id)) || !!opts.mobilize)),
+    army: Math.round(ctx.s.states[id].army.size),
+    ships: ctx.s.states[id].navy.ships,
+    player: player || ctx.isPlayer(id) || undefined,
+  });
+  // same order as the real declaration: the defender calls first
+  const defC = allyCandidates(ctx, target, me, 'def', [me]);
+  const defender = [member(target, 'alvo', 1), ...defC.map((c) => member(c.id, c.why, c.player ? 1 : c.chance, c.player))];
+  const certainDef = new Set(defender.filter((d) => d.chance >= 1).map((d) => d.id));
+  const attC = allyCandidates(ctx, me, target, 'att', [target, ...certainDef]);
+  const attacker = [member(me, 'você', 1, true), ...attC.map((c) => member(c.id, c.why, c.chance))];
+  const sum = (xs: ForecastMember[], f: (x: ForecastMember) => number) => Math.round(xs.reduce((t, x) => t + f(x), 0));
+  const mine = { certain: sum(attacker, (x) => (x.chance >= 1 ? x.strength : 0)), expected: sum(attacker, (x) => x.strength * x.chance) };
+  const theirs = {
+    certain: sum(defender, (x) => (x.chance >= 1 ? x.strength : 0)),
+    expected: sum(defender, (x) => x.strength * x.chance),
+    worst: sum(defender, (x) => (x.chance > 0 ? x.strength : 0)),
+  };
+  const ratio = Math.round((mine.expected / Math.max(1, theirs.expected)) * 100) / 100;
+  const ratioWorst = Math.round((mine.certain / Math.max(1, theirs.worst)) * 100) / 100;
+  // the land between us: where the fronts would open
+  const mySide = new Set(attacker.filter((x) => x.chance >= 1).map((x) => x.id));
+  const theirSide = new Set(defender.filter((x) => x.chance > 0).map((x) => x.id));
+  const border = new Set<string>();
+  for (const a of mySide)
+    for (const pid of ctx.provincesOf(a))
+      for (const n of ctx.adjacency(pid)) if (theirSide.has(ctx.s.provinces[n]?.owner)) border.add(n);
+  const bp = [...border].map((p) => ctx.s.provinces[p]);
+  const terrain = bp.length ? bp.reduce((t, p) => t + (TERRAIN_DEF[p.terrain] ?? 1), 0) / bp.length : 1;
+  const fort = bp.length ? Math.max(...bp.map((p) => p.fortLevel)) : 0;
+  const myShips = attacker.filter((x) => x.chance >= 1).reduce((t, x) => t + (ctx.s.states[x.id].navy.ships * ctx.s.states[x.id].navy.quality) / 50, 0);
+  const theirShips = defender.filter((x) => x.chance > 0).reduce((t, x) => t + (ctx.s.states[x.id].navy.ships * ctx.s.states[x.id].navy.quality) / 50, 0);
+  const navalOk = myShips >= Math.max(3, theirShips * 1.2) && ctx.reachable(me, target);
+  const cb = findCb(ctx, me, target);
+  const truce = ctx.hasTreaty(me, target, 'truce');
+  const infamy = (cb ? 0 : ctx.bal.diplomacy.infamyNoCb) + (truce ? 10 : 0);
+  // terrain and forts favour the defender in every front
+  const defEdge = terrain * (1 + 0.12 * fort);
+  const eff = ratio / defEdge;
+  const label = !bp.length && !navalOk ? 'sem como atacar' : eff >= 1.6 ? 'vantagem clara' : eff >= 1.15 ? 'vantagem' : eff >= 0.9 ? 'equilíbrio' : eff >= 0.65 ? 'em risco' : 'provável derrota';
+  const notes: string[] = [];
+  if (!bp.length) notes.push(navalOk ? 'Sem fronteira terrestre: a guerra seria um desembarque, com no máximo 35% do exército.' : 'Sem fronteira terrestre e sem superioridade naval: não há como atacar.');
+  const maybe = defender.filter((x) => x.chance > 0 && x.chance < 1);
+  if (maybe.length) notes.push(`Pode intervir do lado de ${ctx.stateName(target)}: ${maybe.map((x) => `${x.name} (${Math.round(x.chance * 100)}%)`).join(', ')}.`);
+  const refusing = [...attacker, ...defender].filter((x) => x.chance === 0);
+  if (refusing.length) notes.push(refusing.length <= 4 ? `Têm tratado mas não viriam: ${refusing.map((x) => x.name).join(', ')}.` : `${refusing.length} Estados têm tratado com um dos lados mas não viriam (relações ruins ou laços com o outro lado).`);
+  const mePl = ctx.s.states[me];
+  if (!mePl.army.mobilized && !opts.mobilize) notes.push('Seu exército não está mobilizado: mobilizar dá +50% de tropas (e custa caro).');
+  if (fort > 0) notes.push(`Há fortalezas de nível ${fort} na fronteira: cercos levam meses.`);
+  return {
+    attacker,
+    defender,
+    mine,
+    theirs,
+    ratio,
+    ratioWorst,
+    label,
+    fronts: { land: bp.length > 0, naval: !bp.length, navalOk, terrain: Math.round(terrain * 100) / 100, fort, provinces: bp.length },
+    cb: { has: !!cb, type: cb?.type, infamy, truce },
+    notes,
+  };
 }

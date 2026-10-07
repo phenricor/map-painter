@@ -18,6 +18,7 @@ import { attitude } from './systems/diplomacy';
 import { positionLabel } from './systems/audience';
 import { DIPLO_ACTION_PT } from './views';
 import { memoryBlock, scopeLabel } from './systems/memory';
+import { warForecast } from './systems/war';
 import { ageAt, formatDatePt } from '@mp/shared';
 
 export interface AdvanceResult {
@@ -162,6 +163,11 @@ export class GameHost {
     } finally {
       this.state.director.worldSummary = saved;
     }
+  }
+
+  /** War forecast against `target` (declare-war box): both coalitions, strengths, chances, fronts, cost. */
+  warForecast(target: StateId, mobilize = false) {
+    return warForecast(new Ctx(this.state), this.state.meta.playerState, target, { mobilize });
   }
 
   /** Campaign memory notes, newest first (Diary → Memória). */

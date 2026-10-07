@@ -488,6 +488,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       </ul>
       <div className="declare-war">
         <h4>Declarar guerra</h4>
+        <WarForecastBox target={target} />
         <label>
           <span className="small">Objetivo</span>
           <select value={goal} onChange={(e) => setGoal(e.target.value as WarGoalKind)}>
@@ -649,5 +650,76 @@ function Nations({ s }: { s: StateV }) {
         </li>
       ))}
     </ul>
+  );
+}
+
+const PCT = (x: number) => `${Math.round(x * 100)}%`;
+
+/** Before declaring: both coalitions with who comes for sure, who might, and the expected balance. */
+const RATIO = (r: number) => (r >= 1 ? `${n1(r)}×` : r > 0 ? `1 : ${n1(1 / r)}` : '—');
+
+function WarForecastBox({ target }: { target: string }) {
+  const [mob, setMob] = useState(false);
+  const [showOut, setShowOut] = useState(false);
+  const f = useView((e) => e.warForecast(target, mob), [target, mob]);
+  if (!f) return null;
+  const tone = f.label === 'vantagem clara' || f.label === 'vantagem' ? 'pos' : f.label === 'equilíbrio' ? '' : 'neg';
+  const side = (title: string, xs: typeof f.attacker) => (
+    <div className="fc-side">
+      <h5>{title}</h5>
+      <ul>
+        {xs.filter((x) => showOut || x.chance > 0).map((x) => (
+          <li key={x.id} className={x.chance === 0 ? 'out' : x.chance < 1 ? 'maybe' : ''}>
+            <span className="fc-name">
+              {x.name}
+              <span className="small quiet"> · {x.why}</span>
+            </span>
+            <span className="fc-chance small">{x.chance >= 1 ? 'certo' : x.chance === 0 ? 'não vem' : PCT(x.chance)}</span>
+            <Tip tip={<span className="bd">{n0(x.army)} mil homens · {x.ships} navios. Força de campo = tropas × qualidade × doutrina{x.player ? '' : ', já mobilizado'}.</span>}>
+              <span className="fc-str">{n0(x.strength)}</span>
+            </Tip>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+  const total = f.mine.expected + f.theirs.expected || 1;
+  return (
+    <div className="forecast">
+      <p className="fc-head">
+        Estimativa: <b className={tone}>{f.label}</b>
+        <span className="small quiet">
+          {' '}
+          · razão de forças {RATIO(f.ratio)} (pior caso {RATIO(f.ratioWorst)})
+        </span>
+      </p>
+      <div className="fc-bar" aria-label={`Sua coalizão ${f.mine.expected} contra ${f.theirs.expected}`}>
+        <span className="fc-mine" style={{ width: `${(f.mine.expected / total) * 100}%` }} />
+        <span className="fc-theirs" />
+      </div>
+      <div className="fc-sides">
+        {side(`Seu lado · ${n0(f.mine.expected)}`, f.attacker)}
+        {side(`Lado inimigo · ${n0(f.theirs.expected)}`, f.defender)}
+      </div>
+      <p className="small">
+        Fronteira: {f.fronts.land ? `${f.fronts.provinces} ${f.fronts.provinces === 1 ? 'província' : 'províncias'} do outro lado, terreno ×${n1(f.fronts.terrain)} para quem defende${f.fronts.fort ? `, fortalezas até nível ${f.fronts.fort}` : ''}` : f.fronts.navalOk ? 'só por desembarque' : 'nenhuma'}.{' '}
+        {f.cb.has ? `Motivo de guerra: sim${f.cb.type ? ` (${f.cb.type})` : ''}.` : 'Sem motivo de guerra'}
+        {f.cb.infamy > 0 ? ` · infâmia +${f.cb.infamy}${f.cb.truce ? ' (rompe trégua)' : ''}.` : ''}
+      </p>
+      {f.notes.map((n, i) => (
+        <p key={i} className="small quiet">
+          {n}
+        </p>
+      ))}
+      <label className="toggle small">
+        <input type="checkbox" checked={mob} onChange={(e) => setMob(e.target.checked)} />
+        <span>Considerar meu exército mobilizado</span>
+      </label>
+      {[...f.attacker, ...f.defender].some((x) => x.chance === 0) && (
+        <button className="link small" onClick={() => setShowOut((v) => !v)}>
+          {showOut ? 'Esconder quem não viria' : 'Mostrar quem tem tratado mas não viria'}
+        </button>
+      )}
+    </div>
   );
 }

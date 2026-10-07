@@ -61,6 +61,11 @@ export function TopBar() {
         )}
       </div>
       <div className="tb-chips">
+        {g.views.wars.filter((w) => w.playerSide).length > 0 && (
+          <button className="chip war-chip" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'military' })} title="Abrir suas guerras (Estado → Militar)">
+            Em guerra ({g.views.wars.filter((w) => w.playerSide).length})
+          </button>
+        )}
         {g.llm.checked && !g.llm.online && (
           <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
             <span className="chip">IA offline</span>

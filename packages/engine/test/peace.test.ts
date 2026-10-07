@@ -104,3 +104,34 @@ describe('total annexation (settings.totalAnnexation)', () => {
     expect(host.state.chronicle.some((e) => e.text.includes('anexa Império Austríaco por inteiro'))).toBe(true);
   });
 });
+
+describe('war forecast', () => {
+  it('matches the real declaration: everyone marked certain joins, nobody marked "não vem" does', () => {
+    for (const [me, target] of [['SAR', 'AUS'], ['PRU', 'DEN'], ['FRA', 'SAR'], ['RUS', 'OTT']] as const) {
+      const host = new GameHost();
+      host.newGame({ seed: `forecast-${me}`, playerState: me });
+      const f = host.warForecast(target)!;
+      expect(f.defender[0].id).toBe(target);
+      expect(f.attacker[0].id).toBe(me);
+      expect(f.ratio).toBeGreaterThan(0);
+      expect(typeof f.label).toBe('string');
+      host.act({ type: 'war.declare', target, goal: { kind: 'conquer', by: me, target } });
+      const w = Object.values(host.state.wars).find((x) => x.attackers.includes(me) && x.defenders.includes(target))!;
+      for (const d of f.defender) {
+        if (d.chance >= 1) expect(w.defenders, `${d.id} (${d.why}) should defend ${target}`).toContain(d.id);
+        if (d.chance === 0) expect(w.defenders).not.toContain(d.id);
+      }
+      for (const a of f.attacker) if (a.chance >= 1 && !a.player) expect(w.attackers).toContain(a.id);
+    }
+  });
+
+  it('a declaration without cause shows the infamy it would cost; mobilizing raises my strength', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'forecast-cb', playerState: 'SAR' });
+    const f = host.warForecast('SWI')!;
+    if (!f.cb.has) expect(f.cb.infamy).toBeGreaterThan(0);
+    const m = host.warForecast('SWI', true)!;
+    expect(m.attacker[0].strength).toBeGreaterThan(f.attacker[0].strength);
+    expect(hashState(host.state)).toBe(hashState(host.state));
+  });
+});

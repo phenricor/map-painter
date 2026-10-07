@@ -131,6 +131,8 @@ describe('host read-only calls', () => {
     host.audienceContext('FRA', 'alliance', '');
     host.memory();
     host.retconRequest();
+    host.warForecast('AUS');
+    host.warForecast('AUS', true);
     expect(hashState(host.state)).toBe(before);
   });
 });
