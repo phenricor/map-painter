@@ -224,3 +224,16 @@ describe('spoils go to whoever can hold them', () => {
     expect(host.state.provinces[far.id].owner).toBe('FRA');
   });
 });
+
+describe('overseas expeditions (setting)', () => {
+  it("off by default: the player's troops do not land overseas in an ally's war; on, they may", async () => {
+    const { host, w } = coalitionWar();
+    const landing = { id: 'f-landing', name: 'Desembarque', attacker: 'SAR', defender: 'AUS', attackerProvinces: [], defenderProvinces: [], attackerPosture: 'attack', defenderPosture: 'hold', naval: true } as never;
+    expect(host.state.settings.overseasExpeditions).toBe(false);
+    const { allocationsForTest } = await import('../src/systems/war');
+    w.fronts.push(landing);
+    expect(allocationsForTest(new Ctx(host.state)).get('SAR')?.get(`${w.id}/f-landing`)).toBe(0);
+    host.state.settings.overseasExpeditions = true;
+    expect(allocationsForTest(new Ctx(host.state)).get('SAR')?.get(`${w.id}/f-landing`)).toBeGreaterThan(0);
+  });
+});

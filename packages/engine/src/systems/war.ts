@@ -445,6 +445,11 @@ function central(pids: string[], ctx: Ctx): string {
 }
 
 /** front allocation: thousands of soldiers each state commits to each of its fronts this month */
+/** Exposed for tests: troops each state sends to each front this month. */
+export function allocationsForTest(ctx: Ctx): Map<StateId, Map<string, number>> {
+  return allocations(ctx);
+}
+
 function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
   const out = new Map<StateId, Map<string, number>>();
   const frontsOf = new Map<StateId, { warId: string; front: Front; enemy: StateId }[]>();
@@ -467,8 +472,15 @@ function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
     const weights = list.map((x) => {
       if (useOrders) return orders[`${x.warId}/${x.front.id}`]?.share ?? 0;
       const e = ctx.s.states[x.enemy];
-      const naval = x.front.naval && x.front.attacker === s ? 0.3 : 1;
-      return Math.max(1, (e?.army.size ?? 1) * (e?.army.quality ?? 30)) * naval;
+      const landing = x.front.naval && x.front.attacker === s;
+      // the player chooses whether its armies join allies' expeditions overseas (Settings); in its own war
+      // (it leads its side) the landing is the war it chose, and the AI always may
+      if (landing && ctx.isPlayer(s) && !ctx.s.settings.overseasExpeditions) {
+        const w = ctx.s.wars[x.warId];
+        const side = w ? sideOf(w, s) : undefined;
+        if (w && side && sideLeader(w, side) !== s) return 0;
+      }
+      return Math.max(1, (e?.army.size ?? 1) * (e?.army.quality ?? 30)) * (landing ? 0.3 : 1);
     });
     const tot = weights.reduce((a, b) => a + b, 0) || 1;
     list.forEach((x, i) => {

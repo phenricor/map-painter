@@ -20,6 +20,7 @@ export const DEFAULT_SETTINGS: Settings = {
   models: { director: 'claude-opus-5-5', audience: 'claude-sonnet-5-5', chronicle: 'claude-opus-5-5', routine: 'claude-haiku-4-5', advisor: 'claude-opus-5-5' },
   economyDetail: 'simple',
   autoWar: false,
+  overseasExpeditions: false,
   showAiAmbitions: false,
   showAiCost: true,
   totalAnnexation: false,

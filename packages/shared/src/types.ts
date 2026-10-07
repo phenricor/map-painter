@@ -255,6 +255,8 @@ export interface Settings {
   models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice; advisor?: ModelChoice };
   economyDetail: 'simple' | 'full';
   autoWar: boolean;
+  /** the automatic allocation may send the player's troops on landings overseas (fronts with no land border) */
+  overseasExpeditions?: boolean;
   showAiAmbitions: boolean;
   showAiCost: boolean;
   /** player may annex a defeated state whole (capital and most land occupied, war score ≥ 90); off by default */
