@@ -68,6 +68,8 @@ interface GameCtx {
   setTheme: (t: Theme) => void;
   dark: boolean;
   save: () => Promise<void>;
+  /** downloads the game as a .json file */
+  exportFile: () => Promise<void>;
   exitToMenu: () => void;
 }
 
@@ -317,16 +319,30 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   useEffect(() => () => inflight.current.forEach((x) => x.ctl.abort()), []);
 
   // ------------------------------------------------------------- save
+  // Saves live in the server's SQLite database (apps/server/src/saves.ts). The browser's storage is only a
+  // fallback for when the server cannot be reached; the JSON file is an export.
+  const postSave = useCallback(
+    async (kind: 'auto' | 'manual', label?: string) => {
+      const file = await engine.save();
+      const r = await fetch('/api/saves', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file, kind, label }) });
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`);
+      return { file, info: (await r.json()) as { id: number; stateName: string; date: string } };
+    },
+    [engine],
+  );
   const autosave = useCallback(async () => {
     try {
-      const s = await engine.save();
-      storageSet('mp.autosave', JSON.stringify(s));
+      await postSave('auto');
     } catch {
-      /* ignore */
+      try {
+        storageSet('mp.autosave', JSON.stringify(await engine.save()));
+      } catch {
+        /* ignore */
+      }
     }
-  }, [engine]);
+  }, [engine, postSave]);
 
-  const save = useCallback(async () => {
+  const exportFile = useCallback(async () => {
     const s = await engine.save();
     const blob = new Blob([JSON.stringify(s)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -336,9 +352,22 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    storageSet('mp.autosave', JSON.stringify(s));
-    toast('Partida salva.', 'good');
-  }, [engine, views.top, toast]);
+  }, [engine, views.top]);
+
+  const save = useCallback(async () => {
+    try {
+      const { info } = await postSave('manual');
+      toast(`Partida salva: ${info.stateName}, ${info.date}.`, 'good');
+    } catch (e) {
+      toast(`Não foi possível salvar no servidor (${(e as Error).message}). Baixando o arquivo da partida.`, 'bad');
+      await exportFile();
+    }
+  }, [postSave, exportFile, toast]);
+
+  const exitToMenu = useCallback(async () => {
+    await autosave();
+    props.onExit();
+  }, [autosave, props.onExit]);
 
   // ------------------------------------------------------------- advance
   const openNextEvent = useCallback((v: Views) => {
@@ -367,7 +396,6 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const r = await engine.advance(1, m === 'until');
           if (r.ticker.length) setTicker((t) => [...t, ...r.ticker].slice(-200));
           last = await refresh();
-          if (last.top.dateShort.month === 1) void autosave();
           if (r.llmRequests.length) handleLlm(r.llmRequests);
           if (stopRef.current || last.top.gameOver) break;
           if (m === 'until' && (r.interrupts.length || last.events.length || last.top.dateShort.month === 1)) break;
@@ -378,6 +406,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       } finally {
         busyRef.current = false;
         setAdvancing(false);
+        void autosave();
         void updateUsage();
         openNextEvent(last);
       }
@@ -462,9 +491,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       setTheme,
       dark,
       save,
-      exitToMenu: props.onExit,
+      exportFile,
+      exitToMenu: () => void exitToMenu(),
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, thinking, waitingLlm, skipLlmWait, toasts, toast, editorSelection, theme, setTheme, dark, save],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, llm, thinking, waitingLlm, skipLlmWait, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

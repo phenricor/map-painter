@@ -1,5 +1,6 @@
 // In-process HTTP tests of the server in fake-LLM mode (fixtures only, no network).
-import { mkdtempSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { gzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeAll, describe, expect, it } from 'vitest';
@@ -89,16 +90,39 @@ describe('server (fake LLM)', () => {
     expect(u.byFn['director.advisor'].calls).toBe(1);
   });
 
-  it('saves round-trip (gzip) and reject path traversal', async () => {
-    const s = await js(post(app, '/api/saves', { name: 'Sardenha 1840', file: host.save() }));
-    expect(s.name).toMatch(/^sardenha-1840-\d{8}-\d{6}$/);
+  it('saves live in SQLite: manual saves add rows, the autosave keeps one row per campaign, legacy files are imported', async () => {
+    // a save from an earlier version, before the database exists
+    const dir = join(process.env.MP_HOME!, 'saves');
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, 'antigo-20260101-120000.mps.gz'), gzipSync(Buffer.from(JSON.stringify(host.save()))));
+
+    const a = await js(post(app, '/api/saves', { file: host.save() }));
+    expect(a).toMatchObject({ kind: 'manual', state: 'SAR', stateName: 'Sardenha-Piemonte', date: 'jan 1840', turn: 0 });
+    const b = await js(post(app, '/api/saves', { file: host.save(), label: 'Antes da guerra' }));
+    expect(b.id).not.toBe(a.id);
+    expect(b.label).toBe('Antes da guerra');
+    const auto1 = await js(post(app, '/api/saves', { file: host.save(), kind: 'auto' }));
+    host.advance(1, false);
+    const auto2 = await js(post(app, '/api/saves', { file: host.save(), kind: 'auto' }));
+    expect(auto2.id).toBe(auto1.id); // overwritten, not added
+    expect(auto2.date).toBe('fev 1840');
+
     const list = await js(app.request('/api/saves'));
-    expect(list[0].name).toBe(s.name);
-    const back = await js(app.request(`/api/saves/${s.name}`));
+    expect(list.filter((x: { kind: string }) => x.kind === 'auto')).toHaveLength(1);
+    expect(list.some((x: { label: string }) => x.label === 'antigo-20260101-120000')).toBe(true);
+    expect(list[0].id).toBe(auto2.id); // most recent first
+    expect(list[0]).not.toHaveProperty('data');
+
+    const back = await js(app.request(`/api/saves/${auto2.id}`));
     const h2 = new GameHost();
     h2.load(back);
     expect(h2.hash()).toBe(host.hash());
+
+    expect((await app.request(`/api/saves/${a.id}`, { method: 'DELETE' })).status).toBe(200);
+    expect((await app.request(`/api/saves/${a.id}`)).status).toBe(404);
     expect((await app.request('/api/saves/..%2F..%2Fetc%2Fpasswd')).status).toBe(404);
+    expect((await post(app, '/api/saves', { file: { nope: 1 } })).status).toBe(400);
+    expect(existsSync(join(process.env.MP_HOME!, 'map-painter.db'))).toBe(true);
   });
 });
 

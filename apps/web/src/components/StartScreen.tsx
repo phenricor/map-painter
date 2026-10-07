@@ -28,6 +28,7 @@ export function StartScreen(props: {
   onStart: (o: StartOptions) => void;
   onLoad: (file: File) => void;
   onContinue?: () => void;
+  onLoadSave: (id: number) => void;
 }) {
   const [sel, setSel] = useState('SAR');
   const [preset, setPreset] = useState(PRESETS[1]);
@@ -122,16 +123,17 @@ export function StartScreen(props: {
               </button>
             </label>
             {props.error && <p className="neg small">{props.error}</p>}
+            <SavedGames busy={props.busy} onLoad={props.onLoadSave} />
             <div className="start-actions">
               <button className="btn primary big" disabled={props.busy || !cur} onClick={() => props.onStart({ playerState: sel, seed: seed.trim() || randomSeed(), preset, name: `${cur?.name ?? sel}, ${seed}` })}>
                 {props.busy ? 'Preparando a Europa…' : `Começar como ${cur?.name ?? sel}`}
               </button>
               <button className="btn" onClick={() => fileRef.current?.click()} disabled={props.busy}>
-                Carregar partida
+                Importar arquivo
               </button>
               {hasAutosave && props.onContinue && (
-                <button className="btn ghost" onClick={props.onContinue} disabled={props.busy}>
-                  Continuar autosave
+                <button className="btn ghost" onClick={props.onContinue} disabled={props.busy} title="Cópia guardada no navegador quando o servidor de saves não respondeu">
+                  Continuar (cópia do navegador)
                 </button>
               )}
               <input
@@ -148,6 +150,90 @@ export function StartScreen(props: {
             </div>
         </footer>
       </section>
+    </div>
+  );
+}
+
+interface SaveInfo {
+  id: number;
+  kind: 'manual' | 'auto';
+  label: string;
+  stateName: string;
+  date: string;
+  updatedAt: string;
+}
+
+function ago(iso: string): string {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (m < 1) return 'agora';
+  if (m < 60) return `há ${m} min`;
+  const h = Math.round(m / 60);
+  if (h < 24) return `há ${h} h`;
+  const d = Math.round(h / 24);
+  return d === 1 ? 'ontem' : `há ${d} dias`;
+}
+
+/** Saves kept in the server's SQLite database, most recent first. */
+function SavedGames(props: { busy: boolean; onLoad: (id: number) => void }) {
+  const [saves, setSaves] = useState<SaveInfo[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [confirm, setConfirm] = useState<number | null>(null);
+  const [all, setAll] = useState(false);
+  const load = () =>
+    fetch('/api/saves')
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((j: SaveInfo[]) => (setSaves(j), setFailed(false)))
+      .catch(() => setFailed(true));
+  useEffect(() => {
+    void load();
+  }, []);
+  if (failed) return <p className="small quiet">Saves indisponíveis: o servidor não respondeu.</p>;
+  if (!saves?.length) return null;
+  const shown = all ? saves : saves.slice(0, 4);
+  return (
+    <div className="saved-games">
+      <p className="small">
+        <b>Partidas salvas</b>
+      </p>
+      <ul>
+        {shown.map((s, i) => (
+          <li key={s.id}>
+            <span className="sg-what">
+              <b>{s.stateName}</b>, {s.date}
+              <span className="small quiet">
+                {' '}
+                · {s.kind === 'auto' ? 'autosave' : s.label === `${s.stateName}, ${s.date}` ? 'salva' : s.label} · {ago(s.updatedAt)}
+              </span>
+            </span>
+            <span className="row gap">
+              <button className={`btn small ${i === 0 ? 'primary' : ''}`} disabled={props.busy} onClick={() => props.onLoad(s.id)}>
+                {i === 0 ? 'Continuar' : 'Carregar'}
+              </button>
+              {confirm === s.id ? (
+                <button
+                  className="btn small danger"
+                  onClick={async () => {
+                    await fetch(`/api/saves/${s.id}`, { method: 'DELETE' }).catch(() => undefined);
+                    setConfirm(null);
+                    void load();
+                  }}
+                >
+                  Apagar mesmo
+                </button>
+              ) : (
+                <button className="btn small ghost" onClick={() => setConfirm(s.id)} aria-label={`Apagar ${s.stateName}, ${s.date}`}>
+                  Apagar
+                </button>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {saves.length > 4 && (
+        <button className="link small" onClick={() => setAll((x) => !x)}>
+          {all ? 'Mostrar menos' : `Ver todas (${saves.length})`}
+        </button>
+      )}
     </div>
   );
 }

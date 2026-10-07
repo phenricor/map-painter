@@ -208,6 +208,9 @@ function BottomBar() {
             <button role="menuitem" onClick={() => (close(), void g.save())}>
               Salvar
             </button>
+            <button role="menuitem" onClick={() => (close(), void g.exportFile())}>
+              Exportar arquivo
+            </button>
           </div>
         </div>
       )}

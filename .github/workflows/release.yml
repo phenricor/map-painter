@@ -35,7 +35,7 @@ jobs:
       - if: steps.v.outputs.skip == 'false'
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22.x'
           cache: pnpm
       - if: steps.v.outputs.skip == 'false'
         run: pnpm install --frozen-lockfile

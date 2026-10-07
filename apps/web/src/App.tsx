@@ -88,6 +88,15 @@ export function App() {
       setError(`Arquivo de partida inválido: ${(e as Error).message}`);
     }
   };
+  const loadSave = async (id: number) => {
+    try {
+      const r = await fetch(`/api/saves/${id}`);
+      if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+      await loadJson(await r.json());
+    } catch (e) {
+      setError(`Não foi possível abrir o save: ${(e as Error).message}`);
+    }
+  };
   const cont = () => {
     const s = storageGet('mp.autosave');
     if (s) void loadJson(JSON.parse(s));
@@ -106,7 +115,7 @@ export function App() {
       </div>
     );
   if (phase.kind === 'start')
-    return <StartScreen geo={geo} map={menuMap} playable={playable} dark={dark} busy={busy} error={error} onStart={start} onLoad={load} onContinue={cont} />;
+    return <StartScreen geo={geo} map={menuMap} playable={playable} dark={dark} busy={busy} error={error} onStart={start} onLoad={load} onContinue={cont} onLoadSave={(id) => void loadSave(id)} />;
   return (
     <GameProvider key={phase.n} engine={engine} initial={phase.views} playable={phase.playable} onExit={exit}>
       <Game geo={geo} />

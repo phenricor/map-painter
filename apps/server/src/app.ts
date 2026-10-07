@@ -24,7 +24,7 @@ import {
   type LlmBackend,
 } from '@mp/llm';
 import { appendFeatureRequest, appendUsage, ClaudeCliBackend, featureRequestsPath, loadFixtures, readFeatureRequests, readUsage } from '@mp/llm/node';
-import { listSaves, readSave, writeSave } from './saves';
+import { deleteSave, listSaves, readSave, writeSave } from './saves';
 
 export const VERSION = process.env.MP_VERSION ?? '0.1.0';
 
@@ -222,18 +222,38 @@ export function createApp(opts: AppOptions = {}) {
   app.get('/api/feedback', (c) => c.json(readFeatureRequests()));
 
   // ------------------------------------------------------------------ saves
-  app.get('/api/saves', (c) => c.json(listSaves()));
-  app.post('/api/saves', async (c) => {
-    const b = await body(c);
+  const savesError = (c: Context, e: unknown) => c.json({ error: 'saves', message: (e as Error).message }, 500);
+  app.get('/api/saves', (c) => {
     try {
-      return c.json(writeSave(String(b.name ?? 'partida'), b.file));
+      return c.json(listSaves());
     } catch (e) {
-      return c.json({ error: 'bad_request', message: (e as Error).message }, 400);
+      return savesError(c, e);
     }
   });
-  app.get('/api/saves/:name', (c) => {
-    const s = readSave(c.req.param('name'));
-    return s === null ? c.json({ error: 'not_found' }, 404) : c.json(s as object);
+  app.post('/api/saves', async (c) => {
+    const b = await body(c);
+    if (!b.file || typeof b.file !== 'object') return c.json({ error: 'bad_request', message: 'save sem conteúdo' }, 400);
+    try {
+      return c.json(writeSave(b.file, { kind: b.kind === 'auto' ? 'auto' : 'manual', label: typeof b.label === 'string' ? b.label : undefined }));
+    } catch (e) {
+      const m = (e as Error).message;
+      return /save sem/.test(m) ? c.json({ error: 'bad_request', message: m }, 400) : savesError(c, e);
+    }
+  });
+  app.get('/api/saves/:id', (c) => {
+    try {
+      const s = readSave(Number(c.req.param('id')));
+      return s === null ? c.json({ error: 'not_found' }, 404) : c.json(s as object);
+    } catch (e) {
+      return savesError(c, e);
+    }
+  });
+  app.delete('/api/saves/:id', (c) => {
+    try {
+      return deleteSave(Number(c.req.param('id'))) ? c.json({ ok: true }) : c.json({ error: 'not_found' }, 404);
+    } catch (e) {
+      return savesError(c, e);
+    }
   });
 
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));

@@ -4,7 +4,7 @@ Grand strategy pessoal na Europa de 1840–1914, no espírito de Victoria II e E
 
 ## Baixar e jogar (sem clonar o repositório)
 
-1. Instale o [Node.js 22 ou mais novo](https://nodejs.org).
+1. Instale o [Node.js 22.13 ou mais novo](https://nodejs.org) (os saves usam o SQLite embutido no Node).
 2. Baixe o `.zip` (ou `.tar.gz`) da versão mais recente em [Releases](https://github.com/phenricor/map-painter/releases/latest) e descompacte.
 3. Rode `./start.sh` (macOS/Linux) ou dê dois cliques em `start.cmd` (Windows) e abra http://localhost:8787.
 
@@ -12,7 +12,7 @@ Para ligar a IA, defina antes `ANTHROPIC_API_KEY=sk-ant-...` (API) ou `MP_LLM_BA
 
 ## Requisitos (para desenvolver)
 
-- Node 22+ e pnpm 10 (`corepack enable`)
+- Node 22.13+ e pnpm 10 (`corepack enable`)
 - Opcional: uma chave da API da Anthropic **ou** o Claude Code logado na sua assinatura, para as funções de IA
 - Opcional (só para regenerar o mapa): Python 3.11+ com `shapely`, `pyproj` e `numpy`
 
@@ -44,7 +44,11 @@ A porta muda com `PORT=…`. Depois de atualizar o código (`git pull`), rode `p
 | Respostas gravadas | `MP_FAKE_LLM=1 pnpm server` | testa a interface das funções de IA sem gastar nada |
 | Offline | `pnpm server` sem chave | o jogo inteiro funciona com eventos roteirizados e o Diretor de reserva do motor |
 
-Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para :8787). Saves e o registro de custo ficam em `~/.map-painter/`. No celular, abra o endereço do servidor na rede local e use "Adicionar à tela inicial": a interface muda para folhas, barra inferior e gestos (pinça, toque duplo, toque longo).
+Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para :8787).
+
+**Saves:** ficam num banco SQLite em `~/.map-painter/map-painter.db` (o `node:sqlite` embutido no Node; nada a instalar). O jogo grava um autosave por campanha a cada avanço do tempo e ao voltar ao menu; "Salvar" cria uma entrada nova. A tela inicial lista as partidas salvas para continuar, carregar ou apagar. "Exportar arquivo" (Configurações ou menu) baixa a partida em `.json`, que "Importar arquivo" abre em qualquer computador. `MP_DB` muda o caminho do banco; saves antigos em `~/.map-painter/saves/*.mps.gz` são importados na primeira abertura. O registro de custo da IA também fica em `~/.map-painter/`.
+
+No celular, abra o endereço do servidor na rede local e use "Adicionar à tela inicial": a interface muda para folhas, barra inferior e gestos (pinça, toque duplo, toque longo).
 
 ## Como jogar
 

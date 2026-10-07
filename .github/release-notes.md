@@ -1,7 +1,7 @@
 Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modules`.
 
 ## Como rodar
-1. Instale o [Node.js 22 ou mais novo](https://nodejs.org).
+1. Instale o [Node.js 22.13 ou mais novo](https://nodejs.org).
 2. Baixe `map-painter-v….zip` (ou `.tar.gz`) em "Assets" abaixo e descompacte.
 3. macOS/Linux: `./start.sh` · Windows: dois cliques em `start.cmd`.
 4. Abra http://localhost:8787 (no celular, o endereço do computador na rede local).

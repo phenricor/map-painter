@@ -1,5 +1,5 @@
 // Builds a self-contained release: one bundled server file + the compiled web app + LLM fixtures + launchers.
-// Runs with Node 22+ only — no clone, no pnpm, no node_modules. Usage: pnpm release [version]
+// Runs with Node 22.13+ only (node:sqlite for the saves) — no clone, no pnpm, no node_modules. Usage: pnpm release [version]
 //   → release/map-painter-v<version>/ and release/map-painter-v<version>.zip / .tar.gz
 import { build } from 'esbuild';
 import { execFileSync } from 'node:child_process';
@@ -56,7 +56,7 @@ writeFileSync(
   join(out, 'LEIA-ME.md'),
   `# map-painter v${version}
 
-Grand strategy na Europa de 1840–1914. Esta pasta já tem tudo compilado: só precisa do **Node 22 ou mais novo** (https://nodejs.org).
+Grand strategy na Europa de 1840–1914. Esta pasta já tem tudo compilado: só precisa do **Node 22.13 ou mais novo** (https://nodejs.org) — os saves usam o SQLite que já vem dentro do Node.
 
 ## Rodar
 
@@ -78,7 +78,7 @@ No Windows, defina a variável antes: \`set ANTHROPIC_API_KEY=sk-ant-...\` e dep
 
 ## Onde ficam os dados
 
-\`~/.map-painter/\`: registro de custo da IA (\`usage.jsonl\`), sugestões de recurso (\`feature-requests.jsonl\`). A porta muda com \`PORT\`. Código-fonte e documentação: https://github.com/phenricor/map-painter
+\`~/.map-painter/\`: as partidas salvas ficam num banco SQLite (\`map-painter.db\`; o autosave é feito a cada avanço do tempo e há um por campanha), mais o registro de custo da IA (\`usage.jsonl\`) e as sugestões de recurso (\`feature-requests.jsonl\`). Copiar o \`map-painter.db\` leva todas as partidas para outro computador; \`MP_DB\` muda o caminho. A porta muda com \`PORT\`. Código-fonte e documentação: https://github.com/phenricor/map-painter
 `,
 );
 
