@@ -32,6 +32,16 @@ function fixtureState(f: Fixture): string | undefined {
   return r?.context?.state ?? r?.context?.target ?? (r?.payload?.briefing?.dynamic ? promptState(r.payload.briefing.dynamic) : undefined);
 }
 
+/** Simulated latency for UI tests: MP_FAKE_LLM_DELAY="director.propose:8000,audience:500" (ms per fn). */
+async function fakeDelay(fn: string): Promise<void> {
+  const spec = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env?.MP_FAKE_LLM_DELAY;
+  if (!spec) return;
+  for (const part of spec.split(',')) {
+    const [f, ms] = part.split(':');
+    if (f?.trim() === fn && Number(ms) > 0) await new Promise((r) => setTimeout(r, Number(ms)));
+  }
+}
+
 export class FakeBackend implements LlmBackend {
   readonly kind = 'fake' as const;
   private counters = new Map<string, number>();
@@ -46,6 +56,7 @@ export class FakeBackend implements LlmBackend {
   }
 
   async call(spec: CallSpec): Promise<RawResult> {
+    await fakeDelay(spec.fn);
     const all = this.candidates(spec.fn);
     if (!all.length) throw new LlmCallError('no_fixture', `nenhuma fixture válida para ${spec.fn}`);
     const text = spec.prompt.messages.map((m) => m.content).join('\n');

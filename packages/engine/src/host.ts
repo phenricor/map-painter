@@ -8,7 +8,8 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
-import { clampReplyDelta, concessionsValue } from './systems/audience';
+import { audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
+import { TREATY_PT } from './rules/describe';
 import type { Concession, DiploActionKind } from '@mp/shared';
 import { acceptance, provincePrice } from './systems/diplomacy';
 import { compileCondition, DslError } from './rules/compile';
@@ -209,7 +210,15 @@ export class GameHost {
   // ------------------------------------------------------------ audiences (docs/05)
   audienceScore(target: StateId, topic: DiploActionKind, params: Record<string, unknown> = {}) {
     const a = acceptance(new Ctx(this.state), this.state.meta.playerState, target, topic, params);
-    return { S: a.S, T: a.T, parts: a.parts, impossible: !!a.impossible };
+    return { S: a.S, T: a.T, parts: a.parts, impossible: !!a.impossible, reason: a.impossible ? a.reason : undefined };
+  }
+  /** Agendas that make sense with `target` now (and why the others do not). */
+  audienceTopics(target: StateId) {
+    return audienceTopics(new Ctx(this.state), target);
+  }
+  /** Each ask on its own: what it is worth, or why it cannot be given. */
+  concessionsCheck(target: StateId, concessions: Concession[]) {
+    return concessionsCheck(new Ctx(this.state), target, concessions);
   }
   /** What a set of concessions is worth to `target` (bonus to S), or why one of them is invalid. */
   concessionsValue(target: StateId, concessions: Concession[]) {
@@ -255,6 +264,8 @@ export class GameHost {
       S: acc.S,
       T: acc.T,
       position: positionLabel(acc.S, acc.T),
+      topicBlocked: acc.impossible ? acc.reason ?? 'Inegociável.' : undefined,
+      ties: tiesBetween(ctx, player, target),
       relations: Math.round(ctx.relation(player, target)),
       attitude: att.attitude,
       interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
@@ -300,4 +311,20 @@ export class GameHost {
     }
     return { ok: errors.length === 0, errors };
   }
+}
+
+/** What already binds the two states, in words, so the interlocutor does not ask for what exists. */
+function tiesBetween(ctx: Ctx, a: StateId, b: StateId): string[] {
+  const out: string[] = [];
+  for (const t of ctx.s.diplomacy.treaties) {
+    if (!t.members.includes(a) || !t.members.includes(b)) continue;
+    out.push(t.name ? `${TREATY_PT[t.type] ?? t.type} (${t.name})` : TREATY_PT[t.type] ?? t.type);
+  }
+  for (const [x, y] of [[a, b], [b, a]] as const) {
+    if (ctx.s.states[x]?.overlord === y) out.push(`${ctx.stateName(x)} é vassalo de ${ctx.stateName(y)}`);
+    const u = ctx.s.diplomacy.treaties.find((t) => t.type === 'customs_union' && t.members.includes(x) && !t.members.includes(y));
+    if (u) out.push(`${ctx.stateName(x)} está na ${u.name ?? 'união aduaneira'}`);
+  }
+  if (ctx.atWarWith(a, b)) out.push('em guerra entre si');
+  return [...new Set(out)];
 }

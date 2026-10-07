@@ -1,7 +1,8 @@
 // Conversational diplomacy bands (docs/05 § 2): the LLM proposes a bounded delta; the engine clamps and decides.
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@mp/shared';
-import { Ctx, clampReplyDelta, applyAudience, audienceAvailable, stepInPlace, GameHost } from '../src/index';
+import { Ctx, clampReplyDelta, applyAudience, audienceAvailable, stepInPlace, GameHost, addTreaty } from '../src/index';
+import { audienceTopics, concessionsCheck } from '../src/systems/audience';
 import { fresh } from './helpers';
 
 const P = 'SAR';
@@ -120,5 +121,44 @@ describe('audience.apply', () => {
     const score = host.audienceScore(T, 'alliance');
     expect(typeof score.S).toBe('number');
     expect(typeof score.T).toBe('number');
+  });
+});
+
+describe('audience agendas and asks (what can actually be negotiated)', () => {
+  it('independence is only an agenda for a vassal with its overlord; an existing union is off the table', () => {
+    const { s, ctx } = setup();
+    const topics = (t: string) => audienceTopics(ctx, t);
+    expect(topics('TUS').map((x) => x.id)).not.toContain('request_independence');
+    addTreaty(ctx, 'customs_union', ['SAR', 'TUS'], undefined, 'Lega doganale', 'SAR');
+    const cu = topics('TUS').find((x) => x.id === 'customs_union')!;
+    expect(cu.ok).toBe(false);
+    expect(cu.reason).toMatch(/união aduaneira/);
+    s.states.SAR.overlord = 'AUS';
+    expect(topics('AUS').map((x) => x.id)).toContain('request_independence');
+  });
+
+  it('each ask is checked on its own, with reasons in Portuguese (no raw ids)', () => {
+    const { ctx } = setup();
+    addTreaty(ctx, 'customs_union', ['SAR', 'TUS'], undefined, 'Lega doganale', 'SAR');
+    const r = concessionsCheck(ctx, 'TUS', [
+      { kind: 'treaty', type: 'customs_union' },
+      { kind: 'treaty', type: 'non_aggression' },
+    ]);
+    expect(r[0].invalid).toMatch(/já estão na mesma união aduaneira/);
+    expect(r[0].invalid).not.toMatch(/customs_union/);
+    expect(r[1].invalid).toBeUndefined();
+    expect(r[1].value).toBeGreaterThan(0);
+    // a union not yet shared is a valid ask: the player joins the interlocutor's union
+    const r2 = concessionsCheck(ctx, 'MOD', [{ kind: 'treaty', type: 'customs_union' }]);
+    expect(r2[0].invalid).toBeUndefined();
+  });
+
+  it('the audience context tells the interlocutor what already binds the two states', () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'audience-ties', playerState: P });
+    addTreaty(new Ctx(h.state), 'customs_union', ['SAR', 'TUS'], undefined, 'Lega doganale', 'SAR');
+    const c = h.audienceContext('TUS', 'customs_union', h.state.states.TUS.ruler);
+    expect(c.ties.join(' ')).toMatch(/união aduaneira/);
+    expect(c.topicBlocked).toMatch(/união aduaneira/);
   });
 });
