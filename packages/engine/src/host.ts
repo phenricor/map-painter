@@ -13,7 +13,11 @@ import type { DiploActionKind } from '@mp/shared';
 import { acceptance } from './systems/diplomacy';
 import { compileCondition, DslError } from './rules/compile';
 import { worldIndex } from './director/validate';
-import { buildBriefing } from './director/briefing';
+import { buildBriefing, anchorIds } from './director/briefing';
+import { attitude } from './systems/diplomacy';
+import { positionLabel } from './systems/audience';
+import { DIPLO_ACTION_PT } from './views';
+import { ageAt, formatDatePt } from '@mp/shared';
 
 export interface AdvanceResult {
   months: number;
@@ -147,6 +151,62 @@ export class GameHost {
   }
   usedArguments(target: StateId): string[] {
     return this.state.audiences.used[`${this.state.meta.playerState}:${target}`] ?? [];
+  }
+
+  /** Everything the audience prompt needs (docs/05, PROMPTS.md § 2), built deterministically by the engine. */
+  audienceContext(target: StateId, topic: DiploActionKind, characterId: string) {
+    const ctx = new Ctx(this.state);
+    const s = this.state;
+    const player = s.meta.playerState;
+    const ch = s.characters[characterId];
+    const st = s.states[target];
+    const acc = acceptance(ctx, player, target, topic);
+    const amb = s.ambitions.ai[target];
+    const att = attitude(ctx, target, player);
+    return {
+      date: formatDatePt(s.meta.date),
+      year: s.meta.date.year,
+      player,
+      playerName: s.states[player]?.name ?? player,
+      playerGovernment: s.states[player]?.government,
+      target,
+      targetName: st?.name ?? target,
+      topic,
+      topicName: DIPLO_ACTION_PT[topic] ?? topic,
+      character: ch
+        ? { id: ch.id, name: ch.name, role: ch.role, title: ch.title, persona: ch.persona, traits: ch.traits, ideology: ch.ideology, age: ageAt(ch.born, s.meta.date) }
+        : undefined,
+      S: acc.S,
+      T: acc.T,
+      position: positionLabel(acc.S, acc.T),
+      relations: Math.round(ctx.relation(player, target)),
+      attitude: att.attitude,
+      interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
+      memory: (ch?.memory ?? []).filter((m) => m.withState === player).slice(-10).map((m) => `${formatDatePt(m.date)} (${m.kind}): ${m.summary}`),
+      usedArguments: this.usedArguments(target),
+      provinces: ctx.provincesOf(target).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
+      playerProvinces: ctx.provincesOf(player).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
+      model: s.settings.models.audience,
+    };
+  }
+
+  /** Context for compiling a free-text ambition (docs/04 § 2, PROMPTS.md § 1.2). */
+  compileContext(text: string) {
+    const b = this.briefing();
+    const s = this.state;
+    const ctx = new Ctx(s);
+    const player = s.meta.playerState;
+    return {
+      text,
+      state: player,
+      stateName: s.states[player]?.name ?? player,
+      date: formatDatePt(s.meta.date),
+      dateShort: { ...s.meta.date },
+      worldSummary: b.stable,
+      anchors: anchorIds(ctx, player),
+      nations: ctx.content.nations.map((n) => ({ id: n.id, name: n.name, formable: n.formable })),
+      model: s.settings.models.director,
+    };
   }
 
   /** Validates a player-written or LLM-compiled ambition (DSL compile, docs/04 § 2). */

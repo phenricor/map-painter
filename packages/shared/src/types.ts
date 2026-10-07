@@ -840,6 +840,7 @@ export type PlayerAction =
   | { type: 'colony.claim'; colony: ColonyId }
   | { type: 'chronicle.prose'; year: number; prose: string }
   | { type: 'llm.timeout'; requestId: string }
+  | { type: 'llm.available'; on: boolean }
   | { type: 'noop' };
 
 export type PeaceTerm =

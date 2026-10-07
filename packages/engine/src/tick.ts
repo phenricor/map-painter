@@ -227,6 +227,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       ch.prose = String(a.prose).slice(0, 12000);
       return ok(a.type, `Capítulo de ${a.year} escrito.`);
     }
+    case 'llm.available':
+      if (a.on) s.worldFlags.llm_available = true;
+      else delete s.worldFlags.llm_available;
+      return ok(a.type, a.on ? 'IA conectada.' : 'IA desligada.');
     case 'llm.timeout': {
       const pending = s.worldFlags.director_pending as string | undefined;
       if (pending?.startsWith(a.requestId)) s.worldFlags.director_pending = `${a.requestId}@-99`;
