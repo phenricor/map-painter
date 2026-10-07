@@ -1,8 +1,9 @@
 // Director prompts (PROMPTS.md § 1, § 1.1). pt-BR as written in the docs.
 import { conditionGrammar, effectsVocabulary } from './vocab';
+import { MEMORY_OUTPUT, memoryInstruction } from './memory';
 import { EPHEMERAL, dateFromBriefing, type BriefingLike, type BuiltPrompt, type SystemBlock } from './types';
 
-export const PROMPT_VERSION = 'director.system/v1+director.turn/v1';
+export const PROMPT_VERSION = 'director.system/v2+director.turn/v1';
 
 const GOOD_EXAMPLE = `{
   "opportunities": [{
@@ -36,7 +37,8 @@ const OUTPUT_FORMAT = `Saída (salvo instrução contrária no pedido): um objet
 - twists?: no máximo 1 item com kind:"twist" e exatamente 1 escolha
 - characters?: até 2 { spec: { id "CHAR_*", name, state, role, traits, ideology, culture, religion, persona, age }, reason }
 - aiNudges?: até 1 { state, ambition (id de uma ambição existente daquele Estado), reason }
-- notes?: observação curta para o registro (não aparece ao jogador)`;
+- notes?: observação curta para o registro (não aparece ao jogador)
+${MEMORY_OUTPUT}`;
 
 /** director.system v1 (stable across the whole game → prompt cache). */
 export function directorSystemText(resistance: number): string {
@@ -67,6 +69,8 @@ ${GOOD_WHY}
 
 [EXEMPLOS DE PROPOSTAS MÁS]
 ${BAD_EXAMPLES}
+
+${memoryInstruction('"world", "thread", "state:<id>" ou "character:<id>"')}
 
 [FORMATO DE SAÍDA]
 ${OUTPUT_FORMAT}`;

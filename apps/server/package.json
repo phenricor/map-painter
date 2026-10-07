@@ -6,7 +6,8 @@
   "scripts": {
     "start": "tsx src/main.ts",
     "dev": "tsx watch src/main.ts",
-    "start:fake": "MP_FAKE_LLM=1 tsx src/main.ts"
+    "start:fake": "MP_FAKE_LLM=1 tsx src/main.ts",
+    "start:claude": "MP_LLM_BACKEND=claude-cli tsx src/main.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.19.5",

@@ -59,6 +59,14 @@ const TreatyEnum = z.enum(TREATY_TYPES as [string, ...string[]]);
 const ReformEnum = z.enum(REFORM_IDS as [string, ...string[]]);
 const GameDate = z.strictObject({ year: z.number().int().min(1800).max(2000), month: z.number().int().min(1).max(12) });
 
+// ---------------------------------------------------------------- campaign memory
+/** A note the model wants remembered in later (stateless) calls; the engine validates scope ids and caps. */
+export const MemoryNoteSchema = z.strictObject({
+  scope: z.string().regex(/^(world|thread|state:[A-Za-z0-9_]+|character:[A-Za-z0-9_.-]+)$/, 'scope: world | thread | state:<id> | character:<id>'),
+  text: z.string().min(1).max(280),
+});
+const MemoryList = z.array(MemoryNoteSchema).max(3);
+
 // ---------------------------------------------------------------- Director proposal (docs/04 § 8.1)
 export const ProposalChoiceSchema = z.strictObject({
   id: z.string().min(1).max(40),
@@ -85,6 +93,7 @@ export const DirectorProposalSchema = z.strictObject({
   characters: z.array(z.strictObject({ spec: Spec, reason: z.string().optional() })).max(2).optional(),
   aiNudges: z.array(z.strictObject({ state: z.string(), ambition: z.string(), reason: z.string().min(1) })).max(1).optional(),
   notes: z.string().optional(),
+  memory: MemoryList.optional(),
 });
 export type DirectorProposalOut = z.infer<typeof DirectorProposalSchema>;
 
@@ -137,6 +146,7 @@ export const AudienceReplySchema = z.strictObject({
   mood: MoodEnum,
   promiseDetected: z.strictObject({ summary: z.string().min(1), condition: DslExpr.optional() }).optional(),
   argumentTags: z.array(z.string().max(60)).max(6),
+  memory: MemoryList.optional(),
 });
 export type AudienceReply = z.infer<typeof AudienceReplySchema>;
 
@@ -144,6 +154,7 @@ export type AudienceReply = z.infer<typeof AudienceReplySchema>;
 export const ChapterSchema = z.strictObject({
   title: z.string().min(1).max(120),
   prose: z.string().min(1).refine((t) => wordCount(t) <= 1100, { message: 'capítulo longo demais' }),
+  memory: MemoryList.optional(),
 });
 export type Chapter = z.infer<typeof ChapterSchema>;
 

@@ -9,7 +9,7 @@ import { computeEconomy } from '../systems/economy';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export const DEFAULT_SETTINGS: Settings = {
   resistance: 50,
@@ -301,6 +301,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
       revolutionsByYear: {},
     },
     audiences: { used: {}, yearlyDelta: {}, lastTurn: {}, sOffsets: {} },
+    memory: { notes: [], seq: 0 },
   };
 
   // exterior ------------------------------------------------------------------

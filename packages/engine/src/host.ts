@@ -17,6 +17,7 @@ import { buildBriefing, anchorIds } from './director/briefing';
 import { attitude } from './systems/diplomacy';
 import { positionLabel } from './systems/audience';
 import { DIPLO_ACTION_PT } from './views';
+import { memoryBlock, scopeLabel } from './systems/memory';
 import { ageAt, formatDatePt } from '@mp/shared';
 
 export interface AdvanceResult {
@@ -141,6 +142,12 @@ export class GameHost {
     return buildBriefing(new Ctx(this.state), Math.max(0, this.state.meta.turn - 6));
   }
 
+  /** Campaign memory notes, newest first (Diary → Memória). */
+  memory() {
+    const ctx = new Ctx(this.state);
+    return [...(this.state.memory?.notes ?? [])].reverse().map((n) => ({ ...n, scopeLabel: scopeLabel(ctx, n.scope) }));
+  }
+
   // ------------------------------------------------------------ audiences (docs/05)
   audienceScore(target: StateId, topic: DiploActionKind) {
     const a = acceptance(new Ctx(this.state), this.state.meta.playerState, target, topic);
@@ -184,6 +191,7 @@ export class GameHost {
       interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
       memory: (ch?.memory ?? []).filter((m) => m.withState === player).slice(-10).map((m) => `${formatDatePt(m.date)} (${m.kind}): ${m.summary}`),
       usedArguments: this.usedArguments(target),
+      campaignMemory: memoryBlock(ctx, [...(ch ? [`character:${ch.id}`] : []), `state:${target}`, `state:${player}`, 'thread'], 5),
       provinces: ctx.provincesOf(target).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
       playerProvinces: ctx.provincesOf(player).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
       model: s.settings.models.audience,

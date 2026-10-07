@@ -31,3 +31,4 @@ export * from './views';
 export * from './host';
 export * from './systems/characters';
 export * from './systems/exterior';
+export * from './systems/memory';

@@ -16,6 +16,8 @@ pnpm build                                  # compila a interface (apps/web/dist
 ANTHROPIC_API_KEY=sk-ant-... pnpm server    # abre em http://localhost:8787
 ```
 
+Para usar a sua assinatura do Claude em vez de uma chave da API, com o Claude Code instalado e logado: `pnpm build && pnpm server:claude` (detalhes em [`apps/server/README.md`](apps/server/README.md)).
+
 Sem a chave o jogo funciona inteiro em **modo offline**: eventos roteirizados, geradores e o Diretor de fallback do motor. Para testar a interface das funções de IA sem gastar nada: `MP_FAKE_LLM=1 pnpm server` (respostas gravadas).
 
 Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para o servidor em :8787).

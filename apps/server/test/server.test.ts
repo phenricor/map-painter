@@ -86,6 +86,17 @@ describe('server (fake LLM)', () => {
   });
 });
 
+describe('subscription backend', () => {
+  it('claudeCli → health mode "claude-cli" (the CLI is only spawned on an LLM call)', async () => {
+    const prev = process.env.MP_HOME;
+    process.env.MP_HOME = mkdtempSync(join(tmpdir(), 'mp-home-'));
+    const { app, mode } = createApp({ claudeCli: true, webDist: '/nonexistent' });
+    expect(mode).toBe('claude-cli');
+    expect(await js(app.request('/api/health'))).toMatchObject({ llm: true, mode: 'claude-cli' });
+    process.env.MP_HOME = prev;
+  });
+});
+
 describe('server failures', () => {
   it('no backend → 503 on LLM endpoints, health llm:false', async () => {
     const { app } = createApp({ backend: null, webDist: '/nonexistent' });

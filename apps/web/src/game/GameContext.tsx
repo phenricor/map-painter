@@ -238,13 +238,13 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
             body: JSON.stringify({ request: req }),
           });
           if (!r.ok) throw new Error(String(r.status));
-          const j = (await r.json()) as { proposal?: unknown; prose?: string; result?: unknown };
+          const j = (await r.json()) as { proposal?: unknown; prose?: string; result?: unknown; memory?: { scope: string; text: string }[] };
           if (req.fn === 'director.propose') {
             await engine.act({ type: 'director.proposal', requestId: req.id, proposal: j.proposal ?? j.result ?? j });
           } else if (req.fn === 'chronicle.chapter') {
             const year = Number((req.payload as { year?: number }).year ?? views.top.dateShort.year - 1);
             const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
-            if (prose) await engine.act({ type: 'chronicle.prose', year, prose });
+            if (prose) await engine.act({ type: 'chronicle.prose', year, prose, memory: Array.isArray(j.memory) ? j.memory : undefined });
           }
         } catch {
           await engine.act({ type: 'llm.timeout', requestId: req.id });

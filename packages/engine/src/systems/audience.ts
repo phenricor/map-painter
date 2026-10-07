@@ -2,6 +2,7 @@
 // INVARIANT: the LLM never decides acceptance; it only proposes a bounded delta that the engine clamps.
 import type { CharacterId, DiploActionKind, MemoryEntry, PlayerAction, StateId } from '@mp/shared';
 import { addMonths, compareDates, sortedIds } from '@mp/shared';
+import { addMemoryNotes } from './memory';
 import type { Ctx } from '../ctx';
 import { acceptance } from './diplomacy';
 import { evaluate } from '../rules/evaluate';
@@ -115,6 +116,11 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
         deadline: addMonths(ctx.date, 24),
       });
     }
+  }
+  // what the interlocutor wants remembered: only about itself, the two states or open threads
+  if (a.memory?.length) {
+    const ok = new Set([`state:${target}`, `state:${ctx.player}`, 'thread', ...(a.characterId ? [`character:${a.characterId}`] : [])]);
+    addMemoryNotes(ctx, a.memory, 'audience', { allowedScopes: (sc) => ok.has(sc) });
   }
   const acc = acceptance(ctx, ctx.player, target, a.topic);
   return { action: a.type, ok: true, text: `Posição de ${ctx.stateName(target)}: ${acc.S}/${acc.T >= 999 ? '∞' : acc.T} (${positionLabel(acc.S, acc.T)}).` };

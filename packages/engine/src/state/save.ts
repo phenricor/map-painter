@@ -22,6 +22,12 @@ const MIGRATIONS: Record<number, Migration> = {
     audiences: (s as { audiences?: unknown }).audiences ?? { used: {}, yearlyDelta: {}, lastTurn: {}, sOffsets: {} },
     meta: { ...(s.meta as object), version: 1 },
   }),
+  // 1 → 2: campaign memory
+  1: (s) => ({
+    ...s,
+    memory: (s as { memory?: unknown }).memory ?? { notes: [], seq: 0 },
+    meta: { ...(s.meta as object), version: 2 },
+  }),
 };
 
 export function serialize(state: GameState): SaveFile {

@@ -1921,6 +1921,48 @@ input[type='color'] {
   gap: 18px;
 }
 
+/* campaign memory */
+.memory {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 68ch;
+}
+.memory-add {
+  align-items: flex-end;
+}
+.memory-add .grow {
+  flex: 1;
+  min-width: 0;
+}
+.memory-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.memory-list li {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.memory-list li > div {
+  min-width: 0;
+}
+.memory-list li p {
+  margin: 2px 0 0;
+  font-family: var(--serif);
+  font-size: 1.05rem;
+}
+.memory-list li.pinned p::before {
+  content: '◆ ';
+  color: var(--gilt);
+}
+
 /* settings */
 .slider {
   display: flex;

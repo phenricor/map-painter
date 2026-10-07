@@ -19,6 +19,7 @@ import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './sy
 import { applyAudience, promisesMonthly } from './systems/audience';
 import { applyEditorOp } from './systems/editor';
 import { chronicleYearly } from './systems/chronicle';
+import { addMemoryNotes, forgetMemory } from './systems/memory';
 
 export interface ActionResult {
   action: PlayerAction['type'];
@@ -225,8 +226,17 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const ch = s.chronicle.find((e) => e.kind === 'chapter' && e.date.year === a.year);
       if (!ch) return fail(a.type, 'Capítulo inexistente.');
       ch.prose = String(a.prose).slice(0, 12000);
+      if (a.memory?.length) addMemoryNotes(ctx, a.memory, 'chronicle', { allowedScopes: (sc) => sc === 'world' || sc === 'thread' || sc.startsWith('state:') });
       return ok(a.type, `Capítulo de ${a.year} escrito.`);
     }
+    case 'memory.note': {
+      const src = a.source && a.source !== 'engine' ? a.source : 'player';
+      const r = addMemoryNotes(ctx, a.notes, src, { pinned: src === 'player' && !!a.pinned });
+      if (!r.added.length) return fail(a.type, r.rejected[0] ?? 'Nada a registrar.');
+      return ok(a.type, r.added.length === 1 ? 'Nota registrada na memória da campanha.' : `${r.added.length} notas registradas.`);
+    }
+    case 'memory.forget':
+      return forgetMemory(ctx, a.id) ? ok(a.type, 'Nota esquecida.') : fail(a.type, 'Nota inexistente.');
     case 'llm.available':
       if (a.on) s.worldFlags.llm_available = true;
       else delete s.worldFlags.llm_available;

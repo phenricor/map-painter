@@ -29,6 +29,7 @@ interface Reply {
   argumentTags: string[];
   asks: unknown[];
   promiseDetected?: { summary: string; condition?: unknown };
+  memory?: { scope: string; text: string }[];
 }
 
 export function Audience({ target }: { target: string }) {
@@ -72,6 +73,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [mood, setMood] = useState('neutral');
   const [reason, setReason] = useState('');
   const [promise, setPromise] = useState<Reply['promiseDetected']>();
+  const [notes, setNotes] = useState<NonNullable<Reply['memory']>>([]);
   const [text, setText] = useState('');
   const [sending, setSending] = useState(false);
   const scroll = useRef<HTMLDivElement>(null);
@@ -110,6 +112,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       setMood(rep.mood);
       setReason(cl.repeated ? 'Ele já ouviu esse argumento.' : rep.reason);
       if (rep.promiseDetected) setPromise(rep.promiseDetected);
+      if (rep.memory?.length) setNotes((n) => [...n, ...rep.memory!].slice(-4));
       setHistory([...h, { who: 'them', text: rep.reply }]);
     } catch (e) {
       g.toast(`A conversa falhou: ${(e as Error).message}`, 'bad');
@@ -119,7 +122,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   };
   const end = async () => {
     if (history.length) {
-      await g.act({ type: 'audience.apply', target, topic, delta: session, argumentTags: tags, promise: promise as never, mood, characterId: character || undefined });
+      await g.act({ type: 'audience.apply', target, topic, delta: session, argumentTags: tags, promise: promise as never, mood, characterId: character || undefined, memory: notes.length ? notes : undefined });
     }
     props.onClose();
   };

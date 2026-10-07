@@ -6,6 +6,7 @@ import { prestigeRanking } from '../systems/rank';
 import { attitude } from '../systems/diplomacy';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
 import { directorBudget } from './budget';
+import { memoryBlock } from '../systems/memory';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
 export function worldSummary(ctx: Ctx): string {
@@ -91,6 +92,13 @@ export interface Briefing {
   resistance: number;
 }
 
+/** Campaign memory for the Director: the world, open threads, the player and the ambition's antagonists. */
+function campaignMemory(ctx: Ctx, amb: Ambition | undefined): string {
+  const scopes = ['world', 'thread', `state:${ctx.player}`, ...(amb?.antagonists ?? []).flatMap((a) => [a.state ? `state:${a.state}` : '', a.character ? `character:${a.character}` : '']).filter(Boolean)];
+  const block = memoryBlock(ctx, scopes, 8);
+  return `Memória da campanha (notas guardadas em chamadas anteriores; é a sua única memória):\n${block || '(vazia)'}`;
+}
+
 export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
   const player = ctx.player;
   const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
@@ -100,6 +108,7 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
     dynamic: [
       `Data: ${formatDatePt(ctx.date)}. Estado do jogador: ${ctx.stateName(player)} [${player}].`,
       ambitionBlock(ctx, amb),
+      campaignMemory(ctx, amb),
       `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
       deltaSince(ctx, sinceTurn, player),
       `Ids disponíveis para âncoras:\n${anchorIds(ctx, player)}`,

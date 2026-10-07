@@ -141,7 +141,7 @@ export function validateProposal(ctx: Ctx, raw: unknown): ValidationResult {
     return res;
   }
   const p = raw as DirectorProposal;
-  const allowedKeys = new Set(['opportunities', 'complications', 'twists', 'characters', 'aiNudges', 'notes']);
+  const allowedKeys = new Set(['opportunities', 'complications', 'twists', 'characters', 'aiNudges', 'notes', 'memory']);
   for (const k of Object.keys(p)) if (!allowedKeys.has(k)) {
     res.rejections.push({ code: 'schema', reason: `campo extra "${k}"` });
     return res;

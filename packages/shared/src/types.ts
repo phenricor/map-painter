@@ -832,13 +832,15 @@ export type PlayerAction =
   | { type: 'ambition.abandon'; id: AmbitionId }
   | { type: 'settings.set'; settings: Partial<Settings> }
   | { type: 'movement.repress'; movement: MovementId }
-  | { type: 'audience.apply'; target: StateId; topic: DiploActionKind; delta: number; argumentTags: string[]; promise?: { summary: string; condition?: ConditionExpr } ; mood?: string; characterId?: CharacterId }
+  | { type: 'audience.apply'; target: StateId; topic: DiploActionKind; delta: number; argumentTags: string[]; promise?: { summary: string; condition?: ConditionExpr } ; mood?: string; characterId?: CharacterId; memory?: MemoryNoteInput[] }
   | { type: 'congress.propose'; congressId: string; proposal: { description: string; effects: EffectExpr[] } }
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
   | { type: 'congress.withdraw'; congressId: string }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
-  | { type: 'chronicle.prose'; year: number; prose: string }
+  | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
+  | { type: 'memory.note'; notes: MemoryNoteInput[]; source?: MemorySource; pinned?: boolean }
+  | { type: 'memory.forget'; id: string }
   | { type: 'llm.timeout'; requestId: string }
   | { type: 'llm.available'; on: boolean }
   | { type: 'noop' };
@@ -935,8 +937,32 @@ export interface Stats {
   revoltsByYear?: Record<string, StateId[]>;
 }
 
+// ---------------------------------------------------------------------------
+// Campaign memory: durable narrative facts the LLM cannot keep between stateless calls.
+// Written by validated LLM outputs (Director, audiences, chronicle) or by the player; the engine
+// owns it, caps it, and renders the relevant slice into every prompt (docs/DECISIONS.md).
+// ---------------------------------------------------------------------------
+export type MemorySource = 'director' | 'audience' | 'chronicle' | 'player' | 'engine';
+export interface MemoryNote {
+  id: string;
+  /** 'world' | 'thread' | 'state:<id>' | 'character:<id>' */
+  scope: string;
+  text: string;
+  turn: number;
+  date: GameDate;
+  source: MemorySource;
+  /** pinned notes are never evicted by the per-scope cap */
+  pinned?: boolean;
+}
+export interface MemoryNoteInput {
+  scope: string;
+  text: string;
+}
+
 export interface GameState {
   meta: GameMeta;
+  /** campaign memory (save v2+) */
+  memory: { notes: MemoryNote[]; seq: number };
   settings: Settings;
   provinces: Record<ProvinceId, Province>;
   states: Record<StateId, State>;

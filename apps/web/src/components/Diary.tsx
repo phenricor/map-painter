@@ -4,7 +4,7 @@ import { CHRONICLE_KIND_PT } from '../lib/format';
 import { CongressCard } from './RightPanel';
 import { Empty, Modal, Tabs } from './ui';
 
-type DTab = 'chronicle' | 'timeline' | 'congresses';
+type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory';
 
 export function Diary() {
   const g = useGame();
@@ -16,6 +16,7 @@ export function Diary() {
           { id: 'chronicle', label: 'Crônica' },
           { id: 'timeline', label: 'Linha do tempo' },
           { id: 'congresses', label: 'Congressos' },
+          { id: 'memory', label: 'Memória' },
         ]}
         value={tab}
         onChange={setTab}
@@ -24,6 +25,7 @@ export function Diary() {
         {tab === 'chronicle' && <Chronicle />}
         {tab === 'timeline' && <Timeline />}
         {tab === 'congresses' && <Congresses />}
+        {tab === 'memory' && <Memory />}
       </div>
     </Modal>
   );
@@ -163,6 +165,58 @@ function Congresses() {
       {g.views.congresses.map((c) => (
         <CongressCard key={c.id} c={c} />
       ))}
+    </div>
+  );
+}
+
+const SOURCE_PT: Record<string, string> = { director: 'Diretor', audience: 'audiência', chronicle: 'cronista', player: 'você', engine: 'jogo' };
+
+/** Campaign memory: what the AI remembers between calls. The player can add (pinned) notes and remove any. */
+function Memory() {
+  const g = useGame();
+  const notes = useView((e) => e.memory(), []);
+  const [text, setText] = useState('');
+  const add = async () => {
+    const t = text.trim();
+    if (!t) return;
+    const r = await g.act({ type: 'memory.note', notes: [{ scope: 'thread', text: t }], pinned: true });
+    if (r.ok) setText('');
+  };
+  if (!notes) return <p className="quiet">Abrindo a memória…</p>;
+  return (
+    <div className="memory">
+      <p className="quiet small">
+        A IA não lembra de nada entre uma chamada e outra. Tudo o que ela precisa saber da campanha vem daqui e do registro de eventos. Notas que você escreve ficam fixadas e nunca são descartadas.
+      </p>
+      <div className="row gap memory-add">
+        <label className="field grow">
+          <span>Nova nota</span>
+          <input id="memory-new" value={text} maxLength={280} onChange={(e) => setText(e.target.value)} placeholder="Ex.: Cavour prometeu Nice e Saboia à França em troca de apoio" />
+        </label>
+        <button className="btn small" disabled={!text.trim()} onClick={add}>
+          Lembrar
+        </button>
+      </div>
+      {notes.length === 0 ? (
+        <Empty>Nada registrado ainda. O Diretor, os interlocutores das audiências e o cronista anotam aqui o que querem lembrar.</Empty>
+      ) : (
+        <ul className="memory-list">
+          {notes.map((n) => (
+            <li key={n.id} className={n.pinned ? 'pinned' : ''}>
+              <div>
+                <span className="small quiet">
+                  {n.scopeLabel} · {SOURCE_PT[n.source] ?? n.source} · {n.date.month}/{n.date.year}
+                  {n.pinned ? ' · fixada' : ''}
+                </span>
+                <p>{n.text}</p>
+              </div>
+              <button className="link small" onClick={() => g.act({ type: 'memory.forget', id: n.id })} aria-label={`Esquecer: ${n.text}`}>
+                Esquecer
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

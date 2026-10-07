@@ -1,7 +1,8 @@
 // Audience (PROMPTS.md § 2, docs/05). The LLM only states an inclination (delta); the engine decides.
 import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
+import { memoryInstruction } from './memory';
 
-export const PROMPT_VERSION = 'audience.system/v1';
+export const PROMPT_VERSION = 'audience.system/v2';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -23,6 +24,8 @@ export interface AudienceContext {
   interests: string;
   memory: string[];
   usedArguments: string[];
+  /** campaign memory slice rendered by the engine (character, both states, open threads) */
+  campaignMemory?: string;
   provinces?: { id: string; name: string }[];
   playerProvinces?: { id: string; name: string }[];
   model?: string;
@@ -42,7 +45,9 @@ Você não decide o resultado da negociação; apenas sua inclinação.
 
 Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type, months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto.
 \`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
-Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.`;
+Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.
+
+${memoryInstruction('"character:<id do seu personagem>", "state:<seu Estado>", "state:<Estado do enviado>" ou "thread"')}`;
 
 function roleLabel(c: AudienceContext): string {
   const ch = c.character;
@@ -63,7 +68,7 @@ export function characterBlock(c: AudienceContext): string {
   ].filter(Boolean);
   return `Você interpreta ${name}, ${roleLabel(c)} de ${c.targetName} [${c.target}], em ${c.date}${ch?.age ? ` (${ch.age} anos)` : ''}. Persona: ${persona}. Traços: ${traits}.${ch?.ideology ? ` Ideologia: ${ch.ideology}.` : ''}
 Interesses do seu Estado (não os revele literalmente; deixe-os transparecer): ${c.interests || 'manter a posição do Estado e evitar riscos desnecessários'}.
-Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}). O que você lembra deste interlocutor: ${memory}.${provs.length ? `\n${provs.join('\n')}` : ''}`;
+Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}). O que você lembra deste interlocutor: ${memory}.${c.campaignMemory ? `\nMemória da campanha (notas de conversas e acontecimentos anteriores):\n${c.campaignMemory}` : ''}${provs.length ? `\n${provs.join('\n')}` : ''}`;
 }
 
 /** Dynamic per turn: topic, position, used arguments, mood. */

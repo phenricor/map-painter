@@ -21,7 +21,7 @@ import {
   type CompileContext,
   type LlmBackend,
 } from '@mp/llm';
-import { appendUsage, loadFixtures, readUsage } from '@mp/llm/node';
+import { appendUsage, ClaudeCliBackend, loadFixtures, readUsage } from '@mp/llm/node';
 import { listSaves, readSave, writeSave } from './saves';
 
 export const VERSION = '0.1.0';
@@ -31,6 +31,8 @@ export interface AppOptions {
   fake?: boolean;
   /** directory of the built web app (default apps/web/dist) */
   webDist?: string;
+  /** run LLM calls through the local Claude Code CLI (`claude -p`) with the user's subscription */
+  claudeCli?: boolean;
   /** inject a backend (tests) */
   backend?: LlmBackend | null;
 }
@@ -38,6 +40,7 @@ export interface AppOptions {
 export function backendFromEnv(opts: AppOptions): LlmBackend | null {
   if (opts.backend !== undefined) return opts.backend;
   if (opts.fake) return new FakeBackend(loadFixtures(), appendUsage);
+  if (opts.claudeCli) return new ClaudeCliBackend({ onUsage: appendUsage });
   if (opts.apiKey) return new AnthropicBackend({ apiKey: opts.apiKey, onUsage: appendUsage, structured: process.env.MP_LLM_STRUCTURED === 'tool' ? 'tool' : 'output_config' });
   return null;
 }
@@ -79,7 +82,7 @@ function fail(c: Context, e: unknown) {
 
 export function createApp(opts: AppOptions = {}) {
   const backend = backendFromEnv(opts);
-  const mode = !backend ? 'off' : backend.kind === 'fake' ? 'fake' : 'live';
+  const mode = !backend ? 'off' : backend.kind === 'fake' ? 'fake' : backend.kind === 'claude-cli' ? 'claude-cli' : 'live';
   const app = new Hono();
 
   const needLlm = (c: Context) => (backend ? null : c.json({ error: 'no_llm', message: 'Servidor sem ANTHROPIC_API_KEY (ou MP_FAKE_LLM=1).' }, 503));
@@ -144,7 +147,7 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     try {
       const r = await chronicleChapter(backend!, b.request as never, meta(c, b));
-      return c.json({ prose: r.value.prose, title: r.value.title });
+      return c.json({ prose: r.value.prose, title: r.value.title, memory: r.value.memory ?? [] });
     } catch (e) {
       return fail(c, e);
     }

@@ -45,6 +45,9 @@ export interface UsageRecord extends TokenUsage {
   fn: string;
   model: string;
   usd: number;
+  /** subscription backends bill nothing per call; the CLI's own estimate, for reference */
+  estimatedUsd?: number;
+  backend?: 'anthropic' | 'fake' | 'claude-cli';
   game?: string;
   turn?: number;
 }

@@ -17,6 +17,7 @@
     "dev": "pnpm --parallel --filter @mp/web --filter @mp/server dev",
     "build": "pnpm --filter @mp/web build",
     "server": "pnpm --filter @mp/server start",
+    "server:claude": "pnpm --filter @mp/server start:claude",
     "llm:record": "pnpm --filter @mp/llm record",
     "replay": "pnpm --filter @mp/autorun replay"
   },

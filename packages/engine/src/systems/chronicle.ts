@@ -2,6 +2,7 @@
 import { formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { hashString } from '../state/hash';
+import { memoryBlock } from './memory';
 
 export function yearEntries(ctx: Ctx, year: number): string[] {
   return ctx.s.chronicle.filter((e) => e.date.year === year && e.kind !== 'chapter' && e.importance >= 1).map((e) => `${formatDatePt(e.date)}: ${e.text}`);
@@ -31,7 +32,17 @@ export function chronicleYearly(ctx: Ctx): void {
       id: `chapter_${year}_${hashString(lines.join('|')).slice(0, 8)}`,
       fn: 'chronicle.chapter',
       turn: ctx.turn,
-      payload: { year, log: lines, previous: prev?.prose?.slice(0, 1400) ?? '', state: ctx.stateName(ctx.player), ambition: amb?.title ?? '', progress: amb?.progress ?? 0, model: ctx.s.settings.models.chronicle },
+      payload: {
+        year,
+        log: lines,
+        previous: prev?.prose?.slice(0, 1400) ?? '',
+        state: ctx.stateName(ctx.player),
+        stateId: ctx.player,
+        ambition: amb?.title ?? '',
+        progress: amb?.progress ?? 0,
+        memory: memoryBlock(ctx, ['world', 'thread', `state:${ctx.player}`], 6),
+        model: ctx.s.settings.models.chronicle,
+      },
     });
   }
 }

@@ -44,7 +44,7 @@ export interface RawResult {
 }
 
 export interface LlmBackend {
-  readonly kind: 'anthropic' | 'fake';
+  readonly kind: 'anthropic' | 'fake' | 'claude-cli';
   call(spec: CallSpec): Promise<RawResult>;
 }
 

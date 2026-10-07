@@ -86,3 +86,4 @@ export function writeFixture(fn: string, name: string, data: Omit<Fixture, 'fn' 
   writeFileSync(path, `${JSON.stringify(data, null, 2)}\n`);
   return path;
 }
+export * from './claude-cli';

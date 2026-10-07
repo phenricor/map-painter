@@ -1,6 +1,7 @@
 // Director agenda, triggers, LLM request emission and proposal intake (docs/04 § 1, § 4, § 8, § 10).
 import type { StateId } from '@mp/shared';
 import { quarterKey } from '@mp/shared';
+import { addMemoryNotes } from '../systems/memory';
 import type { Ctx } from '../ctx';
 import { buildBriefing } from './briefing';
 import { directorBudget } from './budget';
@@ -99,6 +100,12 @@ export function intakeProposal(ctx: Ctx, requestId: string, raw: unknown): Valid
       st.strategy = { ...def.strategy, align: [...def.strategy.align], contain: [...def.strategy.contain] };
       ctx.chronicle('news', [n.state], `${st.name} muda de rumo: ${def.title}.`, { nudge: n.ambition, reason: n.reason }, 1);
     }
+  }
+  // campaign memory proposed by the Director (validated and capped by the engine)
+  const mem = (raw as { memory?: unknown } | null)?.memory;
+  if (mem) {
+    const r = addMemoryNotes(ctx, mem, 'director');
+    for (const why of r.rejected) ctx.s.director.rejections.push({ turn: ctx.turn, reason: `memory: ${why}`, payloadHash: '' });
   }
   if (!evs.length && res.rejections.length) runFallback(ctx, 'rejected');
   return res;
