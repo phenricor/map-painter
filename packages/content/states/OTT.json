@@ -1,0 +1,95 @@
+{
+  "id": "OTT",
+  "name": "Império Otomano",
+  "adjective": "otomano",
+  "color": "#2e8c7e",
+  "tier": "secondary",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "turkish",
+  "acceptedCultures": [
+    "arab"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 50,
+  "ruler": "CHAR_ABDULMECID_I",
+  "heir": "CHAR_ABDULAZIZ",
+  "headOfGovernment": "CHAR_HUSREV_PASHA",
+  "foreignMinister": "CHAR_RESID_PASHA",
+  "taxLevel": "high",
+  "tariffLevel": "low",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 45,
+  "army": {
+    "size": 150,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 10,
+    "quality": 30,
+    "steam": false
+  },
+  "literacy": 0.08,
+  "industry": 4,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.6,
+    "naval": 0.5,
+    "admin": 0.55
+  },
+  "reforms": {
+    "religious_tolerance": 1,
+    "regional_autonomy": 1
+  },
+  "flags": {
+    "tanzimat_started": true,
+    "fleet_defected_to_egypt": true,
+    "eastern_crisis": true
+  },
+  "movements": [
+    {
+      "id": "OTT.reactionary_ulema",
+      "name": "Ulemás reacionários",
+      "kind": "reactionary",
+      "goal": "restoration",
+      "strength": 35,
+      "radicalism": 40,
+      "leader": "CHAR_ASIM_EFENDI"
+    },
+    {
+      "id": "OTT.greek_nationalists",
+      "name": "Nacionalistas gregos",
+      "kind": "nationalist",
+      "culture": "greek",
+      "goal": "independence",
+      "strength": 30,
+      "radicalism": 45,
+      "nation": "greater_greece"
+    },
+    {
+      "id": "OTT.bulgarian_awakening",
+      "name": "Despertar nacional búlgaro",
+      "kind": "nationalist",
+      "culture": "bulgarian",
+      "goal": "autonomy",
+      "strength": 10,
+      "radicalism": 25,
+      "nation": "bulgaria"
+    },
+    {
+      "id": "OTT.arab_notables",
+      "name": "Notáveis árabes",
+      "kind": "nationalist",
+      "culture": "arab",
+      "goal": "autonomy",
+      "strength": 15,
+      "radicalism": 30,
+      "nation": "arabia"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 12,
+  "playable": true,
+  "notes": "Édito de Gülhane (nov/1839) acaba de abrir o Tanzimat; a frota está em Alexandria nas mãos de Muhammad Ali."
+}

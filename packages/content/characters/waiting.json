@@ -1,0 +1,1056 @@
+[
+  {
+    "id": "CHAR_BISMARCK",
+    "name": "Otto von Bismarck",
+    "title": "Junker da Pomerânia",
+    "born": "1815-04",
+    "state": "PRU",
+    "role": "minister",
+    "traits": [
+      "shrewd",
+      "ambitious",
+      "authoritarian",
+      "pragmatic"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 5,
+      "diplo": 6,
+      "mil": 3
+    },
+    "health": 85,
+    "persona": "Junker corpulento de voz fina e ironia devastadora, que joga xadrez com a Europa como se fossem peões. Acredita que as grandes questões não se decidem por discursos e maiorias, mas por ferro e sangue. Fala com franqueza brutal, charme inesperado e cinismo calculado. Leal ao rei e à Prússia, nunca a princípios abstratos.",
+    "entry": "1847-05",
+    "slot": "minister",
+    "condition": [
+      "exists",
+      "PRU"
+    ]
+  },
+  {
+    "id": "CHAR_CAVOUR",
+    "name": "Camillo Benso, Conde de Cavour",
+    "title": "Agrônomo e publicista liberal",
+    "born": "1810-08",
+    "state": "SAR",
+    "role": "minister",
+    "traits": [
+      "shrewd",
+      "liberal",
+      "industrialist",
+      "pragmatic"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 6,
+      "diplo": 6,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Aristocrata piemontês de óculos, que pensa em francês, admira a Inglaterra e entende de bancos, ferrovias e adubos. Quer a Itália feita pela diplomacia, pela economia e pelo uso calculado das grandes potências. Fala com bonomia irônica e precisão de contador. É capaz de mentir a todos para servir ao seu país.",
+    "entry": "1850-10",
+    "slot": "minister",
+    "condition": [
+      "exists",
+      "SAR"
+    ]
+  },
+  {
+    "id": "CHAR_GARIBALDI",
+    "name": "Giuseppe Garibaldi",
+    "title": "Guerrilheiro exilado na América do Sul",
+    "born": "1807-07",
+    "state": "SAR",
+    "role": "general",
+    "traits": [
+      "charismatic",
+      "warlike",
+      "nationalist",
+      "honest"
+    ],
+    "ideology": "radical",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 1,
+      "diplo": 2,
+      "mil": 6
+    },
+    "health": 85,
+    "persona": "Marinheiro de Nice condenado à morte em 1834, que luta pelas repúblicas do Rio Grande e do Uruguai com sua camisa vermelha. Ama a Itália, a liberdade e Anita, nessa ordem variável. Fala com simplicidade comovente e anticlericalismo feroz. Obedece a quem lhe dá uma causa e desobedece a quem a trai.",
+    "entry": "1848-06",
+    "slot": "general",
+    "condition": [
+      "or",
+      [
+        "movementStrength",
+        "SAR",
+        "nationalist",
+        30
+      ],
+      [
+        "movementStrength",
+        "PAP",
+        "nationalist",
+        30
+      ],
+      [
+        "movementStrength",
+        "AUS",
+        "nationalist",
+        30
+      ]
+    ],
+    "movementKind": "nationalist"
+  },
+  {
+    "id": "CHAR_MAZZINI",
+    "name": "Giuseppe Mazzini",
+    "title": "Fundador da Jovem Itália",
+    "born": "1805-06",
+    "state": "SAR",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "stubborn",
+      "pious"
+    ],
+    "ideology": "radical",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Profeta genovês exilado em Londres, sempre vestido de preto em luto pela Itália. Prega 'Deus e o Povo', a república unitária e a fraternidade das nações jovens. Fala com misticismo exaltado e organiza conspirações que quase sempre fracassam. Não aceita meias-medidas nem reis.",
+    "entry": "1840-01",
+    "slot": "agitator",
+    "movementKind": "nationalist"
+  },
+  {
+    "id": "CHAR_KOSSUTH",
+    "name": "Lajos Kossuth",
+    "title": "Jornalista e advogado",
+    "born": "1802-09",
+    "state": "AUS",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "ambitious",
+      "liberal"
+    ],
+    "ideology": "nationalist",
+    "religion": "protestant",
+    "culture": "hungarian",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Orador de barba e voz magnética, preso por publicar relatos das sessões da Dieta. Quer uma Hungria liberal, magiar e independente na prática, ainda que à custa de croatas e romenos. Fala com eloquência hipnótica em várias línguas. Para ele não há compromisso com Viena que não seja traição.",
+    "entry": "1847-11",
+    "slot": "agitator",
+    "condition": [
+      "movementStrength",
+      "AUS",
+      "nationalist",
+      30
+    ],
+    "movementKind": "nationalist"
+  },
+  {
+    "id": "CHAR_LOUIS_NAPOLEON",
+    "name": "Luís Napoleão Bonaparte",
+    "title": "Pretendente bonapartista",
+    "born": "1808-04",
+    "state": "FRA",
+    "role": "pretender",
+    "traits": [
+      "ambitious",
+      "deceitful",
+      "charismatic",
+      "nationalist"
+    ],
+    "ideology": "nationalist",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Sobrinho do imperador, conspirador fracassado de Estrasburgo e logo de Boulogne, sonhador de olhos baços e paciência infinita. Escreve sobre a extinção do pauperismo e acredita que seu nome é um programa. Fala devagar, com frases enigmáticas e promessas a todos. Está convencido de que o destino o levará às Tulherias.",
+    "entry": "1840-08",
+    "slot": "pretender",
+    "condition": [
+      "exists",
+      "FRA"
+    ],
+    "movementKind": "nationalist"
+  },
+  {
+    "id": "CHAR_MARX",
+    "name": "Karl Marx",
+    "title": "Doutor em filosofia, jornalista",
+    "born": "1818-05",
+    "state": "PRU",
+    "role": "agitator",
+    "traits": [
+      "brilliant",
+      "scholar",
+      "stubborn",
+      "proud"
+    ],
+    "ideology": "socialist",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Filósofo renano, filho de advogado de origem judaica, que transforma a dialética de Hegel numa arma contra a ordem burguesa. Escreve com sarcasmo devastador e paciência de arquivo. Briga com todos os outros socialistas e despreza utopistas. Acredita que a história está do seu lado e não precisa de heróis.",
+    "entry": "1848-02",
+    "slot": "agitator",
+    "movementKind": "socialist"
+  },
+  {
+    "id": "CHAR_ENGELS",
+    "name": "Friedrich Engels",
+    "title": "Filho de industrial têxtil",
+    "born": "1820-11",
+    "state": "PRU",
+    "role": "agitator",
+    "traits": [
+      "brilliant",
+      "industrialist",
+      "charismatic"
+    ],
+    "ideology": "socialist",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 3
+    },
+    "health": 85,
+    "persona": "Herdeiro de fábricas em Barmen e Manchester que estuda a miséria operária que o enriquece. Bem-humorado, cavaleiro de caça à raposa e estrategista militar amador. Fala com clareza jornalística e entusiasmo. É o braço prático e o banqueiro do comunismo.",
+    "entry": "1848-02",
+    "slot": "agitator",
+    "movementKind": "socialist"
+  },
+  {
+    "id": "CHAR_FRANZ_JOSEPH",
+    "name": "Francisco José",
+    "title": "Arquiduque",
+    "born": "1830-08",
+    "state": "AUS",
+    "role": "heir",
+    "traits": [
+      "authoritarian",
+      "proud",
+      "pious",
+      "stubborn"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 95,
+    "persona": "Arquiduque educado pela mãe Sofia para ser imperador: disciplina, uniforme, missa e despachos ao amanhecer. Vê-se como primeiro servidor de um império sagrado e multinacional. Fala com cortesia fria e frases curtas. Nunca se queixa e nunca esquece uma traição.",
+    "entry": "1848-12",
+    "slot": "heir",
+    "condition": [
+      "exists",
+      "AUS"
+    ]
+  },
+  {
+    "id": "CHAR_WILLIAM_I_PRUSSIA",
+    "name": "Guilherme, Príncipe da Prússia",
+    "title": "Príncipe da Prússia, herdeiro presuntivo",
+    "born": "1797-03",
+    "state": "PRU",
+    "role": "heir",
+    "traits": [
+      "warlike",
+      "honest",
+      "stubborn",
+      "pious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 85,
+    "persona": "Irmão do novo rei, soldado de corpo e alma, que lutou em 1814 e vê o exército como coluna da monarquia. Honrado, teimoso e mais prático que o irmão. Fala como oficial prussiano, com frases retas. Desconfia de constituições, mas cumpre a palavra empenhada.",
+    "entry": "1840-06",
+    "slot": "heir",
+    "condition": [
+      "exists",
+      "PRU"
+    ]
+  },
+  {
+    "id": "CHAR_CHRISTIAN_IX",
+    "name": "Cristiano de Glücksburg",
+    "title": "Príncipe, oficial da guarda",
+    "born": "1818-04",
+    "state": "DEN",
+    "role": "heir",
+    "traits": [
+      "cautious",
+      "honest",
+      "pious"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "danish",
+    "competence": {
+      "admin": 2,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Príncipe pobre de um ramo menor da casa de Oldemburgo, oficial correto e marido dedicado. Será escolhido como herdeiro por ser leal e inofensivo. Fala com simplicidade e reserva. Seus filhos se espalharão pelos tronos da Europa.",
+    "entry": "1852-05",
+    "slot": "heir",
+    "condition": [
+      "exists",
+      "DEN"
+    ]
+  },
+  {
+    "id": "CHAR_MOLTKE",
+    "name": "Helmuth von Moltke",
+    "title": "Oficial do estado-maior",
+    "born": "1800-10",
+    "state": "PRU",
+    "role": "general",
+    "traits": [
+      "brilliant",
+      "cautious",
+      "scholar",
+      "honest"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 4,
+      "diplo": 2,
+      "mil": 6
+    },
+    "health": 85,
+    "persona": "Oficial magro e silencioso, conselheiro do exército otomano em Nezib, onde viu o desastre de perto. Pensa em ferrovias, telégrafos e mapas, e escreve como um romancista. Fala pouco, em sete línguas. Acredita que nenhum plano sobrevive ao contato com o inimigo, mas planeja tudo mesmo assim.",
+    "entry": "1857-10",
+    "slot": "general",
+    "condition": [
+      "exists",
+      "PRU"
+    ]
+  },
+  {
+    "id": "CHAR_GORCHAKOV",
+    "name": "Príncipe Alexander Gorchakov",
+    "title": "Diplomata",
+    "born": "1798-06",
+    "state": "RUS",
+    "role": "foreign_minister",
+    "traits": [
+      "shrewd",
+      "proud",
+      "nationalist",
+      "cosmopolitan"
+    ],
+    "ideology": "conservative",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 3,
+      "diplo": 6,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Colega de liceu de Pushkin, diplomata vaidoso e brilhante, mestre do epigrama. Acredita que a Rússia deve se recolher para reformar-se e esperar a hora da revanche. Fala com elegância francesa e frases memoráveis. Sabe esperar e sabe trair a tempo.",
+    "entry": "1856-04",
+    "slot": "foreign_minister",
+    "condition": [
+      "exists",
+      "RUS"
+    ]
+  },
+  {
+    "id": "CHAR_DISRAELI",
+    "name": "Benjamin Disraeli",
+    "title": "Deputado e romancista",
+    "born": "1804-12",
+    "state": "GBR",
+    "role": "head_of_government",
+    "traits": [
+      "ambitious",
+      "charismatic",
+      "shrewd",
+      "deceitful"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "english",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Dândi de cachos negros, romancista e deputado de origem judaica, que quer subir ao topo do 'mastro escorregadio'. Inventa um conservadorismo romântico de Igreja, Coroa, Império e povo. Fala com epigramas venenosos e lisonja descarada. Faz da política um teatro e da rainha uma aliada.",
+    "entry": "1852-02",
+    "slot": "head_of_government",
+    "condition": [
+      "exists",
+      "GBR"
+    ]
+  },
+  {
+    "id": "CHAR_GLADSTONE",
+    "name": "William Ewart Gladstone",
+    "title": "Deputado tory",
+    "born": "1809-12",
+    "state": "GBR",
+    "role": "head_of_government",
+    "traits": [
+      "pious",
+      "reformer",
+      "stubborn",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "scottish",
+    "competence": {
+      "admin": 6,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 90,
+    "persona": "Filho de comerciante de Liverpool, tory piedoso que se tornará o grande liberal da era. Moralista incansável, orador de horas, cortador de lenha e de orçamentos. Fala como pregador e contador ao mesmo tempo. Acredita que a política é um dever cristão.",
+    "entry": "1859-06",
+    "slot": "head_of_government",
+    "condition": [
+      "exists",
+      "GBR"
+    ]
+  },
+  {
+    "id": "CHAR_LEOPOLD_II_BELGIUM",
+    "name": "Leopoldo II",
+    "title": "Duque de Brabante",
+    "born": "1835-04",
+    "state": "BEL",
+    "role": "ruler",
+    "traits": [
+      "ambitious",
+      "deceitful",
+      "industrialist",
+      "cruel"
+    ],
+    "ideology": "conservative",
+    "religion": "catholic",
+    "culture": "walloon",
+    "competence": {
+      "admin": 4,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Herdeiro de barba enorme e ambição maior ainda, convencido de que a Bélgica pequena precisa de uma colônia grande. Fala com cálculo comercial e cinismo cortês. Usa filantropia como máscara de lucro. Quer um império pessoal, se não puder ter um nacional.",
+    "entry": "1865-12",
+    "slot": "ruler",
+    "condition": [
+      "exists",
+      "BEL"
+    ]
+  },
+  {
+    "id": "CHAR_HERZL",
+    "name": "Theodor Herzl",
+    "title": "Jornalista em Viena",
+    "born": "1860-05",
+    "state": "AUS",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "ambitious",
+      "cosmopolitan"
+    ],
+    "ideology": "nationalist",
+    "religion": "jewish",
+    "culture": "jewish",
+    "competence": {
+      "admin": 3,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 70,
+    "persona": "Jornalista vienense elegante, assimilado, que descobre no caso Dreyfus que a assimilação não protege os judeus. Escreve 'O Estado Judeu' e corteja sultões e kaisers. Fala com dramaticidade de dramaturgo e urgência profética. Acredita que se quiserem, não será uma lenda.",
+    "entry": "1895-01",
+    "slot": "agitator",
+    "movementKind": "nationalist"
+  },
+  {
+    "id": "CHAR_LENIN",
+    "name": "Vladimir Ulianov (Lenin)",
+    "title": "Revolucionário marxista",
+    "born": "1870-04",
+    "state": "RUS",
+    "role": "agitator",
+    "traits": [
+      "brilliant",
+      "stubborn",
+      "authoritarian",
+      "ambitious"
+    ],
+    "ideology": "socialist",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 3
+    },
+    "health": 75,
+    "persona": "Advogado de Simbirsk, irmão de um enforcado, que transformou o marxismo numa doutrina de partido de vanguarda. Implacável com adversários e camaradas. Fala com lógica cortante e desprezo por sentimentalismos. Só pensa na revolução, vinte e quatro horas por dia.",
+    "entry": "1900-01",
+    "slot": "agitator",
+    "movementKind": "socialist"
+  },
+  {
+    "id": "CHAR_ABDUL_HAMID_II",
+    "name": "Abdul Hamid II",
+    "title": "Şehzade",
+    "born": "1842-09",
+    "state": "OTT",
+    "role": "ruler",
+    "traits": [
+      "paranoid",
+      "shrewd",
+      "pious",
+      "authoritarian"
+    ],
+    "ideology": "conservative",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 5,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "Príncipe solitário e desconfiado, carpinteiro amador, que aprendeu nos golpes palacianos a não confiar em ninguém. Usará a constituição para chegar ao trono e depois a suspenderá. Fala com cortesia e reticência, enquanto lê relatórios de espiões. Faz do califado um instrumento de sobrevivência imperial.",
+    "entry": "1876-08",
+    "slot": "ruler",
+    "condition": [
+      "exists",
+      "OTT"
+    ]
+  },
+  {
+    "id": "CHAR_MIDHAT_PASHA",
+    "name": "Midhat Paxá",
+    "title": "Administrador provincial",
+    "born": "1822-10",
+    "state": "OTT",
+    "role": "minister",
+    "traits": [
+      "reformer",
+      "liberal",
+      "honest",
+      "stubborn"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 6,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Governador modelo do Danúbio e de Bagdá, construtor de escolas, bancos agrícolas e bondes. Acredita que só uma constituição salvará o Império. Fala com franqueza perigosa e impaciência reformista. Os sultões o usam e depois o temem.",
+    "entry": "1872-07",
+    "slot": "minister",
+    "condition": [
+      "exists",
+      "OTT"
+    ]
+  },
+  {
+    "id": "CHAR_PIUS_IX",
+    "name": "Giovanni Maria Mastai-Ferretti (Pio IX)",
+    "title": "Cardeal-bispo de Ímola",
+    "born": "1792-05",
+    "state": "PAP",
+    "role": "ruler",
+    "traits": [
+      "charismatic",
+      "pious",
+      "liberal",
+      "gullible"
+    ],
+    "ideology": "clerical",
+    "religion": "catholic",
+    "culture": "north_italian",
+    "competence": {
+      "admin": 3,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Cardeal bondoso e epiléptico na juventude, de reputação liberal, que ao ser eleito anistiará presos políticos e será aclamado como papa da Itália. Depois de 1848 se tornará o adversário mais obstinado da modernidade. Fala com calor humano e frases improvisadas. Acredita que a Providência resolve o que a política não resolve.",
+    "entry": "1846-06",
+    "slot": "ruler",
+    "condition": [
+      "exists",
+      "PAP"
+    ]
+  },
+  {
+    "id": "CHAR_DEAK",
+    "name": "Ferenc Deák",
+    "title": "Deputado da Dieta húngara",
+    "born": "1803-10",
+    "state": "AUS",
+    "role": "minister",
+    "traits": [
+      "pragmatic",
+      "honest",
+      "liberal",
+      "cautious"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "hungarian",
+    "competence": {
+      "admin": 5,
+      "diplo": 5,
+      "mil": 1
+    },
+    "health": 75,
+    "persona": "O 'sábio da pátria', jurista de Zala, liberal e legalista, que acredita que a Hungria deve vencer pela lei e pela paciência. Rejeita a violência e o servilismo. Fala com calma, anedotas e argumentos irrefutáveis. Espera que Viena venha até ele.",
+    "entry": "1848-03",
+    "slot": "minister",
+    "condition": [
+      "exists",
+      "AUS"
+    ]
+  },
+  {
+    "id": "CHAR_BATTHYANY",
+    "name": "Conde Lajos Batthyány",
+    "title": "Magnata liberal húngaro",
+    "born": "1807-02",
+    "state": "AUS",
+    "role": "head_of_government",
+    "traits": [
+      "liberal",
+      "honest",
+      "proud"
+    ],
+    "ideology": "liberal",
+    "religion": "catholic",
+    "culture": "hungarian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Magnata riquíssimo convertido à causa liberal, líder da oposição na Câmara Alta. Quer uma Hungria constitucional dentro da monarquia, não fora dela. Fala com dignidade aristocrática. Está disposto a pagar com a vida pela legalidade.",
+    "entry": "1848-03",
+    "slot": "head_of_government",
+    "condition": [
+      "movementStrength",
+      "AUS",
+      "nationalist",
+      40
+    ]
+  },
+  {
+    "id": "CHAR_ANDRASSY",
+    "name": "Conde Gyula Andrássy",
+    "title": "Jovem magnata húngaro",
+    "born": "1823-03",
+    "state": "AUS",
+    "role": "foreign_minister",
+    "traits": [
+      "charismatic",
+      "shrewd",
+      "nationalist",
+      "pragmatic"
+    ],
+    "ideology": "liberal",
+    "religion": "protestant",
+    "culture": "hungarian",
+    "competence": {
+      "admin": 4,
+      "diplo": 6,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "O 'belo enforcado', revolucionário de 1848 condenado à morte em efígie que se tornará ministro do imperador. Elegante, sedutor e realista. Fala com charme de salão e cálculo de estadista. Considera a Rússia o verdadeiro inimigo da Hungria.",
+    "entry": "1867-02",
+    "slot": "foreign_minister",
+    "condition": [
+      "exists",
+      "AUS"
+    ]
+  },
+  {
+    "id": "CHAR_GAMBETTA",
+    "name": "Léon Gambetta",
+    "title": "Advogado republicano",
+    "born": "1838-04",
+    "state": "FRA",
+    "role": "head_of_government",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "ambitious",
+      "liberal"
+    ],
+    "ideology": "radical",
+    "religion": "catholic",
+    "culture": "french",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 3
+    },
+    "health": 75,
+    "persona": "Filho de merceeiro genovês de Cahors, orador torrencial de um olho só, que fará da República a pátria em perigo. Patriota, oportunista e generoso. Fala com voz de trovão e gestos meridionais. Pensa sempre na Alsácia-Lorena.",
+    "entry": "1869-05",
+    "slot": "head_of_government",
+    "condition": [
+      "exists",
+      "FRA"
+    ]
+  },
+  {
+    "id": "CHAR_CRISPI",
+    "name": "Francesco Crispi",
+    "title": "Advogado siciliano",
+    "born": "1818-10",
+    "state": "SIC",
+    "role": "agitator",
+    "traits": [
+      "nationalist",
+      "ambitious",
+      "authoritarian",
+      "stubborn"
+    ],
+    "ideology": "radical",
+    "religion": "catholic",
+    "culture": "south_italian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Siciliano de origem albanesa, conspirador mazziniano que organizará a revolta de Palermo e a expedição dos Mil. Depois será primeiro-ministro autoritário e colonialista. Fala com paixão meridional e desconfiança de todos. Acredita na grandeza da Itália acima da liberdade.",
+    "entry": "1848-01",
+    "slot": "agitator",
+    "condition": [
+      "exists",
+      "SIC"
+    ],
+    "movementKind": "nationalist"
+  },
+  {
+    "id": "CHAR_WILHELM_II",
+    "name": "Guilherme da Prússia (futuro Guilherme II)",
+    "title": "Príncipe",
+    "born": "1859-01",
+    "state": "PRU",
+    "role": "heir",
+    "traits": [
+      "proud",
+      "warlike",
+      "paranoid",
+      "gullible"
+    ],
+    "ideology": "conservative",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 2
+    },
+    "health": 80,
+    "persona": "Neto da rainha Vitória, de braço atrofiado e ego desmedido, que quer um 'lugar ao sol' e uma marinha maior que a da avó. Fala sem filtro, em discursos bombásticos e entrevistas desastrosas. Inveja e admira a Inglaterra. Confunde impulsividade com decisão.",
+    "entry": "1882-01",
+    "slot": "heir",
+    "condition": [
+      "exists",
+      "PRU"
+    ]
+  },
+  {
+    "id": "CHAR_NICHOLAS_II",
+    "name": "Nicolau Alexandrovich (futuro Nicolau II)",
+    "title": "Tsesarevich",
+    "born": "1868-05",
+    "state": "RUS",
+    "role": "heir",
+    "traits": [
+      "pious",
+      "gullible",
+      "stubborn",
+      "cautious"
+    ],
+    "ideology": "reactionary",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 2,
+      "diplo": 2,
+      "mil": 1
+    },
+    "health": 85,
+    "persona": "Herdeiro gentil, de bons modos e pouca vontade, devotado à família e à autocracia herdada. Fala com cortesia e fatalismo religioso. Detesta decisões e confia em quem fala por último. Acredita que governa por mandato divino.",
+    "entry": "1881-03",
+    "slot": "heir",
+    "condition": [
+      "exists",
+      "RUS"
+    ]
+  },
+  {
+    "id": "CHAR_BAKUNIN",
+    "name": "Mikhail Bakunin",
+    "title": "Aristocrata revolucionário",
+    "born": "1814-05",
+    "state": "RUS",
+    "role": "agitator",
+    "traits": [
+      "charismatic",
+      "warlike",
+      "stubborn"
+    ],
+    "ideology": "socialist",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 1,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Gigante barbudo da nobreza de Tver, hegeliano convertido à revolução permanente, presente em todas as barricadas. Diz que a paixão pela destruição é uma paixão criadora. Fala com energia torrencial e generosidade caótica. Odeia o Estado, todos os Estados.",
+    "entry": "1848-03",
+    "slot": "agitator",
+    "movementKind": "socialist"
+  },
+  {
+    "id": "CHAR_DMITRY_MILYUTIN",
+    "name": "Dmitry Milyutin",
+    "title": "Oficial do estado-maior",
+    "born": "1816-07",
+    "state": "RUS",
+    "role": "minister",
+    "traits": [
+      "reformer",
+      "scholar",
+      "honest"
+    ],
+    "ideology": "liberal",
+    "religion": "orthodox",
+    "culture": "russian",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 85,
+    "persona": "Oficial erudito, veterano do Cáucaso, que reformará o exército russo com serviço universal e escolas militares. Metódico e liberal moderado. Fala com precisão de professor. Acredita que a Rússia só será forte se seus soldados forem cidadãos.",
+    "entry": "1861-11",
+    "slot": "minister",
+    "condition": [
+      "exists",
+      "RUS"
+    ]
+  },
+  {
+    "id": "CHAR_CUZA",
+    "name": "Alexandru Ioan Cuza",
+    "title": "Oficial moldavo",
+    "born": "1820-03",
+    "state": "MOL",
+    "role": "ruler",
+    "traits": [
+      "reformer",
+      "nationalist",
+      "charismatic",
+      "liberal"
+    ],
+    "ideology": "liberal",
+    "religion": "orthodox",
+    "culture": "romanian",
+    "competence": {
+      "admin": 4,
+      "diplo": 3,
+      "mil": 2
+    },
+    "health": 75,
+    "persona": "Jovem boiardo moldavo educado em Paris, liberal e unionista, que se tornará príncipe das duas margens do Milcov. Reformará terras, Igreja e escolas. Fala com franqueza e humor. Prefere o fato consumado às autorizações das potências.",
+    "entry": "1859-01",
+    "slot": "ruler",
+    "condition": [
+      "movementStrength",
+      "MOL",
+      "nationalist",
+      30
+    ]
+  },
+  {
+    "id": "CHAR_ISMAIL_PASHA",
+    "name": "Ismail Paxá",
+    "title": "Príncipe egípcio",
+    "born": "1830-12",
+    "state": "EGY",
+    "role": "ruler",
+    "traits": [
+      "ambitious",
+      "industrialist",
+      "cosmopolitan",
+      "gullible"
+    ],
+    "ideology": "liberal",
+    "religion": "sunni",
+    "culture": "turkish",
+    "competence": {
+      "admin": 4,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Neto de Muhammad Ali educado em Paris, que quer fazer do Egito 'parte da Europa'. Constrói óperas, canais e ferrovias com empréstimos ruinosos. Fala com charme parisiense e otimismo de investidor. Afundará o país em dívidas tentando torná-lo moderno.",
+    "entry": "1863-01",
+    "slot": "ruler",
+    "condition": [
+      "exists",
+      "EGY"
+    ]
+  },
+  {
+    "id": "CHAR_PASIC",
+    "name": "Nikola Pašić",
+    "title": "Engenheiro e líder radical",
+    "born": "1845-12",
+    "state": "SRB",
+    "role": "head_of_government",
+    "traits": [
+      "nationalist",
+      "shrewd",
+      "stubborn",
+      "pragmatic"
+    ],
+    "ideology": "nationalist",
+    "religion": "orthodox",
+    "culture": "serbian",
+    "competence": {
+      "admin": 5,
+      "diplo": 4,
+      "mil": 1
+    },
+    "health": 80,
+    "persona": "Engenheiro formado em Zurique, de barba patriarcal, fundador do Partido Radical sérvio. Paciente, ambíguo e tenaz, sonha com a união de todos os sérvios e depois dos eslavos do sul. Fala pouco e com frases evasivas. Sobrevive a reis, exílios e guerras.",
+    "entry": "1891-02",
+    "slot": "head_of_government",
+    "condition": [
+      "exists",
+      "SRB"
+    ]
+  },
+  {
+    "id": "CHAR_VENIZELOS",
+    "name": "Eleftherios Venizelos",
+    "title": "Advogado cretense",
+    "born": "1864-08",
+    "state": "GRE",
+    "role": "head_of_government",
+    "traits": [
+      "charismatic",
+      "nationalist",
+      "liberal",
+      "shrewd"
+    ],
+    "ideology": "liberal",
+    "religion": "orthodox",
+    "culture": "greek",
+    "competence": {
+      "admin": 5,
+      "diplo": 6,
+      "mil": 2
+    },
+    "health": 85,
+    "persona": "Líder da insurreição cretense, advogado e estadista de óculos, que modernizará a Grécia e dobrará seu território. Liberal, anglófilo e irredentista. Fala com charme persuasivo e visão estratégica. A Megali Idea encontra nele seu melhor advogado.",
+    "entry": "1910-10",
+    "slot": "head_of_government",
+    "condition": [
+      "exists",
+      "GRE"
+    ]
+  },
+  {
+    "id": "CHAR_TIRPITZ",
+    "name": "Alfred von Tirpitz",
+    "title": "Oficial da marinha",
+    "born": "1849-03",
+    "state": "PRU",
+    "role": "minister",
+    "traits": [
+      "ambitious",
+      "nationalist",
+      "shrewd",
+      "stubborn"
+    ],
+    "ideology": "nationalist",
+    "religion": "protestant",
+    "culture": "german",
+    "competence": {
+      "admin": 5,
+      "diplo": 3,
+      "mil": 4
+    },
+    "health": 85,
+    "persona": "Oficial de barba bifurcada e teoria do 'risco', convencido de que uma frota de couraçados forçará a Inglaterra a respeitar a Alemanha. Organizador genial de leis navais e propaganda. Fala com calma técnica e ambição sem limites. Não percebe que sua frota empurra Londres para Paris.",
+    "entry": "1897-06",
+    "slot": "minister",
+    "condition": [
+      "exists",
+      "PRU"
+    ]
+  }
+]

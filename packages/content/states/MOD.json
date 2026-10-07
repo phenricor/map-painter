@@ -1,0 +1,56 @@
+{
+  "id": "MOD",
+  "name": "Modena",
+  "adjective": "modenense",
+  "color": "#6a8a3a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "north_italian",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 15,
+  "ruler": "CHAR_FRANCIS_IV_MODENA",
+  "heir": "CHAR_FRANCIS_V_MODENA",
+  "taxLevel": "high",
+  "tariffLevel": "medium",
+  "stability": 15,
+  "legitimacy": 60,
+  "prestige": 3,
+  "army": {
+    "size": 5,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.2,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.75,
+    "military": 0.7,
+    "naval": 0.5,
+    "admin": 0.75
+  },
+  "reforms": {
+    "serfdom_abolition": 3
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "MOD.italian_nationalists",
+      "name": "Nacionalistas italianos",
+      "kind": "nationalist",
+      "goal": "unification",
+      "strength": 25,
+      "radicalism": 55,
+      "nation": "italy"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Ducado reacionário, satélite da Áustria; memória de Ciro Menotti."
+}

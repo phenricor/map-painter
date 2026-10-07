@@ -1,0 +1,56 @@
+{
+  "id": "PAR",
+  "name": "Parma",
+  "adjective": "parmesão",
+  "color": "#4a9fb0",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "north_italian",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 35,
+  "ruler": "CHAR_MARIE_LOUISE",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 25,
+  "legitimacy": 65,
+  "prestige": 3,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.25,
+  "industry": 0.4,
+  "tech": {
+    "industry": 0.8,
+    "military": 0.7,
+    "naval": 0.5,
+    "admin": 0.8
+  },
+  "reforms": {
+    "serfdom_abolition": 3,
+    "public_education": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "PAR.italian_nationalists",
+      "name": "Nacionalistas italianos",
+      "kind": "nationalist",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 35,
+      "nation": "italy"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Maria Luísa governa vitaliciamente; Parma passa aos Bourbons de Lucca após sua morte."
+}

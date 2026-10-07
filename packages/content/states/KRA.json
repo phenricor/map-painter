@@ -1,0 +1,60 @@
+{
+  "id": "KRA",
+  "name": "Cidade Livre de Cracóvia",
+  "adjective": "cracoviano",
+  "color": "#d0a0b0",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "polish",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 45,
+  "ruler": "CHAR_HALLER_KRAKOW",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 3,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.3,
+  "industry": 0.4,
+  "tech": {
+    "industry": 0.75,
+    "military": 0.7,
+    "naval": 0.5,
+    "admin": 0.75
+  },
+  "reforms": {
+    "serfdom_abolition": 1,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {
+    "free_city_protectorate": true
+  },
+  "movements": [
+    {
+      "id": "KRA.polish_nationalists",
+      "name": "Patriotas poloneses",
+      "kind": "nationalist",
+      "culture": "polish",
+      "goal": "independence",
+      "strength": 40,
+      "radicalism": 60,
+      "nation": "poland"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "República sob protetorado de Áustria, Prússia e Rússia; o levante de 1846 vem por evento."
+}

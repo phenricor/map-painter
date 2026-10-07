@@ -1,0 +1,56 @@
+{
+  "id": "BRU",
+  "name": "Brunswick",
+  "adjective": "brunswiquense",
+  "color": "#a3755a",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_WILLIAM_BRUNSWICK",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 30,
+  "legitimacy": 65,
+  "prestige": 3,
+  "army": {
+    "size": 5,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.45,
+  "industry": 0.6,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "BRU.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 20
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Duque solteiro e sem herdeiros; a sucessão cabe por tratado a Hanôver."
+}

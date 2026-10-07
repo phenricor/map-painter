@@ -1,0 +1,46 @@
+{
+  "id": "MNT",
+  "name": "Montenegro",
+  "adjective": "montenegrino",
+  "color": "#7a4a3a",
+  "tier": "minor",
+  "government": "theocracy",
+  "rulingIdeology": "nationalist",
+  "primaryCulture": "serbian",
+  "acceptedCultures": [],
+  "stateReligion": "orthodox",
+  "tolerance": 20,
+  "ruler": "CHAR_PETAR_II",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 20,
+  "legitimacy": 75,
+  "prestige": 8,
+  "army": {
+    "size": 15,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0,
+  "tech": {
+    "industry": 0.35,
+    "military": 0.5,
+    "naval": 0.2,
+    "admin": 0.35
+  },
+  "reforms": {},
+  "flags": {
+    "de_facto_independent": true,
+    "prince_bishopric": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Principado-episcopado de clãs, independente de fato; o governante é bispo e não tem filhos (sucessão por sobrinho)."
+}

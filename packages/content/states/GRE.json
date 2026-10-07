@@ -1,0 +1,68 @@
+{
+  "id": "GRE",
+  "name": "Grécia",
+  "adjective": "grego",
+  "color": "#6db3de",
+  "tier": "secondary",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "greek",
+  "acceptedCultures": [],
+  "stateReligion": "orthodox",
+  "tolerance": 30,
+  "ruler": "CHAR_OTTO",
+  "foreignMinister": "CHAR_ZOGRAFOS",
+  "taxLevel": "high",
+  "tariffLevel": "medium",
+  "stability": 5,
+  "legitimacy": 40,
+  "prestige": 20,
+  "army": {
+    "size": 60,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 20,
+    "quality": 45,
+    "steam": false
+  },
+  "literacy": 0.2,
+  "industry": 3,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.65,
+    "naval": 0.7,
+    "admin": 0.6
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "public_education": 1
+  },
+  "flags": {
+    "protecting_powers": true
+  },
+  "movements": [
+    {
+      "id": "GRE.constitutionalists",
+      "name": "Constitucionalistas",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 35,
+      "radicalism": 45
+    },
+    {
+      "id": "GRE.megali_idea",
+      "name": "Megali Idea",
+      "kind": "pan_national",
+      "culture": "greek",
+      "goal": "unification",
+      "strength": 30,
+      "radicalism": 40,
+      "nation": "greater_greece"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 20,
+  "playable": true,
+  "notes": "Rei bávaro e católico sem herdeiro; o empréstimo de 1832 das potências protetoras pesa sobre o tesouro."
+}

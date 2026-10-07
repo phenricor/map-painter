@@ -1,0 +1,57 @@
+{
+  "id": "LUC",
+  "name": "Lucca",
+  "adjective": "luquês",
+  "color": "#c08040",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "north_italian",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 35,
+  "ruler": "CHAR_CHARLES_LOUIS_LUCCA",
+  "heir": "CHAR_CHARLES_III_PARMA",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 25,
+  "legitimacy": 60,
+  "prestige": 2,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.25,
+  "industry": 0.2,
+  "tech": {
+    "industry": 0.8,
+    "military": 0.7,
+    "naval": 0.5,
+    "admin": 0.8
+  },
+  "reforms": {
+    "serfdom_abolition": 3,
+    "public_education": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "LUC.italian_nationalists",
+      "name": "Nacionalistas italianos",
+      "kind": "nationalist",
+      "goal": "unification",
+      "strength": 15,
+      "radicalism": 30,
+      "nation": "italy"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Anexação à Toscana prevista para 1847 por evento, quando Carlos Luís herda Parma."
+}

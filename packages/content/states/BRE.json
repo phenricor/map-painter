@@ -1,0 +1,60 @@
+{
+  "id": "BRE",
+  "name": "Cidade Livre de Bremen",
+  "adjective": "bremense",
+  "color": "#b04a3a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 50,
+  "ruler": "CHAR_SMIDT",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 35,
+  "legitimacy": 75,
+  "prestige": 5,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 2,
+    "quality": 40,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 0.7,
+  "tech": {
+    "industry": 0.95,
+    "military": 0.8,
+    "naval": 0.8,
+    "admin": 0.95
+  },
+  "reforms": {
+    "suffrage": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 1,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {
+    "hanseatic": true
+  },
+  "movements": [
+    {
+      "id": "BRE.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 15
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Porto de emigração para a América via Bremerhaven."
+}

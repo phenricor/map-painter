@@ -1,0 +1,48 @@
+{
+  "id": "MOR",
+  "name": "Marrocos",
+  "adjective": "marroquino",
+  "color": "#a8483a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "clerical",
+  "primaryCulture": "arab",
+  "acceptedCultures": [
+    "berber"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 20,
+  "ruler": "CHAR_ABD_AL_RAHMAN",
+  "heir": "CHAR_MUHAMMAD_IV_MOROCCO",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 5,
+  "legitimacy": 70,
+  "prestige": 15,
+  "army": {
+    "size": 40,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 3,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.2,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.45,
+    "naval": 0.35,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {
+    "sympathizes_abd_el_kader": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Sultanato independente de tribos semiautônomas (bled es-siba)."
+}

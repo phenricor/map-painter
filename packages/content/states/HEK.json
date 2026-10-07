@@ -1,0 +1,56 @@
+{
+  "id": "HEK",
+  "name": "Hesse-Kassel",
+  "adjective": "hessiano",
+  "color": "#a35f9a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 40,
+  "ruler": "CHAR_FREDERICK_WILLIAM_HESSE",
+  "taxLevel": "high",
+  "tariffLevel": "medium",
+  "stability": 5,
+  "legitimacy": 40,
+  "prestige": 5,
+  "army": {
+    "size": 12,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.45,
+  "industry": 1,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "public_education": 1,
+    "constitution": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "HEK.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 25,
+      "radicalism": 35
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Constituição de 1831 em conflito permanente com o príncipe-corregente; oficialmente 'Eleitorado'."
+}

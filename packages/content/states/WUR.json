@@ -1,0 +1,71 @@
+{
+  "id": "WUR",
+  "name": "Württemberg",
+  "adjective": "württemberguês",
+  "color": "#b8795a",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_WILLIAM_I_WURTTEMBERG",
+  "heir": "CHAR_KARL_WURTTEMBERG",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 30,
+  "legitimacy": 75,
+  "prestige": 12,
+  "army": {
+    "size": 20,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 2,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 2,
+    "constitution": 1
+  },
+  "flags": {
+    "hohenzollern": true
+  },
+  "movements": [
+    {
+      "id": "WUR.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 25
+    },
+    {
+      "id": "WUR.german_nationalists",
+      "name": "Nacionalistas alemães",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "unification",
+      "strength": 10,
+      "radicalism": 20,
+      "nation": "germany"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Hohenzollern-Sigmaringen e Hechingen modelados dentro de Württemberg até a anexação prussiana por evento."
+}

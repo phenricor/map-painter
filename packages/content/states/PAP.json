@@ -1,0 +1,73 @@
+{
+  "id": "PAP",
+  "name": "Estados Pontifícios",
+  "adjective": "pontifício",
+  "color": "#e6d9a0",
+  "tier": "minor",
+  "government": "theocracy",
+  "rulingIdeology": "clerical",
+  "primaryCulture": "north_italian",
+  "acceptedCultures": [
+    "south_italian"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 5,
+  "ruler": "CHAR_GREGORY_XVI",
+  "headOfGovernment": "CHAR_LAMBRUSCHINI",
+  "foreignMinister": "CHAR_LAMBRUSCHINI",
+  "taxLevel": "high",
+  "tariffLevel": "high",
+  "stability": 0,
+  "legitimacy": 60,
+  "prestige": 20,
+  "army": {
+    "size": 15,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 2,
+    "quality": 30,
+    "steam": false
+  },
+  "literacy": 0.15,
+  "industry": 0.8,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.65,
+    "naval": 0.5,
+    "admin": 0.6
+  },
+  "reforms": {},
+  "flags": {
+    "spiritual_authority": true
+  },
+  "movements": [
+    {
+      "id": "PAP.italian_nationalists",
+      "name": "Nacionalistas italianos",
+      "kind": "nationalist",
+      "goal": "unification",
+      "strength": 30,
+      "radicalism": 55,
+      "nation": "italy"
+    },
+    {
+      "id": "PAP.liberals",
+      "name": "Liberais da Romanha",
+      "kind": "liberal",
+      "goal": "republic",
+      "strength": 20,
+      "radicalism": 50,
+      "supportProvinces": [
+        "PROV_BOLOGNA",
+        "PROV_FERRARA",
+        "PROV_RAVENNA",
+        "PROV_ANCONA"
+      ]
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 6,
+  "playable": true,
+  "notes": "Teocracia eletiva: o 'herdeiro' é o próximo conclave. A Romanha é a província mais agitada da Itália."
+}

@@ -1,0 +1,65 @@
+{
+  "id": "NOR",
+  "name": "Noruega",
+  "adjective": "norueguês",
+  "color": "#8fb09e",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "norwegian",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_WEDEL_JARLSBERG",
+  "taxLevel": "low",
+  "tariffLevel": "medium",
+  "stability": 35,
+  "legitimacy": 65,
+  "prestige": 10,
+  "army": {
+    "size": 12,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 5,
+    "quality": 55,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 0.8,
+  "tech": {
+    "industry": 0.85,
+    "military": 0.85,
+    "naval": 0.9,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 2,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 1,
+    "public_education": 1,
+    "regional_autonomy": 3,
+    "constitution": 3
+  },
+  "overlord": "SWE",
+  "flags": {
+    "eidsvoll_constitution": true
+  },
+  "movements": [
+    {
+      "id": "NOR.norwegian_nationalists",
+      "name": "Patriotas noruegueses",
+      "kind": "nationalist",
+      "culture": "norwegian",
+      "goal": "independence",
+      "strength": 15,
+      "radicalism": 15,
+      "leader": "CHAR_WERGELAND"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "União pessoal com a Suécia; o rei é Carlos XIV João, representado em Cristiânia pelo stattholder."
+}

@@ -1,0 +1,83 @@
+{
+  "id": "RUS",
+  "name": "Império Russo",
+  "adjective": "russo",
+  "color": "#4f8a4f",
+  "tier": "great_power",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "russian",
+  "acceptedCultures": [
+    "ukrainian",
+    "belarusian"
+  ],
+  "stateReligion": "orthodox",
+  "tolerance": 25,
+  "ruler": "CHAR_NICHOLAS_I",
+  "heir": "CHAR_ALEXANDER_II",
+  "foreignMinister": "CHAR_NESSELRODE",
+  "taxLevel": "high",
+  "tariffLevel": "high",
+  "stability": 35,
+  "legitimacy": 80,
+  "prestige": 90,
+  "army": {
+    "size": 800,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 90,
+    "quality": 50,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 8,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.8,
+    "naval": 0.75,
+    "admin": 0.65
+  },
+  "reforms": {
+    "regional_autonomy": 1
+  },
+  "flags": {
+    "caucasian_war": true,
+    "protector_of_orthodox": true
+  },
+  "movements": [
+    {
+      "id": "RUS.polish_nationalists",
+      "name": "Nacionalistas poloneses",
+      "kind": "nationalist",
+      "culture": "polish",
+      "goal": "independence",
+      "strength": 40,
+      "radicalism": 60,
+      "leader": "CHAR_CZARTORYSKI",
+      "nation": "poland"
+    },
+    {
+      "id": "RUS.finnish_autonomists",
+      "name": "Autonomistas finlandeses",
+      "kind": "nationalist",
+      "culture": "finnish",
+      "goal": "autonomy",
+      "strength": 10,
+      "radicalism": 10,
+      "nation": "finland"
+    },
+    {
+      "id": "RUS.westernizers",
+      "name": "Ocidentalistas e liberais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 8,
+      "radicalism": 40
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 5,
+  "playable": true,
+  "notes": "Servidão intacta; o Grão-ducado da Finlândia mantém sua dieta e leis; guerra permanente no Cáucaso contra Shamil."
+}

@@ -1,0 +1,101 @@
+{
+  "id": "FRA",
+  "name": "França",
+  "adjective": "francês",
+  "color": "#3d62b3",
+  "tier": "great_power",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "french",
+  "acceptedCultures": [
+    "occitan",
+    "breton"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 60,
+  "ruler": "CHAR_LOUIS_PHILIPPE",
+  "heir": "CHAR_FERDINAND_PHILIPPE_ORLEANS",
+  "headOfGovernment": "CHAR_SOULT",
+  "foreignMinister": "CHAR_SOULT",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 30,
+  "legitimacy": 55,
+  "prestige": 85,
+  "army": {
+    "size": 350,
+    "quality": 60
+  },
+  "navy": {
+    "ships": 120,
+    "quality": 70,
+    "steam": true
+  },
+  "literacy": 0.5,
+  "industry": 25,
+  "tech": {
+    "industry": 1.0,
+    "military": 1.0,
+    "naval": 1.0,
+    "admin": 1.0
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "association": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 2,
+    "public_education": 2,
+    "constitution": 2
+  },
+  "flags": {
+    "algeria_conquest": true,
+    "july_monarchy": true
+  },
+  "movements": [
+    {
+      "id": "FRA.republicans",
+      "name": "Republicanos",
+      "kind": "liberal",
+      "goal": "republic",
+      "strength": 25,
+      "radicalism": 55,
+      "leader": "CHAR_LEDRU_ROLLIN"
+    },
+    {
+      "id": "FRA.bonapartists",
+      "name": "Bonapartistas",
+      "kind": "nationalist",
+      "goal": "restoration",
+      "strength": 10,
+      "radicalism": 40,
+      "leader": "CHAR_LOUIS_NAPOLEON"
+    },
+    {
+      "id": "FRA.legitimists",
+      "name": "Legitimistas",
+      "kind": "reactionary",
+      "goal": "restoration",
+      "strength": 20,
+      "radicalism": 30,
+      "leader": "CHAR_COMTE_DE_CHAMBORD"
+    },
+    {
+      "id": "FRA.workers",
+      "name": "Sociedades operárias",
+      "kind": "socialist",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 50
+    }
+  ],
+  "colonies": [
+    "COL_FRA_ANTILLES",
+    "COL_FRA_SENEGAL",
+    "COL_FRA_REUNION",
+    "COL_FRA_GUIANA"
+  ],
+  "debtMonths": 4,
+  "playable": true,
+  "notes": "Litoral argelino francês; interior com Abd el-Kader (ALG). Soult acumula a presidência do Conselho e os Negócios Estrangeiros."
+}

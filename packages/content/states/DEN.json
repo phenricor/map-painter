@@ -1,0 +1,94 @@
+{
+  "id": "DEN",
+  "name": "Dinamarca",
+  "adjective": "dinamarquês",
+  "color": "#c45f73",
+  "tier": "secondary",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "danish",
+  "acceptedCultures": [
+    "icelandic"
+  ],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_CHRISTIAN_VIII",
+  "heir": "CHAR_FREDERICK_VII",
+  "foreignMinister": "CHAR_REVENTLOW_CRIMINIL",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 30,
+  "legitimacy": 80,
+  "prestige": 25,
+  "army": {
+    "size": 60,
+    "quality": 50
+  },
+  "navy": {
+    "ships": 25,
+    "quality": 60,
+    "steam": false
+  },
+  "literacy": 0.4,
+  "industry": 4,
+  "tech": {
+    "industry": 0.85,
+    "military": 0.85,
+    "naval": 0.85,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "religious_tolerance": 1,
+    "public_education": 2,
+    "regional_autonomy": 1
+  },
+  "flags": {
+    "holstein_confederation": true,
+    "sound_dues": true
+  },
+  "movements": [
+    {
+      "id": "DEN.schleswig_holstein_germans",
+      "name": "Nacionalistas alemães de Schleswig-Holstein",
+      "kind": "nationalist",
+      "culture": "german",
+      "goal": "autonomy",
+      "strength": 25,
+      "radicalism": 35,
+      "leader": "CHAR_DUKE_OF_AUGUSTENBURG",
+      "nation": "germany",
+      "supportProvinces": [
+        "PROV_HOLSTEIN",
+        "PROV_SCHLESWIG"
+      ]
+    },
+    {
+      "id": "DEN.eider_danes",
+      "name": "Eiderdinamarqueses (nacional-liberais)",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 30,
+      "leader": "CHAR_ORLA_LEHMANN"
+    },
+    {
+      "id": "DEN.scandinavists",
+      "name": "Escandinavistas",
+      "kind": "pan_national",
+      "goal": "unification",
+      "strength": 10,
+      "radicalism": 15,
+      "nation": "scandinavia"
+    }
+  ],
+  "colonies": [
+    "COL_DEN_WEST_INDIES",
+    "COL_DEN_GREENLAND",
+    "COL_DEN_GOLD_COAST",
+    "COL_DEN_TRANQUEBAR"
+  ],
+  "debtMonths": 3,
+  "playable": true,
+  "notes": "Holstein é membro da Confederação Germânica; a sucessão nos ducados é o núcleo da crise."
+}

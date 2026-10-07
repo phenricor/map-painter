@@ -1,0 +1,56 @@
+{
+  "id": "ANH",
+  "name": "Anhalt",
+  "adjective": "anhaltino",
+  "color": "#58c4ac",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 45,
+  "ruler": "CHAR_LEOPOLD_IV_ANHALT",
+  "heir": "CHAR_FREDERICK_ANHALT",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 30,
+  "legitimacy": 70,
+  "prestige": 2,
+  "army": {
+    "size": 5,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 0.5,
+  "tech": {
+    "industry": 0.9,
+    "military": 0.85,
+    "naval": 0.5,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 2,
+    "public_education": 1
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "ANH.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 20
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Anhalt-Dessau representa os três ducados de Anhalt, que se reunirão por herança."
+}

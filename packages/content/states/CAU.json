@@ -1,0 +1,45 @@
+{
+  "id": "CAU",
+  "name": "Imamato do Cáucaso",
+  "adjective": "caucasiano",
+  "color": "#4b4a3a",
+  "tier": "insurgent",
+  "government": "theocracy",
+  "rulingIdeology": "clerical",
+  "primaryCulture": "caucasian",
+  "acceptedCultures": [],
+  "stateReligion": "sunni",
+  "tolerance": 10,
+  "ruler": "CHAR_SHAMIL",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 30,
+  "legitimacy": 80,
+  "prestige": 10,
+  "army": {
+    "size": 20,
+    "quality": 50
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.45,
+    "naval": 0.1,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {
+    "holy_war": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false,
+  "notes": "Estado insurgente das montanhas do Daguestão e da Chechênia; não jogável na v1."
+}

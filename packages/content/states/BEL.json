@@ -1,0 +1,75 @@
+{
+  "id": "BEL",
+  "name": "Bélgica",
+  "adjective": "belga",
+  "color": "#8c4b61",
+  "tier": "secondary",
+  "government": "parliamentary_monarchy",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "walloon",
+  "acceptedCultures": [
+    "flemish"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 70,
+  "ruler": "CHAR_LEOPOLD_I",
+  "headOfGovernment": "CHAR_DE_THEUX",
+  "foreignMinister": "CHAR_DE_THEUX",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 30,
+  "legitimacy": 70,
+  "prestige": 25,
+  "army": {
+    "size": 60,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 5,
+    "quality": 40,
+    "steam": false
+  },
+  "literacy": 0.4,
+  "industry": 10,
+  "tech": {
+    "industry": 1.05,
+    "military": 0.85,
+    "naval": 0.7,
+    "admin": 0.95
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 3,
+    "association": 3,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 3,
+    "public_education": 1,
+    "constitution": 3
+  },
+  "flags": {
+    "perpetual_neutrality": true
+  },
+  "movements": [
+    {
+      "id": "BEL.liberals",
+      "name": "Liberais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 15
+    },
+    {
+      "id": "BEL.flemish_movement",
+      "name": "Movimento flamengo",
+      "kind": "nationalist",
+      "culture": "flemish",
+      "goal": "autonomy",
+      "strength": 8,
+      "radicalism": 10
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 4,
+  "playable": true,
+  "notes": "Neutralidade perpétua garantida pelo Tratado de Londres (1839); indústria do carvão e do ferro da Valônia."
+}

@@ -1,0 +1,55 @@
+{
+  "id": "MEC",
+  "name": "Mecklemburgo-Schwerin",
+  "adjective": "mecklemburguês",
+  "color": "#5a8fa3",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_PAUL_FREDERICK_MECKLENBURG",
+  "heir": "CHAR_FREDERICK_FRANCIS_II",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 30,
+  "legitimacy": 75,
+  "prestige": 3,
+  "army": {
+    "size": 7,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.4,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.75,
+    "military": 0.8,
+    "naval": 0.5,
+    "admin": 0.75
+  },
+  "reforms": {
+    "serfdom_abolition": 2
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "MEC.liberals",
+      "name": "Liberais constitucionais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 10,
+      "radicalism": 20
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Estados feudais medievais ainda em vigor; fora do Zollverein."
+}

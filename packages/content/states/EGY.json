@@ -1,0 +1,76 @@
+{
+  "id": "EGY",
+  "name": "Egito",
+  "adjective": "egípcio",
+  "color": "#c7a666",
+  "tier": "secondary",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "arab",
+  "acceptedCultures": [
+    "turkish"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 50,
+  "ruler": "CHAR_MUHAMMAD_ALI",
+  "heir": "CHAR_IBRAHIM_PASHA",
+  "foreignMinister": "CHAR_BOGHOS_BEY",
+  "taxLevel": "high",
+  "tariffLevel": "high",
+  "stability": 20,
+  "legitimacy": 45,
+  "prestige": 45,
+  "army": {
+    "size": 130,
+    "quality": 55
+  },
+  "navy": {
+    "ships": 40,
+    "quality": 50,
+    "steam": false
+  },
+  "literacy": 0.15,
+  "industry": 6,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.8,
+    "naval": 0.65,
+    "admin": 0.65
+  },
+  "reforms": {
+    "public_education": 1
+  },
+  "overlord": "OTT",
+  "flags": {
+    "eastern_crisis": true,
+    "rebel_vassal": true,
+    "state_monopolies": true
+  },
+  "movements": [
+    {
+      "id": "EGY.syrian_revolt",
+      "name": "Revolta síria contra Ibrahim",
+      "kind": "separatist",
+      "culture": "arab",
+      "goal": "independence",
+      "strength": 25,
+      "radicalism": 50,
+      "supportProvinces": [
+        "PROV_BEIRUT",
+        "PROV_DAMASCUS"
+      ]
+    },
+    {
+      "id": "EGY.ottoman_loyalists",
+      "name": "Lealistas otomanos",
+      "kind": "reactionary",
+      "goal": "restoration",
+      "strength": 20,
+      "radicalism": 30
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 2,
+  "playable": true,
+  "notes": "Vassalo em rebelião aberta: controla Síria, Palestina, Hejaz e Creta; Ibrahim é o herdeiro e o generalíssimo."
+}

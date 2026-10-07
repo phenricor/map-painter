@@ -1,0 +1,95 @@
+{
+  "id": "AUS",
+  "name": "Império Austríaco",
+  "adjective": "austríaco",
+  "color": "#e2c45a",
+  "tier": "great_power",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "german",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 40,
+  "ruler": "CHAR_FERDINAND_I_AUSTRIA",
+  "heir": "CHAR_FRANZ_KARL",
+  "headOfGovernment": "CHAR_METTERNICH",
+  "foreignMinister": "CHAR_METTERNICH",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 10,
+  "legitimacy": 70,
+  "prestige": 80,
+  "army": {
+    "size": 400,
+    "quality": 55
+  },
+  "navy": {
+    "ships": 40,
+    "quality": 50,
+    "steam": false
+  },
+  "literacy": 0.35,
+  "industry": 18,
+  "tech": {
+    "industry": 0.85,
+    "military": 0.9,
+    "naval": 0.75,
+    "admin": 0.9
+  },
+  "reforms": {
+    "serfdom_abolition": 1,
+    "religious_tolerance": 1,
+    "public_education": 1,
+    "regional_autonomy": 1
+  },
+  "flags": {
+    "german_confederation_presidency": true,
+    "metternich_system": true
+  },
+  "movements": [
+    {
+      "id": "AUS.hungarian_nationalists",
+      "name": "Nacionalistas húngaros",
+      "kind": "nationalist",
+      "culture": "hungarian",
+      "goal": "autonomy",
+      "strength": 35,
+      "radicalism": 30,
+      "nation": "hungary"
+    },
+    {
+      "id": "AUS.italian_nationalists",
+      "name": "Nacionalistas italianos (Lombardia-Vêneto)",
+      "kind": "nationalist",
+      "culture": "north_italian",
+      "goal": "independence",
+      "strength": 30,
+      "radicalism": 50,
+      "nation": "italy"
+    },
+    {
+      "id": "AUS.czech_nationalists",
+      "name": "Renascimento nacional tcheco",
+      "kind": "nationalist",
+      "culture": "czech",
+      "goal": "autonomy",
+      "strength": 15,
+      "radicalism": 15,
+      "nation": "bohemia"
+    },
+    {
+      "id": "AUS.polish_nationalists",
+      "name": "Nacionalistas poloneses (Galícia)",
+      "kind": "nationalist",
+      "culture": "polish",
+      "goal": "independence",
+      "strength": 20,
+      "radicalism": 55,
+      "nation": "poland"
+    }
+  ],
+  "colonies": [],
+  "debtMonths": 6,
+  "playable": true,
+  "notes": "Império multinacional governado pela Conferência de Estado em nome de um imperador incapaz."
+}

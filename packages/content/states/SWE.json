@@ -1,0 +1,72 @@
+{
+  "id": "SWE",
+  "name": "Suécia",
+  "adjective": "sueco",
+  "color": "#4f80b8",
+  "tier": "secondary",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "swedish",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_CHARLES_XIV_JOHN",
+  "heir": "CHAR_OSCAR_I",
+  "foreignMinister": "CHAR_IHRE",
+  "taxLevel": "medium",
+  "tariffLevel": "high",
+  "stability": 35,
+  "legitimacy": 70,
+  "prestige": 30,
+  "army": {
+    "size": 60,
+    "quality": 50
+  },
+  "navy": {
+    "ships": 30,
+    "quality": 55,
+    "steam": false
+  },
+  "literacy": 0.4,
+  "industry": 4,
+  "tech": {
+    "industry": 0.85,
+    "military": 0.85,
+    "naval": 0.85,
+    "admin": 0.9
+  },
+  "reforms": {
+    "suffrage": 1,
+    "press_freedom": 1,
+    "serfdom_abolition": 3,
+    "religious_tolerance": 1,
+    "public_education": 1,
+    "constitution": 2
+  },
+  "flags": {},
+  "movements": [
+    {
+      "id": "SWE.liberals",
+      "name": "Liberais",
+      "kind": "liberal",
+      "goal": "reform",
+      "strength": 20,
+      "radicalism": 20
+    },
+    {
+      "id": "SWE.scandinavists",
+      "name": "Escandinavistas",
+      "kind": "pan_national",
+      "goal": "unification",
+      "strength": 10,
+      "radicalism": 15,
+      "nation": "scandinavia"
+    }
+  ],
+  "colonies": [
+    "COL_SWE_SAINT_BARTHELEMY"
+  ],
+  "debtMonths": 1,
+  "playable": true,
+  "notes": "Rei de origem francesa; Noruega em união pessoal com autonomia ampla."
+}
