@@ -3276,3 +3276,6 @@ fieldset.models .field-row {
     display: none;
   }
 }
+.peace-mode { margin: 4px 0 6px; }
+.peace-verdict .pos { color: var(--good); }
+.term-to { margin-left: 6px; font-size: 12px; padding: 1px 4px; }

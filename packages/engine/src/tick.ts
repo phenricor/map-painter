@@ -4,7 +4,7 @@ import { addMonths, sortedIds } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
-import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, mobilize, sideOf } from './systems/war';
+import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, separatePeace, sideOf } from './systems/war';
 import { computeEconomy, startInvestment } from './systems/economy';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
@@ -175,6 +175,14 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'peace.propose': {
       const w = s.wars[a.warId];
       if (!w) return fail(a.type, 'Guerra inexistente.');
+      // a member that does not lead its side either leaves alone (separate) or needs the leader's consent
+      if (a.mode === 'separate') {
+        const sp = evaluateSeparatePeace(ctx, w, me, a.terms);
+        if (!sp.accept) return fail(a.type, sp.reason);
+        return ok(a.type, separatePeace(ctx, w, me, a.terms));
+      }
+      const consent = leaderConsent(ctx, w, me, a.terms);
+      if (!consent.ok) return fail(a.type, consent.reason);
       const r = evaluatePeaceProposal(ctx, w, me, a.terms);
       if (!r.accept) return fail(a.type, r.reason);
       const side = sideOf(w, me);

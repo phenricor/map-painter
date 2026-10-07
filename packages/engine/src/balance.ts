@@ -68,6 +68,14 @@ export const DEFAULT_BALANCE = {
     hardPeace: 60,
     revancheYears: 15,
     aiPeaceExhaustion: 70,
+    /** coalition peace proposed by a non-leader: share of the spoils the side leader wants (less if friendly or exhausted) */
+    leaderShare: 0.5,
+    leaderShareFriendly: 0.35,
+    leaderShareExhausted: 0.2,
+    /** separate peace: the enemy lets a member go in white peace unless it is losing worse than this */
+    separateWhiteFloor: -25,
+    /** relations lost by the abandoned leader (allies lose half) */
+    separateResentment: 25,
     casualtyLoser: 0.035,
     casualtyWinner: 0.015,
   },

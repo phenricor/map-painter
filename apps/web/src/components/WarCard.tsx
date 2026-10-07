@@ -140,7 +140,17 @@ function PeaceBox({ war }: { war: WarV }) {
   const [pick, setPick] = useState<Pick>({});
   const [showAll, setShowAll] = useState(false);
   const [sending, setSending] = useState(false);
+  const [mode, setMode] = useState<'coalition' | 'separate'>('coalition');
+  const [to, setTo] = useState<Record<string, string>>({});
+  const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string } } | null>(null);
+  const pickKey = Object.keys(pick).sort().join(',') + JSON.stringify(to) + mode;
+  useEffect(() => {
+    const ts = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: mode === 'separate' ? me : (to[t.province] ?? me) } : t));
+    if (!ts.length) return setVerdict(null);
+    g.engine.peacePreview(war.id, ts, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy } : null));
+  }, [pickKey, g.rev]);
   if (!opt) return null;
+  const separate = mode === 'separate' && !opt.isLeader;
   const costOf = (t: PeaceTerm): number => {
     if (t.kind === 'province') return opt.provinces.find((p) => p.id === t.province)?.cost ?? 0;
     if (t.kind === 'indemnity') return opt.indemnity?.cost ?? 0;
@@ -151,9 +161,10 @@ function PeaceBox({ war }: { war: WarV }) {
     if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
     return 0;
   };
-  const terms = Object.values(pick);
-  const total = terms.reduce((a, t) => a + costOf(t), 0);
-  const budget = Math.max(0, opt.budget);
+  const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? me) } : t));
+  // in a separate peace the indemnity is scaled by the member's weight, like its budget
+  const total = terms.reduce((a, t) => a + (separate && t.kind === 'indemnity' ? Math.round(costOf(t) * opt.share) : costOf(t)), 0);
+  const budget = Math.max(0, separate ? opt.separateBudget : opt.budget);
   const fits = total <= budget;
   const toggle = (t: PeaceTerm) =>
     setPick((p) => {
@@ -172,7 +183,7 @@ function PeaceBox({ war }: { war: WarV }) {
   const send = async (ts: PeaceTerm[]) => {
     setSending(true);
     try {
-      const r = await g.act({ type: 'peace.propose', warId: war.id, terms: ts });
+      const r = await g.act({ type: 'peace.propose', warId: war.id, terms: ts, mode: opt.isLeader ? undefined : mode });
       if (r.ok) setPick({});
     } finally {
       setSending(false);
@@ -195,6 +206,29 @@ function PeaceBox({ war }: { war: WarV }) {
   return (
     <div className="peace">
       <h4>Mesa de paz</h4>
+      {!opt.isLeader && (
+        <div className="seg peace-mode" role="tablist">
+          <button className={mode === 'coalition' ? 'on' : ''} onClick={() => (setMode('coalition'), setPick({}))}>
+            Pela coalizão
+          </button>
+          <button className={mode === 'separate' ? 'on' : ''} onClick={() => (setMode('separate'), setPick({}))}>
+            Paz separada
+          </button>
+        </div>
+      )}
+      {!opt.isLeader && (
+        <p className="small">
+          {separate ? (
+            <>
+              Só você sai da guerra; {opt.leader.name} e os demais seguem lutando e não vão gostar. Seu peso na coalizão é <b>{Math.round(opt.share * 100)}%</b>, e é isso que você pode cobrar: províncias e uma parte da indenização.
+            </>
+          ) : (
+            <>
+              A paz encerra a guerra para todos, e quem lidera o seu lado, <b>{opt.leader.name}</b>, precisa concordar: ele quer a parte dele dos ganhos (indenização, prestígio e províncias destinadas a ele).
+            </>
+          )}
+        </p>
+      )}
       <p className="small quiet">
         Cada exigência custa pontos de placar. {opt.enemies.map((e) => e.name).join(', ')} aceita{opt.enemies.length > 1 ? 'm' : ''} se o total couber em <b>{budget}</b>
         {opt.budget > opt.score ? ' (o inimigo está exausto e cede um pouco mais)' : ''}. Terras não ocupadas custam 50% mais; capitais, o dobro.
@@ -206,12 +240,30 @@ function PeaceBox({ war }: { war: WarV }) {
         Exigências: {total} de {budget}
         {!fits && ' — será recusado'}
       </p>
+      {verdict && (
+        <p className="small peace-verdict">
+          {verdict.leader && (
+            <span className={verdict.leader.ok ? 'pos' : 'neg'}>
+              <Icon name={verdict.leader.ok ? 'done' : 'break'} /> {verdict.leader.reason}.{' '}
+            </span>
+          )}
+          <span className={verdict.enemy.accept ? 'pos' : 'neg'}>
+            <Icon name={verdict.enemy.accept ? 'done' : 'break'} /> {verdict.enemy.reason}.
+          </span>
+        </p>
+      )}
       <div className="terms-scroll">
         <h5>Dinheiro e prestígio</h5>
         <ul className="terms">
-          {opt.indemnity && row({ kind: 'indemnity' }, 'Indenização de guerra', opt.indemnity.cost, `≈ ${n0(opt.indemnity.amount)} para o seu tesouro`)}
-          {opt.humiliate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`)}
-          {opt.vassalize && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa')}
+          {opt.indemnity &&
+            row(
+              { kind: 'indemnity' },
+              'Indenização de guerra',
+              separate ? Math.round(opt.indemnity.cost * opt.share) : opt.indemnity.cost,
+              separate ? `≈ ${n0(opt.indemnity.amount * opt.share)} para o seu tesouro` : opt.isLeader ? `≈ ${n0(opt.indemnity.amount)} para o seu tesouro` : `≈ ${n0(opt.indemnity.amount)} para ${opt.leader.name}`,
+            )}
+          {opt.humiliate && !separate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`)}
+          {opt.vassalize && !separate && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa')}
         </ul>
         {opt.provinces.length > 0 && (
           <>
@@ -223,6 +275,15 @@ function PeaceBox({ war }: { war: WarV }) {
                   <>
                     {p.name}
                     {opt.enemies.length > 1 && <span className="small quiet"> ({p.ownerName})</span>}
+                    {!separate && opt.side.length > 1 && has({ kind: 'province', province: p.id, to: me }) && (
+                      <select className="term-to" value={to[p.id] ?? me} onClick={(e) => e.stopPropagation()} onChange={(e) => setTo((x) => ({ ...x, [p.id]: e.target.value }))} aria-label={`Quem recebe ${p.name}`}>
+                        {opt.side.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            para {m.id === me ? 'você' : m.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </>,
                   p.cost,
                   [p.occupied ? 'ocupada' : 'não ocupada', p.capital ? 'capital' : '', p.claim ? 'reivindicada' : '', p.border && !p.occupied ? 'fronteira' : ''].filter(Boolean).join(', '),
@@ -236,7 +297,7 @@ function PeaceBox({ war }: { war: WarV }) {
             )}
           </>
         )}
-        {opt.annex.length > 0 && (
+        {opt.annex.length > 0 && !separate && (
           <>
             <h5>Anexação total</h5>
             <ul className="terms">
@@ -252,23 +313,23 @@ function PeaceBox({ war }: { war: WarV }) {
             </ul>
           </>
         )}
-        {(opt.liberate.length > 0 || opt.reforms.length > 0) && <h5>Imposições</h5>}
-        <ul className="terms">
+        {(opt.liberate.length > 0 || opt.reforms.length > 0) && !separate && <h5>Imposições</h5>}
+        <ul className="terms" hidden={separate}>
           {opt.liberate.map((l) => row({ kind: 'liberate', nation: l.nation }, `Libertar ${l.name}`, l.cost, `${l.provinces} províncias viram Estado independente`))}
           {opt.reforms.map((r) => row({ kind: 'reform', reform: r.reform }, `Impor: ${r.name}`, r.cost))}
         </ul>
       </div>
       <div className="row gap wrap">
         <button className="btn small primary" disabled={!terms.length || sending} onClick={() => send(terms)}>
-          Propor {terms.length ? `${terms.length} termo${terms.length > 1 ? 's' : ''}` : 'termos'}
+          {separate ? 'Propor paz separada' : 'Propor'} {terms.length ? `${terms.length} termo${terms.length > 1 ? 's' : ''}` : 'termos'}
         </button>
-        {sug && sug.terms.length > 0 && (
+        {sug && sug.terms.length > 0 && !separate && (
           <button className="btn small ghost" onClick={useSuggestion} title={sug.text}>
             Usar sugestão ({sug.cost})
           </button>
         )}
         <button className="btn small ghost" disabled={sending} onClick={() => send([{ kind: 'white_peace' }])}>
-          Paz branca
+          {separate ? 'Sair com paz branca' : 'Paz branca'}
         </button>
         {terms.length > 0 && (
           <button className="link small" onClick={() => setPick({})}>

@@ -5,6 +5,7 @@ import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces } from './territory';
 import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
+import { militaryStrength } from './rank';
 import { revolutionSucceeds, revolutionFails } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
@@ -1254,6 +1255,13 @@ export interface PeaceOptions {
   reforms: { reform: ReformId; name: string; cost: number }[];
   /** total annexation candidates (only when the setting is on); `blocked` says what is missing */
   annex: { state: StateId; name: string; cost: number; infamy: number; occupied: number; capital: boolean; blocked: string | null }[];
+  /** coalition: who leads the proposer's side, and the allies a province can go to */
+  isLeader: boolean;
+  leader: { id: StateId; name: string };
+  side: { id: StateId; name: string }[];
+  /** separate peace: the proposer's weight in its coalition and the score it can cash alone */
+  share: number;
+  separateBudget: number;
 }
 
 function enemySide(w: War, side: 'att' | 'def'): StateId[] {
@@ -1279,6 +1287,7 @@ function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t
       const p = ctx.s.provinces[t.province];
       if (!p || !enemies.includes(p.owner)) return `${ctx.provinceName(t.province)} não pertence ao inimigo`;
       if (ctx.s.states[p.owner]?.flags.rebel) return 'rebeldes não cedem terras';
+      if (t.to && !(side === 'att' ? w.attackers : w.defenders).includes(t.to)) return `${ctx.stateName(t.to)} não está do seu lado`;
       return null;
     }
     case 'vassalize': {
@@ -1343,7 +1352,14 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
   const reforms = (['constitution', 'press_freedom', 'religious_tolerance', 'serfdom_abolition'] as ReformId[])
     .filter((r) => (L?.reforms[r] ?? 0) < 3)
     .map((r) => ({ reform: r, name: reformName(r), cost: termCost(ctx, { kind: 'reform', reform: r }) }));
+  const myLeader = sideLeader(w, side);
+  const sh = coalitionShare(ctx, w, proposer);
   return {
+    isLeader: myLeader === proposer,
+    leader: { id: myLeader, name: ctx.stateName(myLeader) },
+    side: [...mine].map((m) => ({ id: m, name: ctx.stateName(m) })),
+    share: sh,
+    separateBudget: Math.round(Math.max(0, score + slack) * sh),
     budget: score + slack,
     score,
     enemies: enemies.map((e) => ({ id: e, name: ctx.stateName(e) })),
@@ -1391,6 +1407,144 @@ export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms
   const slack = otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
   const ok = cost <= myScore + slack;
   return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o placar sustenta ${Math.max(0, myScore + slack)}`, cost };
+}
+
+// ------------------------------------------------------------------ coalition peace and separate peace (docs/DECISIONS.md)
+export function sideLeader(w: War, side: 'att' | 'def'): StateId {
+  return side === 'att' ? w.leaders[0] : w.leaders[1];
+}
+
+/** Pure: a member's weight in its coalition (military strength share), 5%–100%. */
+export function coalitionShare(ctx: Ctx, w: War, member: StateId): number {
+  const side = sideOf(w, member);
+  if (!side) return 0;
+  const mates = side === 'att' ? w.attackers : w.defenders;
+  const total = mates.reduce((t, m) => t + militaryStrength(ctx, m), 0);
+  if (total <= 0) return 1 / Math.max(1, mates.length);
+  return Math.max(0.05, Math.min(1, militaryStrength(ctx, member) / total));
+}
+
+/**
+ * Pure: does the leader of the proposer's side agree to end the whole war on these terms? A non-leader signs for
+ * everyone only with the leader's consent: it wants its share of the spoils (less when friendly or exhausted),
+ * and refuses a white peace while it is winning.
+ */
+export function leaderConsent(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { ok: boolean; reason: string } {
+  const side = sideOf(w, proposer);
+  if (!side) return { ok: false, reason: 'Não participa da guerra' };
+  const L = sideLeader(w, side);
+  if (L === proposer) return { ok: true, reason: '' };
+  const name = ctx.stateName(L);
+  const b = ctx.bal.war;
+  const ex = w.exhaustion[L] ?? 0;
+  const score = side === 'att' ? w.warScore : -w.warScore;
+  if (terms.every((t) => t.kind === 'white_peace')) {
+    const ok = score <= 10 || ex > b.aiPeaceExhaustion;
+    return { ok, reason: ok ? `${name} concorda com a paz branca` : `${name} está vencendo e não aceita uma paz branca` };
+  }
+  let total = 0;
+  let forLeader = 0;
+  for (const t of terms) {
+    const c = proposalTermCost(ctx, w, side, t);
+    total += c;
+    // provinces go to whom they name; everything else (money, prestige, vassals, reforms) goes to the leader
+    if (t.kind !== 'province' || t.to === L) forLeader += c;
+  }
+  if (!total) return { ok: true, reason: '' };
+  const need = ex > b.aiPeaceExhaustion ? b.leaderShareExhausted : ctx.relation(L, proposer) > 50 ? b.leaderShareFriendly : b.leaderShare;
+  const got = forLeader / total;
+  const ok = got >= need;
+  return {
+    ok,
+    reason: ok ? `${name} concorda (${Math.round(got * 100)}% dos ganhos para ele)` : `${name} exige uma parte maior: recebe ${Math.round(got * 100)}% dos ganhos e quer ${Math.round(need * 100)}%`,
+  };
+}
+
+const SEPARATE_TERMS = new Set<PeaceTerm['kind']>(['white_peace', 'province', 'indemnity']);
+
+/** Pure: would the enemy let the proposer leave the war on these terms? Only its own weight in the coalition counts. */
+export function evaluateSeparatePeace(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; cost: number; budget: number } {
+  const side = sideOf(w, proposer);
+  if (!side) return { accept: false, reason: 'Não participa da guerra', cost: 0, budget: 0 };
+  if (sideLeader(w, side) === proposer) return { accept: false, reason: 'Quem lidera o lado assina pela coalizão inteira', cost: 0, budget: 0 };
+  if (!terms.length) return { accept: false, reason: 'Escolha ao menos um termo', cost: 0, budget: 0 };
+  const score = side === 'att' ? w.warScore : -w.warScore;
+  const other = side === 'att' ? w.leaders[1] : w.leaders[0];
+  const slack = (w.exhaustion[other] ?? 0) > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
+  const budget = Math.round(Math.max(0, score + slack) * coalitionShare(ctx, w, proposer));
+  if (terms.every((t) => t.kind === 'white_peace')) {
+    const ok = score >= ctx.bal.war.separateWhiteFloor;
+    return { accept: ok, reason: ok ? `${ctx.stateName(other)} deixa ${ctx.stateName(proposer)} sair da guerra` : `${ctx.stateName(other)} está vencendo e quer algo para deixá-lo sair`, cost: 0, budget };
+  }
+  const seen = new Set<string>();
+  let cost = 0;
+  for (const t of terms) {
+    if (!SEPARATE_TERMS.has(t.kind)) return { accept: false, reason: 'numa paz separada só se pedem províncias, indenização ou paz branca', cost: 0, budget };
+    const key = JSON.stringify(t);
+    if (seen.has(key)) return { accept: false, reason: 'Termo repetido', cost: 0, budget };
+    seen.add(key);
+    if (t.kind === 'province' && t.to !== proposer) return { accept: false, reason: 'numa paz separada as províncias ficam com você', cost: 0, budget };
+    const bad = termInvalid(ctx, w, side, proposer, t);
+    if (bad) return { accept: false, reason: bad, cost: 0, budget };
+    cost += t.kind === 'indemnity' ? Math.round(proposalTermCost(ctx, w, side, t) * coalitionShare(ctx, w, proposer)) : proposalTermCost(ctx, w, side, t);
+  }
+  const ok = cost <= budget;
+  return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o seu peso na coalizão sustenta ${budget}`, cost, budget };
+}
+
+/** The proposer leaves the war alone; the rest keep fighting, and the leader it abandoned resents it. */
+export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[]): string {
+  const side = sideOf(w, me)!;
+  const enemies = [...enemySide(w, side)];
+  const mates = (side === 'att' ? w.attackers : w.defenders).filter((m) => m !== me);
+  const L = sideLeader(w, side);
+  const other = side === 'att' ? w.leaders[1] : w.leaders[0];
+  const share = coalitionShare(ctx, w, me);
+  const got: string[] = [];
+  for (const t of terms) {
+    if (t.kind === 'province') {
+      const p = ctx.s.provinces[t.province];
+      if (!p || !enemies.includes(p.owner)) continue;
+      transferProvince(ctx, t.province, me);
+      if (!p.cores.includes(me)) ctx.s.states[me].infamy = clamp(ctx.s.states[me].infamy + p.development * 0.6, 0, 100);
+      got.push(p.name);
+    } else if (t.kind === 'indemnity') {
+      const lp = ctx.s.states[other];
+      const amount = Math.round(Math.max(5, lp.income * 12) * share);
+      lp.treasury -= amount;
+      if (lp.treasury < 0) {
+        lp.debt += -lp.treasury;
+        lp.treasury = 0;
+      }
+      ctx.s.states[me].treasury += amount;
+      got.push(`indenização de ${amount}`);
+    }
+  }
+  // leave the war: control back to owners between the parties that made peace
+  if (side === 'att') w.attackers = w.attackers.filter((m) => m !== me);
+  else w.defenders = w.defenders.filter((m) => m !== me);
+  for (const pid of sortedIds(ctx.s.provinces)) {
+    const p = ctx.s.provinces[pid];
+    if ((p.owner === me && enemies.includes(p.controller)) || (enemies.includes(p.owner) && p.controller === me)) {
+      p.controller = p.owner;
+      p.occupiedSince = undefined;
+    }
+  }
+  delete w.exhaustion[me];
+  for (const e of enemies) if (ctx.exists(e)) addTreaty(ctx, 'truce', [me, e], addMonths(ctx.date, ctx.bal.diplomacy.truceMonths));
+  if (!ctx.warsOf(me).some((x) => x.id !== w.id)) mobilize(ctx, me, false);
+  delete ctx.s.states[me].flags.blockaded;
+  // abandoned: the leader resents it, the other allies a little
+  const r = ctx.bal.war.separateResentment;
+  for (const m of mates) ctx.addRelation(m, me, m === L ? -r : -r / 2);
+  rebuildFronts(ctx, w);
+  const text = `${ctx.stateName(me)} faz paz separada na ${w.name.toLowerCase()}${got.length ? ` e obtém ${got.join(', ')}` : ''}; ${ctx.stateName(L)} segue em guerra e não esquece o abandono.`;
+  ctx.chronicle('war.peace', [me, ...enemies, L], text, { war: w.id, terms, separate: me }, 3);
+  if (me === ctx.player) {
+    ctx.out.interrupts.push('Paz separada');
+    ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: got.length ? 'won' : 'white' });
+  }
+  return text;
 }
 
 // ------------------------------------------------------------------ war forecast (player, before declaring)

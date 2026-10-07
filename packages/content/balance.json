@@ -7,7 +7,12 @@
     "hardPeace": 40,
     "peaceCost": {
       "province": 1.0
-    }
+    },
+    "leaderShare": 0.5,
+    "leaderShareFriendly": 0.35,
+    "leaderShareExhausted": 0.2,
+    "separateWhiteFloor": -25,
+    "separateResentment": 25
   },
   "progression": {
     "prestigeFloor": 20,

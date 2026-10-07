@@ -852,7 +852,8 @@ export type PlayerAction =
   | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal }
   | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
   | { type: 'war.mobilize'; mobilize: boolean }
-  | { type: 'peace.propose'; warId: WarId; terms: PeaceTerm[] }
+  /** mode: 'coalition' (ends the war for everyone; a non-leader needs the side leader's consent) or 'separate' (only the proposer leaves) */
+  | { type: 'peace.propose'; warId: WarId; terms: PeaceTerm[]; mode?: 'coalition' | 'separate' }
   | { type: 'nation.form'; nation: NationId }
   | { type: 'ambition.set'; ambition: Ambition }
   | { type: 'ambition.abandon'; id: AmbitionId }
