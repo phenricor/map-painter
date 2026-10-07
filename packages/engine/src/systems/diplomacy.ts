@@ -78,6 +78,55 @@ export function addGoodwill(ctx: Ctx, a: StateId, b: StateId, d: number): void {
   else g[k] = Math.round(v * 10) / 10;
 }
 
+// ------------------------------------------------------------------ repeat limits
+/** Months before the same gesture toward the same state can be repeated (a marriage is not renewed every month). */
+export const DIPLO_COOLDOWN: Partial<Record<DiploActionKind, number>> = {
+  improve_relations: 6,
+  dynastic_marriage: 120,
+  subsidy: 12,
+  insult: 12,
+  support_movement: 6,
+  recognize: 9999,
+};
+function cooldownKey(action: DiploActionKind, from: StateId, to: StateId, params: Record<string, unknown>): string {
+  return action === 'support_movement' ? `${action}:${from}:${params.movement ?? to}` : `${action}:${from}:${to}`;
+}
+function startCooldown(ctx: Ctx, action: DiploActionKind, from: StateId, to: StateId, params: Record<string, unknown> = {}): void {
+  const m = DIPLO_COOLDOWN[action];
+  if (!m) return;
+  (ctx.s.diplomacy.cooldowns ??= {})[cooldownKey(action, from, to, params)] = ctx.turn + m;
+}
+
+/** Why this action cannot be taken now (repeat limits, things already done), or null. Pure. */
+export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): string | null {
+  const B = ctx.s.states[to];
+  if (!B) return 'Estado inexistente.';
+  const until = ctx.s.diplomacy.cooldowns?.[cooldownKey(action, from, to, params)];
+  if (action === 'improve_relations') {
+    const last = ctx.s.worldFlags[`improve:${from}:${to}`] as number | undefined;
+    if (last !== undefined && ctx.turn - last < 6) return `Gestões recentes: aguarde ${6 - (ctx.turn - last)} mês(es).`;
+  }
+  if (until !== undefined && ctx.turn < until) {
+    if (action === 'recognize') return `${B.name} já foi reconhecido.`;
+    const left = until - ctx.turn;
+    const when = left >= 12 ? `${Math.ceil(left / 12)} ano(s)` : `${left} mês(es)`;
+    return action === 'dynastic_marriage' ? `Já houve um casamento entre as casas reinantes; outro só em ${when}.` : `Feito há pouco; de novo em ${when}.`;
+  }
+  const treatyOf: Partial<Record<DiploActionKind, TreatyType>> = { alliance: 'alliance', defensive_pact: 'defensive_pact', non_aggression: 'non_aggression', military_access: 'military_access', guarantee: 'guarantee', sphere: 'sphere' };
+  const t = treatyOf[action];
+  if (t && ctx.hasTreaty(from, to, t)) return `Já existe ${TREATY_PT[t] ?? t} com ${B.name}.`;
+  if (action === 'sphere' && B.sphereOf === from) return `${B.name} já está na sua esfera.`;
+  if (action === 'fabricate_claim') {
+    if (ctx.s.worldFlags[`fabricate:${from}:${to}`] !== undefined) return 'Agentes já trabalham nessa reivindicação.';
+    if (ctx.s.diplomacy.casusBelli.some((c) => c.from === from && c.to === to && c.type === 'fabricated' && compareDates(c.expires, ctx.date) >= 0)) return 'A reivindicação forjada já está pronta.';
+  }
+  if (action === 'support_movement') {
+    const m = ctx.s.movements[params.movement as string];
+    if (!m || m.dead || m.state !== to) return 'Escolha um movimento deste Estado.';
+  }
+  return null;
+}
+
 // ------------------------------------------------------------------ casus belli
 export function grantCb(ctx: Ctx, from: StateId, to: StateId, type: CasusBelliType, months: number): void {
   if (!ctx.s.states[from] || !ctx.s.states[to] || from === to) return;
@@ -219,6 +268,8 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     impossible = true;
     reason ??= why;
   };
+  const blocked = diploBlocked(ctx, from, to, action, params);
+  if (blocked) no(blocked);
   switch (action) {
     case 'alliance':
     case 'defensive_pact':
@@ -326,6 +377,10 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
 export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): string {
   const A = ctx.s.states[from];
   const B = ctx.s.states[to];
+  // treaty actions guard against duplicates (no free relations from re-signing)
+  const dup = (['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'guarantee', 'sphere'] as DiploActionKind[]).includes(action) ? diploBlocked(ctx, from, to, action, params) : null;
+  if (dup) return dup;
+  if (action !== 'subsidy' && action !== 'support_movement') startCooldown(ctx, action, from, to, params);
   switch (action) {
     case 'alliance':
       addTreaty(ctx, 'alliance', [from, to]);
@@ -384,6 +439,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       if (A.treasury < amount) return 'Tesouro insuficiente.';
       A.treasury -= amount;
       B.treasury += amount;
+      startCooldown(ctx, 'subsidy', from, to);
       ctx.addRelation(from, to, Math.min(20, 5 + amount / Math.max(1, B.income)));
       ctx.s.diplomacy.favors[`${to}>${from}`] = (ctx.s.diplomacy.favors[`${to}>${from}`] ?? 0) + 5;
       addGoodwill(ctx, from, to, 3);
@@ -401,6 +457,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       const cost = Math.max(5, A.income);
       if (A.treasury < cost) return 'Tesouro insuficiente.';
       A.treasury -= cost;
+      startCooldown(ctx, 'support_movement', from, to, params);
       m.strength = clamp(m.strength + 8, 0, 100);
       m.funds = (m.funds ?? 0) + cost;
       ctx.addRelation(from, to, -15);
@@ -476,11 +533,9 @@ export function playerDiplomacy(ctx: Ctx, to: StateId, action: DiploActionKind, 
   const from = ctx.player;
   if (!ctx.exists(to) || to === from) return { ok: false, text: 'Alvo inválido.' };
   const unilateral: DiploActionKind[] = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement', 'recognize', 'break_treaty'];
-  if (action === 'improve_relations') {
-    const last = ctx.s.worldFlags[`improve:${from}:${to}`] as number | undefined;
-    if (last !== undefined && ctx.turn - last < 6) return { ok: false, text: 'Já houve gestões diplomáticas recentes (aguarde 6 meses).' };
-  }
   if (unilateral.includes(action)) {
+    const why = diploBlocked(ctx, from, to, action, params);
+    if (why) return { ok: false, text: why };
     const text = executeAction(ctx, from, to, action, params);
     return { ok: true, text };
   }
@@ -531,6 +586,8 @@ export function diplomacyMonthly(ctx: Ctx): void {
       ctx.setRelation(a, b, r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)));
     }
   }
+  // expired repeat limits
+  if (ctx.s.diplomacy.cooldowns) for (const k of Object.keys(ctx.s.diplomacy.cooldowns)) if (ctx.s.diplomacy.cooldowns[k] <= ctx.turn) delete ctx.s.diplomacy.cooldowns[k];
   // goodwill fades slowly
   if (ctx.date.month === 1 && ctx.s.diplomacy.goodwill) {
     for (const k of Object.keys(ctx.s.diplomacy.goodwill).sort()) {

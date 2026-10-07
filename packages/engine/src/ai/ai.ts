@@ -4,7 +4,7 @@ import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
 import { REFORM_IDS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { militaryStrength } from '../systems/rank';
-import { acceptance, cessionBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
+import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
 import { declareWar, sideOf, interestedPowers } from '../systems/war';
 import { proposeReform, repressMovement } from '../systems/politics';
 import { evaluate } from '../rules/evaluate';
@@ -278,6 +278,7 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
     }
   }
   // the player can be courted too: send a message instead of auto-executing
+  for (let i = opts.length - 1; i >= 0; i--) if (diploBlocked(ctx, id, opts[i].to, opts[i].action, opts[i].params ?? {})) opts.splice(i, 1);
   opts.sort((a, b) => b.score - a.score || (a.to < b.to ? -1 : 1));
   const pick = opts[0];
   if (!pick || pick.score < ctx.bal.diplomacy.actionThreshold) return;

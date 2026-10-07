@@ -72,7 +72,7 @@ export function politicsMonthly(ctx: Ctx): void {
     // legitimacy
     const ruler = ctx.s.characters[st.ruler];
     const comp = ruler && !ruler.died ? (ruler.competence.admin + ruler.competence.diplo) / 2 : 2;
-    const legTarget = clamp(50 + coherence(st.government, st.rulingIdeology) * 20 + (comp - 3) * 4 + (st.flags.lost_war !== undefined ? -10 : 0) + Math.min(10, st.prestige / 12), 0, 100);
+    const legTarget = clamp(50 + coherence(st.government, st.rulingIdeology) * 20 + (comp - 3) * 4 + (st.flags.lost_war !== undefined ? -10 : 0) + Math.min(10, st.prestige / 14), 0, 100);
     st.legitimacy = clamp(st.legitimacy + clamp((legTarget - st.legitimacy) * 0.05, -1, 1), 0, 100);
     // stability (INVARIANT: +2/month recovery when negative and at peace)
     const unrest = avgUnrest(ctx, id);
@@ -290,10 +290,26 @@ export function revolutionFails(ctx: Ctx, stateId: StateId, m: Movement): void {
 }
 
 /** Reform proposal: absolute regimes decide; parliamentary ones vote (docs/03 § 3.1). */
-export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1): { passed: boolean; chance: number } {
+/** A reform bill goes to the chamber (or the king's desk) once a year: months left before it can be proposed again. */
+export const REFORM_COOLDOWN = 12;
+export function reformCooldown(ctx: Ctx, id: StateId, reform: ReformId): number {
+  const last = ctx.s.states[id]?.flags[`reform_cd:${reform}`] as number | undefined;
+  return last === undefined ? 0 : Math.max(0, REFORM_COOLDOWN - (ctx.turn - last));
+}
+export const REPRESS_COOLDOWN = 6;
+export function repressCooldown(ctx: Ctx, mid: string): number {
+  const m = ctx.s.movements[mid];
+  const last = m ? (ctx.s.states[m.state]?.flags[`repress_cd:${mid}`] as number | undefined) : undefined;
+  return last === undefined ? 0 : Math.max(0, REPRESS_COOLDOWN - (ctx.turn - last));
+}
+
+export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1): { passed: boolean; chance: number; wait?: number } {
   const st = ctx.s.states[id];
   const cur = st.reforms[reform] ?? 0;
   if ((dir > 0 && cur >= 3) || (dir < 0 && cur <= 0)) return { passed: false, chance: 0 };
+  const wait = reformCooldown(ctx, id, reform);
+  if (wait > 0) return { passed: false, chance: 0, wait };
+  st.flags[`reform_cd:${reform}`] = ctx.turn;
   const chance = reformChance(ctx, id, reform, dir);
   const rng = ctx.rng(`reform/${id}/${reform}`);
   const passed = rng.chance(chance);
@@ -344,8 +360,9 @@ export function reformChance(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -
 /** Repression (player or AI): costs stability/legitimacy, may backfire. */
 export function repressMovement(ctx: Ctx, mid: string): boolean {
   const m = ctx.s.movements[mid];
-  if (!m || m.dead) return false;
+  if (!m || m.dead || repressCooldown(ctx, mid) > 0) return false;
   const st = ctx.s.states[m.state];
+  st.flags[`repress_cd:${mid}`] = ctx.turn;
   const rng = ctx.rng(`repress/${mid}`);
   st.stability = clamp(st.stability - 5, -100, 100);
   st.legitimacy = clamp(st.legitimacy - 3, 0, 100);

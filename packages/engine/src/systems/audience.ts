@@ -4,7 +4,7 @@ import type { CharacterId, Concession, DiploActionKind, MemoryEntry, PlayerActio
 import { addMonths, compareDates, sortedIds } from '@mp/shared';
 import { addMemoryNotes } from './memory';
 import type { Ctx } from '../ctx';
-import { acceptance, addGoodwill, addTreaty, breakTreaty, executeAction } from './diplomacy';
+import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeAction } from './diplomacy';
 import { transferProvince } from './territory';
 import { joinWar, sideOf } from './war';
 import { evaluate } from '../rules/evaluate';
@@ -178,13 +178,20 @@ function concessionValue(ctx: Ctx, target: StateId, c: Concession): { value: num
       if (!col || col.owner !== ctx.player) return { value: 0, invalid: 'colônia' };
       return { value: 15 };
     }
-    case 'marriage':
+    case 'marriage': {
       if (![me, them].every((x) => x.government.includes('monarchy'))) return { value: 0, invalid: 'casamento só entre monarquias' };
-      return { value: 8 };
+      const why = diploBlocked(ctx, ctx.player, target, 'dynastic_marriage');
+      return why ? { value: 0, invalid: why } : { value: 8 };
+    }
     case 'military_access':
-      return { value: 5 };
+      return ctx.hasTreaty(ctx.player, target, 'military_access') ? { value: 0, invalid: 'o acesso militar já existe' } : { value: 5 };
     case 'treaty':
       if (!(c.type in TREATY_VALUE)) return { value: 0, invalid: `tratado ${c.type}` };
+      if (ctx.hasTreaty(ctx.player, target, c.type)) return { value: 0, invalid: `já existe ${c.type}` };
+      if (c.type === 'guarantee') {
+        const g = acceptance(ctx, ctx.player, target, 'guarantee');
+        if (g.impossible && g.reason && !g.reason.startsWith('Já')) return { value: 0, invalid: g.reason };
+      }
       return { value: TREATY_VALUE[c.type] };
     case 'break_treaty': {
       const has = ctx.hasTreaty(ctx.player, c.withState, 'alliance') || ctx.hasTreaty(ctx.player, c.withState, 'defensive_pact');

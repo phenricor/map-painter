@@ -16,5 +16,8 @@
     "literacy": 1.5,
     "provincePriceYears": 6,
     "customsUnionNationalism": 6
+  },
+  "politics": {
+    "revoltChancePerMonth": 0.09
   }
 }

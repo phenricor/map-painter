@@ -59,7 +59,7 @@ describe('the Statuto path', () => {
     expect(h.state.states.SAR.government).toBe('absolute_monarchy');
     for (let i = 0; i < 6 && h.state.states.SAR.government === 'absolute_monarchy'; i++) {
       h.act({ type: 'reform.propose', reform: 'constitution', direction: 1 });
-      h.advance(1);
+      h.advance(12);
     }
     expect(h.state.states.SAR.government).toBe('constitutional_monarchy');
     expect((h.state.states.SAR.reforms.constitution ?? 0) >= 1).toBe(true);
@@ -85,5 +85,53 @@ describe('how to advance (milestone guide)', () => {
     const ctx = new Ctx(h.state);
     const or = conditionGuide(ctx, ['or', ['owns', '$THIS', 'PROV_MILAN'], ['relations', '$THIS', 'FRA', 99]], 'SAR');
     expect(or[0].any).toHaveLength(2);
+  });
+});
+
+describe('no repeated gestures (bug: marrying the same country again and again)', () => {
+  it('marriage, insult, subsidy, recognition and re-signing a treaty cannot be repeated for free', () => {
+    const h = host('SAR');
+    h.state.audiences.sOffsets['SAR:SIC:dynastic_marriage'] = 60;
+    expect(h.act({ type: 'diplo', action: 'dynastic_marriage', target: 'SIC' }).ok).toBe(true);
+    const r2 = h.act({ type: 'diplo', action: 'dynastic_marriage', target: 'SIC' });
+    expect(r2.ok).toBe(false);
+    expect(r2.text).toMatch(/casamento/);
+    expect(h.act({ type: 'diplo', action: 'insult', target: 'AUS' }).ok).toBe(true);
+    const prestige = h.state.states.SAR.prestige;
+    expect(h.act({ type: 'diplo', action: 'insult', target: 'AUS' }).ok).toBe(false);
+    expect(h.state.states.SAR.prestige).toBe(prestige);
+    h.state.states.SAR.treasury = 500;
+    expect(h.act({ type: 'diplo', action: 'subsidy', target: 'PAR' }).ok).toBe(true);
+    const t = h.state.states.SAR.treasury;
+    expect(h.act({ type: 'diplo', action: 'subsidy', target: 'PAR' }).ok).toBe(false);
+    expect(h.state.states.SAR.treasury).toBe(t);
+    // a treaty already signed cannot be signed again for another +relations
+    const ctx = new Ctx(h.state);
+    h.state.audiences.sOffsets['SAR:FRA:non_aggression'] = 60;
+    expect(h.act({ type: 'diplo', action: 'non_aggression', target: 'FRA' }).ok).toBe(true);
+    const rel = ctx.relation('SAR', 'FRA');
+    const again = h.act({ type: 'diplo', action: 'non_aggression', target: 'FRA' });
+    expect(again.ok).toBe(false);
+    expect(new Ctx(h.state).relation('SAR', 'FRA')).toBeLessThanOrEqual(rel);
+    // the limit shows in the menu
+    const opt = h.diplomacyOptions('SIC').find((o) => o.action === 'dynastic_marriage')!;
+    expect(opt.reason).toMatch(/casamento/);
+  });
+
+  it('a reform can be proposed once a year; a movement repressed once every 6 months', () => {
+    const h = host('SAR');
+    expect(h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 }).action).toBe('reform.propose');
+    const lvl = h.state.states.SAR.reforms.press_freedom ?? 0;
+    const again = h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 });
+    expect(again.ok).toBe(false);
+    expect(again.text).toMatch(/este ano/);
+    expect(h.state.states.SAR.reforms.press_freedom ?? 0).toBe(lvl);
+    const mid = h.state.states.SAR.movements.find((m) => !h.state.movements[m].dead)!;
+    h.act({ type: 'movement.repress', movement: mid });
+    const stab = h.state.states.SAR.stability;
+    expect(h.act({ type: 'movement.repress', movement: mid }).ok).toBe(false);
+    expect(h.state.states.SAR.stability).toBe(stab);
+    h.advance(12);
+    expect(h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 }).text).not.toMatch(/este ano/);
   });
 });

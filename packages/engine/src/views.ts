@@ -3,8 +3,8 @@ import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, Play
 import { REFORM_IDS, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from './systems/rank';
-import { attitude, acceptance, cessionBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
-import { reformChance } from './systems/politics';
+import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
+import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
 import { investmentAllowed, investmentCost, provinceProduction } from './systems/economy';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
@@ -236,11 +236,12 @@ export function stateView(s: GameState, id: StateId) {
     level: st.reforms[r] ?? 0,
     chanceUp: isPlayer ? Math.round(reformChance(ctx, id, r, 1) * 100) : undefined,
     chanceDown: isPlayer ? Math.round(reformChance(ctx, id, r, -1) * 100) : undefined,
+    wait: isPlayer ? reformCooldown(ctx, id, r) : 0,
   }));
   const movements = st.movements
     .map((m) => s.movements[m])
     .filter((m) => m && !m.dead)
-    .map((m) => ({ id: m.id, name: m.name, kind: m.kind, goal: m.goal, strength: Math.round(m.strength), radicalism: Math.round(m.radicalism), leader: m.leader ? s.characters[m.leader]?.name : undefined, provinces: m.supportProvinces.length }));
+    .map((m) => ({ id: m.id, name: m.name, kind: m.kind, goal: m.goal, strength: Math.round(m.strength), radicalism: Math.round(m.radicalism), leader: m.leader ? s.characters[m.leader]?.name : undefined, provinces: m.supportProvinces.length, wait: isPlayer ? repressCooldown(ctx, m.id) : 0 }));
   const att = isPlayer ? undefined : attitude(ctx, id, player);
   const nations = isPlayer
     ? ctx.content.nations
@@ -433,7 +434,8 @@ export function diplomacyOptions(s: GameState, target: StateId) {
   return actions.map((a) => {
     const unilateral = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement'].includes(a);
     const acc = unilateral ? undefined : acceptance(ctx, player, target, a);
-    return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined, reason: acc?.impossible ? acc.reason : undefined };
+    const blocked = unilateral && a !== 'support_movement' ? diploBlocked(ctx, player, target, a) : null;
+    return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined, reason: acc?.impossible ? acc.reason : blocked ?? undefined };
   });
 }
 

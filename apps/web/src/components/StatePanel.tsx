@@ -199,15 +199,16 @@ function Government({ s }: { s: StateV }) {
             {s.isPlayer && (
               <span className="r-act">
                 <Tip tip={<span className="bd">Chance de o governo aprovar a redução: {r.chanceDown}%</span>}>
-                  <button className="btn tiny" disabled={r.level <= 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: -1 })} aria-label={`Reduzir ${r.name}`}>
+                  <button className="btn tiny" disabled={r.level <= 0 || r.wait > 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: -1 })} aria-label={`Reduzir ${r.name}`}>
                     −1 <small>{r.chanceDown}%</small>
                   </button>
                 </Tip>
                 <Tip tip={<span className="bd">Chance de o governo aprovar o avanço: {r.chanceUp}%</span>}>
-                  <button className="btn tiny" disabled={r.level >= 3} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: 1 })} aria-label={`Avançar ${r.name}`}>
+                  <button className="btn tiny" disabled={r.level >= 3 || r.wait > 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: 1 })} aria-label={`Avançar ${r.name}`}>
                     +1 <small>{r.chanceUp}%</small>
                   </button>
                 </Tip>
+                {r.wait > 0 && <span className="small quiet"> nova proposta em {r.wait} m</span>}
               </span>
             )}
           </li>
@@ -246,8 +247,8 @@ function Movements({ s }: { s: StateV }) {
           </p>
           {s.isPlayer && (
             <Tip tip={<span className="bd">Reprimir enfraquece o movimento se der certo, mas radicaliza e custa estabilidade se falhar.</span>}>
-              <button className="btn small ghost" onClick={() => g.act({ type: 'movement.repress', movement: m.id })}>
-                Reprimir
+              <button className="btn small ghost" disabled={m.wait > 0} onClick={() => g.act({ type: 'movement.repress', movement: m.id })}>
+                Reprimir{m.wait > 0 ? ` (em ${m.wait} m)` : ''}
               </button>
             </Tip>
           )}
@@ -503,8 +504,8 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
             <span className="o-label">
               <Icon name={o.action} /> {o.label}
             </span>
-            {o.unilateral ? <span className="small quiet">ação unilateral</span> : o.reason ? <span className="small quiet">{o.reason}</span> : <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />}
-            <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!o.unilateral && (!!o.reason || (o.T ?? 0) >= 999)}>
+            {o.reason ? <span className="small quiet">{o.reason}</span> : o.unilateral ? <span className="small quiet">ação unilateral</span> : <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />}
+            <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!!o.reason || (!o.unilateral && (o.T ?? 0) >= 999)}>
               Executar
             </button>
             {o.action === 'request_independence' && (

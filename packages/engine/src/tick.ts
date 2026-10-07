@@ -6,7 +6,7 @@ import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, mobilize, sideOf } from './systems/war';
 import { computeEconomy, startInvestment } from './systems/economy';
-import { politicsMonthly, proposeReform, repressMovement } from './systems/politics';
+import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { techYearly } from './systems/tech';
 import { exteriorYearly, claimColony } from './systems/exterior';
@@ -125,7 +125,9 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return startInvestment(ctx, me, a.kind, a.province) ? ok(a.type, 'Investimento iniciado.') : fail(a.type, 'Investimento não permitido ou tesouro insuficiente.');
     case 'reform.propose': {
       const r = proposeReform(ctx, me, a.reform, a.direction);
-      return r.passed ? ok(a.type, 'Reforma aprovada.') : fail(a.type, `Reforma rejeitada (chance era ${Math.round(r.chance * 100)}%).`);
+      if (r.wait) return fail(a.type, `Essa reforma já foi proposta este ano; de novo em ${r.wait} mês(es).`);
+      if (!r.passed && r.chance === 0) return fail(a.type, 'Reforma já no limite.');
+      return r.passed ? ok(a.type, 'Reforma aprovada.') : fail(a.type, `Reforma rejeitada (chance era ${Math.round(r.chance * 100)}%). Nova proposta em ${REFORM_COOLDOWN} meses.`);
     }
     case 'diplo': {
       const r = playerDiplomacy(ctx, a.target, a.action, a.params);
@@ -208,8 +210,11 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'settings.set':
       s.settings = { ...s.settings, ...a.settings };
       return ok(a.type, 'Configurações atualizadas.');
-    case 'movement.repress':
+    case 'movement.repress': {
+      const wait = repressCooldown(ctx, a.movement);
+      if (wait > 0) return fail(a.type, `A polícia ainda está nas ruas; nova repressão em ${wait} mês(es).`);
       return repressMovement(ctx, a.movement) ? ok(a.type, 'Repressão bem-sucedida.') : fail(a.type, 'A repressão falhou.');
+    }
     case 'audience.apply':
       return applyAudience(ctx, a);
     case 'congress.propose':

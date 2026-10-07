@@ -531,6 +531,8 @@ export interface DiplomacyState {
   /** lasting goodwill (or grudge) between a pair, key pairKey(a, b): shifts the baseline relations drift toward
    * it, so sustained diplomacy is not undone by the monthly drift; fades 2 points a year */
   goodwill?: Record<string, number>;
+  /** repeat limits for one-shot gestures, key "action:from:to[:extra]" → turn until which it cannot be repeated */
+  cooldowns?: Record<string, number>;
 }
 
 export interface DiploMessage {

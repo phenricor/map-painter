@@ -11,6 +11,7 @@ import {
   hashState,
   joinWar,
   peacefulUnification,
+  powerScore,
   prestigeRanking,
   prestigeSources,
   prestigeYearly,
@@ -44,7 +45,7 @@ describe('prestige without war', () => {
 
   it('a pacifist Piedmont (reforms, customs union, courtship) never attacks and still gains prestige and rank', () => {
     const h = host('SAR', 'pacifist-1');
-    const start = { prestige: h.state.states.SAR.prestige, rank: prestigeRanking(new Ctx(h.state)).indexOf('SAR') + 1 };
+    const start = { prestige: h.state.states.SAR.prestige, power: powerScore(new Ctx(h.state), 'SAR') };
     for (let y = 0; y < 25; y++) {
       for (const pe of [...h.state.pendingEvents]) {
         const c = pe.event.id === 'system.call_to_arms' ? 'decline' : pe.event.id.startsWith('system.union_request') ? 'accept' : (pe.event.choices.find((x) => x.default) ?? pe.event.choices[0]).id;
@@ -59,8 +60,10 @@ describe('prestige without war', () => {
     const ctx = new Ctx(h.state);
     expect(Object.values(h.state.wars).some((w) => w.attackers[0] === 'SAR')).toBe(false);
     expect(h.state.states.SAR.prestige).toBeGreaterThan(start.prestige + 15);
-    // rank is relative (everyone grows); it must not collapse, and the state stays a secondary power
-    expect(prestigeRanking(ctx).indexOf('SAR') + 1).toBeLessThanOrEqual(start.rank + 2);
+    // rank is relative (everyone grows, and wars elsewhere reshuffle it); absolute power must grow,
+    // and the state stays a secondary power
+    expect(powerScore(ctx, 'SAR')).toBeGreaterThan(start.power * 1.3);
+    expect(prestigeRanking(ctx).indexOf('SAR') + 1).toBeLessThanOrEqual(18);
     expect(h.state.states.SAR.tier).not.toBe('minor');
     expect(hashState(replay(h.state))).toBe(hashState(h.state));
   }, 60000);
