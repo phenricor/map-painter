@@ -9,7 +9,7 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc -b",
+    "typecheck": "tsc -p packages/shared && tsc -p packages/content && tsc -p packages/engine && tsc -p packages/llm && tsc -p apps/server && tsc -p apps/web && tsc -p tools/autorun",
     "lint": "eslint packages apps tools --max-warnings 0",
     "map:build": "pnpm --filter @mp/map-pipeline build",
     "autorun": "pnpm --filter @mp/autorun run autorun",
