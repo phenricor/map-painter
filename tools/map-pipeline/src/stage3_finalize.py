@@ -41,6 +41,7 @@ KEYNAMES = meta1['keyplaces']
 # keys and curated table
 # ---------------------------------------------------------------------------
 provs = []
+_known_keys = set()
 seen_keys = defaultdict(int)
 for f1, f2 in zip(s1, s2):
     p = f1['properties']
@@ -54,15 +55,34 @@ for f1, f2 in zip(s1, s2):
         seen_keys[base] += 1
         key = base if seen_keys[base] == 1 else f"{base}#{seen_keys[base]}"
     provs.append({**p, 'key': key, 'geom': g})
+    _known_keys.add(key)
 
-CURATED = os.path.join(ROOT, 'provinces-1840.csv')
+import glob as _glob
 curated = {}
-if os.path.exists(CURATED):
+_files = sorted(_glob.glob(os.path.join(ROOT, 'provinces-1840*.csv')))
+for CURATED in _files:
     with open(CURATED, newline='', encoding='utf-8') as fh:
         for r in csv.DictReader(fh):
+            if r['key'] in curated:
+                errors.append(f"curated key {r['key']} duplicated in {os.path.basename(CURATED)}")
             curated[r['key']] = r
-else:
-    warnings.append('provinces-1840.csv missing: using defaults')
+if not _files:
+    warnings.append('provinces-1840*.csv missing: using defaults')
+
+for k in curated:
+    if k not in _known_keys:
+        warnings.append(f'curated key {k} matches no province (stale row)')
+CULTURES = {c['id'] for c in json.load(open(os.path.join(REPO, 'packages', 'content', 'cultures.json')))}
+RELIGIONS = {c['id'] for c in json.load(open(os.path.join(REPO, 'packages', 'content', 'religions.json')))}
+TERRAINS = {'plains', 'hills', 'mountains', 'forest', 'marsh', 'desert', 'coast'}
+for k, r in curated.items():
+    for fld, valid in (('cultures', CULTURES), ('religions', RELIGIONS)):
+        for part in (r.get(fld) or '').split(';'):
+            part = part.strip()
+            if part and part.split(':')[0].strip() not in valid:
+                errors.append(f"{k}: unknown {fld[:-1]} '{part}'")
+    if r.get('terrain') and r['terrain'] not in TERRAINS:
+        errors.append(f"{k}: unknown terrain {r['terrain']}")
 
 # ---------------------------------------------------------------------------
 # viewBox: km, y flipped
