@@ -1,0 +1,960 @@
+// War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import type { CasusBelliType, Front, FrontPosture, FrontResolution, PeaceTerm, StateId, War, WarGoal } from '@mp/shared';
+import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { transferProvince, createStateFromProvinces } from './territory';
+import { releaseNation, nationDef } from './nations';
+import { revolutionSucceeds, revolutionFails } from './politics';
+import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
+import { pushSystemEvent } from './events';
+import { cultureName } from '../rules/effects';
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const TERRAIN_DEF: Record<string, number> = { mountains: 1.35, hills: 1.2, forest: 1.15, marsh: 1.2, desert: 1.05, plains: 1, coast: 1.05 };
+const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
+
+export function sideOf(w: War, id: StateId): 'att' | 'def' | null {
+  return w.attackers.includes(id) ? 'att' : w.defenders.includes(id) ? 'def' : null;
+}
+
+function warName(ctx: Ctx, a: StateId, d: StateId, civil: boolean): string {
+  if (civil) return `Guerra civil em ${ctx.stateName(d)}`;
+  const adjA = ctx.s.states[a]?.adjective ?? a;
+  const adjD = ctx.s.states[d]?.adjective ?? d;
+  return `Guerra ${adjA}-${adjD.toLowerCase()} de ${ctx.date.year}`;
+}
+
+export function isRebel(ctx: Ctx, id: StateId): boolean {
+  return ctx.s.states[id]?.flags.rebel !== undefined;
+}
+
+function participantAlive(ctx: Ctx, id: StateId): boolean {
+  const st = ctx.s.states[id];
+  if (!st || st.dead) return false;
+  if (isRebel(ctx, id)) return sortedIds(ctx.s.provinces).some((p) => ctx.s.provinces[p].controller === id);
+  return ctx.exists(id);
+}
+
+/** Declaration with casus belli handling (docs/03 § 5.3). */
+export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cbHint?: string): War | undefined {
+  if (!ctx.exists(attacker) || !ctx.exists(defender) || attacker === defender || ctx.atWarWith(attacker, defender)) return undefined;
+  if (ctx.hasTreaty(attacker, defender, 'truce') && cbHint !== 'director') {
+    // breaking a truce: heavy infamy
+    ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + 10, 0, 100);
+  }
+  const cb = findCb(ctx, attacker, defender);
+  let cbType: CasusBelliType | 'none' = cb ? cb.type : 'none';
+  if (!cb && (cbHint === 'director' || cbHint === 'scripted')) cbType = 'director';
+  const st = ctx.s.states[attacker];
+  if (cbType === 'none') {
+    st.infamy = clamp(st.infamy + ctx.bal.diplomacy.infamyNoCb, 0, 100);
+    st.prestige = Math.max(0, st.prestige - 5);
+  } else if (cb) consumeCb(ctx, cb.id);
+  return startWar(ctx, attacker, defender, goal, cbType, false);
+}
+
+export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cb: CasusBelliType | 'none', silent: boolean): War {
+  const id = ctx.uid('war');
+  const civil = isRebel(ctx, attacker);
+  const w: War = {
+    id,
+    name: warName(ctx, attacker, defender, civil),
+    started: { ...ctx.date },
+    startTurn: ctx.turn,
+    attackers: [attacker],
+    defenders: [defender],
+    leaders: [attacker, defender],
+    goals: [goal],
+    fronts: [],
+    warScore: 0,
+    exhaustion: { [attacker]: 0, [defender]: 0 },
+    battlesWon: [0, 0],
+    monthsAdvantage: [0, 0],
+    cb,
+  };
+  ctx.s.wars[id] = w;
+  // break peaceful treaties between belligerents
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter(
+    (t) => !(t.members.includes(attacker) && t.members.includes(defender) && ['alliance', 'defensive_pact', 'non_aggression', 'truce', 'military_access', 'guarantee'].includes(t.type)),
+  );
+  ctx.addRelation(attacker, defender, -50);
+  if (!civil) {
+    callAllies(ctx, w, 'def');
+    callAllies(ctx, w, 'att');
+  }
+  for (const s of [...w.attackers, ...w.defenders]) {
+    const st = ctx.s.states[s];
+    if (!ctx.isPlayer(s) && st && !st.army.mobilized && ctx.atWar(s)) mobilize(ctx, s, true);
+  }
+  rebuildFronts(ctx, w);
+  if (!silent) {
+    if (!civil) ctx.s.stats.wars++;
+    const allies = (side: StateId[]) => (side.length > 1 ? ` (com ${side.slice(1).map((x) => ctx.stateName(x)).join(', ')})` : '');
+    ctx.chronicle(
+      'war.declared',
+      [...w.attackers, ...w.defenders],
+      civil ? `${w.name}: ${ctx.stateName(attacker)} pega em armas.` : `${ctx.stateName(attacker)}${allies(w.attackers)} declara guerra a ${ctx.stateName(defender)}${allies(w.defenders)}.`,
+      { war: id, cb },
+      3,
+    );
+    const involvesPlayer = [...w.attackers, ...w.defenders].includes(ctx.player);
+    if (involvesPlayer && !ctx.s.meta.observer) {
+      ctx.out.interrupts.push(w.name);
+      ctx.s.director.pendingTriggers.push({ kind: 'war_declared', turn: ctx.turn, detail: id });
+    }
+  }
+  return w;
+}
+
+function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): void {
+  const leader = side === 'att' ? w.attackers[0] : w.defenders[0];
+  const enemy = side === 'att' ? w.defenders[0] : w.attackers[0];
+  const list = side === 'att' ? w.attackers : w.defenders;
+  const enemies = side === 'att' ? w.defenders : w.attackers;
+  const candidates: { id: StateId; why: string; obliged: boolean }[] = [];
+  for (const t of ctx.s.diplomacy.treaties) {
+    if (!t.members.includes(leader)) continue;
+    const others = t.members.filter((m) => m !== leader);
+    if (t.type === 'alliance') others.forEach((o) => candidates.push({ id: o, why: 'aliança', obliged: true }));
+    if (t.type === 'defensive_pact' && side === 'def') others.forEach((o) => candidates.push({ id: o, why: 'pacto defensivo', obliged: true }));
+    if (t.type === 'confederation' && side === 'def' && !t.members.includes(enemy)) others.forEach((o) => candidates.push({ id: o, why: t.name ?? 'confederação', obliged: false }));
+    if (t.type === 'guarantee' && side === 'def' && t.members[1] === leader && t.members[0] !== enemy) candidates.push({ id: t.members[0], why: 'garantia', obliged: true });
+    if (t.type === 'neutrality_guarantee' && side === 'def' && t.members[0] === leader) others.forEach((o) => candidates.push({ id: o, why: 'garantia de neutralidade', obliged: true }));
+  }
+  const ls = ctx.s.states[leader];
+  for (const v of ls.vassals) candidates.push({ id: v, why: 'vassalagem', obliged: true });
+  if (side === 'def') for (const g of interestedPowers(ctx, enemy, leader)) candidates.push({ id: g, why: 'intervenção', obliged: false });
+  if (ls.overlord && side === 'def') candidates.push({ id: ls.overlord, why: 'suserania', obliged: true });
+  const seen = new Set<StateId>();
+  for (const c of candidates) {
+    if (seen.has(c.id) || list.includes(c.id) || enemies.includes(c.id) || !ctx.exists(c.id)) continue;
+    seen.add(c.id);
+    // won't fight its own ally/overlord
+    if (ctx.allies(c.id).includes(enemy) || ctx.s.states[enemy].overlord === c.id || ctx.s.states[c.id].overlord === enemy) continue;
+    if (ctx.isPlayer(c.id)) {
+      pushSystemEvent(ctx, c.id, {
+        id: `system.call_to_arms`,
+        kind: 'crisis',
+        title: `Chamado às armas: ${ctx.stateName(leader)}`,
+        text: `${ctx.stateName(leader)} invoca ${c.why} e pede que ${ctx.stateName(c.id)} entre na ${w.name.toLowerCase()} contra ${ctx.stateName(enemy)}. Recusar será lembrado.`,
+        image: 'battle',
+        choices: [
+          { id: 'honor', label: 'Honrar o compromisso', effects: [['state.prestige', 3]] },
+          { id: 'decline', label: 'Recusar', effects: [['state.relations', leader, -30], ['state.prestige', -10]], default: true },
+        ],
+        anchors: [w.id, leader],
+      }, { $THIS: c.id, $FROM: leader, $TARGET: w.id } as never);
+      continue;
+    }
+    const rel = ctx.relation(c.id, leader);
+    let willing = c.obliged ? rel > -20 : rel > 20 && ctx.relation(c.id, enemy) < 0;
+    if (c.why === 'intervenção') {
+      const gs = ctx.s.states[c.id];
+      const rng = ctx.rng(`intervene/${w.id}/${c.id}`);
+      willing = !ctx.atWar(c.id) && ctx.relation(c.id, enemy) < 25 && rng.chance(0.35 + 0.4 * (gs.strategy?.riskTolerance ?? 0.4));
+    }
+    if (!willing) continue;
+    list.push(c.id);
+    w.exhaustion[c.id] = 0;
+  }
+}
+
+/** Great powers with a stake in the defender (docs/03 § 6.5): alignment, containment of the attacker, red lines. */
+export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId): StateId[] {
+  const out: StateId[] = [];
+  for (const g of ctx.s.diplomacy.concert.members) {
+    if (g === attacker || g === defender || !ctx.exists(g)) continue;
+    const gs = ctx.s.states[g];
+    if (ctx.allies(g).includes(attacker) || ctx.s.states[attacker]?.overlord === g) continue;
+    const amb = ctx.s.ambitions.ai[g];
+    const redLine = amb?.redLines?.some((r) => (r.against ?? []).includes(attacker)) ?? false;
+    const interest =
+      (gs.strategy?.align.includes(defender) ? 1 : 0) +
+      (gs.strategy?.contain.includes(attacker) ? 1 : 0) +
+      (redLine ? 1 : 0) +
+      (ctx.s.states[defender]?.tier !== 'great_power' && ctx.s.states[attacker]?.tier === 'great_power' && ctx.relation(g, defender) > 30 ? 1 : 0);
+    if (interest >= 1 && !ctx.isPlayer(g)) out.push(g);
+  }
+  return out;
+}
+
+export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'def'): void {
+  const w = ctx.s.wars[warId];
+  if (!w || sideOf(w, who)) return;
+  (side === 'att' ? w.attackers : w.defenders).push(who);
+  w.exhaustion[who] = 0;
+  rebuildFronts(ctx, w);
+  ctx.chronicle('war.declared', [who, ...w.leaders], `${ctx.stateName(who)} entra na ${w.name.toLowerCase()}.`, { war: warId }, 2);
+}
+
+export function mobilize(ctx: Ctx, id: StateId, on: boolean): void {
+  const st = ctx.s.states[id];
+  if (!st) return;
+  if (on && !st.army.mobilized) {
+    st.army.mobilized = true;
+    st.army.mobilizedMonths = 0;
+    st.army.size = Math.round(st.army.size * (1 + ctx.bal.war.mobilizeBonus));
+  } else if (!on && st.army.mobilized) {
+    st.army.mobilized = false;
+    st.army.size = Math.round(st.army.size / (1 + ctx.bal.war.mobilizeBonus));
+  }
+}
+
+/** Civil war against a movement (docs/03 § 3.4). */
+export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): War | undefined {
+  const m = ctx.s.movements[movementId];
+  const st = ctx.s.states[stateId];
+  if (!m || !st) return undefined;
+  const provs = m.supportProvinces.filter((p) => ctx.s.provinces[p]?.owner === stateId && ctx.s.provinces[p].controller === stateId);
+  if (!provs.length) return undefined;
+  const rebelId = `Q${(ctx.s.meta.nextUid++ % 1296).toString(36).toUpperCase().padStart(2, '0')}`;
+  const nation = m.nation ? nationDef(ctx, m.nation) : undefined;
+  const label = m.goal === 'independence' && m.culture ? `Insurgentes ${cultureName(ctx, m.culture).toLowerCase()}s` : `Insurgentes (${m.name.toLowerCase()})`;
+  ctx.s.states[rebelId] = {
+    ...structuredClone(st),
+    id: rebelId,
+    name: label,
+    adjective: 'Insurgente',
+    color: nation?.color ?? '#7a1f1f',
+    tier: 'insurgent',
+    treasury: 0,
+    debt: 0,
+    movements: [],
+    vassals: [],
+    overlord: undefined,
+    colonies: [],
+    investments: [],
+    flags: { rebel: movementId, rebelOf: stateId },
+    army: { ...st.army, size: Math.round(Math.max(5, st.army.size * (m.strength / 100) * 0.6 + provs.length * 3)), quality: Math.round(st.army.quality * 0.75), generals: [], mobilized: false, mobilizedMonths: 0 },
+    navy: { ships: 0, quality: 0, steam: false },
+    aiAmbition: undefined,
+  };
+  for (const p of provs) ctx.s.provinces[p].controller = rebelId;
+  // loyal army loses the defectors
+  st.army.size = Math.max(5, Math.round(st.army.size * (1 - m.strength / 400)));
+  ctx.chronicle('revolt', [stateId], `Revolta em ${st.name}: ${m.name.toLowerCase()} tomam ${provs.slice(0, 3).map((p) => ctx.provinceName(p)).join(', ')}${provs.length > 3 ? ' e outras províncias' : ''}.`, { movement: movementId }, 3);
+  const w = startWar(ctx, rebelId, stateId, { kind: m.goal === 'independence' ? 'independence' : 'regime', by: rebelId, target: stateId }, 'none', true);
+  w.civil = { movement: movementId };
+  w.name = `Revolução em ${st.name} (${ctx.date.year})`;
+  // intervention against revolution: GPs with conservative governments may help (docs/03 § 5.3)
+  if (ctx.isPlayer(stateId)) ctx.s.director.pendingTriggers.push({ kind: 'revolution', turn: ctx.turn, detail: movementId });
+  return w;
+}
+
+// ------------------------------------------------------------------ fronts
+
+function controlledBy(ctx: Ctx, side: StateId[]): Set<string> {
+  const set = new Set(side);
+  const out = new Set<string>();
+  for (const pid of sortedIds(ctx.s.provinces)) if (set.has(ctx.s.provinces[pid].controller)) out.add(pid);
+  return out;
+}
+
+export function rebuildFronts(ctx: Ctx, w: War): void {
+  const old = new Map(w.fronts.map((f) => [f.id, f]));
+  const fronts: Front[] = [];
+  for (const a of w.attackers) {
+    for (const d of w.defenders) {
+      const aProv = new Set<string>();
+      const dProv = new Set<string>();
+      for (const pid of sortedIds(ctx.s.provinces)) {
+        if (ctx.s.provinces[pid].controller !== a) continue;
+        for (const n of ctx.adjacency(pid)) {
+          const np = ctx.s.provinces[n];
+          if (np && np.controller === d) {
+            aProv.add(pid);
+            dProv.add(n);
+          }
+        }
+      }
+      let naval = false;
+      if (dProv.size === 0) {
+        // amphibious front: needs naval superiority and shared seas
+        const as = ctx.s.states[a];
+        const ds = ctx.s.states[d];
+        if (as && ds && as.navy.ships >= Math.max(3, ds.navy.ships * 1.2) && ctx.reachable(a, d)) {
+          const targets = sortedIds(ctx.s.provinces).filter((p) => ctx.s.provinces[p].controller === d && ctx.s.provinces[p].port);
+          if (targets.length) {
+            targets.slice(0, 4).forEach((p) => dProv.add(p));
+            naval = true;
+          }
+        }
+      }
+      if (dProv.size === 0) continue;
+      const id = `${a}>${d}`;
+      const prev = old.get(id);
+      const key = a < d ? `${a}:${d}` : `${d}:${a}`;
+      const name = naval ? `Desembarque em ${ctx.provinceName([...dProv][0])}` : ctx.content.fronts[key] ?? `Frente de ${ctx.provinceName(central([...dProv], ctx))}`;
+      fronts.push({
+        id,
+        name,
+        attacker: a,
+        defender: d,
+        attackerProvinces: [...aProv].sort(),
+        defenderProvinces: [...dProv].sort(),
+        attackerPosture: prev?.attackerPosture ?? 'attack',
+        defenderPosture: prev?.defenderPosture ?? 'hold',
+        last: prev?.last,
+        naval,
+      });
+    }
+  }
+  w.fronts = fronts;
+}
+
+function central(pids: string[], ctx: Ctx): string {
+  if (pids.length <= 2) return pids[0];
+  let cx = 0;
+  let cy = 0;
+  for (const p of pids) {
+    cx += ctx.s.provinces[p].centroid[0];
+    cy += ctx.s.provinces[p].centroid[1];
+  }
+  cx /= pids.length;
+  cy /= pids.length;
+  return pids.slice().sort((a, b) => {
+    const pa = ctx.s.provinces[a].centroid;
+    const pb = ctx.s.provinces[b].centroid;
+    return Math.hypot(pa[0] - cx, pa[1] - cy) - Math.hypot(pb[0] - cx, pb[1] - cy) || (a < b ? -1 : 1);
+  })[0];
+}
+
+/** front allocation: thousands of soldiers each state commits to each of its fronts this month */
+function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
+  const out = new Map<StateId, Map<string, number>>();
+  const frontsOf = new Map<StateId, { warId: string; front: Front; enemy: StateId }[]>();
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    for (const f of w.fronts) {
+      const push = (s: StateId, enemy: StateId) => {
+        if (!frontsOf.has(s)) frontsOf.set(s, []);
+        frontsOf.get(s)!.push({ warId: wid, front: f, enemy });
+      };
+      push(f.attacker, f.defender);
+      push(f.defender, f.attacker);
+    }
+  }
+  for (const [s, list] of [...frontsOf.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const st = ctx.s.states[s];
+    const m = new Map<string, number>();
+    const orders = st.frontOrders ?? {};
+    const useOrders = ctx.isPlayer(s) && !ctx.s.settings.autoWar && list.some((x) => orders[`${x.warId}/${x.front.id}`] !== undefined);
+    const weights = list.map((x) => {
+      if (useOrders) return orders[`${x.warId}/${x.front.id}`]?.share ?? 0;
+      const e = ctx.s.states[x.enemy];
+      const naval = x.front.naval && x.front.attacker === s ? 0.3 : 1;
+      return Math.max(1, (e?.army.size ?? 1) * (e?.army.quality ?? 30)) * naval;
+    });
+    const tot = weights.reduce((a, b) => a + b, 0) || 1;
+    list.forEach((x, i) => {
+      const share = weights[i] / tot;
+      const cap = x.front.naval && x.front.attacker === s ? 0.35 : 1;
+      m.set(`${x.warId}/${x.front.id}`, st.army.size * Math.min(cap, share));
+    });
+    out.set(s, m);
+  }
+  return out;
+}
+
+function bestGeneral(ctx: Ctx, id: StateId): { name: string; mil: number } {
+  const st = ctx.s.states[id];
+  let best = { name: '', mil: 2 };
+  for (const g of st.army.generals) {
+    const c = ctx.s.characters[g];
+    if (c && !c.died && c.competence.mil > best.mil) best = { name: c.name, mil: c.competence.mil };
+  }
+  return best;
+}
+
+function sideForce(ctx: Ctx, w: War, s: StateId, alloc: number, ownProvs: string[], defending: boolean, posture: FrontPosture, enemyProvs: string[]): { force: number; breakdown: Record<string, number> } {
+  const st = ctx.s.states[s];
+  const gen = bestGeneral(ctx, s);
+  const genF = 0.85 + 0.05 * gen.mil;
+  const qual = st.army.quality / 50;
+  const doctrine = DOCTRINE[st.army.doctrine] ?? 1;
+  const infra = ownProvs.length ? ownProvs.reduce((t, p) => t + ctx.s.provinces[p].infrastructure, 0) / ownProvs.length : 0;
+  const supply = 0.75 + 0.08 * infra;
+  const exh = w.exhaustion[s] ?? 0;
+  const morale = clamp(1 - exh / 200 + st.stability / 400, 0.5, 1.2);
+  let terrain = 1;
+  let fort = 1;
+  if (defending) {
+    const tset = ownProvs.length ? ownProvs : enemyProvs;
+    terrain = tset.reduce((t, p) => t + (TERRAIN_DEF[ctx.s.provinces[p].terrain] ?? 1), 0) / Math.max(1, tset.length);
+    const maxFort = Math.max(0, ...ownProvs.map((p) => ctx.s.provinces[p].fortLevel));
+    fort = 1 + 0.12 * maxFort;
+  }
+  const postureF = posture === 'attack' ? 1 : posture === 'hold' ? (defending ? 1.15 : 0.8) : posture === 'siege' ? 0.9 : 0.65;
+  if (defending && st.tier === 'insurgent') fort *= 1.8; // guerrilla in mountains and desert
+  const force = alloc * qual * doctrine * genF * supply * morale * terrain * fort * postureF;
+  return {
+    force,
+    breakdown: {
+      tropas: Math.round(alloc),
+      qualidade: round2(qual * doctrine),
+      general: round2(genF),
+      suprimento: round2(supply),
+      moral: round2(morale),
+      terreno: round2(terrain),
+      fortaleza: round2(fort),
+      postura: round2(postureF),
+    },
+  };
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+
+function resolveFront(ctx: Ctx, w: War, f: Front, alloc: Map<StateId, Map<string, number>>, rng: ReturnType<Ctx['rng']>): void {
+  const key = `${w.id}/${f.id}`;
+  const aAlloc = alloc.get(f.attacker)?.get(key) ?? 0;
+  const dAlloc = alloc.get(f.defender)?.get(key) ?? 0;
+  const aPost = ctx.isPlayer(f.attacker) && !ctx.s.settings.autoWar ? f.attackerPosture : aiPosture(ctx, f, aAlloc, dAlloc, true);
+  const dPost = ctx.isPlayer(f.defender) && !ctx.s.settings.autoWar ? f.defenderPosture : aiPosture(ctx, f, dAlloc, aAlloc, false);
+  f.attackerPosture = aPost;
+  f.defenderPosture = dPost;
+  const A = sideForce(ctx, w, f.attacker, aAlloc, f.attackerProvinces, false, aPost, f.defenderProvinces);
+  const D = sideForce(ctx, w, f.defender, dAlloc, f.defenderProvinces, true, dPost, f.attackerProvinces);
+  const noise = rng.noise(ctx.bal.war.noise); // INVARIANT: ±20% max
+  const res: FrontResolution = {
+    attackerForce: Math.round(A.force),
+    defenderForce: Math.round(D.force),
+    attackerBreakdown: A.breakdown,
+    defenderBreakdown: D.breakdown,
+    noise: round2(noise),
+    winner: 'none',
+    occupied: [],
+    casualties: [0, 0],
+  };
+  f.last = res;
+  if (aPost === 'hold' && dPost === 'hold') return;
+  const ratio = (A.force * noise) / Math.max(1, D.force);
+  const wb = ctx.bal.war;
+  const atSide = sideOf(w, f.attacker) === 'att';
+  if (ratio > 1.12) {
+    res.winner = 'attacker';
+    res.casualties = [aAlloc * wb.casualtyWinner, dAlloc * wb.casualtyLoser];
+    res.occupied = advance(ctx, w, f.attacker, f.defender, f.defenderProvinces, ratio - 1.12, aPost === 'siege', f);
+    if (aAlloc + dAlloc > 8) {
+      if (atSide) w.battlesWon[0]++;
+      else w.battlesWon[1]++;
+    }
+  } else if (ratio < 1 / 1.12) {
+    res.winner = 'defender';
+    res.casualties = [aAlloc * wb.casualtyLoser, dAlloc * wb.casualtyWinner];
+    if (dPost === 'attack' || hasOccupied(ctx, f.defender, f.attacker))
+      res.occupied = advance(ctx, w, f.defender, f.attacker, f.attackerProvinces, 1 / ratio - 1.12, false, f);
+    if (aAlloc + dAlloc > 8) {
+      if (atSide) w.battlesWon[1]++;
+      else w.battlesWon[0]++;
+    }
+  } else {
+    res.casualties = [aAlloc * 0.012, dAlloc * 0.012];
+  }
+  if (aPost === 'raid') res.casualties[1] *= 1.3;
+  applyCasualties(ctx, f.attacker, res.casualties[0]);
+  applyCasualties(ctx, f.defender, res.casualties[1]);
+  const big = aAlloc + dAlloc > 120 && res.winner !== 'none' && rng.chance(0.25);
+  if (big) {
+    const place = ctx.provinceName(res.occupied[0] ?? f.defenderProvinces[0]);
+    const winner = res.winner === 'attacker' ? f.attacker : f.defender;
+    const loser = res.winner === 'attacker' ? f.defender : f.attacker;
+    ctx.chronicle('battle', [winner, loser], `Batalha de ${place}: ${ctx.stateName(winner)} derrota ${ctx.stateName(loser)} (${f.name}).`, { war: w.id, front: f.id }, 1);
+  }
+}
+
+function hasOccupied(ctx: Ctx, owner: StateId, occupier: StateId): boolean {
+  return ctx.provincesOf(owner).some((p) => ctx.s.provinces[p].controller === occupier);
+}
+
+function aiPosture(ctx: Ctx, f: Front, mine: number, theirs: number, attacking: boolean): FrontPosture {
+  if (mine > theirs * 1.3) return 'attack';
+  if (attacking && mine > theirs * 0.95) return 'attack';
+  if (!attacking && mine > theirs * 1.1) return 'attack';
+  return 'hold';
+}
+
+function applyCasualties(ctx: Ctx, id: StateId, k: number): void {
+  const st = ctx.s.states[id];
+  if (!st) return;
+  st.army.size = Math.max(1, Math.round((st.army.size - k) * 10) / 10);
+}
+
+/** occupy provinces of `loser` along the front; progress accumulates so each province takes time;
+ * own provinces are liberated first; forts need extra siege months. */
+function advance(ctx: Ctx, w: War, winner: StateId, loser: StateId, candidates: string[], margin: number, siege: boolean, f: Front): string[] {
+  const out: string[] = [];
+  const pkey = `occ:${w.id}:${f.id}:${winner}`;
+  let prog = ((ctx.s.worldFlags[pkey] as number) ?? 0) + Math.min(1.6, 0.35 + margin * 1.2);
+  if (ctx.s.states[loser]?.tier === 'insurgent') prog *= 0.25; // guerrilla war drags on
+  const own = ctx.provincesOf(winner).filter((p) => ctx.s.provinces[p].controller === loser && candidates.includes(p));
+  const pool = own.length ? own : candidates.filter((p) => ctx.s.provinces[p].controller === loser);
+  const sorted = pool.slice().sort((a, b) => ctx.s.provinces[a].fortLevel - ctx.s.provinces[b].fortLevel || ctx.s.provinces[b].development - ctx.s.provinces[a].development || (a < b ? -1 : 1));
+  for (const pid of sorted) {
+    if (prog < 1) break;
+    const p = ctx.s.provinces[pid];
+    if (p.fortLevel > 0 && p.owner !== winner) {
+      const key = `siege:${w.id}:${pid}`;
+      const sp = ((ctx.s.worldFlags[key] as number) ?? 0) + (siege ? 2 : 1);
+      if (sp < p.fortLevel + 1) {
+        ctx.s.worldFlags[key] = sp;
+        prog = Math.min(prog, 1);
+        break;
+      }
+      delete ctx.s.worldFlags[key];
+    }
+    prog -= 1;
+    p.controller = winner;
+    p.occupiedSince = p.owner === winner ? undefined : ctx.turn;
+    out.push(pid);
+  }
+  ctx.s.worldFlags[pkey] = Math.round(Math.min(prog, 1.5) * 100) / 100;
+  if (out.length && (ctx.isPlayer(winner) || ctx.isPlayer(loser)))
+    ctx.ticker(`${f.name}: ${ctx.stateName(winner)} ${ctx.provincesOf(winner).includes(out[0]) ? 'retoma' : 'ocupa'} ${out.map((p) => ctx.provinceName(p)).join(', ')}.`, { kind: 'war', id: w.id }, 2);
+  return out;
+}
+
+// ------------------------------------------------------------------ score, exhaustion, peace
+
+function sideDev(ctx: Ctx, side: StateId[]): number {
+  let d = 0;
+  for (const s of side) for (const p of ctx.provincesOf(s)) d += ctx.s.provinces[p].development;
+  return d;
+}
+function occupiedDev(ctx: Ctx, side: StateId[], by: StateId[]): number {
+  const set = new Set(by);
+  let d = 0;
+  for (const s of side) for (const p of ctx.provincesOf(s)) if (set.has(ctx.s.provinces[p].controller)) d += ctx.s.provinces[p].development * (ctx.s.provinces[p].capitalOf ? 3 : 1);
+  return d;
+}
+function rebelHeldDev(ctx: Ctx, rebel: StateId): number {
+  let d = 0;
+  for (const pid of sortedIds(ctx.s.provinces)) if (ctx.s.provinces[pid].controller === rebel) d += ctx.s.provinces[pid].development;
+  return d;
+}
+
+function computeWarScore(ctx: Ctx, w: War): void {
+  let occ: number;
+  if (w.civil) {
+    const rebel = w.attackers[0];
+    const owner = w.defenders[0];
+    const total = Math.max(10, sideDev(ctx, [owner]));
+    occ = (100 * rebelHeldDev(ctx, rebel)) / (total * 0.45) - 30;
+  } else {
+    const occD = (100 * occupiedDev(ctx, w.defenders, w.attackers)) / Math.max(25, sideDev(ctx, w.defenders) * 0.35);
+    const occA = (100 * occupiedDev(ctx, w.attackers, w.defenders)) / Math.max(25, sideDev(ctx, w.attackers) * 0.35);
+    occ = occD - occA;
+  }
+  const battles = clamp((w.battlesWon[0] - w.battlesWon[1]) * 1, -25, 25);
+  if (occ > 5) w.monthsAdvantage[0]++;
+  else if (occ < -5) w.monthsAdvantage[1]++;
+  const ticking = clamp((w.monthsAdvantage[0] - w.monthsAdvantage[1]) * 0.6, -25, 25);
+  const blockade = ctx.s.states[w.defenders[0]]?.flags.blockaded !== undefined ? 8 : ctx.s.states[w.attackers[0]]?.flags.blockaded !== undefined ? -8 : 0;
+  w.warScore = Math.round(clamp(occ * 0.6 + battles + ticking + blockade, -100, 100));
+}
+
+function updateExhaustion(ctx: Ctx, w: War): void {
+  for (const s of [...w.attackers, ...w.defenders]) {
+    const st = ctx.s.states[s];
+    if (!st) continue;
+    const ownOcc = ctx.provincesOf(s).filter((p) => ctx.s.provinces[p].controller !== s).length / Math.max(1, ctx.provincesOf(s).length);
+    const inc = ctx.bal.war.exhaustionPerMonth + ownOcc * 4 + (st.army.mobilized ? 0.3 : 0);
+    w.exhaustion[s] = clamp((w.exhaustion[s] ?? 0) + inc, 0, 100);
+    st.warExhaustion = clamp(st.warExhaustion + inc * 0.8, 0, 100);
+    if (st.army.mobilized) st.army.mobilizedMonths++;
+  }
+}
+
+function blockades(ctx: Ctx, w: War): void {
+  const sideShips = (side: StateId[]) => side.reduce((t, s) => t + (ctx.s.states[s]?.navy.ships ?? 0) * ((ctx.s.states[s]?.navy.quality ?? 0) / 50), 0);
+  const a = sideShips(w.attackers);
+  const d = sideShips(w.defenders);
+  const hasCoast = (s: StateId) => ctx.provincesOf(s).some((p) => ctx.s.provinces[p].port);
+  for (const s of w.defenders) if (a > d * 1.5 && a > 5 && hasCoast(s)) ctx.s.states[s].flags.blockaded = w.id;
+  for (const s of w.attackers) if (d > a * 1.5 && d > 5 && hasCoast(s)) ctx.s.states[s].flags.blockaded = w.id;
+}
+
+export function warsMonthly(ctx: Ctx): void {
+  const rng = ctx.rng('war');
+  for (const id of ctx.liveStates()) delete ctx.s.states[id].flags.blockaded;
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (!w) continue;
+    w.attackers = w.attackers.filter((s) => participantAlive(ctx, s));
+    w.defenders = w.defenders.filter((s) => participantAlive(ctx, s));
+    if (!w.attackers.length || !w.defenders.length) {
+      endWarByCollapse(ctx, w);
+      continue;
+    }
+    if (!w.attackers.includes(w.leaders[0])) w.leaders[0] = w.attackers[0];
+    if (!w.defenders.includes(w.leaders[1])) w.leaders[1] = w.defenders[0];
+    rebuildFronts(ctx, w);
+    blockades(ctx, w);
+  }
+  const alloc = allocations(ctx);
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (!w) continue;
+    for (const f of w.fronts) resolveFront(ctx, w, f, alloc, rng);
+    computeWarScore(ctx, w);
+    updateExhaustion(ctx, w);
+  }
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (!w) continue;
+    const months = ctx.turn - w.startTurn;
+    if (months >= ctx.bal.war.maxMonths && !w.exhaustionPeaceOffered) {
+      exhaustionPeace(ctx, w);
+      continue;
+    }
+    aiPeace(ctx, w);
+  }
+}
+
+/** INVARIANT: no war lasts more than 72 months without the exhaustion-peace event. */
+function exhaustionPeace(ctx: Ctx, w: War): void {
+  w.exhaustionPeaceOffered = true;
+  const playerSide = sideOf(w, ctx.player);
+  if (playerSide && !ctx.s.meta.observer) {
+    pushSystemEvent(ctx, ctx.player, {
+      id: 'system.exhaustion_peace',
+      kind: 'crisis',
+      title: 'Paz branca por exaustão',
+      text: `Seis anos de ${w.name.toLowerCase()} esgotaram homens, cofres e paciência. Diplomatas neutros propõem restaurar as fronteiras de antes da guerra. Recusar agora será visto como obstinação.`,
+      image: 'battle',
+      choices: [
+        { id: 'accept', label: 'Aceitar a paz branca', effects: [['state.stability', 5]], default: true },
+        { id: 'refuse', label: 'Lutar até o fim', effects: [['state.stability', -15], ['state.warExhaustion', 20], ['state.prestige', -5]] },
+      ],
+      anchors: [w.id],
+    }, { $THIS: ctx.player, $TARGET: w.id } as never);
+    ctx.chronicle('war.peace', [...w.attackers, ...w.defenders], `Seis anos depois, a pressão por uma paz branca na ${w.name.toLowerCase()} se torna irresistível.`, { war: w.id }, 2);
+    return;
+  }
+  concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+}
+
+export function termCost(ctx: Ctx, t: PeaceTerm): number {
+  const c = ctx.bal.war.peaceCost;
+  switch (t.kind) {
+    case 'province':
+      return Math.max(3, (ctx.s.provinces[t.province]?.development ?? 1) * c.province);
+    case 'liberate':
+      return c.liberate;
+    case 'release':
+      return c.liberate;
+    case 'vassalize':
+      return c.vassalize;
+    case 'humiliate':
+      return c.humiliate;
+    case 'indemnity':
+      return c.indemnity;
+    case 'reform':
+      return c.reform;
+    case 'white_peace':
+      return 0;
+  }
+}
+
+/** Terms the winner wants within its war score budget. */
+export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget: number): PeaceTerm[] {
+  const winner = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
+  const loserSide = winnerSide === 'att' ? w.defenders : w.attackers;
+  const winners = winnerSide === 'att' ? w.attackers : w.defenders;
+  const terms: PeaceTerm[] = [];
+  let spent = 0;
+  if (w.civil) return [{ kind: 'white_peace' }];
+  const amb = ctx.s.ambitions.ai[winner];
+  const targets = new Set((ctx.content.ambitions.find((a) => a.id === amb?.id)?.targets ?? []).map((p) => ctx.resolveProvince(p)));
+  const goal = w.goals.find((g) => winners.includes(g.by));
+  if (goal?.kind === 'vassalize' && budget >= termCost(ctx, { kind: 'vassalize' }) && loserSide.length === 1) {
+    return [{ kind: 'vassalize' }];
+  }
+  if (goal?.kind === 'liberate' && goal.nation) {
+    terms.push({ kind: 'liberate', nation: goal.nation });
+    spent += termCost(ctx, terms[0]);
+  }
+  const winnerSet = new Set(winners);
+  const occupied = sortedIds(ctx.s.provinces)
+    .filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet.has(ctx.s.provinces[p].controller))
+    .map((p) => ctx.s.provinces[p])
+    .sort((a, b) => {
+      const score = (x: typeof a) => (x.cores.includes(winner) ? 3 : 0) + (targets.has(x.id) ? 2 : 0) + (ctx.adjacency(x.id).some((n) => ctx.s.provinces[n]?.owner === winner) ? 1 : 0);
+      return score(b) - score(a) || b.development - a.development || (a.id < b.id ? -1 : 1);
+    });
+  for (const p of occupied) {
+    if (p.capitalOf) continue;
+    const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner);
+    if (!rel) continue;
+    const t: PeaceTerm = { kind: 'province', province: p.id, to: p.controller };
+    const cst = termCost(ctx, t);
+    if (spent + cst > budget) continue;
+    terms.push(t);
+    spent += cst;
+    if (terms.length >= 6) break;
+  }
+  if (budget - spent >= termCost(ctx, { kind: 'indemnity' })) {
+    terms.push({ kind: 'indemnity' });
+    spent += termCost(ctx, { kind: 'indemnity' });
+  }
+  if (budget - spent >= termCost(ctx, { kind: 'humiliate' })) terms.push({ kind: 'humiliate' });
+  return terms.length ? terms : [{ kind: 'white_peace' }];
+}
+
+function aiPeace(ctx: Ctx, w: War): void {
+  const [al, dl] = w.leaders;
+  const aEx = w.exhaustion[al] ?? 0;
+  const dEx = w.exhaustion[dl] ?? 0;
+  const months = ctx.turn - w.startTurn;
+  if (months < 6) return;
+  const wb = ctx.bal.war;
+  // civil wars resolve on control
+  if (w.civil) {
+    if (w.warScore >= 60 || (w.warScore >= 25 && dEx > 60)) return concludeCivil(ctx, w, true);
+    if (w.warScore <= -45 || (months > 6 && rebelHeldDev(ctx, w.attackers[0]) === 0)) return concludeCivil(ctx, w, false);
+    if (months > 30 && w.warScore < 10) return concludeCivil(ctx, w, false);
+    return;
+  }
+  const playerA = ctx.isPlayer(al);
+  const playerD = ctx.isPlayer(dl);
+  // winner-driven peace
+  const score = w.warScore;
+  const rng = ctx.rng(`peace/${w.id}`);
+  if (score >= 25 && !playerA) {
+    const terms = desiredTerms(ctx, w, 'att', score);
+    if (playerD) return offerPeaceToPlayer(ctx, w, al, terms);
+    if (score >= 40 || dEx > wb.aiPeaceExhaustion || rng.chance(0.25)) return concludePeace(ctx, w, terms, 'att');
+  }
+  if (score <= -25 && !playerD) {
+    const terms = desiredTerms(ctx, w, 'def', -score);
+    if (playerA) return offerPeaceToPlayer(ctx, w, dl, terms);
+    if (score <= -40 || aEx > wb.aiPeaceExhaustion || rng.chance(0.25)) return concludePeace(ctx, w, terms, 'def');
+  }
+  // stalemate: white peace when both tired
+  if (Math.abs(score) < 25 && months > 18 && aEx > 50 && dEx > 50 && !playerA && !playerD && rng.chance(0.15)) concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+}
+
+function offerPeaceToPlayer(ctx: Ctx, w: War, from: StateId, terms: PeaceTerm[]): void {
+  if (ctx.s.diplomacy.incoming.some((m) => m.action === 'propose_peace' && m.params?.war === w.id)) return;
+  if ((ctx.s.worldFlags[`peaceoffer:${w.id}`] as number | undefined) !== undefined && ctx.turn - (ctx.s.worldFlags[`peaceoffer:${w.id}`] as number) < 4) return;
+  ctx.s.worldFlags[`peaceoffer:${w.id}`] = ctx.turn;
+  ctx.s.diplomacy.incoming.push({
+    id: ctx.uid('msg'),
+    from,
+    to: ctx.player,
+    action: 'propose_peace',
+    turn: ctx.turn,
+    expiresTurn: ctx.turn + 3,
+    text: `${ctx.stateName(from)} propõe a paz: ${describeTerms(ctx, terms)}.`,
+    params: { war: w.id, terms },
+  });
+  ctx.out.interrupts.push('Proposta de paz');
+}
+
+export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
+  return terms
+    .map((t) => {
+      switch (t.kind) {
+        case 'province':
+          return `${ctx.provinceName(t.province)} para ${ctx.stateName(t.to)}`;
+        case 'liberate':
+          return `independência de ${nationDef(ctx, t.nation)?.name ?? t.nation}`;
+        case 'release':
+          return `libertação de ${ctx.stateName(t.state)}`;
+        case 'vassalize':
+          return 'vassalagem';
+        case 'humiliate':
+          return 'humilhação';
+        case 'indemnity':
+          return 'indenização de guerra';
+        case 'reform':
+          return `reforma imposta`;
+        case 'white_peace':
+          return 'paz branca';
+      }
+    })
+    .join('; ');
+}
+
+/** Applies a peace. winnerSide: 'att' | 'def' | 'none' (white peace). */
+export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 'att' | 'def' | 'none'): void {
+  const winners = winnerSide === 'att' ? w.attackers : winnerSide === 'def' ? w.defenders : [];
+  const losers = winnerSide === 'att' ? w.defenders : winnerSide === 'def' ? w.attackers : [];
+  const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
+  const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
+  let cost = 0;
+  const transferred: string[] = [];
+  for (const t of terms) {
+    cost += termCost(ctx, t);
+    switch (t.kind) {
+      case 'province': {
+        const p = ctx.s.provinces[t.province];
+        if (p && losers.includes(p.owner)) {
+          const to = winners.includes(t.to) ? t.to : wl;
+          transferProvince(ctx, t.province, to);
+          transferred.push(p.name);
+          if (!p.cores.includes(to)) {
+            ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6, 0, 100);
+          }
+        }
+        break;
+      }
+      case 'liberate':
+        for (const l of losers) releaseNation(ctx, l, t.nation);
+        break;
+      case 'release':
+        break;
+      case 'vassalize': {
+        const ls = ctx.s.states[ll];
+        if (ls && ctx.exists(ll) && !ls.overlord) {
+          ls.overlord = wl;
+          ctx.s.states[wl].vassals.push(ll);
+          addTreaty(ctx, 'vassalage', [wl, ll]);
+        }
+        break;
+      }
+      case 'humiliate': {
+        const lp = ctx.s.states[ll];
+        const gain = Math.min(20, lp.prestige * 0.2);
+        lp.prestige = Math.max(0, lp.prestige - gain);
+        ctx.s.states[wl].prestige += gain;
+        break;
+      }
+      case 'indemnity': {
+        const lp = ctx.s.states[ll];
+        const amount = Math.max(5, lp.income * 12);
+        lp.treasury -= amount;
+        if (lp.treasury < 0) {
+          lp.debt += -lp.treasury;
+          lp.treasury = 0;
+        }
+        ctx.s.states[wl].treasury += amount;
+        break;
+      }
+      case 'reform':
+        break;
+      case 'white_peace':
+        break;
+    }
+  }
+  // restore control, demobilize, truce, flags
+  const all = [...w.attackers, ...w.defenders];
+  for (const pid of sortedIds(ctx.s.provinces)) {
+    const p = ctx.s.provinces[pid];
+    if (all.includes(p.owner) && p.controller !== p.owner && all.includes(p.controller)) {
+      p.controller = p.owner;
+      p.occupiedSince = undefined;
+    }
+  }
+  for (const s of all) {
+    const st = ctx.s.states[s];
+    if (!st) continue;
+    if (!ctx.warsOf(s).some((x) => x.id !== w.id)) mobilize(ctx, s, false);
+    delete st.flags.blockaded;
+  }
+  for (const a of w.attackers) for (const d of w.defenders) if (ctx.exists(a) && ctx.exists(d)) addTreaty(ctx, 'truce', [a, d], addMonths(ctx.date, ctx.bal.diplomacy.truceMonths));
+  if (winnerSide !== 'none') {
+    for (const l of losers) {
+      const st = ctx.s.states[l];
+      if (!st) continue;
+      st.flags.lost_war = ctx.turn;
+      st.prestige = Math.max(0, st.prestige - 5);
+      for (const mid of st.movements) {
+        const m = ctx.s.movements[mid];
+        if (m && !m.dead && (m.kind === 'liberal' || m.kind === 'nationalist')) m.strength = clamp(m.strength + 6, 0, 100);
+      }
+    }
+    for (const s of winners) {
+      const st = ctx.s.states[s];
+      if (st) st.prestige += 6;
+    }
+    if (cost >= ctx.bal.war.hardPeace) {
+      for (const l of losers) {
+        grantCb(ctx, l, wl, 'revanche', ctx.bal.war.revancheYears * 12);
+        const st = ctx.s.states[l];
+        for (const mid of st?.movements ?? []) {
+          const m = ctx.s.movements[mid];
+          if (m && !m.dead && m.kind === 'nationalist') m.strength = clamp(m.strength + 20, 0, 100);
+        }
+      }
+    }
+  }
+  delete ctx.s.wars[w.id];
+  for (const k of Object.keys(ctx.s.worldFlags)) if (k.startsWith(`siege:${w.id}:`) || k.startsWith(`occ:${w.id}:`) || k === `peaceoffer:${w.id}`) delete ctx.s.worldFlags[k];
+  const text =
+    winnerSide === 'none'
+      ? `Paz branca encerra a ${w.name.toLowerCase()}.`
+      : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? ' e paga indenização' : ''}.`;
+  ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide }, 3);
+  if (all.includes(ctx.player)) {
+    ctx.out.interrupts.push('Paz');
+    ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: winnerSide === 'none' ? 'white' : winners.includes(ctx.player) ? 'won' : 'lost' });
+  }
+  void formatDatePt;
+}
+
+function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
+  const rebel = w.attackers[0];
+  const owner = w.defenders[0];
+  const mid = w.civil?.movement ?? '';
+  const m = ctx.s.movements[mid];
+  const held = sortedIds(ctx.s.provinces).filter((p) => ctx.s.provinces[p].controller === rebel);
+  for (const pid of sortedIds(ctx.s.provinces)) {
+    const p = ctx.s.provinces[pid];
+    if (p.controller === rebel || (p.owner === owner && p.controller !== owner && w.defenders.includes(p.controller))) p.controller = p.owner;
+  }
+  let newState: StateId | undefined;
+  if (m) {
+    if (rebelsWin) {
+      if (m.goal === 'independence' && held.length) {
+        const nd = m.nation ? nationDef(ctx, m.nation) : undefined;
+        const provs = held.filter((p) => ctx.s.provinces[p].owner === owner);
+        if (nd && !ctx.exists(nd.newStateId)) {
+          const st = createStateFromProvinces(ctx, { id: nd.newStateId, name: nd.name, adjective: nd.adjective, color: nd.color, provinces: provs, culture: m.culture ?? nd.cultures[0], government: 'constitutional_monarchy', ideology: 'nationalist', from: owner });
+          if (st) st.formedNation = nd.id;
+          newState = st?.id;
+        } else {
+          const cn = m.culture ? cultureName(ctx, m.culture) : 'Livre';
+          const st = createStateFromProvinces(ctx, { name: `República ${cn.endsWith('o') ? cn.slice(0, -1) + 'a' : cn}`, adjective: cn, color: '#8a5a44', provinces: provs, culture: m.culture ?? ctx.s.states[owner].primaryCulture, government: 'republic', ideology: 'nationalist', from: owner });
+          newState = st?.id;
+        }
+      }
+      if (ctx.exists(owner)) revolutionSucceeds(ctx, owner, m, newState);
+      else ctx.s.stats.revolutions++;
+    } else revolutionFails(ctx, owner, m);
+  }
+  const rs = ctx.s.states[rebel];
+  if (rs) rs.dead = true;
+  for (const s of w.defenders) if (!ctx.warsOf(s).some((x) => x.id !== w.id)) mobilize(ctx, s, false);
+  delete ctx.s.wars[w.id];
+  ctx.invalidate();
+  if (ctx.isPlayer(owner)) {
+    ctx.out.interrupts.push('Fim da revolta');
+    ctx.s.director.pendingTriggers.push({ kind: rebelsWin ? 'revolution_won' : 'revolution_crushed', turn: ctx.turn });
+  }
+}
+
+function endWarByCollapse(ctx: Ctx, w: War): void {
+  if (w.civil) return concludeCivil(ctx, w, !w.defenders.length);
+  const winnerSide = w.attackers.length ? 'att' : w.defenders.length ? 'def' : 'none';
+  concludePeace(ctx, w, [{ kind: 'white_peace' }], winnerSide);
+}
+
+/** Player peace proposal: AI leader accepts if terms fit the war score (docs/03 § 6.4). */
+export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; cost: number } {
+  const side = sideOf(w, proposer);
+  if (!side) return { accept: false, reason: 'Não participa da guerra', cost: 0 };
+  const myScore = side === 'att' ? w.warScore : -w.warScore;
+  const other = side === 'att' ? w.leaders[1] : w.leaders[0];
+  const otherEx = w.exhaustion[other] ?? 0;
+  const white = terms.every((t) => t.kind === 'white_peace');
+  const cost = terms.reduce((t, x) => t + termCost(ctx, x), 0);
+  if (white) {
+    const ok = myScore >= -10 || otherEx > 60;
+    return { accept: ok, reason: ok ? 'Aceita a paz branca' : 'O inimigo acredita estar vencendo', cost: 0 };
+  }
+  const slack = otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
+  const ok = cost <= myScore + slack;
+  return { accept: ok, reason: ok ? 'Termos aceitos' : `Custo ${cost} acima do war score ${myScore}`, cost };
+}

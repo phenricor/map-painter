@@ -13,7 +13,7 @@ import {
   WaitingCharacterDefSchema,
 } from '@mp/shared';
 import type { AmbitionDef, CharacterDef, NationDef, ScriptedEventDef, StateDef, WaitingCharacterDef } from '@mp/shared';
-import type { z } from 'zod';
+import { z } from 'zod';
 import * as gen from './generated';
 
 export interface MapProvinceData {
@@ -84,7 +84,7 @@ export interface ContentBundle {
   generators: GeneratorTemplate[];
 }
 
-function parseList<T>(schema: z.ZodType<T>, data: unknown, where: string): T[] {
+function parseList<S extends z.ZodTypeAny>(schema: S, data: unknown, where: string): z.output<S>[] {
   if (data === undefined) return [];
   const arr = Array.isArray(data) ? data : [data];
   return arr.map((item, i) => {
@@ -93,7 +93,7 @@ function parseList<T>(schema: z.ZodType<T>, data: unknown, where: string): T[] {
       const id = (item as { id?: string })?.id ?? `#${i}`;
       throw new Error(`Invalid content in ${where} (${id}): ${r.error.issues.map((x) => `${x.path.join('.')}: ${x.message}`).join('; ')}`);
     }
-    return r.data;
+    return r.data as z.output<S>;
   });
 }
 
@@ -101,6 +101,7 @@ let cached: ContentBundle | undefined;
 
 export function loadContent(): ContentBundle {
   if (cached) return cached;
+  void z;
   const states: StateDef[] = [];
   for (const [f, data] of Object.entries(gen.statesFiles)) states.push(...parseList(StateDefSchema, data, `states/${f}`));
   const characters: CharacterDef[] = [];
@@ -140,7 +141,7 @@ export function loadContent(): ContentBundle {
     fronts: (gen.frontsData as Record<string, string>) ?? {},
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
   };
-  return cached;
+  return cached!;
 }
 
 export function resetContentCache(): void {

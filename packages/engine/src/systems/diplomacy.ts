@@ -1,0 +1,434 @@
+// Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
+// AI diplomatic actions and messages to the player.
+import type { CasusBelli, CasusBelliType, DiploActionKind, GameDate, StateId, Treaty, TreatyType } from '@mp/shared';
+import { addMonths, compareDates, pairKey, sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { militaryStrength } from './rank';
+import { TREATY_PT } from '../rules/describe';
+import { transferProvince } from './territory';
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+// ------------------------------------------------------------------ treaties
+export function addTreaty(ctx: Ctx, type: TreatyType, members: StateId[], expires?: GameDate, name?: string, leader?: StateId): Treaty | undefined {
+  if (members.some((m) => !ctx.s.states[m])) return undefined;
+  if (members.length === 2 && ctx.hasTreaty(members[0], members[1], type) && type !== 'customs_union' && type !== 'confederation') return undefined;
+  if (type === 'customs_union' || type === 'confederation') {
+    // join existing multilateral treaty led by members[0] when it exists
+    const existing = ctx.s.diplomacy.treaties.find((t) => t.type === type && t.members.includes(members[0]));
+    if (existing) {
+      for (const m of members) if (!existing.members.includes(m)) existing.members.push(m);
+      return existing;
+    }
+  }
+  const t: Treaty = { id: ctx.uid('tr'), type, members: [...members], started: { ...ctx.date }, expires, name, leader: leader ?? (type === 'customs_union' ? members[0] : undefined) };
+  ctx.s.diplomacy.treaties.push(t);
+  if (type === 'vassalage' || type === 'personal_union') {
+    const [o, v] = members;
+    if (ctx.s.states[v] && !ctx.s.states[v].overlord) {
+      ctx.s.states[v].overlord = o;
+      if (!ctx.s.states[o].vassals.includes(v)) ctx.s.states[o].vassals.push(v);
+    }
+  }
+  if (type !== 'truce') {
+    const text = `${TREATY_PT[type] ?? type}: ${members.map((m) => ctx.stateName(m)).join(' e ')}.`;
+    ctx.chronicle('treaty', members, text.charAt(0).toUpperCase() + text.slice(1), { type }, type === 'alliance' || type === 'vassalage' ? 2 : 1);
+  }
+  return t;
+}
+
+export function breakTreaty(ctx: Ctx, a: StateId, b: StateId, type: TreatyType): void {
+  const before = ctx.s.diplomacy.treaties.length;
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties
+    .map((t) => {
+      if (t.type !== type || !t.members.includes(a) || !t.members.includes(b)) return t;
+      if (t.members.length > 2) return { ...t, members: t.members.filter((m) => m !== a) };
+      return null;
+    })
+    .filter((t): t is Treaty => !!t && t.members.length >= 2);
+  if (ctx.s.diplomacy.treaties.length !== before || type === 'customs_union') {
+    if (type === 'vassalage' || type === 'personal_union') {
+      const va = ctx.s.states[a];
+      const vb = ctx.s.states[b];
+      if (va?.overlord === b) va.overlord = undefined;
+      if (vb?.overlord === a) vb.overlord = undefined;
+      if (va) va.vassals = va.vassals.filter((x) => x !== b);
+      if (vb) vb.vassals = vb.vassals.filter((x) => x !== a);
+    }
+    ctx.addRelation(a, b, -15);
+    ctx.chronicle('treaty', [a, b], `Rompida a ${TREATY_PT[type] ?? type} entre ${ctx.stateName(a)} e ${ctx.stateName(b)}.`, { type }, 1);
+  }
+}
+
+// ------------------------------------------------------------------ casus belli
+export function grantCb(ctx: Ctx, from: StateId, to: StateId, type: CasusBelliType, months: number): void {
+  if (!ctx.s.states[from] || !ctx.s.states[to] || from === to) return;
+  const existing = ctx.s.diplomacy.casusBelli.find((c) => c.from === from && c.to === to && c.type === type);
+  const expires = addMonths(ctx.date, months);
+  if (existing) {
+    existing.expires = compareDates(expires, existing.expires) > 0 ? expires : existing.expires;
+    return;
+  }
+  const cb: CasusBelli = { id: ctx.uid('cb'), from, to, type, expires };
+  ctx.s.diplomacy.casusBelli.push(cb);
+}
+export function findCb(ctx: Ctx, from: StateId, to: StateId): CasusBelli | undefined {
+  const cbs = ctx.s.diplomacy.casusBelli.filter((c) => c.from === from && c.to === to && compareDates(c.expires, ctx.date) >= 0);
+  if (cbs.length) return cbs[0];
+  // core CB: target owns a province that is a core of `from`
+  if (ctx.provincesOf(to).some((p) => ctx.s.provinces[p].cores.includes(from))) return { id: `core:${from}:${to}`, from, to, type: 'core', expires: addMonths(ctx.date, 1) };
+  return undefined;
+}
+export function consumeCb(ctx: Ctx, id: string): void {
+  if (id.startsWith('core:')) return;
+  ctx.s.diplomacy.casusBelli = ctx.s.diplomacy.casusBelli.filter((c) => c.id !== id);
+}
+
+// ------------------------------------------------------------------ attitude (UI, 1 line)
+export type Attitude = 'amigável' | 'neutro' | 'cauteloso' | 'hostil' | 'ameaçado' | 'protetor' | 'dominador';
+export function attitude(ctx: Ctx, of: StateId, toward: StateId): { attitude: Attitude; why: string } {
+  const r = ctx.relation(of, toward);
+  const a = ctx.s.states[of];
+  const b = ctx.s.states[toward];
+  const sa = militaryStrength(ctx, of);
+  const sb = militaryStrength(ctx, toward);
+  const neighbor = ctx.neighbors(of).includes(toward);
+  if (ctx.atWarWith(of, toward)) return { attitude: 'hostil', why: 'Estão em guerra.' };
+  if (b?.overlord === of || ctx.hasTreaty(of, toward, 'guarantee')) return { attitude: 'protetor', why: `${a.name} se vê como protetora de ${b.name}.` };
+  if (a?.overlord === toward) return { attitude: 'cauteloso', why: `${a.name} é vassala de ${b.name}.` };
+  if (a?.strategy?.contain.includes(toward) && r < 0) return { attitude: 'hostil', why: `${b.name} atrapalha os planos de ${a.name}.` };
+  if (neighbor && sb > sa * 2 && r < 30) return { attitude: 'ameaçado', why: `O exército de ${b.name} é o dobro do seu, e na fronteira.` };
+  if (neighbor && sa > sb * 3 && a.tier === 'great_power' && r < 20) return { attitude: 'dominador', why: `${a.name} vê ${b.name} como peça do seu tabuleiro.` };
+  if (r >= 40) return { attitude: 'amigável', why: ctx.allies(of).includes(toward) ? 'Aliados de tratado.' : `Relações de ${Math.round(r)}.` };
+  if (r <= -40) return { attitude: 'hostil', why: `Relações de ${Math.round(r)}.` };
+  if (r < -10 || (b?.infamy ?? 0) > 50) return { attitude: 'cauteloso', why: (b?.infamy ?? 0) > 50 ? `A infâmia de ${b.name} preocupa.` : `Relações frias (${Math.round(r)}).` };
+  return { attitude: 'neutro', why: `Relações de ${Math.round(r)}.` };
+}
+
+// ------------------------------------------------------------------ acceptance S/T (docs/03 § 5.2)
+export interface Acceptance {
+  S: number;
+  T: number;
+  parts: Record<string, number>;
+  impossible?: boolean;
+}
+
+function sharedRivals(ctx: Ctx, a: StateId, b: StateId): number {
+  const ca = new Set(ctx.s.states[a]?.strategy?.contain ?? []);
+  return (ctx.s.states[b]?.strategy?.contain ?? []).filter((x) => ca.has(x) && ctx.exists(x)).length;
+}
+
+const THRESHOLD: Partial<Record<DiploActionKind, number>> = {
+  alliance: 50,
+  defensive_pact: 35,
+  guarantee: -10,
+  non_aggression: 10,
+  military_access: 20,
+  customs_union: 40,
+  dynastic_marriage: 10,
+  sphere: 45,
+  join_war: 45,
+  demand_province: 999,
+  demand_tribute: 70,
+  recognize: 0,
+  mediate: 20,
+  propose_peace: 0,
+};
+
+export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): Acceptance {
+  const A = ctx.s.states[from];
+  const B = ctx.s.states[to];
+  const rel = ctx.relation(from, to);
+  const parts: Record<string, number> = { relacoes: rel / 2 };
+  const strat = B.strategy;
+  let interest = 0;
+  if (strat?.align.includes(from)) interest += 20;
+  if (strat?.contain.includes(from)) interest -= 30;
+  interest += 12 * sharedRivals(ctx, from, to);
+  const sa = militaryStrength(ctx, from);
+  const sb = militaryStrength(ctx, to);
+  const neighbor = ctx.neighbors(to).includes(from);
+  const threat = neighbor && sa > sb * 1.5 ? Math.min(25, (sa / Math.max(1, sb)) * 5) : 0;
+  const ruler = ctx.s.characters[B.ruler];
+  let traits = 0;
+  if (ruler?.traits.includes('cautious') && (action === 'alliance' || action === 'join_war')) traits -= 10;
+  if (ruler?.traits.includes('proud')) traits -= 5;
+  if (ruler?.traits.includes('pragmatic')) traits += 5;
+  if (ruler?.traits.includes('pious') && A.stateReligion === B.stateReligion) traits += 5;
+  const favors = ctx.s.diplomacy.favors[`${to}>${from}`] ?? 0;
+  const offset = ctx.s.audiences.sOffsets[`${from}:${to}:${action}`] ?? 0;
+  let T = THRESHOLD[action] ?? 30;
+  let impossible = false;
+  switch (action) {
+    case 'alliance':
+    case 'defensive_pact':
+      if (ctx.atWar(from) && !ctx.warsOf(from).some((w) => ctx.atWar(to) && w.attackers.concat(w.defenders).includes(to))) interest -= 15;
+      if (sa > sb) interest += 10;
+      if (ctx.allies(to).some((x) => ctx.s.states[x]?.strategy?.contain.includes(from) || ctx.atWarWith(x, from))) interest -= 25;
+      parts.ameaca = 0;
+      break;
+    case 'non_aggression':
+      interest += threat; // threatened states like non-aggression
+      break;
+    case 'guarantee':
+      interest += 10;
+      break;
+    case 'customs_union': {
+      const leaderIsBigger = ctx.industryTotal(from) > ctx.industryTotal(to);
+      interest += leaderIsBigger ? 10 : -20;
+      if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(to) && !t.members.includes(from))) interest -= 40;
+      if (A.primaryCulture === B.primaryCulture) interest += 15;
+      break;
+    }
+    case 'dynastic_marriage':
+      if (![A, B].every((s) => s.government.includes('monarchy'))) impossible = true;
+      break;
+    case 'sphere':
+      if (A.tier !== 'great_power' || B.tier === 'great_power') impossible = true;
+      interest += threat;
+      break;
+    case 'join_war':
+      interest += 10 * sharedRivals(ctx, from, to);
+      break;
+    case 'demand_province': {
+      const pid = params.province as string | undefined;
+      const p = pid ? ctx.s.provinces[pid] : undefined;
+      if (p && p.capitalOf) impossible = true;
+      if (sa > sb * 3 && A.tier === 'great_power') T = 70;
+      interest += threat;
+      break;
+    }
+    case 'demand_tribute':
+      interest += threat;
+      break;
+    default:
+      break;
+  }
+  parts.interesse = clamp(interest, -40, 40);
+  parts.tracos = traits;
+  parts.favores = favors;
+  parts.ameaca = action === 'non_aggression' || action === 'demand_province' || action === 'demand_tribute' || action === 'sphere' ? 0 : -threat;
+  parts.audiencia = offset;
+  const S = Object.values(parts).reduce((a, b) => a + b, 0);
+  return { S: Math.round(S), T: impossible ? 999 : T, parts, impossible: impossible || T >= 999 };
+}
+
+/** Executes an accepted (or unilateral) diplomatic action. Returns pt-BR outcome text. */
+export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): string {
+  const A = ctx.s.states[from];
+  const B = ctx.s.states[to];
+  switch (action) {
+    case 'alliance':
+      addTreaty(ctx, 'alliance', [from, to]);
+      ctx.addRelation(from, to, 15);
+      return `${B.name} aceita a aliança.`;
+    case 'defensive_pact':
+      addTreaty(ctx, 'defensive_pact', [from, to]);
+      ctx.addRelation(from, to, 10);
+      return `${B.name} assina o pacto defensivo.`;
+    case 'guarantee':
+      addTreaty(ctx, 'guarantee', [from, to]);
+      ctx.addRelation(from, to, 10);
+      return `${A.name} garante a independência de ${B.name}.`;
+    case 'non_aggression':
+      addTreaty(ctx, 'non_aggression', [from, to], addMonths(ctx.date, 120));
+      ctx.addRelation(from, to, 5);
+      return `Pacto de não agressão com ${B.name} por dez anos.`;
+    case 'military_access':
+      addTreaty(ctx, 'military_access', [from, to], addMonths(ctx.date, 60));
+      return `${B.name} concede acesso militar.`;
+    case 'customs_union': {
+      const existing = ctx.s.diplomacy.treaties.find((t) => t.type === 'customs_union' && t.members.includes(from));
+      if (existing) existing.members.push(to);
+      else addTreaty(ctx, 'customs_union', [from, to], undefined, `União aduaneira de ${A.name}`, from);
+      if (existing) ctx.chronicle('treaty', [from, to], `${B.name} entra na ${existing.name ?? 'união aduaneira'}.`, { type: 'customs_union' }, 2);
+      return `${B.name} adere à união aduaneira.`;
+    }
+    case 'dynastic_marriage':
+      ctx.addRelation(from, to, 20);
+      A.legitimacy = clamp(A.legitimacy + 3, 0, 100);
+      ctx.chronicle('treaty', [from, to], `Casamento dinástico une as casas reinantes de ${A.name} e ${B.name}.`, {}, 1);
+      return 'O casamento é celebrado.';
+    case 'sphere':
+      B.sphereOf = from;
+      addTreaty(ctx, 'sphere', [from, to]);
+      return `${B.name} entra na esfera de influência de ${A.name}.`;
+    case 'improve_relations':
+      ctx.addRelation(from, to, 8);
+      ctx.s.worldFlags[`improve:${from}:${to}`] = ctx.turn;
+      return `Relações com ${B.name} melhoram.`;
+    case 'insult':
+      ctx.addRelation(from, to, -25);
+      grantCb(ctx, to, from, 'humiliation', 24);
+      A.prestige += 2;
+      ctx.chronicle('news', [from, to], `${A.name} insulta publicamente ${B.name}.`, {}, 1);
+      return `${B.name} recebe o insulto com fúria.`;
+    case 'subsidy': {
+      const amount = Number(params.amount ?? Math.max(5, A.income * 2));
+      if (A.treasury < amount) return 'Tesouro insuficiente.';
+      A.treasury -= amount;
+      B.treasury += amount;
+      ctx.addRelation(from, to, Math.min(20, 5 + amount / Math.max(1, B.income)));
+      ctx.s.diplomacy.favors[`${to}>${from}`] = (ctx.s.diplomacy.favors[`${to}>${from}`] ?? 0) + 5;
+      return `${B.name} agradece o subsídio.`;
+    }
+    case 'fabricate_claim': {
+      ctx.s.worldFlags[`fabricate:${from}:${to}`] = ctx.turn + 12;
+      A.prestige = Math.max(0, A.prestige - 3);
+      return `Agentes começam a forjar uma reivindicação contra ${B.name} (12 meses).`;
+    }
+    case 'support_movement': {
+      const mid = params.movement as string;
+      const m = ctx.s.movements[mid];
+      if (!m || m.state !== to) return 'Movimento inválido.';
+      const cost = Math.max(5, A.income);
+      if (A.treasury < cost) return 'Tesouro insuficiente.';
+      A.treasury -= cost;
+      m.strength = clamp(m.strength + 8, 0, 100);
+      m.funds = (m.funds ?? 0) + cost;
+      ctx.addRelation(from, to, -15);
+      return `${m.name} recebe fundos e armas.`;
+    }
+    case 'recognize':
+      ctx.addRelation(from, to, 15);
+      return `${A.name} reconhece ${B.name}.`;
+    case 'demand_province': {
+      const pid = params.province as string;
+      if (pid && ctx.s.provinces[pid]?.owner === to) {
+        transferProvince(ctx, pid, from);
+        A.infamy = clamp(A.infamy + 8, 0, 100);
+        ctx.addRelation(from, to, -40);
+        ctx.chronicle('treaty', [from, to], `${B.name} cede ${ctx.provinceName(pid)} a ${A.name} sob ameaça.`, {}, 2);
+        return `${B.name} cede ${ctx.provinceName(pid)}.`;
+      }
+      return 'Exigência sem efeito.';
+    }
+    case 'demand_tribute': {
+      const amount = Math.max(5, B.income * 6);
+      B.treasury -= amount;
+      A.treasury += amount;
+      ctx.addRelation(from, to, -30);
+      return `${B.name} paga tributo.`;
+    }
+    case 'break_treaty': {
+      const type = params.type as TreatyType;
+      breakTreaty(ctx, from, to, type);
+      if (type === 'alliance' || type === 'guarantee') A.prestige = Math.max(0, A.prestige - 5);
+      return 'Tratado rompido.';
+    }
+    default:
+      return 'Ação registrada.';
+  }
+}
+
+/** Player menu action (docs/03 § 5.2): returns outcome and acceptance numbers. */
+export function playerDiplomacy(ctx: Ctx, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): { ok: boolean; text: string; acc?: Acceptance } {
+  const from = ctx.player;
+  if (!ctx.exists(to) || to === from) return { ok: false, text: 'Alvo inválido.' };
+  const unilateral: DiploActionKind[] = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement', 'recognize', 'break_treaty'];
+  if (action === 'improve_relations') {
+    const last = ctx.s.worldFlags[`improve:${from}:${to}`] as number | undefined;
+    if (last !== undefined && ctx.turn - last < 6) return { ok: false, text: 'Já houve gestões diplomáticas recentes (aguarde 6 meses).' };
+  }
+  if (unilateral.includes(action)) {
+    const text = executeAction(ctx, from, to, action, params);
+    return { ok: true, text };
+  }
+  const acc = acceptance(ctx, from, to, action, params);
+  if (acc.S >= acc.T) {
+    const text = executeAction(ctx, from, to, action, params);
+    return { ok: true, text, acc };
+  }
+  ctx.addRelation(from, to, -2);
+  return { ok: false, text: acc.impossible ? `${ctx.stateName(to)} considera isso inegociável.` : `${ctx.stateName(to)} recusa (${acc.S}/${acc.T}).`, acc };
+}
+
+// ------------------------------------------------------------------ monthly
+function baseline(ctx: Ctx, a: StateId, b: StateId): number {
+  const A = ctx.s.states[a];
+  const B = ctx.s.states[b];
+  let v = 0;
+  if (A.stateReligion === B.stateReligion) v += 8;
+  if (A.primaryCulture === B.primaryCulture) v += 8;
+  const libA = ['liberal', 'radical', 'socialist'].includes(A.rulingIdeology);
+  const libB = ['liberal', 'radical', 'socialist'].includes(B.rulingIdeology);
+  v += libA === libB ? 6 : -6;
+  if (A.strategy?.align.includes(b) || B.strategy?.align.includes(a)) v += 15;
+  if (A.strategy?.contain.includes(b)) v -= 20;
+  if (B.strategy?.contain.includes(a)) v -= 20;
+  if (ctx.allies(a).includes(b)) v += 30;
+  if (A.overlord === b || B.overlord === a) v += 20;
+  if (A.infamy > 50) v -= (A.infamy - 50) / 2;
+  if (B.infamy > 50) v -= (B.infamy - 50) / 2;
+  return clamp(v, -60, 60);
+}
+
+export function diplomacyMonthly(ctx: Ctx): void {
+  const live = ctx.liveStates().filter((id) => !ctx.s.states[id].flags.rebel);
+  // relations drift toward baseline (affinity, rivalry, treaties)
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) {
+      const a = live[i];
+      const b = live[j];
+      if (ctx.atWarWith(a, b)) {
+        ctx.addRelation(a, b, -1);
+        continue;
+      }
+      const r = ctx.relation(a, b);
+      const base = baseline(ctx, a, b);
+      if (Math.abs(r - base) < 0.5) continue;
+      ctx.setRelation(a, b, r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)));
+    }
+  }
+  // treaties expire
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => {
+    if (t.expires && compareDates(ctx.date, t.expires) >= 0) {
+      if (t.type !== 'truce') ctx.chronicle('treaty', t.members, `Expira ${TREATY_PT[t.type]}: ${t.members.map((m) => ctx.stateName(m)).join(', ')}.`, { type: t.type }, 1);
+      return false;
+    }
+    return t.members.every((m) => ctx.s.states[m] && !ctx.s.states[m].dead);
+  });
+  // casus belli expire
+  ctx.s.diplomacy.casusBelli = ctx.s.diplomacy.casusBelli.filter((c) => compareDates(c.expires, ctx.date) >= 0 && ctx.exists(c.from) && ctx.exists(c.to));
+  // fabricated claims complete
+  for (const k of Object.keys(ctx.s.worldFlags).sort()) {
+    if (!k.startsWith('fabricate:')) continue;
+    if (ctx.turn >= (ctx.s.worldFlags[k] as number)) {
+      const [, from, to] = k.split(':');
+      delete ctx.s.worldFlags[k];
+      if (ctx.exists(from) && ctx.exists(to)) {
+        grantCb(ctx, from, to, 'fabricated', 36);
+        if (ctx.isPlayer(from)) ctx.ticker(`Reivindicação forjada contra ${ctx.stateName(to)} pronta: casus belli por 3 anos.`, { kind: 'state', id: to }, 2, true);
+      }
+    }
+  }
+  // infamy
+  for (const id of live) {
+    const st = ctx.s.states[id];
+    st.infamy = Math.max(0, st.infamy - ctx.bal.diplomacy.infamyDecay);
+    if (st.infamy > ctx.bal.diplomacy.infamyHostile && ctx.date.month % 6 === 0) {
+      for (const gp of ctx.s.diplomacy.concert.members) if (gp !== id && ctx.exists(gp)) grantCb(ctx, gp, id, 'containment', 12);
+    }
+  }
+  // incoming messages expire (default decline)
+  ctx.s.diplomacy.incoming = ctx.s.diplomacy.incoming.filter((m) => {
+    if (ctx.turn >= m.expiresTurn) {
+      ctx.addRelation(m.from, m.to, -5);
+      return false;
+    }
+    return true;
+  });
+  void sortedIds;
+  void pairKey;
+}
+
+export function replyToMessage(ctx: Ctx, messageId: string, accept: boolean): string {
+  const m = ctx.s.diplomacy.incoming.find((x) => x.id === messageId);
+  if (!m) return 'Mensagem não encontrada.';
+  ctx.s.diplomacy.incoming = ctx.s.diplomacy.incoming.filter((x) => x.id !== messageId);
+  if (!accept) {
+    ctx.addRelation(m.from, m.to, -8);
+    return 'Proposta recusada.';
+  }
+  return executeAction(ctx, m.from, m.to, m.action, m.params ?? {});
+}

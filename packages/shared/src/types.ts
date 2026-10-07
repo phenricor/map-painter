@@ -737,6 +737,8 @@ export interface PendingEvent {
   event: GameEvent;
   firedTurn: number;
   expiresTurn: number;
+  /** placeholder bindings ($THIS, $PROVINCE…) used to resolve the choice effects */
+  bindings?: Record<string, string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -835,6 +837,9 @@ export type PlayerAction =
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
   | { type: 'congress.withdraw'; congressId: string }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
+  | { type: 'colony.claim'; colony: ColonyId }
+  | { type: 'chronicle.prose'; year: number; prose: string }
+  | { type: 'llm.timeout'; requestId: string }
   | { type: 'noop' };
 
 export type PeaceTerm =
@@ -904,6 +909,10 @@ export interface GameMeta {
   /** observer mode: no human player (autorun) */
   observer?: boolean;
   nextUid: number;
+  /** settings at creation, for replay */
+  createSettings?: Partial<Settings>;
+  /** player state at creation (the id may change after forming a nation) */
+  log0Player?: StateId;
   gameName?: string;
 }
 

@@ -1,0 +1,118 @@
+// Tunable values ([AJUSTÁVEL]). Defaults live here; packages/content/balance.json overrides them
+// and records the calibrated values (docs/03 header, docs/09 § 5).
+import { loadContent } from '@mp/content';
+
+export const DEFAULT_BALANCE = {
+  economy: {
+    moneyScale: 0.25,
+    taxRate: { low: 0.08, medium: 0.12, high: 0.16 },
+    tariffRate: { low: 0.02, medium: 0.04, high: 0.06 },
+    colonyIncomePerValue: 0.7,
+    vassalTribute: 0.1,
+    customsUnionBonus: 0.05,
+    armyCostPerK: 0.06,
+    armyCostPerQuality: 0.0008,
+    navyCostPerShip: 0.25,
+    adminBase: 0.15,
+    adminPerSqrtProvince: 0.006,
+    adminPerUnacceptedCulture: 0.08,
+    debtLimitYears: 5,
+    interestMin: 0.04,
+    interestMax: 0.12,
+    highTaxUnrestMonths: 24,
+    crisisSeeds: [1847, 1857, 1873, 1890, 1907],
+    crisisJitterYears: 3,
+    crisisIncomePenalty: 0.2,
+    crisisMonths: 24,
+    popGrowthBase: 0.006,
+    popGrowthPerDev: 0.0004,
+    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25 },
+    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15 },
+    autoInvestShare: 0.45,
+  },
+  politics: {
+    stabilityRecovery: 2,
+    contagion: 15,
+    revoltStrength: 60,
+    revoltStrengthAbsolute: 80,
+    revoltChancePerMonth: 0.08,
+    reformVote: 0.5,
+    movementDrift: 0.6,
+    movementCooldownMonths: 72,
+  },
+  characters: {
+    baseAnnualMortality: 0.005,
+    mortalityDoublingYears: 9,
+    historicalDeathFactor: 8,
+  },
+  diplomacy: {
+    relationDecay: 1,
+    affinityPerMonth: 1,
+    affinityCap: 30,
+    rivalryPerMonth: 2,
+    infamyDecay: 1,
+    infamyNoCb: 15,
+    infamyHostile: 50,
+    infamyCongress: 75,
+    truceMonths: 60,
+    aiActionIntervalMonths: 3,
+    actionThreshold: 10,
+  },
+  war: {
+    noise: 0.2,
+    maxMonths: 72,
+    exhaustionPerMonth: 0.7,
+    mobilizeBonus: 0.5,
+    mobilizeMonths: 12,
+    peaceCost: { province: 3, liberate: 25, vassalize: 40, humiliate: 10, indemnity: 10, reform: 15 },
+    hardPeace: 60,
+    revancheYears: 15,
+    aiPeaceExhaustion: 70,
+    casualtyLoser: 0.035,
+    casualtyWinner: 0.015,
+  },
+  tech: { frontierPerYear: 0.078, diffusion: 0.07, ownGrowth: 0.05 },
+  director: { budgetBase: 12, maxExtraCallsPerTurn: 1, dedupeMonths: 36 },
+  audience: { deltaPerAudience: 15, deltaPerYear: 25, deltaCapPerReply: 5 },
+  congress: { leakChance: 0.5, cohesionFail: 15 },
+  effectCaps: { relations: 20, stability: 20, legitimacy: 20, convert: 0.15, movementStrength: 25 },
+  anachronisms: [
+    { word: 'telefone', from: 1876 },
+    { word: 'tanque', from: 1916 },
+    { word: 'aeroplano', from: 1903 },
+    { word: 'avião', from: 1906 },
+    { word: 'automóvel', from: 1886 },
+    { word: 'rádio', from: 1896 },
+    { word: 'metralhadora', from: 1884 },
+    { word: 'dínamo', from: 1866 },
+    { word: 'dinamite', from: 1867 },
+    { word: 'encouraçado', from: 1859 },
+    { word: 'socialismo científico', from: 1880 },
+    { word: 'comunismo', from: 1840 },
+    { word: 'fotografia', from: 1839 },
+    { word: 'cinema', from: 1895 },
+    { word: 'eletricidade pública', from: 1880 },
+  ],
+};
+
+export type Balance = typeof DEFAULT_BALANCE;
+
+function deepMerge<T>(base: T, over: unknown): T {
+  if (over === null || typeof over !== 'object' || Array.isArray(over)) return (over as T) ?? base;
+  const out: Record<string, unknown> = { ...(base as Record<string, unknown>) };
+  for (const [k, v] of Object.entries(over as Record<string, unknown>)) {
+    const b = (base as Record<string, unknown>)[k];
+    out[k] = b && typeof b === 'object' && !Array.isArray(b) ? deepMerge(b, v) : v;
+  }
+  return out as T;
+}
+
+let cached: Balance | undefined;
+export function balance(): Balance {
+  if (!cached) cached = deepMerge(DEFAULT_BALANCE, loadContent().balance);
+  return cached;
+}
+/** test hook */
+export function setBalanceOverride(over: unknown): void {
+  cached = deepMerge(DEFAULT_BALANCE, deepMerge(loadContent().balance, over));
+}

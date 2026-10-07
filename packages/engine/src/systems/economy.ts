@@ -1,0 +1,300 @@
+// Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import type { Investment, InvestmentKind, StateId } from '@mp/shared';
+import { sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { pushSystemEvent } from './events';
+import { maxIndustryFor } from './tech';
+
+export function provinceProduction(ctx: Ctx, pid: string): number {
+  const p = ctx.s.provinces[pid];
+  const occupied = p.controller !== p.owner ? 0.4 : 1;
+  return p.population * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * occupied * (1 - p.unrest / 250);
+}
+
+function adminEfficiency(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const hog = st.headOfGovernment ? ctx.s.characters[st.headOfGovernment] : undefined;
+  const v = 0.45 + 0.12 * Math.min(4, st.tech.admin) + (hog && !hog.died ? 0.02 * hog.competence.admin : 0) + 0.02 * (st.reforms.constitution ?? 0);
+  return Math.max(0.5, Math.min(1, v));
+}
+
+export function wageFactor(ctx: Ctx, id: StateId): number {
+  return Math.max(0.4, Math.min(1.6, ctx.avgDevelopment(id) / 7));
+}
+
+function isBlockaded(ctx: Ctx, id: StateId): boolean {
+  return ctx.s.states[id]?.flags.blockaded !== undefined;
+}
+
+export function computeEconomy(ctx: Ctx, dryRun = false): void {
+  const b = ctx.bal.economy;
+  const crisis = ctx.s.worldFlags.crisis_active !== undefined;
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    const provs = ctx.provincesOf(id);
+    let prod = 0;
+    let portProd = 0;
+    for (const pid of provs) {
+      const v = provinceProduction(ctx, pid);
+      prod += v;
+      if (ctx.s.provinces[pid].port) portProd += v;
+    }
+    const eff = adminEfficiency(ctx, id);
+    const scale = b.moneyScale / 12;
+    let tax = prod * b.taxRate[st.taxLevel] * eff * scale;
+    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2;
+    if (st.flags.creditor_commission !== undefined) tariffs *= 0.5;
+    let colonies = 0;
+    for (const cid of sortedIds(ctx.s.exterior.colonies)) {
+      const c = ctx.s.exterior.colonies[cid];
+      if (c.owner === id) colonies += c.value * b.colonyIncomePerValue * (1 - c.unrest / 200);
+    }
+    let tribute = 0;
+    for (const v of st.vassals) {
+      const vs = ctx.s.states[v];
+      if (vs && ctx.exists(v)) tribute += Math.max(0, vs.income) * b.vassalTribute;
+    }
+    const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(id));
+    let mult = 1;
+    if (inUnion) mult += b.customsUnionBonus;
+    if (st.stability > 50) mult += 0.1;
+    if (st.stability < -50) mult -= 0.15;
+    if (crisis) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
+    if (isBlockaded(ctx, id)) tariffs *= 0.2;
+    tax *= mult;
+    tariffs *= mult;
+    const income = tax + tariffs + colonies + tribute;
+
+    // expenses
+    const wage = wageFactor(ctx, id);
+    const armyCost = st.army.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * (st.army.mobilized ? 1.6 : 1) * (0.7 + 0.15 * st.budgetPriorities.army);
+    const navyCost = st.navy.ships * b.navyCostPerShip * (0.5 + st.navy.quality / 100) * wage * (st.navy.steam ? 1.3 : 1);
+    const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
+    const foreignCultures = new Set<string>();
+    for (const pid of provs) {
+      const c = ctx.s.provinces[pid].culture;
+      if (!accepted.has(c)) foreignCultures.add(c);
+    }
+    const adminShare = Math.min(0.35, b.adminBase + b.adminPerSqrtProvince * Math.sqrt(provs.length) + b.adminPerUnacceptedCulture * 0.25 * foreignCultures.size);
+    const admin = (tax + tariffs) * adminShare;
+    const interest = (st.debt * st.interestRate) / 12;
+    const social = (tax + tariffs) * (0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0));
+    const expenses = armyCost + navyCost + admin + interest + social;
+    st.income = round2(income);
+    st.expenses = round2(expenses);
+    st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
+    st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
+    if (dryRun) continue;
+
+    const net = income - expenses;
+    st.treasury += net;
+    // vassal pays tribute
+    if (st.overlord && ctx.exists(st.overlord)) st.treasury -= Math.max(0, st.income) * b.vassalTribute;
+    if (st.treasury < 0) {
+      st.debt += -st.treasury;
+      st.treasury = 0;
+    } else if (st.debt > 0 && st.treasury > Math.max(10, income * 12)) {
+      const pay = Math.min(st.debt, st.treasury - income * 6);
+      st.debt -= pay;
+      st.treasury -= pay;
+    }
+    // interest rate by stability, prestige and default history
+    const rate = b.interestMin + (b.interestMax - b.interestMin) * (0.5 - st.stability / 200) * (st.defaulted ? 1.4 : 1) - Math.min(0.02, st.prestige / 5000);
+    st.interestRate = Math.max(b.interestMin, Math.min(b.interestMax, round4(rate)));
+    // debt limit → restructuring (docs/03 § 2.3)
+    if (st.debt > Math.max(30, income * 12 * b.debtLimitYears) && st.flags.restructuring === undefined) restructuring(ctx, id);
+    if (st.taxLevel === 'high') st.highTaxMonths++;
+    else st.highTaxMonths = 0;
+    progressInvestments(ctx, id);
+    if (ctx.s.settings.economyDetail === 'simple' || !ctx.isPlayer(id)) autoInvest(ctx, id, net);
+  }
+  if (!dryRun && ctx.date.month === 1) populationYearly(ctx);
+}
+
+function restructuring(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  st.flags.restructuring = ctx.turn;
+  ctx.s.stats.bankruptcies++;
+  if (ctx.isPlayer(id)) {
+    pushSystemEvent(ctx, id, {
+      id: 'system.restructuring',
+      kind: 'crisis',
+      title: 'Os credores batem à porta',
+      text: `A dívida de ${st.name} ultrapassou o que os banqueiros de Londres e Paris aceitam financiar. Uma comissão de credores propõe administrar as alfândegas; os radicais pedem o repúdio puro e simples.`,
+      image: 'palace',
+      choices: [
+        { id: 'commission', label: 'Aceitar a comissão de credores', effects: [['state.prestige', -15], ['state.setFlag', 'creditor_commission', ctx.turn], ['state.stability', -5]], default: true },
+        { id: 'repudiate', label: 'Repudiar a dívida', effects: [['state.infamy', 10], ['state.stability', -10], ['state.setFlag', 'repudiated', ctx.turn]] },
+      ],
+    });
+  } else {
+    const rng = ctx.rng(`restructuring/${id}`);
+    if (rng.chance(0.75)) {
+      st.flags.creditor_commission = ctx.turn;
+      st.prestige = Math.max(0, st.prestige - 15);
+      st.debt *= 0.5;
+      ctx.chronicle('economy.crisis', [id], `${st.name} aceita uma comissão de credores estrangeiros sobre suas alfândegas.`, {}, 2);
+    } else {
+      st.debt = 0;
+      st.defaulted = true;
+      st.infamy = Math.min(100, st.infamy + 10);
+      for (const cr of ['GBR', 'FRA']) if (cr !== id && ctx.exists(cr)) ctx.addRelation(id, cr, -30);
+      ctx.chronicle('economy.crisis', [id], `${st.name} repudia sua dívida externa; Londres e Paris protestam.`, {}, 2);
+    }
+  }
+}
+
+/** Applied when the player picks the restructuring choice (effects run first). */
+export function resolveRestructuring(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  if (st.flags.creditor_commission !== undefined && st.flags.creditor_commission === st.flags.restructuring) st.debt *= 0.5;
+  if (st.flags.repudiated !== undefined) {
+    st.debt = 0;
+    st.defaulted = true;
+    for (const cr of ['GBR', 'FRA']) if (cr !== id && ctx.exists(cr)) ctx.addRelation(id, cr, -30);
+  }
+}
+
+export function investmentAllowed(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): string | null {
+  const st = ctx.s.states[id];
+  const p = ctx.s.provinces[pid];
+  if (!p || p.owner !== id) return 'Província não é sua';
+  if (st.investments.some((i) => i.province === pid && i.kind === kind)) return 'Já em andamento';
+  switch (kind) {
+    case 'railway':
+      return p.infrastructure >= 5 ? 'Infraestrutura máxima' : null;
+    case 'industry':
+      if (p.infrastructure < 2) return 'Exige infraestrutura 2';
+      if (p.literacy < 0.2) return 'Exige alfabetização de 20%';
+      if (p.industry >= maxIndustryFor(st.tech.industry)) return 'Indústria no máximo da era';
+      return null;
+    case 'schools':
+      return p.literacy >= 0.95 ? 'Alfabetização máxima' : null;
+    case 'fortress': {
+      if (p.fortLevel >= 3) return 'Fortaleza máxima';
+      const border = ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner !== id);
+      return border ? null : 'Só em províncias de fronteira';
+    }
+    case 'port':
+      return p.port ? (p.development >= 20 ? 'Desenvolvimento máximo' : null) : 'Só em províncias costeiras';
+  }
+}
+
+export function investmentCost(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): number {
+  const p = ctx.s.provinces[pid];
+  const base = ctx.bal.economy.investCost[kind];
+  const scale = Math.max(0.3, Math.sqrt(p.population / 600)) * wageFactor(ctx, id);
+  return Math.round(base * scale * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : 1));
+}
+
+export function startInvestment(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): boolean {
+  const st = ctx.s.states[id];
+  if (investmentAllowed(ctx, id, kind, pid)) return false;
+  const cost = investmentCost(ctx, id, kind, pid);
+  if (st.treasury < cost) return false;
+  st.treasury -= cost;
+  const inv: Investment = { id: ctx.uid('inv'), kind, province: pid, monthsLeft: ctx.bal.economy.investMonths[kind], cost };
+  st.investments.push(inv);
+  return true;
+}
+
+function progressInvestments(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const done: Investment[] = [];
+  for (const inv of st.investments) {
+    inv.monthsLeft--;
+    if (inv.monthsLeft <= 0) done.push(inv);
+  }
+  for (const inv of done) {
+    const p = ctx.s.provinces[inv.province];
+    if (p && p.owner === id) {
+      switch (inv.kind) {
+        case 'railway':
+          p.infrastructure = Math.min(5, p.infrastructure + 1);
+          break;
+        case 'industry':
+          p.industry = Math.min(10, p.industry + 1);
+          break;
+        case 'schools':
+          p.literacy = Math.min(0.98, p.literacy + 0.05);
+          break;
+        case 'fortress':
+          p.fortLevel = Math.min(3, p.fortLevel + 1) as 0 | 1 | 2 | 3;
+          break;
+        case 'port':
+          p.development = Math.min(20, p.development + 1);
+          break;
+      }
+      if (ctx.isPlayer(id)) ctx.ticker(`Concluído: ${investmentName(inv.kind)} em ${p.name}.`, { kind: 'province', id: p.id }, 1);
+    }
+  }
+  st.investments = st.investments.filter((i) => !done.includes(i));
+}
+
+export function investmentName(k: InvestmentKind): string {
+  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro' }[k];
+}
+
+/** Simple mode / AI: spend part of surplus on investments by budget priorities (docs/03 § 2.2). */
+function autoInvest(ctx: Ctx, id: StateId, net: number): void {
+  const st = ctx.s.states[id];
+  const extra = Math.floor(st.treasury / Math.max(1, st.income * 12));
+  if (st.investments.length >= Math.max(1, Math.ceil(ctx.provincesOf(id).length / 6)) + extra) return;
+  const reserve = Math.max(5, st.income * 3);
+  if (st.treasury < reserve || net < -st.income * 0.1) return;
+  if (ctx.atWar(id) && st.treasury < reserve * 2) return;
+  const pr = st.budgetPriorities;
+  const options: { kind: InvestmentKind; w: number }[] = [
+    { kind: 'railway', w: 1 + pr.infrastructure * 1.5 },
+    { kind: 'industry', w: 1 + pr.industry * 1.5 },
+    { kind: 'schools', w: 0.6 + pr.education * 1.2 },
+    { kind: 'fortress', w: 0.15 + pr.army * 0.25 },
+    { kind: 'port', w: 0.2 + pr.navy * 0.6 },
+  ];
+  const rng = ctx.rng(`invest/${id}`);
+  const kind = rng.weighted(options, (o) => o.w)?.kind;
+  if (!kind) return;
+  // best province: highest population × development not already invested
+  const cands = ctx
+    .provincesOf(id)
+    .filter((pid) => !investmentAllowed(ctx, id, kind, pid))
+    .sort((a, b) => {
+      const pa = ctx.s.provinces[a];
+      const pb = ctx.s.provinces[b];
+      return pb.population * pb.development - pa.population * pa.development || (a < b ? -1 : 1);
+    });
+  if (!cands.length) return;
+  const pid = cands[Math.min(cands.length - 1, rng.int(Math.min(3, cands.length)))];
+  const cost = investmentCost(ctx, id, kind, pid);
+  if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare)) startInvestment(ctx, id, kind, pid);
+}
+
+function populationYearly(ctx: Ctx): void {
+  const b = ctx.bal.economy;
+  const rng = ctx.rng('population');
+  for (const pid of sortedIds(ctx.s.provinces)) {
+    const p = ctx.s.provinces[pid];
+    const st = ctx.s.states[p.owner];
+    let g = b.popGrowthBase + b.popGrowthPerDev * p.development;
+    if (st && ctx.atWar(p.owner)) g -= 0.004;
+    if (p.controller !== p.owner) g -= 0.006;
+    if (p.unrest > 40) g -= 0.004; // emigration
+    if (st?.taxLevel === 'low') g += 0.001;
+    g *= rng.noise(0.3);
+    p.population = Math.round(p.population * (1 + g) * 10) / 10;
+    // slow development drift with industry/infrastructure
+    if (p.industry + p.infrastructure > p.development / 2 && p.development < 20 && rng.chance(0.08)) p.development++;
+    // literacy diffusion with public education
+    if (st) {
+      const edu = (st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015;
+      p.literacy = Math.min(0.98, p.literacy + edu + 0.0015);
+    }
+  }
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}
+function round4(n: number): number {
+  return Math.round(n * 10000) / 10000;
+}

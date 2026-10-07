@@ -1,0 +1,173 @@
+// Engine-generated effect tooltips (docs/08 § 3): "Estabilidade +5 · Relações com Áustria −10".
+import type { Ctx } from '../ctx';
+import { bind, type Bindings } from './evaluate';
+import { reformName } from './effects';
+
+const sign = (n: number) => (n > 0 ? `+${fmt(n)}` : `−${fmt(Math.abs(n))}`);
+function fmt(n: number): string {
+  return Number.isInteger(n) ? String(n) : n.toFixed(Math.abs(n) < 1 ? 2 : 1).replace('.', ',');
+}
+
+const GOV: Record<string, string> = {
+  absolute_monarchy: 'monarquia absoluta',
+  constitutional_monarchy: 'monarquia constitucional',
+  parliamentary_monarchy: 'monarquia parlamentar',
+  republic: 'república',
+  dictatorship: 'ditadura',
+  theocracy: 'teocracia',
+  confederation: 'confederação',
+};
+export const GOVERNMENT_PT = GOV;
+export const IDEOLOGY_PT: Record<string, string> = {
+  reactionary: 'reacionária',
+  conservative: 'conservadora',
+  liberal: 'liberal',
+  radical: 'radical',
+  socialist: 'socialista',
+  nationalist: 'nacionalista',
+  clerical: 'clerical',
+};
+export const TREATY_PT: Record<string, string> = {
+  alliance: 'aliança',
+  defensive_pact: 'pacto defensivo',
+  guarantee: 'garantia',
+  non_aggression: 'não agressão',
+  truce: 'trégua',
+  vassalage: 'vassalagem',
+  sphere: 'esfera de influência',
+  customs_union: 'união aduaneira',
+  personal_union: 'união pessoal',
+  military_access: 'acesso militar',
+  confederation: 'confederação',
+  neutrality_guarantee: 'garantia de neutralidade',
+};
+
+export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings): string {
+  if (!Array.isArray(e)) return '';
+  const [name, ...raw] = e as [string, ...unknown[]];
+  if (name === 'as') {
+    const other = bind(raw[0], b) as string;
+    const inner = raw.slice(1).map((x) => describeEffect(x, ctx, other, { ...b, $THIS: other })).filter(Boolean);
+    return inner.length ? `${ctx.stateName(other)}: ${inner.join(', ')}` : '';
+  }
+  const a = raw.map((x) => bind(x, b));
+  const n = (i: number) => Number(a[i]);
+  const pn = (i: number) => ctx.provinceName(ctx.resolveProvince(String(a[i])));
+  const mv = (i: number) => ctx.s.movements[String(a[i])]?.name ?? 'Movimento';
+  const ch = (i: number) => ctx.s.characters[String(a[i])]?.name ?? String(a[i]);
+  switch (name) {
+    case 'state.stability':
+      return `Estabilidade ${sign(n(0))}`;
+    case 'state.legitimacy':
+      return `Legitimidade ${sign(n(0))}`;
+    case 'state.prestige':
+      return `Prestígio ${sign(n(0))}`;
+    case 'state.treasury':
+      return `Tesouro ${sign(n(0))}`;
+    case 'state.loan':
+      return `Empréstimo de ${fmt(n(0))} (dívida)`;
+    case 'state.infamy':
+      return `Infâmia ${sign(n(0))}`;
+    case 'state.warExhaustion':
+      return `Exaustão de guerra ${sign(n(0))}`;
+    case 'state.relations':
+      return `Relações com ${ctx.stateName(String(a[0]))} ${sign(n(1))}`;
+    case 'state.setFlag':
+      return '';
+    case 'state.clearFlag':
+      return '';
+    case 'state.reform':
+      return `${reformName(a[0] as never)} ${n(1) > 0 ? '+1 nível' : '−1 nível'}`;
+    case 'state.government':
+      return `Governo: ${GOV[String(a[0])] ?? a[0]}`;
+    case 'state.religion':
+      return `Religião oficial: ${ctx.content.religions.find((r) => r.id === a[0])?.name ?? a[0]}`;
+    case 'state.rulingIdeology':
+      return `Ideologia dominante: ${IDEOLOGY_PT[String(a[0])] ?? a[0]}`;
+    case 'state.tech':
+      return `Tecnologia (${String(a[0])}) ${sign(n(1))}`;
+    case 'state.armyQuality':
+      return `Qualidade do exército ${sign(n(0))}`;
+    case 'state.armySize':
+      return `Exército ${sign(n(0))} mil`;
+    case 'state.navy':
+      return `Navios ${sign(n(0))}`;
+    case 'state.tolerance':
+      return `Tolerância ${sign(n(0))}`;
+    case 'state.setRuler':
+      return `${ch(0)} passa a governar`;
+    case 'province.unrest':
+      return `Agitação em ${pn(0)} ${sign(n(1))}`;
+    case 'province.convert':
+      return `${pn(0)}: +${Math.round(n(2) * 100)}% ${ctx.content.religions.find((r) => r.id === a[1])?.name.toLowerCase() ?? a[1]}`;
+    case 'province.culture':
+      return `${pn(0)}: +${Math.round(n(2) * 100)}% cultura ${ctx.content.cultures.find((r) => r.id === a[1])?.name.toLowerCase() ?? a[1]}`;
+    case 'province.development':
+      return `Desenvolvimento em ${pn(0)} ${sign(n(1))}`;
+    case 'province.industry':
+      return `Indústria em ${pn(0)} ${sign(n(1))}`;
+    case 'province.infrastructure':
+      return `Infraestrutura em ${pn(0)} ${sign(n(1))}`;
+    case 'province.literacy':
+      return `Alfabetização em ${pn(0)} ${sign(Math.round(n(1) * 100))}%`;
+    case 'province.addCore':
+      return `${ctx.stateName(String(a[1]))} reivindica ${pn(0)}`;
+    case 'province.removeCore':
+      return `${ctx.stateName(String(a[1]))} renuncia a ${pn(0)}`;
+    case 'province.transfer':
+      return `${pn(0)} passa a ${ctx.stateName(String(a[1]))}`;
+    case 'movement.strength':
+      return `${mv(0)} ${sign(n(1))}`;
+    case 'movement.radicalism':
+      return `Radicalismo de ${mv(0)} ${sign(n(1))}`;
+    case 'movement.spawn':
+      return `Surge um movimento em ${ctx.stateName(String(a[0]))}`;
+    case 'character.spawn':
+      return `${(a[0] as { name?: string })?.name ?? 'Novo personagem'} entra em cena`;
+    case 'character.trait':
+      return `${ch(0)}: ${a[1] === 'add' ? '+' : '−'}${ctx.content.traits.find((t) => t.id === a[2])?.name ?? a[2]}`;
+    case 'character.role':
+      return `${ch(0)} muda de cargo`;
+    case 'character.kill':
+      return `Morte de ${ch(0)}`;
+    case 'character.opinion':
+      return `Opinião de ${ch(0)} ${sign(n(2))}`;
+    case 'diplo.grantCb':
+      return `${ctx.stateName(String(a[0]))} ganha casus belli contra ${ctx.stateName(String(a[1]))}`;
+    case 'diplo.treaty':
+      return `Tratado: ${TREATY_PT[String(a[2])] ?? a[2]} entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}`;
+    case 'diplo.breakTreaty':
+      return `Rompe ${TREATY_PT[String(a[2])] ?? a[2]} entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}`;
+    case 'diplo.convokeCongress':
+      return `Convoca congresso: ${a[0]}`;
+    case 'diplo.declareWar':
+      return `GUERRA: ${ctx.stateName(String(a[0]))} contra ${ctx.stateName(String(a[1]))}`;
+    case 'exterior.colonyValue':
+      return `Valor de ${ctx.s.exterior.colonies[String(a[0])]?.name ?? a[0]} ${sign(n(1))}`;
+    case 'exterior.power':
+      return `${ctx.s.exterior.powers[String(a[0])]?.name ?? a[0]}: atitude ${sign(n(2))}`;
+    case 'ambition.addMilestone':
+      return 'Novo marco na ambição';
+    case 'ambition.addAntagonist':
+      return 'Novo antagonista';
+    case 'event.schedule':
+      return 'Desdobramentos nos próximos meses';
+    case 'chronicle.note':
+      return '';
+    case 'nation.form':
+      return `Proclamação de ${ctx.content.nations.find((x) => x.id === a[0])?.name ?? a[0]}`;
+    case 'state.release':
+      return `Independência de ${ctx.content.nations.find((x) => x.id === a[0])?.name ?? a[0]}`;
+    case 'state.annex':
+      return `${ctx.stateName(String(a[1]))} anexa ${ctx.stateName(String(a[0]))}`;
+    case 'state.movementGoal':
+      return `${mv(0)} muda de objetivo`;
+    default:
+      return name;
+  }
+}
+
+export function describeEffects(effects: unknown[], ctx: Ctx, scope: string, b: Bindings): string {
+  const parts = effects.map((e) => describeEffect(e, ctx, scope, b)).filter(Boolean);
+  return parts.length ? parts.join(' · ') : 'Sem efeitos imediatos';
+}

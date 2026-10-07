@@ -1,0 +1,44 @@
+// Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import type { Choice, GameEvent, StateId } from '@mp/shared';
+import { sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { joinWar, concludePeace, sideOf } from './war';
+import { resolveRestructuring } from './economy';
+
+export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
+  switch (ev.id) {
+    case 'system.call_to_arms': {
+      const warId = ev.anchors[0];
+      const leader = ev.anchors[1];
+      const w = ctx.s.wars[warId];
+      if (!w) return;
+      if (choice.id === 'honor') {
+        const side = sideOf(w, leader);
+        if (side) joinWar(ctx, warId, target, side);
+      } else {
+        // declining an alliance obligation ends it
+        ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.members.includes(target) && t.members.includes(leader) && (t.type === 'alliance' || t.type === 'defensive_pact')));
+        ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa o chamado de ${ctx.stateName(leader)}; a aliança se desfaz.`, {}, 2);
+      }
+      return;
+    }
+    case 'system.exhaustion_peace': {
+      const w = ctx.s.wars[ev.anchors[0]];
+      if (!w) return;
+      if (choice.id === 'accept') concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+      return;
+    }
+    case 'system.restructuring':
+      resolveRestructuring(ctx, target);
+      return;
+    case 'system.ultimatum': {
+      const from = ev.anchors[0];
+      if (choice.id === 'defy') ctx.s.worldFlags[`ultimatum_defied:${from}:${target}`] = ctx.turn;
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+void sortedIds;

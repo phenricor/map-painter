@@ -1,0 +1,416 @@
+// Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import type { CasusBelliType, Government, Ideology, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
+import { addMonths, sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { bind, type Bindings } from './evaluate';
+import { transferProvince, annexState } from '../systems/territory';
+import { killCharacter, generateCharacter } from '../systems/characters';
+import { formNation, releaseNation } from '../systems/nations';
+import { addTreaty, breakTreaty, grantCb } from '../systems/diplomacy';
+import { declareWar } from '../systems/war';
+import { convokeCongress } from '../systems/congress';
+import { setGovernment } from '../systems/politics';
+
+export interface EffectOptions {
+  source: 'scripted' | 'director' | 'system' | 'fallback' | 'editor' | 'congress' | 'peace';
+  /** event title, for chronicle */
+  label?: string;
+}
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+export function applyEffects(effects: unknown[], ctx: Ctx, scope: StateId, b: Bindings, opts: EffectOptions): void {
+  for (const e of effects) applyEffect(e, ctx, scope, b, opts);
+}
+
+export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, opts: EffectOptions): void {
+  if (!Array.isArray(e) || typeof e[0] !== 'string') return;
+  const [name, ...raw] = e as [string, ...unknown[]];
+  if (name === 'as') {
+    const other = bind(raw[0], b) as StateId;
+    if (!ctx.exists(other)) return;
+    for (const inner of raw.slice(1)) applyEffect(inner, ctx, other, { ...b, $THIS: other }, opts);
+    return;
+  }
+  const a = raw.map((x) => bind(x, b));
+  const s = ctx.s;
+  const st = s.states[scope];
+  const num = (i: number) => (typeof a[i] === 'number' ? (a[i] as number) : 0);
+  const prov = (i: number) => s.provinces[ctx.resolveProvince(String(a[i]))];
+  switch (name) {
+    case 'state.stability':
+      if (st) st.stability = clamp(st.stability + num(0), -100, 100);
+      return;
+    case 'state.legitimacy':
+      if (st) st.legitimacy = clamp(st.legitimacy + num(0), 0, 100);
+      return;
+    case 'state.prestige':
+      if (st) st.prestige = Math.max(0, st.prestige + num(0));
+      return;
+    case 'state.treasury': {
+      if (!st) return;
+      let v = num(0);
+      if (opts.source === 'director') {
+        const cap = Math.max(10, st.income * 12);
+        v = clamp(v, -cap, cap);
+      }
+      st.treasury += v;
+      return;
+    }
+    case 'state.loan':
+      if (st) {
+        st.treasury += num(0);
+        st.debt += num(0);
+      }
+      return;
+    case 'state.infamy':
+      if (st) st.infamy = clamp(st.infamy + num(0), 0, 100);
+      return;
+    case 'state.warExhaustion':
+      if (st) st.warExhaustion = clamp(st.warExhaustion + num(0), 0, 100);
+      return;
+    case 'state.relations': {
+      const other = a[0] as StateId;
+      if (st && s.states[other] && other !== scope) ctx.addRelation(scope, other, num(1));
+      return;
+    }
+    case 'state.setFlag':
+      if (st) st.flags[String(a[0])] = (a[1] as string | number | true) ?? true;
+      return;
+    case 'state.clearFlag':
+      if (st) delete st.flags[String(a[0])];
+      return;
+    case 'state.reform': {
+      if (!st) return;
+      const r = a[0] as ReformId;
+      const before = st.reforms[r] ?? 0;
+      st.reforms[r] = clamp(before + Math.sign(num(1)), 0, 3);
+      if (st.reforms[r] !== before)
+        ctx.chronicle('reform', [scope], `${st.name}: ${reformName(r)} ${st.reforms[r] > before ? 'avança' : 'recua'} (nível ${st.reforms[r]}).`, { reform: r, level: st.reforms[r] }, 1);
+      return;
+    }
+    case 'state.government':
+      if (st) setGovernment(ctx, scope, a[0] as Government, opts.label ?? 'decisão');
+      return;
+    case 'state.religion':
+      if (st && st.stateReligion !== a[0]) {
+        const old = st.stateReligion;
+        st.stateReligion = String(a[0]);
+        st.legitimacy = clamp(st.legitimacy - 15, 0, 100);
+        ctx.chronicle('regime.change', [scope], `${st.name} adota a religião ${religionName(ctx, st.stateReligion)} (antes ${religionName(ctx, old)}).`, { religion: st.stateReligion }, 3);
+      }
+      return;
+    case 'state.rulingIdeology':
+      if (st) st.rulingIdeology = a[0] as Ideology;
+      return;
+    case 'state.tech':
+      if (st) st.tech[a[0] as TechArea] = Math.max(0.5, st.tech[a[0] as TechArea] + num(1));
+      return;
+    case 'state.armyQuality':
+      if (st) st.army.quality = clamp(st.army.quality + num(0), 5, 100);
+      return;
+    case 'state.armySize':
+      if (st) st.army.size = Math.max(0, st.army.size + num(0));
+      return;
+    case 'state.navy':
+      if (st) st.navy.ships = Math.max(0, st.navy.ships + num(0));
+      return;
+    case 'state.tolerance':
+      if (st) st.tolerance = clamp(st.tolerance + num(0), 0, 100);
+      return;
+    case 'state.setRuler': {
+      const c = s.characters[String(a[0])];
+      if (!st || !c || c.died || st.ruler === c.id) return;
+      const old = s.characters[st.ruler];
+      if (old && !old.died) old.role = 'none';
+      st.ruler = c.id;
+      c.role = 'ruler';
+      c.state = scope;
+      if (st.heir === c.id) st.heir = undefined;
+      ctx.chronicle('succession', [scope], `${c.name} passa a governar ${st.name}.`, { ruler: c.id }, 2);
+      return;
+    }
+    case 'state.movementGoal': {
+      const m = s.movements[String(a[0])];
+      if (m) m.goal = a[1] as MovementGoal;
+      return;
+    }
+    case 'province.unrest': {
+      const p = prov(0);
+      if (p) p.unrest = clamp(p.unrest + num(1), 0, 100);
+      return;
+    }
+    case 'province.convert':
+    case 'province.culture': {
+      const p = prov(0);
+      if (!p) return;
+      const key = String(a[1]);
+      const share = clamp(num(2), 0, 1);
+      const field = name === 'province.convert' ? p.religions : p.cultures;
+      for (const k of Object.keys(field)) field[k] = field[k] * (1 - share);
+      field[key] = (field[key] ?? 0) + share;
+      const best = Object.keys(field).sort((x, y) => field[y] - field[x] || (x < y ? -1 : 1))[0];
+      if (name === 'province.convert') p.religion = best;
+      else p.culture = best;
+      return;
+    }
+    case 'province.development': {
+      const p = prov(0);
+      if (p) p.development = clamp(p.development + num(1), 1, 20);
+      return;
+    }
+    case 'province.industry': {
+      const p = prov(0);
+      if (p) p.industry = clamp(p.industry + num(1), 0, 10);
+      return;
+    }
+    case 'province.infrastructure': {
+      const p = prov(0);
+      if (p) p.infrastructure = clamp(p.infrastructure + num(1), 0, 5);
+      return;
+    }
+    case 'province.literacy': {
+      const p = prov(0);
+      if (p) p.literacy = clamp(p.literacy + num(1), 0, 1);
+      return;
+    }
+    case 'province.addCore': {
+      const p = prov(0);
+      const who = String(a[1]);
+      if (p && !p.cores.includes(who)) p.cores.push(who);
+      return;
+    }
+    case 'province.removeCore': {
+      const p = prov(0);
+      if (p) p.cores = p.cores.filter((c) => c !== a[1]);
+      return;
+    }
+    case 'province.transfer': {
+      const p = prov(0);
+      const to = String(a[1]);
+      if (p && s.states[to] && !s.states[to].dead) {
+        const from = p.owner;
+        transferProvince(ctx, p.id, to);
+        ctx.chronicle('treaty', [from, to], `${p.name} passa de ${ctx.stateName(from)} a ${ctx.stateName(to)}.`, { province: p.id }, 2);
+      }
+      return;
+    }
+    case 'movement.strength': {
+      const m = s.movements[String(a[0])];
+      if (m && !m.dead) m.strength = clamp(m.strength + num(1), 0, 100);
+      return;
+    }
+    case 'movement.radicalism': {
+      const m = s.movements[String(a[0])];
+      if (m && !m.dead) m.radicalism = clamp(m.radicalism + num(1), 0, 100);
+      return;
+    }
+    case 'movement.spawn': {
+      const stateId = String(a[0]);
+      const target = s.states[stateId];
+      if (!target || !ctx.exists(stateId)) return;
+      const kind = a[1] as MovementKind;
+      const culture = (a[2] as string | null) ?? undefined;
+      const existing = target.movements.map((m) => s.movements[m]).find((m) => m && !m.dead && m.kind === kind && m.culture === culture);
+      if (existing) {
+        existing.strength = clamp(existing.strength + num(4) / 2, 0, 100);
+        return;
+      }
+      const id = `${stateId}.${kind}_${ctx.turn}_${s.meta.nextUid++}`;
+      s.movements[id] = {
+        id,
+        state: stateId,
+        name: movementName(kind, culture, ctx),
+        kind,
+        culture,
+        goal: a[3] as MovementGoal,
+        strength: clamp(num(4), 0, 100),
+        radicalism: 30,
+        supportProvinces: ctx
+          .provincesOf(stateId)
+          .filter((p) => !culture || (s.provinces[p].cultures[culture] ?? 0) > 0.2)
+          .slice(0, 12),
+      };
+      target.movements.push(id);
+      return;
+    }
+    case 'character.spawn': {
+      const spec = a[0] as Record<string, unknown>;
+      const id = String(spec.id);
+      if (s.characters[id]) return;
+      const stateId = String(spec.state);
+      const target = s.states[stateId];
+      if (!target) return;
+      const c = generateCharacter(ctx, {
+        id,
+        state: stateId,
+        role: (spec.role as never) ?? 'none',
+        culture: (spec.culture as string) ?? target.primaryCulture,
+        religion: (spec.religion as string) ?? target.stateReligion,
+        ideology: (spec.ideology as Ideology) ?? target.rulingIdeology,
+        minAge: typeof spec.age === 'number' ? spec.age : 35,
+        maxAge: typeof spec.age === 'number' ? spec.age : 55,
+        name: String(spec.name),
+        traits: Array.isArray(spec.traits) ? (spec.traits as string[]) : undefined,
+        persona: typeof spec.persona === 'string' ? spec.persona : undefined,
+      });
+      if (!s.director.introducedCharacters.includes(c.id)) s.director.introducedCharacters.push(c.id);
+      return;
+    }
+    case 'character.trait': {
+      const c = s.characters[String(a[0])];
+      if (!c) return;
+      const t = String(a[2]);
+      if (a[1] === 'add' && !c.traits.includes(t)) c.traits.push(t);
+      if (a[1] === 'remove') c.traits = c.traits.filter((x) => x !== t);
+      return;
+    }
+    case 'character.role': {
+      const c = s.characters[String(a[0])];
+      if (c && !c.died) {
+        c.role = a[1] as never;
+        const cs = s.states[c.state];
+        if (cs) {
+          if (a[1] === 'head_of_government') cs.headOfGovernment = c.id;
+          if (a[1] === 'foreign_minister') cs.foreignMinister = c.id;
+          if (a[1] === 'general' && !cs.army.generals.includes(c.id)) cs.army.generals.push(c.id);
+        }
+      }
+      return;
+    }
+    case 'character.kill': {
+      const c = s.characters[String(a[0])];
+      if (!c || c.died) return;
+      if (opts.source === 'director' && c.health >= 30) return; // docs/04 § 7.2
+      killCharacter(ctx, c.id);
+      return;
+    }
+    case 'character.opinion': {
+      const c = s.characters[String(a[0])];
+      if (c) c.opinionOf[String(a[1])] = clamp((c.opinionOf[String(a[1])] ?? 0) + num(2), -100, 100);
+      return;
+    }
+    case 'diplo.grantCb':
+      grantCb(ctx, String(a[0]), String(a[1]), a[2] as CasusBelliType, num(3) || 24);
+      return;
+    case 'diplo.treaty':
+      addTreaty(ctx, a[2] as TreatyType, [String(a[0]), String(a[1])], num(3) > 0 ? addMonths(ctx.date, num(3)) : undefined);
+      return;
+    case 'diplo.breakTreaty':
+      breakTreaty(ctx, String(a[0]), String(a[1]), a[2] as TreatyType);
+      return;
+    case 'diplo.convokeCongress':
+      convokeCongress(ctx, { topic: String(a[0]), members: (a[1] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'generic' });
+      return;
+    case 'diplo.declareWar': {
+      const from = String(a[0]);
+      const to = String(a[1]);
+      if (ctx.exists(from) && ctx.exists(to) && from !== to && !ctx.atWarWith(from, to))
+        declareWar(ctx, from, to, { kind: a[2] as WarGoalKind, by: from, target: to }, 'director');
+      return;
+    }
+    case 'exterior.colonyValue': {
+      const c = s.exterior.colonies[String(a[0])];
+      if (c) c.value = Math.max(0, c.value + num(1));
+      return;
+    }
+    case 'exterior.power': {
+      const p = s.exterior.powers[String(a[0])];
+      if (p) p.attitude[String(a[1])] = clamp((p.attitude[String(a[1])] ?? 0) + num(2), -100, 100);
+      return;
+    }
+    case 'ambition.addMilestone': {
+      const amb = s.ambitions.player.find((x) => x.status === 'active');
+      const spec = a[0] as Record<string, unknown>;
+      if (amb && spec && Array.isArray(spec.condition))
+        amb.milestones.splice(Math.max(0, amb.milestones.length - 1), 0, {
+          id: String(spec.id ?? `m${ctx.turn}`),
+          title: String(spec.title ?? 'Novo marco'),
+          description: String(spec.description ?? ''),
+          condition: spec.condition as never,
+          requires: [],
+          hint: String(spec.hint ?? ''),
+        });
+      return;
+    }
+    case 'ambition.addAntagonist': {
+      const amb = s.ambitions.player.find((x) => x.status === 'active');
+      const spec = a[0] as Record<string, unknown>;
+      if (amb && spec) amb.antagonists.push({ state: spec.state as string, movement: spec.movement as string, character: spec.character as string, why: String(spec.why ?? '') });
+      return;
+    }
+    case 'event.schedule': {
+      const key = `sched:${String(a[0])}:${scope}`;
+      s.worldFlags[key] = ctx.turn + Math.max(1, num(1));
+      return;
+    }
+    case 'chronicle.note':
+      ctx.chronicle('news', [scope], String(a[0]), {}, 1, opts.source === 'fallback');
+      return;
+    case 'nation.form': {
+      const who = String(a[1]);
+      if (ctx.exists(who)) formNation(ctx, who, String(a[0]));
+      return;
+    }
+    case 'state.release': {
+      const from = String(a[1]);
+      if (ctx.exists(from)) releaseNation(ctx, from, String(a[0]));
+      return;
+    }
+    case 'state.annex': {
+      const target = String(a[0]);
+      const by = String(a[1]);
+      if (ctx.exists(target) && ctx.exists(by)) {
+        const tn = ctx.stateName(target);
+        annexState(ctx, target, by);
+        ctx.chronicle('nation.formed', [target, by], `${ctx.stateName(by)} anexa ${tn}.`, { target, by }, 3);
+      }
+      return;
+    }
+    default:
+      return;
+  }
+}
+
+export function reformName(r: ReformId): string {
+  return {
+    suffrage: 'Sufrágio',
+    press_freedom: 'Liberdade de imprensa',
+    association: 'Direito de associação',
+    serfdom_abolition: 'Abolição da servidão',
+    religious_tolerance: 'Tolerância religiosa',
+    public_education: 'Educação pública',
+    labor_laws: 'Leis trabalhistas',
+    regional_autonomy: 'Autonomia regional',
+    constitution: 'Constituição',
+  }[r];
+}
+
+export function religionName(ctx: Ctx, id: string): string {
+  return ctx.content.religions.find((r) => r.id === id)?.name.toLowerCase() ?? id;
+}
+export function cultureName(ctx: Ctx, id: string): string {
+  return ctx.content.cultures.find((r) => r.id === id)?.name ?? id;
+}
+
+export function movementName(kind: MovementKind, culture: string | undefined, ctx: Ctx): string {
+  const c = culture ? cultureName(ctx, culture).toLowerCase() : '';
+  switch (kind) {
+    case 'liberal':
+      return 'Liberais';
+    case 'nationalist':
+      return c ? `Nacionalistas (${c})` : 'Nacionalistas';
+    case 'socialist':
+      return 'Socialistas';
+    case 'reactionary':
+      return 'Reacionários';
+    case 'clerical':
+      return 'Partido clerical';
+    case 'separatist':
+      return c ? `Separatistas (${c})` : 'Separatistas';
+    case 'pan_national':
+      return c ? `Pan-${c}s` : 'Pan-nacionalistas';
+  }
+}
+
+void sortedIds;
