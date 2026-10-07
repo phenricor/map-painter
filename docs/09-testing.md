@@ -1,0 +1,86 @@
+# 09 — Testes e qualidade
+
+Os testes não são opcionais nem "para depois". Os de determinismo e de contrato com o LLM são o que impede o projeto de virar um cassino de alucinações.
+
+## 1. Pirâmide
+
+| Nível | Ferramenta | Roda em | Objetivo |
+|---|---|---|---|
+| Unitário (motor, DSL, validação, IA heurística) | Vitest | cada commit | correção |
+| Determinismo e replay | Vitest | cada commit | A1 |
+| Contrato LLM com fixtures | Vitest + fixtures gravadas | cada commit | A6, A7 |
+| Cenários (motor headless) | Vitest | cada commit | A5 e invariantes |
+| Autorun em lote | `tools/autorun` | noturno / manual / antes de fechar fase | A2–A4, A8, A10, calibração |
+| Smoke de UI | Playwright | antes de fechar fase | nada quebrado |
+| Eval de qualidade do LLM (manual) | `pnpm llm:eval` | antes de fechar Fases 3–5 | rubrica |
+| Playtest roteirizado | humano/agente | fim de cada fase | critérios B |
+
+`pnpm test` = unitário + determinismo + contrato + cenários. `pnpm test:all` = + autorun curto (5 seeds, até 1870) + smoke.
+
+## 2. Determinismo e replay
+
+- `step()` com seed fixa 1.000 turnos → hash do estado idêntico em 3 execuções.
+- Save → load → 120 turnos ≡ 120 turnos sem save (hash).
+- Replay do log de uma partida gravada (com respostas do LLM gravadas) reproduz o estado final (hash).
+- Fork de RNG: mudar o número de sorteios no sistema `economy` não altera os resultados de `war` no mesmo turno.
+- Lint: `Math.random`, `Date`, `performance.now`, `fetch`, `setTimeout` proibidos em `packages/engine` (regra ESLint com teste do próprio lint).
+- Iteração ordenada: teste que embaralha a ordem de inserção dos `Record`s do estado inicial e verifica hash idêntico após 100 turnos.
+
+## 3. Contrato com o LLM
+
+- **Fixtures**: `packages/llm/fixtures/<função>/<nome>.json` com `{ request, response, model, recordedAt }`. Gravadas via `pnpm llm:record <função> <nome>`. CI roda apenas com fixtures; a variável `LLM_LIVE=1` habilita chamadas reais em testes marcados `live` (nunca em CI).
+- **Compilação de ambição**: 20 fixtures diversas — históricas (Itália, Alemanha, Polônia), exóticas (Otomanos católicos, Luxemburgo naval, Papa protestante, Estados Unidos da Europa), curtas ("quero a Itália"), longas, em pt-BR com erros de digitação. Todas compilam para 3–7 marcos válidos; o último marco é verificável; `plausibility` monotonicamente menor para as exóticas.
+- **Validação de propostas**: cada linha da tabela `04-director § 8.2` tem fixture que **deve ser rejeitada** com o código de motivo correto. Mais: resposta vazia, JSON truncado, campo extra, enum inválido, texto de 500 palavras, 5 escolhas, `expiresInTurns: 1` → rejeitada, sem exceção, estado inalterado (hash), fallback acionado.
+- **Audiências**: `delta: 9` → cortado para 5; `delta: +3` com todos `argumentTags` já usados → 0; `asks` com província inexistente → descartada a ask, mantida a resposta; promessa detectada vira `MemoryEntry`.
+- **Orçamento**: proposta com soma de pesos exatamente no limite aceita; +1 rejeitada.
+- **Anacronismo**: "telefone" em 1848 → texto reescrito (fixture do modelo de rotina) e efeitos mantidos.
+
+### 3.1 Eval de qualidade (manual, `pnpm llm:eval`)
+
+Roda 10 briefings reais (5 ambições × 2 momentos) e imprime as propostas para avaliação humana com rubrica de 1–5 em: ancoragem em fatos, plausibilidade histórica, presença de custo/risco, qualidade do pt-BR, ausência de anacronismo, variedade vs. propostas anteriores. Meta: média ≥ 4 em todos; nenhum item < 3. Resultados em `docs/EVALS.md` com data, modelo e versão do prompt. Para audiências: 5 conversas roteirizadas (bajulação, ameaça vazia, oferta concreta, repetição, promessa) com resultado esperado de `delta` por turno.
+
+## 4. Cenários (motor headless)
+
+| Cenário | Esperado |
+|---|---|
+| Estado com tesouro 0 e dívida no limite, sem guerra | reestruturação em ≤ 12 meses; receita positiva em ≤ 36; estabilidade ≥ −50 em 10 anos (A5) |
+| Estado com estabilidade −100, sem guerra | ≥ −50 em ≤ 25 meses (recuperação +2/mês) |
+| Guerra GP × GP sem paz aceita | evento "Paz branca por exaustão" no mês 72 |
+| Revolução vitoriosa em FRA | +15 em movimentos iguais de BEL, PRU, AUS, SAR, ESP no mesmo ano (contágio) |
+| PRU satisfaz condições de formar Alemanha | formação disponível; ao formar, `DEU` existe, `PRU` não, personagens mantidos, cores herdadas |
+| Jogador perde todo o território | evento de continuidade; estado válido; jogo continua |
+| Evento com escolha | não expira antes de 3 turnos; ao expirar aplica `default` |
+| Infâmia 80 | congresso convocado em ≤ 6 meses; nenhuma guerra automática |
+| Editor: cada operação da tabela `06 § 2` | invariantes de integridade mantidas; operação inválida recusada com motivo |
+| Promessa quebrada | relações −20, `opinionOf` −30, entrada `betrayal` |
+| Ruído de batalha | 10.000 resoluções: razão resultado/força esperada dentro de ±20% |
+| Marco com `random` | compilador rejeita |
+| Ambição com `deadline` vencido | status `failed`, evento de reflexão, jogo continua |
+
+## 5. Autorun
+
+`pnpm autorun --runs 20 --seed-base 1000 --until 1914 --llm off|recorded --player none|heuristic:<STATE>:<ambition-fixture> --resistance 50`
+
+Produz `reports/autorun-<data>.json` e um resumo em markdown com: guerras (contagem, duração média, participantes), ondas revolucionárias, unificações/dissoluções, mudanças de regime, maior Estado (% províncias) por década, províncias que trocaram de dono, distribuição de prestígio, falências, congressos (convocados/bem-sucedidos), custo estimado de tokens (com `recorded`), tempo de execução (A9).
+
+`pnpm autorun:check` falha se A2, A3, A4, A9 ou A10 não valem. Rodar após toda mudança em `balance.json` ou em `systems/`. O relatório mais recente fica commitado em `reports/latest.md` para que a calibração seja rastreável.
+
+## 6. Jogador-heurístico
+
+`tools/autorun/heuristic-player.ts`: joga um Estado seguindo a ambição de forma gananciosa — escolhe a opção de evento que mais avança marcos (avaliando efeitos contra as condições), aceita oportunidades, recusa complicações pela saída mais barata, aloca frentes proporcionalmente à ameaça, propõe paz ao atingir objetivos, investe por prioridade derivada dos marcos, faz audiências por menu (sem LLM). Usado para A8 com LLM gravado: fixtures de uma partida completa por Estado-teste (SAR "Itália até 1870", OTT "Tanzimat triunfante", PRU "Alemanha"), em 3 níveis de resistência (10, 50, 90), 20 seeds cada.
+
+## 7. Playtests roteirizados (critérios B)
+
+Ao final das fases 3, 4, 5 e 6, executar os roteiros B1–B8 (`00-vision § 2.2`) atribuídos à fase e registrar em `docs/PLAYTESTS.md`: data, fase, roteiro, resultado sim/não, duração, observações, bugs abertos (links). Uma fase só é "pronta" com os roteiros atribuídos em "sim".
+
+| Fase | Roteiros |
+|---|---|
+| 2 | B3 (lendo o log estruturado) |
+| 3 | B1, B2 (como Estado), B8 |
+| 4 | B4, B6 |
+| 5 | B5, B7, B3 (lendo a Crônica) |
+| 6 | B2 (como movimento) |
+
+## 8. Smoke de UI (Playwright)
+
+Nova partida → escolher Estado → escrever ambição → ver marcos → fim do turno ×12 → abrir evento e escolher → abrir audiência (fixture) → salvar → recarregar → carregar → hash do estado igual. Roda contra o servidor em modo fixtures.
