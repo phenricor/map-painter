@@ -1,0 +1,185 @@
+[
+  {
+    "id": "TUN.historical.beylical_reforms",
+    "state": "TUN",
+    "historical": true,
+    "weight": 1,
+    "title": "As reformas do bei",
+    "text": "Ahmad Bey quer uma Tunísia moderna: exército regular, escola politécnica do Bardo, fim da escravidão — e uma autonomia de fato diante de Constantinopla.",
+    "themes": [
+      "reform",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "bardo_army",
+        "title": "O exército do Bardo",
+        "description": "Um exército regular à europeia.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.TUN.army.size"
+          ],
+          20
+        ],
+        "requires": [],
+        "hint": "Instrutores franceses e italianos."
+      },
+      {
+        "id": "ahd_al_aman",
+        "title": "O Pacto Fundamental",
+        "description": "Segurança e igualdade para todos os súditos.",
+        "condition": [
+          "reform",
+          "TUN",
+          "religious_tolerance",
+          1
+        ],
+        "requires": [
+          "bardo_army"
+        ],
+        "hint": "Khayr al-Din e os reformistas."
+      },
+      {
+        "id": "constitution",
+        "title": "A Constituição de 1861",
+        "description": "A primeira constituição do mundo árabe.",
+        "condition": [
+          "reform",
+          "TUN",
+          "constitution",
+          1
+        ],
+        "requires": [
+          "ahd_al_aman"
+        ],
+        "hint": "Pressão dos cônsules europeus e dos reformistas."
+      },
+      {
+        "id": "de_facto_independence",
+        "title": "Independência de fato",
+        "description": "A Tunísia livre da Porta e sem protetor europeu.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "TUN"
+          ],
+          [
+            "owns",
+            "TUN",
+            "PROV_TUNIS"
+          ]
+        ],
+        "requires": [
+          "bardo_army",
+          "constitution"
+        ],
+        "hint": "Equilibrar a França, a Itália e a Inglaterra — e não se endividar."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "GBR"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0,
+      "industrialize": 0.3,
+      "reform": 0.6,
+      "riskTolerance": 0.25
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
+  },
+  {
+    "id": "TUN.alt.loyal_to_the_porte",
+    "state": "TUN",
+    "historical": false,
+    "weight": 1,
+    "title": "Fidelidade à Sublime Porta",
+    "text": "A França já engoliu a Argélia. Só o sultão-califa pode proteger Túnis dos apetites franceses e italianos; a vassalagem é um escudo.",
+    "themes": [
+      "religion",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "ottoman_friendship",
+        "title": "Amizade com Constantinopla",
+        "description": "O bei se aproxima da Porta.",
+        "condition": [
+          "relations",
+          "TUN",
+          "OTT",
+          60
+        ],
+        "requires": [],
+        "hint": "Enviar tropas tunisianas à Crimeia."
+      },
+      {
+        "id": "vassal_shield",
+        "title": "O escudo otomano",
+        "description": "A suserania otomana permanece reconhecida.",
+        "condition": [
+          "vassalOf",
+          "TUN",
+          "OTT"
+        ],
+        "requires": [
+          "ottoman_friendship"
+        ],
+        "hint": "Aceitar o firmã de investidura."
+      },
+      {
+        "id": "no_protectorate",
+        "title": "Nenhum protetorado",
+        "description": "Túnis não cai nas mãos da França nem da Itália após 1881.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "TUN",
+            "OTT"
+          ],
+          [
+            "owns",
+            "TUN",
+            "PROV_TUNIS"
+          ],
+          [
+            "dateAfter",
+            "1882-01"
+          ]
+        ],
+        "requires": [
+          "vassal_shield"
+        ],
+        "hint": "Uma esquadra otomana em La Goulette dissuadiria Paris."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "OTT"
+      ],
+      "contain": [
+        "FRA"
+      ],
+      "expand": 0,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": []
+  }
+]

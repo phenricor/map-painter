@@ -1,0 +1,1013 @@
+[
+  {
+    "id": "scripted.kulturkampf",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O Kulturkampf: Estado contra Roma",
+    "text": "O dogma da infalibilidade papal, proclamado no Concílio Vaticano, deu aos liberais o pretexto que buscavam. O ministro do culto Adalbert Falk prepara as Leis de Maio: exame estatal para padres, casamento civil obrigatório, expulsão dos jesuítas. Rudolf Virchow chama a luta de \"batalha pela cultura\". O Zentrum de Ludwig Windthorst promete que os católicos do Reno, da Vestfália e da Silésia não se dobrarão.",
+    "image": "church",
+    "anchors": [
+      "PAP"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1866-06"
+      ],
+      [
+        "formed",
+        "germany",
+        "$THIS"
+      ],
+      [
+        "stateReligion",
+        "$THIS",
+        "protestant"
+      ],
+      [
+        "religionShare",
+        "$THIS",
+        "catholic",
+        0.25
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "may_laws",
+        "label": "Promulgar as Leis de Maio",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.tolerance",
+            -10
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.relations",
+            "PAP",
+            -20
+          ],
+          [
+            "movement.spawn",
+            "$THIS",
+            "clerical",
+            null,
+            "autonomy",
+            25
+          ],
+          [
+            "state.legitimacy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "concordat",
+        "label": "Negociar uma concordata com Roma",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "PAP",
+            10
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ],
+          [
+            "state.stability",
+            3
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.kulturkampf_alt",
+    "variantOf": "scripted.kulturkampf",
+    "kind": "crisis",
+    "target": "PRU",
+    "title": "Berlim contra os bispos do Reno",
+    "text": "Sem uma Alemanha unida, a luta contra Roma é prussiana. O ministério do culto quer seminários sob inspeção do Estado e casamento civil obrigatório; os bispos de Colônia e de Paderborn mandam ler nas igrejas que obedecerão a Deus antes que ao rei. Os católicos da Renânia lembram que só são prussianos desde 1815.",
+    "image": "church",
+    "anchors": [
+      "PRU.rhenish_catholics",
+      "PROV_COLOGNE",
+      "PAP"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1866-06"
+      ],
+      [
+        "not",
+        [
+          "formed",
+          "germany",
+          "PRU"
+        ]
+      ],
+      [
+        "religionShare",
+        "PRU",
+        "catholic",
+        0.3
+      ],
+      [
+        "stateReligion",
+        "PRU",
+        "protestant"
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "may_laws",
+        "label": "Submeter o clero às leis do Estado",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.tolerance",
+            -8
+          ],
+          [
+            "movement.strength",
+            "PRU.rhenish_catholics",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_COLOGNE",
+            10
+          ],
+          [
+            "state.relations",
+            "PAP",
+            -15
+          ],
+          [
+            "state.legitimacy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "concordat",
+        "label": "Deixar os bispos em paz",
+        "default": true,
+        "effects": [
+          [
+            "movement.strength",
+            "PRU.rhenish_catholics",
+            -5
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "movement.strength",
+            "PRU.liberals",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.berlin_conference_africa",
+    "kind": "congress",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Uma conferência para partilhar a África",
+    "text": "Stanley voltou do Congo, Brazza plantou a bandeira francesa no Pool, Portugal reivindica a foz do grande rio e o rei Leopoldo da Bélgica fala de uma associação \"filantrópica\" internacional. As chancelarias temem que a corrida acabe em guerra entre europeus. Uma grande potência pode convidar todas as outras a fixar as regras: ocupação efetiva, livre navegação do Congo e do Níger, fim do tráfico.",
+    "image": "parliament",
+    "anchors": [
+      "COL_CONGO",
+      "COL_NIGERIA",
+      "BEL",
+      "POR"
+    ],
+    "trigger": [
+      "and",
+      [
+        "or",
+        [
+          "worldFlag",
+          "scramble_for_africa"
+        ],
+        [
+          "dateAfter",
+          "1882-06"
+        ]
+      ],
+      [
+        "dateBefore",
+        "1895-01"
+      ],
+      [
+        "tier",
+        "$THIS",
+        "great_power"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "colonyCount",
+        "$THIS",
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "convene",
+        "label": "Convocar a conferência em nossa capital",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A partilha da África: Congo e Níger",
+            [
+              "GBR",
+              "FRA",
+              "PRU",
+              "POR",
+              "BEL",
+              "NLD",
+              "ESP",
+              "AUS",
+              "RUS",
+              "SAR",
+              "OTT"
+            ]
+          ],
+          [
+            "state.prestige",
+            8
+          ],
+          [
+            "state.treasury",
+            -40
+          ]
+        ]
+      },
+      {
+        "id": "abstain",
+        "label": "Deixar a corrida seguir",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.fashoda",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Fachoda: Marchand no Nilo",
+    "text": "Fachoda, setembro de 1898. Depois de dois anos de marcha desde o Congo, o capitão Jean-Baptiste Marchand e cento e cinquenta atiradores senegaleses hastearam a tricolor num forte em ruínas do Alto Nilo. Kitchener, vencedor de Omdurman, chega com cinco canhoneiras e vinte mil homens, e exige a retirada. Em Paris, a imprensa nacionalista exige firmeza; o ministro Delcassé sabe que a frota não aguenta uma semana contra a Royal Navy.",
+    "image": "ship",
+    "anchors": [
+      "GBR",
+      "COL_SUDAN"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1894-01"
+      ],
+      [
+        "exists",
+        "GBR"
+      ],
+      [
+        "colonyCount",
+        "FRA",
+        6
+      ],
+      [
+        "colonyCount",
+        "GBR",
+        10
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "FRA",
+          "GBR"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 3,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "withdraw",
+        "label": "Retirar Marchand e negociar fronteiras",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.relations",
+            "GBR",
+            10
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.setFlag",
+            "entente_path",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "stand",
+        "label": "Manter a bandeira no Nilo",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "GBR",
+            -25
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "diplo.grantCb",
+            "GBR",
+            "FRA",
+            "containment",
+            12
+          ],
+          [
+            "state.navy",
+            4
+          ],
+          [
+            "state.treasury",
+            -100
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.fashoda_alt",
+    "variantOf": "scripted.fashoda",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Duas bandeiras no mesmo forte africano",
+    "text": "Uma coluna exploradora, depois de meses de marcha pelo interior, plantou a bandeira nacional num posto que um oficial britânico considera parte da esfera de Sua Majestade. Os dois comandantes jantam juntos, educadíssimos, e telegrafam às capitais. A imprensa de Londres fala em afronta; a nossa, em honra nacional.",
+    "image": "countryside",
+    "anchors": [
+      "GBR"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1885-01"
+      ],
+      [
+        "exists",
+        "GBR"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "$THIS",
+          "PROV_LONDON"
+        ]
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "$THIS",
+          "PROV_PARIS"
+        ]
+      ],
+      [
+        "colonyCount",
+        "$THIS",
+        3
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "$THIS",
+          "GBR",
+          10
+        ]
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "historical": false,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "withdraw",
+        "label": "Recuar a coluna",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.prestige",
+            -6
+          ],
+          [
+            "state.relations",
+            "GBR",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "stand",
+        "label": "Ficar e exigir uma conferência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "GBR",
+            -20
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.treasury",
+            -40
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.first_moroccan_crisis",
+    "kind": "crisis",
+    "target": "MOR",
+    "title": "Um imperador em Tânger",
+    "text": "Tânger, março de 1905. Depois que Paris obteve de Londres e de Madri carta branca no Marrocos, o kaiser alemão desembarca a cavalo em Tânger e declara ao tio do sultão que trata com um soberano independente. O jovem sultão Abdelaziz, cercado de credores franceses e de tribos rebeldes, pode pedir uma conferência internacional ou aceitar o \"plano de reformas\" que o ministro Saint-René Taillandier trouxe de Paris.",
+    "image": "port",
+    "anchors": [
+      "FRA",
+      "PROV_TANGIER",
+      "PROV_FEZ"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1903-06"
+      ],
+      [
+        "independent",
+        "MOR"
+      ],
+      [
+        "exists",
+        "FRA"
+      ],
+      [
+        "owns",
+        "FRA",
+        "PROV_ALGIERS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "theme": "independence",
+    "choices": [
+      {
+        "id": "conference",
+        "label": "Pedir uma conferência internacional",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A questão marroquina",
+            [
+              "FRA",
+              "GBR",
+              "ESP",
+              "PRU",
+              "AUS",
+              "RUS",
+              "SAR"
+            ]
+          ],
+          [
+            "state.setFlag",
+            "algeciras",
+            true
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -15
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.treasury",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "reforms",
+        "label": "Aceitar as reformas francesas",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "FRA",
+            10
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "diplo.treaty",
+            "FRA",
+            "MOR",
+            "sphere",
+            0
+          ],
+          [
+            "as",
+            "FRA",
+            [
+              "state.prestige",
+              5
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.second_moroccan_crisis",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Agadir: o golpe da canhoneira",
+    "text": "Paris, julho de 1911. Tropas francesas ocuparam Fez para \"proteger\" o sultão contra as tribos revoltadas, e Berlim respondeu mandando a canhoneira Panther ao porto de Agadir. O secretário Kiderlen-Wächter quer o Congo francês inteiro em troca de deixar o Marrocos à França. Em Londres, Lloyd George avisa na Mansion House que a Inglaterra não será tratada como irrelevante.",
+    "image": "ship",
+    "anchors": [
+      "MOR",
+      "PROV_FEZ",
+      "PROV_MARRAKESH"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1908-01"
+      ],
+      [
+        "exists",
+        "MOR"
+      ],
+      [
+        "independent",
+        "MOR"
+      ],
+      [
+        "flag",
+        "MOR",
+        "algeciras"
+      ],
+      [
+        "atPeace",
+        "FRA"
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "compensate",
+        "label": "Ceder parte do Congo e impor o protetorado",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.treaty",
+            "FRA",
+            "MOR",
+            "sphere",
+            0
+          ],
+          [
+            "as",
+            "MOR",
+            [
+              "state.clearFlag",
+              "algeciras"
+            ]
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.relations",
+            "MOR",
+            -15
+          ],
+          [
+            "exterior.colonyValue",
+            "COL_FRA_SENEGAL",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "withdraw",
+        "label": "Retirar as tropas de Fez",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.relations",
+            "MOR",
+            10
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.anarchist_attentat",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Propaganda pelo fato",
+    "text": "Uma bomba explodiu na plateia de um teatro da capital durante a abertura da temporada lírica; dias depois, um jovem tipógrafo esfaqueou um alto dignitário na saída de uma recepção, gritando \"Viva a anarquia!\". A polícia prende centenas nos cafés operários. Os jornais lembram Carnot em Lyon, Cánovas em Santa Águeda, a imperatriz Elisabeth em Genebra. O parlamento discute leis de exceção.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1878-01"
+      ],
+      [
+        "dateBefore",
+        "1914-08"
+      ],
+      [
+        "movementStrength",
+        "$THIS",
+        "socialist",
+        15
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 240,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "laws",
+        "label": "Leis de exceção contra os anarquistas",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.stability",
+            4
+          ],
+          [
+            "state.legitimacy",
+            -4
+          ],
+          [
+            "state.reform",
+            "association",
+            -1
+          ]
+        ]
+      },
+      {
+        "id": "reforms",
+        "label": "Luto nacional e leis sociais",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.reform",
+            "labor_laws",
+            1
+          ],
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "state.legitimacy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "mourn",
+        "label": "Luto nacional e mais polícia",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -4
+          ],
+          [
+            "state.treasury",
+            -10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.russo_japanese_war",
+    "kind": "news",
+    "target": "RUS",
+    "title": "Port Arthur: o Japão ataca no Extremo Oriente",
+    "text": "Port Arthur, fevereiro de 1904. Sem declaração de guerra, os torpedeiros do almirante Togo atacam a esquadra russa do Pacífico. A Manchúria e a Coreia, que os conselheiros do tsar viam como esfera natural da Rússia, tornam-se campo de batalha a nove mil verstas de Moscou, por uma única linha férrea. O ministro Plehve queria \"uma pequena guerra vitoriosa\" para acalmar o país.",
+    "image": "ship",
+    "anchors": [
+      "EXT_JAPAN",
+      "PROV_ST_PETERSBURG"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1903-06"
+      ],
+      [
+        "exists",
+        "RUS"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "RUS",
+          "lost_to_japan"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "baltic_fleet",
+        "label": "Mandar a Frota do Báltico ao redor do mundo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.navy",
+            -15
+          ],
+          [
+            "state.prestige",
+            -15
+          ],
+          [
+            "state.warExhaustion",
+            10
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "exterior.power",
+            "EXT_JAPAN",
+            "RUS",
+            -20
+          ],
+          [
+            "state.setFlag",
+            "lost_to_japan",
+            true
+          ],
+          [
+            "event.schedule",
+            "scripted.russian_revolution_1905",
+            6
+          ]
+        ]
+      },
+      {
+        "id": "mediation",
+        "label": "Aceitar cedo a mediação americana",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.stability",
+            -4
+          ],
+          [
+            "exterior.power",
+            "EXT_USA",
+            "RUS",
+            10
+          ],
+          [
+            "exterior.power",
+            "EXT_JAPAN",
+            "RUS",
+            -10
+          ],
+          [
+            "state.setFlag",
+            "lost_to_japan",
+            true
+          ],
+          [
+            "event.schedule",
+            "scripted.russian_revolution_1905",
+            9
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.russian_revolution_1905",
+    "kind": "crisis",
+    "target": "RUS",
+    "title": "Domingo Sangrento e a greve geral",
+    "text": "Petersburgo. O padre Gapon conduziu milhares de operários com ícones e retratos do tsar ao Palácio de Inverno para entregar uma petição; a guarda abriu fogo. Agora as ferrovias estão paradas, os marinheiros do encouraçado Potemkin se amotinaram em Odessa, e um soviete de deputados operários se reúne na capital. Sergei Witte aconselha um manifesto com Duma eleita; o grão-duque Nicolau prefere a ditadura militar.",
+    "image": "street",
+    "anchors": [
+      "PROV_ST_PETERSBURG",
+      "PROV_ODESSA",
+      "RUS.westernizers"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "RUS",
+        "lost_to_japan"
+      ],
+      [
+        "government",
+        "RUS",
+        "absolute_monarchy"
+      ]
+    ],
+    "meanTimeToHappenMonths": 9,
+    "expiresInTurns": 3,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "manifesto",
+        "label": "O Manifesto de Outubro e a Duma",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.government",
+            "constitutional_monarchy"
+          ],
+          [
+            "state.reform",
+            "constitution",
+            1
+          ],
+          [
+            "movement.strength",
+            "RUS.westernizers",
+            -15
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "state.stability",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "repress",
+        "label": "Lei marcial e expedições punitivas",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "RUS.westernizers",
+            10
+          ],
+          [
+            "movement.radicalism",
+            "RUS.westernizers",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_ST_PETERSBURG",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_ODESSA",
+            10
+          ],
+          [
+            "state.stability",
+            -8
+          ]
+        ]
+      }
+    ]
+  }
+]

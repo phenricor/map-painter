@@ -1,0 +1,318 @@
+[
+  {
+    "id": "FRK.historical.survive_in_confederation",
+    "state": "FRK",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver na Confederação",
+    "text": "Frankfurt é cidade livre, sede da Dieta federal e praça bancária dos Rothschild. Sua independência é garantida enquanto a Confederação existir.",
+    "themes": [
+      "dynastic",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "federal_loyalty",
+        "title": "Fiel à Dieta federal",
+        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "FRK",
+            "AUS",
+            "confederation"
+          ],
+          [
+            "relations",
+            "FRK",
+            "AUS",
+            30
+          ],
+          [
+            "relations",
+            "FRK",
+            "PRU",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
+      },
+      {
+        "id": "domestic_order",
+        "title": "Ordem interna",
+        "description": "O governo é estável e as agitações contidas.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "FRK",
+            30
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "FRK",
+              "liberal",
+              60
+            ]
+          ]
+        ],
+        "requires": [
+          "federal_loyalty"
+        ],
+        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
+      },
+      {
+        "id": "prosperity",
+        "title": "A praça bancária",
+        "description": "A economia cresce com o comércio alemão.",
+        "condition": [
+          "industryTotal",
+          "FRK",
+          1.5
+        ],
+        "requires": [],
+        "hint": "Os Rothschild e os Bethmann financiam meia Europa."
+      },
+      {
+        "id": "survive",
+        "title": "O Estado sobrevive",
+        "description": "Independente e soberano depois das guerras alemãs.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "FRK"
+          ],
+          [
+            "owns",
+            "FRK",
+            "PROV_FRANKFURT"
+          ],
+          [
+            "dateAfter",
+            "1867-01"
+          ]
+        ],
+        "requires": [
+          "federal_loyalty",
+          "domestic_order"
+        ],
+        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.5,
+      "reform": 0.35,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "FRK.alt.liberal_capital",
+    "state": "FRK",
+    "historical": false,
+    "weight": 1,
+    "title": "Capital de uma Alemanha liberal",
+    "text": "A Igreja de São Paulo pode abrigar o primeiro parlamento alemão. Frankfurt deve ser a capital de uma Alemanha unida por constituição, não por espada.",
+    "themes": [
+      "unification",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "national_movement",
+        "title": "O movimento nacional",
+        "description": "O nacionalismo alemão é forte em Frankfurt.",
+        "condition": [
+          "movementStrength",
+          "FRK",
+          "nationalist",
+          45
+        ],
+        "requires": [],
+        "hint": "Os festivais de ginastas e cantores."
+      },
+      {
+        "id": "suffrage",
+        "title": "Sufrágio amplo",
+        "description": "A cidade dá o exemplo de representação.",
+        "condition": [
+          "reform",
+          "FRK",
+          "suffrage",
+          2
+        ],
+        "requires": [
+          "national_movement"
+        ],
+        "hint": "O Pré-Parlamento pode reunir-se aqui."
+      },
+      {
+        "id": "germany",
+        "title": "A Alemanha unida",
+        "description": "A Alemanha é formada — e Frankfurt foi seu berço.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "germany",
+            "PRU"
+          ],
+          [
+            "formed",
+            "germany",
+            "AUS"
+          ],
+          [
+            "formed",
+            "germany",
+            "BAV"
+          ]
+        ],
+        "requires": [
+          "suffrage"
+        ],
+        "hint": "Uma coroa oferecida pelo Parlamento a um rei que a aceite."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "BAD",
+        "PRU"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.4,
+      "reform": 0.7,
+      "riskTolerance": 0.25
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  },
+  {
+    "id": "FRK.alt.align_with_austria",
+    "state": "FRK",
+    "historical": false,
+    "weight": 1,
+    "title": "A cidade da Dieta, fiel a Viena",
+    "text": "Frankfurt vive da Confederação presidida pela Áustria. Se a Prússia vencer, a cidade livre deixará de ser livre.",
+    "themes": [
+      "dynastic",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "vienna_friendship",
+        "title": "Amizade com Viena",
+        "description": "Relações estreitas com a Áustria.",
+        "condition": [
+          "relations",
+          "FRK",
+          "AUS",
+          50
+        ],
+        "requires": [],
+        "hint": "Casamentos dinásticos e votos fiéis na Dieta."
+      },
+      {
+        "id": "austrian_pact",
+        "title": "O pacto com Viena",
+        "description": "Um tratado militar com a Áustria.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "FRK",
+            "AUS",
+            "alliance"
+          ],
+          [
+            "treaty",
+            "FRK",
+            "AUS",
+            "defensive_pact"
+          ]
+        ],
+        "requires": [
+          "vienna_friendship"
+        ],
+        "hint": "Uma crise na Confederação provocada por Berlim."
+      },
+      {
+        "id": "no_little_germany",
+        "title": "Nenhuma Pequena Alemanha",
+        "description": "A Prússia não unifica a Alemanha sozinha.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "germany",
+            "AUS"
+          ],
+          [
+            "and",
+            [
+              "independent",
+              "FRK"
+            ],
+            [
+              "relations",
+              "FRK",
+              "AUS",
+              60
+            ],
+            [
+              "not",
+              [
+                "formed",
+                "germany",
+                "PRU"
+              ]
+            ],
+            [
+              "dateAfter",
+              "1867-01"
+            ]
+          ]
+        ],
+        "requires": [
+          "austrian_pact"
+        ],
+        "hint": "Uma vitória austríaca na guerra alemã, ou uma Prússia contida pela França."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "BAV"
+      ],
+      "contain": [
+        "PRU"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.3,
+      "reform": 0.2,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "PRU"
+    ],
+    "targets": []
+  }
+]

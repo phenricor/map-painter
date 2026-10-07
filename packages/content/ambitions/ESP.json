@@ -1,0 +1,458 @@
+[
+  {
+    "id": "ESP.historical.modernization_and_stability",
+    "state": "ESP",
+    "historical": true,
+    "weight": 1,
+    "title": "Modernização e estabilidade",
+    "text": "Depois de sete anos de guerra civil, a Espanha precisa de ordem, estradas e uma monarquia constitucional que pare de ser derrubada por pronunciamentos.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "carlism_ended",
+        "title": "Fim da guerra carlista",
+        "description": "Os carlistas são vencidos ou reconciliados.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "ESP"
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "ESP",
+              "reactionary",
+              40
+            ]
+          ],
+          [
+            "stability",
+            "ESP",
+            0
+          ]
+        ],
+        "requires": [],
+        "hint": "O Abraço de Vergara foi o começo; resta Cabrera no Maestrazgo."
+      },
+      {
+        "id": "moderate_decade",
+        "title": "A década moderada",
+        "description": "Uma constituição duradoura e um governo estável.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "ESP",
+            20
+          ],
+          [
+            "reform",
+            "ESP",
+            "constitution",
+            2
+          ]
+        ],
+        "requires": [
+          "carlism_ended"
+        ],
+        "hint": "Narváez ou Espartero: alguém precisa governar mais de um ano."
+      },
+      {
+        "id": "catalan_mills",
+        "title": "As fábricas da Catalunha",
+        "description": "Barcelona torna-se um polo têxtil moderno.",
+        "condition": [
+          "industryTotal",
+          "ESP",
+          8
+        ],
+        "requires": [
+          "moderate_decade"
+        ],
+        "hint": "Desamortização e tarifas protetoras para o algodão catalão."
+      },
+      {
+        "id": "railways",
+        "title": "Ferrovias para Madri",
+        "description": "A capital liga-se ao litoral por trilhos.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_MADRID.infrastructure"
+          ],
+          3
+        ],
+        "requires": [
+          "catalan_mills"
+        ],
+        "hint": "Capital francês e a lei de ferrovias de 1855."
+      },
+      {
+        "id": "modern_spain",
+        "title": "Uma Espanha moderna",
+        "description": "Estável, mais letrada, com Cuba e Filipinas seguras.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "ESP",
+            11
+          ],
+          [
+            "stability",
+            "ESP",
+            30
+          ],
+          [
+            "avgLiteracy",
+            "ESP",
+            0.3
+          ],
+          [
+            "colonyCount",
+            "ESP",
+            3
+          ]
+        ],
+        "requires": [
+          "moderate_decade",
+          "railways"
+        ],
+        "hint": "Lei Moyano de instrução pública e uma geração sem pronunciamentos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.1,
+      "industrialize": 0.7,
+      "reform": 0.6,
+      "riskTolerance": 0.25
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma intervenção estrangeira a favor de Dom Carlos",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "FRA",
+            "PROV_NAVARRE"
+          ]
+        ],
+        "against": [
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "ESP.alt.iberian_recovery",
+    "state": "ESP",
+    "historical": false,
+    "weight": 0.7,
+    "title": "Recuperação ibérica",
+    "text": "A Península é uma só. Um casamento dinástico, um tratado ou uma intervenção bem calculada podem desfazer o erro de 1640.",
+    "themes": [
+      "unification",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "carlism_ended",
+        "title": "Fim da guerra carlista",
+        "description": "Os carlistas são vencidos ou reconciliados.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "ESP"
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "ESP",
+              "reactionary",
+              40
+            ]
+          ],
+          [
+            "stability",
+            "ESP",
+            0
+          ]
+        ],
+        "requires": [],
+        "hint": "O Abraço de Vergara foi o começo; resta Cabrera no Maestrazgo."
+      },
+      {
+        "id": "lisbon_friendship",
+        "title": "Amizade com Lisboa",
+        "description": "Madri e Lisboa aproximam-se.",
+        "condition": [
+          "relations",
+          "ESP",
+          "POR",
+          50
+        ],
+        "requires": [
+          "carlism_ended"
+        ],
+        "hint": "Os setembristas portugueses têm simpatias iberistas."
+      },
+      {
+        "id": "dynastic_link",
+        "title": "O vínculo dinástico",
+        "description": "Uma união pessoal ou uma tutela liga Portugal a Madri.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "ESP",
+            "POR",
+            "personal_union"
+          ],
+          [
+            "vassalOf",
+            "POR",
+            "ESP"
+          ]
+        ],
+        "requires": [
+          "lisbon_friendship"
+        ],
+        "hint": "Um casamento entre Bragança e Bourbon, ou uma intervenção na guerra civil portuguesa."
+      },
+      {
+        "id": "iberia",
+        "title": "A União Ibérica",
+        "description": "Os reinos peninsulares formam um só Estado.",
+        "condition": [
+          "formed",
+          "iberia",
+          "ESP"
+        ],
+        "requires": [
+          "dynastic_link"
+        ],
+        "hint": "Londres jamais aceitará sem compensações."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "GBR"
+      ],
+      "expand": 0.45,
+      "industrialize": 0.4,
+      "reform": 0.3,
+      "riskTolerance": 0.5
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma potência estrangeira em Lisboa senão a Espanha",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "GBR",
+            "PROV_LISBON"
+          ]
+        ],
+        "against": [
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "GBR",
+      "POR"
+    ],
+    "targets": [
+      "PROV_LISBON",
+      "PROV_PORTO",
+      "PROV_GIBRALTAR"
+    ]
+  },
+  {
+    "id": "ESP.alt.caribbean_empire",
+    "state": "ESP",
+    "historical": false,
+    "weight": 1,
+    "title": "Império caribenho",
+    "text": "Cuba é a pérola mais rica da coroa. A Espanha deve voltar a ser potência marítima, recuperar Santo Domingo e firmar o pé no Marrocos.",
+    "themes": [
+      "colonial",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "carlism_ended",
+        "title": "Fim da guerra carlista",
+        "description": "Os carlistas são vencidos ou reconciliados.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "ESP"
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "ESP",
+              "reactionary",
+              40
+            ]
+          ],
+          [
+            "stability",
+            "ESP",
+            0
+          ]
+        ],
+        "requires": [],
+        "hint": "O Abraço de Vergara foi o começo; resta Cabrera no Maestrazgo."
+      },
+      {
+        "id": "navy_rebuilt",
+        "title": "Reconstruir a Armada",
+        "description": "Uma frota de vapor digna da tradição espanhola.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.ESP.navy.ships"
+          ],
+          35
+        ],
+        "requires": [
+          "carlism_ended"
+        ],
+        "hint": "O açúcar cubano paga os navios."
+      },
+      {
+        "id": "african_war",
+        "title": "A guerra da África",
+        "description": "Tetuão e Tânger sob bandeira espanhola.",
+        "condition": [
+          "owns",
+          "ESP",
+          "PROV_TANGIER"
+        ],
+        "requires": [
+          "navy_rebuilt"
+        ],
+        "hint": "O Marrocos é fraco; O'Donnell sonha com glória."
+      },
+      {
+        "id": "santo_domingo",
+        "title": "Santo Domingo reanexado",
+        "description": "Uma nova possessão no Caribe.",
+        "condition": [
+          "colonyCount",
+          "ESP",
+          4
+        ],
+        "requires": [
+          "navy_rebuilt"
+        ],
+        "hint": "Os próprios dominicanos podem pedir a volta da Espanha."
+      },
+      {
+        "id": "caribbean_empire",
+        "title": "Senhora do Caribe",
+        "description": "A Espanha volta a ser potência marítima e colonial.",
+        "condition": [
+          "and",
+          [
+            "colonyCount",
+            "ESP",
+            5
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.ESP.navy.ships"
+            ],
+            45
+          ],
+          [
+            "prestigeRank",
+            "ESP",
+            8
+          ]
+        ],
+        "requires": [
+          "santo_domingo",
+          "african_war"
+        ],
+        "hint": "Sem provocar Washington — que não está no mapa, mas está atento."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "GBR",
+        "MOR"
+      ],
+      "expand": 0.4,
+      "industrialize": 0.4,
+      "reform": 0.2,
+      "riskTolerance": 0.5
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma potência estrangeira em Tânger",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "GBR",
+              "PROV_TANGIER"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "FRA",
+              "PROV_TANGIER"
+            ]
+          ]
+        ],
+        "against": [
+          "GBR",
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "MOR",
+      "GBR"
+    ],
+    "targets": [
+      "PROV_TANGIER",
+      "PROV_FEZ"
+    ]
+  }
+]

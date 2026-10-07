@@ -1,0 +1,413 @@
+[
+  {
+    "id": "EGY.historical.independent_arab_empire",
+    "state": "EGY",
+    "historical": true,
+    "weight": 1,
+    "title": "Império árabe independente",
+    "text": "O Egito de Muhammad Ali não é uma província: é uma potência, com exército, frota e fábricas. A Síria é sua por conquista, e a independência é sua por mérito.",
+    "themes": [
+      "independence",
+      "expansion",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "hold_syria",
+        "title": "Manter a Síria",
+        "description": "Damasco e Acre permanecem egípcias depois da Crise Oriental.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "EGY",
+            [
+              "PROV_DAMASCUS",
+              "PROV_ACRE"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1842-01"
+          ]
+        ],
+        "requires": [],
+        "hint": "Tudo depende da França: com Thiers, Paris pode arriscar uma guerra pela causa egípcia."
+      },
+      {
+        "id": "french_friendship",
+        "title": "A amizade francesa",
+        "description": "Paris é aliada do Cairo.",
+        "condition": [
+          "or",
+          [
+            "relations",
+            "EGY",
+            "FRA",
+            60
+          ],
+          [
+            "treaty",
+            "EGY",
+            "FRA",
+            "alliance"
+          ]
+        ],
+        "requires": [
+          "hold_syria"
+        ],
+        "hint": "Engenheiros e oficiais franceses já servem ao paxá."
+      },
+      {
+        "id": "independence",
+        "title": "Independência",
+        "description": "O vínculo com a Porta é rompido.",
+        "condition": [
+          "independent",
+          "EGY"
+        ],
+        "requires": [
+          "french_friendship"
+        ],
+        "hint": "Uma nova vitória de Ibrahim como em Konya — com as potências neutras."
+      },
+      {
+        "id": "great_army",
+        "title": "O grande exército",
+        "description": "Um exército de fellahin recrutados, o melhor do Oriente.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.EGY.army.size"
+          ],
+          160
+        ],
+        "requires": [
+          "independence"
+        ],
+        "hint": "O recrutamento é odiado; as fábricas devem vesti-lo."
+      },
+      {
+        "id": "arab_empire",
+        "title": "Do Nilo ao Eufrates",
+        "description": "O império árabe do Egito engloba o Levante e a Mesopotâmia.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "EGY"
+          ],
+          [
+            "ownsShare",
+            "EGY",
+            "levant",
+            0.8
+          ],
+          [
+            "or",
+            [
+              "owns",
+              "EGY",
+              "PROV_BAGHDAD"
+            ],
+            [
+              "formed",
+              "arabia",
+              "EGY"
+            ]
+          ]
+        ],
+        "requires": [
+          "independence",
+          "great_army"
+        ],
+        "hint": "Bagdá está mal defendida; os notáveis árabes querem um senhor árabe, não turco."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "OTT",
+        "GBR"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.5,
+      "reform": 0.2,
+      "riskTolerance": 0.7
+    },
+    "redLines": [
+      {
+        "description": "O Egito não abrirá mão da Síria sem guerra",
+        "condition": [
+          "owns",
+          "EGY",
+          "PROV_DAMASCUS"
+        ],
+        "against": [
+          "OTT",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "OTT",
+      "GBR"
+    ],
+    "targets": [
+      "PROV_ADANA",
+      "PROV_KONYA",
+      "PROV_BAGHDAD",
+      "PROV_BASRA",
+      "PROV_MOSUL",
+      "PROV_DIYARBAKIR"
+    ]
+  },
+  {
+    "id": "EGY.alt.modernization_under_suzerainty",
+    "state": "EGY",
+    "historical": false,
+    "weight": 1,
+    "title": "Modernização sob suserania",
+    "text": "Melhor um Egito hereditário e próspero sob a sombra nominal do sultão do que uma guerra perdida contra a Europa. Algodão, canais e escolas.",
+    "themes": [
+      "industrialization",
+      "reform",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "hereditary_pashalik",
+        "title": "O paxalique hereditário",
+        "description": "A paz com a Porta garante o Egito à dinastia.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "EGY",
+            "OTT"
+          ],
+          [
+            "atPeace",
+            "EGY"
+          ]
+        ],
+        "requires": [],
+        "hint": "Aceitar a Convenção de Londres em troca da hereditariedade."
+      },
+      {
+        "id": "cotton_and_mills",
+        "title": "Algodão e fiações",
+        "description": "A indústria egípcia cresce além dos monopólios.",
+        "condition": [
+          "industryTotal",
+          "EGY",
+          9
+        ],
+        "requires": [
+          "hereditary_pashalik"
+        ],
+        "hint": "O algodão de fibra longa é ouro em Manchester."
+      },
+      {
+        "id": "schools_of_cairo",
+        "title": "As escolas do Cairo",
+        "description": "Uma geração de engenheiros, médicos e tradutores.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "EGY",
+            "public_education",
+            2
+          ],
+          [
+            "avgLiteracy",
+            "EGY",
+            0.2
+          ]
+        ],
+        "requires": [
+          "cotton_and_mills"
+        ],
+        "hint": "Rifa'a al-Tahtawi e as missões estudantis a Paris."
+      },
+      {
+        "id": "alexandria_railway",
+        "title": "A ferrovia Alexandria–Cairo",
+        "description": "O Egito liga o Mediterrâneo ao Nilo por trilhos.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_ALEXANDRIA.infrastructure"
+          ],
+          4
+        ],
+        "requires": [
+          "schools_of_cairo"
+        ],
+        "hint": "Stephenson oferece-se; os franceses preferem um canal."
+      },
+      {
+        "id": "modern_egypt",
+        "title": "O Egito parte da Europa",
+        "description": "Industrializado, letrado e estável.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "EGY",
+            12
+          ],
+          [
+            "stability",
+            "EGY",
+            40
+          ],
+          [
+            "avgLiteracy",
+            "EGY",
+            0.22
+          ]
+        ],
+        "requires": [
+          "schools_of_cairo",
+          "alexandria_railway"
+        ],
+        "hint": "Um quediva ambicioso e crédito barato — cuidado com as dívidas."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [],
+      "expand": 0.1,
+      "industrialize": 0.85,
+      "reform": 0.6,
+      "riskTolerance": 0.25
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
+  },
+  {
+    "id": "EGY.alt.march_on_constantinople",
+    "state": "EGY",
+    "historical": false,
+    "weight": 0.6,
+    "title": "Marcha sobre Constantinopla",
+    "text": "Ibrahim esteve a seis dias de Constantinopla em 1833. Se a dinastia otomana é decadente, por que não substituí-la por uma dinastia que sabe governar?",
+    "themes": [
+      "dynastic",
+      "expansion",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "cilicia",
+        "title": "Os desfiladeiros da Cilícia",
+        "description": "Adana e Alepo bem guarnecidas, porta da Anatólia.",
+        "condition": [
+          "ownsAll",
+          "EGY",
+          [
+            "PROV_ADANA",
+            "PROV_ALEPPO"
+          ]
+        ],
+        "requires": [],
+        "hint": "Ibrahim fortificou os passos do Tauro."
+      },
+      {
+        "id": "konya",
+        "title": "Uma nova Konya",
+        "description": "O exército egípcio ocupa o coração da Anatólia.",
+        "condition": [
+          "owns",
+          "EGY",
+          "PROV_KONYA"
+        ],
+        "requires": [
+          "cilicia"
+        ],
+        "hint": "O grão-vizir não tem exército capaz de deter Ibrahim."
+      },
+      {
+        "id": "bursa",
+        "title": "Às portas do Bósforo",
+        "description": "Bursa, a antiga capital, cai.",
+        "condition": [
+          "owns",
+          "EGY",
+          "PROV_BURSA"
+        ],
+        "requires": [
+          "konya"
+        ],
+        "hint": "Só a Rússia, ou uma esquadra britânica, pode salvar o sultão."
+      },
+      {
+        "id": "new_dynasty",
+        "title": "Uma nova dinastia em Istambul",
+        "description": "Constantinopla está nas mãos da Casa de Muhammad Ali.",
+        "condition": [
+          "owns",
+          "EGY",
+          "PROV_CONSTANTINOPLE"
+        ],
+        "requires": [
+          "bursa"
+        ],
+        "hint": "As potências precisariam estar divididas — ou distraídas por revoluções."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "OTT",
+        "RUS",
+        "GBR"
+      ],
+      "expand": 0.8,
+      "industrialize": 0.3,
+      "reform": 0.1,
+      "riskTolerance": 0.85
+    },
+    "redLines": [
+      {
+        "description": "O Egito não abrirá mão da Síria sem guerra",
+        "condition": [
+          "owns",
+          "EGY",
+          "PROV_DAMASCUS"
+        ],
+        "against": [
+          "OTT",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "OTT",
+      "RUS",
+      "GBR"
+    ],
+    "targets": [
+      "PROV_ADANA",
+      "PROV_KONYA",
+      "PROV_ANKARA",
+      "PROV_BURSA",
+      "PROV_SMYRNA",
+      "PROV_CONSTANTINOPLE"
+    ]
+  }
+]

@@ -54,6 +54,61 @@ import f50 from '../states/WAL.json';
 import f51 from '../states/WUR.json';
 import f52 from '../characters/initial.json';
 import f53 from '../characters/waiting.json';
+import f54 from '../ambitions/ANH.json';
+import f55 from '../ambitions/AUS.json';
+import f56 from '../ambitions/BAD.json';
+import f57 from '../ambitions/BAV.json';
+import f58 from '../ambitions/BEL.json';
+import f59 from '../ambitions/BRE.json';
+import f60 from '../ambitions/BRU.json';
+import f61 from '../ambitions/DEN.json';
+import f62 from '../ambitions/EGY.json';
+import f63 from '../ambitions/ESP.json';
+import f64 from '../ambitions/FRA.json';
+import f65 from '../ambitions/FRK.json';
+import f66 from '../ambitions/GBR.json';
+import f67 from '../ambitions/GRE.json';
+import f68 from '../ambitions/HAM.json';
+import f69 from '../ambitions/HAN.json';
+import f70 from '../ambitions/HED.json';
+import f71 from '../ambitions/HEK.json';
+import f72 from '../ambitions/KRA.json';
+import f73 from '../ambitions/LUB.json';
+import f74 from '../ambitions/LUC.json';
+import f75 from '../ambitions/LUX.json';
+import f76 from '../ambitions/MEC.json';
+import f77 from '../ambitions/MNT.json';
+import f78 from '../ambitions/MOD.json';
+import f79 from '../ambitions/MOL.json';
+import f80 from '../ambitions/MOR.json';
+import f81 from '../ambitions/NAS.json';
+import f82 from '../ambitions/NLD.json';
+import f83 from '../ambitions/NOR.json';
+import f84 from '../ambitions/OLD.json';
+import f85 from '../ambitions/OTT.json';
+import f86 from '../ambitions/PAP.json';
+import f87 from '../ambitions/PAR.json';
+import f88 from '../ambitions/PER.json';
+import f89 from '../ambitions/POR.json';
+import f90 from '../ambitions/PRU.json';
+import f91 from '../ambitions/RUS.json';
+import f92 from '../ambitions/SAR.json';
+import f93 from '../ambitions/SAX.json';
+import f94 from '../ambitions/SIC.json';
+import f95 from '../ambitions/SRB.json';
+import f96 from '../ambitions/SWE.json';
+import f97 from '../ambitions/SWI.json';
+import f98 from '../ambitions/SWR.json';
+import f99 from '../ambitions/THU.json';
+import f100 from '../ambitions/TUN.json';
+import f101 from '../ambitions/TUS.json';
+import f102 from '../ambitions/WAL.json';
+import f103 from '../ambitions/WUR.json';
+import f104 from '../events/1840s.json';
+import f105 from '../events/eastern_question.json';
+import f106 from '../events/late_century.json';
+import f107 from '../events/society.json';
+import f108 from '../events/unification.json';
 import nationsJson from '../nations.json';
 import culturesJson from '../cultures.json';
 import religionsJson from '../religions.json';
@@ -61,6 +116,8 @@ import coloniesJson from '../colonies.json';
 import treatiesJson from '../treaties.json';
 import traitsJson from '../traits.json';
 import externalPowersJson from '../external-powers.json';
+import frontsJson from '../fronts.json';
+import generatorsJson from '../generators.json';
 
 export const statesFiles: Record<string, unknown> = {
   "ALG.json": f0,
@@ -121,8 +178,63 @@ export const charactersFiles: Record<string, unknown> = {
   "waiting.json": f53,
 };
 export const ambitionsFiles: Record<string, unknown> = {
+  "ANH.json": f54,
+  "AUS.json": f55,
+  "BAD.json": f56,
+  "BAV.json": f57,
+  "BEL.json": f58,
+  "BRE.json": f59,
+  "BRU.json": f60,
+  "DEN.json": f61,
+  "EGY.json": f62,
+  "ESP.json": f63,
+  "FRA.json": f64,
+  "FRK.json": f65,
+  "GBR.json": f66,
+  "GRE.json": f67,
+  "HAM.json": f68,
+  "HAN.json": f69,
+  "HED.json": f70,
+  "HEK.json": f71,
+  "KRA.json": f72,
+  "LUB.json": f73,
+  "LUC.json": f74,
+  "LUX.json": f75,
+  "MEC.json": f76,
+  "MNT.json": f77,
+  "MOD.json": f78,
+  "MOL.json": f79,
+  "MOR.json": f80,
+  "NAS.json": f81,
+  "NLD.json": f82,
+  "NOR.json": f83,
+  "OLD.json": f84,
+  "OTT.json": f85,
+  "PAP.json": f86,
+  "PAR.json": f87,
+  "PER.json": f88,
+  "POR.json": f89,
+  "PRU.json": f90,
+  "RUS.json": f91,
+  "SAR.json": f92,
+  "SAX.json": f93,
+  "SIC.json": f94,
+  "SRB.json": f95,
+  "SWE.json": f96,
+  "SWI.json": f97,
+  "SWR.json": f98,
+  "THU.json": f99,
+  "TUN.json": f100,
+  "TUS.json": f101,
+  "WAL.json": f102,
+  "WUR.json": f103,
 };
 export const eventsFiles: Record<string, unknown> = {
+  "1840s.json": f104,
+  "eastern_question.json": f105,
+  "late_century.json": f106,
+  "society.json": f107,
+  "unification.json": f108,
 };
 export const provincesData: unknown = undefined;
 export const adjacencyData: unknown = undefined;
@@ -137,5 +249,5 @@ export const treatiesData: unknown = treatiesJson;
 export const traitsData: unknown = traitsJson;
 export const balanceData: unknown = undefined;
 export const externalPowersData: unknown = externalPowersJson;
-export const frontsData: unknown = undefined;
-export const generatorsData: unknown = undefined;
+export const frontsData: unknown = frontsJson;
+export const generatorsData: unknown = generatorsJson;

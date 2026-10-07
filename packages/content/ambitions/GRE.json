@@ -1,0 +1,383 @@
+[
+  {
+    "id": "GRE.historical.megali_idea",
+    "state": "GRE",
+    "historical": true,
+    "weight": 1,
+    "title": "A Megali Idea",
+    "text": "O reino é apenas um fragmento da Grécia. Os gregos de Creta, do Épiro, da Tessália, de Esmirna e de Constantinopla esperam a libertação — e a Cidade será nossa capital.",
+    "themes": [
+      "unification",
+      "expansion",
+      "religion"
+    ],
+    "milestones": [
+      {
+        "id": "constitution_1843",
+        "title": "A Constituição de 1843",
+        "description": "Oto é forçado a conceder uma constituição.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "GRE",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "Uma noite de 3 de setembro diante do palácio."
+      },
+      {
+        "id": "thessaly",
+        "title": "A Tessália",
+        "description": "A fronteira avança até o Olimpo.",
+        "condition": [
+          "owns",
+          "GRE",
+          "PROV_LARISSA"
+        ],
+        "requires": [
+          "constitution_1843"
+        ],
+        "hint": "Uma revolta tessália durante uma guerra russo-turca."
+      },
+      {
+        "id": "crete",
+        "title": "Énosis com Creta",
+        "description": "Creta une-se à Grécia.",
+        "condition": [
+          "owns",
+          "GRE",
+          "PROV_CRETE"
+        ],
+        "requires": [
+          "thessaly"
+        ],
+        "hint": "Os cretenses se revoltam a cada década."
+      },
+      {
+        "id": "epirus_macedonia",
+        "title": "Épiro e Macedônia",
+        "description": "Janina e Salônica são gregas.",
+        "condition": [
+          "ownsAll",
+          "GRE",
+          [
+            "PROV_JANINA",
+            "PROV_SALONICA"
+          ]
+        ],
+        "requires": [
+          "thessaly"
+        ],
+        "hint": "Antes que os búlgaros cheguem a Salônica."
+      },
+      {
+        "id": "megali_idea",
+        "title": "As duas margens do Egeu",
+        "description": "A Grande Grécia, com Constantinopla.",
+        "condition": [
+          "formed",
+          "greater_greece",
+          "GRE"
+        ],
+        "requires": [
+          "crete",
+          "epirus_macedonia"
+        ],
+        "hint": "Só com o colapso otomano e as potências de acordo."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "GBR"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.2,
+      "reform": 0.3,
+      "riskTolerance": 0.6
+    },
+    "redLines": [
+      {
+        "description": "Creta não passará a outra potência que não a Grécia",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "GBR",
+              "PROV_CRETE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "EGY",
+              "PROV_CRETE"
+            ]
+          ]
+        ],
+        "against": [
+          "GBR",
+          "EGY"
+        ]
+      }
+    ],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": [
+      "PROV_LARISSA",
+      "PROV_JANINA",
+      "PROV_CRETE",
+      "PROV_SALONICA",
+      "PROV_SMYRNA",
+      "PROV_CONSTANTINOPLE"
+    ]
+  },
+  {
+    "id": "GRE.alt.model_balkan_state",
+    "state": "GRE",
+    "historical": false,
+    "weight": 1,
+    "title": "Estado modelo balcânico",
+    "text": "A Grécia conquistará mais com escolas e portos do que com bandos armados. Um reino constitucional próspero convencerá as potências a entregar-lhe as Ilhas Jônicas.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "constitution_1843",
+        "title": "A Constituição de 1843",
+        "description": "Oto é forçado a conceder uma constituição.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "GRE",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "Uma noite de 3 de setembro diante do palácio."
+      },
+      {
+        "id": "schools",
+        "title": "A Universidade de Atenas",
+        "description": "A Grécia torna-se o centro educacional do helenismo.",
+        "condition": [
+          "avgLiteracy",
+          "GRE",
+          0.32
+        ],
+        "requires": [
+          "constitution_1843"
+        ],
+        "hint": "Escolas por toda parte; os gregos da diáspora pagam."
+      },
+      {
+        "id": "ports",
+        "title": "O Pireu e Siros",
+        "description": "Comércio e indústria crescem.",
+        "condition": [
+          "industryTotal",
+          "GRE",
+          5
+        ],
+        "requires": [
+          "schools"
+        ],
+        "hint": "Os armadores de Siros já dominam o Levante."
+      },
+      {
+        "id": "ionian",
+        "title": "As Ilhas Jônicas",
+        "description": "Londres cede Corfu ao reino.",
+        "condition": [
+          "owns",
+          "GRE",
+          "PROV_CORFU"
+        ],
+        "requires": [
+          "ports"
+        ],
+        "hint": "Um rei aceitável para Londres e uma Grécia respeitável."
+      },
+      {
+        "id": "model_state",
+        "title": "O Estado modelo",
+        "description": "Estável, próspero e constitucional.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "GRE",
+            30
+          ],
+          [
+            "industryTotal",
+            "GRE",
+            6
+          ],
+          [
+            "owns",
+            "GRE",
+            "PROV_CORFU"
+          ]
+        ],
+        "requires": [
+          "schools",
+          "ionian"
+        ],
+        "hint": "Paz com a Porta e bom crédito em Londres."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [],
+      "expand": 0.1,
+      "industrialize": 0.7,
+      "reform": 0.75,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": [
+      "PROV_CORFU"
+    ]
+  },
+  {
+    "id": "GRE.alt.balkan_league",
+    "state": "GRE",
+    "historical": false,
+    "weight": 1,
+    "title": "A Liga Balcânica cristã",
+    "text": "Sozinha, a Grécia não vencerá a Porta. Com Belgrado e Cetinje, os cristãos dos Bálcãs podem expulsar o turco da Europa e dividir a herança.",
+    "themes": [
+      "independence",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "serbian_friend",
+        "title": "O amigo sérvio",
+        "description": "Atenas e Belgrado aproximam-se.",
+        "condition": [
+          "relations",
+          "GRE",
+          "SRB",
+          50
+        ],
+        "requires": [],
+        "hint": "O príncipe Mihailo sonha com uma aliança balcânica."
+      },
+      {
+        "id": "league",
+        "title": "A Liga",
+        "description": "Uma aliança militar com a Sérvia.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "GRE",
+            "SRB",
+            "alliance"
+          ],
+          [
+            "treaty",
+            "GRE",
+            "SRB",
+            "defensive_pact"
+          ]
+        ],
+        "requires": [
+          "serbian_friend"
+        ],
+        "hint": "Um tratado secreto, como o de Vöslau."
+      },
+      {
+        "id": "army",
+        "title": "O exército helênico",
+        "description": "Um exército de campanha.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.GRE.army.size"
+          ],
+          90
+        ],
+        "requires": [
+          "league"
+        ],
+        "hint": "Voluntários da diáspora e oficiais bávaros."
+      },
+      {
+        "id": "partition",
+        "title": "A partilha",
+        "description": "A Porta perde Salônica e o Épiro para a Liga.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "GRE",
+            [
+              "PROV_JANINA",
+              "PROV_SALONICA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "ownsShare",
+              "OTT",
+              "balkans",
+              0.5
+            ]
+          ]
+        ],
+        "requires": [
+          "league",
+          "army"
+        ],
+        "hint": "Uma guerra rápida enquanto a Porta luta em outra frente."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SRB",
+        "MNT",
+        "RUS"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": [
+      "PROV_JANINA",
+      "PROV_SALONICA",
+      "PROV_LARISSA",
+      "PROV_MONASTIR"
+    ]
+  }
+]

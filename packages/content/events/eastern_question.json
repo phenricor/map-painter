@@ -1,0 +1,1358 @@
+[
+  {
+    "id": "scripted.holy_places",
+    "kind": "crisis",
+    "target": "OTT",
+    "title": "As chaves da Igreja da Natividade",
+    "text": "Jerusalém e Belém. Monges latinos e ortodoxos brigam a socos pela chave da porta principal da Igreja da Natividade e pela estrela de prata roubada da gruta. O embaixador de Luís Napoleão, marquês de La Valette, exige os privilégios que Francisco I obteve em 1740; Petersburgo responde que o tsar é protetor de doze milhões de ortodoxos do sultão. Uma briga de sacristia pode virar guerra europeia.",
+    "image": "church",
+    "anchors": [
+      "PROV_JERUSALEM",
+      "FRA",
+      "RUS",
+      "CHAR_ABDULMECID_I"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1851-06"
+      ],
+      [
+        "owns",
+        "OTT",
+        "PROV_JERUSALEM"
+      ],
+      [
+        "exists",
+        "FRA"
+      ],
+      [
+        "exists",
+        "RUS"
+      ],
+      [
+        "atPeace",
+        "OTT"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "latins",
+        "label": "Entregar as chaves aos latinos",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.relations",
+            "FRA",
+            15
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -20
+          ],
+          [
+            "as",
+            "RUS",
+            [
+              "state.setFlag",
+              "holy_places_slight",
+              true
+            ]
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "orthodox",
+        "label": "Confirmar os privilégios ortodoxos",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "RUS",
+            15
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -15
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "movement.strength",
+            "OTT.reactionary_ulema",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "firman",
+        "label": "Um firmã que dá razão a ambos",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "FRA",
+            -5
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -5
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "as",
+            "RUS",
+            [
+              "state.setFlag",
+              "holy_places_slight",
+              true
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.holy_places_alt",
+    "variantOf": "scripted.holy_places",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Monges em guerra no Santo Sepulcro",
+    "text": "Jerusalém mudou de senhor, mas não de monges. Franciscanos e ortodoxos gregos brigam pela custódia do Santo Sepulcro e da gruta de Belém; os cônsules de Paris e de Petersburgo transformam cada telha quebrada em um caso de Estado. O novo governo da cidade precisa decidir a quem pertencem as chaves.",
+    "image": "church",
+    "anchors": [
+      "PROV_JERUSALEM"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1851-06"
+      ],
+      [
+        "owns",
+        "$THIS",
+        "PROV_JERUSALEM"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "OTT",
+          "PROV_JERUSALEM"
+        ]
+      ],
+      [
+        "exists",
+        "RUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 18,
+    "expiresInTurns": 4,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "latins",
+        "label": "Favorecer os latinos e Paris",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "FRA",
+            12
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -15
+          ],
+          [
+            "as",
+            "RUS",
+            [
+              "state.setFlag",
+              "holy_places_slight",
+              true
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "orthodox",
+        "label": "Favorecer os ortodoxos e o tsar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "RUS",
+            12
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -12
+          ]
+        ]
+      },
+      {
+        "id": "status_quo",
+        "label": "Congelar o statu quo",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.menshikov_mission",
+    "kind": "crisis",
+    "target": "RUS",
+    "title": "A missão Menshikov a Constantinopla",
+    "text": "Petersburgo, 1853. Ofendido pela vitória francesa na questão dos Lugares Santos, Nicolau I envia a Constantinopla o príncipe Alexander Menshikov, que entra no divã de casaco civil e exige um tratado reconhecendo o protetorado russo sobre todos os ortodoxos do império. Lorde Stratford de Redcliffe aconselha o sultão a recusar. O tsar fala do \"homem doente da Europa\"; Paskevich prepara a travessia do Prut.",
+    "image": "palace",
+    "anchors": [
+      "CHAR_NICHOLAS_I",
+      "CHAR_NESSELRODE",
+      "CHAR_PASKEVICH",
+      "OTT",
+      "PROV_BUCHAREST"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "RUS",
+        "holy_places_slight"
+      ],
+      [
+        "exists",
+        "OTT"
+      ],
+      [
+        "atPeace",
+        "RUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 3,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "principalities",
+        "label": "Ocupar os Principados do Danúbio",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.clearFlag",
+            "holy_places_slight"
+          ],
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "OTT",
+            "humiliate"
+          ],
+          [
+            "diplo.grantCb",
+            "GBR",
+            "RUS",
+            "containment",
+            24
+          ],
+          [
+            "diplo.grantCb",
+            "FRA",
+            "RUS",
+            "containment",
+            24
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -15
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -15
+          ],
+          [
+            "state.prestige",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "vienna_note",
+        "label": "Aceitar a Nota de Viena",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.clearFlag",
+            "holy_places_slight"
+          ],
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.relations",
+            "AUS",
+            5
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.crimean_intervention_gbr",
+    "kind": "crisis",
+    "target": "GBR",
+    "title": "Sinope: a opinião inglesa exige guerra",
+    "text": "Londres, dezembro de 1853. A esquadra russa do almirante Nakhimov destruiu a frota otomana em Sinope, e os jornais chamam o combate de massacre. Palmerston renunciou para forçar a mão do gabinete; Lorde Aberdeen, que detesta a guerra, está isolado. A Royal Navy pode entrar no Mar Negro com os franceses, ou Londres pode se contentar com notas diplomáticas.",
+    "image": "ship",
+    "anchors": [
+      "CHAR_ABERDEEN",
+      "CHAR_PALMERSTON",
+      "RUS",
+      "OTT",
+      "PROV_SEVASTOPOL"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "atWarWith",
+        "RUS",
+        "OTT"
+      ],
+      [
+        "atPeace",
+        "GBR"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "RUS",
+          "PROV_CONSTANTINOPLE"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "intervene",
+        "label": "Declarar guerra ao tsar em defesa da Porta",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "RUS",
+            "contain"
+          ],
+          [
+            "diplo.treaty",
+            "GBR",
+            "OTT",
+            "alliance",
+            36
+          ],
+          [
+            "state.treasury",
+            -150
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.relations",
+            "OTT",
+            15
+          ]
+        ]
+      },
+      {
+        "id": "neutral",
+        "label": "Neutralidade armada e notas de protesto",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.relations",
+            "OTT",
+            -10
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.crimean_intervention_fra",
+    "kind": "crisis",
+    "target": "FRA",
+    "title": "Paris entre o tsar e o sultão",
+    "text": "Paris, Tulherias. A guerra no Danúbio é a chance de rasgar os tratados de 1815 e de humilhar o tsar que se recusou a chamar o imperador dos franceses de \"meu irmão\". Os católicos aplaudem a cruzada pelos Lugares Santos; os banqueiros de Paris calculam o custo de um exército em Galípoli. O marechal Saint-Arnaud diz que a Crimeia será tomada em semanas.",
+    "image": "ship",
+    "anchors": [
+      "RUS",
+      "OTT",
+      "PROV_SEVASTOPOL",
+      "PROV_CONSTANTINOPLE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "atWarWith",
+        "RUS",
+        "OTT"
+      ],
+      [
+        "atPeace",
+        "FRA"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "RUS",
+          "PROV_CONSTANTINOPLE"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "intervene",
+        "label": "Declarar guerra ao tsar em defesa da Porta",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "RUS",
+            "contain"
+          ],
+          [
+            "diplo.treaty",
+            "FRA",
+            "OTT",
+            "alliance",
+            36
+          ],
+          [
+            "state.treasury",
+            -150
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.relations",
+            "OTT",
+            15
+          ]
+        ]
+      },
+      {
+        "id": "neutral",
+        "label": "Neutralidade armada e notas de protesto",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.relations",
+            "OTT",
+            -10
+          ],
+          [
+            "state.treasury",
+            -20
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.crimean_intervention_alt",
+    "variantOf": "scripted.crimean_intervention_gbr",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": [
+      "SAR",
+      "SWE",
+      "ESP",
+      "NLD",
+      "POR",
+      "BAV",
+      "DEN",
+      "SIC",
+      "BEL"
+    ],
+    "title": "Um lugar à mesa da paz por quinze mil homens",
+    "text": "As potências ocidentais combatem o tsar no Mar Negro e procuram aliados menores. O ministro Cavour fez as contas em Turim: quinze mil soldados na Crimeia valem uma cadeira no congresso de paz e a gratidão de Londres e Paris. A oposição pergunta o que o reino tem a ver com os Lugares Santos; os generais respondem que um exército sem guerra enferruja.",
+    "image": "ship",
+    "anchors": [
+      "RUS",
+      "OTT"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "atWarWith",
+        "RUS",
+        "OTT"
+      ],
+      [
+        "or",
+        [
+          "atWarWith",
+          "GBR",
+          "RUS"
+        ],
+        [
+          "atWarWith",
+          "FRA",
+          "RUS"
+        ]
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "independent",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 4,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "send",
+        "label": "Enviar um corpo expedicionário à Crimeia",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "RUS",
+            "contain"
+          ],
+          [
+            "state.armySize",
+            -15
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.relations",
+            "GBR",
+            10
+          ],
+          [
+            "state.relations",
+            "FRA",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "stay",
+        "label": "Manter a neutralidade",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.relations",
+            "GBR",
+            -3
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.balkan_uprising",
+    "kind": "crisis",
+    "target": "OTT",
+    "title": "Herzegovina e Bulgária em revolta",
+    "text": "Mostar e Plovdiv. Os camponeses cristãos da Herzegovina recusaram o dízimo depois de uma colheita perdida, e a revolta se espalhou à Bósnia. Na primavera seguinte, os comitês búlgaros de Panagyurishte erguem o leão em armas. O governo, falido desde o calote de 1875, só tem bashi-bazouks e circassianos à mão. Os cônsules europeus contam cada aldeia queimada; o jornalista MacGahan está a caminho de Batak.",
+    "image": "countryside",
+    "anchors": [
+      "PROV_MOSTAR",
+      "PROV_SARAJEVO",
+      "PROV_PHILIPPOPOLIS",
+      "OTT.bulgarian_awakening"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1874-06"
+      ],
+      [
+        "owns",
+        "OTT",
+        "PROV_MOSTAR"
+      ],
+      [
+        "owns",
+        "OTT",
+        "PROV_PHILIPPOPOLIS"
+      ],
+      [
+        "atPeace",
+        "OTT"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "independence",
+    "choices": [
+      {
+        "id": "crush",
+        "label": "Esmagar a revolta com os irregulares",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "bulgarian_horrors",
+            true
+          ],
+          [
+            "movement.strength",
+            "OTT.bulgarian_awakening",
+            15
+          ],
+          [
+            "movement.radicalism",
+            "OTT.bulgarian_awakening",
+            15
+          ],
+          [
+            "province.unrest",
+            "PROV_PHILIPPOPOLIS",
+            -10
+          ],
+          [
+            "province.development",
+            "PROV_PHILIPPOPOLIS",
+            -1
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -20
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "diplo.grantCb",
+            "RUS",
+            "OTT",
+            "liberation",
+            36
+          ],
+          [
+            "state.infamy",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "andrassy_note",
+        "label": "Aceitar reformas sob a Nota Andrássy",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.reform",
+            "regional_autonomy",
+            1
+          ],
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "movement.strength",
+            "OTT.bulgarian_awakening",
+            -5
+          ],
+          [
+            "movement.strength",
+            "OTT.reactionary_ulema",
+            8
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.russian_balkan_war",
+    "kind": "crisis",
+    "target": "RUS",
+    "title": "Os horrores búlgaros e a opinião eslava",
+    "text": "Moscou e Petersburgo. Os comitês eslavos arrecadam rublos nas igrejas, voluntários partem para a Sérvia, e Ivan Aksakov exige que o tsar liberte os irmãos búlgaros. Gorchakov prefere uma conferência em Constantinopla; o ministro da guerra Milyutin garante que o exército reformado pode atravessar o Danúbio em Sistova e chegar aos Bálcãs antes do inverno. Em Londres, Gladstone escreve que os turcos devem sair \"de mala e cuia\".",
+    "image": "church",
+    "anchors": [
+      "CHAR_GORCHAKOV",
+      "CHAR_DMITRY_MILYUTIN",
+      "OTT",
+      "PROV_RUSTCHUK"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "OTT",
+        "bulgarian_horrors"
+      ],
+      [
+        "exists",
+        "RUS"
+      ],
+      [
+        "atPeace",
+        "RUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 8,
+    "expiresInTurns": 4,
+    "theme": "independence",
+    "choices": [
+      {
+        "id": "war",
+        "label": "Guerra pela libertação dos eslavos",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "OTT",
+            "liberate"
+          ],
+          [
+            "state.prestige",
+            8
+          ],
+          [
+            "state.treasury",
+            -150
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -15
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "conference",
+        "label": "Uma conferência em Constantinopla",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A reforma das províncias cristãs otomanas",
+            [
+              "RUS",
+              "OTT",
+              "GBR",
+              "AUS",
+              "FRA"
+            ]
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.congress_of_berlin",
+    "kind": "congress",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Um corretor honesto para os Bálcãs",
+    "text": "Os exércitos russos chegaram às muralhas de Constantinopla e ditaram em Santo Estêvão uma Grande Bulgária até o Egeu. Londres manda a frota aos Dardanelos e chama os reservistas da Índia; Viena mobiliza na Galícia. Uma potência sem interesses diretos nos Bálcãs pode oferecer sua capital e seu chanceler como \"corretor honesto\", e sair da mesa como árbitro da Europa.",
+    "image": "parliament",
+    "anchors": [
+      "RUS",
+      "OTT",
+      "PROV_SOFIA",
+      "PROV_CONSTANTINOPLE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1860-01"
+      ],
+      [
+        "atWarWith",
+        "RUS",
+        "OTT"
+      ],
+      [
+        "tier",
+        "$THIS",
+        "great_power"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "$THIS",
+          "PROV_ST_PETERSBURG"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 4,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "convene",
+        "label": "Convocar o congresso em nossa capital",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.convokeCongress",
+            "A Questão Balcânica e a paz russo-turca",
+            [
+              "GBR",
+              "AUS",
+              "PRU",
+              "FRA",
+              "RUS",
+              "OTT",
+              "SAR"
+            ]
+          ],
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "abstain",
+        "label": "Deixar que se entendam",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.first_balkan_war",
+    "kind": "opportunity",
+    "target": "SRB",
+    "title": "A Liga Balcânica contra o Império Otomano",
+    "text": "Belgrado, 1912. Nikola Pašić assinou em segredo tratados com Sófia, Atenas e Cetinje: enquanto os Jovens Turcos lutam contra a Itália na Líbia, a Macedônia e o Kosovo estão ao alcance. O rei Pedro mobiliza; o ministro austríaco Berchtold avisa que não tolerará uma Sérvia no Adriático. Os oficiais da Mão Negra dizem que esta é a última chance antes de Viena.",
+    "image": "battle",
+    "anchors": [
+      "CHAR_PASIC",
+      "OTT",
+      "PROV_USKUB",
+      "PROV_PRIZREN",
+      "SRB.greater_serbia"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1908-01"
+      ],
+      [
+        "independent",
+        "SRB"
+      ],
+      [
+        "owns",
+        "OTT",
+        "PROV_USKUB"
+      ],
+      [
+        "atPeace",
+        "SRB"
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "expansion",
+    "choices": [
+      {
+        "id": "war",
+        "label": "Guerra: libertar a Velha Sérvia e a Macedônia",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.treaty",
+            "SRB",
+            "GRE",
+            "alliance",
+            24
+          ],
+          [
+            "diplo.treaty",
+            "SRB",
+            "MNT",
+            "alliance",
+            24
+          ],
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "OTT",
+            "liberate"
+          ],
+          [
+            "state.armySize",
+            30
+          ],
+          [
+            "state.treasury",
+            -15
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -15
+          ],
+          [
+            "movement.strength",
+            "SRB.greater_serbia",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "wait",
+        "label": "Esperar o momento certo",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "SRB.greater_serbia",
+            10
+          ],
+          [
+            "movement.radicalism",
+            "SRB.greater_serbia",
+            8
+          ],
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.first_balkan_war_alt",
+    "variantOf": "scripted.first_balkan_war",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": [
+      "GRE",
+      "MNT",
+      "WAL",
+      "MOL"
+    ],
+    "title": "Os Estados balcânicos sentem o cheiro de sangue",
+    "text": "O império do sultão está de novo em guerra e em crise, e a Macedônia, a Albânia e a Trácia parecem ao alcance da mão. Os oficiais pedem a mobilização, os bispos benzem bandeiras, e os comitês irredentistas prometem que as aldeias se levantarão quando o primeiro soldado cruzar a fronteira. Viena e Petersburgo, cada uma a seu modo, pedem calma.",
+    "image": "battle",
+    "anchors": [
+      "OTT",
+      "PROV_SALONICA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1908-01"
+      ],
+      [
+        "not",
+        [
+          "independent",
+          "SRB"
+        ]
+      ],
+      [
+        "independent",
+        "$THIS"
+      ],
+      [
+        "owns",
+        "OTT",
+        "PROV_SALONICA"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "theme": "expansion",
+    "choices": [
+      {
+        "id": "war",
+        "label": "Mobilizar e atacar o sultão",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "OTT",
+            "liberate"
+          ],
+          [
+            "state.treasury",
+            -15
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "wait",
+        "label": "Esperar o momento certo",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.sarajevo",
+    "kind": "crisis",
+    "target": "AUS",
+    "title": "Tiros em Sarajevo",
+    "text": "Sarajevo, 28 de junho, dia de São Vito. Na esquina da ponte Latina, o estudante Gavrilo Princip, da Jovem Bósnia, dispara contra o carro aberto do herdeiro do trono e de sua esposa Sofia. Os dois morrem em minutos. As armas vieram de Belgrado, de oficiais da Mão Negra. Conrad von Hötzendorf exige guerra imediata; em Berlim, o Kaiser promete apoio sem condições. Petersburgo observa.",
+    "image": "street",
+    "anchors": [
+      "SRB",
+      "RUS",
+      "PROV_SARAJEVO",
+      "PROV_BELGRADE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1908-01"
+      ],
+      [
+        "owns",
+        "AUS",
+        "PROV_SARAJEVO"
+      ],
+      [
+        "independent",
+        "SRB"
+      ],
+      [
+        "exists",
+        "RUS"
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "AUS",
+          "RUS",
+          -10
+        ]
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "AUS",
+          "SRB",
+          0
+        ]
+      ],
+      [
+        "atPeace",
+        "AUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "ultimatum",
+        "label": "Um ultimato de 48 horas a Belgrado",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "SRB",
+            "humiliate"
+          ],
+          [
+            "state.relations",
+            "RUS",
+            -20
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.stability",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "inquiry",
+        "label": "Inquérito judicial e protesto diplomático",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -10
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.relations",
+            "SRB",
+            -15
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.sarajevo_alt",
+    "variantOf": "scripted.sarajevo",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Um herdeiro assassinado na Bósnia",
+    "text": "Um jovem conspirador bósnio, armado com uma pistola Browning comprada em Belgrado, mata o herdeiro do trono durante uma visita oficial a Sarajevo. A polícia encontra bombas, cápsulas de cianeto e mapas desenhados por oficiais sérvios. Os generais pedem um ultimato; os diplomatas sabem que as alianças farão do ultimato uma guerra de continentes.",
+    "image": "street",
+    "anchors": [
+      "SRB",
+      "PROV_SARAJEVO"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1908-01"
+      ],
+      [
+        "owns",
+        "$THIS",
+        "PROV_SARAJEVO"
+      ],
+      [
+        "not",
+        [
+          "owns",
+          "AUS",
+          "PROV_SARAJEVO"
+        ]
+      ],
+      [
+        "independent",
+        "SRB"
+      ],
+      [
+        "not",
+        [
+          "relations",
+          "$THIS",
+          "SRB",
+          -20
+        ]
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 48,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "ultimatum",
+        "label": "Ultimato a Belgrado",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "SRB",
+            "humiliate"
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.stability",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "inquiry",
+        "label": "Inquérito e protesto",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.stability",
+            -5
+          ]
+        ]
+      }
+    ]
+  }
+]

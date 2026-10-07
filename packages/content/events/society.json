@@ -1,0 +1,1288 @@
+[
+  {
+    "id": "scripted.cholera_1848",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A cólera de 1848",
+    "text": "A cólera asiática voltou, descendo o Volga e seguindo as tropas e os peregrinos. Nos bairros baixos da capital, onde se bebe água do rio, os coveiros não dão conta; os ricos fogem para o campo, e o povo acusa os médicos de envenenar os poços. Os jornais publicam listas diárias de mortos ao lado das notícias das barricadas.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1847-09"
+      ],
+      [
+        "dateBefore",
+        "1850-06"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "cholera_1848"
+        ]
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "once": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "quarantine",
+        "label": "Cordões sanitários e comissões de higiene",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1848",
+            true
+          ],
+          [
+            "state.treasury",
+            -25
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "sewers",
+        "label": "Água limpa e esgotos para a capital",
+        "requires": [
+          "dateAfter",
+          "1854-01"
+        ],
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1848",
+            true
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.tech",
+            "admin",
+            0.05
+          ]
+        ]
+      },
+      {
+        "id": "pray",
+        "label": "Procissões e paciência",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1848",
+            true
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.cholera_1854",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A cólera de 1854",
+    "text": "A cólera viaja com os exércitos da Crimeia e com os navios de grão do Mar Negro. Em Londres, o doutor John Snow mandou retirar a alavanca da bomba de Broad Street e provou que a doença vem da água, mas poucos conselhos municipais o leram. Os hospitais militares estão cheios, e a epidemia chega às cidades com o correio.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1853-06"
+      ],
+      [
+        "dateBefore",
+        "1856-06"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "cholera_1854"
+        ]
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "once": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "quarantine",
+        "label": "Cordões sanitários e comissões de higiene",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1854",
+            true
+          ],
+          [
+            "state.treasury",
+            -25
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "sewers",
+        "label": "Água limpa e esgotos para a capital",
+        "requires": [
+          "dateAfter",
+          "1854-01"
+        ],
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1854",
+            true
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.tech",
+            "admin",
+            0.05
+          ]
+        ]
+      },
+      {
+        "id": "pray",
+        "label": "Procissões e paciência",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1854",
+            true
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.cholera_1866",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A cólera de 1866",
+    "text": "Os peregrinos de Meca trouxeram a cólera ao Mediterrâneo pelo novo canal e pelos vapores de Alexandria; a guerra espalha o resto. As cidades com esgotos novos resistem melhor, as outras contam os mortos por bairro. Os higienistas pedem uma conferência sanitária internacional; os vereadores pedem dinheiro que não há.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1865-06"
+      ],
+      [
+        "dateBefore",
+        "1868-01"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "cholera_1866"
+        ]
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "once": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "quarantine",
+        "label": "Cordões sanitários e comissões de higiene",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1866",
+            true
+          ],
+          [
+            "state.treasury",
+            -25
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "sewers",
+        "label": "Água limpa e esgotos para a capital",
+        "requires": [
+          "dateAfter",
+          "1854-01"
+        ],
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1866",
+            true
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.tech",
+            "admin",
+            0.05
+          ]
+        ]
+      },
+      {
+        "id": "pray",
+        "label": "Procissões e paciência",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1866",
+            true
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.cholera_1892",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A cólera de 1892",
+    "text": "A cólera chegou de Hamburgo, onde o Senado poupou dinheiro na filtragem da água do Elba, e de Nijni Novgorod, onde as feiras espalharam o bacilo que Robert Koch identificou anos antes. Agora se sabe exatamente o que fazer: ferver a água, filtrar, isolar. Falta saber quem paga.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1891-06"
+      ],
+      [
+        "dateBefore",
+        "1894-06"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "cholera_1892"
+        ]
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "once": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "quarantine",
+        "label": "Cordões sanitários e comissões de higiene",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1892",
+            true
+          ],
+          [
+            "state.treasury",
+            -25
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "sewers",
+        "label": "Água limpa e esgotos para a capital",
+        "requires": [
+          "dateAfter",
+          "1854-01"
+        ],
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1892",
+            true
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.tech",
+            "admin",
+            0.05
+          ]
+        ]
+      },
+      {
+        "id": "pray",
+        "label": "Procissões e paciência",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cholera_1892",
+            true
+          ],
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.jewish_emancipation",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A emancipação dos judeus",
+    "text": "Uma petição assinada por rabinos, banqueiros e advogados judeus, apoiada por deputados liberais, pede a igualdade civil: acesso aos cargos públicos, às universidades e ao parlamento sem juramento cristão, fim dos impostos especiais e das restrições de residência. O exemplo de Lionel de Rothschild, eleito e impedido de tomar posse, corre a imprensa. O clero e as guildas de comerciantes protestam.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1846-01"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "jewish_emancipation"
+        ]
+      ],
+      [
+        "religionShare",
+        "$THIS",
+        "jewish",
+        0.01
+      ],
+      [
+        "not",
+        [
+          "government",
+          "$THIS",
+          "theocracy"
+        ]
+      ],
+      [
+        "or",
+        [
+          "reform",
+          "$THIS",
+          "religious_tolerance",
+          1
+        ],
+        [
+          "movementStrength",
+          "$THIS",
+          "liberal",
+          25
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 4,
+    "once": false,
+    "historical": false,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "emancipate",
+        "label": "Conceder plena igualdade civil",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "jewish_emancipation",
+            true
+          ],
+          [
+            "state.tolerance",
+            10
+          ],
+          [
+            "state.prestige",
+            3
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "defer",
+        "label": "Adiar a questão para outra legislatura",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.tolerance",
+            -2
+          ],
+          [
+            "state.stability",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.russian_serf_emancipation",
+    "kind": "opportunity",
+    "target": "RUS",
+    "title": "O Manifesto da Emancipação",
+    "text": "Petersburgo. Depois de Sebastopol, até os ministros admitem que a Rússia não pode ser potência com vinte e três milhões de servos. O tsar disse à nobreza de Moscou que é melhor abolir a servidão de cima do que esperar que ela se abula de baixo. Os comitês provinciais discutem quanto de terra dar aos camponeses e quanto cobrar por ela; o ministro Kiselyov e Milyutin defendem lotes generosos.",
+    "image": "countryside",
+    "anchors": [
+      "CHAR_ALEXANDER_II",
+      "CHAR_KISELYOV",
+      "RUS.westernizers",
+      "PROV_MOSCOW"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1856-03"
+      ],
+      [
+        "not",
+        [
+          "reform",
+          "RUS",
+          "serfdom_abolition",
+          1
+        ]
+      ],
+      [
+        "atPeace",
+        "RUS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 30,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "with_land",
+        "label": "Emancipar com terra e resgate pelo Estado",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.reform",
+            "serfdom_abolition",
+            1
+          ],
+          [
+            "state.treasury",
+            -150
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "movement.strength",
+            "RUS.westernizers",
+            -5
+          ],
+          [
+            "state.tech",
+            "industry",
+            0.1
+          ]
+        ]
+      },
+      {
+        "id": "landless",
+        "label": "Libertar sem terras, como no Báltico",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.reform",
+            "serfdom_abolition",
+            1
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "province.unrest",
+            "PROV_MOSCOW",
+            12
+          ],
+          [
+            "province.unrest",
+            "PROV_KIEV",
+            12
+          ],
+          [
+            "province.unrest",
+            "PROV_KAZAN",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "delay",
+        "label": "Adiar: a nobreza não está pronta",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "movement.strength",
+            "RUS.westernizers",
+            10
+          ],
+          [
+            "state.prestige",
+            -3
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.serfdom_abolition_alt",
+    "variantOf": "scripted.russian_serf_emancipation",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": [
+      "AUS",
+      "PRU",
+      "MOL",
+      "WAL",
+      "OTT",
+      "PER",
+      "POR",
+      "SIC",
+      "MEC"
+    ],
+    "title": "O fim da corveia",
+    "text": "Os camponeses recusam a corveia, queimam os registros senhoriais e repetem boatos de que o soberano já os libertou e os senhores escondem o decreto. Um jovem deputado propõe a abolição de todas as obrigações feudais, com indenização aos proprietários paga em títulos do Estado. Os senhores de terra gritam roubo; os liberais dizem que é o preço da paz no campo.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-03"
+      ],
+      [
+        "not",
+        [
+          "reform",
+          "$THIS",
+          "serfdom_abolition",
+          1
+        ]
+      ],
+      [
+        "movementStrength",
+        "$THIS",
+        "liberal",
+        20
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "abolish",
+        "label": "Abolir a servidão com indenização",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.reform",
+            "serfdom_abolition",
+            1
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.legitimacy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "delay",
+        "label": "Manter as obrigações senhoriais",
+        "default": true,
+        "effects": [
+          [
+            "state.stability",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.great_exhibition",
+    "kind": "opportunity",
+    "target": "GBR",
+    "title": "A Grande Exposição no Palácio de Cristal",
+    "text": "Hyde Park. O príncipe Alberto e Henry Cole propõem uma exposição de \"obras da indústria de todas as nações\" num palácio de ferro e vidro desenhado por Joseph Paxton, um jardineiro. Os conservadores temem que atraia estrangeiros, revolucionários e ladrões; a rainha está encantada. Seis milhões de visitantes poderiam ver locomotivas, prensas hidráulicas e o diamante Koh-i-Noor.",
+    "image": "factory",
+    "anchors": [
+      "CHAR_VICTORIA",
+      "PROV_LONDON"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "dateBefore",
+        "1856-01"
+      ],
+      [
+        "owns",
+        "GBR",
+        "PROV_LONDON"
+      ],
+      [
+        "atPeace",
+        "GBR"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 4,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "build",
+        "label": "Erguer o Palácio de Cristal",
+        "aiWeight": 4,
+        "effects": [
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.tech",
+            "industry",
+            0.05
+          ],
+          [
+            "province.industry",
+            "PROV_LONDON",
+            1
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Uma extravagância desnecessária",
+        "default": true,
+        "effects": [
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.bad_harvest",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Colheita perdida",
+    "text": "Um verão de chuvas sem fim apodreceu o trigo nas espigas e a batata nos campos. O preço do pão dobrou em três meses; nos mercados das cidades, mulheres derrubam as bancas dos padeiros acusados de esconder farinha. Os prefeitos pedem que se proíba a exportação de grãos, os grandes proprietários pedem o contrário.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-06"
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 300,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "buy_grain",
+        "label": "Comprar grão no exterior e vendê-lo a preço baixo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "ban_exports",
+        "label": "Proibir a exportação de cereais",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.treasury",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "endure",
+        "label": "O mercado se ajustará",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.railway_boom",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A febre das ferrovias",
+    "text": "Os jornais financeiros só falam de linhas, concessões e ações. Engenheiros ingleses e banqueiros de Paris oferecem construir uma via férrea ligando a capital ao porto mais próximo, com garantia de juros pelo Estado. Proprietários de diligências e barqueiros protestam; os especuladores já compram terrenos ao longo do traçado.",
+    "image": "factory",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1842-01"
+      ],
+      [
+        "dateBefore",
+        "1885-01"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 360,
+    "expiresInTurns": 4,
+    "once": false,
+    "historical": false,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "guarantee",
+        "label": "Garantir os juros da concessão",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.loan",
+            40
+          ],
+          [
+            "state.tech",
+            "industry",
+            0.05
+          ],
+          [
+            "state.prestige",
+            2
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "state_line",
+        "label": "Construir a linha com o Tesouro",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.tech",
+            "industry",
+            0.08
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "decline",
+        "label": "Recusar: diligências bastam",
+        "default": true,
+        "aiWeight": 1,
+        "effects": []
+      }
+    ]
+  },
+  {
+    "id": "scripted.press_scandal",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Escândalo na imprensa",
+    "text": "Um jornal de oposição publicou cartas que mostram um ministro recebendo ações de uma companhia de canais em troca de uma concessão. A tiragem triplicou; nos cafés só se fala nisso. O ministro jura que as cartas são falsas, o editor jura que tem os originais. O gabinete pode processar o jornal, sacrificar o ministro ou esperar que a próxima notícia apague esta.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-06"
+      ],
+      [
+        "avgLiteracy",
+        "$THIS",
+        0.25
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 360,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "censor",
+        "label": "Apreender a edição e processar o editor",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            2
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "state.reform",
+            "press_freedom",
+            -1
+          ]
+        ]
+      },
+      {
+        "id": "sacrifice",
+        "label": "Demitir o ministro",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Esperar a próxima notícia",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -4
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.court_intrigue",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Intriga na corte",
+    "text": "Uma camarilha de cortesãos, um confessor e uma favorita disputa o ouvido do soberano. Os embaixadores relatam que os despachos ficam semanas sem resposta e que os ministros são nomeados e demitidos conforme quem jantou com Sua Majestade na véspera. O chefe do gabinete pede ao monarca que afaste os intrigantes ou aceite sua demissão.",
+    "image": "court",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1840-06"
+      ],
+      [
+        "or",
+        [
+          "government",
+          "$THIS",
+          "absolute_monarchy"
+        ],
+        [
+          "government",
+          "$THIS",
+          "constitutional_monarchy"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 300,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "dynastic",
+    "choices": [
+      {
+        "id": "purge",
+        "label": "Afastar a camarilha da corte",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.legitimacy",
+            -3
+          ],
+          [
+            "state.stability",
+            4
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "side",
+        "label": "O soberano fica com os favoritos",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "state.stability",
+            -6
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Deixar que se devorem",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.banking_panic",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Pânico na Bolsa",
+    "text": "Um grande banco de crédito suspendeu pagamentos depois que suas ações de ferrovias e minas despencaram. Filas se formam diante das caixas econômicas; os corretores fecham as portas; as fábricas atrasam os salários. O governador do banco central pede que o Estado suspenda a conversibilidade e empreste sem limites, os ortodoxos dizem que os imprudentes devem quebrar.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1845-01"
+      ],
+      [
+        "industryTotal",
+        "$THIS",
+        4
+      ]
+    ],
+    "meanTimeToHappenMonths": 360,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "bailout",
+        "label": "Emprestar sem limites aos bancos",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.loan",
+            60
+          ],
+          [
+            "state.stability",
+            -2
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "austerity",
+        "label": "Deixar quebrar e manter o padrão-ouro",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ],
+          [
+            "state.tech",
+            "industry",
+            -0.03
+          ]
+        ]
+      },
+      {
+        "id": "wait",
+        "label": "Esperar que a tempestade passe",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      }
+    ]
+  }
+]

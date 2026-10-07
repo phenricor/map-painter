@@ -1,0 +1,217 @@
+[
+  {
+    "id": "MNT.historical.free_montenegro",
+    "state": "MNT",
+    "historical": true,
+    "weight": 1,
+    "title": "A Montanha Negra livre",
+    "text": "Nunca o turco dominou estas montanhas. O vladika governa um povo de guerreiros que deve conquistar reconhecimento, uma saída ao mar e um Estado secular.",
+    "themes": [
+      "independence",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "warriors",
+        "title": "O povo em armas",
+        "description": "Os clãs reunidos sob o vladika.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.MNT.army.size"
+          ],
+          20
+        ],
+        "requires": [],
+        "hint": "Petar II é poeta e guerreiro; os clãs obedecem a ele."
+      },
+      {
+        "id": "secular_principality",
+        "title": "O principado secular",
+        "description": "O vladika dá lugar a um príncipe hereditário.",
+        "condition": [
+          "government",
+          "MNT",
+          "absolute_monarchy"
+        ],
+        "requires": [
+          "warriors"
+        ],
+        "hint": "Danilo pode recusar a mitra e casar-se."
+      },
+      {
+        "id": "russian_patron",
+        "title": "O protetor russo",
+        "description": "Subsídios e armas de São Petersburgo.",
+        "condition": [
+          "relations",
+          "MNT",
+          "RUS",
+          50
+        ],
+        "requires": [
+          "secular_principality"
+        ],
+        "hint": "O czar paga a pensão do vladika."
+      },
+      {
+        "id": "sea_outlet",
+        "title": "Uma saída para o mar",
+        "description": "Escútari ou a Herzegovina ampliam o principado.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "MNT"
+          ],
+          [
+            "or",
+            [
+              "owns",
+              "MNT",
+              "PROV_SCUTARI"
+            ],
+            [
+              "owns",
+              "MNT",
+              "PROV_MOSTAR"
+            ]
+          ]
+        ],
+        "requires": [
+          "warriors",
+          "russian_patron"
+        ],
+        "hint": "Grahovo mostrou que os turcos podem ser vencidos em campo."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "SRB"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0.4,
+      "industrialize": 0.05,
+      "reform": 0.2,
+      "riskTolerance": 0.6
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": [
+      "PROV_SCUTARI",
+      "PROV_MOSTAR"
+    ]
+  },
+  {
+    "id": "MNT.alt.serbian_union",
+    "state": "MNT",
+    "historical": false,
+    "weight": 1,
+    "title": "União sérvia sob Cetinje",
+    "text": "Os Petrović-Njegoš são a dinastia sérvia mais antiga e mais livre. Se a Sérvia e Montenegro se unirem, por que não sob Cetinje?",
+    "themes": [
+      "unification",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "alliance",
+        "title": "Aliança com Belgrado",
+        "description": "Os dois Estados sérvios aliados.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "MNT",
+            "SRB",
+            "alliance"
+          ],
+          [
+            "relations",
+            "MNT",
+            "SRB",
+            60
+          ]
+        ],
+        "requires": [],
+        "hint": "Um tratado contra a Porta."
+      },
+      {
+        "id": "herzegovina",
+        "title": "A Herzegovina",
+        "description": "Mostar une-se a Montenegro.",
+        "condition": [
+          "owns",
+          "MNT",
+          "PROV_MOSTAR"
+        ],
+        "requires": [
+          "alliance"
+        ],
+        "hint": "Os herzegovinos já combatem ao lado dos montenegrinos."
+      },
+      {
+        "id": "south_slav_crown",
+        "title": "A coroa dos eslavos do sul",
+        "description": "Um Estado sérvio unido, com o príncipe de Cetinje no trono.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "yugoslavia",
+            "MNT"
+          ],
+          [
+            "and",
+            [
+              "ownsAll",
+              "MNT",
+              [
+                "PROV_MOSTAR",
+                "PROV_SARAJEVO"
+              ]
+            ],
+            [
+              "independent",
+              "MNT"
+            ]
+          ]
+        ],
+        "requires": [
+          "herzegovina"
+        ],
+        "hint": "Uma crise dinástica em Belgrado."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SRB",
+        "RUS"
+      ],
+      "contain": [
+        "OTT",
+        "AUS"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.05,
+      "reform": 0.15,
+      "riskTolerance": 0.6
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT",
+      "AUS"
+    ],
+    "targets": [
+      "PROV_MOSTAR",
+      "PROV_SARAJEVO",
+      "PROV_SCUTARI"
+    ]
+  }
+]

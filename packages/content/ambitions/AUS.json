@@ -1,0 +1,578 @@
+[
+  {
+    "id": "AUS.historical.preserve_the_empire",
+    "state": "AUS",
+    "historical": true,
+    "weight": 1,
+    "title": "Preservar o império e a primazia na Confederação",
+    "text": "O sistema de Metternich deve sobreviver ao século: a Casa d'Áustria preside a Alemanha, guarda a Itália e mantém juntos os seus povos. Toda revolução é uma ameaça à monarquia.",
+    "themes": [
+      "hegemony",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "survive_revolution",
+        "title": "Sobreviver à tempestade",
+        "description": "Passada a onda revolucionária, Viena ainda governa Pest e Milão.",
+        "condition": [
+          "and",
+          [
+            "dateAfter",
+            "1850-01"
+          ],
+          [
+            "owns",
+            "AUS",
+            "PROV_PEST"
+          ],
+          [
+            "owns",
+            "AUS",
+            "PROV_MILAN"
+          ],
+          [
+            "stability",
+            "AUS",
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Radetzky na Itália, Windischgrätz em Praga e, se preciso, os russos na Hungria."
+      },
+      {
+        "id": "confederation_primacy",
+        "title": "Restaurar a Dieta de Frankfurt",
+        "description": "A Confederação Germânica continua, sob presidência austríaca.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "AUS",
+            "BAV",
+            "confederation"
+          ],
+          [
+            "treaty",
+            "AUS",
+            "SAX",
+            "confederation"
+          ],
+          [
+            "treaty",
+            "AUS",
+            "HAN",
+            "confederation"
+          ],
+          [
+            "not",
+            [
+              "formed",
+              "germany",
+              "PRU"
+            ]
+          ]
+        ],
+        "requires": [
+          "survive_revolution"
+        ],
+        "hint": "Uma Olmütz: humilhar a União de Erfurt sem disparar um tiro."
+      },
+      {
+        "id": "hungarian_settlement",
+        "title": "Acordo com a Hungria",
+        "description": "Um compromisso dá autonomia aos magiares sem quebrar a monarquia.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "AUS",
+            "regional_autonomy",
+            2
+          ],
+          [
+            "owns",
+            "AUS",
+            "PROV_PEST"
+          ],
+          [
+            "stability",
+            "AUS",
+            25
+          ]
+        ],
+        "requires": [
+          "confederation_primacy"
+        ],
+        "hint": "Deák, e não Kossuth, é o interlocutor; uma derrota externa pode forçar o acordo."
+      },
+      {
+        "id": "balkan_foothold",
+        "title": "Ocupar a Bósnia",
+        "description": "A Áustria compensa-se nos Bálcãs.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "AUS",
+            "PROV_SARAJEVO"
+          ],
+          [
+            "vassalOf",
+            "SRB",
+            "AUS"
+          ]
+        ],
+        "requires": [
+          "hungarian_settlement"
+        ],
+        "hint": "Um congresso que reparta os despojos otomanos pode entregar a Bósnia a Viena."
+      },
+      {
+        "id": "unshakeable_power",
+        "title": "A monarquia inabalável",
+        "description": "A Áustria é grande potência estável, com Veneza, Praga e Pest.",
+        "condition": [
+          "and",
+          [
+            "prestigeRank",
+            "AUS",
+            3
+          ],
+          [
+            "ownsAll",
+            "AUS",
+            [
+              "PROV_VENICE",
+              "PROV_PRAGUE",
+              "PROV_PEST",
+              "PROV_TRIESTE"
+            ]
+          ],
+          [
+            "stability",
+            "AUS",
+            30
+          ]
+        ],
+        "requires": [
+          "confederation_primacy",
+          "hungarian_settlement"
+        ],
+        "hint": "Paz, finanças sanadas e um exército moderno."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS",
+        "BAV",
+        "SAX"
+      ],
+      "contain": [
+        "FRA",
+        "SAR",
+        "PRU"
+      ],
+      "expand": 0.25,
+      "industrialize": 0.4,
+      "reform": 0.2,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma unificação italiana sob Turim",
+        "condition": [
+          "not",
+          [
+            "formed",
+            "italy",
+            "SAR"
+          ]
+        ],
+        "against": [
+          "SAR",
+          "FRA"
+        ]
+      },
+      {
+        "description": "Os Principados do Danúbio não serão russos",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "RUS",
+              "PROV_BUCHAREST"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "RUS",
+              "PROV_JASSY"
+            ]
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      },
+      {
+        "description": "A Prússia não absorverá a Saxônia",
+        "condition": [
+          "not",
+          [
+            "owns",
+            "PRU",
+            "PROV_DRESDEN"
+          ]
+        ],
+        "against": [
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "FRA",
+      "SAR",
+      "PRU"
+    ],
+    "targets": [
+      "PROV_SARAJEVO",
+      "PROV_MOSTAR",
+      "PROV_KRAKOW"
+    ]
+  },
+  {
+    "id": "AUS.alt.danubian_federation",
+    "state": "AUS",
+    "historical": false,
+    "weight": 1,
+    "title": "Monarquia federal danubiana",
+    "text": "Se a Áustria não existisse, seria preciso inventá-la — mas como lar comum de seus povos, não como prisão. Uma federação de nações iguais sob a coroa dos Habsburgo.",
+    "themes": [
+      "reform",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "end_robot",
+        "title": "Fim da corveia",
+        "description": "A servidão camponesa é abolida em todas as terras da coroa.",
+        "condition": [
+          "reform",
+          "AUS",
+          "serfdom_abolition",
+          3
+        ],
+        "requires": [],
+        "hint": "Hans Kudlich e o Reichstag de Kremsier oferecem o pretexto."
+      },
+      {
+        "id": "kremsier",
+        "title": "A Constituição de Kremsier",
+        "description": "As nacionalidades recebem autonomia e uma dieta comum.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "AUS",
+            "regional_autonomy",
+            2
+          ],
+          [
+            "reform",
+            "AUS",
+            "constitution",
+            1
+          ]
+        ],
+        "requires": [
+          "end_robot"
+        ],
+        "hint": "Palacký e o austro-eslavismo são aliados naturais contra Frankfurt e contra Kossuth."
+      },
+      {
+        "id": "equal_faiths",
+        "title": "Igualdade de credos e línguas",
+        "description": "Tolerância plena e escolas nas línguas nacionais.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "AUS",
+            "religious_tolerance",
+            2
+          ],
+          [
+            "reform",
+            "AUS",
+            "public_education",
+            2
+          ]
+        ],
+        "requires": [
+          "kremsier"
+        ],
+        "hint": "O concordata com Roma terá de ser revisto."
+      },
+      {
+        "id": "loyal_peoples",
+        "title": "Povos leais",
+        "description": "Nenhum movimento nacional ameaça a monarquia.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "movementStrength",
+              "AUS",
+              "nationalist",
+              50
+            ]
+          ],
+          [
+            "stability",
+            "AUS",
+            35
+          ]
+        ],
+        "requires": [
+          "equal_faiths"
+        ],
+        "hint": "Autonomia real esvazia os separatistas mais rápido do que a polícia."
+      },
+      {
+        "id": "danubian_federation",
+        "title": "Federação do Danúbio",
+        "description": "A monarquia federal é estável de Praga a Kronstadt.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "danubian_confederation",
+            "AUS"
+          ],
+          [
+            "and",
+            [
+              "reform",
+              "AUS",
+              "regional_autonomy",
+              3
+            ],
+            [
+              "stability",
+              "AUS",
+              40
+            ],
+            [
+              "ownsAll",
+              "AUS",
+              [
+                "PROV_PEST",
+                "PROV_PRAGUE",
+                "PROV_AGRAM",
+                "PROV_KLAUSENBURG"
+              ]
+            ]
+          ]
+        ],
+        "requires": [
+          "loyal_peoples"
+        ],
+        "hint": "Um imperador conciliador e uma geração de paz."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "RUS"
+      ],
+      "expand": 0.15,
+      "industrialize": 0.5,
+      "reform": 0.75,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Os Principados do Danúbio não serão russos",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "RUS",
+              "PROV_BUCHAREST"
+            ]
+          ],
+          [
+            "not",
+            [
+              "owns",
+              "RUS",
+              "PROV_JASSY"
+            ]
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS"
+    ],
+    "targets": [
+      "PROV_BUCHAREST",
+      "PROV_CRAIOVA",
+      "PROV_SARAJEVO"
+    ]
+  },
+  {
+    "id": "AUS.alt.greater_germany",
+    "state": "AUS",
+    "historical": false,
+    "weight": 1,
+    "title": "Grande Alemanha sob Viena",
+    "text": "A Alemanha inteira, com a Áustria à frente: um império de setenta milhões da foz do Reno ao Adriático. A Prússia deve aprender seu lugar.",
+    "themes": [
+      "unification",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "mitteleuropa_customs",
+        "title": "União aduaneira centro-europeia",
+        "description": "A Baviera entra numa união aduaneira com Viena.",
+        "condition": [
+          "treaty",
+          "AUS",
+          "BAV",
+          "customs_union"
+        ],
+        "requires": [],
+        "hint": "O plano de Bruck: tarifas comuns de Hamburgo a Trieste."
+      },
+      {
+        "id": "middle_states",
+        "title": "Os Estados médios com Viena",
+        "description": "Saxônia e Württemberg aderem à união austríaca.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "AUS",
+            "SAX",
+            "customs_union"
+          ],
+          [
+            "treaty",
+            "AUS",
+            "WUR",
+            "customs_union"
+          ]
+        ],
+        "requires": [
+          "mitteleuropa_customs"
+        ],
+        "hint": "Os reis do sul temem a Prússia protestante mais do que Viena."
+      },
+      {
+        "id": "olmutz",
+        "title": "A humilhação de Olmütz",
+        "description": "A Áustria supera a Prússia em prestígio.",
+        "condition": [
+          "gt",
+          [
+            "get",
+            "state.AUS.prestige"
+          ],
+          [
+            "get",
+            "state.PRU.prestige"
+          ]
+        ],
+        "requires": [
+          "middle_states"
+        ],
+        "hint": "Uma crise na Confederação em que Berlim recue diante de uma mobilização."
+      },
+      {
+        "id": "industrial_base",
+        "title": "Base industrial austríaca",
+        "description": "Boêmia e Viena industrializam-se.",
+        "condition": [
+          "industryTotal",
+          "AUS",
+          28
+        ],
+        "requires": [
+          "olmutz"
+        ],
+        "hint": "Ferrovia do Semmering, capital do Creditanstalt."
+      },
+      {
+        "id": "grossdeutschland",
+        "title": "O Império Alemão dos Habsburgo",
+        "description": "A Alemanha é formada sob a Casa d'Áustria.",
+        "condition": [
+          "formed",
+          "germany",
+          "AUS"
+        ],
+        "requires": [
+          "olmutz",
+          "industrial_base"
+        ],
+        "hint": "Uma guerra vencida contra a Prússia ou um Parlamento de Frankfurt grato."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "BAV",
+        "SAX",
+        "HAN",
+        "WUR",
+        "RUS"
+      ],
+      "contain": [
+        "PRU",
+        "FRA"
+      ],
+      "expand": 0.45,
+      "industrialize": 0.6,
+      "reform": 0.3,
+      "riskTolerance": 0.5
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma Pequena Alemanha prussiana",
+        "condition": [
+          "not",
+          [
+            "formed",
+            "germany",
+            "PRU"
+          ]
+        ],
+        "against": [
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PRU",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_BRESLAU",
+      "PROV_ERFURT"
+    ]
+  }
+]

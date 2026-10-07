@@ -1,0 +1,402 @@
+[
+  {
+    "id": "DEN.historical.keep_schleswig_holstein",
+    "state": "DEN",
+    "historical": true,
+    "weight": 1,
+    "title": "Manter Schleswig-Holstein",
+    "text": "Os Ducados são parte inseparável da monarquia. Nenhuma Dieta de Frankfurt ditará o que acontece entre o Eider e o Elba.",
+    "themes": [
+      "dynastic",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "june_constitution",
+        "title": "A Constituição de Junho",
+        "description": "O absolutismo termina e os liberais apoiam o rei.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "DEN",
+            "constitution",
+            1
+          ],
+          [
+            "owns",
+            "DEN",
+            "PROV_SCHLESWIG"
+          ]
+        ],
+        "requires": [],
+        "hint": "O medo de 1848 e os nacional-liberais eider-dinamarqueses."
+      },
+      {
+        "id": "great_powers",
+        "title": "O Protocolo de Londres",
+        "description": "Londres e São Petersburgo garantem a integridade da monarquia.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "DEN",
+            "GBR",
+            40
+          ],
+          [
+            "relations",
+            "DEN",
+            "RUS",
+            40
+          ]
+        ],
+        "requires": [
+          "june_constitution"
+        ],
+        "hint": "A Rússia não quer a Prússia no Sund; a Inglaterra também não."
+      },
+      {
+        "id": "fleet",
+        "title": "A frota do Sund",
+        "description": "Uma frota que vença a prussiana.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.DEN.navy.ships"
+            ],
+            30
+          ],
+          [
+            "gt",
+            [
+              "get",
+              "state.DEN.navy.ships"
+            ],
+            [
+              "get",
+              "state.PRU.navy.ships"
+            ]
+          ]
+        ],
+        "requires": [
+          "great_powers"
+        ],
+        "hint": "A batalha de Heligoland mostrou o valor da marinha."
+      },
+      {
+        "id": "duchies_kept",
+        "title": "Os Ducados mantidos",
+        "description": "Schleswig e Holstein dinamarqueses depois da tormenta.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "DEN",
+            [
+              "PROV_SCHLESWIG",
+              "PROV_HOLSTEIN"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1865-01"
+          ],
+          [
+            "independent",
+            "DEN"
+          ]
+        ],
+        "requires": [
+          "great_powers",
+          "fleet"
+        ],
+        "hint": "Não dar à Prússia e à Áustria um pretexto comum."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "RUS",
+        "SWE"
+      ],
+      "contain": [
+        "PRU"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.4,
+      "reform": 0.4,
+      "riskTolerance": 0.35
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma tropa alemã no Schleswig",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "PRU",
+              "PROV_SCHLESWIG"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_SCHLESWIG"
+            ]
+          ]
+        ],
+        "against": [
+          "PRU",
+          "AUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PRU",
+      "AUS"
+    ],
+    "targets": []
+  },
+  {
+    "id": "DEN.alt.scandinavism",
+    "state": "DEN",
+    "historical": false,
+    "weight": 1,
+    "title": "Escandinavismo",
+    "text": "Sozinha, a Dinamarca será devorada pela Alemanha. Unida à Suécia e à Noruega, será parte de uma potência nórdica.",
+    "themes": [
+      "unification",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "brotherhood",
+        "title": "Irmandade nórdica",
+        "description": "Copenhague e Estocolmo aproximam-se.",
+        "condition": [
+          "relations",
+          "DEN",
+          "SWE",
+          50
+        ],
+        "requires": [],
+        "hint": "Orla Lehmann e os estudantes escandinavistas."
+      },
+      {
+        "id": "alliance",
+        "title": "Aliança nórdica",
+        "description": "Um pacto defensivo com a Suécia.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "DEN",
+            "SWE",
+            "alliance"
+          ],
+          [
+            "treaty",
+            "DEN",
+            "SWE",
+            "defensive_pact"
+          ]
+        ],
+        "requires": [
+          "brotherhood"
+        ],
+        "hint": "A ameaça alemã torna a aliança urgente."
+      },
+      {
+        "id": "scandinavia",
+        "title": "A Escandinávia unida",
+        "description": "Uma só coroa no Norte.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "scandinavia",
+            "DEN"
+          ],
+          [
+            "formed",
+            "scandinavia",
+            "SWE"
+          ]
+        ],
+        "requires": [
+          "alliance"
+        ],
+        "hint": "A linhagem de Frederico VII se extingue; um Bernadotte poderia herdar."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SWE",
+        "NOR"
+      ],
+      "contain": [
+        "PRU"
+      ],
+      "expand": 0.1,
+      "industrialize": 0.4,
+      "reform": 0.5,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma tropa alemã no Schleswig",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "PRU",
+            "PROV_SCHLESWIG"
+          ]
+        ],
+        "against": [
+          "PRU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PRU"
+    ],
+    "targets": []
+  },
+  {
+    "id": "DEN.alt.eider_monarchy",
+    "state": "DEN",
+    "historical": false,
+    "weight": 1,
+    "title": "A Dinamarca até o Eider",
+    "text": "Holstein é alemão e pode ir; o Schleswig é dinamarquês e fica. Uma monarquia nacional, liberal e homogênea, com a fronteira no Eider.",
+    "themes": [
+      "reform",
+      "unification"
+    ],
+    "milestones": [
+      {
+        "id": "constitution",
+        "title": "Constituição liberal",
+        "description": "Fim do absolutismo.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "DEN",
+            "constitution",
+            2
+          ],
+          [
+            "not",
+            [
+              "government",
+              "DEN",
+              "absolute_monarchy"
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Os nacional-liberais de Copenhague estão prontos."
+      },
+      {
+        "id": "schleswig_integrated",
+        "title": "Schleswig incorporado",
+        "description": "O Schleswig é integrado ao reino e o movimento alemão contido.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "DEN",
+            "PROV_SCHLESWIG"
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "DEN",
+              "nationalist",
+              50
+            ]
+          ]
+        ],
+        "requires": [
+          "constitution"
+        ],
+        "hint": "Escolas dinamarquesas e paciência."
+      },
+      {
+        "id": "eider_state",
+        "title": "O Estado do Eider",
+        "description": "Uma Dinamarca parlamentar, em paz, até o Eider.",
+        "condition": [
+          "and",
+          [
+            "government",
+            "DEN",
+            "parliamentary_monarchy"
+          ],
+          [
+            "owns",
+            "DEN",
+            "PROV_SCHLESWIG"
+          ],
+          [
+            "atPeace",
+            "DEN"
+          ],
+          [
+            "dateAfter",
+            "1866-01"
+          ]
+        ],
+        "requires": [
+          "schleswig_integrated"
+        ],
+        "hint": "Ceder Holstein por um tratado antes que a Prússia o tome à força."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "SWE"
+      ],
+      "contain": [
+        "PRU"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.4,
+      "reform": 0.75,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma tropa alemã ao norte do Eider",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "PRU",
+            "PROV_SCHLESWIG"
+          ]
+        ],
+        "against": [
+          "PRU",
+          "AUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PRU"
+    ],
+    "targets": []
+  }
+]

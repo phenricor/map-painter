@@ -1,0 +1,204 @@
+[
+  {
+    "id": "WAL.historical.union_of_principalities",
+    "state": "WAL",
+    "historical": true,
+    "weight": 1,
+    "title": "A união dos Principados",
+    "text": "Valáquia e Moldávia são uma só nação romena. Bucareste deve trabalhar pela união sob um único príncipe, livre da tutela russa.",
+    "themes": [
+      "unification",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "fraternity",
+        "title": "Fraternidade romena",
+        "description": "Os dois principados aproximam-se.",
+        "condition": [
+          "relations",
+          "WAL",
+          "MOL",
+          50
+        ],
+        "requires": [],
+        "hint": "A união aduaneira de 1847 e os jovens boiardos educados em Paris."
+      },
+      {
+        "id": "boyar_reform",
+        "title": "Reforma do Regulamento Orgânico",
+        "description": "Autonomia e reformas camponesas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "WAL",
+            "regional_autonomy",
+            2
+          ],
+          [
+            "reform",
+            "WAL",
+            "serfdom_abolition",
+            1
+          ]
+        ],
+        "requires": [
+          "fraternity"
+        ],
+        "hint": "Os quarenta-e-oitistas pedem terra para os camponeses."
+      },
+      {
+        "id": "end_protectorate",
+        "title": "Fim do protetorado russo",
+        "description": "As potências substituem a tutela do czar.",
+        "condition": [
+          "not",
+          [
+            "treaty",
+            "RUS",
+            "WAL",
+            "guarantee"
+          ]
+        ],
+        "requires": [
+          "boyar_reform"
+        ],
+        "hint": "Uma derrota russa no Mar Negro e um congresso em Paris."
+      },
+      {
+        "id": "romania",
+        "title": "A Romênia",
+        "description": "Um só príncipe para os dois principados.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "romania",
+            "WAL"
+          ],
+          [
+            "formed",
+            "romania",
+            "MOL"
+          ]
+        ],
+        "requires": [
+          "fraternity",
+          "end_protectorate"
+        ],
+        "hint": "Eleger o mesmo príncipe nos dois divãs — as potências não proibiram isso."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "MOL",
+        "FRA"
+      ],
+      "contain": [
+        "RUS"
+      ],
+      "expand": 0.1,
+      "industrialize": 0.2,
+      "reform": 0.5,
+      "riskTolerance": 0.35
+    },
+    "redLines": [],
+    "antagonists": [
+      "RUS",
+      "OTT"
+    ],
+    "targets": []
+  },
+  {
+    "id": "WAL.alt.tsarist_hospodar",
+    "state": "WAL",
+    "historical": false,
+    "weight": 1,
+    "title": "O hospodar sob a égide do czar",
+    "text": "O Regulamento Orgânico deu aos boiardos ordem e privilégios. O protetorado russo é a melhor garantia contra a Porta e contra os jacobinos de Bucareste.",
+    "themes": [
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "russian_favor",
+        "title": "O favor do czar",
+        "description": "São Petersburgo confia no hospodar.",
+        "condition": [
+          "relations",
+          "WAL",
+          "RUS",
+          60
+        ],
+        "requires": [],
+        "hint": "Kiselyov deixou amigos entre os boiardos."
+      },
+      {
+        "id": "order",
+        "title": "Ordem nos principados",
+        "description": "Os liberais são contidos.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "WAL",
+            25
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "WAL",
+              "liberal",
+              40
+            ]
+          ]
+        ],
+        "requires": [
+          "russian_favor"
+        ],
+        "hint": "O cônsul russo sabe quem prender."
+      },
+      {
+        "id": "protectorate_kept",
+        "title": "O protetorado mantido",
+        "description": "A garantia russa permanece em vigor por décadas.",
+        "condition": [
+          "and",
+          [
+            "treaty",
+            "RUS",
+            "WAL",
+            "guarantee"
+          ],
+          [
+            "dateAfter",
+            "1860-01"
+          ]
+        ],
+        "requires": [
+          "order"
+        ],
+        "hint": "Que a Rússia vença suas guerras."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS"
+      ],
+      "contain": [
+        "OTT"
+      ],
+      "expand": 0,
+      "industrialize": 0.2,
+      "reform": 0.05,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
+  }
+]

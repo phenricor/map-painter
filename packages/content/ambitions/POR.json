@@ -1,0 +1,342 @@
+[
+  {
+    "id": "POR.historical.african_empire",
+    "state": "POR",
+    "historical": true,
+    "weight": 1,
+    "title": "Império africano",
+    "text": "Portugal foi o primeiro império europeu e não será o último. De Angola a Moçambique, a costa à contracosta, sob a velha aliança inglesa.",
+    "themes": [
+      "colonial",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "stability",
+        "title": "Fim das guerras civis",
+        "description": "Cartistas e setembristas deixam de pegar em armas.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "POR",
+            20
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "POR",
+              "reactionary",
+              40
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Uma Regeneração que reconcilie os partidos."
+      },
+      {
+        "id": "regeneration",
+        "title": "A Regeneração",
+        "description": "Fontes Pereira de Melo e as obras públicas.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_LISBON.infrastructure"
+            ],
+            3
+          ],
+          [
+            "industryTotal",
+            "POR",
+            4
+          ]
+        ],
+        "requires": [
+          "stability"
+        ],
+        "hint": "Estradas, ferrovias e crédito estrangeiro."
+      },
+      {
+        "id": "navy",
+        "title": "A frota colonial",
+        "description": "Navios para o Atlântico e o Índico.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.POR.navy.ships"
+          ],
+          25
+        ],
+        "requires": [
+          "regeneration"
+        ],
+        "hint": "O tesouro está vazio; vender concessões."
+      },
+      {
+        "id": "rose_coloured_map",
+        "title": "O mapa cor-de-rosa",
+        "description": "Novas colônias ligam Angola a Moçambique.",
+        "condition": [
+          "and",
+          [
+            "colonyCount",
+            "POR",
+            6
+          ],
+          [
+            "relations",
+            "POR",
+            "GBR",
+            40
+          ]
+        ],
+        "requires": [
+          "regeneration",
+          "navy"
+        ],
+        "hint": "Nunca contra Londres: o ultimato seria fatal."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "ESP"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.4,
+      "reform": 0.3,
+      "riskTolerance": 0.25
+    },
+    "redLines": [
+      {
+        "description": "Nenhum soldado espanhol em Portugal",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "ESP",
+              "PROV_LISBON"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "ESP",
+              "PROV_PORTO"
+            ]
+          ]
+        ],
+        "against": [
+          "ESP"
+        ]
+      }
+    ],
+    "antagonists": [
+      "ESP"
+    ],
+    "targets": []
+  },
+  {
+    "id": "POR.alt.iberian_union",
+    "state": "POR",
+    "historical": false,
+    "weight": 0.5,
+    "title": "União ibérica",
+    "text": "Pequeno e pobre, Portugal só pesará na Europa como metade de uma Ibéria unida — com a coroa em Lisboa, se possível.",
+    "themes": [
+      "unification",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "spanish_friendship",
+        "title": "Amizade com Madri",
+        "description": "Relações calorosas entre as duas cortes.",
+        "condition": [
+          "relations",
+          "POR",
+          "ESP",
+          50
+        ],
+        "requires": [],
+        "hint": "Os iberistas setembristas e a Revolução Gloriosa espanhola."
+      },
+      {
+        "id": "dynastic_union",
+        "title": "A união dinástica",
+        "description": "Uma coroa comum.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "POR",
+            "ESP",
+            "personal_union"
+          ],
+          [
+            "vassalOf",
+            "ESP",
+            "POR"
+          ]
+        ],
+        "requires": [
+          "spanish_friendship"
+        ],
+        "hint": "Oferecer o trono espanhol vago a D. Fernando ou a D. Luís."
+      },
+      {
+        "id": "iberia",
+        "title": "Ibéria",
+        "description": "Os reinos peninsulares formam um só Estado.",
+        "condition": [
+          "or",
+          [
+            "formed",
+            "iberia",
+            "POR"
+          ],
+          [
+            "formed",
+            "iberia",
+            "ESP"
+          ]
+        ],
+        "requires": [
+          "dynastic_union"
+        ],
+        "hint": "Londres terá de ser convencida de que Lisboa não perde a autonomia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "ESP"
+      ],
+      "contain": [],
+      "expand": 0.15,
+      "industrialize": 0.3,
+      "reform": 0.5,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "GBR"
+    ],
+    "targets": []
+  },
+  {
+    "id": "POR.alt.liberal_regeneration",
+    "state": "POR",
+    "historical": false,
+    "weight": 1,
+    "title": "Regeneração liberal",
+    "text": "Antes de impérios, escolas. Portugal precisa de liberdade de imprensa, instrução pública e um parlamento que funcione.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "press",
+        "title": "Imprensa livre",
+        "description": "Fim da censura cabralista.",
+        "condition": [
+          "reform",
+          "POR",
+          "press_freedom",
+          2
+        ],
+        "requires": [],
+        "hint": "Os setembristas no governo."
+      },
+      {
+        "id": "schools",
+        "title": "Instrução pública",
+        "description": "Escolas primárias em cada concelho.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "POR",
+            "public_education",
+            2
+          ],
+          [
+            "avgLiteracy",
+            "POR",
+            0.25
+          ]
+        ],
+        "requires": [
+          "press"
+        ],
+        "hint": "Alexandre Herculano e os liberais."
+      },
+      {
+        "id": "parliamentary",
+        "title": "Parlamentarismo",
+        "description": "O rei reina, o ministério governa.",
+        "condition": [
+          "government",
+          "POR",
+          "parliamentary_monarchy"
+        ],
+        "requires": [
+          "schools"
+        ],
+        "hint": "O rotativismo pode ser uma virtude."
+      },
+      {
+        "id": "regenerated",
+        "title": "Portugal regenerado",
+        "description": "Estável, letrado e em paz.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "POR",
+            30
+          ],
+          [
+            "avgLiteracy",
+            "POR",
+            0.3
+          ],
+          [
+            "industryTotal",
+            "POR",
+            5
+          ]
+        ],
+        "requires": [
+          "schools",
+          "parliamentary"
+        ],
+        "hint": "Uma geração de paz civil."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "BEL"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.6,
+      "reform": 0.85,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

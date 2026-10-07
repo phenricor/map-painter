@@ -1,0 +1,179 @@
+[
+  {
+    "id": "LUC.historical.parma_inheritance",
+    "state": "LUC",
+    "historical": true,
+    "weight": 1,
+    "title": "A herança de Parma",
+    "text": "Lucca é apenas um ducado provisório: quando Maria Luísa morrer, Carlos Luís herdará Parma e Lucca voltará à Toscana. Até lá, gozar a vida e preparar a sucessão.",
+    "themes": [
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "austria",
+        "title": "O apoio de Viena",
+        "description": "A Áustria garante a sucessão.",
+        "condition": [
+          "relations",
+          "LUC",
+          "AUS",
+          50
+        ],
+        "requires": [],
+        "hint": "Metternich decide sucessões na Itália."
+      },
+      {
+        "id": "tuscany",
+        "title": "Bons termos com Florença",
+        "description": "A reversão será pacífica.",
+        "condition": [
+          "relations",
+          "LUC",
+          "TUS",
+          40
+        ],
+        "requires": [
+          "austria"
+        ],
+        "hint": "Negociar uma reversão antecipada, com compensações em dinheiro."
+      },
+      {
+        "id": "parma",
+        "title": "O trono de Parma",
+        "description": "A dinastia assume Parma — ou Lucca sobrevive à espera.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "LUC",
+            "PROV_PARMA"
+          ],
+          [
+            "and",
+            [
+              "independent",
+              "LUC"
+            ],
+            [
+              "dateAfter",
+              "1850-01"
+            ]
+          ]
+        ],
+        "requires": [
+          "tuscany"
+        ],
+        "hint": "A morte de Maria Luísa abre a sucessão."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "TUS"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.1,
+      "reform": 0.1,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": [
+      "PROV_PARMA"
+    ]
+  },
+  {
+    "id": "LUC.alt.liberal_lucca",
+    "state": "LUC",
+    "historical": false,
+    "weight": 1,
+    "title": "Lucca italiana e liberal",
+    "text": "Lucca tem tradição republicana de séculos. Melhor juntar-se à causa italiana do que ser moeda de troca entre dinastias.",
+    "themes": [
+      "reform",
+      "unification"
+    ],
+    "milestones": [
+      {
+        "id": "liberties",
+        "title": "Liberdades",
+        "description": "Imprensa e escolas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "LUC",
+            "press_freedom",
+            1
+          ],
+          [
+            "reform",
+            "LUC",
+            "public_education",
+            2
+          ]
+        ],
+        "requires": [],
+        "hint": "Carlos Luís é volúvel; os liberais podem convencê-lo."
+      },
+      {
+        "id": "italian_friends",
+        "title": "Amigos italianos",
+        "description": "Florença e Turim apoiam Lucca.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "LUC",
+            "TUS",
+            50
+          ],
+          [
+            "relations",
+            "LUC",
+            "SAR",
+            40
+          ]
+        ],
+        "requires": [
+          "liberties"
+        ],
+        "hint": "A Sociedade Nacional."
+      },
+      {
+        "id": "italy",
+        "title": "Lucca na Itália",
+        "description": "A Itália é feita.",
+        "condition": [
+          "formed",
+          "italy",
+          "SAR"
+        ],
+        "requires": [
+          "italian_friends"
+        ],
+        "hint": "Que outros façam a guerra; Lucca vota."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "TUS",
+        "SAR"
+      ],
+      "contain": [
+        "AUS"
+      ],
+      "expand": 0,
+      "industrialize": 0.2,
+      "reform": 0.7,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  }
+]

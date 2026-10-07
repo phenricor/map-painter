@@ -1,0 +1,493 @@
+[
+  {
+    "id": "SAR.historical.italy",
+    "state": "SAR",
+    "historical": true,
+    "weight": 1,
+    "title": "A Itália sob a Casa de Saboia",
+    "text": "A Itália fará por si. O Piemonte, único Estado italiano com exército e dinastia nacionais, deve expulsar o austríaco e reunir a península sob a cruz de Saboia.",
+    "themes": [
+      "unification",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "statuto",
+        "title": "O Statuto Albertino",
+        "description": "Carlos Alberto concede uma constituição.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "SAR",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "O exemplo de Nápoles e Roma em 1848 pode forçar a mão do rei."
+      },
+      {
+        "id": "cavour_program",
+        "title": "O programa de Cavour",
+        "description": "Ferrovias, crédito e a amizade de Paris.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "SAR",
+            7
+          ],
+          [
+            "relations",
+            "SAR",
+            "FRA",
+            40
+          ]
+        ],
+        "requires": [
+          "statuto"
+        ],
+        "hint": "A Crimeia é a vitrine: mandar tropas e sentar-se no congresso."
+      },
+      {
+        "id": "lombardy",
+        "title": "A Lombardia",
+        "description": "Milão é piemontesa.",
+        "condition": [
+          "owns",
+          "SAR",
+          "PROV_MILAN"
+        ],
+        "requires": [
+          "cavour_program"
+        ],
+        "hint": "Uma guerra com apoio francês; o preço pode ser Saboia e Nice."
+      },
+      {
+        "id": "central_italy",
+        "title": "Os ducados e as Legações",
+        "description": "Parma, Modena, Toscana e a Romanha votam a anexação.",
+        "condition": [
+          "ownsAll",
+          "SAR",
+          [
+            "PROV_PARMA",
+            "PROV_MODENA",
+            "PROV_FLORENCE",
+            "PROV_BOLOGNA"
+          ]
+        ],
+        "requires": [
+          "lombardy"
+        ],
+        "hint": "Os duques fogem; plebiscitos fazem o resto."
+      },
+      {
+        "id": "the_south",
+        "title": "A expedição ao Sul",
+        "description": "Nápoles e a Sicília unem-se ao reino.",
+        "condition": [
+          "ownsAll",
+          "SAR",
+          [
+            "PROV_NAPLES",
+            "PROV_PALERMO"
+          ]
+        ],
+        "requires": [
+          "central_italy"
+        ],
+        "hint": "Mil camisas vermelhas e um navio inglês complacente."
+      },
+      {
+        "id": "form_italy",
+        "title": "O Reino da Itália",
+        "description": "Vítor Emanuel é proclamado rei da Itália.",
+        "condition": [
+          "formed",
+          "italy",
+          "SAR"
+        ],
+        "requires": [
+          "central_italy",
+          "the_south"
+        ],
+        "hint": "Veneza e Roma podem vir depois, com a ajuda das guerras alheias."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "GBR"
+      ],
+      "contain": [
+        "AUS"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.5,
+      "reform": 0.5,
+      "riskTolerance": 0.55
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma intervenção austríaca na Itália central",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_FLORENCE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_BOLOGNA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_TURIN"
+            ]
+          ]
+        ],
+        "against": [
+          "AUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "AUS",
+      "PAP",
+      "SIC"
+    ],
+    "targets": [
+      "PROV_MILAN",
+      "PROV_VENICE",
+      "PROV_VERONA",
+      "PROV_MANTUA",
+      "PROV_PARMA",
+      "PROV_MODENA",
+      "PROV_FLORENCE",
+      "PROV_BOLOGNA",
+      "PROV_NAPLES",
+      "PROV_PALERMO",
+      "PROV_ROME"
+    ]
+  },
+  {
+    "id": "SAR.alt.neutral_alpine_kingdom",
+    "state": "SAR",
+    "historical": false,
+    "weight": 0.8,
+    "title": "Reino alpino neutro",
+    "text": "Entre a França e a Áustria, o Piemonte prospera quando nenhuma das duas tem motivo para atravessar os Alpes. Comércio, Gênova e uma constituição sábia.",
+    "themes": [
+      "neutrality",
+      "industrialization",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "statuto",
+        "title": "O Statuto Albertino",
+        "description": "Carlos Alberto concede uma constituição.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "SAR",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "O exemplo de Nápoles e Roma em 1848 pode forçar a mão do rei."
+      },
+      {
+        "id": "genoa_port",
+        "title": "O porto de Gênova",
+        "description": "Gênova é ligada a Turim e aos passos alpinos.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_GENOA.infrastructure"
+          ],
+          3
+        ],
+        "requires": [
+          "statuto"
+        ],
+        "hint": "A ferrovia Turim–Gênova e um túnel sob o Fréjus."
+      },
+      {
+        "id": "two_friends",
+        "title": "Amigo de todos",
+        "description": "Boas relações com Paris e Viena.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "SAR",
+            "FRA",
+            40
+          ],
+          [
+            "relations",
+            "SAR",
+            "AUS",
+            40
+          ]
+        ],
+        "requires": [
+          "genoa_port"
+        ],
+        "hint": "Recusar Mazzini e não provocar Radetzky."
+      },
+      {
+        "id": "industry",
+        "title": "Indústria piemontesa",
+        "description": "Têxteis e metalurgia prosperam.",
+        "condition": [
+          "industryTotal",
+          "SAR",
+          9
+        ],
+        "requires": [
+          "two_friends"
+        ],
+        "hint": "Capital genovês e tarifas moderadas."
+      },
+      {
+        "id": "alpine_switzerland",
+        "title": "A Suíça dos Alpes do sul",
+        "description": "Um reino próspero, letrado e em paz, com Saboia e Nice intactas.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "SAR"
+          ],
+          [
+            "ownsAll",
+            "SAR",
+            [
+              "PROV_SAVOY",
+              "PROV_NICE",
+              "PROV_GENOA",
+              "PROV_TURIN"
+            ]
+          ],
+          [
+            "industryTotal",
+            "SAR",
+            11
+          ],
+          [
+            "avgLiteracy",
+            "SAR",
+            0.45
+          ]
+        ],
+        "requires": [
+          "two_friends",
+          "industry"
+        ],
+        "hint": "Paciência e nenhuma aventura na Lombardia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SWI",
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.75,
+      "reform": 0.6,
+      "riskTolerance": 0.15
+    },
+    "redLines": [
+      {
+        "description": "Saboia e Nice não serão cedidas",
+        "condition": [
+          "ownsAll",
+          "SAR",
+          [
+            "PROV_SAVOY",
+            "PROV_NICE"
+          ]
+        ],
+        "against": [
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "SAR.alt.kingdom_of_upper_italy",
+    "state": "SAR",
+    "historical": false,
+    "weight": 1,
+    "title": "Reino da Alta Itália (neoguelfismo)",
+    "text": "Gioberti tem razão: uma confederação italiana sob a bênção do Papa, com um forte Reino da Alta Itália em Turim, é mais realista que a república de Mazzini.",
+    "themes": [
+      "unification",
+      "expansion",
+      "religion"
+    ],
+    "milestones": [
+      {
+        "id": "statuto",
+        "title": "O Statuto Albertino",
+        "description": "Carlos Alberto concede uma constituição.",
+        "condition": [
+          "not",
+          [
+            "government",
+            "SAR",
+            "absolute_monarchy"
+          ]
+        ],
+        "requires": [],
+        "hint": "O exemplo de Nápoles e Roma em 1848 pode forçar a mão do rei."
+      },
+      {
+        "id": "papal_blessing",
+        "title": "A bênção do Papa",
+        "description": "Roma e Turim entendem-se.",
+        "condition": [
+          "relations",
+          "SAR",
+          "PAP",
+          40
+        ],
+        "requires": [
+          "statuto"
+        ],
+        "hint": "Um papa liberal, como se diz do cardeal Mastai, mudaria tudo."
+      },
+      {
+        "id": "lombardy",
+        "title": "A Lombardia",
+        "description": "Milão é piemontesa.",
+        "condition": [
+          "owns",
+          "SAR",
+          "PROV_MILAN"
+        ],
+        "requires": [
+          "papal_blessing"
+        ],
+        "hint": "Uma guerra nacional em 1848, com os voluntários de toda a Itália."
+      },
+      {
+        "id": "venetia",
+        "title": "O Vêneto",
+        "description": "Veneza e Verona libertas.",
+        "condition": [
+          "ownsAll",
+          "SAR",
+          [
+            "PROV_VENICE",
+            "PROV_VERONA"
+          ]
+        ],
+        "requires": [
+          "lombardy"
+        ],
+        "hint": "O Quadrilátero é forte; uma insurreição em Veneza ajudaria."
+      },
+      {
+        "id": "upper_italy",
+        "title": "O Reino da Alta Itália",
+        "description": "Turim governa o norte, em paz com Roma e Nápoles.",
+        "condition": [
+          "and",
+          [
+            "ownsShare",
+            "SAR",
+            "northern_italy",
+            0.75
+          ],
+          [
+            "relations",
+            "SAR",
+            "PAP",
+            40
+          ],
+          [
+            "independent",
+            "PAP"
+          ]
+        ],
+        "requires": [
+          "papal_blessing",
+          "venetia"
+        ],
+        "hint": "Parma e Modena fundem-se ao reino; Roma e Nápoles ficam como aliados federados."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "PAP",
+        "TUS",
+        "FRA"
+      ],
+      "contain": [
+        "AUS"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.4,
+      "reform": 0.4,
+      "riskTolerance": 0.5
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma intervenção austríaca na Itália central",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_FLORENCE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "AUS",
+              "PROV_BOLOGNA"
+            ]
+          ]
+        ],
+        "against": [
+          "AUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": [
+      "PROV_MILAN",
+      "PROV_VENICE",
+      "PROV_VERONA",
+      "PROV_MANTUA",
+      "PROV_PARMA",
+      "PROV_MODENA"
+    ]
+  }
+]

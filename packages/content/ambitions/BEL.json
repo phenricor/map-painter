@@ -1,0 +1,332 @@
+[
+  {
+    "id": "BEL.historical.industry_and_neutrality",
+    "state": "BEL",
+    "historical": true,
+    "weight": 1,
+    "title": "Indústria e neutralidade",
+    "text": "A Bélgica é a oficina do continente sob a garantia das potências. Neutralidade escrupulosa, carvão de Liège, ferrovias e a constituição mais liberal da Europa.",
+    "themes": [
+      "neutrality",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "reconciliation",
+        "title": "Reconciliação com Haia",
+        "description": "O tratado de 1839 é aceito por ambos.",
+        "condition": [
+          "relations",
+          "BEL",
+          "NLD",
+          30
+        ],
+        "requires": [],
+        "hint": "Paciência e comércio."
+      },
+      {
+        "id": "railways",
+        "title": "A primeira rede ferroviária do continente",
+        "description": "Bruxelas, Antuérpia e Liège ligadas.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_BRUSSELS.infrastructure"
+            ],
+            4
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_LIEGE.infrastructure"
+            ],
+            4
+          ]
+        ],
+        "requires": [
+          "reconciliation"
+        ],
+        "hint": "O Estado constrói; Cockerill fabrica as locomotivas."
+      },
+      {
+        "id": "industrial_heartland",
+        "title": "O coração industrial",
+        "description": "Indústria pesada e têxtil prosperam.",
+        "condition": [
+          "industryTotal",
+          "BEL",
+          14
+        ],
+        "requires": [
+          "railways"
+        ],
+        "hint": "Carvão do Borinage e ferro de Liège."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas",
+        "description": "Liberais e católicos chegam a um acordo sobre a instrução.",
+        "condition": [
+          "avgLiteracy",
+          "BEL",
+          0.5
+        ],
+        "requires": [
+          "industrial_heartland"
+        ],
+        "hint": "A guerra escolar pode ser evitada com compromisso."
+      },
+      {
+        "id": "model_neutral",
+        "title": "O modelo neutro",
+        "description": "Independente, em paz e industrial.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "BEL"
+          ],
+          [
+            "independent",
+            "BEL"
+          ],
+          [
+            "industryTotal",
+            "BEL",
+            18
+          ]
+        ],
+        "requires": [
+          "industrial_heartland",
+          "schools"
+        ],
+        "hint": "Manter a garantia das cinco potências viva."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.9,
+      "reform": 0.5,
+      "riskTolerance": 0.1
+    },
+    "redLines": [
+      {
+        "description": "A neutralidade belga é inviolável",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "FRA",
+              "PROV_BRUSSELS"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "PRU",
+              "PROV_LIEGE"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "NLD",
+              "PROV_ANTWERP"
+            ]
+          ]
+        ],
+        "against": [
+          "FRA",
+          "PRU",
+          "NLD"
+        ]
+      }
+    ],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BEL.alt.colonies",
+    "state": "BEL",
+    "historical": false,
+    "weight": 1,
+    "title": "Congo e colônias",
+    "text": "Um país pequeno precisa de horizontes grandes. A Bélgica industrial deve ter colônias — na Guatemala, nas Filipinas ou na África, onde houver espaço.",
+    "themes": [
+      "colonial",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "industry",
+        "title": "Capital para exportar",
+        "description": "A indústria gera o capital de aventuras ultramarinas.",
+        "condition": [
+          "industryTotal",
+          "BEL",
+          13
+        ],
+        "requires": [],
+        "hint": "Os bancos de Bruxelas precisam de outros mercados."
+      },
+      {
+        "id": "navy",
+        "title": "Uma marinha",
+        "description": "Navios para chegar às colônias.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BEL.navy.ships"
+          ],
+          15
+        ],
+        "requires": [
+          "industry"
+        ],
+        "hint": "A Société de Colonisation precisa de escoltas."
+      },
+      {
+        "id": "first_colony",
+        "title": "A primeira colônia",
+        "description": "A bandeira belga tremula além-mar.",
+        "condition": [
+          "colonyCount",
+          "BEL",
+          1
+        ],
+        "requires": [
+          "navy"
+        ],
+        "hint": "Santo Tomás de Guatemala ou uma feitoria na África ocidental."
+      },
+      {
+        "id": "african_domain",
+        "title": "Domínio africano",
+        "description": "Um império colonial que faça da Bélgica uma potência.",
+        "condition": [
+          "and",
+          [
+            "colonyCount",
+            "BEL",
+            2
+          ],
+          [
+            "prestigeRank",
+            "BEL",
+            10
+          ]
+        ],
+        "requires": [
+          "first_colony"
+        ],
+        "hint": "Um rei empresário e uma conferência internacional generosa."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [],
+      "expand": 0.1,
+      "industrialize": 0.7,
+      "reform": 0.3,
+      "riskTolerance": 0.35
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BEL.alt.greater_belgium",
+    "state": "BEL",
+    "historical": false,
+    "weight": 0.6,
+    "title": "Recuperar o Luxemburgo",
+    "text": "O tratado de 1839 amputou a Bélgica de metade do Luxemburgo e do Limburgo. Há um partido belga em Luxemburgo; a hora virá.",
+    "themes": [
+      "expansion",
+      "unification"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Um exército respeitável",
+        "description": "A neutralidade armada exige soldados.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BEL.army.size"
+          ],
+          80
+        ],
+        "requires": [],
+        "hint": "Brialmont e as fortificações de Antuérpia."
+      },
+      {
+        "id": "french_support",
+        "title": "O apoio de Paris",
+        "description": "A França vê com bons olhos uma Bélgica maior.",
+        "condition": [
+          "relations",
+          "BEL",
+          "FRA",
+          50
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Leopoldo é genro de Luís Filipe."
+      },
+      {
+        "id": "luxembourg",
+        "title": "O Luxemburgo belga",
+        "description": "O grão-ducado une-se à Bélgica.",
+        "condition": [
+          "owns",
+          "BEL",
+          "PROV_LUXEMBOURG"
+        ],
+        "requires": [
+          "french_support"
+        ],
+        "hint": "Uma crise como a de 1867, mas com a Bélgica como beneficiária."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "GBR"
+      ],
+      "contain": [
+        "NLD"
+      ],
+      "expand": 0.35,
+      "industrialize": 0.6,
+      "reform": 0.3,
+      "riskTolerance": 0.35
+    },
+    "redLines": [],
+    "antagonists": [
+      "NLD",
+      "PRU"
+    ],
+    "targets": [
+      "PROV_LUXEMBOURG"
+    ]
+  }
+]

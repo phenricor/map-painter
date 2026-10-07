@@ -1,0 +1,192 @@
+[
+  {
+    "id": "PAR.historical.survive_under_austria",
+    "state": "PAR",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver sob a proteção austríaca",
+    "text": "Maria Luísa governa Parma com doçura, mas o ducado vive à sombra de Viena. Depois dela, os Bourbon de Lucca herdarão — se a Itália deixar.",
+    "themes": [
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "austrian_shield",
+        "title": "O escudo austríaco",
+        "description": "Viena garante o trono.",
+        "condition": [
+          "relations",
+          "PAR",
+          "AUS",
+          60
+        ],
+        "requires": [],
+        "hint": "Tropas austríacas a um dia de marcha."
+      },
+      {
+        "id": "order",
+        "title": "Ordem no ducado",
+        "description": "Os carbonários são contidos.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "PAR",
+            30
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "PAR",
+              "nationalist",
+              50
+            ]
+          ]
+        ],
+        "requires": [
+          "austrian_shield"
+        ],
+        "hint": "Uma polícia vigilante e algumas concessões."
+      },
+      {
+        "id": "survive",
+        "title": "O ducado sobrevive",
+        "description": "Independente depois da tormenta italiana.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "PAR"
+          ],
+          [
+            "owns",
+            "PAR",
+            "PROV_PARMA"
+          ],
+          [
+            "dateAfter",
+            "1861-01"
+          ]
+        ],
+        "requires": [
+          "austrian_shield",
+          "order"
+        ],
+        "hint": "Que a Áustria vença na Lombardia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS"
+      ],
+      "contain": [
+        "SAR"
+      ],
+      "expand": 0,
+      "industrialize": 0.2,
+      "reform": 0.1,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [
+      "SAR"
+    ],
+    "targets": []
+  },
+  {
+    "id": "PAR.alt.liberal_duchy",
+    "state": "PAR",
+    "historical": false,
+    "weight": 1,
+    "title": "O ducado liberal",
+    "text": "Parma pode ser a pequena Toscana do norte: códigos modernos, escolas e uma constituição concedida antes que seja exigida.",
+    "themes": [
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "code",
+        "title": "Leis modernas",
+        "description": "Imprensa e educação reformadas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "PAR",
+            "press_freedom",
+            1
+          ],
+          [
+            "reform",
+            "PAR",
+            "public_education",
+            2
+          ]
+        ],
+        "requires": [],
+        "hint": "O código civil de Maria Luísa já é dos melhores da Itália."
+      },
+      {
+        "id": "constitution",
+        "title": "Uma constituição",
+        "description": "O duque governa com uma assembleia.",
+        "condition": [
+          "reform",
+          "PAR",
+          "constitution",
+          1
+        ],
+        "requires": [
+          "code"
+        ],
+        "hint": "Os liberais de Parma preferem um estatuto a uma revolução."
+      },
+      {
+        "id": "liberal_parma",
+        "title": "Parma liberal",
+        "description": "Um ducado constitucional, estável e amigo de Turim.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "PAR",
+            "SAR",
+            50
+          ],
+          [
+            "stability",
+            "PAR",
+            30
+          ],
+          [
+            "reform",
+            "PAR",
+            "constitution",
+            1
+          ]
+        ],
+        "requires": [
+          "constitution"
+        ],
+        "hint": "Sem provocar Radetzky."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SAR",
+        "TUS"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.3,
+      "reform": 0.7,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  }
+]

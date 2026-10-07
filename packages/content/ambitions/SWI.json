@@ -1,0 +1,279 @@
+[
+  {
+    "id": "SWI.historical.neutrality_and_unity",
+    "state": "SWI",
+    "historical": true,
+    "weight": 1,
+    "title": "Neutralidade e unidade",
+    "text": "A Confederação deve deixar de ser uma liga de cantões rivais: um Estado federal, neutro e respeitado, que nenhuma potência ouse invadir.",
+    "themes": [
+      "neutrality",
+      "unification",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "sonderbund",
+        "title": "Vencer o Sonderbund",
+        "description": "A liga dos cantões católicos é dissolvida.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "movementStrength",
+              "SWI",
+              "clerical",
+              40
+            ]
+          ],
+          [
+            "stability",
+            "SWI",
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Uma guerra curta e humana, comandada por Dufour, antes que as potências intervenham."
+      },
+      {
+        "id": "federal_constitution",
+        "title": "A Constituição Federal",
+        "description": "Um Estado federal com governo e moeda comuns.",
+        "condition": [
+          "reform",
+          "SWI",
+          "constitution",
+          3
+        ],
+        "requires": [
+          "sonderbund"
+        ],
+        "hint": "Copiar o melhor dos americanos sem perder os cantões."
+      },
+      {
+        "id": "neuchatel",
+        "title": "Neuchâtel suíça",
+        "description": "O principado deixa de pertencer ao rei da Prússia.",
+        "condition": [
+          "owns",
+          "SWI",
+          "PROV_NEUCHATEL"
+        ],
+        "requires": [
+          "federal_constitution"
+        ],
+        "hint": "Os republicanos de Neuchâtel e a mediação de Napoleão III."
+      },
+      {
+        "id": "alpine_republic",
+        "title": "A república alpina",
+        "description": "Neutra, industriosa e unida.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "SWI"
+          ],
+          [
+            "stability",
+            "SWI",
+            40
+          ],
+          [
+            "industryTotal",
+            "SWI",
+            5
+          ]
+        ],
+        "requires": [
+          "federal_constitution"
+        ],
+        "hint": "Relojoaria, têxteis e os túneis alpinos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.6,
+      "reform": 0.6,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [
+      "AUS"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SWI.alt.sonderbund_triumphant",
+    "state": "SWI",
+    "historical": false,
+    "weight": 0.6,
+    "title": "Sonderbund triunfante",
+    "text": "Os cantões primitivos fundaram a Confederação e não a entregarão aos radicais de Berna. Soberania cantonal, fé católica e a amizade de Viena.",
+    "themes": [
+      "religion",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "catholic_league",
+        "title": "A liga católica",
+        "description": "Os conservadores católicos ganham força.",
+        "condition": [
+          "movementStrength",
+          "SWI",
+          "clerical",
+          50
+        ],
+        "requires": [],
+        "hint": "O retorno dos jesuítas a Lucerna foi o sinal."
+      },
+      {
+        "id": "vienna",
+        "title": "O apoio de Viena",
+        "description": "A Áustria promete armas e dinheiro.",
+        "condition": [
+          "relations",
+          "SWI",
+          "AUS",
+          50
+        ],
+        "requires": [
+          "catholic_league"
+        ],
+        "hint": "Metternich detesta os radicais suíços."
+      },
+      {
+        "id": "cantonal_sovereignty",
+        "title": "A soberania cantonal",
+        "description": "A Confederação permanece uma liga de Estados.",
+        "condition": [
+          "and",
+          [
+            "government",
+            "SWI",
+            "confederation"
+          ],
+          [
+            "reform",
+            "SWI",
+            "regional_autonomy",
+            3
+          ],
+          [
+            "dateAfter",
+            "1850-01"
+          ],
+          [
+            "stability",
+            "SWI",
+            20
+          ]
+        ],
+        "requires": [
+          "vienna"
+        ],
+        "hint": "Vencer — ou ao menos empatar — a guerra civil."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AUS",
+        "SAR"
+      ],
+      "contain": [],
+      "expand": 0,
+      "industrialize": 0.2,
+      "reform": 0.05,
+      "riskTolerance": 0.3
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SWI.alt.northern_savoy",
+    "state": "SWI",
+    "historical": false,
+    "weight": 0.5,
+    "title": "O Chablais e o Faucigny",
+    "text": "O norte da Saboia está neutralizado desde 1815 e economicamente ligado a Genebra. Se a Saboia mudar de dono, Genebra deve receber seu hinterland.",
+    "themes": [
+      "expansion",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "federal_state",
+        "title": "Um Estado federal",
+        "description": "A Confederação unifica sua política externa.",
+        "condition": [
+          "reform",
+          "SWI",
+          "constitution",
+          3
+        ],
+        "requires": [],
+        "hint": "Só um governo federal pode negociar fronteiras."
+      },
+      {
+        "id": "militia",
+        "title": "A milícia federal",
+        "description": "Um exército de milícia respeitável.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.SWI.army.size"
+          ],
+          45
+        ],
+        "requires": [
+          "federal_state"
+        ],
+        "hint": "Dufour organiza; os cantões pagam."
+      },
+      {
+        "id": "savoy",
+        "title": "O Chablais genebrino",
+        "description": "A Saboia setentrional une-se à Suíça.",
+        "condition": [
+          "owns",
+          "SWI",
+          "PROV_SAVOY"
+        ],
+        "requires": [
+          "militia"
+        ],
+        "hint": "Um congresso que discuta a cessão da Saboia — como em 1860."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "FRA"
+      ],
+      "expand": 0.25,
+      "industrialize": 0.4,
+      "reform": 0.4,
+      "riskTolerance": 0.25
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA",
+      "SAR"
+    ],
+    "targets": [
+      "PROV_SAVOY"
+    ]
+  }
+]
