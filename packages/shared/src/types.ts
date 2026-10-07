@@ -583,7 +583,11 @@ export type DiploActionKind =
   | 'propose_peace'
   | 'join_war'
   | 'buy_province'
-  | 'request_independence';
+  | 'request_independence'
+  /** negotiated integration: params.level confederation | personal_union | annex; params.terms title | plebiscite */
+  | 'integrate'
+  /** open agenda: params.package = { asks: { action, params }[] } framed from the player's own words */
+  | 'open_agenda';
 
 export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
 export interface Front {

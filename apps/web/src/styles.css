@@ -3210,3 +3210,7 @@ fieldset.models .field-row {
 .saved-games li { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 0; border-top: 1px solid var(--rule); }
 .saved-games li:last-child { border-bottom: 1px solid var(--rule); }
 .saved-games .sg-what { min-width: 0; overflow-wrap: anywhere; }
+.agenda-card { border: 1px dashed var(--gilt); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.agenda-card.on { border-style: solid; }
+.agenda-card ul { list-style: none; margin: 4px 0; padding: 0; }
+.agenda-card li { padding: 2px 0; }

@@ -91,6 +91,22 @@ export const DEFAULT_BALANCE = {
     customsUnionNationalism: 6,
     unionPartnerRelation: 60,
   },
+  /** negotiated integration and the open audience agenda (docs/DECISIONS.md "Integração negociada") */
+  integration: {
+    confederationT: 55,
+    personalUnionT: 70,
+    annexT: 85,
+    /** national movement strength that makes annexation discussable without a prior union or confederation */
+    annexNationalism: 40,
+    plebisciteBase: 0.35,
+    plebisciteRetryMonths: 36,
+    /** weight of the great powers' displeasure (fear in the minor, resentment in the powers) by level */
+    gpWeightConfederation: 0.5,
+    gpWeightPersonalUnion: 0.75,
+    gpWeightAnnex: 1,
+    packageT: 50,
+    packageExtraAsk: 5,
+  },
   congress: { leakChance: 0.5, cohesionFail: 15 },
   effectCaps: { relations: 20, stability: 20, legitimacy: 20, convert: 0.15, movementStrength: 25 },
   anachronisms: [

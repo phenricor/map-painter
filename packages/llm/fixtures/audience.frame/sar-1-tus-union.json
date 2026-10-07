@@ -1,0 +1,14 @@
+{
+  "model": "claude-haiku-4-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "valid",
+  "request": {
+    "context": { "player": "SAR", "playerName": "Sardenha-Piemonte", "target": "TUS", "targetName": "Toscana" },
+    "message": "Creio que somos uma nação só, a nação italiana. Precisamos nos unir em um só país."
+  },
+  "response": {
+    "summary": "Sardenha-Piemonte propõe à Toscana a união num só Estado, com a palavra final dada ao povo toscano em plebiscito.",
+    "asks": [{ "action": "integrate", "level": "annex", "terms": "plebiscite" }]
+  }
+}

@@ -10,6 +10,8 @@ import { hashState } from './state/hash';
 import * as V from './views';
 import { audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { TREATY_PT } from './rules/describe';
+import { agendaMenu, agendaPreview, askLabelPt, packageAsks } from './systems/agenda';
+import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
 import type { Concession, DiploActionKind } from '@mp/shared';
 import { acceptance, provincePrice } from './systems/diplomacy';
 import { compileCondition, DslError } from './rules/compile';
@@ -216,6 +218,25 @@ export class GameHost {
   audienceTopics(target: StateId) {
     return audienceTopics(new Ctx(this.state), target);
   }
+  /** Integration agenda: each level (and annexation terms) with its verdict, cost and the powers that would mind. */
+  integrationOptions(target: StateId) {
+    const ctx = new Ctx(this.state);
+    const me = this.state.meta.playerState;
+    const levels = INTEGRATION_LEVELS.map((level) => {
+      const terms = level === 'annex' ? (['plebiscite', 'title'] as const).map((t) => ({ terms: t, ...pick(acceptance(ctx, me, target, 'integrate', { level, terms: t })) })) : undefined;
+      const a = acceptance(ctx, me, target, 'integrate', { level, terms: 'plebiscite' });
+      return { level, label: INTEGRATION_PT[level], ...pick(a), ok: terms ? terms.some((t) => t.ok) : !a.impossible, terms };
+    });
+    return { levels, cost: abdicationCost(ctx, target), concerns: powerConcerns(ctx, me, target) };
+  }
+  /** Open agenda: the state of every possible ask with `target`, for the framing prompt. */
+  agendaMenu(target: StateId) {
+    return agendaMenu(new Ctx(this.state), this.state.meta.playerState, target);
+  }
+  /** Open agenda: the framed asks as package params, with the engine's verdict on each and on the whole. */
+  agendaPreview(target: StateId, asks: { action: string; province?: string; price?: number; level?: string; terms?: string }[]) {
+    return agendaPreview(new Ctx(this.state), this.state.meta.playerState, target, asks);
+  }
   /** Each ask on its own: what it is worth, or why it cannot be given. */
   concessionsCheck(target: StateId, concessions: Concession[]) {
     return concessionsCheck(new Ctx(this.state), target, concessions);
@@ -245,7 +266,11 @@ export class GameHost {
         ? `: ${s.provinces[pid]?.name ?? pid} por ${params.price ?? '?'} (preço de referência ${provincePrice(ctx, pid)})`
         : topic === 'request_independence'
           ? `${params.price ? ` mediante indenização de ${params.price}` : ''}`
-          : '';
+          : topic === 'integrate'
+            ? `: ${askLabelPt(ctx, { action: 'integrate', params })}`
+            : topic === 'open_agenda'
+              ? `: ${packageAsks(params).map((a) => askLabelPt(ctx, a)).join(' + ') || 'a definir'}`
+              : '';
     const amb = s.ambitions.ai[target];
     const att = attitude(ctx, target, player);
     return {
@@ -328,3 +353,8 @@ function tiesBetween(ctx: Ctx, a: StateId, b: StateId): string[] {
   if (ctx.atWarWith(a, b)) out.push('em guerra entre si');
   return [...new Set(out)];
 }
+
+function pick(a: { S: number; T: number; impossible?: boolean; reason?: string }) {
+  return { S: a.S, T: a.T, ok: !a.impossible, reason: a.impossible ? a.reason : undefined };
+}
+

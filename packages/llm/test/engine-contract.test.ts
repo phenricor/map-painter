@@ -1,7 +1,7 @@
 // Fixtures → engine (docs/09 § 3). The LLM only proposes; the engine validates, rejects, falls back.
 import { describe, expect, it } from 'vitest';
 import { Ctx, validateProposal, signature, type GameHost } from '@mp/engine';
-import { AmbitionDraftSchema, AudienceReplySchema, DirectorProposalSchema, draftToAmbition, parseJsonOutput, parseOutput, type AmbitionDraft } from '../src';
+import { AgendaFrameSchema, AmbitionDraftSchema, AudienceReplySchema, DirectorProposalSchema, draftToAmbition, parseJsonOutput, parseOutput, type AmbitionDraft } from '../src';
 import type { CompileContext } from '../src/prompts/compile';
 import { byFn, fx, newHost } from './helpers';
 
@@ -188,5 +188,23 @@ describe('chronicle fixture → engine', () => {
     const prose = (fx('chronicle.chapter', 'sar-1840').response as { prose: string }).prose;
     expect(h.act({ type: 'chronicle.prose', year, prose }).ok).toBe(true);
     expect(h.state.chronicle.find((e) => e.kind === 'chapter' && e.date.year === year)?.prose).toBe(prose);
+  });
+});
+
+describe('open agenda fixtures → engine', () => {
+  it('the framed asks become a package the engine judges: an unready annexation is refused with its reason, a league is negotiable', () => {
+    const h = newHost('SAR');
+    const union = AgendaFrameSchema.parse(fx('audience.frame', 'sar-1-tus-union').response);
+    const p1 = h.agendaPreview('TUS', union.asks);
+    expect(p1.items[0].label).toMatch(/Anexação consentida/);
+    expect(p1.impossible).toBe(true);
+    expect(p1.reason).toMatch(/laço prévio/);
+    const league = AgendaFrameSchema.parse(fx('audience.frame', 'sar-2-league').response);
+    const p2 = h.agendaPreview('TUS', league.asks);
+    expect(p2.items.map((i) => i.ok)).toEqual([true, true]);
+    expect(p2.impossible).toBe(false);
+    expect(p2.params.package.asks).toHaveLength(2);
+    expect(league.featureRequest?.summary).toBeTruthy();
+    expect(h.agendaMenu('TUS')).toMatch(/integrate level=annex terms=plebiscite/);
   });
 });

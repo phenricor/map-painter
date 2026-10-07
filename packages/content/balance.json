@@ -19,5 +19,15 @@
   },
   "politics": {
     "revoltChancePerMonth": 0.09
+  },
+  "integration": {
+    "confederationT": 55,
+    "personalUnionT": 70,
+    "annexT": 85,
+    "annexNationalism": 40,
+    "plebisciteBase": 0.35,
+    "plebisciteRetryMonths": 36,
+    "packageT": 50,
+    "packageExtraAsk": 5
   }
 }

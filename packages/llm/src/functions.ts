@@ -5,9 +5,10 @@ import type { Ambition, Milestone, Theme } from '@mp/shared';
 import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type Effort, type LlmBackend } from './client';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
+import { buildAgendaFramePrompt } from './prompts/agenda';
 import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
 import { buildCompilePrompt, type CompileContext } from './prompts/compile';
 import { buildDirectorPrompt } from './prompts/director';
@@ -28,6 +29,7 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'director.retcon': { effort: 'high', thinking: true, maxTokens: 12000 },
   'director.intervene': { effort: 'high', thinking: true, maxTokens: 14000 },
   audience: { effort: 'medium', thinking: false, maxTokens: 2000 },
+  'audience.frame': { effort: 'low', thinking: false, maxTokens: 1500 },
   'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000 },
 };
 
@@ -129,6 +131,12 @@ export async function audienceReply(backend: LlmBackend, input: AudienceInput, m
   if (!input?.context?.target || typeof input.message !== 'string' || !input.message.trim()) throw new LlmCallError('schema', 'audiência sem contexto ou mensagem', 400);
   const prompt = buildAudiencePrompt(input);
   return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta);
+}
+
+/** Open agenda: frames the player's words as a package of asks. A quick classification (routine model). */
+export async function audienceFrame(backend: LlmBackend, input: { context: AudienceContext; message: string; menu: string; model?: string }, meta: Meta = {}): Promise<FnResult<AgendaFrame>> {
+  if (!input?.context?.target || typeof input.message !== 'string' || !input.message.trim()) throw new LlmCallError('schema', 'pauta aberta sem contexto ou mensagem', 400);
+  return runStructured(backend, 'audience.frame', buildAgendaFramePrompt({ ...input, menu: String(input.menu ?? '') }), AgendaFrameSchema, pickModel(input.model), meta);
 }
 
 // ------------------------------------------------------------------ chronicle

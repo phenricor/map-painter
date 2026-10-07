@@ -1,0 +1,15 @@
+{
+  "model": "claude-haiku-4-5",
+  "recordedAt": "2026-10-07T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record",
+  "expect": "valid",
+  "request": {
+    "context": { "player": "SAR", "playerName": "Sardenha-Piemonte", "target": "TUS", "targetName": "Toscana" },
+    "message": "Proponho uma liga italiana: alfândegas comuns e uma defesa em comum contra a Áustria, e que o nosso correio chegue a Florença em um dia."
+  },
+  "response": {
+    "summary": "Sardenha-Piemonte propõe à Toscana uma confederação italiana com união aduaneira.",
+    "asks": [{ "action": "integrate", "level": "confederation" }, { "action": "customs_union" }],
+    "featureRequest": { "summary": "Acordos postais e de comunicações entre Estados", "detail": "O jogador quis incluir um serviço de correio rápido entre capitais na negociação; o jogo não tem acordos de comunicações." }
+  }
+}

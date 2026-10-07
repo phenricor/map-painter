@@ -9,6 +9,9 @@ import { transferProvince } from './territory';
 import { joinWar, sideOf } from './war';
 import { evaluate } from '../rules/evaluate';
 import { TREATY_PT } from '../rules/describe';
+import { INTEGRATION_LEVELS } from './integration';
+import { packageAsks } from './agenda';
+import { DIPLO_ACTION_PT } from '../views';
 import type { ActionResult } from '../tick';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -44,7 +47,7 @@ export function interlocutors(ctx: Ctx, target: StateId): CharacterId[] {
 }
 
 /** Audience agendas, in menu order. */
-export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence'];
+export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate', 'open_agenda'];
 
 /** Pure: which agendas make sense with `target` now, and why the others do not. Independence only for a vassal. */
 export function audienceTopics(ctx: Ctx, target: StateId): { id: DiploActionKind; ok: boolean; reason?: string }[] {
@@ -54,6 +57,13 @@ export function audienceTopics(ctx: Ctx, target: StateId): { id: DiploActionKind
     if (t === 'buy_province') {
       const any = ctx.provincesOf(target).some((p) => !cessionBlockedFor(ctx, target, p));
       return any ? { id: t, ok: true } : { id: t, ok: false, reason: 'Nenhuma província negociável.' };
+    }
+    // the open agenda is framed later, from the player's own words
+    if (t === 'open_agenda') return { id: t, ok: true };
+    // integration is open when at least one level can be discussed
+    if (t === 'integrate') {
+      const accs = INTEGRATION_LEVELS.map((level) => acceptance(ctx, ctx.player, target, t, { level, terms: 'plebiscite' }));
+      return accs.some((a) => !a.impossible) ? { id: t, ok: true } : { id: t, ok: false, reason: accs[0].reason ?? 'Inegociável.' };
     }
     const acc = acceptance(ctx, ctx.player, target, t);
     return acc.impossible ? { id: t, ok: false, reason: acc.reason ?? 'Inegociável.' } : { id: t, ok: true };
@@ -125,7 +135,7 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
     remember(ctx, ch.id, {
       date: { ...ctx.date },
       kind: 'audience',
-      summary: `Audiência com ${ctx.stateName(ctx.player)} sobre ${a.topic}${delta > 0 ? ': saiu inclinado' : delta < 0 ? ': saiu irritado' : ''}.`,
+      summary: `Audiência com ${ctx.stateName(ctx.player)} sobre ${(DIPLO_ACTION_PT[a.topic] ?? a.topic).toLowerCase()}${delta > 0 ? ': saiu inclinado' : delta < 0 ? ': saiu irritado' : ''}.`,
       sentiment: delta >= 6 ? 2 : delta > 0 ? 1 : delta <= -6 ? -2 : delta < 0 ? -1 : 0,
       withState: ctx.player,
     });
@@ -164,6 +174,14 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
 
 /** Executes an audience topic once agreed. join_war needs the war machinery, the rest is ordinary diplomacy. */
 export function concludeTopic(ctx: Ctx, target: StateId, topic: DiploActionKind, params: Record<string, unknown>): string {
+  if (topic === 'open_agenda') {
+    const out: string[] = [];
+    for (const a of packageAsks(params)) {
+      if (!ctx.exists(target)) break; // an annexation ends the package
+      out.push(concludeTopic(ctx, target, a.action, a.params ?? {}));
+    }
+    return out.join(' ');
+  }
   if (topic === 'join_war') {
     const w = ctx.warsOf(ctx.player).find((x) => !sideOf(x, target));
     if (!w) return 'Não há guerra em curso para a qual chamá-lo.';
