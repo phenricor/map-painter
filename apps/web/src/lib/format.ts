@@ -80,7 +80,7 @@ const KEY_PT: Record<string, string> = {
   isolada: 'Isolada (ilha ou enclave)',
   agitacao: 'Povo que quer sair',
   financas: 'Aperto financeiro',
-  guerra: 'Vendedor em guerra',
+  vendedor_em_guerra: 'Vendedor em guerra',
   exposta: 'Exposta a um rival',
 };
 export function keyPt(k: string): string {

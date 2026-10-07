@@ -358,7 +358,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       if (B.treasury < B.income * 2) money += c.emptyTreasury;
       if (B.flags.restructuring !== undefined && ctx.turn - Number(B.flags.restructuring) < 36) money += c.bankrupt; // recent bankruptcy
       if (money) parts.financas = money;
-      if (ctx.atWar(to)) parts.guerra = c.atWar;
+      if (ctx.atWar(to)) parts.vendedor_em_guerra = c.atWar;
       const exposed = ctx.adjacency(pid!).some((n) => {
         const o = ctx.s.provinces[n]?.owner;
         return o && o !== to && o !== from && ctx.relation(to, o) < -30;

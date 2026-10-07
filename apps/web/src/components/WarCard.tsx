@@ -144,8 +144,10 @@ function PeaceBox({ war }: { war: WarV }) {
   const [to, setTo] = useState<Record<string, string>>({});
   const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string } } | null>(null);
   const pickKey = Object.keys(pick).sort().join(',') + JSON.stringify(to) + mode;
+  // a member cannot keep land it cannot hold: by default such a province goes to the side leader
+  const defTo = (pid: string) => (opt && !opt.isLeader && !opt.provinces.find((p) => p.id === pid)?.holdable ? opt.leader.id : me);
   useEffect(() => {
-    const ts = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: mode === 'separate' ? me : (to[t.province] ?? me) } : t));
+    const ts = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: mode === 'separate' ? me : (to[t.province] ?? defTo(t.province)) } : t));
     if (!ts.length) return setVerdict(null);
     g.engine.peacePreview(war.id, ts, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy } : null));
   }, [pickKey, g.rev]);
@@ -161,7 +163,7 @@ function PeaceBox({ war }: { war: WarV }) {
     if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
     return 0;
   };
-  const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? me) } : t));
+  const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? defTo(t.province)) } : t));
   // in a separate peace the indemnity is scaled by the member's weight, like its budget
   const total = terms.reduce((a, t) => a + (separate && t.kind === 'indemnity' ? Math.round(costOf(t) * opt.share) : costOf(t)), 0);
   const budget = Math.max(0, separate ? opt.separateBudget : opt.budget);
@@ -276,8 +278,8 @@ function PeaceBox({ war }: { war: WarV }) {
                     {p.name}
                     {opt.enemies.length > 1 && <span className="small quiet"> ({p.ownerName})</span>}
                     {!separate && opt.side.length > 1 && has({ kind: 'province', province: p.id, to: me }) && (
-                      <select className="term-to" value={to[p.id] ?? me} onClick={(e) => e.stopPropagation()} onChange={(e) => setTo((x) => ({ ...x, [p.id]: e.target.value }))} aria-label={`Quem recebe ${p.name}`}>
-                        {opt.side.map((m) => (
+                      <select className="term-to" value={to[p.id] ?? defTo(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setTo((x) => ({ ...x, [p.id]: e.target.value }))} aria-label={`Quem recebe ${p.name}`}>
+                        {opt.side.filter((m) => m.id !== me || p.holdable || opt.isLeader).map((m) => (
                           <option key={m.id} value={m.id}>
                             para {m.id === me ? 'você' : m.name}
                           </option>
@@ -286,7 +288,8 @@ function PeaceBox({ war }: { war: WarV }) {
                     )}
                   </>,
                   p.cost,
-                  [p.occupied ? 'ocupada' : 'não ocupada', p.capital ? 'capital' : '', p.claim ? 'reivindicada' : '', p.border && !p.occupied ? 'fronteira' : ''].filter(Boolean).join(', '),
+                  [p.occupied ? 'ocupada' : 'não ocupada', p.capital ? 'capital' : '', p.claim ? 'reivindicada' : '', p.border && !p.occupied ? 'fronteira' : '', !p.holdable && !opt.isLeader ? 'longe demais para você manter' : ''].filter(Boolean).join(', '),
+                  separate && !p.holdable,
                 ),
               )}
             </ul>

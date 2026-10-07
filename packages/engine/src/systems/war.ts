@@ -869,6 +869,24 @@ function winnerSet0(w: StateId[]): Set<StateId> {
   return new Set(w);
 }
 
+/**
+ * Can `to` plausibly hold this province after the peace? It borders it, it is a core of `to`, or both are on the
+ * coast (an island, an overseas port). Allies do not take a desert oasis they happened to occupy.
+ */
+export function canHold(ctx: Ctx, pid: string, to: StateId): boolean {
+  const p = ctx.s.provinces[pid];
+  if (!p) return false;
+  if (p.cores.includes(to)) return true;
+  if (ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === to)) return true;
+  return !!p.port && ctx.provincesOf(to).some((x) => ctx.s.provinces[x].port);
+}
+
+/** Who receives an occupied province: its occupier when that one can hold it, otherwise the side leader. */
+function recipient(ctx: Ctx, pid: string, winner: StateId): StateId {
+  const c = ctx.s.provinces[pid]?.controller;
+  return c && c !== winner && canHold(ctx, pid, c) ? c : winner;
+}
+
 export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget: number): PeaceTerm[] {
   const winner = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
   const loserSide = winnerSide === 'att' ? w.defenders : w.attackers;
@@ -885,7 +903,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   // colonial/insurgent wars: the winner keeps everything it holds
   if (loserSide.every((l) => ctx.s.states[l]?.tier === 'insurgent')) {
     const held = sortedIds(ctx.s.provinces).filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet0(winners).has(ctx.s.provinces[p].controller));
-    if (held.length) return held.map((p) => ({ kind: 'province', province: p, to: ctx.s.provinces[p].controller }) as PeaceTerm);
+    if (held.length) return held.map((p) => ({ kind: 'province', province: p, to: recipient(ctx, p, winner) }) as PeaceTerm);
   }
   // liberation of oppressed nations by the victor (docs/03 § 5.5): Balkan independence, Polish or Italian causes
   const ws = ctx.s.states[winner];
@@ -938,7 +956,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
     const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner) || ctx.s.worldFlags[`scramble:${winner}:${p.owner}`] !== undefined;
     // unrelated provinces only when the war was decisive (they are expensive to hold)
     if (!rel && budget < 40) continue;
-    const t: PeaceTerm = { kind: 'province', province: p.id, to: p.controller };
+    const t: PeaceTerm = { kind: 'province', province: p.id, to: recipient(ctx, p.id, winner) };
     const cst = termCost(ctx, t);
     if (spent + cst > budget) continue;
     terms.push(t);
@@ -1074,7 +1092,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'province': {
         const p = ctx.s.provinces[t.province];
         if (p && losers.includes(p.owner)) {
-          const to = winners.includes(t.to) ? t.to : wl;
+          // the named ally only if it can hold the province (the leader always takes the leftovers)
+          const to = winners.includes(t.to) && (t.to === wl || canHold(ctx, t.province, t.to)) ? t.to : wl;
           transferProvince(ctx, t.province, to);
           transferred.push(p.name);
           if (!p.cores.includes(to)) {
@@ -1247,7 +1266,8 @@ export interface PeaceOptions {
   budget: number;
   score: number;
   enemies: { id: StateId; name: string }[];
-  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; cost: number }[];
+  /** holdable: the proposer can keep it (border, core or coast); otherwise only the side leader may take it */
+  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; holdable: boolean; cost: number }[];
   indemnity?: { cost: number; amount: number };
   humiliate?: { cost: number; prestige: number };
   vassalize?: { cost: number };
@@ -1288,6 +1308,7 @@ function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t
       if (!p || !enemies.includes(p.owner)) return `${ctx.provinceName(t.province)} não pertence ao inimigo`;
       if (ctx.s.states[p.owner]?.flags.rebel) return 'rebeldes não cedem terras';
       if (t.to && !(side === 'att' ? w.attackers : w.defenders).includes(t.to)) return `${ctx.stateName(t.to)} não está do seu lado`;
+      if (t.to && t.to !== sideLeader(w, side) && !canHold(ctx, t.province, t.to)) return `${ctx.provinceName(t.province)} fica longe demais de ${ctx.stateName(t.to)}: sem fronteira, núcleo ou litoral para mantê-la`;
       return null;
     }
     case 'vassalize': {
@@ -1335,6 +1356,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
         capital: p.capitalOf === e,
         claim: p.cores.includes(proposer) || claimed.has(pid),
         border: ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === proposer),
+        holdable: canHold(ctx, pid, proposer),
         cost: proposalTermCost(ctx, w, side, t),
       });
     }

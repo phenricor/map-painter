@@ -206,3 +206,21 @@ describe('coalition peace and separate peace', () => {
     expect(host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'white_peace' }], mode: 'separate' }).text).toMatch(/lidera/);
   });
 });
+
+describe('spoils go to whoever can hold them', () => {
+  it('an ally that cannot hold a province (no border, core or coast) does not get it: the leader does', async () => {
+    const { concludePeace, canHold } = await import('../src/systems/war');
+    const { host, ctx, w } = coalitionWar();
+    // an inland Austrian province far from Sardinia (no border, no Sardinian core, no coast)
+    const far = Object.values(host.state.provinces).find((p) => p.owner === 'AUS' && !p.port && !p.capitalOf && !canHold(ctx, p.id, 'SAR'))!;
+    expect(far).toBeDefined();
+    far.controller = 'SAR';
+    // the player's own proposal is refused with the reason
+    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: far.id, to: 'SAR' }, { kind: 'indemnity' }, { kind: 'humiliate' }] });
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/longe demais/);
+    // and whatever path reaches the peace, the far province ends with the leader
+    concludePeace(ctx, w, [{ kind: 'province', province: far.id, to: 'SAR' }], 'att');
+    expect(host.state.provinces[far.id].owner).toBe('FRA');
+  });
+});
