@@ -1,0 +1,322 @@
+// DSL compiler/validator (docs/04-director.md § 7). Pure functions; no state mutation.
+import { CONDITIONS, EFFECTS, VALUE_PATHS, TRAITS } from '@mp/shared';
+import type { ArgKind } from '@mp/shared';
+import {
+  CHARACTER_ROLES,
+  ERAS,
+  GOVERNMENTS,
+  IDEOLOGIES,
+  MOVEMENT_GOALS,
+  MOVEMENT_KINDS,
+  REFORM_IDS,
+  TECH_AREAS,
+  TIERS,
+  TREATY_TYPES,
+} from '@mp/shared';
+
+/** Sets of valid ids the compiler checks references against. */
+export interface WorldIndex {
+  states: Set<string>;
+  provinces: Set<string>;
+  characters: Set<string>;
+  movements: Set<string>;
+  nations: Set<string>;
+  cultures: Set<string>;
+  religions: Set<string>;
+  colonies: Set<string>;
+  externalPowers: Set<string>;
+  events: Set<string>;
+  /** province alias → real id */
+  provinceAliases?: Record<string, string>;
+}
+
+export interface CompileOptions {
+  /** milestones forbid `random` */
+  forbidRandom?: boolean;
+  /** director proposals forbid some effects */
+  director?: boolean;
+  /** allow `$THIS`, `$PLAYER`, `$FROM` placeholders */
+  allowPlaceholders?: boolean;
+  /** ids created earlier in the same proposal (character.spawn), accepted as valid characters */
+  extraCharacters?: Set<string>;
+  extraMovements?: Set<string>;
+  /** enforce effect caps (director) */
+  enforceCaps?: boolean;
+}
+
+export class DslError extends Error {
+  constructor(
+    message: string,
+    public code: string,
+  ) {
+    super(message);
+  }
+}
+
+const PLACEHOLDERS = new Set(['$THIS', '$PLAYER', '$FROM', '$TARGET', '$PROVINCE', '$ANTAGONIST', '$CHARACTER', '$MOVEMENT', '$ALLY', '$RIVAL']);
+const CB_TYPES = new Set([
+  'core',
+  'fabricated',
+  'ally_protection',
+  'liberation',
+  'humiliation',
+  'counter_revolution',
+  'succession',
+  'treaty_violation',
+  'revanche',
+  'containment',
+  'red_line',
+  'director',
+]);
+const WAR_GOALS = new Set(['conquer', 'liberate', 'vassalize', 'humiliate', 'independence', 'regime', 'unify', 'contain']);
+
+function levenshtein(a: string, b: string): number {
+  const m = a.length;
+  const n = b.length;
+  const dp: number[] = new Array(n + 1);
+  for (let j = 0; j <= n; j++) dp[j] = j;
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = Math.min(dp[j] + 1, dp[j - 1] + 1, prev + (a[i - 1] === b[j - 1] ? 0 : 1));
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
+
+function suggest(id: string, set: Set<string>): string {
+  let best = '';
+  let bestD = Infinity;
+  for (const s of set) {
+    const d = levenshtein(id, s);
+    if (d < bestD) {
+      bestD = d;
+      best = s;
+    }
+  }
+  return best && bestD <= Math.max(3, id.length / 3) ? `; did you mean ${best}?` : '';
+}
+
+function checkId(kind: string, id: unknown, set: Set<string>, opts: CompileOptions, idx?: WorldIndex): void {
+  if (typeof id !== 'string') throw new DslError(`${kind} id must be a string, got ${JSON.stringify(id)}`, 'bad_arg');
+  if (opts.allowPlaceholders && PLACEHOLDERS.has(id)) return;
+  if (kind === 'Province' && idx?.provinceAliases && idx.provinceAliases[id]) return;
+  if (!set.has(id)) throw new DslError(`${kind} ${id} not found${suggest(id, set)}`, 'unknown_id');
+}
+
+function checkEnum(kind: string, v: unknown, values: readonly string[]): void {
+  if (typeof v !== 'string' || !values.includes(v))
+    throw new DslError(`${kind} must be one of ${values.join(', ')}; got ${JSON.stringify(v)}`, 'bad_enum');
+}
+
+function checkNumber(v: unknown, what: string): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) throw new DslError(`${what} must be a number, got ${JSON.stringify(v)}`, 'bad_arg');
+  return v;
+}
+
+export function checkValuePath(path: unknown, idx: WorldIndex, opts: CompileOptions): void {
+  if (typeof path !== 'string') throw new DslError('get path must be a string', 'bad_path');
+  const parts = path.split('.');
+  const scope = parts[0];
+  if (scope === 'world') {
+    if (!(VALUE_PATHS.world as readonly string[]).includes(parts.slice(1).join('.')))
+      throw new DslError(`Unknown world path ${path}`, 'bad_path');
+    return;
+  }
+  if (scope === 'state') {
+    checkId('State', parts[1], idx.states, opts, idx);
+    const field = parts.slice(2).join('.');
+    if (!(VALUE_PATHS.state as readonly string[]).includes(field))
+      throw new DslError(`Unknown state field ${field} in ${path}; allowed: ${VALUE_PATHS.state.join(', ')}`, 'bad_path');
+    return;
+  }
+  if (scope === 'province') {
+    checkId('Province', parts[1], idx.provinces, opts, idx);
+    const field = parts.slice(2).join('.');
+    if (!(VALUE_PATHS.province as readonly string[]).includes(field))
+      throw new DslError(`Unknown province field ${field} in ${path}`, 'bad_path');
+    return;
+  }
+  if (scope === 'diplomacy' && parts[1] === 'relations') {
+    const [a, b] = (parts[2] ?? '').split(':');
+    checkId('State', a, idx.states, opts, idx);
+    checkId('State', b, idx.states, opts, idx);
+    return;
+  }
+  throw new DslError(`Unknown path ${path}`, 'bad_path');
+}
+
+function checkValue(v: unknown, idx: WorldIndex, opts: CompileOptions): void {
+  if (typeof v === 'number' || typeof v === 'string') return;
+  if (Array.isArray(v) && v[0] === 'get' && v.length === 2) return checkValuePath(v[1], idx, opts);
+  throw new DslError(`Invalid value ${JSON.stringify(v)}`, 'bad_value');
+}
+
+function checkArg(kind: ArgKind, v: unknown, idx: WorldIndex, opts: CompileOptions): void {
+  switch (kind) {
+    case 'state':
+      return checkId('State', v, idx.states, opts, idx);
+    case 'states':
+      if (!Array.isArray(v)) throw new DslError('expected array of states', 'bad_arg');
+      v.forEach((x) => checkId('State', x, idx.states, opts, idx));
+      return;
+    case 'province':
+      return checkId('Province', v, idx.provinces, opts, idx);
+    case 'provinces':
+      if (!Array.isArray(v) || v.length === 0) throw new DslError('expected non-empty array of provinces', 'bad_arg');
+      v.forEach((x) => checkId('Province', x, idx.provinces, opts, idx));
+      return;
+    case 'nation':
+      return checkId('Nation', v, idx.nations, opts, idx);
+    case 'religion':
+      return checkId('Religion', v, idx.religions, opts, idx);
+    case 'culture':
+      return checkId('Culture', v, idx.cultures, opts, idx);
+    case 'cultureOrNull':
+      if (v === null) return;
+      return checkId('Culture', v, idx.cultures, opts, idx);
+    case 'government':
+      return checkEnum('Government', v, GOVERNMENTS);
+    case 'ideology':
+      return checkEnum('Ideology', v, IDEOLOGIES);
+    case 'reform':
+      return checkEnum('Reform', v, REFORM_IDS);
+    case 'number':
+      checkNumber(v, 'argument');
+      return;
+    case 'string':
+      if (typeof v !== 'string') throw new DslError(`expected string, got ${JSON.stringify(v)}`, 'bad_arg');
+      return;
+    case 'value':
+      return checkValue(v, idx, opts);
+    case 'treatyType':
+      return checkEnum('Treaty type', v, TREATY_TYPES);
+    case 'tier':
+      return checkEnum('Tier', v, TIERS);
+    case 'movementKind':
+      return checkEnum('Movement kind', v, MOVEMENT_KINDS);
+    case 'movement': {
+      const set = opts.extraMovements ? new Set([...idx.movements, ...opts.extraMovements]) : idx.movements;
+      return checkId('Movement', v, set, opts, idx);
+    }
+    case 'goal':
+      return checkEnum('Movement goal', v, MOVEMENT_GOALS);
+    case 'character': {
+      const set = opts.extraCharacters ? new Set([...idx.characters, ...opts.extraCharacters]) : idx.characters;
+      return checkId('Character', v, set, opts, idx);
+    }
+    case 'role':
+      return checkEnum('Role', v, CHARACTER_ROLES);
+    case 'trait':
+      return checkEnum('Trait', v, TRAITS as unknown as string[]);
+    case 'yearMonth':
+      if (typeof v !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(v)) throw new DslError(`expected YYYY-MM, got ${JSON.stringify(v)}`, 'bad_arg');
+      return;
+    case 'era':
+      return checkEnum('Era', v, ERAS.map((e) => e.id));
+    case 'techArea':
+      return checkEnum('Tech area', v, TECH_AREAS);
+    case 'colony':
+      return checkId('Colony', v, idx.colonies, opts, idx);
+    case 'externalPower':
+      return checkId('External power', v, idx.externalPowers, opts, idx);
+    case 'addRemove':
+      return checkEnum('add/remove', v, ['add', 'remove']);
+    case 'cbType':
+      if (typeof v !== 'string' || !CB_TYPES.has(v)) throw new DslError(`Unknown CB type ${JSON.stringify(v)}`, 'bad_enum');
+      return;
+    case 'warGoal':
+      if (typeof v !== 'string' || !WAR_GOALS.has(v)) throw new DslError(`Unknown war goal ${JSON.stringify(v)}`, 'bad_enum');
+      return;
+    case 'eventId':
+      return checkId('Event', v, idx.events, opts, idx);
+    case 'object':
+      if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new DslError('expected object', 'bad_arg');
+      return;
+    case 'cond':
+      return compileCondition(v, idx, opts);
+    case 'conds':
+    case 'any':
+      return;
+  }
+}
+
+/** Validates a condition. Throws DslError with a readable message. */
+export function compileCondition(c: unknown, idx: WorldIndex, opts: CompileOptions = {}): void {
+  if (!Array.isArray(c) || c.length === 0 || typeof c[0] !== 'string')
+    throw new DslError(`Condition must be a non-empty array starting with an operator; got ${JSON.stringify(c)}`, 'bad_shape');
+  const [op, ...args] = c as [string, ...unknown[]];
+  const def = CONDITIONS[op];
+  if (!def) throw new DslError(`Unknown condition operator "${op}"`, 'unknown_op');
+  if (op === 'random' && opts.forbidRandom) throw new DslError('random is forbidden in milestones', 'random_forbidden');
+  if (op === 'and' || op === 'or') {
+    if (args.length === 0) throw new DslError(`${op} needs at least one argument`, 'bad_arity');
+    args.forEach((a) => compileCondition(a, idx, opts));
+    return;
+  }
+  if (args.length !== def.args.length)
+    throw new DslError(`${op} expects ${def.args.length} arguments (${def.args.join(', ')}), got ${args.length}`, 'bad_arity');
+  def.args.forEach((k, i) => checkArg(k, args[i], idx, opts));
+  if (op === 'random') {
+    const p = args[0] as number;
+    if (p < 0 || p > 1) throw new DslError('random probability must be within 0..1', 'bad_arg');
+  }
+}
+
+const STATE_SCOPED = (name: string) => name.startsWith('state.');
+
+/** Validates an effect. Returns its budget weight. */
+export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions = {}): number {
+  if (!Array.isArray(e) || e.length === 0 || typeof e[0] !== 'string')
+    throw new DslError(`Effect must be a non-empty array starting with its name; got ${JSON.stringify(e)}`, 'bad_shape');
+  const [name, ...args] = e as [string, ...unknown[]];
+  const def = EFFECTS[name];
+  if (!def) throw new DslError(`Unknown effect "${name}"`, 'unknown_effect');
+  if (opts.director && def.directorForbidden) throw new DslError(`Effect ${name} is forbidden to the Director`, 'forbidden_effect');
+  if (name === 'as') {
+    if (args.length < 2) throw new DslError('as needs a state and at least one effect', 'bad_arity');
+    checkArg('state', args[0], idx, opts);
+    let w = 0;
+    for (const inner of args.slice(1)) {
+      if (!Array.isArray(inner) || typeof inner[0] !== 'string' || !STATE_SCOPED(inner[0]))
+        throw new DslError('as only wraps state.* effects', 'bad_shape');
+      w += compileEffect(inner, idx, opts);
+    }
+    return w;
+  }
+  if (args.length !== def.args.length)
+    throw new DslError(`${name} expects ${def.args.length} arguments (${def.args.join(', ')}), got ${args.length}`, 'bad_arity');
+  def.args.forEach((k, i) => checkArg(k, args[i], idx, opts));
+  if (name === 'diplo.declareWar' && opts.director && args[1] === '$PLAYER')
+    throw new DslError('Director cannot declare war on the player', 'forbidden_effect');
+  // magnitude for weight and caps: last numeric arg
+  const numeric = args.filter((a) => typeof a === 'number') as number[];
+  const magnitude = numeric.length ? Math.abs(numeric[numeric.length - 1]) : 1;
+  if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap + 1e-9)
+    throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap}`, 'cap_exceeded');
+  if (name === 'character.spawn') {
+    const spec = args[0] as Record<string, unknown>;
+    if (typeof spec.id !== 'string' || !/^CHAR_[A-Z0-9_]+$/.test(spec.id))
+      throw new DslError('character.spawn needs id CHAR_*', 'bad_arg');
+    checkId('State', spec.state, idx.states, opts, idx);
+    if (spec.role !== undefined) checkEnum('Role', spec.role, CHARACTER_ROLES);
+    if (typeof spec.name !== 'string') throw new DslError('character.spawn needs name', 'bad_arg');
+  }
+  const flat = ['state.treasury', 'state.armySize', 'state.loan'].includes(name);
+  const usesMagnitude = numeric.length > 0 && !['diplo.grantCb', 'diplo.treaty', 'event.schedule', 'movement.spawn'].includes(name);
+  return usesMagnitude ? def.weight * magnitude * (flat ? 1 : 1) : def.weight;
+}
+
+export function compileEffects(effects: unknown[], idx: WorldIndex, opts: CompileOptions = {}): number {
+  let w = 0;
+  const extraCharacters = new Set(opts.extraCharacters ?? []);
+  for (const e of effects) {
+    if (Array.isArray(e) && e[0] === 'character.spawn' && typeof (e[1] as { id?: string })?.id === 'string')
+      extraCharacters.add((e[1] as { id: string }).id);
+  }
+  for (const e of effects) w += compileEffect(e, idx, { ...opts, extraCharacters });
+  return w;
+}

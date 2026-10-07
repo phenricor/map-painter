@@ -1,0 +1,212 @@
+// Closed vocabulary of the condition/effect DSL (docs/04-director.md § 7).
+// Single source of truth used by the engine compiler, LLM prompts and content validation.
+
+export type ArgKind =
+  | 'state' // StateId or "$THIS" / "$PLAYER" / "$FROM"
+  | 'province'
+  | 'provinces' // array of province ids
+  | 'states' // array of state ids
+  | 'nation'
+  | 'religion'
+  | 'culture'
+  | 'cultureOrNull'
+  | 'government'
+  | 'ideology'
+  | 'reform'
+  | 'number'
+  | 'string'
+  | 'value' // number | string | ["get", path]
+  | 'treatyType'
+  | 'tier'
+  | 'movementKind'
+  | 'movement'
+  | 'goal'
+  | 'character'
+  | 'role'
+  | 'trait'
+  | 'yearMonth' // "YYYY-MM"
+  | 'era'
+  | 'cond'
+  | 'conds' // rest args of conditions
+  | 'techArea'
+  | 'colony'
+  | 'externalPower'
+  | 'addRemove'
+  | 'cbType'
+  | 'warGoal'
+  | 'eventId'
+  | 'object' // structured spec, validated separately
+  | 'any'; // flag values
+
+export interface VocabEntry {
+  args: ArgKind[];
+  description: string;
+}
+
+export const CONDITIONS: Record<string, VocabEntry> = {
+  and: { args: ['conds'], description: 'all sub-conditions true' },
+  or: { args: ['conds'], description: 'any sub-condition true' },
+  not: { args: ['cond'], description: 'negation' },
+  eq: { args: ['value', 'value'], description: 'a == b' },
+  gt: { args: ['value', 'value'], description: 'a > b' },
+  gte: { args: ['value', 'value'], description: 'a >= b' },
+  lt: { args: ['value', 'value'], description: 'a < b' },
+  lte: { args: ['value', 'value'], description: 'a <= b' },
+  owns: { args: ['state', 'province'], description: 'state owns province' },
+  ownsAll: { args: ['state', 'provinces'], description: 'state owns every listed province' },
+  ownsShare: { args: ['state', 'nation', 'number'], description: 'state owns at least this fraction of the nation core provinces' },
+  controls: { args: ['state', 'province'], description: 'state controls (occupies or owns) province' },
+  religionShare: { args: ['state', 'religion', 'number'], description: 'fraction of state population of this religion >= n' },
+  provinceReligion: { args: ['province', 'religion'], description: 'majority religion of the province' },
+  provinceCulture: { args: ['province', 'culture'], description: 'majority culture of the province' },
+  stateReligion: { args: ['state', 'religion'], description: 'official religion' },
+  government: { args: ['state', 'government'], description: 'form of government' },
+  rulingIdeology: { args: ['state', 'ideology'], description: 'ruling ideology' },
+  reform: { args: ['state', 'reform', 'number'], description: 'reform level >= n' },
+  flag: { args: ['state', 'string'], description: 'state has flag' },
+  flagEq: { args: ['state', 'string', 'any'], description: 'state flag equals value' },
+  worldFlag: { args: ['string'], description: 'world flag is set' },
+  atWar: { args: ['state'], description: 'state is at war' },
+  atWarWith: { args: ['state', 'state'], description: 'states at war with each other' },
+  atPeace: { args: ['state'], description: 'state not at war' },
+  treaty: { args: ['state', 'state', 'treatyType'], description: 'treaty of that type binds both states' },
+  relations: { args: ['state', 'state', 'number'], description: 'relations >= n' },
+  tier: { args: ['state', 'tier'], description: 'state tier' },
+  prestigeRank: { args: ['state', 'number'], description: 'prestige rank <= n (1 = most prestigious)' },
+  exists: { args: ['state'], description: 'state exists (owns at least one province)' },
+  independent: { args: ['state'], description: 'state exists and has no overlord' },
+  vassalOf: { args: ['state', 'state'], description: 'first is vassal of second' },
+  formed: { args: ['nation', 'state'], description: 'nation formed by (or now is) the state' },
+  industryTotal: { args: ['state', 'number'], description: 'sum of province industry >= n' },
+  avgLiteracy: { args: ['state', 'number'], description: 'population-weighted literacy >= n' },
+  movementStrength: { args: ['state', 'movementKind', 'number'], description: 'strongest movement of kind in state >= n' },
+  movementGoal: { args: ['movement', 'goal'], description: 'movement exists with goal' },
+  characterAlive: { args: ['character'], description: 'character alive' },
+  characterRole: { args: ['character', 'role'], description: 'character holds role' },
+  rulerHasTrait: { args: ['state', 'trait'], description: 'ruler has trait' },
+  dateAfter: { args: ['yearMonth'], description: 'current date >= YYYY-MM' },
+  dateBefore: { args: ['yearMonth'], description: 'current date < YYYY-MM' },
+  colonyCount: { args: ['state', 'number'], description: 'colonies owned >= n' },
+  era: { args: ['era'], description: 'current global era is at least this' },
+  stability: { args: ['state', 'number'], description: 'stability >= n' },
+  provinceCount: { args: ['state', 'number'], description: 'owned provinces >= n' },
+  isPlayer: { args: ['state'], description: 'state is the player state' },
+  random: { args: ['number'], description: 'chance 0..1 (scripted events only; forbidden in milestones)' },
+};
+
+export const VALUE_PATHS = {
+  state: [
+    'treasury',
+    'income',
+    'expenses',
+    'debt',
+    'stability',
+    'legitimacy',
+    'prestige',
+    'infamy',
+    'warExhaustion',
+    'tolerance',
+    'army.size',
+    'army.quality',
+    'navy.ships',
+    'navy.quality',
+    'tech.industry',
+    'tech.military',
+    'tech.naval',
+    'tech.admin',
+    'provinceCount',
+    'industryTotal',
+    'population',
+  ],
+  province: ['population', 'development', 'industry', 'infrastructure', 'literacy', 'unrest', 'fortLevel'],
+  world: ['year', 'month', 'turn'],
+} as const;
+
+export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number; directorForbidden?: boolean }> = {
+  'state.stability': { args: ['number'], description: 'target stability +/-n', weight: 0.4, cap: 20 },
+  'state.legitimacy': { args: ['number'], description: 'target legitimacy +/-n', weight: 0.4, cap: 20 },
+  'state.prestige': { args: ['number'], description: 'target prestige +/-n', weight: 0.3, cap: 30 },
+  'state.treasury': { args: ['number'], description: 'target treasury +/-n (capped at 1 year of income)', weight: 0.02 },
+  'state.infamy': { args: ['number'], description: 'target infamy +/-n', weight: 0.3, cap: 30 },
+  'state.warExhaustion': { args: ['number'], description: 'target war exhaustion +/-n', weight: 0.2, cap: 30 },
+  'state.relations': { args: ['state', 'number'], description: 'relations between target and state +/-n', weight: 0.2, cap: 20 },
+  'state.setFlag': { args: ['string', 'any'], description: 'set target flag', weight: 0.5 },
+  'state.clearFlag': { args: ['string'], description: 'clear target flag', weight: 0.5 },
+  'state.reform': { args: ['reform', 'number'], description: 'reform level +/-1', weight: 4, cap: 1 },
+  'state.government': { args: ['government'], description: 'change government', weight: 12 },
+  'state.religion': { args: ['religion'], description: 'change state religion', weight: 16 },
+  'state.rulingIdeology': { args: ['ideology'], description: 'change ruling ideology', weight: 6 },
+  'state.tech': { args: ['techArea', 'number'], description: 'tech level +/-n (0.1 ~ one year of progress)', weight: 20, cap: 0.5 },
+  'state.armyQuality': { args: ['number'], description: 'army quality +/-n', weight: 0.5, cap: 15 },
+  'state.armySize': { args: ['number'], description: 'army size +/-n thousand', weight: 0.05, cap: 100 },
+  'state.navy': { args: ['number'], description: 'ships +/-n', weight: 0.3, cap: 20 },
+  'state.tolerance': { args: ['number'], description: 'religious tolerance +/-n', weight: 0.2, cap: 20 },
+  'province.unrest': { args: ['province', 'number'], description: 'unrest +/-n', weight: 0.1, cap: 30 },
+  'province.convert': { args: ['province', 'religion', 'number'], description: 'shift share toward religion', weight: 60, cap: 0.15 },
+  'province.culture': { args: ['province', 'culture', 'number'], description: 'shift share toward culture', weight: 60, cap: 0.15 },
+  'province.development': { args: ['province', 'number'], description: 'development +/-n', weight: 2, cap: 3 },
+  'province.industry': { args: ['province', 'number'], description: 'industry +/-n', weight: 3, cap: 2 },
+  'province.infrastructure': { args: ['province', 'number'], description: 'infrastructure +/-n', weight: 3, cap: 2 },
+  'province.literacy': { args: ['province', 'number'], description: 'literacy +/-x', weight: 20, cap: 0.1 },
+  'province.addCore': { args: ['province', 'state'], description: 'add core claim', weight: 8 },
+  'province.removeCore': { args: ['province', 'state'], description: 'remove core claim', weight: 4 },
+  'province.transfer': { args: ['province', 'state'], description: 'transfer sovereignty (scripted/congress/peace only)', weight: 20, directorForbidden: true },
+  'movement.strength': { args: ['movement', 'number'], description: 'movement strength +/-n', weight: 0.3, cap: 25 },
+  'movement.radicalism': { args: ['movement', 'number'], description: 'movement radicalism +/-n', weight: 0.2, cap: 25 },
+  'movement.spawn': { args: ['state', 'movementKind', 'cultureOrNull', 'goal', 'number'], description: 'create movement', weight: 6 },
+  'character.spawn': { args: ['object'], description: 'create a character {id,name,state,role,traits,ideology,culture,religion,persona,age}', weight: 3 },
+  'character.trait': { args: ['character', 'addRemove', 'trait'], description: 'add/remove trait', weight: 2 },
+  'character.role': { args: ['character', 'role'], description: 'change role', weight: 3 },
+  'character.kill': { args: ['character'], description: 'kill character (only if health < 30 or scripted)', weight: 8 },
+  'character.opinion': { args: ['character', 'state', 'number'], description: 'opinion of state +/-n', weight: 0.2, cap: 30 },
+  'diplo.grantCb': { args: ['state', 'state', 'cbType', 'number'], description: 'grant casus belli from→to for n months', weight: 5 },
+  'diplo.treaty': { args: ['state', 'state', 'treatyType', 'number'], description: 'create treaty for n months (0 = permanent)', weight: 6 },
+  'diplo.breakTreaty': { args: ['state', 'state', 'treatyType'], description: 'break treaty between states', weight: 4 },
+  'diplo.convokeCongress': { args: ['string', 'states'], description: 'convoke a congress on topic', weight: 4 },
+  'diplo.declareWar': { args: ['state', 'state', 'warGoal'], description: 'AI→AI war, or player war only as explicit player choice', weight: 10 },
+  'exterior.colonyValue': { args: ['colony', 'number'], description: 'colony value +/-n', weight: 1, cap: 5 },
+  'exterior.power': { args: ['externalPower', 'state', 'number'], description: 'external power attitude toward state +/-n', weight: 0.2, cap: 20 },
+  'ambition.addMilestone': { args: ['object'], description: 'add milestone to the active ambition', weight: 2 },
+  'ambition.addAntagonist': { args: ['object'], description: 'add antagonist to the active ambition', weight: 2 },
+  'event.schedule': { args: ['eventId', 'number'], description: 'schedule scripted event in n months', weight: 1 },
+  'chronicle.note': { args: ['string'], description: 'chronicle note', weight: 0 },
+  // Extensions (DECISIONS.md 2026-10-07 "Extensões da DSL")
+  as: { args: ['state', 'any'], description: 'apply the nested state.* effects to another state: ["as","RUS",["state.armySize",20]]', weight: 0 },
+  'nation.form': { args: ['nation', 'state'], description: 'state forms nation (scripted only)', weight: 30, directorForbidden: true },
+  'state.release': { args: ['nation', 'state'], description: 'release nation from state as independent (scripted/peace only)', weight: 30, directorForbidden: true },
+  'state.annex': { args: ['state', 'state'], description: 'second annexes all of first (scripted only)', weight: 30, directorForbidden: true },
+  'state.setRuler': { args: ['character'], description: 'character becomes ruler of target', weight: 10 },
+  'state.movementGoal': { args: ['movement', 'goal'], description: 'movement changes goal', weight: 3 },
+  'state.loan': { args: ['number'], description: 'take debt (treasury += n, debt += n)', weight: 0.01 },
+};
+
+export const TRAITS = [
+  'ambitious',
+  'cautious',
+  'pious',
+  'reformer',
+  'reactionary',
+  'warlike',
+  'pacifist',
+  'proud',
+  'shrewd',
+  'gullible',
+  'charismatic',
+  'sickly',
+  'brilliant',
+  'incompetent',
+  'liberal',
+  'authoritarian',
+  'nationalist',
+  'cosmopolitan',
+  'industrialist',
+  'scholar',
+  'cruel',
+  'just',
+  'paranoid',
+  'honest',
+  'deceitful',
+  'stubborn',
+  'pragmatic',
+  'offended',
+] as const;

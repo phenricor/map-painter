@@ -1,0 +1,50 @@
+[
+ {
+  "id": "catholic",
+  "name": "Católica",
+  "color": "#c9a227",
+  "group": "christian"
+ },
+ {
+  "id": "protestant",
+  "name": "Protestante",
+  "color": "#4f6fa8",
+  "group": "christian"
+ },
+ {
+  "id": "orthodox",
+  "name": "Ortodoxa",
+  "color": "#8e4e9c",
+  "group": "christian"
+ },
+ {
+  "id": "sunni",
+  "name": "Islâmica sunita",
+  "color": "#3e8e4f",
+  "group": "muslim"
+ },
+ {
+  "id": "shia",
+  "name": "Islâmica xiita",
+  "color": "#77b255",
+  "group": "muslim"
+ },
+ {
+  "id": "jewish",
+  "name": "Judaica",
+  "color": "#5aa6c9",
+  "group": "jewish"
+ },
+ {
+  "id": "armenian",
+  "name": "Armênia apostólica",
+  "color": "#b5524a",
+  "group": "christian"
+ },
+ {
+  "id": "other",
+  "name": "Outras",
+  "color": "#8a8a7a",
+  "group": "other"
+ }
+]

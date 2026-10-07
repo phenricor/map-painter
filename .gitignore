@@ -1,0 +1,11 @@
+node_modules
+dist
+.cache
+*.log
+.env
+coverage
+reports/autorun-*.json
+apps/web/dist
+tools/map-pipeline/.download
+test-results
+playwright-report

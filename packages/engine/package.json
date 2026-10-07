@@ -1,0 +1,16 @@
+{
+  "name": "@mp/engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "dependencies": {
+    "@mp/content": "workspace:*",
+    "@mp/shared": "workspace:*"
+  }
+}
