@@ -7,3 +7,4 @@ export * from './client';
 export * from './fake';
 export * from './functions';
 export * from './prompts';
+export * from './world-tools';

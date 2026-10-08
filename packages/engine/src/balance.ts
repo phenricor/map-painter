@@ -276,7 +276,8 @@ export const DEFAULT_BALANCE = {
     packageT: 50,
     packageExtraAsk: 5,
   },
-  congress: { leakChance: 0.5, cohesionFail: 15 },
+  /** cohesion of the concerts (Europe starts at the height of the Vienna system), congresses, guarantees */
+  congress: { leakChance: 0.5, cohesionFail: 15, cohesionStart: 75, cohesionElsewhere: 25, minCohesion: 25, guaranteeMonths: 120 },
   effectCaps: { relations: 20, stability: 20, legitimacy: 20, convert: 0.15, movementStrength: 25 },
   anachronisms: [
     { word: 'telefone', from: 1876 },

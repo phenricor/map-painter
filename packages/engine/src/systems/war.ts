@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { injustice, onAggression } from './congress';
 import { addPressure } from './tech';
 import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
 import { techBonus } from './research';
@@ -56,7 +57,10 @@ export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal:
     st.infamy = clamp(st.infamy + ctx.bal.diplomacy.infamyNoCb, 0, 100);
     st.prestige = Math.max(0, st.prestige - 5);
   } else if (cb) consumeCb(ctx, cb.id);
-  return startWar(ctx, attacker, defender, goal, cbType, false);
+  const w = startWar(ctx, attacker, defender, goal, cbType, false);
+  // a congress guarantee broken: the guarantors are summoned (docs/DECISIONS "Congressos")
+  onAggression(ctx, attacker, defender, w);
+  return w;
 }
 
 export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cb: CasusBelliType | 'none', silent: boolean): War {
@@ -1231,6 +1235,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   // defeat by a great power is the external shock that pushes toward modernization (docs/11 § 8.3)
   if (winners.some((x) => ctx.s.states[x]?.tier === 'great_power')) for (const l of losers) if (ctx.s.states[l]?.tier !== 'great_power') addPressure(ctx, l, 40);
   let cost = 0;
+  let unjust = 0;
   const transferred: string[] = [];
   // every ceded province must join its new owner by land or sea (no border gore); the leader takes what an ally
   // cannot hold, and what nobody on the winning side can hold stays where it is
@@ -1252,6 +1257,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
           if (outside) ctx.s.stats.outOfInterestConquests = (ctx.s.stats.outOfInterestConquests ?? 0) + 1;
           transferProvince(ctx, t.province, to);
           transferred.push(p.name);
+          if (!p.cores.includes(to)) unjust++;
           if (!p.cores.includes(to)) {
             const heart = fromCulture === p.culture && ctx.s.states[to].primaryCulture !== p.culture ? ctx.bal.war.heartlandCost : 1;
             ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6 * heart * (outside ? 2 : 1), 0, 100);
@@ -1360,6 +1366,11 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         ? `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()} e anexa ${terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => ctx.stateName(t.state)).join(' e ')} por inteiro.`
         : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? (transferred.length ? ' e paga indenização' : `; ${ctx.stateName(ll)} paga indenização`) : ''}.`;
   ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide }, 3);
+  // land taken: the concert takes note (unjust gains erode it) and may call a settlement congress
+  if (transferred.length && !w.civil && winnerSide !== 'none') {
+    injustice(ctx, wl, unjust);
+    ctx.s.worldFlags[`settle:${wl}`] = ctx.turn;
+  }
   if (all.includes(ctx.player)) {
     ctx.out.interrupts.push('Paz');
     ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: winnerSide === 'none' ? 'white' : winners.includes(ctx.player) ? 'won' : 'lost' });

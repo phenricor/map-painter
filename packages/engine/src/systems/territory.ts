@@ -29,18 +29,29 @@ export function ensureCapital(ctx: Ctx, id: StateId): void {
   if (!st) return;
   const provs = ctx.provincesOf(id);
   if (!provs.length) return;
-  if (ctx.s.provinces[st.capital]?.owner === id) {
-    ctx.s.provinces[st.capital].capitalOf = id;
+  const old = ctx.s.provinces[st.capital];
+  if (old?.owner === id) {
+    old.capitalOf = id;
     return;
   }
-  // new capital: most developed × populous
-  const best = provs.slice().sort((a, b) => {
-    const pa = ctx.s.provinces[a];
-    const pb = ctx.s.provinces[b];
-    return pb.population * pb.development - pa.population * pa.development || (a < b ? -1 : 1);
-  })[0];
+  // new capital: the most developed × populous province it still controls, its own culture first
+  const score = (pid: string) => {
+    const p = ctx.s.provinces[pid];
+    return p.population * p.development * (p.controller === id ? 1 : 0.2) * (p.culture === st.primaryCulture ? 1.5 : 1);
+  };
+  const best = provs.slice().sort((a, b) => score(b) - score(a) || (a < b ? -1 : 1))[0];
+  if (old && old.capitalOf === id) old.capitalOf = undefined;
   st.capital = best;
   ctx.s.provinces[best].capitalOf = id;
+  delete st.flags.capital_move_to;
+  // the capital was lost: the court flees, and that costs (a state just created has no old capital)
+  if (old && !st.dead) {
+    st.stability = Math.max(-100, st.stability - 10);
+    st.legitimacy = Math.max(0, st.legitimacy - 5);
+    st.prestige = Math.max(0, st.prestige - 10);
+    ctx.chronicle('news', [id], `Sem ${old.name}, o governo de ${st.name} se transfere para ${ctx.s.provinces[best].name}.`, { capital: best }, 2);
+    if (ctx.isPlayer(id)) ctx.ticker(`Perdemos ${old.name}: a capital passa a ${ctx.s.provinces[best].name}.`, { kind: 'province', id: best }, 3, true);
+  }
 }
 
 function onStateDestroyed(ctx: Ctx, id: StateId, by: StateId): void {
@@ -284,9 +295,11 @@ export function createStateFromProvinces(ctx: Ctx, spec: NewStateSpec): State | 
   };
   ctx.s.states[id] = st;
   ctx.statesAdded();
+  const prevOwners = new Set<StateId>();
   for (const p of provs) {
     const prov = ctx.s.provinces[p];
     const prevOwner = prov.owner;
+    prevOwners.add(prevOwner);
     prov.owner = id;
     prov.controller = id;
     if (prov.capitalOf === prevOwner) prov.capitalOf = undefined;
@@ -300,6 +313,11 @@ export function createStateFromProvinces(ctx: Ctx, spec: NewStateSpec): State | 
   // army proportional to population
   st.army.size = Math.round(Math.min(150, ctx.population(id) / 120));
   ensureCapital(ctx, id);
+  // every state that gave provinces may have lost its capital, not only `spec.from`
+  for (const o of [...prevOwners].sort()) if (o !== spec.from && ctx.s.states[o]) {
+    ensureCapital(ctx, o);
+    if (!ctx.exists(o)) onStateDestroyed(ctx, o, id);
+  }
   if (spec.from) {
     ensureCapital(ctx, spec.from);
     ctx.setRelation(id, spec.from, -40);

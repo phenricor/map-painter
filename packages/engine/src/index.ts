@@ -41,3 +41,4 @@ export * from './systems/spheres';
 export * from './systems/plays';
 export * from './systems/research';
 export * from './systems/naval';
+export * from './systems/capital';

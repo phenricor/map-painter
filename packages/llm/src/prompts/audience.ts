@@ -2,8 +2,10 @@
 import { EPHEMERAL, type BuiltPrompt, type ChatMessage } from './types';
 import { memoryInstruction } from './memory';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
+import type { WorldFacts } from '@mp/shared';
+import { WORLD_TOOLS_RULE } from '../world-tools';
 
-export const PROMPT_VERSION = 'audience.system/v7';
+export const PROMPT_VERSION = 'audience.system/v8';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -36,6 +38,8 @@ export interface AudienceContext {
   provinces?: { id: string; name: string }[];
   playerProvinces?: { id: string; name: string }[];
   model?: string;
+  /** map facts for the lookup tools (never rendered in the prompt) */
+  world?: WorldFacts;
 }
 
 export interface AudienceTurn {
@@ -126,7 +130,7 @@ export function buildAudiencePrompt(input: { context: AudienceContext; history: 
     fn: 'audience',
     promptVersion: PROMPT_VERSION,
     system: [
-      { type: 'text', text: RULES },
+      { type: 'text', text: c.world ? `${RULES}\n\n${WORLD_TOOLS_RULE}` : RULES },
       { type: 'text', text: characterBlock(c), cache_control: EPHEMERAL },
     ],
     messages: msgs,

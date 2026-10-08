@@ -183,3 +183,27 @@ describe('investment offers', () => {
     expect(signed.length).toBeGreaterThan(3);
   });
 });
+
+describe('investment offers and savings', () => {
+  it('a treasury with years of income saved draws bigger projects than an ordinary one', async () => {
+    const { Ctx, Rng, drawOffer } = await import('../src/index');
+    const { fresh } = await import('./helpers');
+    const avg = (rich: boolean) => {
+      let total = 0;
+      let n = 0;
+      for (let i = 0; i < 40; i++) {
+        const s = fresh('offers-rich', 'GBR');
+        const st = s.states.GBR;
+        st.netTrend = Math.max(5, st.income * 0.3);
+        st.treasury = rich ? st.income * 60 : st.income * 3;
+        const o = drawOffer(new Ctx(s), 'GBR', new Rng(`offer-${i}`));
+        if (o) {
+          total += o.total;
+          n++;
+        }
+      }
+      return n ? total / n : 0;
+    };
+    expect(avg(true)).toBeGreaterThan(avg(false) * 1.3);
+  });
+});

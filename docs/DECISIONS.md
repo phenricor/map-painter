@@ -519,3 +519,43 @@ O tempo de GPU não dá para medir aqui (por software, o quadro custa cerca de 4
 - Conteúdo: `techs.json`; `shared`: `TechDef`, `ResearchState` e ações.
 - Interface: aba Pesquisa, pontos na barra e modos de mapa Tecnologia e Alcance naval.
 - Testes: `test/research.test.ts`, `e2e/research.mjs`.
+
+## 2026-10-08 — Correções do playtest: audiência que consulta o mapa, capitais, congressos, investimentos
+**Contexto:** quatro relatos do jogador:
+- numa audiência, o Reino Unido disse que a Irlanda era britânica, anos depois da independência;
+- Estados ficavam sem capital;
+- os congressos passavam sem cerimônia;
+- as ofertas de investimento eram pequenas para quem tinha muito dinheiro.
+
+**Decisão:**
+1. **Ferramentas de consulta na audiência** (`packages/llm/src/world-tools.ts`).
+   - O contexto da audiência leva os fatos do mapa (`worldFacts`: Estados, soberania, dependências, esferas, alianças, guerras, dono e ocupante de cada província), mas eles **não entram no prompt**.
+   - O modelo chama `consultar_estado` e `consultar_provincia` quando precisa, e a regra do prompt manda consultar antes de afirmar soberania, território ou alianças.
+   - Na API, o laço de ferramentas é o nativo, com até 6 rodadas.
+   - No `claude -p`, é um servidor MCP de verdade (stdio, `node/world-mcp.ts`). Ele repassa cada chamada a um endpoint local do próprio servidor do jogo, onde estão os fatos.
+2. **Capital:**
+   - **Causa do bug:** ao criar um Estado com províncias de vários donos, só o dono principal revia a capital.
+   - Agora todos revêem, e há uma rede de segurança mensal.
+   - Perder a capital transfere o governo para a melhor província que resta, preferindo a de cultura própria e não ocupada, ao custo de −10 de estabilidade, −5 de legitimidade e −10 de prestígio.
+   - **Mudar a capital por decisão** (`capital.move`): custa 18 meses de renda e leva 24 meses. Legitimidade e estabilidade caem 8, a velha capital fica agitada e os clericais crescem. No meio, um evento pede para insistir, comprar as elites ou desistir.
+   - A capital só pode ir para uma província própria, com núcleo ou da cultura principal, e só de 20 em 20 anos.
+3. **Congressos:**
+   - **Coesão por área de concerto** (`regions.json` `area`): a Europa começa em 75 (sistema de Viena) e as outras áreas em 25.
+     - Cai com conquistas sem núcleo (−3 por província, até −15), guerras entre grandes potências (−4 por ano), congressos fracassados (−15) e garantias traídas (−10).
+     - Sobe com congressos bem-sucedidos (+10), anos de paz (+1) e garantias honradas (+3).
+   - **Assentos:** as grandes potências, as potências secundárias com terra na área e as partes.
+   - **Votos** ponderados pelo prestígio, ao longo de 2 a 4 meses.
+     - O jogador negocia votos nos corredores: subsídio de 3 meses de renda do delegado, ou um favor devido.
+     - A IA também negocia.
+     - Votos empenhados não mudam.
+   - **Abertura:**
+     - o jogador pode pedir um congresso sobre uma guerra em curso ou sobre as conquistas recentes de alguém (`congress.request`), se a coesão for ≥ 25;
+     - depois de uma paz com ganho de território, uma potência rival pode pedir um congresso de revisão.
+   - **Garantia de 10 anos:** um acordo adotado sobre guerra, revisão ou infâmia protege as partes.
+     - Quem o romper (guerra ou jogada diplomática) ganha +15 de infâmia.
+     - Os garantidores são convocados: a IA vem com probabilidade igual à coesão, ajustada pelas relações; o jogador recebe um evento.
+     - A IA pesa as garantias antes de atacar.
+   - **Cerimônia:** evento de abertura (delegações, propostas, coesão) e de encerramento para o jogador, crônica de importância 3, e um quadro "Concerto das potências" na diplomacia.
+4. **Investimentos:** com mais de 12 meses de renda guardados, os investidores propõem obras maiores (até 3× mais províncias por projeto, programas industriais em várias províncias), com mais frequência e até 5 propostas abertas.
+
+**Medição** (8 execuções): A2–A4, W-A2/4/8 e W4 OK. Congressos por partida: 6,2 → 8,4.

@@ -17,6 +17,7 @@ import { LlmCallError, type CallSpec, type LlmBackend, type RawResult } from '..
 import { toOutputSchema } from '../json-schema';
 import type { UsageRecord } from '../pricing';
 import type { ChatMessage } from '../prompts/types';
+import { worldMcp } from './world-mcp';
 
 export interface ClaudeCliOptions {
   /** executable (MP_CLAUDE_BIN), default `claude` */
@@ -37,7 +38,7 @@ export interface ClaudeCliOptions {
 }
 
 /** Flags that are optional for correctness; dropped if the installed CLI rejects them. */
-const OPTIONAL_FLAGS = ['--permission-prompts', '--disable-slash-commands', '--strict-mcp-config', '--mcp-config', '--effort', '--tools', '--disallowedTools', '--max-turns'];
+const OPTIONAL_FLAGS = ['--permission-prompts', '--disable-slash-commands', '--strict-mcp-config', '--mcp-config', '--effort', '--tools', '--disallowedTools', '--allowedTools', '--max-turns'];
 
 /** What the CLI prints with --output-format json (fields we use). */
 interface CliResult {
@@ -106,7 +107,7 @@ export class ClaudeCliBackend implements LlmBackend {
   }
 
   /** argv for one call (exported shape for tests). */
-  buildArgs(spec: CallSpec, systemFile: string): string[] {
+  buildArgs(spec: CallSpec, systemFile: string, mcp?: { config: string; allowed: string[] }): string[] {
     const model = this.opts.modelFor ? this.opts.modelFor(spec.model) : spec.model;
     const args: [string, ...string[]][] = [
       ['-p'],
@@ -118,12 +119,13 @@ export class ClaudeCliBackend implements LlmBackend {
       // no tools: the call only writes. MP_CLAUDE_TOOLS overrides ("-" omits the flag) if a CLI version
       // needs a tool for structured output
       ...(this.toolsFlag() === undefined ? [] : [['--tools', this.toolsFlag()!] as [string, string]]),
-      ['--disallowedTools', 'mcp__*'],
+      // map lookups (audiences): only our MCP server, only its tools
+      ...(mcp ? [['--allowedTools', ...mcp.allowed] as [string, ...string[]]] : [['--disallowedTools', 'mcp__*'] as [string, string]]),
       ['--strict-mcp-config'],
-      ['--mcp-config', '{"mcpServers":{}}'],
+      ['--mcp-config', mcp?.config ?? '{"mcpServers":{}}'],
       ['--disable-slash-commands'],
       ['--permission-prompts', 'none'],
-      ['--max-turns', '4'],
+      ['--max-turns', mcp ? '10' : '4'],
     ];
     if (spec.effort) args.push(['--effort', spec.effort]);
     const out: string[] = [];
@@ -189,9 +191,10 @@ export class ClaudeCliBackend implements LlmBackend {
     const systemFile = join(dir, 'system.txt');
     writeFileSync(systemFile, spec.prompt.system.map((b) => b.text).join('\n\n') + OUTPUT_RULE, 'utf8');
     const stdin = flattenMessages(spec.prompt.messages);
+    const mcp = spec.tools ? await worldMcp(spec.tools, join(dir, 'mapa-mcp.cjs'), (p, t) => writeFileSync(p, t, 'utf8')) : undefined;
     try {
       for (let attempt = 0; attempt <= OPTIONAL_FLAGS.length; attempt++) {
-        const args = this.buildArgs(spec, systemFile);
+        const args = this.buildArgs(spec, systemFile, mcp);
         const r = await this.run(args, stdin);
         const unknown = /unknown option '([^']+)'|unknown option "([^"]+)"|Unknown option:? ['"]?(--[\w-]+)/i.exec(r.stderr + r.stdout);
         const flag = unknown ? unknown[1] ?? unknown[2] ?? unknown[3] : undefined;
@@ -203,6 +206,7 @@ export class ClaudeCliBackend implements LlmBackend {
       }
       throw new LlmCallError('api', 'claude -p recusou os parâmetros');
     } finally {
+      mcp?.release();
       rmSync(dir, { recursive: true, force: true });
     }
   }

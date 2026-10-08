@@ -149,6 +149,9 @@ export class GameHost {
   diplomacyOptions(target: StateId) {
     return V.diplomacyOptions(this.state, target);
   }
+  concert() {
+    return V.concertView(this.state);
+  }
   research() {
     return V.researchView(this.state);
   }
@@ -331,6 +334,8 @@ export class GameHost {
       provinces: ctx.provincesOf(target).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
       playerProvinces: ctx.provincesOf(player).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
       model: s.settings.models.audience,
+      /** consulted by the model through tools, not put in the prompt (packages/llm/src/world-tools.ts) */
+      world: V.worldFacts(s),
     };
   }
 

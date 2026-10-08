@@ -6,6 +6,7 @@ import type * as z from 'zod/v4';
 import { toOutputSchema } from './json-schema';
 import { costUsd, type UsageRecord } from './pricing';
 import type { BuiltPrompt } from './prompts/types';
+import type { ToolDef } from './world-tools';
 
 export type Effort = 'low' | 'medium' | 'high';
 export type LlmErrorCode = 'refusal' | 'max_tokens' | 'timeout' | 'api' | 'no_output' | 'schema' | 'no_key' | 'no_fixture';
@@ -32,6 +33,13 @@ export interface CallSpec {
   /** adaptive thinking (Director family) */
   thinking?: boolean;
   meta?: { game?: string; turn?: number };
+  /** lookup tools the model may call before answering (audience map facts, world-tools.ts) */
+  tools?: CallTools;
+}
+
+export interface CallTools {
+  defs: ToolDef[];
+  run: (name: string, input: Record<string, unknown>) => string;
 }
 
 export interface RawResult {
@@ -67,6 +75,15 @@ export function supportsAdaptiveThinking(model: string): boolean {
 }
 
 const TOOL_NAME = 'emit_result';
+/** at most this many rounds of lookups before the answer */
+const MAX_TOOL_HOPS = 6;
+
+function sumUsage(list: UsageRecord[]): UsageRecord {
+  if (list.length === 1) return list[0];
+  const out = { ...list[list.length - 1] };
+  for (const k of ['input_tokens', 'output_tokens', 'cache_read_input_tokens', 'cache_creation_input_tokens', 'usd'] as const) out[k] = list.reduce((t, u) => t + (u[k] ?? 0), 0);
+  return out;
+}
 
 export class AnthropicBackend implements LlmBackend {
   readonly kind = 'anthropic' as const;
@@ -93,13 +110,16 @@ export class AnthropicBackend implements LlmBackend {
     };
     const outputConfig: Anthropic.OutputConfig = {};
     if (spec.effort && supportsEffort(spec.model) && !this.disabled.has('effort')) outputConfig.effort = spec.effort;
+    const lookups = (spec.tools?.defs ?? []).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema as Anthropic.Tool.InputSchema }));
     if (mode === 'output_config') {
       outputConfig.format = { type: 'json_schema', schema };
       if (spec.thinking && supportsAdaptiveThinking(spec.model) && !this.disabled.has('thinking')) params.thinking = { type: 'adaptive' };
+      if (lookups.length) params.tools = lookups;
     } else {
-      // forced tool use is incompatible with thinking → no thinking in tool mode
-      params.tools = [{ name: TOOL_NAME, description: 'Entrega o resultado estruturado.', input_schema: schema as Anthropic.Tool.InputSchema }];
-      params.tool_choice = { type: 'tool', name: TOOL_NAME };
+      // forced tool use is incompatible with thinking → no thinking in tool mode; with lookups the model must call
+      // some tool each turn (a lookup or the output)
+      params.tools = [...lookups, { name: TOOL_NAME, description: 'Entrega o resultado estruturado.', input_schema: schema as Anthropic.Tool.InputSchema }];
+      params.tool_choice = lookups.length ? { type: 'any' } : { type: 'tool', name: TOOL_NAME };
     }
     if (Object.keys(outputConfig).length) params.output_config = outputConfig;
     return params;
@@ -110,8 +130,21 @@ export class AnthropicBackend implements LlmBackend {
     for (let attempt = 0; attempt < 3; attempt++) {
       const params = this.buildParams(spec, mode);
       let msg: Anthropic.Message;
+      const usages: UsageRecord[] = [];
       try {
-        msg = await this.client.messages.create(params, { timeout: this.timeoutMs, maxRetries: 0 });
+        // lookup tools (docs/05): run what the model asks, hand the answers back, until it answers
+        let messages = params.messages;
+        for (let hop = 0; ; hop++) {
+          msg = await this.client.messages.create({ ...params, messages }, { timeout: this.timeoutMs, maxRetries: 0 });
+          const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
+          if (!spec.tools || !uses.length || msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME) || hop >= MAX_TOOL_HOPS) break;
+          usages.push(this.recordUsage(spec, msg));
+          messages = [
+            ...messages,
+            { role: 'assistant', content: msg.content },
+            { role: 'user', content: uses.map((u) => ({ type: 'tool_result' as const, tool_use_id: u.id, content: spec.tools!.run(u.name, (u.input ?? {}) as Record<string, unknown>) })) },
+          ];
+        }
       } catch (e) {
         if (e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmCallError('timeout', 'tempo esgotado (60 s)');
         if (e instanceof Anthropic.BadRequestError) {
@@ -129,7 +162,7 @@ export class AnthropicBackend implements LlmBackend {
         if (e instanceof Anthropic.APIError) throw new LlmCallError('api', `API ${e.status ?? '?'}: ${e.message}`);
         throw new LlmCallError('api', (e as Error).message);
       }
-      const usage = this.recordUsage(spec, msg);
+      const usage = sumUsage([...usages, this.recordUsage(spec, msg)]);
       if (msg.stop_reason === 'refusal') throw new LlmCallError('refusal', 'o modelo recusou a solicitação');
       if (msg.stop_reason === 'max_tokens') throw new LlmCallError('max_tokens', 'resposta truncada (max_tokens)');
       if (mode === 'tool') {

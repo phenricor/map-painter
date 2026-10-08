@@ -1,4 +1,6 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { lobbyVote, requestCongress } from './systems/congress';
+import { capitalsMonthly, startCapitalMove } from './systems/capital';
 import type { GameState, PlayerAction, Ambition } from '@mp/shared';
 import { addMonths, sortedIds } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
@@ -60,6 +62,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   diplomacyMonthly(ctx);
   spheresMonthly(ctx);
   playsMonthly(ctx);
+  capitalsMonthly(ctx);
   congressMonthly(ctx);
   warsMonthly(ctx);
   ctx.invalidate();
@@ -213,6 +216,18 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'interest.withdraw':
       return withdrawInterest(ctx, me, a.region) ? ok(a.type, `Retiramos o interesse em ${regionName(ctx, a.region)}.`) : fail(a.type, 'Não havia interesse declarado ali.');
+    case 'congress.request': {
+      const r = requestCongress(ctx, me, { warId: a.warId, subject: a.subject });
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'congress.lobby': {
+      const r = lobbyVote(ctx, a.congressId, a.proposalId, a.target, a.offer);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'capital.move': {
+      const why = startCapitalMove(ctx, me, a.province);
+      return why ? fail(a.type, why) : ok(a.type, `A mudança da capital para ${ctx.provinceName(a.province)} começou; leva 24 meses.`);
+    }
     case 'research.choose': {
       const why = chooseResearch(ctx, me, a.branch, a.tech);
       return why ? fail(a.type, why) : ok(a.type, a.tech ? 'Próxima pesquisa definida.' : 'Pesquisa automática neste ramo.');

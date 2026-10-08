@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { guaranteeShield, guaranteesAgainst } from '../systems/congress';
 import { techBonus } from '../systems/research';
 import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
 import { REFORM_IDS, sortedIds } from '@mp/shared';
@@ -55,6 +56,8 @@ export function defensiveCoalition(ctx: Ctx, defender: StateId, attacker: StateI
     seen.add(st.sphereOf);
   }
   for (const g of interestedPowers(ctx, attacker, defender)) if (!seen.has(g)) s += power(ctx, g) * 0.45;
+  // a congress guarantee: its guarantors, by the concert's cohesion
+  s += guaranteeShield(ctx, attacker, defender, (x) => (seen.has(x) ? 0 : power(ctx, x)));
   return s;
 }
 
@@ -244,7 +247,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     const contain = strat.contain.includes(t) ? 10 : 0;
     const infamyCost = cb ? 0 : 20 + st.infamy * 0.5;
     // conquest of another power's protected state is the last rung of the ladder (docs/11 § 5.2)
-    const shielded = T.sphereOf && T.sphereOf !== id ? 15 : 0;
+    const shielded = (T.sphereOf && T.sphereOf !== id ? 15 : 0) + (guaranteesAgainst(ctx, id, t).length ? 25 : 0);
     const gpRisk = shielded + ctx.s.diplomacy.concert.members.filter((g) => g !== id && g !== t && (ctx.hasTreaty(g, t, 'guarantee') || ctx.relation(g, t) > 60)).length * 12;
     const lastWar = Number(st.flags.last_war_turn ?? 0);
     const restless = Math.min(12, ((ctx.turn - lastWar) / 12) * 1) * strat.expand;
@@ -425,7 +428,7 @@ function gpMediation(ctx: Ctx): void {
     if (!mediator) continue;
     const rng = ctx.rng(`mediate/${wid}`);
     if (!rng.chance(0.3)) continue;
-    convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: [...parties.filter((p) => ctx.s.states[p]?.tier !== 'minor'), w.leaders[0], w.leaders[1]], convokedBy: mediator, kind: 'war', warId: wid });
+    convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: [...parties.filter((p) => ctx.s.states[p]?.tier !== 'minor'), w.leaders[0], w.leaders[1]], convokedBy: mediator, kind: 'war', warId: wid, parties: [...parties] });
   }
   void sideOf;
   void militaryStrength;

@@ -1,8 +1,10 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { AREA_PT as CONCERT_AREA_PT, cohesionOf, lobbyPrice } from './systems/congress';
+import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
 import { availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
 import { decisionBlocked } from './systems/tech';
-import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef } from '@mp/shared';
+import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from './systems/rank';
@@ -256,6 +258,15 @@ export function provinceView(s: GameState, pid: string) {
     movements,
     investments,
     isPlayer: p.owner === player,
+    /** moving the capital here (own provinces): cost, why not, or the move in progress */
+    capitalMove:
+      p.owner === player && p.capitalOf !== player
+        ? {
+            cost: capitalMoveCost(ctx, player),
+            blocked: capitalMoveBlocked(ctx, player, pid),
+            inProgress: s.states[player].flags.capital_move_to === pid ? Math.max(0, Number(s.states[player].flags.capital_move_done ?? 0) - s.meta.turn) : undefined,
+          }
+        : undefined,
   };
 }
 
@@ -713,20 +724,76 @@ export function chronicleView(s: GameState, opts: { kind?: string; state?: strin
 }
 
 export function congressesView(s: GameState) {
+  const ctx = new Ctx(s);
   const player = s.meta.playerState;
   return s.diplomacy.congresses
     .filter((c) => c.status === 'open' || s.meta.turn - (c.started.year * 12 + c.started.month - 1 - 1840 * 12) < 24)
-    .map((c) => ({
-      id: c.id,
-      topic: c.topic,
-      city: c.city,
-      round: c.round,
-      rounds: c.rounds,
-      status: c.status,
-      member: c.members.includes(player),
-      members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m })),
-      proposals: c.proposals.map((p) => ({ id: p.id, by: s.states[p.by]?.name ?? p.by, description: p.description, votes: Object.entries(p.votes).map(([k, v]) => ({ state: s.states[k]?.name ?? k, vote: v })), myVote: p.votes[player] })),
-    }));
+    .map((c) => {
+      const open = c.status === 'open';
+      const member = c.members.includes(player);
+      const weight = (m: string) => Math.max(5, Math.round(s.states[m]?.prestige ?? 0));
+      return {
+        id: c.id,
+        topic: c.topic,
+        city: c.city,
+        round: c.round,
+        rounds: c.rounds,
+        status: c.status,
+        member,
+        area: CONCERT_AREA_PT[c.area ?? 'europe'] ?? c.area,
+        cohesion: Math.round(cohesionOf(ctx, c.area ?? 'europe')),
+        guaranteed: !!c.parties?.length,
+        parties: (c.parties ?? []).map((m) => s.states[m]?.name ?? m),
+        members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player })),
+        proposals: c.proposals.map((p) => {
+          let yes = 0;
+          let no = 0;
+          for (const m of c.members) {
+            const v = p.votes[m];
+            if (v === 'yes') yes += weight(m);
+            if (v === 'no') no += weight(m);
+          }
+          return {
+            id: p.id,
+            by: s.states[p.by]?.name ?? p.by,
+            description: p.description,
+            yes,
+            no,
+            votes: c.members.map((m) => {
+              const pledgedBy = c.pledged?.[`${m}/${p.id}`];
+              const price = open && member && m !== player && !pledgedBy ? lobbyPrice(ctx, c, m, p) : undefined;
+              return { id: m, state: s.states[m]?.name ?? m, vote: p.votes[m] ?? 'abstain', pledged: pledgedBy ? s.states[pledgedBy]?.name ?? pledgedBy : undefined, subsidy: price && !price.refuses ? price.subsidy : undefined, refuses: price?.refuses };
+            }),
+            myVote: p.votes[player],
+          };
+        }),
+      };
+    });
+}
+
+/** The concerts and what the player may ask of them (docs/DECISIONS "Congressos") */
+export function concertView(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const areas = ['europe', ...Object.keys(s.diplomacy.concert.areas ?? {}).sort()];
+  const wars = sortedIds(s.wars)
+    .map((w) => s.wars[w])
+    .filter((w) => !w.civil && !s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === w.id))
+    .map((w) => ({ id: w.id, name: w.name }));
+  const winners = ctx
+    .liveStates()
+    .filter((x) => sortedIds(s.worldFlags).some((k) => k.startsWith('acq:') && String(s.worldFlags[k]).split(':')[2] === x && s.meta.turn - Number(String(s.worldFlags[k]).split(':')[0]) <= 24))
+    .filter((x) => !s.diplomacy.congresses.some((c) => c.status === 'open' && c.subject === x))
+    .map((x) => ({ id: x, name: s.states[x].name }));
+  return {
+    cohesion: areas.map((a) => ({ area: CONCERT_AREA_PT[a] ?? a, value: Math.round(cohesionOf(ctx, a)) })),
+    minCohesion: ctx.bal.congress.minCohesion,
+    wars,
+    winners,
+    guarantees: (s.diplomacy.guarantees ?? [])
+      .filter((g) => g.until > s.meta.turn || g.broken)
+      .map((g) => ({ id: g.id, city: g.city, parties: g.parties.map((x) => s.states[x]?.name ?? x), yearsLeft: Math.max(0, Math.ceil((g.until - s.meta.turn) / 12)), mine: g.guarantors.includes(me) || g.parties.includes(me), broken: g.broken ? `${s.states[g.broken.by]?.name ?? g.broken.by} rompeu; acudiram: ${g.broken.honored.map((x) => s.states[x]?.name ?? x).join(', ') || 'ninguém'}` : undefined })),
+  };
 }
 
 export function incomingView(s: GameState) {
@@ -1120,4 +1187,35 @@ export function researchView(s: GameState) {
     pressure: Math.round(Number(st.flags.modernization_pressure ?? 0)),
     decisions: (Object.keys(DECISION_LABEL) as StateDecision[]).map((d) => ({ id: d, label: DECISION_LABEL[d], blocked: decisionBlocked(ctx, me, d) })),
   };
+}
+
+/** Facts about the map for LLM tools (docs/05: the audience consults instead of guessing) */
+export function worldFacts(s: GameState): WorldFacts {
+  const ctx = new Ctx(s);
+  const live = ctx.liveStates();
+  const states: WorldFactsState[] = live.map((id) => {
+    const st = s.states[id];
+    return {
+      id,
+      name: st.name,
+      tier: st.tier,
+      government: GOVERNMENT_PT[st.government] ?? st.government,
+      ruler: s.characters[st.ruler]?.name,
+      capital: s.provinces[st.capital]?.owner === id ? s.provinces[st.capital]?.name : undefined,
+      provinces: ctx.provincesOf(id).length,
+      overlord: st.overlord,
+      autonomy: st.overlord ? AUTONOMY_PT[autonomyOf(ctx, id)] : undefined,
+      sphereOf: st.sphereOf,
+      allies: ctx.allies(id),
+      atWarWith: ctx.warsOf(id).flatMap((w) => (w.attackers.includes(id) ? w.defenders : w.attackers)).filter((x, i, a) => a.indexOf(x) === i),
+      formedNation: st.formedNation,
+    };
+  });
+  const provinces = sortedIds(s.provinces).map((pid) => {
+    const p = s.provinces[pid];
+    return [pid, p.name, p.modernName, p.owner, p.controller !== p.owner ? p.controller : '', p.culture] as WorldFacts['provinces'][number];
+  });
+  const gone: Record<string, string> = {};
+  for (const id of sortedIds(s.states)) if (!live.includes(id)) gone[id] = s.states[id].name;
+  return { date: formatDatePt(s.meta.date), states, provinces, gone };
 }

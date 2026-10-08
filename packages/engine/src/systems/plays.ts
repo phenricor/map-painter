@@ -2,6 +2,7 @@
 // with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import { onAggression } from './congress';
 import { addPressure } from './tech';
 import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
 import { addMonths } from '@mp/shared';
@@ -86,6 +87,8 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
   ctx.s.states[by].flags.last_play_turn = ctx.turn;
   ctx.chronicle('news', [by, target], `${ctx.stateName(by)} exige de ${T.name} ${play.demand}, com prazo de ${ctx.bal.plays.months} meses.`, { play: play.id }, 3);
   ctx.ticker(`Jogada diplomática: ${ctx.stateName(by)} exige de ${T.name} ${play.demand}.`, { kind: 'state', id: target }, 2, ctx.isPlayer(by) || ctx.isPlayer(target));
+  // a congress guarantee covers the target: the guarantors take its side (docs/DECISIONS "Congressos")
+  onAggression(ctx, by, target, undefined, play);
   // immediate reactions (docs/11 § 4.3)
   protectorReacts(ctx, play);
   thirdPartiesReact(ctx, play);

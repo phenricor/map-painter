@@ -135,10 +135,15 @@ export function investmentClimate(ctx: Ctx, id: StateId): InvestmentClimate {
   const common = factors.reduce((a, x) => a * x.factor, 1);
   const originMean = (origins.local.factor + origins.national.factor + origins.foreign.factor) / 3;
   const netTrend = st.netTrend ?? st.income - st.expenses;
-  let chance = Math.min(b.maxChance, b.baseChance * common * originMean);
+  // a rich treasury attracts investors: more and bigger proposals
+  const rich = wealthFactor(ctx, id);
+  if (rich > 1) factors.push({ label: 'tesouro farto', factor: Math.round((1 + (rich - 1) * 0.4) * 100) / 100 });
+  const common2 = rich > 1 ? common * (1 + (rich - 1) * 0.4) : common;
+  let chance = Math.min(b.maxChance, b.baseChance * common2 * originMean);
+  const maxOpen = b.maxOpen + (rich >= 2 ? 2 : rich > 1 ? 1 : 0);
   let blocked: string | undefined;
   if (netTrend <= 0) blocked = 'Com o saldo mensal negativo, nenhum investidor faz propostas.';
-  else if ((st.offers?.length ?? 0) >= b.maxOpen) blocked = `Já há ${b.maxOpen} propostas abertas.`;
+  else if ((st.offers?.length ?? 0) >= maxOpen) blocked = `Já há ${maxOpen} propostas abertas.`;
   if (blocked) chance = 0;
   return { chance: Math.round(chance * 1000) / 1000, blocked, factors, origins, netTrend };
 }
@@ -168,9 +173,11 @@ function candidates(ctx: Ctx, id: StateId, kind: InvestmentKind, maxProv: number
     // a line is worth more than its stations: the network gain counts every province it joins to the capital
     out.push({ kind, provinces, total, gain: worksGain(ctx, id, kind, provinces) });
   };
-  const starts = topProvinces(ctx, id, kind, taken, 6);
+  const starts = topProvinces(ctx, id, kind, taken, Math.max(6, maxProv));
   if (kind !== 'railway' || maxProv === 1) {
     for (const p of starts) cand([p]);
+    // a programme: the same works in the best provinces at once (mills in every textile town, a chain of ports)
+    if (maxProv > 1 && kind !== 'railway') for (let k = 2; k <= Math.min(maxProv, starts.length); k++) cand(starts.slice(0, k));
     return out;
   }
   // a line: from a busy province, on through the busiest neighbours that still need rails
@@ -220,6 +227,13 @@ function projectName(ctx: Ctx, id: StateId, kind: InvestmentKind, provinces: Pro
   return [`Fiação e tecelagem em ${a}`, `Fundição e oficinas em ${a}`, `Siderúrgica em ${a}`, `Indústria química em ${a}`, `Usina elétrica e fábricas em ${a}`][Math.min(4, era)];
 }
 
+/** 1 for an ordinary treasury; up to 3 when savings pass a year of income (bigger projects, more offers) */
+export function wealthFactor(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const months = st.treasury / Math.max(1, st.income);
+  return months <= 12 ? 1 : Math.min(3, 1 + (months - 12) / 18);
+}
+
 /** Pure: the months the treasury needs to raise `share` at the projected net (the offer's lifetime). */
 export function monthsToRaise(treasury: number, share: number, netTrend: number): number {
   const missing = Math.max(0, share - treasury);
@@ -242,8 +256,11 @@ export function drawOffer(ctx: Ctx, id: StateId, rng: Rng, climate = investmentC
   }
   const taken = new Set((st.offers ?? []).flatMap((o) => o.provinces.map((p) => `${o.kind}:${p}`)));
   const share = b.share[origin];
+  // savings: a rich treasury draws bigger works (longer lines, industrial programmes)
+  const rich = wealthFactor(ctx, id);
+  const maxProv = Math.round(b.maxProvinces[origin] * rich) + (rich > 1 && origin === 'local' ? 1 : 0);
   const feasible = KINDS[origin]
-    .flatMap(({ kind }) => candidates(ctx, id, kind, b.maxProvinces[origin], taken))
+    .flatMap(({ kind }) => candidates(ctx, id, kind, maxProv, taken))
     .filter((c) => c.gain > 0)
     .map((c) => {
       const kind = c.kind;
@@ -262,7 +279,7 @@ export function drawOffer(ctx: Ctx, id: StateId, rng: Rng, climate = investmentC
       return pb !== null && pb <= b.maxPaybackYears * 12;
     });
   // the bigger the economy, the bigger the project: weight by what it yields (and by what this capital prefers)
-  const pick = rng.weighted(feasible, (x) => x.c.gain * (KINDS[origin].find((k) => k.kind === x.c.kind)?.w ?? 1));
+  const pick = rng.weighted(feasible, (x) => x.c.gain * (KINDS[origin].find((k) => k.kind === x.c.kind)?.w ?? 1) * (rich > 1 ? Math.sqrt(x.c.provinces.length) : 1));
   if (!pick) return null;
   const kind = pick.c.kind;
   // the offer stays open for as long as the projected net takes to pay the share (savings aside)

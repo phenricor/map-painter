@@ -66,41 +66,68 @@ function WarPanel({ id }: { id: string }) {
 export function CongressCard({ c }: { c: CongressV }) {
   const g = useGame();
   const open = c.status === 'open';
+  const [lobby, setLobby] = useState<string | null>(null);
   return (
     <article className="congress">
       <h3>Congresso de {c.city}</h3>
       <p className="serif">{c.topic}</p>
       <p className="small quiet">
         {open ? `Rodada ${c.round} de ${c.rounds}` : c.status === 'succeeded' ? 'Concluído com acordo' : 'Encerrado sem acordo'}
-        {c.member ? ' — você tem assento' : ' — você não tem assento'}
+        {c.member ? ' — você tem assento' : ' — você não tem assento'}. Concerto da {c.area}: coesão {c.cohesion}.
       </p>
-      <p className="small">Delegações: {c.members.map((m) => m.name).join(', ')}</p>
+      <p className="small">Delegações (peso do voto = prestígio): {c.members.map((m) => `${m.name} ${m.weight}`).join(', ')}</p>
+      {c.guaranteed && <p className="small">O acordo adotado ficará garantido por dez anos para {c.parties.join(', ')}: quem o romper enfrenta o concerto.</p>}
       <h4>Propostas na mesa</h4>
       {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
       <ul className="proposals">
-        {c.proposals.map((p) => {
-          const yes = p.votes.filter((v) => v.vote === 'yes').length;
-          const no = p.votes.filter((v) => v.vote === 'no').length;
-          return (
-            <li key={p.id}>
-              <p>
-                <b>{p.by}:</b> {p.description}
-              </p>
-              <p className="small quiet">
-                {yes} a favor, {no} contra{p.myVote ? `; seu voto: ${p.myVote === 'yes' ? 'sim' : p.myVote === 'no' ? 'não' : 'abstenção'}` : ''}
-              </p>
-              {open && c.member && (
-                <span className="seg">
-                  {(['yes', 'no', 'abstain'] as const).map((v) => (
-                    <button key={v} className={p.myVote === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
-                      {v === 'yes' ? 'Apoiar' : v === 'no' ? 'Rejeitar' : 'Abster-se'}
-                    </button>
+        {c.proposals.map((p) => (
+          <li key={p.id}>
+            <p>
+              <b>{p.by}:</b> {p.description}
+            </p>
+            <p className="small quiet">
+              {p.yes} a favor × {p.no} contra (ponderado)
+              {p.myVote ? `; seu voto: ${p.myVote === 'yes' ? 'sim' : p.myVote === 'no' ? 'não' : 'abstenção'}` : ''}
+            </p>
+            {open && c.member && (
+              <span className="seg">
+                {(['yes', 'no', 'abstain'] as const).map((v) => (
+                  <button key={v} className={p.myVote === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
+                    {v === 'yes' ? 'Apoiar' : v === 'no' ? 'Rejeitar' : 'Abster-se'}
+                  </button>
+                ))}
+              </span>
+            )}
+            {open && c.member && (
+              <button className="link small" onClick={() => setLobby(lobby === p.id ? null : p.id)}>
+                {lobby === p.id ? 'Fechar os corredores' : 'Negociar votos nos corredores'}
+              </button>
+            )}
+            {lobby === p.id && (
+              <ul className="plain small lobby">
+                {p.votes
+                  .filter((v) => v.id !== g.views.top.player)
+                  .map((v) => (
+                    <li key={v.id}>
+                      {v.state}: {v.vote === 'yes' ? 'a favor' : v.vote === 'no' ? 'contra' : 'indeciso'}
+                      {v.pledged ? <span className="quiet"> (voto empenhado com {v.pledged})</span> : null}
+                      {!v.pledged && v.vote !== 'yes' && (v.refuses ? <span className="quiet"> — não se deixa comprar nesta questão</span> : (
+                        <span className="row gap">
+                          {' '}
+                          <button className="btn tiny" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'subsidy' })}>
+                            Subsídio {v.subsidy}
+                          </button>
+                          <button className="btn tiny ghost" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'favor' })}>
+                            Dever um favor
+                          </button>
+                        </span>
+                      ))}
+                    </li>
                   ))}
-                </span>
-              )}
-            </li>
-          );
-        })}
+              </ul>
+            )}
+          </li>
+        ))}
       </ul>
       {open && c.member && (
         <button className="btn small ghost" onClick={() => g.act({ type: 'congress.withdraw', congressId: c.id })}>

@@ -52,6 +52,8 @@ export interface RegionDef {
   name: string;
   /** abstract region of the Exterior (colonies), no provinces on the map yet */
   exterior?: boolean;
+  /** concert area (cohesion and congresses): europe by default */
+  area?: string;
   /** tropical: armies from elsewhere suffer attrition until quinine and tropical medicine (docs/11 § 6.3) */
   tropical?: boolean;
   rules: { countries: string[]; latMin?: number; latMax?: number; lonMin?: number; lonMax?: number }[];

@@ -641,11 +641,32 @@ export interface Congress {
   rounds: number;
   started: GameDate;
   status: 'open' | 'succeeded' | 'failed';
-  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic';
+  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic' | 'settlement';
   /** state(s) under scrutiny */
   subject?: StateId;
   proposals: CongressProposal[];
   warId?: WarId;
+  /** concert area whose cohesion the congress draws on and affects (docs/DECISIONS "Congressos") */
+  area?: string;
+  /** states the settlement protects for ten years once adopted (belligerents, despoiled neighbours) */
+  parties?: StateId[];
+  /** votes bought or pledged: "member/proposal" → who obtained it; the AI does not revise them */
+  pledged?: Record<string, StateId>;
+}
+/** A congress settlement guaranteed by its members (docs/DECISIONS "Congressos"): an aggression by a bound state
+ * against a protected party within the term calls the guarantors into a coalition. */
+export interface CongressGuarantee {
+  id: string;
+  congress: string;
+  city: string;
+  area: string;
+  /** protected states */
+  parties: StateId[];
+  /** states bound not to attack the parties (the parties themselves and the settlement's subject) */
+  bound: StateId[];
+  guarantors: StateId[];
+  until: number;
+  broken?: { by: StateId; turn: number; honored: StateId[]; refused: StateId[] };
 }
 export interface CongressProposal {
   id: string;
@@ -661,7 +682,8 @@ export interface DiplomacyState {
   rivalries: Record<StateId, StateId[]>;
   congresses: Congress[];
   casusBelli: CasusBelli[];
-  concert: { active: boolean; members: StateId[]; cohesion: number };
+  concert: { active: boolean; members: StateId[]; cohesion: number; /** cohesion outside Europe, by concert area */ areas?: Record<string, number> };
+  guarantees?: CongressGuarantee[];
   /** pending AI→player proposals the player must answer */
   incoming: DiploMessage[];
   /** favors owed: key "A>B" means A owes B */
@@ -1005,6 +1027,7 @@ export type PlayerAction =
   /** change the autonomy of one of the player's dependencies (docs/11 § 7.7) */
   | { type: 'dependency.autonomy'; subject: StateId; level: AutonomyLevel }
   | { type: 'research.choose'; branch: TechBranch; tech: string | null }
+  | { type: 'capital.move'; province: ProvinceId }
   | { type: 'decision.take'; decision: StateDecision }
   | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
   | { type: 'war.mobilize'; mobilize: boolean }
@@ -1035,6 +1058,8 @@ export type PlayerAction =
   | { type: 'congress.propose'; congressId: string; proposal: { description: string; effects: EffectExpr[] } }
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
   | { type: 'congress.withdraw'; congressId: string }
+  | { type: 'congress.request'; warId?: string; subject?: StateId }
+  | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy' }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
   | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
@@ -1213,4 +1238,32 @@ export interface GameState {
     lastTurn: Record<StateId, number>;
     sOffsets: Record<string, number>;
   };
+}
+
+// ---------------------------------------------------------------------------
+// World facts for LLM tools (audiences): who holds what, today. Shipped with the request, never put in the
+// prompt: the model reads it only through tool calls (consultar_estado / consultar_provincia).
+// ---------------------------------------------------------------------------
+export interface WorldFactsState {
+  id: StateId;
+  name: string;
+  tier: string;
+  government: string;
+  ruler?: string;
+  capital?: string;
+  provinces: number;
+  overlord?: StateId;
+  autonomy?: string;
+  sphereOf?: StateId;
+  allies: StateId[];
+  atWarWith: StateId[];
+  formedNation?: string;
+}
+export interface WorldFacts {
+  date: string;
+  states: WorldFactsState[];
+  /** [id, name, modern name, owner, controller (if occupied), culture] */
+  provinces: [string, string, string, StateId, StateId | '', string][];
+  /** states that no longer exist: id → name */
+  gone: Record<StateId, string>;
 }

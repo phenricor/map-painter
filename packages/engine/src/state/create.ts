@@ -279,7 +279,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
       rivalries: {},
       congresses: [],
       casusBelli: [],
-      concert: { active: true, members: ['AUS', 'FRA', 'GBR', 'PRU', 'RUS'], cohesion: 55 },
+      concert: { active: true, members: ['AUS', 'FRA', 'GBR', 'PRU', 'RUS'], cohesion: 75 },
       incoming: [],
       favors: {},
     },

@@ -1,4 +1,6 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import { addCohesion, honourGuarantee, playerWithdraw } from './congress';
+import { abandonCapitalMove } from './capital';
 import { applyProtectorChoice, concedePlay, takeSide } from './plays';
 import type { Choice, GameEvent, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
@@ -35,6 +37,21 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       else if (choice.id === 'yield') concedePlay(ctx, play);
       return;
     }
+    case 'system.congress_open':
+      if (choice.id === 'boycott') playerWithdraw(ctx, ev.anchors[0]);
+      return;
+    case 'system.congress_guarantee': {
+      const g = ctx.s.diplomacy.guarantees?.find((x) => x.id === ev.anchors[2]);
+      if (choice.id === 'honor') honourGuarantee(ctx, ev.anchors[0], ev.anchors[1], ev.anchors[2]);
+      else if (g) {
+        g.broken?.refused.push(target);
+        addCohesion(ctx, g.area, -3);
+      }
+      return;
+    }
+    case 'system.capital_move':
+      if (choice.id === 'abandon') abandonCapitalMove(ctx, target);
+      return;
     case 'system.exhaustion_peace': {
       const w = ctx.s.wars[ev.anchors[0]];
       if (!w) return;

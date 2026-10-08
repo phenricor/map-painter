@@ -3,7 +3,8 @@
 // the engine validates and decides (docs/04 § 1, docs/05 § 2).
 import type { Ambition, Milestone, Theme } from '@mp/shared';
 import type * as z from 'zod/v4';
-import { LlmCallError, type CallSpec, type Effort, type LlmBackend } from './client';
+import { LlmCallError, type CallSpec, type CallTools, type Effort, type LlmBackend } from './client';
+import { WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
 import { AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
@@ -49,13 +50,13 @@ export interface FnResult<T> {
 }
 
 /** Calls the backend and validates with zod; on failure retries once with the rejection reason appended. */
-export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: BuiltPrompt, schema: z.ZodType<T>, model: string, meta: Meta = {}, retries = 1): Promise<FnResult<T>> {
+export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: BuiltPrompt, schema: z.ZodType<T>, model: string, meta: Meta = {}, retries = 1, tools?: CallTools): Promise<FnResult<T>> {
   const cfg = FN_CONFIG[fn];
   const usage: UsageRecord[] = [];
   let p = prompt;
   let lastReason = '';
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta };
+    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta, ...(tools ? { tools } : {}) };
     const r = await backend.call(spec);
     usage.push(r.usage);
     const parsed = r.unparsed ? ({ ok: false, reason: 'JSON inválido ou truncado' } as const) : parseOutput(schema, r.output);
@@ -130,7 +131,10 @@ export interface AudienceInput {
 export async function audienceReply(backend: LlmBackend, input: AudienceInput, meta: Meta = {}): Promise<FnResult<AudienceReply>> {
   if (!input?.context?.target || typeof input.message !== 'string' || !input.message.trim()) throw new LlmCallError('schema', 'audiência sem contexto ou mensagem', 400);
   const prompt = buildAudiencePrompt(input);
-  return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta);
+  // the map is consulted on demand, not put in the prompt (world-tools.ts)
+  const world = input.context.world;
+  const tools: CallTools | undefined = world ? { defs: WORLD_TOOLS, run: (name, args) => runWorldTool(world, name, args) } : undefined;
+  return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta, 1, tools);
 }
 
 /** Open agenda: frames the player's words as a package of asks. A quick classification (routine model). */

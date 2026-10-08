@@ -120,6 +120,26 @@ export function ProvincePanel({ id }: { id: string }) {
               </li>
             ))}
           </ul>
+          {p.capitalMove && (
+            <div className="capital-move">
+              {p.capitalMove.inProgress !== undefined ? (
+                <p className="small">A capital está sendo transferida para cá: faltam {p.capitalMove.inProgress} meses.</p>
+              ) : (
+                <Tip
+                  tip={
+                    <span className="bd">
+                      {p.capitalMove.blocked ??
+                        `Custa ${n0(p.capitalMove.cost)} e leva 24 meses. A corte, a velha capital e os conservadores resistem: legitimidade e estabilidade caem, e no meio do caminho será preciso insistir, comprar apoio ou desistir.`}
+                    </span>
+                  }
+                >
+                  <button className="btn small ghost" disabled={!!p.capitalMove.blocked} onClick={() => g.act({ type: 'capital.move', province: p.id })}>
+                    Tornar capital ({n0(p.capitalMove.cost)})
+                  </button>
+                </Tip>
+              )}
+            </div>
+          )}
         </>
       ) : (
         <div className="row gap wrap">

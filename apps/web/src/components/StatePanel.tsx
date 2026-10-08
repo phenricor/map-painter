@@ -491,6 +491,7 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const count = (f: typeof filter) => (f === 'recent' ? list.filter((r) => recentSet.has(r.id)).length : f === 'neighbors' ? list.filter((r) => r.neighbor).length : f === 'allies' ? list.filter((r) => r.ally).length : f === 'war' ? list.filter((r) => r.atWar).length : list.length);
   return (
     <>
+      <ConcertBox />
       <PlaysBox />
       <InterestsBox />
       <DependenciesBox />
@@ -1295,6 +1296,59 @@ function ResearchTab() {
             ))}
         </ul>
       </section>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ concert and congresses (docs/DECISIONS "Congressos")
+function ConcertBox() {
+  const g = useGame();
+  const v = useView((e) => e.concert(), []);
+  const [pick, setPick] = useState('');
+  if (!v) return null;
+  const europe = v.cohesion[0];
+  const options = [...v.wars.map((w) => ({ key: `w:${w.id}`, label: `Mediar a paz: ${w.name}` })), ...v.winners.map((x) => ({ key: `s:${x.id}`, label: `Rever as conquistas de ${x.name}` }))];
+  return (
+    <div className="concert-box">
+      <h4>
+        <Icon name="congress" /> Concerto das potências
+      </h4>
+      <p className="small">
+        {v.cohesion.map((c) => `${c.area}: coesão ${c.value}`).join(' · ')}
+        {europe && europe.value < v.minCohesion ? ' — dividido demais para se reunir.' : ''}
+      </p>
+      <p className="small quiet">A coesão cai com conquistas sem direito, guerras entre grandes potências e garantias traídas; sobe com congressos bem-sucedidos e anos de paz.</p>
+      {options.length > 0 && (
+        <span className="row gap">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Pedir um congresso">
+            <option value="">pedir um congresso…</option>
+            {options.map((o) => (
+              <option key={o.key} value={o.key}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <button
+            className="btn tiny"
+            disabled={!pick}
+            onClick={() => {
+              const [k, id] = pick.split(':');
+              void g.act(k === 'w' ? { type: 'congress.request', warId: id } : { type: 'congress.request', subject: id }).then(() => setPick(''));
+            }}
+          >
+            Convocar
+          </button>
+        </span>
+      )}
+      {v.guarantees.length > 0 && (
+        <ul className="plain small">
+          {v.guarantees.map((x) => (
+            <li key={x.id} className={x.mine ? 'mine' : ''}>
+              Garantia de {x.city} ({x.parties.join(', ')}): {x.broken ?? `mais ${x.yearsLeft} ano(s)`}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
