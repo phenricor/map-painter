@@ -82,7 +82,7 @@ export function prestigeYearly(ctx: Ctx): void {
 }
 
 /** secondary powers: the top of the prestige ranking after the great powers (18 for Europe alone, 30 for the world) */
-const SECONDARY_TOP = 30;
+export const SECONDARY_TOP = 30;
 
 /** January recalculation of tiers by rank (top 5 GPs, then secondaries up to SECONDARY_TOP). */
 export function recalcTiers(ctx: Ctx): void {

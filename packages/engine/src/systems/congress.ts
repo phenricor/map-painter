@@ -125,7 +125,9 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
   return c;
 }
 
-function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; from: StateId }[] {
+/** land a state took from other states in the last ten years and does not yet hold as a core (a colony founded on
+ * native land is not a conquest: nobody can ask for it back) */
+export function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; from: StateId }[] {
   const out: { pid: string; from: StateId }[] = [];
   for (const k of Object.keys(ctx.s.worldFlags).sort()) {
     if (!k.startsWith('acq:')) continue;
@@ -133,7 +135,7 @@ function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; from: St
     const [turnS, from, to] = String(ctx.s.worldFlags[k]).split(':');
     if (to !== subject || ctx.turn - Number(turnS) > 120) continue;
     const p = ctx.s.provinces[pid];
-    if (p && p.owner === subject && !p.cores.includes(subject) && ctx.exists(from)) out.push({ pid, from });
+    if (p && p.owner === subject && !p.cores.includes(subject) && ctx.exists(from) && from !== subject && ctx.s.states[from].flags.native === undefined) out.push({ pid, from });
   }
   return out;
 }

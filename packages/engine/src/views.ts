@@ -1,5 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import { AREA_PT as CONCERT_AREA_PT, cohesionOf, lobbyPrice } from './systems/congress';
+import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionOf, lobbyPrice, recentAcquisitions } from './systems/congress';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
@@ -8,7 +8,7 @@ import { decisionBlocked } from './systems/tech';
 import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
-import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from './systems/rank';
+import { prestigeRanking, militaryStrength, powerScore, prestigeSources, SECONDARY_TOP } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
 import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
@@ -559,13 +559,13 @@ export function progressionView(s: GameState) {
     população: Math.round(ctx.population(id) / 1000),
   };
   const fifth = ranking[4];
-  const eighteenth = ranking[17];
+  const lastSecondary = ranking[SECONDARY_TOP - 1];
   const tierGoal =
     st.tier === 'great_power'
       ? { text: 'Grande potência. Mantém o status enquanto estiver entre os 8 primeiros.', gap: 0 }
       : st.tier === 'secondary'
         ? { text: `Para grande potência: ficar entre os 5 primeiros em poder por dois anos seguidos e ter prestígio ≥ 50. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, score(fifth) - score(id)), prestigeGap: Math.max(0, 50 - Math.round(st.prestige)) }
-        : { text: `Para potência secundária: ficar entre os 18 primeiros em poder. O 18º (${s.states[eighteenth]?.name}) tem ${score(eighteenth)}.`, gap: Math.max(0, score(eighteenth) - score(id)) };
+        : { text: `Para potência secundária: ficar entre os ${SECONDARY_TOP} primeiros em poder. O ${SECONDARY_TOP}º (${s.states[lastSecondary]?.name}) tem ${score(lastSecondary)}.`, gap: Math.max(0, score(lastSecondary) - score(id)) };
   // nations within peaceful reach
   const nations = ctx.content.nations
     .filter((n) => n.formable && !ctx.exists(n.newStateId) && (n.formableBy.includes(id) || n.cultures.includes(st.primaryCulture)))
@@ -794,24 +794,66 @@ export function congressesView(s: GameState) {
 }
 
 /** The concerts and what the player may ask of them (docs/DECISIONS "Congressos") */
+const AREA_OF: Record<string, string> = { europe: 'da Europa', americas: 'das Américas', asia: 'da Ásia', africa: 'da África' };
+const AREA_IN: Record<string, string> = { europe: 'na Europa', americas: 'nas Américas', asia: 'na Ásia', africa: 'na África' };
+
 export function concertView(s: GameState) {
   const ctx = new Ctx(s);
   const me = s.meta.playerState;
-  const areas = ['europe', ...Object.keys(s.diplomacy.concert.areas ?? {}).sort()];
-  const wars = sortedIds(s.wars)
-    .map((w) => s.wars[w])
-    .filter((w) => !w.civil && !s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === w.id))
-    .map((w) => ({ id: w.id, name: w.name }));
-  const winners = ctx
-    .liveStates()
-    .filter((x) => sortedIds(s.worldFlags).some((k) => k.startsWith('acq:') && String(s.worldFlags[k]).split(':')[2] === x && s.meta.turn - Number(String(s.worldFlags[k]).split(':')[0]) <= 24))
-    .filter((x) => !s.diplomacy.congresses.some((c) => c.status === 'open' && c.subject === x))
-    .map((x) => ({ id: x, name: s.states[x].name }));
+  const min = ctx.bal.congress.minCohesion;
+  // every concert area, the player's own first
+  const mine = areaOfState(ctx, me);
+  const areas = ['europe', 'americas', 'asia', 'africa'].sort((a, b) => (a === mine ? -1 : b === mine ? 1 : 0));
+  const openOn = (pred: (c: GameState['diplomacy']['congresses'][number]) => boolean) => s.diplomacy.congresses.some((c) => c.status === 'open' && pred(c));
+  const blockedIn = (area: string) => (cohesionOf(ctx, area) < min ? `A coesão ${AREA_OF[area] ?? area} (${Math.round(cohesionOf(ctx, area))}) está abaixo de ${min}: as potências não se reúnem.` : null);
+  // matters a congress can take up: wars, and land recently taken from other states (colonies of native land are not)
+  const issues: { key: string; area: string; kind: 'war' | 'conquest'; title: string; detail: string; warId?: string; subject?: StateId; blocked: string | null; involvesMe: boolean }[] = [];
+  for (const wid of sortedIds(s.wars)) {
+    const w = s.wars[wid];
+    if (w.civil) continue;
+    const area = areaOfState(ctx, w.leaders[1]);
+    const sides = `${w.attackers.map((x) => ctx.stateName(x)).join(', ')} contra ${w.defenders.map((x) => ctx.stateName(x)).join(', ')}`;
+    issues.push({
+      key: `w:${wid}`,
+      area,
+      kind: 'war',
+      title: w.name,
+      detail: `${sides}; ${Math.max(0, s.meta.turn - w.startTurn)} mes(es) de guerra.`,
+      warId: wid,
+      blocked: openOn((c) => c.warId === wid) ? 'Já há um congresso sobre esta guerra.' : blockedIn(area),
+      involvesMe: w.attackers.includes(me) || w.defenders.includes(me),
+    });
+  }
+  for (const id of ctx.liveStates()) {
+    const acq = recentAcquisitions(ctx, id);
+    if (!acq.length) continue;
+    const area = areaOfState(ctx, id);
+    const from = [...new Set(acq.map((a) => ctx.stateName(a.from)))];
+    issues.push({
+      key: `s:${id}`,
+      area,
+      kind: 'conquest',
+      title: `As conquistas de ${ctx.stateName(id)}`,
+      detail: `${acq.length} província(s) tomada(s) de ${from.join(', ')}: ${acq.slice(0, 4).map((a) => ctx.provinceName(a.pid)).join(', ')}${acq.length > 4 ? '…' : ''}.`,
+      subject: id,
+      blocked: openOn((c) => c.subject === id) ? 'Já há um congresso sobre isso.' : blockedIn(area),
+      involvesMe: id === me || acq.some((a) => a.from === me),
+    });
+  }
   return {
-    cohesion: areas.map((a) => ({ area: CONCERT_AREA_PT[a] ?? a, value: Math.round(cohesionOf(ctx, a)) })),
-    minCohesion: ctx.bal.congress.minCohesion,
-    wars,
-    winners,
+    myArea: CONCERT_AREA_PT[mine] ?? mine,
+    minCohesion: min,
+    areas: areas.map((a) => ({
+      id: a,
+      name: CONCERT_AREA_PT[a] ?? a,
+      /** with the article, for sentences: "das Américas", "nas Américas" */
+      of: AREA_OF[a] ?? `de ${a}`,
+      in: AREA_IN[a] ?? `em ${a}`,
+      value: Math.round(cohesionOf(ctx, a)),
+      mine: a === mine,
+      open: s.diplomacy.congresses.filter((c) => c.status === 'open' && (c.area ?? 'europe') === a).map((c) => ({ id: c.id, city: c.city, topic: c.topic })),
+      issues: issues.filter((x) => x.area === a).sort((x, y) => Number(y.involvesMe) - Number(x.involvesMe) || (x.key < y.key ? -1 : 1)),
+    })),
     guarantees: (s.diplomacy.guarantees ?? [])
       .filter((g) => g.until > s.meta.turn || g.broken)
       .map((g) => ({ id: g.id, city: g.city, parties: g.parties.map((x) => s.states[x]?.name ?? x), yearsLeft: Math.max(0, Math.ceil((g.until - s.meta.turn) / 12)), mine: g.guarantors.includes(me) || g.parties.includes(me), broken: g.broken ? `${s.states[g.broken.by]?.name ?? g.broken.by} rompeu; acudiram: ${g.broken.honored.map((x) => s.states[x]?.name ?? x).join(', ') || 'ninguém'}` : undefined })),
@@ -1180,6 +1222,42 @@ const DECISION_LABEL: Record<StateDecision, string> = {
 };
 
 /** Research screen (docs/11 § 8.1, P6: cards, one line per tech) and isolation/modernization decisions (§ 8.3) */
+/** what a technology does, in a few words for the player */
+function unlockText(u: TechDef['unlocks']): string[] {
+  const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
+  const out: string[] = [];
+  const DOC: Record<string, string> = { rifled: 'raiada', breech: 'de retrocarga', modern: 'moderna' };
+  if (u.doctrine) out.push(`doutrina ${DOC[u.doctrine] ?? u.doctrine}`);
+  if (u.steam) out.push('frota a vapor');
+  if (u.rivers) out.push('navegação fluvial');
+  if (u.reachKm) out.push(`alcance naval ${u.reachKm.toLocaleString('pt-BR')} km`);
+  if (u.transport) out.push(`transporte ×${u.transport}`);
+  if (u.seaPower) out.push(`poder naval ${pct(u.seaPower)}`);
+  if (u.coastDefense) out.push(`defesa costeira ${pct(u.coastDefense)}`);
+  if (u.firepower) out.push(`poder de fogo ${pct(u.firepower)}`);
+  if (u.defense) out.push(`defesa ${pct(u.defense)}`);
+  if (u.morale) out.push(`moral ${pct(u.morale)}`);
+  if (u.supply) out.push(`suprimento ${pct(u.supply)}`);
+  if (u.attrition) out.push(`atrito ${pct(u.attrition)}`);
+  if (u.armyCap) out.push(`exército máximo ${pct(u.armyCap)}`);
+  if (u.quality) out.push(`qualidade do exército +${u.quality}`);
+  if (u.tropical) out.push(`atrito tropical ×${u.tropical}`);
+  if (u.colonize) out.push(u.colonize === 'interior' ? 'coloniza o interior tropical' : 'coloniza a África equatorial');
+  if (u.railCost) out.push(`ferrovias ×${u.railCost}`);
+  if (u.investCost) out.push(`obras ×${u.investCost}`);
+  if (u.investment) out.push('permite universidades');
+  if (u.tax) out.push(`impostos ${pct(u.tax)}`);
+  if (u.colonyIncome) out.push(`renda colonial ${pct(u.colonyIncome)}`);
+  if (u.literacy) out.push(`alfabetização +${Math.round(u.literacy * 100)} pontos`);
+  if (u.stability) out.push(`estabilidade ${u.stability > 0 ? '+' : ''}${u.stability}`);
+  if (u.unrest) out.push(`agitação ${u.unrest > 0 ? '+' : ''}${u.unrest}`);
+  if (u.radicalism) out.push(`radicalismo ${u.radicalism > 0 ? '+' : ''}${u.radicalism}`);
+  if (u.population) out.push(`população ${pct(u.population)}`);
+  if (u.research) out.push(`pesquisa ${pct(u.research)}`);
+  if (u.influenceReach) out.push('influência mais longe');
+  return out;
+}
+
 export function researchView(s: GameState) {
   const ctx = new Ctx(s);
   const me = s.meta.playerState;
@@ -1192,7 +1270,10 @@ export function researchView(s: GameState) {
     const cur = r.current[b];
     const curDef = cur ? ix.byId.get(cur.id) : undefined;
     const all = ix.byBranch.get(b) ?? [];
-    const card = (t: TechDef) => ({ id: t.id, name: t.name, year: t.year, area: AREA_PT[t.area], text: t.text, cost: Math.round(techCost(ctx, me, t)), era: techEra(t.year) });
+    const card = (t: TechDef) => {
+      const cost = Math.round(techCost(ctx, me, t));
+      return { id: t.id, name: t.name, year: t.year, area: AREA_PT[t.area], text: t.text, cost, era: techEra(t.year), effects: unlockText(t.unlocks ?? {}), early: t.year > s.meta.date.year, months: Math.max(1, Math.ceil(cost / Math.max(0.1, points / 3))) };
+    };
     return {
       id: b,
       name: BRANCH_PT[b],

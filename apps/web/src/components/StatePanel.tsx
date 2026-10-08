@@ -1229,70 +1229,117 @@ const DOCTRINE_NAME: Record<string, string> = { linear: 'linha', rifled: 'raiada
 function ResearchTab() {
   const g = useGame();
   const r = useView((e) => e.research(), []);
+  const [branchId, setBranchId] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
   if (!r) return <div className="quiet">Carregando…</div>;
+  const b = r.branches.find((x) => x.id === branchId) ?? r.branches[0];
+  const choose = (tech: string | null) => void g.act({ type: 'research.choose', branch: b.id, tech });
+  const queued = b.options.find((o) => o.id === b.queued);
+  const shown = all ? b.options : b.options.slice(0, 5);
   return (
     <div className="research">
-      <p className="small">
-        <Icon name="research" /> {n1(r.points)} pontos por mês, divididos entre os três ramos. Doutrina {DOCTRINE_NAME[r.doctrine] ?? r.doctrine}
-        {r.steam ? ', frota a vapor' : ', frota a vela'}; alcance naval {n0(r.reachKm)} km a partir das bases; transporte de {n0(r.transport)} mil homens.
-      </p>
-      {r.branches.map((b) => (
-        <section key={b.id} className="research-branch">
-          <h4>
-            {b.name} <span className="small quiet">({b.known}/{b.total})</span>
-          </h4>
-          {b.current ? (
-            <div className="research-current">
-              <b>{b.current.name}</b> <span className="small quiet">({b.current.year}, {b.current.area})</span>
-              <Meter value={b.current.progress} max={b.current.cost} tone="gilt" label={`Progresso de ${b.current.name}`} />
-              <span className="small">
-                {' '}
-                {b.current.progress}/{b.current.cost} — cerca de {b.current.months} mês(es)
-              </span>
-              <p className="small quiet">{b.current.text}</p>
-            </div>
-          ) : (
-            <p className="small quiet">{b.options.length ? 'A pesquisa começa no próximo mês.' : 'Nada mais a pesquisar neste ramo.'}</p>
-          )}
-          {b.options.length > 0 && (
-            <label className="small">
-              Próxima:{' '}
-              <select value={b.queued ?? ''} onChange={(e) => void g.act({ type: 'research.choose', branch: b.id, tech: e.target.value || null })} aria-label={`Próxima pesquisa em ${b.name}`}>
-                <option value="">automática</option>
-                {b.options.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name} ({o.year}) — {o.cost} pts
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          {b.options.length > 0 && (
-            <ul className="plain small research-options">
-              {b.options.slice(0, 4).map((o) => (
-                <li key={o.id}>
-                  <b>{o.name}</b> <span className="quiet">({o.year})</span>: {o.text}
+      <div className="research-stats">
+        <span className="chip">
+          <Icon name="research" /> {n1(r.points)} pts/mês
+        </span>
+        <span className="chip">
+          <Icon name="doctrine" /> doutrina {DOCTRINE_NAME[r.doctrine] ?? r.doctrine}
+        </span>
+        <span className="chip">
+          <Icon name="ship" /> {r.steam ? 'frota a vapor' : 'frota a vela'}
+        </span>
+        <span className="chip">
+          <Icon name="globe" /> alcance {n0(r.reachKm)} km
+        </span>
+        <span className="chip">transporte {n0(r.transport)} mil</span>
+      </div>
+      <div className="seg research-tabs" role="tablist" aria-label="Ramos de pesquisa">
+        {r.branches.map((x) => (
+          <button key={x.id} role="tab" aria-selected={x.id === b.id} className={x.id === b.id ? 'on' : ''} onClick={() => { setBranchId(x.id); setAll(false); }}>
+            {x.name} <span className="n">{x.known}/{x.total}</span>
+          </button>
+        ))}
+      </div>
+      {b.current ? (
+        <div className="tech-card current">
+          <span className="tech-title">
+            <span className="small quiet">Pesquisando agora</span>
+            <b>{b.current.name}</b>
+            <span className="small quiet">{b.current.year}</span>
+          </span>
+          <Meter value={b.current.progress} max={b.current.cost} tone="gilt" label={`Progresso de ${b.current.name}`} />
+          <span className="small">
+            {b.current.progress}/{b.current.cost} pts · cerca de {b.current.months} mês(es)
+          </span>
+          {b.current.effects.length > 0 && <TechEffects list={b.current.effects} />}
+          <span className="small quiet">{b.current.text}</span>
+        </div>
+      ) : (
+        <p className="empty">{b.options.length ? 'A pesquisa começa no próximo mês.' : 'Nada mais a pesquisar neste ramo.'}</p>
+      )}
+      {b.options.length > 0 && (
+        <>
+          <div className="tech-next">
+            <span className="small">
+              Próxima: <b>{queued ? queued.name : 'automática'}</b>
+              {!queued && <span className="quiet"> (a mais antiga disponível)</span>}
+            </span>
+            {queued && (
+              <button className="btn tiny ghost" onClick={() => choose(null)}>
+                Voltar ao automático
+              </button>
+            )}
+          </div>
+          <ul className="tech-list">
+            {shown.map((o) => {
+              const on = o.id === b.queued;
+              return (
+                <li key={o.id} className={`tech-card${on ? ' on' : ''}`}>
+                  <span className="tech-title">
+                    <b>{o.name}</b>
+                    <span className="small quiet">{o.year}</span>
+                    {o.early && <span className="tag war">adiantada</span>}
+                  </span>
+                  {o.effects.length > 0 && <TechEffects list={o.effects} />}
+                  <span className="small quiet">{o.text}</span>
+                  <span className="tech-foot">
+                    <span className="small">
+                      {n0(o.cost)} pts · ~{o.months} mês(es)
+                    </span>
+                    <button className={`btn small${on ? ' primary' : ''}`} onClick={() => choose(on ? null : o.id)} aria-pressed={on}>
+                      {on ? 'Na fila ✓' : 'Pesquisar a seguir'}
+                    </button>
+                  </span>
                 </li>
-              ))}
-            </ul>
+              );
+            })}
+          </ul>
+          {b.options.length > 5 && (
+            <button className="link small" onClick={() => setAll(!all)}>
+              {all ? 'Mostrar menos' : `Mostrar todas (${b.options.length})`}
+            </button>
           )}
-          {b.recent.length > 0 && <p className="small quiet">Recentes: {b.recent.join(', ')}.</p>}
-        </section>
-      ))}
+        </>
+      )}
+      {b.recent.length > 0 && (
+        <p className="small quiet">
+          Conquistadas há pouco: {b.recent.join(', ')}.
+        </p>
+      )}
       <section className="research-branch">
         <h4>Abertura e modernização</h4>
         <p className="small">
-          {r.isolated ? 'O país está fechado ao estrangeiro: a difusão de técnicas é mínima.' : 'O país está aberto.'} Pressão por modernização: {r.pressure}.
+          {r.isolated ? 'O país está fechado ao estrangeiro: pesquisa e difusão de técnicas são mínimas.' : 'O país está aberto.'} Pressão por modernização: {r.pressure}.
         </p>
-        <ul className="plain small">
+        <ul className="decision-list">
           {r.decisions
             .filter((d) => !d.blocked || d.id.startsWith('modernize'))
             .map((d) => (
               <li key={d.id}>
-                <button className="btn tiny" disabled={!!d.blocked} title={d.blocked ?? undefined} onClick={() => void g.act({ type: 'decision.take', decision: d.id })}>
+                <button className="btn small" disabled={!!d.blocked} onClick={() => void g.act({ type: 'decision.take', decision: d.id })}>
                   {d.label}
-                </button>{' '}
-                {d.blocked && <span className="quiet">{d.blocked}</span>}
+                </button>
+                {d.blocked && <span className="small quiet">{d.blocked}</span>}
               </li>
             ))}
         </ul>
@@ -1301,55 +1348,107 @@ function ResearchTab() {
   );
 }
 
+function TechEffects({ list }: { list: string[] }) {
+  return (
+    <span className="tech-effects">
+      {list.map((e) => (
+        <span key={e} className="chip">
+          {e}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 // ------------------------------------------------------------------ concert and congresses (docs/DECISIONS "Congressos")
 function ConcertBox() {
   const g = useGame();
   const v = useView((e) => e.concert(), []);
-  const [pick, setPick] = useState('');
+  const [areaId, setAreaId] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   if (!v) return null;
-  const europe = v.cohesion[0];
-  const options = [...v.wars.map((w) => ({ key: `w:${w.id}`, label: `Mediar a paz: ${w.name}` })), ...v.winners.map((x) => ({ key: `s:${x.id}`, label: `Rever as conquistas de ${x.name}` }))];
+  const cur = v.areas.find((a) => a.id === areaId) ?? v.areas[0];
+  const meets = cur.value >= v.minCohesion;
+  const convoke = (i: (typeof cur.issues)[number]) => {
+    setBusy(i.key);
+    void g.act(i.warId ? { type: 'congress.request', warId: i.warId } : { type: 'congress.request', subject: i.subject! }).finally(() => setBusy(null));
+  };
   return (
-    <div className="concert-box">
+    <section className="concert-box">
       <h4>
         <Icon name="congress" /> Concerto das potências
       </h4>
-      <p className="small">
-        {v.cohesion.map((c) => `${c.area}: coesão ${c.value}`).join(' · ')}
-        {europe && europe.value < v.minCohesion ? ' — dividido demais para se reunir.' : ''}
-      </p>
-      <p className="small quiet">A coesão cai com conquistas sem direito, guerras entre grandes potências e garantias traídas; sobe com congressos bem-sucedidos e anos de paz.</p>
-      {options.length > 0 && (
-        <span className="row gap">
-          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Pedir um congresso">
-            <option value="">pedir um congresso…</option>
-            {options.map((o) => (
-              <option key={o.key} value={o.key}>
-                {o.label}
-              </option>
-            ))}
-          </select>
-          <button
-            className="btn tiny"
-            disabled={!pick}
-            onClick={() => {
-              const [k, id] = pick.split(':');
-              void g.act(k === 'w' ? { type: 'congress.request', warId: id } : { type: 'congress.request', subject: id }).then(() => setPick(''));
-            }}
-          >
-            Convocar
+      <div className="cohesion-tabs" role="tablist" aria-label="Coesão por área">
+        {v.areas.map((a) => (
+          <button key={a.id} role="tab" aria-selected={a.id === cur.id} className={`cohesion-tab${a.id === cur.id ? ' on' : ''}`} onClick={() => setAreaId(a.id)}>
+            <span className="ct-head">
+              <span className="ct-name">
+                {a.name}
+                {a.mine && <small> · sua</small>}
+              </span>
+              <span className="num">{a.value}</span>
+            </span>
+            <Meter value={a.value} max={100} marker={v.minCohesion} tone={a.value < v.minCohesion ? 'bad' : 'gilt'} label={`Coesão ${a.name}`} />
+            {a.issues.length + a.open.length > 0 && <span className="ct-count small">{a.open.length ? `${a.open.length} congresso(s)` : `${a.issues.length} questão(ões)`}</span>}
           </button>
-        </span>
-      )}
-      {v.guarantees.length > 0 && (
-        <ul className="plain small">
-          {v.guarantees.map((x) => (
-            <li key={x.id} className={x.mine ? 'mine' : ''}>
-              Garantia de {x.city} ({x.parties.join(', ')}): {x.broken ?? `mais ${x.yearsLeft} ano(s)`}
+        ))}
+      </div>
+      <p className="small quiet">
+        {meets
+          ? `Coesão ${cur.value}: as potências ${cur.of} aceitam se reunir (mínimo ${v.minCohesion}).`
+          : `Coesão ${cur.value}: abaixo de ${v.minCohesion}, as potências ${cur.of} não se reúnem.`}{' '}
+        Cai com conquistas sem direito, guerras entre grandes potências e garantias traídas; sobe com congressos bem-sucedidos e anos de paz.
+      </p>
+      {cur.open.length > 0 && (
+        <ul className="issue-list">
+          {cur.open.map((c) => (
+            <li key={c.id} className="issue-card open">
+              <span className="issue-title">
+                <Icon name="congress" /> Congresso de {c.city}
+              </span>
+              <span className="small">{c.topic}</span>
+              <button className="btn small" onClick={() => g.setPanel({ kind: 'congress', id: c.id })}>
+                Acompanhar
+              </button>
             </li>
           ))}
         </ul>
       )}
-    </div>
+      <h5 className="issue-head">Questões em aberto</h5>
+      {cur.issues.length === 0 ? (
+        <p className="empty">Nenhuma guerra nem conquista recente {cur.in}.</p>
+      ) : (
+        <ul className="issue-list">
+          {cur.issues.map((i) => (
+            <li key={i.key} className={`issue-card${i.involvesMe ? ' mine' : ''}`}>
+              <span className="issue-title">
+                <Icon name={i.kind === 'war' ? 'war' : 'province'} /> {i.title}
+                {i.involvesMe && <span className="tag">envolve você</span>}
+              </span>
+              <span className="small">{i.detail}</span>
+              {i.blocked ? (
+                <span className="small quiet">{i.blocked}</span>
+              ) : (
+                <button className="btn small" disabled={busy === i.key} onClick={() => convoke(i)}>
+                  {i.kind === 'war' ? 'Convocar congresso de paz' : 'Convocar congresso de revisão'}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {v.guarantees.length > 0 && (
+        <>
+          <h5 className="issue-head">Garantias dos congressos</h5>
+          <ul className="plain small">
+            {v.guarantees.map((x) => (
+              <li key={x.id} className={x.mine ? 'mine' : ''}>
+                <Icon name="guarantee" /> Garantia de {x.city} ({x.parties.join(', ')}): {x.broken ?? `mais ${x.yearsLeft} ano(s)`}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
   );
 }

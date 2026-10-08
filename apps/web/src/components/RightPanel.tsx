@@ -73,7 +73,7 @@ export function CongressCard({ c }: { c: CongressV }) {
       <p className="serif">{c.topic}</p>
       <p className="small quiet">
         {open ? `Rodada ${c.round} de ${c.rounds}` : c.status === 'succeeded' ? 'Concluído com acordo' : 'Encerrado sem acordo'}
-        {c.member ? ' — você tem assento' : ' — você não tem assento'}. Concerto da {c.area}: coesão {c.cohesion}.
+        {c.member ? ' — você tem assento' : ' — você não tem assento'}. Concerto ({c.area}): coesão {c.cohesion}.
       </p>
       <p className="small">Delegações (peso do voto = prestígio): {c.members.map((m) => `${m.name} ${m.weight}`).join(', ')}</p>
       {c.guaranteed && <p className="small">O acordo adotado ficará garantido por dez anos para {c.parties.join(', ')}: quem o romper enfrenta o concerto.</p>}

@@ -1,7 +1,7 @@
 // Colonization of native lands (docs/11 § 9.2): an action, not a war; gated by reach, interest and technology;
 // the colony starts restless and without a core.
 import { describe, expect, it } from 'vitest';
-import { Ctx, colonizeBlocked, colonyTech, declareWar, overseasProvinces, startColony, stepInPlace } from '../src/index';
+import { Ctx, colonizeBlocked, colonyTech, concertView, declareWar, overseasProvinces, recentAcquisitions, startColony, stepInPlace } from '../src/index';
 import { fresh } from './helpers';
 
 describe('colonization', () => {
@@ -47,5 +47,20 @@ describe('colonization', () => {
     const ctx = new Ctx(s);
     expect(colonizeBlocked(ctx, 'SWI', 'PROV_AUCKLAND')).toBeTruthy();
     expect(colonizeBlocked(ctx, 'EIC', 'PROV_AUCKLAND')).toBeTruthy();
+  });
+
+  it('a colony is not a conquest: no congress can review it; the concert shows the player\'s own area first', () => {
+    const s = fresh('col-congress', 'BRA');
+    const ctx = new Ctx(s);
+    expect(startColony(ctx, 'GBR', 'PROV_AUCKLAND')).toBeNull();
+    s.exterior.colonizations![0].until = s.meta.turn + 1;
+    stepInPlace(s);
+    stepInPlace(s);
+    expect(s.provinces.PROV_AUCKLAND.owner).toBe('GBR');
+    expect(recentAcquisitions(new Ctx(s), 'GBR').some((a) => a.pid === 'PROV_AUCKLAND')).toBe(false);
+    const v = concertView(s);
+    expect(v.areas[0].id).toBe('americas');
+    expect(v.areas.map((a) => a.id).sort()).toEqual(['africa', 'americas', 'asia', 'europe']);
+    expect(v.areas.flatMap((a) => a.issues).some((i) => i.subject === 'GBR' && i.detail.includes('Auckland'))).toBe(false);
   });
 });
