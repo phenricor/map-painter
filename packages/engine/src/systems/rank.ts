@@ -109,6 +109,7 @@ export function recalcTiers(ctx: Ctx): void {
   concert.members = ranking.filter((id) => ctx.s.states[id].tier === 'great_power');
   for (const id of sortedIds(ctx.s.states)) {
     const st = ctx.s.states[id];
-    if (!ctx.exists(id) && !st.dead) st.dead = true;
+    // insurgents own no land (they only control it): they end with their civil war, not here
+    if (!ctx.exists(id) && !st.dead && st.tier !== 'insurgent' && st.flags.rebel === undefined) st.dead = true;
   }
 }

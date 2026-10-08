@@ -21,7 +21,7 @@ export type AdvanceResult = E.AdvanceResult;
 export type TickerItem = E.TickerItem;
 export type ActionResult = E.ActionResult;
 
-export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition';
+export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail';
 export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'political', label: 'Político', key: '1' },
   { id: 'culture', label: 'Cultura', key: '2' },
@@ -30,6 +30,7 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'unrest', label: 'Agitação', key: '5' },
   { id: 'diplomatic', label: 'Diplomático', key: '6' },
   { id: 'ambition', label: 'Ambição', key: '7' },
+  { id: 'rail', label: 'Ferrovias', key: '8' },
 ];
 
 export type StateTab = 'overview' | 'rise' | 'government' | 'movements' | 'economy' | 'military' | 'diplomacy' | 'characters' | 'colonies' | 'nations';

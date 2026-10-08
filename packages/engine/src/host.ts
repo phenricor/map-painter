@@ -8,7 +8,7 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
-import { audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
+import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { TREATY_PT } from './rules/describe';
 import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
@@ -223,8 +223,13 @@ export class GameHost {
 
   // ------------------------------------------------------------ audiences (docs/05)
   audienceScore(target: StateId, topic: DiploActionKind, params: Record<string, unknown> = {}) {
-    const a = acceptance(new Ctx(this.state), this.state.meta.playerState, target, topic, params);
-    return { S: a.S, T: a.T, parts: a.parts, impossible: !!a.impossible, reason: a.impossible ? a.reason : undefined };
+    const ctx = new Ctx(this.state);
+    const a = acceptance(ctx, this.state.meta.playerState, target, topic, params);
+    // how much conversation can still move (session band, yearly band per topic)
+    const b = ctx.bal.audience;
+    const usedYear = this.state.audiences.yearlyDelta[`${audienceKey(this.state.meta.playerState, target, topic)}:${ctx.date.year}`] ?? 0;
+    const room = { session: b.deltaPerAudience, yearLeft: Math.max(0, b.deltaPerYear - usedYear) };
+    return { S: a.S, T: a.T, parts: a.parts, impossible: !!a.impossible, reason: a.impossible ? a.reason : undefined, room };
   }
   /** Agendas that make sense with `target` now (and why the others do not). */
   audienceTopics(target: StateId) {

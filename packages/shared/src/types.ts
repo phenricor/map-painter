@@ -257,6 +257,8 @@ export interface Settings {
   autoWar: boolean;
   /** the automatic allocation may send the player's troops on landings overseas (fronts with no land border) */
   overseasExpeditions?: boolean;
+  /** internal politics on autopilot: cabinets form by themselves after elections and falls (docs/03 § 3.6) */
+  autoPolitics?: boolean;
   showAiAmbitions: boolean;
   showAiCost: boolean;
   /** player may annex a defeated state whole (capital and most land occupied, war score ≥ 90); off by default */
@@ -332,6 +334,23 @@ export interface Investment {
   cost: number;
   /** the investment offer this work came from (docs/03 § 2.6) */
   offer?: string;
+}
+
+/** Elected chamber (docs/03 § 3.6): parties are the ideologies; 100 seats. */
+export interface Parliament {
+  seats: Partial<Record<Ideology, number>>;
+  /** seats at the previous election (swing) */
+  previous?: Partial<Record<Ideology, number>>;
+  /** governing parties; the first leads and sets the ruling ideology */
+  cabinet: Ideology[];
+  lastElection: number;
+  nextElection: number;
+  /** the player must choose who forms the government (an event is open) */
+  pending?: boolean;
+  /** party backed with official candidates at the next election */
+  backed?: Ideology;
+  /** last turn the crown dismissed a cabinet */
+  lastDismissal?: number;
 }
 
 /** Who brings the capital (docs/03 § 2.6). */
@@ -431,6 +450,8 @@ export interface State {
   flags: Record<string, true | number | string>;
   aiAmbition?: AmbitionId;
   investments: Investment[];
+  /** elected chamber of a constitutional or parliamentary state (docs/03 § 3.6) */
+  parliament?: Parliament;
   /** open investment offers (player only; the AI decides on the spot) */
   offers?: InvestOffer[];
   /** signed obligations from accepted offers */
@@ -700,7 +721,8 @@ export interface War {
   exhaustion: Record<StateId, number>;
   battlesWon: [number, number];
   monthsAdvantage: [number, number];
-  civil?: { movement: MovementId };
+  /** civil war: the movement and the insurgent state that fights for it */
+  civil?: { movement: MovementId; rebel?: StateId };
   exhaustionPeaceOffered?: boolean;
   cb?: CasusBelliType | 'none';
 }
@@ -901,6 +923,9 @@ export type PlayerAction =
   | { type: 'tax.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId }
+  | { type: 'parliament.dissolve' }
+  | { type: 'parliament.cabinet'; parties: Ideology[] }
+  | { type: 'parliament.back'; party: Ideology }
   | { type: 'offer.accept'; id: string }
   | { type: 'offer.decline'; id: string }
   | { type: 'reform.propose'; reform: ReformId; direction: 1 | -1 }

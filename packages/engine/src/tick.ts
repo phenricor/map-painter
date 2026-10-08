@@ -7,6 +7,7 @@ import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/dip
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, separatePeace, sideOf } from './systems/war';
 import { computeEconomy, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
+import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { techYearly } from './systems/tech';
@@ -59,6 +60,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   computeEconomy(ctx);
   opportunitiesMonthly(ctx);
   politicsMonthly(ctx);
+  parliamentMonthly(ctx);
   charactersMonthly(ctx);
   promisesMonthly(ctx);
   if (s.meta.date.month === 1) {
@@ -125,6 +127,18 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, 'Tarifas ajustadas.');
     case 'invest':
       return startInvestment(ctx, me, a.kind, a.province) ? ok(a.type, 'Investimento iniciado.') : fail(a.type, 'Investimento não permitido ou tesouro insuficiente.');
+    case 'parliament.dissolve': {
+      const err = dissolveParliament(ctx, me);
+      return err ? fail(a.type, err) : ok(a.type, 'Câmara dissolvida: eleições antecipadas.');
+    }
+    case 'parliament.cabinet': {
+      const err = chooseCabinet(ctx, me, a.parties);
+      return err ? fail(a.type, err) : ok(a.type, 'Novo gabinete empossado.');
+    }
+    case 'parliament.back': {
+      const err = backParty(ctx, me, a.party);
+      return err ? fail(a.type, err) : ok(a.type, 'Candidatos oficiais apoiados para a próxima eleição.');
+    }
     case 'offer.accept': {
       const o = st.offers?.find((x) => x.id === a.id);
       if (!o) return fail(a.type, 'Essa proposta não está mais de pé.');

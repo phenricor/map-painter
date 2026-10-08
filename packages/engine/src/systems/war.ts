@@ -239,7 +239,9 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
       (gs.strategy?.align.includes(defender) ? 1 : 0) +
       (gs.strategy?.contain.includes(attacker) ? 1 : 0) +
       (redLine ? 1 : 0) +
-      (ctx.s.states[defender]?.tier !== 'great_power' && ctx.s.states[attacker]?.tier === 'great_power' && ctx.relation(g, defender) > 30 ? 1 : 0);
+      (ctx.s.states[defender]?.tier !== 'great_power' && ctx.s.states[attacker]?.tier === 'great_power' && ctx.relation(g, defender) > 30 ? 1 : 0) +
+      // balance of power: a conqueror with a record, or one far stronger than its victim, is checked by the others
+      ((ctx.s.states[attacker]?.infamy ?? 0) >= ctx.bal.war.balanceInfamy && ctx.relation(g, attacker) < 30 && (ctx.neighbors(g).includes(attacker) || ctx.neighbors(g).includes(defender) || ctx.reachable(g, defender)) ? 1 : 0);
     if (interest >= 1 && !ctx.isPlayer(g)) out.push(g);
   }
   return out;
@@ -322,7 +324,7 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
   st.army.size = Math.max(5, Math.round(st.army.size * (1 - m.strength / 400)));
   ctx.chronicle('revolt', [stateId], `Revolta em ${st.name}: ${m.name.toLowerCase()} tomam ${provs.slice(0, 3).map((p) => ctx.provinceName(p)).join(', ')}${provs.length > 3 ? ' e outras províncias' : ''}.`, { movement: movementId }, 3);
   const w = startWar(ctx, rebelId, stateId, { kind: m.goal === 'independence' ? 'independence' : 'regime', by: rebelId, target: stateId }, 'none', true);
-  w.civil = { movement: movementId };
+  w.civil = { movement: movementId, rebel: rebelId };
   w.name = `Revolução em ${st.name} (${ctx.date.year})`;
   interveneInRevolt(ctx, w, stateId, rebelId, m, provs);
   if (ctx.isPlayer(stateId)) ctx.s.director.pendingTriggers.push({ kind: 'revolution', turn: ctx.turn, detail: movementId });
@@ -510,7 +512,9 @@ function sideForce(ctx: Ctx, w: War, s: StateId, alloc: number, ownProvs: string
   const qual = st.army.quality / 50;
   const doctrine = DOCTRINE[st.army.doctrine] ?? 1;
   const infra = ownProvs.length ? ownProvs.reduce((t, p) => t + ctx.s.provinces[p].infrastructure, 0) / ownProvs.length : 0;
-  const supply = 0.75 + 0.08 * infra;
+  // rails bring men and shells to the front (docs/03 § 2.7)
+  const net = ctx.railNet(s);
+  const supply = 0.75 + 0.08 * infra + (ownProvs.some((p) => net.has(p)) ? ctx.bal.railways.supply : 0);
   const exh = w.exhaustion[s] ?? 0;
   const morale = clamp(1 - exh / 200 + st.stability / 400, 0.5, 1.2);
   let terrain = 1;
@@ -720,8 +724,35 @@ function blockades(ctx: Ctx, w: War): void {
   for (const s of w.attackers) if (d > a * 1.5 && d > 5 && hasCoast(s)) ctx.s.states[s].flags.blockaded = w.id;
 }
 
+/**
+ * Repairs (also for saves made before the fix): a state flagged dead that still owns land is alive; a province held
+ * by a state that is gone, or that is no longer at war with its owner, goes back to the owner.
+ */
+function repairOccupations(ctx: Ctx): void {
+  let changed = false;
+  for (const id of sortedIds(ctx.s.states)) {
+    const st = ctx.s.states[id];
+    if (st.dead && st.flags.renamed_to === undefined && st.tier !== 'insurgent' && st.flags.rebel === undefined && ctx.provincesOf(id).length) {
+      st.dead = false;
+      changed = true;
+    }
+  }
+  const atWar = (a: StateId, b: StateId) => Object.values(ctx.s.wars).some((w) => (w.attackers.includes(a) && w.defenders.includes(b)) || (w.attackers.includes(b) && w.defenders.includes(a)));
+  for (const pid of sortedIds(ctx.s.provinces)) {
+    const p = ctx.s.provinces[pid];
+    if (p.controller === p.owner) continue;
+    const c = ctx.s.states[p.controller];
+    if (!c || c.dead || !atWar(p.controller, p.owner)) {
+      p.controller = p.owner;
+      changed = true;
+    }
+  }
+  if (changed) ctx.invalidate();
+}
+
 export function warsMonthly(ctx: Ctx): void {
   const rng = ctx.rng('war');
+  repairOccupations(ctx);
   for (const id of ctx.liveStates()) delete ctx.s.states[id].flags.blockaded;
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];
@@ -783,8 +814,12 @@ function exhaustionPeace(ctx: Ctx, w: War): void {
 export function termCost(ctx: Ctx, t: PeaceTerm): number {
   const c = ctx.bal.war.peaceCost;
   switch (t.kind) {
-    case 'province':
-      return Math.max(3, (ctx.s.provinces[t.province]?.development ?? 1) * c.province);
+    case 'province': {
+      // a nation's heartland (its own culture) is dearer to take than a border march of another people
+      const p = ctx.s.provinces[t.province];
+      const heart = p && ctx.s.states[p.owner]?.primaryCulture === p.culture && !(t.to && ctx.s.states[t.to]?.primaryCulture === p.culture) ? ctx.bal.war.heartlandCost : 1;
+      return Math.max(3, Math.round((p?.development ?? 1) * c.province * heart));
+    }
     case 'liberate':
       return c.liberate;
     case 'release':
@@ -881,22 +916,65 @@ function winnerSet0(w: StateId[]): Set<StateId> {
   return new Set(w);
 }
 
+/** A coastal province within one sea zone of the state's ports. */
+export function seaReach(ctx: Ctx, pid: string, to: StateId): boolean {
+  const p = ctx.s.provinces[pid];
+  if (!p?.port || !p.seaZone) return false;
+  const zones = ctx.seaZonesOf(to);
+  return zones.has(p.seaZone) || (ctx.content.seaZones[p.seaZone]?.neighbors ?? []).some((z) => zones.has(z));
+}
+
 /**
- * Can `to` plausibly hold this province after the peace? It borders it, it is a core of `to`, or both are on the
- * coast (an island, an overseas port). Allies do not take a desert oasis they happened to occupy.
+ * Can `to` hold this province after the peace (no border gore)? It joins `to`'s land — directly or through other
+ * provinces `to` gains in the same treaty (`gaining`) — or it is on the coast within reach of `to`'s ports.
+ * A core far inland, with no land link, is not enough: it would be an enclave.
  */
-export function canHold(ctx: Ctx, pid: string, to: StateId): boolean {
+export function canHold(ctx: Ctx, pid: string, to: StateId, gaining?: ReadonlySet<string>): boolean {
   const p = ctx.s.provinces[pid];
   if (!p) return false;
-  if (p.cores.includes(to)) return true;
-  if (ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === to)) return true;
-  return !!p.port && ctx.provincesOf(to).some((x) => ctx.s.provinces[x].port);
+  if (ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === to || gaining?.has(n))) return true;
+  return seaReach(ctx, pid, to);
+}
+
+/**
+ * Settles a package of cessions so every province joins its new owner by land (through the others in the package)
+ * or by sea. What the named state cannot hold goes to `fallback` (the side leader) if it can; otherwise it stays.
+ */
+export function resolveCessions(ctx: Ctx, items: { pid: string; to: StateId }[], fallback?: StateId): Map<string, StateId | null> {
+  const out = new Map<string, StateId | null>();
+  const gaining = new Map<StateId, Set<string>>();
+  const take = (pid: string, to: StateId) => {
+    out.set(pid, to);
+    // only land-linked gains extend the chain: a beachhead does not carry the interior with it
+    if (!ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === to || gaining.get(to)?.has(n))) return;
+    if (!gaining.has(to)) gaining.set(to, new Set());
+    gaining.get(to)!.add(pid);
+  };
+  let pending = items.slice();
+  const pass = (pick: (x: { pid: string; to: StateId }) => StateId | undefined) => {
+    let progress = true;
+    while (progress) {
+      progress = false;
+      for (const x of pending.slice()) {
+        const to = pick(x);
+        if (to && canHold(ctx, x.pid, to, gaining.get(to))) {
+          take(x.pid, to);
+          pending = pending.filter((y) => y !== x);
+          progress = true;
+        }
+      }
+    }
+  };
+  pass((x) => x.to);
+  if (fallback) pass(() => fallback);
+  for (const x of pending) out.set(x.pid, null);
+  return out;
 }
 
 /** Who receives an occupied province: its occupier when that one can hold it, otherwise the side leader. */
-function recipient(ctx: Ctx, pid: string, winner: StateId): StateId {
+function recipient(ctx: Ctx, pid: string, winner: StateId, gaining?: Map<StateId, Set<string>>): StateId {
   const c = ctx.s.provinces[pid]?.controller;
-  return c && c !== winner && canHold(ctx, pid, c) ? c : winner;
+  return c && c !== winner && canHold(ctx, pid, c, gaining?.get(c)) ? c : winner;
 }
 
 export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget: number): PeaceTerm[] {
@@ -963,18 +1041,29 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       if (claimed && total <= budget + spent) return [...terms, ...provs.map((x) => ({ kind: 'province', province: x, to: winner }) as PeaceTerm)];
     }
   }
-  for (const p of occupied) {
-    if (p.capitalOf) continue;
-    const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner) || ctx.s.worldFlags[`scramble:${winner}:${p.owner}`] !== undefined;
-    // unrelated provinces only when the war was decisive (they are expensive to hold)
-    if (!rel && budget < 40) continue;
-    const t: PeaceTerm = { kind: 'province', province: p.id, to: recipient(ctx, p.id, winner) };
-    const cst = termCost(ctx, t);
-    if (spent + cst > budget) continue;
-    terms.push(t);
-    spent += cst;
-    if (terms.length >= 6) break;
-  }
+  const gaining = new Map<StateId, Set<string>>();
+  const picked = new Set<string>();
+  for (let passNo = 0; passNo < 2 && terms.length < 6; passNo++)
+    for (const p of occupied) {
+      if (p.capitalOf || picked.has(p.id)) continue;
+      const rel = p.cores.includes(winner) || targets.has(p.id) || ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === winner) || ctx.s.worldFlags[`scramble:${winner}:${p.owner}`] !== undefined;
+      // unrelated provinces only when the war was decisive (they are expensive to hold)
+      if (!rel && budget < 40) continue;
+      // no enclaves: someone on the winning side must be able to hold it (by land, through this treaty, or by sea)
+      const to = recipient(ctx, p.id, winner, gaining);
+      if (!canHold(ctx, p.id, to, gaining.get(to))) continue;
+      const t: PeaceTerm = { kind: 'province', province: p.id, to };
+      const cst = termCost(ctx, t);
+      if (spent + cst > budget) continue;
+      terms.push(t);
+      picked.add(p.id);
+      if (ctx.adjacency(p.id).some((n) => ctx.s.provinces[n]?.owner === to || gaining.get(to)?.has(n))) {
+        if (!gaining.has(to)) gaining.set(to, new Set());
+        gaining.get(to)!.add(p.id);
+      }
+      spent += cst;
+      if (terms.length >= 6) break;
+    }
   // a decisive victory can force the cession of border lands that were never occupied (treaty cessions)
   if (!terms.some((t) => t.kind === 'province') && (!goal || goal.kind === 'conquer' || goal.kind === 'humiliate') && loserSide.length === 1 && !ctx.s.states[winner]?.flags.rebel) {
     const l = loserSide[0];
@@ -1014,16 +1103,19 @@ function aiPeace(ctx: Ctx, w: War): void {
   const wb = ctx.bal.war;
   // civil wars resolve on control
   if (w.civil) {
+    const reb = w.civil.rebel ?? w.attackers.find((a) => isRebel(ctx, a)) ?? '';
+    // the rising is gone (no land held, or its state vanished): the backers' war ends with it
+    if (!reb || !w.attackers.includes(reb)) return concludeCivil(ctx, w, false);
     if (w.warScore >= 60 || (w.warScore >= 25 && dEx > 60)) return concludeCivil(ctx, w, true);
     // a national rising that still holds its homeland after years of war wins its independence
     // (Greece 1830, Belgium 1831): faster when a great power backs it
     const cm = ctx.s.movements[w.civil.movement];
     const owner = ctx.s.states[dl];
-    if (cm && owner && isSeparatist(cm, owner) && rebelHeldDev(ctx, al) > 0) {
+    if (cm && owner && isSeparatist(cm, owner) && rebelHeldDev(ctx, reb) > 0) {
       const backed = w.attackers.length > 1;
       if ((backed && months > 18 && w.warScore > -15) || (months > 36 && w.warScore > -5)) return concludeCivil(ctx, w, true);
     }
-    if (w.warScore <= -45 || (months > 6 && rebelHeldDev(ctx, w.attackers[0]) === 0)) return concludeCivil(ctx, w, false);
+    if (w.warScore <= -45 || (months > 6 && rebelHeldDev(ctx, reb) === 0)) return concludeCivil(ctx, w, false);
     if (months > 30 && w.warScore < 10) return concludeCivil(ctx, w, false);
     return;
   }
@@ -1098,24 +1190,35 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
   let cost = 0;
   const transferred: string[] = [];
+  // every ceded province must join its new owner by land or sea (no border gore); the leader takes what an ally
+  // cannot hold, and what nobody on the winning side can hold stays where it is
+  const cessions = resolveCessions(
+    ctx,
+    terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province' && losers.includes(ctx.s.provinces[t.province]?.owner)).map((t) => ({ pid: t.province, to: winners.includes(t.to) ? t.to : wl })),
+    wl,
+  );
   for (const t of terms) {
     cost += termCost(ctx, t);
     switch (t.kind) {
       case 'province': {
         const p = ctx.s.provinces[t.province];
-        if (p && losers.includes(p.owner)) {
-          // the named ally only if it can hold the province (the leader always takes the leftovers)
-          const to = winners.includes(t.to) && (t.to === wl || canHold(ctx, t.province, t.to)) ? t.to : wl;
+        const to = cessions.get(t.province);
+        if (p && losers.includes(p.owner) && to) {
+          const fromCulture = ctx.s.states[p.owner]?.primaryCulture;
           transferProvince(ctx, t.province, to);
           transferred.push(p.name);
           if (!p.cores.includes(to)) {
-            ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6, 0, 100);
+            const heart = fromCulture === p.culture && ctx.s.states[to].primaryCulture !== p.culture ? ctx.bal.war.heartlandCost : 1;
+            ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6 * heart, 0, 100);
           }
         }
         break;
       }
       case 'liberate':
-        for (const l of losers) releaseNation(ctx, l, t.nation);
+        for (const l of losers) {
+          const freed = releaseNation(ctx, l, t.nation);
+          if (freed && !winners.includes(freed)) markLiberators(ctx, freed, winners);
+        }
         break;
       case 'release':
         break;
@@ -1218,15 +1321,30 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   void formatDatePt;
 }
 
+/** A freed nation remembers who freed it: warm relations now and a lasting tilt toward them (docs/03 § 5.5). */
+export function markLiberators(ctx: Ctx, freed: StateId, liberators: StateId[]): void {
+  const st = ctx.s.states[freed];
+  if (!st || !liberators.length) return;
+  for (const l of liberators) {
+    if (!ctx.exists(l)) continue;
+    ctx.setRelation(freed, l, Math.max(ctx.relation(freed, l), ctx.bal.diplomacy.liberatorRelation));
+    st.flags[`liberated_by:${l}`] = ctx.turn;
+  }
+  ctx.chronicle('nation.released', [freed, ...liberators], `${st.name} deve a liberdade a ${liberators.map((l) => ctx.stateName(l)).join(' e ')}.`, { liberators }, 1);
+}
+
 function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
-  const rebel = w.attackers[0];
-  const owner = w.defenders[0];
+  // the insurgent is never a foreign backer, even when it has left the attackers' list
+  const rebel = w.civil?.rebel ?? w.attackers.find((a) => isRebel(ctx, a)) ?? '';
+  const owner = w.defenders[0] ?? w.leaders[1];
+  if (!rebel) rebelsWin = false;
   const mid = w.civil?.movement ?? '';
   const m = ctx.s.movements[mid];
   const held = sortedIds(ctx.s.provinces).filter((p) => ctx.s.provinces[p].controller === rebel);
   for (const pid of sortedIds(ctx.s.provinces)) {
     const p = ctx.s.provinces[pid];
-    if (p.controller === rebel || (p.owner === owner && p.controller !== owner && w.defenders.includes(p.controller))) p.controller = p.owner;
+    // everything the rebels or their foreign backers hold in the owner's land goes back to the owner
+    if ((rebel && p.controller === rebel) || (p.owner === owner && p.controller !== owner && (w.defenders.includes(p.controller) || w.attackers.includes(p.controller)))) p.controller = p.owner;
   }
   let newState: StateId | undefined;
   if (m) {
@@ -1250,12 +1368,14 @@ function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
           newState = st?.id;
         }
       }
+      // the powers that backed the rising are its liberators
+      if (newState && newState !== owner) markLiberators(ctx, newState, w.attackers.filter((a) => a !== rebel && !isRebel(ctx, a) && a !== newState));
       if (ctx.exists(owner)) revolutionSucceeds(ctx, owner, m, newState);
       else ctx.s.stats.revolutions++;
     } else revolutionFails(ctx, owner, m);
   }
-  const rs = ctx.s.states[rebel];
-  if (rs) rs.dead = true;
+  const rs = rebel ? ctx.s.states[rebel] : undefined;
+  if (rs && isRebel(ctx, rebel)) rs.dead = true;
   for (const s of w.defenders) if (!ctx.warsOf(s).some((x) => x.id !== w.id)) mobilize(ctx, s, false);
   delete ctx.s.wars[w.id];
   ctx.invalidate();
@@ -1310,6 +1430,14 @@ export function proposalTermCost(ctx: Ctx, w: War, side: 'att' | 'def', t: Peace
   return Math.round(base * (mine.has(p.controller) ? 1 : 1.5) * (p.capitalOf === p.owner ? 2 : 1));
 }
 
+/** The first province in a proposal its recipient could not hold (no land link through the treaty, no sea reach). */
+function unholdable(ctx: Ctx, terms: PeaceTerm[], proposer: StateId): string | null {
+  const items = terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province').map((t) => ({ pid: t.province, to: t.to ?? proposer }));
+  const res = resolveCessions(ctx, items);
+  const bad = items.find((x) => !res.get(x.pid));
+  return bad ? `${ctx.provinceName(bad.pid)} ficaria isolada de ${ctx.stateName(bad.to)}: sem ligação por terra (nem pelas outras províncias do tratado) e fora do alcance dos seus portos` : null;
+}
+
 /** Is this term something the proposer may ask in this war? Returns the reason when it is not. */
 function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t: PeaceTerm): string | null {
   const enemies = enemySide(w, side);
@@ -1320,7 +1448,6 @@ function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t
       if (!p || !enemies.includes(p.owner)) return `${ctx.provinceName(t.province)} não pertence ao inimigo`;
       if (ctx.s.states[p.owner]?.flags.rebel) return 'rebeldes não cedem terras';
       if (t.to && !(side === 'att' ? w.attackers : w.defenders).includes(t.to)) return `${ctx.stateName(t.to)} não está do seu lado`;
-      if (t.to && t.to !== sideLeader(w, side) && !canHold(ctx, t.province, t.to)) return `${ctx.provinceName(t.province)} fica longe demais de ${ctx.stateName(t.to)}: sem fronteira, núcleo ou litoral para mantê-la`;
       return null;
     }
     case 'vassalize': {
@@ -1435,6 +1562,8 @@ export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms
     const bad = termInvalid(ctx, w, side, proposer, t);
     if (bad) return { accept: false, reason: bad, cost: 0 };
   }
+  const far = unholdable(ctx, terms, proposer);
+  if (far) return { accept: false, reason: far, cost: 0 };
   const annexed = new Set(terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => t.state));
   if (terms.some((t) => t.kind === 'province' && annexed.has(ctx.s.provinces[t.province]?.owner))) return { accept: false, reason: 'a anexação já inclui todas as províncias desse Estado', cost: 0 };
   const cost = terms.reduce((t, x) => t + proposalTermCost(ctx, w, side, x), 0);
@@ -1520,6 +1649,8 @@ export function evaluateSeparatePeace(ctx: Ctx, w: War, proposer: StateId, terms
     if (t.kind === 'province' && t.to !== proposer) return { accept: false, reason: 'numa paz separada as províncias ficam com você', cost: 0, budget };
     const bad = termInvalid(ctx, w, side, proposer, t);
     if (bad) return { accept: false, reason: bad, cost: 0, budget };
+    const far = unholdable(ctx, [t, ...terms.filter((x) => x !== t)], proposer);
+    if (far) return { accept: false, reason: far, cost: 0, budget };
     cost += t.kind === 'indemnity' ? Math.round(proposalTermCost(ctx, w, side, t) * coalitionShare(ctx, w, proposer)) : proposalTermCost(ctx, w, side, t);
   }
   const ok = cost <= budget;

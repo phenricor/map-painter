@@ -513,6 +513,31 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     props.onExit();
   }, [autosave, props.onExit]);
 
+  // The save grows with the campaign (≈2 MB by 1900): writing it after every month made late turns slow. Autosave
+  // every 6 game months or 2 minutes, and whenever the page is hidden (phone locked, tab switched) or left.
+  const lastAuto = useRef({ turn: props.initial.top.turn, at: Date.now() });
+  const maybeAutosave = useCallback(
+    (turn: number, force = false) => {
+      if (!force && turn - lastAuto.current.turn < 6 && Date.now() - lastAuto.current.at < 120_000) return;
+      lastAuto.current = { turn, at: Date.now() };
+      void autosave();
+    },
+    [autosave],
+  );
+  const turnRef = useRef(views.top.turn);
+  turnRef.current = views.top.turn;
+  useEffect(() => {
+    const onHide = () => {
+      if (document.visibilityState === 'hidden' && turnRef.current !== lastAuto.current.turn) maybeAutosave(turnRef.current, true);
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onHide);
+    };
+  }, [maybeAutosave]);
+
   // ------------------------------------------------------------- advance
   const openNextEvent = useCallback((v: Views) => {
     const next = v.events.find((e) => !postponed.current.has(e.uid));
@@ -561,7 +586,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       } finally {
         busyRef.current = false;
         setAdvancing(false);
-        void autosave();
+        maybeAutosave(last.top.turn);
         void updateUsage();
         // new investment offers: a notice with a shortcut, never a modal (they stay open for months)
         const before = new Set(views.top.offers.map((o) => o.id));
@@ -573,7 +598,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         openNextEvent(last);
       }
     },
-    [engine, refresh, autosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent],
+    [engine, refresh, maybeAutosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent],
   );
 
   const stopAdvance = useCallback(() => {

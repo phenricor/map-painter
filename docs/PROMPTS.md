@@ -151,4 +151,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-07 | audience.frame | v1 | pauta aberta: transforma o que o jogador disse em até 3 pedidos do vocabulário (inclui integração) |
 | 2026-10-07 | audience.system | v5 | `counterOffer` (outro acordo que o interlocutor aceitaria), separado de `asks` (o que ele quer receber) |
 | 2026-10-07 | audience.system | v6 | ouvir de boa-fé (sem distorcer nem caçar contradições), régua explícita de `delta`, subsídios dentro do tesouro do enviado (`playerTreasury`) |
+| 2026-10-08 | audience.system | v7 | sem sarcasmo nem ironia; não "oferecer" laços que já existem; citar só atos que constem do contexto, sem inventar contradições; responder antes de objetar e dizer o que tornaria o acordo possível |
 | 2026-10-07 | director.intervene | v2 | `featureRequest` (fora do jogo) |

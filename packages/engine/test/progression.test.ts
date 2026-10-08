@@ -17,6 +17,7 @@ import {
   prestigeYearly,
   provincePrice,
   replay,
+  canHold,
 } from '../src/index';
 
 function host(player = 'SAR', seed = 'rise') {
@@ -81,10 +82,14 @@ describe('negotiated territory', () => {
     // foreign-speaking province vs the seller's heartland (rivalry set aside so the interest is not clamped)
     s.states.AUS.strategy = { ...s.states.AUS.strategy!, contain: [], align: [] };
     const vienna = s.states.AUS.capital;
-    const heart = ctx.provincesOf('AUS').find((p) => s.provinces[p].culture === s.states.AUS.primaryCulture && p !== vienna)!;
+    // the heartland is far from Turin (no enclaves): compare with a neighbour that could hold it
+    const heart = ctx.provincesOf('AUS').find((p) => s.provinces[p].culture === s.states.AUS.primaryCulture && p !== vienna && canHold(ctx, p, 'BAV'))!;
     const accMilan = acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: pid, price });
-    const accHeart = acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: heart, price: provincePrice(ctx, heart) });
-    expect(accMilan.S).toBeGreaterThan(accHeart.S);
+    const accHeart = acceptance(ctx, 'BAV', 'AUS', 'buy_province', { province: heart, price: provincePrice(ctx, heart) });
+    expect(accMilan.parts.coracao ?? 0).toBeGreaterThan(accHeart.parts.coracao);
+    // and a province the buyer could not reach is out of the question
+    const isolated = ctx.provincesOf('AUS').find((p) => !canHold(ctx, p, 'SAR') && p !== vienna)!;
+    expect(acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: isolated, price: 999 }).reason).toMatch(/isolada/);
     expect(accHeart.parts.coracao).toBeLessThan(0);
     expect(accMilan.parts.soberania).toBeLessThan(0); // selling land always costs sovereignty
     expect(acceptance(ctx, 'SAR', 'AUS', 'buy_province', { province: vienna, price: 999 }).impossible).toBe(true);

@@ -41,6 +41,7 @@ export class Ctx {
   private seaIdx = new Map<StateId, Set<string>>();
   private reachIdx = new Map<string, boolean>();
   private alliesCache?: { ref: Treaty[]; len: number; m: Map<StateId, StateId[]> };
+  private railIdx = new Map<StateId, Set<string>>();
   readonly out: StepOutput;
 
   constructor(
@@ -82,6 +83,55 @@ export class Ctx {
     this.seaIdx.clear();
     this.reachIdx.clear();
     this.alliesCache = undefined;
+    this.railIdx.clear();
+  }
+  /** call after a railway is finished or a province changes hands mid-step */
+  railChanged(id?: StateId): void {
+    if (id) this.railIdx.delete(id);
+    else this.railIdx.clear();
+  }
+
+  /**
+   * Rail network of a state (docs/03 § 2.7): its provinces with railways (infrastructure ≥ `railways.level`) joined to
+   * the capital by rails through its own, uncontested provinces. Ports with rails link islands and coasts to a network
+   * that already reaches the sea. `boost` previews provinces with one more level of infrastructure (not cached).
+   */
+  railNet(id: StateId, boost?: ReadonlySet<string>): Set<string> {
+    if (!boost) {
+      const c = this.railIdx.get(id);
+      if (c) return c;
+    }
+    const level = this.bal.railways.level;
+    const st = this.s.states[id];
+    const net = new Set<string>();
+    const ok = (pid: string) => {
+      const p = this.s.provinces[pid];
+      return !!p && p.owner === id && p.controller === id && Math.min(5, p.infrastructure + (boost?.has(pid) ? 1 : 0)) >= level;
+    };
+    if (st && ok(st.capital)) {
+      const queue = [st.capital];
+      net.add(st.capital);
+      const flood = () => {
+        while (queue.length) {
+          const cur = queue.shift()!;
+          for (const n of this.adjacency(cur)) if (!net.has(n) && ok(n)) {
+            net.add(n);
+            queue.push(n);
+          }
+        }
+      };
+      flood();
+      // by sea: once the network reaches a port, every port with rails joins it (and its hinterland)
+      if ([...net].some((pid) => this.s.provinces[pid].port)) {
+        for (const pid of this.provincesOf(id)) if (!net.has(pid) && this.s.provinces[pid].port && ok(pid)) {
+          net.add(pid);
+          queue.push(pid);
+        }
+        flood();
+      }
+    }
+    if (!boost) this.railIdx.set(id, net);
+    return net;
   }
   /** call after mutating treaty members in place */
   treatiesChanged(): void {
@@ -175,7 +225,7 @@ export class Ctx {
   }
 
   /** neighbours by land or sharing a sea zone (for naval powers) */
-  private seaZonesOf(a: StateId): Set<string> {
+  seaZonesOf(a: StateId): Set<string> {
     let z = this.seaIdx.get(a);
     if (!z) {
       z = new Set();

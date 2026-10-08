@@ -89,6 +89,18 @@ De tempos em tempos, capitalistas propõem obras ao Estado e pagam a maior parte
 - **Contratos:** a garantia e a remessa entram nas despesas do mês (`garantias`, `remessas`) a partir da conclusão da obra. A remessa fica suspensa durante uma guerra com o país do banco. Se as províncias se perderem antes do fim da obra, o contrato caduca.
 - **IA:** recebe propostas a um quarto do ritmo do jogador (`aiChanceFactor`, calibrado) e assina na hora quando o ganho em 20 anos supera a parte e as contrapartidas, guardando um colchão de 2 meses de receita.
 
+
+### 2.7 Rede ferroviária
+
+- **Ter ferrovia** é ter infraestrutura no nível 2 ou mais (`railways.level`).
+- **A rede** de um Estado são as províncias com ferrovia ligadas à **capital** por trilhos contínuos, por províncias próprias e não ocupadas. Sem ferrovia na capital, não há rede. Um porto com trilhos liga ilhas e costas à rede, desde que a rede já chegue ao mar (Sardenha, Sicília).
+- **Efeitos numa província ligada:**
+  - **Produção:** +4% mais 1% por província da rede, até +12% (`productionBase`, `productionPerProvince`, `productionMax`).
+  - **Guerra:** +8% de suprimento nas frentes cujas províncias de retaguarda estão na rede.
+  - **Agitação:** −2 no alvo de agitação.
+- **Retorno:** o ganho de uma ferrovia conta a rede (`worksGain`). Ligar uma província à capital aumenta a produção dela e o bônus de todas as outras, e o painel da província mostra esse valor. Uma linha das propostas de investimento vale mais que a soma das estações.
+- **IA:** ao investir em ferrovia, a IA começa pela capital e segue pelas províncias vizinhas da rede, escolhendo o melhor retorno por custo.
+- **Interface:** modo de mapa "Ferrovias" (tecla 8). Na aba Economia, o painel mostra quantas províncias estão ligadas, o bônus e as províncias fora da rede, com o motivo e o ganho de uma ferrovia em cada uma.
 ---
 
 ## 3. Política interna
@@ -120,6 +132,36 @@ Quando `strength > 60 && stability < 0` ou `strength > 85` (`politics.revoltThre
 - Estabilidade −100..100. Fontes: legitimidade, guerra, reformas, eventos, personagens. **[INVARIANTE]** Recupera +2/mês quando negativa e sem guerra (`politics.stabilityRecovery`). Abaixo de −50: crises mais frequentes; acima de 50: bônus de receita e de aceitação de reformas.
 - Legitimidade 0..100: sucessão regular, vitórias, prestígio, coerência entre ideologia dominante e governo. Baixa → golpes e pretendentes (Carlistas, Orleanistas, Bonapartistas são conteúdo inicial).
 
+
+### 3.6 Parlamento, eleições e gabinetes
+
+Estados com câmara: monarquia constitucional, monarquia parlamentar, república e confederação (`systems/parliament.ts`, valores em `parliament`).
+
+- **Câmara:** 100 cadeiras e sete partidos, que são as ideologias. No eixo esquerda–direita, a ordem é reacionários, clericais, conservadores, nacionalistas, liberais, radicais e socialistas.
+- **Votos:**
+  - **Base:** conservadores e liberais.
+  - **Sufrágio:** o voto censitário (sufrágio 0) favorece os conservadores; o sufrágio ampliado traz radicais e clericais.
+  - **Alfabetização:** pesa nos liberais.
+  - **Indústria:** pesa nos socialistas a partir de 1848.
+  - **Movimentos:** a força de cada movimento vira votos no seu partido.
+  - **Governo:** os partidos do gabinete ganham ou perdem conforme estabilidade, exaustão de guerra, crise e derrota.
+  - **Candidatos oficiais:** ×1,25 para o partido apoiado.
+  - **Acaso:** ±15% por partido.
+- **Cadeiras:** proporcionais a votos^1,6 (`seatExponent`). O voto distrital do século XIX dava aos partidos grandes mais cadeiras do que votos.
+- **Eleições:** a cada 5 anos na monarquia constitucional e a cada 4 nos demais regimes. Uma constituição nova convoca a primeira eleição.
+- **Gabinete:** as opções são coalizões vencedoras mínimas e contíguas no eixo, com o maior partido primeiro, o menor número de parceiros e a maioria mais justa. O líder da coalizão define a ideologia dominante e, quando o partido líder muda, há um novo chefe de governo.
+  - Um partido com maioria própria governa sozinho.
+  - Sem maioria, o jogador escolhe quem forma o governo, num evento ou no painel; o evento expira em 4 meses com a primeira opção.
+  - Com **"Política automática"** (`settings.autoPolitics`), o gabinete se forma sozinho. A IA é sempre automática.
+- **Reformas:** num Estado com câmara, as reformas precisam de votos (`reformVote`). Cada partido tem uma posição sobre cada reforma: por exemplo, os liberais têm reservas com o sufrágio e com as leis trabalhistas, e os clericais são contra a educação pública e a tolerância religiosa. Os partidos do gabinete seguem o governo, salvo se forem fortemente contra. A chance de aprovar sai da margem de votos.
+- **Quedas:** um gabinete de minoria cai com 4% de chance por mês, e mais 4% se a estabilidade estiver abaixo de −40. Na queda, forma-se novo governo.
+- **Estabilidade:** um gabinete com 60 cadeiras ou mais dá +3; com maioria simples, +1; em minoria ou em formação, −4.
+- **Movimentos representados:** um movimento cujo partido está no gabinete tem o alvo de força reduzido em 8.
+- **Ações do jogador:**
+  - **Convocar eleições:** só 12 meses depois da última; custa −3 de estabilidade.
+  - **Trocar o gabinete:** só na monarquia constitucional, a cada 2 anos; custa −3 de estabilidade.
+  - **Candidatos oficiais:** custam 3 meses de receita e legitimidade (−3 na monarquia constitucional, −6 nos demais regimes).
+- **Diretor:** a briefing inclui a câmara e o gabinete do jogador.
 ---
 
 ## 4. Personagens e corte
@@ -163,6 +205,7 @@ Toda ação tem **score de aceitação** `S` determinístico e **limiar** `T`. P
 - **Formar** uma nação (`nations.json`): controlar ≥ 60% das províncias com `cores` daquela nação **e** ter prestígio ≥ dos rivais do mesmo grupo cultural, **ou** por evento de congresso/diplomacia (unificação "de cima": união aduaneira → confederação → império).
 - Formar: herda cores, muda nome/cor/id (`DEU`, `ITA`…), mantém personagens, dispara proposta `milestone_commentary` do Diretor e capítulo especial da Crônica.
 - **Libertar** nações como vassalos ou independentes: ação de paz ou decisão.
+- **Gratidão:** a nação libertada, seja na paz ou por uma revolta vitoriosa apoiada de fora, começa com relações de pelo menos 75 com quem a libertou (`liberatorRelation`). A base das relações entre os dois ganha +45, que cai ao longo de 60 anos até um piso de +15.
 
 ---
 
@@ -197,6 +240,10 @@ A UI mostra a decomposição da força de cada lado (`08-ui § 2`): nada é "sor
 - Exaustão sobe mensalmente (mais com baixas e ocupação própria); acima de 70 a IA aceita qualquer paz com war score ≤ 0; o jogador recebe eventos de pressão interna.
 - Paz: menu de termos com custo em war score (província: dev × 3; libertar nação: 25; vassalizar: 40; humilhar: 10; indenização: 10; reforma imposta: 15). Pazes "duras" (≥ 60 exigido) geram revanchismo no perdedor: movimento nacionalista +20 e CB de revanche por 15 anos.
 - **[INVARIANTE]** Nenhuma guerra dura mais de 72 meses sem que o motor force o evento "Paz branca por exaustão", negociável mas com forte penalidade para quem recusar.
+- **[INVARIANTE] Sem enclaves:** uma província cedida (na paz, na compra ou na exigência) precisa se ligar ao novo dono por terra, diretamente ou pelas outras províncias do mesmo tratado, ou estar no litoral ao alcance dos portos dele (mesma zona de mar ou vizinha). Uma cabeça de ponte litorânea não leva o interior junto. O que um aliado não pode manter vai para o líder do lado, se ele puder; senão, fica com quem tinha (`canHold`, `resolveCessions`).
+- **Coração da nação:** tomar uma província da cultura principal do perdedor (sem ser da cultura do vencedor) custa 1,5× em war score e em infâmia (`heartlandCost`).
+- **Equilíbrio de poder:** um conquistador com infâmia 25 ou mais atrai a intervenção das grandes potências vizinhas dele ou da vítima, ou que alcançam a vítima por mar, desde que tenham relação abaixo de 30 com o conquistador (`balanceInfamy`).
+- **Guerras civis:** o rebelde é sempre o Estado insurgente (`War.civil.rebel`), nunca um apoiador estrangeiro. Se a revolta acaba, a guerra acaba com ela. Ocupações de quem já não existe, ou de quem não está mais em guerra com o dono, voltam ao dono.
 
 ### 6.5 Intervenção
 

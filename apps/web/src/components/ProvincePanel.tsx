@@ -1,5 +1,6 @@
 import { useGame, useView } from '../game/GameContext';
-import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
+import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, n1, nm, pop } from '../lib/format';
+import { Icon } from './icons';
 import { Meter, ShareBar, Tip } from './ui';
 import type { InvestmentKind } from '@mp/shared';
 
@@ -60,10 +61,18 @@ export function ProvincePanel({ id }: { id: string }) {
       <ShareBar items={p.religions} />
 
       <h4>Economia e sociedade</h4>
+      <p className="small quiet rail-status">
+        <Icon name="railway" /> {p.rail.connected ? `Na rede ferroviária: +${p.rail.bonus}% de produção` : p.rail.hasRails ? 'Trilhos isolados: falta ligá-los à capital' : 'Fora da rede ferroviária'}
+      </p>
       <div className="meters">
         <MeterRow label="Desenvolvimento" value={p.development} max={20} />
         <MeterRow label="Indústria" value={p.industry} max={10} hint={`Teto atual: ${p.maxIndustry} (tecnologia industrial)`} />
-        <MeterRow label="Infraestrutura" value={p.infrastructure} max={5} />
+        <MeterRow
+          label="Infraestrutura"
+          value={p.infrastructure}
+          max={5}
+          hint={`Ferrovias a partir do nível ${p.rail.level}. ${p.rail.connected ? `Na rede ferroviária de ${p.ownerName}: +${p.rail.bonus}% de produção, mais suprimento na guerra e menos agitação.` : p.rail.hasRails ? 'Tem trilhos, mas não está ligada à capital.' : 'Ainda sem ferrovia.'}`}
+        />
         <MeterRow label="Alfabetização" value={p.literacy} max={100} suffix="%" />
         <MeterRow label="Agitação" value={p.unrest} max={100} tone={p.unrest > 40 ? 'bad' : 'ink'} />
       </div>
@@ -87,11 +96,26 @@ export function ProvincePanel({ id }: { id: string }) {
                 {i.inProgress !== undefined ? (
                   <span className="quiet small">em obras, {i.inProgress} meses</span>
                 ) : (
-                  <Tip tip={i.blocked ? <span className="bd">{i.blocked}</span> : <span className="bd">Custa {n0(i.cost)} do tesouro.</span>}>
-                    <button className="btn small" disabled={!!i.blocked} onClick={() => g.act({ type: 'invest', kind: i.kind as InvestmentKind, province: p.id })}>
-                      Investir {n0(i.cost)}
-                    </button>
-                  </Tip>
+                  <span className="row gap">
+                    {!i.blocked && i.gain !== undefined && <span className={`small ${i.gain > 0 ? 'pos' : 'quiet'}`}>+{nm(i.gain)}/mês</span>}
+                    <Tip
+                      tip={
+                        i.blocked ? (
+                          <span className="bd">{i.blocked}</span>
+                        ) : (
+                          <span className="bd">
+                            Custa {n0(i.cost)} do tesouro.
+                            {i.gain !== undefined && i.gain > 0 ? ` Rende +${nm(i.gain)}/mês depois da obra: paga-se em ${n1(i.cost / i.gain / 12)} anos.` : ''}
+                            {i.kind === 'railway' ? ' Ferrovias contam a rede: ligar províncias à capital aumenta a produção de todas elas.' : ''}
+                          </span>
+                        )
+                      }
+                    >
+                      <button className="btn small" disabled={!!i.blocked} onClick={() => g.act({ type: 'invest', kind: i.kind as InvestmentKind, province: p.id })}>
+                        Investir {n0(i.cost)}
+                      </button>
+                    </Tip>
+                  </span>
                 )}
               </li>
             ))}

@@ -4,6 +4,7 @@ import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { joinWar, concludePeace, sideOf } from './war';
 import { resolveRestructuring } from './economy';
+import { resolveCabinetEvent } from './parliament';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -30,6 +31,9 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
     }
     case 'system.restructuring':
       resolveRestructuring(ctx, target);
+      return;
+    case 'system.cabinet':
+      resolveCabinetEvent(ctx, target, choice.id);
       return;
     case 'system.continuity': {
       const next = choice.id === 'successor' ? ev.anchors[0] : choice.id === 'kin' ? ev.anchors[1] : undefined;

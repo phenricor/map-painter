@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import type { BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
-import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, pop, signed, toneOf } from '../lib/format';
+import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
 import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { WarCard } from './WarCard';
 import { Opportunities } from './Opportunities';
+import { Parliament } from './Parliament';
 
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
@@ -181,6 +182,13 @@ function Row({ label, v, max = 100, min = 0, bad }: { label: string; v: number; 
   );
 }
 
+type VoteV = NonNullable<StateV['reforms'][number]['votesUp']>;
+function voteTip(v: VoteV | undefined, chance: number | undefined, what: string): string {
+  if (!v) return `Chance de o governo aprovar ${what}: ${chance}%`;
+  const side = (k: 'yes' | 'no' | 'split') => v.parties.filter((x) => x.vote === k).map((x) => x.name).join(', ');
+  return `Votos previstos para ${what}: ${v.yes} a favor, ${v.no} contra (chance ${chance}%). A favor: ${side('yes') || 'ninguém'}. Contra: ${side('no') || 'ninguém'}.${side('split') ? ` Divididos: ${side('split')}.` : ''}`;
+}
+
 function Government({ s }: { s: StateV }) {
   const g = useGame();
   return (
@@ -188,6 +196,8 @@ function Government({ s }: { s: StateV }) {
       <p className="small">
         {s.government[0].toUpperCase() + s.government.slice(1)}, ideologia {s.ideology}.
       </p>
+      {s.parliament && <Parliament p={s.parliament} isPlayer={s.isPlayer} />}
+      {s.parliament && <h4>Reformas</h4>}
       <ul className="reforms">
         {s.reforms.map((r) => (
           <li key={r.id}>
@@ -199,12 +209,12 @@ function Government({ s }: { s: StateV }) {
             </span>
             {s.isPlayer && (
               <span className="r-act">
-                <Tip tip={<span className="bd">Chance de o governo aprovar a redução: {r.chanceDown}%</span>}>
+                <Tip tip={<span className="bd">{voteTip(r.votesDown, r.chanceDown, 'a redução')}</span>}>
                   <button className="btn tiny" disabled={r.level <= 0 || r.wait > 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: -1 })} aria-label={`Reduzir ${r.name}`}>
                     −1 <small>{r.chanceDown}%</small>
                   </button>
                 </Tip>
-                <Tip tip={<span className="bd">Chance de o governo aprovar o avanço: {r.chanceUp}%</span>}>
+                <Tip tip={<span className="bd">{voteTip(r.votesUp, r.chanceUp, 'o avanço')}</span>}>
                   <button className="btn tiny" disabled={r.level >= 3 || r.wait > 0} onClick={() => g.act({ type: 'reform.propose', reform: r.id as ReformId, direction: 1 })} aria-label={`Avançar ${r.name}`}>
                     +1 <small>{r.chanceUp}%</small>
                   </button>
@@ -341,6 +351,7 @@ function Economy({ s }: { s: StateV }) {
           </li>
         ))}
       </ul>
+      {s.railNetwork && <RailNetwork r={s.railNetwork} />}
       <h4>Obras em andamento</h4>
       {s.investments.length === 0 ? (
         <Empty>Nenhuma. Assine uma proposta acima ou clique numa província sua para investir.</Empty>
@@ -354,6 +365,46 @@ function Economy({ s }: { s: StateV }) {
         </ul>
       )}
     </>
+  );
+}
+
+/** Rail network (docs/03 § 2.7): what is joined to the capital and where rails would pay most. */
+function RailNetwork({ r }: { r: NonNullable<StateV['railNetwork']> }) {
+  const g = useGame();
+  return (
+    <section className="railnet">
+      <h4>
+        <Icon name="railway" /> Rede ferroviária
+      </h4>
+      <p className="small">
+        {r.capitalOk ? (
+          <>
+            <b>
+              {r.connected} de {r.total}
+            </b>{' '}
+            províncias ligadas a {r.capitalName} por trilhos: +{r.bonus}% de produção nelas (até {r.maxBonus}% com uma rede maior), +{r.supply}% de suprimento nas frentes ligadas e menos agitação.
+          </>
+        ) : (
+          <>A rede começa na capital: {r.capitalName} ainda não tem ferrovia (infraestrutura nível {r.level}). Comece por ela.</>
+        )}
+      </p>
+      {r.outside.length > 0 && (
+        <ul className="plain small rail-outside">
+          {r.outside.map((o) => (
+            <li key={o.id}>
+              <button className="link" onClick={() => g.setPanel({ kind: 'province', id: o.id })}>
+                {o.name}
+              </button>{' '}
+              <span className="quiet">— {o.why}</span>
+              {o.gain !== undefined && o.gain > 0 && <span className="pos"> · ferrovia +{nm(o.gain)}/mês</span>}
+            </li>
+          ))}
+        </ul>
+      )}
+      <button className="btn small" onClick={() => g.setMode('rail')}>
+        Ver no mapa
+      </button>
+    </section>
   );
 }
 
