@@ -632,3 +632,63 @@ O tempo de GPU não dá para medir aqui (por software, o quadro custa cerca de 4
   - As províncias que o mapa novo não tem caem, e cada Estado fica com uma capital.
   - O teste usa um save real gerado pela versão 0.1.7.
 - **Levantes nacionais** tomam as províncias onde o povo é ≥ 25% e só no continente onde ele é mais concentrado. Os irlandeses das colônias australianas não formam uma "Irlanda" em Adelaide. Os colonos australianos de 1840 são 75% ingleses e 25% irlandeses.
+
+## 2026-10-08 — O concerto que segura a paz
+
+Pedido do playtest: o concerto não pode virar "guerra louca". As potências pressionam por congressos de paz, a não ser que a coesão despenque.
+
+- **Coesão por área:** Europa, Américas, Ásia e África, cada uma com a sua.
+  - A Europa começa em 75; as demais em 25, que é o mínimo para as potências se reunirem.
+  - **Por ano:** cai 4 por guerra entre grandes potências e 1 por guerra qualquer (no máximo 4), e sobe 2 num ano sem guerra.
+  - **Congresso justo** (paz branca, restituição, concessões ao agredido, reconhecimento sem anexações): +10.
+  - **Congresso injusto** (premia o agressor): −6.
+  - Congresso que fracassa: −15. Garantia traída: como antes.
+- **Vontade do concerto** = (coesão − 20) / 80, entre 0 e 0,9. Ela entra em três lugares:
+  - **Dissuasão:** antes de declarar guerra, a IA desconta a vontade × 0,45 (sem casus belli) ou × 0,25 (com casus belli) do teto e da nota da guerra. Sem casus belli, a guerra fica proibida enquanto a coesão da área do alvo for ≥ 30.
+  - **Mediação:** dois meses depois de começar uma guerra, e depois a cada ano, a grande potência neutra de maior prestígio da área (ou, na falta dela, uma secundária neutra) convoca um congresso de paz com chance igual à vontade.
+  - **Pedidos de revisão:** conquistas recentes vão a congresso com a mesma chance.
+- **Votos:** propostas justas ganham coesão ÷ 8 de apoio, e injustas perdem coesão ÷ 16. Concerto coeso premia o equilíbrio.
+- **Coesão baixa** diminui os congressos e as tentativas de equilíbrio. Abaixo de 25 a área não se reúne, e a vontade é zero.
+- **Colônias em terra nativa** não são conquistas e não vão a congresso.
+- **Autorun (8 partidas, antes deste ajuste → depois):**
+  - guerras por partida: 41,8 → 28,8;
+  - congressos: 9,7 → 18,3 (13,5 mediações; 13,4 guerras encerradas em congresso).
+- **Custo aceito:** o critério A4 ("≥ 25% das províncias mudam de dono em ≥ 80% das partidas") passa a falhar em parte das sementes, porque há menos guerra. A meta do pedido é justamente menos guerra. O limiar fica como está até o jogador decidir, e o relatório do autorun mostra o número.
+
+## 2026-10-08 — Era pré-industrial na pesquisa e desconto de tecnologia velha
+
+- Os países atrasados de 1840 não tinham nada antes da Revolução Industrial para pesquisar. Agora há 19 tecnologias do Antigo Regime, cada uma de custo 15, que dão bônus pontuais:
+  - **Produção:** siderurgia a carvão vegetal, bancos e letras de câmbio, manufatura dispersa, rotação de culturas, estradas com pedágio, canais e eclusas.
+  - **Militar:** exército permanente, fortes abaluartados, fuzil de pederneira com baioneta, depósitos, artilharia padronizada, fragata, sextante e cronômetro (alcance 1.500 km).
+  - **Sociedade:** imprensa e gazetas, escolas paroquiais, correio, cadastro, códigos de leis, inoculação contra a varíola.
+- As tecnologias de 1790–1814 passam a exigir essas. Os Estados recebem as que já tinham em 1840 pelo nível inicial.
+- Todas as pré-1840 juntas contam como um nível de tecnologia, para não inflar os índices.
+- **Desconto de tecnologia velha:** uma tecnologia com mais de 20 anos fica mais barata, até 40% do custo aos 50 anos. Ela é conhecida no mundo e se aprende por imitação.
+- **Resultado:** a próxima tecnologia do Brasil leva 12–55 meses (antes, 30–92). Os atrasados continuam atrás (Socoto 67, Zulu 40, Grã-Bretanha 100 em 1900), mas pesquisam alguma coisa.
+
+## 2026-10-08 — Nomes únicos e bordas orgânicas nas províncias (save v4)
+
+- **Nomes:**
+  - Uma unidade dividida em várias províncias dá a cada pedaço o nome da maior localidade do mesmo país e do mesmo estado (Natural Earth populated places). Antes, os pedaços repetiam o nome do estado: havia 4 "Amazonas".
+  - Isso não vale onde as cidades são de depois de 1840: oeste dos EUA (a oeste de −95°), Canadá, Austrália, Nova Zelândia, Cazaquistão, Sibéria a leste de 60°E e terras nativas da África. Ali o nome é por direção ("… do Noroeste").
+  - Uma lista de cidades modernas (`MODERN_TOWNS`) e de erros de localização é excluída, e uma passada final garante nomes únicos. Nomes repetidos são erro no `content.test`.
+  - **Aproximação:** algumas cidades e estados nos nomes ainda são posteriores a 1840 (por exemplo, "Mato Grosso do Sul", Rondonópolis). Corrigir tudo exige curadoria por província. A lista cresce conforme o jogo aparecer.
+- **Bordas:**
+  - Os cortes que dividem uma unidade grande deixam de ser retas de k-means. Agora são linhas com deslocamento de ponto médio, determinístico pela semente da unidade.
+  - Não há como reproduzir as divisas reais de 1840 sem um mapa histórico província a província. As bordas externas, que vêm do Natural Earth, já são as reais.
+  - A Europa fica com os cortes retos: as províncias curadas de lá já seguem divisas históricas, e mexer nelas mudaria ids e saves.
+  - Se um corte orgânico produzir sobreposição, a unidade inteira volta aos cortes retos.
+- **Saves:** cinco ids fundidos ganham aliases (por exemplo, `PROV_LA_PAMPA_1_2` → `PROV_LAS_PAMPAS`). A migração v3 → v4 (`refreshMap`) traz nomes e geometria novos e remapeia as referências.
+
+## 2026-10-08 — Novas interfaces (escolhas do playtest: rodapé B, paz A, pesquisa B)
+
+- **Rodapé B:** no celular, o seu país abre por uma faixa no rodapé, logo acima da barra de turno: bandeira, nome, tesouro, estabilidade, posição, pesquisa, infâmia e cansaço. O topo fica só com a data e os alertas.
+- **Paz A (paz no mapa):**
+  - Na mesa de paz, "Escolher as províncias no mapa" pinta o mapa: em dourado as exigidas, em vermelho as ocupadas, em rosa as não ocupadas e em cinza as que você não consegue manter; o resto esmaece.
+  - Um toque abre o cartão da província, com custo, motivo e "Exigir" (e "para quem", numa coalizão). Os demais termos ficam em fichas rápidas, com o placar e o veredito ao vivo.
+  - O rascunho é o mesmo da lista (`peaceDrafts` no contexto).
+  - O mapa enquadra as províncias em jogo na parte que o painel deixa livre. Nomes de país não são clicáveis nesse modo.
+- **Pesquisa B:** a árvore por era é uma grade rolável na horizontal, com eras (Antigo Regime, 1790–1839, 1840–1849, …) por ramo. Os nós mostram conhecida, pesquisando, na fila, disponível e bloqueada. Um cartão de detalhe mostra efeitos, pré-requisitos, custo, meses e "Pesquisar a seguir".
+- **Potências:** ranking por poder, filtrável por continente, com grandes potências, secundárias (até a 30ª) e os demais Estados, além da subida ou queda desde o ano passado. O primeiro do ranking pode ser uma potência secundária: em 1840, o Império Qing tem o maior poder bruto (população), mas prestígio 40, abaixo dos 50 exigidos.
+- **Concerto:** cartões das quatro áreas, com a sua primeiro e marcador do mínimo, questões em aberto com "Convocar congresso" ou o motivo do bloqueio, congressos abertos e garantias.
+- **Zoom:** até 48× no mapa mundial, equivalente aos 12× do antigo mapa só da Europa. Nomes de província aparecem a partir de 12×.
