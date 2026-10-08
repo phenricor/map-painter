@@ -4,7 +4,7 @@ Ideias aceitas mas não agendadas (`10-roadmap.md` § 4). Ao implementar um item
 
 ## Do roadmap (fora da v1)
 
-Cenário 1815 (Congresso de Viena) · cenário 1870 · mapa do mundo inteiro · mods de ambições compartilháveis · modo "dois Diretores" (um a favor, um contra) · narração em áudio da Crônica · galeria de "histórias" exportadas.
+Cenário 1815 (Congresso de Viena) · cenário 1870 · mods de ambições compartilháveis · modo "dois Diretores" (um a favor, um contra) · narração em áudio da Crônica · galeria de "histórias" exportadas.
 
 ## Congressos que decidem algo
 
