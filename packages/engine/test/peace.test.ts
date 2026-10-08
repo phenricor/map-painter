@@ -32,7 +32,7 @@ describe('peace table', () => {
   it('accepts terms within the score, refuses beyond it with a reason, and applies money and land', () => {
     const { host, w, milan } = warSarAus();
     const o = peaceOptions(new Ctx(host.state), w, 'SAR')!;
-    const all = o.provinces.slice(0, 12).map((p) => ({ kind: 'province' as const, province: p.id, to: 'SAR' }));
+    const all = o.provinces.filter((p) => p.holdable).slice(0, 12).map((p) => ({ kind: 'province' as const, province: p.id, to: 'SAR' }));
     const tooMuch = host.act({ type: 'peace.propose', warId: w.id, terms: all });
     expect(tooMuch.ok).toBe(false);
     expect(tooMuch.text).toMatch(/recusa/);
@@ -218,10 +218,11 @@ describe('spoils go to whoever can hold them', () => {
     // the player's own proposal is refused with the reason
     const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: far.id, to: 'SAR' }, { kind: 'indemnity' }, { kind: 'humiliate' }] });
     expect(r.ok).toBe(false);
-    expect(r.text).toMatch(/longe demais/);
-    // and whatever path reaches the peace, the far province ends with the leader
+    expect(r.text).toMatch(/isolada/);
+    // and whatever path reaches the peace, the far province goes to the leader if it can hold it, else stays
+    const leaderCan = canHold(ctx, far.id, 'FRA');
     concludePeace(ctx, w, [{ kind: 'province', province: far.id, to: 'SAR' }], 'att');
-    expect(host.state.provinces[far.id].owner).toBe('FRA');
+    expect(host.state.provinces[far.id].owner).toBe(leaderCan ? 'FRA' : 'AUS');
   });
 });
 

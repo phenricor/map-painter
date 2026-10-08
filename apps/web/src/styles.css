@@ -4063,3 +4063,110 @@ input[type='radio'] {
     flex: 1 1 0;
   }
 }
+
+/* ---- Rail network (State → Economia, province panel; docs/03 § 2.7) ---- */
+.railnet {
+  margin: 0 0 var(--s3);
+}
+.railnet h4 .ico,
+.rail-status .ico {
+  vertical-align: -2px;
+}
+.rail-outside {
+  margin: var(--s1) 0 var(--s2);
+}
+.rail-status {
+  margin: 0 0 var(--s2);
+}
+
+/* ---- Parliament (State → Governo; docs/03 § 3.6) ---- */
+.parliament {
+  margin: 0 0 var(--s3);
+}
+.parliament h4 .ico {
+  vertical-align: -2px;
+}
+.seats {
+  margin: var(--s1) 0 var(--s2);
+}
+.seats-bar {
+  position: relative;
+  display: flex;
+  height: 14px;
+  border-radius: var(--ctl-r);
+  overflow: hidden;
+  border: 1px solid var(--rule-2);
+}
+.seats-bar > span {
+  height: 100%;
+  opacity: 0.55;
+}
+.seats-bar > span.gov {
+  opacity: 1;
+}
+.seats-half {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--ink);
+  opacity: 0.6;
+}
+.seats-legend {
+  list-style: none;
+  margin: var(--s1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--s3);
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.seats-legend li.gov {
+  color: var(--ink);
+  font-weight: 600;
+}
+.seats-legend b {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  margin-right: 4px;
+  vertical-align: 0;
+}
+.formation {
+  border: 1px solid var(--gilt);
+  border-radius: var(--ctl-r);
+  padding: var(--s2) var(--s3);
+  margin: 0 0 var(--s2);
+  background: var(--paper-2);
+}
+.formation p {
+  margin: 0 0 var(--s2);
+}
+.parl-actions {
+  margin: var(--s2) 0;
+}
+.parl-actions select {
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+.forecast-votes {
+  margin: var(--s2) 0 0;
+}
+.forecast-votes summary {
+  cursor: pointer;
+  color: var(--ink-2);
+}
+
+/* eight map modes: the key hint goes to the tooltip when the bar is tight */
+@media (max-width: 1599px) {
+  .map-modes button {
+    padding: 3px 6px;
+  }
+  .map-modes button kbd {
+    display: none;
+  }
+}

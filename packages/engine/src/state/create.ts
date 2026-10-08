@@ -6,6 +6,7 @@ import { loadContent } from '@mp/content';
 import { Rng } from '../rng';
 import { Ctx } from '../ctx';
 import { computeEconomy } from '../systems/economy';
+import { initParliaments } from '../systems/parliament';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
 import { worldSummary } from '../director/briefing';
@@ -21,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   economyDetail: 'simple',
   autoWar: false,
   overseasExpeditions: false,
+  autoPolitics: false,
   showAiAmbitions: false,
   showAiCost: true,
   totalAnnexation: false,
@@ -356,6 +358,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
   }
 
   // treasury and debt in months of income (docs/07 § 5)
+  initParliaments(ctx);
   computeEconomy(ctx, true);
   for (const d of c.states) {
     const st = states[d.id];

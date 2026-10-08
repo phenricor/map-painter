@@ -1,173 +1,173 @@
 # Autorun 2026-10-08
 
-Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 149 s
+Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 208 s
 
 | Critério | Resultado |
 |---|---|
 | A2 dinamismo (≥6 guerras, ≥3 ondas, ≥1 unificação/dissolução, ≥2 mudanças de regime em TODAS) | OK |
-| A3 sem bola de neve (≤45% das províncias) | OK (máx 33.1%) |
+| A3 sem bola de neve (≤45% das províncias) | OK (máx 33.4%) |
 | A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | OK |
-| A9 desempenho (turno <150 ms, ano <3 s) | OK (máx turno 141 ms, ano 927 ms) |
+| A9 desempenho (turno <150 ms, ano <3 s) | OK (máx turno 149 ms, ano 835 ms) |
 
 
 ## Médias
 
-Guerras 78.8 (duração média 9.1 meses) · revoluções 18.9 · ondas 5.1 · unificações 12.3 · dissoluções 22.8 · mudanças de regime 31.4 · congressos 8.5 (bem-sucedidos 8.5) · falências 7.3 · províncias que trocaram de dono 32.7% · 16.1 ms/turno
+Guerras 119.7 (duração média 9.7 meses) · revoluções 40.2 · ondas 5.8 · unificações 14.7 · dissoluções 28.5 · mudanças de regime 53.7 · congressos 7.7 (bem-sucedidos 7.1) · falências 8.8 · províncias que trocaram de dono 53.9% · 22.3 ms/turno
 
 ## Por execução
 
 | seed | guerras | ondas | revoluções | unif./dissol. | regimes | maior Estado | trocaram | nações formadas | top prestígio |
 |---|---|---|---|---|---|---|---|---|---|
-| autorun-1000 | 100 | 6 | 24 | 11/22 | 26 | RUS 33.1% | 43% | arabia:ARA, ireland:IRE, bulgaria:BUL, poland:POL, finland:FIN, hungary:HUN, bohemia:BOH | RUS SIC GRE NLD BAV SAR |
-| autorun-1001 | 91 | 7 | 15 | 14/23 | 29 | RUS 26.8% | 39% | ireland:IRE, poland:POL, italy:ITA, bohemia:BOH, finland:FIN, hungary:HUN, bulgaria:BUL, arabia:ARA, germany:DEU | ESP ITA GRE POR DEU EGY |
-| autorun-1002 | 78 | 4 | 13 | 9/17 | 29 | RUS 25.5% | 21% | hungary:HUN, bohemia:BOH | GBR FRA ESP POR BAV AUS |
-| autorun-1003 | 78 | 3 | 20 | 11/24 | 31 | RUS 24.4% | 28% | germany:DEU, hungary:HUN, poland:POL, finland:FIN, bohemia:BOH, bulgaria:BUL | GBR DEU POR NLD OTT AUS |
-| autorun-1004 | 66 | 3 | 14 | 13/19 | 34 | RUS 30.4% | 28% | poland:POL, finland:FIN, germany:DEU | AUS ESP EGY NLD POR DEU |
-| autorun-1005 | 88 | 7 | 19 | 13/21 | 30 | RUS 24.6% | 32% | greater_greece:HEL, poland:POL, bulgaria:BUL, arabia:ARA | AUS ESP BAV POR ARA NLD |
-| autorun-1006 | 52 | 5 | 24 | 13/21 | 35 | RUS 24.4% | 24% | hungary:HUN, bohemia:BOH, finland:FIN, germany:DEU | DEU ESP POR NLD BAV RUS |
-| autorun-1007 | 52 | 5 | 21 | 10/24 | 34 | RUS 25.0% | 25% | ireland:IRE, hungary:HUN, germany:DEU, finland:FIN, italy:ITA, bohemia:BOH, poland:POL | DEU POR NLD AUS EGY IRE |
-| autorun-1008 | 57 | 5 | 17 | 12/26 | 29 | RUS 24.9% | 35% | greater_greece:HEL, arabia:ARA, hungary:HUN, bulgaria:BUL, bohemia:BOH, germany:DEU, poland:POL | GBR FRA DEU PAP POR SAR |
-| autorun-1009 | 73 | 3 | 11 | 4/26 | 26 | RUS 28.3% | 39% | ireland:IRE, germany:DEU, hungary:HUN, bohemia:BOH, bulgaria:BUL, arabia:ARA, italy:ITA | GBR POR ESP NLD SIC DEU |
-| autorun-1010 | 80 | 4 | 18 | 14/25 | 36 | RUS 26.3% | 43% | arabia:ARA, poland:POL, hungary:HUN, bulgaria:BUL, bohemia:BOH, finland:FIN, germany:DEU | ESP FRA DEU NLD ARA GRE |
-| autorun-1011 | 99 | 6 | 21 | 15/21 | 40 | RUS 28.8% | 41% | bulgaria:BUL, arabia:ARA, poland:POL, ireland:IRE, germany:DEU, hungary:HUN | GBR AUS POR BEL ESP SIC |
-| autorun-1012 | 60 | 5 | 12 | 13/19 | 29 | RUS 24.4% | 20% | bohemia:BOH, hungary:HUN, poland:POL | GBR POR NLD PAP ESP SAR |
-| autorun-1013 | 75 | 5 | 23 | 8/16 | 33 | RUS 25.0% | 29% | bulgaria:BUL, hungary:HUN, bohemia:BOH, poland:POL, arabia:ARA | AUS SIC BAV ESP POR ARA |
-| autorun-1014 | 88 | 6 | 17 | 8/23 | 29 | RUS 31.5% | 40% | hungary:HUN, germany:DEU, bulgaria:BUL, arabia:ARA | RUS AUS DEU ESP NLD GRE |
-| autorun-1015 | 90 | 6 | 20 | 14/20 | 37 | RUS 25.0% | 25% | ireland:IRE, germany:DEU, bulgaria:BUL | GBR FRA POR ESP AUS BAV |
-| autorun-1016 | 84 | 4 | 21 | 17/28 | 28 | RUS 27.6% | 36% | ireland:IRE, arabia:ARA, poland:POL, bulgaria:BUL, greater_greece:HEL | GBR FRA ESP POR BEL BAV |
-| autorun-1017 | 56 | 7 | 29 | 12/29 | 28 | RUS 25.0% | 34% | ireland:IRE, poland:POL, bulgaria:BUL, bohemia:BOH, hungary:HUN, arabia:ARA | AUS ESP BAV BEL POR IRE |
-| autorun-1018 | 98 | 5 | 23 | 17/27 | 31 | RUS 32.4% | 36% | hungary:HUN, poland:POL, finland:FIN, bulgaria:BUL, arabia:ARA | RUS ESP POR BEL DEN SIC |
-| autorun-1019 | 111 | 5 | 15 | 17/24 | 33 | RUS 32.1% | 36% | arabia:ARA, bulgaria:BUL, ireland:IRE | AUS ESP GRE PRU NLD BAV |
+| autorun-1000 | 137 | 5 | 39 | 17/27 | 51 | RUS 32.9% | 54% | ireland:IRE, arabia:ARA, bulgaria:BUL, poland:POL, germany:DEU, hungary:HUN, finland:FIN, italy:ITA, bohemia:BOH, germany:QIW | GBR FRA ESP AUS ITA DEU |
+| autorun-1001 | 90 | 6 | 43 | 14/28 | 48 | RUS 25.4% | 56% | arabia:ARA, ireland:IRE, hungary:HUN, bulgaria:BUL, bohemia:BOH, germany:DEU, italy:ITA, poland:POL | GBR FRA ITA POR ESP GRE |
+| autorun-1002 | 122 | 6 | 48 | 16/30 | 61 | RUS 24.6% | 53% | poland:POL, hungary:HUN, finland:FIN, bohemia:BOH, germany:DEU, italy:ITA, ireland:IRE, catalonia:CAT, bulgaria:BUL, arabia:ARA | ESP FRA ITA GBR DEU BOH |
+| autorun-1003 | 102 | 6 | 34 | 17/29 | 54 | RUS 32.4% | 55% | poland:POL, hungary:HUN, germany:DEU, bohemia:BOH, finland:FIN, italy:ITA, bulgaria:BUL, arabia:ARA, ireland:IRE | FRA ESP RUS DEU ITA GBR |
+| autorun-1004 | 100 | 6 | 46 | 17/28 | 59 | RUS 24.7% | 52% | poland:POL, ireland:IRE, bohemia:BOH, hungary:HUN, finland:FIN, germany:DEU, italy:ITA | GBR FRA ITA ESP POR OTT |
+| autorun-1005 | 121 | 5 | 43 | 16/33 | 47 | RUS 25.2% | 59% | ireland:IRE, arabia:ARA, poland:POL, bulgaria:BUL, italy:ITA, finland:FIN, hungary:HUN, bohemia:BOH, greater_greece:HEL | GBR ITA FRA ESP RUS GRE |
+| autorun-1006 | 106 | 5 | 35 | 13/27 | 47 | RUS 25.5% | 48% | italy:ITA, poland:POL, hungary:HUN, bohemia:BOH, finland:FIN, germany:DEU, bulgaria:BUL, arabia:ARA | GBR FRA ESP ITA OTT DEU |
+| autorun-1007 | 91 | 9 | 47 | 14/26 | 58 | RUS 25.8% | 42% | ireland:IRE, hungary:HUN, germany:DEU, italy:ITA, bohemia:BOH, poland:POL, finland:FIN | GBR ITA FRA ESP DEU OTT |
+| autorun-1008 | 108 | 7 | 44 | 12/24 | 58 | RUS 29.6% | 52% | ireland:IRE, bulgaria:BUL, arabia:ARA, germany:DEU, hungary:HUN, finland:FIN, poland:POL, bohemia:BOH, greater_greece:HEL, hungary:Q4F | GBR FRA ESP GRE POR RUS |
+| autorun-1009 | 139 | 8 | 35 | 7/27 | 56 | RUS 33.4% | 55% | ireland:IRE, hungary:HUN, germany:DEU, bohemia:BOH, bulgaria:BUL, arabia:ARA, poland:POL, italy:ITA, finland:FIN | GBR ITA ESP DEU POR GRE |
+| autorun-1010 | 142 | 4 | 34 | 13/30 | 49 | RUS 29.3% | 60% | hungary:HUN, bohemia:BOH, germany:DEU, bulgaria:BUL, arabia:ARA, poland:POL, italy:ITA, finland:FIN, ireland:IRE | GBR ITA RUS ESP FRA DEU |
+| autorun-1011 | 112 | 6 | 47 | 16/33 | 61 | RUS 24.3% | 56% | ireland:IRE, poland:POL, finland:FIN, hungary:HUN, bohemia:BOH, bulgaria:BUL, arabia:ARA | AUS GBR BAV PRU POR SAX |
+| autorun-1012 | 148 | 8 | 47 | 12/26 | 65 | RUS 26.8% | 51% | ireland:IRE, arabia:ARA, germany:DEU, hungary:HUN, catalonia:CAT, poland:POL, finland:FIN, italy:ITA, bulgaria:BUL, bohemia:BOH | ITA FRA GBR ESP POR DEU |
+| autorun-1013 | 130 | 4 | 38 | 15/29 | 53 | RUS 27.1% | 57% | hungary:HUN, poland:POL, arabia:ARA, bulgaria:BUL, ireland:IRE, italy:ITA, bohemia:BOH, germany:DEU, finland:FIN | GBR FRA ITA ESP DEU EGY |
+| autorun-1014 | 114 | 4 | 31 | 14/29 | 46 | RUS 24.4% | 57% | italy:ITA, hungary:HUN, bohemia:BOH, germany:DEU, poland:POL, finland:FIN, bulgaria:BUL, arabia:ARA | GBR FRA ITA RUS ESP DEU |
+| autorun-1015 | 137 | 7 | 44 | 17/28 | 56 | RUS 29.0% | 47% | poland:POL, ireland:IRE, bulgaria:BUL, arabia:ARA, finland:FIN, germany:DEU, bohemia:BOH, italy:ITA, hungary:HUN | GBR FRA DEU ITA ESP RUS |
+| autorun-1016 | 156 | 4 | 37 | 17/29 | 49 | RUS 24.6% | 64% | bulgaria:BUL, poland:POL, hungary:HUN, finland:FIN, germany:DEU, italy:ITA, bohemia:BOH, arabia:ARA, ireland:IRE | GBR FRA ITA RUS ESP XXK |
+| autorun-1017 | 104 | 5 | 32 | 13/29 | 50 | RUS 27.9% | 60% | ireland:IRE, poland:POL, germany:DEU, italy:ITA, bohemia:BOH, bulgaria:BUL, catalonia:CAT, arabia:ARA, finland:FIN | GBR AUS DEU POR ESP SAX |
+| autorun-1018 | 122 | 6 | 44 | 16/29 | 56 | RUS 31.3% | 51% | poland:POL, italy:ITA, finland:FIN, hungary:HUN, bulgaria:BUL, bohemia:BOH, arabia:ARA, ireland:IRE, greater_greece:HEL | GBR FRA ESP PRU ITA POR |
+| autorun-1019 | 113 | 5 | 35 | 17/29 | 50 | RUS 24.6% | 50% | ireland:IRE, poland:POL, germany:DEU, finland:FIN, italy:ITA, bohemia:BOH, hungary:HUN, bulgaria:BUL, arabia:ARA | GBR ITA FRA ESP HUN POR |
 
 ## Maior Estado por década (primeira execução)
 
-- 1850: RUS 26.8% · 47 Estados
-- 1860: RUS 24.3% · 42 Estados
-- 1870: RUS 24.9% · 42 Estados
-- 1880: RUS 26.8% · 42 Estados
-- 1890: RUS 31.8% · 43 Estados
-- 1900: RUS 33.1% · 43 Estados
-- 1910: RUS 33.1% · 43 Estados
+- 1850: RUS 26.3% · 42 Estados
+- 1860: RUS 27.1% · 39 Estados
+- 1870: RUS 30.1% · 38 Estados
+- 1880: RUS 28.8% · 37 Estados
+- 1890: RUS 31.8% · 37 Estados
+- 1900: RUS 32.0% · 38 Estados
+- 1910: RUS 31.7% · 38 Estados
 
 ## Crônica resumida (primeira execução, importância 3)
 
 - 1840: França vence a guerra francês-argelino de 1840; Emirado de Abd el-Kader cede Ouled Naïl, Tébessa, Tlemcen, Ziban.
 - 1840: Império Russo vence a guerra russo-caucasiano de 1840; Imamato do Cáucaso cede Adigueia (Circássia ocidental), Chechênia.
-- 1841: Conde Herman Wedel Jarlsberg morre sem herdeiro direto; crise sucessória em Noruega: Gustaf Lagerheim assume, contestado.
 - 1841: Sardenha-Piemonte declara guerra a Estados Pontifícios.
 - 1841: Dinamarca declara guerra a Noruega.
-- 1841: Sardenha-Piemonte vence a guerra sardo-pontifício de 1841; Estados Pontifícios cede Bolonha, Ferrara, Romanha, Marcas, Úmbria e paga indenização.
-- 1842: Revolta em Estados Pontifícios: nacionalistas italianos tomam Benevento, Roma.
+- 1841: Sardenha-Piemonte vence a guerra sardo-pontifício de 1841; Estados Pontifícios cede Úmbria e paga indenização.
 - 1842: Império Russo (com Grécia) declara guerra a Império Otomano (com Marrocos, Moldávia, Sérvia, Tunísia, Valáquia).
 - 1842: Sardenha-Piemonte declara guerra a Modena.
-- 1842: Revolução vitoriosa em Estados Pontifícios: nacionalistas italianos impõem sua vontade. A notícia corre as fronteiras.
+- 1842: Conde Herman Wedel Jarlsberg morre sem herdeiro direto; crise sucessória em Noruega: Oscar Lagerheim assume, contestado.
 - 1842: Império Otomano cede a Grécia as terras de Grécia ampliada.
-- 1842: Império Russo vence a guerra russo-otomano de 1842; Império Otomano cede Adrianópolis, Varna, Galaţi, Dobruja e paga indenização.
+- 1842: Império Russo vence a guerra russo-otomano de 1842; Império Otomano cede Adrianópolis, Varna, Galaţi, Dobruja, Bursa e paga indenização.
 - 1842: Modena deixa de existir; suas terras passam a Sardenha-Piemonte.
 - 1842: Sardenha-Piemonte vence a guerra sardo-modenense de 1842; Modena cede Modena.
 - 1842: França declara guerra a Emirado de Abd el-Kader.
 - 1842: Império Russo (com Grécia) declara guerra a Imamato do Cáucaso.
-- 1843: Maria Luísa morre sem herdeiro direto; crise sucessória em Parma: Bettino La Marmora assume, contestado.
+- 1842: Revolta em Império Otomano: nacionalistas gregos tomam Dardanelos (Biga), Janina (Epiro), Menteşe (Muğla) e outras províncias.
+- 1843: França vence a guerra francês-argelino de 1842; Emirado de Abd el-Kader cede El Goléa, Laghouat, Mzab, Tiaret.
 - 1843: Imamato do Cáucaso deixa de existir; suas terras passam a Império Russo.
 - 1843: Império Russo vence a guerra russo-caucasiano de 1842; Imamato do Cáucaso cede Daguestão.
-- 1843: França vence a guerra francês-argelino de 1842; Emirado de Abd el-Kader cede El Goléa, Laghouat, Mzab, Tiaret.
-- 1843: Paz branca encerra a guerra dinamarquês-norueguês de 1841.
-- 1843: O Congresso de Londres chega a um acordo: Paz branca na guerra dinamarquês-norueguês de 1841.
-- 1843: Império Russo (com Grécia) declara guerra a Suécia (com Dinamarca, Cidade Livre de Cracóvia, Noruega).
+- 1843: Noruega vence a guerra dinamarquês-norueguês de 1841; Dinamarca paga indenização.
+- 1843: O Congresso de Londres chega a um acordo: Paz com concessões: indenização de guerra.
+- 1843: Império Russo (com Grécia) declara guerra a Suécia (com Dinamarca, Cidade Livre de Cracóvia, Noruega, Reino Unido).
 - 1844: Prússia: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1844: Prússia (com Países Baixos) declara guerra a Suécia (com Dinamarca, Cidade Livre de Cracóvia, Noruega).
-- 1844: Revolta em Império Otomano: nacionalistas gregos tomam Dardanelos (Biga), Janina (Epiro), Menteşe (Muğla) e outras províncias.
 - 1844: Dinamarca cede a Império Austríaco as terras de Alemanha.
-- 1844: Império Russo vence a guerra russo-sueco de 1843; Suécia cede Norrbotten, Tromsø, Finnmark, Fiônia e paga indenização.
-- 1844: Prússia vence a guerra prussiano-sueco de 1844; Suécia cede Escânia, Bergen, Gotalândia Oriental, Jönköping e Halland, Jutlândia, Närke e paga indenização.
+- 1844: Reino Unido cede a Império Austríaco as terras de Alemanha.
+- 1844: Irlanda conquista a independência de Reino Unido.
+- 1844: Império Russo vence a guerra russo-sueco de 1843; Suécia cede Norrbotten, Tromsø, Finnmark, Gotemburgo.
+- 1844: Reino Unido (com Portugal) declara guerra a Irlanda (com Império Russo).
+- 1845: Sardenha-Piemonte (com Lucca) declara guerra a Estados Pontifícios.
+- 1845: Sardenha-Piemonte vence a guerra sardo-pontifício de 1845; Estados Pontifícios cede Marcas, Bolonha, Ferrara, Romanha, Roma.
 - 1846: Dinamarca: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
 - 1846: Hanôver: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1846: Cidade Livre de Cracóvia deixa de existir; suas terras passam a Império Austríaco.
-- 1846: Império Austríaco anexa Cidade Livre de Cracóvia.
-- 1846: Império Russo (com Grécia) declara guerra a Império Otomano (com Marrocos, Moldávia, Sérvia, Tunísia, Reino Unido).
-- 1846: Arábia conquista a independência de Império Otomano.
-- 1846: Marrocos cede a Arábia as terras de Arábia.
-- 1846: Tunísia cede a Arábia as terras de Arábia.
-- 1846: Irlanda conquista a independência de Reino Unido.
-- 1846: Império Russo vence a guerra russo-otomano de 1846; Império Otomano cede Dardanelos (Biga), Eski Zagra.
-- 1846: Revolta em Noruega: patriotas noruegueses tomam Buskerud, Cristiânia, Hedemarken e outras províncias.
-- 1846: França (com Sardenha-Piemonte) declara guerra a Marrocos (com Império Otomano, Prússia).
-- 1846: Reino Unido (com Portugal) declara guerra a Irlanda (com Império Russo).
+- 1846: Reino Unido vence a guerra britânico-irlandês de 1844; Irlanda cede Cork.
+- 1846: O Congresso de Paris chega a um acordo: Paz com concessões: Cork para Portugal.
+- 1847: França (com Cidade Livre de Cracóvia) declara guerra a Marrocos (com Império Otomano).
 - 1847: Hesse-Kassel: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
+- 1847: Oldemburgo: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
 - 1847: Pânico financeiro: bancos quebram de Londres a Viena e a crise de 1847 se espalha pelas cidades industriais.
-- 1847: Revolta em Império Austríaco: nacionalistas italianos (lombardia-vêneto) tomam Mântua, Milão, Trento e outras províncias.
-- 1847: Grécia: o regime muda de monarquia absoluta para monarquia constitucional (3 de Setembro: a guarnição de Atenas exige uma constituição).
-- 1847: Bulgária conquista a independência de Império Otomano.
-- 1847: França vence a guerra francês-marroquino de 1846; Marrocos cede Trier, Adália (Teke).
-- 1847: Revolta em Cidade Livre de Frankfurt: nacionalistas alemães tomam Frankfurt.
-- 1847: Revolta em Prússia: nacionalistas poloneses de posen tomam Posen.
-- 1847: França intervém em apoio à revolta em Prússia.
-- 1847: Revolta em Império Otomano: notáveis árabes tomam Gadamés, Ghat (Fezã ocidental), Jebel Nafusa (Gharyan) e outras províncias.
-- 1847: Marrocos (com Império Otomano) declara guerra a Arábia.
-- 1847: Revolta em Hesse-Darmstadt: nacionalistas (alemão) tomam Alto Hesse, Darmstadt, Mainz.
 - 1847: Revolta em Hesse-Kassel: nacionalistas (alemão) tomam Kassel.
-- 1847: Revolta em Saxônia: nacionalistas alemães tomam Dresden, Leipzig.
-- 1847: Revolução vitoriosa em Cidade Livre de Frankfurt: nacionalistas alemães impõem sua vontade. A notícia corre as fronteiras.
+- 1847: Arábia conquista a independência de Marrocos.
+- 1847: Império Otomano cede a Arábia as terras de Arábia.
+- 1847: França vence a guerra francês-marroquino de 1847; Marrocos cede Marrakech, Mequinez e Tafilalt e paga indenização.
+- 1847: Revolta em Império Otomano: despertar nacional búlgaro tomam Eski Zagra, Filipópolis, Ródope (Tatar Pazardjik) e outras províncias.
+- 1847: Império Russo intervém em apoio à revolta em Império Otomano.
+- 1847: Revolta em França: legitimistas tomam Argel, Alta Auvergne, Alta Champanhe e outras províncias.
+- 1847: Marrocos (com Império Otomano) declara guerra a Arábia.
 - 1847: Revolta em Anhalt: nacionalistas (alemão) tomam Anhalt.
-- 1847: Revolta em Nassau: nacionalistas (alemão) tomam Nassau.
+- 1847: Os revolucionários de Hesse-Kassel proclamam a união com Prússia.
+- 1847: Hesse-Kassel deixa de existir; suas terras passam a Prússia.
+- 1847: Grécia: o regime muda de monarquia absoluta para monarquia constitucional (3 de Setembro: a guarnição de Atenas exige uma constituição).
+- 1847: Revolta em Império Austríaco: nacionalistas italianos (lombardia-vêneto) tomam Mântua, Milão, Trento e outras províncias.
+- 1847: Revolta em Hesse-Darmstadt: nacionalistas (alemão) tomam Alto Hesse, Darmstadt, Mainz.
+- 1847: Lucca deixa de existir; suas terras passam a Toscana.
+- 1847: Toscana anexa Lucca.
 - 1848: Anhalt: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1848: Marrocos vence a guerra marroquino-árabe de 1847; Arábia cede Tânger, Fez, Tadla e Chauia, Oujda, Uad Nun, Bagdá e paga indenização.
-- 1848: Os revolucionários de Hesse-Darmstadt proclamam a união com Baviera.
-- 1848: Hesse-Darmstadt deixa de existir; suas terras passam a Baviera.
-- 1848: Os revolucionários de Hesse-Kassel proclamam a união com Baviera.
-- 1848: Hesse-Kassel deixa de existir; suas terras passam a Baviera.
-- 1848: Pérsia declara guerra a Arábia.
-- 1848: Revolução vitoriosa em Prússia: nacionalistas poloneses de posen impõem sua vontade e Polônia se torna independente. A notícia corre as fronteiras.
-- 1848: Revolta em Baden: nacionalistas alemães tomam Friburgo, Karlsruhe.
-- 1848: Revolta em Império Otomano: despertar nacional búlgaro tomam Rustchuk (Silistra).
-- 1848: Revolta em Império Austríaco: nacionalistas húngaros tomam Agram, Arad, Debrecen e outras províncias.
+- 1848: França: o regime muda de monarquia constitucional para monarquia absoluta (restauração).
+- 1848: Revolução vitoriosa em França: legitimistas impõem sua vontade. A notícia corre as fronteiras.
 - 1848: Revolta em Baviera: nacionalistas alemães tomam Alto Palatinado, Baixa Baviera, Munique e outras províncias.
-- 1848: Revolta em Mecklemburgo-Schwerin: nacionalistas (alemão) tomam Mecklemburgo.
-- 1848: Sardenha-Piemonte: o regime muda de monarquia absoluta para monarquia constitucional (O Statuto: Carlos Alberto e a constituição).
-- 1848: Revolta em Württemberg: nacionalistas alemães tomam Alta Suábia, Hohenzollern, Estugarda.
-- 1848: Revolta em Cidade Livre de Lübeck: nacionalistas (alemão) tomam Lübeck.
-- 1848: Grécia (com Império Russo) declara guerra a Arábia.
-- 1848: Revolta em Brunswick: nacionalistas (alemão) tomam Brunswick.
-- 1848: Revolta em Estados Turíngios: nacionalistas alemães tomam Turíngia.
-- 1848: Paz branca encerra a guerra britânico-irlandês de 1846.
-- 1848: O Congresso de Viena chega a um acordo: Paz branca na guerra britânico-irlandês de 1846.
-- 1848: Pérsia vence a guerra persa-árabe de 1848; Arábia cede Baçorá, Mossul, Najaf e Kerbala (Shamiya), Tikrit e Samarra, Anbar (Hit e Ana), Badia setentrional (Arar) e paga indenização.
-- 1848: Revolução vitoriosa em Baden: nacionalistas alemães impõem sua vontade. A notícia corre as fronteiras.
+- 1848: Império Russo: o regime muda de monarquia absoluta para monarquia constitucional (Barricadas na capital: a primavera dos povos começa aqui).
+- 1848: Marrocos vence a guerra marroquino-árabe de 1847; Arábia cede Tânger, Tadla e Chauia, Oujda, Uad Nun e paga indenização.
+- 1848: Os revolucionários de Anhalt proclamam a união com Prússia.
+- 1848: Anhalt deixa de existir; suas terras passam a Prússia.
+- 1848: Revolução vitoriosa em Império Otomano: despertar nacional búlgaro impõem sua vontade e Bulgária se torna independente. A notícia corre as fronteiras.
+- 1848: Grécia (com Império Russo) declara guerra a Emirado de Abd el-Kader.
+- 1848: Os revolucionários de Hesse-Darmstadt proclamam a união com Prússia.
+- 1848: Hesse-Darmstadt deixa de existir; suas terras passam a Prússia.
+- 1848: Revolta em Cidade Livre de Frankfurt: nacionalistas alemães tomam Frankfurt.
 - 1848: Revolução vitoriosa em Baviera: nacionalistas alemães impõem sua vontade. A notícia corre as fronteiras.
-- 1848: Os revolucionários de Mecklemburgo-Schwerin proclamam a união com Prússia.
-- 1848: Mecklemburgo-Schwerin deixa de existir; suas terras passam a Prússia.
-- 1848: Prússia (com Países Baixos) declara guerra a Suécia (com Dinamarca, Noruega, Reino Unido).
-- 1848: Os revolucionários de Württemberg proclamam a união com Baviera.
-- 1848: Württemberg deixa de existir; suas terras passam a Baviera.
-- 1848: Revolta em Cidade Livre de Hamburgo: nacionalistas (alemão) tomam Hamburgo.
-- 1848: Revolta em Hanôver: nacionalistas alemães tomam Hanôver, Osnabrück.
-- 1848: Revolução vitoriosa em Cidade Livre de Lübeck: nacionalistas (alemão) impõem sua vontade. A notícia corre as fronteiras.
-- 1848: Sardenha-Piemonte (com Lucca) declara guerra a Parma.
-- 1848: Grécia vence a guerra grego-árabe de 1848; Arábia cede Sfax e Kairouan, Sahel tunisino, Trípoli (Tripolitânia), Béja, Cirenaica (Benghazi), Gabès e Djerba e paga indenização.
-- 1848: Revolução vitoriosa em Brunswick: nacionalistas (alemão) impõem sua vontade. A notícia corre as fronteiras.
-- 1849: Os revolucionários de Estados Turíngios proclamam a união com Baviera.
-- 1849: Estados Turíngios deixa de existir; suas terras passam a Baviera.
-- 1849: Grécia (com Império Russo) declara guerra a Reino das Duas Sicílias.
-- 1849: Revolta em Império Austríaco: nacionalistas poloneses (galícia) tomam Eperjes e Przemyśl, Lemberg, Orava e Teschen e outras províncias.
-- 1849: Prússia vence a guerra prussiano-sueco de 1848; Suécia cede Gotemburgo, Upsália, Hälsingland, Kalmar, Kronoberg e Blekinge, Islândia e paga indenização.
-- 1849: Parma deixa de existir; suas terras passam a Sardenha-Piemonte.
-- 1849: Sardenha-Piemonte vence a guerra sardo-parmesão de 1848; Parma cede Parma.
-- 1849: Revolta em Prússia: nacionalistas alemães tomam Berlim, Breslau, Königsberg e outras províncias.
-- 1849: Sardenha-Piemonte (com Lucca) declara guerra a Toscana.
-- 1849: Grécia vence a guerra grego-napolitano de 1849; Reino das Duas Sicílias cede Bari, Messina, Palermo, Calábria e paga indenização.
-- 1849: Revolta em Oldemburgo: nacionalistas (alemão) tomam Birkenfeld, Oldemburgo.
+- 1848: Revolta em Cidade Livre de Lübeck: nacionalistas (alemão) tomam Lübeck.
+- 1848: Revolta em Saxônia: nacionalistas alemães tomam Dresden, Leipzig.
+- 1848: Revolta em Saxe-Weimar-Eisenach: nacionalistas alemães tomam Weimar.
+- 1848: Revolta em Württemberg: nacionalistas alemães tomam Alta Suábia, Hohenzollern, Estugarda.
+- 1848: Maria Luísa morre sem herdeiro direto; crise sucessória em Parma: Giovanni Menabrea assume, contestado.
+- 1848: Reino Unido (com Portugal, Império Austríaco, Cidade Livre de Hamburgo) declara guerra a Irlanda.
+- 1848: Pérsia declara guerra a Arábia.
+- 1848: Revolta em Baden: nacionalistas alemães tomam Friburgo, Karlsruhe.
+- 1848: Revolta em Noruega: patriotas noruegueses tomam Bergen, Buskerud, Cristiânia e outras províncias.
+- 1848: França intervém em apoio à revolta em Noruega.
+- 1848: Grécia vence a guerra grego-argelino de 1848; Emirado de Abd el-Kader cede Mascara, Ouled Sidi Cheikh, Saoura, Tabelbala, Tinduf.
+- 1848: Revolta em Oldemburgo: nacionalistas (alemão) tomam Birkenfeld, Oldemburgo.
+- 1849: Irlanda: o regime muda de monarquia constitucional para monarquia parlamentar (governo parlamentar).
+- 1849: Sardenha-Piemonte: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
+- 1849: Os revolucionários de Cidade Livre de Frankfurt proclamam a união com Prússia.
+- 1849: Cidade Livre de Frankfurt deixa de existir; suas terras passam a Prússia.
+- 1849: Grécia (com Império Russo) declara guerra a Confederação Suíça.
+- 1849: Revolução vitoriosa em Cidade Livre de Lübeck: nacionalistas (alemão) impõem sua vontade. A notícia corre as fronteiras.
+- 1849: Revolução vitoriosa em Saxônia: nacionalistas alemães impõem sua vontade. A notícia corre as fronteiras.
+- 1849: Os revolucionários de Saxe-Weimar-Eisenach proclamam a união com Prússia.
+- 1849: Saxe-Weimar-Eisenach deixa de existir; suas terras passam a Prússia.
+- 1849: Os revolucionários de Württemberg proclamam a união com Baviera.
+- 1849: Württemberg deixa de existir; suas terras passam a Baviera.
+- 1849: Revolta em Estados Turíngios: nacionalistas alemães tomam Turíngia.
+- 1849: Reino Unido vence a guerra britânico-irlandês de 1848; Irlanda cede Dublin, Munster, Donegal, Connacht e paga indenização.
+- 1849: Pérsia vence a guerra persa-árabe de 1848; Arábia cede Bagdá, Baçorá, Amara e Muntafiq, Najaf e Kerbala (Shamiya), Anbar (Hit e Ana), Badia setentrional (Arar) e paga indenização.
+- 1849: Os revolucionários de Baden proclamam a união com Prússia.
+- 1849: Baden deixa de existir; suas terras passam a Prússia.
+- 1849: Noruega deixa de existir; suas terras passam a República Norueguês.
+- 1849: Sardenha-Piemonte (com França) declara guerra a Toscana.
+- 1849: Os revolucionários de Oldemburgo proclamam a união com Prússia.
+- 1849: Oldemburgo deixa de existir; suas terras passam a Prússia.
+- 1849: Império Austríaco (com Reino Unido) declara guerra a Valáquia.
+- 1849: Grécia vence a guerra grego-suíço de 1849; Confederação Suíça cede Genebra, Zurique e paga indenização.
+- 1849: Os revolucionários de Estados Turíngios proclamam a união com Prússia.
+- 1849: Estados Turíngios deixa de existir; suas terras passam a Prússia.
+- 1849: Grécia (com Império Russo) declara guerra a Tunísia (com Império Otomano).
+- 1849: Toscana deixa de existir; suas terras passam a Sardenha-Piemonte.
+- 1849: Sardenha-Piemonte vence a guerra sardo-toscano de 1849; Toscana cede Florença, Lucca, Siena.
+- 1849: Revolta em Nassau: nacionalistas (alemão) tomam Nassau.
+- 1849: Revolta em Prússia: nacionalistas poloneses de posen tomam Posen.
 - 1850: Marrocos (com Império Otomano) declara guerra a Emirado de Abd el-Kader.
-- 1850: Revolta em Império Austríaco: renascimento nacional tcheco tomam Boêmia do Norte, Boêmia do Sul, Brünn e outras províncias.
-- 1850: Império Russo (com Grécia) declara guerra a Império Otomano (com Marrocos, Moldávia, Sérvia, Tunísia, Reino Unido).
-- 1850: Toscana deixa de existir; suas terras passam a Sardenha-Piemonte.
-- 1850: Sardenha-Piemonte vence a guerra sardo-toscano de 1849; Toscana cede Florença, Siena.
-- 1850: Revolta em Cidade Livre de Frankfurt: nacionalistas (alemão) tomam Frankfurt.
-- 1850: Sardenha-Piemonte (com Lucca) declara guerra a Império Russo (com Império Austríaco, Prússia, Grécia).
-- 1850: Reino Unido cede a Grécia as terras de Grécia ampliada.
-- 1850: Império Russo vence a guerra russo-otomano de 1850; Império Otomano cede Karesi (Balıkesir), Trácia ocidental (Gümülcine), Bursa, Magnésia (Saruhan), Amásia e Tokat.
-- 1850: Os revolucionários de Cidade Livre de Frankfurt proclamam a união com Baviera.
-- 1850: Cidade Livre de Frankfurt deixa de existir; suas terras passam a Baviera.
-- 1850: Império Russo vence a guerra sardo-russo de 1850; Sardenha-Piemonte cede Bolonha, Ferrara, Romanha, Siena, Marcas, Úmbria e paga indenização.
-- 1850: Prússia (com Países Baixos) declara guerra a Império Austríaco.
-- 1850: Reino Unido (com Portugal) declara guerra a Irlanda (com Império Russo).
-- 1850: Grécia (com Império Russo) declara guerra a Egito.
+- 1850: Império Austríaco vence a guerra austríaco-valáquio de 1849; Valáquia cede Craiova (Oltênia), Argeș e Teleorman, Vâlcea e Olt e paga indenização.
+- 1850: Mihail Sturdza morre sem herdeiro direto; crise sucessória em Moldávia: Alexandru Rosetti assume, contestado.
+- 1850: Grécia vence a guerra grego-tunisino de 1849; Tunísia cede Magnésia (Saruhan), Dardanelos (Biga), Bilecik e Adapazarı, Denizli e Uşak, Karesi (Balıkesir), Cesareia (Kayseri) e paga indenização.
+- 1850: Os revolucionários de Nassau proclamam a união com Prússia.
+- 1850: Nassau deixa de existir; suas terras passam a Prússia.
+- 1850: Dinamarca (com Suécia) declara guerra a República Norueguês.
+- 1851: Mecklemburgo-Schwerin: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
+- 1851: Dinamarca vence a guerra dinamarquês-norueguês de 1850; República Norueguês cede Trondheim, Buskerud, Hedemarken, Oppland, Romsdal, Trøndelag do Norte e paga indenização.
+- 1851: Império Austríaco (com Reino Unido) declara guerra a Império Otomano (com Marrocos, Moldávia, Sérvia, Tunísia, Valáquia).
+- 1851: Arthur Granville morre sem herdeiro direto; crise sucessória em Irlanda: Robert Hartington assume, contestado.
+- 1851: Império Austríaco vence a guerra austríaco-otomano de 1851; Império Otomano cede Kragujevac (Šumadija), Banja Luka (Krajina), Herzegovina, Tânger, Sahel tunisino, Tadla e Chauia e paga indenização.

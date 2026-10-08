@@ -1,4 +1,4 @@
-// Saves go to the server's SQLite database: autosave after advancing, "Salvar" adds an entry, the start screen
+// Saves go to the server's SQLite database: autosave every 6 game months (or 2 minutes, or when the page hides), "Salvar" adds an entry, the start screen
 // lists them and loads one back. Usage: BASE_URL=… node e2e/saves.mjs [outDir]  (server with a fresh MP_HOME)
 import { chromium } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -17,7 +17,7 @@ await page.click('.start-actions .btn.primary');
 await page.waitForSelector('.topbar', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.waitForTimeout(800);
-for (let i = 0; i < 3; i++) {
+for (let i = 0; i < 7; i++) {
   for (let k = 0; k < 6 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0', { timeout: 4000 }).catch(() => undefined);
   await page.click('.tb-actions .btn.primary');
   await page.waitForTimeout(700);

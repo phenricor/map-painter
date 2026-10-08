@@ -5,7 +5,7 @@
 import type { InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import type { Rng } from '../rng';
-import { investmentAllowed, investmentCost, investmentGain, provinceProduction } from './economy';
+import { investmentAllowed, investmentCost, provinceProduction, worksGain } from './economy';
 import { eraOfLevel } from './tech';
 
 export const ORIGIN_PT: Record<InvestorOrigin, string> = { local: 'Capital local', national: 'Capital nacional', foreign: 'Capital estrangeiro' };
@@ -164,12 +164,9 @@ function candidates(ctx: Ctx, id: StateId, kind: InvestmentKind, maxProv: number
   const out: Candidate[] = [];
   const cand = (provinces: ProvinceId[]) => {
     let total = 0;
-    let gain = 0;
-    for (const p of provinces) {
-      total += investmentCost(ctx, id, kind, p);
-      gain += investmentGain(ctx, id, kind, p);
-    }
-    out.push({ kind, provinces, total, gain });
+    for (const p of provinces) total += investmentCost(ctx, id, kind, p);
+    // a line is worth more than its stations: the network gain counts every province it joins to the capital
+    out.push({ kind, provinces, total, gain: worksGain(ctx, id, kind, provinces) });
   };
   const starts = topProvinces(ctx, id, kind, taken, 6);
   if (kind !== 'railway' || maxProv === 1) {

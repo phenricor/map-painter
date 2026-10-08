@@ -7,6 +7,8 @@ import { attitude } from '../systems/diplomacy';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
 import { directorBudget } from './budget';
 import { memoryBlock } from '../systems/memory';
+import { AXIS, PARTY_PT, cabinetName, cabinetSeats } from '../systems/parliament';
+import type { Parliament } from '@mp/shared';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
 export function worldSummary(ctx: Ctx): string {
@@ -79,7 +81,7 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
     .slice(0, 10)
     .map(({ x, r }) => `${ctx.stateName(x)} [${x}] ${Math.round(r)} (${attitude(ctx, x, player).attitude})`);
   return [
-    `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.`,
+    `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(st.parliament)}`,
     `Relações principais: ${rel.join('; ')}.`,
     `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
   ].join('\n');
@@ -117,4 +119,9 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
     budget,
     resistance: ctx.s.settings.resistance,
   };
+}
+
+function parliamentLine(p: Parliament | undefined): string {
+  if (!p) return '';
+  return ` Câmara: ${AXIS.filter((x) => p.seats[x]).map((x) => `${PARTY_PT[x]} ${p.seats[x]}`).join(', ')}; gabinete ${cabinetName(p.cabinet) || 'em formação'} (${cabinetSeats(p)} cadeiras).`;
 }

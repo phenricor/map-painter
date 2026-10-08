@@ -9,6 +9,7 @@ import { transferProvince } from './territory';
 import { provinceProduction } from './economy';
 import { assessIntegration, executeIntegration } from './integration';
 import { packageAcceptance, executePackage } from './agenda';
+import { canHold } from './war';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -239,6 +240,8 @@ export function cessionBlocked(ctx: Ctx, buyer: StateId, seller: StateId, pid: s
   if (ctx.atWarWith(buyer, seller)) return 'Em guerra, territórios se negociam na mesa de paz.';
   if (ctx.provincesOf(seller).length <= 1) return 'Seria o fim do Estado: só por anexação.';
   if (p.controller !== seller) return 'Província ocupada.';
+  // no enclaves: the buyer must reach it by land or from its ports (docs/03 § 6.4)
+  if (!canHold(ctx, p.id, buyer)) return `${p.name} ficaria isolada de ${ctx.stateName(buyer)}: sem fronteira por terra e fora do alcance dos seus portos.`;
   return null;
 }
 
@@ -326,6 +329,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       const pid = params.province as string | undefined;
       const p = pid ? ctx.s.provinces[pid] : undefined;
       if (p && p.capitalOf) no('Ninguém cede a capital.');
+      if (p && !canHold(ctx, p.id, from)) no(`${p.name} ficaria isolada de ${A.name}.`);
       if (sa > sb * 3 && A.tier === 'great_power') T = 70;
       interest += threat;
       break;
@@ -605,6 +609,9 @@ function baseline(ctx: Ctx, a: StateId, b: StateId): number {
   if (B.strategy?.contain.includes(a)) v -= 20;
   if (ctx.allies(a).includes(b)) v += 30;
   if (A.overlord === b || B.overlord === a) v += 20;
+  // gratitude of a freed nation: strong at first, fading over two generations to a lasting warmth
+  const freed = A.flags[`liberated_by:${b}`] ?? B.flags[`liberated_by:${a}`];
+  if (typeof freed === 'number') v += Math.max(ctx.bal.diplomacy.liberatorFloor, ctx.bal.diplomacy.liberatorBaseline * (1 - (ctx.turn - freed) / 720));
   if (A.infamy > 50) v -= (A.infamy - 50) / 2;
   if (B.infamy > 50) v -= (B.infamy - 50) / 2;
   v += goodwill(ctx, a, b);

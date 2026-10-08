@@ -143,6 +143,13 @@ function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): str
       const rel = st?.relation ?? 0;
       return P.tint(ramp(P.diverging, (rel + 100) / 200));
     }
+    case 'rail': {
+      // on the network (darker = denser), rails cut off from the capital, no rails yet
+      const lvl = d.rail[id] ?? 0;
+      if (d.railNet[id]) return P.tint(ramp(P.seqDev, 0.55 + 0.45 * ((lvl - d.railLevel) / Math.max(1, 5 - d.railLevel))));
+      if (lvl >= d.railLevel) return P.tint(mix(P.war, P.land, 0.45));
+      return P.tint(ramp(P.seqDev, 0.12 * lvl));
+    }
     case 'ambition': {
       if (d.ambitionTargets.includes(id)) return P.tint(P.gilt);
       if (d.antagonists.includes(owner)) return P.tint(mix(P.war, P.land, 0.35));
@@ -692,6 +699,17 @@ function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
           <span>hostil</span>
           <i style={grad(P.diverging)} />
           <span>amigo</span>
+        </div>
+      );
+    case 'rail':
+      return (
+        <div className="legend">
+          <b style={{ background: P.tint(ramp(P.seqDev, 0.8)) }} />
+          <span>na rede</span>
+          <b style={{ background: P.tint(mix(P.war, P.land, 0.45)) }} />
+          <span>trilhos isolados</span>
+          <b style={{ background: P.tint(ramp(P.seqDev, 0.12)) }} />
+          <span>sem trilhos</span>
         </div>
       );
     case 'ambition':

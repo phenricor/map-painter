@@ -146,7 +146,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const topics = useView((e) => e.audienceTopics(target), [target]);
   const [checks, setChecks] = useState<{ value: number; invalid?: string }[]>([]);
   const [character, setCharacter] = useState<string>('');
-  const [base, setBase] = useState<{ S: number; T: number; parts: Record<string, number>; impossible?: boolean; reason?: string } | null>(null);
+  const [base, setBase] = useState<{ S: number; T: number; parts: Record<string, number>; impossible?: boolean; reason?: string; room: { session: number; yearLeft: number } } | null>(null);
   const [session, setSession] = useState(0);
   const [history, setHistory] = useState<Msg[]>([]);
   const [tags, setTags] = useState<string[]>([]);
@@ -391,6 +391,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     props.onClose();
   };
   const total = base ? base.S + session + offer.value : 0;
+  // what the conversation itself can still add (session band ±15, yearly band +25 per topic)
+  const reach = base ? Math.max(0, Math.min(base.room.session - Math.max(0, session), base.room.yearLeft - Math.max(0, session))) : 0;
   const canClose = !!base && !base.impossible && !offer.invalid && total >= base.T;
   const whyNot = !base
     ? ''
@@ -399,7 +401,9 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       : offer.invalid
         ? `Contrapartida impossível: ${offer.invalid}.`
         : total < base.T
-          ? `Faltam ${base.T - total} pontos: convença mais${asks.length ? ' ou marque contrapartidas' : ''}.`
+          ? reach < base.T - total
+            ? `Faltam ${base.T - total} pontos, e a conversa sozinha rende no máximo mais ${reach} ${base.room.yearLeft < base.room.session ? 'neste ano' : 'nesta audiência'}. Para chegar lá: ofereça contrapartidas, melhore as relações antes ou tente uma pauta mais fácil.`
+            : `Faltam ${base.T - total} pontos: convença mais${asks.length ? ' ou marque contrapartidas' : ''}.`
           : '';
   const who = props.interlocutors.find((i) => i.id === character);
   return (
@@ -625,7 +629,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                 Encerrar sem acordo
               </button>
             </div>
-            {whyNot && history.length > 0 && <p className="small quiet">{whyNot}</p>}
+            {whyNot && (history.length > 0 || (!!base && !base.impossible && reach < base.T - total)) && <p className="small quiet">{whyNot}</p>}
             </div>
           </div>
         </div>

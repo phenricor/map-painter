@@ -24,6 +24,10 @@ export function chronicleYearly(ctx: Ctx): void {
     prose: summary || undefined,
     importance: 1,
   });
+  // the save grows with the campaign: minor news of other states older than ten years is dropped (chapters, the
+  // player's own entries and everything of importance ≥ 2 stay for the Diary and the Director)
+  const cutoff = year - 10;
+  ctx.s.chronicle = ctx.s.chronicle.filter((e) => e.kind === 'chapter' || e.importance >= 2 || e.date.year > cutoff || e.actors.includes(ctx.player));
   if (!ctx.s.meta.observer && ctx.s.settings.models.chronicle !== 'off' && ctx.s.worldFlags.llm_available !== undefined) {
     const lines = yearEntries(ctx, year);
     const prev = ctx.s.chronicle.filter((e) => e.kind === 'chapter' && e.date.year === year - 1)[0];

@@ -284,6 +284,8 @@ function rotateGovernments(ctx: Ctx): void {
     const st = ctx.s.states[id];
     if (!['parliamentary_monarchy', 'republic', 'constitutional_monarchy'].includes(st.government)) continue;
     const hog = st.headOfGovernment ? ctx.s.characters[st.headOfGovernment] : undefined;
+    // with an elected chamber, cabinets change with elections and votes of confidence (parliament.ts); here only a death
+    if (st.parliament && hog && !hog.died) continue;
     const p = st.government === 'constitutional_monarchy' ? 0.12 : 0.25;
     if (!hog || hog.died || rng.chance(p + (st.stability < 0 ? 0.15 : 0))) {
       if (hog?.historical && !hog.died && rng.chance(0.5)) continue;

@@ -56,6 +56,10 @@ Roda 10 briefings reais (5 ambições × 2 momentos) e imprime as propostas para
 | Ruído de batalha | 10.000 resoluções: razão resultado/força esperada dentro de ±20% |
 | Marco com `random` | compilador rejeita |
 | Ambição com `deadline` vencido | status `failed`, evento de reflexão, jogo continua |
+| Cessão sem enclaves (03 § 6.4) | província cedida só se liga ao novo dono por terra (direto ou pelo tratado) ou pelo litoral ao alcance dos portos; cabeça de ponte não leva o interior (`borders.test.ts`) |
+| Guerra civil com apoiador estrangeiro | o apoiador nunca é tomado pelo rebelde; nenhuma grande potência fica "morta" com terras; guerras civis acabam em < 48 meses (`borders.test.ts`) |
+| Parlamento (03 § 3.6) | câmaras de 100 cadeiras nos Estados constitucionais; coalizões mínimas e contíguas; reformas por votos; sem maioria, escolha do jogador ou piloto automático; quedas de minoria (`parliament.test.ts`) |
+| Rede ferroviária (03 § 2.7) | rede parte da capital; ocupação corta; portos ligam ilhas; ganho projetado = o que a economia lança (`railways.test.ts`) |
 | Proposta de investimento (03 § 2.6) | parte ≤ tesouro + saldo projetado × 12; prazo = parte ÷ saldo, entre 3 e 12 meses; contrapartida ≤ 35% do saldo; paga-se em ≤ 25 anos; saldo negativo → nenhuma proposta (`opportunities.test.ts`) |
 
 ## 5. Autorun

@@ -6,6 +6,7 @@ import { startCivilWar } from './war';
 import { annexState } from './territory';
 import { reformName } from '../rules/effects';
 import { GOVERNMENT_PT } from '../rules/describe';
+import { parliamentStability, reformVote, represented } from './parliament';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const LIBERAL_REFORMS: ReformId[] = ['suffrage', 'press_freedom', 'association', 'constitution', 'religious_tolerance', 'serfdom_abolition'];
@@ -57,6 +58,7 @@ export function politicsMonthly(ctx: Ctx): void {
     const atWar = ctx.atWar(id);
     // unrest per province
     const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
+    const rail = ctx.railNet(id);
     for (const pid of ctx.provincesOf(id)) {
       const p = ctx.s.provinces[pid];
       let foreign = 0;
@@ -67,6 +69,7 @@ export function politicsMonthly(ctx: Ctx): void {
       target += st.warExhaustion * 0.15 + (crisis ? 6 * Math.min(1, p.industry / 3) : 0);
       if (p.controller !== p.owner) target += 15;
       if (st.reforms.serfdom_abolition === 0 && p.development < 7) target += 4;
+      if (rail.has(pid)) target += ctx.bal.railways.unrest;
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
     // legitimacy
@@ -91,6 +94,7 @@ export function politicsMonthly(ctx: Ctx): void {
       crise: crisis ? -12 : 0,
       guerra: atWar ? -5 : 0,
       divida: st.debt > st.income * 36 ? -6 : 0,
+      parlamento: parliamentStability(ctx, id),
     };
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
     let delta = clamp((target - st.stability) * 0.06, -3, 3);
@@ -166,7 +170,8 @@ function movementTarget(ctx: Ctx, id: StateId, m: Movement): number {
 function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx['rng']>): void {
   const st = ctx.s.states[id];
   const b = ctx.bal.politics;
-  const target = clamp(movementTarget(ctx, id, m), 0, 95);
+  // a movement whose party sits in the cabinet is channelled into politics (docs/03 § 3.6)
+  const target = clamp(movementTarget(ctx, id, m) - (represented(st, m.kind, m.goal) ? ctx.bal.parliament.representation : 0), 0, 95);
   const inCrisis = ctx.s.worldFlags.crisis_active !== undefined;
   const crisis = inCrisis && (m.kind === 'socialist' || m.kind === 'liberal' || m.kind === 'nationalist') ? 0.5 : 0;
   m.strength = clamp(m.strength + (target - m.strength) * 0.025 + rng.range(-b.movementDrift, b.movementDrift) + crisis, 0, 100);
@@ -178,6 +183,8 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
     m.cooldown--;
     return;
   }
+  // a movement whose goal the regime already meets has nothing to rise for (no restoration of a monarchy that rules)
+  if (goalMet(st, m)) return;
   const inCrisisNow = ctx.s.worldFlags.crisis_active !== undefined;
   const revoltCond = (m.strength > (inCrisisNow ? b.revoltStrength - 10 : b.revoltStrength) && st.stability < 10) || m.strength > b.revoltStrengthAbsolute;
   if (!revoltCond || ctx.atWar(id)) return;
@@ -191,6 +198,32 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
     return;
   }
   startCivilWar(ctx, id, m.id);
+}
+
+/** The movement's goal is already the state of things. */
+export function goalMet(st: { government: string; reforms: Partial<Record<ReformId, number>>; acceptedCultures: string[] }, m: Movement): boolean {
+  switch (m.goal) {
+    case 'restoration':
+      return st.government === 'absolute_monarchy';
+    case 'republic':
+      return st.government === 'republic';
+    case 'reform':
+      return (st.reforms.constitution ?? 0) >= 2 && (st.reforms.press_freedom ?? 0) >= 2 && (st.reforms.suffrage ?? 0) >= 2;
+    case 'autonomy':
+      return (st.reforms.regional_autonomy ?? 0) >= 2 || (!!m.culture && st.acceptedCultures.includes(m.culture));
+    default:
+      return false;
+  }
+}
+
+/** After a civil war the whole country is spent: no movement rises again for a while (docs/03 § 3.4). */
+export function civilWarAftermath(ctx: Ctx, stateId: StateId): void {
+  const st = ctx.s.states[stateId];
+  if (!st) return;
+  for (const mid of st.movements) {
+    const om = ctx.s.movements[mid];
+    if (om && !om.dead) om.cooldown = Math.max(om.cooldown ?? 0, ctx.bal.politics.aftermathMonths);
+  }
 }
 
 /** Peaceful concession: reforms granted, movement deflated. */
@@ -263,6 +296,7 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
     default:
       break;
   }
+  civilWarAftermath(ctx, stateId);
   m.strength = 10;
   m.radicalism = 20;
   m.cooldown = ctx.bal.politics.movementCooldownMonths;
@@ -283,6 +317,7 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
 
 /** Revolt crushed. */
 export function revolutionFails(ctx: Ctx, stateId: StateId, m: Movement): void {
+  civilWarAftermath(ctx, stateId);
   m.strength = Math.max(0, m.strength - 40);
   m.radicalism = Math.max(0, m.radicalism - 20);
   m.cooldown = ctx.bal.politics.movementCooldownMonths;
@@ -344,6 +379,9 @@ export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | 
 export function reformChance(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1): number {
   const st = ctx.s.states[id];
   if (['absolute_monarchy', 'dictatorship', 'theocracy'].includes(st.government)) return 0.95;
+  // with an elected chamber, the votes decide (docs/03 § 3.6)
+  const vote = reformVote(ctx, id, reform, dir);
+  if (vote) return vote.chance;
   let lib = 0;
   let reac = 0;
   for (const mid of st.movements) {

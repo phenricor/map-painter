@@ -284,3 +284,98 @@ Append-only. Uma entrada por decisão não coberta pela documentação, ou que a
 - **Motor:** novo `systems/opportunities.ts`. Em `economy.ts`: `marginalRevenue`, `investmentGain`, contratos nas despesas (`garantias`, `remessas`) e `netTrend`. Também mudam `diplomacy.acceptance` (parcela `capital` na esfera), `views.opportunitiesView`, `topBar.offers` e `host.opportunities`.
 - **Interface:** propostas no alto da aba Economia (`Opportunities.tsx`), selo na barra do topo, número na aba e aviso com "Ver" quando chega uma proposta.
 - **Testes:** `opportunities.test.ts` e `e2e/opportunities.mjs`.
+
+## 2026-10-08 — Audiência sem sarcasmo e com o alcance da conversa à vista (prompt `audience.system/v7`)
+**Contexto:** numa audiência com o Reino Unido, o interlocutor ironizou ("Ofereço um pacto de não agressão… ah, já o temos") e acusou o enviado de contradições. Faltavam 40 pontos para a aliança, mas uma audiência rende no máximo +15 e o ano no máximo +25 por pauta. A conversa não tinha como chegar lá, e a interface não dizia isso.
+**Decisão:**
+1. O prompt passa a proibir:
+   - sarcasmo, ironia e alfinetadas;
+   - "oferecer" laços que já existem;
+   - citar atos do enviado que não constem do contexto.
+2. O prompt passa a mandar responder ao que foi dito antes de objetar e dizer com clareza o que tornaria o acordo possível.
+3. `host.audienceScore` devolve o espaço restante (`room`: sessão e ano). A interface avisa, já antes da primeira fala, quando a conversa sozinha não alcança o limiar, e sugere contrapartidas, relações ou outra pauta.
+**Consequências:** `prompts/audience.ts` (v7), `host.audienceScore`, `Audience.tsx`, `PROMPTS.md`.
+
+## 2026-10-08 — Rede ferroviária
+**Contexto:** ferrovias rendiam pouco (+10% de produção por nível de infraestrutura) e não havia efeito de rede. O jogador propôs que províncias ligadas à capital por trilhos rendessem mais.
+**Decisão:** as regras estão em `03-engine-systems.md` § 2.7. Em resumo:
+- a rede parte da capital (infraestrutura nível 2 ou mais) e segue pelas províncias próprias e não ocupadas;
+- portos com trilhos ligam ilhas e costas;
+- províncias ligadas ganham +4% de produção, mais 1% por província da rede, até +12%; ganham também suprimento na guerra e menos agitação;
+- o retorno de uma ferrovia conta a rede, e a IA expande a rede a partir da capital.
+**Consequências:**
+- `Ctx.railNet` (cache, `railChanged`);
+- `economy.ts`: produção com bônus, `worksGain`, ganho das linhas nas propostas;
+- `war.ts` (suprimento), `politics.ts` (agitação);
+- views: província, Estado e mapa;
+- interface: modo de mapa "Ferrovias" (tecla 8), painel da rede na aba Economia, retorno ao lado de cada investimento.
+
+## 2026-10-08 — Política interna viva: parlamento, eleições e gabinetes
+**Contexto:** a política interna se resumia à ideologia dominante fixa, às reformas por chance e à troca aleatória de chefe de governo. O jogador pediu algo vivo, com opção de automatizar.
+**Decisão:** as regras estão em `03-engine-systems.md` § 3.6. Em resumo:
+- câmara de 100 cadeiras nos Estados constitucionais, com os partidos sendo as ideologias;
+- votos movidos por sufrágio, alfabetização, indústria, movimentos, o histórico do governo e candidatos oficiais;
+- cadeiras proporcionais a votos^1,6;
+- gabinetes formados por coalizões mínimas e contíguas no eixo esquerda–direita;
+- reformas por votos;
+- quedas de minoria;
+- estabilidade pela maioria;
+- movimentos representados se acalmam.
+
+O jogador escolhe o gabinete quando não há maioria, convoca eleições, troca o gabinete na monarquia constitucional e apoia candidatos oficiais. "Política automática" (`settings.autoPolitics`) dispensa as escolhas.
+
+A câmara inicial pende para o governo histórico de 1840, e o gabinete inicial o mantém quando ele pode formar maioria.
+
+**Consequências:**
+- motor: `systems/parliament.ts`; `politics.reformChance` usa os votos; `characters.rotateGovernments` só troca o chefe de governo por morte quando há câmara; eventos `system.cabinet` em `hooks.ts`; briefing do Diretor;
+- interface: `Parliament.tsx` na aba Governo; votos na dica das reformas; opção em Configurações.
+
+## 2026-10-08 — Guerras civis que acabam (correção)
+**Contexto:** o jogador notou insurgentes ocupando boa parte da Polônia, da Alemanha e da Noruega por anos. A causa era um defeito com três efeitos:
+- todo janeiro, `recalcTiers` marcava como mortos os Estados sem terras próprias, e os insurgentes nunca têm terras próprias;
+- com isso, o rebelde saía da própria guerra civil. Sem ninguém do lado rebelde, a guerra acabava sem devolver as províncias, que ficavam ocupadas para sempre;
+- quando havia um apoiador estrangeiro, ele virava `attackers[0]` e era tomado pelo rebelde: na semente 1000, a França foi marcada como morta em 1855 e parou de agir.
+**Decisão:**
+1. **Insurgentes:** não são marcados mortos por falta de terras.
+2. **Rebelde fixo:** a guerra civil guarda o id do rebelde (`War.civil.rebel`). O apoiador nunca é o rebelde, e a guerra acaba quando a revolta acaba.
+3. **Reparo mensal (corrige saves antigos):**
+   - um Estado marcado morto que ainda tem terras volta a existir;
+   - ocupações de quem não existe mais, ou de quem não está mais em guerra com o dono, voltam ao dono.
+4. **Freios às revoltas:** com as guerras civis terminando, as revoltas passaram a se repetir (a França trocava de regime a cada 3 ou 4 anos). Duas regras novas:
+   - um movimento cujo objetivo já está cumprido não se revolta (restauração numa monarquia absoluta, república numa república, reforma com as reformas feitas, autonomia concedida);
+   - depois de uma guerra civil, todos os movimentos do país esperam 36 meses (`politics.aftermathMonths`).
+**Consequências:** `rank.ts`, `war.ts` (`concludeCivil`, `aiPeace`, `repairOccupations`), `politics.ts` (`goalMet`, `civilWarAftermath`), `borders.test.ts`.
+
+## 2026-10-08 — Fronteiras sem retalhos, peso contra engolir nações e gratidão dos libertados
+**Contexto:** o jogador viu províncias isoladas no meio de outros Estados e conquistas exageradas, como a Espanha engolindo Portugal ou a Rússia tomando a Escandinávia. Também pediu que nações libertadas tenham boa relação com quem as libertou.
+**Decisão:**
+1. **[INVARIANTE] Sem enclaves.** Uma província cedida na paz, na compra ou na exigência precisa se ligar ao novo dono:
+   - por terra, diretamente ou pelas outras províncias do mesmo tratado;
+   - ou pelo litoral, ao alcance dos portos dele.
+
+   Uma cabeça de ponte não leva o interior junto. O núcleo distante deixa de bastar. O líder também precisa poder manter a província; senão, ela fica com quem tinha.
+2. **Coração da nação:** a cultura principal do perdedor custa 1,5× em war score e em infâmia.
+3. **Equilíbrio de poder:** com infâmia 25 ou mais, o agressor atrai as grandes potências que estão perto dele ou da vítima.
+4. **Libertados:** começam com relação de pelo menos 75 com o libertador. A base das relações tem +45, que cai em 60 anos até +15. Vale para a paz e para revoltas vitoriosas com apoio de fora.
+
+A Aliança Luso-Britânica de 1840 já estava no conteúdo; com o equilíbrio de poder, uma Espanha agressiva também atrai França e Reino Unido.
+**Consequências:**
+- `war.ts`: `canHold`, `seaReach`, `resolveCessions`, `desiredTerms`, `concludePeace`, validação dos termos do jogador, `termCost`, `interestedPowers`, `markLiberators`;
+- `diplomacy.ts`: compra e exigência, base de relações;
+- valores em `war.heartlandCost`, `war.balanceInfamy` e `diplomacy.liberator*`.
+
+## 2026-10-08 — O contexto da IA não cresce; o save, sim
+**Contexto:** o jogador sentiu que cada turno demorava mais com o tempo e perguntou se as chamadas ao Diretor, às audiências e ao Conselheiro levavam o jogo inteiro.
+**Medição** (semente "ctx", tamanho do prompt em caracteres):
+
+| Chamada | 1841 | 1860 | 1880 | 1900 |
+|---|---|---|---|---|
+| Diretor | 24,9 mil | 27,8 mil | 26,4 mil | 26,6 mil |
+| Audiência | 8,1 mil | 8,0 mil | 8,0 mil | 7,9 mil |
+| Conselheiro | 27,5 mil | 30,5 mil | 29,0 mil | 28,9 mil |
+
+Nenhuma cresce: a memória da campanha entra limitada a 6 notas por escopo, e a Crônica entra só com o recorte do período. O que cresce é o save, que chega a cerca de 1,9 MB em 1900 (só a Crônica tinha 614 KB). Ele era gravado no servidor depois de cada mês.
+**Decisão:**
+1. **Autosave:** a cada 6 meses de jogo ou 2 minutos, e sempre que a página fica oculta ou é fechada, além da saída para o menu.
+2. **Crônica:** notícias menores (importância 1) de outros Estados com mais de 10 anos saem. Ficam os capítulos, o que envolve o jogador e tudo de importância 2 ou mais. O save de 1900 cai para cerca de 1,6 MB.
+**Consequências:** `GameContext` (`maybeAutosave`), `chronicle.ts`. Ideias inspiradas no OpenClaw, como memória por arquivos e busca por relevância, ficam para quando a memória ou o histórico das conversas crescerem de fato.

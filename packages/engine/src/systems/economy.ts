@@ -1,14 +1,26 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
-import type { Investment, InvestmentKind, StateId } from '@mp/shared';
+import type { Investment, InvestmentKind, Province, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
 
-export function provinceProduction(ctx: Ctx, pid: string): number {
-  const p = ctx.s.provinces[pid];
+type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest'>;
+function baseProduction(p: ProdInputs): number {
   const occupied = p.controller !== p.owner ? 0.4 : 1;
   return p.population * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * occupied * (1 - p.unrest / 250);
+}
+
+/** Production bonus of a province on a rail network of `size` provinces (docs/03 § 2.7). */
+export function railBonus(ctx: Ctx, size: number): number {
+  const b = ctx.bal.railways;
+  return size > 0 ? Math.min(b.productionMax, b.productionBase + b.productionPerProvince * size) : 0;
+}
+
+export function provinceProduction(ctx: Ctx, pid: string): number {
+  const p = ctx.s.provinces[pid];
+  const net = ctx.railNet(p.owner);
+  return baseProduction(p) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1);
 }
 
 function adminEfficiency(ctx: Ctx, id: StateId): number {
@@ -31,10 +43,15 @@ function isBlockaded(ctx: Ctx, id: StateId): boolean {
  * after administration and social costs, by the same rules as computeEconomy.
  */
 export function marginalRevenue(ctx: Ctx, id: StateId, pid: string, dProd: number): number {
+  const f = revenueFactors(ctx, id);
+  return f ? dProd * (ctx.s.provinces[pid]?.port ? f.port : f.inland) : 0;
+}
+
+/** Net revenue per unit of extra production, inland and in a port (taxes, tariffs, minus administration and social). */
+export function revenueFactors(ctx: Ctx, id: StateId): { inland: number; port: number } | null {
   const b = ctx.bal.economy;
   const st = ctx.s.states[id];
-  const p = ctx.s.provinces[pid];
-  if (!st || !p) return 0;
+  if (!st) return null;
   const scale = b.moneyScale / 12;
   const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(id));
   let mult = 1;
@@ -42,8 +59,8 @@ export function marginalRevenue(ctx: Ctx, id: StateId, pid: string, dProd: numbe
   if (st.stability > 50) mult += 0.1;
   if (st.stability < -50) mult -= 0.15;
   if (ctx.s.worldFlags.crisis_active !== undefined) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
-  const tax = dProd * b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * scale * mult;
-  let tariff = p.port ? dProd * b.tariffRate[st.tariffLevel] * scale * 2 * mult : 0;
+  const tax = b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * scale * mult;
+  let tariff = b.tariffRate[st.tariffLevel] * scale * 2 * mult;
   if (st.flags.creditor_commission !== undefined) tariff *= 0.5;
   if (isBlockaded(ctx, id)) tariff *= 0.2;
   const provs = ctx.provincesOf(id);
@@ -51,23 +68,46 @@ export function marginalRevenue(ctx: Ctx, id: StateId, pid: string, dProd: numbe
   const foreign = new Set(provs.map((q) => ctx.s.provinces[q].culture).filter((c) => !accepted.has(c)));
   const adminShare = Math.min(0.35, b.adminBase + b.adminPerSqrtProvince * Math.sqrt(provs.length) + b.adminPerUnacceptedCulture * 0.25 * foreign.size);
   const social = 0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0);
-  return (tax + tariff) * (1 - adminShare - social);
+  const keep = 1 - adminShare - social;
+  return { inland: tax * keep, port: (tax + tariff) * keep };
 }
 
-/** Pure: production of a province if one investment of `kind` were finished there. */
+/** Pure: production of a province if one investment of `kind` were finished there (rail network as it is now). */
 export function productionAfter(ctx: Ctx, pid: string, kind: InvestmentKind): number {
   const p = ctx.s.provinces[pid];
   const q = { ...p };
   if (kind === 'railway') q.infrastructure = Math.min(5, p.infrastructure + 1);
   else if (kind === 'industry') q.industry = Math.min(10, p.industry + 1);
   else if (kind === 'port') q.development = Math.min(20, p.development + 1);
-  const occupied = q.controller !== q.owner ? 0.4 : 1;
-  return q.population * (q.development / 10) * (1 + 0.25 * q.industry) * (1 + 0.1 * q.infrastructure) * occupied * (1 - q.unrest / 250);
+  const net = ctx.railNet(p.owner);
+  return baseProduction(q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1);
+}
+
+/**
+ * Pure: extra net revenue per month once works of `kind` are finished in `pids`. Railways count the network: a line
+ * that joins provinces to the capital raises the production of every province it connects (and the bonus of the rest).
+ */
+export function worksGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pids: string[]): number {
+  const f = revenueFactors(ctx, id);
+  if (!f) return 0;
+  const rev = (pid: string, d: number) => d * (ctx.s.provinces[pid].port ? f.port : f.inland);
+  if (kind !== 'railway') return pids.reduce((t, pid) => t + rev(pid, productionAfter(ctx, pid, kind) - provinceProduction(ctx, pid)), 0);
+  const boost = new Set(pids);
+  const net = ctx.railNet(id, boost);
+  const bonus = railBonus(ctx, net.size);
+  let gain = 0;
+  for (const q of ctx.provincesOf(id)) {
+    const p = ctx.s.provinces[q];
+    const after = baseProduction(boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p) * (net.has(q) ? 1 + bonus : 1);
+    const d = after - provinceProduction(ctx, q);
+    if (Math.abs(d) > 1e-9) gain += rev(q, d);
+  }
+  return gain;
 }
 
 /** Pure: extra net revenue per month once one investment of `kind` is finished in `pid`. */
 export function investmentGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): number {
-  return marginalRevenue(ctx, id, pid, productionAfter(ctx, pid, kind) - provinceProduction(ctx, pid));
+  return worksGain(ctx, id, kind, [pid]);
 }
 
 /** Obligations from investment contracts due this month (remittances to a country at war with us are withheld). */
@@ -303,6 +343,7 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
       switch (inv.kind) {
         case 'railway':
           p.infrastructure = Math.min(5, p.infrastructure + 1);
+          ctx.railChanged(id);
           break;
         case 'industry':
           p.industry = Math.min(10, p.industry + 1);
@@ -356,7 +397,14 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
       return pb.population * pb.development - pa.population * pa.development || (a < b ? -1 : 1);
     });
   if (!cands.length) return;
-  const pid = cands[Math.min(cands.length - 1, rng.int(Math.min(3, cands.length)))];
+  let pid = cands[Math.min(cands.length - 1, rng.int(Math.min(3, cands.length)))];
+  if (kind === 'railway') {
+    // railways: grow the network — the capital first, then the busy provinces it can reach (best return per cost)
+    const net = ctx.railNet(id);
+    const near = cands.filter((c) => c === st.capital || net.has(c) || ctx.adjacency(c).some((n) => net.has(n)));
+    const pool = (near.length ? near : cands).slice(0, 6);
+    pid = pool.map((c) => [c, worksGain(ctx, id, 'railway', [c]) / Math.max(1, investmentCost(ctx, id, 'railway', c))] as const).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
+  }
   const cost = investmentCost(ctx, id, kind, pid);
   if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare)) startInvestment(ctx, id, kind, pid);
 }

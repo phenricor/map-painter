@@ -1,13 +1,14 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
 import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateId } from '@mp/shared';
-import { REFORM_IDS, ageAt, formatDatePt, sortedIds } from '@mp/shared';
+import { REFORM_IDS, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
 import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
-import { investmentAllowed, investmentCost, investmentGain, provinceProduction } from './systems/economy';
+import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
+import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { evaluate } from './rules/evaluate';
@@ -25,6 +26,10 @@ export interface MapData {
   religion: Record<string, string>;
   dev: Record<string, number>;
   unrest: Record<string, number>;
+  /** infrastructure level, and whether the province is on its owner's rail network (docs/03 § 2.7) */
+  rail: Record<string, number>;
+  railNet: Record<string, 1>;
+  railLevel: number;
   cultureShare: Record<string, number>;
   religionShare: Record<string, number>;
   states: Record<string, { name: string; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean }>;
@@ -37,7 +42,7 @@ export interface MapData {
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player };
   for (const pid of sortedIds(s.provinces)) {
     const p = s.provinces[pid];
     md.owner[pid] = p.owner;
@@ -46,6 +51,8 @@ export function mapData(s: GameState): MapData {
     md.religion[pid] = p.religion;
     md.dev[pid] = p.development + p.industry;
     md.unrest[pid] = Math.round(p.unrest);
+    md.rail[pid] = p.infrastructure;
+    if (ctx.railNet(p.owner).has(pid)) md.railNet[pid] = 1;
     md.cultureShare[pid] = Math.round((p.cultures[p.culture] ?? 1) * 100) / 100;
     md.religionShare[pid] = Math.round((p.religions[p.religion] ?? 1) * 100) / 100;
   }
@@ -174,7 +181,16 @@ export function provinceView(s: GameState, pid: string) {
     blocked: p.owner === player ? investmentAllowed(ctx, player, k, pid) : 'Província não é sua',
     cost: p.owner === player ? investmentCost(ctx, player, k, pid) : 0,
     inProgress: owner?.investments.find((i) => i.province === pid && i.kind === k)?.monthsLeft,
+    // what it adds to the treasury per month once finished (railways: with the network effect)
+    gain: p.owner === player && (k === 'railway' || k === 'industry' || k === 'port') ? Math.round(investmentGain(ctx, player, k, pid) * 100) / 100 : undefined,
   }));
+  const net = ctx.railNet(p.owner);
+  const rail = {
+    level: ctx.bal.railways.level,
+    connected: net.has(pid),
+    hasRails: p.infrastructure >= ctx.bal.railways.level,
+    bonus: net.has(pid) ? Math.round(railBonus(ctx, net.size) * 100) : 0,
+  };
   return {
     id: pid,
     name: p.name,
@@ -199,6 +215,7 @@ export function provinceView(s: GameState, pid: string) {
     seaZone: p.seaZone ? ctx.content.seaZones[p.seaZone]?.name : undefined,
     capitalOf: p.capitalOf,
     production: Math.round(provinceProduction(ctx, pid)),
+    rail,
     movements,
     investments,
     isPlayer: p.owner === player,
@@ -240,6 +257,9 @@ export function stateView(s: GameState, id: StateId) {
     level: st.reforms[r] ?? 0,
     chanceUp: isPlayer ? Math.round(reformChance(ctx, id, r, 1) * 100) : undefined,
     chanceDown: isPlayer ? Math.round(reformChance(ctx, id, r, -1) * 100) : undefined,
+    // with an elected chamber: how the parties would vote (docs/03 § 3.6)
+    votesUp: isPlayer ? reformVote(ctx, id, r, 1) ?? undefined : undefined,
+    votesDown: isPlayer ? reformVote(ctx, id, r, -1) ?? undefined : undefined,
     wait: isPlayer ? reformCooldown(ctx, id, r) : 0,
   }));
   const movements = st.movements
@@ -277,6 +297,8 @@ export function stateView(s: GameState, id: StateId) {
     tariffLevel: st.tariffLevel,
     budgetPriorities: isPlayer ? st.budgetPriorities : undefined,
     investments: isPlayer ? st.investments.map((i) => ({ ...i, provinceName: s.provinces[i.province]?.name })) : [],
+    railNetwork: isPlayer ? railNetworkView(ctx, id) : undefined,
+    parliament: st.parliament && visibility >= 2 ? parliamentView(ctx, id, isPlayer) : undefined,
     stability: Math.round(st.stability),
     legitimacy: Math.round(st.legitimacy),
     prestige: Math.round(st.prestige),
@@ -829,7 +851,7 @@ export function opportunitiesView(s: GameState) {
   const offers = (st.offers ?? []).map((o) => {
     const live = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
     // what it yields today (production may have changed since the offer)
-    const gain = Math.round(live.reduce((a, p) => a + investmentGain(ctx, id, o.kind, p), 0) * 100) / 100;
+    const gain = Math.round(worksGain(ctx, id, o.kind, live) * 100) / 100;
     const pb = offerPayback(o, gain);
     const raise = monthsToRaise(st.treasury, o.share, net);
     return {
@@ -855,5 +877,72 @@ export function opportunitiesView(s: GameState) {
       // expected months between offers at this rate
       everyMonths: climate.chance > 0 ? Math.round(1 / climate.chance) : null,
     },
+  };
+}
+
+/** The player's rail network: what is connected, the bonus, and the provinces still outside (docs/03 § 2.7). */
+export function railNetworkView(ctx: Ctx, id: StateId) {
+  const s = ctx.s;
+  const st = s.states[id];
+  const net = ctx.railNet(id);
+  const level = ctx.bal.railways.level;
+  const provs = ctx.provincesOf(id);
+  const cap = s.provinces[st.capital];
+  const outside = provs
+    .filter((p) => !net.has(p))
+    .map((p) => {
+      const q = s.provinces[p];
+      const why = q.controller !== id ? 'ocupada' : q.infrastructure < level ? `faltam trilhos (infraestrutura ${q.infrastructure} de ${level})` : 'sem ligação com a rede';
+      return { id: p, name: q.name, infrastructure: q.infrastructure, why, production: Math.round(provinceProduction(ctx, p)), gain: q.owner === id && !investmentAllowed(ctx, id, 'railway', p) ? Math.round(investmentGain(ctx, id, 'railway', p) * 100) / 100 : undefined };
+    })
+    .sort((a, b) => b.production - a.production || (a.id < b.id ? -1 : 1));
+  return {
+    level,
+    connected: net.size,
+    total: provs.length,
+    bonus: Math.round(railBonus(ctx, net.size) * 100),
+    maxBonus: Math.round(ctx.bal.railways.productionMax * 100),
+    capitalOk: !!cap && cap.owner === id && cap.infrastructure >= level,
+    capitalName: cap?.name,
+    supply: Math.round(ctx.bal.railways.supply * 100),
+    outside: outside.slice(0, 12),
+  };
+}
+
+/** Parliament (docs/03 § 3.6): the chamber, the cabinet, the next election; for the player, what can be done. */
+export function parliamentView(ctx: Ctx, id: StateId, isPlayer: boolean) {
+  const s = ctx.s;
+  const st = s.states[id];
+  const p = st.parliament!;
+  const b = ctx.bal.parliament;
+  const n = cabinetSeats(p);
+  const months = Math.max(0, p.nextElection - s.meta.turn);
+  const vs = isPlayer ? voteShares(ctx, id) : undefined;
+  const dissolveWait = Math.max(0, b.dissolveAfterMonths - (s.meta.turn - p.lastElection));
+  const dismissWait = Math.max(0, b.dismissCooldownMonths - (s.meta.turn - (p.lastDismissal ?? -999)));
+  return {
+    parties: AXIS.filter((x) => (p.seats[x] ?? 0) > 0 || (p.previous?.[x] ?? 0) > 0).map((x) => ({
+      id: x,
+      name: PARTY_PT[x],
+      seats: p.seats[x] ?? 0,
+      swing: p.previous ? (p.seats[x] ?? 0) - (p.previous[x] ?? 0) : undefined,
+      inCabinet: p.cabinet.includes(x),
+      forecast: vs ? Math.round(vs.shares[x] * 100) : undefined,
+      why: vs ? vs.why[x] : undefined,
+    })),
+    cabinet: cabinetName(p.cabinet),
+    cabinetIds: p.cabinet,
+    cabinetSeats: n,
+    majority: n > 50,
+    pending: !!p.pending,
+    nextElection: formatDatePt(addMonths(s.meta.date, months)),
+    nextElectionIn: months,
+    constitutional: st.government === 'constitutional_monarchy',
+    options: isPlayer ? coalitionOptions(p).map((o) => ({ ...o, name: cabinetName(o.parties), current: o.parties.join('+') === p.cabinet.join('+') })) : [],
+    dissolveWait: isPlayer ? dissolveWait : undefined,
+    dismissWait: isPlayer ? dismissWait : undefined,
+    backCost: isPlayer ? backCost(ctx, id) : undefined,
+    backed: p.backed ? PARTY_PT[p.backed] : undefined,
+    auto: !!s.settings.autoPolitics,
   };
 }

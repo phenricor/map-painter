@@ -30,6 +30,45 @@ export const DEFAULT_BALANCE = {
     investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15 },
     autoInvestShare: 0.45,
   },
+  /** parliaments, elections and cabinets (docs/03 § 3.6) */
+  parliament: {
+    /** seats ∝ votes^k (districts favour the largest parties) */
+    seatExponent: 1.6,
+    /** months between elections */
+    interval: { constitutional_monarchy: 60, parliamentary_monarchy: 48, republic: 48, confederation: 48 },
+    /** an early election needs this many months since the last */
+    dissolveAfterMonths: 12,
+    dissolveStability: -3,
+    /** the crown may dismiss a cabinet (constitutional monarchy) this often, at this cost */
+    dismissCooldownMonths: 24,
+    dismissStability: -3,
+    /** official candidates: months of income, vote multiplier, legitimacy lost (constitutional / parliamentary) */
+    backMonthsOfIncome: 3,
+    backBoost: 1.25,
+    backLegitimacy: { constitutional: -3, parliamentary: -6 },
+    /** monthly chance that a minority cabinet falls (+ more in a crisis of stability) */
+    minorityFall: 0.04,
+    unstableFall: 0.04,
+    /** a movement whose party sits in the cabinet calms down by this much */
+    representation: 8,
+    /** stability from the cabinet's majority */
+    stability: { strong: 3, majority: 1, minority: -4 },
+    /** a choice of government left unanswered resolves after this many months */
+    formationExpiry: 4,
+  },
+  /** rail network (docs/03 § 2.7) */
+  railways: {
+    /** infrastructure level that counts as having railways */
+    level: 2,
+    /** production bonus of a connected province: base + per connected province, up to max */
+    productionBase: 0.04,
+    productionPerProvince: 0.01,
+    productionMax: 0.12,
+    /** war supply bonus when the provinces behind a front are on the network */
+    supply: 0.08,
+    /** unrest target of a connected province (the state reaches it) */
+    unrest: -2,
+  },
   /** private investment offers (docs/03 § 2.6) */
   opportunities: {
     /** chance per month of a new offer with every factor neutral */
@@ -75,6 +114,8 @@ export const DEFAULT_BALANCE = {
     reformVote: 0.5,
     movementDrift: 0.6,
     movementCooldownMonths: 72,
+    /** after any civil war, every movement of that state waits this long before rising */
+    aftermathMonths: 36,
   },
   characters: {
     baseAnnualMortality: 0.005,
@@ -92,6 +133,10 @@ export const DEFAULT_BALANCE = {
     infamyCongress: 75,
     truceMonths: 60,
     aiActionIntervalMonths: 3,
+    /** a freed nation and its liberator: relations on release, baseline bonus (fading over 60 years to the floor) */
+    liberatorRelation: 75,
+    liberatorBaseline: 45,
+    liberatorFloor: 15,
     actionThreshold: 10,
   },
   war: {
@@ -102,6 +147,10 @@ export const DEFAULT_BALANCE = {
     mobilizeMonths: 12,
     peaceCost: { province: 2, liberate: 25, vassalize: 40, humiliate: 10, indemnity: 10, reform: 15 },
     hardPeace: 60,
+    /** taking a nation's heartland (its own culture) costs this much more war score and infamy */
+    heartlandCost: 1.5,
+    /** a conqueror with this much infamy draws great powers into its victims' defence (balance of power) */
+    balanceInfamy: 25,
     revancheYears: 15,
     aiPeaceExhaustion: 70,
     /** coalition peace proposed by a non-leader: share of the spoils the side leader wants (less if friendly or exhausted) */
