@@ -4160,3 +4160,13 @@ input[type='radio'] {
   cursor: pointer;
   color: var(--ink-2);
 }
+
+/* eight map modes: the key hint goes to the tooltip when the bar is tight */
+@media (max-width: 1599px) {
+  .map-modes button {
+    padding: 3px 6px;
+  }
+  .map-modes button kbd {
+    display: none;
+  }
+}

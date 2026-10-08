@@ -19,6 +19,8 @@ No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 - Diretor Narrativo, audiências que fecham acordos (inclusive integração entre Estados e pauta livre), Conselheiro com ações de um clique, Intervenção por conversa ou formulário.
 - Modelo de IA por função (Configurações ou dentro da conversa), com opção de trocar por um mais rápido quando demora.
 - Saves em SQLite (`~/.map-painter/map-painter.db`), autosave por partida e lista de partidas na tela inicial.
+- Rede ferroviária (províncias ligadas à capital rendem mais, abastecem a frente e se acalmam; modo de mapa "Ferrovias") e parlamento com eleições, coalizões e reformas por voto (ou "Política automática").
+- Fronteiras sem retalhos (só se toma o que se alcança por terra ou pelo litoral), conquistadores infames atraem as grandes potências, nações libertadas ficam amigas do libertador; guerras civis sempre terminam.
 - Propostas de investimento: capital local, nacional e estrangeiro oferece ferrovias, fábricas e portos do tamanho do seu bolso, com retorno, contrapartida e prazo à vista (aba Economia).
 - Paz pela coalizão (com aval do líder) e paz separada; espólios só para quem pode mantê-los.
 - Interface revista: componentes consistentes, celular em tela cheia, atalhos para gestos repetidos.
