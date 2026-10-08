@@ -22,6 +22,7 @@ Esta pasta é a fonte de verdade do projeto. Quando algo aqui conflitar com uma 
 | — | [`PROMPTS.md`](PROMPTS.md) | Versão legível dos prompts do LLM | Fases 3–5 |
 | — | [`GLOSSARY.md`](GLOSSARY.md) | Vocabulário do projeto | em dúvida sobre um termo |
 | — | [`DECISIONS.md`](DECISIONS.md) | Registro de decisões do implementador (append-only) | ao decidir algo não coberto |
+| — | [`BACKLOG.md`](BACKLOG.md) | Ideias aceitas mas ainda não agendadas | ao planejar a próxima leva |
 
 ## Convenções
 
