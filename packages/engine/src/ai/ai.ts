@@ -216,6 +216,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   for (const t of ctx.horizon(id)) {
     if (t === id || !ctx.exists(t) || ctx.s.states[t].flags.rebel) continue;
     const T = ctx.s.states[t];
+    // native lands are colonized, not conquered (docs/11 § 9.2)
+    if (T.flags.native !== undefined) continue;
     if (myAllies.has(t) || T.overlord === id || st.overlord === t) continue;
     if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
     if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;

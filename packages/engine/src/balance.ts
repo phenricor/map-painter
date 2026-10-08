@@ -213,18 +213,30 @@ export const DEFAULT_BALANCE = {
   /** docs/11 § 8.1: points/month = (literate millions × literate + industry × industry + universities × university + base)
    * × education × government, × scale; cost by era (base techs first), military branch cheaper (it holds army and navy) */
   research: {
-    scale: 4.2,
+    scale: 3,
     /** raw points are compressed (raw^compress): the leaders' lead stays real without leaving the rest a century behind */
-    compress: 0.6,
+    compress: 0.8,
     literate: 0.5,
     industry: 0.3,
     university: 2,
-    base: 1,
+    /** what any state musters with no schools and no industry (scribes, a few officers trained abroad) */
+    base: 0.25,
+    /** a closed country cuts itself off from foreign science, not only from diffusion */
+    isolatedPoints: 0.25,
+    /** weight of a great power that is not a neighbour in a state's diffusion (contact, not proximity) */
+    distantPower: 0.3,
     eraCost: [40, 80, 110, 150, 200, 260],
     militaryBranch: 0.6,
     /** researching ahead of a tech's base year costs (1 + years/earlyYears)² */
     earlyYears: 3.5,
     diffusionDiscount: 0.6,
+    /** literacy at which a state absorbs foreign techniques fully; below it, proportionally (never under absorbMin) */
+    absorbLiteracy: 0.35,
+    absorbMin: 0.15,
+    /** below this literacy every tech costs 1 + gap × learnPenalty */
+    learnLiteracy: 0.5,
+    learnPenalty: 5,
+    learnMilitary: 0.3,
   },
   /** docs/11 § 6: naval reach, sea control, landings, tropical attrition */
   naval: {
@@ -236,6 +248,30 @@ export const DEFAULT_BALANCE = {
     landingSuperiority: 1.2,
     reachPresence: 0.6,
     tropicalAttrition: 0.04,
+  },
+  /** docs/11 § 9.2: colonizing native lands */
+  colonize: {
+    cost: 50,
+    costPerDev: 10,
+    costPerThousand: 0.02,
+    monthsCoast: 12,
+    monthsInterior: 24,
+    monthsEquatorial: 36,
+    monthsEquatorialMedicine: 12,
+    riverFactor: 0.75,
+    /** monthly chance of a native rising, at 300k people */
+    resist: 0.02,
+    failShare: 0.5,
+    /** resistance multiplier on equatorial land before tropical medicine (fever) */
+    fever: 3,
+    maxGreat: 3,
+    maxSecondary: 2,
+    maxMinor: 1,
+    startUnrest: 45,
+    coreYears: 25,
+    infamy: 0.5,
+    relations: 3,
+    aiEveryMonths: 3,
   },
   /** triggerGapMonths: minimum months between trigger-driven calls, by pace (queued triggers merge into one call) */
   director: { budgetBase: 12, maxExtraCallsPerTurn: 1, dedupeMonths: 36, triggerGapMonths: { monthly: 1, quarterly: 2, yearly: 4 } as Record<string, number> },

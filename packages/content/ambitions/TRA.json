@@ -1,0 +1,208 @@
+[
+  {
+    "id": "TRA.historical.literate_kingdom",
+    "state": "TRA",
+    "historical": true,
+    "weight": 1,
+    "title": "O reino letrado",
+    "text": "Travancore é pequeno, mas governado com cuidado: a rani instituiu escolas em 1817, e os marajás podem fazer dele o principado mais letrado e justo da Índia.",
+    "themes": [
+      "reform",
+      "religion"
+    ],
+    "milestones": [
+      {
+        "id": "swathi",
+        "title": "A corte de Swathi Thirunal",
+        "description": "Observatório, imprensa e música em Trivandrum.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "TRA",
+            "GBR"
+          ],
+          [
+            "stability",
+            "TRA",
+            20
+          ]
+        ],
+        "requires": [],
+        "hint": "Um marajá compositor e astrônomo."
+      },
+      {
+        "id": "slavery",
+        "title": "A abolição de 1855",
+        "description": "O fim da escravidão agrícola.",
+        "condition": [
+          "reform",
+          "TRA",
+          "serfdom_abolition",
+          1
+        ],
+        "requires": [
+          "swathi"
+        ],
+        "hint": "Os missionários e os residentes pressionam."
+      },
+      {
+        "id": "channar",
+        "title": "A proclamação de 1859",
+        "description": "Os direitos das castas baixas reconhecidos.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "TRA",
+            "religious_tolerance",
+            1
+          ],
+          [
+            "stability",
+            "TRA",
+            20
+          ]
+        ],
+        "requires": [
+          "slavery"
+        ],
+        "hint": "A revolta dos Channar pelo direito de cobrir o busto."
+      },
+      {
+        "id": "literacy",
+        "title": "O mais letrado da Índia",
+        "description": "Escolas por todo o reino.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "TRA",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "TRA",
+            0.3
+          ]
+        ],
+        "requires": [
+          "swathi"
+        ],
+        "hint": "Escolas em malaiala, não só em inglês."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.3,
+      "reform": 0.8,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "TRA.alt.marthanda_varma",
+    "state": "TRA",
+    "historical": false,
+    "weight": 1,
+    "title": "O legado de Marthanda Varma",
+    "text": "Marthanda Varma venceu os holandeses em Colachel e uniu o sul de Kerala. Cochim e o Malabar completariam a obra.",
+    "themes": [
+      "expansion",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "nair_brigade",
+        "title": "A Brigada Nair",
+        "description": "Um exército regular modernizado.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.TRA.army.size"
+            ],
+            10
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.TRA.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [],
+        "hint": "A Brigada Nair é pequena, mas disciplinada."
+      },
+      {
+        "id": "malabar",
+        "title": "Cochim e o Malabar",
+        "description": "Toda a costa de Kerala sob Trivandrum.",
+        "condition": [
+          "owns",
+          "TRA",
+          "PROV_KERALA"
+        ],
+        "requires": [
+          "nair_brigade"
+        ],
+        "hint": "Só com a bênção — ou a distração — da Companhia."
+      },
+      {
+        "id": "kerala",
+        "title": "Kerala unida",
+        "description": "Do cabo Comorim ao Malabar, um só reino.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "TRA",
+            [
+              "PROV_TRIVANDRUM",
+              "PROV_KERALA"
+            ]
+          ],
+          [
+            "stability",
+            "TRA",
+            25
+          ]
+        ],
+        "requires": [
+          "malabar"
+        ],
+        "hint": "Os mappilas do Malabar são difíceis de governar."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "EIC"
+      ],
+      "expand": 0.45,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.4
+    },
+    "redLines": [],
+    "antagonists": [
+      "EIC"
+    ],
+    "targets": [
+      "PROV_KERALA"
+    ]
+  }
+]

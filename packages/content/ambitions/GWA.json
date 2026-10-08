@@ -1,0 +1,214 @@
+[
+  {
+    "id": "GWA.historical.loyal_scindia",
+    "state": "GWA",
+    "historical": true,
+    "weight": 1,
+    "title": "A lealdade dos Scindia",
+    "text": "Depois de Maharajpur, Gwalior aprendeu o preço de desafiar a Companhia. A dinastia sobrevive sendo indispensável: leal em crise, bem governada em paz.",
+    "themes": [
+      "dynastic",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "after_maharajpur",
+        "title": "Depois de Maharajpur",
+        "description": "Paz com a Companhia e o trono garantido.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "GWA",
+            "GBR"
+          ],
+          [
+            "atPeace",
+            "GWA"
+          ],
+          [
+            "dateAfter",
+            "1844-06"
+          ]
+        ],
+        "requires": [],
+        "hint": "O exército de Gwalior foi reduzido; a regência obedece."
+      },
+      {
+        "id": "dinkar_rao",
+        "title": "As reformas de Dinkar Rao",
+        "description": "Impostos regulares e justiça organizada.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "GWA",
+            20
+          ],
+          [
+            "reform",
+            "GWA",
+            "public_education",
+            1
+          ]
+        ],
+        "requires": [
+          "after_maharajpur"
+        ],
+        "hint": "Um bom diwan vale mais que um exército."
+      },
+      {
+        "id": "fortress_1857",
+        "title": "A fortaleza em 1857",
+        "description": "Gwalior permanece com a dinastia depois da revolta.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "GWA",
+            "PROV_GWALIOR"
+          ],
+          [
+            "vassalOf",
+            "GWA",
+            "GBR"
+          ],
+          [
+            "dateAfter",
+            "1859-01"
+          ]
+        ],
+        "requires": [
+          "after_maharajpur"
+        ],
+        "hint": "O contingente se amotinará; o marajá não deve segui-lo."
+      },
+      {
+        "id": "light_railway",
+        "title": "A ferrovia de Gwalior",
+        "description": "Trilhos próprios e prosperidade.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_GWALIOR.infrastructure"
+            ],
+            3
+          ],
+          [
+            "industryTotal",
+            "GWA",
+            2
+          ]
+        ],
+        "requires": [
+          "dinkar_rao"
+        ],
+        "hint": "A Gwalior Light Railway é orgulho dos Scindia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.4,
+      "reform": 0.55,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "GWA.alt.delhi_again",
+    "state": "GWA",
+    "historical": false,
+    "weight": 1,
+    "title": "Délhi outra vez marata",
+    "text": "Mahadji Scindia controlou Délhi e o imperador mogol. Se a Companhia vacilar, os Scindia podem voltar a ser os guardiões do trono de Délhi.",
+    "themes": [
+      "expansion",
+      "independence",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército de Gwalior",
+        "description": "Um exército regular e artilharia.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.GWA.army.size"
+            ],
+            30
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.GWA.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [],
+        "hint": "O contingente treinado pelos britânicos pode servir ao marajá."
+      },
+      {
+        "id": "free",
+        "title": "Livre da Companhia",
+        "description": "Gwalior independente.",
+        "condition": [
+          "independent",
+          "GWA"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Só durante uma grande revolta."
+      },
+      {
+        "id": "delhi",
+        "title": "Délhi",
+        "description": "O trono mogol sob proteção marata.",
+        "condition": [
+          "owns",
+          "GWA",
+          "PROV_DELHI"
+        ],
+        "requires": [
+          "free"
+        ],
+        "hint": "Bahadur Shah Zafar é um símbolo à espera de um protetor."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "IDR",
+        "BAR"
+      ],
+      "contain": [
+        "EIC"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.1,
+      "reform": 0.05,
+      "riskTolerance": 0.65
+    },
+    "redLines": [],
+    "antagonists": [
+      "EIC"
+    ],
+    "targets": [
+      "PROV_DELHI"
+    ]
+  }
+]

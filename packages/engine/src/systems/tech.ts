@@ -40,10 +40,11 @@ export function techYearly(ctx: Ctx): void {
     const st = ctx.s.states[id];
     if (st.tier === 'insurgent' || st.flags.rebel) continue;
     ensureResearch(ctx, id);
+    // last year's pressure fades first, then the black ships add to it (adding first let the decay overwrite it)
     const p = Number(st.flags.modernization_pressure ?? 0);
+    if (p > 0) st.flags.modernization_pressure = Math.max(0, Math.round((p - 5) * 10) / 10);
     // black ships: great-power fleets off an isolated coast
     if (st.flags.isolated !== undefined && gps.some((g) => g !== id && [...ctx.seaZonesOf(id)].some((z) => zonePresence(ctx, g, z) > 10))) addPressure(ctx, id, 10);
-    if (p > 0) st.flags.modernization_pressure = Math.max(0, Math.round((p - 5) * 10) / 10);
     if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) continue;
     const pressure = Number(st.flags.modernization_pressure ?? 0);
     if (st.flags.isolated !== undefined) {

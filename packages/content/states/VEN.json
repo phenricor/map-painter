@@ -1,0 +1,42 @@
+{
+  "id": "VEN",
+  "name": "Venezuela",
+  "adjective": "venezuelano",
+  "color": "#d0903a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "venezuelan",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JOSE_ANTONIO_PAEZ",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 10,
+  "legitimacy": 50,
+  "prestige": 8,
+  "army": {
+    "size": 8,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 3,
+    "quality": 25,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.6,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.5,
+    "naval": 0.4,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

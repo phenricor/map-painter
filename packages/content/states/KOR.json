@@ -1,0 +1,44 @@
+{
+  "id": "KOR",
+  "name": "Joseon",
+  "adjective": "coreano",
+  "color": "#5a8ae0",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "korean",
+  "acceptedCultures": [],
+  "stateReligion": "confucian",
+  "tolerance": 30,
+  "ruler": "CHAR_HEONJONG",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 8,
+  "army": {
+    "size": 40,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 6,
+    "quality": 15,
+    "steam": false
+  },
+  "literacy": 0.3,
+  "industry": 1.5,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.4,
+    "naval": 0.3,
+    "admin": 0.6
+  },
+  "reforms": {},
+  "flags": {
+    "isolated": 0
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

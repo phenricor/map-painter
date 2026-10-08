@@ -1,0 +1,44 @@
+{
+  "id": "PGY",
+  "name": "Paraguai",
+  "adjective": "paraguaio",
+  "color": "#5a9a3a",
+  "tier": "minor",
+  "government": "dictatorship",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "guarani",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JOSE_GASPAR_RODRIGUEZ_DE_FRANCIA",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 20,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 8,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.2,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.5,
+    "naval": 0.2,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {
+    "isolated": 0
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

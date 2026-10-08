@@ -63,9 +63,7 @@
       "nation": "scandinavia"
     }
   ],
-  "colonies": [
-    "COL_SWE_SAINT_BARTHELEMY"
-  ],
+  "colonies": [],
   "debtMonths": 1,
   "playable": true,
   "notes": "Rei de origem francesa; Noruega em união pessoal com autonomia ampla."

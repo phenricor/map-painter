@@ -306,11 +306,14 @@ export function investmentAllowed(ctx: Ctx, id: StateId, kind: InvestmentKind, p
       return p.infrastructure >= 5 ? 'Infraestrutura máxima' : null;
     case 'industry':
       if (p.infrastructure < 2) return 'Exige infraestrutura 2';
-      if (p.literacy < 0.2) return 'Exige alfabetização de 20%';
+      if (p.literacy < 0.3) return 'Exige alfabetização de 30%';
       if (p.industry >= maxIndustryFor(st.tech.industry)) return 'Indústria no máximo da era';
       return null;
     case 'schools':
-      return p.literacy >= 0.95 ? 'Alfabetização máxima' : null;
+      if (p.literacy >= 0.95) return 'Alfabetização máxima';
+      // parish and mosque schools stop at a literate minority: mass literacy needs a public school system
+      if (p.literacy >= 0.35 && !(st.reforms.public_education ?? 0)) return 'Acima de 35% exige a reforma de educação pública';
+      return null;
     case 'fortress': {
       if (p.fortLevel >= 3) return 'Fortaleza máxima';
       const border = ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner !== id);
@@ -363,7 +366,9 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
           p.industry = Math.min(10, p.industry + 1);
           break;
         case 'schools':
-          p.literacy = Math.min(0.98, p.literacy + 0.05);
+          // diminishing returns: the first schools teach the towns, the last ones reach the remote villages
+          // and a programme reaches a fixed number of pupils: a province of millions needs many of them
+          p.literacy = Math.min(0.98, p.literacy + 0.06 * (1 - p.literacy) ** 2 * Math.min(1, 600 / Math.max(1, p.population)));
           break;
         case 'fortress':
           p.fortLevel = Math.min(3, p.fortLevel + 1) as 0 | 1 | 2 | 3;
@@ -427,6 +432,20 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
   if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare)) startInvestment(ctx, id, kind, pid);
 }
 
+const meansCache = new WeakMap<Ctx, Map<StateId, number>>();
+/** what a state can spend on schools per inhabitant: income per million people over 3 (Prussia 1840 = 1), 0.2–1 */
+function schoolMeans(ctx: Ctx, id: StateId): number {
+  let m = meansCache.get(ctx);
+  if (!m) meansCache.set(ctx, (m = new Map()));
+  let v = m.get(id);
+  if (v === undefined) {
+    const pop = ctx.provincesOf(id).reduce((t, pid) => t + ctx.s.provinces[pid].population, 0) / 1000;
+    v = Math.max(0.2, Math.min(1, (ctx.s.states[id]?.income ?? 0) / Math.max(0.1, pop) / 3));
+    m.set(id, v);
+  }
+  return v;
+}
+
 function populationYearly(ctx: Ctx): void {
   const b = ctx.bal.economy;
   const rng = ctx.rng('population');
@@ -442,9 +461,9 @@ function populationYearly(ctx: Ctx): void {
     p.population = Math.round(p.population * (1 + g) * 10) / 10;
     // slow development drift with industry/infrastructure
     if (p.industry + p.infrastructure > p.development / 2 && p.development < 20 && rng.chance(0.08)) p.development++;
-    // literacy diffusion with public education
+    // literacy diffusion with public education, as far as the treasury pays teachers per inhabitant
     if (st) {
-      const edu = (st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015;
+      const edu = ((st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015) * schoolMeans(ctx, p.owner);
       p.literacy = Math.min(0.98, p.literacy + edu + 0.0015);
     }
   }

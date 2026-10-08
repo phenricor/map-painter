@@ -2,10 +2,11 @@
  "viewBox": [
   0,
   0,
-  6891.6,
-  5460.9
+  40110.2,
+  16890.2
  ],
- "projection": "+proj=lcc +lat_1=40 +lat_2=60 +lat_0=52 +lon_0=15 +datum=WGS84 +units=m +no_defs",
+ "projection": "Miller (drawn); areas in EPSG:8857",
+ "wrap": true,
  "unit": "km",
  "straits": [
   [
@@ -46,13 +47,78 @@
   [
    "Kerch",
    "PROV_SEVASTOPOL",
-   "PROV_EKATERINODAR_COSSACOS_DO_MAR_NEGRO"
+   "PROV_KUBAN"
   ],
   [
    "Bonifácio",
    "PROV_CORSICA",
    "PROV_SARDINIA"
+  ],
+  [
+   "Bab el-Mandeb",
+   "PROV_SANAA",
+   "PROV_SANAA"
+  ],
+  [
+   "Ormuz",
+   "PROV_MUSCAT",
+   "PROV_HORMOZGAN_1_2"
+  ],
+  [
+   "Palk",
+   "PROV_TRIKUNAMALAYA",
+   "PROV_TRIKUNAMALAYA"
+  ],
+  [
+   "Johor",
+   "PROV_SINGAPORE",
+   "PROV_JOHOR"
+  ],
+  [
+   "Bering",
+   "PROV_ALASKA_4_8",
+   "PROV_CHUKCHI_AUTONOMOUS_OKRUG_1_4"
+  ],
+  [
+   "Tsugaru",
+   "PROV_AOMORI",
+   "PROV_HOKKAIDO_1_2"
+  ],
+  [
+   "Kanmon",
+   "PROV_HIROSHIMA",
+   "PROV_NAGASAKI"
+  ],
+  [
+   "Cook",
+   "PROV_MANAWATU_WANGANUI",
+   "PROV_MARLBOROUGH_DISTRICT"
+  ],
+  [
+   "Hainan",
+   "PROV_HAINAN",
+   "PROV_GUANGDONG_4_4"
+  ],
+  [
+   "Tatar",
+   "PROV_SAKHALIN",
+   "PROV_SAKHALIN"
+  ],
+  [
+   "Bass",
+   "PROV_HOBART",
+   "PROV_MELBOURNE"
+  ],
+  [
+   "Sunda",
+   "PROV_BATAVIA",
+   "PROV_LAMPUNG"
+  ],
+  [
+   "Coreia",
+   "PROV_SOUTH_GYEONGSANG",
+   "PROV_NAGASAKI"
   ]
  ],
- "provinceCount": 635
+ "provinceCount": 2231
 }

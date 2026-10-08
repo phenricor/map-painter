@@ -45,7 +45,7 @@ export function ensureCapital(ctx: Ctx, id: StateId): void {
   ctx.s.provinces[best].capitalOf = id;
   delete st.flags.capital_move_to;
   // the capital was lost: the court flees, and that costs (a state just created has no old capital)
-  if (old && !st.dead) {
+  if (old && !st.dead && st.flags.native === undefined) {
     st.stability = Math.max(-100, st.stability - 10);
     st.legitimacy = Math.max(0, st.legitimacy - 5);
     st.prestige = Math.max(0, st.prestige - 10);
@@ -82,7 +82,7 @@ function onStateDestroyed(ctx: Ctx, id: StateId, by: StateId): void {
     const m = ctx.s.movements[mid];
     if (m) m.dead = true;
   }
-  if (by !== id) ctx.chronicle('nation.formed', [id, by], `${st.name} deixa de existir; suas terras passam a ${ctx.stateName(by)}.`, { id, by }, 3);
+  if (by !== id && st.flags.native === undefined) ctx.chronicle('nation.formed', [id, by], `${st.name} deixa de existir; suas terras passam a ${ctx.stateName(by)}.`, { id, by }, 3);
   if (ctx.isPlayer(id)) {
     ctx.s.director.pendingTriggers.push({ kind: 'player_lost_state', turn: ctx.turn, detail: by });
     continuityEvent(ctx, id, by);

@@ -124,7 +124,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
   const capitals = useMemo(
     () =>
       Object.entries(data.states)
-        .filter(([, s]) => s.capital && geo.centroids[s.capital] && data.owner[s.capital])
+        .filter(([, s]) => s.capital && !s.native && geo.centroids[s.capital] && data.owner[s.capital])
         .map(([sid, s]) => ({ sid, c: geo.centroids[s.capital], major: s.tier === 'great_power' || sid === data.player })),
     [data.states, data.owner, data.player, geo],
   );
@@ -141,6 +141,14 @@ export function MapGL(props: Props & { onFail: () => void }) {
   labelsRef.current = labels;
   const capitalsRef = useRef(capitals);
   capitalsRef.current = capitals;
+
+  /** screen x of a world x on the copy of the wrapped map nearest the screen centre */
+  const screenX = (x: number, k: number, ox: number) => {
+    const mw = geo.viewBox[2] * k;
+    const sx = x * k + ox;
+    const w = wrapRef.current?.clientWidth ?? 0;
+    return sx + mw * Math.round((w / 2 - sx) / mw);
+  };
 
   const labelBox = (ctx: CanvasRenderingContext2D, l: Label, k: number, player: string) => {
     const minPx = l.state === player ? 12 : l.major ? 10 : 9;
@@ -166,7 +174,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
       .filter((l) => zoomedNow || l.major)
       .map((l) => {
         const b = labelBox(ctx, l, k, player);
-        const x = l.x * k + v.x;
+        const x = screenX(l.x, k, v.x);
         const y = l.y * k + v.y;
         const rad = (l.angle * Math.PI) / 180;
         const hw = (Math.abs(Math.cos(rad)) * b.w + Math.abs(Math.sin(rad)) * b.px) / 2;
@@ -211,7 +219,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     capHits.current = [];
     for (const c of capitalsRef.current) {
       if (!c.major && !zoomedNow) continue;
-      const x = c.c[0] * k + v.x;
+      const x = screenX(c.c[0], k, v.x);
       const y = c.c[1] * k + v.y;
       if (x < -10 || y < -10 || x > w + 10 || y > h + 10) continue;
       const r = c.major ? 3.2 : 2.4;
@@ -234,7 +242,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     for (const l of labelsRef.current) {
       if (!l.major && !zoomedNow) continue;
       if (vis && !vis.has(l.state)) continue;
-      const x = l.x * k + v.x;
+      const x = screenX(l.x, k, v.x);
       const y = l.y * k + v.y;
       if (x < -300 || y < -100 || x > w + 300 || y > h + 100) continue;
       const b = labelBox(ctx, l, k, player);
@@ -290,7 +298,8 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const mw = geo.viewBox[2] * k;
     const mh = geo.viewBox[3] * k;
     const margin = 0.35;
-    v.x = Math.min(w * (1 - margin), Math.max(w * margin - mw, v.x));
+    // the world wraps horizontally: keep x in one period
+    v.x = ((v.x % mw) + mw) % mw - mw;
     v.y = Math.min(h * (1 - margin), Math.max(h * margin - mh, v.y));
   }, [geo]);
 
@@ -308,6 +317,36 @@ export function MapGL(props: Props & { onFail: () => void }) {
     v.y = (h - H * base) / 2;
     apply();
   }, [geo, apply]);
+
+  /** open on the player's home (docs/11 § 10.2): its land near the capital, at least a region's size */
+  const focusHome = useCallback(() => {
+    const el = wrapRef.current;
+    const d = dataRef.current;
+    const cap = d.states[d.player]?.capital;
+    const c0 = cap ? geo.centroids[cap] : undefined;
+    if (!el || !c0) return;
+    let [x0, y0, x1, y1] = [c0[0], c0[1], c0[0], c0[1]];
+    for (const id of geo.ids) {
+      if (d.owner[id] !== d.player) continue;
+      const c = geo.centroids[id];
+      if (!c || Math.hypot(c[0] - c0[0], c[1] - c0[1]) > 4000) continue;
+      x0 = Math.min(x0, c[0]);
+      y0 = Math.min(y0, c[1]);
+      x1 = Math.max(x1, c[0]);
+      y1 = Math.max(y1, c[1]);
+    }
+    const bw = Math.max(5200, (x1 - x0) * 1.6);
+    const bh = Math.max(3200, (y1 - y0) * 1.6);
+    const v = view.current;
+    const w = el.clientWidth;
+    const h = el.clientHeight;
+    v.z = Math.max(MIN_Z, Math.min(MAX_Z, Math.min(w / (bw * v.base), h / (bh * v.base))));
+    const k = v.base * v.z;
+    v.x = w / 2 - ((x0 + x1) / 2) * k;
+    v.y = h / 2 - ((y0 + y1) / 2) * k;
+    clamp();
+    apply();
+  }, [geo, apply, clamp]);
 
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
@@ -328,6 +367,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     if (!ready) return;
     rRef.current?.resize();
     fit();
+    focusHome();
     const el = wrapRef.current;
     if (!el) return;
     let lastW = el.clientWidth;
@@ -352,7 +392,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     });
     ro.observe(el);
     return () => ro.disconnect();
-  }, [ready, fit, geo, apply, clamp]);
+  }, [ready, fit, focusHome, geo, apply, clamp]);
 
   useEffect(() => {
     const el = wrapRef.current;
@@ -397,7 +437,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
         const v = view.current;
         const r = wrapRef.current?.getBoundingClientRect();
         if (!c || !r) return null;
-        return { x: r.left + c[0] * v.base * v.z + v.x, y: r.top + c[1] * v.base * v.z + v.y };
+        return { x: r.left + screenX(c[0], v.base * v.z, v.x), y: r.top + c[1] * v.base * v.z + v.y };
       },
     };
   });

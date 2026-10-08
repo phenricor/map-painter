@@ -1,0 +1,398 @@
+[
+  {
+    "id": "BRA.historical.imperial_order",
+    "state": "BRA",
+    "historical": true,
+    "weight": 1,
+    "title": "Ordem e integridade do Império",
+    "text": "O Império é a única monarquia das Américas e o único país que não se partiu após a independência. Pacificar as províncias, dominar o Prata e, um dia, abolir o cativeiro.",
+    "themes": [
+      "dynastic",
+      "hegemony",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "farroupilha",
+        "title": "O fim da Farroupilha",
+        "description": "O Rio Grande do Sul volta à obediência.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "BRA",
+            [
+              "PROV_PORTO_ALEGRE",
+              "PROV_RIO_GRANDE_DO_SUL_1_4",
+              "PROV_RIO_GRANDE_DO_SUL_2_4"
+            ]
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "BRA",
+              "separatist",
+              40
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Caxias combina vitórias com anistia generosa."
+      },
+      {
+        "id": "platine",
+        "title": "Contra Rosas e Oribe",
+        "description": "O Uruguai independente e amigo do Rio.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "URU"
+          ],
+          [
+            "relations",
+            "BRA",
+            "URU",
+            40
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.BRA.navy.ships"
+            ],
+            30
+          ]
+        ],
+        "requires": [
+          "farroupilha"
+        ],
+        "hint": "Aliar-se a Urquiza e aos colorados de Montevidéu."
+      },
+      {
+        "id": "paraguay",
+        "title": "A Guerra do Paraguai",
+        "description": "O Paraguai de López deixa de ameaçar o Mato Grosso.",
+        "condition": [
+          "or",
+          [
+            "controls",
+            "BRA",
+            "PROV_ASUNCION"
+          ],
+          [
+            "vassalOf",
+            "PGY",
+            "BRA"
+          ],
+          [
+            "treaty",
+            "BRA",
+            "PGY",
+            "sphere"
+          ]
+        ],
+        "requires": [
+          "platine"
+        ],
+        "hint": "Uma Tríplice Aliança com Buenos Aires e Montevidéu."
+      },
+      {
+        "id": "lei_aurea",
+        "title": "A Lei Áurea",
+        "description": "O cativeiro abolido sem derrubar o trono.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "BRA",
+            "serfdom_abolition",
+            1
+          ],
+          [
+            "stability",
+            "BRA",
+            20
+          ]
+        ],
+        "requires": [
+          "farroupilha"
+        ],
+        "hint": "Ventre Livre primeiro, Sexagenários depois; os cafeicultores resistirão."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "URU"
+      ],
+      "contain": [
+        "ARG",
+        "PGY"
+      ],
+      "expand": 0.25,
+      "industrialize": 0.4,
+      "reform": 0.45,
+      "riskTolerance": 0.35
+    },
+    "redLines": [
+      {
+        "description": "O Rio Grande é brasileiro",
+        "condition": [
+          "owns",
+          "BRA",
+          "PROV_PORTO_ALEGRE"
+        ],
+        "against": [
+          "ARG",
+          "URU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "ARG",
+      "PGY"
+    ],
+    "targets": [
+      "PROV_ASUNCION"
+    ]
+  },
+  {
+    "id": "BRA.alt.maua_industry",
+    "state": "BRA",
+    "historical": false,
+    "weight": 1,
+    "title": "O Brasil de Mauá",
+    "text": "O café paga as contas, mas não faz uma nação. Ferrovias, estaleiros, bancos e escolas: o Barão de Mauá mostrou que o Brasil pode ter sua própria indústria.",
+    "themes": [
+      "industrialization",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "railway",
+        "title": "A Estrada de Ferro Mauá",
+        "description": "Os primeiros trilhos do Rio para a serra.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_RIO.infrastructure"
+          ],
+          3
+        ],
+        "requires": [],
+        "hint": "A tarifa Alves Branco protege a indústria nascente."
+      },
+      {
+        "id": "coffee_rails",
+        "title": "Os trilhos do café",
+        "description": "São Paulo ligado ao porto de Santos.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_SAO_PAULO.infrastructure"
+            ],
+            3
+          ],
+          [
+            "industryTotal",
+            "BRA",
+            6
+          ]
+        ],
+        "requires": [
+          "railway"
+        ],
+        "hint": "A São Paulo Railway subirá a Serra do Mar."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas do Império",
+        "description": "Instrução pública e imigrantes letrados.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "BRA",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "BRA",
+            0.2
+          ]
+        ],
+        "requires": [],
+        "hint": "Pedro II prefere ser professor a imperador."
+      },
+      {
+        "id": "industrial_brazil",
+        "title": "Um Brasil industrial",
+        "description": "Fábricas, estabilidade e mão de obra livre.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "BRA",
+            10
+          ],
+          [
+            "stability",
+            "BRA",
+            30
+          ],
+          [
+            "reform",
+            "BRA",
+            "serfdom_abolition",
+            1
+          ]
+        ],
+        "requires": [
+          "coffee_rails",
+          "schools"
+        ],
+        "hint": "O fim do tráfico em 1850 libera capital para a indústria."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.85,
+      "reform": 0.6,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BRA.alt.cisplatina",
+    "state": "BRA",
+    "historical": false,
+    "weight": 1,
+    "title": "A Cisplatina restaurada",
+    "text": "Montevidéu foi brasileira até 1828. O Império deve recuperar a margem oriental do Prata e fazer da bacia platina um lago brasileiro.",
+    "themes": [
+      "expansion",
+      "hegemony",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O Exército do Sul",
+        "description": "Tropas de linha e a Guarda Nacional gaúcha.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.BRA.army.size"
+            ],
+            50
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.BRA.army.quality"
+            ],
+            45
+          ]
+        ],
+        "requires": [],
+        "hint": "Os estancieiros gaúchos têm interesses do outro lado da fronteira."
+      },
+      {
+        "id": "fleet",
+        "title": "A esquadra do Prata",
+        "description": "Domínio dos rios Paraná e Uruguai.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BRA.navy.ships"
+          ],
+          40
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Tamandaré conhece cada banco de areia do estuário."
+      },
+      {
+        "id": "montevideo",
+        "title": "Montevidéu",
+        "description": "A Cisplatina volta ao Império.",
+        "condition": [
+          "owns",
+          "BRA",
+          "PROV_MONTEVIDEO"
+        ],
+        "requires": [
+          "fleet"
+        ],
+        "hint": "Intervir na Guerra Grande a pedido dos colorados."
+      },
+      {
+        "id": "banda_oriental",
+        "title": "Toda a Banda Oriental",
+        "description": "O Uruguai inteiro é província do Império.",
+        "condition": [
+          "ownsAll",
+          "BRA",
+          [
+            "PROV_MONTEVIDEO",
+            "PROV_SALTO",
+            "PROV_CERRO_LARGO",
+            "PROV_TACUAREMBO",
+            "PROV_DURAZNO",
+            "PROV_FLORIDA"
+          ]
+        ],
+        "requires": [
+          "montevideo"
+        ],
+        "hint": "Londres criou o Uruguai como tampão e não gostará."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "ARG",
+        "URU"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.3,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "ARG",
+      "URU"
+    ],
+    "targets": [
+      "PROV_MONTEVIDEO",
+      "PROV_SALTO",
+      "PROV_CERRO_LARGO",
+      "PROV_TACUAREMBO",
+      "PROV_DURAZNO",
+      "PROV_FLORIDA"
+    ]
+  }
+]

@@ -1,0 +1,55 @@
+{
+  "id": "EIC",
+  "name": "Companhia das Índias Orientais",
+  "adjective": "da Companhia",
+  "color": "#c84b3a",
+  "tier": "secondary",
+  "government": "confederation",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "bengali",
+  "acceptedCultures": [
+    "hindustani",
+    "marathi",
+    "tamil",
+    "telugu",
+    "oriya",
+    "assamese",
+    "kannada",
+    "malayali",
+    "gujarati"
+  ],
+  "stateReligion": "hindu",
+  "tolerance": 30,
+  "ruler": "CHAR_LORD_AUCKLAND",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 10,
+  "legitimacy": 50,
+  "prestige": 25,
+  "army": {
+    "size": 200,
+    "quality": 50
+  },
+  "navy": {
+    "ships": 30,
+    "quality": 50,
+    "steam": false
+  },
+  "literacy": 0.08,
+  "industry": 8,
+  "tech": {
+    "industry": 0.8,
+    "military": 0.8,
+    "naval": 0.8,
+    "admin": 0.8
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false,
+  "overlord": "GBR",
+  "autonomy": "company",
+  "notes": "Bengala, Madras, Bombaim e o Doab; exército de sipaios; expande dentro da Índia por conta própria."
+}

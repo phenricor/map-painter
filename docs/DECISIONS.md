@@ -559,3 +559,76 @@ O tempo de GPU não dá para medir aqui (por software, o quadro custa cerca de 4
 4. **Investimentos:** com mais de 12 meses de renda guardados, os investidores propõem obras maiores (até 3× mais províncias por projeto, programas industriais em várias províncias), com mais frequência e até 5 propostas abertas.
 
 **Medição** (8 execuções): A2–A4, W-A2/4/8 e W4 OK. Congressos por partida: 6,2 → 8,4.
+
+## W5–W7: o mapa mundial (2026-10-08)
+
+**Mapa (pipeline):**
+- O mundo todo, 2.231 províncias, em Miller recortada em 56°S–72°N, com rolagem horizontal sem fim (o Pacífico é contínuo).
+- Áreas e divisões são calculadas em Equal Earth. A Europa (caixa −25/27/62/72) mantém as regras antigas; fora dela há três faixas de densidade (densa 9–60 mil km², padrão 20–100 mil, esparsa 40–250 mil).
+- Ilhas com menos de 400 km² fora da Europa caem, salvo se tiverem um lugar-chave.
+- Simplificação de Visvalingam com intervalo fixo de 2,5 km, precedida de `-clean`: sem ele, as fronteiras entre países (França–Alemanha, Luxemburgo–Prússia) não se tocavam e a adjacência sumia.
+- Vértices sobre o antimeridiano voltam do Equal Earth com sinal aleatório: o sinal agora vem do x de origem (Chukotka e Fiji atravessavam o mapa).
+- Mudanças de dono em 1840: a Tasmânia é britânica; a Nova Zelândia é terra nativa maori (Waitangi é de fevereiro, a soberania britânica só se firma depois).
+
+**Estados e conteúdo:**
+- 59 Estados novos, com personagens e ambições (1 histórica, 1–2 alternativas), e 23 Estados de "terras nativas" (`X**`, `flags.native`, não jogáveis).
+- Confederações tribais (Comanchería, Lakota, Araucanía, Matabelelândia, Somalis, Tuaregues) são Estados de verdade, conquistáveis por guerra, mas não jogáveis.
+- Dependências indianas conforme a D13 (Companhia e principados ligados ao Reino Unido). O Afeganistão começa sob influência britânica forte (65), mas fora da esfera: a ocupação de 1839 não durou.
+- O Exterior abstrato acabou: `colonies.json` e `external-powers.json` estão vazios, e os eventos que citavam `EXT_*`/`COL_*` apontam para Estados e províncias reais.
+- `colonyCount` (condição) e o prestígio por colônias contam províncias fora da área de concerto de origem; cinco províncias valem uma antiga colônia abstrata.
+- A carga de uma esfera conta só o território de origem do protegido, não o império ultramarino dele (Portugal com Angola não esgota a esfera britânica).
+
+**Colonização (docs/11 § 9.2):**
+- Terra nativa não é alvo de guerra; coloniza-se, província por província (`colony.establish`).
+- Exige interesse na região e alcance: fronteira por terra ou costa ao alcance naval. Dependências colonizam só por terra; além do próprio continente, só grandes potências.
+- Tecnologia pelo terreno: costa, Navegação oceânica; interior tropical, Quinino; terra equatorial, Medicina tropical (a costa equatorial, Quinino).
+- Custa 50 + 10 × desenvolvimento (+ população). Leva 12 meses na costa, 24 no interior (×0,75 com vapor fluvial) e 36 em terra equatorial (12 com Medicina tropical).
+- Resistência nativa mensal: 2% a 300 mil habitantes, ×0,6 com retrocarga. Em terra equatorial sem Medicina tropical, ×3 (a febre). Metade das revoltas destrói a colônia; a outra metade atrasa 6 meses.
+- A colônia nova começa com agitação 45, sem núcleo (vem aos 25 anos), +0,5 de infâmia e −3 de relação com cada grande potência que tem interesse na região.
+- No máximo 3 colônias em curso para uma grande potência (5 durante a corrida pela África), 2 para uma secundária e 1 para as demais.
+- A IA tenta a cada 3 meses, com reserva de metade do tesouro. Sem Medicina tropical, só uma ambição colonial arrisca a terra equatorial.
+- As grandes potências com 30 ou mais navios declaram interesse onde ainda há terra nativa, com peso maior quanto mais da região está livre.
+
+**Interface:**
+- O mapa abre enquadrado na terra do jogador perto da capital.
+- O início agrupa os Estados por continente.
+- Terras nativas não têm marcador de capital nem diplomacia, e a província mostra "Estabelecer colônia", com custo, prazo, tecnologia e risco.
+
+**Medição (W-A7, 2 sementes):** a África equatorial nas mãos de potências de fora da África passou de 10–13% em 1870 para 65–73% em 1900.
+
+**Tecnologia no mundo todo (correções da W4 que o mapa mundial revelou):**
+- **Problema:** todos convergiam. Socoto ia de 3 a 73 tecnologias até 1900, com a Grã-Bretanha em 82, e a China fechada pesquisava como a Grã-Bretanha. Os líderes são freados pela penalidade de pesquisa adiantada, e os atrasados compravam tecnologias velhas e baratas no mesmo ritmo.
+- **Pontos:**
+  - a alfabetização conta ponderada pela taxa (uma elite letrada sobre uma massa analfabeta não é base científica);
+  - compressão 0,6 → 0,8 e escala 4,2 → 3;
+  - base 1 → 0,25;
+  - país fechado pesquisa a 25%.
+- **Custo:**
+  - a difusão é absorvida conforme a alfabetização (plena a 35%, mínimo 15%);
+  - aprender custa 1 + (0,5 − alfabetização) × 5 abaixo de 50%;
+  - no ramo militar só 30% disso, porque armas e navios se compram fora;
+  - uma grande potência distante pesa 0,3 na difusão, e a vizinha pesa 1.
+- **Escolas:**
+  - cada investimento rende 6 pontos × (1 − alfabetização)², proporcional a 600 mil habitantes por província;
+  - acima de 35% exige a reforma de educação pública;
+  - o crescimento anual pela reforma é proporcional à renda por habitante (renda por milhão ÷ 3, entre 0,2 e 1);
+  - fomento industrial exige alfabetização de 30%.
+- **Bug corrigido:** a pressão dos "navios negros" era sobrescrita pelo decaimento do ano anterior e nunca passava de 10, então Japão e China nunca abriam. Agora o decaimento vem antes e a soma acumula.
+- **China:** indústria inicial 30 → 8. O fomento moderno de 1840 é o de um império agrário, como a Rússia.
+- **Resultado (semente 1000, 1901):**
+  - Grã-Bretanha 82, Japão 75 (abre por volta de 1860 e moderniza), Bornu 60, Socoto 34;
+  - a China, depois de aberta, continua forte (88): o tamanho da economia dela pesa, e isso fica para calibrar com partidas reais.
+
+**Equilíbrio fora da Europa (W-A5):**
+- Um Estado não europeu que cresceu para mais de 25% de uma região (10 pontos ou mais acima do primeiro ano) passa a ser contido pela grande potência de maior prestígio com interesse na região, se ela não for sua protetora nem aliada.
+- A contenção custa −10 de relação e alimenta as escolhas de guerra e de jogada da IA.
+- **Estratos:** com cerca de 110 Estados no mundo, potência secundária passa a ser o 6º ao 30º lugar do prestígio (antes, o 6º ao 18º, para a Europa). Grandes potências continuam sendo as 5 primeiras (8 com histerese).
+- **Desempenho (W-A1):**
+  - O `bench:world` agora mede o mapa mundial real, não mais o sintético. Num só processo, como o worker do celular, deu 28–31 ms por turno, pior turno 104 ms e pior ano 0,5 s.
+  - O autorun roda uma execução por núcleo, e os picos dele são disputa de CPU. Por isso ele verifica só a média (≤ 40 ms); o pior turno e o pior ano ficam com o `bench:world`.
+- **Saves antigos (save v3):** um save só da Europa (≤ 0.1.7) abre no mapa mundial.
+  - A Europa fica como estava, com as províncias atualizadas pelo mapa novo.
+  - O resto do mundo vem de um início de 1840 com a mesma semente: Estados, governantes, colônias já no mapa e terras nativas.
+  - As províncias que o mapa novo não tem caem, e cada Estado fica com uma capital.
+  - O teste usa um save real gerado pela versão 0.1.7.
+- **Levantes nacionais** tomam as províncias onde o povo é ≥ 25% e só no continente onde ele é mais concentrado. Os irlandeses das colônias australianas não formam uma "Irlanda" em Adelaide. Os colonos australianos de 1840 são 75% ingleses e 25% irlandeses.

@@ -1,0 +1,275 @@
+[
+  {
+    "id": "BUR.historical.konbaung",
+    "state": "BUR",
+    "historical": true,
+    "weight": 1,
+    "title": "A dinastia Konbaung",
+    "text": "A Birmânia perdeu Arakan e Tenasserim em 1826. Ava deve reconstruir-se, manter Pegu e Rangum e não dar à Companhia novo pretexto — ou estar pronta para a guerra.",
+    "themes": [
+      "dynastic",
+      "religion",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "pegu",
+        "title": "Pegu mantida",
+        "description": "Rangum e o delta seguem birmaneses.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "BUR",
+            [
+              "PROV_RANGOON",
+              "PROV_BAGO"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1853-01"
+          ]
+        ],
+        "requires": [],
+        "hint": "Uma disputa sobre capitães britânicos pode bastar à Companhia."
+      },
+      {
+        "id": "mindon",
+        "title": "As reformas de Mindon",
+        "description": "Fábricas, telégrafo e moeda.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "BUR",
+            20
+          ],
+          [
+            "industryTotal",
+            "BUR",
+            2
+          ]
+        ],
+        "requires": [],
+        "hint": "Mandalay, a nova capital, é fundada em 1857."
+      },
+      {
+        "id": "council",
+        "title": "O Quinto Concílio Budista",
+        "description": "O rei como protetor da fé.",
+        "condition": [
+          "and",
+          [
+            "stateReligion",
+            "BUR",
+            "theravada"
+          ],
+          [
+            "stability",
+            "BUR",
+            25
+          ],
+          [
+            "dateAfter",
+            "1871-01"
+          ]
+        ],
+        "requires": [
+          "mindon"
+        ],
+        "hint": "O Tipitaka gravado em 729 lajes de mármore."
+      },
+      {
+        "id": "arakan",
+        "title": "Arakan e Tenasserim",
+        "description": "As costas perdidas recuperadas.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "BUR",
+            "PROV_RAKHINE"
+          ],
+          [
+            "owns",
+            "BUR",
+            "PROV_TANINTHARYI"
+          ]
+        ],
+        "requires": [
+          "pegu"
+        ],
+        "hint": "Só com a Companhia em guerra em outro lugar."
+      },
+      {
+        "id": "sovereign",
+        "title": "Mandalay livre",
+        "description": "O reino independente depois de 1885.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BUR"
+          ],
+          [
+            "owns",
+            "BUR",
+            "PROV_AVA"
+          ],
+          [
+            "dateAfter",
+            "1886-01"
+          ]
+        ],
+        "requires": [
+          "mindon"
+        ],
+        "hint": "Thibaw não deve multar a Bombay Burmah Trading Corporation."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "EIC",
+        "GBR"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.3,
+      "reform": 0.3,
+      "riskTolerance": 0.35
+    },
+    "redLines": [
+      {
+        "description": "Nenhum casaca-vermelha em Ava",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "EIC",
+              "PROV_AVA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "GBR",
+              "PROV_AVA"
+            ]
+          ]
+        ],
+        "against": [
+          "EIC",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "EIC",
+      "GBR"
+    ],
+    "targets": [
+      "PROV_RAKHINE",
+      "PROV_TANINTHARYI"
+    ]
+  },
+  {
+    "id": "BUR.alt.golden_land",
+    "state": "BUR",
+    "historical": false,
+    "weight": 1,
+    "title": "A Terra Dourada",
+    "text": "Os reis Konbaung tomaram Ayutthaya e Manipur. Com o exército reconstruído, a Birmânia pode voltar a ser a potência da Indochina ocidental.",
+    "themes": [
+      "expansion",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército real",
+        "description": "Mosquetes, elefantes e artilharia.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.BUR.army.size"
+            ],
+            50
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.BUR.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [],
+        "hint": "Os shan das colinas fornecem soldados."
+      },
+      {
+        "id": "manipur",
+        "title": "Manipur",
+        "description": "O vale a oeste volta a Ava.",
+        "condition": [
+          "owns",
+          "BUR",
+          "PROV_MANIPUR"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Manipur está sob proteção da Companhia."
+      },
+      {
+        "id": "lan_na",
+        "title": "Lan Na",
+        "description": "Chiang Mai sob a Birmânia.",
+        "condition": [
+          "ownsAll",
+          "BUR",
+          [
+            "PROV_CHIANG_MAI",
+            "PROV_MAE_HONG_SON"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "O Sião é forte e tem amigos em Londres."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA"
+      ],
+      "contain": [
+        "SIA",
+        "EIC"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.15,
+      "reform": 0.1,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "SIA",
+      "EIC"
+    ],
+    "targets": [
+      "PROV_MANIPUR",
+      "PROV_CHIANG_MAI",
+      "PROV_MAE_HONG_SON"
+    ]
+  }
+]

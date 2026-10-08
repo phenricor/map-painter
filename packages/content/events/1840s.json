@@ -1361,7 +1361,7 @@
     "anchors": [
       "PROV_CORK",
       "GBR.irish_repeal",
-      "EXT_USA"
+      "USA"
     ],
     "trigger": [
       "and",
@@ -1402,12 +1402,6 @@
             "movement.radicalism",
             "GBR.irish_repeal",
             10
-          ],
-          [
-            "exterior.power",
-            "EXT_USA",
-            "GBR",
-            -5
           ],
           [
             "chronicle.note",

@@ -1,0 +1,44 @@
+{
+  "id": "ECU",
+  "name": "Equador",
+  "adjective": "equatoriano",
+  "color": "#c7a33a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "andean_creole",
+  "acceptedCultures": [
+    "quechua"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JUAN_JOSE_FLORES",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 5,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 1,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.4,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.5,
+    "naval": 0.4,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

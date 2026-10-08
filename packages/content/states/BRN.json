@@ -1,0 +1,44 @@
+{
+  "id": "BRN",
+  "name": "Sultanato de Brunei",
+  "adjective": "bruneano",
+  "color": "#c0a03a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "malay",
+  "acceptedCultures": [
+    "dayak"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_OMAR_ALI_SAIFUDDIN_II",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 3,
+  "army": {
+    "size": 4,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 4,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.3,
+    "naval": 0.3,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

@@ -25,7 +25,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   await page.click('.tb-state');
   await page.click('[role="tab"][aria-label="Diplomacia"]');
   await page.waitForSelector('.interests-box', { timeout: 10000 });
-  await page.selectOption('.interests-box select', 'persia_gulf');
+  await page.selectOption('.interests-box select', 'japan_korea');
   await page.click('.interests-box button:has-text("Declarar")');
   await page.waitForTimeout(500);
   r.interestPending = (await page.textContent('.interests-box')).includes('em curso');

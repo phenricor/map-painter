@@ -13,6 +13,7 @@ import {
   peacefulUnification,
   powerScore,
   prestigeRanking,
+  homeArea,
   prestigeSources,
   prestigeYearly,
   provincePrice,
@@ -24,6 +25,11 @@ function host(player = 'SAR', seed = 'rise') {
   const h = new GameHost();
   h.newGame({ seed, playerState: player });
   return h;
+}
+
+/** Piedmont's place in the prestige ranking of the European states */
+function euRank(ctx: Ctx): number {
+  return prestigeRanking(ctx).filter((x) => homeArea(ctx, x) === 'europe').indexOf('SAR') + 1;
 }
 
 describe('prestige without war', () => {
@@ -60,11 +66,13 @@ describe('prestige without war', () => {
     }
     const ctx = new Ctx(h.state);
     expect(Object.values(h.state.wars).some((w) => w.attackers[0] === 'SAR')).toBe(false);
-    expect(h.state.states.SAR.prestige).toBeGreaterThan(start.prestige + 15);
+    // +10 (was +15 before W5): schooling now grows with income per inhabitant, and Piedmont's is modest
+    expect(h.state.states.SAR.prestige).toBeGreaterThan(start.prestige + 10);
     // rank is relative (everyone grows, and wars elsewhere reshuffle it); absolute power must grow,
     // and the state stays a secondary power
     expect(powerScore(ctx, 'SAR')).toBeGreaterThan(start.power * 1.3);
-    expect(prestigeRanking(ctx).indexOf('SAR') + 1).toBeLessThanOrEqual(18);
+    // the ranking covers the whole world since W5: the old bound (top 18) applies among the European states
+    expect(euRank(ctx)).toBeLessThanOrEqual(18);
     expect(h.state.states.SAR.tier).not.toBe('minor');
     expect(hashState(replay(h.state))).toBe(hashState(h.state));
   }, 60000);

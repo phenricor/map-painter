@@ -1,0 +1,226 @@
+[
+  {
+    "id": "SOK.historical.caliphate",
+    "state": "SOK",
+    "historical": true,
+    "weight": 1,
+    "title": "O Califado de Socoto",
+    "text": "Usman dan Fodio fundou o maior Estado da África Ocidental. Seus sucessores devem manter os emirados leais, levar a fé mais ao sul e resistir aos cristãos que sobem o Níger.",
+    "themes": [
+      "religion",
+      "hegemony",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "emirates",
+        "title": "Os emirados leais",
+        "description": "Kano, Katsina e os demais obedecem ao califa.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "SOK",
+            [
+              "PROV_SOKOTO",
+              "PROV_KANO",
+              "PROV_KATSINA",
+              "PROV_ZAMFARA",
+              "PROV_KEBBI"
+            ]
+          ],
+          [
+            "stability",
+            "SOK",
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Os emires de Kano são ricos e orgulhosos."
+      },
+      {
+        "id": "kano_cloth",
+        "title": "Os tecidos de Kano",
+        "description": "Comércio e artesanato florescentes.",
+        "condition": [
+          "industryTotal",
+          "SOK",
+          2
+        ],
+        "requires": [
+          "emirates"
+        ],
+        "hint": "Os tecidos tingidos de índigo chegam a Tombuctu."
+      },
+      {
+        "id": "south",
+        "title": "A jihad ao sul",
+        "description": "A fé levada ao Benue.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "SOK",
+            "PROV_BENUE"
+          ],
+          [
+            "owns",
+            "SOK",
+            "PROV_KOGI"
+          ]
+        ],
+        "requires": [
+          "emirates"
+        ],
+        "hint": "Os nupes e os emires de Adamawa expandem a fronteira."
+      },
+      {
+        "id": "no_burmi",
+        "title": "Burmi nunca acontece",
+        "description": "O califado livre depois de 1903.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SOK"
+          ],
+          [
+            "owns",
+            "SOK",
+            "PROV_SOKOTO"
+          ],
+          [
+            "dateAfter",
+            "1903-06"
+          ]
+        ],
+        "requires": [
+          "emirates"
+        ],
+        "hint": "Lugard sobe o Níger com a Royal Niger Company."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "OTT"
+      ],
+      "contain": [
+        "GBR",
+        "KBO"
+      ],
+      "expand": 0.35,
+      "industrialize": 0.1,
+      "reform": 0.05,
+      "riskTolerance": 0.4
+    },
+    "redLines": [
+      {
+        "description": "Nenhum cristão em Socoto",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "GBR",
+            "PROV_SOKOTO"
+          ]
+        ],
+        "against": [
+          "GBR",
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "KBO",
+      "GBR"
+    ],
+    "targets": [
+      "PROV_BENUE",
+      "PROV_KOGI",
+      "PROV_PLATEAU"
+    ]
+  },
+  {
+    "id": "SOK.alt.niger_road",
+    "state": "SOK",
+    "historical": false,
+    "weight": 1,
+    "title": "A rota do Níger",
+    "text": "O Níger leva ao mar. Com Lokoja e o baixo rio, o califado comerciaria diretamente com os europeus, sem intermediários iorubás.",
+    "themes": [
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "A cavalaria do califa",
+        "description": "Exército para descer o Níger.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.SOK.army.size"
+          ],
+          45
+        ],
+        "requires": [],
+        "hint": "Ilorin é a porta para o sul."
+      },
+      {
+        "id": "lokoja",
+        "title": "Lokoja",
+        "description": "A confluência do Níger e do Benue.",
+        "condition": [
+          "owns",
+          "SOK",
+          "PROV_KOGI"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "A Royal Niger Company tem ali seu quartel."
+      },
+      {
+        "id": "sea",
+        "title": "Uma saída para o mar",
+        "description": "O califado chega à costa.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "SOK",
+            "PROV_LAGOS"
+          ],
+          [
+            "owns",
+            "SOK",
+            "PROV_EDO_2"
+          ]
+        ],
+        "requires": [
+          "lokoja"
+        ],
+        "hint": "Os britânicos de Lagos não ficarão parados."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "GBR"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.1,
+      "reform": 0.05,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "GBR"
+    ],
+    "targets": [
+      "PROV_KOGI",
+      "PROV_EDO_2",
+      "PROV_LAGOS"
+    ]
+  }
+]

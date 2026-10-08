@@ -1,0 +1,235 @@
+[
+  {
+    "id": "URU.historical.between_giants",
+    "state": "URU",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver entre os gigantes",
+    "text": "O Uruguai nasceu como tampão entre o Brasil e Buenos Aires. Blancos e colorados devem lembrar que, se não se entenderem, os vizinhos decidirão por eles.",
+    "themes": [
+      "independence",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "montevideo_holds",
+        "title": "A Nova Troia",
+        "description": "Montevidéu resiste ao sítio.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "URU",
+            "PROV_MONTEVIDEO"
+          ],
+          [
+            "independent",
+            "URU"
+          ]
+        ],
+        "requires": [],
+        "hint": "A frota franco-britânica e a Legião Italiana de Garibaldi ajudam a defesa."
+      },
+      {
+        "id": "guerra_grande",
+        "title": "O fim da Guerra Grande",
+        "description": "Paz entre blancos e colorados.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "URU"
+          ],
+          [
+            "stability",
+            "URU",
+            15
+          ],
+          [
+            "dateAfter",
+            "1852-01"
+          ]
+        ],
+        "requires": [
+          "montevideo_holds"
+        ],
+        "hint": "\"Nem vencidos nem vencedores.\""
+      },
+      {
+        "id": "sovereign",
+        "title": "A República Oriental soberana",
+        "description": "Íntegra, sem tutela do Rio ou de Buenos Aires.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "URU",
+            [
+              "PROV_MONTEVIDEO",
+              "PROV_SALTO",
+              "PROV_CERRO_LARGO",
+              "PROV_TACUAREMBO",
+              "PROV_DURAZNO",
+              "PROV_FLORIDA"
+            ]
+          ],
+          [
+            "independent",
+            "URU"
+          ],
+          [
+            "not",
+            [
+              "vassalOf",
+              "URU",
+              "BRA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "vassalOf",
+              "URU",
+              "ARG"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1870-01"
+          ]
+        ],
+        "requires": [
+          "guerra_grande"
+        ],
+        "hint": "Equilibrar Londres, o Rio e Buenos Aires."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [
+        "ARG",
+        "BRA"
+      ],
+      "expand": 0.0,
+      "industrialize": 0.35,
+      "reform": 0.4,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Montevidéu é oriental",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "ARG",
+              "PROV_MONTEVIDEO"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "BRA",
+              "PROV_MONTEVIDEO"
+            ]
+          ]
+        ],
+        "against": [
+          "ARG",
+          "BRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "ARG",
+      "BRA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "URU.alt.federal_league",
+    "state": "URU",
+    "historical": false,
+    "weight": 1,
+    "title": "A Liga Federal de Artigas",
+    "text": "Artigas não queria um país pequeno, mas uma liga dos Povos Livres do Litoral. Entre Ríos e Corrientes são orientais de coração.",
+    "themes": [
+      "unification",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Os blandengues",
+        "description": "Uma cavalaria capaz de cruzar o rio Uruguai.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.URU.army.size"
+          ],
+          12
+        ],
+        "requires": [],
+        "hint": "Os caudilhos do Litoral desconfiam de Buenos Aires tanto quanto Montevidéu."
+      },
+      {
+        "id": "entre_rios",
+        "title": "Entre Ríos",
+        "description": "A província vizinha une-se à república.",
+        "condition": [
+          "owns",
+          "URU",
+          "PROV_ENTRE_RIOS"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Urquiza tem ambições próprias."
+      },
+      {
+        "id": "free_peoples",
+        "title": "Os Povos Livres",
+        "description": "Entre Ríos e Corrientes orientais.",
+        "condition": [
+          "ownsAll",
+          "URU",
+          [
+            "PROV_ENTRE_RIOS",
+            "PROV_CORRIENTES"
+          ]
+        ],
+        "requires": [
+          "entre_rios"
+        ],
+        "hint": "O Brasil pode apoiar para enfraquecer Buenos Aires."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "BRA"
+      ],
+      "contain": [
+        "ARG"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.15,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "ARG"
+    ],
+    "targets": [
+      "PROV_ENTRE_RIOS",
+      "PROV_CORRIENTES"
+    ]
+  }
+]

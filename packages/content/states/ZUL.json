@@ -1,0 +1,44 @@
+{
+  "id": "ZUL",
+  "name": "Reino Zulu",
+  "adjective": "zulu",
+  "color": "#5a3a2a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "zulu",
+  "acceptedCultures": [
+    "ndebele"
+  ],
+  "stateReligion": "animist",
+  "tolerance": 30,
+  "ruler": "CHAR_MPANDE",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 8,
+  "army": {
+    "size": 30,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.0,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.2,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

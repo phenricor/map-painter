@@ -347,6 +347,20 @@ export class MapRenderer {
     this.invalidate();
   }
 
+  /** the world map wraps horizontally (Miller, docs/11 § 10.1): the Pacific is continuous */
+  wrap = true;
+
+  /** screen x offsets (CSS px) of the copies of the map that cross the canvas */
+  copies(): number[] {
+    const { x, k } = this.view;
+    if (!this.wrap) return [x];
+    const mw = this.geo.viewBox[2] * k;
+    const w = this.canvas.clientWidth;
+    const out: number[] = [];
+    for (let n = Math.ceil((-x - mw) / mw); x + n * mw < w && out.length < 6; n++) out.push(x + n * mw);
+    return out.length ? out : [x];
+  }
+
   setView(v: View): void {
     this.view = v;
     this.invalidate();
@@ -385,6 +399,7 @@ export class MapRenderer {
     gl.clear(gl.COLOR_BUFFER_BIT);
     const res = [this.canvas.width, this.canvas.height];
     const view = [this.view.x * dpr, this.view.y * dpr, this.view.k * dpr];
+    const copies = this.copies();
     const rgb = (h: string) => hexToRgb(h).map((x) => x / 255);
     // fills
     gl.useProgram(this.fillProg);
@@ -401,7 +416,10 @@ export class MapRenderer {
     gl.uniform3fv(fu('u_gilt'), rgb(this.gilt));
     gl.uniform1f(fu('u_dpr'), dpr);
     gl.bindVertexArray(this.fillVao);
-    gl.drawElements(gl.TRIANGLES, this.mesh.indices.length, gl.UNSIGNED_INT, 0);
+    for (const cx of copies) {
+      gl.uniform3fv(fu('u_view'), [cx * dpr, view[1], view[2]]);
+      gl.drawElements(gl.TRIANGLES, this.mesh.indices.length, gl.UNSIGNED_INT, 0);
+    }
     // lines
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
@@ -423,12 +441,15 @@ export class MapRenderer {
       gl.bindVertexArray(lb.vao);
       gl.drawArrays(gl.TRIANGLES, 0, lb.count);
     };
-    drawLines(this.outlines, { color: this.provStroke[0], alpha: this.provStroke[1], width: 0.5 }, true);
-    for (const name of this.order) {
-      const l = this.layers.get(name);
-      if (!l) continue;
-      const a = name === this.pulse ? l.style.alpha * (0.72 + 0.28 * Math.cos((time / 1600) * Math.PI)) : l.style.alpha;
-      drawLines(l.buf, l.style, false, a);
+    for (const cx of copies) {
+      gl.uniform3fv(lu('u_view'), [cx * dpr, view[1], view[2]]);
+      drawLines(this.outlines, { color: this.provStroke[0], alpha: this.provStroke[1], width: 0.5 }, true);
+      for (const name of this.order) {
+        const l = this.layers.get(name);
+        if (!l) continue;
+        const a = name === this.pulse ? l.style.alpha * (0.72 + 0.28 * Math.cos((time / 1600) * Math.PI)) : l.style.alpha;
+        drawLines(l.buf, l.style, false, a);
+      }
     }
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
@@ -465,7 +486,9 @@ export class MapRenderer {
 
   /** world coordinates of a CSS-pixel point in the canvas */
   toWorld(px: number, py: number): [number, number] {
-    return [(px - this.view.x) / this.view.k, (py - this.view.y) / this.view.k];
+    const W = this.geo.viewBox[2];
+    const x = (px - this.view.x) / this.view.k;
+    return [this.wrap ? ((x % W) + W) % W : x, (py - this.view.y) / this.view.k];
   }
 
   /** province index under a CSS-pixel point, or -1 */

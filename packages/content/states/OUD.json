@@ -1,0 +1,44 @@
+{
+  "id": "OUD",
+  "name": "Oudh",
+  "adjective": "oudhense",
+  "color": "#c0703a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "hindustani",
+  "acceptedCultures": [],
+  "stateReligion": "shia",
+  "tolerance": 30,
+  "ruler": "CHAR_MUHAMMAD_ALI_SHAH",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 6,
+  "army": {
+    "size": 25,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 1,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "overlord": "GBR",
+  "autonomy": "protected"
+}

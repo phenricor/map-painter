@@ -1,0 +1,42 @@
+{
+  "id": "HAW",
+  "name": "Reino do Havaí",
+  "adjective": "havaiano",
+  "color": "#3ab0a0",
+  "tier": "minor",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "hawaiian",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_KAMEHAMEHA_III",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 20,
+  "legitimacy": 50,
+  "prestige": 3,
+  "army": {
+    "size": 2,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 1,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.3,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.3,
+    "naval": 0.4,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

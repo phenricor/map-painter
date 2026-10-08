@@ -67,12 +67,7 @@
       "radicalism": 20
     }
   ],
-  "colonies": [
-    "COL_NLD_EAST_INDIES",
-    "COL_NLD_SURINAME",
-    "COL_NLD_CURACAO",
-    "COL_NLD_GOLD_COAST"
-  ],
+  "colonies": [],
   "debtMonths": 6,
   "playable": true,
   "notes": "Guilherme I abdica em out/1840 por evento; o Sistema de Cultivo de Java sustenta o tesouro."

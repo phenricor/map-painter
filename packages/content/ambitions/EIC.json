@@ -1,0 +1,446 @@
+[
+  {
+    "id": "EIC.historical.paramountcy",
+    "state": "EIC",
+    "historical": true,
+    "weight": 1,
+    "title": "A Companhia soberana da Índia",
+    "text": "De Calcutá a Bombaim, a Companhia já é o maior poder do subcontinente. O Sinde, o Punjab e Oudh são os últimos obstáculos a uma Índia inteira sob o seu governo.",
+    "themes": [
+      "expansion",
+      "hegemony",
+      "colonial"
+    ],
+    "milestones": [
+      {
+        "id": "sindh",
+        "title": "Peccavi",
+        "description": "O Sinde anexado.",
+        "condition": [
+          "ownsAll",
+          "EIC",
+          [
+            "PROV_HYDERABAD_SINDH",
+            "PROV_SIND_1_3",
+            "PROV_SIND_3_3"
+          ]
+        ],
+        "requires": [],
+        "hint": "Napier precisa apenas de um pretexto e de uma vitória em Miani."
+      },
+      {
+        "id": "punjab",
+        "title": "O Punjab",
+        "description": "O reino sikh desaparece.",
+        "condition": [
+          "ownsAll",
+          "EIC",
+          [
+            "PROV_LAHORE",
+            "PROV_PUNJAB",
+            "PROV_PUNJAB_1_5"
+          ]
+        ],
+        "requires": [
+          "sindh"
+        ],
+        "hint": "Ranjit Singh morreu; o Darbar de Lahore devora a si mesmo."
+      },
+      {
+        "id": "oudh",
+        "title": "A anexação de Oudh",
+        "description": "Lucknow sob administração da Companhia.",
+        "condition": [
+          "ownsAll",
+          "EIC",
+          [
+            "PROV_LUCKNOW",
+            "PROV_UTTAR_PRADESH_1_3",
+            "PROV_UTTAR_PRADESH_3_3"
+          ]
+        ],
+        "requires": [],
+        "hint": "Dalhousie acusa o nababo de desgoverno."
+      },
+      {
+        "id": "paramount",
+        "title": "A Índia da Companhia",
+        "description": "Um império contínuo do Indo a Bengala.",
+        "condition": [
+          "and",
+          [
+            "provinceCount",
+            "EIC",
+            55
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.EIC.army.size"
+            ],
+            250
+          ],
+          [
+            "stability",
+            "EIC",
+            10
+          ]
+        ],
+        "requires": [
+          "punjab",
+          "oudh"
+        ],
+        "hint": "Cuidado com os sipaios: anexações demais despertam o medo de todos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "SIK",
+        "AFG"
+      ],
+      "expand": 0.7,
+      "industrialize": 0.3,
+      "reform": 0.3,
+      "riskTolerance": 0.5
+    },
+    "redLines": [
+      {
+        "description": "Nenhum russo além do Hindu Kush",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_KABUL"
+          ]
+        ],
+        "against": [
+          "RUS",
+          "PER"
+        ]
+      }
+    ],
+    "antagonists": [
+      "SIK",
+      "SND",
+      "OUD"
+    ],
+    "targets": [
+      "PROV_HYDERABAD_SINDH",
+      "PROV_SIND_1_3",
+      "PROV_SIND_3_3",
+      "PROV_LAHORE",
+      "PROV_PUNJAB",
+      "PROV_PUNJAB_1_5",
+      "PROV_PUNJAB_3_5",
+      "PROV_PUNJAB_4_5",
+      "PROV_PUNJAB_5_5",
+      "PROV_LUCKNOW",
+      "PROV_UTTAR_PRADESH_1_3",
+      "PROV_UTTAR_PRADESH_3_3"
+    ]
+  },
+  {
+    "id": "EIC.alt.great_game",
+    "state": "EIC",
+    "historical": false,
+    "weight": 1,
+    "title": "O Grande Jogo",
+    "text": "A Rússia avança pelas estepes; Herat é a chave da Índia. Um emir amigo em Cabul — ou guarnições da Companhia no Khyber — mantêm o urso longe do Indo.",
+    "themes": [
+      "hegemony",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O Exército do Indo",
+        "description": "Uma força de campanha para as montanhas.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.EIC.army.size"
+            ],
+            230
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.EIC.army.quality"
+            ],
+            50
+          ]
+        ],
+        "requires": [],
+        "hint": "Camelos, artilharia de montanha e paciência."
+      },
+      {
+        "id": "kabul",
+        "title": "Um emir amigo em Cabul",
+        "description": "O Afeganistão na órbita da Companhia.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "EIC",
+            "PROV_KABUL"
+          ],
+          [
+            "vassalOf",
+            "AFG",
+            "EIC"
+          ],
+          [
+            "vassalOf",
+            "AFG",
+            "GBR"
+          ],
+          [
+            "treaty",
+            "EIC",
+            "AFG",
+            "sphere"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Shah Shuja não é amado; Dost Mohammad talvez seja comprável."
+      },
+      {
+        "id": "herat",
+        "title": "Herat, a chave da Índia",
+        "description": "Nem persas nem russos em Herat.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "owns",
+              "PER",
+              "PROV_HERAT"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "RUS",
+              "PROV_HERAT"
+            ]
+          ]
+        ],
+        "requires": [
+          "kabul"
+        ],
+        "hint": "O xá conta com conselheiros russos."
+      },
+      {
+        "id": "frontier",
+        "title": "A fronteira científica",
+        "description": "Peshawar e os desfiladeiros sob a Companhia.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "EIC",
+            "PROV_K_P_1_2"
+          ],
+          [
+            "or",
+            [
+              "owns",
+              "EIC",
+              "PROV_KABUL"
+            ],
+            [
+              "vassalOf",
+              "AFG",
+              "EIC"
+            ],
+            [
+              "vassalOf",
+              "AFG",
+              "GBR"
+            ]
+          ]
+        ],
+        "requires": [
+          "herat"
+        ],
+        "hint": "Os pachtuns das montanhas não reconhecem nenhum senhor."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "PER"
+      ],
+      "contain": [
+        "RUS",
+        "AFG"
+      ],
+      "expand": 0.55,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [
+      {
+        "description": "Herat não será persa",
+        "condition": [
+          "not",
+          [
+            "owns",
+            "PER",
+            "PROV_HERAT"
+          ]
+        ],
+        "against": [
+          "PER",
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "AFG",
+      "PER"
+    ],
+    "targets": [
+      "PROV_KABUL",
+      "PROV_KANDAHAR",
+      "PROV_K_P_1_2",
+      "PROV_K_P_2_2"
+    ]
+  },
+  {
+    "id": "EIC.alt.improvement",
+    "state": "EIC",
+    "historical": false,
+    "weight": 1,
+    "title": "Ferrovias e reformas",
+    "text": "A Índia deve ser governada para o progresso: ferrovias, telégrafo, escolas inglesas e o fim da escravidão. Uma Índia reformada não precisará de um motim para ser ouvida.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "slavery",
+        "title": "O Indian Slavery Act",
+        "description": "A escravidão sem reconhecimento legal.",
+        "condition": [
+          "reform",
+          "EIC",
+          "serfdom_abolition",
+          1
+        ],
+        "requires": [],
+        "hint": "Os missionários e Westminster pressionam."
+      },
+      {
+        "id": "railways",
+        "title": "Os trilhos de Dalhousie",
+        "description": "Bombaim e Calcutá ligadas ao interior.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_BOMBAY.infrastructure"
+            ],
+            3
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_CALCUTTA.infrastructure"
+            ],
+            3
+          ]
+        ],
+        "requires": [],
+        "hint": "A primeira linha, Bombaim–Thane, abre em 1853."
+      },
+      {
+        "id": "schools",
+        "title": "O despacho de Wood",
+        "description": "Universidades em Calcutá, Bombaim e Madras.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "EIC",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "EIC",
+            0.1
+          ]
+        ],
+        "requires": [
+          "slavery"
+        ],
+        "hint": "Macaulay quer uma classe de intérpretes; os indianos querem mais."
+      },
+      {
+        "id": "loyal_india",
+        "title": "Uma Índia sem motim",
+        "description": "Indústria, estabilidade e a carta renovada.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "EIC",
+            14
+          ],
+          [
+            "stability",
+            "EIC",
+            25
+          ],
+          [
+            "vassalOf",
+            "EIC",
+            "GBR"
+          ],
+          [
+            "dateAfter",
+            "1859-01"
+          ]
+        ],
+        "requires": [
+          "railways",
+          "schools"
+        ],
+        "hint": "Os cartuchos engraxados podem incendiar tudo."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.15,
+      "industrialize": 0.75,
+      "reform": 0.75,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

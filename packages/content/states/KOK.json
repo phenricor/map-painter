@@ -1,0 +1,45 @@
+{
+  "id": "KOK",
+  "name": "Canato de Kokand",
+  "adjective": "kokandi",
+  "color": "#5a7a9a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "uzbek",
+  "acceptedCultures": [
+    "kyrgyz",
+    "kazakh"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_MADALI_KHAN",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 20,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

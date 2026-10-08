@@ -82,12 +82,7 @@
       "nation": "scandinavia"
     }
   ],
-  "colonies": [
-    "COL_DEN_WEST_INDIES",
-    "COL_DEN_GREENLAND",
-    "COL_DEN_GOLD_COAST",
-    "COL_DEN_TRANQUEBAR"
-  ],
+  "colonies": [],
   "debtMonths": 3,
   "playable": true,
   "notes": "Holstein é membro da Confederação Germânica; a sucessão nos ducados é o núcleo da crise."

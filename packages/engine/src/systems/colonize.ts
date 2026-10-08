@@ -1,0 +1,250 @@
+// Colonization of native lands (docs/11 § 9.2). Stateless native land (the X** states, flags.native) is not a war
+// target: a state establishes a colony there, one province at a time, if it reaches it (by land or by sea), has
+// interest in the region and has the technology the terrain asks for: the coast needs ocean sailing, the tropical
+// interior quinine, equatorial land tropical medicine (its coast quinine). It costs treasury, takes 12 to 36 months
+// and the natives resist. The new colony starts poor and restless and becomes a core only after 25 years.
+import type { Colonization, StateId } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { interestsOf, regionOf, regionName } from './regions';
+import { reachZones } from './naval';
+import { hasTech } from './research';
+import { transferProvince } from './territory';
+
+function hashIdx(id: string): number {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) % 997;
+  return h;
+}
+
+const regionDefs = new WeakMap<object, Map<string, { tropical: boolean; equatorial: boolean; area: string }>>();
+function regionDef(ctx: Ctx, rid: string): { tropical: boolean; equatorial: boolean; area: string } {
+  let m = regionDefs.get(ctx.content);
+  if (!m) {
+    m = new Map(ctx.content.regions.map((r) => [r.id, { tropical: !!r.tropical, equatorial: !!r.equatorial, area: r.area ?? 'europe' }]));
+    regionDefs.set(ctx.content, m);
+  }
+  return m.get(rid) ?? { tropical: false, equatorial: false, area: 'europe' };
+}
+
+export function isNativeLand(ctx: Ctx, pid: string): boolean {
+  const o = ctx.s.provinces[pid]?.owner;
+  return !!o && ctx.s.states[o]?.flags.native !== undefined;
+}
+
+/** concert area of a state's home (its capital's region) */
+export function homeArea(ctx: Ctx, id: StateId): string {
+  const st = ctx.s.states[id];
+  return st ? regionDef(ctx, regionOf(ctx, st.capital)).area : 'europe';
+}
+
+/** provinces held outside the state's home area: its colonial empire on the map */
+export function overseasProvinces(ctx: Ctx, id: StateId): number {
+  const home = homeArea(ctx, id);
+  let n = 0;
+  for (const pid of ctx.provincesOf(id)) if (regionDef(ctx, regionOf(ctx, pid)).area !== home) n++;
+  return n;
+}
+
+/** the technology the terrain asks for, by province (null: none) */
+export function colonyTech(ctx: Ctx, pid: string): { tech: string; label: string } | null {
+  const p = ctx.s.provinces[pid];
+  const r = regionDef(ctx, regionOf(ctx, pid));
+  const coast = !!p?.seaZone;
+  if (r.equatorial) return coast ? { tech: 'quinine', label: 'Quinino' } : { tech: 'tropical_medicine', label: 'Medicina tropical' };
+  if (r.tropical && !coast) return { tech: 'quinine', label: 'Quinino' };
+  if (coast) return { tech: 'ocean_sail', label: 'Navegação oceânica' };
+  return null;
+}
+
+export function colonyMonths(ctx: Ctx, id: StateId, pid: string): number {
+  const b = ctx.bal.colonize;
+  const p = ctx.s.provinces[pid];
+  const r = regionDef(ctx, regionOf(ctx, pid));
+  const base = r.equatorial ? (hasTech(ctx, id, 'tropical_medicine') ? b.monthsEquatorialMedicine : b.monthsEquatorial) : p?.seaZone ? b.monthsCoast : b.monthsInterior;
+  // river steamers open the interior (docs/11 § 9.2)
+  return Math.round(base * (!p?.seaZone && hasTech(ctx, id, 'river_steamer') ? b.riverFactor : 1));
+}
+
+export function colonyCost(ctx: Ctx, pid: string): number {
+  const p = ctx.s.provinces[pid];
+  const b = ctx.bal.colonize;
+  return Math.round(b.cost + b.costPerDev * (p?.development ?? 1) + b.costPerThousand * Math.min(2000, p?.population ?? 0));
+}
+
+export function colonizations(ctx: Ctx): Colonization[] {
+  return (ctx.s.exterior.colonizations ??= []);
+}
+
+function maxColonies(ctx: Ctx, id: StateId): number {
+  const t = ctx.s.states[id]?.tier;
+  const b = ctx.bal.colonize;
+  // the scramble (docs/03 § 9) makes every great power hurry
+  return t === 'great_power' ? b.maxGreat + (ctx.s.exterior.scramble ? 2 : 0) : t === 'secondary' ? b.maxSecondary : b.maxMinor;
+}
+
+/** reaches the province: next to its own land, or its coast is within naval reach (dependencies: by land only) */
+function reaches(ctx: Ctx, id: StateId, pid: string): boolean {
+  for (const n of ctx.adjacency(pid)) if (ctx.s.provinces[n]?.owner === id) return true;
+  if (ctx.s.states[id]?.overlord || ctx.s.states[id]?.sphereOf) return false;
+  // only great powers colonize overseas beyond their own continent
+  if (ctx.s.states[id]?.tier !== 'great_power' && regionDef(ctx, regionOf(ctx, pid)).area !== homeArea(ctx, id)) return false;
+  const z = ctx.s.provinces[pid]?.seaZone;
+  return !!z && reachZones(ctx, id).has(z);
+}
+
+/** why `id` cannot colonize `pid` now, or null */
+export function colonizeBlocked(ctx: Ctx, id: StateId, pid: string, checkMoney = true): string | null {
+  const st = ctx.s.states[id];
+  const p = ctx.s.provinces[pid];
+  if (!st || !p || st.dead) return 'Província inválida.';
+  if (!isNativeLand(ctx, pid)) return 'Só terras nativas sem Estado podem ser colonizadas.';
+  if (st.tier === 'insurgent' || st.flags.rebel || st.flags.native !== undefined) return 'Este Estado não coloniza.';
+  if (st.flags.isolated !== undefined) return 'Um país fechado não funda colônias.';
+  const busy = colonizations(ctx).find((c) => c.province === pid);
+  if (busy) return busy.state === id ? 'A colônia já está sendo estabelecida.' : `${ctx.stateName(busy.state)} já coloniza esta terra.`;
+  if (!interestsOf(ctx, id).has(regionOf(ctx, pid))) return `Sem interesse declarado em ${regionName(ctx, regionOf(ctx, pid))}.`;
+  if (!reaches(ctx, id, pid)) return 'Fora de alcance: precisa de fronteira por terra ou de alcance naval até a costa (dependências só por terra; além do próprio continente, só grandes potências).';
+  const need = colonyTech(ctx, pid);
+  if (need && !hasTech(ctx, id, need.tech)) return `Exige a tecnologia ${need.label}.`;
+  const mine = colonizations(ctx).filter((c) => c.state === id).length;
+  if (mine >= maxColonies(ctx, id)) return `No máximo ${maxColonies(ctx, id)} colônia(s) em curso ao mesmo tempo.`;
+  if (checkMoney && st.treasury < colonyCost(ctx, pid)) return `Exige ${colonyCost(ctx, pid)} no tesouro.`;
+  return null;
+}
+
+/** starts a colony; returns an error text or null */
+export function startColony(ctx: Ctx, id: StateId, pid: string): string | null {
+  const why = colonizeBlocked(ctx, id, pid);
+  if (why) return why;
+  const st = ctx.s.states[id];
+  const cost = colonyCost(ctx, pid);
+  st.treasury -= cost;
+  colonizations(ctx).push({ state: id, province: pid, start: ctx.turn, until: ctx.turn + colonyMonths(ctx, id, pid), cost });
+  ctx.chronicle('colony', [id], `${st.name} começa a estabelecer uma colônia em ${ctx.provinceName(pid)}.`, { province: pid }, 1);
+  return null;
+}
+
+export function abandonColony(ctx: Ctx, id: StateId, pid: string): boolean {
+  const list = colonizations(ctx);
+  const i = list.findIndex((c) => c.state === id && c.province === pid);
+  if (i < 0) return false;
+  list.splice(i, 1);
+  ctx.s.states[id].prestige = Math.max(0, ctx.s.states[id].prestige - 2);
+  return true;
+}
+
+/** monthly chance that the natives rise against a colony in progress */
+export function resistChance(ctx: Ctx, c: Colonization): number {
+  const p = ctx.s.provinces[c.province];
+  const b = ctx.bal.colonize;
+  const pop = Math.max(0.3, Math.min(2, (p?.population ?? 0) / 300));
+  const arms = hasTech(ctx, c.state, 'breech_loader') ? 0.6 : 1;
+  const r = regionDef(ctx, regionOf(ctx, c.province));
+  // before tropical medicine, fever kills the settlers of equatorial land ("the white man's grave")
+  const fever = r.equatorial ? (hasTech(ctx, c.state, 'tropical_medicine') ? 1 : b.fever) : 1;
+  return b.resist * pop * arms * fever;
+}
+
+function complete(ctx: Ctx, c: Colonization): void {
+  const st = ctx.s.states[c.state];
+  const p = ctx.s.provinces[c.province];
+  const b = ctx.bal.colonize;
+  const region = regionOf(ctx, c.province);
+  transferProvince(ctx, c.province, c.state);
+  p.cores = p.cores.filter((x) => ctx.s.states[x]?.flags.native === undefined);
+  p.unrest = Math.max(p.unrest, b.startUnrest);
+  p.colonizedAt = ctx.turn;
+  st.prestige += 2;
+  st.infamy = Math.min(100, st.infamy + b.infamy);
+  // small regional infamy: only the powers with interest in the region resent it (docs/11 § 9.2)
+  for (const x of ctx.horizon(c.state)) {
+    if (x === c.state || !ctx.exists(x)) continue;
+    const X = ctx.s.states[x];
+    if (X.tier !== 'great_power' || !interestsOf(ctx, x).has(region)) continue;
+    ctx.addRelation(c.state, x, -b.relations);
+  }
+  ctx.chronicle('colony', [c.state], `${st.name} estabelece a colônia de ${p.name} (${regionName(ctx, region)}).`, { province: c.province }, 2);
+  if (ctx.isPlayer(c.state)) ctx.ticker(`Colônia estabelecida em ${p.name}.`, { kind: 'province', id: c.province }, 2);
+}
+
+/** Monthly: progress, native resistance, completion; yearly cores; AI colonizers. */
+export function colonizeMonthly(ctx: Ctx): void {
+  const list = colonizations(ctx);
+  if (list.length) {
+    const rng = ctx.rng('colonize');
+    const keep: Colonization[] = [];
+    for (const c of list) {
+      const st = ctx.s.states[c.state];
+      if (!st || !ctx.exists(c.state) || !isNativeLand(ctx, c.province)) continue;
+      if (rng.chance(resistChance(ctx, c))) {
+        if (rng.chance(ctx.bal.colonize.failShare)) {
+          ctx.chronicle('colony', [c.state], `Os nativos de ${ctx.provinceName(c.province)} expulsam os colonos de ${st.name}.`, { province: c.province }, 1);
+          if (ctx.isPlayer(c.state)) ctx.ticker(`A colônia em ${ctx.provinceName(c.province)} foi destruída pelos nativos.`, { kind: 'province', id: c.province }, 2);
+          st.prestige = Math.max(0, st.prestige - 3);
+          continue;
+        }
+        c.until += 6;
+        if (ctx.isPlayer(c.state)) ctx.ticker(`Resistência nativa em ${ctx.provinceName(c.province)}: a colônia atrasa seis meses.`, { kind: 'province', id: c.province }, 1);
+      }
+      if (ctx.turn >= c.until) complete(ctx, c);
+      else keep.push(c);
+    }
+    ctx.s.exterior.colonizations = keep;
+  }
+  if (ctx.date.month === 1) coresYearly(ctx);
+  aiColonize(ctx);
+}
+
+function coresYearly(ctx: Ctx): void {
+  const years = ctx.bal.colonize.coreYears * 12;
+  for (const pid in ctx.s.provinces) {
+    const p = ctx.s.provinces[pid];
+    if (p.colonizedAt === undefined || ctx.turn - p.colonizedAt < years) continue;
+    if (!p.cores.includes(p.owner)) p.cores.push(p.owner);
+    p.colonizedAt = undefined;
+  }
+}
+
+/** candidate native provinces for `id`, best first (development, people, a land border) */
+export function colonyTargets(ctx: Ctx, id: StateId, limit = 8): string[] {
+  const out: { pid: string; score: number }[] = [];
+  const interests = interestsOf(ctx, id);
+  for (const x of nativeStates(ctx)) {
+    for (const pid of ctx.provincesOf(x)) {
+      if (!interests.has(regionOf(ctx, pid))) continue;
+      if (colonizeBlocked(ctx, id, pid, false)) continue;
+      const p = ctx.s.provinces[pid];
+      let border = 0;
+      for (const n of ctx.adjacency(pid)) if (ctx.s.provinces[n]?.owner === id) border = 3;
+      out.push({ pid, score: p.development * 2 + p.population / 300 + border + (p.port ? 1 : 0) });
+    }
+  }
+  return out.sort((a, b) => b.score - a.score || (a.pid < b.pid ? -1 : 1)).slice(0, limit).map((x) => x.pid);
+}
+
+function nativeStates(ctx: Ctx): StateId[] {
+  return ctx.liveStates().filter((x) => ctx.s.states[x].flags.native !== undefined);
+}
+
+function aiColonize(ctx: Ctx): void {
+  const every = ctx.bal.colonize.aiEveryMonths;
+  for (const id of ctx.liveStates()) {
+    if ((ctx.turn + hashIdx(id)) % every !== 0) continue;
+    if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) continue;
+    const st = ctx.s.states[id];
+    if (st.tier === 'insurgent' || st.flags.rebel || st.flags.native !== undefined || st.flags.tribal !== undefined) continue;
+    if (st.flags.isolated !== undefined || ctx.atWar(id) || st.treasury <= 0) continue;
+    if (colonizations(ctx).filter((c) => c.state === id).length >= maxColonies(ctx, id)) continue;
+    const amb = ctx.s.ambitions.ai[id];
+    const eager = amb?.themes.includes('colonial') || st.flags.manifest_destiny !== undefined || (ctx.s.exterior.scramble && st.tier === 'great_power') ? 0.85 : st.tier === 'great_power' ? 0.6 : 0.4;
+    if (!ctx.rng(`colonize-ai/${id}`).chance(eager)) continue;
+    // fever: without tropical medicine only a colonial ambition risks equatorial land
+    const fever = !hasTech(ctx, id, 'tropical_medicine') && !amb?.themes.includes('colonial');
+    for (const pid of colonyTargets(ctx, id, 6)) {
+      if (fever && regionDef(ctx, regionOf(ctx, pid)).equatorial) continue;
+      // keep a reserve: never more than half the treasury on one colony
+      if (colonyCost(ctx, pid) * 2 > st.treasury) continue;
+      if (!startColony(ctx, id, pid)) break;
+    }
+  }
+}

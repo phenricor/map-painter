@@ -1,5 +1,5 @@
 // One headless simulation 1840→until with no player (observer) or a heuristic player.
-import { createInitialState, stepInPlace, hashState, setBalanceOverride } from '@mp/engine';
+import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs } from '@mp/engine';
 import type { GameState, Settings, StateId } from '@mp/shared';
 import { heuristicPlayerActions, type HeuristicSpec } from './heuristic-player';
 import { injectSyntheticWorld } from './synthetic-world';
@@ -64,6 +64,78 @@ export interface RunResult {
   sphereMembers: number;
   /** docs/11 § 13 (W4): year each 1840 great power adopted rifled/breech/modern doctrine and ocean steam */
   techDates: Record<string, Record<string, number>>;
+  /** W-A7: share of equatorial Africa held by powers from outside Africa, in 1870 and 1900 */
+  equatorialColonized: { y1870: number; y1900: number };
+  /** W-A6: non-European states at the great powers' technology level in 1900 (and those of them still closed) */
+  techParity: { states: StateId[]; closed: StateId[] };
+  /** W-A5: non-European states holding > 25% of their region without a great power protecting or rivalling them */
+  unchecked: StateId[];
+}
+
+/** share of the provinces in equatorial regions held by states from outside Africa */
+function equatorialShare(s: GameState): number {
+  const ctx = new Ctx(s);
+  const eq = new Set(ctx.content.regions.filter((r) => r.equatorial).map((r) => r.id));
+  // Africa's own states (Egypt and the Maghreb included) do not count as colonizers
+  const africa = new Set(ctx.content.regions.filter((r) => r.area === 'africa' || r.id === 'egypt' || r.id === 'maghreb').map((r) => r.id));
+  let all = 0;
+  let col = 0;
+  for (const pid in s.provinces) {
+    if (!eq.has(regionOf(ctx, pid))) continue;
+    all++;
+    const o = s.provinces[pid].owner;
+    if (s.states[o] && s.states[o].flags.native === undefined && !africa.has(regionOf(ctx, s.states[o].capital))) col++;
+  }
+  return all ? Math.round((col / all) * 1000) / 1000 : 0;
+}
+
+function techParity(s: GameState): { states: StateId[]; closed: StateId[] } {
+  const ctx = new Ctx(s);
+  const gps = ctx.liveStates().filter((x) => s.states[x].tier === 'great_power' && homeArea(ctx, x) === 'europe');
+  if (!gps.length) return { states: [], closed: [] };
+  // the era of the great powers: the median European great power's count
+  const counts = gps.map((g) => knownTechs(ctx, g).size).sort((a, b) => a - b);
+  const floor = counts[Math.floor(counts.length / 2)];
+  const states = ctx.liveStates().filter((x) => {
+    const X = s.states[x];
+    return homeArea(ctx, x) !== 'europe' && X.tier !== 'insurgent' && !X.flags.rebel && X.research && knownTechs(ctx, x).size >= floor;
+  });
+  return { states, closed: states.filter((x) => s.states[x].flags.isolated !== undefined) };
+}
+
+type Holdings = Map<StateId, Map<string, number>>;
+function holdings(s: GameState): Holdings {
+  const ctx = new Ctx(s);
+  const out: Holdings = new Map();
+  for (const pid in s.provinces) {
+    const o = s.provinces[pid].owner;
+    if (!out.has(o)) out.set(o, new Map());
+    const m = out.get(o)!;
+    const r = regionOf(ctx, pid);
+    m.set(r, (m.get(r) ?? 0) + 1);
+  }
+  return out;
+}
+
+/** W-A5: a state that swallowed a region (> 25% of it, at least 10 points more than in 1840) unchecked by a great power */
+function unchecked(s: GameState, start: Holdings): StateId[] {
+  const ctx = new Ctx(s);
+  const size = new Map<string, number>();
+  for (const pid in s.provinces) size.set(regionOf(ctx, pid), (size.get(regionOf(ctx, pid)) ?? 0) + 1);
+  const gps = ctx.liveStates().filter((x) => s.states[x].tier === 'great_power');
+  const out: StateId[] = [];
+  for (const id of ctx.liveStates()) {
+    const X = s.states[id];
+    if (homeArea(ctx, id) === 'europe' || X.tier === 'insurgent' || X.tier === 'great_power') continue;
+    const held = new Map<string, number>();
+    for (const pid of ctx.provincesOf(id)) held.set(regionOf(ctx, pid), (held.get(regionOf(ctx, pid)) ?? 0) + 1);
+    const big = [...held].some(([r, n]) => n / (size.get(r) ?? 1) > 0.25 && (n - (start.get(id)?.get(r) ?? 0)) / (size.get(r) ?? 1) >= 0.1);
+    if (!big) continue;
+    const checked = (X.sphereOf && gps.includes(X.sphereOf)) || (X.overlord && gps.includes(X.overlord)) ||
+      gps.some((g) => (s.states[g].strategy?.contain ?? []).includes(id) || (s.diplomacy.rivalries[g] ?? []).includes(id) || (s.diplomacy.rivalries[id] ?? []).includes(g));
+    if (!checked) out.push(id);
+  }
+  return out;
 }
 
 function largest(s: GameState): { id: StateId; share: number } {
@@ -80,6 +152,7 @@ export function simulate(opts: RunOptions): RunResult {
   if (opts.world === 'synthetic') injectSyntheticWorld();
   const playerState = opts.player?.state ?? 'LUX';
   const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } }, observer: !opts.player });
+  const startHoldings = holdings(s);
   const initialOwners = Object.fromEntries(Object.values(s.provinces).map((p) => [p.id, p.owner]));
   const decades: DecadeSnapshot[] = [];
   const warStart: Record<string, number> = {};
@@ -94,6 +167,8 @@ export function simulate(opts: RunOptions): RunResult {
   let ambitionAchievedYear: number | undefined;
   if (opts.player) heuristicPlayerActions(s, opts.player, true);
   const techDates: Record<string, Record<string, number>> = {};
+  const equatorial = { y1870: 0, y1900: 0 };
+  let parity: { states: StateId[]; closed: StateId[] } = { states: [], closed: [] };
   const initialSteam = new Set(TECH_GPS.filter((g) => s.states[g]?.navy.steam));
   while (s.meta.date.year < opts.until || (s.meta.date.year === opts.until && s.meta.date.month < 12)) {
     const actions = opts.player ? heuristicPlayerActions(s, opts.player, false) : [];
@@ -123,6 +198,11 @@ export function simulate(opts: RunOptions): RunResult {
       if (l.share > maxShare) {
         maxShare = l.share;
         maxShareState = l.id;
+      }
+      if (s.meta.date.year === 1870) equatorial.y1870 = equatorialShare(s);
+      if (s.meta.date.year === 1901) {
+        equatorial.y1900 = equatorialShare(s);
+        parity = techParity(s);
       }
       if (s.meta.date.year % 10 === 0) decades.push({ year: s.meta.date.year, largest: l, states: new Set(Object.values(s.provinces).map((p) => p.owner)).size });
     }
@@ -167,5 +247,8 @@ export function simulate(opts: RunOptions): RunResult {
     outOfInterestConquests: s.stats.outOfInterestConquests ?? 0,
     sphereMembers: Object.values(s.states).filter((x) => !x.dead && x.sphereOf).length,
     techDates,
+    equatorialColonized: equatorial,
+    techParity: parity,
+    unchecked: s.meta.date.year >= 1900 ? unchecked(s, startHoldings) : [],
   };
 }

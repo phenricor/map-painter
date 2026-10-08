@@ -320,14 +320,19 @@ PROV_WEIMAR,Weimar,"Weimar, Jena e Eisenach",hills,german:1,protestant:0.95;cath
 DEU:Vogelsbergkreis,Alto Hesse,Gießen e Wetterau,hills,german:0.97;jewish:0.03,protestant:0.9;catholic:0.07;jewish:0.03,280,7
 PROV_WIESBADEN,Nassau,"Wiesbaden, Taunus e Westerwald",hills,german:0.98;jewish:0.02,protestant:0.55;catholic:0.43;jewish:0.02,390,8
 PROV_WURZBURG,Würzburg,Baixa Francônia e Bamberg,hills,german:0.97;jewish:0.03,catholic:0.75;protestant:0.22;jewish:0.03,650,8
-DEU:Märkisch-Oderland,Neumark,Frankfurt (Oder) e Lubúsquia,plains,german:0.85;polish:0.13;jewish:0.02,protestant:0.82;catholic:0.16;jewish:0.02,620,7
+DEU:Oder-Spree,Neumark,Frankfurt (Oder) e Lubúsquia,plains,german:0.85;polish:0.13;jewish:0.02,protestant:0.82;catholic:0.16;jewish:0.02,620,7
 POL:powiat opolski,Oppeln,"Alta Silésia, Polônia",plains,polish:0.55;german:0.42;jewish:0.03,catholic:0.88;protestant:0.1;jewish:0.02,950,7
 POL:powiat olsztyński,Marienwerder,"Olsztyn, Grudziądz e Kwidzyn, Polônia",plains,german:0.52;polish:0.45;jewish:0.03,catholic:0.52;protestant:0.45;jewish:0.03,580,5
 PROV_STETTIN,Stettin,Pomerânia Anterior e Szczecin,plains,german:1,protestant:0.98;catholic:0.01;jewish:0.01,620,9
 POL:powiat słupski,Köslin,"Pomerânia Central, Polônia",plains,german:0.75;polish:0.25,protestant:0.7;catholic:0.3,330,5
-POL:powiat czarnkowsko-trzcianecki,Netze,"Piła e Pomerânia Ocidental, Polônia",plains,german:0.65;polish:0.3;jewish:0.05,protestant:0.57;catholic:0.38;jewish:0.05,480,5
+POL:powiat szamotulski,Netze,"Szamotuły e Piła, Polônia",plains,german:0.65;polish:0.3;jewish:0.05,protestant:0.57;catholic:0.38;jewish:0.05,480,5
 POL:powiat szczycieński,Masúria,"Vármia-Masúria oriental, Polônia",forest,polish:0.5;german:0.5,protestant:0.75;catholic:0.25,520,4
 PROV_BRESLAU,Breslau,"Baixa Silésia, Polônia",plains,german:0.86;polish:0.11;jewish:0.03,protestant:0.52;catholic:0.45;jewish:0.03,1100,10
 PROV_POSEN,Posen,"Poznań e Glogau, Polônia",plains,polish:0.55;german:0.38;jewish:0.07,catholic:0.6;protestant:0.33;jewish:0.07,900,7
 PROV_TARNOW,Tarnów,Pequena Polônia oriental,hills,polish:0.86;jewish:0.09;ukrainian:0.05,catholic:0.91;jewish:0.09,1250,5
 PROV_DANZIG,Danzig,"Gdańsk, Bydgoszcz e Toruń",plains,german:0.55;polish:0.4;jewish:0.05,catholic:0.5;protestant:0.45;jewish:0.05,820,8
+POL:powiat szczecinecki,Neustettin,"Szczecinek, Polônia",plains,german:0.95;polish:0.03;jewish:0.02,protestant:0.93;catholic:0.05;jewish:0.02,330,5
+POL:powiat drawski,Dramburg,"Drawsko, Polônia",plains,german:0.96;polish:0.02;jewish:0.02,protestant:0.95;catholic:0.03;jewish:0.02,320,5
+POL:powiat międzyrzecki,Meseritz,"Międzyrzecz, Polônia",plains,german:0.65;polish:0.3;jewish:0.05,protestant:0.55;catholic:0.4;jewish:0.05,320,5
+IRL:Meath,Meath,"Meath e Louth, Irlanda",plains,irish:0.95;english:0.05,catholic:0.9;protestant:0.1,330,5
+ROU:Buzau,Buzău,"Buzău, Romênia",hills,romanian:1,orthodox:1,320,5

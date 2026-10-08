@@ -1,0 +1,44 @@
+{
+  "id": "ETH",
+  "name": "Etiópia",
+  "adjective": "etíope",
+  "color": "#a06a3a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "amhara",
+  "acceptedCultures": [
+    "oromo"
+  ],
+  "stateReligion": "coptic",
+  "tolerance": 30,
+  "ruler": "CHAR_RAS_ALI_II",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -30,
+  "legitimacy": 50,
+  "prestige": 10,
+  "army": {
+    "size": 40,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

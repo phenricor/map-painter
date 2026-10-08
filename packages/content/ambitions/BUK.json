@@ -1,0 +1,251 @@
+[
+  {
+    "id": "BUK.historical.noble_bukhara",
+    "state": "BUK",
+    "historical": true,
+    "weight": 1,
+    "title": "Bucara, a Nobre",
+    "text": "Bucara é a cúpula do Islã na Ásia Central. O emir Nasrullah quer submeter Kokand, manter Samarcanda e fechar o caminho aos infiéis que chegam pelas estepes.",
+    "themes": [
+      "religion",
+      "hegemony",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "kokand",
+        "title": "A conquista de Kokand",
+        "description": "O canato vizinho submetido.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "BUK",
+            "PROV_KOKAND"
+          ],
+          [
+            "vassalOf",
+            "KOK",
+            "BUK"
+          ]
+        ],
+        "requires": [],
+        "hint": "Nasrullah tomou Kokand em 1842; mantê-la é outra história."
+      },
+      {
+        "id": "army",
+        "title": "O exército do emir",
+        "description": "Sarbaz regulares e artilharia.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.BUK.army.size"
+            ],
+            35
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.BUK.army.quality"
+            ],
+            35
+          ]
+        ],
+        "requires": [],
+        "hint": "Desertores persas e russos treinam os sarbaz."
+      },
+      {
+        "id": "samarkand",
+        "title": "Samarcanda mantida",
+        "description": "A cidade de Tamerlão continua de Bucara.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "BUK",
+            "PROV_SAMARKAND"
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "RUS",
+              "PROV_SAMARKAND"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1869-01"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Kaufman marchará sobre Samarcanda se Bucara ajudar Tashkent."
+      },
+      {
+        "id": "sovereign",
+        "title": "O emirado livre",
+        "description": "Bucara independente na era das ferrovias.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BUK"
+          ],
+          [
+            "owns",
+            "BUK",
+            "PROV_BUKHARA"
+          ],
+          [
+            "dateAfter",
+            "1880-01"
+          ]
+        ],
+        "requires": [
+          "samarkand",
+          "kokand"
+        ],
+        "hint": "O deserto protege; as ferrovias não."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "AFG"
+      ],
+      "contain": [
+        "RUS",
+        "KOK"
+      ],
+      "expand": 0.35,
+      "industrialize": 0.1,
+      "reform": 0.05,
+      "riskTolerance": 0.45
+    },
+    "redLines": [
+      {
+        "description": "Nenhum russo em Samarcanda",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_SAMARKAND"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "KOK",
+      "KHI"
+    ],
+    "targets": [
+      "PROV_KOKAND",
+      "PROV_TASHKENT"
+    ]
+  },
+  {
+    "id": "BUK.alt.jadid_bukhara",
+    "state": "BUK",
+    "historical": false,
+    "weight": 1,
+    "title": "A Bucara jadidista",
+    "text": "Os reformadores jadidistas dizem que o Islã precisa de escolas novas, imprensa e ferrovias. Bucara pode modernizar-se sem perder a alma.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "peace",
+        "title": "Paz com o norte",
+        "description": "Um acordo com a Rússia em vez da guerra.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "BUK"
+          ],
+          [
+            "relations",
+            "BUK",
+            "RUS",
+            20
+          ]
+        ],
+        "requires": [],
+        "hint": "O comércio do algodão já passa por Orenburgo."
+      },
+      {
+        "id": "new_schools",
+        "title": "As escolas novas",
+        "description": "O método usul-i jadid.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "BUK",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "BUK",
+            0.08
+          ]
+        ],
+        "requires": [
+          "peace"
+        ],
+        "hint": "Os ulemás conservadores acusarão os reformadores de heresia."
+      },
+      {
+        "id": "railway",
+        "title": "A ferrovia transcaspiana",
+        "description": "Bucara ligada ao Cáspio.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_BUKHARA.infrastructure"
+            ],
+            3
+          ],
+          [
+            "industryTotal",
+            "BUK",
+            2
+          ]
+        ],
+        "requires": [
+          "peace"
+        ],
+        "hint": "A Rússia construirá a linha de qualquer jeito; melhor que passe por Bucara."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "RUS"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.6,
+      "reform": 0.6,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

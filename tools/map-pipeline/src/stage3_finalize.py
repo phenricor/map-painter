@@ -17,8 +17,28 @@ WORK = os.path.join(ROOT, 'work')
 REPO = os.path.join(ROOT, '..', '..')
 OUT = os.path.join(REPO, 'packages', 'content', 'map')
 os.makedirs(OUT, exist_ok=True)
-PROJ = '+proj=lcc +lat_1=40 +lat_2=60 +lat_0=52 +lon_0=15 +datum=WGS84 +units=m +no_defs'
+sys.path.insert(0, HERE)
+import world_content as wc
+import world_seas as ws
+from shapely.ops import transform as shp_transform
+# computations in Equal Earth (stage1's metres); drawing in Miller cylindrical, cropped 56°S–72°N (docs/11 § 10.1)
+PROJ = 'EPSG:8857'
 to_proj = Transformer.from_crs('EPSG:4326', PROJ, always_xy=True).transform
+DRAW = '+proj=mill +lon_0=0 +datum=WGS84 +units=m +no_defs'
+ee_to_ll = Transformer.from_crs(PROJ, 'EPSG:4326', always_xy=True).transform
+ll_to_draw = Transformer.from_crs('EPSG:4326', DRAW, always_xy=True).transform
+def ee_to_draw(xs, ys, z=None):
+    # a vertex on the antimeridian comes back as -180 or +180 at random: take the side of its Equal Earth x, or the
+    # ring would cross the whole map (Chukotka, Fiji)
+    lon, lat = ee_to_ll(xs, ys)
+    xs_l = list(xs) if hasattr(xs, '__iter__') else [xs]
+    lon_l = list(lon) if hasattr(lon, '__iter__') else [lon]
+    lon_l = [math.copysign(abs(l), x) if abs(l) > 179.9 else l for l, x in zip(lon_l, xs_l)]
+    if not hasattr(xs, '__iter__'):
+        return ll_to_draw(lon_l[0], lat)
+    return ll_to_draw(lon_l, list(lat))
+def draw(g):
+    return shp_transform(ee_to_draw, g)
 errors = []
 warnings = []
 
@@ -87,8 +107,10 @@ for k, r in curated.items():
 # ---------------------------------------------------------------------------
 # viewBox: km, y flipped
 # ---------------------------------------------------------------------------
-allg = unary_union([p['geom'] for p in provs])
-minx, miny, maxx, maxy = allg.bounds
+for p in provs:
+    p['gdraw'] = draw(p['geom'])
+_b = [p['gdraw'].bounds for p in provs]
+minx, miny, maxx, maxy = min(b[0] for b in _b), min(b[1] for b in _b), max(b[2] for b in _b), max(b[3] for b in _b)
 MARGIN = 40e3
 X0, Y1 = minx - MARGIN, maxy + MARGIN
 W = (maxx - minx + 2 * MARGIN) / 1000
@@ -158,7 +180,7 @@ for i, g in enumerate(geoms):
             continue
         adj[i].add(j)
         adj[j].add(i)
-        d = line_d(inter)
+        d = line_d(draw(inter))
         if d:
             edges.append((i, j, d))
         shared_lines[i].append(inter)
@@ -203,6 +225,10 @@ SEA_NEIGHBORS = [
     ('SEA_IONIAN', 'SEA_AEGEAN'), ('SEA_IONIAN', 'SEA_LEVANT'), ('SEA_AEGEAN', 'SEA_LEVANT'), ('SEA_AEGEAN', 'SEA_MARMARA'),
     ('SEA_MARMARA', 'SEA_BLACK'),
 ]
+SEAS.update(ws.SEAS_WORLD)
+for _z, _pts in ws.EXTEND.items():
+    SEAS[_z] = (SEAS[_z][0], SEAS[_z][1] + _pts)
+SEA_NEIGHBORS += ws.NEIGHBORS_WORLD
 sea_pts = []
 for zid, (name, pts) in SEAS.items():
     for lon, lat in pts:
@@ -283,12 +309,51 @@ DEFAULT_RELIGION = {'GBR': 'protestant', 'PRU': 'protestant', 'RUS': 'orthodox',
                     'OLD': 'protestant', 'BRU': 'protestant', 'HAM': 'protestant', 'BRE': 'protestant', 'LUB': 'protestant',
                     'ANH': 'protestant', 'THU': 'protestant', 'SWR': 'protestant', 'HEK': 'protestant', 'WUR': 'protestant'}
 
+WORLD_CULTURE = {st['id']: st['culture'] for st in wc.STATES}
+WORLD_CULTURE.update({k: v[0] for k, v in wc.NATIVE_CULTURE.items()})
+WORLD_RELIGION = {st['id']: st['religion'] for st in wc.STATES}
+WORLD_RELIGION.update({k: v[1] for k, v in wc.NATIVE_CULTURE.items()})
 to_ll = Transformer.from_crs(PROJ, 'EPSG:4326', always_xy=True).transform
+# 1840 population outside the curated table: national totals spread by area × density; the US by the census of 1840
+TIER_W = {'dense': 4.0, 'default': 1.0, 'sparse': 0.15, 'europe': 1.0}
+def _weight(p):
+    w = p['area_km2'] * TIER_W.get(p.get('tier', 'europe'), 1.0)
+    return w * (0.3 if str(p['owner']).startswith('X') else 1.0)
+country_w = defaultdict(float)
+state_area = defaultdict(float)
+for _i, _p, _cur, _pid, _n in records:
+    if not _cur.get('population_k'):
+        country_w[_p['country']] += _weight(_p)
+    for _m, _a in (_p.get('member_areas') or {}).items():
+        state_area[(_p['country'], re.sub(r'\s*\(\d+/\d+\)$', '', _m))] += _a
+def world_pop(p):
+    if p['country'] == 'USA':
+        tot = 0.0
+        for m, a in (p.get('member_areas') or {}).items():
+            nm = re.sub(r'\s*\(\d+/\d+\)$', '', m)
+            sp = wc.US_STATES_1840.get(nm)
+            if sp is None:
+                sp = 2 if not nm in ('Alaska',) else 5
+            tot += sp * a / max(1.0, state_area[('USA', nm)])
+        return round(max(1.0, tot), 1)
+    total = wc.POP_1840.get(p['country'])
+    if total is None:
+        return round(max(1.0, p['area_km2'] * 0.002), 1)
+    return round(max(1.0, total * _weight(p) / max(1.0, country_w[p['country']])), 1)
+def world_dev(p):
+    if str(p['owner']).startswith('X'):
+        return 1
+    d = wc.DEV.get(p['country'], 2)
+    if p.get('tier') == 'sparse':
+        d = max(1, d - 2)
+    if p['anchors']:
+        d += 2
+    return min(14, d)
 provinces_out = []
 paths = {}
 centroids = {}
 for i, p, cur, pid, name in records:
-    g = p['geom']
+    g = p['gdraw']
     rp = g.representative_point()
     cx, cy = tx(rp.x, rp.y)
     centroids[pid] = [round(cx, 1), round(cy, 1)]
@@ -296,15 +361,17 @@ for i, p, cur, pid, name in records:
     gr = g if g.area > 150e6 else g.buffer(max(0, math.sqrt(150e6 / math.pi) - math.sqrt(g.area / math.pi)), 8)
     paths[pid] = geom_d(gr)
     owner = p['owner']
-    culture_shares = parse_shares(cur.get('cultures'), DEFAULT_CULTURE.get(owner, 'german'))
-    religion_shares = parse_shares(cur.get('religions'), DEFAULT_RELIGION.get(owner, 'catholic'))
+    world = p.get('tier', 'europe') != 'europe' and not cur
+    wcult, wrel = wc.people(p['country'], p['modern'].split(' (')[0], p['lon'], p['lat'], owner) if world else ('', '')
+    culture_shares = parse_shares(cur.get('cultures') or wcult, DEFAULT_CULTURE.get(owner, WORLD_CULTURE.get(owner, 'german')))
+    religion_shares = parse_shares(cur.get('religions') or wrel, DEFAULT_RELIGION.get(owner, WORLD_RELIGION.get(owner, 'catholic')))
     culture = max(culture_shares, key=lambda k: (culture_shares[k], k))
     religion = max(religion_shares, key=lambda k: (religion_shares[k], k))
     coastal = i in province_sea
-    terrain = cur.get('terrain') or TERRAIN_DEFAULT.get(p['country'], 'plains')
+    terrain = cur.get('terrain') or (wc.terrain(p['country'], p['modern'], p['lon'], p['lat'], p.get('tier')) if world else TERRAIN_DEFAULT.get(p['country'], 'plains'))
     area = round(p['area_km2'])
-    pop = float(cur['population_k']) if cur.get('population_k') else round(area * 0.03, 1)
-    dev = int(cur['development']) if cur.get('development') else 5
+    pop = float(cur['population_k']) if cur.get('population_k') else (world_pop(p) if world else round(area * 0.03, 1))
+    dev = int(cur['development']) if cur.get('development') else (world_dev(p) if world else 5)
     provinces_out.append({
         'id': pid,
         'name': name,
@@ -329,6 +396,7 @@ for i, p, cur, pid, name in records:
 STRAITS = [('Dover', (1.31, 51.13), (1.86, 50.95)), ('Øresund', (12.6, 56.03), (12.7, 56.05)), ('Grande Belt', (10.8, 55.31), (11.14, 55.33)),
            ('Bósforo', (29.0, 41.05), (29.05, 41.0)), ('Dardanelos', (26.4, 40.2), (26.4, 40.05)), ('Messina', (15.55, 38.19), (15.65, 38.11)),
            ('Gibraltar', (-5.35, 36.14), (-5.81, 35.76)), ('Kerch', (36.47, 45.36), (36.7, 45.25)), ('Bonifácio', (9.16, 41.39), (9.2, 41.24))]
+STRAITS += ws.STRAITS_WORLD
 strait_rows = []
 def prov_at(lon, lat):
     x, y = to_proj(lon, lat)
@@ -364,6 +432,7 @@ CAPITALS = {'GBR': 'PROV_LONDON', 'FRA': 'PROV_PARIS', 'AUS': 'PROV_VIENNA', 'PR
             'TUS': 'PROV_FLORENCE', 'PAR': 'PROV_PARMA', 'MOD': 'PROV_MODENA', 'LUC': 'PROV_LUCCA', 'SWI': 'PROV_BERN',
             'SRB': 'PROV_BELGRADE', 'WAL': 'PROV_BUCHAREST', 'MOL': 'PROV_JASSY', 'MNT': 'PROV_CETINJE', 'KRA': 'PROV_KRAKOW',
             'MOR': 'PROV_FEZ', 'TUN': 'PROV_TUNIS', 'CAU': 'PROV_DAGESTAN', 'ALG': 'PROV_MASCARA'}
+CAPITALS.update(wc.CAPITALS)
 byid = {p['id']: p for p in provinces_out}
 for st, kp in CAPITALS.items():
     pid = aliases.get(kp, kp)
@@ -410,7 +479,7 @@ dump('provinces.json', provinces_out, 1)
 dump('adjacency.json', {k: adjacency[k] for k in sorted(adjacency)})
 dump('aliases.json', dict(sorted(aliases.items())), 1)
 dump('sea-zones.json', sea_zones, 1)
-dump('meta.json', {'viewBox': [0, 0, round(W, 1), round(H, 1)], 'projection': PROJ, 'unit': 'km',
+dump('meta.json', {'viewBox': [0, 0, round(W, 1), round(H, 1)], 'projection': 'Miller (drawn); areas in EPSG:8857', 'wrap': True, 'unit': 'km',
                    'straits': strait_rows, 'provinceCount': len(provinces_out)}, 1)
 geometry = {
     'viewBox': [0, 0, round(W, 1), round(H, 1)],

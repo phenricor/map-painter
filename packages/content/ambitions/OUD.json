@@ -1,0 +1,230 @@
+[
+  {
+    "id": "OUD.historical.survive_dalhousie",
+    "state": "OUD",
+    "historical": true,
+    "weight": 1,
+    "title": "Sobreviver a Dalhousie",
+    "text": "Lucknow é a capital da cultura indo-persa: poesia, música, arquitetura. A Companhia procura um pretexto para anexar Oudh; o nababo não deve oferecê-lo.",
+    "themes": [
+      "dynastic",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "governance",
+        "title": "Bom governo em Lucknow",
+        "description": "Ordem nas províncias e impostos justos.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "OUD",
+            20
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "OUD",
+              "separatist",
+              40
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "O relatório de Sleeman sobre o desgoverno é a arma da Companhia."
+      },
+      {
+        "id": "court",
+        "title": "A corte de Wajid Ali Shah",
+        "description": "Lucknow brilha como capital das artes.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.OUD.prestige"
+          ],
+          15
+        ],
+        "requires": [],
+        "hint": "Kathak, ghazals e a Kaiserbagh."
+      },
+      {
+        "id": "no_annexation",
+        "title": "Nenhuma anexação",
+        "description": "Oudh ainda existe depois de 1856.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "OUD",
+            "PROV_LUCKNOW"
+          ],
+          [
+            "vassalOf",
+            "OUD",
+            "GBR"
+          ],
+          [
+            "dateAfter",
+            "1857-01"
+          ]
+        ],
+        "requires": [
+          "governance"
+        ],
+        "hint": "Reformar antes que o residente escreva a Calcutá."
+      },
+      {
+        "id": "kingdom",
+        "title": "O reino de Oudh",
+        "description": "A dinastia firme e próspera.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "OUD",
+            [
+              "PROV_LUCKNOW",
+              "PROV_UTTAR_PRADESH_1_3",
+              "PROV_UTTAR_PRADESH_3_3"
+            ]
+          ],
+          [
+            "stability",
+            "OUD",
+            30
+          ],
+          [
+            "dateAfter",
+            "1870-01"
+          ]
+        ],
+        "requires": [
+          "no_annexation",
+          "court"
+        ],
+        "hint": "Os taluqdars são os pilares do trono."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.2,
+      "reform": 0.6,
+      "riskTolerance": 0.1
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma anexação de Lucknow",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "EIC",
+            "PROV_LUCKNOW"
+          ]
+        ],
+        "against": [
+          "EIC"
+        ]
+      }
+    ],
+    "antagonists": [
+      "EIC"
+    ],
+    "targets": []
+  },
+  {
+    "id": "OUD.alt.begum_revolt",
+    "state": "OUD",
+    "historical": false,
+    "weight": 1,
+    "title": "A revolta da Begum",
+    "text": "Os sipaios de Bengala são, em grande parte, filhos de Oudh. Se eles se levantarem, Lucknow pode liderar uma Índia livre ao lado do imperador de Délhi.",
+    "themes": [
+      "independence",
+      "religion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Os sipaios de Oudh",
+        "description": "Um exército próprio, com os amotinados.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.OUD.army.size"
+          ],
+          35
+        ],
+        "requires": [],
+        "hint": "Begum Hazrat Mahal e Maulvi Ahmadullah Shah."
+      },
+      {
+        "id": "free",
+        "title": "Oudh livre",
+        "description": "O fim da tutela da Companhia.",
+        "condition": [
+          "independent",
+          "OUD"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "O cerco da Residência decide tudo."
+      },
+      {
+        "id": "delhi",
+        "title": "O imperador libertado",
+        "description": "Délhi nas mãos dos revoltosos.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "OUD",
+            "PROV_DELHI"
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "EIC",
+              "PROV_DELHI"
+            ]
+          ]
+        ],
+        "requires": [
+          "free"
+        ],
+        "hint": "Bahadur Shah Zafar é velho e hesitante."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GWA"
+      ],
+      "contain": [
+        "EIC"
+      ],
+      "expand": 0.4,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.75
+    },
+    "redLines": [],
+    "antagonists": [
+      "EIC",
+      "GBR"
+    ],
+    "targets": [
+      "PROV_DELHI",
+      "PROV_UTTAR_PRADESH_2_3"
+    ]
+  }
+]

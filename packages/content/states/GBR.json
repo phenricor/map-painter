@@ -82,17 +82,7 @@
       "radicalism": 15
     }
   ],
-  "colonies": [
-    "COL_GBR_INDIA",
-    "COL_GBR_CANADA",
-    "COL_GBR_AUSTRALIA",
-    "COL_GBR_CARIBBEAN",
-    "COL_GBR_CAPE",
-    "COL_GBR_CEYLON",
-    "COL_GBR_STRAITS",
-    "COL_GBR_GOLD_COAST",
-    "COL_GBR_ADEN"
-  ],
+  "colonies": [],
   "debtMonths": 6,
   "playable": true,
   "notes": "Senhora dos mares e oficina do mundo; Malta, Jônicas, Heligoland e Gibraltar são províncias no mapa."

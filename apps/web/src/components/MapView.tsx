@@ -618,7 +618,7 @@ export function MapView(props: Props) {
   const capitals = useMemo(
     () =>
       Object.entries(data.states)
-        .filter(([, s]) => s.capital && geo.centroids[s.capital] && data.owner[s.capital])
+        .filter(([, s]) => s.capital && !s.native && geo.centroids[s.capital] && data.owner[s.capital])
         .map(([sid, s]) => ({ sid, c: geo.centroids[s.capital], major: s.tier === 'great_power' || sid === data.player })),
     [data.states, data.owner, data.player, geo],
   );

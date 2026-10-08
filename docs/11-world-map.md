@@ -1,6 +1,6 @@
 # 11 — Mapa mundial
 
-**Status:** aprovado para implementação (2026-10-08). As decisões em § 2 foram tomadas pelo jogador. Nada aqui altera as fases 0–6 já entregues: o mapa mundial é uma nova leva de fases (W1–W7, § 13).
+**Status:** W1–W7 implementadas (2026-10-08): o mundo todo está no mapa. As decisões em § 2 foram tomadas pelo jogador; as escolhas de implementação estão em `DECISIONS.md`.
 
 Este documento estende `00-vision.md` a `10-roadmap.md`. Quando conflitar com eles, vale este documento, que é mais recente. Cada conflito tem uma nota "substitui `xx § y`" para ser resolvido no documento original quando a fase correspondente for entregue.
 

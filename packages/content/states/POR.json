@@ -61,13 +61,7 @@
       "leader": "CHAR_DOM_MIGUEL"
     }
   ],
-  "colonies": [
-    "COL_POR_ANGOLA",
-    "COL_POR_MOZAMBIQUE",
-    "COL_POR_GOA",
-    "COL_POR_MACAU",
-    "COL_POR_CAPE_VERDE"
-  ],
+  "colonies": [],
   "debtMonths": 15,
   "playable": true,
   "notes": "Constituição de 1838 em vigor; Costa Cabral prepara a restauração da Carta.",

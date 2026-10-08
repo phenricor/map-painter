@@ -1,0 +1,44 @@
+{
+  "id": "TEX",
+  "name": "República do Texas",
+  "adjective": "texano",
+  "color": "#b0583a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "yankee",
+  "acceptedCultures": [
+    "mexican"
+  ],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_MIRABEAU_B_LAMAR",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 10,
+  "army": {
+    "size": 5,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 4,
+    "quality": 40,
+    "steam": false
+  },
+  "literacy": 0.5,
+  "industry": 1,
+  "tech": {
+    "industry": 0.8,
+    "military": 0.7,
+    "naval": 0.5,
+    "admin": 0.7
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 24,
+  "playable": true
+}

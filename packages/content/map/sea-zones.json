@@ -4,11 +4,8 @@
   "provinces": [
    "PROV_AMSTERDAM",
    "PROV_ANGLIA_ORIENTAL",
-   "PROV_ANTWERP",
-   "PROV_BREMEN",
    "PROV_BUSKERUD",
    "PROV_CHRISTIANIA",
-   "PROV_FIONIA",
    "PROV_FRISIA",
    "PROV_GOTHENBURG",
    "PROV_HELIGOLAND",
@@ -37,10 +34,11 @@
    "PROV_ABO",
    "PROV_ALAND",
    "PROV_ANGERMANIA",
-   "PROV_BERLIN",
    "PROV_COPENHAGEN",
    "PROV_DANZIG",
    "PROV_DORPAT_E_WIERLAND",
+   "PROV_ENONTEKIO_LAPONIA_DE_TORNIO",
+   "PROV_FIONIA",
    "PROV_GOTALANDIA_ORIENTAL",
    "PROV_GOTLANDIA",
    "PROV_HALSINGLAND",
@@ -56,9 +54,10 @@
    "PROV_KRONOBERG_E_BLEKINGE",
    "PROV_KUOPIO",
    "PROV_KYMMENE_FREDRIKSHAMN",
-   "PROV_LAPONIA_DE_KEMI",
+   "PROV_MARIENWERDER",
    "PROV_MASURIA",
    "PROV_NARKE",
+   "PROV_NEUSTETTIN",
    "PROV_NORRBOTTEN",
    "PROV_NOVGOROD",
    "PROV_OSEL",
@@ -73,7 +72,6 @@
    "PROV_STOCKHOLM",
    "PROV_ST_PETERSBURG",
    "PROV_TAMMERFORS",
-   "PROV_TIKHVIN_LADOGA",
    "PROV_ULEABORG",
    "PROV_UPSALIA",
    "PROV_VASA",
@@ -92,12 +90,12 @@
    "PROV_BRUSSELS",
    "PROV_CARDIFF",
    "PROV_DEVON_E_CORNUALHA",
-   "PROV_GALES_DO_SUL",
    "PROV_JERSEY",
    "PROV_LILLE",
    "PROV_LONDON",
    "PROV_RENNES",
-   "PROV_ROUEN"
+   "PROV_ROUEN",
+   "PROV_SOMERSET"
   ],
   "neighbors": [
    "SEA_ATLANTIC",
@@ -114,6 +112,7 @@
    "PROV_BORDEAUX",
    "PROV_GALIZA",
    "PROV_NANTES",
+   "PROV_PALENCIA",
    "PROV_PERIGORD_E_SAINTONGE"
   ],
   "neighbors": [
@@ -129,6 +128,7 @@
    "PROV_BELFAST",
    "PROV_BERGEN",
    "PROV_CADIS_E_MALAGA",
+   "PROV_CHAOUIA_OUARDIGHA",
    "PROV_CONNACHT",
    "PROV_CORK",
    "PROV_DONEGAL",
@@ -136,20 +136,22 @@
    "PROV_EDINBURGH",
    "PROV_FAROE",
    "PROV_FINNMARK",
-   "PROV_FIORDES_OCIDENTAIS",
+   "PROV_GALES_DO_SUL",
    "PROV_GLASGOW",
    "PROV_HIGHLANDS",
    "PROV_HUELVA",
    "PROV_ICELAND",
-   "PROV_INARI_LAPONIA",
    "PROV_ISLANDIA_DO_NOROESTE",
    "PROV_ISLANDIA_MERIDIONAL",
    "PROV_ISLANDIA_ORIENTAL",
    "PROV_ISLANDIA_SETENTRIONAL",
+   "PROV_LAPONIA_DE_KEMI",
+   "PROV_LAPONIA_DE_TORNE",
    "PROV_LISBON",
    "PROV_LIVERPOOL",
    "PROV_MANCHESTER",
    "PROV_MARRAKESH",
+   "PROV_MEATH",
    "PROV_MINHO_E_TRAS_OS_MONTES",
    "PROV_MUNSTER_2",
    "PROV_NORDLAND",
@@ -159,40 +161,39 @@
    "PROV_SEVILLE",
    "PROV_SOGN",
    "PROV_SUS_E_DRA",
-   "PROV_TABELBALA",
-   "PROV_TADLA_E_CHAUIA",
    "PROV_TANGIER",
-   "PROV_TINDUF",
    "PROV_TROMS",
    "PROV_TRONDHEIM",
    "PROV_TR_NDELAG_DO_NORTE",
    "PROV_UAD_NUN"
   ],
   "neighbors": [
+   "SEA_ARCTIC_AMERICA",
    "SEA_BISCAY",
+   "SEA_CARIBBEAN",
    "SEA_CHANNEL",
+   "SEA_LABRADOR",
    "SEA_NORTH",
+   "SEA_US_EAST",
    "SEA_WHITE",
-   "SEA_WMED"
+   "SEA_WMED",
+   "SEA_W_AFRICA"
   ]
  },
  "SEA_WHITE": {
   "name": "Mar Branco e Ártico",
   "provinces": [
-   "PROV_ALTO_PECHORA_TROITSKO_PECHORSK",
    "PROV_ARKHANGELSK",
-   "PROV_BELOOZERO_KIRILLOV",
-   "PROV_COSTA_DE_TER",
    "PROV_KEM_CARELIA_DO_NORTE",
-   "PROV_KOLA",
    "PROV_MEZEN_E_KHOLMOGORY",
+   "PROV_MURMANSK",
    "PROV_OLONETS_PETROZAVODSK",
-   "PROV_PECHORA",
-   "PROV_PUSTOZERSK",
-   "PROV_TUNDRA_BOLSHEZEMELSKAIA",
+   "PROV_TIKHVIN_LADOGA",
+   "PROV_VELIKI_USTIUG_E_TOTMA",
    "PROV_VOLOGDA"
   ],
   "neighbors": [
+   "SEA_ARCTIC_SIBERIA",
    "SEA_ATLANTIC"
   ]
  },
@@ -201,11 +202,13 @@
   "provinces": [
    "PROV_ALGIERS",
    "PROV_ALTA_PROVENCA",
+   "PROV_ALTA_SUABIA",
    "PROV_BARCELONA",
    "PROV_BEJA",
-   "PROV_BUGIA",
    "PROV_CONSTANTINE",
    "PROV_CORSICA",
+   "PROV_FEZ",
+   "PROV_FREIBURG",
    "PROV_GENEVA",
    "PROV_GENOA",
    "PROV_GRANADA",
@@ -216,22 +219,19 @@
    "PROV_MASCARA",
    "PROV_MODENA",
    "PROV_MURCIA",
-   "PROV_MZAB",
    "PROV_NICE",
    "PROV_NIMES_E_ROUERGUE",
    "PROV_ORAN",
    "PROV_OUJDA",
-   "PROV_OULED_SIDI_CHEIKH",
-   "PROV_RIFE",
    "PROV_ROSSILHAO_E_FOIX",
-   "PROV_SAOURA",
    "PROV_SAVOY",
    "PROV_SETIF_E_AURES",
    "PROV_TARRAGONA_E_CASTELLO",
    "PROV_TITTERI_E_CABILIA",
    "PROV_TLEMCEN",
    "PROV_TOULOUSE",
-   "PROV_VALENCIA"
+   "PROV_VALENCIA",
+   "PROV_ZURICH"
   ],
   "neighbors": [
    "SEA_ATLANTIC",
@@ -260,12 +260,11 @@
   "provinces": [
    "PROV_ABRUZOS",
    "PROV_AGRAM",
-   "PROV_ALTA_SUABIA",
    "PROV_ANCONA",
    "PROV_FERRARA",
    "PROV_FIUME",
-   "PROV_FREIBURG",
    "PROV_INNSBRUCK",
+   "PROV_MOSTAR",
    "PROV_MUNICH",
    "PROV_PRIZREN",
    "PROV_RAGUSA",
@@ -273,8 +272,7 @@
    "PROV_SCUTARI",
    "PROV_TRIESTE",
    "PROV_VENICE",
-   "PROV_ZARA",
-   "PROV_ZURICH"
+   "PROV_ZARA"
   ],
   "neighbors": [
    "SEA_IONIAN"
@@ -287,10 +285,7 @@
    "PROV_BARI",
    "PROV_CALABRIA",
    "PROV_CORFU",
-   "PROV_DESERTO_LIBIO_ORIENTAL",
-   "PROV_FEZA",
    "PROV_GABES_E_DJERBA",
-   "PROV_GHAT_FEZA_OCIDENTAL",
    "PROV_JANINA",
    "PROV_MALTA",
    "PROV_MESSINA",
@@ -336,6 +331,7 @@
  "SEA_MARMARA": {
   "name": "Mar de Mármara",
   "provinces": [
+   "PROV_BILECIK_E_ADAPAZAR",
    "PROV_BURSA",
    "PROV_EDIRNE",
    "PROV_KARESI_BAL_KESIR"
@@ -352,17 +348,15 @@
    "PROV_ALEXANDROVSK_TAURIDA_SETENTRIONAL",
    "PROV_BAKHMUT",
    "PROV_BART_N_E_EREGLI",
-   "PROV_BILECIK_E_ADAPAZAR",
    "PROV_CONSTANTINOPLE",
    "PROV_DOBRUJA",
-   "PROV_EKATERINODAR_COSSACOS_DO_MAR_NEGRO",
    "PROV_EKATERINOSLAV",
    "PROV_ELISAVETGRAD",
-   "PROV_ERIVAN",
    "PROV_ERZINCAN_E_GIRESUN",
    "PROV_ERZURUM",
    "PROV_KASTAMONU_E_SINOPE",
    "PROV_KHERSON",
+   "PROV_KRASNODAR_2_2",
    "PROV_KUBAN",
    "PROV_KUTAIS",
    "PROV_MARDIN_E_BITLIS",
@@ -390,21 +384,15 @@
    "PROV_ANKARA",
    "PROV_BEIRUT",
    "PROV_BENGHAZI",
-   "PROV_CAIRO",
    "PROV_CESAREIA_KAYSERI",
    "PROV_CYPRUS",
    "PROV_DAMASCUS",
    "PROV_DERNA",
    "PROV_DESERTO_OCIDENTAL_MATRUH",
    "PROV_EL_ARISH_SINAI_SETENTRIONAL",
-   "PROV_GIZE",
-   "PROV_HEJAZ_SETENTRIONAL_TABUK",
-   "PROV_JAUF_DUMAT_AL_JANDAL",
    "PROV_JERUSALEM",
    "PROV_KONYA",
    "PROV_KYRENIA_CHIPRE_SETENTRIONAL",
-   "PROV_MEDIO_EGITO_MINIA_E_FAIUM",
-   "PROV_SINAI_TOR",
    "PROV_SIWA",
    "PROV_TOBRUK_MARMARICA",
    "PROV_TRANSJORDANIA_BELQA_E_KERAK"
@@ -420,18 +408,18 @@
    "PROV_ASTARABAD",
    "PROV_ASTRAKHAN",
    "PROV_BAKU",
+   "PROV_BALKAN_1_3",
+   "PROV_BALKAN_3_3",
    "PROV_DAGESTAN",
+   "PROV_ERIVAN",
    "PROV_ESTEPE_CALMUCA",
    "PROV_GURIEV",
-   "PROV_KASHAN",
+   "PROV_MANGGHYSTAU",
    "PROV_MAZANDARA",
-   "PROV_NAIN_DASHT_E_KAVIR",
-   "PROV_ORENBURG",
+   "PROV_QYZYLORDA",
    "PROV_RASHT",
    "PROV_SHEMAKHA",
    "PROV_TABRIZ",
-   "PROV_TEHRAN",
-   "PROV_URALSK_E_HORDA_INTERIOR",
    "PROV_URMIA"
   ],
   "neighbors": []
@@ -439,20 +427,1205 @@
  "SEA_GULF": {
   "name": "Golfo Pérsico",
   "provinces": [
+   "PROV_ABU_DHABI",
    "PROV_AMARA_E_MUNTAFIQ",
    "PROV_ANBAR_HIT_E_ANA",
-   "PROV_BADIA_SETENTRIONAL_ARAR",
+   "PROV_ASH_SHARQIYAH_1_3",
+   "PROV_ASH_SHARQIYAH_2_3",
    "PROV_BAGHDAD",
    "PROV_BASRA",
    "PROV_BUSHEHR_DASHTESTAO",
    "PROV_CUZISTAO_ARABISTAO",
-   "PROV_ISFAHAN",
-   "PROV_JABAL_SHAMMAR_HAIL",
-   "PROV_LARISTAO_DARAB",
-   "PROV_PERSEPOLIS_KAZERUN",
-   "PROV_SAMAWA_DESERTO_MERIDIONAL",
-   "PROV_SHIRAZ"
+   "PROV_HORMOZGAN_1_2",
+   "PROV_HORMOZGAN_2_2"
   ],
-  "neighbors": []
+  "neighbors": [
+   "SEA_ARABIAN"
+  ]
+ },
+ "SEA_CARIBBEAN": {
+  "name": "Mar do Caribe",
+  "provinces": [
+   "PROV_ATLANTICO_NORTE",
+   "PROV_ATLANTICO_SUR",
+   "PROV_BOLIVAR",
+   "PROV_CAMAGUEY",
+   "PROV_CARACAS",
+   "PROV_CAYO",
+   "PROV_COLON",
+   "PROV_CORDOBA",
+   "PROV_CURACAO",
+   "PROV_DARIEN",
+   "PROV_FALCON",
+   "PROV_GRANMA",
+   "PROV_GUADELOUPE",
+   "PROV_GUATEMALA",
+   "PROV_INAGUA",
+   "PROV_KINGSTON",
+   "PROV_LA_GUAJIRA",
+   "PROV_MAGDALENA",
+   "PROV_MERIDA_2",
+   "PROV_MONAGAS",
+   "PROV_OLANCHO",
+   "PROV_PORT_AU_PRINCE",
+   "PROV_RIO_SAN_JUAN",
+   "PROV_SANGRE_GRANDE",
+   "PROV_SANTO_DOMINGO",
+   "PROV_SAN_JUAN",
+   "PROV_SAN_JUAN_3",
+   "PROV_SAN_SALVADOR",
+   "PROV_ZULIA"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_GUIANA",
+   "SEA_GULF_MEXICO",
+   "SEA_US_EAST"
+  ]
+ },
+ "SEA_GULF_MEXICO": {
+  "name": "Golfo do México",
+  "provinces": [
+   "PROV_ALABAMA_3_3",
+   "PROV_AUSTIN",
+   "PROV_CAMPECHE",
+   "PROV_FLORIDA_1_4",
+   "PROV_FLORIDA_3_4",
+   "PROV_HAVANA",
+   "PROV_LOUISIANA_2_3",
+   "PROV_MERIDA",
+   "PROV_MISSISSIPPI_3_3",
+   "PROV_NEW_ORLEANS",
+   "PROV_QUINTANA_ROO",
+   "PROV_TABASCO",
+   "PROV_TAMAULIPAS",
+   "PROV_TEXAS_2_4",
+   "PROV_VERACRUZ"
+  ],
+  "neighbors": [
+   "SEA_CARIBBEAN",
+   "SEA_US_EAST"
+  ]
+ },
+ "SEA_US_EAST": {
+  "name": "Costa Leste americana",
+  "provinces": [
+   "PROV_BOSTON",
+   "PROV_CHARLESTON",
+   "PROV_CONNECTICUT",
+   "PROV_FLORIDA_2_4",
+   "PROV_FLORIDA_4_4",
+   "PROV_GEORGIA_3_4",
+   "PROV_MAINE_1_2",
+   "PROV_MAINE_2_2",
+   "PROV_MICHIGAN_3_6",
+   "PROV_MICHIGAN_5_6",
+   "PROV_NEW_HAMPSHIRE",
+   "PROV_NEW_JERSEY",
+   "PROV_NEW_YORK",
+   "PROV_NEW_YORK_1_3",
+   "PROV_NORTH_ANDROS",
+   "PROV_NORTH_CAROLINA_2_3",
+   "PROV_NORTH_CAROLINA_3_3",
+   "PROV_PHILADELPHIA",
+   "PROV_QUEBEC",
+   "PROV_QUEBEC_7_8",
+   "PROV_TORONTO",
+   "PROV_VERMONT",
+   "PROV_VIRGINIA_1_3",
+   "PROV_WASHINGTON"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_CARIBBEAN",
+   "SEA_GULF_MEXICO",
+   "SEA_LABRADOR"
+  ]
+ },
+ "SEA_LABRADOR": {
+  "name": "Terra Nova e Labrador",
+  "provinces": [
+   "PROV_HALIFAX",
+   "PROV_NEWFOUNDLAND_AND_LABRADOR_1_3",
+   "PROV_NEWFOUNDLAND_AND_LABRADOR_3_3",
+   "PROV_NEW_BRUNSWICK",
+   "PROV_QUEBEC_2_8",
+   "PROV_QUEBEC_5_8",
+   "PROV_QUEBEC_6_8"
+  ],
+  "neighbors": [
+   "SEA_ARCTIC_AMERICA",
+   "SEA_ATLANTIC",
+   "SEA_HUDSON",
+   "SEA_US_EAST"
+  ]
+ },
+ "SEA_HUDSON": {
+  "name": "Baía de Hudson",
+  "provinces": [
+   "PROV_MANITOBA_1_4",
+   "PROV_MANITOBA_2_4",
+   "PROV_MANITOBA_3_4",
+   "PROV_MICHIGAN_2_6",
+   "PROV_NORTHWEST_TERRITORIES_6_6",
+   "PROV_NUNAVUT_5_8",
+   "PROV_NUNAVUT_7_8",
+   "PROV_ONTARIO_1_6",
+   "PROV_ONTARIO_2_6",
+   "PROV_ONTARIO_4_6",
+   "PROV_ONTARIO_5_6",
+   "PROV_QUEBEC_1_8",
+   "PROV_QUEBEC_3_8",
+   "PROV_QUEBEC_4_8",
+   "PROV_SASKATCHEWAN_1_4"
+  ],
+  "neighbors": [
+   "SEA_ARCTIC_AMERICA",
+   "SEA_LABRADOR"
+  ]
+ },
+ "SEA_ARCTIC_AMERICA": {
+  "name": "Ártico americano",
+  "provinces": [
+   "PROV_ALASKA_1_8",
+   "PROV_ALASKA_2_8",
+   "PROV_FIORDES_OCIDENTAIS",
+   "PROV_KOMMUNEQARFIK_SERMERSOOQ_1_3",
+   "PROV_KOMMUNEQARFIK_SERMERSOOQ_2_3",
+   "PROV_KOMMUNEQARFIK_SERMERSOOQ_3_3",
+   "PROV_KOMMUNE_KUJALLEQ",
+   "PROV_NATIONALPARKEN",
+   "PROV_NORTHWEST_TERRITORIES_1_6",
+   "PROV_NORTHWEST_TERRITORIES_2_6",
+   "PROV_NORTHWEST_TERRITORIES_3_6",
+   "PROV_NORTHWEST_TERRITORIES_4_6",
+   "PROV_NORTHWEST_TERRITORIES_5_6",
+   "PROV_NUNAVUT_1_8",
+   "PROV_NUNAVUT_2_8",
+   "PROV_NUNAVUT_3_8",
+   "PROV_NUNAVUT_4_8",
+   "PROV_NUNAVUT_6_8",
+   "PROV_QAASUITSUP_KOMMUNIA",
+   "PROV_QEQQATA_KOMMUNIA",
+   "PROV_YUKON_1_3"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_HUDSON",
+   "SEA_LABRADOR"
+  ]
+ },
+ "SEA_BERING": {
+  "name": "Mar de Bering",
+  "provinces": [
+   "PROV_ALASKA_5_8",
+   "PROV_ALASKA_8_8",
+   "PROV_CHUKCHI_AUTONOMOUS_OKRUG_1_4",
+   "PROV_CHUKCHI_AUTONOMOUS_OKRUG_4_4",
+   "PROV_KAMCHATKA_2_3"
+  ],
+  "neighbors": [
+   "SEA_ALASKA",
+   "SEA_ARCTIC_SIBERIA",
+   "SEA_N_PACIFIC",
+   "SEA_OKHOTSK"
+  ]
+ },
+ "SEA_ALASKA": {
+  "name": "Golfo do Alasca",
+  "provinces": [
+   "PROV_ALASKA_3_8",
+   "PROV_ALASKA_4_8",
+   "PROV_SITKA",
+   "PROV_YUKON_2_3"
+  ],
+  "neighbors": [
+   "SEA_BERING",
+   "SEA_NE_PACIFIC",
+   "SEA_N_PACIFIC"
+  ]
+ },
+ "SEA_NE_PACIFIC": {
+  "name": "Costa do Pacífico norte-americano",
+  "provinces": [
+   "PROV_BRITISH_COLUMBIA_1_5",
+   "PROV_BRITISH_COLUMBIA_2_5",
+   "PROV_BRITISH_COLUMBIA_3_5",
+   "PROV_BRITISH_COLUMBIA_4_5",
+   "PROV_CALIFORNIA_1_3",
+   "PROV_MONTANA_1_2",
+   "PROV_OREGON_1_2",
+   "PROV_OREGON_2_2",
+   "PROV_WASHINGTON_2"
+  ],
+  "neighbors": [
+   "SEA_ALASKA",
+   "SEA_CALIFORNIA",
+   "SEA_N_PACIFIC"
+  ]
+ },
+ "SEA_CALIFORNIA": {
+  "name": "Costa da Califórnia e do México",
+  "provinces": [
+   "PROV_ARIZONA_1_2",
+   "PROV_BAJA_CALIFORNIA",
+   "PROV_BAJA_CALIFORNIA_SUR",
+   "PROV_CALIFORNIA_3_3",
+   "PROV_GUADALAJARA",
+   "PROV_GUERRERO",
+   "PROV_MICHOACAN",
+   "PROV_NAYARIT",
+   "PROV_NEVADA_2_2",
+   "PROV_SAN_FRANCISCO",
+   "PROV_SINALOA",
+   "PROV_SONORA_1_3",
+   "PROV_SONORA_3_3"
+  ],
+  "neighbors": [
+   "SEA_C_AMERICA_PAC",
+   "SEA_NE_PACIFIC",
+   "SEA_N_PACIFIC"
+  ]
+ },
+ "SEA_C_AMERICA_PAC": {
+  "name": "Pacífico centro-americano",
+  "provinces": [
+   "PROV_ALTA_VERAPAZ",
+   "PROV_ANTIOQUIA",
+   "PROV_CHIAPAS",
+   "PROV_CHOCO",
+   "PROV_GUANACASTE",
+   "PROV_JUTIAPA",
+   "PROV_MATAGALPA",
+   "PROV_OAXACA",
+   "PROV_PANAMA",
+   "PROV_PUNTARENAS"
+  ],
+  "neighbors": [
+   "SEA_CALIFORNIA",
+   "SEA_PERU"
+  ]
+ },
+ "SEA_PERU": {
+  "name": "Pacífico sul-americano",
+  "provinces": [
+   "PROV_ANCASH",
+   "PROV_ANTOFAGASTA_1_2",
+   "PROV_ANTOFAGASTA_2_2",
+   "PROV_ARAUCANIA",
+   "PROV_AREQUIPA",
+   "PROV_ATACAMA",
+   "PROV_BIO_BIO",
+   "PROV_CAUCA",
+   "PROV_COQUIMBO",
+   "PROV_CORDOBA_2_3",
+   "PROV_CORDOBA_AR",
+   "PROV_GALAPAGOS",
+   "PROV_GUAYAS",
+   "PROV_ICA",
+   "PROV_LA_LIBERTAD",
+   "PROV_LA_PAZ",
+   "PROV_LIMA",
+   "PROV_LOJA",
+   "PROV_LOS_LAGOS",
+   "PROV_MANABI",
+   "PROV_MAULE",
+   "PROV_NARINO",
+   "PROV_PIURA",
+   "PROV_PUNO",
+   "PROV_QUITO",
+   "PROV_SANTIAGO_CHILE",
+   "PROV_TACNA",
+   "PROV_TARAPACA",
+   "PROV_VALLE_DEL_CAUCA"
+  ],
+  "neighbors": [
+   "SEA_CAPE_HORN",
+   "SEA_C_AMERICA_PAC",
+   "SEA_POLYNESIA"
+  ]
+ },
+ "SEA_CAPE_HORN": {
+  "name": "Cabo Horn",
+  "provinces": [
+   "PROV_AISEN_DEL_GENERAL_CARLOS_IBANEZ_DEL_CAMPO",
+   "PROV_FALKLAND_ISLANDS",
+   "PROV_MAGALLANES_Y_ANTARTICA_CHILENA",
+   "PROV_TIERRA_DEL_FUEGO"
+  ],
+  "neighbors": [
+   "SEA_PERU",
+   "SEA_PLATA"
+  ]
+ },
+ "SEA_PLATA": {
+  "name": "Rio da Prata e Atlântico Sul",
+  "provinces": [
+   "PROV_BUENOS_AIRES",
+   "PROV_BUENOS_AIRES_3_4",
+   "PROV_BUENOS_AIRES_4_4",
+   "PROV_CERRO_LARGO",
+   "PROV_CHUBUT",
+   "PROV_DURAZNO",
+   "PROV_ENTRE_RIOS",
+   "PROV_FLORIDA",
+   "PROV_MONTEVIDEO",
+   "PROV_PORTO_ALEGRE",
+   "PROV_RIO_GRANDE_DO_SUL_4_4",
+   "PROV_RIO_NEGRO",
+   "PROV_SANTA_CRUZ"
+  ],
+  "neighbors": [
+   "SEA_BRAZIL",
+   "SEA_CAPE_HORN",
+   "SEA_S_ATLANTIC"
+  ]
+ },
+ "SEA_BRAZIL": {
+  "name": "Costa do Brasil",
+  "provinces": [
+   "PROV_ALAGOAS",
+   "PROV_BAHIA_1_7",
+   "PROV_BAHIA_2_7",
+   "PROV_BAHIA_3_7",
+   "PROV_BAHIA_6_7",
+   "PROV_BAHIA_7_7",
+   "PROV_CEARA_1_2",
+   "PROV_CONCEPCION",
+   "PROV_ESPIRITO_SANTO",
+   "PROV_ITAPUA",
+   "PROV_MARANHAO_2_5",
+   "PROV_PARAIBA",
+   "PROV_PARANA_2_3",
+   "PROV_PARANA_3_3",
+   "PROV_PIAUI_1_4",
+   "PROV_RECIFE",
+   "PROV_RIO",
+   "PROV_RIO_GRANDE_DO_NORTE",
+   "PROV_SALVADOR",
+   "PROV_SANTA_CATARINA",
+   "PROV_SAO_PAULO",
+   "PROV_SAO_PAULO_4_4",
+   "PROV_SERGIPE"
+  ],
+  "neighbors": [
+   "SEA_GUIANA",
+   "SEA_PLATA",
+   "SEA_S_ATLANTIC",
+   "SEA_W_AFRICA"
+  ]
+ },
+ "SEA_GUIANA": {
+  "name": "Costa das Guianas e do Amazonas",
+  "provinces": [
+   "PROV_AMAPA",
+   "PROV_ANZOATEGUI",
+   "PROV_BELEM",
+   "PROV_CAYENNE",
+   "PROV_DELTA_AMACURO",
+   "PROV_GEORGETOWN",
+   "PROV_MAHAICA_BERBICE",
+   "PROV_MARANHAO_1_5",
+   "PROV_PARAMARIBO",
+   "PROV_PARA_3_7",
+   "PROV_POMEROON_SUPENAAM"
+  ],
+  "neighbors": [
+   "SEA_BRAZIL",
+   "SEA_CARIBBEAN",
+   "SEA_W_AFRICA"
+  ]
+ },
+ "SEA_W_AFRICA": {
+  "name": "Costa da África Ocidental",
+  "provinces": [
+   "PROV_AZORES",
+   "PROV_BOA_VISTA",
+   "PROV_BOKE",
+   "PROV_BONG",
+   "PROV_CENTRAL_RIVER",
+   "PROV_FREETOWN",
+   "PROV_GABU",
+   "PROV_INCHIRI",
+   "PROV_KAFFRINE",
+   "PROV_KINDIA",
+   "PROV_KOLDA",
+   "PROV_KOULIKORO",
+   "PROV_LAAYOUNE_BOUJDOUR_SAKIA_EL_HAMRA",
+   "PROV_LAS_PALMAS",
+   "PROV_LOUGA",
+   "PROV_MADEIRA",
+   "PROV_MONROVIA",
+   "PROV_NIMBA",
+   "PROV_NORTHERN_3",
+   "PROV_OUED_EL_DAHAB",
+   "PROV_PORTO_NOVO",
+   "PROV_SAINT_LOUIS",
+   "PROV_SAINT_LOUIS_2",
+   "PROV_SANTA_CRUZ_DE_TENERIFE",
+   "PROV_SOUTHERN",
+   "PROV_WESTERN_SAHARA"
+  ],
+  "neighbors": [
+   "SEA_ATLANTIC",
+   "SEA_BRAZIL",
+   "SEA_GUIANA",
+   "SEA_GUINEA",
+   "SEA_S_ATLANTIC"
+  ]
+ },
+ "SEA_GUINEA": {
+  "name": "Golfo da Guiné",
+  "provinces": [
+   "PROV_ABOMEY",
+   "PROV_BAS_SASSANDRA",
+   "PROV_BAYELSA",
+   "PROV_BRONG_AHAFO",
+   "PROV_CAPE_COAST",
+   "PROV_CROSS_RIVER",
+   "PROV_EDO_2",
+   "PROV_KUMASI",
+   "PROV_LAGOS",
+   "PROV_LAGUNES",
+   "PROV_LITTORAL",
+   "PROV_NORTHERN",
+   "PROV_N_ZI_COMOE",
+   "PROV_OGOOUE_MARITIME",
+   "PROV_ONDO",
+   "PROV_PLATEAUX",
+   "PROV_SAO_TOME",
+   "PROV_SUD",
+   "PROV_SUD_OUEST",
+   "PROV_VOLTA",
+   "PROV_WESTERN",
+   "PROV_WOULEU_NTEM"
+  ],
+  "neighbors": [
+   "SEA_ANGOLA",
+   "SEA_W_AFRICA"
+  ]
+ },
+ "SEA_S_ATLANTIC": {
+  "name": "Atlântico Sul",
+  "provinces": [],
+  "neighbors": [
+   "SEA_ANGOLA",
+   "SEA_BRAZIL",
+   "SEA_CAPE",
+   "SEA_PLATA",
+   "SEA_W_AFRICA"
+  ]
+ },
+ "SEA_ANGOLA": {
+  "name": "Costa de Angola",
+  "provinces": [
+   "PROV_CUANZA_SUL",
+   "PROV_EQUATEUR_2_3",
+   "PROV_ERONGO",
+   "PROV_HARDAP",
+   "PROV_KARAS",
+   "PROV_KONGO",
+   "PROV_KUNENE",
+   "PROV_LUANDA",
+   "PROV_NAMIBE",
+   "PROV_NYANGA"
+  ],
+  "neighbors": [
+   "SEA_CAPE",
+   "SEA_GUINEA",
+   "SEA_S_ATLANTIC"
+  ]
+ },
+ "SEA_CAPE": {
+  "name": "Cabo da Boa Esperança",
+  "provinces": [
+   "PROV_CAPE_TOWN",
+   "PROV_EASTERN_CAPE_1_3",
+   "PROV_EASTERN_CAPE_2_3",
+   "PROV_EASTERN_CAPE_3_3",
+   "PROV_NORTHERN_CAPE_3_5",
+   "PROV_ULUNDI",
+   "PROV_WESTERN_CAPE_2_2"
+  ],
+  "neighbors": [
+   "SEA_ANGOLA",
+   "SEA_MOZAMBIQUE",
+   "SEA_S_ATLANTIC",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_MOZAMBIQUE": {
+  "name": "Canal de Moçambique",
+  "provinces": [
+   "PROV_ANDJAZIDJA",
+   "PROV_ANOSY",
+   "PROV_ATSIMO_ANDREFANA",
+   "PROV_CABO_DELGADO",
+   "PROV_CENTRAL",
+   "PROV_GAZA",
+   "PROV_INHAMBANE",
+   "PROV_KWENENG",
+   "PROV_LINDI",
+   "PROV_MAPUTO",
+   "PROV_MASHONALAND_WEST",
+   "PROV_MATABELELAND_NORTH",
+   "PROV_MELAKY",
+   "PROV_MENABE",
+   "PROV_MOZAMBIQUE",
+   "PROV_NIASSA_1_2",
+   "PROV_SOFALA",
+   "PROV_SOUTHERN_2",
+   "PROV_ZAMBEZIA_1_2",
+   "PROV_ZAMBEZIA_2_2"
+  ],
+  "neighbors": [
+   "SEA_CAPE",
+   "SEA_E_AFRICA",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_W_INDIAN": {
+  "name": "Oceano Índico",
+  "provinces": [
+   "PROV_ANALANJIROFO",
+   "PROV_ATSINANANA",
+   "PROV_BOENY",
+   "PROV_LA_REUNION",
+   "PROV_SAVA",
+   "PROV_SOFIA_2",
+   "PROV_VATOVAVY_FITOVINANY"
+  ],
+  "neighbors": [
+   "SEA_ANDAMAN",
+   "SEA_ARABIAN",
+   "SEA_BENGAL",
+   "SEA_CAPE",
+   "SEA_E_AFRICA",
+   "SEA_MOZAMBIQUE",
+   "SEA_W_AUSTRALIA",
+   "SEA_W_INDIA"
+  ]
+ },
+ "SEA_E_AFRICA": {
+  "name": "Costa Suaíli",
+  "provinces": [
+   "PROV_BARI_2",
+   "PROV_COAST",
+   "PROV_EASTERN_1_2",
+   "PROV_GALGUDUUD",
+   "PROV_JUBBADA_HOOSE",
+   "PROV_KAABONG",
+   "PROV_KALANGALA",
+   "PROV_KATAVI",
+   "PROV_MBEYA",
+   "PROV_MOGADISHU",
+   "PROV_MUBENDE",
+   "PROV_MUDUG",
+   "PROV_NAKAPIRIPIRIT",
+   "PROV_NYANZA",
+   "PROV_PADER",
+   "PROV_RIFT_VALLEY_1_3",
+   "PROV_RIFT_VALLEY_2_3",
+   "PROV_RUKWA",
+   "PROV_SOMALILAND_2_3",
+   "PROV_SOUTHERN_NATIONS_NATIONALITIES_AND_PEOPLES",
+   "PROV_TANGA",
+   "PROV_ZANZIBAR"
+  ],
+  "neighbors": [
+   "SEA_ADEN",
+   "SEA_MOZAMBIQUE",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_RED": {
+  "name": "Mar Vermelho",
+  "provinces": [
+   "PROV_AL_BAHR_AL_AHMAR_1_3",
+   "PROV_AL_BAHR_AL_AHMAR_2_3",
+   "PROV_AL_BAHR_AL_AHMAR_3_3",
+   "PROV_AL_JAWF",
+   "PROV_AL_MADINAH",
+   "PROV_ASIR",
+   "PROV_ASWAN",
+   "PROV_CAIRO",
+   "PROV_DEBUB",
+   "PROV_DEBUBAWI_KEYIH_BAHRI",
+   "PROV_GONDAR",
+   "PROV_HEJAZ_SETENTRIONAL_TABUK",
+   "PROV_JAUF_DUMAT_AL_JANDAL",
+   "PROV_MAKKAH",
+   "PROV_NORTHERN_1_2",
+   "PROV_RED_SEA",
+   "PROV_SANAA",
+   "PROV_SINAI_TOR"
+  ],
+  "neighbors": [
+   "SEA_ADEN"
+  ]
+ },
+ "SEA_ADEN": {
+  "name": "Golfo de Áden",
+  "provinces": [
+   "PROV_ADEN",
+   "PROV_DIKHIL",
+   "PROV_HADRAMAWT",
+   "PROV_OROMIYA_2_2",
+   "PROV_SHABWAH",
+   "PROV_SOMALILAND_1_3"
+  ],
+  "neighbors": [
+   "SEA_ARABIAN",
+   "SEA_E_AFRICA",
+   "SEA_RED"
+  ]
+ },
+ "SEA_ARABIAN": {
+  "name": "Mar da Arábia",
+  "provinces": [
+   "PROV_AL_MAHRAH",
+   "PROV_AL_WUSTA",
+   "PROV_BALUCHISTAN_7_8",
+   "PROV_BALUCHISTAN_8_8",
+   "PROV_DHOFAR",
+   "PROV_HYDERABAD_SINDH",
+   "PROV_MUSCAT",
+   "PROV_SISTAN_AND_BALUCHESTAN_4_4"
+  ],
+  "neighbors": [
+   "SEA_ADEN",
+   "SEA_GULF",
+   "SEA_W_INDIA",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_W_INDIA": {
+  "name": "Costa do Malabar",
+  "provinces": [
+   "PROV_BARODA",
+   "PROV_BOMBAY",
+   "PROV_GOA",
+   "PROV_GUJARAT_1_4",
+   "PROV_GUJARAT_3_4",
+   "PROV_KARNATAKA_1_3",
+   "PROV_KARNATAKA_2_3",
+   "PROV_KERALA",
+   "PROV_MAHARASHTRA_4_4",
+   "PROV_TRIVANDRUM"
+  ],
+  "neighbors": [
+   "SEA_ARABIAN",
+   "SEA_BENGAL",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_BENGAL": {
+  "name": "Baía de Bengala",
+  "provinces": [
+   "PROV_ANDAMAN_AND_NICOBAR",
+   "PROV_ANDHRA_PRADESH_1_4",
+   "PROV_ANDHRA_PRADESH_2_4",
+   "PROV_ANDHRA_PRADESH_4_4",
+   "PROV_ANURADHAPURA",
+   "PROV_BARISAL",
+   "PROV_CALCUTTA",
+   "PROV_CHITTAGONG",
+   "PROV_COLOMBO",
+   "PROV_DHAKA",
+   "PROV_KHULNA",
+   "PROV_MADRAS",
+   "PROV_MONARAGALA",
+   "PROV_ODISHA_2_4",
+   "PROV_ODISHA_3_4",
+   "PROV_PUDUCHERRY",
+   "PROV_RAKHINE",
+   "PROV_RANGOON",
+   "PROV_RATNAPURA",
+   "PROV_TAMIL_NADU_2_3",
+   "PROV_TAMIL_NADU_3_3",
+   "PROV_TRIKUNAMALAYA"
+  ],
+  "neighbors": [
+   "SEA_ANDAMAN",
+   "SEA_W_INDIA",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_ANDAMAN": {
+  "name": "Estreito de Malaca",
+  "provinces": [
+   "PROV_ACEH",
+   "PROV_BAGO",
+   "PROV_BENGKULU",
+   "PROV_JOHOR",
+   "PROV_KAYIN",
+   "PROV_KEDAH",
+   "PROV_KEPULAUAN_RIAU",
+   "PROV_KRABI",
+   "PROV_MALACCA",
+   "PROV_NAKHON_SI_THAMMARAT",
+   "PROV_PERAK",
+   "PROV_PULAU_PINANG",
+   "PROV_RIAU",
+   "PROV_SINGAPORE",
+   "PROV_SONGKHLA",
+   "PROV_SUMATERA_BARAT",
+   "PROV_SUMATERA_UTARA",
+   "PROV_SURAT_THANI"
+  ],
+  "neighbors": [
+   "SEA_BENGAL",
+   "SEA_JAVA",
+   "SEA_S_CHINA",
+   "SEA_W_INDIAN"
+  ]
+ },
+ "SEA_S_CHINA": {
+  "name": "Mar da China Meridional",
+  "provinces": [
+   "PROV_BANGKOK",
+   "PROV_BATDAMBANG",
+   "PROV_BINH_INH",
+   "PROV_BRUNEI",
+   "PROV_CANTON",
+   "PROV_CA_MAU",
+   "PROV_CHACHOENGSAO",
+   "PROV_FUJIAN_1_3",
+   "PROV_FUJIAN_3_3",
+   "PROV_GUANGDONG_4_4",
+   "PROV_GUANGXI_5_5",
+   "PROV_HAINAN",
+   "PROV_HOA_BINH",
+   "PROV_HONG_KONG",
+   "PROV_HUALIEN",
+   "PROV_HUE",
+   "PROV_KALIMANTAN_TIMUR_1_3",
+   "PROV_KAMPONG_SP",
+   "PROV_KAMPONG_THUM",
+   "PROV_KANDAL",
+   "PROV_KAOH_KONG",
+   "PROV_KELANTAN",
+   "PROV_KIEN_GIANG",
+   "PROV_LAM_ONG",
+   "PROV_LANG_SON",
+   "PROV_MACAU",
+   "PROV_NANTOU",
+   "PROV_NGHE_AN",
+   "PROV_NUEVA_ECIJA",
+   "PROV_PAHANG",
+   "PROV_PALAWAN",
+   "PROV_PHETCHABURI",
+   "PROV_PHU_YEN",
+   "PROV_POUTHISAT",
+   "PROV_PRACHUAP_KHIRI_KHAN",
+   "PROV_PREY_VENG",
+   "PROV_QUANG_BINH",
+   "PROV_QUANG_NAM",
+   "PROV_SABAH",
+   "PROV_SAIGON",
+   "PROV_SARAWAK_2_2",
+   "PROV_SA_KAEO",
+   "PROV_SIEMREAB",
+   "PROV_TANINTHARYI",
+   "PROV_TAY_NINH",
+   "PROV_THANH_HOA",
+   "PROV_YALA"
+  ],
+  "neighbors": [
+   "SEA_ANDAMAN",
+   "SEA_CELEBES",
+   "SEA_E_CHINA",
+   "SEA_JAVA",
+   "SEA_PHILIPPINE"
+  ]
+ },
+ "SEA_JAVA": {
+  "name": "Mar de Java",
+  "provinces": [
+   "PROV_BANGKA_BELITUNG",
+   "PROV_BATAVIA",
+   "PROV_JAMBI",
+   "PROV_JAWA_BARAT",
+   "PROV_JAWA_TENGAH",
+   "PROV_JAWA_TIMUR",
+   "PROV_KALIMANTAN_BARAT_2_2",
+   "PROV_KALIMANTAN_SELATAN",
+   "PROV_KALIMANTAN_TENGAH_2_2",
+   "PROV_KALIMANTAN_TIMUR_2_3",
+   "PROV_KALIMANTAN_TIMUR_3_3",
+   "PROV_LAMPUNG",
+   "PROV_NUSA_TENGGARA_BARAT",
+   "PROV_NUSA_TENGGARA_TIMUR",
+   "PROV_SULAWESI_SELATAN",
+   "PROV_SUMATERA_SELATAN"
+  ],
+  "neighbors": [
+   "SEA_ANDAMAN",
+   "SEA_ARAFURA",
+   "SEA_CELEBES",
+   "SEA_S_CHINA",
+   "SEA_W_AUSTRALIA"
+  ]
+ },
+ "SEA_CELEBES": {
+  "name": "Mares de Celebes e Molucas",
+  "provinces": [
+   "PROV_DAVAO_DEL_SUR",
+   "PROV_MAGUINDANAO",
+   "PROV_MALUKU",
+   "PROV_MALUKU_UTARA",
+   "PROV_SULAWESI_TENGAH",
+   "PROV_SULAWESI_TENGGARA",
+   "PROV_SULAWESI_UTARA",
+   "PROV_SULTAN_KUDARAT",
+   "PROV_SULU",
+   "PROV_ZAMBOANGA_DEL_NORTE"
+  ],
+  "neighbors": [
+   "SEA_ARAFURA",
+   "SEA_JAVA",
+   "SEA_MELANESIA",
+   "SEA_MICRONESIA",
+   "SEA_PHILIPPINE",
+   "SEA_S_CHINA"
+  ]
+ },
+ "SEA_PHILIPPINE": {
+  "name": "Mar das Filipinas",
+  "provinces": [
+   "PROV_ABRA",
+   "PROV_AGUSAN_DEL_SUR",
+   "PROV_BOHOL",
+   "PROV_CAGAYAN",
+   "PROV_CAMARINES_SUR",
+   "PROV_CEBU",
+   "PROV_DAVAO_ORIENTAL",
+   "PROV_ILOILO",
+   "PROV_ISABELA",
+   "PROV_LEYTE",
+   "PROV_MANILA",
+   "PROV_MASBATE",
+   "PROV_MINDORO_OCCIDENTAL",
+   "PROV_NEGROS_OCCIDENTAL",
+   "PROV_NUEVA_VIZCAYA",
+   "PROV_PANGASINAN",
+   "PROV_SAMAR"
+  ],
+  "neighbors": [
+   "SEA_CELEBES",
+   "SEA_E_CHINA",
+   "SEA_MICRONESIA",
+   "SEA_PACIFIC_JAPAN",
+   "SEA_S_CHINA"
+  ]
+ },
+ "SEA_E_CHINA": {
+  "name": "Mar da China Oriental",
+  "provinces": [
+   "PROV_ANHUI_1_3",
+   "PROV_ANHUI_2_3",
+   "PROV_HANSEONG",
+   "PROV_HEBEI_2_4",
+   "PROV_HEBEI_4_4",
+   "PROV_HWANGHAE_BUKTO",
+   "PROV_JIANGSU_1_2",
+   "PROV_JIANGXI_1_4",
+   "PROV_JIANGXI_2_4",
+   "PROV_KANGWON_DO",
+   "PROV_LIAONING_2_4",
+   "PROV_LIAONING_3_4",
+   "PROV_LIAONING_4_4",
+   "PROV_MUKDEN",
+   "PROV_NANJING",
+   "PROV_NORTH_CHUNGCHEONG",
+   "PROV_P_YONGAN_BUKTO",
+   "PROV_P_YONGAN_NAMDO",
+   "PROV_SHANDONG_1_4",
+   "PROV_SHANDONG_2_4",
+   "PROV_SHANDONG_4_4",
+   "PROV_SHANGHAI",
+   "PROV_SOUTH_JEOLLA",
+   "PROV_TAICHUNG_CITY",
+   "PROV_TIANJIN",
+   "PROV_ZHEJIANG_2_3",
+   "PROV_ZHEJIANG_3_3"
+  ],
+  "neighbors": [
+   "SEA_JAPAN",
+   "SEA_PACIFIC_JAPAN",
+   "SEA_PHILIPPINE",
+   "SEA_S_CHINA"
+  ]
+ },
+ "SEA_JAPAN": {
+  "name": "Mar do Japão",
+  "provinces": [
+   "PROV_AKITA",
+   "PROV_GANGWON",
+   "PROV_GIFU",
+   "PROV_HAMGYONG_BUKTO",
+   "PROV_HAMGYONG_NAMDO",
+   "PROV_HEILONGJIANG_3_3",
+   "PROV_HIROSHIMA",
+   "PROV_HOKKAIDO_1_2",
+   "PROV_KYOTO",
+   "PROV_NAGASAKI",
+   "PROV_NIIGATA",
+   "PROV_NORTH_GYEONGSANG",
+   "PROV_PRIMOR_YE",
+   "PROV_SHIMANE",
+   "PROV_SOUTH_GYEONGSANG"
+  ],
+  "neighbors": [
+   "SEA_E_CHINA",
+   "SEA_OKHOTSK",
+   "SEA_PACIFIC_JAPAN"
+  ]
+ },
+ "SEA_PACIFIC_JAPAN": {
+  "name": "Pacífico japonês",
+  "provinces": [
+   "PROV_AOMORI",
+   "PROV_EDO",
+   "PROV_FUKUSHIMA",
+   "PROV_HOKKAIDO_2_2",
+   "PROV_HYOGO",
+   "PROV_IBARAKI",
+   "PROV_IWATE",
+   "PROV_KOCHI",
+   "PROV_KUMAMOTO",
+   "PROV_MIYAZAKI",
+   "PROV_OKINAWA",
+   "PROV_SHIZUOKA",
+   "PROV_WAKAYAMA",
+   "PROV_YAMAGATA"
+  ],
+  "neighbors": [
+   "SEA_E_CHINA",
+   "SEA_JAPAN",
+   "SEA_MICRONESIA",
+   "SEA_N_PACIFIC",
+   "SEA_OKHOTSK",
+   "SEA_PHILIPPINE"
+  ]
+ },
+ "SEA_OKHOTSK": {
+  "name": "Mar de Okhotsk",
+  "provinces": [
+   "PROV_KAMCHATKA_3_3",
+   "PROV_KHABAROVSK_2_4",
+   "PROV_KHABAROVSK_3_4",
+   "PROV_KHABAROVSK_4_4",
+   "PROV_MAGA_BURYATDAN_2_3",
+   "PROV_MAGA_BURYATDAN_3_3",
+   "PROV_OKHOTSK",
+   "PROV_SAKHALIN"
+  ],
+  "neighbors": [
+   "SEA_BERING",
+   "SEA_JAPAN",
+   "SEA_PACIFIC_JAPAN"
+  ]
+ },
+ "SEA_ARCTIC_SIBERIA": {
+  "name": "Ártico siberiano",
+  "provinces": [
+   "PROV_CHUKCHI_AUTONOMOUS_OKRUG_2_4",
+   "PROV_CHUKCHI_AUTONOMOUS_OKRUG_3_4",
+   "PROV_KAMCHATKA_1_3",
+   "PROV_KRASNOYARSK_1_10",
+   "PROV_KRASNOYARSK_2_10",
+   "PROV_KRASNOYARSK_3_10",
+   "PROV_KRASNOYARSK_4_10",
+   "PROV_KRASNOYARSK_5_10",
+   "PROV_PUSTOZERSK",
+   "PROV_SAKHA_YAKUTIA_1_15",
+   "PROV_SAKHA_YAKUTIA_2_15",
+   "PROV_SAKHA_YAKUTIA_3_15",
+   "PROV_SAKHA_YAKUTIA_4_15",
+   "PROV_SAKHA_YAKUTIA_5_15",
+   "PROV_SAKHA_YAKUTIA_6_15",
+   "PROV_SAKHA_YAKUTIA_7_15",
+   "PROV_SAKHA_YAKUTIA_8_15",
+   "PROV_TUNDRA_BOLSHEZEMELSKAIA",
+   "PROV_YAMAL_NENETS_1_4",
+   "PROV_YAMAL_NENETS_2_4",
+   "PROV_YAMAL_NENETS_3_4"
+  ],
+  "neighbors": [
+   "SEA_BERING",
+   "SEA_WHITE"
+  ]
+ },
+ "SEA_N_PACIFIC": {
+  "name": "Pacífico Norte",
+  "provinces": [
+   "PROV_HONOLULU"
+  ],
+  "neighbors": [
+   "SEA_ALASKA",
+   "SEA_BERING",
+   "SEA_CALIFORNIA",
+   "SEA_MICRONESIA",
+   "SEA_NE_PACIFIC",
+   "SEA_PACIFIC_JAPAN",
+   "SEA_POLYNESIA"
+  ]
+ },
+ "SEA_MICRONESIA": {
+  "name": "Micronésia",
+  "provinces": [
+   "PROV_GUAM"
+  ],
+  "neighbors": [
+   "SEA_CELEBES",
+   "SEA_MELANESIA",
+   "SEA_N_PACIFIC",
+   "SEA_PACIFIC_JAPAN",
+   "SEA_PHILIPPINE"
+  ]
+ },
+ "SEA_MELANESIA": {
+  "name": "Melanésia",
+  "provinces": [
+   "PROV_CENTRAL_2",
+   "PROV_EAST_SEPIK",
+   "PROV_GUADALCANAL",
+   "PROV_GULF",
+   "PROV_MADANG",
+   "PROV_MANUS",
+   "PROV_MOROBE",
+   "PROV_NEW_IRELAND",
+   "PROV_NORD_2",
+   "PROV_NORTHERN_2",
+   "PROV_NORTH_SOLOMONS",
+   "PROV_PAPUA_1_4",
+   "PROV_PAPUA_2_4",
+   "PROV_PAPUA_3_4",
+   "PROV_PAPUA_BARAT",
+   "PROV_RENNELL_AND_BELLONA",
+   "PROV_SANDAUN",
+   "PROV_SANMA",
+   "PROV_TAFEA",
+   "PROV_TEMOTU",
+   "PROV_WESTERN_3",
+   "PROV_WEST_NEW_BRITAIN"
+  ],
+  "neighbors": [
+   "SEA_CELEBES",
+   "SEA_CORAL",
+   "SEA_MICRONESIA",
+   "SEA_POLYNESIA",
+   "SEA_TASMAN"
+  ]
+ },
+ "SEA_POLYNESIA": {
+  "name": "Polinésia",
+  "provinces": [
+   "PROV_MARQUESAS_ISLANDS",
+   "PROV_PALAULI",
+   "PROV_TAHITI",
+   "PROV_TUAMOTU_GAMBIER"
+  ],
+  "neighbors": [
+   "SEA_MELANESIA",
+   "SEA_N_PACIFIC",
+   "SEA_PERU",
+   "SEA_TASMAN"
+  ]
+ },
+ "SEA_ARAFURA": {
+  "name": "Mares de Arafura e Timor",
+  "provinces": [
+   "PROV_DILI",
+   "PROV_FIJI",
+   "PROV_NORTHERN_TERRITORY_1_7",
+   "PROV_NORTHERN_TERRITORY_2_7",
+   "PROV_NORTHERN_TERRITORY_3_7",
+   "PROV_PAPUA_4_4",
+   "PROV_QUEENSLAND_3_9",
+   "PROV_WESTERN_2"
+  ],
+  "neighbors": [
+   "SEA_CELEBES",
+   "SEA_CORAL",
+   "SEA_JAVA",
+   "SEA_W_AUSTRALIA"
+  ]
+ },
+ "SEA_CORAL": {
+  "name": "Mar de Coral",
+  "provinces": [
+   "PROV_NEW_SOUTH_WALES_1_3",
+   "PROV_QUEENSLAND_1_9",
+   "PROV_QUEENSLAND_2_9",
+   "PROV_QUEENSLAND_4_9",
+   "PROV_QUEENSLAND_7_9"
+  ],
+  "neighbors": [
+   "SEA_ARAFURA",
+   "SEA_MELANESIA",
+   "SEA_TASMAN"
+  ]
+ },
+ "SEA_TASMAN": {
+  "name": "Mar da Tasmânia",
+  "provinces": [
+   "PROV_AUCKLAND",
+   "PROV_AUCKLAND_ISLANDS",
+   "PROV_CANTERBURY",
+   "PROV_CHATHAM_ISLANDS_TERRITORY",
+   "PROV_HAWKE_S_BAY",
+   "PROV_HOBART",
+   "PROV_MANAWATU_WANGANUI",
+   "PROV_MARLBOROUGH_DISTRICT",
+   "PROV_NEW_SOUTH_WALES_1_2",
+   "PROV_NEW_SOUTH_WALES_3_3",
+   "PROV_SOUTHLAND",
+   "PROV_SYDNEY"
+  ],
+  "neighbors": [
+   "SEA_CORAL",
+   "SEA_MELANESIA",
+   "SEA_POLYNESIA",
+   "SEA_S_AUSTRALIA"
+  ]
+ },
+ "SEA_S_AUSTRALIA": {
+  "name": "Costa sul australiana",
+  "provinces": [
+   "PROV_ADELAIDE",
+   "PROV_MELBOURNE",
+   "PROV_PERTH",
+   "PROV_SOUTH_AUSTRALIA_2_5",
+   "PROV_SOUTH_AUSTRALIA_3_5",
+   "PROV_SOUTH_AUSTRALIA_4_5",
+   "PROV_SOUTH_AUSTRALIA_5_5",
+   "PROV_WESTERN_AUSTRALIA_11_12",
+   "PROV_WESTERN_AUSTRALIA_12_12"
+  ],
+  "neighbors": [
+   "SEA_TASMAN",
+   "SEA_W_AUSTRALIA"
+  ]
+ },
+ "SEA_W_AUSTRALIA": {
+  "name": "Costa oeste australiana",
+  "provinces": [
+   "PROV_NORTHERN_TERRITORY_7_7",
+   "PROV_WESTERN_AUSTRALIA_1_12",
+   "PROV_WESTERN_AUSTRALIA_2_12",
+   "PROV_WESTERN_AUSTRALIA_3_12",
+   "PROV_WESTERN_AUSTRALIA_4_12",
+   "PROV_WESTERN_AUSTRALIA_5_12",
+   "PROV_WESTERN_AUSTRALIA_7_12",
+   "PROV_WESTERN_AUSTRALIA_9_12"
+  ],
+  "neighbors": [
+   "SEA_ARAFURA",
+   "SEA_JAVA",
+   "SEA_S_AUSTRALIA",
+   "SEA_W_INDIAN"
+  ]
  }
 }

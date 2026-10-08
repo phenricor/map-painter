@@ -1,0 +1,236 @@
+[
+  {
+    "id": "BAR.historical.model_baroda",
+    "state": "BAR",
+    "historical": true,
+    "weight": 1,
+    "title": "O Baroda modelo",
+    "text": "Os Gaekwad podem fazer de Baroda o principado mais esclarecido da Índia: escolas gratuitas, ferrovias próprias e justiça moderna, sob a proteção britânica.",
+    "themes": [
+      "reform",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "loyalty",
+        "title": "Lealdade e proteção",
+        "description": "O trono garantido pelo tratado com a Coroa.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "BAR",
+            "GBR"
+          ],
+          [
+            "stability",
+            "BAR",
+            20
+          ]
+        ],
+        "requires": [],
+        "hint": "Os residentes britânicos vigiam cada sucessão."
+      },
+      {
+        "id": "railway",
+        "title": "A ferrovia do Gaekwad",
+        "description": "A primeira ferrovia de bitola estreita da Índia.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_BARODA.infrastructure"
+          ],
+          3
+        ],
+        "requires": [
+          "loyalty"
+        ],
+        "hint": "Bois puxavam os primeiros vagões em 1862."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas gratuitas",
+        "description": "Educação primária obrigatória.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "BAR",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "BAR",
+            0.12
+          ]
+        ],
+        "requires": [
+          "loyalty"
+        ],
+        "hint": "Sayajirao III quer ser o primeiro da Índia nisso."
+      },
+      {
+        "id": "progressive",
+        "title": "O principado esclarecido",
+        "description": "Indústria, bibliotecas e estabilidade.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "BAR",
+            2
+          ],
+          [
+            "stability",
+            "BAR",
+            30
+          ],
+          [
+            "dateAfter",
+            "1890-01"
+          ]
+        ],
+        "requires": [
+          "railway",
+          "schools"
+        ],
+        "hint": "Bibliotecas públicas e fábricas de algodão em Baroda."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.5,
+      "reform": 0.75,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "BAR.alt.maratha_confederacy",
+    "state": "BAR",
+    "historical": false,
+    "weight": 1,
+    "title": "A Confederação Marata",
+    "text": "Os Gaekwad, os Scindia e os Holkar foram pilares da Confederação Marata. Juntos, poderiam devolver ao Decão a liberdade perdida em 1818.",
+    "themes": [
+      "unification",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Os silladars",
+        "description": "Uma cavalaria marata digna do nome.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BAR.army.size"
+          ],
+          18
+        ],
+        "requires": [],
+        "hint": "Os residentes notarão o recrutamento."
+      },
+      {
+        "id": "brothers",
+        "title": "Os irmãos maratas",
+        "description": "Amizade com Gwalior e Indore.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "BAR",
+            "GWA",
+            40
+          ],
+          [
+            "relations",
+            "BAR",
+            "IDR",
+            40
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Velhas rivalidades entre as casas maratas."
+      },
+      {
+        "id": "free",
+        "title": "O Guzerate livre",
+        "description": "Baroda independente e aliada dos maratas.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "BAR"
+          ],
+          [
+            "or",
+            [
+              "or",
+              [
+                "treaty",
+                "BAR",
+                "GWA",
+                "alliance"
+              ],
+              [
+                "treaty",
+                "BAR",
+                "GWA",
+                "defensive_pact"
+              ]
+            ],
+            [
+              "or",
+              [
+                "treaty",
+                "BAR",
+                "IDR",
+                "alliance"
+              ],
+              [
+                "treaty",
+                "BAR",
+                "IDR",
+                "defensive_pact"
+              ]
+            ]
+          ]
+        ],
+        "requires": [
+          "brothers"
+        ],
+        "hint": "Só numa grande revolta contra a Companhia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GWA",
+        "IDR"
+      ],
+      "contain": [
+        "EIC"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.1,
+      "reform": 0.1,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "EIC"
+    ],
+    "targets": []
+  }
+]

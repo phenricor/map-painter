@@ -1,0 +1,240 @@
+[
+  {
+    "id": "LBR.historical.lone_star",
+    "state": "LBR",
+    "historical": true,
+    "weight": 1,
+    "title": "A Estrela Solitária da África",
+    "text": "Os colonos americanos fundaram uma república na Costa dos Grãos. A Libéria deve proclamar a independência, ser reconhecida e sobreviver à partilha da África.",
+    "themes": [
+      "independence",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "declaration",
+        "title": "A Declaração de 1847",
+        "description": "A república independente da Sociedade Americana de Colonização.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "LBR"
+          ],
+          [
+            "reform",
+            "LBR",
+            "constitution",
+            1
+          ],
+          [
+            "dateAfter",
+            "1847-08"
+          ]
+        ],
+        "requires": [],
+        "hint": "Os britânicos não reconhecem a soberania de uma sociedade privada."
+      },
+      {
+        "id": "recognition",
+        "title": "O reconhecimento",
+        "description": "Londres e Washington reconhecem a república.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "LBR",
+            "GBR",
+            30
+          ],
+          [
+            "relations",
+            "LBR",
+            "USA",
+            30
+          ]
+        ],
+        "requires": [
+          "declaration"
+        ],
+        "hint": "Londres reconhece em 1848; Washington só com Lincoln."
+      },
+      {
+        "id": "gallinas",
+        "title": "A costa de Gallinas",
+        "description": "A fronteira com Serra Leoa defendida.",
+        "condition": [
+          "owns",
+          "LBR",
+          "PROV_SOUTHERN"
+        ],
+        "requires": [
+          "recognition"
+        ],
+        "hint": "Os britânicos de Freetown disputam a costa."
+      },
+      {
+        "id": "survive",
+        "title": "Livre na África partilhada",
+        "description": "A república íntegra em 1900.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "LBR"
+          ],
+          [
+            "ownsAll",
+            "LBR",
+            [
+              "PROV_MONROVIA",
+              "PROV_BONG",
+              "PROV_NIMBA"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1900-01"
+          ]
+        ],
+        "requires": [
+          "recognition"
+        ],
+        "hint": "Os franceses avançam pelo interior."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "USA",
+        "GBR"
+      ],
+      "contain": [
+        "FRA"
+      ],
+      "expand": 0.1,
+      "industrialize": 0.2,
+      "reform": 0.4,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Monróvia livre",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "GBR",
+              "PROV_MONROVIA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "FRA",
+              "PROV_MONROVIA"
+            ]
+          ]
+        ],
+        "against": [
+          "GBR",
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "GBR",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_SOUTHERN"
+    ]
+  },
+  {
+    "id": "LBR.alt.athens_of_africa",
+    "state": "LBR",
+    "historical": false,
+    "weight": 1,
+    "title": "A Atenas da África",
+    "text": "Edward Blyden sonha com uma Libéria que seja o farol da raça africana: colégios, imprensa e imigrantes educados das Américas.",
+    "themes": [
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "college",
+        "title": "O Liberia College",
+        "description": "Ensino superior em Monróvia.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "LBR",
+            "public_education",
+            1
+          ],
+          [
+            "dateAfter",
+            "1862-01"
+          ]
+        ],
+        "requires": [],
+        "hint": "Professores formados nos Estados Unidos."
+      },
+      {
+        "id": "literacy",
+        "title": "Uma nação letrada",
+        "description": "Escolas também para os povos do interior.",
+        "condition": [
+          "avgLiteracy",
+          "LBR",
+          0.15
+        ],
+        "requires": [
+          "college"
+        ],
+        "hint": "Os américo-liberianos não querem dividir o poder."
+      },
+      {
+        "id": "beacon",
+        "title": "O farol",
+        "description": "Uma república estável e respeitada.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "LBR",
+            30
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.LBR.prestige"
+            ],
+            10
+          ]
+        ],
+        "requires": [
+          "literacy"
+        ],
+        "hint": "A imigração de Barbados e da América traz artesãos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "USA"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.3,
+      "reform": 0.75,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

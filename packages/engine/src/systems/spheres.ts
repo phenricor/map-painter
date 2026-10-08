@@ -4,6 +4,7 @@
 // credibility, counts on the defending side) and the protector decides, play by play, whether to intervene.
 import type { AutonomyLevel, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
+import { overseasProvinces } from './colonize';
 import type { Ctx } from '../ctx';
 import { hasInterestIn } from './regions';
 import { pushSystemEvent } from './events';
@@ -32,8 +33,13 @@ export function sphereMembers(ctx: Ctx, gp: StateId): StateId[] {
   return ctx.liveStates().filter((x) => ctx.s.states[x].sphereOf === gp);
 }
 
+/** provinces a protector answers for: the protected state's home, not its overseas empire */
+export function sphereWeight(ctx: Ctx, x: StateId): number {
+  return ctx.provincesOf(x).length - overseasProvinces(ctx, x);
+}
+
 export function sphereLoad(ctx: Ctx, gp: StateId): number {
-  return sphereMembers(ctx, gp).reduce((t, x) => t + ctx.provincesOf(x).length, 0);
+  return sphereMembers(ctx, gp).reduce((t, x) => t + sphereWeight(ctx, x), 0);
 }
 
 /** why `gp` cannot take `target` into its sphere now, or null */
@@ -51,7 +57,7 @@ export function sphereBlock(ctx: Ctx, gp: StateId, target: StateId): string | nu
   for (const [g, v] of Object.entries(T.influence ?? {}).sort()) {
     if (g !== gp && v > b.sphereRival && ctx.exists(g)) return `${ctx.stateName(g)} também tem influência forte (${Math.round(v)}).`;
   }
-  const size = ctx.provincesOf(target).length;
+  const size = sphereWeight(ctx, target);
   if (sphereLoad(ctx, gp) + size > sphereCapacity(ctx, gp)) return `Esfera no limite (capacidade ${sphereCapacity(ctx, gp)} províncias).`;
   return null;
 }

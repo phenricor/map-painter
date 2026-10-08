@@ -1,0 +1,44 @@
+{
+  "id": "CAM",
+  "name": "América Central",
+  "adjective": "centro-americano",
+  "color": "#4aa07a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "central_american",
+  "acceptedCultures": [
+    "mesoamerican"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_FRANCISCO_MORAZAN",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -40,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 6,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.5,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.5,
+    "naval": 0.3,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

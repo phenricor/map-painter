@@ -1,0 +1,251 @@
+[
+  {
+    "id": "TEX.historical.annexation",
+    "state": "TEX",
+    "historical": true,
+    "weight": 1,
+    "title": "A estrela na bandeira",
+    "text": "A república é pobre, endividada e ameaçada pelo México. O futuro do Texas é ser um estado da União — nos melhores termos possíveis.",
+    "themes": [
+      "independence",
+      "unification"
+    ],
+    "milestones": [
+      {
+        "id": "recognition",
+        "title": "Reconhecimento europeu",
+        "description": "Londres e Paris reconhecem a república.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "TEX",
+            "GBR",
+            30
+          ],
+          [
+            "relations",
+            "TEX",
+            "FRA",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Flertar com Londres torna Washington mais ansiosa."
+      },
+      {
+        "id": "rio_grande",
+        "title": "A fronteira do Rio Grande",
+        "description": "O Texas mantém suas terras diante do México.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "TEX",
+            [
+              "PROV_TEXAS_1_4",
+              "PROV_TEXAS_2_4",
+              "PROV_TEXAS_3_4",
+              "PROV_AUSTIN"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "MEX",
+              "PROV_AUSTIN"
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Os ataques de Woll e Vásquez a San Antonio são advertências."
+      },
+      {
+        "id": "annexed",
+        "title": "A anexação",
+        "description": "O Texas entra na União.",
+        "condition": [
+          "and",
+          [
+            "or",
+            [
+              "owns",
+              "USA",
+              "PROV_AUSTIN"
+            ],
+            [
+              "or",
+              [
+                "treaty",
+                "TEX",
+                "USA",
+                "alliance"
+              ],
+              [
+                "treaty",
+                "TEX",
+                "USA",
+                "defensive_pact"
+              ]
+            ]
+          ],
+          [
+            "dateAfter",
+            "1844-01"
+          ]
+        ],
+        "requires": [
+          "recognition",
+          "rio_grande"
+        ],
+        "hint": "Houston joga com as duas capitais; Tyler aprova a resolução conjunta."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "USA",
+        "GBR"
+      ],
+      "contain": [
+        "MEX"
+      ],
+      "expand": 0.1,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "San Antonio não volta ao México",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "MEX",
+            "PROV_AUSTIN"
+          ]
+        ],
+        "against": [
+          "MEX"
+        ]
+      }
+    ],
+    "antagonists": [
+      "MEX",
+      "COM"
+    ],
+    "targets": []
+  },
+  {
+    "id": "TEX.alt.pacific_republic",
+    "state": "TEX",
+    "historical": false,
+    "weight": 1,
+    "title": "Uma república até o Pacífico",
+    "text": "Por que ser um estado entre trinta quando se pode ser uma nação continental? Lamar sonhou com Santa Fé e a Califórnia: a Estrela Solitária pode brilhar até o Pacífico.",
+    "themes": [
+      "expansion",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "rangers",
+        "title": "Os Rangers e o exército",
+        "description": "Forças capazes de expedições longas.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.TEX.army.size"
+          ],
+          15
+        ],
+        "requires": [],
+        "hint": "A expedição de Santa Fé de 1841 fracassou por falta de preparo."
+      },
+      {
+        "id": "navy",
+        "title": "A Marinha do Texas",
+        "description": "Uma frota que ataque a costa mexicana.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.TEX.navy.ships"
+          ],
+          8
+        ],
+        "requires": [
+          "rangers"
+        ],
+        "hint": "Os navios de Moore já venceram em Campeche."
+      },
+      {
+        "id": "santa_fe",
+        "title": "Santa Fé",
+        "description": "O Novo México sob a Estrela Solitária.",
+        "condition": [
+          "owns",
+          "TEX",
+          "PROV_SANTA_FE"
+        ],
+        "requires": [
+          "rangers"
+        ],
+        "hint": "O comércio da trilha de Santa Fé enriquecerá Austin."
+      },
+      {
+        "id": "pacific",
+        "title": "O Pacífico",
+        "description": "A Califórnia texana e a república independente.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "TEX",
+            "PROV_SAN_FRANCISCO"
+          ],
+          [
+            "independent",
+            "TEX"
+          ],
+          [
+            "dateAfter",
+            "1850-01"
+          ]
+        ],
+        "requires": [
+          "santa_fe",
+          "navy"
+        ],
+        "hint": "Chegar antes dos americanos e dos britânicos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [
+        "MEX",
+        "USA"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.2,
+      "reform": 0.1,
+      "riskTolerance": 0.6
+    },
+    "redLines": [],
+    "antagonists": [
+      "MEX",
+      "USA"
+    ],
+    "targets": [
+      "PROV_SANTA_FE",
+      "PROV_NEW_MEXICO_2_2",
+      "PROV_SAN_FRANCISCO",
+      "PROV_CALIFORNIA_1_3"
+    ]
+  }
+]

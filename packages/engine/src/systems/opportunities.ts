@@ -275,7 +275,8 @@ export function drawOffer(ctx: Ctx, id: StateId, rng: Rng, climate = investmentC
     .filter((x) => monthsToRaise(st.treasury, x.pay, netTrend) <= b.maxExpiry && (!x.obligation || x.obligation.perMonth <= netTrend * b.obligationCap))
     // and only deals that pay the state back within a generation
     .filter((x) => {
-      const pb = offerPayback({ share: x.pay, months: x.months, gain: x.c.gain, obligation: x.obligation }).paybackMonths;
+      // the gain as the offer will show it (rounded), so the offer keeps the promise it is filtered by
+      const pb = offerPayback({ share: x.pay, months: x.months, gain: round2(x.c.gain), obligation: x.obligation }).paybackMonths;
       return pb !== null && pb <= b.maxPaybackYears * 12;
     });
   // the bigger the economy, the bigger the project: weight by what it yields (and by what this capital prefers)

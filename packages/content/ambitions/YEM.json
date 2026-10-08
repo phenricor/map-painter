@@ -1,0 +1,208 @@
+[
+  {
+    "id": "YEM.historical.zaydi_imamate",
+    "state": "YEM",
+    "historical": true,
+    "weight": 1,
+    "title": "O imamato zaidita",
+    "text": "Os imames zaiditas governam as montanhas do Iêmen há mil anos. Os turcos voltaram à Tihama e cobiçam Saná; as tribos devem se unir sob o imame.",
+    "themes": [
+      "religion",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "tribes",
+        "title": "As tribos unidas",
+        "description": "Hashid e Bakil sob o imame.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "YEM",
+            15
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.YEM.army.size"
+            ],
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Cada tribo tem seu preço e seu orgulho."
+      },
+      {
+        "id": "sanaa",
+        "title": "Saná dos imames",
+        "description": "A capital livre dos turcos.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "YEM",
+            "PROV_SANAA"
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "OTT",
+              "PROV_SANAA"
+            ]
+          ]
+        ],
+        "requires": [
+          "tribes"
+        ],
+        "hint": "Os otomanos tomaram Saná em 1872."
+      },
+      {
+        "id": "daan",
+        "title": "O Tratado de Daan",
+        "description": "A autonomia zaidita reconhecida.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "YEM",
+            "PROV_SANAA"
+          ],
+          [
+            "or",
+            [
+              "independent",
+              "YEM"
+            ],
+            [
+              "relations",
+              "YEM",
+              "OTT",
+              20
+            ]
+          ],
+          [
+            "dateAfter",
+            "1911-01"
+          ]
+        ],
+        "requires": [
+          "sanaa"
+        ],
+        "hint": "O imame Yahya negocia com Istambul."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "OTT",
+        "GBR"
+      ],
+      "expand": 0.15,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.4
+    },
+    "redLines": [
+      {
+        "description": "Nenhum turco em Saná",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "OTT",
+            "PROV_SANAA"
+          ]
+        ],
+        "against": [
+          "OTT"
+        ]
+      }
+    ],
+    "antagonists": [
+      "OTT"
+    ],
+    "targets": []
+  },
+  {
+    "id": "YEM.alt.greater_yemen",
+    "state": "YEM",
+    "historical": false,
+    "weight": 1,
+    "title": "O Grande Iêmen",
+    "text": "Áden, o Hadramaute e as terras do sul pertenceram aos imames. Os britânicos tomaram Áden em 1839; ela deve voltar.",
+    "themes": [
+      "expansion",
+      "unification"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "As tribos em armas",
+        "description": "Um exército para descer das montanhas.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.YEM.army.size"
+          ],
+          20
+        ],
+        "requires": [],
+        "hint": "Os sultões do sul preferem o dinheiro britânico."
+      },
+      {
+        "id": "hadramawt",
+        "title": "O Hadramaute",
+        "description": "O vale das cidades de barro.",
+        "condition": [
+          "ownsAll",
+          "YEM",
+          [
+            "PROV_HADRAMAWT",
+            "PROV_SHABWAH"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os Qu'aiti e os Kathiri disputam o vale."
+      },
+      {
+        "id": "aden",
+        "title": "Áden",
+        "description": "O porto volta ao Iêmen.",
+        "condition": [
+          "owns",
+          "YEM",
+          "PROV_ADEN"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Londres jamais cederá a carvoaria do caminho da Índia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "OTT"
+      ],
+      "contain": [
+        "GBR"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "GBR"
+    ],
+    "targets": [
+      "PROV_ADEN"
+    ]
+  }
+]

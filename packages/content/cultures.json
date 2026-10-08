@@ -352,5 +352,605 @@
   "name": "Lapão",
   "group": "other",
   "color": "#b76464"
+ },
+ {
+  "id": "yankee",
+  "name": "Ianque",
+  "group": "american",
+  "color": "#5b7fa6"
+ },
+ {
+  "id": "afro_american",
+  "name": "Afro-americano",
+  "group": "american",
+  "color": "#7a5c3e"
+ },
+ {
+  "id": "french_canadian",
+  "name": "Franco-canadense",
+  "group": "latin",
+  "color": "#5a72c8"
+ },
+ {
+  "id": "mexican",
+  "name": "Mexicano",
+  "group": "latin",
+  "color": "#3f8f5a"
+ },
+ {
+  "id": "central_american",
+  "name": "Centro-americano",
+  "group": "latin",
+  "color": "#4aa07a"
+ },
+ {
+  "id": "mesoamerican",
+  "name": "Mesoamericano",
+  "group": "american",
+  "color": "#a07a3f"
+ },
+ {
+  "id": "colombian",
+  "name": "Neogranadino",
+  "group": "latin",
+  "color": "#c9b03a"
+ },
+ {
+  "id": "venezuelan",
+  "name": "Venezuelano",
+  "group": "latin",
+  "color": "#d0903a"
+ },
+ {
+  "id": "andean_creole",
+  "name": "Crioulo andino",
+  "group": "latin",
+  "color": "#b0573a"
+ },
+ {
+  "id": "quechua",
+  "name": "Quíchua",
+  "group": "american",
+  "color": "#8a4a2a"
+ },
+ {
+  "id": "chilean",
+  "name": "Chileno",
+  "group": "latin",
+  "color": "#a03a4a"
+ },
+ {
+  "id": "platine",
+  "name": "Platino",
+  "group": "latin",
+  "color": "#6ab0d8"
+ },
+ {
+  "id": "guarani",
+  "name": "Guarani",
+  "group": "american",
+  "color": "#5a9a3a"
+ },
+ {
+  "id": "brazilian",
+  "name": "Brasileiro",
+  "group": "latin",
+  "color": "#3aa04a"
+ },
+ {
+  "id": "afro_brazilian",
+  "name": "Afro-brasileiro",
+  "group": "american",
+  "color": "#6a5a2a"
+ },
+ {
+  "id": "afro_caribbean",
+  "name": "Afro-caribenho",
+  "group": "american",
+  "color": "#8a6a3a"
+ },
+ {
+  "id": "haitian",
+  "name": "Haitiano",
+  "group": "american",
+  "color": "#3a4aa0"
+ },
+ {
+  "id": "mapuche",
+  "name": "Mapuche",
+  "group": "american",
+  "color": "#7a3a2a"
+ },
+ {
+  "id": "comanche",
+  "name": "Comanche",
+  "group": "american",
+  "color": "#b0703a"
+ },
+ {
+  "id": "lakota",
+  "name": "Lakota",
+  "group": "american",
+  "color": "#9a5a3a"
+ },
+ {
+  "id": "north_american_native",
+  "name": "Nativo norte-americano",
+  "group": "american",
+  "color": "#8a6a4a"
+ },
+ {
+  "id": "amazonian",
+  "name": "Amazônico",
+  "group": "american",
+  "color": "#4a7a3a"
+ },
+ {
+  "id": "patagonian",
+  "name": "Patagônico",
+  "group": "american",
+  "color": "#9a8a6a"
+ },
+ {
+  "id": "inuit",
+  "name": "Inuíte",
+  "group": "american",
+  "color": "#a0b0c0"
+ },
+ {
+  "id": "hawaiian",
+  "name": "Havaiano",
+  "group": "oceanian",
+  "color": "#3ab0a0"
+ },
+ {
+  "id": "amhara",
+  "name": "Amárico",
+  "group": "african",
+  "color": "#a06a3a"
+ },
+ {
+  "id": "oromo",
+  "name": "Oromo",
+  "group": "african",
+  "color": "#8a7a3a"
+ },
+ {
+  "id": "somali",
+  "name": "Somali",
+  "group": "african",
+  "color": "#c0a060"
+ },
+ {
+  "id": "hausa",
+  "name": "Hauçá",
+  "group": "african",
+  "color": "#a08a4a"
+ },
+ {
+  "id": "fulani",
+  "name": "Fula",
+  "group": "african",
+  "color": "#b09a5a"
+ },
+ {
+  "id": "kanuri",
+  "name": "Canúri",
+  "group": "african",
+  "color": "#8a6a5a"
+ },
+ {
+  "id": "yoruba",
+  "name": "Iorubá",
+  "group": "african",
+  "color": "#6a4a8a"
+ },
+ {
+  "id": "igbo",
+  "name": "Ibo",
+  "group": "african",
+  "color": "#5a6a8a"
+ },
+ {
+  "id": "akan",
+  "name": "Acã",
+  "group": "african",
+  "color": "#c08a2a"
+ },
+ {
+  "id": "fon",
+  "name": "Fon",
+  "group": "african",
+  "color": "#9a4a4a"
+ },
+ {
+  "id": "mande",
+  "name": "Mandinga",
+  "group": "african",
+  "color": "#7a8a3a"
+ },
+ {
+  "id": "wolof",
+  "name": "Uolofe",
+  "group": "african",
+  "color": "#6a8a5a"
+ },
+ {
+  "id": "mossi",
+  "name": "Mossi",
+  "group": "african",
+  "color": "#8a5a3a"
+ },
+ {
+  "id": "tuareg",
+  "name": "Tuaregue",
+  "group": "african",
+  "color": "#c0b08a"
+ },
+ {
+  "id": "zulu",
+  "name": "Zulu",
+  "group": "african",
+  "color": "#5a3a2a"
+ },
+ {
+  "id": "xhosa",
+  "name": "Xhosa",
+  "group": "african",
+  "color": "#6a4a3a"
+ },
+ {
+  "id": "sotho",
+  "name": "Soto",
+  "group": "african",
+  "color": "#7a5a4a"
+ },
+ {
+  "id": "tswana",
+  "name": "Tsuana",
+  "group": "african",
+  "color": "#8a6a5a"
+ },
+ {
+  "id": "shona",
+  "name": "Xona",
+  "group": "african",
+  "color": "#6a5a3a"
+ },
+ {
+  "id": "ndebele",
+  "name": "Ndebele",
+  "group": "african",
+  "color": "#4a3a2a"
+ },
+ {
+  "id": "swahili",
+  "name": "Suaíli",
+  "group": "african",
+  "color": "#3a8a8a"
+ },
+ {
+  "id": "east_bantu",
+  "name": "Banto oriental",
+  "group": "african",
+  "color": "#5a7a5a"
+ },
+ {
+  "id": "kongo",
+  "name": "Congo",
+  "group": "african",
+  "color": "#4a6a4a"
+ },
+ {
+  "id": "central_bantu",
+  "name": "Banto centro-africano",
+  "group": "african",
+  "color": "#3a5a3a"
+ },
+ {
+  "id": "nilotic",
+  "name": "Nilótico",
+  "group": "african",
+  "color": "#6a3a3a"
+ },
+ {
+  "id": "malagasy",
+  "name": "Malgaxe",
+  "group": "african",
+  "color": "#8a3a6a"
+ },
+ {
+  "id": "afrikaner",
+  "name": "Africâner",
+  "group": "germanic",
+  "color": "#d0a050"
+ },
+ {
+  "id": "khoisan",
+  "name": "Coissã",
+  "group": "african",
+  "color": "#b09070"
+ },
+ {
+  "id": "nubian",
+  "name": "Núbio",
+  "group": "african",
+  "color": "#9a6a4a"
+ },
+ {
+  "id": "han",
+  "name": "Chinês han",
+  "group": "asian",
+  "color": "#c0392b"
+ },
+ {
+  "id": "manchu",
+  "name": "Manchu",
+  "group": "asian",
+  "color": "#d35400"
+ },
+ {
+  "id": "mongol",
+  "name": "Mongol",
+  "group": "asian",
+  "color": "#a0522d"
+ },
+ {
+  "id": "tibetan",
+  "name": "Tibetano",
+  "group": "asian",
+  "color": "#b8860b"
+ },
+ {
+  "id": "uyghur",
+  "name": "Uigur",
+  "group": "asian",
+  "color": "#6b8e23"
+ },
+ {
+  "id": "japanese",
+  "name": "Japonês",
+  "group": "asian",
+  "color": "#e05a5a"
+ },
+ {
+  "id": "korean",
+  "name": "Coreano",
+  "group": "asian",
+  "color": "#5a8ae0"
+ },
+ {
+  "id": "vietnamese",
+  "name": "Vietnamita",
+  "group": "asian",
+  "color": "#e0a03a"
+ },
+ {
+  "id": "khmer",
+  "name": "Khmer",
+  "group": "asian",
+  "color": "#a0703a"
+ },
+ {
+  "id": "lao",
+  "name": "Laosiano",
+  "group": "asian",
+  "color": "#c0a03a"
+ },
+ {
+  "id": "thai",
+  "name": "Tailandês",
+  "group": "asian",
+  "color": "#3a7ae0"
+ },
+ {
+  "id": "burmese",
+  "name": "Birmanês",
+  "group": "asian",
+  "color": "#7a3ae0"
+ },
+ {
+  "id": "malay",
+  "name": "Malaio",
+  "group": "asian",
+  "color": "#3aa07a"
+ },
+ {
+  "id": "javanese",
+  "name": "Javanês",
+  "group": "asian",
+  "color": "#2a8a5a"
+ },
+ {
+  "id": "balinese",
+  "name": "Balinês",
+  "group": "asian",
+  "color": "#c06a3a"
+ },
+ {
+  "id": "filipino",
+  "name": "Filipino",
+  "group": "asian",
+  "color": "#4a6ad0"
+ },
+ {
+  "id": "moro",
+  "name": "Moro",
+  "group": "asian",
+  "color": "#3a7a4a"
+ },
+ {
+  "id": "dayak",
+  "name": "Daiaque",
+  "group": "asian",
+  "color": "#5a8a3a"
+ },
+ {
+  "id": "papuan",
+  "name": "Papua",
+  "group": "oceanian",
+  "color": "#6a4a3a"
+ },
+ {
+  "id": "hindustani",
+  "name": "Hindustâni",
+  "group": "indian",
+  "color": "#e08a3a"
+ },
+ {
+  "id": "bengali",
+  "name": "Bengali",
+  "group": "indian",
+  "color": "#3ab07a"
+ },
+ {
+  "id": "marathi",
+  "name": "Marata",
+  "group": "indian",
+  "color": "#d0703a"
+ },
+ {
+  "id": "gujarati",
+  "name": "Guzerate",
+  "group": "indian",
+  "color": "#c0a04a"
+ },
+ {
+  "id": "rajasthani",
+  "name": "Rajastâni",
+  "group": "indian",
+  "color": "#c07a5a"
+ },
+ {
+  "id": "punjabi",
+  "name": "Panjabi",
+  "group": "indian",
+  "color": "#4a8ad0"
+ },
+ {
+  "id": "sindhi",
+  "name": "Sindi",
+  "group": "indian",
+  "color": "#4aa0b0"
+ },
+ {
+  "id": "pashtun",
+  "name": "Pastó",
+  "group": "asian",
+  "color": "#7a8a4a"
+ },
+ {
+  "id": "baloch",
+  "name": "Balúchi",
+  "group": "asian",
+  "color": "#9a8a5a"
+ },
+ {
+  "id": "tamil",
+  "name": "Tâmil",
+  "group": "indian",
+  "color": "#b03a5a"
+ },
+ {
+  "id": "telugu",
+  "name": "Telugo",
+  "group": "indian",
+  "color": "#a04a7a"
+ },
+ {
+  "id": "kannada",
+  "name": "Canarês",
+  "group": "indian",
+  "color": "#7a4aa0"
+ },
+ {
+  "id": "malayali",
+  "name": "Malaiala",
+  "group": "indian",
+  "color": "#3a8a6a"
+ },
+ {
+  "id": "oriya",
+  "name": "Oriá",
+  "group": "indian",
+  "color": "#c08a6a"
+ },
+ {
+  "id": "nepali",
+  "name": "Nepalês",
+  "group": "indian",
+  "color": "#a03a3a"
+ },
+ {
+  "id": "sinhalese",
+  "name": "Cingalês",
+  "group": "indian",
+  "color": "#c0a07a"
+ },
+ {
+  "id": "assamese",
+  "name": "Assamês",
+  "group": "indian",
+  "color": "#6a9a5a"
+ },
+ {
+  "id": "uzbek",
+  "name": "Usbeque",
+  "group": "asian",
+  "color": "#4a9a8a"
+ },
+ {
+  "id": "tajik",
+  "name": "Tajique",
+  "group": "asian",
+  "color": "#5a8a9a"
+ },
+ {
+  "id": "turkmen",
+  "name": "Turcomano",
+  "group": "asian",
+  "color": "#8a9a5a"
+ },
+ {
+  "id": "kyrgyz",
+  "name": "Quirguiz",
+  "group": "asian",
+  "color": "#7a6a9a"
+ },
+ {
+  "id": "siberian",
+  "name": "Siberiano nativo",
+  "group": "asian",
+  "color": "#7a9ab0"
+ },
+ {
+  "id": "aboriginal",
+  "name": "Aborígine",
+  "group": "oceanian",
+  "color": "#a05a2a"
+ },
+ {
+  "id": "maori",
+  "name": "Maori",
+  "group": "oceanian",
+  "color": "#4a3a5a"
+ },
+ {
+  "id": "polynesian",
+  "name": "Polinésio",
+  "group": "oceanian",
+  "color": "#2ab0c0"
+ },
+ {
+  "id": "melanesian",
+  "name": "Melanésio",
+  "group": "oceanian",
+  "color": "#4a6a7a"
+ },
+ {
+  "id": "micronesian",
+  "name": "Micronésio",
+  "group": "oceanian",
+  "color": "#3a9ab0"
  }
 ]

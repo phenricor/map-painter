@@ -63,13 +63,15 @@ describe('congresses', () => {
     const s = fresh('cg-guarantee-weak', 'PRU');
     s.meta.observer = true;
     const ctx = new Ctx(s);
-    s.diplomacy.guarantees = [{ id: 'gu_w', congress: 'cg_w', city: 'Viena', area: 'europe', parties: ['SAR', 'MOD'], bound: ['SAR', 'MOD'], guarantors: ['GBR', 'FRA', 'RUS', 'AUS', 'PRU'], until: s.meta.turn + 120 }];
+    // ten guarantees: each guarantor draws once per guarantee, so the count is a sample, not one coin
+    s.diplomacy.guarantees = Array.from({ length: 10 }, (_, i) => ({ id: `gu_w${i}`, congress: `cg_w${i}`, city: 'Viena', area: 'europe', parties: ['SAR', 'MOD'], bound: ['SAR', 'MOD'], guarantors: ['GBR', 'FRA', 'RUS', 'AUS', 'PRU'], until: s.meta.turn + 120 }));
     addCohesion(ctx, 'europe', -100);
     addCohesion(ctx, 'europe', 10);
     const before = cohesionOf(ctx, 'europe');
     declareWar(ctx, 'SAR', 'MOD', { kind: 'conquer', by: 'SAR', target: 'MOD' });
-    const g = s.diplomacy.guarantees[0];
-    expect(g.broken!.honored.length).toBeLessThan(g.broken!.refused.length + 1);
+    const honored = s.diplomacy.guarantees.reduce((t, g) => t + (g.broken?.honored.length ?? 0), 0);
+    const refused = s.diplomacy.guarantees.reduce((t, g) => t + (g.broken?.refused.length ?? 0), 0);
+    expect(honored).toBeLessThan(refused);
     expect(cohesionOf(ctx, 'europe')).toBeLessThan(before);
   });
 });

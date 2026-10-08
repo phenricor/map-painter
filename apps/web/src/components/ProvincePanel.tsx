@@ -75,6 +75,7 @@ export function ProvincePanel({ id }: { id: string }) {
         />
         <MeterRow label="Alfabetização" value={p.literacy} max={100} suffix="%" />
         <MeterRow label="Agitação" value={p.unrest} max={100} tone={p.unrest > 40 ? 'bad' : 'ink'} />
+        {p.coreInYears !== undefined && <p className="small">Colônia recente: vira núcleo em {p.coreInYears} anos.</p>}
       </div>
       {p.movements.length > 0 && (
         <ul className="plain small">
@@ -141,6 +142,36 @@ export function ProvincePanel({ id }: { id: string }) {
             </div>
           )}
         </>
+      ) : p.colony ? (
+        <div className="colony">
+          {p.colony.by ? (
+            <p className="small">
+              {p.colony.by.mine ? 'Nossa colônia' : `Colônia de ${p.colony.by.name}`} em curso: faltam {p.colony.by.months} meses.
+            </p>
+          ) : (
+            <p className="small">Terra nativa, sem Estado: pode ser colonizada.</p>
+          )}
+          {p.colony.by?.mine ? (
+            <button className="btn small ghost" onClick={() => g.act({ type: 'colony.abandon', province: p.id })}>
+              Abandonar a colônia
+            </button>
+          ) : (
+            !p.colony.by && (
+              <Tip
+                tip={
+                  <span className="bd">
+                    {p.colony.blocked ??
+                      `Custa ${n0(p.colony.cost)} e leva ${p.colony.months} meses${p.colony.tech ? ` (exige ${p.colony.tech})` : ''}. Os nativos resistem: ${p.colony.risk}% ao mês de revolta, que atrasa ou destrói a colônia. A colônia nova começa pobre e agitada; o núcleo vem só depois de 25 anos.`}
+                  </span>
+                }
+              >
+                <button className="btn small" disabled={!!p.colony.blocked} onClick={() => g.act({ type: 'colony.establish', province: p.id })}>
+                  Estabelecer colônia ({n0(p.colony.cost)})
+                </button>
+              </Tip>
+            )
+          )}
+        </div>
       ) : (
         <div className="row gap wrap">
           <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: p.owner })}>

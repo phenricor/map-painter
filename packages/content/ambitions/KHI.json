@@ -1,0 +1,220 @@
+[
+  {
+    "id": "KHI.historical.desert_fortress",
+    "state": "KHI",
+    "historical": true,
+    "weight": 1,
+    "title": "O oásis entre as areias",
+    "text": "Perovsky morreu de frio no deserto em 1839; Quiva ainda é livre. O cã deve dominar os turcomanos, aplacar os russos e manter o Karakum entre ele e o mundo.",
+    "themes": [
+      "independence",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "slaves",
+        "title": "Os cativos libertados",
+        "description": "O pretexto russo desaparece.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "KHI",
+            "RUS",
+            0
+          ],
+          [
+            "relations",
+            "KHI",
+            "GBR",
+            20
+          ]
+        ],
+        "requires": [],
+        "hint": "Shakespear levou os escravos russos a Orenburgo em 1840."
+      },
+      {
+        "id": "turkmen",
+        "title": "Os turcomanos submetidos",
+        "description": "Os oásis do sul obedecem ao cã.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "KHI",
+            "PROV_TASHAUZ_1_2"
+          ],
+          [
+            "owns",
+            "KHI",
+            "PROV_MARY"
+          ]
+        ],
+        "requires": [],
+        "hint": "Os yomud e os tekke só respeitam a força."
+      },
+      {
+        "id": "army",
+        "title": "A cavalaria do cã",
+        "description": "Um exército capaz de defender os canais.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.KHI.army.size"
+          ],
+          20
+        ],
+        "requires": [
+          "turkmen"
+        ],
+        "hint": "Os canais do Amu Darya são a vida do oásis."
+      },
+      {
+        "id": "free",
+        "title": "Quiva ainda livre",
+        "description": "O canato independente depois de 1873.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "KHI"
+          ],
+          [
+            "owns",
+            "KHI",
+            "PROV_KHIVA"
+          ],
+          [
+            "dateAfter",
+            "1874-01"
+          ]
+        ],
+        "requires": [
+          "army",
+          "slaves"
+        ],
+        "hint": "Kaufman virá por três lados de uma vez."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "RUS"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.35
+    },
+    "redLines": [
+      {
+        "description": "Nenhum russo em Quiva",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "RUS",
+            "PROV_KHIVA"
+          ]
+        ],
+        "against": [
+          "RUS"
+        ]
+      }
+    ],
+    "antagonists": [
+      "RUS",
+      "BUK"
+    ],
+    "targets": [
+      "PROV_TASHAUZ_1_2",
+      "PROV_TASHAUZ_2_2",
+      "PROV_MARY"
+    ]
+  },
+  {
+    "id": "KHI.alt.turkmen_hegemony",
+    "state": "KHI",
+    "historical": false,
+    "weight": 1,
+    "title": "Senhor dos turcomanos",
+    "text": "Merv, Ahal e o Balkan: os oásis turcomanos podem ser de Quiva, e com eles o caminho para a Pérsia e o Cáspio.",
+    "themes": [
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O grande exército",
+        "description": "Cavaleiros uzbeques e turcomanos.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.KHI.army.size"
+          ],
+          25
+        ],
+        "requires": [],
+        "hint": "Comprar a lealdade dos chefes yomud."
+      },
+      {
+        "id": "merv",
+        "title": "Merv",
+        "description": "O grande oásis do sul.",
+        "condition": [
+          "owns",
+          "KHI",
+          "PROV_MARY"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os tekke de Merv derrotaram persas e quivanos."
+      },
+      {
+        "id": "ahal",
+        "title": "Ahal e o Cáspio",
+        "description": "Do Amu Darya ao mar.",
+        "condition": [
+          "ownsAll",
+          "KHI",
+          [
+            "PROV_MARY",
+            "PROV_AHAL_1_3",
+            "PROV_BALKAN_1_3"
+          ]
+        ],
+        "requires": [
+          "merv"
+        ],
+        "hint": "Geok Tepe é uma fortaleza formidável."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "PER",
+        "BUK"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "PER",
+      "BUK"
+    ],
+    "targets": [
+      "PROV_MARY",
+      "PROV_AHAL_1_3",
+      "PROV_AHAL_2_3",
+      "PROV_BALKAN_1_3"
+    ]
+  }
+]

@@ -1,0 +1,45 @@
+{
+  "id": "XBR",
+  "name": "Terras nativas (Brasil e Guianas)",
+  "adjective": "nativo",
+  "color": "#b8ab8f",
+  "tier": "insurgent",
+  "government": "confederation",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "amazonian",
+  "acceptedCultures": [],
+  "stateReligion": "animist",
+  "tolerance": 50,
+  "ruler": "CHAR_NATIVE_XBR",
+  "taxLevel": "low",
+  "tariffLevel": "low",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 0,
+  "army": {
+    "size": 5,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.0,
+  "industry": 0,
+  "tech": {
+    "industry": 0.2,
+    "military": 0.3,
+    "naval": 0.0,
+    "admin": 0.1
+  },
+  "reforms": {},
+  "flags": {
+    "native": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false,
+  "notes": "Terras sem Estado: colonizáveis (docs/11 § 9)."
+}

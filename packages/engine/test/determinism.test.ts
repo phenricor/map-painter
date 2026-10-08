@@ -56,7 +56,7 @@ describe('save / load', () => {
     expect(hashState(loaded)).toBe(hashState(direct));
   });
 
-  it('a v0 save migrates (v0→v1→v2) and opens', () => {
+  it('a v0 save migrates (v0→v1→v2→v3) and opens', () => {
     const s = fresh('migrate');
     const old = JSON.parse(JSON.stringify(s)) as Record<string, unknown>;
     delete old.audiences;
@@ -65,7 +65,7 @@ describe('save / load', () => {
     const loaded = deserialize({ format: 'map-painter-save', version: 0, state: old });
     expect(loaded.audiences).toEqual({ used: {}, yearlyDelta: {}, lastTurn: {}, sOffsets: {} });
     expect(loaded.memory).toEqual({ notes: [], seq: 0 });
-    expect(loaded.meta.version).toBe(2);
+    expect(loaded.meta.version).toBe(3);
     expect(() => deserialize(null)).toThrow();
     expect(() => deserialize({})).toThrow();
   });

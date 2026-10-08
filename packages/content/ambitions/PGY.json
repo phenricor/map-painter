@@ -1,0 +1,279 @@
+[
+  {
+    "id": "PGY.historical.lopez_paraguay",
+    "state": "PGY",
+    "historical": true,
+    "weight": 1,
+    "title": "O Paraguai dos López",
+    "text": "O Paraguai deixou o isolamento do Doutor Francia para ser a potência do interior do Prata: arsenal, ferrovia, um grande exército — e voz própria no equilíbrio regional.",
+    "themes": [
+      "independence",
+      "industrialization",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "opening",
+        "title": "O rio aberto",
+        "description": "O fim do isolamento de Francia.",
+        "condition": [
+          "not",
+          [
+            "flag",
+            "PGY",
+            "isolated"
+          ]
+        ],
+        "requires": [],
+        "hint": "Carlos Antonio López quer comércio e reconhecimento."
+      },
+      {
+        "id": "arsenal",
+        "title": "O arsenal de Assunção",
+        "description": "Fundição de Ybycuí, arsenal e a primeira ferrovia.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "PGY",
+            2
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_ASUNCION.infrastructure"
+            ],
+            2
+          ]
+        ],
+        "requires": [
+          "opening"
+        ],
+        "hint": "Engenheiros britânicos contratados por Solano López."
+      },
+      {
+        "id": "great_army",
+        "title": "O grande exército",
+        "description": "O maior exército da América do Sul.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.PGY.army.size"
+            ],
+            40
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.PGY.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [
+          "arsenal"
+        ],
+        "hint": "A fortaleza de Humaitá guarda o rio."
+      },
+      {
+        "id": "balance",
+        "title": "O equilíbrio do Prata",
+        "description": "O Uruguai livre e amigo de Assunção.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "URU"
+          ],
+          [
+            "relations",
+            "PGY",
+            "URU",
+            40
+          ]
+        ],
+        "requires": [
+          "great_army"
+        ],
+        "hint": "Os blancos de Montevidéu são os aliados naturais."
+      },
+      {
+        "id": "survive",
+        "title": "Sobreviver à Tríplice Aliança",
+        "description": "O Paraguai íntegro depois da tormenta.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "PGY"
+          ],
+          [
+            "ownsAll",
+            "PGY",
+            [
+              "PROV_ASUNCION",
+              "PROV_ITAPUA",
+              "PROV_MISIONES",
+              "PROV_CONCEPCION"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1871-01"
+          ]
+        ],
+        "requires": [
+          "great_army"
+        ],
+        "hint": "Nunca enfrentar Brasil e Argentina juntos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "URU"
+      ],
+      "contain": [
+        "BRA",
+        "ARG"
+      ],
+      "expand": 0.3,
+      "industrialize": 0.6,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [
+      {
+        "description": "Nenhum brasileiro em Assunção",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "BRA",
+            "PROV_ASUNCION"
+          ]
+        ],
+        "against": [
+          "BRA",
+          "ARG"
+        ]
+      }
+    ],
+    "antagonists": [
+      "BRA",
+      "ARG"
+    ],
+    "targets": [
+      "PROV_CORRIENTES",
+      "PROV_MATO_GROSSO_DO_SUL_1_5"
+    ]
+  },
+  {
+    "id": "PGY.alt.closed_republic",
+    "state": "PGY",
+    "historical": false,
+    "weight": 1,
+    "title": "A república fechada",
+    "text": "O Doutor Francia mostrou que o Paraguai não precisa de ninguém. Fechado, autossuficiente e em paz, o país escapa das guerras e das dívidas dos vizinhos.",
+    "themes": [
+      "neutrality",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "closed",
+        "title": "As fronteiras fechadas",
+        "description": "O isolamento mantido.",
+        "condition": [
+          "and",
+          [
+            "flag",
+            "PGY",
+            "isolated"
+          ],
+          [
+            "dateAfter",
+            "1850-01"
+          ]
+        ],
+        "requires": [],
+        "hint": "Comércio só pelo posto de Itapúa."
+      },
+      {
+        "id": "self_sufficient",
+        "title": "Autossuficiência",
+        "description": "Estâncias da pátria e ordem interna.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "PGY",
+            30
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.PGY.army.size"
+            ],
+            15
+          ]
+        ],
+        "requires": [
+          "closed"
+        ],
+        "hint": "As terras do Estado alimentam o exército."
+      },
+      {
+        "id": "untouched",
+        "title": "Intocado",
+        "description": "Nenhuma guerra atinge o Paraguai.",
+        "condition": [
+          "and",
+          [
+            "atPeace",
+            "PGY"
+          ],
+          [
+            "independent",
+            "PGY"
+          ],
+          [
+            "owns",
+            "PGY",
+            "PROV_ASUNCION"
+          ],
+          [
+            "dateAfter",
+            "1875-01"
+          ]
+        ],
+        "requires": [
+          "self_sufficient"
+        ],
+        "hint": "Não dar pretexto ao Rio nem a Buenos Aires."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "BRA",
+        "ARG"
+      ],
+      "expand": 0.0,
+      "industrialize": 0.2,
+      "reform": 0.05,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [
+      "BRA",
+      "ARG"
+    ],
+    "targets": []
+  }
+]

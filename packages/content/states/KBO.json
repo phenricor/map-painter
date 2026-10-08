@@ -1,0 +1,42 @@
+{
+  "id": "KBO",
+  "name": "Bornu",
+  "adjective": "bornuano",
+  "color": "#8a6a5a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "kanuri",
+  "acceptedCultures": [],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_UMAR_IBN_MUHAMMAD_AL_AMIN",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 5,
+  "legitimacy": 50,
+  "prestige": 6,
+  "army": {
+    "size": 15,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.2,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

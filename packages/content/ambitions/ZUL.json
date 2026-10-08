@@ -1,0 +1,211 @@
+[
+  {
+    "id": "ZUL.historical.zulu_kingdom",
+    "state": "ZUL",
+    "historical": true,
+    "weight": 1,
+    "title": "O Reino Zulu",
+    "text": "Shaka fez dos zulus uma nação; Dingane perdeu para os boêres em Blood River. Mpande e Cetshwayo devem manter o reino diante dos boêres e de Natal.",
+    "themes": [
+      "independence",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "mpande",
+        "title": "Mpande no trono",
+        "description": "O reino pacificado depois de Dingane.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "ZUL",
+            15
+          ],
+          [
+            "owns",
+            "ZUL",
+            "PROV_ULUNDI"
+          ],
+          [
+            "independent",
+            "ZUL"
+          ]
+        ],
+        "requires": [],
+        "hint": "Mpande venceu Dingane com ajuda boêr; o preço foi alto."
+      },
+      {
+        "id": "frontier",
+        "title": "A fronteira do Tugela",
+        "description": "Paz com Natal.",
+        "condition": [
+          "or",
+          [
+            "treaty",
+            "ZUL",
+            "GBR",
+            "non_aggression"
+          ],
+          [
+            "relations",
+            "ZUL",
+            "GBR",
+            30
+          ]
+        ],
+        "requires": [
+          "mpande"
+        ],
+        "hint": "Shepstone é o intermediário de Natal."
+      },
+      {
+        "id": "amabutho",
+        "title": "Os amabutho de Cetshwayo",
+        "description": "Os regimentos reconstituídos.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.ZUL.army.size"
+          ],
+          35
+        ],
+        "requires": [
+          "mpande"
+        ],
+        "hint": "O casamento dos guerreiros depende da permissão do rei."
+      },
+      {
+        "id": "isandlwana",
+        "title": "Depois de Isandlwana",
+        "description": "O reino sobrevive a 1879.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "ZUL"
+          ],
+          [
+            "owns",
+            "ZUL",
+            "PROV_ULUNDI"
+          ],
+          [
+            "dateAfter",
+            "1879-08"
+          ]
+        ],
+        "requires": [
+          "frontier",
+          "amabutho"
+        ],
+        "hint": "Uma vitória não basta; é preciso paz antes de Ulundi."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "GBR"
+      ],
+      "expand": 0.1,
+      "industrialize": 0.0,
+      "reform": 0.05,
+      "riskTolerance": 0.45
+    },
+    "redLines": [
+      {
+        "description": "Nenhum casaca-vermelha em Ulundi",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "GBR",
+            "PROV_ULUNDI"
+          ]
+        ],
+        "against": [
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "GBR"
+    ],
+    "targets": []
+  },
+  {
+    "id": "ZUL.alt.mfecane",
+    "state": "ZUL",
+    "historical": false,
+    "weight": 1,
+    "title": "O novo Mfecane",
+    "text": "Os impis de Shaka dominaram do Pongola ao Kei. A suazilândia e o Transvaal oriental podem voltar a pagar tributo ao rei zulu.",
+    "themes": [
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "impis",
+        "title": "Os impis",
+        "description": "Os regimentos prontos para a guerra.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.ZUL.army.size"
+          ],
+          40
+        ],
+        "requires": [],
+        "hint": "Os guerreiros esperam a \"lavagem das lanças\"."
+      },
+      {
+        "id": "swazi",
+        "title": "Os suázis",
+        "description": "As montanhas do norte submetidas.",
+        "condition": [
+          "owns",
+          "ZUL",
+          "PROV_MPUMALANGA"
+        ],
+        "requires": [
+          "impis"
+        ],
+        "hint": "Os suázis pedirão ajuda aos boêres."
+      },
+      {
+        "id": "delagoa",
+        "title": "A baía de Lourenço Marques",
+        "description": "Um porto para o reino.",
+        "condition": [
+          "owns",
+          "ZUL",
+          "PROV_MAPUTO"
+        ],
+        "requires": [
+          "swazi"
+        ],
+        "hint": "Os portugueses guarnecem mal a baía."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "POR"
+      ],
+      "expand": 0.6,
+      "industrialize": 0.0,
+      "reform": 0.0,
+      "riskTolerance": 0.6
+    },
+    "redLines": [],
+    "antagonists": [
+      "POR"
+    ],
+    "targets": [
+      "PROV_MPUMALANGA",
+      "PROV_MAPUTO"
+    ]
+  }
+]

@@ -1,0 +1,42 @@
+{
+  "id": "CHL",
+  "name": "Chile",
+  "adjective": "chileno",
+  "color": "#a03a4a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "chilean",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JOSE_JOAQUIN_PRIETO",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 35,
+  "legitimacy": 50,
+  "prestige": 12,
+  "army": {
+    "size": 5,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 8,
+    "quality": 45,
+    "steam": false
+  },
+  "literacy": 0.15,
+  "industry": 0.8,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.6,
+    "naval": 0.6,
+    "admin": 0.6
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

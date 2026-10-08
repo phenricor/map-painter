@@ -1,0 +1,234 @@
+[
+  {
+    "id": "HYD.historical.salar_jung",
+    "state": "HYD",
+    "historical": true,
+    "weight": 1,
+    "title": "O Estado do Nizam",
+    "text": "Hyderabad é o maior e mais rico principado da Índia. Com Salar Jung, o Nizam pode sanear as finanças, recuperar o Berar e ser o aliado mais fiel — e mais respeitado — da Coroa.",
+    "themes": [
+      "dynastic",
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "finances",
+        "title": "As finanças saneadas",
+        "description": "Fim das dívidas com os banqueiros e o contingente.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "HYD",
+            20
+          ],
+          [
+            "vassalOf",
+            "HYD",
+            "GBR"
+          ]
+        ],
+        "requires": [],
+        "hint": "As dívidas do Contingente custaram o Berar em 1853."
+      },
+      {
+        "id": "loyal_1857",
+        "title": "O aliado fiel",
+        "description": "Hyderabad firme em 1857.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "HYD",
+            "PROV_HYDERABAD_DECCAN"
+          ],
+          [
+            "vassalOf",
+            "HYD",
+            "GBR"
+          ],
+          [
+            "dateAfter",
+            "1859-01"
+          ]
+        ],
+        "requires": [
+          "finances"
+        ],
+        "hint": "Salar Jung segura a cidade enquanto o norte arde."
+      },
+      {
+        "id": "railway",
+        "title": "A ferrovia do Nizam",
+        "description": "Hyderabad ligada a Bombaim.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_HYDERABAD_DECCAN.infrastructure"
+            ],
+            3
+          ],
+          [
+            "industryTotal",
+            "HYD",
+            3
+          ]
+        ],
+        "requires": [
+          "finances"
+        ],
+        "hint": "A Nizam's Guaranteed State Railway abre em 1874."
+      },
+      {
+        "id": "modern_deccan",
+        "title": "O Decão moderno",
+        "description": "Escolas, indústria e um Estado respeitado.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "HYD",
+            "public_education",
+            1
+          ],
+          [
+            "industryTotal",
+            "HYD",
+            4
+          ],
+          [
+            "dateAfter",
+            "1880-01"
+          ]
+        ],
+        "requires": [
+          "railway",
+          "loyal_1857"
+        ],
+        "hint": "A Osmania virá depois; primeiro, escolas em urdu."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.05,
+      "industrialize": 0.55,
+      "reform": 0.5,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": [
+      "PROV_MAHARASHTRA_1_4"
+    ]
+  },
+  {
+    "id": "HYD.alt.asaf_jahi",
+    "state": "HYD",
+    "historical": false,
+    "weight": 1,
+    "title": "Asaf Jah soberano",
+    "text": "Os Asaf Jahi governavam o Decão antes de a Companhia existir como potência. O Nizam é um soberano, não um pensionista — e pode voltar a sê-lo.",
+    "themes": [
+      "independence",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército do Nizam",
+        "description": "Tropas regulares e os árabes de Hyderabad.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.HYD.army.size"
+            ],
+            45
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.HYD.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [],
+        "hint": "Mercenários árabes e rohilas abundam na cidade."
+      },
+      {
+        "id": "friends",
+        "title": "Amigos fora da Índia",
+        "description": "Paris ou Constantinopla ouvem o Nizam.",
+        "condition": [
+          "or",
+          [
+            "relations",
+            "HYD",
+            "FRA",
+            30
+          ],
+          [
+            "relations",
+            "HYD",
+            "OTT",
+            40
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Raymond e os franceses treinaram o exército no século passado."
+      },
+      {
+        "id": "sovereign",
+        "title": "O Decão soberano",
+        "description": "Hyderabad independente.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "HYD"
+          ],
+          [
+            "owns",
+            "HYD",
+            "PROV_HYDERABAD_DECCAN"
+          ]
+        ],
+        "requires": [
+          "friends"
+        ],
+        "hint": "Só numa crise geral da Companhia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "FRA",
+        "OTT"
+      ],
+      "contain": [
+        "EIC"
+      ],
+      "expand": 0.2,
+      "industrialize": 0.2,
+      "reform": 0.1,
+      "riskTolerance": 0.5
+    },
+    "redLines": [],
+    "antagonists": [
+      "EIC"
+    ],
+    "targets": []
+  }
+]

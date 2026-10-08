@@ -1,0 +1,243 @@
+[
+  {
+    "id": "HAW.historical.ua_mau",
+    "state": "HAW",
+    "historical": true,
+    "weight": 1,
+    "title": "Ua Mau ke Ea",
+    "text": "\"A vida da terra perpetua-se na retidão.\" O Reino do Havaí é uma monarquia constitucional cristã e letrada; deve ser reconhecido como igual pelas potências — e nunca anexado.",
+    "themes": [
+      "independence",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "recognition",
+        "title": "A Declaração Anglo-Francesa",
+        "description": "Londres e Paris garantem a independência do reino.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "HAW",
+            "GBR",
+            30
+          ],
+          [
+            "relations",
+            "HAW",
+            "FRA",
+            30
+          ]
+        ],
+        "requires": [],
+        "hint": "Paulet ocupou Honolulu em 1843; o almirante Thomas devolveu o reino."
+      },
+      {
+        "id": "schools",
+        "title": "O reino letrado",
+        "description": "Escolas em havaiano e a imprensa do reino.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "HAW",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "HAW",
+            0.4
+          ]
+        ],
+        "requires": [],
+        "hint": "Os missionários ensinaram o povo a ler em uma geração."
+      },
+      {
+        "id": "reciprocity",
+        "title": "O Tratado de Reciprocidade",
+        "description": "Açúcar livre de tarifas nos Estados Unidos.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "HAW",
+            "USA",
+            50
+          ],
+          [
+            "dateAfter",
+            "1875-01"
+          ]
+        ],
+        "requires": [
+          "recognition"
+        ],
+        "hint": "Pearl Harbor é o preço que Washington pedirá."
+      },
+      {
+        "id": "sovereign",
+        "title": "O reino soberano",
+        "description": "O Havaí independente na virada do século.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "HAW"
+          ],
+          [
+            "owns",
+            "HAW",
+            "PROV_HONOLULU"
+          ],
+          [
+            "dateAfter",
+            "1898-01"
+          ]
+        ],
+        "requires": [
+          "reciprocity",
+          "schools"
+        ],
+        "hint": "Os plantadores querem a anexação; a rainha precisa do povo e das potências."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [
+        "USA"
+      ],
+      "expand": 0.0,
+      "industrialize": 0.3,
+      "reform": 0.6,
+      "riskTolerance": 0.1
+    },
+    "redLines": [
+      {
+        "description": "Nenhum fuzileiro estrangeiro no Iolani",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "USA",
+            "PROV_HONOLULU"
+          ]
+        ],
+        "against": [
+          "USA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "USA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "HAW.alt.polynesian_league",
+    "state": "HAW",
+    "historical": false,
+    "weight": 1,
+    "title": "A Confederação Polinésia",
+    "text": "Kalākaua sonha com uma liga dos reinos polinésios sob a coroa havaiana, antes que as potências dividam o Pacífico entre si.",
+    "themes": [
+      "unification",
+      "naval",
+      "colonial"
+    ],
+    "milestones": [
+      {
+        "id": "fleet",
+        "title": "O Kaimiloa",
+        "description": "Uma pequena marinha real.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.HAW.navy.ships"
+          ],
+          3
+        ],
+        "requires": [],
+        "hint": "Um vapor armado basta para impressionar Apia."
+      },
+      {
+        "id": "prestige",
+        "title": "A volta ao mundo do rei",
+        "description": "Kalākaua visita os soberanos da Ásia e da Europa.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.HAW.prestige"
+          ],
+          15
+        ],
+        "requires": [],
+        "hint": "O rei foi o primeiro monarca a circum-navegar o globo."
+      },
+      {
+        "id": "samoa",
+        "title": "A aliança samoana",
+        "description": "Samoa entra na confederação.",
+        "condition": [
+          "owns",
+          "HAW",
+          "PROV_PALAULI"
+        ],
+        "requires": [
+          "fleet",
+          "prestige"
+        ],
+        "hint": "Alemães, britânicos e americanos disputam Samoa."
+      },
+      {
+        "id": "confederation",
+        "title": "A Confederação do Pacífico",
+        "description": "Samoa e o Taiti com o Havaí.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "HAW",
+            "PROV_PALAULI"
+          ],
+          [
+            "owns",
+            "HAW",
+            "PROV_TAHITI"
+          ]
+        ],
+        "requires": [
+          "samoa"
+        ],
+        "hint": "A França dificilmente cederá o Taiti."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "USA",
+        "FRA"
+      ],
+      "expand": 0.4,
+      "industrialize": 0.2,
+      "reform": 0.3,
+      "riskTolerance": 0.4
+    },
+    "redLines": [],
+    "antagonists": [
+      "USA"
+    ],
+    "targets": [
+      "PROV_PALAULI",
+      "PROV_TAHITI"
+    ]
+  }
+]

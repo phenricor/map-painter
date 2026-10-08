@@ -1,0 +1,249 @@
+[
+  {
+    "id": "CHL.historical.pacific_hegemony",
+    "state": "CHL",
+    "historical": true,
+    "weight": 1,
+    "title": "A hegemonia do Pacífico",
+    "text": "A república de Portales é a mais ordenada da América espanhola. Com uma esquadra superior, o Chile há de dominar o Pacífico sul, do salitre ao Estreito de Magalhães.",
+    "themes": [
+      "naval",
+      "expansion",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "fleet",
+        "title": "A esquadra do Pacífico",
+        "description": "Uma frota superior à peruana.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.CHL.navy.ships"
+            ],
+            12
+          ],
+          [
+            "gt",
+            [
+              "get",
+              "state.CHL.navy.ships"
+            ],
+            [
+              "get",
+              "state.PEU.navy.ships"
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Os blindados Cochrane e Blanco Encalada."
+      },
+      {
+        "id": "magellan",
+        "title": "O Forte Bulnes",
+        "description": "O Estreito de Magalhães é chileno.",
+        "condition": [
+          "owns",
+          "CHL",
+          "PROV_MAGALLANES_Y_ANTARTICA_CHILENA"
+        ],
+        "requires": [
+          "fleet"
+        ],
+        "hint": "A escuna Ancud chega antes dos franceses."
+      },
+      {
+        "id": "araucania",
+        "title": "A ocupação da Araucanía",
+        "description": "A fronteira do Bío-Bío deixa de existir.",
+        "condition": [
+          "owns",
+          "CHL",
+          "PROV_ARAUCANIA"
+        ],
+        "requires": [],
+        "hint": "Fortes, colonos alemães e paciência."
+      },
+      {
+        "id": "nitrate",
+        "title": "A guerra do salitre",
+        "description": "O deserto do salitre e Tacna sob o Chile.",
+        "condition": [
+          "ownsAll",
+          "CHL",
+          [
+            "PROV_TARAPACA",
+            "PROV_ANTOFAGASTA_1_2",
+            "PROV_ANTOFAGASTA_2_2",
+            "PROV_TACNA"
+          ]
+        ],
+        "requires": [
+          "fleet",
+          "araucania"
+        ],
+        "hint": "O imposto boliviano sobre o salitre seria o pretexto."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "PEU",
+        "BOL"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.4,
+      "reform": 0.35,
+      "riskTolerance": 0.45
+    },
+    "redLines": [
+      {
+        "description": "O salitre é chileno",
+        "condition": [
+          "owns",
+          "CHL",
+          "PROV_ANTOFAGASTA_1_2"
+        ],
+        "against": [
+          "BOL",
+          "PEU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PEU",
+      "BOL",
+      "MAP"
+    ],
+    "targets": [
+      "PROV_ARAUCANIA",
+      "PROV_MAGALLANES_Y_ANTARTICA_CHILENA",
+      "PROV_AISEN_DEL_GENERAL_CARLOS_IBANEZ_DEL_CAMPO",
+      "PROV_TACNA"
+    ]
+  },
+  {
+    "id": "CHL.alt.model_republic",
+    "state": "CHL",
+    "historical": false,
+    "weight": 1,
+    "title": "A república modelo",
+    "text": "A ordem portaliana pode ser mais que mão de ferro: escolas, imprensa e indústria farão do Chile a Inglaterra da América do Sul.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "order",
+        "title": "A ordem portaliana",
+        "description": "Estabilidade e governos constitucionais.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "CHL",
+            35
+          ],
+          [
+            "government",
+            "CHL",
+            "republic"
+          ]
+        ],
+        "requires": [],
+        "hint": "Bulnes e Montt governam por dez anos cada."
+      },
+      {
+        "id": "schools",
+        "title": "As escolas de Bello e Sarmiento",
+        "description": "Universidade do Chile e escolas normais.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "CHL",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "CHL",
+            0.25
+          ]
+        ],
+        "requires": [
+          "order"
+        ],
+        "hint": "Andrés Bello redige o código civil."
+      },
+      {
+        "id": "liberal",
+        "title": "A república liberal",
+        "description": "Imprensa livre e tolerância religiosa.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "CHL",
+            "press_freedom",
+            1
+          ],
+          [
+            "reform",
+            "CHL",
+            "religious_tolerance",
+            1
+          ]
+        ],
+        "requires": [
+          "schools"
+        ],
+        "hint": "As leis laicas dividirão os conservadores."
+      },
+      {
+        "id": "industry",
+        "title": "Cobre e trilhos",
+        "description": "Ferrovias de Valparaíso e indústria do cobre.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "CHL",
+            3
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_SANTIAGO_CHILE.infrastructure"
+            ],
+            3
+          ]
+        ],
+        "requires": [
+          "order"
+        ],
+        "hint": "Wheelwright e Meiggs constroem a ferrovia de Valparaíso."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.1,
+      "industrialize": 0.7,
+      "reform": 0.7,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

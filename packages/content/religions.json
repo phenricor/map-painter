@@ -46,5 +46,53 @@
   "name": "Outras",
   "color": "#8a8a7a",
   "group": "other"
+ },
+ {
+  "id": "hindu",
+  "name": "Hindu",
+  "color": "#e07a2a",
+  "group": "other"
+ },
+ {
+  "id": "sikh",
+  "name": "Sikh",
+  "color": "#2a6ae0",
+  "group": "other"
+ },
+ {
+  "id": "mahayana",
+  "name": "Budista maaiana",
+  "color": "#e0c02a",
+  "group": "other"
+ },
+ {
+  "id": "theravada",
+  "name": "Budista teravada",
+  "color": "#d0a020",
+  "group": "other"
+ },
+ {
+  "id": "confucian",
+  "name": "Confucionista",
+  "color": "#c04a2a",
+  "group": "other"
+ },
+ {
+  "id": "shinto",
+  "name": "Xintoísta",
+  "color": "#e04a6a",
+  "group": "other"
+ },
+ {
+  "id": "animist",
+  "name": "Animista",
+  "color": "#6a8a4a",
+  "group": "other"
+ },
+ {
+  "id": "coptic",
+  "name": "Ortodoxa etíope",
+  "color": "#8a3a7a",
+  "group": "christian"
  }
 ]

@@ -1,0 +1,42 @@
+{
+  "id": "MAL",
+  "name": "Sultanatos Malaios",
+  "adjective": "malaio",
+  "color": "#3aa07a",
+  "tier": "minor",
+  "government": "confederation",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "malay",
+  "acceptedCultures": [],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_SULTAO_ALI_DE_JOHOR",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 3,
+  "army": {
+    "size": 6,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 3,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.3,
+    "naval": 0.3,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

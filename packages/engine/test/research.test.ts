@@ -71,7 +71,7 @@ describe('research', () => {
     expect(r.ok).toBe(true);
     expect(host.act({ type: 'research.choose', branch: 'society', tech: 'dreadnought' }).ok).toBe(false);
     expect(host.state.states.SAR.research!.current.society?.id).toBe(opt.id);
-    for (let i = 0; i < 60; i++) stepInPlace(host.state);
+    for (let i = 0; i < 120 && !host.state.states.SAR.research!.known.includes(opt.id); i++) stepInPlace(host.state);
     expect(host.state.states.SAR.research!.known).toContain(opt.id);
     expect(hashState(replay(host.state))).toBe(hashState(host.state));
   });

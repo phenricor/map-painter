@@ -1,0 +1,44 @@
+{
+  "id": "MEX",
+  "name": "México",
+  "adjective": "mexicano",
+  "color": "#3f8f5a",
+  "tier": "secondary",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "mexican",
+  "acceptedCultures": [
+    "mesoamerican"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_ANASTASIO_BUSTAMANTE",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -20,
+  "legitimacy": 50,
+  "prestige": 20,
+  "army": {
+    "size": 40,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 8,
+    "quality": 30,
+    "steam": false
+  },
+  "literacy": 0.15,
+  "industry": 4,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.6,
+    "naval": 0.5,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 30,
+  "playable": true
+}

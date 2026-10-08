@@ -109,6 +109,18 @@ export function regionShare(ctx: Ctx, id: StateId, region: string): number {
   return mine / total;
 }
 
+/** share of each region's provinces that is still native land */
+function nativeShares(ctx: Ctx): Map<string, number> {
+  const n = new Map<string, number>();
+  const all = new Map<string, number>();
+  for (const pid in ctx.s.provinces) {
+    const r = regionOf(ctx, pid);
+    all.set(r, (all.get(r) ?? 0) + 1);
+    if (ctx.s.states[ctx.s.provinces[pid].owner]?.flags.native !== undefined) n.set(r, (n.get(r) ?? 0) + 1);
+  }
+  return new Map([...n].map(([r, k]) => [r, k / (all.get(r) ?? 1)]));
+}
+
 /** declare an interest: costs prestige, matures in `matureMonths` (docs/11 § 5.1). Returns an error text or null. */
 export function declareInterest(ctx: Ctx, id: StateId, region: string): string | null {
   const st = ctx.s.states[id];
@@ -172,8 +184,45 @@ export function interestsYearly(ctx: Ctx): void {
     const def = amb ? ctx.content.ambitions.find((a) => a.id === amb.id) : undefined;
     for (const p of def?.targets ?? []) add(regionOf(ctx, ctx.resolveProvince(p)), 3);
     for (const x of [...(st.strategy?.contain ?? []), ...(st.strategy?.align ?? [])]) if (ctx.exists(x)) for (const r of regionsHeld(ctx, x)) add(r, 2);
-    if (st.tier === 'great_power' && st.navy.ships >= 30) for (const c of ctx.content.regions) if (c.exterior) add(c.id, 0.5);
+    // native lands to colonize (docs/11 § 9.2): the more of the region is still stateless, the stronger the pull
+    if (st.tier === 'great_power' && st.navy.ships >= 30) for (const [r, share] of nativeShares(ctx)) add(r, 1 + 2 * share);
     const best = [...score.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
     if (best && best[1] >= 2) declareInterest(ctx, id, best[0]);
+  }
+}
+
+/**
+ * Yearly balance of power outside Europe (docs/11 § 12, W-A5): a state that has grown to more than a quarter of a
+ * region (10 points or more above its first-year share) draws the containment of the strongest great power with interest there, unless that power already protects it or is
+ * its ally. Containment feeds the AI's war and play choices; it is how a Brazil that swallows South America meets
+ * resistance.
+ */
+export function containmentYearly(ctx: Ctx): void {
+  const gps = ctx.liveStates().filter((g) => ctx.s.states[g].tier === 'great_power');
+  if (!gps.length) return;
+  const europe = new Set(ctx.content.regions.filter((r) => (r.area ?? 'europe') === 'europe').map((r) => r.id));
+  for (const id of ctx.liveStates()) {
+    const X = ctx.s.states[id];
+    if (X.tier === 'great_power' || X.tier === 'insurgent' || X.flags.rebel || X.flags.native !== undefined) continue;
+    if (europe.has(regionOf(ctx, X.capital))) continue;
+    // only growth counts: the share each state held the first year is remembered
+    const big = [...regionsHeld(ctx, id)].filter((r) => {
+      const share = regionShare(ctx, id, r);
+      const key = `hold0:${id}:${r}`;
+      if (ctx.s.worldFlags[key] === undefined) ctx.s.worldFlags[key] = Math.round(share * 100) / 100;
+      return share > 0.25 && share - Number(ctx.s.worldFlags[key]) >= 0.1;
+    });
+    if (!big.length) continue;
+    if (gps.some((g) => X.sphereOf === g || X.overlord === g || (ctx.s.states[g].strategy?.contain ?? []).includes(id))) continue;
+    const allies = new Set(ctx.allies(id));
+    const g = gps
+      .filter((x) => !allies.has(x) && !(ctx.isPlayer(x) && !ctx.s.meta.autopilot) && big.some((r) => interestsOf(ctx, x).has(r)))
+      .sort((a, b) => ctx.s.states[b].prestige - ctx.s.states[a].prestige || (a < b ? -1 : 1))[0];
+    if (!g) continue;
+    const G = ctx.s.states[g];
+    if (!G.strategy) continue;
+    G.strategy.contain = [...G.strategy.contain, id].slice(-6);
+    ctx.addRelation(g, id, -10);
+    ctx.chronicle('news', [g, id], `${G.name} passa a ver em ${X.name} uma ameaça ao equilíbrio de ${regionName(ctx, big[0])}.`, { region: big[0] }, 1);
   }
 }

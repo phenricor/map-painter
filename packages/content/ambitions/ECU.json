@@ -1,0 +1,233 @@
+[
+  {
+    "id": "ECU.historical.catholic_nation",
+    "state": "ECU",
+    "historical": true,
+    "weight": 1,
+    "title": "A nação católica de García Moreno",
+    "text": "O Equador é dividido entre a serra conservadora e o porto liberal. Só a fé e um Estado forte podem uni-lo: escolas, estradas e a Concordata.",
+    "themes": [
+      "religion",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "unity",
+        "title": "Quito e Guayaquil",
+        "description": "A serra e a costa sob um só governo.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "ECU",
+            [
+              "PROV_QUITO",
+              "PROV_GUAYAS"
+            ]
+          ],
+          [
+            "stability",
+            "ECU",
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Em 1859 o país teve quatro governos ao mesmo tempo."
+      },
+      {
+        "id": "concordat",
+        "title": "A Concordata",
+        "description": "A Igreja como pilar do Estado.",
+        "condition": [
+          "and",
+          [
+            "stateReligion",
+            "ECU",
+            "catholic"
+          ],
+          [
+            "relations",
+            "ECU",
+            "PAP",
+            50
+          ]
+        ],
+        "requires": [
+          "unity"
+        ],
+        "hint": "Pio IX vê no Equador um modelo."
+      },
+      {
+        "id": "schools",
+        "title": "A Politécnica",
+        "description": "Escolas, colégios jesuítas e a Escola Politécnica.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "ECU",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "ECU",
+            0.15
+          ]
+        ],
+        "requires": [
+          "concordat"
+        ],
+        "hint": "Professores alemães para a Politécnica de Quito."
+      },
+      {
+        "id": "road",
+        "title": "A estrada de García Moreno",
+        "description": "Quito ligada a Guayaquil.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_QUITO.infrastructure"
+            ],
+            3
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_GUAYAS.infrastructure"
+            ],
+            3
+          ]
+        ],
+        "requires": [
+          "unity"
+        ],
+        "hint": "Depois da estrada, a ferrovia transandina."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "PAP",
+        "FRA"
+      ],
+      "contain": [
+        "PEU"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.4,
+      "reform": 0.5,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Guayaquil não será peruana",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "PEU",
+            "PROV_GUAYAS"
+          ]
+        ],
+        "against": [
+          "PEU"
+        ]
+      }
+    ],
+    "antagonists": [
+      "PEU",
+      "NGR"
+    ],
+    "targets": []
+  },
+  {
+    "id": "ECU.alt.amazon",
+    "state": "ECU",
+    "historical": false,
+    "weight": 1,
+    "title": "O Equador amazônico",
+    "text": "Orellana partiu de Quito para descobrir o Amazonas. As terras de Maynas, até o Marañón, são equatorianas por direito.",
+    "themes": [
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Um exército de fronteira",
+        "description": "Tropas para a selva e a costa.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.ECU.army.size"
+          ],
+          10
+        ],
+        "requires": [],
+        "hint": "O Peru tem mais homens e mais navios."
+      },
+      {
+        "id": "colombian_friend",
+        "title": "Amizade em Bogotá",
+        "description": "Nova Granada não atacará pelas costas.",
+        "condition": [
+          "relations",
+          "ECU",
+          "NGR",
+          40
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os dois herdeiros da Grã-Colômbia têm o mesmo rival."
+      },
+      {
+        "id": "maynas",
+        "title": "Maynas",
+        "description": "O Marañón equatoriano.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "ECU",
+            "PROV_LORETO_1_5"
+          ],
+          [
+            "owns",
+            "ECU",
+            "PROV_AMAZONAS"
+          ]
+        ],
+        "requires": [
+          "colombian_friend"
+        ],
+        "hint": "O Peru ocupa os rios com missões e lanchas a vapor."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "NGR"
+      ],
+      "contain": [
+        "PEU"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.15,
+      "reform": 0.15,
+      "riskTolerance": 0.5
+    },
+    "redLines": [],
+    "antagonists": [
+      "PEU"
+    ],
+    "targets": [
+      "PROV_LORETO_1_5",
+      "PROV_AMAZONAS",
+      "PROV_PIURA"
+    ]
+  }
+]

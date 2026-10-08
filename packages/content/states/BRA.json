@@ -1,0 +1,45 @@
+{
+  "id": "BRA",
+  "name": "Império do Brasil",
+  "adjective": "brasileiro",
+  "color": "#3aa04a",
+  "tier": "secondary",
+  "government": "constitutional_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "brazilian",
+  "acceptedCultures": [
+    "afro_brazilian"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_PEDRO_II",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 20,
+  "army": {
+    "size": 20,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 25,
+    "quality": 45,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 3,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.6,
+    "naval": 0.6,
+    "admin": 0.6
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Farroupilha no Sul, Balaiada no Maranhão: a Regência em crise."
+}

@@ -1,0 +1,44 @@
+{
+  "id": "SOM",
+  "name": "Clãs Somalis",
+  "adjective": "somali",
+  "color": "#c0a060",
+  "tier": "minor",
+  "government": "confederation",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "somali",
+  "acceptedCultures": [],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_SULTAO_DE_GELEDI",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 4,
+  "army": {
+    "size": 8,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 2,
+    "quality": 20,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.2,
+    "military": 0.3,
+    "naval": 0.1,
+    "admin": 0.2
+  },
+  "reforms": {},
+  "flags": {
+    "tribal": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false
+}

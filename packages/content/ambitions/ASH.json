@@ -1,0 +1,214 @@
+[
+  {
+    "id": "ASH.historical.asanteman",
+    "state": "ASH",
+    "historical": true,
+    "weight": 1,
+    "title": "Asanteman",
+    "text": "O reino Axânti é o mais poderoso da Costa do Ouro. Precisa de acesso ao mar para o comércio e de um exército que mantenha os fantes e os britânicos à distância.",
+    "themes": [
+      "independence",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército do asantehene",
+        "description": "Mosquetes e disciplina.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.ASH.army.size"
+          ],
+          30
+        ],
+        "requires": [],
+        "hint": "A pólvora vem da costa."
+      },
+      {
+        "id": "coast",
+        "title": "A estrada para o mar",
+        "description": "Comércio direto com os europeus.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "ASH",
+            "PROV_CAPE_COAST"
+          ],
+          [
+            "relations",
+            "ASH",
+            "NLD",
+            40
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os holandeses de Elmina pagam renda a Kumasi."
+      },
+      {
+        "id": "north",
+        "title": "O norte tributário",
+        "description": "Gonja e Dagomba pagam tributo.",
+        "condition": [
+          "owns",
+          "ASH",
+          "PROV_NORTHERN"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Escravos e nozes de cola do norte."
+      },
+      {
+        "id": "golden_stool",
+        "title": "O Tamborete de Ouro",
+        "description": "Kumasi livre na era da partilha.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "ASH"
+          ],
+          [
+            "owns",
+            "ASH",
+            "PROV_KUMASI"
+          ],
+          [
+            "dateAfter",
+            "1901-01"
+          ]
+        ],
+        "requires": [
+          "coast"
+        ],
+        "hint": "Wolseley queimou Kumasi em 1874; a próxima guerra deve ser evitada ou vencida."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "NLD"
+      ],
+      "contain": [
+        "GBR"
+      ],
+      "expand": 0.3,
+      "industrialize": 0.05,
+      "reform": 0.1,
+      "riskTolerance": 0.45
+    },
+    "redLines": [
+      {
+        "description": "Nenhum soldado britânico em Kumasi",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "GBR",
+            "PROV_KUMASI"
+          ]
+        ],
+        "against": [
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "GBR"
+    ],
+    "targets": [
+      "PROV_CAPE_COAST",
+      "PROV_NORTHERN",
+      "PROV_VOLTA"
+    ]
+  },
+  {
+    "id": "ASH.alt.modern_asante",
+    "state": "ASH",
+    "historical": false,
+    "weight": 1,
+    "title": "Asante moderno",
+    "text": "O asantehene pode tratar com Londres como um soberano: embaixadas, escolas de missionários, comércio de ouro e cacau — sem entregar o reino.",
+    "themes": [
+      "reform",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "embassy",
+        "title": "A embaixada a Londres",
+        "description": "Relações diretas com a Rainha.",
+        "condition": [
+          "relations",
+          "ASH",
+          "GBR",
+          40
+        ],
+        "requires": [],
+        "hint": "Os enviados de Prempeh foram a Londres em 1895."
+      },
+      {
+        "id": "schools",
+        "title": "Escolas em Kumasi",
+        "description": "Missões e escolas aceitas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "ASH",
+            "public_education",
+            1
+          ],
+          [
+            "avgLiteracy",
+            "ASH",
+            0.05
+          ]
+        ],
+        "requires": [
+          "embassy"
+        ],
+        "hint": "Os basileenses já ensinam em twi."
+      },
+      {
+        "id": "trade",
+        "title": "Ouro e cacau",
+        "description": "Um reino estável e próspero.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "ASH",
+            1
+          ],
+          [
+            "stability",
+            "ASH",
+            25
+          ]
+        ],
+        "requires": [
+          "embassy"
+        ],
+        "hint": "O cacau chegará de Fernando Pó."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.4,
+      "reform": 0.5,
+      "riskTolerance": 0.15
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

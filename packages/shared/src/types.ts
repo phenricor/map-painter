@@ -296,6 +296,8 @@ export interface Province {
   centroid: [number, number];
   /** month counter for sieges/occupation; engine bookkeeping */
   occupiedSince?: number;
+  /** turn the province was colonized: the colonizer gets the core after coreYears (docs/11 § 9.2) */
+  colonizedAt?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -837,6 +839,17 @@ export interface ExteriorState {
   colonies: Record<ColonyId, Colony>;
   powers: Record<string, ExternalPower>;
   scramble: boolean;
+  /** colonies being established on native lands (docs/11 § 9.2) */
+  colonizations?: Colonization[];
+}
+
+/** a colony being established on a native province (docs/11 § 9.2) */
+export interface Colonization {
+  state: StateId;
+  province: ProvinceId;
+  start: number;
+  until: number;
+  cost: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1062,6 +1075,8 @@ export type PlayerAction =
   | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy' }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
+  | { type: 'colony.establish'; province: ProvinceId }
+  | { type: 'colony.abandon'; province: ProvinceId }
   | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
   | { type: 'director.retcon'; requestId: string; narration: string; proposal?: unknown }
   | {

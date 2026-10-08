@@ -1,0 +1,236 @@
+[
+  {
+    "id": "HBC.historical.rupert_land",
+    "state": "HBC",
+    "historical": true,
+    "weight": 1,
+    "title": "A Terra de Rupert",
+    "text": "Por dois séculos, a Companhia governou o comércio de peles do Ártico às Montanhas Rochosas. O monopólio deve sobreviver aos colonos, aos métis e aos americanos.",
+    "themes": [
+      "colonial",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "fur_trade",
+        "title": "As rotas dos voyageurs",
+        "description": "Os postos de Rupert mantidos em ordem.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "HBC",
+            [
+              "PROV_FORT_GARRY",
+              "PROV_MANITOBA_1_4",
+              "PROV_SASKATCHEWAN_1_4"
+            ]
+          ],
+          [
+            "stability",
+            "HBC",
+            10
+          ]
+        ],
+        "requires": [],
+        "hint": "Sir George Simpson governa a Companhia como um império."
+      },
+      {
+        "id": "columbia",
+        "title": "O Departamento do Colúmbia",
+        "description": "Fort Vancouver e o Oregon britânico.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "HBC",
+            "PROV_WASHINGTON_2"
+          ],
+          [
+            "owns",
+            "HBC",
+            "PROV_OREGON_1_2"
+          ]
+        ],
+        "requires": [],
+        "hint": "McLoughlin ajuda os colonos americanos — talvez demais."
+      },
+      {
+        "id": "red_river",
+        "title": "A colônia do Rio Vermelho",
+        "description": "Os métis em paz com a Companhia.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "HBC",
+            "PROV_FORT_GARRY"
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "HBC",
+              "separatist",
+              40
+            ]
+          ]
+        ],
+        "requires": [
+          "fur_trade"
+        ],
+        "hint": "Os métis querem comerciar livremente."
+      },
+      {
+        "id": "charter",
+        "title": "A carta mantida",
+        "description": "A Terra de Rupert intacta sob a Companhia.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "HBC",
+            [
+              "PROV_FORT_GARRY",
+              "PROV_BRITISH_COLUMBIA_1_5",
+              "PROV_YUKON_1_3",
+              "PROV_ALBERTA_1_4"
+            ]
+          ],
+          [
+            "vassalOf",
+            "HBC",
+            "GBR"
+          ],
+          [
+            "dateAfter",
+            "1860-01"
+          ]
+        ],
+        "requires": [
+          "red_river"
+        ],
+        "hint": "O Parlamento discute se a carta de 1670 ainda vale."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "USA"
+      ],
+      "expand": 0.15,
+      "industrialize": 0.1,
+      "reform": 0.05,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Nenhum americano no Rio Vermelho",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "USA",
+            "PROV_FORT_GARRY"
+          ]
+        ],
+        "against": [
+          "USA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "USA"
+    ],
+    "targets": [
+      "PROV_OREGON_1_2",
+      "PROV_WASHINGTON_2"
+    ]
+  },
+  {
+    "id": "HBC.alt.pacific_coast",
+    "state": "HBC",
+    "historical": false,
+    "weight": 1,
+    "title": "O Oregon britânico",
+    "text": "O Colúmbia é britânico desde que a Companhia chegou. Com a Ilha de Vancouver e o Oregon, o Império terá um porto no Pacífico norte antes dos americanos.",
+    "themes": [
+      "expansion",
+      "colonial",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "ships",
+        "title": "Os navios da Companhia",
+        "description": "Vapores e chalupas na costa do Pacífico.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.HBC.navy.ships"
+          ],
+          4
+        ],
+        "requires": [],
+        "hint": "O Beaver foi o primeiro vapor do Pacífico norte."
+      },
+      {
+        "id": "fort_vancouver",
+        "title": "Fort Vancouver",
+        "description": "O baixo Colúmbia sob a Companhia.",
+        "condition": [
+          "owns",
+          "HBC",
+          "PROV_WASHINGTON_2"
+        ],
+        "requires": [
+          "ships"
+        ],
+        "hint": "Chegar antes da trilha do Oregon."
+      },
+      {
+        "id": "oregon",
+        "title": "Todo o Oregon",
+        "description": "Do paralelo 42 ao Alasca.",
+        "condition": [
+          "ownsAll",
+          "HBC",
+          [
+            "PROV_WASHINGTON_2",
+            "PROV_OREGON_1_2",
+            "PROV_IDAHO"
+          ]
+        ],
+        "requires": [
+          "fort_vancouver"
+        ],
+        "hint": "Londres terá de escolher entre o Oregon e a paz com Washington."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "USA"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.1,
+      "reform": 0.05,
+      "riskTolerance": 0.45
+    },
+    "redLines": [],
+    "antagonists": [
+      "USA"
+    ],
+    "targets": [
+      "PROV_WASHINGTON_2",
+      "PROV_OREGON_1_2",
+      "PROV_OREGON_2_2",
+      "PROV_IDAHO"
+    ]
+  }
+]

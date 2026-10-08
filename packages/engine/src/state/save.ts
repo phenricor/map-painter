@@ -28,7 +28,81 @@ const MIGRATIONS: Record<number, Migration> = {
     memory: (s as { memory?: unknown }).memory ?? { notes: [], seq: 0 },
     meta: { ...(s.meta as object), version: 2 },
   }),
+  // 2 → 3: the world map (docs/11 § 9.3)
+  2: (s) => toWorld(s as unknown as GameState) as unknown as Record<string, unknown>,
 };
+
+/**
+ * A Europe-only save (≤ 0.1.7) enters the world map: the game's Europe is kept as it is; the rest of the world comes
+ * from a fresh 1840 start with the same seed (its states, rulers, colonies on the map, natives). Provinces the new
+ * map no longer has are dropped (their owners keep a capital); the abstract Exterior ends, its colonies now being
+ * provinces of their 1840 owners.
+ */
+function toWorld(old: GameState): GameState {
+  const fresh = createInitialState({
+    seed: old.meta.seed,
+    playerState: old.meta.log0Player ?? old.meta.playerState,
+    settings: old.meta.createSettings,
+    observer: old.meta.observer,
+    gameName: old.meta.gameName,
+  });
+  const s = old;
+  // provinces: geometry-derived fields from the new map; drop the ones it no longer has; add the rest of the world
+  for (const pid of Object.keys(s.provinces)) {
+    const f = fresh.provinces[pid];
+    if (!f) {
+      delete s.provinces[pid];
+      continue;
+    }
+    const p = s.provinces[pid];
+    p.seaZone = f.seaZone;
+    p.port = f.port;
+    p.area = f.area;
+    p.centroid = f.centroid;
+  }
+  const newStates = new Set(Object.keys(fresh.states).filter((id) => !s.states[id]));
+  for (const pid of Object.keys(fresh.provinces)) if (!s.provinces[pid]) s.provinces[pid] = fresh.provinces[pid];
+  // provinces whose 1840 owner is a state the save does not have any more go to their fresh owner only if new
+  for (const pid of Object.keys(s.provinces)) {
+    const p = s.provinces[pid];
+    if (!s.states[p.owner] && !newStates.has(p.owner)) {
+      p.owner = fresh.provinces[pid].owner;
+      p.controller = p.owner;
+    }
+  }
+  for (const id of newStates) {
+    s.states[id] = fresh.states[id];
+    if (fresh.ambitions.ai[id]) s.ambitions.ai[id] = fresh.ambitions.ai[id];
+    const o = fresh.states[id].overlord;
+    if (o && s.states[o] && !s.states[o].vassals.includes(id)) s.states[o].vassals.push(id);
+  }
+  for (const cid of Object.keys(fresh.characters)) if (!s.characters[cid]) s.characters[cid] = fresh.characters[cid];
+  for (const mid of Object.keys(fresh.movements)) if (!s.movements[mid] && newStates.has(fresh.movements[mid].state)) s.movements[mid] = fresh.movements[mid];
+  for (const [k, v] of Object.entries(fresh.diplomacy.relations)) if (s.diplomacy.relations[k] === undefined && k.split(':').some((x) => newStates.has(x))) s.diplomacy.relations[k] = v;
+  s.diplomacy.treaties.push(...fresh.diplomacy.treaties.filter((t) => t.members.some((m) => newStates.has(m)) && t.members.every((m) => s.states[m])));
+  s.diplomacy.concert.areas = { ...(fresh.diplomacy.concert.areas ?? {}), ...(s.diplomacy.concert.areas ?? {}) };
+  // the abstract Exterior ends
+  s.exterior = { colonies: {}, powers: {}, scramble: s.exterior?.scramble ?? false, colonizations: [] };
+  for (const id of Object.keys(s.states)) s.states[id].colonies = [];
+  // every live state still owns a capital (the most populous province it has left)
+  const owned = new Map<string, string[]>();
+  for (const pid of Object.keys(s.provinces).sort()) {
+    const o = s.provinces[pid].owner;
+    if (!owned.has(o)) owned.set(o, []);
+    owned.get(o)!.push(pid);
+  }
+  for (const id of Object.keys(s.states)) {
+    const st = s.states[id];
+    st.investments = st.investments.filter((i) => s.provinces[i.province]);
+    if (st.offers) st.offers = st.offers.filter((o) => o.provinces.every((pid) => s.provinces[pid]));
+    const mine = owned.get(id) ?? [];
+    if (s.provinces[st.capital]?.owner === id || !mine.length) continue;
+    st.capital = mine.slice().sort((a, b) => s.provinces[b].population - s.provinces[a].population || (a < b ? -1 : 1))[0];
+    s.provinces[st.capital].capitalOf = id;
+  }
+  s.meta = { ...s.meta, version: 3 };
+  return s;
+}
 
 export function serialize(state: GameState): SaveFile {
   return { format: 'map-painter-save', version: SAVE_VERSION, state };

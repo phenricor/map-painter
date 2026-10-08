@@ -1,0 +1,44 @@
+{
+  "id": "BOL",
+  "name": "Bolívia",
+  "adjective": "boliviano",
+  "color": "#a04a3a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "andean_creole",
+  "acceptedCultures": [
+    "quechua"
+  ],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JOSE_MIGUEL_DE_VELASCO",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -20,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 6,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.08,
+  "industry": 0.5,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.5,
+    "naval": 0.2,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

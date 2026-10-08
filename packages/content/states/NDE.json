@@ -1,0 +1,46 @@
+{
+  "id": "NDE",
+  "name": "Matabelelândia",
+  "adjective": "ndebele",
+  "color": "#4a3a2a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "ndebele",
+  "acceptedCultures": [
+    "shona"
+  ],
+  "stateReligion": "animist",
+  "tolerance": 30,
+  "ruler": "CHAR_MZILIKAZI",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 10,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 15,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.0,
+  "industry": 0,
+  "tech": {
+    "industry": 0.2,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.2
+  },
+  "reforms": {},
+  "flags": {
+    "tribal": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false
+}

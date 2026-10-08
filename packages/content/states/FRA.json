@@ -89,12 +89,7 @@
       "radicalism": 50
     }
   ],
-  "colonies": [
-    "COL_FRA_ANTILLES",
-    "COL_FRA_SENEGAL",
-    "COL_FRA_REUNION",
-    "COL_FRA_GUIANA"
-  ],
+  "colonies": [],
   "debtMonths": 4,
   "playable": true,
   "notes": "Litoral argelino francês; interior com Abd el-Kader (ALG). Soult acumula a presidência do Conselho e os Negócios Estrangeiros."

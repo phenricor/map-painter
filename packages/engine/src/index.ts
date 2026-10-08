@@ -42,3 +42,4 @@ export * from './systems/plays';
 export * from './systems/research';
 export * from './systems/naval';
 export * from './systems/capital';
+export * from './systems/colonize';

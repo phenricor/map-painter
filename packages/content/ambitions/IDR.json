@@ -1,0 +1,181 @@
+[
+  {
+    "id": "IDR.historical.holkar_dynasty",
+    "state": "IDR",
+    "historical": true,
+    "weight": 1,
+    "title": "A casa de Holkar",
+    "text": "Indore é a cidade de Ahilyabai. Os Holkar sobrevivem servindo bem ao povo e mantendo a palavra com a Coroa: algodão, comércio e uma capital próspera.",
+    "themes": [
+      "dynastic",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "protection",
+        "title": "O trono protegido",
+        "description": "Paz com a Companhia.",
+        "condition": [
+          "and",
+          [
+            "vassalOf",
+            "IDR",
+            "GBR"
+          ],
+          [
+            "stability",
+            "IDR",
+            15
+          ]
+        ],
+        "requires": [],
+        "hint": "Tukoji Rao II é jovem; a regência precisa de cuidado."
+      },
+      {
+        "id": "loyal_1857",
+        "title": "Firmes em 1857",
+        "description": "Indore passa pela revolta com a dinastia intacta.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "IDR",
+            "PROV_INDORE"
+          ],
+          [
+            "vassalOf",
+            "IDR",
+            "GBR"
+          ],
+          [
+            "dateAfter",
+            "1859-01"
+          ]
+        ],
+        "requires": [
+          "protection"
+        ],
+        "hint": "As tropas de Indore atacarão o residente; o marajá deve conter o dano."
+      },
+      {
+        "id": "mills",
+        "title": "As fiações de Indore",
+        "description": "Algodão de Malwa tecido em casa.",
+        "condition": [
+          "and",
+          [
+            "industryTotal",
+            "IDR",
+            2
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_INDORE.infrastructure"
+            ],
+            3
+          ]
+        ],
+        "requires": [
+          "protection"
+        ],
+        "hint": "A Holkar State Railway liga Indore à linha principal."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.6,
+      "reform": 0.4,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  },
+  {
+    "id": "IDR.alt.lord_of_malwa",
+    "state": "IDR",
+    "historical": false,
+    "weight": 1,
+    "title": "Senhor do Malwa",
+    "text": "Holkar e Scindia dividiram o Malwa por um século. Uma só casa pode dominar o planalto — e essa casa deve ser a de Indore.",
+    "themes": [
+      "expansion",
+      "hegemony"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Os cavaleiros de Holkar",
+        "description": "Um exército capaz de enfrentar Gwalior.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.IDR.army.size"
+          ],
+          20
+        ],
+        "requires": [],
+        "hint": "A Companhia proíbe guerras privadas entre os príncipes."
+      },
+      {
+        "id": "ujjain",
+        "title": "Ujjain",
+        "description": "A cidade sagrada do Malwa.",
+        "condition": [
+          "owns",
+          "IDR",
+          "PROV_MADHYA_PRADESH_2_4"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Aproveitar uma regência fraca em Gwalior."
+      },
+      {
+        "id": "malwa",
+        "title": "Todo o Malwa",
+        "description": "O planalto unido sob Indore.",
+        "condition": [
+          "ownsAll",
+          "IDR",
+          [
+            "PROV_MADHYA_PRADESH_2_4",
+            "PROV_MADHYA_PRADESH_3_4",
+            "PROV_MADHYA_PRADESH_4_4"
+          ]
+        ],
+        "requires": [
+          "ujjain"
+        ],
+        "hint": "Sem a bênção britânica, só numa crise geral."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "GWA"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.2,
+      "reform": 0.1,
+      "riskTolerance": 0.5
+    },
+    "redLines": [],
+    "antagonists": [
+      "GWA"
+    ],
+    "targets": [
+      "PROV_MADHYA_PRADESH_2_4",
+      "PROV_MADHYA_PRADESH_3_4",
+      "PROV_MADHYA_PRADESH_4_4",
+      "PROV_GWALIOR"
+    ]
+  }
+]

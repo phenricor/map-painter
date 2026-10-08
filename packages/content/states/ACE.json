@@ -1,0 +1,42 @@
+{
+  "id": "ACE",
+  "name": "Sultanato de Achém",
+  "adjective": "achém",
+  "color": "#3a7a5a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "clerical",
+  "primaryCulture": "malay",
+  "acceptedCultures": [],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_ALAUDDIN_IBRAHIM_MANSUR_SYAH",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 10,
+  "legitimacy": 50,
+  "prestige": 4,
+  "army": {
+    "size": 10,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 6,
+    "quality": 25,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.2,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.4,
+    "naval": 0.3,
+    "admin": 0.3
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

@@ -1,0 +1,50 @@
+{
+  "id": "CHN",
+  "name": "Império Qing",
+  "adjective": "chinês",
+  "color": "#c0392b",
+  "tier": "secondary",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "han",
+  "acceptedCultures": [
+    "manchu",
+    "mongol",
+    "tibetan",
+    "uyghur"
+  ],
+  "stateReligion": "confucian",
+  "tolerance": 30,
+  "ruler": "CHAR_DAOGUANG",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 40,
+  "army": {
+    "size": 800,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 40,
+    "quality": 15,
+    "steam": false
+  },
+  "literacy": 0.2,
+  "industry": 8,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.45,
+    "naval": 0.3,
+    "admin": 0.7
+  },
+  "reforms": {},
+  "flags": {
+    "isolated": 0
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Guerra do Ópio em gestação; o Cantão é o único porto aberto."
+}

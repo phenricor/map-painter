@@ -198,7 +198,7 @@ export type NationDef = z.infer<typeof NationDefSchema>;
 export const CultureDefSchema = z.object({
   id: z.string().regex(/^[a-z_]+$/),
   name: z.string(),
-  group: z.enum(['germanic', 'latin', 'slavic', 'other']),
+  group: z.enum(['germanic', 'latin', 'slavic', 'american', 'asian', 'indian', 'african', 'oceanian', 'other']),
   color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
 });
 export const ReligionDefSchema = z.object({

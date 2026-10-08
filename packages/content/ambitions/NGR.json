@@ -1,0 +1,255 @@
+[
+  {
+    "id": "NGR.historical.liberal_republic",
+    "state": "NGR",
+    "historical": true,
+    "weight": 1,
+    "title": "A república liberal",
+    "text": "Os liberais de Bogotá querem uma nação de cidadãos: sem escravos, com imprensa livre e Igreja separada do Estado. E com o istmo do Panamá como ponte entre os oceanos.",
+    "themes": [
+      "reform",
+      "industrialization"
+    ],
+    "milestones": [
+      {
+        "id": "abolition",
+        "title": "A abolição de 1851",
+        "description": "O fim da escravidão.",
+        "condition": [
+          "reform",
+          "NGR",
+          "serfdom_abolition",
+          1
+        ],
+        "requires": [],
+        "hint": "Os senhores do Cauca ameaçam rebelião."
+      },
+      {
+        "id": "rionegro",
+        "title": "A Constituição de Rionegro",
+        "description": "Imprensa livre e tolerância religiosa.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "NGR",
+            "press_freedom",
+            1
+          ],
+          [
+            "reform",
+            "NGR",
+            "religious_tolerance",
+            1
+          ]
+        ],
+        "requires": [
+          "abolition"
+        ],
+        "hint": "Mosquera expulsa os jesuítas; os conservadores pegam em armas."
+      },
+      {
+        "id": "panama_railroad",
+        "title": "A ferrovia do Panamá",
+        "description": "Trilhos de oceano a oceano.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "province.PROV_PANAMA.infrastructure"
+          ],
+          3
+        ],
+        "requires": [],
+        "hint": "A corrida do ouro da Califórnia paga a obra."
+      },
+      {
+        "id": "isthmus_kept",
+        "title": "O istmo colombiano",
+        "description": "O Panamá segue parte da nação.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "NGR",
+            "PROV_PANAMA"
+          ],
+          [
+            "independent",
+            "NGR"
+          ],
+          [
+            "dateAfter",
+            "1904-01"
+          ]
+        ],
+        "requires": [
+          "panama_railroad"
+        ],
+        "hint": "Nunca deixar Washington negociar o canal com os panamenhos."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR",
+        "FRA"
+      ],
+      "contain": [
+        "USA"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.45,
+      "reform": 0.7,
+      "riskTolerance": 0.25
+    },
+    "redLines": [
+      {
+        "description": "Nenhum fuzileiro estrangeiro no istmo",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "controls",
+              "USA",
+              "PROV_PANAMA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "GBR",
+              "PROV_PANAMA"
+            ]
+          ]
+        ],
+        "against": [
+          "USA",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "USA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "NGR.alt.gran_colombia",
+    "state": "NGR",
+    "historical": false,
+    "weight": 1,
+    "title": "A Grã-Colômbia restaurada",
+    "text": "Bolívar morreu vendo sua obra partir-se em três. Bogotá, Caracas e Quito juntas seriam a maior nação da América do Sul hispânica.",
+    "themes": [
+      "unification",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército libertador",
+        "description": "Forças capazes de cruzar os Andes.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.NGR.army.size"
+          ],
+          20
+        ],
+        "requires": [],
+        "hint": "Os caudilhos de Caracas e Quito resistirão."
+      },
+      {
+        "id": "caracas",
+        "title": "Caracas",
+        "description": "A Venezuela volta à união.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "NGR",
+            "PROV_CARACAS"
+          ],
+          [
+            "vassalOf",
+            "VEN",
+            "NGR"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os federalistas venezuelanos podem preferir Bogotá a Páez."
+      },
+      {
+        "id": "quito",
+        "title": "Quito",
+        "description": "O Equador volta à união.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "NGR",
+            "PROV_QUITO"
+          ],
+          [
+            "vassalOf",
+            "ECU",
+            "NGR"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "O Distrito do Sul sempre foi bolivariano."
+      },
+      {
+        "id": "gran_colombia",
+        "title": "A Grã-Colômbia",
+        "description": "Os três Estados reunidos sob Bogotá.",
+        "condition": [
+          "ownsAll",
+          "NGR",
+          [
+            "PROV_BOGOTA",
+            "PROV_CARACAS",
+            "PROV_QUITO",
+            "PROV_GUAYAS"
+          ]
+        ],
+        "requires": [
+          "caracas",
+          "quito"
+        ],
+        "hint": "Londres e Washington preferem repúblicas pequenas."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "VEN",
+        "ECU"
+      ],
+      "expand": 0.65,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.55
+    },
+    "redLines": [],
+    "antagonists": [
+      "VEN",
+      "ECU"
+    ],
+    "targets": [
+      "PROV_CARACAS",
+      "PROV_QUITO",
+      "PROV_GUAYAS",
+      "PROV_ZULIA"
+    ]
+  }
+]

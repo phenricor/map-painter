@@ -56,6 +56,10 @@ export interface RegionDef {
   area?: string;
   /** tropical: armies from elsewhere suffer attrition until quinine and tropical medicine (docs/11 § 6.3) */
   tropical?: boolean;
+  /** equatorial: colonizing needs tropical medicine (docs/11 § 9.2) */
+  equatorial?: boolean;
+  /** state id holding the region's stateless native lands */
+  native?: string;
   rules: { countries: string[]; latMin?: number; latMax?: number; lonMin?: number; lonMax?: number }[];
 }
 

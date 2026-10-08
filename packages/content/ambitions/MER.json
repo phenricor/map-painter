@@ -1,0 +1,285 @@
+[
+  {
+    "id": "MER.historical.merina_kingdom",
+    "state": "MER",
+    "historical": true,
+    "weight": 1,
+    "title": "O Reino de Madagascar",
+    "text": "Os reis merina de Antananarivo querem uma só ilha sob uma só coroa. Fechada por Ranavalona, aberta por Radama II, a monarquia precisa de um exército moderno para não virar colônia francesa.",
+    "themes": [
+      "unification",
+      "independence",
+      "reform"
+    ],
+    "milestones": [
+      {
+        "id": "one_island",
+        "title": "Uma ilha, um reino",
+        "description": "Os sakalavas e os betsimisarakas submetidos.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "MER",
+            [
+              "PROV_ANTANANARIVO",
+              "PROV_BOENY",
+              "PROV_MENABE",
+              "PROV_ATSIMO_ANDREFANA",
+              "PROV_ATSINANANA"
+            ]
+          ],
+          [
+            "not",
+            [
+              "movementStrength",
+              "MER",
+              "separatist",
+              40
+            ]
+          ]
+        ],
+        "requires": [],
+        "hint": "Os sakalava do oeste nunca se submeteram de verdade."
+      },
+      {
+        "id": "opening",
+        "title": "A ilha aberta",
+        "description": "O fim do isolamento de Ranavalona.",
+        "condition": [
+          "and",
+          [
+            "not",
+            [
+              "flag",
+              "MER",
+              "isolated"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1861-01"
+          ]
+        ],
+        "requires": [],
+        "hint": "Radama II abre o reino aos estrangeiros."
+      },
+      {
+        "id": "code",
+        "title": "O Código dos 305 Artigos",
+        "description": "Leis escritas e tolerância religiosa.",
+        "condition": [
+          "and",
+          [
+            "or",
+            [
+              "stateReligion",
+              "MER",
+              "protestant"
+            ],
+            [
+              "reform",
+              "MER",
+              "religious_tolerance",
+              1
+            ]
+          ],
+          [
+            "stability",
+            "MER",
+            20
+          ]
+        ],
+        "requires": [
+          "opening"
+        ],
+        "hint": "Rainilaiarivony governa por trinta anos como primeiro-ministro."
+      },
+      {
+        "id": "army",
+        "title": "Um exército à europeia",
+        "description": "Tropas treinadas e fuzis modernos.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.MER.army.size"
+            ],
+            25
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.MER.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [
+          "opening"
+        ],
+        "hint": "Instrutores britânicos e fuzis Snider."
+      },
+      {
+        "id": "sovereign",
+        "title": "Antananarivo não cai",
+        "description": "Madagascar independente depois de 1896.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "MER"
+          ],
+          [
+            "owns",
+            "MER",
+            "PROV_ANTANANARIVO"
+          ],
+          [
+            "dateAfter",
+            "1896-01"
+          ]
+        ],
+        "requires": [
+          "army",
+          "code"
+        ],
+        "hint": "A França virá por Tamatave e por Majunga."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "FRA"
+      ],
+      "expand": 0.15,
+      "industrialize": 0.3,
+      "reform": 0.45,
+      "riskTolerance": 0.3
+    },
+    "redLines": [
+      {
+        "description": "Tamatave não será francesa",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "FRA",
+            "PROV_ATSINANANA"
+          ]
+        ],
+        "against": [
+          "FRA"
+        ]
+      }
+    ],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": []
+  },
+  {
+    "id": "MER.alt.ranavalona_closed",
+    "state": "MER",
+    "historical": false,
+    "weight": 1,
+    "title": "O Madagascar fechado",
+    "text": "Os ancestrais e os sampy protegem a ilha. Ranavalona expulsou os missionários e os comerciantes: o reino deve permanecer fechado, fiel aos costumes e armado.",
+    "themes": [
+      "religion",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "closed",
+        "title": "Os portos fechados",
+        "description": "O isolamento mantido.",
+        "condition": [
+          "and",
+          [
+            "flag",
+            "MER",
+            "isolated"
+          ],
+          [
+            "dateAfter",
+            "1850-01"
+          ]
+        ],
+        "requires": [],
+        "hint": "Os franceses e britânicos bombardearam Tamatave em 1845 e foram repelidos."
+      },
+      {
+        "id": "ancestors",
+        "title": "A fé dos ancestrais",
+        "description": "A religião tradicional como pilar do trono.",
+        "condition": [
+          "and",
+          [
+            "stateReligion",
+            "MER",
+            "animist"
+          ],
+          [
+            "stability",
+            "MER",
+            25
+          ]
+        ],
+        "requires": [
+          "closed"
+        ],
+        "hint": "Os cristãos malgaxes são perseguidos."
+      },
+      {
+        "id": "fortress_island",
+        "title": "A ilha-fortaleza",
+        "description": "Nenhum estrangeiro manda em Madagascar.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "MER"
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.MER.army.size"
+            ],
+            30
+          ],
+          [
+            "dateAfter",
+            "1870-01"
+          ]
+        ],
+        "requires": [
+          "ancestors"
+        ],
+        "hint": "A febre da costa é a melhor guarnição."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "FRA",
+        "GBR"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.05,
+      "reform": 0.0,
+      "riskTolerance": 0.25
+    },
+    "redLines": [],
+    "antagonists": [
+      "FRA"
+    ],
+    "targets": []
+  }
+]

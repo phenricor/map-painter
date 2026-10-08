@@ -1,0 +1,42 @@
+{
+  "id": "ARG",
+  "name": "Confederação Argentina",
+  "adjective": "argentino",
+  "color": "#6ab0d8",
+  "tier": "minor",
+  "government": "confederation",
+  "rulingIdeology": "reactionary",
+  "primaryCulture": "platine",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JUAN_MANUEL_DE_ROSAS",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 15,
+  "army": {
+    "size": 15,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 6,
+    "quality": 35,
+    "steam": false
+  },
+  "literacy": 0.15,
+  "industry": 1,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.6,
+    "naval": 0.5,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

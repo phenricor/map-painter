@@ -38,12 +38,12 @@ describe('regions and interests', () => {
     const host = new GameHost();
     host.newGame({ seed: 'interest', playerState: 'GBR' });
     const before = host.state.states.GBR.prestige;
-    const r = host.act({ type: 'interest.declare', region: 'persia_gulf' });
+    const r = host.act({ type: 'interest.declare', region: 'japan_korea' });
     expect(r.ok).toBe(true);
     expect(host.state.states.GBR.prestige).toBeLessThan(before);
-    expect(host.act({ type: 'interest.declare', region: 'persia_gulf' }).ok).toBe(false);
+    expect(host.act({ type: 'interest.declare', region: 'japan_korea' }).ok).toBe(false);
     for (let i = 0; i < 13; i++) stepInPlace(host.state);
-    expect(host.state.states.GBR.interests).toContain('persia_gulf');
+    expect(host.state.states.GBR.interests).toContain('japan_korea');
   });
 
   it('a minor cannot declare interests', () => {

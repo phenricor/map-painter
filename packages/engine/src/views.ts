@@ -1,6 +1,7 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
 import { AREA_PT as CONCERT_AREA_PT, cohesionOf, lobbyPrice } from './systems/congress';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
+import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
 import { availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
 import { decisionBlocked } from './systems/tech';
@@ -41,7 +42,7 @@ export interface MapData {
   railLevel: number;
   cultureShare: Record<string, number>;
   religionShare: Record<string, number>;
-  states: Record<string, { name: string; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean }>;
+  states: Record<string, { name: string; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean }>;
   /** strategic region of each province, and the player's interests (docs/11 § 5.1) */
   region: Record<string, string>;
   interests: string[];
@@ -102,6 +103,8 @@ export function mapData(s: GameState): MapData {
       ally: allies.has(id),
       rival: rivals.has(id) || (s.states[id]?.strategy?.contain.includes(player) ?? false),
       sphereOf: st.sphereOf,
+      /** stateless native land (docs/11 § 9.2): no capital marker, no diplomacy */
+      native: st.flags.native !== undefined || undefined,
       /** a power with a sphere or dependencies: drawn in its own colour in the Spheres mode */
       lead: st.tier === 'great_power' || st.vassals.some((v) => ctx.exists(v)) || undefined,
       autonomy: st.overlord ? autonomyOf(ctx, id) : undefined,
@@ -267,6 +270,24 @@ export function provinceView(s: GameState, pid: string) {
             inProgress: s.states[player].flags.capital_move_to === pid ? Math.max(0, Number(s.states[player].flags.capital_move_done ?? 0) - s.meta.turn) : undefined,
           }
         : undefined,
+    colony: colonyView(ctx, player, pid),
+    /** colonized: the colonizer gets the core this many years from now */
+    coreInYears: p.colonizedAt !== undefined ? Math.max(0, Math.ceil((p.colonizedAt + ctx.bal.colonize.coreYears * 12 - s.meta.turn) / 12)) : undefined,
+  };
+}
+
+/** native land: establishing a colony there (docs/11 § 9.2) */
+function colonyView(ctx: Ctx, player: StateId, pid: string) {
+  if (!isNativeLand(ctx, pid)) return undefined;
+  const c = colonizations(ctx).find((x) => x.province === pid);
+  const need = colonyTech(ctx, pid);
+  return {
+    by: c ? { id: c.state, name: ctx.stateName(c.state), months: Math.max(0, c.until - ctx.turn), mine: c.state === player } : undefined,
+    cost: colonyCost(ctx, pid),
+    months: colonyMonths(ctx, player, pid),
+    tech: need?.label,
+    risk: Math.round(resistChance(ctx, { state: player, province: pid, start: 0, until: 0, cost: 0 }) * 1000) / 10,
+    blocked: colonizeBlocked(ctx, player, pid),
   };
 }
 
@@ -327,6 +348,7 @@ export function stateView(s: GameState, id: StateId) {
     color: st.color,
     tier: st.tier,
     isPlayer,
+    native: st.flags.native !== undefined,
     visibility,
     government: GOVERNMENT_PT[st.government],
     governmentId: st.government,
@@ -816,12 +838,20 @@ export function coloniesView(s: GameState) {
   };
 }
 
+/** continent of a state's capital, for the start screen: Europe (with the Ottoman lands), the Americas, Asia and Oceania, Africa */
+function continentOf(ctx: Ctx, id: StateId): string {
+  const r = regionOf(ctx, ctx.s.states[id].capital);
+  if (r === 'egypt' || r === 'maghreb') return 'África';
+  const area = ctx.content.regions.find((x) => x.id === r)?.area ?? 'europe';
+  return ({ europe: 'Europa', americas: 'Américas', asia: 'Ásia e Oceania', africa: 'África' } as Record<string, string>)[area] ?? 'Europa';
+}
+
 export function playableStates(s: GameState) {
   const ctx = new Ctx(s);
   return ctx
     .liveStates()
-    .filter((id) => s.states[id].tier !== 'insurgent')
-    .map((id) => ({ id, name: s.states[id].name, tier: s.states[id].tier, color: s.states[id].color, provinces: ctx.provincesOf(id).length, government: GOVERNMENT_PT[s.states[id].government], ambitions: ctx.content.ambitions.filter((a) => a.state === id).map((a) => ({ id: a.id, title: a.title, text: a.text, historical: a.historical })) }))
+    .filter((id) => s.states[id].tier !== 'insurgent' && ctx.content.states.find((d) => d.id === id)?.playable !== false)
+    .map((id) => ({ id, name: s.states[id].name, tier: s.states[id].tier, color: s.states[id].color, provinces: ctx.provincesOf(id).length, continent: continentOf(ctx, id), government: GOVERNMENT_PT[s.states[id].government], ambitions: ctx.content.ambitions.filter((a) => a.state === id).map((a) => ({ id: a.id, title: a.title, text: a.text, historical: a.historical })) }))
     .sort((a, b) => ['great_power', 'secondary', 'minor'].indexOf(a.tier) - ['great_power', 'secondary', 'minor'].indexOf(b.tier) || a.name.localeCompare(b.name, 'pt'));
 }
 

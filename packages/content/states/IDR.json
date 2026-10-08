@@ -1,0 +1,44 @@
+{
+  "id": "IDR",
+  "name": "Indore",
+  "adjective": "indorense",
+  "color": "#a07a5a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "marathi",
+  "acceptedCultures": [],
+  "stateReligion": "hindu",
+  "tolerance": 30,
+  "ruler": "CHAR_HARI_RAO_HOLKAR",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 4,
+  "army": {
+    "size": 12,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.4,
+    "naval": 0.0,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "overlord": "GBR",
+  "autonomy": "protected"
+}

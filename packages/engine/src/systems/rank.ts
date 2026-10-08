@@ -1,6 +1,7 @@
 // Prestige ranking and tiers (docs/03 § 1.2 step 13).
 import { sortedIds } from '@mp/shared';
 import type { StateId, Tier } from '@mp/shared';
+import { overseasProvinces } from './colonize';
 import type { Ctx } from '../ctx';
 
 const rankCache = new WeakMap<object, { turn: number; key: string; ranking: StateId[] }>();
@@ -55,6 +56,7 @@ export function prestigeSources(ctx: Ctx, id: StateId, maxInd = maxIndustry(ctx)
   out['ordem interna'] = st.stability >= 40 && !ctx.atWar(id) ? r1(size * b.stability) : 0;
   let colonies = 0;
   for (const cid of sortedIds(ctx.s.exterior.colonies)) if (ctx.s.exterior.colonies[cid].owner === id) colonies++;
+  colonies += overseasProvinces(ctx, id) / 5;
   out['colônias'] = r1(Math.min(b.colonyCap, colonies * b.colonyEach));
   let standing = 0;
   for (const t of ctx.s.diplomacy.treaties) {
@@ -79,13 +81,16 @@ export function prestigeYearly(ctx: Ctx): void {
   }
 }
 
-/** January recalculation of tiers by rank (top 6 GPs, next 12 secondaries). */
+/** secondary powers: the top of the prestige ranking after the great powers (18 for Europe alone, 30 for the world) */
+const SECONDARY_TOP = 30;
+
+/** January recalculation of tiers by rank (top 5 GPs, then secondaries up to SECONDARY_TOP). */
 export function recalcTiers(ctx: Ctx): void {
   if (ctx.date.year <= 1840) return;
   const ranking = prestigeRanking(ctx);
   ranking.forEach((id, i) => {
     const st = ctx.s.states[id];
-    let tier: Tier = i < 5 && st.prestige >= 50 ? 'great_power' : i < 18 ? 'secondary' : 'minor';
+    let tier: Tier = i < 5 && st.prestige >= 50 ? 'great_power' : i < SECONDARY_TOP ? 'secondary' : 'minor';
     // hysteresis: GPs keep their status while in the top 8
     if (st.tier === 'great_power' && i < 8) tier = 'great_power';
     // promotion needs two consecutive years in the top 5
@@ -93,7 +98,7 @@ export function recalcTiers(ctx: Ctx): void {
       const k = `gp_candidate`;
       if (st.flags[k] !== ctx.date.year - 1) {
         st.flags[k] = ctx.date.year;
-        tier = st.tier === 'insurgent' ? 'insurgent' : i < 18 ? 'secondary' : 'minor';
+        tier = st.tier === 'insurgent' ? 'insurgent' : i < SECONDARY_TOP ? 'secondary' : 'minor';
       }
     }
     if (tier !== st.tier && st.tier !== 'insurgent') {

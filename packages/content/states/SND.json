@@ -1,0 +1,42 @@
+{
+  "id": "SND",
+  "name": "Sinde",
+  "adjective": "sindi",
+  "color": "#4aa0b0",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "sindhi",
+  "acceptedCultures": [],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_MIR_NUR_MUHAMMAD_TALPUR",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 4,
+  "army": {
+    "size": 15,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.05,
+  "industry": 0.4,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.4,
+    "naval": 0.1,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

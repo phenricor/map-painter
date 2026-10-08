@@ -32,8 +32,11 @@ describe('peace table', () => {
   it('accepts terms within the score, refuses beyond it with a reason, and applies money and land', () => {
     const { host, w, milan } = warSarAus();
     const o = peaceOptions(new Ctx(host.state), w, 'SAR')!;
-    const all = o.provinces.filter((p) => p.holdable).slice(0, 12).map((p) => ({ kind: 'province' as const, province: p.id, to: 'SAR' }));
+    // more than the score buys: with a thin score, every holdable province, the indemnity and the humiliation
+    const all = [...o.provinces.filter((p) => p.holdable).slice(0, 12).map((p) => ({ kind: 'province' as const, province: p.id, to: 'SAR' })), { kind: 'indemnity' as const }, { kind: 'humiliate' as const }];
+    w.warScore = 10;
     const tooMuch = host.act({ type: 'peace.propose', warId: w.id, terms: all });
+    w.warScore = 40;
     expect(tooMuch.ok).toBe(false);
     expect(tooMuch.text).toMatch(/recusa/);
     const bad = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: host.state.states.SAR.capital, to: 'SAR' }] });

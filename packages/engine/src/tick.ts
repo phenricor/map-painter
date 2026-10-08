@@ -15,6 +15,7 @@ import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony } from './systems/exterior';
+import { abandonColony, colonizeMonthly, startColony } from './systems/colonize';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
 import { ambitionsMonthly } from './systems/ambitions';
 import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
@@ -29,7 +30,7 @@ import { chronicleYearly } from './systems/chronicle';
 import { addMemoryNotes, forgetMemory } from './systems/memory';
 import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
 import { playsMonthly, startPlay, backDown } from './systems/plays';
-import { declareInterest, hasInterestIn, interestsYearly, regionName, withdrawInterest } from './systems/regions';
+import { declareInterest, hasInterestIn, interestsYearly, containmentYearly, regionName, withdrawInterest } from './systems/regions';
 
 export interface ActionResult {
   action: PlayerAction['type'];
@@ -57,12 +58,16 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
     results.push(applyAction(ctx, a));
   }
   // 2–13 systems
-  if (s.meta.date.month === 1) interestsYearly(ctx);
+  if (s.meta.date.month === 1) {
+    interestsYearly(ctx);
+    containmentYearly(ctx);
+  }
   aiMonthly(ctx);
   diplomacyMonthly(ctx);
   spheresMonthly(ctx);
   playsMonthly(ctx);
   capitalsMonthly(ctx);
+  colonizeMonthly(ctx);
   congressMonthly(ctx);
   warsMonthly(ctx);
   ctx.invalidate();
@@ -224,6 +229,12 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const r = lobbyVote(ctx, a.congressId, a.proposalId, a.target, a.offer);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
+    case 'colony.establish': {
+      const why = startColony(ctx, me, a.province);
+      return why ? fail(a.type, why) : ok(a.type, `A colônia em ${ctx.provinceName(a.province)} começou a ser estabelecida.`);
+    }
+    case 'colony.abandon':
+      return abandonColony(ctx, me, a.province) ? ok(a.type, 'Colônia abandonada.') : fail(a.type, 'Não há colônia em curso aí.');
     case 'capital.move': {
       const why = startCapitalMove(ctx, me, a.province);
       return why ? fail(a.type, why) : ok(a.type, `A mudança da capital para ${ctx.provinceName(a.province)} começou; leva 24 meses.`);

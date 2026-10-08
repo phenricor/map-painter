@@ -122,11 +122,14 @@ export function researchPoints(ctx: Ctx, id: StateId): number {
     literate += (p.population * p.literacy) / 1000;
     unis += p.university ?? 0;
   }
-  const raw = literate * b.literate + ctx.industryTotal(id) * b.industry + unis * b.university + b.base;
+  // the literate count weighted by the literacy rate: a schooled nation, not a thin elite over a vast illiterate mass
+  const rate = ctx.avgLiteracy(id);
+  const raw = literate * rate * b.literate + ctx.industryTotal(id) * b.industry + unis * b.university + b.base;
   const edu = 1 + 0.1 * st.budgetPriorities.education;
   const gov = 1 + 0.04 * ((st.reforms.press_freedom ?? 0) + (st.reforms.public_education ?? 0)) + techBonus(ctx, id, 'research');
   const missions = typeof st.flags.modernize_missions === 'number' && ctx.turn - (st.flags.modernize_missions as number) < 60 ? 1.4 : 1;
-  return Math.round(Math.pow(Math.max(0, raw), b.compress) * edu * gov * missions * b.scale * 100) / 100;
+  const closed = st.flags.isolated !== undefined ? b.isolatedPoints : 1;
+  return Math.round(Math.pow(Math.max(0, raw), b.compress) * edu * gov * missions * closed * b.scale * 100) / 100;
 }
 
 /** share of states in contact that already know a tech, weighted by contact (docs/11 § 8.1) */
@@ -140,7 +143,7 @@ function diffusion(ctx: Ctx, id: StateId, tech: string): number {
   for (const x of pool) {
     const X = ctx.s.states[x];
     if (!X || X.dead || X.tier === 'insurgent' || X.flags.rebel || !X.research) continue;
-    const weight = near.has(x) || X.tier === 'great_power' ? 1 : 0.5;
+    const weight = near.has(x) ? 1 : X.tier === 'great_power' ? ctx.bal.research.distantPower : 0.5;
     w += weight;
     if (hasTech(ctx, x, tech)) k += weight;
   }
@@ -153,10 +156,16 @@ export function techCost(ctx: Ctx, id: StateId, tech: TechDef): number {
   const base = (tech.cost ?? b.eraCost[techEra(tech.year) + 1]) * (tech.branch === 'military' ? b.militaryBranch : 1);
   const early = (1 + Math.max(0, tech.year - ctx.date.year) / b.earlyYears) ** 2;
   const isolated = st.flags.isolated !== undefined ? 0.2 : 1;
-  const disc = 1 - b.diffusionDiscount * diffusion(ctx, id, tech.id) * isolated;
+  // absorptive capacity: a society copies foreign techniques as far as its schooling lets it (Japan's literacy
+  // made the Meiji leap; Sokoto's scholars could not run a telegraph)
+  const absorb = Math.max(b.absorbMin, Math.min(1, ctx.avgLiteracy(id) / b.absorbLiteracy));
+  const disc = 1 - b.diffusionDiscount * diffusion(ctx, id, tech.id) * isolated * absorb;
   // advisers from abroad (modernization) make the next techs cheaper
   const advisers = typeof st.flags.modernize_advisors === 'number' && ctx.turn - (st.flags.modernize_advisors as number) < 60 ? 0.7 : 1;
-  return Math.round(base * early * disc * advisers * 10) / 10;
+  // learning: without engineers, clerks and schoolteachers every technique costs more to put to work
+  // (weapons and warships can be bought abroad: the military branch feels it less)
+  const learn = 1 + Math.max(0, b.learnLiteracy - ctx.avgLiteracy(id)) * b.learnPenalty * (tech.branch === 'military' ? b.learnMilitary : 1);
+  return Math.round(base * early * disc * advisers * learn * 10) / 10;
 }
 
 /** techs a state can research now in a branch (prerequisites known), oldest first */

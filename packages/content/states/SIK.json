@@ -1,0 +1,45 @@
+{
+  "id": "SIK",
+  "name": "Império Sikh",
+  "adjective": "sikh",
+  "color": "#4a8ad0",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "punjabi",
+  "acceptedCultures": [
+    "pashtun"
+  ],
+  "stateReligion": "sikh",
+  "tolerance": 30,
+  "ruler": "CHAR_KHARAK_SINGH",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 15,
+  "army": {
+    "size": 80,
+    "quality": 50
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 2,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.6,
+    "naval": 0.0,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "O khalsa de Ranjit Singh, treinado por oficiais europeus, é o melhor exército da Índia."
+}

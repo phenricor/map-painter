@@ -1,0 +1,44 @@
+{
+  "id": "OMA",
+  "name": "Mascate e Omã",
+  "adjective": "omani",
+  "color": "#9a3a3a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "arab",
+  "acceptedCultures": [
+    "swahili"
+  ],
+  "stateReligion": "sunni",
+  "tolerance": 30,
+  "ruler": "CHAR_SAID_BIN_SULTAN",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 20,
+  "legitimacy": 50,
+  "prestige": 10,
+  "army": {
+    "size": 8,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 15,
+    "quality": 40,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.4,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.4,
+    "naval": 0.4,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

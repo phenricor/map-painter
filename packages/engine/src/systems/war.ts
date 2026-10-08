@@ -45,6 +45,7 @@ function participantAlive(ctx: Ctx, id: StateId): boolean {
 /** Declaration with casus belli handling (docs/03 § 5.3). */
 export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cbHint?: string): War | undefined {
   if (!ctx.exists(attacker) || !ctx.exists(defender) || attacker === defender || ctx.atWarWith(attacker, defender)) return undefined;
+  if (ctx.s.states[defender].flags.native !== undefined || ctx.s.states[attacker].flags.native !== undefined) return undefined;
   if (ctx.hasTreaty(attacker, defender, 'truce') && cbHint !== 'director') {
     // breaking a truce: heavy infamy
     ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + 10, 0, 100);
@@ -293,8 +294,16 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
   let provs = m.supportProvinces.filter((p) => ctx.s.provinces[p]?.owner === stateId && ctx.s.provinces[p].controller === stateId);
   // a national rising holds the lands where its people actually live
   if (m.culture && m.culture !== st.primaryCulture) {
-    const core = provs.filter((p) => (ctx.s.provinces[p].cultures[m.culture!] ?? 0) >= 0.25);
-    if (core.length) provs = core;
+    let core = provs.filter((p) => (ctx.s.provinces[p].cultures[m.culture!] ?? 0) >= 0.25);
+    // and on the continent where it is most concentrated (the Irish of Ireland, not the Irish settlers of Australia)
+    if (core.length) {
+      const share = (p: string) => ctx.s.provinces[p].cultures[m.culture!] ?? 0;
+      const heart = core.reduce((a, b) => (share(b) > share(a) ? b : a));
+      const areaOf = (p: string) => ctx.content.regions.find((r) => r.id === regionOf(ctx, p))?.area ?? 'europe';
+      const area = areaOf(heart);
+      core = core.filter((p) => areaOf(p) === area);
+      provs = core;
+    }
   }
   if (!provs.length) return undefined;
   const rebelId = `Q${(ctx.s.meta.nextUid++ % 1296).toString(36).toUpperCase().padStart(2, '0')}`;

@@ -4191,3 +4191,11 @@ input[type='radio'] {
     display: none;
   }
 }
+.state-list button .tier {
+  font-size: 0.78em;
+  opacity: 0.7;
+  font-style: italic;
+}
+.colony {
+  margin-top: 0.6rem;
+}

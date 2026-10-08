@@ -1,0 +1,225 @@
+[
+  {
+    "id": "SND.historical.talpur_independence",
+    "state": "SND",
+    "historical": true,
+    "weight": 1,
+    "title": "Os amires do Sinde",
+    "text": "Os amires talpur governam o baixo Indo desde 1783. A Companhia passou pelo Sinde para invadir o Afeganistão e agora cobiça Karachi; é preciso resistir sem dar pretexto.",
+    "themes": [
+      "independence",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "Os baluches dos amires",
+        "description": "Um exército capaz de enfrentar Napier.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.SND.army.size"
+          ],
+          20
+        ],
+        "requires": [],
+        "hint": "A cavalaria baluche é brava, mas a artilharia da Companhia decide."
+      },
+      {
+        "id": "allies",
+        "title": "Aliados no Punjab",
+        "description": "Lahore prefere os amires à Companhia no Indo.",
+        "condition": [
+          "relations",
+          "SND",
+          "SIK",
+          30
+        ],
+        "requires": [],
+        "hint": "Os sikhs também temem o cerco britânico."
+      },
+      {
+        "id": "miani",
+        "title": "Miani evitada",
+        "description": "Hyderabad do Sinde ainda livre.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SND"
+          ],
+          [
+            "owns",
+            "SND",
+            "PROV_HYDERABAD_SINDH"
+          ],
+          [
+            "dateAfter",
+            "1844-01"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Outram defende os amires; Napier quer a guerra."
+      },
+      {
+        "id": "sovereign",
+        "title": "O Sinde soberano",
+        "description": "Os amires governam o Indo inferior em 1860.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SND"
+          ],
+          [
+            "ownsAll",
+            "SND",
+            [
+              "PROV_HYDERABAD_SINDH",
+              "PROV_SIND_1_3",
+              "PROV_SIND_3_3"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1860-01"
+          ]
+        ],
+        "requires": [
+          "miani",
+          "allies"
+        ],
+        "hint": "A cada ano o Sinde vale menos para a Companhia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "SIK",
+        "AFG"
+      ],
+      "contain": [
+        "EIC"
+      ],
+      "expand": 0.0,
+      "industrialize": 0.1,
+      "reform": 0.1,
+      "riskTolerance": 0.35
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma guarnição da Companhia em Hyderabad",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "EIC",
+            "PROV_HYDERABAD_SINDH"
+          ]
+        ],
+        "against": [
+          "EIC",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "EIC"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SND.alt.protected_amirs",
+    "state": "SND",
+    "historical": false,
+    "weight": 1,
+    "title": "Os amires protegidos",
+    "text": "Melhor um tratado de proteção do que a anexação. Como os marajás de Rajputana, os amires podem manter tronos, rendas e dignidade sob a sombra britânica.",
+    "themes": [
+      "dynastic",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "friendship",
+        "title": "Amizade com Londres",
+        "description": "Um tratado em vez de uma guerra.",
+        "condition": [
+          "relations",
+          "SND",
+          "GBR",
+          40
+        ],
+        "requires": [],
+        "hint": "Ceder o porto de Karachi pode salvar Hyderabad."
+      },
+      {
+        "id": "protection",
+        "title": "O tratado de proteção",
+        "description": "O Sinde como principado protegido.",
+        "condition": [
+          "or",
+          [
+            "vassalOf",
+            "SND",
+            "GBR"
+          ],
+          [
+            "vassalOf",
+            "SND",
+            "EIC"
+          ]
+        ],
+        "requires": [
+          "friendship"
+        ],
+        "hint": "Pagar o tributo em dia é a melhor defesa."
+      },
+      {
+        "id": "dynasty_kept",
+        "title": "A dinastia preservada",
+        "description": "Os talpur ainda reinam.",
+        "condition": [
+          "and",
+          [
+            "exists",
+            "SND"
+          ],
+          [
+            "owns",
+            "SND",
+            "PROV_HYDERABAD_SINDH"
+          ],
+          [
+            "stability",
+            "SND",
+            20
+          ],
+          [
+            "dateAfter",
+            "1860-01"
+          ]
+        ],
+        "requires": [
+          "protection"
+        ],
+        "hint": "Nenhum herdeiro adotado sem a aprovação do residente."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.2,
+      "reform": 0.25,
+      "riskTolerance": 0.1
+    },
+    "redLines": [],
+    "antagonists": [],
+    "targets": []
+  }
+]

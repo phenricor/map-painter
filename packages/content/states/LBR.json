@@ -1,0 +1,42 @@
+{
+  "id": "LBR",
+  "name": "Libéria",
+  "adjective": "liberiano",
+  "color": "#6a5aa0",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "afro_american",
+  "acceptedCultures": [],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_THOMAS_BUCHANAN",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 10,
+  "legitimacy": 50,
+  "prestige": 2,
+  "army": {
+    "size": 1,
+    "quality": 25
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.3,
+  "industry": 0.1,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.3,
+    "naval": 0.2,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

@@ -1,0 +1,274 @@
+[
+  {
+    "id": "AFG.historical.unite_afghanistan",
+    "state": "AFG",
+    "historical": true,
+    "weight": 1,
+    "title": "Unificar o Afeganistão",
+    "text": "Os ingleses puseram Shah Shuja em Cabul; os persas cobiçam Herat; os sikhs tomaram Peshawar. Dost Mohammad e seus herdeiros devem expulsar estrangeiros e unir as tribos.",
+    "themes": [
+      "independence",
+      "unification",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "expel",
+        "title": "A retirada de Cabul",
+        "description": "Nenhum exército estrangeiro no Afeganistão.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "AFG"
+          ],
+          [
+            "owns",
+            "AFG",
+            "PROV_KABUL"
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "EIC",
+              "PROV_KABUL"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1842-06"
+          ]
+        ],
+        "requires": [],
+        "hint": "O inverno e os desfiladeiros são os melhores aliados."
+      },
+      {
+        "id": "herat",
+        "title": "Herat afegã",
+        "description": "A cidade do oeste firme diante da Pérsia.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "AFG",
+            "PROV_HERAT"
+          ],
+          [
+            "not",
+            [
+              "controls",
+              "PER",
+              "PROV_HERAT"
+            ]
+          ]
+        ],
+        "requires": [
+          "expel"
+        ],
+        "hint": "O xá conta com conselheiros russos."
+      },
+      {
+        "id": "peshawar",
+        "title": "Peshawar",
+        "description": "A cidade de inverno dos Durrani recuperada.",
+        "condition": [
+          "owns",
+          "AFG",
+          "PROV_K_P_1_2"
+        ],
+        "requires": [
+          "expel"
+        ],
+        "hint": "Os sikhs a tomaram em 1834; Dost Mohammad nunca esqueceu."
+      },
+      {
+        "id": "iron_amir",
+        "title": "O Emir de Ferro",
+        "description": "Um Estado centralizado e um exército regular.",
+        "condition": [
+          "and",
+          [
+            "stability",
+            "AFG",
+            30
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.AFG.army.size"
+            ],
+            50
+          ],
+          [
+            "dateAfter",
+            "1880-01"
+          ]
+        ],
+        "requires": [
+          "herat"
+        ],
+        "hint": "Abdur Rahman quebrará os chefes tribais um a um."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "EIC",
+        "PER",
+        "SIK"
+      ],
+      "expand": 0.3,
+      "industrialize": 0.1,
+      "reform": 0.15,
+      "riskTolerance": 0.45
+    },
+    "redLines": [
+      {
+        "description": "Herat não será persa",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "PER",
+            "PROV_HERAT"
+          ]
+        ],
+        "against": [
+          "PER",
+          "RUS"
+        ]
+      },
+      {
+        "description": "Nenhum casaca-vermelha em Cabul",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "EIC",
+            "PROV_KABUL"
+          ]
+        ],
+        "against": [
+          "EIC",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "EIC",
+      "PER",
+      "SIK"
+    ],
+    "targets": [
+      "PROV_K_P_1_2",
+      "PROV_K_P_2_2"
+    ]
+  },
+  {
+    "id": "AFG.alt.durrani_empire",
+    "state": "AFG",
+    "historical": false,
+    "weight": 1,
+    "title": "O Império Durrani",
+    "text": "Ahmad Shah Durrani reinou de Mashhad a Délhi. O Punjab e a Caxemira foram afegãos; o Khalsa é um usurpador recente.",
+    "themes": [
+      "expansion",
+      "dynastic"
+    ],
+    "milestones": [
+      {
+        "id": "lashkar",
+        "title": "O grande lashkar",
+        "description": "As tribos pachtuns em armas.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.AFG.army.size"
+          ],
+          50
+        ],
+        "requires": [],
+        "hint": "Uma guerra santa contra os sikhs une as tribos."
+      },
+      {
+        "id": "peshawar",
+        "title": "Peshawar e o vale",
+        "description": "A fronteira de antes de 1834.",
+        "condition": [
+          "ownsAll",
+          "AFG",
+          [
+            "PROV_K_P_1_2",
+            "PROV_K_P_2_2"
+          ]
+        ],
+        "requires": [
+          "lashkar"
+        ],
+        "hint": "Os sikhs estão divididos depois de Ranjit Singh."
+      },
+      {
+        "id": "kashmir",
+        "title": "A Caxemira",
+        "description": "O vale volta aos afegãos.",
+        "condition": [
+          "or",
+          [
+            "owns",
+            "AFG",
+            "PROV_JAMMU_AND_KASHMIR"
+          ],
+          [
+            "owns",
+            "AFG",
+            "PROV_AZAD_KASHMIR"
+          ]
+        ],
+        "requires": [
+          "peshawar"
+        ],
+        "hint": "Os governadores afegãos foram duros; os caxemires lembram."
+      },
+      {
+        "id": "lahore",
+        "title": "Lahore",
+        "description": "O Punjab sob o emir.",
+        "condition": [
+          "owns",
+          "AFG",
+          "PROV_LAHORE"
+        ],
+        "requires": [
+          "peshawar"
+        ],
+        "hint": "Chegar antes da Companhia — ou com ela distraída."
+      }
+    ],
+    "strategy": {
+      "align": [],
+      "contain": [
+        "SIK",
+        "EIC"
+      ],
+      "expand": 0.65,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.65
+    },
+    "redLines": [],
+    "antagonists": [
+      "SIK",
+      "EIC"
+    ],
+    "targets": [
+      "PROV_K_P_1_2",
+      "PROV_K_P_2_2",
+      "PROV_JAMMU_AND_KASHMIR",
+      "PROV_AZAD_KASHMIR",
+      "PROV_LAHORE"
+    ]
+  }
+]

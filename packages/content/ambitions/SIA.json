@@ -1,0 +1,275 @@
+[
+  {
+    "id": "SIA.historical.chakri_independence",
+    "state": "SIA",
+    "historical": true,
+    "weight": 1,
+    "title": "O Sião independente",
+    "text": "O Sião sobreviverá onde a Birmânia e o Vietnã caíram: abrindo-se ao comércio, reformando-se por cima e jogando britânicos contra franceses.",
+    "themes": [
+      "independence",
+      "reform",
+      "neutrality"
+    ],
+    "milestones": [
+      {
+        "id": "bowring",
+        "title": "O Tratado Bowring",
+        "description": "Comércio livre com a Grã-Bretanha.",
+        "condition": [
+          "and",
+          [
+            "relations",
+            "SIA",
+            "GBR",
+            40
+          ],
+          [
+            "dateAfter",
+            "1855-04"
+          ]
+        ],
+        "requires": [],
+        "hint": "Mongkut fala inglês e conhece o mundo."
+      },
+      {
+        "id": "reforms",
+        "title": "As reformas de Chulalongkorn",
+        "description": "Fim da corveia, da escravidão e escolas modernas.",
+        "condition": [
+          "and",
+          [
+            "reform",
+            "SIA",
+            "serfdom_abolition",
+            1
+          ],
+          [
+            "reform",
+            "SIA",
+            "public_education",
+            1
+          ]
+        ],
+        "requires": [
+          "bowring"
+        ],
+        "hint": "O rei estudou com a governanta inglesa e viajou a Java e à Índia."
+      },
+      {
+        "id": "railway",
+        "title": "A Ferrovia Real",
+        "description": "Bangcoc ligada ao interior.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "province.PROV_BANGKOK.infrastructure"
+            ],
+            3
+          ],
+          [
+            "industryTotal",
+            "SIA",
+            3
+          ]
+        ],
+        "requires": [
+          "reforms"
+        ],
+        "hint": "Engenheiros alemães, não britânicos nem franceses."
+      },
+      {
+        "id": "buffer",
+        "title": "O Estado-tampão",
+        "description": "O Sião independente entre a Birmânia britânica e a Indochina francesa.",
+        "condition": [
+          "and",
+          [
+            "independent",
+            "SIA"
+          ],
+          [
+            "ownsAll",
+            "SIA",
+            [
+              "PROV_BANGKOK",
+              "PROV_CHIANG_MAI",
+              "PROV_NAKHON_RATCHASIMA"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1896-01"
+          ]
+        ],
+        "requires": [
+          "bowring"
+        ],
+        "hint": "Ceder a margem esquerda do Mekong pode salvar o resto."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "FRA"
+      ],
+      "expand": 0.05,
+      "industrialize": 0.5,
+      "reform": 0.65,
+      "riskTolerance": 0.2
+    },
+    "redLines": [
+      {
+        "description": "Nenhuma canhoneira francesa em Bangcoc",
+        "condition": [
+          "not",
+          [
+            "controls",
+            "FRA",
+            "PROV_BANGKOK"
+          ]
+        ],
+        "against": [
+          "FRA",
+          "GBR"
+        ]
+      }
+    ],
+    "antagonists": [
+      "FRA",
+      "BUR"
+    ],
+    "targets": []
+  },
+  {
+    "id": "SIA.alt.suzerain_of_mekong",
+    "state": "SIA",
+    "historical": false,
+    "weight": 1,
+    "title": "Suserano do Mekong",
+    "text": "O Camboja e o Laos pagam tributo a Bangcoc desde Rama I. O Sião deve manter os vassalos e expulsar os vietnamitas de Phnom Penh.",
+    "themes": [
+      "hegemony",
+      "expansion"
+    ],
+    "milestones": [
+      {
+        "id": "army",
+        "title": "O exército real",
+        "description": "Tropas para a guerra no Camboja.",
+        "condition": [
+          "and",
+          [
+            "gte",
+            [
+              "get",
+              "state.SIA.army.size"
+            ],
+            50
+          ],
+          [
+            "gte",
+            [
+              "get",
+              "state.SIA.army.quality"
+            ],
+            40
+          ]
+        ],
+        "requires": [],
+        "hint": "A guerra de 1841–45 contra o Vietnã é longa e cara."
+      },
+      {
+        "id": "phnom_penh",
+        "title": "Phnom Penh",
+        "description": "O Camboja sob tutela siamesa.",
+        "condition": [
+          "owns",
+          "SIA",
+          "PROV_KANDAL"
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "O rei cambojano Ang Duong foi criado em Bangcoc."
+      },
+      {
+        "id": "laos",
+        "title": "Os reinos laos",
+        "description": "Vientiane, Luang Prabang e Champassak fiéis.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "SIA",
+            [
+              "PROV_VIENTIANE",
+              "PROV_LOUANGPHRABANG",
+              "PROV_CHAMPASAK"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1894-01"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os franceses dirão que o Laos era do Vietnã."
+      },
+      {
+        "id": "malay",
+        "title": "Os sultanatos do sul",
+        "description": "Kedah, Kelantan e Terengganu vassalos.",
+        "condition": [
+          "and",
+          [
+            "ownsAll",
+            "SIA",
+            [
+              "PROV_KEDAH",
+              "PROV_KELANTAN"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1910-01"
+          ]
+        ],
+        "requires": [
+          "army"
+        ],
+        "hint": "Os britânicos da península cobiçam o estanho."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "VNM",
+        "FRA"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.2,
+      "reform": 0.2,
+      "riskTolerance": 0.45
+    },
+    "redLines": [],
+    "antagonists": [
+      "VNM",
+      "FRA"
+    ],
+    "targets": [
+      "PROV_KANDAL",
+      "PROV_POUTHISAT",
+      "PROV_KAMPONG_CHAM"
+    ]
+  }
+]

@@ -201,8 +201,8 @@
     "text": "Stanley voltou do Congo, Brazza plantou a bandeira francesa no Pool, Portugal reivindica a foz do grande rio e o rei Leopoldo da Bélgica fala de uma associação \"filantrópica\" internacional. As chancelarias temem que a corrida acabe em guerra entre europeus. Uma grande potência pode convidar todas as outras a fixar as regras: ocupação efetiva, livre navegação do Congo e do Níger, fim do tráfico.",
     "image": "parliament",
     "anchors": [
-      "COL_CONGO",
-      "COL_NIGERIA",
+      "PROV_KONGO",
+      "PROV_LAGOS",
       "BEL",
       "POR"
     ],
@@ -297,7 +297,7 @@
     "image": "ship",
     "anchors": [
       "GBR",
-      "COL_SUDAN"
+      "PROV_KHARTOUM"
     ],
     "trigger": [
       "and",
@@ -678,9 +678,8 @@
             -15
           ],
           [
-            "exterior.colonyValue",
-            "COL_FRA_SENEGAL",
-            -2
+            "state.treasury",
+            -30
           ]
         ]
       },
@@ -813,7 +812,7 @@
     "text": "Port Arthur, fevereiro de 1904. Sem declaração de guerra, os torpedeiros do almirante Togo atacam a esquadra russa do Pacífico. A Manchúria e a Coreia, que os conselheiros do tsar viam como esfera natural da Rússia, tornam-se campo de batalha a nove mil verstas de Moscou, por uma única linha férrea. O ministro Plehve queria \"uma pequena guerra vitoriosa\" para acalmar o país.",
     "image": "ship",
     "anchors": [
-      "EXT_JAPAN",
+      "JAP",
       "PROV_ST_PETERSBURG"
     ],
     "trigger": [
@@ -861,9 +860,8 @@
             -8
           ],
           [
-            "exterior.power",
-            "EXT_JAPAN",
-            "RUS",
+            "state.relations",
+            "JAP",
             -20
           ],
           [
@@ -893,15 +891,13 @@
             -4
           ],
           [
-            "exterior.power",
-            "EXT_USA",
-            "RUS",
+            "state.relations",
+            "USA",
             10
           ],
           [
-            "exterior.power",
-            "EXT_JAPAN",
-            "RUS",
+            "state.relations",
+            "JAP",
             -10
           ],
           [

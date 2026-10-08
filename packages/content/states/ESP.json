@@ -79,11 +79,7 @@
       "nation": "catalonia"
     }
   ],
-  "colonies": [
-    "COL_ESP_CUBA",
-    "COL_ESP_PUERTO_RICO",
-    "COL_ESP_PHILIPPINES"
-  ],
+  "colonies": [],
   "debtMonths": 18,
   "playable": true,
   "notes": "Regência de Maria Cristina; a guerra carlista agoniza no Maestrazgo; Espartero é o homem forte."

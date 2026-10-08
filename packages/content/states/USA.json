@@ -1,0 +1,47 @@
+{
+  "id": "USA",
+  "name": "Estados Unidos",
+  "adjective": "americano",
+  "color": "#3b5b92",
+  "tier": "secondary",
+  "government": "republic",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "yankee",
+  "acceptedCultures": [
+    "afro_american"
+  ],
+  "stateReligion": "protestant",
+  "tolerance": 30,
+  "ruler": "CHAR_MARTIN_VAN_BUREN",
+  "taxLevel": "low",
+  "tariffLevel": "high",
+  "stability": 30,
+  "legitimacy": 50,
+  "prestige": 35,
+  "army": {
+    "size": 35,
+    "quality": 55
+  },
+  "navy": {
+    "ships": 60,
+    "quality": 55,
+    "steam": true
+  },
+  "literacy": 0.7,
+  "industry": 25,
+  "tech": {
+    "industry": 1.0,
+    "military": 0.8,
+    "naval": 0.9,
+    "admin": 0.9
+  },
+  "reforms": {},
+  "flags": {
+    "manifest_destiny": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true,
+  "notes": "Destino manifesto: o Oeste, o Texas e o Oregon na mira."
+}

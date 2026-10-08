@@ -1,0 +1,1778 @@
+[
+ {
+  "id": "CHAR_MARTIN_VAN_BUREN",
+  "name": "Martin Van Buren",
+  "title": "Presidente dos Estados Unidos",
+  "born": "1782-12",
+  "state": "USA",
+  "role": "ruler",
+  "traits": [
+   "shrewd",
+   "pragmatic"
+  ],
+  "ideology": "liberal",
+  "religion": "protestant",
+  "culture": "yankee",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Político de Nova York, mestre das máquinas partidárias, apelidado de \"Pequeno Mago\". Atravessa o pânico financeiro de 1837 e uma campanha difícil contra os whigs; evita a guerra e a anexação do Texas para não inflamar a questão da escravidão."
+ },
+ {
+  "id": "CHAR_MIRABEAU_B_LAMAR",
+  "name": "Mirabeau B. Lamar",
+  "title": "Presidente do Texas",
+  "born": "1798-08",
+  "state": "TEX",
+  "role": "ruler",
+  "traits": [
+   "ambitious",
+   "proud"
+  ],
+  "ideology": "liberal",
+  "religion": "protestant",
+  "culture": "yankee",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Poeta e soldado de San Jacinto, sonha com um Texas independente do Pacífico ao Golfo; despreza Houston, persegue os comanches e afunda a república em dívidas."
+ },
+ {
+  "id": "CHAR_ANASTASIO_BUSTAMANTE",
+  "name": "Anastasio Bustamante",
+  "title": "Presidente do México",
+  "born": "1780-07",
+  "state": "MEX",
+  "role": "ruler",
+  "traits": [
+   "cautious",
+   "authoritarian"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "mexican",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "General conservador, médico de formação, que voltou ao poder em 1837. Governa um país quebrado, dividido entre centralistas e federalistas, com o Texas perdido e Yucatán em revolta."
+ },
+ {
+  "id": "CHAR_FRANCISCO_MORAZAN",
+  "name": "Francisco Morazán",
+  "title": "Chefe de Estado",
+  "born": "1792-10",
+  "state": "CAM",
+  "role": "ruler",
+  "traits": [
+   "charismatic",
+   "liberal"
+  ],
+  "ideology": "liberal",
+  "religion": "catholic",
+  "culture": "central_american",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Caudilho liberal hondurenho, último defensor da federação centro-americana, que se desfaz sob seus pés diante dos conservadores de Carrera."
+ },
+ {
+  "id": "CHAR_JOSE_IGNACIO_DE_MARQUEZ",
+  "name": "José Ignacio de Márquez",
+  "title": "Presidente de Nova Granada",
+  "born": "1793-09",
+  "state": "NGR",
+  "role": "ruler",
+  "traits": [
+   "scholar",
+   "cautious"
+  ],
+  "ideology": "liberal",
+  "religion": "catholic",
+  "culture": "colombian",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Jurista civil, primeiro presidente sem farda, às voltas com a Guerra dos Supremos, levantada pelos caudilhos regionais."
+ },
+ {
+  "id": "CHAR_JOSE_ANTONIO_PAEZ",
+  "name": "José Antonio Páez",
+  "title": "Presidente da Venezuela",
+  "born": "1790-06",
+  "state": "VEN",
+  "role": "ruler",
+  "traits": [
+   "warlike",
+   "pragmatic"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "venezuelan",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Lanceiro dos llanos, herói da independência, que governa a Venezuela como um fazendeiro governa a sua estância."
+ },
+ {
+  "id": "CHAR_JUAN_JOSE_FLORES",
+  "name": "Juan José Flores",
+  "title": "Presidente do Equador",
+  "born": "1800-07",
+  "state": "ECU",
+  "role": "ruler",
+  "traits": [
+   "ambitious",
+   "authoritarian"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "andean_creole",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "General venezuelano que fez do Equador o seu feudo e sonha com uma monarquia apoiada pela Espanha."
+ },
+ {
+  "id": "CHAR_AGUSTIN_GAMARRA",
+  "name": "Agustín Gamarra",
+  "title": "Presidente do Peru",
+  "born": "1785-08",
+  "state": "PEU",
+  "role": "ruler",
+  "traits": [
+   "ambitious",
+   "warlike"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "andean_creole",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Marechal cuzquenho que derrubou a Confederação Peru-Boliviana e cobiça a Bolívia para si."
+ },
+ {
+  "id": "CHAR_JOSE_MIGUEL_DE_VELASCO",
+  "name": "José Miguel de Velasco",
+  "title": "Presidente da Bolívia",
+  "born": "1795-09",
+  "state": "BOL",
+  "role": "ruler",
+  "traits": [
+   "cautious"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "andean_creole",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "General que voltou ao poder após a queda de Santa Cruz; governa entre conspirações de quartel."
+ },
+ {
+  "id": "CHAR_JOSE_JOAQUIN_PRIETO",
+  "name": "José Joaquín Prieto",
+  "title": "Presidente do Chile",
+  "born": "1786-08",
+  "state": "CHL",
+  "role": "ruler",
+  "traits": [
+   "just",
+   "pragmatic"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "chilean",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "General da ordem portaliana, vencedor da Confederação; o Chile é a república mais estável do continente."
+ },
+ {
+  "id": "CHAR_JUAN_MANUEL_DE_ROSAS",
+  "name": "Juan Manuel de Rosas",
+  "title": "Governador de Buenos Aires",
+  "born": "1793-03",
+  "state": "ARG",
+  "role": "ruler",
+  "traits": [
+   "authoritarian",
+   "shrewd",
+   "cruel"
+  ],
+  "ideology": "reactionary",
+  "religion": "catholic",
+  "culture": "platine",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Estancieiro e caudilho federal, \"Restaurador das Leis\", que governa pela mazorca e pelo culto pessoal; resiste ao bloqueio francês do Prata."
+ },
+ {
+  "id": "CHAR_FRUCTUOSO_RIVERA",
+  "name": "Fructuoso Rivera",
+  "title": "Presidente do Uruguai",
+  "born": "1784-10",
+  "state": "URU",
+  "role": "ruler",
+  "traits": [
+   "ambitious",
+   "charismatic"
+  ],
+  "ideology": "liberal",
+  "religion": "catholic",
+  "culture": "platine",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Caudilho colorado, aliado dos franceses e dos unitários contra Rosas e Oribe."
+ },
+ {
+  "id": "CHAR_JOSE_GASPAR_RODRIGUEZ_DE_FRANCIA",
+  "name": "José Gaspar Rodríguez de Francia",
+  "title": "Ditador Supremo",
+  "born": "1766-01",
+  "state": "PGY",
+  "role": "ruler",
+  "traits": [
+   "paranoid",
+   "authoritarian",
+   "scholar"
+  ],
+  "ideology": "reactionary",
+  "religion": "catholic",
+  "culture": "guarani",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "O \"Doutor Francia\", ditador perpétuo há um quarto de século, que fechou o Paraguai ao mundo; velho e doente.",
+  "diesAround": "1840-09"
+ },
+ {
+  "id": "CHAR_PEDRO_II",
+  "name": "Pedro II",
+  "title": "Imperador do Brasil",
+  "born": "1825-12",
+  "state": "BRA",
+  "role": "ruler",
+  "traits": [
+   "scholar",
+   "just",
+   "cautious"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "brazilian",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Menino-imperador de quatorze anos, culto e tímido, que a maioridade antecipada de 1840 põe no trono para acabar com as revoltas da Regência."
+ },
+ {
+  "id": "CHAR_JEAN_PIERRE_BOYER",
+  "name": "Jean-Pierre Boyer",
+  "title": "Presidente do Haiti",
+  "born": "1776-02",
+  "state": "HAI",
+  "role": "ruler",
+  "traits": [
+   "authoritarian",
+   "stubborn"
+  ],
+  "ideology": "conservative",
+  "religion": "catholic",
+  "culture": "haitian",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Presidente vitalício que unificou a ilha e pagou à França a indenização da independência; cada vez mais contestado."
+ },
+ {
+  "id": "CHAR_KAMEHAMEHA_III",
+  "name": "Kamehameha III",
+  "title": "Rei do Havaí",
+  "born": "1814-03",
+  "state": "HAW",
+  "role": "ruler",
+  "traits": [
+   "pragmatic",
+   "reformer"
+  ],
+  "ideology": "conservative",
+  "religion": "protestant",
+  "culture": "hawaiian",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei que acaba de dar ao Havaí a sua primeira constituição (1840) para afirmar a soberania diante das potências."
+ },
+ {
+  "id": "CHAR_GEORGE_SIMPSON",
+  "name": "George Simpson",
+  "title": "Governador da Companhia",
+  "born": "1792-01",
+  "state": "HBC",
+  "role": "ruler",
+  "traits": [
+   "shrewd",
+   "industrialist"
+  ],
+  "ideology": "conservative",
+  "religion": "protestant",
+  "culture": "english",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "O \"Pequeno Imperador\" das peles, que governa a Terra de Rupert de canoa, contando castores e ordenados."
+ },
+ {
+  "id": "CHAR_BUFFALO_HUMP",
+  "name": "Buffalo Hump",
+  "title": "Chefe de guerra comanche",
+  "born": "1800-01",
+  "state": "COM",
+  "role": "ruler",
+  "traits": [
+   "warlike",
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "comanche",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Chefe penateka que, depois do massacre da Casa do Conselho em San Antonio (1840), jura vingança contra os texanos."
+ },
+ {
+  "id": "CHAR_CAVALO_RUIVO",
+  "name": "Cavalo Ruivo",
+  "title": "Chefe lakota",
+  "born": "1810-01",
+  "state": "LAK",
+  "role": "ruler",
+  "traits": [
+   "warlike",
+   "cautious"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "lakota",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Chefe das sete fogueiras dos lakotas, senhores das Grandes Planícies do norte e da caça ao bisão."
+ },
+ {
+  "id": "CHAR_MANIL",
+  "name": "Mañil",
+  "title": "Lonco mapuche",
+  "born": "1780-01",
+  "state": "MAP",
+  "role": "ruler",
+  "traits": [
+   "proud",
+   "warlike"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "mapuche",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Grande lonco dos huilliches, que mantém a fronteira do Biobío contra o Chile como seus antepassados contra a Espanha."
+ },
+ {
+  "id": "CHAR_RAS_ALI_II",
+  "name": "Ras Ali II",
+  "title": "Ras de Begemder, regente de Gondar",
+  "born": "1820-01",
+  "state": "ETH",
+  "role": "ruler",
+  "traits": [
+   "ambitious",
+   "pious"
+  ],
+  "ideology": "conservative",
+  "religion": "coptic",
+  "culture": "amhara",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Senhor da guerra oromo-cristão, verdadeiro poder atrás dos imperadores fantoches da Era dos Príncipes."
+ },
+ {
+  "id": "CHAR_ABU_BAKR_ATIKU",
+  "name": "Abu Bakr Atiku",
+  "title": "Califa de Socoto",
+  "born": "1782-01",
+  "state": "SOK",
+  "role": "ruler",
+  "traits": [
+   "pious",
+   "cautious"
+  ],
+  "ideology": "clerical",
+  "religion": "sunni",
+  "culture": "fulani",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Filho de Usman dan Fodio, governa o maior Estado da África Ocidental, uma federação de emirados hauçás sob comando fula."
+ },
+ {
+  "id": "CHAR_UMAR_IBN_MUHAMMAD_AL_AMIN",
+  "name": "Umar ibn Muhammad al-Amin",
+  "title": "Xeque de Bornu",
+  "born": "1810-01",
+  "state": "KBO",
+  "role": "ruler",
+  "traits": [
+   "pious"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "kanuri",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Xeque al-Kanemi, herdeiro do homem que salvou Bornu dos fulas, à frente de uma corte de mercadores do Saara."
+ },
+ {
+  "id": "CHAR_KWAKU_DUA_I",
+  "name": "Kwaku Dua I",
+  "title": "Asantehene",
+  "born": "1797-01",
+  "state": "ASH",
+  "role": "ruler",
+  "traits": [
+   "shrewd",
+   "pacifist"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "akan",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei do Trono de Ouro, que prefere o comércio do ouro e da cola à guerra com os britânicos da costa."
+ },
+ {
+  "id": "CHAR_GUEZO",
+  "name": "Guezo",
+  "title": "Rei do Daomé",
+  "born": "1797-01",
+  "state": "DAH",
+  "role": "ruler",
+  "traits": [
+   "warlike",
+   "shrewd"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "fon",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei que libertou o Daomé do tributo de Oió; enriquece com o tráfico de escravos e comanda as temidas amazonas."
+ },
+ {
+  "id": "CHAR_MPANDE",
+  "name": "Mpande",
+  "title": "Rei dos zulus",
+  "born": "1798-01",
+  "state": "ZUL",
+  "role": "ruler",
+  "traits": [
+   "cautious",
+   "pragmatic"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "zulu",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Meio-irmão de Shaka e Dingane, que acaba de tomar o trono com a ajuda dos bôeres de Natália."
+ },
+ {
+  "id": "CHAR_RANAVALONA_I",
+  "name": "Ranavalona I",
+  "title": "Rainha de Madagascar",
+  "born": "1778-01",
+  "state": "MER",
+  "role": "ruler",
+  "traits": [
+   "paranoid",
+   "cruel",
+   "proud"
+  ],
+  "ideology": "reactionary",
+  "religion": "animist",
+  "culture": "malagasy",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rainha merina que expulsou os missionários e fechou a ilha aos europeus; persegue os cristãos."
+ },
+ {
+  "id": "CHAR_SAID_BIN_SULTAN",
+  "name": "Said bin Sultan",
+  "title": "Sultão de Mascate e Omã",
+  "born": "1791-06",
+  "state": "OMA",
+  "role": "ruler",
+  "traits": [
+   "shrewd",
+   "ambitious"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "arab",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Sultão que transferiu a corte para Zanzibar em 1840; senhor do cravo, do marfim e da costa suaíli."
+ },
+ {
+  "id": "CHAR_THOMAS_BUCHANAN",
+  "name": "Thomas Buchanan",
+  "title": "Governador da Libéria",
+  "born": "1808-01",
+  "state": "LBR",
+  "role": "ruler",
+  "traits": [
+   "honest"
+  ],
+  "ideology": "liberal",
+  "religion": "protestant",
+  "culture": "afro_american",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Governador da colônia de libertos da Sociedade Americana de Colonização, à espera da independência."
+ },
+ {
+  "id": "CHAR_AHITAGHEL",
+  "name": "Ahitaghel",
+  "title": "Amenokal do Hoggar",
+  "born": "1800-01",
+  "state": "TUA",
+  "role": "ruler",
+  "traits": [
+   "proud",
+   "warlike"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "tuareg",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Amenokal dos kel ahaggar, senhores das caravanas do Saara central."
+ },
+ {
+  "id": "CHAR_SULTAO_DE_GELEDI",
+  "name": "Sultão de Geledi",
+  "title": "Sultão de Geledi",
+  "born": "1790-01",
+  "state": "SOM",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "somali",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "O mais poderoso dos sultões somalis, senhor do baixo Shebelle e dos mercados de Mogadíscio."
+ },
+ {
+  "id": "CHAR_MZILIKAZI",
+  "name": "Mzilikazi",
+  "title": "Rei dos ndebeles",
+  "born": "1790-01",
+  "state": "NDE",
+  "role": "ruler",
+  "traits": [
+   "warlike",
+   "authoritarian"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "ndebele",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Antigo general de Shaka que levou o seu povo ao norte do Limpopo, fugindo dos bôeres, e fundou um reino guerreiro."
+ },
+ {
+  "id": "CHAR_DAOGUANG",
+  "name": "Daoguang",
+  "title": "Imperador da China",
+  "born": "1782-09",
+  "state": "CHN",
+  "role": "ruler",
+  "traits": [
+   "stubborn",
+   "proud",
+   "cautious"
+  ],
+  "ideology": "conservative",
+  "religion": "confucian",
+  "culture": "han",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Imperador frugal e escrupuloso que mandou Lin Zexu destruir o ópio de Cantão; não imagina o que as canhoneiras britânicas podem fazer."
+ },
+ {
+  "id": "CHAR_TOKUGAWA_IEYOSHI",
+  "name": "Tokugawa Ieyoshi",
+  "title": "Xógum",
+  "born": "1793-06",
+  "state": "JAP",
+  "role": "ruler",
+  "traits": [
+   "cautious",
+   "stubborn"
+  ],
+  "ideology": "reactionary",
+  "religion": "shinto",
+  "culture": "japanese",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Décimo segundo xógum, que governa do castelo de Edo um país fechado há dois séculos, sob a sombra do pai ainda vivo."
+ },
+ {
+  "id": "CHAR_HEONJONG",
+  "name": "Heonjong",
+  "title": "Rei de Joseon",
+  "born": "1827-09",
+  "state": "KOR",
+  "role": "ruler",
+  "traits": [
+   "gullible"
+  ],
+  "ideology": "reactionary",
+  "religion": "confucian",
+  "culture": "korean",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei-menino sob a regência dos clãs consortes; o reino eremita persegue os católicos."
+ },
+ {
+  "id": "CHAR_MINH_MANG",
+  "name": "Minh Mạng",
+  "title": "Imperador do Đại Nam",
+  "born": "1791-05",
+  "state": "VNM",
+  "role": "ruler",
+  "traits": [
+   "authoritarian",
+   "scholar",
+   "pious"
+  ],
+  "ideology": "reactionary",
+  "religion": "mahayana",
+  "culture": "vietnamese",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Imperador confuciano rigoroso, que ocupa o Camboja e persegue os missionários católicos.",
+  "diesAround": "1841-01"
+ },
+ {
+  "id": "CHAR_RAMA_III",
+  "name": "Rama III",
+  "title": "Rei do Sião",
+  "born": "1788-03",
+  "state": "SIA",
+  "role": "ruler",
+  "traits": [
+   "shrewd",
+   "pious"
+  ],
+  "ideology": "conservative",
+  "religion": "theravada",
+  "culture": "thai",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Nangklao, rei comerciante que assinou o tratado Burney com os britânicos e disputa o Camboja com o Vietnã."
+ },
+ {
+  "id": "CHAR_THARRAWADDY",
+  "name": "Tharrawaddy",
+  "title": "Rei da Birmânia",
+  "born": "1787-01",
+  "state": "BUR",
+  "role": "ruler",
+  "traits": [
+   "proud",
+   "paranoid"
+  ],
+  "ideology": "reactionary",
+  "religion": "theravada",
+  "culture": "burmese",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei que derrubou o irmão e repudia o tratado de Yandabo; humilhado pela perda do Arracão e do Tenasserim."
+ },
+ {
+  "id": "CHAR_RAJENDRA_BIKRAM_SHAH",
+  "name": "Rajendra Bikram Shah",
+  "title": "Rei do Nepal",
+  "born": "1813-12",
+  "state": "NEP",
+  "role": "ruler",
+  "traits": [
+   "gullible",
+   "cautious"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "nepali",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei hesitante entre facções da corte, que saúda os britânicos e ao mesmo tempo os teme."
+ },
+ {
+  "id": "CHAR_KHARAK_SINGH",
+  "name": "Kharak Singh",
+  "title": "Marajá do Panjabe",
+  "born": "1801-01",
+  "state": "SIK",
+  "role": "ruler",
+  "traits": [
+   "gullible",
+   "sickly"
+  ],
+  "ideology": "conservative",
+  "religion": "sikh",
+  "culture": "punjabi",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Filho de Ranjit Singh, que herdou o império do pai e não o seu gênio; o filho Nau Nihal governa por ele.",
+  "diesAround": "1840-11"
+ },
+ {
+  "id": "CHAR_MIR_NUR_MUHAMMAD_TALPUR",
+  "name": "Mir Nur Muhammad Talpur",
+  "title": "Emir do Sinde",
+  "born": "1800-01",
+  "state": "SND",
+  "role": "ruler",
+  "traits": [
+   "cautious"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "sindhi",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Um dos emires talpur que repartem o Sinde e assistem, impotentes, ao vaivém das tropas britânicas a caminho do Afeganistão."
+ },
+ {
+  "id": "CHAR_XA_SHUJA",
+  "name": "Xá Shuja",
+  "title": "Emir do Afeganistão",
+  "born": "1785-11",
+  "state": "AFG",
+  "role": "ruler",
+  "traits": [
+   "gullible",
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "pashtun",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei restaurado pelas baionetas britânicas em 1839, odiado como fantoche; Dost Mohammad espera a sua hora."
+ },
+ {
+  "id": "CHAR_NASRULLAH_KHAN",
+  "name": "Nasrullah Khan",
+  "title": "Emir de Bucara",
+  "born": "1806-01",
+  "state": "BUK",
+  "role": "ruler",
+  "traits": [
+   "cruel",
+   "paranoid"
+  ],
+  "ideology": "reactionary",
+  "religion": "sunni",
+  "culture": "uzbek",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "O \"Emir carniceiro\", que mantém presos dois oficiais britânicos e desconfia de todos."
+ },
+ {
+  "id": "CHAR_ALLAH_QULI_KHAN",
+  "name": "Allah Quli Khan",
+  "title": "Cã de Quiva",
+  "born": "1794-01",
+  "state": "KHI",
+  "role": "ruler",
+  "traits": [
+   "shrewd"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "uzbek",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Cã que acaba de repelir a expedição invernal de Perovski (1839–40) e liberta escravos russos para acalmar o tsar."
+ },
+ {
+  "id": "CHAR_MADALI_KHAN",
+  "name": "Madali Khan",
+  "title": "Cã de Kokand",
+  "born": "1808-01",
+  "state": "KOK",
+  "role": "ruler",
+  "traits": [
+   "ambitious",
+   "cruel"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "uzbek",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Cã que expandiu Kokand até as estepes cazaques; Bucara o odeia."
+ },
+ {
+  "id": "CHAR_KHALID_BIN_SAUD",
+  "name": "Khalid bin Saud",
+  "title": "Emir de Négede",
+  "born": "1811-01",
+  "state": "NJD",
+  "role": "ruler",
+  "traits": [
+   "gullible",
+   "pious"
+  ],
+  "ideology": "clerical",
+  "religion": "sunni",
+  "culture": "arab",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Príncipe saudita posto em Riad pelos egípcios de Muhammad Ali; Faisal, no exílio, aguarda."
+ },
+ {
+  "id": "CHAR_IMAME_AN_NASIR_ABDALLAH",
+  "name": "Imame an-Nasir Abdallah",
+  "title": "Imame do Iêmen",
+  "born": "1810-01",
+  "state": "YEM",
+  "role": "ruler",
+  "traits": [
+   "pious",
+   "proud"
+  ],
+  "ideology": "clerical",
+  "religion": "shia",
+  "culture": "arab",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Imame zaidita das montanhas, cercado por tribos rebeldes e pelos egípcios na Tihama."
+ },
+ {
+  "id": "CHAR_ALAUDDIN_IBRAHIM_MANSUR_SYAH",
+  "name": "Alauddin Ibrahim Mansur Syah",
+  "title": "Sultão de Achém",
+  "born": "1805-01",
+  "state": "ACE",
+  "role": "ruler",
+  "traits": [
+   "pious",
+   "shrewd"
+  ],
+  "ideology": "clerical",
+  "religion": "sunni",
+  "culture": "malay",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Sultão do pimentão e do comércio com Penang, zeloso da independência diante dos holandeses."
+ },
+ {
+  "id": "CHAR_OMAR_ALI_SAIFUDDIN_II",
+  "name": "Omar Ali Saifuddin II",
+  "title": "Sultão de Brunei",
+  "born": "1799-01",
+  "state": "BRN",
+  "role": "ruler",
+  "traits": [
+   "gullible"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "malay",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Sultão de um reino que já dominou Bornéu inteiro; o Sarawak se agita e um certo James Brooke chega."
+ },
+ {
+  "id": "CHAR_SULTAO_ALI_DE_JOHOR",
+  "name": "Sultão Ali de Johor",
+  "title": "Sultão de Johor",
+  "born": "1824-01",
+  "state": "MAL",
+  "role": "ruler",
+  "traits": [
+   "gullible"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "malay",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Herdeiro de um sultanato desmembrado, à sombra de Singapura e do temenggong."
+ },
+ {
+  "id": "CHAR_LORD_AUCKLAND",
+  "name": "Lord Auckland",
+  "title": "Governador-geral da Índia",
+  "born": "1784-08",
+  "state": "EIC",
+  "role": "ruler",
+  "traits": [
+   "cautious",
+   "gullible"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "bengali",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "George Eden, governador-geral que meteu a Companhia na aventura afegã; administrador cortês e pouco decidido."
+ },
+ {
+  "id": "CHAR_NASIR_UD_DAULA",
+  "name": "Nasir-ud-Daula",
+  "title": "Nizam de Hyderabad",
+  "born": "1794-04",
+  "state": "HYD",
+  "role": "ruler",
+  "traits": [
+   "gullible"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "telugu",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Asaf Jah IV, nizam do maior principado da Índia, endividado com a Companhia e com o seu residente."
+ },
+ {
+  "id": "CHAR_KRISHNARAJA_WADIYAR_III",
+  "name": "Krishnaraja Wadiyar III",
+  "title": "Marajá de Mysore",
+  "born": "1794-07",
+  "state": "MYS",
+  "role": "ruler",
+  "traits": [
+   "scholar",
+   "pious"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "kannada",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Marajá letrado e patrono das artes, afastado da administração pela Companhia desde 1831."
+ },
+ {
+  "id": "CHAR_SWATHI_THIRUNAL",
+  "name": "Swathi Thirunal",
+  "title": "Marajá de Travancore",
+  "born": "1813-04",
+  "state": "TRA",
+  "role": "ruler",
+  "traits": [
+   "scholar",
+   "reformer"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "malayali",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Marajá músico e poeta, que fundou escolas e um observatório em Trivandrum."
+ },
+ {
+  "id": "CHAR_MUHAMMAD_ALI_SHAH",
+  "name": "Muhammad Ali Shah",
+  "title": "Nababo-rei de Oudh",
+  "born": "1777-01",
+  "state": "OUD",
+  "role": "ruler",
+  "traits": [
+   "pious"
+  ],
+  "ideology": "conservative",
+  "religion": "shia",
+  "culture": "hindustani",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Rei de Lucknow, das mesquitas e dos poetas, sob o olhar cobiçoso da Companhia."
+ },
+ {
+  "id": "CHAR_JAYAJIRAO_SCINDIA",
+  "name": "Jayajirao Scindia",
+  "title": "Marajá de Gwalior",
+  "born": "1835-01",
+  "state": "GWA",
+  "role": "ruler",
+  "traits": [
+   "gullible"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "marathi",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Marajá menino da casa Scindia, sob uma regência de cortesãos e generais rivais."
+ },
+ {
+  "id": "CHAR_HARI_RAO_HOLKAR",
+  "name": "Hari Rao Holkar",
+  "title": "Marajá de Indore",
+  "born": "1795-01",
+  "state": "IDR",
+  "role": "ruler",
+  "traits": [
+   "sickly"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "marathi",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Marajá da casa Holkar, libertado da prisão para reinar, sem filhos e doente."
+ },
+ {
+  "id": "CHAR_SAYAJIRAO_GAEKWAD_II",
+  "name": "Sayajirao Gaekwad II",
+  "title": "Marajá de Baroda",
+  "born": "1800-01",
+  "state": "BAR",
+  "role": "ruler",
+  "traits": [
+   "shrewd"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "gujarati",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Marajá gaekwad, senhor de um Guzerate de comerciantes e algodão."
+ },
+ {
+  "id": "CHAR_MAN_SINGH",
+  "name": "Man Singh",
+  "title": "Marajá de Marwar",
+  "born": "1783-01",
+  "state": "RAJ",
+  "role": "ruler",
+  "traits": [
+   "proud",
+   "pious"
+  ],
+  "ideology": "conservative",
+  "religion": "hindu",
+  "culture": "rajasthani",
+  "competence": {
+   "admin": 3,
+   "diplo": 3,
+   "mil": 3
+  },
+  "health": 80,
+  "persona": "Velho marajá de Jodhpur, o mais altivo dos príncipes rajput, todos sob a proteção britânica."
+ },
+ {
+  "id": "CHAR_NATIVE_XRU",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Rússia)",
+  "born": "1790-01",
+  "state": "XRU",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "kazakh",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAR",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Arábia)",
+  "born": "1790-01",
+  "state": "XAR",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "arab",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XEG",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Egito e Sudão)",
+  "born": "1790-01",
+  "state": "XEG",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "nilotic",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XMG",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Magrebe)",
+  "born": "1790-01",
+  "state": "XMG",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "berber",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XCS",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Ásia Central)",
+  "born": "1790-01",
+  "state": "XCS",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "sunni",
+  "culture": "turkmen",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XSB",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Sibéria)",
+  "born": "1790-01",
+  "state": "XSB",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "siberian",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XIN",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Índia)",
+  "born": "1790-01",
+  "state": "XIN",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "assamese",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XIC",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Indochina)",
+  "born": "1790-01",
+  "state": "XIC",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "theravada",
+  "culture": "lao",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XEI",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Insulíndia)",
+  "born": "1790-01",
+  "state": "XEI",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "dayak",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XCH",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (China)",
+  "born": "1790-01",
+  "state": "XCH",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "mahayana",
+  "culture": "tibetan",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XNA",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (América do Norte)",
+  "born": "1790-01",
+  "state": "XNA",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "north_american_native",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XWE",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Oeste norte-americano)",
+  "born": "1790-01",
+  "state": "XWE",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "north_american_native",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XCA",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (México e América Central)",
+  "born": "1790-01",
+  "state": "XCA",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "mesoamerican",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XCB",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Caribe)",
+  "born": "1790-01",
+  "state": "XCB",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "afro_caribbean",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAN",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Andes)",
+  "born": "1790-01",
+  "state": "XAN",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "mapuche",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XBR",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Brasil e Guianas)",
+  "born": "1790-01",
+  "state": "XBR",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "amazonian",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XPL",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Prata e Patagônia)",
+  "born": "1790-01",
+  "state": "XPL",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "patagonian",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAW",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (África Ocidental)",
+  "born": "1790-01",
+  "state": "XAW",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "mande",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAC",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (África Central)",
+  "born": "1790-01",
+  "state": "XAC",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "central_bantu",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAE",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (África Oriental)",
+  "born": "1790-01",
+  "state": "XAE",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "east_bantu",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAS",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (África Austral)",
+  "born": "1790-01",
+  "state": "XAS",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "khoisan",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XAU",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Austrália e Nova Zelândia)",
+  "born": "1790-01",
+  "state": "XAU",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "aboriginal",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ },
+ {
+  "id": "CHAR_NATIVE_XPC",
+  "name": "Conselho dos chefes",
+  "title": "Chefes das terras nativas (Pacífico)",
+  "born": "1790-01",
+  "state": "XPC",
+  "role": "ruler",
+  "traits": [
+   "proud"
+  ],
+  "ideology": "conservative",
+  "religion": "animist",
+  "culture": "polynesian",
+  "competence": {
+   "admin": 1,
+   "diplo": 1,
+   "mil": 3
+  },
+  "health": 100,
+  "persona": "Os chefes das aldeias e clãs que nenhum Estado governa ainda; resistem a quem chega para tomar a terra."
+ }
+]

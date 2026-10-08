@@ -1,0 +1,42 @@
+{
+  "id": "NEP",
+  "name": "Nepal",
+  "adjective": "nepalês",
+  "color": "#a03a3a",
+  "tier": "minor",
+  "government": "absolute_monarchy",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "nepali",
+  "acceptedCultures": [],
+  "stateReligion": "hindu",
+  "tolerance": 30,
+  "ruler": "CHAR_RAJENDRA_BIKRAM_SHAH",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -10,
+  "legitimacy": 50,
+  "prestige": 6,
+  "army": {
+    "size": 25,
+    "quality": 45
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.4,
+    "military": 0.5,
+    "naval": 0.0,
+    "admin": 0.4
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

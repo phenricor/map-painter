@@ -1,0 +1,42 @@
+{
+  "id": "NGR",
+  "name": "Nova Granada",
+  "adjective": "neogranadino",
+  "color": "#c9b03a",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "colombian",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_JOSE_IGNACIO_DE_MARQUEZ",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -25,
+  "legitimacy": 50,
+  "prestige": 8,
+  "army": {
+    "size": 8,
+    "quality": 30
+  },
+  "navy": {
+    "ships": 2,
+    "quality": 25,
+    "steam": false
+  },
+  "literacy": 0.1,
+  "industry": 0.8,
+  "tech": {
+    "industry": 0.5,
+    "military": 0.5,
+    "naval": 0.4,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

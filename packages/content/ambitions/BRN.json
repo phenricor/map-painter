@@ -1,0 +1,208 @@
+[
+  {
+    "id": "BRN.historical.save_brunei",
+    "state": "BRN",
+    "historical": true,
+    "weight": 1,
+    "title": "Salvar o sultanato",
+    "text": "Brunei já dominou toda a costa de Bornéu. Agora James Brooke quer Sarawak e os comerciantes ingleses querem Sabah; o sultão deve salvar o que resta.",
+    "themes": [
+      "dynastic",
+      "independence"
+    ],
+    "milestones": [
+      {
+        "id": "pirates",
+        "title": "Contra os piratas",
+        "description": "Uma frota que tire de Brooke o seu pretexto.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BRN.navy.ships"
+          ],
+          6
+        ],
+        "requires": [],
+        "hint": "Os ataques dos ibans e ilanuns justificam a intervenção britânica."
+      },
+      {
+        "id": "sarawak",
+        "title": "Sarawak não vai para Brooke",
+        "description": "O rio Sarawak segue do sultão.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "BRN",
+            "PROV_SARAWAK_2_2"
+          ],
+          [
+            "dateAfter",
+            "1842-01"
+          ]
+        ],
+        "requires": [
+          "pirates"
+        ],
+        "hint": "Pengiran Muda Hashim prometeu Kuching ao inglês."
+      },
+      {
+        "id": "sabah",
+        "title": "Sabah sem a Companhia",
+        "description": "O norte de Bornéu segue do sultão.",
+        "condition": [
+          "and",
+          [
+            "owns",
+            "BRN",
+            "PROV_SABAH"
+          ],
+          [
+            "dateAfter",
+            "1882-01"
+          ]
+        ],
+        "requires": [
+          "pirates"
+        ],
+        "hint": "Overbeck e Dent querem arrendar Sabah."
+      },
+      {
+        "id": "intact",
+        "title": "Brunei íntegro",
+        "description": "O sultanato inteiro na virada do século.",
+        "condition": [
+          "and",
+          [
+            "or",
+            [
+              "independent",
+              "BRN"
+            ],
+            [
+              "vassalOf",
+              "BRN",
+              "GBR"
+            ]
+          ],
+          [
+            "ownsAll",
+            "BRN",
+            [
+              "PROV_BRUNEI",
+              "PROV_SABAH",
+              "PROV_SARAWAK_2_2"
+            ]
+          ],
+          [
+            "dateAfter",
+            "1890-01"
+          ]
+        ],
+        "requires": [
+          "sarawak",
+          "sabah"
+        ],
+        "hint": "Um protetorado britânico pode ser o mal menor."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [],
+      "expand": 0.0,
+      "industrialize": 0.05,
+      "reform": 0.1,
+      "riskTolerance": 0.2
+    },
+    "redLines": [],
+    "antagonists": [
+      "NLD"
+    ],
+    "targets": []
+  },
+  {
+    "id": "BRN.alt.borneo_thalassocracy",
+    "state": "BRN",
+    "historical": false,
+    "weight": 1,
+    "title": "O Bornéu do sultão",
+    "text": "No tempo de Bolkiah, Brunei mandava de Manila a Bornéu oriental. A costa leste de Bornéu ainda não tem senhor europeu.",
+    "themes": [
+      "expansion",
+      "naval"
+    ],
+    "milestones": [
+      {
+        "id": "fleet",
+        "title": "As galés do sultão",
+        "description": "Uma frota para a costa leste.",
+        "condition": [
+          "gte",
+          [
+            "get",
+            "state.BRN.navy.ships"
+          ],
+          8
+        ],
+        "requires": [],
+        "hint": "Os bugis e os sulus também querem a costa."
+      },
+      {
+        "id": "east_coast",
+        "title": "A costa leste",
+        "description": "Os rios de Bornéu oriental.",
+        "condition": [
+          "owns",
+          "BRN",
+          "PROV_KALIMANTAN_TIMUR_1_3"
+        ],
+        "requires": [
+          "fleet"
+        ],
+        "hint": "Os holandeses consideram a costa leste sua."
+      },
+      {
+        "id": "great_borneo",
+        "title": "O grande Bornéu",
+        "description": "Toda a costa norte e leste.",
+        "condition": [
+          "ownsAll",
+          "BRN",
+          [
+            "PROV_KALIMANTAN_TIMUR_1_3",
+            "PROV_KALIMANTAN_TIMUR_2_3",
+            "PROV_SABAH"
+          ]
+        ],
+        "requires": [
+          "east_coast"
+        ],
+        "hint": "Só sem a oposição de Londres e de Haia."
+      }
+    ],
+    "strategy": {
+      "align": [
+        "GBR"
+      ],
+      "contain": [
+        "NLD"
+      ],
+      "expand": 0.5,
+      "industrialize": 0.05,
+      "reform": 0.05,
+      "riskTolerance": 0.45
+    },
+    "redLines": [],
+    "antagonists": [
+      "NLD"
+    ],
+    "targets": [
+      "PROV_KALIMANTAN_TIMUR_1_3",
+      "PROV_KALIMANTAN_TIMUR_2_3",
+      "PROV_KALIMANTAN_TIMUR_3_3"
+    ]
+  }
+]

@@ -69,7 +69,8 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         {cur === 'colonies' && <Colonies s={s} />}
         {cur === 'nations' && <Nations s={s} />}
       </div>
-      {!s.isPlayer && (
+      {s.native && <p className="small panel-foot">Terras sem Estado: não há com quem negociar. Abra uma província para estabelecer uma colônia.</p>}
+      {!s.isPlayer && !s.native && (
         <footer className="panel-foot row gap">
           <button className="btn small" onClick={() => g.openAudience(s.id)}>
             Audiência

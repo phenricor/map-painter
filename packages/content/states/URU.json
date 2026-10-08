@@ -1,0 +1,42 @@
+{
+  "id": "URU",
+  "name": "Uruguai",
+  "adjective": "uruguaio",
+  "color": "#7ac0e0",
+  "tier": "minor",
+  "government": "republic",
+  "rulingIdeology": "liberal",
+  "primaryCulture": "platine",
+  "acceptedCultures": [],
+  "stateReligion": "catholic",
+  "tolerance": 30,
+  "ruler": "CHAR_FRUCTUOSO_RIVERA",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": -15,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 4,
+    "quality": 35
+  },
+  "navy": {
+    "ships": 1,
+    "quality": 25,
+    "steam": false
+  },
+  "literacy": 0.2,
+  "industry": 0.3,
+  "tech": {
+    "industry": 0.6,
+    "military": 0.5,
+    "naval": 0.4,
+    "admin": 0.5
+  },
+  "reforms": {},
+  "flags": {},
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": true
+}

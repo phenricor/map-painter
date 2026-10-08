@@ -1,0 +1,44 @@
+{
+  "id": "COM",
+  "name": "Comanchería",
+  "adjective": "comanche",
+  "color": "#b0703a",
+  "tier": "minor",
+  "government": "confederation",
+  "rulingIdeology": "conservative",
+  "primaryCulture": "comanche",
+  "acceptedCultures": [],
+  "stateReligion": "animist",
+  "tolerance": 30,
+  "ruler": "CHAR_BUFFALO_HUMP",
+  "taxLevel": "medium",
+  "tariffLevel": "medium",
+  "stability": 0,
+  "legitimacy": 50,
+  "prestige": 5,
+  "army": {
+    "size": 6,
+    "quality": 40
+  },
+  "navy": {
+    "ships": 0,
+    "quality": 0,
+    "steam": false
+  },
+  "literacy": 0.0,
+  "industry": 0,
+  "tech": {
+    "industry": 0.3,
+    "military": 0.5,
+    "naval": 0.0,
+    "admin": 0.2
+  },
+  "reforms": {},
+  "flags": {
+    "tribal": true
+  },
+  "movements": [],
+  "colonies": [],
+  "debtMonths": 0,
+  "playable": false
+}

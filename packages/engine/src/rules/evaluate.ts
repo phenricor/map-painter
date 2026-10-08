@@ -4,6 +4,7 @@ import { compareDates, parseYearMonth, ERAS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { nationCores } from '../systems/nations';
 import { prestigeRanking } from '../systems/rank';
+import { overseasProvinces } from '../systems/colonize';
 import type { Rng } from '../rng';
 
 export interface Bindings {
@@ -269,6 +270,8 @@ export function evaluate(c: unknown, ctx: Ctx, b: Bindings = {}, rng?: Rng): boo
       const st = stArg(a[0], b);
       let n = 0;
       for (const cid of sortedIds(s.exterior.colonies)) if (s.exterior.colonies[cid].owner === st) n++;
+      // the colonies on the map: five provinces overseas count as one of the old abstract colonies
+      n += Math.floor(overseasProvinces(ctx, st) / 5);
       return n >= (a[1] as number);
     }
     case 'era': {

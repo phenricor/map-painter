@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Geometry } from '../lib/geometry';
 import type { MapData, PlayableV } from '../game/types';
 import { LIGHT, DARK, mix } from '../lib/color';
-import { TIER_PT } from '../lib/format';
 import { PRESETS } from './SettingsModal';
 import { storageGet } from '../game/GameContext';
 import { useIsMobile } from '../lib/mobile';
@@ -18,6 +17,8 @@ function randomSeed(): string {
   const words = ['viena', 'turim', 'crimeia', 'zollverein', 'risorgimento', 'quarenta-e-oito', 'carbonari', 'sublime-porta', 'ferrovia', 'telegrafo'];
   return `${words[Math.floor(Math.random() * words.length)]}-${Math.floor(Math.random() * 9000 + 1000)}`;
 }
+
+const CONTINENTS = ['Europa', 'Américas', 'Ásia e Oceania', 'África'];
 
 export function StartScreen(props: {
   geo: Geometry;
@@ -37,11 +38,13 @@ export function StartScreen(props: {
   const fileRef = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => {
     const m = new Map<string, PlayableV[]>();
+    // by continent (docs/11: the whole world), great powers first inside each
+    for (const c of CONTINENTS) m.set(c, []);
     for (const p of props.playable) {
-      if (!m.has(p.tier)) m.set(p.tier, []);
-      m.get(p.tier)!.push(p);
+      if (!m.has(p.continent)) m.set(p.continent, []);
+      m.get(p.continent)!.push(p);
     }
-    return [...m];
+    return [...m].filter(([, l]) => l.length);
   }, [props.playable]);
   const cur = props.playable.find((p) => p.id === sel);
   const hasAutosave = !!storageGet('mp.autosave');
@@ -56,7 +59,7 @@ export function StartScreen(props: {
       <section className="start-sheet">
         <header className="start-head">
           <h1>Map Painter</h1>
-          <p className="start-sub">Europa, janeiro de 1840. Escolha um trono e declare o que ele há de ser.</p>
+          <p className="start-sub">O mundo, janeiro de 1840. Escolha um trono e declare o que ele há de ser.</p>
         </header>
         <SavedGames busy={props.busy} onLoad={props.onLoadSave} />
         <div className="start-cols">
@@ -64,8 +67,8 @@ export function StartScreen(props: {
             <label className="field state-pick">
               <span>Estado (ou toque no mapa)</span>
               <select value={sel} onChange={(e) => setSel(e.target.value)}>
-                {groups.map(([tier, list]) => (
-                  <optgroup key={tier} label={TIER_PT[tier] ?? tier}>
+                {groups.map(([continent, list]) => (
+                  <optgroup key={continent} label={continent}>
                     {list.map((p) => (
                       <option key={p.id} value={p.id}>
                         {p.name} ({p.provinces})
@@ -77,15 +80,18 @@ export function StartScreen(props: {
             </label>
           ) : (
           <nav className="state-list" aria-label="Estados jogáveis">
-            {groups.map(([tier, list]) => (
-              <div key={tier}>
-                <h3>{TIER_PT[tier] ?? tier}</h3>
+            {groups.map(([continent, list]) => (
+              <div key={continent}>
+                <h3>{continent}</h3>
                 <ul>
                   {list.map((p) => (
                     <li key={p.id}>
                       <button id={`st-${p.id}`} className={sel === p.id ? 'on' : ''} onClick={() => setSel(p.id)} aria-pressed={sel === p.id}>
                         <span className="swatch" style={{ background: p.color }} />
-                        <span className="nm">{p.name}</span>
+                        <span className="nm">
+                          {p.name}
+                          {p.tier === 'great_power' && <small className="tier"> · grande potência</small>}
+                        </span>
                         <span className="pv">{p.provinces}</span>
                       </button>
                     </li>
