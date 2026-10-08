@@ -35,7 +35,7 @@ const ProvincePaths = memo(function ProvincePaths({ geo }: { geo: Geometry }) {
   );
 });
 
-interface Label {
+export interface Label {
   state: string;
   x: number;
   y: number;
@@ -45,7 +45,7 @@ interface Label {
   major: boolean;
 }
 
-function computeLabels(geo: Geometry, data: MapData): Label[] {
+export function computeLabels(geo: Geometry, data: MapData): Label[] {
   const prov = content().province;
   const byState = new Map<string, string[]>();
   for (const [pid, owner] of Object.entries(data.owner)) {
@@ -116,7 +116,7 @@ function computeLabels(geo: Geometry, data: MapData): Label[] {
   return out;
 }
 
-function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): string {
+export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): string {
   const c = content();
   const owner = d.owner[id];
   const st = d.states[owner];
@@ -674,7 +674,7 @@ export function MapView(props: Props) {
   );
 }
 
-function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
+export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
   const grad = (stops: string[]) => ({ background: `linear-gradient(90deg, ${stops.map((s) => P.tint(s)).join(',')})` });
   switch (mode) {
     case 'development':

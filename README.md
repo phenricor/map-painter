@@ -46,6 +46,8 @@ A porta muda com `PORT=…`. Depois de atualizar o código (`git pull`), rode `p
 
 Desenvolvimento com recarga: `pnpm dev` (Vite em :5173 com proxy de `/api` para :8787).
 
+O mapa é desenhado em WebGL quando há GPU; sem ela (ou com `?svg` no endereço) o jogo usa o mapa em SVG. `?gl` força o WebGL.
+
 **Saves:** ficam num banco SQLite em `~/.map-painter/map-painter.db` (o `node:sqlite` embutido no Node; nada a instalar). O jogo grava um autosave por campanha a cada avanço do tempo e ao voltar ao menu; "Salvar" cria uma entrada nova. A tela inicial lista as partidas salvas para continuar, carregar ou apagar. "Exportar arquivo" (Configurações ou menu) baixa a partida em `.json`, que "Importar arquivo" abre em qualquer computador. `MP_DB` muda o caminho do banco; saves antigos em `~/.map-painter/saves/*.mps.gz` são importados na primeira abertura. O registro de custo da IA também fica em `~/.map-painter/`.
 
 No celular, abra o endereço do servidor na rede local e use "Adicionar à tela inicial": a interface muda para folhas, barra inferior e gestos (pinça, toque duplo, toque longo).

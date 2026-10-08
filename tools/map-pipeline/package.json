@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "download": "python3 src/download.py",
-    "build": "python3 src/download.py && python3 src/stage1_geometry.py && node src/stage2_simplify.mjs && python3 src/stage3_finalize.py"
+    "build": "python3 src/download.py && python3 src/stage1_geometry.py && node src/stage2_simplify.mjs && python3 src/stage3_finalize.py && node src/stage4_mesh.mjs"
   },
   "devDependencies": {
+    "earcut": "3.2.4",
     "mapshaper": "^0.7.80"
   }
 }

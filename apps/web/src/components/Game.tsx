@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
 import { MAP_MODES } from '../game/types';
-import { MapView } from './MapView';
+import { MapAny } from './MapGL';
 import { TopBar } from './TopBar';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
@@ -40,7 +40,7 @@ export function Game({ geo }: { geo: Geometry }) {
     <div className={`game ${g.dark ? 'is-dark' : ''} ${mobile ? 'is-mobile' : ''}`}>
       <TopBar />
       <main className="stage" onPointerDown={() => menu && setMenu(null)}>
-        <MapView
+        <MapAny
           geo={geo}
           data={g.views.map}
           mode={g.mode}

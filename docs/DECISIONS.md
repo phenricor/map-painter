@@ -415,3 +415,26 @@ Nenhuma cresce: a memória da campanha entra limitada a 6 notas por escopo, e a 
 
 A2–A4 da Europa seguem OK, com médias dentro de cerca de ±5% (os congressos variam mais, de 8,1 para 6,9, com amostra pequena).
 **Consequências:** `ctx.ts`, `ai.ts`, `diplomacy.ts`, `war.ts`, `territory.ts`, `economy.ts`, `events.ts`, `evaluate.ts`, `effects.ts`, `nations.ts`; `tools/autorun` (`bench.ts`, `synthetic-world.ts`, `profile-run.ts`, `fixtures/synthetic-world.json`).
+
+## 2026-10-08 — W2: mapa em WebGL (`11-world-map` § 10.2)
+**Contexto:** o protótipo mostrou que o SVG trava no celular com mais de 2.000 províncias.
+**Decisão:**
+1. **WebGL2 puro, sem biblioteca.**
+   - As províncias são uma malha triangulada na build: `tools/map-pipeline/src/stage4_mesh.mjs`, com earcut, gera `packages/content/map/mesh.bin`.
+   - Cor e marcas de cada província ficam em duas texturas pequenas, então recolorir o mapa inteiro é um envio de textura.
+   - Linhas de largura constante em pixels: contorno de províncias, fronteiras de Estado, frentes tracejadas que pulsam e destaques.
+   - A hachura de ocupação é feita no shader.
+   - Rótulos e capitais são desenhados num canvas 2D por cima.
+   - O toque é resolvido na CPU, com uma grade de triângulos: um toque nunca espera a GPU.
+2. **Mesmos props, gestos, modos e camadas do mapa SVG** (`MapGL.tsx`). O SVG (`MapView.tsx`) fica como alternativa.
+3. **Quando usar o SVG:** sem WebGL2, quando a malha não carrega, ou com renderizador por software (SwiftShader, llvmpipe), onde o SVG do navegador é mais rápido. `?svg` força o SVG e `?gl` força o WebGL, para testes.
+
+**Medição** (`apps/web/e2e/map-gl.mjs`, Chromium headless com WebGL por software, então só a CPU é medida):
+
+| | Desktop | Celular com CPU 4× mais lenta |
+|---|---|---|
+| Arrastar (custo por passo) | 0,8 ms | 3–4 ms |
+| Trocar modo de mapa | ≤ 5,5 ms | ≤ 20 ms |
+
+O tempo de GPU não dá para medir aqui (por software, o quadro custa cerca de 42 ms). Num celular com GPU são poucos milissegundos para cerca de 185 mil triângulos.
+**Consequências:** `apps/web/src/lib/mapgl.ts`, `components/MapGL.tsx` (`MapAny`), `Game.tsx`, `styles.css`, `e2e/map-gl.mjs`. O pipeline do mapa ganhou a etapa 4 (`pnpm map:build`). Nível de detalhe e carga por região entram na W5, quando houver mapa mundial.
