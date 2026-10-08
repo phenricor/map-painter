@@ -20,6 +20,10 @@ As histórias que motivaram o projeto ("China católica", "Malásia colonizando 
 | D6 | **A esfera de influência é um protetorado de verdade.** Ela dissuade agressões estrangeiras e tem um modo de mapa próprio. A potência protetora decide se intervém ou não quando o protegido é atacado. |
 | D7 | **Colonização restrita por tecnologia**, com uma **árvore de tecnologia** no estilo Paradox substituindo as eras por convergência (`03 § 7`). |
 | D8 | **Ordem**: motor com horizonte → mapa em WebGL → esferas, interesses e jogada diplomática → tecnologia e projeção naval → Ásia → Américas → África e Oceania. Cada passo melhora o jogo atual mesmo que o mundo demore. |
+| D9 | **O mundo inteiro entra no mapa nesta versão.** Entre uma fase e outra, as regiões ainda não mapeadas continuam no Exterior abstrato (§ 9.3), para que cada fase entregue um jogo completo. |
+| D10 | **Estados `tribal` e terras nativas não são jogáveis.** |
+| D11 | **A árvore de tecnologia tem pontos de pesquisa** (§ 8.1). O conteúdo da árvore fica a cargo do implementador, dentro das regras deste documento. |
+| D12 | **Projeção cilíndrica da família Mercator** (§ 10.1). |
 
 ## 3. O que o protótipo mediu
 
@@ -201,7 +205,11 @@ A **credibilidade** (0–100 por potência) é o que torna a dissuasão real: um
   - Militar e naval (doutrinas, artilharia, vapor, encouraçados);
   - Sociedade e Estado (administração, educação, medicina, imprensa, colonização).
 - **De 60 a 80 tecnologias** entre 1840 e 1914, distribuídas nas cinco eras atuais. Cada tecnologia tem **ano-base**, pré-requisitos, custo e efeitos concretos: libera investimento, doutrina, decisão, reforma, alcance naval ou colonização.
-- **Pesquisa**: uma tecnologia por ramo de cada vez. Os pontos por mês vêm de literacy, prioridade de educação, indústria, universidades e nível do Estado.
+- **Pontos de pesquisa**: um único número por Estado, mostrado na barra do Estado, que se divide igualmente entre os três ramos. Cada ramo pesquisa uma tecnologia de cada vez.
+
+  `pontos/mês = população alfabetizada (milhões) × 0,5 + indústria total × 0,3 + universidades (investimento novo) × 2 + prioridade de educação (0/1/2) × 10% + bônus de governo (reformas de imprensa e educação)` **[AJUSTÁVEL]**
+
+  Alavancas do jogador: prioridade de educação, investimentos em universidades e escolas, e reformas. O Diretor pode conceder pontos ou concluir uma tecnologia como efeito de evento (cientista estrangeiro, missão ao exterior, espionagem industrial). A IA usa as mesmas regras.
 - **Custo** = base × (1 + max(0, ano-base − ano atual)/10), para quem tenta pular à frente da época, × **desconto de difusão** = 1 − 0,6 × (fração de Estados no horizonte que já conhecem a tecnologia, ponderada pelo contato). Quem está atrasado e em contato pesquisa barato. É a vantagem do atraso, que já existe hoje como `catchup`, só que agora explícita.
 - **Interface** (P6, sem planilha): o jogador escolhe a próxima tecnologia de cada ramo ou deixa em **automático** (padrão), em que a IA escolhe pelas prioridades. Uma tela por ramo, com cartões e o que cada tecnologia libera em uma linha.
 
@@ -254,13 +262,43 @@ A **credibilidade** (0–100 por potência) é o que torna a dissuasão real: um
 
 ### 9.3 Transição do Exterior
 
-Enquanto uma região não estiver no mapa, ela continua no Exterior abstrato (`03 § 9`). Quando entra (fases W5–W7), as colônias abstratas daquela região viram províncias do dono, e as potências externas daquela região viram Estados. Os saves antigos migram: a colônia abstrata vira a província de maior valor da região correspondente.
+Todas as regiões entram no mapa nesta versão (D9). Enquanto uma região ainda não tiver entrado, ela continua no Exterior abstrato (`03 § 9`). Quando entra (fases W5–W7), as colônias abstratas daquela região viram províncias do dono, e as potências externas daquela região viram Estados. Os saves antigos migram: a colônia abstrata vira a província de maior valor da região correspondente.
+
+### 9.4 Índia em 1840
+
+Três modelos possíveis:
+
+| | A. Companhia como vassalo do Reino Unido | B. Províncias direto do Reino Unido | C. Mosaico de principados |
+|---|---|---|---|
+| Como fica | A Companhia (`EIC`) é um Estado vassalo do Reino Unido, com exército de sipaios, renda e IA próprios. Bengala, Madras, Bombaim e o Doab são dela. | O Reino Unido é dono de toda a Índia britânica; os principados são províncias com agitação. | Cerca de 20 Estados: a Companhia, Hyderabad, Mysore, Travancore, Oudh, Gwalior, Indore, Baroda, Rajputana (agregado), Sindh, o Império Sikh, Nepal… |
+| História | Fiel: a Companhia conquista sozinha (Sindh 1843, Punjab 1849, Oudh 1856) e a Coroa assume depois de 1857. | Simplifica demais: perde a política dos principados e a anexação por "lapso". | Fiel, desde que haja um poder britânico central (sem ele, a Índia vira um tabuleiro aberto a qualquer potência). |
+| Revolta de 1857 | Natural: sipaios e príncipes contra a Companhia; o desfecho decide entre a Coroa assumir, a Companhia sobreviver ou Estados indianos independentes. | Vira mais uma revolta separatista dentro do Reino Unido. | Natural: coalizão de príncipes descontentes. |
+| Jogando como Reino Unido | A Índia age sozinha; o jogador influencia por decisões e pode integrá-la depois de 1857. Sem microgestão. | Controle total; muito território para administrar. | Muita diplomacia regional. |
+| Equilíbrio | Bom: a Companhia conta como vassalo e não infla o Reino Unido no critério A3. | Ruim: o Reino Unido ganha cerca de 100 províncias de uma vez, e o contrapeso regional (§ 5.5) não tem a quem proteger dentro da Índia. | Bom. |
+| Desempenho e conteúdo | +1 Estado; conteúdo moderado. | Nenhum Estado a mais; pouco conteúdo. | +20 Estados (o horizonte segura o custo); muito conteúdo. |
+
+**Recomendação: A + C.** A Companhia como vassalo do Reino Unido, dona dos territórios diretos. Os principados maiores ficam como **protetorados da Companhia** (§ 7.5): Hyderabad, Mysore, Travancore, Oudh, Gwalior, Indore, Baroda e Rajputana agregada. Ficam independentes o Império Sikh, Sindh, Nepal e o Afeganistão. A anexação de protetorados vira comportamento da IA da Companhia: por sucessão ("lapso"), por má administração ou por guerra. A Revolta de 1857 é uma cadeia de eventos condicionada à agitação dos sipaios e dos príncipes, não uma data. Isso usa o protetorado da § 7, dá ao jogador britânico um império que se move sozinho e deixa a Índia jogável como tabuleiro diplomático para quem jogar com um principado ou com o Império Sikh.
 
 ## 10. Mapa e interface no celular
 
+### 10.1 Projeção
+
+Comparação para um mapa de jogo no celular:
+
+| | Mercator | Miller | Robinson / Natural Earth | Equal Earth |
+|---|---|---|---|---|
+| Formato | retângulo | retângulo | oval | oval |
+| Rolagem infinita na horizontal (o Pacífico contínuo) | sim | sim | não | não |
+| Formas locais | exatas | quase | razoáveis | distorcidas nas bordas |
+| Áreas em latitude alta | muito infladas (Sibéria, Canadá, Escandinávia ~2–4×) | infladas (~1,5–2,5×) | pouco | exatas |
+| Familiaridade | máxima (mapas da web) | alta (EU4, Victoria 2) | alta (atlas) | baixa |
+
+**Escolha: Miller cilíndrica**, recortada em ~72°N e ~56°S. Tem a cara de Mercator (o retângulo familiar dos jogos da Paradox e dos mapas da web) e permite **rolar na horizontal sem fim**, de modo que a rota EUA–Japão atravessa o Pacífico na tela. Ao mesmo tempo, infla menos que o Mercator a Rússia, a Escandinávia e o Canadá, que já são grandes no jogo. Províncias pequenas em regiões densas (Java, Índia, Caribe) ficam pequenas em qualquer projeção; isso se resolve com nível de detalhe e zoom. A Europa muda de aparência em relação ao mapa cônico de hoje; a W2 confere o checklist histórico de `02 § 7` na nova projeção.
+
+### 10.2 Render e interface
+
 - **Render em WebGL**: polígonos triangulados na build (earcut). A cor vem de um buffer por província, então recolorir custa uma escrita de buffer. Fronteiras em linhas pré-calculadas; rótulos em Canvas 2D por cima. A biblioteca (WebGL puro, regl ou PixiJS) é decidida num *spike* no começo da W2 e registrada em `DECISIONS.md`.
 - **Nível de detalhe**: ao afastar o zoom, desenhar Estados fundidos (geometria pré-fundida na build); ao aproximar, províncias. A geometria detalhada é carregada **por região** e sob demanda.
-- **Projeção mundial**: pseudocilíndrica (Natural Earth ou Robinson), centrada em 10°E, com o Pacífico cortado. As rotas transpacíficas existem no grafo de zonas marítimas, não no desenho.
 - **Novos modos de mapa**: Esferas (§ 7.6), Interesses, Tecnologia (nível relativo), Alcance naval (o que o jogador alcança e de onde vem a ameaça).
 - **Metas** (celular simulado, CPU 4× mais lenta, Playwright): arrastar e dar zoom a ≥ 50 qps; trocar o modo de mapa ≤ 50 ms; primeira pintura ≤ 300 ms.
 
@@ -311,8 +349,5 @@ Cada fase termina com `pnpm test` verde, autorun dentro das metas aplicáveis e 
 
 ## 14. Questões em aberto
 
-1. **Índia em 1840**: a Companhia das Índias como Estado vassalo do Reino Unido, as províncias da Companhia como do Reino Unido, ou um mosaico de principados na esfera britânica? Isso afeta a Revolta de 1857.
-2. **Tamanho e nomes da árvore de tecnologia**: 60–80 é o alvo, mas o conteúdo e a interface da tela de pesquisa ainda precisam de rascunho e aprovação.
-3. **Projeção**: Natural Earth ou Robinson? E o recorte do Pacífico: cortar em 170°W ou deixar as Américas à esquerda?
-4. **O Exterior das regiões ainda não mapeadas** deve continuar ativo durante W5–W6 (híbrido) ou ser desligado de vez? A proposta é manter o híbrido.
-5. **Escala do jogador nativo**: Estados `tribal` serão jogáveis algum dia, ou só a partir de um "modo Nação sem Estado" estendido?
+1. **Índia em 1840**: aprovar a recomendação A + C (§ 9.4) ou escolher outro modelo.
+2. **Projeção**: aprovar Miller em vez de Mercator puro (§ 10.1).
