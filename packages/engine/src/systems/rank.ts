@@ -90,6 +90,9 @@ export function recalcTiers(ctx: Ctx): void {
   const ranking = prestigeRanking(ctx);
   ranking.forEach((id, i) => {
     const st = ctx.s.states[id];
+    // last year's place, for the rises and falls of the powers panel
+    st.flags.rank_prev = Number(st.flags.rank_now ?? i + 1);
+    st.flags.rank_now = i + 1;
     let tier: Tier = i < 5 && st.prestige >= 50 ? 'great_power' : i < SECONDARY_TOP ? 'secondary' : 'minor';
     // hysteresis: GPs keep their status while in the top 8
     if (st.tier === 'great_power' && i < 8) tier = 'great_power';

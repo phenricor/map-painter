@@ -48,6 +48,7 @@ export type Panel =
   | { kind: 'congress'; id: string }
   | { kind: 'editor' }
   | { kind: 'advisor' }
+  | { kind: 'powers' }
   | null;
 
 export type Overlay = 'diary' | 'settings' | null;

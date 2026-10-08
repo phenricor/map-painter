@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AutonomyLevel, BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
@@ -1229,13 +1229,18 @@ const DOCTRINE_NAME: Record<string, string> = { linear: 'linha', rifled: 'raiada
 function ResearchTab() {
   const g = useGame();
   const r = useView((e) => e.research(), []);
-  const [branchId, setBranchId] = useState<string | null>(null);
-  const [all, setAll] = useState(false);
+  const [pick, setPick] = useState<string | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  // open on the column where research is happening now
+  const nowCol = r ? Math.max(0, ...r.branches.flatMap((b) => b.tree.filter((t) => t.status === 'current').map((t) => t.col))) : 0;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el) el.scrollLeft = Math.max(0, (nowCol - 1) * 148);
+  }, [nowCol, !!r]);
   if (!r) return <div className="quiet">Carregando…</div>;
-  const b = r.branches.find((x) => x.id === branchId) ?? r.branches[0];
-  const choose = (tech: string | null) => void g.act({ type: 'research.choose', branch: b.id, tech });
-  const queued = b.options.find((o) => o.id === b.queued);
-  const shown = all ? b.options : b.options.slice(0, 5);
+  const all = r.branches.flatMap((b) => b.tree.map((t) => ({ ...t, branch: b.id, branchName: b.name })));
+  const sel = all.find((t) => t.id === pick) ?? all.find((t) => t.status === 'current');
+  const choose = (branch: string, tech: string | null) => void g.act({ type: 'research.choose', branch: branch as never, tech });
   return (
     <div className="research">
       <div className="research-stats">
@@ -1251,80 +1256,102 @@ function ResearchTab() {
         <span className="chip">
           <Icon name="globe" /> alcance {n0(r.reachKm)} km
         </span>
-        <span className="chip">transporte {n0(r.transport)} mil</span>
       </div>
-      <div className="seg research-tabs" role="tablist" aria-label="Ramos de pesquisa">
-        {r.branches.map((x) => (
-          <button key={x.id} role="tab" aria-selected={x.id === b.id} className={x.id === b.id ? 'on' : ''} onClick={() => { setBranchId(x.id); setAll(false); }}>
-            {x.name} <span className="n">{x.known}/{x.total}</span>
-          </button>
-        ))}
-      </div>
-      {b.current ? (
-        <div className="tech-card current">
-          <span className="tech-title">
-            <span className="small quiet">Pesquisando agora</span>
-            <b>{b.current.name}</b>
-            <span className="small quiet">{b.current.year}</span>
-          </span>
-          <Meter value={b.current.progress} max={b.current.cost} tone="gilt" label={`Progresso de ${b.current.name}`} />
-          <span className="small">
-            {b.current.progress}/{b.current.cost} pts · cerca de {b.current.months} mês(es)
-          </span>
-          {b.current.effects.length > 0 && <TechEffects list={b.current.effects} />}
-          <span className="small quiet">{b.current.text}</span>
-        </div>
-      ) : (
-        <p className="empty">{b.options.length ? 'A pesquisa começa no próximo mês.' : 'Nada mais a pesquisar neste ramo.'}</p>
-      )}
-      {b.options.length > 0 && (
-        <>
-          <div className="tech-next">
-            <span className="small">
-              Próxima: <b>{queued ? queued.name : 'automática'}</b>
-              {!queued && <span className="quiet"> (a mais antiga disponível)</span>}
+      <p className="small quiet">Arraste para os lados para ver as eras. Toque numa tecnologia para ver o que ela dá.</p>
+      <div className="tech-tree" ref={scroller}>
+        <div className="tt-grid" style={{ gridTemplateColumns: `72px repeat(${r.cols.length}, 140px)` }}>
+          <span className="tt-corner" />
+          {r.cols.map((c) => (
+            <span key={c} className="tt-col small">
+              {c}
             </span>
-            {queued && (
-              <button className="btn tiny ghost" onClick={() => choose(null)}>
-                Voltar ao automático
-              </button>
-            )}
-          </div>
-          <ul className="tech-list">
-            {shown.map((o) => {
-              const on = o.id === b.queued;
-              return (
-                <li key={o.id} className={`tech-card${on ? ' on' : ''}`}>
-                  <span className="tech-title">
-                    <b>{o.name}</b>
-                    <span className="small quiet">{o.year}</span>
-                    {o.early && <span className="tag war">adiantada</span>}
-                  </span>
-                  {o.effects.length > 0 && <TechEffects list={o.effects} />}
-                  <span className="small quiet">{o.text}</span>
-                  <span className="tech-foot">
-                    <span className="small">
-                      {n0(o.cost)} pts · ~{o.months} mês(es)
-                    </span>
-                    <button className={`btn small${on ? ' primary' : ''}`} onClick={() => choose(on ? null : o.id)} aria-pressed={on}>
-                      {on ? 'Na fila ✓' : 'Pesquisar a seguir'}
-                    </button>
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-          {b.options.length > 5 && (
-            <button className="link small" onClick={() => setAll(!all)}>
-              {all ? 'Mostrar menos' : `Mostrar todas (${b.options.length})`}
-            </button>
+          ))}
+          {r.branches.map((b) => (
+            <Fragment key={b.id}>
+              <span className="tt-branch">
+                {b.name}
+                <small>
+                  {b.known}/{b.total}
+                </small>
+              </span>
+              {r.cols.map((_, ci) => (
+                <span key={ci} className="tt-cell">
+                  {b.tree
+                    .filter((t) => t.col === ci)
+                    .map((t) => (
+                      <button key={t.id} className={`tt-node ${t.status}${sel?.id === t.id ? ' sel' : ''}`} onClick={() => setPick(t.id)} aria-pressed={sel?.id === t.id}>
+                        <span className="tt-name">{t.name}</span>
+                        {t.status === 'current' && t.progress !== undefined && <Meter value={t.progress} max={t.cost} tone="gilt" label={`Progresso de ${t.name}`} />}
+                        {t.status === 'queued' && <span className="tt-tag">na fila</span>}
+                      </button>
+                    ))}
+                </span>
+              ))}
+            </Fragment>
+          ))}
+        </div>
+      </div>
+      <div className="tt-legend small">
+        <span>
+          <i className="known" /> conhecida
+        </span>
+        <span>
+          <i className="current" /> pesquisando
+        </span>
+        <span>
+          <i className="queued" /> na fila
+        </span>
+        <span>
+          <i className="available" /> disponível
+        </span>
+        <span>
+          <i className="locked" /> bloqueada
+        </span>
+      </div>
+      {sel && (
+        <div className={`tech-card detail ${sel.status}`}>
+          <span className="tech-title">
+            <b>{sel.name}</b>
+            <span className="small quiet">
+              {sel.year} · {sel.branchName}
+            </span>
+            {sel.early && sel.status !== 'known' && <span className="tag war">adiantada</span>}
+          </span>
+          <span className="small quiet">{sel.text}</span>
+          {(sel.effects.length > 0 || sel.requires.length > 0) && (
+            <span className="tech-effects">
+              {sel.effects.map((e) => (
+                <span key={e} className="chip">
+                  {e}
+                </span>
+              ))}
+              {sel.requires.map((q) => (
+                <span key={q.name} className={`chip${q.known ? '' : ' missing'}`}>
+                  exige {q.name}
+                  {q.known ? ' ✓' : ''}
+                </span>
+              ))}
+            </span>
           )}
-        </>
-      )}
-      {b.recent.length > 0 && (
-        <p className="small quiet">
-          Conquistadas há pouco: {b.recent.join(', ')}.
-        </p>
+          {sel.status === 'known' ? (
+            <span className="small">Conhecida.</span>
+          ) : sel.status === 'current' ? (
+            <span className="small">
+              Pesquisando: {sel.progress ?? 0}/{sel.cost} pts · cerca de {sel.months} mês(es)
+            </span>
+          ) : sel.status === 'locked' ? (
+            <span className="small quiet">Faltam pré-requisitos.</span>
+          ) : (
+            <span className="tech-foot">
+              <span className="small">
+                {n0(sel.cost)} pts · ~{sel.months} mês(es)
+              </span>
+              <button className={`btn small${sel.status === 'queued' ? ' primary' : ''}`} onClick={() => choose(sel.branch, sel.status === 'queued' ? null : sel.id)} aria-pressed={sel.status === 'queued'}>
+                {sel.status === 'queued' ? 'Na fila ✓' : 'Pesquisar a seguir'}
+              </button>
+            </span>
+          )}
+        </div>
       )}
       <section className="research-branch">
         <h4>Abertura e modernização</h4>

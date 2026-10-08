@@ -888,6 +888,37 @@ function continentOf(ctx: Ctx, id: StateId): string {
   return ({ europe: 'Europa', americas: 'Américas', asia: 'Ásia e Oceania', africa: 'África' } as Record<string, string>)[area] ?? 'Europa';
 }
 
+/** the powers of the world: the ranking by power, with tiers, continent and last year's rise or fall */
+export function powersView(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const ranking = prestigeRanking(ctx).filter((id) => s.states[id].tier !== 'insurgent' && s.states[id].flags.native === undefined);
+  const scores = new Map(ranking.map((id) => [id, powerScore(ctx, id)]));
+  const top = Math.max(1, ...scores.values());
+  return {
+    player: me,
+    secondaryTop: SECONDARY_TOP,
+    continents: ['Europa', 'Américas', 'Ásia e Oceania', 'África'],
+    rows: ranking.map((id, i) => {
+      const st = s.states[id];
+      const now = Number(st.flags.rank_now ?? i + 1);
+      return {
+        id,
+        name: st.name,
+        color: st.color,
+        tier: st.tier,
+        rank: i + 1,
+        prestige: Math.round(st.prestige),
+        power: Math.round(scores.get(id) ?? 0),
+        share: Math.round(((scores.get(id) ?? 0) / top) * 1000) / 1000,
+        delta: Number(st.flags.rank_prev ?? now) - now,
+        continent: continentOf(ctx, id),
+        mine: id === me,
+      };
+    }),
+  };
+}
+
 export function playableStates(s: GameState) {
   const ctx = new Ctx(s);
   return ctx
@@ -1222,6 +1253,17 @@ const DECISION_LABEL: Record<StateDecision, string> = {
 };
 
 /** Research screen (docs/11 § 8.1, P6: cards, one line per tech) and isolation/modernization decisions (§ 8.3) */
+/** the era columns of the research tree */
+const TECH_COLS = [
+  { label: 'Antigo Regime', until: 1790 },
+  { label: '1790–1839', until: 1840 },
+  { label: '1840–1849', until: 1850 },
+  { label: '1850–1864', until: 1865 },
+  { label: '1865–1879', until: 1880 },
+  { label: '1880–1894', until: 1895 },
+  { label: 'desde 1895', until: 9999 },
+];
+
 /** what a technology does, in a few words for the player */
 function unlockText(u: TechDef['unlocks']): string[] {
   const pct = (v: number) => `${v > 0 ? '+' : ''}${Math.round(v * 100)}%`;
@@ -1283,10 +1325,23 @@ export function researchView(s: GameState) {
       options: availableTechs(ctx, me, b).filter((t) => t.id !== cur?.id).map(card),
       known: all.filter((t) => hasTech(ctx, me, t.id)).length,
       total: all.length,
+      /** the whole branch for the era tree: status, era column, prerequisites */
+      tree: all.map((t) => {
+        const known = hasTech(ctx, me, t.id);
+        const status = known ? 'known' : cur?.id === t.id ? 'current' : r.queue?.[b] === t.id ? 'queued' : t.requires.every((q) => hasTech(ctx, me, q)) ? 'available' : 'locked';
+        return {
+          ...card(t),
+          status,
+          col: TECH_COLS.findIndex((c) => t.year < c.until),
+          requires: t.requires.map((q) => ({ name: ix.byId.get(q)?.name ?? q, known: hasTech(ctx, me, q) })),
+          progress: cur?.id === t.id ? Math.round(cur.progress) : undefined,
+        };
+      }),
       recent: all.filter((t) => hasTech(ctx, me, t.id) && t.year >= 1840).slice(-3).map((t) => t.name),
     };
   });
   return {
+    cols: TECH_COLS.map((c) => c.label),
     points,
     levels: Object.fromEntries(Object.entries(st.tech).map(([k, v]) => [AREA_PT[k] ?? k, Math.round(v * 100) / 100])),
     doctrine: st.army.doctrine,

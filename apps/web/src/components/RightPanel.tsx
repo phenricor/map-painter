@@ -1,3 +1,4 @@
+import { PowersPanel } from './Powers';
 import { useEffect, useRef, useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import type { CongressV } from '../game/types';
@@ -18,7 +19,7 @@ export function RightPanel() {
   const mobile = useIsMobile();
   const p = g.panel;
   if (!p) return null;
-  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : 'Conselheiro';
+  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : p.kind === 'powers' ? 'Potências' : 'Conselheiro';
   const body = (
     <>
       {p.kind === 'province' && <ProvincePanel id={p.id} />}
@@ -27,6 +28,7 @@ export function RightPanel() {
       {p.kind === 'congress' && <CongressPanel id={p.id} />}
       {p.kind === 'editor' && <EditorPanel />}
       {p.kind === 'advisor' && <AdvisorPanel />}
+      {p.kind === 'powers' && <PowersPanel />}
     </>
   );
   // phones: a bottom sheet; the province panel opens low so the map stays in view

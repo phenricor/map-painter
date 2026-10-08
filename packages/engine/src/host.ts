@@ -152,6 +152,9 @@ export class GameHost {
   concert() {
     return V.concertView(this.state);
   }
+  powers() {
+    return V.powersView(this.state);
+  }
   research() {
     return V.researchView(this.state);
   }

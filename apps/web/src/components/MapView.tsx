@@ -14,6 +14,12 @@ interface Props {
   dark: boolean;
   selected?: string | null;
   highlight?: string[];
+  /** a temporary colouring that wins over the map mode (the peace table on the map) */
+  fillOverride?: (id: string) => string | undefined;
+  /** frame these provinces when `key` changes */
+  focusIds?: { key: string; ids: string[]; pad?: { right?: number; bottom?: number } };
+  /** country names are not buttons (a tap always picks the province under it) */
+  provincesOnly?: boolean;
   onProvince: (id: string) => void;
   onState: (id: string) => void;
   onContext: (id: string, x: number, y: number) => void;
@@ -560,7 +566,7 @@ export function MapView(props: Props) {
     }
     const t = e.target as Element;
     const sid = t.closest('[data-state]')?.getAttribute('data-state');
-    if (sid) return props.onState(sid);
+    if (sid && !props.provincesOnly) return props.onState(sid);
     const id = t.getAttribute('data-id');
     if (id) props.onProvince(id);
   };
@@ -578,7 +584,7 @@ export function MapView(props: Props) {
     if (!g) return;
     if (pathEls.current.size === 0) g.querySelectorAll<SVGPathElement>('path[data-id]').forEach((p) => pathEls.current.set(p.getAttribute('data-id')!, p));
     for (const [id, el] of pathEls.current) {
-      el.setAttribute('fill', provinceFill(id, data, mode, P));
+      el.setAttribute('fill', props.fillOverride?.(id) ?? provinceFill(id, data, mode, P));
       if (mode === 'diplomatic') {
         const st = data.states[data.owner[id]];
         if (st?.ally) el.setAttribute('class', 'ally');

@@ -3,7 +3,7 @@ import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
 import { MAP_MODES } from '../game/types';
 import { MapAny } from './MapGL';
-import { TopBar } from './TopBar';
+import { CountryStrip, TopBar } from './TopBar';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
 import { EventModal } from './EventModal';
@@ -12,6 +12,7 @@ import { Diary } from './Diary';
 import { SettingsModal } from './SettingsModal';
 import { Audience } from './Audience';
 import { Tutorial } from './Tutorial';
+import { PeaceMapDock, usePeaceMap } from './PeaceMap';
 import { content } from '../lib/content';
 import { useIsMobile } from '../lib/mobile';
 
@@ -20,13 +21,20 @@ export function Game({ geo }: { geo: Geometry }) {
   const mobile = useIsMobile();
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   useKeyboard(() => setMenu(null), !!menu);
+  const pm = usePeaceMap();
+  // the war ended (or the peace table vanished) while it was open on the map
+  useEffect(() => {
+    if (g.peaceMap && !pm) g.setPeaceMap(null);
+  }, [g.peaceMap, !pm]);
 
   const onProvince = (id: string) => {
     setMenu(null);
+    if (pm) return pm.setFocus(id);
     if (g.editorPickRef.current) return g.editorPickRef.current(id);
     g.setPanel({ kind: 'province', id });
   };
   const onContext = (id: string, x: number, y: number) => {
+    if (pm) return pm.setFocus(id);
     const owner = g.views.map.owner[id];
     if (!owner || owner === g.views.top.player) {
       setMenu(null);
@@ -34,7 +42,7 @@ export function Game({ geo }: { geo: Geometry }) {
     }
     setMenu({ id, x, y });
   };
-  const sel = g.panel?.kind === 'province' ? g.panel.id : null;
+  const sel = pm ? pm.focus : g.panel?.kind === 'province' ? g.panel.id : null;
   const menuOwner = menu ? g.views.map.owner[menu.id] : '';
   return (
     <div className={`game ${g.dark ? 'is-dark' : ''} ${mobile ? 'is-mobile' : ''}`}>
@@ -46,10 +54,14 @@ export function Game({ geo }: { geo: Geometry }) {
           mode={g.mode}
           dark={g.dark}
           selected={sel}
-          highlight={g.panel?.kind === 'editor' ? g.editorSelection : undefined}
+          highlight={pm ? pm.highlight : g.panel?.kind === 'editor' ? g.editorSelection : undefined}
+          fillOverride={pm?.fill}
+          focusIds={pm ? { ...pm.focusIds, key: `${pm.focusIds.key}:${mobile ? 'm' : 'd'}`, pad: mobile ? { bottom: Math.round(window.innerHeight * 0.46) } : { right: 400 } } : undefined}
+          provincesOnly={!!pm}
           onProvince={onProvince}
           onState={(id) => {
             setMenu(null);
+            if (pm) return;
             g.setPanel({ kind: 'state', id });
           }}
           onContext={onContext}
@@ -103,7 +115,7 @@ export function Game({ geo }: { geo: Geometry }) {
           </div>
         )}
         <LeftPanel />
-        <RightPanel />
+        {pm ? <PeaceMapDock war={pm.war} T={pm.T} focus={pm.focus} setFocus={pm.setFocus} /> : <RightPanel />}
         <Ticker />
         {mobile ? <BottomBar /> : <CornerDock />}
         <Toasts />
@@ -160,6 +172,7 @@ const ICONS: Record<string, JSX.Element> = {
   editor: <path d="M12 3l2.2 5.2L20 9l-4.4 3.6L17 18l-5-3-5 3 1.4-5.4L4 9l5.8-.8z" />,
   settings: <path d="M4 7h10M18 7h2M4 17h2M10 17h10M14 5v4M6 15v4M4 12h6M14 12h6M10 10v4" />,
   save: <path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6" />,
+  powers: <path d="M4 18h16M5 18l-1-9 5 4 3-7 3 7 5-4-1 9" />,
 };
 
 function CornerDock() {
@@ -167,6 +180,7 @@ function CornerDock() {
   const items: { id: string; label: string; on: boolean; run: () => void }[] = [
     { id: 'diary', label: 'Diário', on: g.overlay === 'diary', run: () => g.setOverlay(g.overlay === 'diary' ? null : 'diary') },
     { id: 'advisor', label: 'Conselheiro', on: g.panel?.kind === 'advisor', run: () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }) },
+    { id: 'powers', label: 'Potências', on: g.panel?.kind === 'powers', run: () => g.setPanel(g.panel?.kind === 'powers' ? null : { kind: 'powers' }) },
     { id: 'editor', label: 'Intervenção', on: g.panel?.kind === 'editor', run: () => g.setPanel(g.panel?.kind === 'editor' ? null : { kind: 'editor' }) },
     { id: 'settings', label: 'Configurações', on: g.overlay === 'settings', run: () => g.setOverlay(g.overlay === 'settings' ? null : 'settings') },
     { id: 'save', label: 'Salvar', on: false, run: () => void g.save() },
@@ -211,6 +225,9 @@ function BottomBar() {
               Avançar 12 meses
             </button>
             <hr />
+            <button role="menuitem" onClick={() => (close(), g.setPanel({ kind: 'powers' }))}>
+              Potências do mundo
+            </button>
             <button role="menuitem" onClick={() => (close(), g.setPanel(g.panel?.kind === 'editor' ? null : { kind: 'editor' }))}>
               Intervenção
             </button>
@@ -226,6 +243,8 @@ function BottomBar() {
           </div>
         </div>
       )}
+      <div className="bottom-dock">
+      <CountryStrip />
       <nav className="bottombar" aria-label="Turno e ferramentas">
         {tool('diary', 'Diário', g.overlay === 'diary', () => g.setOverlay(g.overlay === 'diary' ? null : 'diary'))}
         {tool('advisor', 'Conselheiro', g.panel?.kind === 'advisor', () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }))}
@@ -263,6 +282,7 @@ function BottomBar() {
           <span>Mais</span>
         </button>
       </nav>
+      </div>
     </>
   );
 }

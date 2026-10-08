@@ -23,11 +23,20 @@ interface Props {
   onState: (id: string) => void;
   onContext: (id: string, x: number, y: number) => void;
   onMode: (m: MapMode) => void;
+  /** a fill that wins over the map mode (the peace table on the map) */
+  fillOverride?: (id: string) => string | undefined;
+  /** fit the view to these provinces whenever the key changes, in the part of the map a dock leaves free (px) */
+  focusIds?: { key: string; ids: string[]; pad?: { right?: number; bottom?: number } };
+  /** country names are not buttons (a tap always picks the province under it) */
+  provincesOnly?: boolean;
 }
 
 const MIN_Z = 1;
-const MAX_Z = 12;
+/** 48× on the world map ≈ the 12× of the Europe-only map (Europe is about a quarter of the world's width) */
+const MAX_Z = 48;
 const LABEL_ZOOM = 2.5;
+/** province names appear from this zoom on (country names before) */
+const PROVINCE_LABEL_ZOOM = 12;
 
 /** the WebGL map when it can run, the SVG map otherwise */
 export function MapAny(props: Props) {
@@ -232,6 +241,37 @@ export function MapGL(props: Props & { onFail: () => void }) {
       ctx.stroke();
       capHits.current.push({ state: c.sid, x, y, r: r + 6 });
     }
+    // province names, close in: centred on each province, skipped where they would collide
+    if (v.z >= PROVINCE_LABEL_ZOOM) {
+      const px = Math.min(13, 9 + (v.z - PROVINCE_LABEL_ZOOM) / 6);
+      ctx.font = `400 ${px}px ${serif.current}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      const kept: [number, number, number, number][] = [];
+      const names = content().province;
+      for (const id of geo.ids) {
+        const c = geo.centroids[id];
+        if (!c) continue;
+        const x = screenX(c[0], k, v.x);
+        const y = c[1] * k + v.y;
+        if (x < -60 || y < -20 || x > w + 60 || y > h + 20) continue;
+        const name = names.get(id)?.name;
+        if (!name) continue;
+        const tw = ctx.measureText(name).width;
+        const box: [number, number, number, number] = [x - tw / 2 - 2, y - px / 2 - 1, x + tw / 2 + 2, y + px / 2 + 1];
+        if (kept.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
+        kept.push(box);
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = paper;
+        ctx.globalAlpha = 0.7;
+        ctx.strokeText(name, x, y);
+        ctx.globalAlpha = 0.9;
+        ctx.fillStyle = ink;
+        ctx.fillText(name, x, y);
+      }
+      ctx.globalAlpha = 1;
+    }
     // labels
     hits.current = [];
     const player = dataRef.current.player;
@@ -319,34 +359,50 @@ export function MapGL(props: Props & { onFail: () => void }) {
   }, [geo, apply]);
 
   /** open on the player's home (docs/11 § 10.2): its land near the capital, at least a region's size */
+  /** frame a set of provinces (those within `radius` of the first), at least minW × minH map units */
+  const fitTo = useCallback(
+    (ids: string[], radius = 4000, minW = 5200, minH = 3200, pad?: { right?: number; bottom?: number }) => {
+      const el = wrapRef.current;
+      const c0 = ids.length ? geo.centroids[ids[0]] : undefined;
+      if (!el || !c0) return;
+      let [x0, y0, x1, y1] = [c0[0], c0[1], c0[0], c0[1]];
+      for (const id of ids) {
+        const c = geo.centroids[id];
+        if (!c || Math.hypot(c[0] - c0[0], c[1] - c0[1]) > radius) continue;
+        x0 = Math.min(x0, c[0]);
+        y0 = Math.min(y0, c[1]);
+        x1 = Math.max(x1, c[0]);
+        y1 = Math.max(y1, c[1]);
+      }
+      fitBox(x0, y0, x1, y1, minW, minH, pad);
+    },
+    [geo],
+  );
   const focusHome = useCallback(() => {
-    const el = wrapRef.current;
     const d = dataRef.current;
     const cap = d.states[d.player]?.capital;
-    const c0 = cap ? geo.centroids[cap] : undefined;
-    if (!el || !c0) return;
-    let [x0, y0, x1, y1] = [c0[0], c0[1], c0[0], c0[1]];
-    for (const id of geo.ids) {
-      if (d.owner[id] !== d.player) continue;
-      const c = geo.centroids[id];
-      if (!c || Math.hypot(c[0] - c0[0], c[1] - c0[1]) > 4000) continue;
-      x0 = Math.min(x0, c[0]);
-      y0 = Math.min(y0, c[1]);
-      x1 = Math.max(x1, c[0]);
-      y1 = Math.max(y1, c[1]);
-    }
-    const bw = Math.max(5200, (x1 - x0) * 1.6);
-    const bh = Math.max(3200, (y1 - y0) * 1.6);
+    if (!cap) return;
+    fitTo([cap, ...geo.ids.filter((id) => d.owner[id] === d.player)]);
+  }, [geo, fitTo]);
+  const fitBox = (x0: number, y0: number, x1: number, y1: number, minW: number, minH: number, pad?: { right?: number; bottom?: number }) => {
+    const el = wrapRef.current;
+    if (!el) return;
+    const bw = Math.max(minW, (x1 - x0) * 1.6);
+    const bh = Math.max(minH, (y1 - y0) * 1.6);
     const v = view.current;
-    const w = el.clientWidth;
-    const h = el.clientHeight;
+    const w = Math.max(120, el.clientWidth - (pad?.right ?? 0));
+    const h = Math.max(120, el.clientHeight - (pad?.bottom ?? 0));
     v.z = Math.max(MIN_Z, Math.min(MAX_Z, Math.min(w / (bw * v.base), h / (bh * v.base))));
     const k = v.base * v.z;
     v.x = w / 2 - ((x0 + x1) / 2) * k;
     v.y = h / 2 - ((y0 + y1) / 2) * k;
     clamp();
     apply();
-  }, [geo, apply, clamp]);
+  };
+  // frame what the caller asks (the peace table on the map frames the provinces at stake)
+  useEffect(() => {
+    if (ready && props.focusIds?.ids.length) fitTo(props.focusIds.ids, 3000, 2600, 1800, props.focusIds.pad);
+  }, [ready, props.focusIds?.key]);
 
   const zoomAt = useCallback(
     (factor: number, px: number, py: number) => {
@@ -632,7 +688,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     }
     const pt = localPoint(e.clientX, e.clientY);
     const sid = stateAt(pt.x, pt.y);
-    if (sid) return props.onState(sid);
+    if (sid && !props.provincesOnly) return props.onState(sid);
     const id = provinceAt(pt.x, pt.y);
     if (id) props.onProvince(id);
   };
@@ -677,7 +733,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const r = rRef.current;
     if (!r) return;
     const t0 = performance.now();
-    r.setColors((p) => provinceFill(geo.ids[p], data, mode, P));
+    r.setColors((p) => props.fillOverride?.(geo.ids[p]) ?? provinceFill(geo.ids[p], data, mode, P));
     const pick = new Set(props.highlight ?? []);
     geo.ids.forEach((id, p) => {
       let f = r.flags[p] & FLAG.hover;
@@ -694,7 +750,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     // the overlay reads data (capitals, labels) and the theme
     drawOverlay();
     r.stats.recolor = performance.now() - t0;
-  }, [ready, data, mode, P, geo, props.highlight, drawOverlay]);
+  }, [ready, data, mode, P, geo, props.highlight, props.fillOverride, drawOverlay]);
 
   // state borders
   useLayoutEffect(() => {

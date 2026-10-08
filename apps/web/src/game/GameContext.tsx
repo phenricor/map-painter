@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import type { LlmRequest, PlayerAction } from '@mp/shared';
+import type { LlmRequest, PeaceTerm, PlayerAction } from '@mp/shared';
 import type { Engine } from '../engineClient';
 import { AI_LOG_MAX, clip, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
@@ -78,6 +78,12 @@ interface GameCtx {
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
   editorSelection: string[];
   setEditorSelection: (ids: string[]) => void;
+  /** peace tables being drafted, by war (shared by the list and the map) */
+  peaceDrafts: Record<string, PeaceDraft>;
+  setPeaceDraft: (warId: string, f: (d: PeaceDraft) => PeaceDraft) => void;
+  /** the war whose peace terms are being picked on the map (docs/DECISIONS "Paz no mapa") */
+  peaceMap: string | null;
+  setPeaceMap: (warId: string | null) => void;
   theme: Theme;
   setTheme: (t: Theme) => void;
   dark: boolean;
@@ -86,6 +92,13 @@ interface GameCtx {
   exportFile: () => Promise<void>;
   exitToMenu: () => void;
 }
+
+export interface PeaceDraft {
+  pick: Record<string, PeaceTerm>;
+  to: Record<string, string>;
+  mode: 'coalition' | 'separate';
+}
+export const EMPTY_DRAFT: PeaceDraft = { pick: {}, to: {}, mode: 'coalition' };
 
 const Ctx = createContext<GameCtx | null>(null);
 
@@ -162,6 +175,9 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const [llm, setLlm] = useState<LlmStatus>({ checked: false, online: false });
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [editorSelection, setEditorSelection] = useState<string[]>([]);
+  const [peaceDrafts, setPeaceDrafts] = useState<Record<string, PeaceDraft>>({});
+  const setPeaceDraft = useCallback((warId: string, f: (d: PeaceDraft) => PeaceDraft) => setPeaceDrafts((all) => ({ ...all, [warId]: f(all[warId] ?? EMPTY_DRAFT) })), []);
+  const [peaceMap, setPeaceMap] = useState<string | null>(null);
   const [theme, setThemeState] = useState<Theme>(() => (storageGet('mp.theme') as Theme) || 'auto');
   const [prefersDark, setPrefersDark] = useState(() => typeof matchMedia !== 'undefined' && matchMedia('(prefers-color-scheme: dark)').matches);
   const postponed = useRef(new Set<string>());
@@ -680,6 +696,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       editorPickRef,
       editorSelection,
       setEditorSelection,
+      peaceDrafts,
+      setPeaceDraft,
+      peaceMap,
+      setPeaceMap,
       theme,
       setTheme,
       dark,
@@ -687,7 +707,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       exportFile,
       exitToMenu: () => void exitToMenu(),
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, theme, setTheme, dark, save, exportFile, exitToMenu],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

@@ -10,8 +10,19 @@ export function TopBar() {
   const mobile = useIsMobile();
   const t = g.views.top;
   const stabSum = Object.values(t.stabilityBreakdown ?? {}).reduce((a, b) => a + b, 0);
+  // phones: the country and its numbers live in the strip above the bottom bar (thumb reach); up here only the date
+  // and the alerts remain
+  if (mobile)
+    return (
+      <header className="topbar is-mobile slim">
+        <span className="tb-date" aria-live="polite">
+          {t.date}
+        </span>
+        <TopChips />
+      </header>
+    );
   return (
-    <header className={`topbar ${mobile ? 'is-mobile' : ''}`}>
+    <header className="topbar">
       <button className="tb-state" onClick={() => g.setPanel({ kind: 'state', id: t.player })} title="Abrir o painel do seu Estado">
         <Swatch color={t.color} size={16} />
         <span className="tb-name">{t.name}</span>
@@ -68,33 +79,7 @@ export function TopBar() {
           </Tip>
         )}
       </div>
-      <div className="tb-chips">
-        {g.views.wars.filter((w) => w.playerSide).length > 0 && (
-          <button className="chip war-chip" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'military' })} title="Abrir suas guerras (Estado → Militar)">
-            <Icon name="war" /> <span className="chip-t">Em guerra </span>({g.views.wars.filter((w) => w.playerSide).length})
-          </button>
-        )}
-        {t.offers.length > 0 && (
-          <button
-            className={`chip offer-chip ${t.offers.some((o) => o.expiresIn <= 1) ? 'warn' : ''}`}
-            onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'economy' })}
-            title={`Propostas de investimento: ${t.offers.map((o) => `${o.name} (expira em ${o.expiresIn} m)`).join('; ')}`}
-          >
-            <Icon name="opportunity" /> <span className="chip-t">Propostas </span>({t.offers.length})
-          </button>
-        )}
-        {g.llm.checked && !g.llm.online && (
-          <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
-            <span className="chip"><Icon name="ai" /> <span className="chip-t">IA </span>offline</span>
-          </Tip>
-        )}
-        <LlmActivity />
-        {g.llm.online && g.llm.totalUsd !== undefined && (
-          <Tip tip={<span className="bd">Custo de IA desta partida</span>}>
-            <span className="chip">US$ {g.llm.totalUsd.toFixed(2)}</span>
-          </Tip>
-        )}
-      </div>
+      <TopChips />
       {!mobile && <div className="tb-actions">
         {g.advancing ? (
           <button className="btn" onClick={g.stopAdvance}>
@@ -116,5 +101,78 @@ export function TopBar() {
         </button>
       </div>}
     </header>
+  );
+}
+
+function TopChips() {
+  const g = useGame();
+  const t = g.views.top;
+  return (
+    <div className="tb-chips">
+      {g.views.wars.filter((w) => w.playerSide).length > 0 && (
+        <button className="chip war-chip" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'military' })} title="Abrir suas guerras (Estado → Militar)">
+          <Icon name="war" /> <span className="chip-t">Em guerra </span>({g.views.wars.filter((w) => w.playerSide).length})
+        </button>
+      )}
+      {t.offers.length > 0 && (
+        <button
+          className={`chip offer-chip ${t.offers.some((o) => o.expiresIn <= 1) ? 'warn' : ''}`}
+          onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'economy' })}
+          title={`Propostas de investimento: ${t.offers.map((o) => `${o.name} (expira em ${o.expiresIn} m)`).join('; ')}`}
+        >
+          <Icon name="opportunity" /> <span className="chip-t">Propostas </span>({t.offers.length})
+        </button>
+      )}
+      {g.llm.checked && !g.llm.online && (
+        <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
+          <span className="chip"><Icon name="ai" /> <span className="chip-t">IA </span>offline</span>
+        </Tip>
+      )}
+      <LlmActivity />
+      {g.llm.online && g.llm.totalUsd !== undefined && (
+        <Tip tip={<span className="bd">Custo de IA desta partida</span>}>
+          <span className="chip">US$ {g.llm.totalUsd.toFixed(2)}</span>
+        </Tip>
+      )}
+    </div>
+  );
+}
+
+/** phones: the player's country above the bottom bar — one tap opens it; its numbers at a glance */
+export function CountryStrip() {
+  const g = useGame();
+  const t = g.views.top;
+  return (
+    <button className="country-strip" onClick={() => g.setPanel({ kind: 'state', id: t.player })} aria-label={`Abrir ${t.name}`}>
+      <Swatch color={t.color} size={22} />
+      <span className="cs-main">
+        <span className="cs-name">{t.name}</span>
+        <span className="cs-stats">
+          <span>
+            <Icon name="treasury" /> {n0(t.treasury)}
+          </span>
+          <span className={t.stability < 0 ? 'neg' : ''}>
+            <Icon name="stability" /> {n0(t.stability)}
+          </span>
+          <span>
+            <Icon name="prestige" /> {ordinal(t.prestigeRank)}
+          </span>
+          <span>
+            <Icon name="research" /> {n0(t.research)}
+          </span>
+          <span className={t.infamy >= 50 ? 'neg' : ''}>
+            <Icon name="infamy" /> {n0(t.infamy)}
+          </span>
+          {t.atWar && (
+            <span className="neg">
+              <Icon name="exhaustion" /> {t.warExhaustion}
+            </span>
+          )}
+        </span>
+      </span>
+      <svg className="cs-up" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+        <path d="M6 15l6-6 6 6" />
+      </svg>
+    </button>
   );
 }

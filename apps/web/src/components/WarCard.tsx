@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import type { FrontPosture, PeaceTerm } from '@mp/shared';
-import { useGame } from '../game/GameContext';
+import { EMPTY_DRAFT, useGame } from '../game/GameContext';
 import type { FrontV, WarV } from '../game/types';
 import { POSTURE_PT, n0 } from '../lib/format';
 import { Breakdown, Tip } from './ui';
@@ -129,31 +129,36 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
 }
 
 type Pick = Record<string, PeaceTerm>;
-const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind);
+export const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind);
 
-/** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
-function PeaceBox({ war }: { war: WarV }) {
+/**
+ * The peace table's state and rules, shared by the list (PeaceBox) and the map (PeaceMapDock): the draft lives in the
+ * game context, so terms picked on the map show in the list and back.
+ */
+export function usePeaceTable(war: WarV | undefined) {
   const g = useGame();
-  const opt = war.peace;
-  const sug = war.suggestedTerms;
+  const opt = war?.peace;
+  const sug = war?.suggestedTerms;
+  const wid = war?.id ?? '';
   const me = g.views.top.player;
-  const [pick, setPick] = useState<Pick>({});
-  const [showAll, setShowAll] = useState(false);
+  const d = g.peaceDrafts[wid] ?? EMPTY_DRAFT;
+  const { pick, to, mode } = d;
+  const setPick = (f: (p: Pick) => Pick) => g.setPeaceDraft(wid, (x) => ({ ...x, pick: f(x.pick) }));
+  const setTo = (f: (t: Record<string, string>) => Record<string, string>) => g.setPeaceDraft(wid, (x) => ({ ...x, to: f(x.to) }));
+  const setMode = (m: 'coalition' | 'separate') => g.setPeaceDraft(wid, () => ({ pick: {}, to: {}, mode: m }));
   const [sending, setSending] = useState(false);
-  const [mode, setMode] = useState<'coalition' | 'separate'>('coalition');
-  const [to, setTo] = useState<Record<string, string>>({});
   const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string } } | null>(null);
   const pickKey = Object.keys(pick).sort().join(',') + JSON.stringify(to) + mode;
   // a member cannot keep land it cannot hold: by default such a province goes to the side leader
   const defTo = (pid: string) => (opt && !opt.isLeader && !opt.provinces.find((p) => p.id === pid)?.holdable ? opt.leader.id : me);
+  const separate = !!opt && mode === 'separate' && !opt.isLeader;
+  const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? defTo(t.province)) } : t));
   useEffect(() => {
-    const ts = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: mode === 'separate' ? me : (to[t.province] ?? defTo(t.province)) } : t));
-    if (!ts.length) return setVerdict(null);
-    g.engine.peacePreview(war.id, ts, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy } : null));
-  }, [pickKey, g.rev]);
-  if (!opt) return null;
-  const separate = mode === 'separate' && !opt.isLeader;
+    if (!wid || !terms.length) return setVerdict(null);
+    g.engine.peacePreview(wid, terms, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy } : null));
+  }, [wid, pickKey, g.rev]);
   const costOf = (t: PeaceTerm): number => {
+    if (!opt) return 0;
     if (t.kind === 'province') return opt.provinces.find((p) => p.id === t.province)?.cost ?? 0;
     if (t.kind === 'indemnity') return opt.indemnity?.cost ?? 0;
     if (t.kind === 'humiliate') return opt.humiliate?.cost ?? 0;
@@ -163,10 +168,9 @@ function PeaceBox({ war }: { war: WarV }) {
     if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
     return 0;
   };
-  const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? defTo(t.province)) } : t));
   // in a separate peace the indemnity is scaled by the member's weight, like its budget
-  const total = terms.reduce((a, t) => a + (separate && t.kind === 'indemnity' ? Math.round(costOf(t) * opt.share) : costOf(t)), 0);
-  const budget = Math.max(0, separate ? opt.separateBudget : opt.budget);
+  const total = opt ? terms.reduce((a, t) => a + (separate && t.kind === 'indemnity' ? Math.round(costOf(t) * opt.share) : costOf(t)), 0) : 0;
+  const budget = opt ? Math.max(0, separate ? opt.separateBudget : opt.budget) : 0;
   const fits = total <= budget;
   const toggle = (t: PeaceTerm) =>
     setPick((p) => {
@@ -180,17 +184,29 @@ function PeaceBox({ war }: { war: WarV }) {
   const useSuggestion = () => {
     const n: Pick = {};
     for (const t of (sug?.terms ?? []) as PeaceTerm[]) if (t.kind !== 'white_peace') n[keyOf(t.kind === 'province' ? { ...t, to: me } : t)] = t.kind === 'province' ? { ...t, to: me } : t;
-    setPick(n);
+    setPick(() => n);
   };
+  const clear = () => setPick(() => ({}));
   const send = async (ts: PeaceTerm[]) => {
     setSending(true);
     try {
-      const r = await g.act({ type: 'peace.propose', warId: war.id, terms: ts, mode: opt.isLeader ? undefined : mode });
-      if (r.ok) setPick({});
+      const r = await g.act({ type: 'peace.propose', warId: wid, terms: ts, mode: opt?.isLeader ? undefined : mode });
+      if (r.ok) clear();
+      return r;
     } finally {
       setSending(false);
     }
   };
+  return { opt, sug, me, pick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, useSuggestion, clear, send, sending, verdict, defTo, costOf };
+}
+
+/** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
+function PeaceBox({ war }: { war: WarV }) {
+  const g = useGame();
+  const P = usePeaceTable(war);
+  const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, useSuggestion, clear, send, sending, verdict, defTo } = P;
+  const [showAll, setShowAll] = useState(false);
+  if (!opt) return null;
   const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
   const hidden = opt.provinces.length - provs.length;
   const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean) => (
@@ -208,12 +224,17 @@ function PeaceBox({ war }: { war: WarV }) {
   return (
     <div className="peace">
       <h4>Mesa de paz</h4>
+      {opt.provinces.length > 0 && (
+        <button className="btn small peace-map-btn" onClick={() => g.setPeaceMap(war.id)}>
+          <Icon name="map" /> Escolher as províncias no mapa
+        </button>
+      )}
       {!opt.isLeader && (
         <div className="seg peace-mode" role="tablist">
-          <button className={mode === 'coalition' ? 'on' : ''} onClick={() => (setMode('coalition'), setPick({}))}>
+          <button className={mode === 'coalition' ? 'on' : ''} onClick={() => setMode('coalition')}>
             Pela coalizão
           </button>
-          <button className={mode === 'separate' ? 'on' : ''} onClick={() => (setMode('separate'), setPick({}))}>
+          <button className={mode === 'separate' ? 'on' : ''} onClick={() => setMode('separate')}>
             Paz separada
           </button>
         </div>
@@ -244,7 +265,7 @@ function PeaceBox({ war }: { war: WarV }) {
       </p>
       {verdict && (
         <p className="small peace-verdict">
-          {verdict.leader && (
+          {verdict.leader?.reason && (
             <span className={verdict.leader.ok ? 'pos' : 'neg'}>
               <Icon name={verdict.leader.ok ? 'done' : 'break'} /> {verdict.leader.reason}.{' '}
             </span>
@@ -323,7 +344,7 @@ function PeaceBox({ war }: { war: WarV }) {
         </ul>
       </div>
       <div className="row gap wrap">
-        <button className="btn small primary" disabled={!terms.length || sending} onClick={() => send(terms)}>
+        <button className="btn small primary" disabled={!terms.length || sending} onClick={() => void send(terms)}>
           {separate ? 'Propor paz separada' : 'Propor'} {terms.length ? `${terms.length} termo${terms.length > 1 ? 's' : ''}` : 'termos'}
         </button>
         {sug && sug.terms.length > 0 && !separate && (
@@ -331,11 +352,11 @@ function PeaceBox({ war }: { war: WarV }) {
             Usar sugestão ({sug.cost})
           </button>
         )}
-        <button className="btn small ghost" disabled={sending} onClick={() => send([{ kind: 'white_peace' }])}>
+        <button className="btn small ghost" disabled={sending} onClick={() => void send([{ kind: 'white_peace' }])}>
           {separate ? 'Sair com paz branca' : 'Paz branca'}
         </button>
         {terms.length > 0 && (
-          <button className="link small" onClick={() => setPick({})}>
+          <button className="link small" onClick={clear}>
             Limpar
           </button>
         )}
