@@ -620,11 +620,12 @@ function baseline(ctx: Ctx, a: StateId, b: StateId): number {
 
 export function diplomacyMonthly(ctx: Ctx): void {
   const live = ctx.liveStates().filter((id) => !ctx.s.states[id].flags.rebel);
-  // relations drift toward baseline (affinity, rivalry, treaties)
-  for (let i = 0; i < live.length; i++) {
-    for (let j = i + 1; j < live.length; j++) {
-      const a = live[i];
-      const b = live[j];
+  const liveSet = new Set(live);
+  // relations drift toward baseline (affinity, rivalry, treaties) between states in contact (docs/11 § 4.2);
+  // pairs that never meet keep their relation
+  for (const a of live) {
+    for (const b of ctx.horizon(a)) {
+      if (b <= a || !liveSet.has(b)) continue;
       if (ctx.atWarWith(a, b)) {
         ctx.addRelation(a, b, -1);
         continue;

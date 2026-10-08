@@ -243,7 +243,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
 /** Integrity invariants (docs/06 § 2): no province without owner; no live state without capital. */
 export function integrityCheck(ctx: Ctx): string[] {
   const problems: string[] = [];
-  for (const pid of sortedIds(ctx.s.provinces)) {
+  for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     if (!ctx.s.states[p.owner]) problems.push(`${pid} sem dono válido`);
   }

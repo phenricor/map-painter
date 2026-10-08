@@ -139,6 +139,15 @@ function progressContracts(ctx: Ctx, id: StateId): void {
 export function computeEconomy(ctx: Ctx, dryRun = false): void {
   const b = ctx.bal.economy;
   const crisis = ctx.s.worldFlags.crisis_active !== undefined;
+  // colonies by owner, in id order (one pass instead of one per state)
+  const coloniesByOwner = new Map<string, (typeof ctx.s.exterior.colonies)[string][]>();
+  for (const cid of sortedIds(ctx.s.exterior.colonies)) {
+    const c = ctx.s.exterior.colonies[cid];
+    if (!c.owner) continue;
+    let arr = coloniesByOwner.get(c.owner);
+    if (!arr) coloniesByOwner.set(c.owner, (arr = []));
+    arr.push(c);
+  }
   for (const id of ctx.liveStates()) {
     const st = ctx.s.states[id];
     const provs = ctx.provincesOf(id);
@@ -158,10 +167,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
       else tariffs *= 0.5;
     }
     let colonies = 0;
-    for (const cid of sortedIds(ctx.s.exterior.colonies)) {
-      const c = ctx.s.exterior.colonies[cid];
-      if (c.owner === id) colonies += c.value * b.colonyIncomePerValue * (1 - c.unrest / 200);
-    }
+    for (const c of coloniesByOwner.get(id) ?? []) colonies += c.value * b.colonyIncomePerValue * (1 - c.unrest / 200);
     let tribute = 0;
     for (const v of st.vassals) {
       const vs = ctx.s.states[v];
@@ -412,7 +418,7 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
 function populationYearly(ctx: Ctx): void {
   const b = ctx.bal.economy;
   const rng = ctx.rng('population');
-  for (const pid of sortedIds(ctx.s.provinces)) {
+  for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     const st = ctx.s.states[p.owner];
     let g = b.popGrowthBase + b.popGrowthPerDev * p.development;

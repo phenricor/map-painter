@@ -107,7 +107,10 @@ export function formNation(ctx: Ctx, stateId: StateId, nationId: string): StateI
   if (def.government) ns.government = def.government as State['government'];
   for (const pid of nationCores(ctx, nationId)) {
     const p = ctx.s.provinces[pid];
-    if (!p.cores.includes(newId)) p.cores.push(newId);
+    if (!p.cores.includes(newId)) {
+      p.cores.push(newId);
+      ctx.coresChanged();
+    }
   }
   // nationalist unification movements in the new state are satisfied
   for (const mid of ns.movements) {
@@ -161,8 +164,10 @@ export function releaseNation(ctx: Ctx, from: StateId, nationId: string): StateI
 }
 
 /** A real unification: the state owns cores that in 1840 belonged to at least one other state. */
+const originalOwners = new WeakMap<object, Map<string, string>>();
 export function isUnification(ctx: Ctx, stateId: StateId, nationId: string): boolean {
-  const original = new Map(ctx.content.provinces.map((p) => [p.id, p.owner]));
+  let original = originalOwners.get(ctx.content);
+  if (!original) originalOwners.set(ctx.content, (original = new Map(ctx.content.provinces.map((p) => [p.id, p.owner]))));
   return nationCores(ctx, nationId).some((p) => ctx.s.provinces[p].owner === stateId && original.get(p) !== stateId && original.get(p) !== ctx.s.states[stateId]?.flags.renamed_from);
 }
 

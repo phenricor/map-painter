@@ -1,4 +1,4 @@
-// pnpm autorun --runs 20 --seed-base 1000 --until 1914 --player none|heuristic:SAR:<ambition> --resistance 50 [--check]
+// pnpm autorun --runs 20 --seed-base 1000 --until 1914 --player none|heuristic:SAR:<ambition> --resistance 50 [--world synthetic] [--check]
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -25,6 +25,7 @@ const playerArg = arg('player', 'none')!;
 const check = args.includes('--check');
 const label = arg('label', '');
 const balanceOverride = arg('balance');
+const world = arg('world') as RunOptions['world'];
 
 let player: RunOptions['player'];
 if (playerArg.startsWith('heuristic:')) {
@@ -33,7 +34,7 @@ if (playerArg.startsWith('heuristic:')) {
 }
 
 const jobs: RunOptions[] = [];
-for (let i = 0; i < runs; i++) jobs.push({ seed: `autorun-${seedBase + i}`, until, settings: { resistance, historicalFidelity: fidelity, volatility }, player, balance: balanceOverride ? JSON.parse(balanceOverride) : undefined });
+for (let i = 0; i < runs; i++) jobs.push({ seed: `autorun-${seedBase + i}`, until, settings: { resistance, historicalFidelity: fidelity, volatility }, player, world, balance: balanceOverride ? JSON.parse(balanceOverride) : undefined });
 
 const threads = Math.max(1, Math.min(cpus().length, runs));
 const chunks: RunOptions[][] = Array.from({ length: threads }, () => []);
@@ -72,21 +73,22 @@ const elapsed = (Date.now() - t0) / 1000;
 const A2 = results.every((r) => r.wars >= 6 && r.revolutionWaves >= 3 && r.unifications + r.dissolutions >= 1 && r.regimeChanges >= 2);
 const A3 = results.every((r) => r.maxShare <= 0.45);
 const A4 = results.every((r) => !r.identicalMap) && results.filter((r) => r.changedOwnerShare >= 0.25).length >= Math.ceil(results.length * 0.8);
-const A9 = results.every((r) => r.msPerTurnMax < 150 && r.msPerYearMax < 3000);
+// docs/11 § 4.1: the world budget is tighter (the engine runs on phones)
+const A9 = world ? results.every((r) => r.msPerTurnAvg <= 40 && r.msPerTurnMax <= 150 && r.msPerYearMax <= 1500) : results.every((r) => r.msPerTurnMax < 150 && r.msPerYearMax < 3000);
 const ambitionRate = player ? results.filter((r) => r.ambitionAchieved).length / results.length : undefined;
 const avg = (f: (r: RunResult) => number) => Math.round((results.reduce((t, r) => t + f(r), 0) / Math.max(1, results.length)) * 10) / 10;
 const date = new Date().toISOString().slice(0, 10);
 const md = [
   `# Autorun ${date}${label ? ` — ${label}` : ''}`,
   '',
-  `Runs: ${results.length} · seeds ${seedBase}..${seedBase + runs - 1} · até ${until} · resistência ${resistance} · fidelidade ${fidelity} · volatilidade ${volatility} · jogador ${playerArg} · ${elapsed.toFixed(0)} s`,
+  `Runs: ${results.length} · seeds ${seedBase}..${seedBase + runs - 1} · até ${until} · resistência ${resistance} · fidelidade ${fidelity} · volatilidade ${volatility} · jogador ${playerArg}${world ? ` · mundo ${world}` : ''} · ${elapsed.toFixed(0)} s`,
   '',
   '| Critério | Resultado |',
   '|---|---|',
   `| A2 dinamismo (≥6 guerras, ≥3 ondas, ≥1 unificação/dissolução, ≥2 mudanças de regime em TODAS) | ${A2 ? 'OK' : 'FALHA'} |`,
   `| A3 sem bola de neve (≤45% das províncias) | ${A3 ? 'OK' : 'FALHA'} (máx ${(Math.max(...results.map((r) => r.maxShare)) * 100).toFixed(1)}%) |`,
   `| A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | ${A4 ? 'OK' : 'FALHA'} |`,
-  `| A9 desempenho (turno <150 ms, ano <3 s) | ${A9 ? 'OK' : 'FALHA'} (máx turno ${Math.max(...results.map((r) => r.msPerTurnMax))} ms, ano ${Math.max(...results.map((r) => r.msPerYearMax))} ms) |`,
+  `| A9 desempenho (${world ? 'mundo: média ≤40 ms, turno ≤150 ms, ano ≤1,5 s' : 'turno <150 ms, ano <3 s'}) | ${A9 ? 'OK' : 'FALHA'} (média ${avg((r) => r.msPerTurnAvg)} ms, máx turno ${Math.max(...results.map((r) => r.msPerTurnMax))} ms, ano ${Math.max(...results.map((r) => r.msPerYearMax))} ms) |`,
   ambitionRate !== undefined ? `| Ambição do jogador-heurístico atingida | ${(ambitionRate * 100).toFixed(0)}% |` : '',
   '',
   '## Médias',

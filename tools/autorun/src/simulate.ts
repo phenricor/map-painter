@@ -2,6 +2,7 @@
 import { createInitialState, stepInPlace, hashState, setBalanceOverride } from '@mp/engine';
 import type { GameState, Settings, StateId } from '@mp/shared';
 import { heuristicPlayerActions, type HeuristicSpec } from './heuristic-player';
+import { injectSyntheticWorld } from './synthetic-world';
 
 export interface RunOptions {
   /** balance override for calibration sweeps (merged over packages/content/balance.json) */
@@ -10,6 +11,8 @@ export interface RunOptions {
   until: number;
   settings?: Partial<Settings>;
   player?: HeuristicSpec;
+  /** 'synthetic': add the synthetic world outside Europe (load test, docs/11 § 4.1) */
+  world?: 'synthetic';
 }
 
 export interface DecadeSnapshot {
@@ -58,6 +61,7 @@ function largest(s: GameState): { id: StateId; share: number } {
 
 export function simulate(opts: RunOptions): RunResult {
   if (opts.balance) setBalanceOverride(opts.balance);
+  if (opts.world === 'synthetic') injectSyntheticWorld();
   const playerState = opts.player?.state ?? 'LUX';
   const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } }, observer: !opts.player });
   const initialOwners = Object.fromEntries(Object.values(s.provinces).map((p) => [p.id, p.owner]));

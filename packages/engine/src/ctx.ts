@@ -32,6 +32,9 @@ export interface StepOutput {
   interrupts: string[];
 }
 
+const EMPTY_WARS: War[] = [];
+const EMPTY_TREATIES: Treaty[] = [];
+
 export class Ctx {
   readonly content: ContentBundle;
   readonly bal: Balance;
@@ -39,9 +42,18 @@ export class Ctx {
   private neighborIdx?: Map<StateId, StateId[]>;
   private popIdx = new Map<StateId, number>();
   private seaIdx = new Map<StateId, Set<string>>();
-  private reachIdx = new Map<string, boolean>();
+  private reachIdx = new Map<StateId, Map<StateId, boolean>>();
+  private coreIdx?: Map<StateId, Map<StateId, number>>;
   private alliesCache?: { ref: Treaty[]; len: number; m: Map<StateId, StateId[]> };
   private railIdx = new Map<StateId, Set<string>>();
+  // docs/11 § 4.4: sorted state ids and the live list are read thousands of times per turn
+  private provinceIdsCache?: string[];
+  private stateIdsCache?: StateId[];
+  private liveCache?: StateId[];
+  private warsIdx?: { m: Map<StateId, War[]> };
+  private horizonIdx?: Map<StateId, StateId[]>;
+  private treatyIdx?: { ref: Treaty[]; len: number; m: Map<StateId, Treaty[]> };
+  private keyMemo = new Map<StateId, Map<StateId, string>>();
   readonly out: StepOutput;
 
   constructor(
@@ -82,8 +94,56 @@ export class Ctx {
     this.popIdx.clear();
     this.seaIdx.clear();
     this.reachIdx.clear();
+    this.coreIdx = undefined;
     this.alliesCache = undefined;
     this.railIdx.clear();
+    this.stateIdsCache = undefined;
+    this.liveCache = undefined;
+    this.warsIdx = undefined;
+    this.treatyIdx = undefined;
+    // the horizon is computed once per turn on purpose (docs/11 § 4.2): readers filter out states that died since
+  }
+  /**
+   * Incremental bookkeeping for one province changing owner (transferProvince): keeps the owner index sorted and drops
+   * only the caches that depend on the two owners, instead of a full invalidate (peace treaties move many provinces).
+   */
+  provinceMoved(pid: string, from: StateId, to: StateId): void {
+    if (this.ownerIdx) {
+      // copy on write: callers may be iterating the arrays provincesOf returned
+      const a = (this.ownerIdx.get(from) ?? []).filter((x) => x !== pid);
+      this.ownerIdx.set(from, a);
+      const b = (this.ownerIdx.get(to) ?? []).slice();
+      let lo = 0;
+      let hi = b.length;
+      while (lo < hi) {
+        const mid = (lo + hi) >> 1;
+        if (b[mid] < pid) lo = mid + 1;
+        else hi = mid;
+      }
+      b.splice(lo, 0, pid);
+      this.ownerIdx.set(to, b);
+      if (!a.length || b.length === 1) this.liveCache = undefined;
+    } else this.liveCache = undefined;
+    this.neighborIdx = undefined;
+    this.popIdx.delete(from);
+    this.popIdx.delete(to);
+    this.seaIdx.delete(from);
+    this.seaIdx.delete(to);
+    this.reachIdx.clear();
+    this.coreIdx = undefined;
+    this.railIdx.delete(from);
+    this.railIdx.delete(to);
+  }
+
+  /** call after adding or removing cores */
+  coresChanged(): void {
+    this.coreIdx = undefined;
+  }
+
+  /** call after adding a state to `s.states` (creation, rebels, renaming) */
+  statesAdded(): void {
+    this.stateIdsCache = undefined;
+    this.liveCache = undefined;
   }
   /** call after a railway is finished or a province changes hands mid-step */
   railChanged(id?: StateId): void {
@@ -136,11 +196,12 @@ export class Ctx {
   /** call after mutating treaty members in place */
   treatiesChanged(): void {
     this.alliesCache = undefined;
+    this.treatyIdx = undefined;
   }
 
   private buildOwnerIdx(): Map<StateId, string[]> {
     const m = new Map<StateId, string[]>();
-    for (const pid of sortedIds(this.s.provinces)) {
+    for (const pid of this.provinceIds()) {
       const o = this.s.provinces[pid].owner;
       let arr = m.get(o);
       if (!arr) m.set(o, (arr = []));
@@ -159,8 +220,23 @@ export class Ctx {
     return !!st && !st.dead && this.provincesOf(id).length > 0;
   }
 
+  /** every province id, sorted (the set of provinces never changes during a game) */
+  provinceIds(): string[] {
+    if (!this.provinceIdsCache) this.provinceIdsCache = sortedIds(this.s.provinces);
+    return this.provinceIdsCache;
+  }
+
+  /** every state id, sorted (cached; see statesAdded) */
+  stateIds(): StateId[] {
+    if (!this.stateIdsCache) this.stateIdsCache = sortedIds(this.s.states);
+    return this.stateIdsCache;
+  }
+
   liveStates(): StateId[] {
-    return sortedIds(this.s.states).filter((id) => this.exists(id));
+    // states die only when they lose their last province (owner index rebuilt by invalidate) or in code paths that
+    // call invalidate; the list is cached until then and returned as a copy
+    if (!this.liveCache) this.liveCache = this.stateIds().filter((id) => this.exists(id));
+    return this.liveCache.slice();
   }
 
   population(id: StateId): number {
@@ -209,7 +285,7 @@ export class Ctx {
   neighbors(id: StateId): StateId[] {
     if (!this.neighborIdx) {
       const m = new Map<StateId, Set<StateId>>();
-      for (const pid of sortedIds(this.s.provinces)) {
+      for (const pid of this.provinceIds()) {
         const o = this.s.provinces[pid].owner;
         for (const n of this.adjacency(pid)) {
           const o2 = this.s.provinces[n]?.owner;
@@ -239,12 +315,31 @@ export class Ctx {
   }
 
   reachable(a: StateId, b: StateId): boolean {
-    const key = `${a}>${b}`;
-    const hit = this.reachIdx.get(key);
+    let m = this.reachIdx.get(a);
+    if (!m) this.reachIdx.set(a, (m = new Map()));
+    const hit = m.get(b);
     if (hit !== undefined) return hit;
     const r = this.computeReachable(a, b);
-    this.reachIdx.set(key, r);
+    m.set(b, r);
     return r;
+  }
+
+  /** number of provinces owned by `owner` on which `claimant` has a core (built once per turn; cores change rarely) */
+  coreCount(claimant: StateId, owner: StateId): number {
+    if (!this.coreIdx) {
+      const m = new Map<StateId, Map<StateId, number>>();
+      for (const pid of this.provinceIds()) {
+        const p = this.s.provinces[pid];
+        for (const c of p.cores) {
+          if (c === p.owner) continue;
+          let byOwner = m.get(c);
+          if (!byOwner) m.set(c, (byOwner = new Map()));
+          byOwner.set(p.owner, (byOwner.get(p.owner) ?? 0) + 1);
+        }
+      }
+      this.coreIdx = m;
+    }
+    return this.coreIdx.get(claimant)?.get(owner) ?? 0;
   }
 
   private computeReachable(a: StateId, b: StateId): boolean {
@@ -258,24 +353,112 @@ export class Ctx {
     return false;
   }
 
+  /**
+   * Horizon of a state (docs/11 § 4.2): the states it is in contact with and the only ones its AI weighs each month.
+   * Symmetric: land neighbours, states that reach each other by sea (same rule as `reachable`), treaty partners and
+   * enemies, overlord/vassals/sphere, strategy partners and rivals (either way), co-members of open congresses, and every
+   * great power (they are present everywhere until naval reach exists, docs/11 § 6). Sorted; built once per turn
+   * (states created later in the turn join it next turn; readers skip states that died).
+   */
+  horizon(id: StateId): StateId[] {
+    if (!this.horizonIdx) this.horizonIdx = this.buildHorizon();
+    return this.horizonIdx.get(id) ?? [];
+  }
+
+  private buildHorizon(): Map<StateId, StateId[]> {
+    const ids = this.stateIds().filter((x) => {
+      const st = this.s.states[x];
+      return !st.dead && (this.provincesOf(x).length > 0 || st.flags.rebel !== undefined);
+    });
+    const sets = new Map<StateId, Set<StateId>>(ids.map((x) => [x, new Set<StateId>()]));
+    const link = (a: StateId, b: StateId) => {
+      if (a === b) return;
+      const sa = sets.get(a);
+      const sb = sets.get(b);
+      if (!sa || !sb) return;
+      sa.add(b);
+      sb.add(a);
+    };
+    // land and sea
+    const byZone = new Map<string, StateId[]>();
+    for (const x of ids) {
+      for (const n of this.neighbors(x)) link(x, n);
+      for (const z of this.seaZonesOf(x)) {
+        let arr = byZone.get(z);
+        if (!arr) byZone.set(z, (arr = []));
+        arr.push(x);
+      }
+    }
+    for (const x of ids) {
+      const zones = new Set<string>();
+      for (const z of this.seaZonesOf(x)) {
+        zones.add(z);
+        for (const n of this.content.seaZones[z]?.neighbors ?? []) zones.add(n);
+      }
+      for (const z of zones) for (const y of byZone.get(z) ?? []) link(x, y);
+    }
+    // treaties, wars, subordination, strategy, congresses
+    for (const t of this.s.diplomacy.treaties) for (let i = 0; i < t.members.length; i++) for (let j = i + 1; j < t.members.length; j++) link(t.members[i], t.members[j]);
+    for (const wid in this.s.wars) {
+      const w = this.s.wars[wid];
+      const all = [...w.attackers, ...w.defenders];
+      for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) link(all[i], all[j]);
+    }
+    for (const c of this.s.diplomacy.congresses) if (c.status === 'open') for (let i = 0; i < c.members.length; i++) for (let j = i + 1; j < c.members.length; j++) link(c.members[i], c.members[j]);
+    const gps = ids.filter((x) => this.s.states[x].tier === 'great_power');
+    for (const x of ids) {
+      const st = this.s.states[x];
+      if (st.overlord) link(x, st.overlord);
+      for (const v of st.vassals) link(x, v);
+      if (st.sphereOf) link(x, st.sphereOf);
+      for (const y of st.strategy?.align ?? []) link(x, y);
+      for (const y of st.strategy?.contain ?? []) link(x, y);
+      for (const g of gps) link(x, g);
+    }
+    return new Map([...sets.entries()].map(([k, v]) => [k, [...v].sort()]));
+  }
+
   // ---------------------------------------------------------------- diplomacy helpers
+  /** memoised pair keys: the same string objects keep their cached hash in the relations dictionary */
+  private pairKeyOf(a: StateId, b: StateId): string {
+    let m = this.keyMemo.get(a);
+    if (!m) this.keyMemo.set(a, (m = new Map()));
+    let k = m.get(b);
+    if (k === undefined) m.set(b, (k = pairKey(a, b)));
+    return k;
+  }
   relation(a: StateId, b: StateId): number {
     if (a === b) return 100;
-    return this.s.diplomacy.relations[pairKey(a, b)] ?? 0;
+    return this.s.diplomacy.relations[this.pairKeyOf(a, b)] ?? 0;
   }
   setRelation(a: StateId, b: StateId, v: number): void {
     if (a === b) return;
-    this.s.diplomacy.relations[pairKey(a, b)] = Math.max(-100, Math.min(100, Math.round(v * 10) / 10));
+    this.s.diplomacy.relations[this.pairKeyOf(a, b)] = Math.max(-100, Math.min(100, Math.round(v * 10) / 10));
   }
   addRelation(a: StateId, b: StateId, d: number): void {
     this.setRelation(a, b, this.relation(a, b) + d);
   }
 
+  /** treaties by member (same invalidation as the allies cache: array identity/length, or treatiesChanged) */
+  private treatyIndex(): Map<StateId, Treaty[]> {
+    const ts = this.s.diplomacy.treaties;
+    if (!this.treatyIdx || this.treatyIdx.ref !== ts || this.treatyIdx.len !== ts.length) {
+      const m = new Map<StateId, Treaty[]>();
+      for (const t of ts) for (const x of new Set(t.members)) {
+        let arr = m.get(x);
+        if (!arr) m.set(x, (arr = []));
+        arr.push(t);
+      }
+      this.treatyIdx = { ref: ts, len: ts.length, m };
+    }
+    return this.treatyIdx.m;
+  }
   treatiesOf(a: StateId): Treaty[] {
-    return this.s.diplomacy.treaties.filter((t) => t.members.includes(a));
+    return (this.treatyIndex().get(a) ?? EMPTY_TREATIES).slice();
   }
   hasTreaty(a: StateId, b: StateId, type: TreatyType): boolean {
-    return this.s.diplomacy.treaties.some((t) => t.type === type && t.members.includes(a) && t.members.includes(b));
+    for (const t of this.treatyIndex().get(a) ?? EMPTY_TREATIES) if (t.type === type && t.members.includes(b)) return true;
+    return false;
   }
   allies(a: StateId): StateId[] {
     const ts = this.s.diplomacy.treaties;
@@ -295,11 +478,27 @@ export class Ctx {
     return [...out].sort();
   }
 
-  warsOf(a: StateId): War[] {
-    return sortedIds(this.s.wars)
-      .map((id) => this.s.wars[id])
-      .filter((w) => w.attackers.includes(a) || w.defenders.includes(a));
+  /** call after a war is created, removed or its sides change (every mutation site in war.ts/territory.ts does) */
+  warsChanged(): void {
+    this.warsIdx = undefined;
   }
+
+  warsOf(a: StateId): War[] {
+    if (!this.warsIdx) {
+      const m = new Map<StateId, War[]>();
+      for (const id of sortedIds(this.s.wars)) {
+        const w = this.s.wars[id];
+        for (const x of new Set([...w.attackers, ...w.defenders])) {
+          let arr = m.get(x);
+          if (!arr) m.set(x, (arr = []));
+          arr.push(w);
+        }
+      }
+      this.warsIdx = { m };
+    }
+    return this.warsIdx.m.get(a) ?? EMPTY_WARS;
+  }
+
   atWar(a: StateId): boolean {
     return this.warsOf(a).length > 0;
   }

@@ -113,6 +113,30 @@ export function pushSystemEvent(ctx: Ctx, target: StateId, spec: SystemEventSpec
   deliverEvent(ctx, ev, b);
 }
 
+/** does a condition mention the target binding or a random draw? */
+function targetFree(c: unknown): boolean {
+  if (typeof c === 'string') return c !== '$THIS' && c !== '$TARGET';
+  if (!Array.isArray(c)) return true;
+  if (c[0] === 'random') return false;
+  return c.every(targetFree);
+}
+const prefixCache = new WeakMap<object, unknown[]>();
+/** leading conjuncts of a trigger that are the same for every candidate (dates, world flags, named states) */
+function sharedPrefix(def: ScriptedEventDef): unknown[] {
+  let p = prefixCache.get(def);
+  if (!p) {
+    p = [];
+    const t = def.trigger as unknown;
+    const parts = Array.isArray(t) && t[0] === 'and' ? t.slice(1) : [t];
+    for (const x of parts) {
+      if (!targetFree(x)) break;
+      p.push(x);
+    }
+    prefixCache.set(def, p);
+  }
+  return p;
+}
+
 /** Scripted events: condition + mean time to happen (docs/04 § 9). */
 export function scriptedEventsMonthly(ctx: Ctx): void {
   const rng = ctx.rng('scripted');
@@ -121,9 +145,14 @@ export function scriptedEventsMonthly(ctx: Ctx): void {
     if (def.once && ctx.s.firedEvents[def.id] !== undefined) continue;
     const candidates: StateId[] =
       def.target === '$ANY' ? (def.candidates === 'all' || !def.candidates ? ctx.liveStates() : def.candidates.filter((c) => ctx.exists(c))) : ctx.exists(def.target) ? [def.target] : [];
+    // docs/11 § 4.4: a false target-free prefix (e.g. a date) rules out every candidate at once; only scheduled
+    // candidates still need their turn (the schedule is consumed even when the trigger fails)
+    const prefix = candidates.length > 1 ? sharedPrefix(def) : [];
+    const shut = prefix.length > 0 && !prefix.every((x) => evaluate(x, ctx, bindingsFor(ctx, candidates[0])));
     for (const target of candidates) {
       const schedKey = `sched:${def.id}:${target}`;
       const sched = ctx.s.worldFlags[schedKey];
+      if (shut && typeof sched !== 'number') continue;
       const binds = bindingsFor(ctx, target);
       let fire = false;
       if (typeof sched === 'number') {

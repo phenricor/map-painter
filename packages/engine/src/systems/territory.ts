@@ -18,7 +18,7 @@ export function transferProvince(ctx: Ctx, pid: string, to: StateId, opts: { kee
   // investments in transferred province are lost
   const fs = ctx.s.states[from];
   if (fs) fs.investments = fs.investments.filter((i) => i.province !== pid);
-  ctx.invalidate();
+  ctx.provinceMoved(pid, from, to);
   ensureCapital(ctx, from);
   ensureCapital(ctx, to);
   if (!ctx.exists(from)) onStateDestroyed(ctx, from, to);
@@ -65,6 +65,7 @@ function onStateDestroyed(ctx: Ctx, id: StateId, by: StateId): void {
     const w = ctx.s.wars[wid];
     w.attackers = w.attackers.filter((x) => x !== id);
     w.defenders = w.defenders.filter((x) => x !== id);
+    ctx.warsChanged();
   }
   for (const mid of st.movements) {
     const m = ctx.s.movements[mid];
@@ -120,6 +121,7 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
   if (!st || oldId === newId) return;
   const ns: State = { ...structuredClone(st), id: newId };
   s.states[newId] = ns;
+  ctx.statesAdded();
   st.dead = true;
   st.flags[`renamed_to`] = newId;
   ns.flags.renamed_from = oldId;
@@ -130,6 +132,7 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
     if (p.controller === oldId) p.controller = newId;
     if (p.capitalOf === oldId) p.capitalOf = newId;
     p.cores = p.cores.map((c) => (c === oldId ? newId : c));
+    ctx.coresChanged();
   }
   for (const cid of sortedIds(s.characters)) {
     const ch = s.characters[cid];
@@ -169,6 +172,7 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
     const w = s.wars[wid];
     w.attackers = w.attackers.map((x) => (x === oldId ? newId : x));
     w.defenders = w.defenders.map((x) => (x === oldId ? newId : x));
+    ctx.warsChanged();
     w.leaders = w.leaders.map((x) => (x === oldId ? newId : x)) as [StateId, StateId];
     if (w.exhaustion[oldId] !== undefined) {
       w.exhaustion[newId] = w.exhaustion[oldId];
@@ -279,13 +283,17 @@ export function createStateFromProvinces(ctx: Ctx, spec: NewStateSpec): State | 
     strategy: { expand: 0.3, industrialize: 0.5, reform: 0.5, align: [], contain: spec.from ? [spec.from] : [], riskTolerance: 0.4 },
   };
   ctx.s.states[id] = st;
+  ctx.statesAdded();
   for (const p of provs) {
     const prov = ctx.s.provinces[p];
     const prevOwner = prov.owner;
     prov.owner = id;
     prov.controller = id;
     if (prov.capitalOf === prevOwner) prov.capitalOf = undefined;
-    if (!prov.cores.includes(id)) prov.cores.push(id);
+    if (!prov.cores.includes(id)) {
+      prov.cores.push(id);
+      ctx.coresChanged();
+    }
     if (!ctx.s.stats.provincesChangedOwner.includes(p)) ctx.s.stats.provincesChangedOwner.push(p);
   }
   ctx.invalidate();

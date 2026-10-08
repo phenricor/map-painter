@@ -103,6 +103,14 @@ export function currentEraIndex(year: number): number {
   return idx;
 }
 
+const ymCache = new Map<string, ReturnType<typeof parseYearMonth>>();
+/** parsed "YYYY-MM" literals (conditions are re-evaluated every month) */
+function ym(v: string): ReturnType<typeof parseYearMonth> {
+  let d = ymCache.get(v);
+  if (!d) ymCache.set(v, (d = parseYearMonth(v)));
+  return d;
+}
+
 export function evaluate(c: unknown, ctx: Ctx, b: Bindings = {}, rng?: Rng): boolean {
   if (!Array.isArray(c) || c.length === 0) return false;
   const [op, ...a] = c as [string, ...unknown[]];
@@ -254,9 +262,9 @@ export function evaluate(c: unknown, ctx: Ctx, b: Bindings = {}, rng?: Rng): boo
       return !!r && r.traits.includes(a[1] as string);
     }
     case 'dateAfter':
-      return compareDates(s.meta.date, parseYearMonth(a[0] as string)) >= 0;
+      return compareDates(s.meta.date, ym(a[0] as string)) >= 0;
     case 'dateBefore':
-      return compareDates(s.meta.date, parseYearMonth(a[0] as string)) < 0;
+      return compareDates(s.meta.date, ym(a[0] as string)) < 0;
     case 'colonyCount': {
       const st = stArg(a[0], b);
       let n = 0;

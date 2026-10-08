@@ -6,7 +6,12 @@
   "scripts": {
     "autorun": "tsx src/cli.ts",
     "check": "tsx src/cli.ts --runs 20 --until 1914 --check",
-    "replay": "tsx src/replay.ts"
+    "replay": "tsx src/replay.ts",
+    "bench": "tsx src/bench.ts"
   },
-  "dependencies": { "@mp/engine": "workspace:*", "@mp/shared": "workspace:*", "@mp/content": "workspace:*" }
+  "dependencies": {
+    "@mp/engine": "workspace:*",
+    "@mp/shared": "workspace:*",
+    "@mp/content": "workspace:*"
+  }
 }

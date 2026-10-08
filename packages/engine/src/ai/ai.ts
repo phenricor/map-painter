@@ -32,8 +32,7 @@ export function power(ctx: Ctx, id: StateId): number {
 export function defensiveCoalition(ctx: Ctx, defender: StateId, attacker: StateId): number {
   let s = power(ctx, defender);
   const seen = new Set([defender]);
-  for (const t of ctx.s.diplomacy.treaties) {
-    if (!t.members.includes(defender)) continue;
+  for (const t of ctx.treatiesOf(defender)) {
     const others = t.members.filter((m) => m !== defender && m !== attacker);
     const counts =
       t.type === 'alliance' || t.type === 'defensive_pact' || (t.type === 'guarantee' && t.members[1] === defender) || (t.type === 'neutrality_guarantee' && t.members[0] === defender) || (t.type === 'confederation' && !t.members.includes(attacker));
@@ -186,35 +185,46 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
       if (r.rival) blockers.add(r.rival);
     }
   let best: Cand | undefined;
-  for (const t of ctx.liveStates()) {
-    if (t === id || ctx.s.states[t].flags.rebel) continue;
+  const myAllies = new Set(ctx.allies(id));
+  // ambition targets by current owner (one pass instead of filtering every target's provinces)
+  const wantedBy = new Map<StateId, number>();
+  for (const p of targets) {
+    const o = ctx.s.provinces[p]?.owner;
+    if (o) wantedBy.set(o, (wantedBy.get(o) ?? 0) + 1);
+  }
+  // only states in the horizon (docs/11 § 4.2); it contains every state `reachable` from `id`, so nothing is lost
+  for (const t of ctx.horizon(id)) {
+    if (t === id || !ctx.exists(t) || ctx.s.states[t].flags.rebel) continue;
     const T = ctx.s.states[t];
-    if (ctx.allies(id).includes(t) || T.overlord === id || st.overlord === t) continue;
+    if (myAllies.has(t) || T.overlord === id || st.overlord === t) continue;
     if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
-    if (ctx.s.diplomacy.treaties.some((x) => x.type === 'confederation' && x.members.includes(id) && x.members.includes(t)) && !strat.contain.includes(t)) continue;
+    if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;
     if (!ctx.reachable(id, t)) continue;
-    const tProvs = ctx.provincesOf(t);
-    const wanted = tProvs.filter((p) => targets.has(p)).length;
-    const cores = tProvs.filter((p) => ctx.s.provinces[p].cores.includes(id)).length;
+    const wanted = wantedBy.get(t) ?? 0;
+    const cores = ctx.coreCount(id, t);
     const cb = findCb(ctx, id, t);
     let ambitionV = wanted * 10 + cores * 12;
     // the rival that blocks our national unification must be fought (the German question)
     if (blockers.has(t)) ambitionV += 35;
     if (cb?.type === 'revanche') ambitionV += 15;
     const contain = strat.contain.includes(t) ? 10 : 0;
-    const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
-    const weakness = clamp((ratio - 1) * 20, -40, 40);
-    let opportunism = strat.expand * weakness;
-    if (ctx.isPlayer(t) && ctx.s.ambitions.player.some((a) => a.antagonists.some((x) => x.state === id))) opportunism *= 0.5 + resistance;
     const infamyCost = cb ? 0 : 20 + st.infamy * 0.5;
     const gpRisk = ctx.s.diplomacy.concert.members.filter((g) => g !== id && g !== t && (ctx.hasTreaty(g, t, 'guarantee') || ctx.relation(g, t) > 60)).length * 12;
-    const need = 1.45 - 0.45 * strat.riskTolerance;
-    if (ratio < need) continue;
     const lastWar = Number(st.flags.last_war_turn ?? 0);
     const restless = Math.min(12, ((ctx.turn - lastWar) / 12) * 1) * strat.expand;
     const diversion = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
     const scramble = ctx.s.worldFlags[`scramble:${id}:${t}`] !== undefined;
     const colonial = (T.tier === 'insurgent' && cb) || scramble ? 25 : 0;
+    // the coalition estimate is the expensive part: skip targets that cannot reach the threshold even at the best
+    // possible odds (opportunism ≤ expand × 40 × 1.5) — docs/11 § 4.4
+    const ceiling = (ambitionV + contain) * (0.5 + strat.expand) + strat.expand * 60 + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) + 5;
+    if (ceiling < ctx.bal.diplomacy.actionThreshold * 2) continue;
+    const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
+    const weakness = clamp((ratio - 1) * 20, -40, 40);
+    let opportunism = strat.expand * weakness;
+    if (ctx.isPlayer(t) && ctx.s.ambitions.player.some((a) => a.antagonists.some((x) => x.state === id))) opportunism *= 0.5 + resistance;
+    const need = 1.45 - 0.45 * strat.riskTolerance;
+    if (ratio < need) continue;
     const score = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) + rng.range(-5, 5);
     if (score < ctx.bal.diplomacy.actionThreshold * 2) continue;
     const goal: WarGoal =
@@ -240,7 +250,7 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
   const rng = ctx.rng(`aidiplo/${id}`);
   type Opt = { action: DiploActionKind; to: StateId; score: number; params?: Record<string, unknown> };
   const opts: Opt[] = [];
-  const live = ctx.liveStates().filter((x) => x !== id && !ctx.s.states[x].flags.rebel && ctx.s.states[x].tier !== 'insurgent');
+  const live = ctx.horizon(id).filter((x) => x !== id && ctx.exists(x) && !ctx.s.states[x].flags.rebel && ctx.s.states[x].tier !== 'insurgent');
   const allies = ctx.allies(id);
   for (const t of live) {
     const rel = ctx.relation(id, t);

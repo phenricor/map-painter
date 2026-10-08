@@ -14,6 +14,7 @@
     "map:build": "pnpm --filter @mp/map-pipeline build",
     "autorun": "pnpm --filter @mp/autorun run autorun",
     "autorun:check": "pnpm --filter @mp/autorun run check",
+    "bench:world": "pnpm --filter @mp/autorun run bench",
     "dev": "pnpm --parallel --filter @mp/web --filter @mp/server dev",
     "build": "pnpm --filter @mp/web build",
     "server": "pnpm --filter @mp/server start",

@@ -49,16 +49,16 @@ Os detalhes e o modo de reproduzir estão em `tools/world-prototype/README.md` (
 
 | Medida | Meta | Onde se mede |
 |---|---|---|
-| Turno médio, mundo completo | ≤ 40 ms | autorun (máquina de 4 núcleos) |
-| Pior turno, mundo completo | ≤ 150 ms | autorun |
-| Pior ano, mundo completo | ≤ 1,5 s | autorun |
+| Turno médio, mundo completo | ≤ 40 ms | `pnpm bench:world` (um processo por vez) |
+| Pior turno, mundo completo | ≤ 150 ms | `pnpm bench:world` |
+| Pior ano, mundo completo | ≤ 1,5 s | `pnpm bench:world` |
 | Pior ano no celular | ≤ 5 s | smoke de UI com CPU 4× mais lenta (Playwright/CDP), ano completo em "Avançar 12 meses" |
 
-O autorun ganha a opção `--map world` quando houver mapa mundial. Até lá, a meta é verificada com o benchmark sintético do protótipo, portado para `tools/autorun`.
+As três primeiras linhas valem para **um processo por vez**, porque o celular roda o motor em um único worker. O benchmark usa o mundo sintético de `tools/autorun` até haver mapa mundial real. O autorun em 4 processos paralelos (`--world synthetic`) mede cerca de 40% mais, por disputa de núcleos, e serve só de referência.
 
 ### 4.2 Horizonte
 
-`ctx.horizon(id): StateId[]` é calculado uma vez por turno e invalidado junto com os outros índices. Inclui:
+`ctx.horizon(id): StateId[]` é calculado uma vez por turno. Estados criados no meio do turno entram no turno seguinte; quem lê ignora Estados que morreram. Inclui:
 
 - vizinhos por terra;
 - Estados que ele **alcança** por mar (§ 6.1) e Estados que **o** alcançam;
@@ -72,7 +72,7 @@ Usos:
 - `diplomacyMonthly` só faz a deriva de relações entre pares *em contato* (um está no horizonte do outro). Pares sem contato não mudam e não são gravados: a relação ausente vale 0, como hoje.
 - `opportunitiesMonthly` e `nationsYearly`: os laços aninhados em `liveStates()` passam a usar o horizonte ou um índice por região.
 
-### 4.3 Reações imediatas
+### 4.3 Reações imediatas (entram na W3, junto com a jogada diplomática)
 
 Ultimato, jogada diplomática, proposta de esfera, declaração de guerra e desembarque inimigo disparam `reactNow(target)` **no mesmo turno**, fora do calendário escalonado. O alvo pode buscar o protetor, um aliado ou o Concerto, ceder, ou se mobilizar. **[INVARIANTE]** Nenhum Estado espera a sua vez no calendário para reagir a uma ameaça direta.
 

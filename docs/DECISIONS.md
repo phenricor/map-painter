@@ -379,3 +379,39 @@ Nenhuma cresce: a memória da campanha entra limitada a 6 notas por escopo, e a 
 1. **Autosave:** a cada 6 meses de jogo ou 2 minutos, e sempre que a página fica oculta ou é fechada, além da saída para o menu.
 2. **Crônica:** notícias menores (importância 1) de outros Estados com mais de 10 anos saem. Ficam os capítulos, o que envolve o jogador e tudo de importância 2 ou mais. O save de 1900 cai para cerca de 1,6 MB.
 **Consequências:** `GameContext` (`maybeAutosave`), `chronicle.ts`. Ideias inspiradas no OpenClaw, como memória por arquivos e busca por relevância, ficam para quando a memória ou o histórico das conversas crescerem de fato.
+
+## 2026-10-08 — W1: motor com horizonte (`11-world-map` § 4)
+**Contexto:** o protótipo mostrou que um mapa mundial de cerca de 240 Estados levaria o turno de 19 para cerca de 200 ms, porque a IA e a deriva de relações comparam todos os pares de Estados todo mês.
+**Decisão:**
+1. **Horizonte** (`ctx.horizon`): para cada Estado, a lista dos Estados com quem ele tem contato, calculada uma vez por turno e simétrica. Entram vizinhos por terra, quem se alcança por mar (a mesma regra de `reachable`), parceiros de tratado, inimigos e aliados de guerra, suserano, vassalos e esfera, parceiros e rivais da estratégia (nos dois sentidos), membros de congressos abertos e todas as grandes potências.
+   - `considerWar` percorre só o horizonte. Como o horizonte contém todos os alvos alcançáveis, nenhuma guerra possível se perde.
+   - `diplomaticAction` também percorre só o horizonte.
+   - `diplomacyMonthly` só faz a deriva de relações entre pares em contato. Pares que nunca se encontram mantêm a relação.
+2. **Caches, sem mudar o resultado:**
+   - ids ordenados de Estados e províncias;
+   - lista de Estados vivos;
+   - guerras e tratados indexados por participante;
+   - chaves de relação memorizadas;
+   - transferência de província incremental (`provinceMoved`), em vez de invalidar tudo;
+   - contagem de núcleos por dono;
+   - frentes montadas com um índice de províncias por controlador;
+   - colônias por dono na economia;
+   - donos originais memorizados em `isUnification`;
+   - datas memorizadas nas condições;
+   - prefixo das condições dos eventos que não depende do alvo, avaliado uma vez por evento.
+
+   Conferido com o estado final idêntico em 8 partidas da Europa contra a `main` e em comparações etapa por etapa.
+3. **`considerWar` descarta cedo** os alvos que não alcançam o limiar nem com a melhor relação de forças possível. Isso evita o cálculo de coalizões, o mais caro.
+4. **Medição em processo único** (`pnpm bench:world`): o celular roda o motor em um único worker, então a meta de `11` § 4.1 vale para um processo por vez. O autorun em 4 processos paralelos mede cerca de 40% mais por causa da disputa pelos núcleos e serve só de referência.
+5. **Mundo sintético** (`tools/autorun/src/synthetic-world.ts`, `--world synthetic`): cerca de 1.600 províncias e 186 Estados fora da Europa, gerados pelo protótipo, com zonas marítimas em grade de 15° × 12° (do tamanho das europeias). É só para teste de carga.
+6. **Reações imediatas** (`11` § 4.3) passam para a W3: precisam da jogada diplomática para ter o que responder.
+
+**Resultado:**
+
+| | Europa (8 execuções) | Mundo sintético (processo único) |
+|---|---|---|
+| Antes | 17,9 ms/turno | ~160–200 ms/turno |
+| Depois | 13,3 ms/turno | 34 ms/turno, pior turno 138 ms, pior ano 0,63 s |
+
+A2–A4 da Europa seguem OK, com médias dentro de cerca de ±5% (os congressos variam mais, de 8,1 para 6,9, com amostra pequena).
+**Consequências:** `ctx.ts`, `ai.ts`, `diplomacy.ts`, `war.ts`, `territory.ts`, `economy.ts`, `events.ts`, `evaluate.ts`, `effects.ts`, `nations.ts`; `tools/autorun` (`bench.ts`, `synthetic-world.ts`, `profile-run.ts`, `fixtures/synthetic-world.json`).

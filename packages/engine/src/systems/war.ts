@@ -33,7 +33,7 @@ export function isRebel(ctx: Ctx, id: StateId): boolean {
 function participantAlive(ctx: Ctx, id: StateId): boolean {
   const st = ctx.s.states[id];
   if (!st || st.dead) return false;
-  if (isRebel(ctx, id)) return sortedIds(ctx.s.provinces).some((p) => ctx.s.provinces[p].controller === id);
+  if (isRebel(ctx, id)) return ctx.provinceIds().some((p) => ctx.s.provinces[p].controller === id);
   return ctx.exists(id);
 }
 
@@ -75,6 +75,7 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
     cb,
   };
   ctx.s.wars[id] = w;
+  ctx.warsChanged();
   for (const s0 of [attacker, defender]) if (ctx.s.states[s0]) ctx.s.states[s0].flags.last_war_turn = ctx.turn;
   // break peaceful treaties between belligerents
   ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter(
@@ -216,6 +217,7 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): Joined[] {
     if (c.why === 'intervenção') willing = c.chance > 0 && ctx.rng(`intervene/${w.id}/${c.id}`).chance(c.chance);
     if (!willing) continue;
     list.push(c.id);
+    ctx.warsChanged();
     w.exhaustion[c.id] = 0;
     joined.push({ id: c.id, why: c.why, side });
   }
@@ -251,6 +253,7 @@ export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'de
   const w = ctx.s.wars[warId];
   if (!w || sideOf(w, who)) return;
   (side === 'att' ? w.attackers : w.defenders).push(who);
+  ctx.warsChanged();
   w.exhaustion[who] = 0;
   rebuildFronts(ctx, w);
   ctx.chronicle('war.declared', [who, ...w.leaders], `${ctx.stateName(who)} entra na ${w.name.toLowerCase()}.`, { war: warId }, 2);
@@ -304,6 +307,7 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
     navy: { ships: 0, quality: 0, steam: false },
     aiAmbition: undefined,
   };
+  ctx.statesAdded();
   for (const p of provs) ctx.s.provinces[p].controller = rebelId;
   // revolutionary waves: ≥ 3 states with uprisings in the same year (docs/00 A2)
   const y = String(ctx.date.year);
@@ -373,19 +377,28 @@ function interveneInRevolt(ctx: Ctx, w: War, stateId: StateId, rebelId: StateId,
 function controlledBy(ctx: Ctx, side: StateId[]): Set<string> {
   const set = new Set(side);
   const out = new Set<string>();
-  for (const pid of sortedIds(ctx.s.provinces)) if (set.has(ctx.s.provinces[pid].controller)) out.add(pid);
+  for (const pid of ctx.provinceIds()) if (set.has(ctx.s.provinces[pid].controller)) out.add(pid);
   return out;
 }
 
 export function rebuildFronts(ctx: Ctx, w: War): void {
   const old = new Map(w.fronts.map((f) => [f.id, f]));
   const fronts: Front[] = [];
+  // provinces by controller, in sorted order (docs/11 § 4.4: one pass over the map instead of one per pair)
+  const held = new Map<StateId, string[]>();
+  const sides = new Set([...w.attackers, ...w.defenders]);
+  for (const pid of ctx.provinceIds()) {
+    const c = ctx.s.provinces[pid].controller;
+    if (!sides.has(c)) continue;
+    let arr = held.get(c);
+    if (!arr) held.set(c, (arr = []));
+    arr.push(pid);
+  }
   for (const a of w.attackers) {
     for (const d of w.defenders) {
       const aProv = new Set<string>();
       const dProv = new Set<string>();
-      for (const pid of sortedIds(ctx.s.provinces)) {
-        if (ctx.s.provinces[pid].controller !== a) continue;
+      for (const pid of held.get(a) ?? []) {
         for (const n of ctx.adjacency(pid)) {
           const np = ctx.s.provinces[n];
           if (np && np.controller === d) {
@@ -400,7 +413,7 @@ export function rebuildFronts(ctx: Ctx, w: War): void {
         const as = ctx.s.states[a];
         const ds = ctx.s.states[d];
         if (as && ds && as.navy.ships >= Math.max(3, ds.navy.ships * 1.2) && ctx.reachable(a, d)) {
-          const targets = sortedIds(ctx.s.provinces).filter((p) => ctx.s.provinces[p].controller === d && ctx.s.provinces[p].port);
+          const targets = (held.get(d) ?? []).filter((p) => ctx.s.provinces[p].port);
           if (targets.length) {
             targets.slice(0, 4).forEach((p) => dProv.add(p));
             naval = true;
@@ -679,7 +692,7 @@ export function isSeparatist(m: Movement, st: { primaryCulture: string; accepted
 
 function rebelHeldDev(ctx: Ctx, rebel: StateId): number {
   let d = 0;
-  for (const pid of sortedIds(ctx.s.provinces)) if (ctx.s.provinces[pid].controller === rebel) d += ctx.s.provinces[pid].development;
+  for (const pid of ctx.provinceIds()) if (ctx.s.provinces[pid].controller === rebel) d += ctx.s.provinces[pid].development;
   return d;
 }
 
@@ -730,7 +743,7 @@ function blockades(ctx: Ctx, w: War): void {
  */
 function repairOccupations(ctx: Ctx): void {
   let changed = false;
-  for (const id of sortedIds(ctx.s.states)) {
+  for (const id of ctx.stateIds()) {
     const st = ctx.s.states[id];
     if (st.dead && st.flags.renamed_to === undefined && st.tier !== 'insurgent' && st.flags.rebel === undefined && ctx.provincesOf(id).length) {
       st.dead = false;
@@ -738,7 +751,7 @@ function repairOccupations(ctx: Ctx): void {
     }
   }
   const atWar = (a: StateId, b: StateId) => Object.values(ctx.s.wars).some((w) => (w.attackers.includes(a) && w.defenders.includes(b)) || (w.attackers.includes(b) && w.defenders.includes(a)));
-  for (const pid of sortedIds(ctx.s.provinces)) {
+  for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     if (p.controller === p.owner) continue;
     const c = ctx.s.states[p.controller];
@@ -759,6 +772,7 @@ export function warsMonthly(ctx: Ctx): void {
     if (!w) continue;
     w.attackers = w.attackers.filter((s) => participantAlive(ctx, s));
     w.defenders = w.defenders.filter((s) => participantAlive(ctx, s));
+    ctx.warsChanged();
     if (!w.attackers.length || !w.defenders.length) {
       endWarByCollapse(ctx, w);
       continue;
@@ -992,7 +1006,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   }
   // colonial/insurgent wars: the winner keeps everything it holds
   if (loserSide.every((l) => ctx.s.states[l]?.tier === 'insurgent')) {
-    const held = sortedIds(ctx.s.provinces).filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet0(winners).has(ctx.s.provinces[p].controller));
+    const held = ctx.provinceIds().filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet0(winners).has(ctx.s.provinces[p].controller));
     if (held.length) return held.map((p) => ({ kind: 'province', province: p, to: recipient(ctx, p, winner) }) as PeaceTerm);
   }
   // liberation of oppressed nations by the victor (docs/03 § 5.5): Balkan independence, Polish or Italian causes
@@ -1020,7 +1034,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
     spent += termCost(ctx, terms[0]);
   }
   const winnerSet = new Set(winners);
-  const occupied = sortedIds(ctx.s.provinces)
+  const occupied = ctx.provinceIds()
     .filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet.has(ctx.s.provinces[p].controller))
     .map((p) => ctx.s.provinces[p])
     .sort((a, b) => {
@@ -1264,7 +1278,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   }
   // restore control, demobilize, truce, flags
   const all = [...w.attackers, ...w.defenders];
-  for (const pid of sortedIds(ctx.s.provinces)) {
+  for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     if (all.includes(p.owner) && p.controller !== p.owner && all.includes(p.controller)) {
       p.controller = p.owner;
@@ -1306,6 +1320,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   }
   if (winnerSide !== 'none' && !w.civil && ll && wl) ctx.s.worldFlags[`beaten:${ll}:${wl}`] = ctx.turn;
   delete ctx.s.wars[w.id];
+  ctx.warsChanged();
   for (const k of Object.keys(ctx.s.worldFlags)) if (k.startsWith(`siege:${w.id}:`) || k.startsWith(`occ:${w.id}:`) || k === `peaceoffer:${w.id}`) delete ctx.s.worldFlags[k];
   const text =
     winnerSide === 'none'
@@ -1340,8 +1355,8 @@ function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
   if (!rebel) rebelsWin = false;
   const mid = w.civil?.movement ?? '';
   const m = ctx.s.movements[mid];
-  const held = sortedIds(ctx.s.provinces).filter((p) => ctx.s.provinces[p].controller === rebel);
-  for (const pid of sortedIds(ctx.s.provinces)) {
+  const held = ctx.provinceIds().filter((p) => ctx.s.provinces[p].controller === rebel);
+  for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     // everything the rebels or their foreign backers hold in the owner's land goes back to the owner
     if ((rebel && p.controller === rebel) || (p.owner === owner && p.controller !== owner && (w.defenders.includes(p.controller) || w.attackers.includes(p.controller)))) p.controller = p.owner;
@@ -1378,6 +1393,7 @@ function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
   if (rs && isRebel(ctx, rebel)) rs.dead = true;
   for (const s of w.defenders) if (!ctx.warsOf(s).some((x) => x.id !== w.id)) mobilize(ctx, s, false);
   delete ctx.s.wars[w.id];
+  ctx.warsChanged();
   ctx.invalidate();
   if (ctx.isPlayer(owner)) {
     ctx.out.interrupts.push('Fim da revolta');
@@ -1688,7 +1704,8 @@ export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[])
   // leave the war: control back to owners between the parties that made peace
   if (side === 'att') w.attackers = w.attackers.filter((m) => m !== me);
   else w.defenders = w.defenders.filter((m) => m !== me);
-  for (const pid of sortedIds(ctx.s.provinces)) {
+  ctx.warsChanged();
+  for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     if ((p.owner === me && enemies.includes(p.controller)) || (enemies.includes(p.owner) && p.controller === me)) {
       p.controller = p.owner;

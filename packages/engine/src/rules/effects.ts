@@ -177,12 +177,18 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'province.addCore': {
       const p = prov(0);
       const who = String(a[1]);
-      if (p && !p.cores.includes(who)) p.cores.push(who);
+      if (p && !p.cores.includes(who)) {
+        p.cores.push(who);
+        ctx.coresChanged();
+      }
       return;
     }
     case 'province.removeCore': {
       const p = prov(0);
-      if (p) p.cores = p.cores.filter((c) => c !== a[1]);
+      if (p) {
+        p.cores = p.cores.filter((c) => c !== a[1]);
+        ctx.coresChanged();
+      }
       return;
     }
     case 'province.transfer': {
