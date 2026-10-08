@@ -1,180 +1,180 @@
 # Autorun 2026-10-08
 
-Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 148 s
+Runs: 20 · seeds 1000..1019 · até 1914 · resistência 50 · fidelidade 60 · volatilidade 50 · jogador none · 146 s
 
 | Critério | Resultado |
 |---|---|
 | A2 dinamismo (≥6 guerras, ≥3 ondas, ≥1 unificação/dissolução, ≥2 mudanças de regime em TODAS) | OK |
-| A3 sem bola de neve (≤45% das províncias) | OK (máx 11.6%) |
-| A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | OK |
-| A9/W-A1 desempenho (média ≤40 ms; pior turno e ano em bench:world) | OK (média 31.8 ms, máx turno 303 ms, ano 1453 ms) |
+| A3 sem bola de neve (≤45% das províncias) | OK (máx 13.0%) |
+| A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | FALHA |
+| A9/W-A1 desempenho (média ≤40 ms; pior turno e ano em bench:world) | OK (média 31.5 ms, máx turno 190 ms, ano 1263 ms) |
 | W-A2 conquistas só em regiões de interesse | OK (0 fora) |
-| W-A4 ≥60% das jogadas sem guerra | OK (83% de 2501) |
-| W-A8 protegidos sofrem ≥50% menos exigências | OK (0.28 vs 2.58 por 100 Estados-ano; 14.5 protegidos no fim) |
+| W-A4 ≥60% das jogadas sem guerra | OK (81% de 1321) |
+| W-A8 protegidos sofrem ≥50% menos exigências | OK (0.10 vs 1.35 por 100 Estados-ano; 14.6 protegidos no fim) |
 | W-A5 nenhum Estado não europeu engole >25% de uma região (+10 pontos desde 1840) sem grande potência que o contenha | OK (nenhum) |
-| W-A6 um não europeu na era das potências até 1900 em ≥50%, nunca fechado | OK (CHN+USA, CHN+EIC, CHN+USA, USA, CHN+USA, CHN+USA, CHN+USA, CHN, CHN, CHN+USA, CHN+USA, CHN, CHN+USA, —, CHN, CHN+EIC+USA, CHN+USA, —, CHN+USA, USA) |
-| W-A7 África equatorial <20% colonizada em 1870 e >50% em 1900 em ≥80% | OK (10→78%, 8→78%, 12→80%, 10→83%, 9→76%, 9→81%, 9→81%, 10→84%, 10→80%, 7→64%, 9→78%, 8→78%, 10→78%, 8→84%, 10→77%, 9→75%, 8→84%, 9→84%, 13→84%, 10→77%) |
-| W4 doutrina e vapor nas datas (±5 anos: raiada 1851, retrocarga 1866, moderna 1886, vapor 1855) | OK (rifled 1850.5, breech 1866.5, modern 1890, steam 1859.7) |
+| W-A6 um não europeu na era das potências até 1900 em ≥50%, nunca fechado | OK (CHN+USA, CHN+EIC, CHN+USA, USA, CHN+USA, CHN+USA, CHN+USA, CHN, CHN, CHN+USA, CHN+USA, —, CHN+USA, —, BRA+CHN+USA, CHN+EIC+USA, CHN+USA, USA, CHN, USA) |
+| W-A7 África equatorial <20% colonizada em 1870 e >50% em 1900 em ≥80% | OK (9→79%, 10→78%, 12→78%, 11→84%, 9→77%, 10→80%, 10→81%, 10→76%, 9→77%, 7→84%, 9→79%, 9→77%, 10→77%, 9→79%, 12→78%, 10→84%, 9→84%, 9→84%, 12→84%, 11→71%) |
+| W4 doutrina e vapor nas datas (±5 anos: raiada 1851, retrocarga 1866, moderna 1886, vapor 1855) | OK (rifled 1850.4, breech 1866.3, modern 1888.9, steam 1858.4) |
 
 
 ## Médias
 
-Guerras 41.8 (duração média 12 meses) · revoluções 37.2 · ondas 6.4 · unificações 15.7 · dissoluções 41.2 · mudanças de regime 52.8 · congressos 9.7 (bem-sucedidos 9) · falências 6.9 · províncias que trocaram de dono 29.3% · 31.8 ms/turno
+Guerras 25.6 (duração média 11.2 meses) · revoluções 34 · ondas 6 · unificações 14.8 · dissoluções 35.5 · mudanças de regime 52.4 · congressos 15.8 (bem-sucedidos 15.3; mediações 10.7, guerras encerradas por congresso 10.4) · guerras começadas na Europa 18.2 · falências 5.5 · províncias que trocaram de dono 25.9% · 31.5 ms/turno
 
 ## Por execução
 
 | seed | guerras | ondas | revoluções | unif./dissol. | regimes | maior Estado | trocaram | nações formadas | top prestígio |
 |---|---|---|---|---|---|---|---|---|---|
-| autorun-1000 | 43 | 9 | 40 | 16/37 | 55 | RUS 11.3% | 34% | germany:DEU, poland:POL, hungary:HUN, bohemia:BOH, finland:FIN, bulgaria:BUL, arabia:ARA | GBR USA ESP CHN RUS POR |
-| autorun-1001 | 47 | 7 | 41 | 18/48 | 60 | RUS 11.1% | 30% | bulgaria:BUL, finland:FIN, arabia:ARA | GBR AUS FRA ESP POR EIC |
-| autorun-1002 | 57 | 5 | 39 | 11/36 | 54 | RUS 10.9% | 29% | germany:DEU, poland:POL, catalonia:CAT, finland:FIN | GBR POR USA ESP AUS NLD |
-| autorun-1003 | 28 | 5 | 34 | 19/47 | 54 | CHN 11.3% | 29% | ireland:IRE, hungary:HUN, poland:POL, bohemia:BOH, germany:DEU, italy:ITA, finland:FIN | GBR ESP POR CHN NLD OTT |
-| autorun-1004 | 21 | 5 | 33 | 14/37 | 47 | RUS 11.3% | 27% | germany:DEU, poland:POL, hungary:HUN, finland:FIN, italy:ITA | GBR DEU ESP POR USA NLD |
-| autorun-1005 | 49 | 7 | 43 | 17/39 | 49 | RUS 10.8% | 32% | poland:POL, hungary:HUN, arabia:ARA, finland:FIN | GBR AUS USA CHN POR NLD |
-| autorun-1006 | 77 | 6 | 49 | 12/44 | 64 | RUS 11.6% | 34% | ireland:IRE, hungary:HUN, germany:DEU, arabia:ARA, poland:POL, bulgaria:BUL, finland:FIN, catalonia:CAT | GBR CHN USA AUS POR ESP |
-| autorun-1007 | 44 | 6 | 45 | 16/42 | 56 | RUS 11.0% | 30% | hungary:HUN, poland:POL, finland:FIN, germany:DEU, catalonia:CAT | GBR CHN POR USA ESP RUS |
-| autorun-1008 | 44 | 9 | 40 | 15/47 | 56 | RUS 11.1% | 28% | arabia:ARA, poland:POL, catalonia:CAT, finland:FIN | GBR CHN PRU ESP AUS POR |
-| autorun-1009 | 58 | 8 | 28 | 12/45 | 59 | RUS 11.0% | 33% | poland:POL, hungary:HUN, germany:DEU, ireland:IRE, finland:FIN, bulgaria:BUL, arabia:ARA, catalonia:CAT | GBR ESP POR FRA DEU RUS |
-| autorun-1010 | 28 | 5 | 33 | 15/37 | 57 | RUS 11.2% | 26% | poland:POL, germany:DEU, finland:FIN | GBR RUS CHN DEU AUS POR |
-| autorun-1011 | 37 | 6 | 33 | 14/40 | 52 | RUS 11.2% | 26% | germany:DEU, poland:POL, hungary:HUN, bohemia:BOH, finland:FIN | GBR FRA ESP DEU NLD POR |
-| autorun-1012 | 38 | 8 | 40 | 17/43 | 57 | RUS 11.2% | 31% | poland:POL, arabia:ARA, ireland:IRE, finland:FIN | GBR CHN ESP AUS NLD PRU |
-| autorun-1013 | 36 | 4 | 30 | 17/39 | 39 | RUS 11.3% | 29% | arabia:ARA, germany:DEU, poland:POL, ireland:IRE, bulgaria:BUL | GBR FRA ESP USA DEU POR |
-| autorun-1014 | 57 | 7 | 46 | 18/51 | 51 | CHN 11.2% | 32% | ireland:IRE, finland:FIN, arabia:ARA, poland:POL, catalonia:CAT, bulgaria:BUL | GBR ESP CHN FRA AUS PRU |
-| autorun-1015 | 42 | 7 | 32 | 13/33 | 51 | RUS 11.4% | 26% | germany:DEU, finland:FIN, poland:POL, catalonia:CAT | GBR FRA ESP AUS DEU USA |
-| autorun-1016 | 22 | 6 | 29 | 17/36 | 41 | CHN 11.6% | 27% | germany:DEU, finland:FIN, poland:POL | GBR CHN ESP DEU POR FRA |
-| autorun-1017 | 42 | 5 | 34 | 18/37 | 49 | CHN 11.0% | 27% | poland:POL, finland:FIN, ireland:IRE, arabia:ARA | FRA ESP GBR AUS OTT POR |
-| autorun-1018 | 25 | 6 | 32 | 18/41 | 55 | RUS 11.3% | 28% | bohemia:BOH, poland:POL, finland:FIN, hungary:HUN, germany:DEU | GBR CHN RUS NLD ESP AUS |
-| autorun-1019 | 40 | 6 | 42 | 16/45 | 50 | RUS 11.1% | 29% | ireland:IRE, poland:POL, hungary:HUN, bohemia:BOH, finland:FIN | GBR ESP CHN PRU POR NLD |
+| autorun-1000 | 30 | 7 | 38 | 13/32 | 50 | RUS 13.0% | 29% | germany:DEU, bohemia:BOH, hungary:HUN, bulgaria:BUL, poland:POL, finland:FIN | GBR RUS USA ESP DEU POR |
+| autorun-1001 | 10 | 5 | 35 | 17/37 | 48 | RUS 11.2% | 23% | ireland:IRE | GBR AUS FRA ESP PRU USA |
+| autorun-1002 | 23 | 7 | 44 | 15/33 | 58 | RUS 10.9% | 26% | germany:DEU, finland:FIN, poland:POL | GBR DEU USA AUS ESP POR |
+| autorun-1003 | 14 | 5 | 30 | 13/35 | 53 | CHN 11.3% | 23% | germany:DEU, poland:POL | GBR ESP AUS POR FRA DEU |
+| autorun-1004 | 21 | 7 | 35 | 15/36 | 60 | RUS 10.9% | 26% | germany:DEU, hungary:HUN, bohemia:BOH, poland:POL, finland:FIN | GBR ESP POR OTT USA NLD |
+| autorun-1005 | 17 | 7 | 33 | 15/32 | 45 | RUS 10.9% | 26% | germany:DEU, finland:FIN, poland:POL | GBR FRA USA DEU CHN POR |
+| autorun-1006 | 23 | 5 | 36 | 13/35 | 54 | RUS 10.9% | 26% | poland:POL, germany:DEU, finland:FIN | GBR DEU USA ESP CHN POR |
+| autorun-1007 | 29 | 5 | 39 | 17/36 | 53 | RUS 11.4% | 27% | germany:DEU, poland:POL, hungary:HUN | GBR RUS CHN USA DEU POR |
+| autorun-1008 | 43 | 6 | 36 | 16/40 | 52 | CHN 11.1% | 29% | poland:POL, arabia:ARA, hungary:HUN, finland:FIN, bohemia:BOH, germany:DEU | GBR CHN ESP POR NLD USA |
+| autorun-1009 | 42 | 4 | 33 | 8/39 | 63 | RUS 11.0% | 34% | hungary:HUN, germany:DEU, poland:POL, bohemia:BOH, finland:FIN, bulgaria:BUL, arabia:ARA, catalonia:CAT | GBR CHN DEU USA POR ESP |
+| autorun-1010 | 30 | 5 | 38 | 14/34 | 54 | RUS 11.2% | 27% | italy:ITA, germany:DEU, finland:FIN, ireland:IRE, bulgaria:BUL, poland:POL | GBR USA RUS DEU ESP POR |
+| autorun-1011 | 29 | 4 | 32 | 12/33 | 54 | RUS 10.9% | 25% | hungary:HUN, germany:DEU, poland:POL, bulgaria:BUL, finland:FIN | GBR FRA DEU ESP POR AUS |
+| autorun-1012 | 22 | 5 | 34 | 18/36 | 50 | CHN 11.3% | 25% | finland:FIN, poland:POL, ireland:IRE | GBR CHN AUS POR ESP RUS |
+| autorun-1013 | 16 | 5 | 32 | 17/35 | 47 | RUS 11.2% | 24% | poland:POL, finland:FIN | GBR FRA ESP POR CHN AUS |
+| autorun-1014 | 13 | 7 | 28 | 19/37 | 43 | RUS 11.0% | 24% | poland:POL, germany:DEU | GBR POR FRA CHN AUS ESP |
+| autorun-1015 | 46 | 9 | 34 | 15/35 | 50 | RUS 11.4% | 26% | finland:FIN, poland:POL | GBR FRA ESP AUS CHN NLD |
+| autorun-1016 | 16 | 5 | 33 | 15/34 | 50 | RUS 11.0% | 24% | poland:POL, finland:FIN | GBR FRA ESP CHN AUS USA |
+| autorun-1017 | 26 | 5 | 24 | 16/35 | 46 | RUS 11.1% | 23% | germany:DEU, poland:POL | GBR FRA ESP AUS DEU NLD |
+| autorun-1018 | 14 | 8 | 33 | 15/33 | 56 | RUS 12.2% | 24% | poland:POL, germany:DEU, bulgaria:BUL | GBR CHN AUS DEU RUS ESP |
+| autorun-1019 | 47 | 9 | 32 | 12/43 | 61 | RUS 12.2% | 29% | ireland:IRE, arabia:ARA, hungary:HUN, germany:DEU, poland:POL, finland:FIN | GBR DEU ESP CHN FRA POR |
 
 ## Maior Estado por década (primeira execução)
 
-- 1850: RUS 11.0% · 117 Estados
-- 1860: RUS 11.2% · 111 Estados
-- 1870: RUS 9.4% · 110 Estados
-- 1880: RUS 8.5% · 110 Estados
-- 1890: CHN 9.7% · 109 Estados
-- 1900: CHN 10.3% · 107 Estados
-- 1910: CHN 10.3% · 106 Estados
+- 1850: RUS 11.0% · 113 Estados
+- 1860: RUS 11.5% · 109 Estados
+- 1870: RUS 11.7% · 108 Estados
+- 1880: RUS 11.7% · 104 Estados
+- 1890: RUS 12.6% · 102 Estados
+- 1900: RUS 11.3% · 100 Estados
+- 1910: CHN 9.6% · 100 Estados
 
 ## Crônica resumida (primeira execução, importância 3)
 
-- 1840: Califado de Socoto exige de Bornu reparações e um pedido público de desculpas, com prazo de 3 meses.
 - 1840: Países Baixos exige de Sultanatos Malaios reparações e um pedido público de desculpas, com prazo de 3 meses.
 - 1840: Sem guerra: Sultanatos Malaios indenização de 6 e desculpas públicas a Países Baixos.
-- 1840: Sem guerra: Bornu indenização de 8 e desculpas públicas a Califado de Socoto.
+- 1840: Califado de Socoto exige de Bornu reparações e um pedido público de desculpas, com prazo de 3 meses.
 - 1840: França vence a guerra francês-argelino de 1840; Emirado de Abd el-Kader cede Ouled Naïl, Tébessa, Tlemcen, Ziban.
-- 1840: Ranavalona I morre sem herdeiro direto; crise sucessória em Madagascar: Constantino Brandt assume, contestado.
+- 1840: Ranavalona I morre sem herdeiro direto; crise sucessória em Madagascar: Jorge Arslan assume, contestado.
 - 1840: Prússia convoca um congresso em Berlim: "O tratado imposto por França". Delegações de Império Austríaco, Baviera, Bélgica, Dinamarca, Espanha, França, Reino Unido, Grécia, Países Baixos, Império Otomano, Pérsia, Portugal, Prússia, Império Russo, Sardenha-Piemonte, Reino das Duas Sicílias, Suécia.
 - 1840: Império Russo vence a guerra russo-caucasiano de 1840; Imamato do Cáucaso cede Adigueia (Circássia ocidental), Chechênia.
+- 1840: Sem guerra: Bornu indenização de 9 e desculpas públicas a Califado de Socoto.
 - 1841: Revolta em Império Otomano: nacionalistas gregos tomam Constantinopla, Chipre, Dardanelos (Biga) e outras províncias.
+- 1841: Império Russo intervém em apoio à revolta em Império Otomano.
 - 1841: O Congresso de Berlim chega a um acordo: As potências reconhecem o tratado de paz e o colocam sob sua garantia.
 - 1841: As potências reunidas em Berlim garantem o acordo por 10 anos: quem o romper terá o concerto contra si.
-- 1841: Kharak Singh morre sem herdeiro direto; crise sucessória em Império Sikh: Nicolau Novak assume, contestado.
+- 1841: Kharak Singh morre sem herdeiro direto; crise sucessória em Império Sikh: Jorge Kristensen assume, contestado.
 - 1841: Companhia das Índias Orientais exige de Império Sikh a cessão de Punjab, com prazo de 3 meses.
 - 1841: Sem guerra: Império Sikh cede Punjab a Companhia das Índias Orientais.
-- 1841: Império Sikh exige de Sinde a cessão de Sind, com prazo de 3 meses.
-- 1841: Sem guerra: Sinde cede Sind a Império Sikh.
-- 1841: Espanha exige de Marrocos a cessão de Tânger, Fez, com prazo de 3 meses.
-- 1841: Sem guerra: Marrocos cede Tânger, Fez a Espanha.
-- 1841: Revolta em Império Russo: nacionalistas poloneses tomam Augustów (Białystok e Suwałki), Kalisz, Kielce e outras províncias.
-- 1841: Conde Herman Wedel Jarlsberg morre sem herdeiro direto; crise sucessória em Noruega: Johan Lagerheim assume, contestado.
+- 1841: Império Sikh exige de Sinde a cessão de Sukkur, com prazo de 3 meses.
+- 1841: Sem guerra: Sinde cede Sukkur a Império Sikh.
+- 1841: As províncias sublevadas de Império Otomano votam a união com Grécia.
+- 1841: Revolução vitoriosa em Império Otomano: nacionalistas gregos impõem sua vontade e Grécia se torna independente. A notícia corre as fronteiras.
+- 1841: Conde Herman Wedel Jarlsberg morre sem herdeiro direto; crise sucessória em Noruega: Louis Posse assume, contestado.
 - 1842: Sardenha-Piemonte: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1842: Venezuela exige de Nova Granada a cessão de Norte de Santander, com prazo de 3 meses.
-- 1842: Venezuela declara guerra a Nova Granada.
-- 1842: Etiópia exige de Clãs Somalis reparações e um pedido público de desculpas, com prazo de 3 meses.
 - 1842: Revolta em Reino Unido: revogação da união (irlanda) tomam Ulster, Connacht, Cork e outras províncias.
-- 1843: Sem guerra: Clãs Somalis indenização de 6 e desculpas públicas a Etiópia.
-- 1843: Mzilikazi morre sem herdeiro direto; crise sucessória em Matabelelândia: Teodoro Vasquez assume, contestado.
-- 1843: Império Russo (com Montenegro) declara guerra a Imamato do Cáucaso.
-- 1844: Muhammad Ali Shah morre sem herdeiro direto; crise sucessória em Oudh: Carlos Kristensen assume, contestado.
-- 1844: Império Otomano exige de Iêmen reparações e um pedido público de desculpas, com prazo de 3 meses.
-- 1844: Sem guerra: Iêmen indenização de 5 e desculpas públicas a Império Otomano.
-- 1844: Minh Mạng morre sem herdeiro direto; crise sucessória em Đại Nam: Frederico Novak assume, contestado.
-- 1844: Imamato do Cáucaso deixa de existir; suas terras passam a Império Russo.
-- 1844: Império Russo vence a guerra russo-caucasiano de 1843; Imamato do Cáucaso cede Daguestão.
+- 1842: Império Russo (com Montenegro) declara guerra a Imamato do Cáucaso.
+- 1843: Imamato do Cáucaso deixa de existir; suas terras passam a Império Russo.
+- 1843: Império Russo vence a guerra russo-caucasiano de 1842; Imamato do Cáucaso cede Daguestão.
+- 1843: Império Otomano exige de Iêmen reparações e um pedido público de desculpas, com prazo de 3 meses.
+- 1843: Sem guerra: Iêmen indenização de 6 e desculpas públicas a Império Otomano.
 - 1844: Companhia das Índias Orientais exige de Sinde a cessão de Haiderabade do Sinde, com prazo de 3 meses.
 - 1844: Sem guerra: Sinde cede Haiderabade do Sinde a Companhia das Índias Orientais.
-- 1844: Reino Unido convoca um congresso em Londres: "O tratado imposto por Império Russo". Delegações de Império Austríaco, Baviera, Bélgica, Dinamarca, Espanha, França, Reino Unido, Países Baixos, Império Otomano, Pérsia, Portugal, Prússia, Império Russo, Sardenha-Piemonte, Saxônia, Reino das Duas Sicílias, Suécia.
-- 1844: O Congresso de Londres chega a um acordo: As potências reconhecem o tratado de paz e o colocam sob sua garantia.
-- 1844: As potências reunidas em Londres garantem o acordo por 10 anos: quem o romper terá o concerto contra si.
-- 1844: Grécia: o regime muda de monarquia absoluta para monarquia constitucional (3 de Setembro: a guarnição de Atenas exige uma constituição).
 - 1845: Pânico financeiro: bancos quebram de Londres a Viena e a crise de 1845 se espalha pelas cidades industriais.
-- 1845: Mascate e Omã exige de Emirado de Négede reparações e um pedido público de desculpas, com prazo de 3 meses.
-- 1845: Revolta em Hesse-Kassel: nacionalistas (alemão) tomam Kassel.
-- 1845: Revolta em Nassau: nacionalistas (alemão) tomam Nassau.
-- 1845: Mascate e Omã declara guerra a Emirado de Négede.
-- 1845: Reino Unido convoca um congresso em Londres: "A paz na guerra venezuelano-neogranadino de 1842". Delegações de Império Austríaco, Império do Brasil, Dinamarca, Espanha, França, Reino Unido, México, Nova Granada, Países Baixos, Prússia, Império Russo, Estados Unidos, Venezuela.
+- 1845: Revolta em Império Russo: nacionalistas poloneses tomam Augustów (Białystok e Suwałki), Kalisz, Kielce e outras províncias.
 - 1845: Revolta em Império Austríaco: nacionalistas italianos (lombardia-vêneto) tomam Mântua, Milão, Trento e outras províncias.
-- 1845: Paz branca encerra a guerra venezuelano-neogranadino de 1842.
-- 1845: O Congresso de Londres chega a um acordo: Paz branca na guerra venezuelano-neogranadino de 1842.
-- 1845: As potências reunidas em Londres garantem o acordo por 10 anos: quem o romper terá o concerto contra si.
+- 1845: Revolta em França: legitimistas tomam Argel, Alta Auvergne, Alta Champanhe e outras províncias.
+- 1845: Revolta em Anhalt: nacionalistas (alemão) tomam Anhalt.
+- 1845: Revolta em Cidade Livre de Frankfurt: nacionalistas alemães tomam Frankfurt.
+- 1845: Xá Shuja morre sem herdeiro direto; crise sucessória em Afeganistão: Jorge Arslan assume, contestado.
 - 1845: Países Baixos exige de Sultanatos Malaios reparações e um pedido público de desculpas, com prazo de 3 meses.
 - 1845: Sem guerra: Sultanatos Malaios desculpas públicas a Países Baixos.
-- 1845: França exige de Países Baixos reparações e um pedido público de desculpas, com prazo de 3 meses.
-- 1845: Os revolucionários de Hesse-Kassel proclamam a união com Prússia.
-- 1845: Hesse-Kassel deixa de existir; suas terras passam a Prússia.
-- 1845: Os revolucionários de Nassau proclamam a união com Prússia.
-- 1845: Nassau deixa de existir; suas terras passam a Prússia.
-- 1845: Revolta em Anhalt: nacionalistas (alemão) tomam Anhalt.
-- 1845: Califado de Socoto exige de Bornu reparações e um pedido público de desculpas, com prazo de 3 meses.
-- 1845: Sem guerra: Bornu indenização de 6 e desculpas públicas a Califado de Socoto.
-- 1845: Revolta em França: legitimistas tomam Argel, Alta Auvergne, Alta Champanhe e outras províncias.
+- 1845: Revolta em Hesse-Kassel: nacionalistas (alemão) tomam Kassel.
 - 1846: Hanôver: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
 - 1846: Prússia: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1846: Sem guerra: Países Baixos indenização de 63 e desculpas públicas a França.
-- 1846: Mascate e Omã vence a guerra omani-saudita de 1845; Emirado de Négede cede Ash Sharqiyah, Ash Sharqiyah, Ash Sharqiyah.
-- 1846: França convoca um congresso em Paris: "O tratado imposto por Mascate e Omã". Delegações de Império Austríaco, Baviera, Bélgica, Dinamarca, Espanha, França, Reino Unido, Emirado de Négede, Países Baixos, Mascate e Omã, Império Otomano, Pérsia, Portugal, Prússia, Império Russo, Sardenha-Piemonte, Reino das Duas Sicílias, Suécia, Confederação Suíça.
-- 1846: Os revolucionários de Anhalt proclamam a união com Prússia.
-- 1846: Anhalt deixa de existir; suas terras passam a Prússia.
-- 1846: México exige de República do Texas a cessão de Austin, Texas, Texas, com prazo de 3 meses.
-- 1846: Sem guerra: República do Texas cede Austin, Texas, Texas a México.
-- 1846: O Congresso de Paris chega a um acordo: As potências reconhecem o tratado de paz e o colocam sob sua garantia.
-- 1846: As potências reunidas em Paris garantem o acordo por 10 anos: quem o romper terá o concerto contra si.
-- 1846: Revolta em Dinamarca: nacionalistas alemães de schleswig-holstein tomam Holstein, Schleswig.
-- 1846: Revolta em Estados Turíngios: nacionalistas alemães tomam Turíngia.
+- 1846: Revolta em Nassau: nacionalistas (alemão) tomam Nassau.
+- 1846: Califado de Socoto exige de Bornu reparações e um pedido público de desculpas, com prazo de 3 meses.
+- 1846: Sem guerra: Bornu indenização de 8 e desculpas públicas a Califado de Socoto.
 - 1846: França: o regime muda de monarquia constitucional para monarquia absoluta (restauração).
 - 1846: Revolução vitoriosa em França: legitimistas impõem sua vontade. A notícia corre as fronteiras.
-- 1846: Companhia das Índias Orientais exige de Império Sikh a cessão de Lahore, Punjab, Sind, com prazo de 3 meses.
-- 1846: Revolta em Portugal: miguelistas tomam Alentejo, Algarve, Azores e outras províncias.
-- 1846: Revolta em Baden: nacionalistas alemães tomam Friburgo, Karlsruhe.
-- 1846: Sem guerra: Império Sikh cede Lahore, Punjab, Sind a Companhia das Índias Orientais.
-- 1846: Revolta em Cidade Livre de Frankfurt: nacionalistas alemães tomam Frankfurt.
+- 1846: Os revolucionários de Anhalt proclamam a união com Prússia.
+- 1846: Anhalt deixa de existir; suas terras passam a Prússia.
+- 1846: Revolução vitoriosa em Cidade Livre de Frankfurt: nacionalistas alemães impõem sua vontade. A notícia corre as fronteiras.
+- 1846: Revolta em Dinamarca: nacionalistas alemães de schleswig-holstein tomam Holstein, Schleswig.
 - 1846: Revolta em Hesse-Darmstadt: nacionalistas (alemão) tomam Alto Hesse, Darmstadt, Mainz.
-- 1846: Os revolucionários de Estados Turíngios proclamam a união com Prússia.
-- 1846: Estados Turíngios deixa de existir; suas terras passam a Prússia.
+- 1846: Os revolucionários de Hesse-Kassel proclamam a união com Prússia.
+- 1846: Hesse-Kassel deixa de existir; suas terras passam a Prússia.
+- 1846: Companhia das Índias Orientais exige de Império Sikh a cessão de Lahore, Sukkur, com prazo de 3 meses.
+- 1846: Os revolucionários de Nassau proclamam a união com Prússia.
+- 1846: Nassau deixa de existir; suas terras passam a Prússia.
+- 1846: Afeganistão exige de Império Sikh a cessão de K.P. Setentrional, K.P. Meridional, com prazo de 3 meses.
+- 1846: Venezuela exige de Nova Granada a cessão de Norte de Santander, com prazo de 3 meses.
+- 1846: Companhia das Índias Orientais declara guerra a Império Sikh (com França).
+- 1846: Os revolucionários de Hesse-Darmstadt proclamam a união com Prússia.
+- 1846: Hesse-Darmstadt deixa de existir; suas terras passam a Prússia.
+- 1846: Revolta em Estados Turíngios: nacionalistas alemães tomam Turíngia.
+- 1846: Venezuela declara guerra a Nova Granada.
+- 1846: Revolta em Baden: nacionalistas alemães tomam Friburgo, Karlsruhe.
+- 1846: Grécia: o regime muda de monarquia absoluta para monarquia constitucional (3 de Setembro: a guarnição de Atenas exige uma constituição).
 - 1847: Oldemburgo: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1847: Portugal: o regime muda de monarquia constitucional para monarquia absoluta (restauração).
-- 1847: Revolução vitoriosa em Portugal: miguelistas impõem sua vontade. A notícia corre as fronteiras.
-- 1847: Os revolucionários de Baden proclamam a união com Império Austríaco.
-- 1847: Baden deixa de existir; suas terras passam a Império Austríaco.
-- 1847: Tharrawaddy morre sem herdeiro direto; crise sucessória em Birmânia: Teodoro Ardeleanu assume, contestado.
-- 1847: Os revolucionários de Cidade Livre de Frankfurt proclamam a união com Prússia.
-- 1847: Cidade Livre de Frankfurt deixa de existir; suas terras passam a Prússia.
-- 1847: Os revolucionários de Hesse-Darmstadt proclamam a união com Prússia.
-- 1847: Hesse-Darmstadt deixa de existir; suas terras passam a Prússia.
-- 1847: Império Otomano exige de Reino das Duas Sicílias reparações e um pedido público de desculpas, com prazo de 3 meses.
-- 1847: Sem guerra: Reino das Duas Sicílias indenização de 253 e desculpas públicas a Império Otomano.
+- 1847: Uruguai exige de Confederação Argentina a cessão de Corrientes, Entre Ríos, com prazo de 3 meses.
+- 1847: Império Otomano exige de Grécia a cessão de Constantinopla, Esmirna (Aidin), Bursa, com prazo de 3 meses.
+- 1847: Uruguai (com Paraguai) declara guerra a Confederação Argentina.
+- 1847: Os revolucionários de Estados Turíngios proclamam a união com Prússia.
+- 1847: Estados Turíngios deixa de existir; suas terras passam a Prússia.
+- 1847: Cidade Livre de Cracóvia deixa de existir; suas terras passam a Império Austríaco.
+- 1847: Império Austríaco anexa Cidade Livre de Cracóvia.
+- 1847: Os revolucionários de Baden proclamam a união com Prússia.
+- 1847: Baden deixa de existir; suas terras passam a Prússia.
+- 1847: Alexandru II Ghica morre sem herdeiro direto; crise sucessória em Valáquia: Alexandru Brătianu assume, contestado.
+- 1847: Uruguai vence a guerra uruguaio-argentino de 1847; Confederação Argentina cede Corrientes, Entre Ríos, Yacuíba, Reconquista, Córdoba, Chumbicha e paga indenização.
+- 1847: Nova Granada vence a guerra venezuelano-neogranadino de 1846; Venezuela cede Zulia, Puerto Ayacucho, La Esmeralda, Amazonas Meridional e paga indenização.
 - 1848: Dinamarca: o regime muda de monarquia absoluta para monarquia constitucional (carta constitucional).
-- 1848: Afeganistão exige de Império Sikh a cessão de K.P., K.P., com prazo de 3 meses.
-- 1848: Afeganistão (com Sinde) declara guerra a Império Sikh.
-- 1849: Afeganistão vence a guerra afegão-sikh de 1848; Império Sikh cede K.P., Azad Kashmir e paga indenização.
+- 1848: Saxônia deixa de existir; suas terras passam a Prússia.
+- 1848: Plebiscito: Saxônia vota pela união com Prússia.
+- 1848: Guezo morre sem herdeiro direto; crise sucessória em Daomé: Constantino Lindqvist assume, contestado.
+- 1848: Lucca deixa de existir; suas terras passam a Toscana.
+- 1848: Toscana anexa Lucca.
+- 1849: Império Sikh vence a guerra da companhia-sikh de 1846; Companhia das Índias Orientais cede Punjab, Haiderabade do Sinde.
+- 1849: Württemberg deixa de existir; suas terras passam a Prússia.
+- 1849: Cidade Livre de Frankfurt deixa de existir; suas terras passam a Prússia.
+- 1849: Prússia proclama Alemanha; Württemberg, Cidade Livre de Frankfurt integram o novo Estado.
+- 1849: Afeganistão exige de Império Sikh a cessão de K.P. Setentrional, K.P. Meridional, com prazo de 3 meses.
 - 1849: Companhia das Índias Orientais exige de Afeganistão reparações e um pedido público de desculpas, com prazo de 3 meses.
+- 1849: Sem guerra: Afeganistão indenização de 27 e desculpas públicas a Companhia das Índias Orientais.
+- 1849: Afeganistão (com Sinde) declara guerra a Império Sikh.
+- 1849: Reino Unido convoca um congresso em Londres: "A paz na guerra afegão-sikh de 1849". Delegações de Afeganistão, Império Austríaco, Império Qing, Espanha, França, Reino Unido, Japão, Países Baixos, Portugal, Império Russo, Império Sikh, Sinde.
 - 1849: Império Otomano exige de Iêmen reparações e um pedido público de desculpas, com prazo de 3 meses.
-- 1849: Sem guerra: Iêmen indenização de 5 e desculpas públicas a Império Otomano.
-- 1849: Companhia das Índias Orientais declara guerra a Afeganistão (com Sinde, Império Russo, França, Império Austríaco).
-- 1849: Mecklemburgo-Schwerin: o regime muda de monarquia absoluta para monarquia constitucional (Barricadas na capital: a primavera dos povos começa aqui).
+- 1849: Sem guerra: Iêmen indenização de 6 e desculpas públicas a Império Otomano.
+- 1849: Paz branca encerra a guerra afegão-sikh de 1849.
+- 1849: O Congresso de Londres chega a um acordo: Paz branca na guerra afegão-sikh de 1849.
+- 1849: As potências reunidas em Londres garantem o acordo por 10 anos: quem o romper terá o concerto contra si.
+- 1850: Revolta em Império Austríaco: nacionalistas húngaros tomam Agram, Arad, Debrecen e outras províncias.
 - 1850: Império Qing abre o país ao comércio e às ideias estrangeiras.
-- 1850: Cidade Livre de Cracóvia realiza sua ambição: A Cidade Livre sobrevive.
-- 1850: Afeganistão vence a guerra da companhia-afegão de 1849; Companhia das Índias Orientais cede Haiderabade do Sinde, Sind e paga indenização.
-- 1850: Revolta em Império Austríaco: renascimento nacional tcheco tomam Boêmia do Norte, Boêmia do Sul, Brünn e outras províncias.
-- 1850: Revolta em Império Russo: nacionalistas poloneses tomam Augustów (Białystok e Suwałki), Kalisz, Kielce e outras províncias.
-- 1850: Reino Unido intervém em apoio à revolta em Império Russo.
-- 1850: Maria Luísa morre sem herdeiro direto; crise sucessória em Parma: Giovanni La Marmora assume, contestado.
-- 1850: Gaspard-Théodore de la Fontaine morre sem herdeiro direto; crise sucessória em Luxemburgo: Hermann Hartmann assume, contestado.
+- 1850: Maria Luísa morre sem herdeiro direto; crise sucessória em Parma: Marco Balbo assume, contestado.
 - 1851: Madagascar abre o país ao comércio e às ideias estrangeiras.
 - 1851: Paraguai abre o país ao comércio e às ideias estrangeiras.
-- 1851: França (com Sardenha-Piemonte, Estados Pontifícios, Equador) declara guerra a Emirado de Abd el-Kader.
-- 1851: Hari Rao Holkar morre sem herdeiro direto; crise sucessória em Indore: Alexandre Ardeleanu assume, contestado.
+- 1851: França (com Sardenha-Piemonte, Estados Pontifícios, Suécia) declara guerra a Emirado de Abd el-Kader.
 - 1851: Países Baixos exige de Sultanatos Malaios reparações e um pedido público de desculpas, com prazo de 3 meses.
 - 1851: Sem guerra: Sultanatos Malaios desculpas públicas a Países Baixos.
-- 1851: França vence a guerra francês-argelino de 1851; Emirado de Abd el-Kader cede Laghouat, Mzab, Tiaret, Titteri e Cabília.
+- 1851: França vence a guerra francês-argelino de 1851; Emirado de Abd el-Kader cede El Goléa, Laghouat, Mzab, Sétif e Aurès, Tiaret, Titteri e Cabília.
+- 1851: Minh Mạng morre sem herdeiro direto; crise sucessória em Đại Nam: Constantino Ardeleanu assume, contestado.
+- 1851: Alemanha convoca um congresso em Berlim: "O tratado imposto por França". Delegações de Império Austríaco, Baviera, Bélgica, Dinamarca, Alemanha, Espanha, França, Reino Unido, Grécia, Países Baixos, Império Otomano, Pérsia, Portugal, Império Russo, Sardenha-Piemonte, Reino das Duas Sicílias, Suécia.
+- 1852: Mzilikazi morre sem herdeiro direto; crise sucessória em Matabelelândia: Luís Kristensen assume, contestado.
+- 1852: Revolta em Reino Unido: revogação da união (irlanda) tomam Ulster, Connacht, Cork e outras províncias.
+- 1852: França intervém em apoio à revolta em Reino Unido.
+- 1852: O Congresso de Berlim chega a um acordo: As potências reconhecem o tratado de paz e o colocam sob sua garantia.
+- 1852: As potências reunidas em Berlim garantem o acordo por 10 anos: quem o romper terá o concerto contra si.
+- 1852: Allah Quli Khan morre sem herdeiro direto; crise sucessória em Canato de Quiva: Leopoldo Arslan assume, contestado.
+- 1852: Gaspard-Théodore de la Fontaine morre sem herdeiro direto; crise sucessória em Luxemburgo: August Lasker assume, contestado.
+- 1852: Muhammad Ali Shah morre sem herdeiro direto; crise sucessória em Oudh: Nicolau Arslan assume, contestado.
+- 1852: Rama III morre sem herdeiro direto; crise sucessória em Sião: Teodoro de Valmont assume, contestado.
+- 1852: Companhia das Índias Orientais exige de Império Sikh a cessão de Haiderabade do Sinde, Punjab, com prazo de 3 meses.
+- 1852: Sem guerra: Império Sikh cede Haiderabade do Sinde, Punjab a Companhia das Índias Orientais.

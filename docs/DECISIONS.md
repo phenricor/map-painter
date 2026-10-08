@@ -653,6 +653,11 @@ Pedido do playtest: o concerto não pode virar "guerra louca". As potências pre
 - **Autorun (8 partidas, antes deste ajuste → depois):**
   - guerras por partida: 41,8 → 28,8;
   - congressos: 9,7 → 18,3 (13,5 mediações; 13,4 guerras encerradas em congresso).
+- **Autorun final (20 partidas, até 1914):**
+  - 25,6 guerras por partida, com duração média de 11 meses;
+  - 15,8 congressos (10,7 mediações, 10,4 guerras encerradas em congresso);
+  - 81% das jogadas da IA sem guerra;
+  - todos os critérios OK, menos o A4.
 - **Custo aceito:** o critério A4 ("≥ 25% das províncias mudam de dono em ≥ 80% das partidas") passa a falhar em parte das sementes, porque há menos guerra. A meta do pedido é justamente menos guerra. O limiar fica como está até o jogador decidir, e o relatório do autorun mostra o número.
 
 ## 2026-10-08 — Era pré-industrial na pesquisa e desconto de tecnologia velha
@@ -664,6 +669,7 @@ Pedido do playtest: o concerto não pode virar "guerra louca". As potências pre
 - As tecnologias de 1790–1814 passam a exigir essas. Os Estados recebem as que já tinham em 1840 pelo nível inicial.
 - Todas as pré-1840 juntas contam como um nível de tecnologia, para não inflar os índices.
 - **Desconto de tecnologia velha:** uma tecnologia com mais de 20 anos fica mais barata, até 40% do custo aos 50 anos. Ela é conhecida no mundo e se aprende por imitação.
+- **Prioridade automática:** a escolha automática antecipa em 5 anos (antes, 3) as tecnologias que trazem doutrina ou vapor oceânico (`research.milestoneLead`). Com a era pré-industrial e a difusão mais fraca entre potências distantes, o vapor das grandes potências tinha escorregado para 1860,2 (alvo: 1855 ± 5). Agora chega em 1858,4, e a raiada em 1850,4.
 - **Resultado:** a próxima tecnologia do Brasil leva 12–55 meses (antes, 30–92). Os atrasados continuam atrás (Socoto 67, Zulu 40, Grã-Bretanha 100 em 1900), mas pesquisam alguma coisa.
 
 ## 2026-10-08 — Nomes únicos e bordas orgânicas nas províncias (save v4)

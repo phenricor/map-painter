@@ -213,6 +213,8 @@ export const DEFAULT_BALANCE = {
   /** docs/11 § 8.1: points/month = (literate millions × literate + industry × industry + universities × university + base)
    * × education × government, × scale; cost by era (base techs first), military branch cheaper (it holds army and navy) */
   research: {
+    /** the automatic choice takes a doctrine or ocean-steam tech this many years ahead of its turn */
+    milestoneLead: 5,
     scale: 3,
     /** raw points are compressed (raw^compress): the leaders' lead stays real without leaving the rest a century behind */
     compress: 0.8,

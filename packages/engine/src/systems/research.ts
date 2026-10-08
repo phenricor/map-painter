@@ -182,7 +182,7 @@ function autoPick(ctx: Ctx, id: StateId, branch: TechBranch): TechDef | undefine
   const st = ctx.s.states[id];
   const opts = availableTechs(ctx, id, branch);
   const score = (t: TechDef) =>
-    t.year - (t.area === 'naval' ? 4 * st.budgetPriorities.navy : t.area === 'military' ? 4 * st.budgetPriorities.army : 0) - (t.unlocks?.doctrine || t.unlocks?.steam ? 3 : 0);
+    t.year - (t.area === 'naval' ? 4 * st.budgetPriorities.navy : t.area === 'military' ? 4 * st.budgetPriorities.army : 0) - (t.unlocks?.doctrine || t.unlocks?.steam ? ctx.bal.research.milestoneLead : 0);
   return opts.sort((a, b) => score(a) - score(b) || (a.id < b.id ? -1 : 1))[0];
 }
 
