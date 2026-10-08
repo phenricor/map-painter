@@ -39,3 +39,5 @@ export * from './systems/guide';
 export * from './systems/regions';
 export * from './systems/spheres';
 export * from './systems/plays';
+export * from './systems/research';
+export * from './systems/naval';

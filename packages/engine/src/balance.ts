@@ -26,8 +26,8 @@ export const DEFAULT_BALANCE = {
     crisisMonths: 24,
     popGrowthBase: 0.006,
     popGrowthPerDev: 0.0004,
-    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25 },
-    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15 },
+    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45 },
+    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30 },
     autoInvestShare: 0.45,
   },
   /** parliaments, elections and cabinets (docs/03 § 3.6) */
@@ -210,6 +210,33 @@ export const DEFAULT_BALANCE = {
     casualtyWinner: 0.015,
   },
   tech: { frontierPerYear: 0.078, diffusion: 0.07, ownGrowth: 0.05 },
+  /** docs/11 § 8.1: points/month = (literate millions × literate + industry × industry + universities × university + base)
+   * × education × government, × scale; cost by era (base techs first), military branch cheaper (it holds army and navy) */
+  research: {
+    scale: 4.2,
+    /** raw points are compressed (raw^compress): the leaders' lead stays real without leaving the rest a century behind */
+    compress: 0.6,
+    literate: 0.5,
+    industry: 0.3,
+    university: 2,
+    base: 1,
+    eraCost: [40, 80, 110, 150, 200, 260],
+    militaryBranch: 0.6,
+    /** researching ahead of a tech's base year costs (1 + years/earlyYears)² */
+    earlyYears: 3.5,
+    diffusionDiscount: 0.6,
+  },
+  /** docs/11 § 6: naval reach, sea control, landings, tropical attrition */
+  naval: {
+    coastalKm: 1200,
+    minShips: 3,
+    oceanShips: 15,
+    fullShips: 60,
+    transportPerShip: 0.6,
+    landingSuperiority: 1.2,
+    reachPresence: 0.6,
+    tropicalAttrition: 0.04,
+  },
   /** triggerGapMonths: minimum months between trigger-driven calls, by pace (queued triggers merge into one call) */
   director: { budgetBase: 12, maxExtraCallsPerTurn: 1, dedupeMonths: 36, triggerGapMonths: { monthly: 1, quarterly: 2, yearly: 4 } as Record<string, number> },
   /** counterOfferBonus: the interlocutor proposed that deal himself in the audience */

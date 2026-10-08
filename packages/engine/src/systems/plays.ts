@@ -2,6 +2,7 @@
 // with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import { addPressure } from './tech';
 import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
 import { addMonths } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -313,6 +314,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
         indemnity(6);
         what.push('desculpas públicas');
     }
+  if (A.tier === 'great_power' && T.tier !== 'great_power') addPressure(ctx, play.target, 30);
   const pres = ctx.bal.plays.yieldPrestige;
   T.prestige = Math.max(0, T.prestige - pres);
   A.prestige += Math.round(pres * 0.7);

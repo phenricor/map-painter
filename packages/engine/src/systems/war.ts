@@ -1,4 +1,7 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { addPressure } from './tech';
+import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
+import { techBonus } from './research';
 import { interestsOf, regionOf, regionShare } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
@@ -414,15 +417,19 @@ export function rebuildFronts(ctx: Ctx, w: War): void {
       }
       let naval = false;
       if (dProv.size === 0) {
-        // amphibious front: needs naval superiority and shared seas
-        const as = ctx.s.states[a];
-        const ds = ctx.s.states[d];
-        if (as && ds && as.navy.ships >= Math.max(3, ds.navy.ships * 1.2) && ctx.reachable(a, d)) {
-          const targets = (held.get(d) ?? []).filter((p) => ctx.s.provinces[p].port);
-          if (targets.length) {
-            targets.slice(0, 4).forEach((p) => dProv.add(p));
-            naval = true;
-          }
+        // amphibious front: the fleet must reach the landing zone and not be outgunned there (docs/11 § 6.2)
+        const mine = w.attackers.includes(a) ? w.attackers : w.defenders;
+        const theirs = mine === w.attackers ? w.defenders : w.attackers;
+        const ok = new Map<string, boolean>();
+        const targets = (held.get(d) ?? []).filter((p) => {
+          const z = ctx.s.provinces[p].seaZone;
+          if (!ctx.s.provinces[p].port || !z) return false;
+          if (!ok.has(z)) ok.set(z, reachZones(ctx, a).has(z) && landingPossible(ctx, mine, theirs, z));
+          return ok.get(z)!;
+        });
+        if (targets.length) {
+          targets.slice(0, 4).forEach((p) => dProv.add(p));
+          naval = true;
         }
       }
       if (dProv.size === 0) continue;
@@ -505,7 +512,8 @@ function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
     const tot = weights.reduce((a, b) => a + b, 0) || 1;
     list.forEach((x, i) => {
       const share = weights[i] / tot;
-      const cap = x.front.naval && x.front.attacker === s ? 0.35 : 1;
+      // a landing is limited by the share of the army that can go and by what the fleet can carry (docs/11 § 6.1)
+      const cap = x.front.naval && x.front.attacker === s ? Math.min(0.35, transportCapacity(ctx, s) / Math.max(1, st.army.size)) : 1;
       m.set(`${x.warId}/${x.front.id}`, st.army.size * Math.min(cap, share));
     });
     out.set(s, m);
@@ -532,16 +540,16 @@ function sideForce(ctx: Ctx, w: War, s: StateId, alloc: number, ownProvs: string
   const infra = ownProvs.length ? ownProvs.reduce((t, p) => t + ctx.s.provinces[p].infrastructure, 0) / ownProvs.length : 0;
   // rails bring men and shells to the front (docs/03 § 2.7)
   const net = ctx.railNet(s);
-  const supply = 0.75 + 0.08 * infra + (ownProvs.some((p) => net.has(p)) ? ctx.bal.railways.supply : 0);
+  const supply = 0.75 + 0.08 * infra + (ownProvs.some((p) => net.has(p)) ? ctx.bal.railways.supply : 0) + techBonus(ctx, s, 'supply');
   const exh = w.exhaustion[s] ?? 0;
-  const morale = clamp(1 - exh / 200 + st.stability / 400, 0.5, 1.2);
+  const morale = clamp(1 - exh / 200 + st.stability / 400, 0.5, 1.2) * (1 + techBonus(ctx, s, 'morale'));
   let terrain = 1;
   let fort = 1;
   if (defending) {
     const tset = ownProvs.length ? ownProvs : enemyProvs;
     terrain = tset.reduce((t, p) => t + (TERRAIN_DEF[ctx.s.provinces[p].terrain] ?? 1), 0) / Math.max(1, tset.length);
     const maxFort = Math.max(0, ...ownProvs.map((p) => ctx.s.provinces[p].fortLevel));
-    fort = 1 + 0.12 * maxFort;
+    fort = (1 + 0.12 * maxFort) * (1 + techBonus(ctx, s, 'defense'));
   }
   const postureF = posture === 'attack' ? 1 : posture === 'hold' ? (defending ? 1.15 : 0.8) : posture === 'siege' ? 0.9 : 0.65;
   if (defending && st.tier === 'insurgent') fort *= 1.8; // guerrilla in mountains and desert
@@ -575,6 +583,11 @@ function resolveFront(ctx: Ctx, w: War, f: Front, alloc: Map<StateId, Map<string
   f.defenderPosture = dPost;
   const A = sideForce(ctx, w, f.attacker, aAlloc, f.attackerProvinces, false, aPost, f.defenderProvinces);
   const D = sideForce(ctx, w, f.defender, dAlloc, f.defenderProvinces, true, dPost, f.attackerProvinces);
+  // machine guns against an army without them (docs/11 § 8.2)
+  const fpA = techBonus(ctx, f.attacker, 'firepower');
+  const fpD = techBonus(ctx, f.defender, 'firepower');
+  if (fpA > fpD) A.force *= 1 + fpA - fpD;
+  else if (fpD > fpA) D.force *= 1 + fpD - fpA;
   const noise = rng.noise(ctx.bal.war.noise); // INVARIANT: ±20% max
   const res: FrontResolution = {
     attackerForce: Math.round(A.force),
@@ -612,6 +625,9 @@ function resolveFront(ctx: Ctx, w: War, f: Front, alloc: Map<StateId, Map<string
     res.casualties = [aAlloc * 0.012, dAlloc * 0.012];
   }
   if (aPost === 'raid') res.casualties[1] *= 1.3;
+  // field medicine, and disease for armies far from their tropics (docs/11 § 6.3)
+  res.casualties[0] = res.casualties[0] * (1 - Math.min(0.5, techBonus(ctx, f.attacker, 'attrition'))) + aAlloc * tropicalAttrition(ctx, f.attacker, f.defenderProvinces);
+  res.casualties[1] = res.casualties[1] * (1 - Math.min(0.5, techBonus(ctx, f.defender, 'attrition'))) + dAlloc * tropicalAttrition(ctx, f.defender, f.defenderProvinces);
   applyCasualties(ctx, f.attacker, res.casualties[0]);
   applyCasualties(ctx, f.defender, res.casualties[1]);
   const big = aAlloc + dAlloc > 120 && res.winner !== 'none' && rng.chance(0.25);
@@ -733,13 +749,16 @@ function updateExhaustion(ctx: Ctx, w: War): void {
   }
 }
 
+/** blockade per zone (docs/11 § 6.2): a coast is blockaded when the enemy dominates every one of its sea zones */
 function blockades(ctx: Ctx, w: War): void {
-  const sideShips = (side: StateId[]) => side.reduce((t, s) => t + (ctx.s.states[s]?.navy.ships ?? 0) * ((ctx.s.states[s]?.navy.quality ?? 0) / 50), 0);
-  const a = sideShips(w.attackers);
-  const d = sideShips(w.defenders);
-  const hasCoast = (s: StateId) => ctx.provincesOf(s).some((p) => ctx.s.provinces[p].port);
-  for (const s of w.defenders) if (a > d * 1.5 && a > 5 && hasCoast(s)) ctx.s.states[s].flags.blockaded = w.id;
-  for (const s of w.attackers) if (d > a * 1.5 && d > 5 && hasCoast(s)) ctx.s.states[s].flags.blockaded = w.id;
+  const presence = (side: StateId[], z: string) => side.reduce((t, s) => t + zonePresence(ctx, s, z), 0);
+  const check = (s: StateId, mine: StateId[], theirs: StateId[]) => {
+    const zones = [...ctx.seaZonesOf(s)];
+    if (!zones.length) return;
+    if (zones.every((z) => { const e = presence(theirs, z); return e > 5 && e > presence(mine, z) * 1.5; })) ctx.s.states[s].flags.blockaded = w.id;
+  };
+  for (const s of w.defenders) check(s, w.defenders, w.attackers);
+  for (const s of w.attackers) check(s, w.attackers, w.defenders);
 }
 
 /**
@@ -1209,6 +1228,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   const losers = winnerSide === 'att' ? w.defenders : winnerSide === 'def' ? w.attackers : [];
   const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
   const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
+  // defeat by a great power is the external shock that pushes toward modernization (docs/11 § 8.3)
+  if (winners.some((x) => ctx.s.states[x]?.tier === 'great_power')) for (const l of losers) if (ctx.s.states[l]?.tier !== 'great_power') addPressure(ctx, l, 40);
   let cost = 0;
   const transferred: string[] = [];
   // every ceded province must join its new owner by land or sea (no border gore); the leader takes what an ally
@@ -1812,9 +1833,12 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
   const bp = [...border].map((p) => ctx.s.provinces[p]);
   const terrain = bp.length ? bp.reduce((t, p) => t + (TERRAIN_DEF[p.terrain] ?? 1), 0) / bp.length : 1;
   const fort = bp.length ? Math.max(...bp.map((p) => p.fortLevel)) : 0;
-  const myShips = attacker.filter((x) => x.chance >= 1).reduce((t, x) => t + (ctx.s.states[x.id].navy.ships * ctx.s.states[x.id].navy.quality) / 50, 0);
-  const theirShips = defender.filter((x) => x.chance > 0).reduce((t, x) => t + (ctx.s.states[x.id].navy.ships * ctx.s.states[x.id].navy.quality) / 50, 0);
-  const navalOk = myShips >= Math.max(3, theirShips * 1.2) && ctx.reachable(me, target);
+  const mySideIds = attacker.filter((x) => x.chance >= 1).map((x) => x.id);
+  const theirSideIds = defender.filter((x) => x.chance > 0).map((x) => x.id);
+  const navalOk = ctx.provincesOf(target).some((p) => {
+    const z = ctx.s.provinces[p].seaZone;
+    return !!z && ctx.s.provinces[p].port && reachZones(ctx, me).has(z) && landingPossible(ctx, mySideIds, theirSideIds, z);
+  });
   const cb = findCb(ctx, me, target);
   const truce = ctx.hasTreaty(me, target, 'truce');
   const infamy = (cb ? 0 : ctx.bal.diplomacy.infamyNoCb) + (truce ? 10 : 0);

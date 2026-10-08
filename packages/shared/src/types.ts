@@ -289,6 +289,8 @@ export interface Province {
   capitalOf?: StateId;
   port: boolean;
   fortLevel: 0 | 1 | 2 | 3;
+  /** universities built (docs/11 § 8.1: research points) */
+  university?: number;
   seaZone?: SeaZoneId;
   area: number;
   centroid: [number, number];
@@ -325,7 +327,7 @@ export interface BudgetPriorities {
   infrastructure: 0 | 1 | 2;
   industry: 0 | 1 | 2;
 }
-export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port';
+export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port' | 'university';
 export interface Investment {
   id: string;
   kind: InvestmentKind;
@@ -407,6 +409,23 @@ export interface StrategyWeights {
   riskTolerance: number;
 }
 
+// ---------------------------------------------------------------------------
+// Research (docs/11 § 8)
+// ---------------------------------------------------------------------------
+export type TechBranch = 'production' | 'military' | 'society';
+export const TECH_BRANCHES: TechBranch[] = ['production', 'military', 'society'];
+export interface ResearchState {
+  /** completed technologies, sorted */
+  known: string[];
+  /** what each branch is researching */
+  current: Partial<Record<TechBranch, { id: string; progress: number; cost: number }>>;
+  /** the player's choice for the next tech of a branch (absent = automatic) */
+  queue?: Partial<Record<TechBranch, string>>;
+  /** research points of the last month */
+  points: number;
+}
+export type StateDecision = 'open_country' | 'isolate' | 'modernize_missions' | 'modernize_advisors' | 'modernize_arms' | 'modernize_arsenal';
+
 export interface State {
   id: StateId;
   name: string;
@@ -440,6 +459,8 @@ export interface State {
   army: Army;
   navy: Navy;
   tech: TechState;
+  /** technologies (docs/11 § 8); `tech` keeps the derived level per area */
+  research?: ResearchState;
   reforms: Record<ReformId, number>;
   rulingIdeology: Ideology;
   movements: MovementId[];
@@ -983,6 +1004,8 @@ export type PlayerAction =
   | { type: 'interest.withdraw'; region: string }
   /** change the autonomy of one of the player's dependencies (docs/11 § 7.7) */
   | { type: 'dependency.autonomy'; subject: StateId; level: AutonomyLevel }
+  | { type: 'research.choose'; branch: TechBranch; tech: string | null }
+  | { type: 'decision.take'; decision: StateDecision }
   | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
   | { type: 'war.mobilize'; mobilize: boolean }
   /** mode: 'coalition' (ends the war for everyone; a non-leader needs the side leader's consent) or 'separate' (only the proposer leaves) */

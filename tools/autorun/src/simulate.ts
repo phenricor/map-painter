@@ -15,6 +15,11 @@ export interface RunOptions {
   world?: 'synthetic';
 }
 
+/** the 1840 great powers whose doctrine and steam dates are checked (W4) */
+export const TECH_GPS = ['GBR', 'FRA', 'PRU', 'AUS', 'RUS'];
+/** historical years (±5 accepted): Minié 1851, breech-loaders 1866, smokeless/magazine 1886, ocean steam 1855 */
+export const TECH_TARGETS: Record<string, number> = { rifled: 1851, breech: 1866, modern: 1886, steam: 1855 };
+
 export interface DecadeSnapshot {
   year: number;
   largest: { id: StateId; share: number };
@@ -57,6 +62,8 @@ export interface RunResult {
   monthsFree: number;
   outOfInterestConquests: number;
   sphereMembers: number;
+  /** docs/11 § 13 (W4): year each 1840 great power adopted rifled/breech/modern doctrine and ocean steam */
+  techDates: Record<string, Record<string, number>>;
 }
 
 function largest(s: GameState): { id: StateId; share: number } {
@@ -86,6 +93,8 @@ export function simulate(opts: RunOptions): RunResult {
   let maxShareState = '';
   let ambitionAchievedYear: number | undefined;
   if (opts.player) heuristicPlayerActions(s, opts.player, true);
+  const techDates: Record<string, Record<string, number>> = {};
+  const initialSteam = new Set(TECH_GPS.filter((g) => s.states[g]?.navy.steam));
   while (s.meta.date.year < opts.until || (s.meta.date.year === opts.until && s.meta.date.month < 12)) {
     const actions = opts.player ? heuristicPlayerActions(s, opts.player, false) : [];
     const t0 = performance.now();
@@ -95,6 +104,13 @@ export function simulate(opts: RunOptions): RunResult {
     turns++;
     yearMs += dt;
     maxTurn = Math.max(maxTurn, dt);
+    for (const g of TECH_GPS) {
+      const st = s.states[g];
+      if (!st || st.dead) continue;
+      const d = (techDates[g] ??= {});
+      if (st.army.doctrine !== 'linear' && d[st.army.doctrine] === undefined) d[st.army.doctrine] = s.meta.date.year;
+      if (st.navy.steam && d.steam === undefined && !initialSteam.has(g)) d.steam = s.meta.date.year;
+    }
     for (const id of Object.keys(s.wars)) if (warStart[id] === undefined) warStart[id] = s.meta.turn;
     for (const id of Object.keys(warStart)) if (!s.wars[id]) {
       durations.push(s.meta.turn - warStart[id]);
@@ -150,5 +166,6 @@ export function simulate(opts: RunOptions): RunResult {
     monthsFree: s.stats.monthsFree ?? 0,
     outOfInterestConquests: s.stats.outOfInterestConquests ?? 0,
     sphereMembers: Object.values(s.states).filter((x) => !x.dead && x.sphereOf).length,
+    techDates,
   };
 }

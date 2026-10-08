@@ -130,6 +130,12 @@ export function tipText(id: string, d: MapData, mode: MapMode): string {
     const of = st.overlord ? `${st.autonomy ?? 'dependência'} de ${d.states[st.overlord]?.name ?? st.overlord}` : st.sphereOf ? `na esfera de ${d.states[st.sphereOf]?.name ?? st.sphereOf}` : st.tier === 'great_power' ? 'grande potência' : st.lead ? 'suserano' : 'fora de esferas';
     return `${name}, ${owner}${ctl} — ${of}${st.contested ? ', influência disputada' : ''}`;
   }
+  if (mode === 'tech' && st) return `${name}, ${owner} — nível tecnológico ${d.techLevel[d.owner[id]]?.toFixed(1) ?? '?'}`;
+  if (mode === 'reach' && st) {
+    const z = c.seaZone.get(id);
+    const tag = d.owner[id] === d.player ? '' : d.navalThreats.includes(d.owner[id]) ? ' — a frota deles alcança nossas costas' : z && d.reachZones.includes(z) ? ' — ao alcance da nossa frota' : '';
+    return `${name}, ${owner}${ctl}${tag}`;
+  }
   if (mode === 'interests') {
     const r = d.region[id];
     const rn = c.bundle.regions.find((x) => x.id === r)?.name ?? r;
@@ -195,6 +201,18 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       const r = d.region[id];
       if (d.pendingInterests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.8));
       if (d.interests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.55));
+      return P.tint(P.land);
+    }
+    case 'tech': {
+      // relative level: 1 (1840) .. 6 (everything of 1914)
+      const lv = d.techLevel[owner];
+      return lv === undefined ? P.tint(P.land) : P.tint(ramp(P.seqDev, Math.max(0, Math.min(1, (lv - 0.5) / 5.5))));
+    }
+    case 'reach': {
+      if (owner === d.player) return P.tint(P.gilt);
+      if (d.navalThreats.includes(owner)) return P.tint(mix(P.war, P.land, 0.35));
+      const z = c.seaZone.get(id);
+      if (z && d.reachZones.includes(z)) return P.tint(mix(P.gilt, P.land, 0.55));
       return P.tint(P.land);
     }
     case 'ambition': {
@@ -760,6 +778,23 @@ export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
         <div className="legend">
           <span>cor clara: na esfera da potência</span>
           <span>hachura: protetorado ou influência disputada</span>
+        </div>
+      );
+    case 'tech':
+      return (
+        <div className="legend">
+          <span>atrasado</span>
+          <i style={grad(P.seqDev)} />
+          <span>avançado</span>
+        </div>
+      );
+    case 'reach':
+      return (
+        <div className="legend">
+          <b style={{ background: P.tint(mix(P.gilt, P.land, 0.55)) }} />
+          <span>costas que alcançamos</span>
+          <b style={{ background: P.tint(mix(P.war, P.land, 0.35)) }} />
+          <span>frotas que nos alcançam</span>
         </div>
       );
     case 'interests':

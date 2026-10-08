@@ -1,4 +1,5 @@
 // Builds the 1 January 1840 GameState from content (docs/07).
+import { ensureResearch } from '../systems/tech';
 import type { Ambition, Character, GameState, Movement, Province, Settings, State, StateId, Treaty } from '@mp/shared';
 import { parseYearMonth, sortedIds, START_DATE, pairKey } from '@mp/shared';
 import type { AmbitionDef } from '@mp/shared';
@@ -367,6 +368,8 @@ export function createInitialState(opts: NewGameOptions): GameState {
   }
 
   // treasury and debt in months of income (docs/07 § 5)
+  // technologies known in 1840, from the content's levels per area (docs/11 § 8.2)
+  for (const id of sortedIds(states)) ensureResearch(ctx, id);
   initParliaments(ctx);
   computeEconomy(ctx, true);
   for (const d of c.states) {

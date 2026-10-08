@@ -9,6 +9,7 @@ export interface UiContent {
   culture: Map<string, { name: string; color: string }>;
   religion: Map<string, { name: string; color: string }>;
   province: Map<string, { name: string; modernName: string; area: number; population: number; port: boolean }>;
+  seaZone: Map<string, string>;
 }
 
 let cache: UiContent | undefined;
@@ -21,6 +22,7 @@ export function content(): UiContent {
     culture: new Map(bundle.cultures.map((c) => [c.id, { name: c.name, color: c.color }])),
     religion: new Map(bundle.religions.map((r) => [r.id, { name: r.name, color: r.color }])),
     province: new Map(bundle.provinces.map((p) => [p.id, { name: p.name, modernName: p.modernName, area: p.area, population: p.population, port: p.port }])),
+    seaZone: new Map(bundle.provinces.filter((p) => p.seaZone).map((p) => [p.id, p.seaZone as string])),
   };
   return cache;
 }

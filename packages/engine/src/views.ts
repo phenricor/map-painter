@@ -1,6 +1,9 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateId } from '@mp/shared';
-import { REFORM_IDS, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
+import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
+import { availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
+import { decisionBlocked } from './systems/tech';
+import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef } from '@mp/shared';
+import { REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
@@ -41,6 +44,11 @@ export interface MapData {
   region: Record<string, string>;
   interests: string[];
   pendingInterests: string[];
+  /** average tech level per state (Tecnologia mode) and the player's naval reach (Alcance naval mode, docs/11 § 10.2) */
+  techLevel: Record<string, number>;
+  reachZones: string[];
+  /** states whose fleets reach the player's coasts with real force */
+  navalThreats: string[];
   warFronts: { a: string; b: string }[];
   ambitionTargets: string[];
   antagonists: string[];
@@ -50,7 +58,7 @@ export interface MapData {
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player, region: {}, interests: [], pendingInterests: [] };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [] };
   for (const pid of sortedIds(s.provinces)) {
     const p = s.provinces[pid];
     md.owner[pid] = p.owner;
@@ -66,6 +74,12 @@ export function mapData(s: GameState): MapData {
     md.region[pid] = regionOf(ctx, pid);
   }
   if (s.states[player]) {
+    md.reachZones = [...reachZones(ctx, player).keys()].sort();
+    const mine = ctx.seaZonesOf(player);
+    md.navalThreats = ctx
+      .liveStates()
+      .filter((x) => x !== player && !ctx.allies(player).includes(x) && navalStrength(ctx, x) >= 10 && [...mine].some((z) => reachZones(ctx, x).has(z)))
+      .sort();
     md.interests = [...interestsOf(ctx, player)].sort();
     md.pendingInterests = (s.states[player].pendingInterests ?? []).map((p) => p.region);
   }
@@ -74,6 +88,7 @@ export function mapData(s: GameState): MapData {
   for (const id of sortedIds(s.states)) {
     const st = s.states[id];
     if (st.dead && !ctx.exists(id) && !st.flags.rebel) continue;
+    md.techLevel[id] = Math.round(((st.tech.industry + st.tech.military + st.tech.naval + st.tech.admin) / 4) * 100) / 100;
     md.states[id] = {
       name: st.name,
       color: st.color,
@@ -144,6 +159,8 @@ export interface TopBarView {
   aiCost?: number;
   /** open investment offers (docs/03 § 2.6) */
   offers: { id: string; name: string; expiresIn: number; affordable: boolean }[];
+  /** research points per month (docs/11 § 8.1) */
+  research: number;
 }
 
 export function topBar(s: GameState): TopBarView {
@@ -182,6 +199,7 @@ export function topBar(s: GameState): TopBarView {
     atWar: ctx.atWar(id),
     gameOver: !ctx.exists(id),
     offers: (st?.offers ?? []).map((o) => ({ id: o.id, name: o.name, expiresIn: Math.max(0, o.expires - s.meta.turn), affordable: !offerBlocked(ctx, id, o) })),
+    research: st ? researchPoints(ctx, id) : 0,
   };
 }
 
@@ -195,7 +213,7 @@ export function provinceView(s: GameState, pid: string) {
     .filter((m) => !m.dead && m.supportProvinces.includes(pid) && m.state === p.owner)
     .map((m) => ({ id: m.id, name: m.name, strength: Math.round(m.strength), kind: m.kind }));
   const owner = s.states[p.owner];
-  const investments = (['railway', 'industry', 'schools', 'fortress', 'port'] as const).map((k) => ({
+  const investments = (['railway', 'industry', 'schools', 'university', 'fortress', 'port'] as const).map((k) => ({
     kind: k,
     blocked: p.owner === player ? investmentAllowed(ctx, player, k, pid) : 'Província não é sua',
     cost: p.owner === player ? investmentCost(ctx, player, k, pid) : 0,
@@ -771,7 +789,7 @@ export interface AdvisorActionView {
 }
 
 const ADVISOR_DIPLO: DiploActionKind[] = ['improve_relations', 'alliance', 'defensive_pact', 'non_aggression', 'guarantee', 'military_access', 'customs_union', 'dynastic_marriage', 'sphere', 'subsidy', 'recognize', 'buy_province', 'request_independence'];
-const INVEST_PT: Record<string, string> = { railway: 'Ferrovia', industry: 'Fomento industrial', schools: 'Escolas', fortress: 'Fortaleza', port: 'Porto e estaleiro' };
+const INVEST_PT: Record<string, string> = { railway: 'Ferrovia', industry: 'Fomento industrial', schools: 'Escolas', university: 'Universidade', fortress: 'Fortaleza', port: 'Porto e estaleiro' };
 const LEVEL_PT_V: Record<string, string> = { low: 'baixo', medium: 'médio', high: 'alto' };
 const FOCUS_PT: Record<string, string> = { army: 'exército', navy: 'marinha', education: 'educação', infrastructure: 'infraestrutura', industry: 'indústria' };
 
@@ -1050,5 +1068,56 @@ export function parliamentView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     backCost: isPlayer ? backCost(ctx, id) : undefined,
     backed: p.backed ? PARTY_PT[p.backed] : undefined,
     auto: !!s.settings.autoPolitics,
+  };
+}
+
+const BRANCH_PT: Record<TechBranch, string> = { production: 'Produção', military: 'Militar e naval', society: 'Sociedade e Estado' };
+const AREA_PT: Record<string, string> = { industry: 'indústria', military: 'exército', naval: 'marinha', admin: 'administração' };
+const DECISION_LABEL: Record<StateDecision, string> = {
+  open_country: 'Abrir o país',
+  isolate: 'Fechar o país',
+  modernize_missions: 'Missões de estudo ao exterior',
+  modernize_advisors: 'Conselheiros estrangeiros',
+  modernize_arms: 'Comprar navios e fuzis no exterior',
+  modernize_arsenal: 'Fundar arsenais e estaleiros',
+};
+
+/** Research screen (docs/11 § 8.1, P6: cards, one line per tech) and isolation/modernization decisions (§ 8.3) */
+export function researchView(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const st = s.states[me];
+  if (!st?.research) return null;
+  const ix = techIndex(ctx);
+  const r = st.research;
+  const points = researchPoints(ctx, me);
+  const branches = TECH_BRANCHES.map((b) => {
+    const cur = r.current[b];
+    const curDef = cur ? ix.byId.get(cur.id) : undefined;
+    const all = ix.byBranch.get(b) ?? [];
+    const card = (t: TechDef) => ({ id: t.id, name: t.name, year: t.year, area: AREA_PT[t.area], text: t.text, cost: Math.round(techCost(ctx, me, t)), era: techEra(t.year) });
+    return {
+      id: b,
+      name: BRANCH_PT[b],
+      current: cur && curDef ? { ...card(curDef), progress: Math.round(cur.progress), cost: Math.round(cur.cost), months: Math.max(0, Math.ceil((cur.cost - cur.progress) / Math.max(0.1, points / 3))) } : undefined,
+      queued: r.queue?.[b],
+      auto: !r.queue?.[b],
+      options: availableTechs(ctx, me, b).filter((t) => t.id !== cur?.id).map(card),
+      known: all.filter((t) => hasTech(ctx, me, t.id)).length,
+      total: all.length,
+      recent: all.filter((t) => hasTech(ctx, me, t.id) && t.year >= 1840).slice(-3).map((t) => t.name),
+    };
+  });
+  return {
+    points,
+    levels: Object.fromEntries(Object.entries(st.tech).map(([k, v]) => [AREA_PT[k] ?? k, Math.round(v * 100) / 100])),
+    doctrine: st.army.doctrine,
+    steam: st.navy.steam,
+    reachKm: reachKm(ctx, me),
+    transport: Math.round(transportCapacity(ctx, me)),
+    branches,
+    isolated: st.flags.isolated !== undefined,
+    pressure: Math.round(Number(st.flags.modernization_pressure ?? 0)),
+    decisions: (Object.keys(DECISION_LABEL) as StateDecision[]).map((d) => ({ id: d, label: DECISION_LABEL[d], blocked: decisionBlocked(ctx, me, d) })),
   };
 }

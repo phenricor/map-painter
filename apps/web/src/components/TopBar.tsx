@@ -47,6 +47,12 @@ export function TopBar() {
             <span className="v">{ordinal(t.prestigeRank)}</span>
           </span>
         </Tip>
+        <Tip tip={<span className="bd">Pontos de pesquisa por mês, divididos entre produção, militar e sociedade. Toque para escolher o que pesquisar.</span>}>
+          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'research' })}>
+            <span className="k"><Icon name="research" /><span className="k-t">Pesquisa</span></span>
+            <span className="v">{n0(t.research)}</span>
+          </span>
+        </Tip>
         <Tip tip={<span className="bd">Infâmia acumulada por conquistas e exigências; deixa os vizinhos desconfiados.</span>}>
           <span className="stat">
             <span className="k"><Icon name="infamy" /><span className="k-t">Infâmia</span></span>

@@ -1,5 +1,8 @@
 // Technology by eras (docs/03 § 7). Levels: 1.0 = 1840 era; frontier ≈ +1 era every ~13 years.
+import type { StateDecision, StateId, TechArea } from '@mp/shared';
 import { ERAS, TECH_AREAS } from '@mp/shared';
+import { derivedLevel, grantResearch, initialKnown, startResearch } from './research';
+import { zonePresence } from './naval';
 import type { Ctx } from '../ctx';
 
 /** global frontier level for a year */
@@ -16,39 +19,135 @@ export function maxIndustryFor(industryTech: number): number {
   return [4, 5, 6, 8, 10][eraOfLevel(industryTech)];
 }
 
+/** creates the research state of a state that has none (new states, old saves) from its area levels */
+export function ensureResearch(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  if (!st || st.research) return;
+  st.research = { known: initialKnown(ctx, st.tech), current: {}, points: 0 };
+  for (const a of TECH_AREAS) st.tech[a] = derivedLevel(ctx, st.research.known, a);
+  if (st.tier !== 'insurgent') startResearch(ctx, id);
+}
+
+/**
+ * Yearly (docs/11 § 8.3): research for new states; isolation, the pressure of a foreign shock, and the AI's choices to
+ * open the country and modernize.
+ */
 export function techYearly(ctx: Ctx): void {
-  const b = ctx.bal.tech;
-  const f = frontier(ctx.date.year, b.frontierPerYear);
   const rng = ctx.rng('tech');
+  const gps = ctx.liveStates().filter((x) => ctx.s.states[x].tier === 'great_power');
+  const gpLevel = gps.length ? gps.reduce((t, g) => t + avgLevel(ctx.s.states[g].tech), 0) / gps.length : 1;
   for (const id of ctx.liveStates()) {
     const st = ctx.s.states[id];
-    if (st.tier === 'insurgent') continue;
-    const lit = ctx.avgLiteracy(id);
-    const ind = Math.min(1, ctx.industryTotal(id) / 30);
-    // contact: best neighbour level helps
-    const neigh = ctx.neighbors(id).map((n) => ctx.s.states[n]);
-    for (const area of TECH_AREAS) {
-      const best = Math.max(st.tech[area], ...neigh.map((n) => n?.tech[area] ?? 0));
-      const own = b.ownGrowth * (0.4 + lit * 1.4 + st.budgetPriorities.education * 0.15 + ind * 0.5 + (st.tier === 'great_power' ? 0.3 : 0));
-      const catchup = Math.max(0, f - st.tech[area]) * b.diffusion * (0.6 + lit) + Math.max(0, best - st.tech[area]) * 0.04;
-      const focus =
-        area === 'military' ? 0.1 * st.budgetPriorities.army : area === 'naval' ? 0.1 * st.budgetPriorities.navy : area === 'industry' ? 0.1 * st.budgetPriorities.industry : 0.05 * st.budgetPriorities.education;
-      let next = st.tech[area] + (own + catchup) * (1 + focus) * rng.noise(0.15);
-      next = Math.min(next, f + 0.6); // leaders can't run away from the era
-      st.tech[area] = Math.round(next * 1000) / 1000;
+    if (st.tier === 'insurgent' || st.flags.rebel) continue;
+    ensureResearch(ctx, id);
+    const p = Number(st.flags.modernization_pressure ?? 0);
+    // black ships: great-power fleets off an isolated coast
+    if (st.flags.isolated !== undefined && gps.some((g) => g !== id && [...ctx.seaZonesOf(id)].some((z) => zonePresence(ctx, g, z) > 10))) addPressure(ctx, id, 10);
+    if (p > 0) st.flags.modernization_pressure = Math.max(0, Math.round((p - 5) * 10) / 10);
+    if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) continue;
+    const pressure = Number(st.flags.modernization_pressure ?? 0);
+    if (st.flags.isolated !== undefined) {
+      if (pressure >= 50 && rng.chance(0.35)) takeDecision(ctx, id, 'open_country');
+      continue;
     }
-    const milEra = eraOfLevel(st.tech.military);
-    const doctrine = (['linear', 'rifled', 'rifled', 'breech', 'modern'] as const)[milEra];
-    if (doctrine !== st.army.doctrine) {
-      st.army.doctrine = doctrine;
-      st.army.quality = Math.min(100, st.army.quality + 4);
-      if (st.tier === 'great_power') ctx.chronicle('news', [id], `${st.name} adota nova doutrina militar (${doctrineName(doctrine)}).`, { doctrine }, 1);
-    }
-    if (!st.navy.steam && st.tech.naval >= 2) {
-      st.navy.steam = true;
-      st.navy.quality = Math.min(100, st.navy.quality + 5);
+    const behind = avgLevel(st.tech) < gpLevel - 0.8;
+    if (pressure >= 30 && behind && st.treasury > st.income * 6 && rng.chance(0.4)) {
+      const options = (['modernize_missions', 'modernize_advisors', 'modernize_arms', 'modernize_arsenal'] as const).filter((d) => !decisionBlocked(ctx, id, d));
+      const pick = options[Math.floor(rng.range(0, options.length))];
+      if (pick) takeDecision(ctx, id, pick);
     }
   }
+}
+
+function avgLevel(t: Record<TechArea, number>): number {
+  return (t.industry + t.military + t.naval + t.admin) / 4;
+}
+
+/** a foreign shock (defeat by a great power, an unequal treaty, black ships) pushes toward modernization */
+export function addPressure(ctx: Ctx, id: StateId, n: number): void {
+  const st = ctx.s.states[id];
+  if (!st) return;
+  st.flags.modernization_pressure = Math.min(100, Number(st.flags.modernization_pressure ?? 0) + n);
+}
+
+const DECISION_PT: Record<StateDecision, string> = {
+  open_country: 'abre o país ao comércio e às ideias estrangeiras',
+  isolate: 'fecha o país ao estrangeiro',
+  modernize_missions: 'envia missões de estudo ao exterior',
+  modernize_advisors: 'contrata conselheiros estrangeiros',
+  modernize_arms: 'compra navios e fuzis no exterior',
+  modernize_arsenal: 'funda arsenais e estaleiros modernos',
+};
+
+export function decisionBlocked(ctx: Ctx, id: StateId, d: StateDecision): string | null {
+  const st = ctx.s.states[id];
+  if (!st) return 'Estado inválido.';
+  const isolated = st.flags.isolated !== undefined;
+  if (d === 'open_country') return isolated ? null : 'O país já está aberto.';
+  if (d === 'isolate') return isolated ? 'O país já está fechado.' : st.tier === 'great_power' ? 'Uma grande potência não se isola.' : null;
+  if (isolated) return 'Primeiro é preciso abrir o país.';
+  if (Number(st.flags.modernization_pressure ?? 0) < 30) return 'Sem um choque externo, a corte não aceita a modernização.';
+  const last = st.flags[d] as number | undefined;
+  if (last !== undefined && ctx.turn - last < 60) return `Feito há pouco; de novo em ${Math.ceil((60 - (ctx.turn - last)) / 12)} ano(s).`;
+  const cost = decisionCost(ctx, id, d);
+  if (cost > 0 && st.treasury < cost && d !== 'modernize_arms') return `Exige ${cost} no tesouro.`;
+  return null;
+}
+
+function decisionCost(ctx: Ctx, id: StateId, d: StateDecision): number {
+  const inc = Math.max(1, ctx.s.states[id].income);
+  return Math.round({ open_country: 0, isolate: 0, modernize_missions: inc * 6, modernize_advisors: inc * 4, modernize_arms: inc * 12, modernize_arsenal: inc * 10 }[d]);
+}
+
+/** isolation, opening and modernization (docs/11 § 8.3). Returns an error text or null. */
+export function takeDecision(ctx: Ctx, id: StateId, d: StateDecision): string | null {
+  const why = decisionBlocked(ctx, id, d);
+  if (why) return why;
+  const st = ctx.s.states[id];
+  const cost = decisionCost(ctx, id, d);
+  const clampS = (v: number) => Math.max(-100, Math.min(100, v));
+  switch (d) {
+    case 'open_country':
+      delete st.flags.isolated;
+      st.stability = clampS(st.stability - 10);
+      st.legitimacy = Math.max(0, st.legitimacy - 5);
+      break;
+    case 'isolate':
+      st.flags.isolated = ctx.turn;
+      st.stability = clampS(st.stability + 10);
+      break;
+    default: {
+      // the price in money (arms are bought on credit) and in politics: the old order resists
+      if (d === 'modernize_arms') st.debt += cost;
+      else st.treasury -= cost;
+      st.flags[d] = ctx.turn;
+      st.legitimacy = Math.max(0, st.legitimacy - 3);
+      st.stability = clampS(st.stability - 5);
+      for (const m of st.movements) {
+        const mv = ctx.s.movements[m];
+        if (mv && !mv.dead && mv.kind === 'clerical') mv.strength = Math.min(100, mv.strength + 8);
+      }
+      if (d === 'modernize_arms') {
+        st.army.quality = Math.min(100, st.army.quality + 12);
+        st.navy.quality = Math.min(100, st.navy.quality + 10);
+        st.navy.ships += 4;
+        // the seller gains influence
+        const seller = ctx.liveStates().filter((g) => ctx.s.states[g].tier === 'great_power' && g !== id).sort((a, b) => ctx.relation(id, b) - ctx.relation(id, a) || (a < b ? -1 : 1))[0];
+        if (seller && st.tier !== 'great_power') {
+          const inf = (st.influence ??= {});
+          inf[seller] = Math.min(100, (inf[seller] ?? 0) + 15);
+        }
+      }
+      if (d === 'modernize_arsenal') {
+        const cap = ctx.s.provinces[st.capital];
+        if (cap && cap.owner === id) cap.industry = Math.min(10, cap.industry + 1);
+        grantResearch(ctx, id, 'naval', 0.2);
+        grantResearch(ctx, id, 'military', 0.2);
+      }
+    }
+  }
+  ctx.chronicle('news', [id], `${st.name} ${DECISION_PT[d]}.`, { decision: d }, d === 'open_country' || d === 'isolate' ? 3 : 2);
+  return null;
 }
 
 export function doctrineName(d: string): string {

@@ -1,0 +1,1156 @@
+[
+ {
+  "id": "mechanized_textiles",
+  "name": "Tecelagem mecânica",
+  "branch": "production",
+  "area": "industry",
+  "year": 1790,
+  "requires": [],
+  "text": "Fábricas têxteis movidas a água e a vapor."
+ },
+ {
+  "id": "stationary_steam",
+  "name": "Máquina a vapor fixa",
+  "branch": "production",
+  "area": "industry",
+  "year": 1800,
+  "requires": [],
+  "text": "Força motriz para minas e fábricas."
+ },
+ {
+  "id": "coke_smelting",
+  "name": "Fundição a coque",
+  "branch": "production",
+  "area": "industry",
+  "year": 1810,
+  "requires": [],
+  "text": "Ferro barato em altos-fornos."
+ },
+ {
+  "id": "early_railways",
+  "name": "Primeiras ferrovias",
+  "branch": "production",
+  "area": "industry",
+  "year": 1830,
+  "requires": [
+   "stationary_steam"
+  ],
+  "text": "Linhas curtas entre minas, portos e cidades."
+ },
+ {
+  "id": "railway_network",
+  "name": "Rede ferroviária",
+  "branch": "production",
+  "area": "industry",
+  "year": 1842,
+  "requires": [
+   "early_railways"
+  ],
+  "text": "Troncos nacionais; ferrovias mais baratas.",
+  "unlocks": {
+   "railCost": 0.85
+  }
+ },
+ {
+  "id": "electric_telegraph",
+  "name": "Telégrafo elétrico",
+  "branch": "production",
+  "area": "industry",
+  "year": 1845,
+  "requires": [
+   "early_railways"
+  ],
+  "text": "Mensagens instantâneas ao longo das ferrovias."
+ },
+ {
+  "id": "machine_tools",
+  "name": "Máquinas-ferramenta",
+  "branch": "production",
+  "area": "industry",
+  "year": 1846,
+  "requires": [
+   "coke_smelting"
+  ],
+  "text": "Peças precisas: indústria mais produtiva."
+ },
+ {
+  "id": "joint_stock_banking",
+  "name": "Bancos por ações",
+  "branch": "production",
+  "area": "industry",
+  "year": 1849,
+  "requires": [],
+  "text": "Crédito para grandes obras.",
+  "unlocks": {
+   "investCost": 0.9
+  }
+ },
+ {
+  "id": "bessemer_steel",
+  "name": "Aço Bessemer",
+  "branch": "production",
+  "area": "industry",
+  "year": 1856,
+  "requires": [
+   "machine_tools"
+  ],
+  "text": "Aço em massa para trilhos, pontes e canhões."
+ },
+ {
+  "id": "interchangeable_parts",
+  "name": "Peças intercambiáveis",
+  "branch": "production",
+  "area": "industry",
+  "year": 1853,
+  "requires": [
+   "machine_tools"
+  ],
+  "text": "Produção em série de armas e máquinas."
+ },
+ {
+  "id": "synthetic_dyes",
+  "name": "Corantes sintéticos",
+  "branch": "production",
+  "area": "industry",
+  "year": 1858,
+  "requires": [
+   "bessemer_steel"
+  ],
+  "text": "Início da química industrial."
+ },
+ {
+  "id": "steam_shovel",
+  "name": "Escavadeira a vapor",
+  "branch": "production",
+  "area": "industry",
+  "year": 1860,
+  "requires": [
+   "railway_network"
+  ],
+  "text": "Canais, portos e túneis mais rápidos.",
+  "unlocks": {
+   "railCost": 0.9
+  }
+ },
+ {
+  "id": "open_hearth",
+  "name": "Forno Siemens-Martin",
+  "branch": "production",
+  "area": "industry",
+  "year": 1866,
+  "requires": [
+   "bessemer_steel"
+  ],
+  "text": "Aço de qualidade em grande escala."
+ },
+ {
+  "id": "dynamite",
+  "name": "Dinamite",
+  "branch": "production",
+  "area": "industry",
+  "year": 1867,
+  "requires": [
+   "synthetic_dyes"
+  ],
+  "text": "Minas e túneis: obras mais baratas.",
+  "unlocks": {
+   "investCost": 0.9
+  }
+ },
+ {
+  "id": "refrigeration",
+  "name": "Refrigeração",
+  "branch": "production",
+  "area": "industry",
+  "year": 1873,
+  "requires": [
+   "open_hearth"
+  ],
+  "text": "Carne e alimentos viajam meio mundo."
+ },
+ {
+  "id": "telephone",
+  "name": "Telefone",
+  "branch": "production",
+  "area": "industry",
+  "year": 1876,
+  "requires": [
+   "electric_telegraph",
+   "open_hearth"
+  ],
+  "text": "Comunicação de voz nas cidades."
+ },
+ {
+  "id": "electric_power",
+  "name": "Energia elétrica",
+  "branch": "production",
+  "area": "industry",
+  "year": 1882,
+  "requires": [
+   "telephone"
+  ],
+  "text": "Usinas e iluminação pública."
+ },
+ {
+  "id": "chemical_industry",
+  "name": "Indústria química",
+  "branch": "production",
+  "area": "industry",
+  "year": 1885,
+  "requires": [
+   "synthetic_dyes",
+   "dynamite"
+  ],
+  "text": "Ácidos, fertilizantes e explosivos."
+ },
+ {
+  "id": "internal_combustion",
+  "name": "Motor a combustão",
+  "branch": "production",
+  "area": "industry",
+  "year": 1886,
+  "requires": [
+   "electric_power"
+  ],
+  "text": "Motores leves a petróleo."
+ },
+ {
+  "id": "steel_frame",
+  "name": "Arranha-céus de aço",
+  "branch": "production",
+  "area": "industry",
+  "year": 1890,
+  "requires": [
+   "open_hearth",
+   "electric_power"
+  ],
+  "text": "Cidades verticais e grandes obras."
+ },
+ {
+  "id": "electrification",
+  "name": "Eletrificação",
+  "branch": "production",
+  "area": "industry",
+  "year": 1900,
+  "requires": [
+   "electric_power"
+  ],
+  "text": "Fábricas movidas a eletricidade."
+ },
+ {
+  "id": "automobile",
+  "name": "Automóvel",
+  "branch": "production",
+  "area": "industry",
+  "year": 1902,
+  "requires": [
+   "internal_combustion"
+  ],
+  "text": "Transporte motorizado."
+ },
+ {
+  "id": "haber_bosch",
+  "name": "Síntese da amônia",
+  "branch": "production",
+  "area": "industry",
+  "year": 1910,
+  "requires": [
+   "chemical_industry"
+  ],
+  "text": "Fertilizantes e explosivos sem guano."
+ },
+ {
+  "id": "assembly_line",
+  "name": "Linha de montagem",
+  "branch": "production",
+  "area": "industry",
+  "year": 1910,
+  "requires": [
+   "automobile",
+   "electrification"
+  ],
+  "text": "Produção em massa."
+ },
+ {
+  "id": "line_infantry",
+  "name": "Infantaria de linha",
+  "branch": "military",
+  "area": "military",
+  "year": 1790,
+  "requires": [],
+  "text": "Mosquete de alma lisa e colunas de ataque."
+ },
+ {
+  "id": "field_artillery",
+  "name": "Artilharia de campanha",
+  "branch": "military",
+  "area": "military",
+  "year": 1800,
+  "requires": [],
+  "text": "Canhões leves móveis."
+ },
+ {
+  "id": "levee_reserves",
+  "name": "Reservas e milícias",
+  "branch": "military",
+  "area": "military",
+  "year": 1815,
+  "requires": [],
+  "text": "Tropas de reserva treinadas."
+ },
+ {
+  "id": "percussion_cap",
+  "name": "Espoleta de percussão",
+  "branch": "military",
+  "area": "military",
+  "year": 1842,
+  "requires": [
+   "line_infantry"
+  ],
+  "text": "Fogo mais confiável sob chuva.",
+  "unlocks": {
+   "quality": 3
+  }
+ },
+ {
+  "id": "general_staff",
+  "name": "Estado-maior geral",
+  "branch": "military",
+  "area": "military",
+  "year": 1845,
+  "requires": [
+   "levee_reserves"
+  ],
+  "text": "Planejamento profissional de campanhas.",
+  "unlocks": {
+   "quality": 3
+  }
+ },
+ {
+  "id": "railway_mobilization",
+  "name": "Mobilização ferroviária",
+  "branch": "military",
+  "area": "military",
+  "year": 1848,
+  "requires": [
+   "general_staff"
+  ],
+  "text": "Tropas chegam à frente pelos trilhos.",
+  "unlocks": {
+   "supply": 0.05
+  }
+ },
+ {
+  "id": "minie_rifle",
+  "name": "Fuzil Minié",
+  "branch": "military",
+  "area": "military",
+  "year": 1851,
+  "requires": [
+   "percussion_cap"
+  ],
+  "text": "Doutrina raiada: alcance e precisão.",
+  "unlocks": {
+   "doctrine": "rifled"
+  }
+ },
+ {
+  "id": "field_telegraph",
+  "name": "Telégrafo de campanha",
+  "branch": "military",
+  "area": "military",
+  "year": 1855,
+  "requires": [
+   "railway_mobilization"
+  ],
+  "text": "Comando à distância no campo de batalha.",
+  "unlocks": {
+   "quality": 3
+  }
+ },
+ {
+  "id": "military_medicine",
+  "name": "Medicina militar",
+  "branch": "military",
+  "area": "military",
+  "year": 1855,
+  "requires": [
+   "general_staff"
+  ],
+  "text": "Hospitais de campanha: menos mortos por doença.",
+  "unlocks": {
+   "attrition": 0.15
+  }
+ },
+ {
+  "id": "rifled_artillery",
+  "name": "Artilharia raiada",
+  "branch": "military",
+  "area": "military",
+  "year": 1859,
+  "requires": [
+   "minie_rifle"
+  ],
+  "text": "Canhões de longo alcance.",
+  "unlocks": {
+   "quality": 4
+  }
+ },
+ {
+  "id": "breech_loader",
+  "name": "Fuzil de retrocarga",
+  "branch": "military",
+  "area": "military",
+  "year": 1866,
+  "requires": [
+   "minie_rifle",
+   "interchangeable_parts"
+  ],
+  "text": "Doutrina de retrocarga: fogo deitado e rápido.",
+  "unlocks": {
+   "doctrine": "breech"
+  }
+ },
+ {
+  "id": "breech_artillery",
+  "name": "Artilharia de retrocarga",
+  "branch": "military",
+  "area": "military",
+  "year": 1870,
+  "requires": [
+   "rifled_artillery",
+   "bessemer_steel"
+  ],
+  "text": "Canhões de aço Krupp.",
+  "unlocks": {
+   "quality": 4
+  }
+ },
+ {
+  "id": "universal_service",
+  "name": "Serviço militar universal",
+  "branch": "military",
+  "area": "military",
+  "year": 1870,
+  "requires": [
+   "railway_mobilization"
+  ],
+  "text": "Reservas imensas: exército maior.",
+  "unlocks": {
+   "armyCap": 0.15
+  }
+ },
+ {
+  "id": "repeating_rifle",
+  "name": "Fuzil de repetição",
+  "branch": "military",
+  "area": "military",
+  "year": 1882,
+  "requires": [
+   "breech_loader"
+  ],
+  "text": "Carregadores de vários tiros.",
+  "unlocks": {
+   "quality": 4
+  }
+ },
+ {
+  "id": "smokeless_powder",
+  "name": "Pólvora sem fumaça",
+  "branch": "military",
+  "area": "military",
+  "year": 1886,
+  "requires": [
+   "repeating_rifle",
+   "chemical_industry"
+  ],
+  "text": "Doutrina moderna: alcance e invisibilidade.",
+  "unlocks": {
+   "doctrine": "modern"
+  }
+ },
+ {
+  "id": "machine_gun",
+  "name": "Metralhadora",
+  "branch": "military",
+  "area": "military",
+  "year": 1885,
+  "requires": [
+   "repeating_rifle"
+  ],
+  "text": "Esmaga exércitos de doutrina inferior.",
+  "unlocks": {
+   "firepower": 0.25
+  }
+ },
+ {
+  "id": "quick_firing_artillery",
+  "name": "Artilharia de tiro rápido",
+  "branch": "military",
+  "area": "military",
+  "year": 1897,
+  "requires": [
+   "breech_artillery",
+   "smokeless_powder"
+  ],
+  "text": "O canhão de 75 mm.",
+  "unlocks": {
+   "quality": 5
+  }
+ },
+ {
+  "id": "entrenchment",
+  "name": "Trincheiras e arame farpado",
+  "branch": "military",
+  "area": "military",
+  "year": 1904,
+  "requires": [
+   "machine_gun"
+  ],
+  "text": "Defesa quase inexpugnável.",
+  "unlocks": {
+   "defense": 0.15
+  }
+ },
+ {
+  "id": "military_aviation",
+  "name": "Aviação militar",
+  "branch": "military",
+  "area": "military",
+  "year": 1911,
+  "requires": [
+   "internal_combustion",
+   "quick_firing_artillery"
+  ],
+  "text": "Reconhecimento aéreo.",
+  "unlocks": {
+   "quality": 3
+  }
+ },
+ {
+  "id": "motor_logistics",
+  "name": "Logística motorizada",
+  "branch": "military",
+  "area": "military",
+  "year": 1912,
+  "requires": [
+   "automobile"
+  ],
+  "text": "Caminhões abastecem a frente.",
+  "unlocks": {
+   "supply": 0.08
+  }
+ },
+ {
+  "id": "ship_of_the_line",
+  "name": "Nau de linha",
+  "branch": "military",
+  "area": "naval",
+  "year": 1790,
+  "requires": [],
+  "text": "Grandes navios de guerra a vela."
+ },
+ {
+  "id": "ocean_sail",
+  "name": "Navegação oceânica a vela",
+  "branch": "military",
+  "area": "naval",
+  "year": 1800,
+  "requires": [],
+  "text": "Alcance oceânico limitado; feitorias costeiras.",
+  "unlocks": {
+   "reachKm": 2000
+  }
+ },
+ {
+  "id": "naval_gunnery",
+  "name": "Artilharia naval",
+  "branch": "military",
+  "area": "naval",
+  "year": 1810,
+  "requires": [
+   "ship_of_the_line"
+  ],
+  "text": "Bordadas disciplinadas.",
+  "unlocks": {
+   "seaPower": 0.05
+  }
+ },
+ {
+  "id": "river_steamer",
+  "name": "Vapor fluvial",
+  "branch": "military",
+  "area": "naval",
+  "year": 1840,
+  "requires": [],
+  "text": "Sobe rios: interior da China, do Níger e do Congo.",
+  "unlocks": {
+   "rivers": true
+  }
+ },
+ {
+  "id": "paddle_frigate",
+  "name": "Fragata a vapor de rodas",
+  "branch": "military",
+  "area": "naval",
+  "year": 1842,
+  "requires": [
+   "river_steamer",
+   "ship_of_the_line"
+  ],
+  "text": "Navios de guerra que não dependem do vento.",
+  "unlocks": {
+   "seaPower": 0.1
+  }
+ },
+ {
+  "id": "screw_propeller",
+  "name": "Hélice",
+  "branch": "military",
+  "area": "naval",
+  "year": 1845,
+  "requires": [
+   "paddle_frigate"
+  ],
+  "text": "Propulsão eficiente e protegida.",
+  "unlocks": {
+   "seaPower": 0.1
+  }
+ },
+ {
+  "id": "shell_guns",
+  "name": "Canhão de obus",
+  "branch": "military",
+  "area": "naval",
+  "year": 1849,
+  "requires": [
+   "naval_gunnery"
+  ],
+  "text": "Projéteis explosivos contra cascos de madeira.",
+  "unlocks": {
+   "seaPower": 0.1
+  }
+ },
+ {
+  "id": "ocean_steamer",
+  "name": "Vapor oceânico e estações de carvão",
+  "branch": "military",
+  "area": "naval",
+  "year": 1855,
+  "requires": [
+   "screw_propeller"
+  ],
+  "text": "Alcance pela rede de bases; transporte ×2.",
+  "unlocks": {
+   "steam": true,
+   "reachKm": 4500,
+   "transport": 2
+  }
+ },
+ {
+  "id": "ironclad",
+  "name": "Encouraçado",
+  "branch": "military",
+  "area": "naval",
+  "year": 1860,
+  "requires": [
+   "ocean_steamer",
+   "shell_guns",
+   "bessemer_steel"
+  ],
+  "text": "Controle do mar: cascos de ferro.",
+  "unlocks": {
+   "seaPower": 0.4
+  }
+ },
+ {
+  "id": "naval_mines",
+  "name": "Minas navais",
+  "branch": "military",
+  "area": "naval",
+  "year": 1862,
+  "requires": [
+   "shell_guns"
+  ],
+  "text": "Portos defendidos contra desembarques.",
+  "unlocks": {
+   "coastDefense": 0.2
+  }
+ },
+ {
+  "id": "submarine_telegraph",
+  "name": "Telégrafo submarino",
+  "branch": "military",
+  "area": "naval",
+  "year": 1866,
+  "requires": [
+   "ocean_steamer",
+   "electric_telegraph"
+  ],
+  "text": "Reação a ameaças coloniais sem atraso; influência à distância +50%.",
+  "unlocks": {
+   "influenceReach": 0.5
+  }
+ },
+ {
+  "id": "turret_ship",
+  "name": "Navio de torres",
+  "branch": "military",
+  "area": "naval",
+  "year": 1870,
+  "requires": [
+   "ironclad"
+  ],
+  "text": "Canhões giratórios blindados.",
+  "unlocks": {
+   "seaPower": 0.2
+  }
+ },
+ {
+  "id": "compound_engine",
+  "name": "Máquina composta",
+  "branch": "military",
+  "area": "naval",
+  "year": 1872,
+  "requires": [
+   "ocean_steamer"
+  ],
+  "text": "Menos carvão: alcance maior.",
+  "unlocks": {
+   "reachKm": 6500
+  }
+ },
+ {
+  "id": "torpedo",
+  "name": "Torpedo",
+  "branch": "military",
+  "area": "naval",
+  "year": 1873,
+  "requires": [
+   "naval_mines"
+  ],
+  "text": "Barcos pequenos ameaçam encouraçados.",
+  "unlocks": {
+   "coastDefense": 0.2
+  }
+ },
+ {
+  "id": "steel_warship",
+  "name": "Cruzador de aço",
+  "branch": "military",
+  "area": "naval",
+  "year": 1881,
+  "requires": [
+   "turret_ship",
+   "open_hearth"
+  ],
+  "text": "Frotas de aço, mais rápidas.",
+  "unlocks": {
+   "seaPower": 0.3
+  }
+ },
+ {
+  "id": "triple_expansion",
+  "name": "Máquina de tripla expansão",
+  "branch": "military",
+  "area": "naval",
+  "year": 1885,
+  "requires": [
+   "compound_engine"
+  ],
+  "text": "Alcance oceânico pleno; transporte ×3.",
+  "unlocks": {
+   "reachKm": 9000,
+   "transport": 3
+  }
+ },
+ {
+  "id": "destroyer",
+  "name": "Contratorpedeiro",
+  "branch": "military",
+  "area": "naval",
+  "year": 1892,
+  "requires": [
+   "torpedo",
+   "steel_warship"
+  ],
+  "text": "Escolta contra torpedeiros.",
+  "unlocks": {
+   "seaPower": 0.1
+  }
+ },
+ {
+  "id": "naval_wireless",
+  "name": "Rádio naval",
+  "branch": "military",
+  "area": "naval",
+  "year": 1900,
+  "requires": [
+   "steel_warship"
+  ],
+  "text": "Frotas coordenadas à distância.",
+  "unlocks": {
+   "seaPower": 0.15
+  }
+ },
+ {
+  "id": "submarine",
+  "name": "Submarino",
+  "branch": "military",
+  "area": "naval",
+  "year": 1904,
+  "requires": [
+   "torpedo",
+   "internal_combustion"
+  ],
+  "text": "Ameaça invisível às rotas.",
+  "unlocks": {
+   "coastDefense": 0.25
+  }
+ },
+ {
+  "id": "dreadnought",
+  "name": "Dreadnought",
+  "branch": "military",
+  "area": "naval",
+  "year": 1906,
+  "requires": [
+   "steel_warship",
+   "triple_expansion"
+  ],
+  "text": "Um só navio vale uma esquadra.",
+  "unlocks": {
+   "seaPower": 0.8
+  }
+ },
+ {
+  "id": "oil_fired",
+  "name": "Navios a óleo",
+  "branch": "military",
+  "area": "naval",
+  "year": 1911,
+  "requires": [
+   "dreadnought"
+  ],
+  "text": "Velocidade e alcance maiores.",
+  "unlocks": {
+   "reachKm": 12000,
+   "seaPower": 0.2
+  }
+ },
+ {
+  "id": "modern_bureaucracy",
+  "name": "Burocracia moderna",
+  "branch": "society",
+  "area": "admin",
+  "year": 1790,
+  "requires": [],
+  "text": "Funcionários de carreira e orçamento."
+ },
+ {
+  "id": "national_census",
+  "name": "Recenseamento",
+  "branch": "society",
+  "area": "admin",
+  "year": 1800,
+  "requires": [],
+  "text": "O Estado conhece seus súditos."
+ },
+ {
+  "id": "lithography",
+  "name": "Litografia e imprensa a vapor",
+  "branch": "society",
+  "area": "admin",
+  "year": 1814,
+  "requires": [],
+  "text": "Jornais baratos."
+ },
+ {
+  "id": "normal_schools",
+  "name": "Escolas normais",
+  "branch": "society",
+  "area": "admin",
+  "year": 1840,
+  "requires": [
+   "modern_bureaucracy"
+  ],
+  "text": "Professores formados: escolas melhores.",
+  "unlocks": {
+   "literacy": 0.02
+  }
+ },
+ {
+  "id": "penny_post",
+  "name": "Correio postal barato",
+  "branch": "society",
+  "area": "admin",
+  "year": 1840,
+  "requires": [
+   "national_census"
+  ],
+  "text": "Cartas para todos.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
+  "id": "mass_press",
+  "name": "Imprensa de massa",
+  "branch": "society",
+  "area": "admin",
+  "year": 1846,
+  "requires": [
+   "lithography"
+  ],
+  "text": "Opinião pública nacional.",
+  "unlocks": {
+   "research": 0.05
+  }
+ },
+ {
+  "id": "public_hygiene",
+  "name": "Higiene pública",
+  "branch": "society",
+  "area": "admin",
+  "year": 1848,
+  "requires": [
+   "national_census"
+  ],
+  "text": "Esgotos e água limpa contra o cólera.",
+  "unlocks": {
+   "population": 0.002
+  }
+ },
+ {
+  "id": "quinine",
+  "name": "Quinino",
+  "branch": "society",
+  "area": "admin",
+  "year": 1850,
+  "requires": [
+   "public_hygiene"
+  ],
+  "text": "Colonizar o interior tropical; reduz o atrito tropical em 60%.",
+  "unlocks": {
+   "colonize": "interior",
+   "tropical": 0.6
+  }
+ },
+ {
+  "id": "statistics_bureau",
+  "name": "Escritório de estatística",
+  "branch": "society",
+  "area": "admin",
+  "year": 1853,
+  "requires": [
+   "national_census"
+  ],
+  "text": "Impostos mais justos e eficientes.",
+  "unlocks": {
+   "tax": 0.04
+  }
+ },
+ {
+  "id": "civil_service_exams",
+  "name": "Concurso público",
+  "branch": "society",
+  "area": "admin",
+  "year": 1855,
+  "requires": [
+   "modern_bureaucracy"
+  ],
+  "text": "Burocracia por mérito.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
+  "id": "research_universities",
+  "name": "Universidades de pesquisa",
+  "branch": "society",
+  "area": "admin",
+  "year": 1860,
+  "requires": [
+   "normal_schools"
+  ],
+  "text": "Libera o investimento em universidades.",
+  "unlocks": {
+   "investment": "university",
+   "research": 0.1
+  }
+ },
+ {
+  "id": "germ_theory",
+  "name": "Teoria dos germes",
+  "branch": "society",
+  "area": "admin",
+  "year": 1865,
+  "requires": [
+   "public_hygiene"
+  ],
+  "text": "Medicina moderna; menos mortes.",
+  "unlocks": {
+   "population": 0.002,
+   "attrition": 0.1
+  }
+ },
+ {
+  "id": "compulsory_education",
+  "name": "Ensino obrigatório",
+  "branch": "society",
+  "area": "admin",
+  "year": 1870,
+  "requires": [
+   "normal_schools"
+  ],
+  "text": "Alfabetização em massa.",
+  "unlocks": {
+   "literacy": 0.03
+  }
+ },
+ {
+  "id": "modern_police",
+  "name": "Polícia moderna",
+  "branch": "society",
+  "area": "admin",
+  "year": 1870,
+  "requires": [
+   "civil_service_exams"
+  ],
+  "text": "Menos agitação nas cidades.",
+  "unlocks": {
+   "unrest": -3
+  }
+ },
+ {
+  "id": "colonial_service",
+  "name": "Serviço colonial",
+  "branch": "society",
+  "area": "admin",
+  "year": 1872,
+  "requires": [
+   "civil_service_exams",
+   "quinine"
+  ],
+  "text": "Administração de colônias e protetorados.",
+  "unlocks": {
+   "colonyIncome": 0.15
+  }
+ },
+ {
+  "id": "tropical_medicine",
+  "name": "Medicina tropical",
+  "branch": "society",
+  "area": "admin",
+  "year": 1880,
+  "requires": [
+   "quinine",
+   "germ_theory"
+  ],
+  "text": "Colonizar a África equatorial; atrito tropical quase nulo.",
+  "unlocks": {
+   "colonize": "equatorial",
+   "tropical": 0.35
+  }
+ },
+ {
+  "id": "social_insurance",
+  "name": "Seguro social",
+  "branch": "society",
+  "area": "admin",
+  "year": 1883,
+  "requires": [
+   "statistics_bureau"
+  ],
+  "text": "Pensões e seguro contra acidentes; menos radicalismo.",
+  "unlocks": {
+   "radicalism": -5
+  }
+ },
+ {
+  "id": "mass_politics",
+  "name": "Política de massas",
+  "branch": "society",
+  "area": "admin",
+  "year": 1885,
+  "requires": [
+   "mass_press",
+   "compulsory_education"
+  ],
+  "text": "Partidos, sindicatos e eleições modernas.",
+  "unlocks": {
+   "research": 0.05
+  }
+ },
+ {
+  "id": "vaccination_campaigns",
+  "name": "Campanhas de vacinação",
+  "branch": "society",
+  "area": "admin",
+  "year": 1888,
+  "requires": [
+   "germ_theory"
+  ],
+  "text": "População cresce mais depressa.",
+  "unlocks": {
+   "population": 0.003
+  }
+ },
+ {
+  "id": "scientific_management",
+  "name": "Administração científica",
+  "branch": "society",
+  "area": "admin",
+  "year": 1900,
+  "requires": [
+   "mass_politics"
+  ],
+  "text": "Estado e indústria mais eficientes.",
+  "unlocks": {
+   "tax": 0.04
+  }
+ },
+ {
+  "id": "x_rays",
+  "name": "Raios X e física moderna",
+  "branch": "society",
+  "area": "admin",
+  "year": 1896,
+  "requires": [
+   "research_universities"
+  ],
+  "text": "Ciência de ponta.",
+  "unlocks": {
+   "research": 0.1
+  }
+ },
+ {
+  "id": "public_health",
+  "name": "Saúde pública",
+  "branch": "society",
+  "area": "admin",
+  "year": 1902,
+  "requires": [
+   "vaccination_campaigns"
+  ],
+  "text": "Expectativa de vida maior.",
+  "unlocks": {
+   "population": 0.003,
+   "stability": 2
+  }
+ },
+ {
+  "id": "propaganda",
+  "name": "Propaganda de Estado",
+  "branch": "society",
+  "area": "admin",
+  "year": 1908,
+  "requires": [
+   "mass_politics"
+  ],
+  "text": "Moral nacional em guerra.",
+  "unlocks": {
+   "morale": 0.1
+  }
+ }
+]

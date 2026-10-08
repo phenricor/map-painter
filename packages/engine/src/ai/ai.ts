@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { techBonus } from '../systems/research';
 import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
 import { REFORM_IDS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -110,7 +111,7 @@ function military(ctx: Ctx, id: StateId): void {
   const wage = wageFactor(ctx, id);
   const perK = (ctx.bal.economy.armyCostPerK + ctx.bal.economy.armyCostPerQuality * st.army.quality) * wage;
   const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
-  const manpower = ctx.population(id) * 0.012 * (st.army.mobilized ? 1.5 : 1);
+  const manpower = ctx.population(id) * 0.012 * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap'));
   const target = Math.min(manpower, (income * share) / Math.max(0.005, perK));
   const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
   if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
@@ -215,15 +216,26 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (myAllies.has(t) || T.overlord === id || st.overlord === t) continue;
     if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
     if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;
-    if (!ctx.reachable(id, t)) continue;
     // [INVARIANTE] docs/11 § 5.1: the AI only considers war inside its regions of interest
     if (!hasInterestIn(ctx, interestOf, t)) continue;
+    if (!ctx.reachable(id, t)) continue;
     // a protected state needs its protector's leave: only against the protector's enemies and rivals (docs/11 § 7.3)
     if (protector && !ctx.atWarWith(protector, t) && !(ctx.s.states[protector].strategy?.contain ?? []).includes(t)) continue;
     // our own protected states are not attacked; nor company targets that another power protects
     if (T.sphereOf === id || (company && (T.sphereOf || T.overlord))) continue;
     const wanted = wantedBy.get(t) ?? 0;
     const cores = ctx.coreCount(id, t);
+    // cheap upper bound first (a casus belli adds at most 15 and costs no infamy; no great power objects): most
+    // targets stop here before the casus belli and great-power lookups
+    {
+      const contain0 = strat.contain.includes(t) ? 10 : 0;
+      const shielded0 = T.sphereOf && T.sphereOf !== id ? 15 : 0;
+      const restless0 = Math.min(12, (ctx.turn - Number(st.flags.last_war_turn ?? 0)) / 12) * strat.expand;
+      const diversion0 = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
+      const colonial0 = T.tier === 'insurgent' || ctx.s.worldFlags[`scramble:${id}:${t}`] !== undefined ? 25 : 0;
+      const upper = (wanted * 10 + cores * 12 + (blockers.has(t) ? 35 : 0) + 15 + contain0) * (0.5 + strat.expand) + strat.expand * 60 + restless0 + diversion0 + colonial0 - shielded0 * (1 - strat.riskTolerance) + 5;
+      if (upper < ctx.bal.diplomacy.actionThreshold * 2) continue;
+    }
     const cb = findCb(ctx, id, t);
     let ambitionV = wanted * 10 + cores * 12;
     // the rival that blocks our national unification must be fought (the German question)

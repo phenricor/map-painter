@@ -1,4 +1,5 @@
 // Per-step context: state access helpers, cached indexes, output collection.
+import { navalReach } from './systems/naval';
 import type {
   ChronicleEntry,
   ChronicleKind,
@@ -342,15 +343,10 @@ export class Ctx {
     return this.coreIdx.get(claimant)?.get(owner) ?? 0;
   }
 
+  /** by land, or by sea within the fleet's reach from its bases (docs/11 § 6.1) */
   private computeReachable(a: StateId, b: StateId): boolean {
     if (this.neighbors(a).includes(b)) return true;
-    const za = this.seaZonesOf(a);
-    if (za.size === 0) return false;
-    for (const z of this.seaZonesOf(b)) {
-      if (za.has(z)) return true;
-      for (const n of this.content.seaZones[z]?.neighbors ?? []) if (za.has(n)) return true;
-    }
-    return false;
+    return navalReach(this, a, b);
   }
 
   /**
@@ -389,6 +385,9 @@ export class Ctx {
         arr.push(x);
       }
     }
+    // sea contact: own coasts and the zones next to them. Naval reach (docs/11 § 6.1) goes farther and makes war
+    // possible (`reachable`), but only great powers — in every horizon — weigh far targets each month; counting the
+    // full reach of every fleet doubled the horizon late in the century (W4 measurement)
     for (const x of ids) {
       const zones = new Set<string>();
       for (const z of this.seaZonesOf(x)) {

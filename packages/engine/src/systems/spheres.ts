@@ -155,6 +155,7 @@ export function spheresMonthly(ctx: Ctx): void {
   const b = ctx.bal.spheres;
   const live = ctx.liveStates();
   const gps = live.filter((g) => ctx.s.states[g].tier === 'great_power' && !ctx.s.states[g].flags.rebel);
+  const contactOf = new Map(gps.map((g) => [g, new Set(ctx.horizon(g))]));
   // influence: gain from relations, treaties, trade and navy; decay toward zero
   for (const t of live) {
     const T = ctx.s.states[t];
@@ -166,7 +167,7 @@ export function spheresMonthly(ctx: Ctx): void {
     for (const g of sortedIds(inf)) if (!gps.includes(g)) delete inf[g];
     const myZones = ctx.seaZonesOf(t);
     for (const g of gps) {
-      const contact = ctx.horizon(g).includes(t);
+      const contact = contactOf.get(g)!.has(t);
       let gain = 0;
       if (contact && hasInterestIn(ctx, g, t) && !ctx.atWarWith(g, t)) {
         gain += (Math.max(0, ctx.relation(g, t)) / 50) * b.influenceFromRelations;

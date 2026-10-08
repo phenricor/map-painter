@@ -1,4 +1,5 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { knownTechs, techBonus } from './research';
 import { tributeShare } from './spheres';
 import type { Investment, InvestmentKind, Province, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
@@ -161,7 +162,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     }
     const eff = adminEfficiency(ctx, id);
     const scale = b.moneyScale / 12;
-    let tax = prod * b.taxRate[st.taxLevel] * eff * scale;
+    let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax'));
     let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2;
     if (st.flags.creditor_commission !== undefined) {
       if (ctx.turn - Number(st.flags.creditor_commission) > 120) delete st.flags.creditor_commission;
@@ -169,6 +170,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     }
     let colonies = 0;
     for (const c of coloniesByOwner.get(id) ?? []) colonies += c.value * b.colonyIncomePerValue * (1 - c.unrest / 200);
+    if (colonies) colonies *= 1 + techBonus(ctx, id, 'colonyIncome');
     let tribute = 0;
     for (const v of st.vassals) {
       const vs = ctx.s.states[v];
@@ -316,6 +318,10 @@ export function investmentAllowed(ctx: Ctx, id: StateId, kind: InvestmentKind, p
     }
     case 'port':
       return p.port ? (p.development >= 20 ? 'Desenvolvimento máximo' : null) : 'Só em províncias costeiras';
+    case 'university':
+      if (!knownTechs(ctx, id).has('research_universities')) return 'Exige a tecnologia Universidades de pesquisa';
+      if ((p.university ?? 0) >= 2) return 'Já há duas universidades';
+      return p.literacy < 0.3 ? 'Exige alfabetização de 30%' : null;
   }
 }
 
@@ -323,7 +329,8 @@ export function investmentCost(ctx: Ctx, id: StateId, kind: InvestmentKind, pid:
   const p = ctx.s.provinces[pid];
   const base = ctx.bal.economy.investCost[kind];
   const scale = Math.max(0.3, Math.sqrt(p.population / 600)) * wageFactor(ctx, id);
-  return Math.round(base * scale * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : 1));
+  const tech = techBonus(ctx, id, 'investCost') * (kind === 'railway' ? techBonus(ctx, id, 'railCost') : 1);
+  return Math.round(base * scale * tech * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : kind === 'university' ? 1 + (p.university ?? 0) * 0.5 : 1));
 }
 
 export function startInvestment(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): boolean {
@@ -364,6 +371,9 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
         case 'port':
           p.development = Math.min(20, p.development + 1);
           break;
+        case 'university':
+          p.university = Math.min(2, (p.university ?? 0) + 1);
+          break;
       }
       if (ctx.isPlayer(id)) ctx.ticker(`Concluído: ${investmentName(inv.kind)} em ${p.name}.`, { kind: 'province', id: p.id }, 1);
     }
@@ -372,7 +382,7 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
 }
 
 export function investmentName(k: InvestmentKind): string {
-  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro' }[k];
+  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro', university: 'universidade' }[k];
 }
 
 /** Simple mode / AI: spend part of surplus on investments by budget priorities (docs/03 § 2.2). */
@@ -390,6 +400,7 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
     { kind: 'schools', w: 0.6 + pr.education * 1.2 },
     { kind: 'fortress', w: 0.15 + pr.army * 0.25 },
     { kind: 'port', w: 0.2 + pr.navy * 0.6 },
+    { kind: 'university', w: 0.15 + pr.education * 0.4 },
   ];
   const rng = ctx.rng(`invest/${id}`);
   const kind = rng.weighted(options, (o) => o.w)?.kind;

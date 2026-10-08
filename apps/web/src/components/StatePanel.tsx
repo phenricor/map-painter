@@ -12,6 +12,7 @@ import { Parliament } from './Parliament';
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
   { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
+  { id: 'research', label: 'Pesquisa', min: 3, playerOnly: true, icon: 'research' },
   { id: 'government', label: 'Governo e reformas', min: 2, icon: 'government' },
   { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
   { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
@@ -58,6 +59,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
       <div className="tab-body">
         {cur === 'overview' && <Overview s={s} />}
         {cur === 'rise' && <Rise />}
+        {cur === 'research' && <ResearchTab />}
         {cur === 'government' && <Government s={s} />}
         {cur === 'movements' && <Movements s={s} />}
         {cur === 'economy' && <Economy s={s} />}
@@ -1215,6 +1217,84 @@ function DependenciesBox() {
         ))}
       </ul>
       <p className="small quiet">Reduzir a autonomia de uma dependência inquieta todas as outras.</p>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ research (docs/11 § 8)
+const DOCTRINE_NAME: Record<string, string> = { linear: 'linha', rifled: 'raiada', breech: 'retrocarga', modern: 'moderna' };
+
+function ResearchTab() {
+  const g = useGame();
+  const r = useView((e) => e.research(), []);
+  if (!r) return <div className="quiet">Carregando…</div>;
+  return (
+    <div className="research">
+      <p className="small">
+        <Icon name="research" /> {n1(r.points)} pontos por mês, divididos entre os três ramos. Doutrina {DOCTRINE_NAME[r.doctrine] ?? r.doctrine}
+        {r.steam ? ', frota a vapor' : ', frota a vela'}; alcance naval {n0(r.reachKm)} km a partir das bases; transporte de {n0(r.transport)} mil homens.
+      </p>
+      {r.branches.map((b) => (
+        <section key={b.id} className="research-branch">
+          <h4>
+            {b.name} <span className="small quiet">({b.known}/{b.total})</span>
+          </h4>
+          {b.current ? (
+            <div className="research-current">
+              <b>{b.current.name}</b> <span className="small quiet">({b.current.year}, {b.current.area})</span>
+              <Meter value={b.current.progress} max={b.current.cost} tone="gilt" label={`Progresso de ${b.current.name}`} />
+              <span className="small">
+                {' '}
+                {b.current.progress}/{b.current.cost} — cerca de {b.current.months} mês(es)
+              </span>
+              <p className="small quiet">{b.current.text}</p>
+            </div>
+          ) : (
+            <p className="small quiet">{b.options.length ? 'A pesquisa começa no próximo mês.' : 'Nada mais a pesquisar neste ramo.'}</p>
+          )}
+          {b.options.length > 0 && (
+            <label className="small">
+              Próxima:{' '}
+              <select value={b.queued ?? ''} onChange={(e) => void g.act({ type: 'research.choose', branch: b.id, tech: e.target.value || null })} aria-label={`Próxima pesquisa em ${b.name}`}>
+                <option value="">automática</option>
+                {b.options.map((o) => (
+                  <option key={o.id} value={o.id}>
+                    {o.name} ({o.year}) — {o.cost} pts
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {b.options.length > 0 && (
+            <ul className="plain small research-options">
+              {b.options.slice(0, 4).map((o) => (
+                <li key={o.id}>
+                  <b>{o.name}</b> <span className="quiet">({o.year})</span>: {o.text}
+                </li>
+              ))}
+            </ul>
+          )}
+          {b.recent.length > 0 && <p className="small quiet">Recentes: {b.recent.join(', ')}.</p>}
+        </section>
+      ))}
+      <section className="research-branch">
+        <h4>Abertura e modernização</h4>
+        <p className="small">
+          {r.isolated ? 'O país está fechado ao estrangeiro: a difusão de técnicas é mínima.' : 'O país está aberto.'} Pressão por modernização: {r.pressure}.
+        </p>
+        <ul className="plain small">
+          {r.decisions
+            .filter((d) => !d.blocked || d.id.startsWith('modernize'))
+            .map((d) => (
+              <li key={d.id}>
+                <button className="btn tiny" disabled={!!d.blocked} title={d.blocked ?? undefined} onClick={() => void g.act({ type: 'decision.take', decision: d.id })}>
+                  {d.label}
+                </button>{' '}
+                {d.blocked && <span className="quiet">{d.blocked}</span>}
+              </li>
+            ))}
+        </ul>
+      </section>
     </div>
   );
 }

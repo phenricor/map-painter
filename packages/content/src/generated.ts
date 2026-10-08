@@ -124,6 +124,7 @@ import externalPowersJson from '../external-powers.json';
 import frontsJson from '../fronts.json';
 import generatorsJson from '../generators.json';
 import regionsJson from '../regions.json';
+import techsJson from '../techs.json';
 
 export const statesFiles: Record<string, unknown> = {
   "ALG.json": f0,
@@ -258,3 +259,4 @@ export const externalPowersData: unknown = externalPowersJson;
 export const frontsData: unknown = frontsJson;
 export const generatorsData: unknown = generatorsJson;
 export const regionsData: unknown = regionsJson;
+export const techsData: unknown = techsJson;

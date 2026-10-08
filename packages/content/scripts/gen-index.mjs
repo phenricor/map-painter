@@ -37,6 +37,7 @@ const singles = {
   fronts: 'fronts.json',
   generators: 'generators.json',
   regions: 'regions.json',
+  techs: 'techs.json',
 };
 for (const [k, f] of Object.entries(singles)) {
   if (existsSync(join(root, f))) {

@@ -10,7 +10,8 @@ import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/oppor
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
-import { techYearly } from './systems/tech';
+import { techYearly, takeDecision } from './systems/tech';
+import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony } from './systems/exterior';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
 import { ambitionsMonthly } from './systems/ambitions';
@@ -69,6 +70,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   parliamentMonthly(ctx);
   charactersMonthly(ctx);
   promisesMonthly(ctx);
+  researchMonthly(ctx);
   if (s.meta.date.month === 1) {
     techYearly(ctx);
     exteriorYearly(ctx);
@@ -211,6 +213,14 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'interest.withdraw':
       return withdrawInterest(ctx, me, a.region) ? ok(a.type, `Retiramos o interesse em ${regionName(ctx, a.region)}.`) : fail(a.type, 'Não havia interesse declarado ali.');
+    case 'research.choose': {
+      const why = chooseResearch(ctx, me, a.branch, a.tech);
+      return why ? fail(a.type, why) : ok(a.type, a.tech ? 'Próxima pesquisa definida.' : 'Pesquisa automática neste ramo.');
+    }
+    case 'decision.take': {
+      const why = takeDecision(ctx, me, a.decision);
+      return why ? fail(a.type, why) : ok(a.type, 'Decisão tomada.');
+    }
     case 'dependency.autonomy': {
       const why = setAutonomy(ctx, me, a.subject, a.level);
       return why ? fail(a.type, why) : ok(a.type, `${ctx.stateName(a.subject)} passa a ${AUTONOMY_PT[a.level]}.`);

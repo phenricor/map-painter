@@ -644,18 +644,20 @@ export function diplomacyMonthly(ctx: Ctx): void {
   const live = ctx.liveStates().filter((id) => !ctx.s.states[id].flags.rebel);
   const liveSet = new Set(live);
   // relations drift toward baseline (affinity, rivalry, treaties) between states in contact (docs/11 § 4.2);
-  // pairs that never meet keep their relation
-  for (const a of live) {
+  // pairs that never meet keep their relation. Each state's pairs move every other month, two points at a time
+  // (same pace, half the work: docs/11 § 4.1)
+  for (const [i, a] of live.entries()) {
+    if ((ctx.turn + i) % 2 !== 0) continue;
     for (const b of ctx.horizon(a)) {
       if (b <= a || !liveSet.has(b)) continue;
       if (ctx.atWarWith(a, b)) {
-        ctx.addRelation(a, b, -1);
+        ctx.addRelation(a, b, -2);
         continue;
       }
       const r = ctx.relation(a, b);
       const base = baseline(ctx, a, b);
       if (Math.abs(r - base) < 0.5) continue;
-      ctx.setRelation(a, b, r + Math.sign(base - r) * Math.min(1, Math.abs(base - r)));
+      ctx.setRelation(a, b, r + Math.sign(base - r) * Math.min(2, Math.abs(base - r)));
     }
   }
   // expired repeat limits

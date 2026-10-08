@@ -66,7 +66,7 @@ function bestInvest(ctx: Ctx, me: StateId, kind: InvestmentKind, onlyProvince?: 
   const p = cands[0];
   if (!p) return undefined;
   const cost = investmentCost(ctx, me, kind, p);
-  const name = { railway: 'Ferrovia', industry: 'Fomento industrial', schools: 'Escolas', fortress: 'Fortaleza', port: 'Porto' }[kind];
+  const name = { railway: 'Ferrovia', industry: 'Fomento industrial', schools: 'Escolas', fortress: 'Fortaleza', port: 'Porto', university: 'Universidade' }[kind];
   return { label: `${name} em ${ctx.s.provinces[p].name} (${cost})`, action: { type: 'invest', kind, province: p }, odds: cost > ctx.s.states[me].treasury ? 'tesouro insuficiente' : undefined };
 }
 

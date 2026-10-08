@@ -3,6 +3,7 @@ import {
   AmbitionDefSchema,
   CharacterDefSchema,
   ColonyDefSchema,
+  TechDefSchema,
   CultureDefSchema,
   NationDefSchema,
   ReligionDefSchema,
@@ -12,7 +13,7 @@ import {
   TreatyDefSchema,
   WaitingCharacterDefSchema,
 } from '@mp/shared';
-import type { AmbitionDef, CharacterDef, NationDef, ScriptedEventDef, StateDef, WaitingCharacterDef } from '@mp/shared';
+import type { AmbitionDef, CharacterDef, NationDef, ScriptedEventDef, StateDef, TechDef, WaitingCharacterDef } from '@mp/shared';
 import { z } from 'zod';
 import * as gen from './generated';
 
@@ -51,6 +52,8 @@ export interface RegionDef {
   name: string;
   /** abstract region of the Exterior (colonies), no provinces on the map yet */
   exterior?: boolean;
+  /** tropical: armies from elsewhere suffer attrition until quinine and tropical medicine (docs/11 § 6.3) */
+  tropical?: boolean;
   rules: { countries: string[]; latMin?: number; latMax?: number; lonMin?: number; lonMax?: number }[];
 }
 
@@ -84,6 +87,7 @@ export interface ContentBundle {
   cultures: z.infer<typeof CultureDefSchema>[];
   religions: z.infer<typeof ReligionDefSchema>[];
   colonies: z.infer<typeof ColonyDefSchema>[];
+  techs: TechDef[];
   treaties: z.infer<typeof TreatyDefSchema>[];
   traits: z.infer<typeof TraitDefSchema>[];
   provinces: MapProvinceData[];
@@ -157,6 +161,7 @@ export function loadContent(): ContentBundle {
     cultures: parseList(CultureDefSchema, gen.culturesData, 'cultures.json'),
     religions: parseList(ReligionDefSchema, gen.religionsData, 'religions.json'),
     colonies: parseList(ColonyDefSchema, gen.coloniesData, 'colonies.json'),
+    techs: parseList(TechDefSchema, gen.techsData, 'techs.json'),
     treaties: parseList(TreatyDefSchema, gen.treatiesData, 'treaties.json'),
     traits: parseList(TraitDefSchema, gen.traitsData, 'traits.json'),
     provinces: ((gen.provincesData as MapProvinceData[] | undefined) ?? []).slice(),

@@ -474,3 +474,48 @@ O tempo de GPU não dá para medir aqui (por software, o quadro custa cerca de 4
 - Conteúdo e tipos: `regions.json`, `states/*.json`, `shared` (tipos e ações).
 - Interface: modos de mapa Esferas e Interesses; quadros de exigências, interesses e dependências; influência no painel do Estado.
 - Testes: `test/spheres.test.ts`, `e2e/spheres.mjs`.
+
+## 2026-10-08 — W4: árvore de tecnologia e projeção naval (`11-world-map` §§ 6 e 8)
+**Decisão:**
+1. **88 tecnologias** em `packages/content/techs.json`: 75 de 1840 a 1914 e 13 de base, anteriores a 1840.
+   - Três ramos (produção, militar e naval, sociedade), quatro áreas.
+   - Cada uma traz ano-base, pré-requisitos, efeitos (`unlocks`) e uma linha de texto.
+   - O nível por área (`st.tech[area]`) é derivado: as de base valem 1 nível juntas, e cada era vale mais 1. Fórmulas antigas continuam valendo.
+   - O conhecimento de 1840 sai dos níveis do conteúdo.
+2. **Pontos de pesquisa:** a fórmula do doc é comprimida por `bruto^0,6` e multiplicada por 4,2. Linear, o Reino Unido tinha 8× os pontos dos otomanos, e o resto ficava um século atrás.
+3. **Custo:**
+   - Custo por era: 40 para as de base; depois 80, 110, 150, 200 e 260. O ramo militar custa ×0,6, porque tem duas áreas.
+   - Pesquisar antes do ano-base multiplica o custo por `(1 + anos/3,5)²`, quadrático: linear, as líderes terminavam a árvore em 1890.
+   - Difusão de até −60%, contando vizinhos e grandes potências; ×0,2 para quem está isolado.
+   - Cada Estado avança uma vez por trimestre, escalonado, com 3 meses de pontos.
+4. **A doutrina e o vapor saem de tecnologias específicas:**
+   - Fuzil Minié → raiada;
+   - retrocarga → retrocarga;
+   - pólvora sem fumaça → moderna;
+   - vapor oceânico → `navy.steam`.
+
+   Média de 20 execuções, grandes potências de 1840: raiada 1849,8, retrocarga 1865,2, moderna 1889,5, vapor 1856,3. Tudo dentro de ±5 anos de 1851, 1866, 1886 e 1855, e o autorun passa a checar isso.
+5. **Alcance naval** (`systems/naval.ts`): Dijkstra sobre as zonas marítimas, com distâncias entre centroides.
+   - Bases amigas zeram a distância percorrida: costa própria, dependências, protegidos e aliados.
+   - Alcance pela tecnologia: costeiro 1.200 km; vela oceânica 2.000; vapor 4.500; máquina composta 6.500; tripla expansão 9.000; óleo 12.000.
+   - Com menos de 3 navios, só as águas próprias; com menos de 15, só o costeiro. O alcance cheio exige 60 navios.
+   - `ctx.reachable` passa a usar esse alcance.
+6. **O horizonte continua com o contato marítimo antigo** (zona própria + vizinhas). Com o alcance pleno, o horizonte dobrava no fim do século (26 → 64 Estados em 1900) e o turno do mundo sintético passava de 60 ms. As grandes potências estão em todo horizonte, então são elas que pesam alvos distantes.
+7. **Controle do mar por zona:** presença = navios × qualidade × casco (tecnologias), cheia nas bases e menor à distância.
+   - O desembarque exige alcançar a zona e superioridade de 1,2× nela.
+   - O tamanho do desembarque é limitado pelo transporte: navios × 0,6 mil × fator da tecnologia.
+   - O bloqueio passa a ser por zona.
+   - O atrito tropical já está no motor, mas só age a partir da W5, quando houver regiões tropicais no mapa.
+8. **Isolamento, abertura e modernização** (decisões `decision.take`): a pressão vem de derrota para grande potência (+40), de ceder a uma exigência dela (+30) e de frotas estrangeiras na costa de um país fechado. As quatro modernizações custam dinheiro, legitimidade e estabilidade e fortalecem o movimento clerical.
+9. **Universidade** como novo investimento: liberada pela tecnologia Universidades de pesquisa, +2 pontos cada.
+10. **Desempenho:** a deriva das relações passa a andar 2 pontos a cada 2 meses por par, em vez de 1 por mês.
+
+**Medição:**
+- Europa: A2–A4 e W-A2/4/8 OK, ~17 ms/turno em 4 processos paralelos.
+- Mundo sintético (`pnpm bench:world`): 37,5–41 ms/turno, contra a meta de ≤ 40. Uma das duas sementes passa 1 ms. Fica para a W5, medido no mapa real.
+
+**Consequências:**
+- Motor: `systems/research.ts`, `naval.ts`, `tech.ts`, `war.ts`, `economy.ts`, `ctx.ts`, `views.ts`, `tick.ts`.
+- Conteúdo: `techs.json`; `shared`: `TechDef`, `ResearchState` e ações.
+- Interface: aba Pesquisa, pontos na barra e modos de mapa Tecnologia e Alcance naval.
+- Testes: `test/research.test.ts`, `e2e/research.mjs`.

@@ -1,4 +1,5 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { grantResearch } from '../systems/research';
 import type { CasusBelliType, Government, Ideology, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
 import { addMonths, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -104,7 +105,7 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (st) st.rulingIdeology = a[0] as Ideology;
       return;
     case 'state.tech':
-      if (st) st.tech[a[0] as TechArea] = Math.max(0.5, st.tech[a[0] as TechArea] + num(1));
+      if (st) grantResearch(ctx, scope, a[0] as TechArea, num(1));
       return;
     case 'state.armyQuality':
       if (st) st.army.quality = clamp(st.army.quality + num(0), 5, 100);

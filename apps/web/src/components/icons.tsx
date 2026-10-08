@@ -75,6 +75,8 @@ import {
   UserRound,
   Users,
   WandSparkles,
+  FlaskConical,
+  Library,
 } from 'lucide-react';
 
 type LucideIcon = ComponentType<SVGProps<SVGSVGElement> & { size?: number | string; strokeWidth?: number | string }>;
@@ -114,6 +116,7 @@ export const ICONS = {
   dynastic_marriage: Gem,
   sphere: Orbit,
   mission: Landmark,
+  research: FlaskConical,
   play: Gavel,
   interest: Compass,
   subsidy: HandCoins,
@@ -165,6 +168,7 @@ export const ICONS = {
   // economy / society
   industry: Factory,
   school: GraduationCap,
+  university: Library,
   railway: TrainFront,
   port: Anchor,
   fortress: Castle,

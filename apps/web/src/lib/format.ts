@@ -141,6 +141,7 @@ export const INVEST_PT: Record<string, string> = {
   railway: 'Ferrovia',
   industry: 'Indústria',
   schools: 'Escolas',
+  university: 'Universidade',
   fortress: 'Fortaleza',
   port: 'Porto',
 };

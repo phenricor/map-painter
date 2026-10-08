@@ -215,6 +215,52 @@ export const ColonyDefSchema = z.object({
   value: z.number().min(0),
   claimableFrom: z.number().optional(),
 });
+/** A technology (docs/11 § 8). `unlocks` keys are read by the engine (systems/research.ts). */
+export const TechUnlocksSchema = z
+  .object({
+    doctrine: z.enum(['rifled', 'breech', 'modern']).optional(),
+    steam: z.boolean().optional(),
+    rivers: z.boolean().optional(),
+    reachKm: z.number().optional(),
+    transport: z.number().optional(),
+    seaPower: z.number().optional(),
+    coastDefense: z.number().optional(),
+    influenceReach: z.number().optional(),
+    quality: z.number().optional(),
+    supply: z.number().optional(),
+    attrition: z.number().optional(),
+    firepower: z.number().optional(),
+    defense: z.number().optional(),
+    armyCap: z.number().optional(),
+    morale: z.number().optional(),
+    tropical: z.number().optional(),
+    colonize: z.enum(['interior', 'equatorial']).optional(),
+    railCost: z.number().optional(),
+    investCost: z.number().optional(),
+    investment: z.enum(['university']).optional(),
+    tax: z.number().optional(),
+    colonyIncome: z.number().optional(),
+    literacy: z.number().optional(),
+    stability: z.number().optional(),
+    unrest: z.number().optional(),
+    radicalism: z.number().optional(),
+    population: z.number().optional(),
+    research: z.number().optional(),
+  })
+  .strict();
+export const TechDefSchema = z.object({
+  id: z.string().regex(/^[a-z0-9_]+$/),
+  name: z.string(),
+  branch: z.enum(['production', 'military', 'society']),
+  area: z.enum(['industry', 'military', 'naval', 'admin']),
+  year: z.number().int(),
+  requires: z.array(z.string()).default([]),
+  cost: z.number().optional(),
+  text: z.string(),
+  unlocks: TechUnlocksSchema.default({}),
+});
+export type TechDef = z.infer<typeof TechDefSchema>;
+export type TechUnlocks = z.infer<typeof TechUnlocksSchema>;
 export const TreatyDefSchema = z.object({
   id: z.string(),
   type: z.enum(TREATY_TYPES as [string, ...string[]]),
