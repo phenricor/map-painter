@@ -70,7 +70,8 @@ async function tour(kind) {
   if (save) {
     await page.setInputFiles('.start-sheet input[type=file]', save);
   } else {
-    await page.click('#st-SAR');
+    if (kind === 'phone') await page.selectOption('.start-sheet select', 'SAR');
+    else await page.click('#st-SAR');
     await page.click('.start-actions .btn.primary');
   }
   await page.waitForSelector('.topbar', { timeout: 30000 });
@@ -109,7 +110,11 @@ async function tour(kind) {
     await page.click('.aud-chat button:has-text("Enviar")');
     await page.waitForSelector('.msg.them:not(.quiet)', { timeout: 20000 });
   });
-  await step('24-audience-integration', () => page.selectOption('.aud-side label.field:has-text("Pauta") select', 'integrate'));
+  await step('24-audience-integration', async () => {
+    // on the phone the controls fold into a summary line after the first reply
+    if (kind === 'phone' && !(await page.isVisible('.aud-side label.field:has-text("Pauta") select'))) await page.click('.aud-side-wrap > summary');
+    await page.selectOption('.aud-side label.field:has-text("Pauta") select', 'integrate');
+  });
   await closeAll();
   await step('30-advisor', async () => {
     if (kind === 'phone') await page.click('.bottombar button:has-text("Conselheiro")');

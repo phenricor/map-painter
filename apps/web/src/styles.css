@@ -3942,3 +3942,124 @@ input[type='radio'] {
     display: none;
   }
 }
+
+/* ---- Investment offers (State → Economia; docs/03 § 2.6) ---- */
+.tab-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: var(--gilt);
+  color: var(--paper);
+  font: 600 11px / 16px var(--sans);
+  text-align: center;
+}
+.offer-chip {
+  cursor: pointer;
+  border-color: var(--gilt);
+  color: var(--gilt);
+}
+.chip.warn {
+  border-color: var(--war);
+  color: var(--war);
+}
+.opps h4 .ico {
+  vertical-align: -2px;
+}
+.offers {
+  list-style: none;
+  margin: 0 0 var(--s3);
+  padding: 0;
+  display: grid;
+  gap: var(--s2);
+}
+.offer {
+  border: 1px solid var(--rule-2);
+  border-left: 3px solid var(--gilt);
+  border-radius: var(--ctl-r);
+  padding: var(--s2) var(--s3);
+  background: var(--paper-2);
+}
+.offer.national {
+  border-left-color: var(--good);
+}
+.offer.foreign {
+  border-left-color: var(--ink-2);
+}
+.offer-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.offer-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.offer-head .chip {
+  flex: 0 0 auto;
+}
+.offer-by {
+  margin: 2px 0 var(--s2);
+}
+.offer-terms {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--s2);
+  margin: 0 0 var(--s2);
+}
+.offer-terms div {
+  display: flex;
+  flex-direction: column;
+}
+.offer-terms dt {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.offer-terms dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.offer-ob {
+  margin: 0 0 var(--s2);
+  color: var(--ink-2);
+}
+.offer-act {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s2);
+  flex-wrap: wrap;
+}
+.offer-act > .small {
+  flex: 1 1 180px;
+}
+.climate {
+  margin: 0 0 var(--s3);
+}
+.climate summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--ink-2);
+  min-height: var(--ctl-h-xs);
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+}
+.climate summary > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.climate[open] summary {
+  margin-bottom: var(--s1);
+}
+@media (max-width: 760px) {
+  .offer-terms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .offer-act .row {
+    width: 100%;
+  }
+  .offer-act .row .btn {
+    flex: 1 1 0;
+  }
+}

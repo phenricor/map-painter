@@ -305,6 +305,11 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     case 'sphere':
       if (A.tier !== 'great_power' || B.tier === 'great_power') no('Esfera de influência: só de uma grande potência sobre quem não é.');
       interest += threat;
+      {
+        // capital from the power's bankers binds the debtor (docs/03 § 2.6)
+        const contracts = (B.contracts ?? []).filter((c) => c.investorState === from).length;
+        if (contracts) parts.capital = contracts * ctx.bal.opportunities.sphereInterestPerContract;
+      }
       break;
     case 'join_war': {
       interest += 10 * sharedRivals(ctx, from, to);

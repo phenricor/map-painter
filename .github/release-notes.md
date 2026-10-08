@@ -19,6 +19,7 @@ No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 - Diretor Narrativo, audiências que fecham acordos (inclusive integração entre Estados e pauta livre), Conselheiro com ações de um clique, Intervenção por conversa ou formulário.
 - Modelo de IA por função (Configurações ou dentro da conversa), com opção de trocar por um mais rápido quando demora.
 - Saves em SQLite (`~/.map-painter/map-painter.db`), autosave por partida e lista de partidas na tela inicial.
+- Propostas de investimento: capital local, nacional e estrangeiro oferece ferrovias, fábricas e portos do tamanho do seu bolso, com retorno, contrapartida e prazo à vista (aba Economia).
 - Paz pela coalizão (com aval do líder) e paz separada; espólios só para quem pode mantê-los.
 - Interface revista: componentes consistentes, celular em tela cheia, atalhos para gestos repetidos.
 - Registro da IA no Diário (tempo, custo e texto de cada chamada, guardado no save).

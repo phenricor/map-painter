@@ -330,6 +330,53 @@ export interface Investment {
   province: ProvinceId;
   monthsLeft: number;
   cost: number;
+  /** the investment offer this work came from (docs/03 § 2.6) */
+  offer?: string;
+}
+
+/** Who brings the capital (docs/03 § 2.6). */
+export type InvestorOrigin = 'local' | 'national' | 'foreign';
+
+/** A private investor's proposal to the state: works in one or more provinces, part paid by the treasury. */
+export interface InvestOffer {
+  id: string;
+  origin: InvestorOrigin;
+  /** player-facing name of the investor (pt-BR) */
+  investor: string;
+  /** foreign capital: the great power it comes from */
+  investorState?: StateId;
+  kind: InvestmentKind;
+  provinces: ProvinceId[];
+  /** player-facing project name (pt-BR) */
+  name: string;
+  /** total cost of the works */
+  total: number;
+  /** what the treasury pays on signing */
+  share: number;
+  /** construction time */
+  months: number;
+  /** projected extra net revenue per month once finished, at the time of the offer */
+  gain: number;
+  /** ongoing obligation once the works are finished: interest guarantee (national) or remittance of profits (foreign) */
+  obligation?: { kind: 'guarantee' | 'remit'; perMonth: number; months: number };
+  created: number;
+  /** last turn the offer can be signed */
+  expires: number;
+}
+
+/** An obligation signed with an offer, paid monthly after the works are finished. */
+export interface InvestContract {
+  id: string;
+  offer: string;
+  name: string;
+  investor: string;
+  investorState?: StateId;
+  kind: 'guarantee' | 'remit';
+  perMonth: number;
+  /** months until the works are finished and payments begin */
+  startsIn: number;
+  monthsLeft: number;
+  provinces: ProvinceId[];
 }
 
 export interface StrategyWeights {
@@ -384,6 +431,12 @@ export interface State {
   flags: Record<string, true | number | string>;
   aiAmbition?: AmbitionId;
   investments: Investment[];
+  /** open investment offers (player only; the AI decides on the spot) */
+  offers?: InvestOffer[];
+  /** signed obligations from accepted offers */
+  contracts?: InvestContract[];
+  /** smoothed monthly net (income − expenses): what investors project */
+  netTrend?: number;
   /** strategy weights from the AI ambition */
   strategy?: StrategyWeights;
   /** months since the state lost a hard peace (revanchism) */
@@ -848,6 +901,8 @@ export type PlayerAction =
   | { type: 'tax.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId }
+  | { type: 'offer.accept'; id: string }
+  | { type: 'offer.decline'; id: string }
   | { type: 'reform.propose'; reform: ReformId; direction: 1 | -1 }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   | { type: 'diplo.reply'; messageId: string; accept: boolean }

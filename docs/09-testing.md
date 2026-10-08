@@ -56,6 +56,7 @@ Roda 10 briefings reais (5 ambições × 2 momentos) e imprime as propostas para
 | Ruído de batalha | 10.000 resoluções: razão resultado/força esperada dentro de ±20% |
 | Marco com `random` | compilador rejeita |
 | Ambição com `deadline` vencido | status `failed`, evento de reflexão, jogo continua |
+| Proposta de investimento (03 § 2.6) | parte ≤ tesouro + saldo projetado × 12; prazo = parte ÷ saldo, entre 3 e 12 meses; contrapartida ≤ 35% do saldo; paga-se em ≤ 25 anos; saldo negativo → nenhuma proposta (`opportunities.test.ts`) |
 
 ## 5. Autorun
 

@@ -161,6 +161,9 @@ export class GameHost {
   advisorActions(list: V.AdvisorSuggestion[]) {
     return V.advisorActions(this.state, list);
   }
+  opportunities() {
+    return V.opportunitiesView(this.state);
+  }
   wars() {
     return V.warsView(this.state);
   }

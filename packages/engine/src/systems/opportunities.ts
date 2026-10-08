@@ -1,0 +1,396 @@
+// Private investment offers (docs/03 § 2.6): from time to time local notables, the country's own bankers or
+// foreign capital propose works — a railway line, a factory, a port — paying most of the cost themselves.
+// Offers are sized to what the treasury can raise before they expire; how often they come depends on the
+// investment climate (stability, war, crisis, debt, institutions, tariffs, offers turned down).
+import type { InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import type { Rng } from '../rng';
+import { investmentAllowed, investmentCost, investmentGain, provinceProduction } from './economy';
+import { eraOfLevel } from './tech';
+
+export const ORIGIN_PT: Record<InvestorOrigin, string> = { local: 'Capital local', national: 'Capital nacional', foreign: 'Capital estrangeiro' };
+const ORIGINS: InvestorOrigin[] = ['local', 'national', 'foreign'];
+const KINDS: Record<InvestorOrigin, { kind: InvestmentKind; w: number }[]> = {
+  local: [
+    { kind: 'railway', w: 1 },
+    { kind: 'port', w: 1 },
+    { kind: 'industry', w: 1 },
+  ],
+  national: [
+    { kind: 'railway', w: 2 },
+    { kind: 'industry', w: 1.5 },
+  ],
+  foreign: [
+    { kind: 'railway', w: 3 },
+    { kind: 'industry', w: 1.2 },
+    { kind: 'port', w: 1 },
+  ],
+};
+
+export interface ClimateFactor {
+  label: string;
+  /** multiplier (1 = neutral) */
+  factor: number;
+}
+export interface InvestmentClimate {
+  /** chance per month of a new offer */
+  chance: number;
+  /** why no offer can come now (deficit, offers full) */
+  blocked?: string;
+  factors: ClimateFactor[];
+  origins: Record<InvestorOrigin, { factor: number; why: string[] }>;
+  /** what investors project the treasury gains per month */
+  netTrend: number;
+}
+
+function snubCount(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const n = Number(st.flags.invest_snub ?? 0);
+  if (!n) return 0;
+  const since = ctx.turn - Number(st.flags.invest_snub_turn ?? ctx.turn);
+  return Math.max(0, n - Math.floor(since / ctx.bal.opportunities.snubDecayMonths));
+}
+
+function snub(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  st.flags.invest_snub = Math.min(6, snubCount(ctx, id) + 1);
+  st.flags.invest_snub_turn = ctx.turn;
+}
+
+/** Great powers whose bankers would lend to `id`. */
+function foreignInvestors(ctx: Ctx, id: StateId): StateId[] {
+  return ctx.liveStates().filter((gp) => gp !== id && ctx.s.states[gp].tier === 'great_power' && !ctx.atWarWith(id, gp) && ctx.relation(id, gp) >= 0);
+}
+
+/** Pure: how attractive the state is to investors right now, factor by factor. */
+export function investmentClimate(ctx: Ctx, id: StateId): InvestmentClimate {
+  const b = ctx.bal.opportunities;
+  const st = ctx.s.states[id];
+  const factors: ClimateFactor[] = [];
+  const add = (label: string, factor: number) => {
+    if (Math.abs(factor - 1) > 0.005) factors.push({ label, factor: Math.round(factor * 100) / 100 });
+  };
+  add(st.stability >= 0 ? 'Estabilidade' : 'Instabilidade', 1 + st.stability / 200);
+  if (ctx.atWar(id)) add('Em guerra', 0.4);
+  if (ctx.s.worldFlags.crisis_active !== undefined) add('Crise financeira', 0.4);
+  const yearIncome = Math.max(1, st.income * 12);
+  if (st.debt > yearIncome * 4) add('Dívida muito alta', 0.4);
+  else if (st.debt > yearIncome * 2) add('Dívida alta', 0.6);
+  if (st.defaulted || st.flags.repudiated !== undefined) add('Calote no passado', 0.5);
+  if (st.flags.creditor_commission !== undefined) add('Comissão de credores', 0.8);
+  add('Constituição e leis', 1 + 0.1 * (st.reforms.constitution ?? 0));
+  const snubs = snubCount(ctx, id);
+  if (snubs) add(`Propostas recusadas ou ignoradas (${snubs})`, Math.pow(b.snubFactor, snubs));
+
+  const dev = ctx.avgDevelopment(id);
+  const lit = ctx.avgLiteracy(id);
+  const origins = {} as InvestmentClimate['origins'];
+  {
+    const why: string[] = [];
+    let f = Math.max(0.5, Math.min(1.5, dev / 7));
+    why.push(`desenvolvimento médio ${dev.toFixed(1).replace('.', ',')}`);
+    if (st.taxLevel === 'high') {
+      f *= 0.7;
+      why.push('impostos altos');
+    }
+    origins.local = { factor: f, why };
+  }
+  {
+    const why: string[] = [];
+    let f = 0.5 + lit;
+    why.push(`alfabetização ${Math.round(lit * 100)}%`);
+    if (st.tariffLevel === 'high') {
+      f *= 1.3;
+      why.push('tarifas altas protegem a indústria nacional');
+    } else if (st.tariffLevel === 'low') {
+      f *= 0.85;
+      why.push('tarifas baixas');
+    }
+    origins.national = { factor: f, why };
+  }
+  {
+    const why: string[] = [];
+    const lenders = foreignInvestors(ctx, id);
+    let f = lenders.length ? 1 : 0;
+    if (!lenders.length) why.push('nenhuma grande potência amiga para emprestar');
+    else {
+      if (st.tariffLevel === 'low') {
+        f *= 1.3;
+        why.push('tarifas baixas atraem capital de fora');
+      } else if (st.tariffLevel === 'high') {
+        f *= 0.75;
+        why.push('tarifas altas');
+      }
+      if (st.sphereOf && lenders.includes(st.sphereOf)) {
+        f *= 1.3;
+        why.push(`na esfera de ${ctx.stateName(st.sphereOf)}`);
+      }
+      if (st.defaulted || st.flags.repudiated !== undefined) {
+        f *= 0.6;
+        why.push('calote lembrado em Londres e Paris');
+      }
+    }
+    origins.foreign = { factor: f, why };
+  }
+  const common = factors.reduce((a, x) => a * x.factor, 1);
+  const originMean = (origins.local.factor + origins.national.factor + origins.foreign.factor) / 3;
+  const netTrend = st.netTrend ?? st.income - st.expenses;
+  let chance = Math.min(b.maxChance, b.baseChance * common * originMean);
+  let blocked: string | undefined;
+  if (netTrend <= 0) blocked = 'Com o saldo mensal negativo, nenhum investidor faz propostas.';
+  else if ((st.offers?.length ?? 0) >= b.maxOpen) blocked = `Já há ${b.maxOpen} propostas abertas.`;
+  if (blocked) chance = 0;
+  return { chance: Math.round(chance * 1000) / 1000, blocked, factors, origins, netTrend };
+}
+
+interface Candidate {
+  kind: InvestmentKind;
+  provinces: ProvinceId[];
+  total: number;
+  gain: number;
+}
+
+function topProvinces(ctx: Ctx, id: StateId, kind: InvestmentKind, taken: Set<string>, n: number): ProvinceId[] {
+  return ctx
+    .provincesOf(id)
+    .filter((pid) => !taken.has(`${kind}:${pid}`) && !investmentAllowed(ctx, id, kind, pid))
+    .map((pid) => [pid, provinceProduction(ctx, pid)] as const)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .slice(0, n)
+    .map(([pid]) => pid);
+}
+
+function candidates(ctx: Ctx, id: StateId, kind: InvestmentKind, maxProv: number, taken: Set<string>): Candidate[] {
+  const out: Candidate[] = [];
+  const cand = (provinces: ProvinceId[]) => {
+    let total = 0;
+    let gain = 0;
+    for (const p of provinces) {
+      total += investmentCost(ctx, id, kind, p);
+      gain += investmentGain(ctx, id, kind, p);
+    }
+    out.push({ kind, provinces, total, gain });
+  };
+  const starts = topProvinces(ctx, id, kind, taken, 6);
+  if (kind !== 'railway' || maxProv === 1) {
+    for (const p of starts) cand([p]);
+    return out;
+  }
+  // a line: from a busy province, on through the busiest neighbours that still need rails
+  for (const start of starts) {
+    const line = [start];
+    while (line.length < maxProv) {
+      const last = line[line.length - 1];
+      const next = ctx
+        .adjacency(last)
+        .filter((n) => ctx.s.provinces[n]?.owner === id && !line.includes(n) && !taken.has(`railway:${n}`) && !investmentAllowed(ctx, id, 'railway', n))
+        .map((n) => [n, provinceProduction(ctx, n)] as const)
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
+      if (!next) break;
+      line.push(next[0]);
+    }
+    for (let k = 1; k <= line.length; k++) cand(line.slice(0, k));
+  }
+  return out;
+}
+
+function investorName(ctx: Ctx, id: StateId, origin: InvestorOrigin, kind: InvestmentKind, pid: ProvinceId, foreign?: StateId): string {
+  const year = ctx.date.year;
+  if (origin === 'local') {
+    const place = ctx.provinceName(pid);
+    return kind === 'port' ? `Câmara de comércio de ${place}` : kind === 'industry' ? `Fabricantes de ${place}` : `Notáveis de ${place}`;
+  }
+  if (origin === 'national') {
+    const cap = ctx.provinceName(ctx.s.states[id].capital);
+    return kind === 'industry' ? `Capitalistas de ${cap}` : `Banqueiros de ${cap}`;
+  }
+  const f = foreign!;
+  const named: Record<string, string | undefined> = {
+    GBR: 'Banqueiros da City de Londres',
+    FRA: year < 1852 ? 'Casa Rothschild de Paris' : 'Crédit Mobilier (Paris)',
+    AUS: year < 1855 ? 'Casa Rothschild de Viena' : 'Creditanstalt (Viena)',
+    PRU: year < 1870 ? 'Banqueiros de Berlim' : 'Deutsche Bank (Berlim)',
+    GER: 'Deutsche Bank (Berlim)',
+  };
+  return named[f] ?? `Banqueiros de ${ctx.provinceName(ctx.s.states[f].capital)}`;
+}
+
+function projectName(ctx: Ctx, id: StateId, kind: InvestmentKind, provinces: ProvinceId[]): string {
+  const a = ctx.provinceName(provinces[0]);
+  if (kind === 'railway') return provinces.length > 1 ? `Ferrovia ${a}–${ctx.provinceName(provinces[provinces.length - 1])}` : `Ferrovia de ${a}`;
+  if (kind === 'port') return `Porto e estaleiro de ${a}`;
+  const era = eraOfLevel(ctx.s.states[id].tech.industry);
+  return [`Fiação e tecelagem em ${a}`, `Fundição e oficinas em ${a}`, `Siderúrgica em ${a}`, `Indústria química em ${a}`, `Usina elétrica e fábricas em ${a}`][Math.min(4, era)];
+}
+
+/** Pure: the months the treasury needs to raise `share` at the projected net (the offer's lifetime). */
+export function monthsToRaise(treasury: number, share: number, netTrend: number): number {
+  const missing = Math.max(0, share - treasury);
+  return missing <= 0 ? 0 : netTrend > 0 ? Math.ceil(missing / netTrend) : Infinity;
+}
+
+/** Draw one offer for `id` (or none if nothing fits what the state can pay). Pure apart from `rng`. */
+export function drawOffer(ctx: Ctx, id: StateId, rng: Rng, climate = investmentClimate(ctx, id)): InvestOffer | null {
+  const b = ctx.bal.opportunities;
+  const st = ctx.s.states[id];
+  const netTrend = climate.netTrend;
+  if (netTrend <= 0) return null;
+  const origin = rng.weighted(ORIGINS, (o) => climate.origins[o].factor);
+  if (!origin) return null;
+  let foreign: StateId | undefined;
+  if (origin === 'foreign') {
+    const lenders = foreignInvestors(ctx, id);
+    foreign = rng.weighted(lenders, (gp) => Math.max(1, ctx.s.states[gp].income) * (1 + ctx.relation(id, gp) / 100) * (st.sphereOf === gp ? 2 : 1));
+    if (!foreign) return null;
+  }
+  const taken = new Set((st.offers ?? []).flatMap((o) => o.provinces.map((p) => `${o.kind}:${p}`)));
+  const share = b.share[origin];
+  const feasible = KINDS[origin]
+    .flatMap(({ kind }) => candidates(ctx, id, kind, b.maxProvinces[origin], taken))
+    .filter((c) => c.gain > 0)
+    .map((c) => {
+      const kind = c.kind;
+      const pay = Math.round(c.total * share);
+      const months = ctx.bal.economy.investMonths[kind] + b.extraMonthsPerProvince * (c.provinces.length - 1);
+      let obligation: InvestOffer['obligation'];
+      if (origin === 'national') obligation = { kind: 'guarantee', perMonth: round2((c.total - pay) * b.guaranteeRate / 12), months: b.guaranteeYears * 12 };
+      if (origin === 'foreign') obligation = { kind: 'remit', perMonth: round2(c.gain * b.remitShare), months: b.remitYears * 12 };
+      return { c, pay, months, obligation };
+    })
+    // investors only propose what the treasury can raise before the offer lapses, and obligations it can carry
+    .filter((x) => monthsToRaise(st.treasury, x.pay, netTrend) <= b.maxExpiry && (!x.obligation || x.obligation.perMonth <= netTrend * b.obligationCap))
+    // and only deals that pay the state back within a generation
+    .filter((x) => {
+      const pb = offerPayback({ share: x.pay, months: x.months, gain: x.c.gain, obligation: x.obligation }).paybackMonths;
+      return pb !== null && pb <= b.maxPaybackYears * 12;
+    });
+  // the bigger the economy, the bigger the project: weight by what it yields (and by what this capital prefers)
+  const pick = rng.weighted(feasible, (x) => x.c.gain * (KINDS[origin].find((k) => k.kind === x.c.kind)?.w ?? 1));
+  if (!pick) return null;
+  const kind = pick.c.kind;
+  // the offer stays open for as long as the projected net takes to pay the share (savings aside)
+  const lifetime = Math.max(b.minExpiry, Math.min(b.maxExpiry, Math.ceil(pick.pay / netTrend)));
+  const provinces = pick.c.provinces;
+  return {
+    id: ctx.uid('offer'),
+    origin,
+    investor: investorName(ctx, id, origin, kind, provinces[0], foreign),
+    investorState: foreign,
+    kind,
+    provinces,
+    name: projectName(ctx, id, kind, provinces),
+    total: Math.round(pick.c.total),
+    share: pick.pay,
+    months: pick.months,
+    gain: round2(pick.c.gain),
+    obligation: pick.obligation,
+    created: ctx.turn,
+    // the player decides from next month: `lifetime` full months to raise the money and sign
+    expires: ctx.turn + lifetime + 1,
+  };
+}
+
+/** Why an offer cannot be signed now, or null. */
+export function offerBlocked(ctx: Ctx, id: StateId, o: InvestOffer): string | null {
+  const st = ctx.s.states[id];
+  if (ctx.turn > o.expires) return 'A proposta expirou.';
+  if (o.investorState && ctx.atWarWith(id, o.investorState)) return `Em guerra com ${ctx.stateName(o.investorState)}.`;
+  const ok = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
+  if (!ok.length) return 'As obras já não são possíveis nessas províncias.';
+  if (st.treasury < o.share) return `Faltam ${Math.ceil(o.share - st.treasury)} no tesouro.`;
+  return null;
+}
+
+/** Sign an offer: pay the share, start the works, register the obligation. */
+export function acceptOffer(ctx: Ctx, id: StateId, o: InvestOffer): string | null {
+  const why = offerBlocked(ctx, id, o);
+  if (why) return why;
+  const b = ctx.bal.opportunities;
+  const st = ctx.s.states[id];
+  const provinces = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
+  st.treasury -= o.share;
+  const each = Math.round((o.share / provinces.length) * 100) / 100;
+  for (const p of provinces) st.investments.push({ id: ctx.uid('inv'), kind: o.kind, province: p, monthsLeft: o.months, cost: each, offer: o.id });
+  if (o.obligation) {
+    const c: InvestContract = {
+      id: ctx.uid('contract'),
+      offer: o.id,
+      name: o.name,
+      investor: o.investor,
+      investorState: o.investorState,
+      kind: o.obligation.kind,
+      perMonth: o.obligation.perMonth,
+      startsIn: o.months,
+      monthsLeft: o.obligation.months,
+      provinces,
+    };
+    st.contracts = [...(st.contracts ?? []), c];
+  }
+  if (o.investorState) ctx.addRelation(id, o.investorState, b.foreignRelation);
+  st.offers = (st.offers ?? []).filter((x) => x.id !== o.id);
+  if (ctx.isPlayer(id)) ctx.ticker(`Contrato assinado: ${o.name}, com ${o.investor}.`, { kind: 'province', id: provinces[0] }, 1);
+  return null;
+}
+
+export function declineOffer(ctx: Ctx, id: StateId, offerId: string): boolean {
+  const st = ctx.s.states[id];
+  if (!st.offers?.some((o) => o.id === offerId)) return false;
+  st.offers = st.offers.filter((o) => o.id !== offerId);
+  snub(ctx, id);
+  return true;
+}
+
+/** Pure: the gain the state keeps per month while the obligation lasts, and the months until the deal pays off. */
+export function offerPayback(o: Pick<InvestOffer, 'share' | 'months' | 'gain' | 'obligation'>, gain = o.gain): { netDuring: number; paybackMonths: number | null } {
+  const ob = o.obligation;
+  const netDuring = gain - (ob?.perMonth ?? 0);
+  let acc = -o.share;
+  for (let m = 1; m <= 600; m++) {
+    if (m > o.months) acc += m - o.months <= (ob?.months ?? 0) ? netDuring : gain;
+    if (acc >= 0) return { netDuring, paybackMonths: m };
+  }
+  return { netDuring, paybackMonths: null };
+}
+
+/** AI: sign when the gain over its horizon beats the share and everything it owes, and the treasury keeps a cushion. */
+function aiWants(ctx: Ctx, id: StateId, o: InvestOffer): boolean {
+  const st = ctx.s.states[id];
+  if (st.treasury - o.share < Math.max(5, st.income * 2)) return false;
+  const h = ctx.bal.opportunities.aiHorizonMonths - o.months;
+  const owed = o.obligation ? o.obligation.perMonth * Math.min(h, o.obligation.months) : 0;
+  return o.gain * h - owed - o.share > 0;
+}
+
+/** Monthly (after the economy): expire offers, draw new ones; the AI decides on the spot. */
+export function opportunitiesMonthly(ctx: Ctx): void {
+  const b = ctx.bal.opportunities;
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    if (st.tier === 'insurgent') continue;
+    const player = ctx.isPlayer(id);
+    if (st.offers?.length) {
+      const lapsed = st.offers.filter((o) => ctx.turn >= o.expires || o.provinces.every((p) => investmentAllowed(ctx, id, o.kind, p)));
+      for (const o of lapsed) {
+        if (ctx.turn >= o.expires) snub(ctx, id);
+        if (player) ctx.ticker(`A proposta "${o.name}" (${o.investor}) expirou.`, undefined, 1);
+      }
+      st.offers = st.offers.filter((o) => !lapsed.includes(o));
+    }
+    const rng = ctx.rng(`offers/${id}`);
+    const climate = investmentClimate(ctx, id);
+    if (!rng.chance(climate.chance * (player ? 1 : b.aiChanceFactor))) continue;
+    const o = drawOffer(ctx, id, rng, climate);
+    if (!o) continue;
+    if (player) {
+      st.offers = [...(st.offers ?? []), o];
+      ctx.ticker(`Nova proposta de investimento: ${o.name} (${o.investor}).`, { kind: 'province', id: o.provinces[0] }, 2);
+    } else if (aiWants(ctx, id, o)) {
+      st.offers = [...(st.offers ?? []), o];
+      acceptOffer(ctx, id, o);
+    }
+  }
+}
+
+function round2(n: number): number {
+  return Math.round(n * 100) / 100;
+}

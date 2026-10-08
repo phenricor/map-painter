@@ -6,6 +6,7 @@ import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, separatePeace, sideOf } from './systems/war';
 import { computeEconomy, startInvestment } from './systems/economy';
+import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { techYearly } from './systems/tech';
@@ -56,6 +57,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   ctx.invalidate();
   economyCycles(ctx);
   computeEconomy(ctx);
+  opportunitiesMonthly(ctx);
   politicsMonthly(ctx);
   charactersMonthly(ctx);
   promisesMonthly(ctx);
@@ -123,6 +125,14 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, 'Tarifas ajustadas.');
     case 'invest':
       return startInvestment(ctx, me, a.kind, a.province) ? ok(a.type, 'Investimento iniciado.') : fail(a.type, 'Investimento não permitido ou tesouro insuficiente.');
+    case 'offer.accept': {
+      const o = st.offers?.find((x) => x.id === a.id);
+      if (!o) return fail(a.type, 'Essa proposta não está mais de pé.');
+      const err = acceptOffer(ctx, me, o);
+      return err ? fail(a.type, err) : ok(a.type, `Contrato assinado: ${o.name}.`);
+    }
+    case 'offer.decline':
+      return declineOffer(ctx, me, a.id) ? ok(a.type, 'Proposta recusada.') : fail(a.type, 'Essa proposta não está mais de pé.');
     case 'reform.propose': {
       const r = proposeReform(ctx, me, a.reform, a.direction);
       if (r.wait) return fail(a.type, `Essa reforma já foi proposta este ano; de novo em ${r.wait} mês(es).`);

@@ -58,5 +58,8 @@
       "quarterly": 2,
       "yearly": 4
     }
+  },
+  "opportunities": {
+    "aiChanceFactor": 0.25
   }
 }

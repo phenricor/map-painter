@@ -68,6 +68,15 @@ export function TopBar() {
             <Icon name="war" /> <span className="chip-t">Em guerra </span>({g.views.wars.filter((w) => w.playerSide).length})
           </button>
         )}
+        {t.offers.length > 0 && (
+          <button
+            className={`chip offer-chip ${t.offers.some((o) => o.expiresIn <= 1) ? 'warn' : ''}`}
+            onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'economy' })}
+            title={`Propostas de investimento: ${t.offers.map((o) => `${o.name} (expira em ${o.expiresIn} m)`).join('; ')}`}
+          >
+            <Icon name="opportunity" /> <span className="chip-t">Propostas </span>({t.offers.length})
+          </button>
+        )}
         {g.llm.checked && !g.llm.online && (
           <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
             <span className="chip"><Icon name="ai" /> <span className="chip-t">IA </span>offline</span>
