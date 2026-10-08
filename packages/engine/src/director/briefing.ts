@@ -1,4 +1,6 @@
 // Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import { interestsOf } from '../systems/regions';
+import { openPlays } from '../systems/plays';
 import type { Ambition, StateId } from '@mp/shared';
 import { formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -83,8 +85,25 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
   return [
     `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(st.parliament)}`,
     `Relações principais: ${rel.join('; ')}.`,
+    ...spheresLines(ctx, player),
     `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
   ].join('\n');
+}
+
+/** docs/11 § 11: the player's sphere, interests and the demands that involve it */
+function spheresLines(ctx: Ctx, player: StateId): string[] {
+  const st = ctx.s.states[player];
+  const out: string[] = [];
+  const members = ctx.liveStates().filter((x) => ctx.s.states[x].sphereOf === player);
+  const pos = [
+    st.sphereOf ? `na esfera de ${ctx.stateName(st.sphereOf)} [${st.sphereOf}]` : '',
+    members.length ? `esfera própria: ${members.map((x) => `${ctx.stateName(x)} [${x}]`).join(', ')}` : '',
+    `regiões de interesse: ${[...interestsOf(ctx, player)].sort().join(', ')}`,
+  ].filter(Boolean);
+  out.push(`Posição: ${pos.join('; ')}.`);
+  const plays = openPlays(ctx).filter((p) => p.by === player || p.target === player || p.att.includes(player) || p.def.includes(player) || p.protector?.id === player);
+  if (plays.length) out.push(`Exigências em curso: ${plays.map((p) => `${ctx.stateName(p.by)} → ${ctx.stateName(p.target)}: ${p.demand} (prazo em ${p.deadlineTurn - ctx.turn} meses)`).join('; ')}.`);
+  return out;
 }
 
 export interface Briefing {

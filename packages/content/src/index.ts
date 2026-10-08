@@ -38,7 +38,20 @@ export interface MapProvinceData {
   seaZone?: string;
   area: number;
   centroid: [number, number];
+  /** strategic region (docs/11 § 5.1), assigned at load from regions.json */
   region?: string;
+  lonlat?: [number, number];
+  /** modern country code (source unit), used to place the province in a region */
+  country?: string;
+}
+
+/** Strategic region (docs/11 § 5.1). A province belongs to the first region with a matching rule. */
+export interface RegionDef {
+  id: string;
+  name: string;
+  /** abstract region of the Exterior (colonies), no provinces on the map yet */
+  exterior?: boolean;
+  rules: { countries: string[]; latMin?: number; latMax?: number; lonMin?: number; lonMax?: number }[];
 }
 
 export interface ExternalPowerDef {
@@ -82,6 +95,21 @@ export interface ContentBundle {
   externalPowers: ExternalPowerDef[];
   fronts: Record<string, string>;
   generators: GeneratorTemplate[];
+  regions: RegionDef[];
+}
+
+function regionOfProvince(p: MapProvinceData, regions: RegionDef[]): string {
+  const [lon, lat] = p.lonlat ?? [NaN, NaN];
+  for (const r of regions)
+    for (const rule of r.rules) {
+      if (!p.country || !rule.countries.includes(p.country)) continue;
+      if (rule.latMin !== undefined && !(lat >= rule.latMin)) continue;
+      if (rule.latMax !== undefined && !(lat <= rule.latMax)) continue;
+      if (rule.lonMin !== undefined && !(lon >= rule.lonMin)) continue;
+      if (rule.lonMax !== undefined && !(lon <= rule.lonMax)) continue;
+      return r.id;
+    }
+  return 'other';
 }
 
 function parseList<S extends z.ZodTypeAny>(schema: S, data: unknown, where: string): z.output<S>[] {
@@ -140,7 +168,9 @@ export function loadContent(): ContentBundle {
     externalPowers: (gen.externalPowersData as ExternalPowerDef[]) ?? [],
     fronts: (gen.frontsData as Record<string, string>) ?? {},
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
+    regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
   };
+  for (const p of cached.provinces) if (!p.region) p.region = regionOfProvince(p, cached.regions);
   return cached!;
 }
 

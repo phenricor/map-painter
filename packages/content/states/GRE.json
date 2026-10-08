@@ -64,5 +64,10 @@
   "colonies": [],
   "debtMonths": 20,
   "playable": true,
-  "notes": "Rei bávaro e católico sem herdeiro; o empréstimo de 1832 das potências protetoras pesa sobre o tesouro."
+  "notes": "Rei bávaro e católico sem herdeiro; o empréstimo de 1832 das potências protetoras pesa sobre o tesouro.",
+  "influence": {
+    "GBR": 35,
+    "FRA": 30,
+    "RUS": 35
+  }
 }

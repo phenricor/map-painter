@@ -62,5 +62,8 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "Principado sob suserania otomana e proteção russa; Bessarábia perdida para a Rússia em 1812."
+  "notes": "Principado sob suserania otomana e proteção russa; Bessarábia perdida para a Rússia em 1812.",
+  "influence": {
+    "RUS": 50
+  }
 }

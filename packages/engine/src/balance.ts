@@ -139,6 +139,51 @@ export const DEFAULT_BALANCE = {
     liberatorFloor: 15,
     actionThreshold: 10,
   },
+  /** docs/11 §§ 5 and 7: interests, influence, spheres as protectorates, dependencies, diplomatic plays */
+  spheres: {
+    interestPrestige: 5,
+    interestMatureMonths: 6,
+    /** influence: monthly gain from relations (per 50 points), treaties, trade, navy; monthly decay share */
+    influenceFromRelations: 0.6,
+    influenceFromTreaty: 0.8,
+    influenceFromContract: 0.5,
+    influenceFromNavy: 0.4,
+    influenceDecay: 0.03,
+    missionCost: 0.5,
+    missionGain: 12,
+    /** a sphere needs this much influence and no rival above `sphereRival` */
+    sphereInfluence: 60,
+    sphereRival: 40,
+    /** capacity: prestige/divisor + ocean ships/divisor (sum of protected states' size) */
+    capacityPrestigeDiv: 10,
+    capacityShipsDiv: 10,
+    credibilityBase: 60,
+    credibilityIntervene: 10,
+    credibilityAbandon: 25,
+    /** share of the protector's power that deters an attacker, × credibility/100 */
+    deterrence: 1,
+    /** yearly chance a protected state leaves when unhappy */
+    leaveChance: 0.25,
+    /** satisfaction of dependencies: base, per autonomy level */
+    satisfactionBase: { dominion: 75, company: 70, protected: 60, protectorate: 55, vassal: 50 },
+    tributeByAutonomy: { dominion: 0, company: 0.2, protected: 0.12, protectorate: 0.1, vassal: 0.15 },
+  },
+  plays: {
+    months: 3,
+    /** attacker backs down below this odds ratio at the deadline; target yields above `yieldRatio` */
+    backDownRatio: 0.95,
+    yieldRatio: 2.3,
+    backDownPrestige: 10,
+    yieldPrestige: 8,
+    /** an AI target with no backing yields at once above this ratio */
+    yieldAtOnceRatio: 3.5,
+    /** months of no new offensive play after a peace won/lost as aggressor */
+    cooldownMonths: 24,
+    /** regional share that triggers the counterweight (docs/11 § 5.5) */
+    counterweightShare: 0.35,
+    /** extra infamy for attacking a sovereign state without a demand first ("Atacar sem aviso") */
+    surpriseInfamy: 5,
+  },
   war: {
     noise: 0.2,
     maxMonths: 72,

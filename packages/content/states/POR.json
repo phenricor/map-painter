@@ -70,5 +70,9 @@
   ],
   "debtMonths": 15,
   "playable": true,
-  "notes": "Constituição de 1838 em vigor; Costa Cabral prepara a restauração da Carta."
+  "notes": "Constituição de 1838 em vigor; Costa Cabral prepara a restauração da Carta.",
+  "sphereOf": "GBR",
+  "influence": {
+    "GBR": 70
+  }
 }

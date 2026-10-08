@@ -44,5 +44,9 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "Sultanato independente de tribos semiautônomas (bled es-siba)."
+  "notes": "Sultanato independente de tribos semiautônomas (bled es-siba).",
+  "influence": {
+    "GBR": 20,
+    "FRA": 15
+  }
 }

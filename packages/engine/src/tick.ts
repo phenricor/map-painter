@@ -24,6 +24,9 @@ import { applyAudience, promisesMonthly } from './systems/audience';
 import { applyEditorOp } from './systems/editor';
 import { chronicleYearly } from './systems/chronicle';
 import { addMemoryNotes, forgetMemory } from './systems/memory';
+import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
+import { playsMonthly, startPlay, backDown } from './systems/plays';
+import { declareInterest, hasInterestIn, interestsYearly, regionName, withdrawInterest } from './systems/regions';
 
 export interface ActionResult {
   action: PlayerAction['type'];
@@ -51,8 +54,11 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
     results.push(applyAction(ctx, a));
   }
   // 2–13 systems
+  if (s.meta.date.month === 1) interestsYearly(ctx);
   aiMonthly(ctx);
   diplomacyMonthly(ctx);
+  spheresMonthly(ctx);
+  playsMonthly(ctx);
   congressMonthly(ctx);
   warsMonthly(ctx);
   ctx.invalidate();
@@ -171,11 +177,43 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, replyToMessage(ctx, a.messageId, a.accept));
     }
     case 'war.declare': {
+      // attacking without a demand first, or outside our regions of interest, costs more infamy (docs/11 §§ 5.1, 5.3)
+      const T = s.states[a.target];
+      const outside = !!T && T.tier !== 'insurgent' && !hasInterestIn(ctx, me, a.target);
+      const sovereign = !!T && T.tier !== 'insurgent' && !T.flags.rebel;
       const w = declareWar(ctx, me, a.target, a.goal);
       if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
+      const extra = (sovereign ? ctx.bal.plays.surpriseInfamy : 0) + (outside ? ctx.bal.diplomacy.infamyNoCb : 0);
+      if (extra) st.infamy = Math.min(100, st.infamy + extra);
       const foes = w.defenders.slice(1).map((x) => ctx.stateName(x));
       const friends = w.attackers.slice(1).map((x) => ctx.stateName(x));
       return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}`);
+    }
+    case 'play.start': {
+      const T = s.states[a.target];
+      if (!T) return fail(a.type, 'Alvo inválido.');
+      if (s.diplomacy.plays?.some((p) => p.status === 'open' && p.by === me)) return fail(a.type, 'Já há uma exigência nossa em curso.');
+      const play = startPlay(ctx, me, a.target, a.goal);
+      if (!play) return fail(a.type, 'Não é possível fazer essa exigência agora.');
+      if (!hasInterestIn(ctx, me, a.target)) st.infamy = Math.min(100, st.infamy + ctx.bal.diplomacy.infamyNoCb / 2);
+      if (play.status !== 'open') return ok(a.type, `${T.name} cede sem resistir.`);
+      return ok(a.type, `Exigência feita: ${play.demand}. Prazo de ${ctx.bal.plays.months} meses.`);
+    }
+    case 'play.withdraw': {
+      const play = s.diplomacy.plays?.find((p) => p.id === a.playId && p.status === 'open' && p.by === me);
+      if (!play) return fail(a.type, 'Exigência inexistente.');
+      backDown(ctx, play);
+      return ok(a.type, 'Retiramos a exigência.');
+    }
+    case 'interest.declare': {
+      const why = declareInterest(ctx, me, a.region);
+      return why ? fail(a.type, why) : ok(a.type, `Interesse declarado em ${regionName(ctx, a.region)}; vale em ${ctx.bal.spheres.interestMatureMonths} meses.`);
+    }
+    case 'interest.withdraw':
+      return withdrawInterest(ctx, me, a.region) ? ok(a.type, `Retiramos o interesse em ${regionName(ctx, a.region)}.`) : fail(a.type, 'Não havia interesse declarado ali.');
+    case 'dependency.autonomy': {
+      const why = setAutonomy(ctx, me, a.subject, a.level);
+      return why ? fail(a.type, why) : ok(a.type, `${ctx.stateName(a.subject)} passa a ${AUTONOMY_PT[a.level]}.`);
     }
     case 'war.front': {
       const w = s.wars[a.warId];

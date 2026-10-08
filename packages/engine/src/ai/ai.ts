@@ -12,6 +12,9 @@ import { pushSystemEvent } from '../systems/events';
 import { convokeCongress } from '../systems/congress';
 import { wageFactor } from '../systems/economy';
 import { nationCores, canFormNation } from '../systems/nations';
+import { hasInterestIn } from '../systems/regions';
+import { autonomyOf, influenceOf, protectorShield, sphereBlock } from '../systems/spheres';
+import { openPlays, startPlay } from '../systems/plays';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
@@ -45,11 +48,16 @@ export function defensiveCoalition(ctx: Ctx, defender: StateId, attacker: StateI
   }
   const st = ctx.s.states[defender];
   if (st.overlord && st.overlord !== attacker) s += power(ctx, st.overlord) * 0.6;
+  // a sphere deters: the protector's power, weighted by its credibility (docs/11 § 7.3)
+  if (st.sphereOf && !seen.has(st.sphereOf)) {
+    s += protectorShield(ctx, defender, attacker, (x) => power(ctx, x));
+    seen.add(st.sphereOf);
+  }
   for (const g of interestedPowers(ctx, attacker, defender)) if (!seen.has(g)) s += power(ctx, g) * 0.45;
   return s;
 }
 
-function offensiveCoalition(ctx: Ctx, attacker: StateId, target: StateId): number {
+export function offensiveCoalition(ctx: Ctx, attacker: StateId, target: StateId): number {
   let s = power(ctx, attacker);
   for (const a of ctx.allies(attacker)) if (a !== target && !ctx.allies(a).includes(target) && ctx.relation(a, attacker) > 40) s += power(ctx, a) * 0.5;
   for (const v of ctx.s.states[attacker].vassals) if (ctx.exists(v)) s += power(ctx, v) * 0.8;
@@ -173,7 +181,15 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   const strat = st.strategy;
   if (!strat) return false;
   if (ctx.warsOf(id).length > 0 || st.warExhaustion > 25 || st.stability < -30 || st.treasury < 0) return false;
-  if (st.overlord) return false;
+  // a dependency does not wage its own wars, except a company inside its overlord's interests (docs/11 § 7.7)
+  const company = !!st.overlord && autonomyOf(ctx, id) === 'company';
+  if (st.overlord && !company) return false;
+  // war appetite (docs/11 § 5.4): one play at a time and a pause after the last one
+  const lastPlay = st.flags.last_play_turn as number | undefined;
+  if (lastPlay !== undefined && ctx.turn - lastPlay < ctx.bal.plays.cooldownMonths) return false;
+  if (openPlays(ctx).some((p) => p.by === id)) return false;
+  const interestOf = company ? st.overlord! : id;
+  const protector = st.sphereOf && ctx.exists(st.sphereOf) ? st.sphereOf : undefined;
   const targets = ambitionTargets(ctx, id);
   const rng = ctx.rng(`aiwar/${id}`);
   const resistance = ctx.s.settings.resistance / 100;
@@ -200,6 +216,12 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
     if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;
     if (!ctx.reachable(id, t)) continue;
+    // [INVARIANTE] docs/11 § 5.1: the AI only considers war inside its regions of interest
+    if (!hasInterestIn(ctx, interestOf, t)) continue;
+    // a protected state needs its protector's leave: only against the protector's enemies and rivals (docs/11 § 7.3)
+    if (protector && !ctx.atWarWith(protector, t) && !(ctx.s.states[protector].strategy?.contain ?? []).includes(t)) continue;
+    // our own protected states are not attacked; nor company targets that another power protects
+    if (T.sphereOf === id || (company && (T.sphereOf || T.overlord))) continue;
     const wanted = wantedBy.get(t) ?? 0;
     const cores = ctx.coreCount(id, t);
     const cb = findCb(ctx, id, t);
@@ -209,7 +231,9 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (cb?.type === 'revanche') ambitionV += 15;
     const contain = strat.contain.includes(t) ? 10 : 0;
     const infamyCost = cb ? 0 : 20 + st.infamy * 0.5;
-    const gpRisk = ctx.s.diplomacy.concert.members.filter((g) => g !== id && g !== t && (ctx.hasTreaty(g, t, 'guarantee') || ctx.relation(g, t) > 60)).length * 12;
+    // conquest of another power's protected state is the last rung of the ladder (docs/11 § 5.2)
+    const shielded = T.sphereOf && T.sphereOf !== id ? 15 : 0;
+    const gpRisk = shielded + ctx.s.diplomacy.concert.members.filter((g) => g !== id && g !== t && (ctx.hasTreaty(g, t, 'guarantee') || ctx.relation(g, t) > 60)).length * 12;
     const lastWar = Number(st.flags.last_war_turn ?? 0);
     const restless = Math.min(12, ((ctx.turn - lastWar) / 12) * 1) * strat.expand;
     const diversion = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
@@ -232,13 +256,29 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (!best || score > best.score) best = { t, score, goal, hasCb: !!cb };
   }
   if (!best) return false;
+  // escalation ladder (docs/11 § 5.2): a great power that only wants a weaker state's obedience tries influence and
+  // the sphere first; the demand comes only once those failed
+  const B = ctx.s.states[best.t];
+  if (best.goal.kind !== 'conquer' && st.tier === 'great_power' && B.tier !== 'great_power' && !B.sphereOf && !B.overlord) {
+    const acc = ctx.isPlayer(best.t) || sphereBlock(ctx, id, best.t) ? undefined : acceptance(ctx, id, best.t, 'sphere');
+    if (acc && acc.S >= acc.T) {
+      executeAction(ctx, id, best.t, 'sphere');
+      return true;
+    }
+    if (influenceOf(ctx, id, best.t) < ctx.bal.spheres.sphereInfluence && st.treasury > st.income * 4 && !diploBlocked(ctx, id, best.t, 'mission')) {
+      executeAction(ctx, id, best.t, 'mission');
+      return true;
+    }
+  }
   if (!best.hasCb && (strat.riskTolerance < 0.7 || ctx.s.diplomacy.concert.active)) {
     // build a claim first (12 months) unless one is already being fabricated
     const k = `fabricate:${id}:${best.t}`;
     if (ctx.s.worldFlags[k] === undefined) executeAction(ctx, id, best.t, 'fabricate_claim');
     return true;
   }
-  declareWar(ctx, id, best.t, best.goal);
+  // insurgents, rebels and the colonial scramble are fought directly; every sovereign state gets a demand first
+  if (B.tier === 'insurgent' || B.flags.rebel || ctx.s.worldFlags[`scramble:${id}:${best.t}`] !== undefined) declareWar(ctx, id, best.t, best.goal);
+  else if (!startPlay(ctx, id, best.t, best.goal)) return false;
   return true;
 }
 
@@ -271,7 +311,16 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
     }
     if (strat.industrialize > 0.5 && ctx.s.diplomacy.treaties.some((x) => x.type === 'customs_union' && x.leader === id) && T.primaryCulture === st.primaryCulture && !ctx.s.diplomacy.treaties.some((x) => x.type === 'customs_union' && x.members.includes(t)))
       opts.push({ action: 'customs_union', to: t, score: 20 });
-    if (st.tier === 'great_power' && T.tier === 'minor' && !T.sphereOf && ctx.neighbors(id).includes(t) && rel > 30) opts.push({ action: 'sphere', to: t, score: 10 });
+    // spheres (docs/11 § 7): missions where influence is contested or growing, the offer once it is enough
+    if (st.tier === 'great_power' && T.tier !== 'great_power' && !T.overlord && T.sphereOf !== id && hasInterestIn(ctx, id, t)) {
+      const inf = influenceOf(ctx, id, t);
+      const b = ctx.bal.spheres;
+      if (inf >= b.sphereInfluence && !T.sphereOf) opts.push({ action: 'sphere', to: t, score: 18 + (aligned ? 6 : 0) });
+      else if (st.treasury > st.income * 6 && inf >= 15 && rel > -10) {
+        const rivalHere = Object.entries(T.influence ?? {}).some(([g, v]) => g !== id && strat.contain.includes(g) && v > 20);
+        opts.push({ action: 'mission', to: t, score: 8 + inf / 6 + (rivalHere ? 8 : 0) + (ctx.neighbors(id).includes(t) ? 3 : 0) });
+      }
+    }
   }
   // peaceful expansion: buy a province its ambition names, when the treasury allows (Savoy-Nice, the Ionian Islands)
   if (st.treasury > st.income * 12) {
@@ -308,7 +357,7 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
     if (pick.action === 'insult') ctx.out.interrupts.push(`${st.name} insulta ${ctx.stateName(pick.to)}`);
     return;
   }
-  const unilateral = ['improve_relations', 'insult', 'subsidy', 'support_movement'].includes(pick.action);
+  const unilateral = ['improve_relations', 'insult', 'subsidy', 'support_movement', 'mission'].includes(pick.action);
   if (unilateral) {
     executeAction(ctx, id, pick.to, pick.action, pick.params);
     return;

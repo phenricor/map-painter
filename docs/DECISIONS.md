@@ -438,3 +438,39 @@ A2–A4 da Europa seguem OK, com médias dentro de cerca de ±5% (os congressos 
 
 O tempo de GPU não dá para medir aqui (por software, o quadro custa cerca de 42 ms). Num celular com GPU são poucos milissegundos para cerca de 185 mil triângulos.
 **Consequências:** `apps/web/src/lib/mapgl.ts`, `components/MapGL.tsx` (`MapAny`), `Game.tsx`, `styles.css`, `e2e/map-gl.mjs`. O pipeline do mapa ganhou a etapa 4 (`pnpm map:build`). Nível de detalhe e carga por região entram na W5, quando houver mapa mundial.
+
+## 2026-10-08 — W3: esferas, interesses e jogada diplomática (`11-world-map` §§ 5 e 7)
+**Contexto:** guardrails "algo mais Vitória 3" — a IA não deve guerrear a esmo; esferas devem proteger de verdade.
+**Decisão:**
+1. **Regiões** em `packages/content/regions.json`: 16 no mapa (por país moderno da geometria, com corte por latitude e longitude onde preciso: o Cáucaso russo) e 9 do Exterior. Cada província ganha `region` ao carregar o conteúdo. Até a W5 o mundo tem 25 regiões, não 30.
+2. **Interesse** = regiões onde o Estado tem terra + vizinhas por terra + declaradas (cota por nível; 5 de prestígio; valem no janeiro seguinte ao fim dos 6 meses). A IA declara as suas em janeiro, guiada pelos alvos da ambição e pela estratégia.
+3. **[INVARIANTE] W-A2** aplicado em dois pontos: `considerWar` ignora alvos fora das regiões de interesse, e `desiredTerms` não pede províncias fora delas. Cessões fora do interesse contam em `stats.outOfInterestConquests` e dão infâmia em dobro (vale para o jogador).
+4. **Jogada diplomática** (`systems/plays.ts`) antes de toda guerra ofensiva da IA contra Estado soberano. Insurgentes, rebeldes e a partilha colonial (`scramble`) seguem com declaração direta. Protetor e potências interessadas reagem no ato (eventos para o jogador). No prazo:
+   - o agressor recua se a razão de forças < 0,95;
+   - o alvo cede se > 2,3;
+   - com mediação, acordo parcial (indenização) se < 1,8;
+   - senão, guerra com os lados formados.
+   - Após uma jogada como agressor, 24 meses sem outra.
+5. **Jogador:** "Exigir" (`play.start`) é a ação principal. "Atacar sem aviso" (`war.declare`) custa +5 de infâmia contra Estado soberano, e mais a infâmia de guerra sem motivo se o alvo estiver fora das regiões de interesse.
+6. **Dissuasão:** o protetor soma `poder × 1,0 × (0,4 + 0,6 × credibilidade/100)` à coalizão defensiva. Com 0,9 × credibilidade pura, a esfera mal mudava a conta onde o protetor já era "potência interessada".
+7. **Escada:** uma grande potência que não quer terra de um Estado menor tenta primeiro a esfera (se a influência basta e o alvo aceita), depois missão diplomática, e só então a exigência. Atacar o protegido de outra potência tem custo extra de 15 na pontuação da IA.
+8. **Esferas de 1840:**
+   - Módena e Parma na esfera austríaca; Portugal na britânica.
+   - Influência inicial onde a história pede: Grécia disputada pelas três potências protetoras; Moldávia e Valáquia com a Rússia; Pérsia entre Rússia e Reino Unido.
+9. **Dependências:**
+   - O tributo segue o nível de autonomia: protetorado 10%, como antes; domínio 0%, que é o padrão de uniões pessoais.
+   - Satisfação < 25 leva a pedido de independência; < 10 com recusa, a guerra de independência.
+10. **As linhas vermelhas (`03 § 6.5`) continuam como estão.** A jogada substitui o ultimato só para a IA que decide guerrear. Fundir os dois fica para depois.
+
+**Calibração** (20 execuções, `reports/latest.md`):
+- Jogadas: 66% terminam sem guerra (W-A4).
+- Protegidos sofrem 0,35 exigências por 100 Estados-ano, contra 3,10 dos livres (W-A8).
+- Nenhuma conquista fora do interesse (W-A2).
+- Guerras por partida caem de ~119 para ~58, como pretendido, com A2–A4 OK. Os congressos ficam iguais (6,2 contra 6,8).
+- Mundo sintético em 34 ms/turno (`pnpm bench:world`).
+
+**Consequências:**
+- Motor: `systems/regions.ts`, `spheres.ts`, `plays.ts`, `ai.ts`, `diplomacy.ts`, `war.ts`, `economy.ts`, `hooks.ts`, `tick.ts`, `views.ts`, `briefing.ts`.
+- Conteúdo e tipos: `regions.json`, `states/*.json`, `shared` (tipos e ações).
+- Interface: modos de mapa Esferas e Interesses; quadros de exigências, interesses e dependências; influência no painel do Estado.
+- Testes: `test/spheres.test.ts`, `e2e/spheres.mjs`.

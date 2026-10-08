@@ -46,5 +46,8 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "Vassalo nominal do sultão; o bei moderniza o exército e flerta com a França."
+  "notes": "Vassalo nominal do sultão; o bei moderniza o exército e flerta com a França.",
+  "influence": {
+    "FRA": 20
+  }
 }

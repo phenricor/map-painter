@@ -52,5 +52,9 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "Ducado reacionário, satélite da Áustria; memória de Ciro Menotti."
+  "notes": "Ducado reacionário, satélite da Áustria; memória de Ciro Menotti.",
+  "sphereOf": "AUS",
+  "influence": {
+    "AUS": 75
+  }
 }

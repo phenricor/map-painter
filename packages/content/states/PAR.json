@@ -52,5 +52,9 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "Maria Luísa governa vitaliciamente; Parma passa aos Bourbons de Lucca após sua morte."
+  "notes": "Maria Luísa governa vitaliciamente; Parma passa aos Bourbons de Lucca após sua morte.",
+  "sphereOf": "AUS",
+  "influence": {
+    "AUS": 70
+  }
 }

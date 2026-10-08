@@ -71,5 +71,9 @@
   "colonies": [],
   "debtMonths": 4,
   "playable": true,
-  "notes": "Neutralidade perpétua garantida pelo Tratado de Londres (1839); indústria do carvão e do ferro da Valônia."
+  "notes": "Neutralidade perpétua garantida pelo Tratado de Londres (1839); indústria do carvão e do ferro da Valônia.",
+  "influence": {
+    "FRA": 35,
+    "GBR": 35
+  }
 }

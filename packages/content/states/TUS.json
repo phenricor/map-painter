@@ -64,5 +64,8 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "O mais brando dos Estados italianos; refúgio de exilados intelectuais."
+  "notes": "O mais brando dos Estados italianos; refúgio de exilados intelectuais.",
+  "influence": {
+    "AUS": 55
+  }
 }

@@ -18,6 +18,10 @@ import { currentEraName, maxIndustryFor } from './systems/tech';
 import { expectedProgress, directorBudget } from './director/budget';
 import { conditionGuide } from './systems/guide';
 
+import { interestQuota, interestsOf, regionName, regionOf, regionsHeld } from './systems/regions';
+import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereCapacity, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
+import { openPlays, sidePower } from './systems/plays';
+
 export interface MapData {
   turn: number;
   owner: Record<string, string>;
@@ -32,7 +36,11 @@ export interface MapData {
   railLevel: number;
   cultureShare: Record<string, number>;
   religionShare: Record<string, number>;
-  states: Record<string, { name: string; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean }>;
+  states: Record<string, { name: string; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean }>;
+  /** strategic region of each province, and the player's interests (docs/11 § 5.1) */
+  region: Record<string, string>;
+  interests: string[];
+  pendingInterests: string[];
   warFronts: { a: string; b: string }[];
   ambitionTargets: string[];
   antagonists: string[];
@@ -42,7 +50,7 @@ export interface MapData {
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player, region: {}, interests: [], pendingInterests: [] };
   for (const pid of sortedIds(s.provinces)) {
     const p = s.provinces[pid];
     md.owner[pid] = p.owner;
@@ -55,6 +63,11 @@ export function mapData(s: GameState): MapData {
     if (ctx.railNet(p.owner).has(pid)) md.railNet[pid] = 1;
     md.cultureShare[pid] = Math.round((p.cultures[p.culture] ?? 1) * 100) / 100;
     md.religionShare[pid] = Math.round((p.religions[p.religion] ?? 1) * 100) / 100;
+    md.region[pid] = regionOf(ctx, pid);
+  }
+  if (s.states[player]) {
+    md.interests = [...interestsOf(ctx, player)].sort();
+    md.pendingInterests = (s.states[player].pendingInterests ?? []).map((p) => p.region);
   }
   const allies = new Set(ctx.allies(player));
   const rivals = new Set(s.states[player]?.strategy?.contain ?? []);
@@ -71,6 +84,12 @@ export function mapData(s: GameState): MapData {
       atWarWithPlayer: ctx.atWarWith(player, id),
       ally: allies.has(id),
       rival: rivals.has(id) || (s.states[id]?.strategy?.contain.includes(player) ?? false),
+      sphereOf: st.sphereOf,
+      /** a power with a sphere or dependencies: drawn in its own colour in the Spheres mode */
+      lead: st.tier === 'great_power' || st.vassals.some((v) => ctx.exists(v)) || undefined,
+      autonomy: st.overlord ? autonomyOf(ctx, id) : undefined,
+      // two powers with strong influence (docs/11 § 7.6: stripes)
+      contested: Object.values(st.influence ?? {}).filter((v) => v > ctx.bal.spheres.sphereRival).length >= 2 || undefined,
     };
   }
   for (const wid of sortedIds(s.wars)) for (const f of s.wars[wid].fronts) {
@@ -325,6 +344,91 @@ export function stateView(s: GameState, id: StateId) {
     canAudience: isPlayer ? undefined : audienceAvailable(ctx, id),
     interlocutors: isPlayer ? [] : interlocutors(ctx, id).map((c) => ({ id: c, name: s.characters[c]?.name, role: s.characters[c]?.role })),
     casusBelli: s.diplomacy.casusBelli.filter((c) => c.from === player && c.to === id).map((c) => ({ type: c.type, expires: formatDatePt(c.expires) })),
+    sphere: sphereInfo(ctx, id),
+  };
+}
+
+/** Sphere, influence, dependency and interests of a state (docs/11 §§ 5.1, 7) */
+function sphereInfo(ctx: Ctx, id: StateId) {
+  const s = ctx.s;
+  const st = s.states[id];
+  const player = s.meta.playerState;
+  const gp = st.tier === 'great_power';
+  const playerGp = s.states[player]?.tier === 'great_power';
+  const ref = (x: StateId) => ({ id: x, name: s.states[x]?.name ?? x, color: s.states[x]?.color ?? '#888' });
+  const held = regionsHeld(ctx, id);
+  return {
+    of: st.sphereOf && ctx.exists(st.sphereOf) ? { ...ref(st.sphereOf), credibility: Math.round(credibilityOf(ctx, st.sphereOf)) } : undefined,
+    influence: Object.entries(st.influence ?? {})
+      .filter(([g]) => ctx.exists(g))
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .map(([g, v]) => ({ ...ref(g), value: Math.round(v) })),
+    autonomy: st.overlord ? AUTONOMY_PT[autonomyOf(ctx, id)] : undefined,
+    autonomyId: st.overlord ? autonomyOf(ctx, id) : undefined,
+    satisfaction: st.overlord ? Math.round(st.satisfaction ?? 60) : undefined,
+    tribute: st.overlord ? Math.round(tributeShare(ctx, id) * 100) : undefined,
+    dependencies: st.vassals.filter((v) => ctx.exists(v)).map((v) => ({ ...ref(v), autonomy: AUTONOMY_PT[autonomyOf(ctx, v)], autonomyId: autonomyOf(ctx, v), satisfaction: Math.round(s.states[v].satisfaction ?? 60) })),
+    credibility: gp ? Math.round(credibilityOf(ctx, id)) : undefined,
+    capacity: gp ? sphereCapacity(ctx, id) : undefined,
+    load: gp ? sphereLoad(ctx, id) : undefined,
+    members: gp ? sphereMembers(ctx, id).map(ref) : [],
+    /** for the player (a great power) looking at this state */
+    playerInfluence: playerGp && id !== player ? Math.round(influenceOf(ctx, player, id)) : undefined,
+    playerBlock: playerGp && id !== player ? sphereBlock(ctx, player, id) : undefined,
+    interests: [...interestsOf(ctx, id)].sort().map((r) => ({ id: r, name: regionName(ctx, r), held: held.has(r), declared: st.interests?.includes(r) ?? false })),
+    pendingInterests: (st.pendingInterests ?? []).map((p) => ({ id: p.region, name: regionName(ctx, p.region), months: Math.max(0, p.turn - ctx.turn) })),
+    quota: interestQuota(ctx, id),
+    used: (st.interests?.length ?? 0) + (st.pendingInterests?.length ?? 0),
+  };
+}
+
+const PLAY_STATUS_PT: Record<string, string> = { open: 'em curso', backed_down: 'o agressor recuou', conceded: 'o alvo cedeu', compromise: 'acordo mediado', war: 'virou guerra' };
+const PROTECTOR_PT: Record<string, string> = { pending: 'decidindo', intervene: 'vai intervir', mediate: 'media', support: 'manda apoio', abandon: 'abandonou' };
+
+/** Diplomatic plays (docs/11 § 5.3): open ones and those resolved in the last two years */
+export function playsView(s: GameState) {
+  const ctx = new Ctx(s);
+  const player = s.meta.playerState;
+  const name = (x: StateId) => s.states[x]?.name ?? x;
+  return (s.diplomacy.plays ?? [])
+    .filter((p) => p.status === 'open' || s.meta.turn - p.deadlineTurn < 24)
+    .map((p) => {
+      const mine = p.by === player || p.target === player || p.att.includes(player) || p.def.includes(player) || p.protector?.id === player;
+      const odds = p.status === 'open' && ctx.exists(p.by) && ctx.exists(p.target) ? sidePower(ctx, p) : undefined;
+      return {
+        id: p.id,
+        by: p.by,
+        byName: name(p.by),
+        target: p.target,
+        targetName: name(p.target),
+        demand: p.demand,
+        open: p.status === 'open',
+        status: PLAY_STATUS_PT[p.status] ?? p.status,
+        monthsLeft: Math.max(0, p.deadlineTurn - s.meta.turn),
+        att: p.att.map(name),
+        def: p.def.map(name),
+        protector: p.protector ? { name: name(p.protector.id), choice: PROTECTOR_PT[p.protector.choice] ?? p.protector.choice } : undefined,
+        ratio: odds ? Math.round(odds.ratio * 100) / 100 : undefined,
+        mine,
+        canWithdraw: p.status === 'open' && p.by === player,
+        warId: p.warId,
+      };
+    })
+    .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.mine) - Number(a.mine) || (a.id < b.id ? 1 : -1));
+}
+
+/** Regions the player can declare interest in (docs/11 § 5.1) */
+export function interestOptions(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const mine = interestsOf(ctx, me);
+  const pending = new Set((s.states[me]?.pendingInterests ?? []).map((p) => p.region));
+  return {
+    quota: interestQuota(ctx, me),
+    used: (s.states[me]?.interests?.length ?? 0) + pending.size,
+    cost: ctx.bal.spheres.interestPrestige,
+    months: ctx.bal.spheres.interestMatureMonths,
+    regions: ctx.content.regions.map((r) => ({ id: r.id, name: r.name, exterior: !!r.exterior, has: mine.has(r.id), declared: s.states[me]?.interests?.includes(r.id) ?? false, pending: pending.has(r.id) })),
   };
 }
 
@@ -332,7 +436,7 @@ function roleOrder(r: string): number {
   return ['ruler', 'heir', 'head_of_government', 'foreign_minister', 'minister', 'general', 'admiral', 'diplomat', 'pretender', 'agitator', 'cleric', 'industrialist', 'none'].indexOf(r);
 }
 
-const DIPLO_ACTIONS: DiploActionKind[] = ['improve_relations', 'alliance', 'defensive_pact', 'non_aggression', 'guarantee', 'military_access', 'customs_union', 'dynastic_marriage', 'sphere', 'subsidy', 'insult', 'fabricate_claim', 'support_movement'];
+const DIPLO_ACTIONS: DiploActionKind[] = ['improve_relations', 'alliance', 'defensive_pact', 'non_aggression', 'guarantee', 'military_access', 'customs_union', 'dynastic_marriage', 'mission', 'sphere', 'subsidy', 'insult', 'fabricate_claim', 'support_movement'];
 export const DIPLO_ACTION_PT: Record<string, string> = {
   improve_relations: 'Melhorar relações',
   alliance: 'Propor aliança',
@@ -343,6 +447,7 @@ export const DIPLO_ACTION_PT: Record<string, string> = {
   customs_union: 'União aduaneira',
   dynastic_marriage: 'Casamento dinástico',
   sphere: 'Esfera de influência',
+  mission: 'Missão diplomática',
   subsidy: 'Oferecer subsídio',
   insult: 'Insultar',
   fabricate_claim: 'Forjar reivindicação',
@@ -457,10 +562,11 @@ export function progressionView(s: GameState) {
 export function diplomacyOptions(s: GameState, target: StateId) {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const actions = [...DIPLO_ACTIONS];
+  // spheres are a great power's business (docs/11 § 7)
+  const actions = DIPLO_ACTIONS.filter((a) => (a !== 'mission' && a !== 'sphere') || s.states[player]?.tier === 'great_power');
   if (s.states[player]?.overlord === target) actions.push('request_independence');
   return actions.map((a) => {
-    const unilateral = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement'].includes(a);
+    const unilateral = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement', 'mission'].includes(a);
     const acc = unilateral ? undefined : acceptance(ctx, player, target, a);
     const blocked = unilateral && a !== 'support_movement' ? diploBlocked(ctx, player, target, a) : null;
     return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined, reason: acc?.impossible ? acc.reason : blocked ?? undefined };

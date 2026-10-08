@@ -13,6 +13,7 @@ export type FrontV = WarV['fronts'][number];
 export type CongressV = ReturnType<typeof E.congressesView>[number];
 export type DiploRowV = ReturnType<typeof E.diplomacyOverview>[number];
 export type DiploOptionV = ReturnType<typeof E.diplomacyOptions>[number];
+export type PlayV = ReturnType<typeof E.playsView>[number];
 export type ChronicleV = ReturnType<typeof E.chronicleView>[number];
 export type ColoniesV = ReturnType<typeof E.coloniesView>;
 export type OpportunitiesV = ReturnType<typeof E.opportunitiesView>;
@@ -21,7 +22,7 @@ export type AdvanceResult = E.AdvanceResult;
 export type TickerItem = E.TickerItem;
 export type ActionResult = E.ActionResult;
 
-export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail';
+export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail' | 'spheres' | 'interests';
 export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'political', label: 'Político', key: '1' },
   { id: 'culture', label: 'Cultura', key: '2' },
@@ -31,6 +32,8 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'diplomatic', label: 'Diplomático', key: '6' },
   { id: 'ambition', label: 'Ambição', key: '7' },
   { id: 'rail', label: 'Ferrovias', key: '8' },
+  { id: 'spheres', label: 'Esferas', key: '9' },
+  { id: 'interests', label: 'Interesses', key: '0' },
 ];
 
 export type StateTab = 'overview' | 'rise' | 'government' | 'movements' | 'economy' | 'military' | 'diplomacy' | 'characters' | 'colonies' | 'nations';

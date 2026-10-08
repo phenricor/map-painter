@@ -1,0 +1,258 @@
+// Spheres of influence as protectorates, and dependencies with autonomy levels (docs/11 § 7).
+// Great powers gain influence over the states in their horizon and regions of interest; with enough influence and no
+// strong rival, a state can enter the sphere. A sphere deters attackers (the protector's power, weighted by its
+// credibility, counts on the defending side) and the protector decides, play by play, whether to intervene.
+import type { AutonomyLevel, StateId } from '@mp/shared';
+import { sortedIds } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { hasInterestIn } from './regions';
+import { pushSystemEvent } from './events';
+import { acceptance, executeAction } from './diplomacy';
+import { declareWar } from './war';
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+export function influenceOf(ctx: Ctx, gp: StateId, target: StateId): number {
+  return ctx.s.states[target]?.influence?.[gp] ?? 0;
+}
+
+export function credibilityOf(ctx: Ctx, gp: StateId): number {
+  return ctx.s.states[gp]?.credibility ?? ctx.bal.spheres.credibilityBase;
+}
+
+/** how many provinces of protected states a great power can shield (docs/11 § 7.1) */
+export function sphereCapacity(ctx: Ctx, gp: StateId): number {
+  const st = ctx.s.states[gp];
+  if (!st) return 0;
+  const b = ctx.bal.spheres;
+  return Math.floor(st.prestige / b.capacityPrestigeDiv + st.navy.ships / b.capacityShipsDiv);
+}
+
+export function sphereMembers(ctx: Ctx, gp: StateId): StateId[] {
+  return ctx.liveStates().filter((x) => ctx.s.states[x].sphereOf === gp);
+}
+
+export function sphereLoad(ctx: Ctx, gp: StateId): number {
+  return sphereMembers(ctx, gp).reduce((t, x) => t + ctx.provincesOf(x).length, 0);
+}
+
+/** why `gp` cannot take `target` into its sphere now, or null */
+export function sphereBlock(ctx: Ctx, gp: StateId, target: StateId): string | null {
+  const G = ctx.s.states[gp];
+  const T = ctx.s.states[target];
+  if (!G || !T) return 'Estado inexistente.';
+  if (G.tier !== 'great_power') return 'Só uma grande potência tem esfera de influência.';
+  if (T.tier === 'great_power') return 'Uma grande potência não entra na esfera de outra.';
+  if (T.overlord) return `${T.name} já é dependência de ${ctx.stateName(T.overlord)}.`;
+  if (T.sphereOf === gp) return `${T.name} já está na sua esfera.`;
+  const b = ctx.bal.spheres;
+  const inf = influenceOf(ctx, gp, target);
+  if (inf < b.sphereInfluence) return `Influência insuficiente (${Math.round(inf)} de ${b.sphereInfluence}).`;
+  for (const [g, v] of Object.entries(T.influence ?? {}).sort()) {
+    if (g !== gp && v > b.sphereRival && ctx.exists(g)) return `${ctx.stateName(g)} também tem influência forte (${Math.round(v)}).`;
+  }
+  const size = ctx.provincesOf(target).length;
+  if (sphereLoad(ctx, gp) + size > sphereCapacity(ctx, gp)) return `Esfera no limite (capacidade ${sphereCapacity(ctx, gp)} províncias).`;
+  return null;
+}
+
+/** enter the sphere (the treaty `sphere` is kept for the UI and the old saves) */
+export function enterSphere(ctx: Ctx, gp: StateId, target: StateId): void {
+  const T = ctx.s.states[target];
+  if (!T) return;
+  if (T.sphereOf && T.sphereOf !== gp) leaveSphere(ctx, target, 'switch');
+  T.sphereOf = gp;
+  if (!ctx.hasTreaty(gp, target, 'sphere')) {
+    ctx.s.diplomacy.treaties.push({ id: ctx.uid('tr'), type: 'sphere', members: [gp, target], started: { ...ctx.date } });
+    ctx.treatiesChanged();
+  }
+  ctx.addRelation(gp, target, 10);
+  ctx.chronicle('treaty', [gp, target], `${T.name} entra na esfera de influência de ${ctx.stateName(gp)}.`, {}, 2);
+}
+
+export function leaveSphere(ctx: Ctx, target: StateId, why: 'unhappy' | 'abandoned' | 'switch' | 'war'): void {
+  const T = ctx.s.states[target];
+  const gp = T?.sphereOf;
+  if (!T || !gp) return;
+  T.sphereOf = undefined;
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.type === 'sphere' && t.members.includes(gp) && t.members.includes(target)));
+  ctx.treatiesChanged();
+  if (why === 'unhappy') {
+    ctx.addRelation(gp, target, -20);
+    ctx.chronicle('treaty', [gp, target], `${T.name} deixa a esfera de influência de ${ctx.stateName(gp)}.`, {}, 2);
+  } else if (why === 'abandoned') ctx.chronicle('treaty', [gp, target], `Abandonado por ${ctx.stateName(gp)}, ${T.name} sai da sua esfera.`, {}, 2);
+}
+
+/** deterrence: the protector's power that counts on the protected state's side (docs/11 § 7.3) */
+export function protectorShield(ctx: Ctx, target: StateId, attacker: StateId, power: (id: StateId) => number): number {
+  const T = ctx.s.states[target];
+  const g = T?.sphereOf;
+  if (!g || g === attacker || !ctx.exists(g) || ctx.allies(g).includes(attacker)) return 0;
+  // full credibility counts the whole protector; a protector nobody believes still counts for something
+  return power(g) * ctx.bal.spheres.deterrence * (0.4 + 0.6 * (credibilityOf(ctx, g) / 100));
+}
+
+/** a diplomatic mission: treasury for influence (docs/11 § 7.1) */
+export function mission(ctx: Ctx, gp: StateId, target: StateId): string {
+  const G = ctx.s.states[gp];
+  const T = ctx.s.states[target];
+  const b = ctx.bal.spheres;
+  const cost = Math.max(5, Math.round(G.income * b.missionCost * 10) / 10);
+  G.treasury -= cost;
+  const inf = (T.influence ??= {});
+  inf[gp] = clamp((inf[gp] ?? 0) + b.missionGain, 0, 100);
+  ctx.addRelation(gp, target, 3);
+  return `Missão diplomática em ${T.name}: influência ${Math.round(inf[gp])} (custou ${cost}).`;
+}
+
+// ------------------------------------------------------------------ dependencies (docs/11 § 7.7)
+export const AUTONOMY_PT: Record<AutonomyLevel, string> = {
+  dominion: 'domínio',
+  company: 'companhia',
+  protected: 'principado protegido',
+  protectorate: 'protetorado',
+  vassal: 'vassalo',
+};
+
+export function autonomyOf(ctx: Ctx, subject: StateId): AutonomyLevel {
+  const st = ctx.s.states[subject];
+  if (st?.autonomy) return st.autonomy;
+  if (st?.overlord && ctx.hasTreaty(st.overlord, subject, 'personal_union')) return 'dominion';
+  return 'protectorate';
+}
+
+/** tribute share of the subject's income paid to the overlord */
+export function tributeShare(ctx: Ctx, subject: StateId): number {
+  return ctx.bal.spheres.tributeByAutonomy[autonomyOf(ctx, subject)];
+}
+
+const ORDER: AutonomyLevel[] = ['vassal', 'protectorate', 'protected', 'company', 'dominion'];
+
+export function setAutonomy(ctx: Ctx, overlord: StateId, subject: StateId, level: AutonomyLevel): string | null {
+  const S = ctx.s.states[subject];
+  if (!S || S.overlord !== overlord) return 'Não é uma dependência sua.';
+  const cur = autonomyOf(ctx, subject);
+  if (cur === level) return 'Já tem esse nível de autonomia.';
+  const up = ORDER.indexOf(level) > ORDER.indexOf(cur);
+  if (level === 'company' && cur !== 'company') return 'Uma companhia comercial não se cria por decreto.';
+  if (cur === 'company' && level !== 'dominion' && level !== 'protectorate') return 'A companhia só pode virar protetorado ou ganhar autogoverno.';
+  S.autonomy = level;
+  S.satisfaction = clamp((S.satisfaction ?? 60) + (up ? 15 : -20), 0, 100);
+  if (!up) {
+    // the other dependencies of the same overlord fear they are next
+    for (const v of ctx.s.states[overlord].vassals) {
+      if (v === subject) continue;
+      const V = ctx.s.states[v];
+      if (V) V.satisfaction = clamp((V.satisfaction ?? 60) - 6, 0, 100);
+    }
+  }
+  ctx.chronicle('treaty', [overlord, subject], `${S.name} passa a ${AUTONOMY_PT[level]} de ${ctx.stateName(overlord)}.`, { autonomy: level }, 2);
+  return null;
+}
+
+// ------------------------------------------------------------------ monthly
+export function spheresMonthly(ctx: Ctx): void {
+  const b = ctx.bal.spheres;
+  const live = ctx.liveStates();
+  const gps = live.filter((g) => ctx.s.states[g].tier === 'great_power' && !ctx.s.states[g].flags.rebel);
+  // influence: gain from relations, treaties, trade and navy; decay toward zero
+  for (const t of live) {
+    const T = ctx.s.states[t];
+    if (T.tier === 'great_power' || T.tier === 'insurgent' || T.flags.rebel) {
+      if (T.influence) delete T.influence;
+      continue;
+    }
+    const inf = (T.influence ??= {});
+    for (const g of sortedIds(inf)) if (!gps.includes(g)) delete inf[g];
+    const myZones = ctx.seaZonesOf(t);
+    for (const g of gps) {
+      const contact = ctx.horizon(g).includes(t);
+      let gain = 0;
+      if (contact && hasInterestIn(ctx, g, t) && !ctx.atWarWith(g, t)) {
+        gain += (Math.max(0, ctx.relation(g, t)) / 50) * b.influenceFromRelations;
+        if (ctx.hasTreaty(g, t, 'alliance') || ctx.hasTreaty(g, t, 'guarantee') || ctx.hasTreaty(g, t, 'defensive_pact') || ctx.hasTreaty(g, t, 'customs_union')) gain += b.influenceFromTreaty;
+        gain += (T.contracts ?? []).filter((c) => c.investorState === g).length * b.influenceFromContract;
+        const G = ctx.s.states[g];
+        if (G.navy.ships >= 20 && [...ctx.seaZonesOf(g)].some((z) => myZones.has(z))) gain += b.influenceFromNavy;
+        if (T.sphereOf === g) gain += 0.3;
+      }
+      const v = (inf[g] ?? 0) * (1 - b.influenceDecay) + gain;
+      if (v < 0.5) delete inf[g];
+      else inf[g] = Math.round(clamp(v, 0, 100) * 10) / 10;
+    }
+    // exposure counters for W-A8 (minors and secondaries, in or out of a sphere)
+    const stats = ctx.s.stats;
+    if (T.sphereOf) stats.monthsProtected = (stats.monthsProtected ?? 0) + 1;
+    else if (!T.overlord) stats.monthsFree = (stats.monthsFree ?? 0) + 1;
+  }
+  // dependencies: satisfaction drifts toward a target set by autonomy, culture, prosperity and the overlord's conduct
+  for (const t of live) {
+    const T = ctx.s.states[t];
+    if (!T.overlord || !ctx.exists(T.overlord)) continue;
+    const O = ctx.s.states[T.overlord];
+    const level = autonomyOf(ctx, t);
+    let target = b.satisfactionBase[level];
+    if (O.primaryCulture === T.primaryCulture) target += 10;
+    if (O.stateReligion === T.stateReligion) target += 5;
+    target += clamp(T.stability / 5, -10, 10);
+    target += clamp(ctx.relation(t, T.overlord) / 10, -10, 10);
+    const lapse = O.flags.lapse_annexed as number | undefined;
+    if (lapse !== undefined && ctx.turn - lapse < 60) target -= 20;
+    const cur = T.satisfaction ?? target;
+    T.satisfaction = Math.round(clamp(cur + Math.sign(target - cur) * Math.min(1, Math.abs(target - cur)), 0, 100) * 10) / 10;
+  }
+  if (ctx.date.month !== 1) return;
+  // yearly: credibility drifts back; unhappy protected states may leave
+  for (const g of gps) {
+    const G = ctx.s.states[g];
+    const c = credibilityOf(ctx, g);
+    G.credibility = Math.round((c + Math.sign(b.credibilityBase - c) * Math.min(2, Math.abs(b.credibilityBase - c))) * 10) / 10;
+  }
+  const rng = ctx.rng('spheres');
+  for (const t of live) {
+    const T = ctx.s.states[t];
+    const g = T.sphereOf;
+    if (!g) continue;
+    if (!ctx.exists(g) || ctx.s.states[g].tier !== 'great_power') {
+      leaveSphere(ctx, t, 'abandoned');
+      continue;
+    }
+    const mine = influenceOf(ctx, g, t);
+    const rival = Math.max(0, ...Object.entries(T.influence ?? {}).filter(([x]) => x !== g).map(([, v]) => v));
+    const unhappy = mine < 30 || rival > mine + 20 || credibilityOf(ctx, g) < 30;
+    if (unhappy && !ctx.isPlayer(t) && rng.chance(b.leaveChance)) {
+      leaveSphere(ctx, t, 'unhappy');
+      if (ctx.isPlayer(g) && !ctx.s.meta.observer)
+        pushSystemEvent(ctx, g, {
+          id: `system.sphere_left.${t}`,
+          kind: 'news',
+          title: `${T.name} deixa a nossa esfera`,
+          text: `Sem influência bastante em ${T.name}${rival > mine + 20 ? ', e com outra potência mais presente,' : ''} o governo de lá se desliga da nossa proteção.`,
+          image: 'palace',
+          choices: [{ id: 'ok', label: 'Entendido', effects: [], default: true }],
+          anchors: [t],
+          expiresInTurns: 3,
+        });
+    }
+  }
+  // unhappy dependencies ask for independence; very unhappy ones rise
+  for (const t of live) {
+    const T = ctx.s.states[t];
+    if (!T.overlord || ctx.isPlayer(t)) continue;
+    const s = T.satisfaction ?? 60;
+    if (s >= 25) continue;
+    if (!rng.chance(s < 15 ? 0.35 : 0.15)) continue;
+    T.flags.dependency_unrest = ctx.turn;
+    const o = T.overlord;
+    if (ctx.atWar(t) || ctx.atWar(o)) continue;
+    // first a negotiated independence; refused, the most unhappy rise (docs/11 § 7.7)
+    if (ctx.isPlayer(o) && !ctx.s.meta.observer) {
+      if (!ctx.s.diplomacy.incoming.some((m) => m.from === t))
+        ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: t, to: o, action: 'request_independence', turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${T.name}, insatisfeito com a sua condição de ${AUTONOMY_PT[autonomyOf(ctx, t)]}, pede a independência.`, params: {} });
+      continue;
+    }
+    const acc = acceptance(ctx, t, o, 'request_independence');
+    if (acc.S >= acc.T) executeAction(ctx, t, o, 'request_independence');
+    else if (s < 10) declareWar(ctx, t, o, { kind: 'independence', by: t, target: o });
+  }
+}

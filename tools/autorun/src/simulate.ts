@@ -48,6 +48,15 @@ export interface RunResult {
   ambitionAchieved?: boolean;
   ambitionAchievedYear?: number;
   chronicleSample: string[];
+  /** docs/11 § 12: plays and spheres */
+  plays: number;
+  playsPeaceful: number;
+  attacksOnProtected: number;
+  attacksOnFree: number;
+  monthsProtected: number;
+  monthsFree: number;
+  outOfInterestConquests: number;
+  sphereMembers: number;
 }
 
 function largest(s: GameState): { id: StateId; share: number } {
@@ -133,5 +142,13 @@ export function simulate(opts: RunOptions): RunResult {
     ambitionAchieved: amb ? amb.status === 'achieved' : undefined,
     ambitionAchievedYear,
     chronicleSample: s.chronicle.filter((e) => e.importance >= 3).map((e) => `${e.date.year}: ${e.text}`),
+    plays: s.stats.plays ?? 0,
+    playsPeaceful: s.stats.playsPeaceful ?? 0,
+    attacksOnProtected: s.stats.attacksOnProtected ?? 0,
+    attacksOnFree: s.stats.attacksOnFree ?? 0,
+    monthsProtected: s.stats.monthsProtected ?? 0,
+    monthsFree: s.stats.monthsFree ?? 0,
+    outOfInterestConquests: s.stats.outOfInterestConquests ?? 0,
+    sphereMembers: Object.values(s.states).filter((x) => !x.dead && x.sphereOf).length,
   };
 }

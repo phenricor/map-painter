@@ -475,6 +475,46 @@ export interface State {
   stabilityBreakdown?: Record<string, number>;
   /** player-chosen allocation per front id (0..1) and posture */
   frontOrders?: Record<string, { share: number; posture: FrontPosture }>;
+  // ---- docs/11 §§ 5 and 7: interests, spheres, dependencies
+  /** declared regions of interest (beyond its own and land-adjacent regions) */
+  interests?: string[];
+  /** declarations still maturing: active from `turn` */
+  pendingInterests?: { region: string; turn: number }[];
+  /** influence of each great power over this state, 0..100 */
+  influence?: Record<StateId, number>;
+  /** great power: how much its protection is believed, 0..100 (default 60) */
+  credibility?: number;
+  /** subject of an overlord: how autonomous it is */
+  autonomy?: AutonomyLevel;
+  /** subject: contentment with the overlord, 0..100 */
+  satisfaction?: number;
+  /** infamy counted by strategic region (decays like the global one) */
+  infamyByRegion?: Record<string, number>;
+}
+
+/** docs/11 § 7.7 */
+export type AutonomyLevel = 'dominion' | 'company' | 'protected' | 'protectorate' | 'vassal';
+
+/** Diplomatic play (docs/11 § 5.3): a demand with a deadline before any offensive war between sovereign states. */
+export interface DiploPlay {
+  id: string;
+  by: StateId;
+  target: StateId;
+  goal: WarGoal;
+  /** what is demanded, in words (pt-BR) */
+  demand: string;
+  startTurn: number;
+  deadlineTurn: number;
+  /** backers of each side (the two principals included) */
+  att: StateId[];
+  def: StateId[];
+  /** third parties and protector that already decided (for the player's events) */
+  decided: StateId[];
+  /** protector's choice when the target is in a sphere */
+  protector?: { id: StateId; choice: 'intervene' | 'mediate' | 'support' | 'abandon' | 'pending' };
+  status: 'open' | 'backed_down' | 'conceded' | 'compromise' | 'war';
+  /** the war it became, if any */
+  warId?: WarId;
 }
 
 // ---------------------------------------------------------------------------
@@ -610,6 +650,8 @@ export interface DiplomacyState {
   goodwill?: Record<string, number>;
   /** repeat limits for one-shot gestures, key "action:from:to[:extra]" → turn until which it cannot be repeated */
   cooldowns?: Record<string, number>;
+  /** diplomatic plays, open and recently resolved (docs/11 § 5.3) */
+  plays?: DiploPlay[];
 }
 
 export interface DiploMessage {
@@ -663,7 +705,9 @@ export type DiploActionKind =
   /** negotiated integration: params.level confederation | personal_union | annex; params.terms title | plebiscite */
   | 'integrate'
   /** open agenda: params.package = { asks: { action, params }[] } framed from the player's own words */
-  | 'open_agenda';
+  | 'open_agenda'
+  /** diplomatic mission: spends treasury for influence (docs/11 § 7.1) */
+  | 'mission';
 
 export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
 export interface Front {
@@ -932,6 +976,13 @@ export type PlayerAction =
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   | { type: 'diplo.reply'; messageId: string; accept: boolean }
   | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal }
+  /** docs/11 § 5.3: demand with a deadline; war only if nobody yields */
+  | { type: 'play.start'; target: StateId; goal: WarGoal }
+  | { type: 'play.withdraw'; playId: string }
+  | { type: 'interest.declare'; region: string }
+  | { type: 'interest.withdraw'; region: string }
+  /** change the autonomy of one of the player's dependencies (docs/11 § 7.7) */
+  | { type: 'dependency.autonomy'; subject: StateId; level: AutonomyLevel }
   | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
   | { type: 'war.mobilize'; mobilize: boolean }
   /** mode: 'coalition' (ends the war for everyone; a non-leader needs the side leader's consent) or 'separate' (only the proposer leaves) */
@@ -1076,6 +1127,16 @@ export interface Stats {
   revolutionsByYear: Record<string, StateId[]>;
   /** revolt outbreaks per year (successful or not) — revolutionary waves */
   revoltsByYear?: Record<string, StateId[]>;
+  /** diplomatic plays started and those that ended without war (docs/11 W-A4) */
+  plays?: number;
+  playsPeaceful?: number;
+  /** offensive plays/wars against states in a sphere vs. free minors/secondaries, and the months each kind existed (W-A8) */
+  attacksOnProtected?: number;
+  attacksOnFree?: number;
+  monthsProtected?: number;
+  monthsFree?: number;
+  /** conquests outside the conqueror's regions of interest (W-A2) */
+  outOfInterestConquests?: number;
 }
 
 // ---------------------------------------------------------------------------

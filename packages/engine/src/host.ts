@@ -149,6 +149,12 @@ export class GameHost {
   diplomacyOptions(target: StateId) {
     return V.diplomacyOptions(this.state, target);
   }
+  plays() {
+    return V.playsView(this.state);
+  }
+  interestOptions() {
+    return V.interestOptions(this.state);
+  }
   cessionOptions(target: StateId) {
     return V.cessionOptions(this.state, target);
   }

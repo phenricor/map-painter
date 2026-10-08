@@ -1,5 +1,5 @@
 {
-  "_comment": "Calibrated by tools/autorun (20 runs, seeds 1000-1019, 1840-1914, no player). progression = ascensão sem guerra (2026-10-07). See reports/latest.md and docs/DECISIONS.md.",
+  "_comment": "Calibrated by tools/autorun (20 runs, seeds 1000-1019, 1840-1914, no player). progression = ascensão sem guerra (2026-10-07); plays = jogada diplomática, W3 (2026-10-08). See reports/latest.md and docs/DECISIONS.md.",
   "diplomacy": {
     "truceMonths": 24
   },
@@ -61,5 +61,11 @@
   },
   "opportunities": {
     "aiChanceFactor": 0.25
+  },
+  "plays": {
+    "backDownRatio": 0.95,
+    "yieldRatio": 2.3,
+    "cooldownMonths": 24,
+    "counterweightShare": 0.35
   }
 }

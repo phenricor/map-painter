@@ -69,5 +69,9 @@
   "colonies": [],
   "debtMonths": 6,
   "playable": true,
-  "notes": "Teocracia eletiva: o 'herdeiro' é o próximo conclave. A Romanha é a província mais agitada da Itália."
+  "notes": "Teocracia eletiva: o 'herdeiro' é o próximo conclave. A Romanha é a província mais agitada da Itália.",
+  "influence": {
+    "AUS": 45,
+    "FRA": 30
+  }
 }

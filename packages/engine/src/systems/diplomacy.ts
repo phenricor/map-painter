@@ -10,6 +10,8 @@ import { provinceProduction } from './economy';
 import { assessIntegration, executeIntegration } from './integration';
 import { packageAcceptance, executePackage } from './agenda';
 import { canHold } from './war';
+import { enterSphere, influenceOf, mission, sphereBlock } from './spheres';
+import { hasInterestIn } from './regions';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -90,6 +92,7 @@ export const DIPLO_COOLDOWN: Partial<Record<DiploActionKind, number>> = {
   insult: 12,
   support_movement: 6,
   recognize: 9999,
+  mission: 6,
 };
 function cooldownKey(action: DiploActionKind, from: StateId, to: StateId, params: Record<string, unknown>): string {
   return action === 'support_movement' ? `${action}:${from}:${params.movement ?? to}` : `${action}:${from}:${to}`;
@@ -119,7 +122,21 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
   const treatyOf: Partial<Record<DiploActionKind, TreatyType>> = { alliance: 'alliance', defensive_pact: 'defensive_pact', non_aggression: 'non_aggression', military_access: 'military_access', guarantee: 'guarantee', sphere: 'sphere' };
   const t = treatyOf[action];
   if (t && ctx.hasTreaty(from, to, t)) return `Já existe ${TREATY_PT[t] ?? t} com ${B.name}.`;
-  if (action === 'sphere' && B.sphereOf === from) return `${B.name} já está na sua esfera.`;
+  if (action === 'sphere') {
+    const why = sphereBlock(ctx, from, to);
+    if (why) return why;
+  }
+  if (action === 'mission') {
+    if (ctx.s.states[from]?.tier !== 'great_power') return 'Só uma grande potência disputa influência.';
+    if (B.tier === 'great_power' || B.tier === 'insurgent') return 'Missões só em Estados menores.';
+    if (!hasInterestIn(ctx, from, to)) return `${B.name} fica fora das suas regiões de interesse.`;
+  }
+  // a protected state does not ally with its protector's rivals (docs/11 § 7.3)
+  if (action === 'alliance' || action === 'defensive_pact') {
+    const A = ctx.s.states[from];
+    if (B.sphereOf && ctx.s.states[B.sphereOf]?.strategy?.contain.includes(from)) return `${B.name} está na esfera de ${ctx.stateName(B.sphereOf)}, rival de vocês.`;
+    if (A?.sphereOf && ctx.s.states[A.sphereOf]?.strategy?.contain.includes(to)) return `${ctx.stateName(A.sphereOf)}, que nos protege, não admite essa aliança.`;
+  }
   if (action === 'fabricate_claim') {
     if (ctx.s.worldFlags[`fabricate:${from}:${to}`] !== undefined) return 'Agentes já trabalham nessa reivindicação.';
     if (ctx.s.diplomacy.casusBelli.some((c) => c.from === from && c.to === to && c.type === 'fabricated' && compareDates(c.expires, ctx.date) >= 0)) return 'A reivindicação forjada já está pronta.';
@@ -308,6 +325,10 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     case 'sphere':
       if (A.tier !== 'great_power' || B.tier === 'great_power') no('Esfera de influência: só de uma grande potência sobre quem não é.');
       interest += threat;
+      // influence built up over the years is what makes the offer acceptable (docs/11 § 7.2)
+      parts.influencia = Math.round((influenceOf(ctx, from, to) - 50) / 2);
+      // a weak state with a dangerous neighbour values protection
+      for (const n of ctx.neighbors(to)) if (n !== from && militaryStrength(ctx, n) > sb * 2 && ctx.relation(n, to) < 0) interest += 8;
       {
         // capital from the power's bankers binds the debtor (docs/03 § 2.6)
         const contracts = (B.contracts ?? []).filter((c) => c.investorState === from).length;
@@ -461,9 +482,10 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       ctx.chronicle('treaty', [from, to], `Casamento dinástico une as casas reinantes de ${A.name} e ${B.name}.`, {}, 1);
       return 'O casamento é celebrado.';
     case 'sphere':
-      B.sphereOf = from;
-      addTreaty(ctx, 'sphere', [from, to]);
+      enterSphere(ctx, from, to);
       return `${B.name} entra na esfera de influência de ${A.name}.`;
+    case 'mission':
+      return mission(ctx, from, to);
     case 'improve_relations':
       ctx.addRelation(from, to, 8);
       addGoodwill(ctx, from, to, 5);
@@ -578,7 +600,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
 export function playerDiplomacy(ctx: Ctx, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): { ok: boolean; text: string; acc?: Acceptance } {
   const from = ctx.player;
   if (!ctx.exists(to) || to === from) return { ok: false, text: 'Alvo inválido.' };
-  const unilateral: DiploActionKind[] = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement', 'recognize', 'break_treaty'];
+  const unilateral: DiploActionKind[] = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement', 'recognize', 'break_treaty', 'mission'];
   if (unilateral.includes(action)) {
     const why = diploBlocked(ctx, from, to, action, params);
     if (why) return { ok: false, text: why };

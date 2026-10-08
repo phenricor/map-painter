@@ -142,6 +142,9 @@ export function createInitialState(opts: NewGameOptions): GameState {
       movements: d.movements.map((m) => m.id),
       colonies: [...d.colonies],
       overlord: d.overlord,
+      autonomy: d.autonomy,
+      sphereOf: d.sphereOf,
+      influence: Object.keys(d.influence ?? {}).length ? { ...d.influence } : undefined,
       vassals: [],
       flags: { ...d.flags },
       investments: [],
@@ -243,6 +246,12 @@ export function createInitialState(opts: NewGameOptions): GameState {
     started: { year: 1839, month: 1 },
     expires: t.expires ? parseYearMonth(t.expires) : undefined,
   }));
+  // spheres at the start (docs/11 § 7): the treaty mirrors `sphereOf` for the UI
+  for (const id of sortedIds(states)) {
+    const g = states[id].sphereOf;
+    if (g && states[g] && !treaties.some((t) => t.type === 'sphere' && t.members.includes(g) && t.members.includes(id)))
+      treaties.push({ id: `TR_SPHERE_${g}_${id}`, type: 'sphere', members: [g, id], started: { year: 1839, month: 1 } });
+  }
 
   const state: GameState = {
     meta: {

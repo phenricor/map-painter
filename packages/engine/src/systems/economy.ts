@@ -1,4 +1,5 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { tributeShare } from './spheres';
 import type { Investment, InvestmentKind, Province, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -171,7 +172,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     let tribute = 0;
     for (const v of st.vassals) {
       const vs = ctx.s.states[v];
-      if (vs && ctx.exists(v)) tribute += Math.max(0, vs.income) * b.vassalTribute;
+      if (vs && ctx.exists(v)) tribute += Math.max(0, vs.income) * tributeShare(ctx, v);
     }
     const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(id));
     let mult = 1;
@@ -213,7 +214,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     st.netTrend = round2(st.netTrend === undefined ? net : st.netTrend * 0.8 + net * 0.2);
     st.treasury += net;
     // vassal pays tribute
-    if (st.overlord && ctx.exists(st.overlord)) st.treasury -= Math.max(0, st.income) * b.vassalTribute;
+    if (st.overlord && ctx.exists(st.overlord)) st.treasury -= Math.max(0, st.income) * tributeShare(ctx, id);
     if (st.treasury < 0) {
       // insurgents live off levies and plunder: no credit market
       if (st.tier !== 'insurgent') st.debt += -st.treasury;

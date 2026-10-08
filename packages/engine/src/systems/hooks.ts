@@ -1,4 +1,5 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import { applyProtectorChoice, concedePlay, takeSide } from './plays';
 import type { Choice, GameEvent, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -21,6 +22,17 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
         ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.members.includes(target) && t.members.includes(leader) && (t.type === 'alliance' || t.type === 'defensive_pact')));
         ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa o chamado de ${ctx.stateName(leader)}; a aliança se desfaz.`, {}, 2);
       }
+      return;
+    }
+    // diplomatic plays (docs/11 § 5.3)
+    case 'system.play_protector':
+    case 'system.play_side':
+    case 'system.play_demand': {
+      const play = (ctx.s.diplomacy.plays ?? []).find((p) => p.id === ev.anchors[0] && p.status === 'open');
+      if (!play) return;
+      if (ev.id === 'system.play_protector') applyProtectorChoice(ctx, play, choice.id as 'intervene' | 'mediate' | 'support' | 'abandon');
+      else if (ev.id === 'system.play_side') takeSide(ctx, play, target, choice.id as 'att' | 'def' | 'none');
+      else if (choice.id === 'yield') concedePlay(ctx, play);
       return;
     }
     case 'system.exhaustion_peace': {

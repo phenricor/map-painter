@@ -65,5 +65,9 @@
   "colonies": [],
   "debtMonths": 0,
   "playable": true,
-  "notes": "Principado autônomo sob suserania otomana e proteção russa; Constituição 'turca' de 1838."
+  "notes": "Principado autônomo sob suserania otomana e proteção russa; Constituição 'turca' de 1838.",
+  "influence": {
+    "RUS": 40,
+    "AUS": 25
+  }
 }

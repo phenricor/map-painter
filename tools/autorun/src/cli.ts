@@ -75,6 +75,15 @@ const A3 = results.every((r) => r.maxShare <= 0.45);
 const A4 = results.every((r) => !r.identicalMap) && results.filter((r) => r.changedOwnerShare >= 0.25).length >= Math.ceil(results.length * 0.8);
 // docs/11 § 4.1: the world budget is tighter (the engine runs on phones)
 const A9 = world ? results.every((r) => r.msPerTurnAvg <= 40 && r.msPerTurnMax <= 150 && r.msPerYearMax <= 1500) : results.every((r) => r.msPerTurnMax < 150 && r.msPerYearMax < 3000);
+// docs/11 § 12 (W3): plays mostly end without war; a sphere protects; the AI conquers only inside its interests
+const sum = (f: (r: RunResult) => number) => results.reduce((t, r) => t + f(r), 0);
+const playsTotal = sum((r) => r.plays);
+const peacefulShare = playsTotal ? sum((r) => r.playsPeaceful) / playsTotal : 1;
+const WA4 = peacefulShare >= 0.6;
+const rateProtected = sum((r) => r.attacksOnProtected) / Math.max(1, sum((r) => r.monthsProtected));
+const rateFree = sum((r) => r.attacksOnFree) / Math.max(1, sum((r) => r.monthsFree));
+const WA8 = rateFree > 0 ? rateProtected <= rateFree * 0.5 : true;
+const WA2 = !player && results.every((r) => r.outOfInterestConquests === 0);
 const ambitionRate = player ? results.filter((r) => r.ambitionAchieved).length / results.length : undefined;
 const avg = (f: (r: RunResult) => number) => Math.round((results.reduce((t, r) => t + f(r), 0) / Math.max(1, results.length)) * 10) / 10;
 const date = new Date().toISOString().slice(0, 10);
@@ -89,6 +98,9 @@ const md = [
   `| A3 sem bola de neve (≤45% das províncias) | ${A3 ? 'OK' : 'FALHA'} (máx ${(Math.max(...results.map((r) => r.maxShare)) * 100).toFixed(1)}%) |`,
   `| A4 sem estagnação (mapa muda; ≥25% trocam de dono em ≥80%) | ${A4 ? 'OK' : 'FALHA'} |`,
   `| A9 desempenho (${world ? 'mundo: média ≤40 ms, turno ≤150 ms, ano ≤1,5 s' : 'turno <150 ms, ano <3 s'}) | ${A9 ? 'OK' : 'FALHA'} (média ${avg((r) => r.msPerTurnAvg)} ms, máx turno ${Math.max(...results.map((r) => r.msPerTurnMax))} ms, ano ${Math.max(...results.map((r) => r.msPerYearMax))} ms) |`,
+  `| W-A2 conquistas só em regiões de interesse | ${player ? '— (com jogador)' : WA2 ? 'OK' : 'FALHA'} (${sum((r) => r.outOfInterestConquests)} fora) |`,
+  `| W-A4 ≥60% das jogadas sem guerra | ${WA4 ? 'OK' : 'FALHA'} (${(peacefulShare * 100).toFixed(0)}% de ${playsTotal}) |`,
+  `| W-A8 protegidos sofrem ≥50% menos exigências | ${WA8 ? 'OK' : 'FALHA'} (${(rateProtected * 1200).toFixed(2)} vs ${(rateFree * 1200).toFixed(2)} por 100 Estados-ano; ${avg((r) => r.sphereMembers)} protegidos no fim) |`,
   ambitionRate !== undefined ? `| Ambição do jogador-heurístico atingida | ${(ambitionRate * 100).toFixed(0)}% |` : '',
   '',
   '## Médias',
@@ -112,5 +124,5 @@ const md = [
 mkdirSync(join(root, 'reports'), { recursive: true });
 writeFileSync(join(root, 'reports', `autorun-${date}${label ? '-' + label : ''}.json`), JSON.stringify({ args, results }, null, 1));
 writeFileSync(join(root, 'reports', label ? `latest-${label}.md` : 'latest.md'), md + '\n');
-console.log(md.split('\n').slice(0, 16).join('\n'));
-if (check && !(A2 && A3 && A4 && A9)) process.exit(1);
+console.log(md.split('\n').slice(0, 19).join('\n'));
+if (check && !(A2 && A3 && A4 && A9 && WA4 && WA8 && (WA2 || !!player))) process.exit(1);

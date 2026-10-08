@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { interestsOf, regionOf, regionShare } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -230,6 +231,9 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
   const D = ctx.s.states[defender];
   // no great power defends insurgents or rebels; colonial and civil wars stay local
   if (!D || D.tier === 'insurgent' || D.flags.rebel || ctx.s.states[attacker]?.flags.rebel) return out;
+  // regional counterweight (docs/11 § 5.5): an attacker that already holds much of the region is checked
+  const region = regionOf(ctx, D.capital);
+  const dominant = regionShare(ctx, attacker, region) > ctx.bal.plays.counterweightShare;
   for (const g of ctx.s.diplomacy.concert.members) {
     if (g === attacker || g === defender || !ctx.exists(g)) continue;
     if (ctx.relation(g, defender) < 0) continue;
@@ -243,6 +247,7 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
       (redLine ? 1 : 0) +
       (ctx.s.states[defender]?.tier !== 'great_power' && ctx.s.states[attacker]?.tier === 'great_power' && ctx.relation(g, defender) > 30 ? 1 : 0) +
       // balance of power: a conqueror with a record, or one far stronger than its victim, is checked by the others
+      (dominant && interestsOf(ctx, g).has(region) ? 1 : 0) +
       ((ctx.s.states[attacker]?.infamy ?? 0) >= ctx.bal.war.balanceInfamy && ctx.relation(g, attacker) < 30 && (ctx.neighbors(g).includes(attacker) || ctx.neighbors(g).includes(defender) || ctx.reachable(g, defender)) ? 1 : 0);
     if (interest >= 1 && !ctx.isPlayer(g)) out.push(g);
   }
@@ -1034,6 +1039,8 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
     spent += termCost(ctx, terms[0]);
   }
   const winnerSet = new Set(winners);
+  // [INVARIANTE] docs/11 § 5.1 / W-A2: the AI takes land only inside its regions of interest
+  const wants = (to: StateId, pid: string) => (ctx.isPlayer(to) && !ctx.s.meta.observer) || interestsOf(ctx, to).has(regionOf(ctx, pid));
   const occupied = ctx.provinceIds()
     .filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet.has(ctx.s.provinces[p].controller))
     .map((p) => ctx.s.provinces[p])
@@ -1052,7 +1059,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       const kin = L.primaryCulture === ws.primaryCulture || ctx.content.nations.some((n) => n.formable && n.formableBy.includes(winner) && n.cultures.includes(L.primaryCulture));
       const claimed = kin;
       const total = provs.reduce((t, x) => t + termCost(ctx, { kind: 'province', province: x, to: winner }), 0);
-      if (claimed && total <= budget + spent) return [...terms, ...provs.map((x) => ({ kind: 'province', province: x, to: winner }) as PeaceTerm)];
+      if (claimed && total <= budget + spent && provs.every((x) => wants(winner, x))) return [...terms, ...provs.map((x) => ({ kind: 'province', province: x, to: winner }) as PeaceTerm)];
     }
   }
   const gaining = new Map<StateId, Set<string>>();
@@ -1065,7 +1072,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       if (!rel && budget < 40) continue;
       // no enclaves: someone on the winning side must be able to hold it (by land, through this treaty, or by sea)
       const to = recipient(ctx, p.id, winner, gaining);
-      if (!canHold(ctx, p.id, to, gaining.get(to))) continue;
+      if (!canHold(ctx, p.id, to, gaining.get(to)) || !wants(to, p.id)) continue;
       const t: PeaceTerm = { kind: 'province', province: p.id, to };
       const cst = termCost(ctx, t);
       if (spent + cst > budget) continue;
@@ -1085,7 +1092,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
     const kin = (pid: string) => ctx.s.provinces[pid].cores.includes(winner) || targets.has(pid) || (ctx.s.provinces[pid].cultures[ws.primaryCulture] ?? 0) >= 0.5;
     const border = ctx
       .provincesOf(l)
-      .filter((pid) => !ctx.s.provinces[pid].capitalOf && (adj(pid) || kin(pid)))
+      .filter((pid) => !ctx.s.provinces[pid].capitalOf && (adj(pid) || kin(pid)) && wants(winner, pid))
       .map((pid) => ctx.s.provinces[pid])
       .sort((a, b) => {
         const score = (x: typeof a) => (x.cores.includes(winner) ? 3 : 0) + (targets.has(x.id) ? 2 : 0) + (adj(x.id) ? 1 : 0);
@@ -1219,11 +1226,14 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         const to = cessions.get(t.province);
         if (p && losers.includes(p.owner) && to) {
           const fromCulture = ctx.s.states[p.owner]?.primaryCulture;
+          // outside the regions of interest: counted (W-A2) and the infamy is doubled (docs/11 § 5.1)
+          const outside = !interestsOf(ctx, to).has(regionOf(ctx, t.province)) && ctx.s.states[p.owner]?.tier !== 'insurgent';
+          if (outside) ctx.s.stats.outOfInterestConquests = (ctx.s.stats.outOfInterestConquests ?? 0) + 1;
           transferProvince(ctx, t.province, to);
           transferred.push(p.name);
           if (!p.cores.includes(to)) {
             const heart = fromCulture === p.culture && ctx.s.states[to].primaryCulture !== p.culture ? ctx.bal.war.heartlandCost : 1;
-            ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6 * heart, 0, 100);
+            ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6 * heart * (outside ? 2 : 1), 0, 100);
           }
         }
         break;

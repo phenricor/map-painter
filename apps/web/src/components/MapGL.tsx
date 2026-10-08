@@ -9,7 +9,7 @@ import { DARK, LIGHT, mix } from '../lib/color';
 import type { MapData, MapMode } from '../game/types';
 import { MAP_MODES } from '../game/types';
 import { useIsMobile } from '../lib/mobile';
-import { computeLabels, MapLegend, MapView, provinceFill, type Label } from './MapView';
+import { computeLabels, hatched, MapLegend, MapView, provinceFill, tipText, type Label } from './MapView';
 import { FLAG, LineBuilder, loadMesh, MapRenderer, parsePath, supportsWebGL2 } from '../lib/mapgl';
 
 interface Props {
@@ -77,6 +77,8 @@ export function MapGL(props: Props & { onFail: () => void }) {
   const index = useMemo(() => new Map(geo.ids.map((id, i) => [id, i])), [geo]);
   const dataRef = useRef(data);
   dataRef.current = data;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const propsRef = useRef(props);
   propsRef.current = props;
 
@@ -573,13 +575,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
       setFlag(p, FLAG.hover, true);
       rRef.current?.uploadFlags();
       outlineLayer('hover', id);
-      const c = content();
-      const d = dataRef.current;
-      const owner = d.states[d.owner[id!]]?.name ?? d.owner[id!];
-      const ctl = d.controller[id!] ? ` (ocupada por ${d.states[d.controller[id!]]?.name ?? d.controller[id!]})` : '';
-      const cul = c.culture.get(d.culture[id!])?.name ?? d.culture[id!];
-      const rel = c.religion.get(d.religion[id!])?.name ?? d.religion[id!];
-      tip.textContent = `${c.province.get(id!)?.name ?? id}, ${owner}${ctl} — ${cul.toLowerCase()}, ${rel.toLowerCase()}`;
+      tip.textContent = tipText(id!, dataRef.current, modeRef.current);
       tip.style.display = 'block';
     }
     const x = e.clientX - r.left;
@@ -645,7 +641,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const pick = new Set(props.highlight ?? []);
     geo.ids.forEach((id, p) => {
       let f = r.flags[p] & FLAG.hover;
-      if (data.controller[id]) f |= FLAG.occupied;
+      if (hatched(id, data, mode)) f |= FLAG.occupied;
       if (pick.has(id)) f |= FLAG.pick;
       if (mode === 'diplomatic') {
         const st = data.states[data.owner[id]];

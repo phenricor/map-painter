@@ -36,3 +36,6 @@ export * from './systems/exterior';
 export * from './systems/memory';
 export * from './systems/intervention';
 export * from './systems/guide';
+export * from './systems/regions';
+export * from './systems/spheres';
+export * from './systems/plays';

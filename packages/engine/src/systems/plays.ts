@@ -1,0 +1,361 @@
+// Diplomatic plays (docs/11 § 5.3): before an offensive war between sovereign states, the aggressor makes a demand
+// with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
+// once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
+// yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
+import { addMonths } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { declareWar, joinWar, canHold, isRebel } from './war';
+import { addTreaty } from './diplomacy';
+import { transferProvince } from './territory';
+import { pushSystemEvent } from './events';
+import { defensiveCoalition, offensiveCoalition, power } from '../ai/ai';
+import { hasInterestIn, regionOf, regionShare } from './regions';
+import { credibilityOf, leaveSphere, protectorShield } from './spheres';
+import { nationCores } from './nations';
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+
+export function openPlays(ctx: Ctx): DiploPlay[] {
+  return (ctx.s.diplomacy.plays ?? []).filter((p) => p.status === 'open');
+}
+
+export function playOf(ctx: Ctx, a: StateId, b: StateId): DiploPlay | undefined {
+  return openPlays(ctx).find((p) => (p.by === a && p.target === b) || (p.by === b && p.target === a));
+}
+
+/** provinces a play for conquest asks for: named ones, or the target's provinces the aggressor has cores on or wants,
+ * that it could hold (border or coast), at most three */
+function demandedProvinces(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string[] {
+  if (goal.provinces?.length) return goal.provinces.filter((p) => ctx.s.provinces[p]?.owner === target);
+  const amb = ctx.s.ambitions.ai[by];
+  const def = amb ? ctx.content.ambitions.find((a) => a.id === amb.id) : undefined;
+  const wanted = new Set((def?.targets ?? []).map((p) => ctx.resolveProvince(p)));
+  if (goal.nation) for (const p of nationCores(ctx, goal.nation)) wanted.add(p);
+  const own = ctx.provincesOf(target);
+  const pick = own.filter((p) => (ctx.s.provinces[p].cores.includes(by) || wanted.has(p)) && canHold(ctx, p, by));
+  return pick
+    .sort((a, b) => ctx.s.provinces[b].development - ctx.s.provinces[a].development || (a < b ? -1 : 1))
+    .slice(0, 3);
+}
+
+function demandText(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string {
+  const T = ctx.stateName(target);
+  switch (goal.kind) {
+    case 'conquer': {
+      const ps = demandedProvinces(ctx, by, target, goal);
+      return ps.length ? `a cessão de ${ps.map((p) => ctx.provinceName(p)).join(', ')}` : 'uma indenização';
+    }
+    case 'vassalize':
+      return `que ${T} aceite a proteção de ${ctx.stateName(by)}, como protetorado`;
+    case 'liberate':
+      return `a libertação de uma nação sob ${T}`;
+    case 'independence':
+      return `o reconhecimento da independência de ${ctx.stateName(by)}`;
+    default:
+      return 'reparações e um pedido público de desculpas';
+  }
+}
+
+/** Starts a play. Returns it, or null (with no side effect) when it cannot be made. */
+export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): DiploPlay | null {
+  if (!ctx.exists(by) || !ctx.exists(target) || by === target || ctx.atWarWith(by, target) || playOf(ctx, by, target)) return null;
+  const T = ctx.s.states[target];
+  if (T.tier === 'insurgent' || isRebel(ctx, target)) return null;
+  const play: DiploPlay = {
+    id: ctx.uid('play'),
+    by,
+    target,
+    goal,
+    demand: demandText(ctx, by, target, goal),
+    startTurn: ctx.turn,
+    deadlineTurn: ctx.turn + ctx.bal.plays.months,
+    att: [by],
+    def: [target],
+    decided: [],
+    status: 'open',
+  };
+  (ctx.s.diplomacy.plays ??= []).push(play);
+  const stats = ctx.s.stats;
+  stats.plays = (stats.plays ?? 0) + 1;
+  if (T.tier !== 'great_power') {
+    if (T.sphereOf) stats.attacksOnProtected = (stats.attacksOnProtected ?? 0) + 1;
+    else if (!T.overlord) stats.attacksOnFree = (stats.attacksOnFree ?? 0) + 1;
+  }
+  ctx.s.states[by].flags.last_play_turn = ctx.turn;
+  ctx.chronicle('news', [by, target], `${ctx.stateName(by)} exige de ${T.name} ${play.demand}, com prazo de ${ctx.bal.plays.months} meses.`, { play: play.id }, 3);
+  ctx.ticker(`Jogada diplomática: ${ctx.stateName(by)} exige de ${T.name} ${play.demand}.`, { kind: 'state', id: target }, 2, ctx.isPlayer(by) || ctx.isPlayer(target));
+  // immediate reactions (docs/11 § 4.3)
+  protectorReacts(ctx, play);
+  thirdPartiesReact(ctx, play);
+  targetReacts(ctx, play);
+  return play;
+}
+
+// ------------------------------------------------------------------ reactions
+export function sidePower(ctx: Ctx, play: DiploPlay): { att: number; def: number; ratio: number } {
+  let att = offensiveCoalition(ctx, play.by, play.target);
+  let def = defensiveCoalition(ctx, play.target, play.by);
+  const counted = new Set([play.by, play.target, ...ctx.allies(play.by), ...ctx.allies(play.target)]);
+  for (const x of play.att) if (!counted.has(x)) (att += power(ctx, x) * 0.8), counted.add(x);
+  for (const x of play.def) if (!counted.has(x)) (def += power(ctx, x) * 0.8), counted.add(x);
+  if (play.protector?.choice === 'intervene' && !counted.has(play.protector.id)) def += power(ctx, play.protector.id) * 0.9;
+  return { att, def, ratio: att / Math.max(1, def) };
+}
+
+function protectorReacts(ctx: Ctx, play: DiploPlay): void {
+  const T = ctx.s.states[play.target];
+  const g = T.sphereOf;
+  if (!g || g === play.by || !ctx.exists(g)) return;
+  play.protector = { id: g, choice: 'pending' };
+  if (ctx.isPlayer(g) && !ctx.s.meta.observer) {
+    pushSystemEvent(ctx, g, {
+      id: 'system.play_protector',
+      kind: 'crisis',
+      title: `${ctx.stateName(play.by)} ameaça ${T.name}`,
+      text: `${ctx.stateName(play.by)} exige de ${T.name}, que está na nossa esfera, ${play.demand}. O prazo é de ${ctx.bal.plays.months} meses. A nossa resposta mostra quanto vale a nossa proteção.`,
+      image: 'palace',
+      choices: [
+        { id: 'intervene', label: 'Intervir: defenderemos o protegido', effects: [] },
+        { id: 'mediate', label: 'Mediar um acordo', effects: [] },
+        { id: 'support', label: 'Mandar dinheiro e armas', effects: [] },
+        { id: 'abandon', label: 'Não arriscar nada por eles', effects: [], default: true },
+      ],
+      anchors: [play.id, play.target, play.by],
+      expiresInTurns: ctx.bal.plays.months,
+    });
+    return;
+  }
+  applyProtectorChoice(ctx, play, aiProtectorChoice(ctx, play, g));
+}
+
+function aiProtectorChoice(ctx: Ctx, play: DiploPlay, g: StateId): 'intervene' | 'mediate' | 'support' | 'abandon' {
+  const G = ctx.s.states[g];
+  if (ctx.allies(g).includes(play.by)) return 'mediate';
+  const busy = ctx.warsOf(g).length > 0 || G.warExhaustion > 30;
+  const theirs = offensiveCoalition(ctx, play.by, play.target);
+  const ours = power(ctx, g) + power(ctx, play.target);
+  if (!busy && ours >= theirs * 0.7) return 'intervene';
+  if (ctx.s.diplomacy.concert.members.includes(g) && ctx.s.states[play.by]?.tier === 'great_power') return 'mediate';
+  if (ctx.relation(g, play.target) > 20 && G.treasury > G.income * 4) return 'support';
+  return busy ? 'support' : 'abandon';
+}
+
+export function applyProtectorChoice(ctx: Ctx, play: DiploPlay, choice: 'intervene' | 'mediate' | 'support' | 'abandon'): void {
+  const g = play.protector?.id ?? ctx.s.states[play.target]?.sphereOf;
+  if (!g || play.status !== 'open') return;
+  const G = ctx.s.states[g];
+  const b = ctx.bal.spheres;
+  play.protector = { id: g, choice };
+  if (!play.decided.includes(g)) play.decided.push(g);
+  const name = ctx.stateName(g);
+  const T = ctx.stateName(play.target);
+  switch (choice) {
+    case 'intervene':
+      if (!play.def.includes(g)) play.def.push(g);
+      G.credibility = clamp(credibilityOf(ctx, g) + b.credibilityIntervene, 0, 100);
+      ctx.chronicle('news', [g, play.target, play.by], `${name} anuncia que defenderá ${T} contra ${ctx.stateName(play.by)}.`, { play: play.id }, 2);
+      break;
+    case 'mediate':
+      G.prestige += 2;
+      ctx.chronicle('news', [g, play.target, play.by], `${name} oferece mediação entre ${ctx.stateName(play.by)} e ${T}.`, { play: play.id }, 2);
+      break;
+    case 'support': {
+      const T0 = ctx.s.states[play.target];
+      const amount = Math.max(5, Math.round(G.income * 3));
+      G.treasury -= amount;
+      T0.treasury += amount;
+      T0.army.quality = clamp(T0.army.quality + 5, 0, 100);
+      ctx.chronicle('news', [g, play.target], `${name} envia dinheiro e armas a ${T}, sem entrar na disputa.`, { play: play.id }, 1);
+      break;
+    }
+    case 'abandon': {
+      G.credibility = clamp(credibilityOf(ctx, g) - b.credibilityAbandon, 0, 100);
+      G.prestige = Math.max(0, G.prestige - 15);
+      // the other protected states doubt the protection too
+      for (const x of ctx.liveStates()) {
+        const X = ctx.s.states[x];
+        if (x !== play.target && X.sphereOf === g && X.influence?.[g] !== undefined) X.influence[g] = Math.max(0, X.influence[g] - 10);
+      }
+      leaveSphere(ctx, play.target, 'abandoned');
+      break;
+    }
+  }
+}
+
+function thirdPartiesReact(ctx: Ctx, play: DiploPlay): void {
+  for (const g of ctx.liveStates()) {
+    const G = ctx.s.states[g];
+    if (G.tier !== 'great_power' || g === play.by || g === play.target || g === play.protector?.id || G.flags.rebel) continue;
+    if (!hasInterestIn(ctx, g, play.target) && !hasInterestIn(ctx, g, play.by)) continue;
+    if (ctx.isPlayer(g) && !ctx.s.meta.observer) {
+      pushSystemEvent(ctx, g, {
+        id: 'system.play_side',
+        kind: 'crisis',
+        title: `${ctx.stateName(play.by)} contra ${ctx.stateName(play.target)}`,
+        text: `${ctx.stateName(play.by)} exige de ${ctx.stateName(play.target)} ${play.demand}. Temos interesse na região: podemos apoiar um dos lados — se a disputa virar guerra, entraremos nela — ou ficar de fora.`,
+        image: 'palace',
+        choices: [
+          { id: 'att', label: `Apoiar ${ctx.stateName(play.by)}`.slice(0, 60), effects: [] },
+          { id: 'def', label: `Apoiar ${ctx.stateName(play.target)}`.slice(0, 60), effects: [] },
+          { id: 'none', label: 'Ficar de fora', effects: [], default: true },
+        ],
+        anchors: [play.id, play.by, play.target],
+        expiresInTurns: ctx.bal.plays.months,
+      });
+      continue;
+    }
+    const side = aiSide(ctx, g, play);
+    if (side !== 'none') takeSide(ctx, play, g, side);
+  }
+}
+
+function aiSide(ctx: Ctx, g: StateId, play: DiploPlay): 'att' | 'def' | 'none' {
+  const G = ctx.s.states[g];
+  if (ctx.warsOf(g).length > 0) return 'none';
+  const contain = G.strategy?.contain ?? [];
+  const align = G.strategy?.align ?? [];
+  const rb = ctx.relation(g, play.by);
+  const rt = ctx.relation(g, play.target);
+  let att = (contain.includes(play.target) ? 30 : 0) + (align.includes(play.by) ? 20 : 0) + rb / 2;
+  let def = (contain.includes(play.by) ? 30 : 0) + (align.includes(play.target) ? 20 : 0) + rt / 2 + (ctx.hasTreaty(g, play.target, 'guarantee') ? 40 : 0);
+  // balance of power: an aggressor that already holds much of the region is checked (docs/11 § 5.5)
+  const region = regionOf(ctx, ctx.s.states[play.target].capital);
+  if (regionShare(ctx, play.by, region) > ctx.bal.plays.counterweightShare) def += 25;
+  att -= 25;
+  def -= 25;
+  if (Math.max(att, def) < 15) return 'none';
+  return att > def ? 'att' : 'def';
+}
+
+export function takeSide(ctx: Ctx, play: DiploPlay, g: StateId, side: 'att' | 'def' | 'none'): void {
+  if (!play.decided.includes(g)) play.decided.push(g);
+  if (side === 'none' || play.status !== 'open') return;
+  const list = side === 'att' ? play.att : play.def;
+  if (!list.includes(g)) list.push(g);
+  const leader = side === 'att' ? play.by : play.target;
+  ctx.addRelation(g, leader, 5);
+  ctx.chronicle('news', [g, play.by, play.target], `${ctx.stateName(g)} apoia ${ctx.stateName(leader)} na disputa entre ${ctx.stateName(play.by)} e ${ctx.stateName(play.target)}.`, { play: play.id }, 2);
+}
+
+function targetReacts(ctx: Ctx, play: DiploPlay): void {
+  if (ctx.isPlayer(play.target) && !ctx.s.meta.observer) {
+    pushSystemEvent(ctx, play.target, {
+      id: 'system.play_demand',
+      kind: 'crisis',
+      title: `Exigência de ${ctx.stateName(play.by)}`,
+      text: `${ctx.stateName(play.by)} exige ${play.demand}. Temos ${ctx.bal.plays.months} meses. Se cedermos, não haverá guerra; se resistirmos, o lado mais fraco terá de recuar no prazo — ou será a guerra.`,
+      image: 'palace',
+      choices: [
+        { id: 'yield', label: 'Ceder à exigência', effects: [] },
+        { id: 'resist', label: 'Resistir', effects: [], default: true },
+      ],
+      anchors: [play.id, play.by],
+      expiresInTurns: ctx.bal.plays.months,
+    });
+    return;
+  }
+  // an AI target with no backing and hopeless odds yields at once
+  const { ratio } = sidePower(ctx, play);
+  const backed = play.def.length > 1 || play.protector?.choice === 'intervene';
+  if (!backed && ratio >= ctx.bal.plays.yieldAtOnceRatio) concedePlay(ctx, play);
+}
+
+// ------------------------------------------------------------------ outcomes
+function endPlay(ctx: Ctx, play: DiploPlay, status: DiploPlay['status']): void {
+  play.status = status;
+  if (status !== 'war') ctx.s.stats.playsPeaceful = (ctx.s.stats.playsPeaceful ?? 0) + 1;
+  ctx.s.states[play.by].flags.last_play_turn = ctx.turn;
+}
+
+export function backDown(ctx: Ctx, play: DiploPlay): void {
+  if (play.status !== 'open') return;
+  const A = ctx.s.states[play.by];
+  A.prestige = Math.max(0, A.prestige - ctx.bal.plays.backDownPrestige);
+  ctx.s.states[play.target].prestige += 3;
+  endPlay(ctx, play, 'backed_down');
+  ctx.chronicle('news', [play.by, play.target], `${A.name} recua da exigência a ${ctx.stateName(play.target)}.`, { play: play.id }, 2);
+}
+
+/** the target gives what was asked */
+export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
+  if (play.status !== 'open') return;
+  const A = ctx.s.states[play.by];
+  const T = ctx.s.states[play.target];
+  const what: string[] = [];
+  const indemnity = (months: number) => {
+    const amount = Math.max(0, Math.round(Math.min(Math.max(0, T.treasury), Math.max(1, T.income) * months)));
+    T.treasury -= amount;
+    A.treasury += amount;
+    if (amount) what.push(`indenização de ${amount}`);
+  };
+  if (partial) indemnity(4);
+  else
+    switch (play.goal.kind) {
+      case 'conquer': {
+        const ps = demandedProvinces(ctx, play.by, play.target, play.goal);
+        for (const p of ps) transferProvince(ctx, p, play.by);
+        if (ps.length) what.push(`cede ${ps.map((p) => ctx.provinceName(p)).join(', ')}`);
+        else indemnity(8);
+        break;
+      }
+      case 'vassalize':
+        if (ctx.exists(play.target) && !T.overlord) {
+          T.overlord = play.by;
+          T.autonomy = 'protectorate';
+          if (!A.vassals.includes(play.target)) A.vassals.push(play.target);
+          if (T.sphereOf) leaveSphere(ctx, play.target, 'switch');
+          addTreaty(ctx, 'vassalage', [play.by, play.target]);
+          what.push('aceita ser protetorado');
+        }
+        break;
+      default:
+        indemnity(6);
+        what.push('desculpas públicas');
+    }
+  const pres = ctx.bal.plays.yieldPrestige;
+  T.prestige = Math.max(0, T.prestige - pres);
+  A.prestige += Math.round(pres * 0.7);
+  addTreaty(ctx, 'truce', [play.by, play.target], addMonths(ctx.date, 60));
+  endPlay(ctx, play, partial ? 'compromise' : 'conceded');
+  ctx.chronicle('treaty', [play.by, play.target], `${partial ? 'Acordo mediado' : 'Sem guerra'}: ${T.name} ${what.join(' e ') || 'cede'} a ${A.name}.`, { play: play.id }, 3);
+}
+
+function toWar(ctx: Ctx, play: DiploPlay): void {
+  const w = declareWar(ctx, play.by, play.target, play.goal);
+  if (!w) {
+    endPlay(ctx, play, 'backed_down');
+    return;
+  }
+  play.warId = w.id;
+  for (const x of play.att) if (x !== play.by && !w.attackers.includes(x) && !w.defenders.includes(x) && ctx.exists(x)) joinWar(ctx, w.id, x, 'att', 'jogada diplomática');
+  for (const x of play.def) if (x !== play.target && !w.attackers.includes(x) && !w.defenders.includes(x) && ctx.exists(x)) joinWar(ctx, w.id, x, 'def', 'jogada diplomática');
+  endPlay(ctx, play, 'war');
+}
+
+/** monthly: deadlines; resolved plays are kept for two years (UI history), then dropped */
+export function playsMonthly(ctx: Ctx): void {
+  const plays = ctx.s.diplomacy.plays;
+  if (!plays?.length) return;
+  for (const play of plays) {
+    if (play.status !== 'open') continue;
+    if (!ctx.exists(play.by) || !ctx.exists(play.target) || ctx.atWarWith(play.by, play.target)) {
+      play.status = 'backed_down';
+      continue;
+    }
+    if (ctx.turn < play.deadlineTurn) continue;
+    // undecided player choices count as their default (the events expired)
+    if (play.protector?.choice === 'pending') applyProtectorChoice(ctx, play, 'abandon');
+    const { ratio } = sidePower(ctx, play);
+    const aiBy = !ctx.isPlayer(play.by) || ctx.s.meta.observer;
+    const aiTarget = !ctx.isPlayer(play.target) || ctx.s.meta.observer;
+    if (aiBy && ratio < ctx.bal.plays.backDownRatio) backDown(ctx, play);
+    else if (aiTarget && ratio > ctx.bal.plays.yieldRatio) concedePlay(ctx, play);
+    else if (play.protector?.choice === 'mediate' && aiBy && ratio < 1.8) concedePlay(ctx, play, true);
+    else toWar(ctx, play);
+  }
+  ctx.s.diplomacy.plays = plays.filter((p) => p.status === 'open' || ctx.turn - p.deadlineTurn < 24);
+}
+
+/** deterrence used by the AI's war estimate (re-exported for ai.ts without a cycle at load) */
+export { protectorShield };

@@ -4,5 +4,5 @@ Um processo por vez (como o worker do celular), 1840→1914. Meta (docs/11 § 4.
 
 | seed | ms/turno | pior turno | pior ano | guerras |
 |---|---|---|---|---|
-| autorun-1000 | 34.6 | 138 | 629 | 390 |
-| autorun-1001 | 33.4 | 67 | 528 | 398 |
+| autorun-1000 | 34.2 | 126 | 614 | 98 |
+| autorun-1001 | 32.3 | 61 | 509 | 73 |

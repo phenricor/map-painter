@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import type { BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
+import type { AutonomyLevel, BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
@@ -489,6 +489,9 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const count = (f: typeof filter) => (f === 'recent' ? list.filter((r) => recentSet.has(r.id)).length : f === 'neighbors' ? list.filter((r) => r.neighbor).length : f === 'allies' ? list.filter((r) => r.ally).length : f === 'war' ? list.filter((r) => r.atWar).length : list.length);
   return (
     <>
+      <PlaysBox />
+      <InterestsBox />
+      <DependenciesBox />
       <div className="seg diplo-filter" role="tablist" aria-label="Filtrar Estados">
         {(
           [
@@ -559,7 +562,11 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [movement, setMovement] = useState('');
   const [confirmWar, setConfirmWar] = useState(false);
   const [ransom, setRansom] = useState(0);
+  const plays = useView((e) => e.plays(), []);
+  const openPlay = plays?.find((p) => p.open && ((p.by === g.views.top.player && p.target === target) || (p.target === g.views.top.player && p.by === target)));
   const me = g.views.top.player;
+  const myInterests = useView((e) => e.interestOptions(), []);
+  const outside = !!info && !!myInterests && !info.sphere.interests.some((r) => r.held && myInterests.regions.some((x) => x.id === r.id && x.has));
   const run = (action: DiploActionKind) => {
     const params: Record<string, unknown> = {};
     if (action === 'support_movement') {
@@ -624,7 +631,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       <Cessions target={target} />
       <div className="declare-war">
         <h4>
-          <Icon name="war" /> Declarar guerra
+          <Icon name="war" /> Exigir ou declarar guerra
         </h4>
         <WarForecastBox target={target} />
         <label>
@@ -637,9 +644,24 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
             ))}
           </select>
         </label>
+        {openPlay ? (
+          <p className="small">
+            <Icon name="play" /> Exigência em curso: {openPlay.demand} — {openPlay.monthsLeft} mês(es) de prazo.
+          </p>
+        ) : (
+          <>
+            <p className="small quiet">
+              Uma exigência dá {info?.name ?? target} e às potências da região três meses para escolher um lado; a maioria termina sem tiros. Atacar sem aviso custa mais infâmia.
+              {outside && ' Fora das nossas regiões de interesse: infâmia em dobro e nenhum apoio do Concerto.'}
+            </p>
+            <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target } })}>
+              <Icon name="play" /> Exigir de {info?.name ?? target}
+            </button>
+          </>
+        )}
         {!confirmWar ? (
           <button className="btn small danger" onClick={() => setConfirmWar(true)}>
-            Declarar guerra a {info?.name ?? target}
+            Atacar sem aviso
           </button>
         ) : (
           <span className="row gap">
@@ -670,6 +692,7 @@ function ForeignDiplomacy({ s }: { s: StateV }) {
         {s.attitude ? ` (${s.attitude})` : ''}.
       </p>
       {s.attitudeWhy && <p className="small quiet">{s.attitudeWhy}</p>}
+      <SphereBox s={s} />
       <h4>Tratados</h4>
       {s.treaties.length ? (
         <ul className="plain small">
@@ -1007,6 +1030,191 @@ function WarForecastBox({ target }: { target: string }) {
           {showOut ? 'Esconder quem não viria' : 'Mostrar quem tem tratado mas não viria'}
         </button>
       )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ spheres, interests, plays (docs/11 §§ 5 and 7)
+function SphereBox({ s }: { s: StateV }) {
+  const g = useGame();
+  const sp = s.sphere;
+  return (
+    <div className="sphere-box">
+      <h4>
+        <Icon name="sphere" /> Esfera e influência
+      </h4>
+      {sp.of ? (
+        <p className="small">
+          Na esfera de <Swatch color={sp.of.color} /> {sp.of.name} (credibilidade {sp.of.credibility}).
+        </p>
+      ) : s.tier !== 'great_power' && !sp.autonomy ? (
+        <p className="small quiet">Fora de qualquer esfera.</p>
+      ) : null}
+      {sp.autonomy && (
+        <p className="small">
+          Dependência: {sp.autonomy}, satisfação {sp.satisfaction}, tributo {sp.tribute}% da renda.
+        </p>
+      )}
+      {s.tier === 'great_power' && (
+        <p className="small">
+          Credibilidade como protetor {sp.credibility}; esfera {sp.load}/{sp.capacity} províncias{sp.members.length ? `: ${sp.members.map((m) => m.name).join(', ')}` : ''}.
+        </p>
+      )}
+      {sp.influence.length > 0 && (
+        <ul className="plain small influence">
+          {sp.influence.map((i) => (
+            <li key={i.id}>
+              <Swatch color={i.color} /> {i.name} <Meter value={i.value} tone={i.value >= 60 ? 'gilt' : 'ink'} marker={60} label={`Influência de ${i.name}`} /> {i.value}
+            </li>
+          ))}
+        </ul>
+      )}
+      {sp.playerInfluence !== undefined && (
+        <p className="small">
+          Nossa influência: {sp.playerInfluence}.{' '}
+          {sp.playerBlock ? (
+            <span className="quiet">{sp.playerBlock}</span>
+          ) : (
+            <button className="btn tiny" onClick={() => void g.act({ type: 'diplo', action: 'sphere', target: s.id })}>
+              Propor esfera
+            </button>
+          )}
+        </p>
+      )}
+      {sp.interests.length > 0 && <p className="small quiet">Regiões de interesse: {sp.interests.map((r) => r.name).join(', ')}.</p>}
+    </div>
+  );
+}
+
+function PlaysBox() {
+  const g = useGame();
+  const plays = useView((e) => e.plays(), []);
+  const [all, setAll] = useState(false);
+  if (!plays?.length) return null;
+  const shown = plays.filter((p) => all || p.mine || p.open);
+  if (!shown.length) return null;
+  return (
+    <div className="plays-box">
+      <h4>
+        <Icon name="play" /> Exigências diplomáticas
+      </h4>
+      <ul className="plain small plays">
+        {shown.slice(0, all ? 30 : 6).map((p) => (
+          <li key={p.id} className={p.mine ? 'mine' : ''}>
+            <b>{p.byName}</b> exige de <b>{p.targetName}</b> {p.demand} — {p.open ? `${p.monthsLeft} mês(es)` : p.status}.
+            {p.open && (p.att.length > 1 || p.def.length > 1) && (
+              <span className="quiet">
+                {' '}
+                Lados: {p.att.join(', ')} × {p.def.join(', ')}.
+              </span>
+            )}
+            {p.protector && <span className="quiet"> Protetor ({p.protector.name}): {p.protector.choice}.</span>}
+            {p.ratio !== undefined && p.mine && <span className="quiet"> Forças {p.ratio}:1.</span>}
+            {p.canWithdraw && (
+              <button className="btn tiny ghost" onClick={() => void g.act({ type: 'play.withdraw', playId: p.id })}>
+                Recuar
+              </button>
+            )}
+            {p.warId && (
+              <button className="link small" onClick={() => g.setPanel({ kind: 'war', id: p.warId! })}>
+                ver guerra
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {plays.length > shown.length || plays.length > 6 ? (
+        <button className="link small" onClick={() => setAll(!all)}>
+          {all ? 'Só as nossas e as em curso' : 'Todas as do mundo'}
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+function InterestsBox() {
+  const g = useGame();
+  const o = useView((e) => e.interestOptions(), []);
+  const [pick, setPick] = useState('');
+  if (!o || o.quota === 0) return null;
+  const declared = o.regions.filter((r) => r.declared || r.pending);
+  const free = o.regions.filter((r) => !r.has && !r.pending);
+  return (
+    <div className="interests-box">
+      <h4>
+        <Icon name="interest" /> Regiões de interesse
+      </h4>
+      <p className="small">
+        {o.regions.filter((r) => r.has).length} regiões, {o.used}/{o.quota} declaradas.{' '}
+        {declared.map((r) => (
+          <span key={r.id} className="tag">
+            {r.name}
+            {r.pending ? ' (em curso)' : ''}
+            {r.declared && (
+              <button className="link small" aria-label={`Retirar interesse em ${r.name}`} onClick={() => void g.act({ type: 'interest.withdraw', region: r.id })}>
+                ×
+              </button>
+            )}
+          </span>
+        ))}
+      </p>
+      {o.used < o.quota && (
+        <span className="row gap">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Região a declarar">
+            <option value="">declarar interesse em…</option>
+            {free.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.name}
+                {r.exterior ? ' (ultramar)' : ''}
+              </option>
+            ))}
+          </select>
+          <button className="btn tiny" disabled={!pick} title={`Custa ${o.cost} de prestígio e vale em ${o.months} meses`} onClick={() => void g.act({ type: 'interest.declare', region: pick }).then(() => setPick(''))}>
+            Declarar
+          </button>
+        </span>
+      )}
+    </div>
+  );
+}
+
+const AUTONOMY_LEVELS: { id: AutonomyLevel; label: string }[] = [
+  { id: 'dominion', label: 'Domínio' },
+  { id: 'protected', label: 'Principado protegido' },
+  { id: 'protectorate', label: 'Protetorado' },
+  { id: 'vassal', label: 'Vassalo' },
+];
+
+function DependenciesBox() {
+  const g = useGame();
+  const me = useView((e) => e.stateInfo(g.views.top.player), [g.views.top.player]);
+  const deps = me?.sphere.dependencies ?? [];
+  if (!deps.length) return null;
+  return (
+    <div className="deps-box">
+      <h4>
+        <Icon name="vassalage" /> Dependências
+      </h4>
+      <ul className="plain small">
+        {deps.map((d) => (
+          <li key={d.id}>
+            <Swatch color={d.color} /> {d.name}: satisfação <span className={d.satisfaction < 30 ? 'bad' : ''}>{d.satisfaction}</span>{' '}
+            <select
+              value={d.autonomyId}
+              aria-label={`Autonomia de ${d.name}`}
+              onChange={(e) => void g.act({ type: 'dependency.autonomy', subject: d.id, level: e.target.value as AutonomyLevel })}
+            >
+              {d.autonomyId === 'company' && <option value="company">Companhia</option>}
+              {AUTONOMY_LEVELS.map((l) => (
+                <option key={l.id} value={l.id}>
+                  {l.label}
+                </option>
+              ))}
+            </select>
+          </li>
+        ))}
+      </ul>
+      <p className="small quiet">Reduzir a autonomia de uma dependência inquieta todas as outras.</p>
     </div>
   );
 }

@@ -116,6 +116,38 @@ export function computeLabels(geo: Geometry, data: MapData): Label[] {
   return out;
 }
 
+/** how much lighter a dependency is drawn than its overlord: the more autonomous, the lighter (docs/11 § 7.7) */
+const AUTONOMY_LIGHT: Record<string, number> = { vassal: 0.15, protectorate: 0.28, protected: 0.4, company: 0.5, dominion: 0.62 };
+
+/** hover text of a province; the Spheres and Interests modes say who protects it and in which region it lies */
+export function tipText(id: string, d: MapData, mode: MapMode): string {
+  const c = content();
+  const st = d.states[d.owner[id]];
+  const owner = st?.name ?? d.owner[id];
+  const ctl = d.controller[id] ? ` (ocupada por ${d.states[d.controller[id]]?.name ?? d.controller[id]})` : '';
+  const name = c.province.get(id)?.name ?? id;
+  if (mode === 'spheres' && st) {
+    const of = st.overlord ? `${st.autonomy ?? 'dependência'} de ${d.states[st.overlord]?.name ?? st.overlord}` : st.sphereOf ? `na esfera de ${d.states[st.sphereOf]?.name ?? st.sphereOf}` : st.tier === 'great_power' ? 'grande potência' : st.lead ? 'suserano' : 'fora de esferas';
+    return `${name}, ${owner}${ctl} — ${of}${st.contested ? ', influência disputada' : ''}`;
+  }
+  if (mode === 'interests') {
+    const r = d.region[id];
+    const rn = c.bundle.regions.find((x) => x.id === r)?.name ?? r;
+    return `${name}, ${owner}${ctl} — ${rn}${d.interests.includes(r) ? ' (interesse nosso)' : ''}`;
+  }
+  const cul = c.culture.get(d.culture[id])?.name ?? d.culture[id];
+  const rel = c.religion.get(d.religion[id])?.name ?? d.religion[id];
+  return `${name}, ${owner}${ctl} — ${cul.toLowerCase()}, ${rel.toLowerCase()}`;
+}
+
+/** hatched provinces: occupation; in the Spheres mode also protectorates and contested states (docs/11 § 7.6) */
+export function hatched(id: string, d: MapData, mode: MapMode): boolean {
+  if (d.controller[id]) return true;
+  if (mode !== 'spheres') return false;
+  const st = d.states[d.owner[id]];
+  return !!st && (!!st.contested || st.autonomy === 'protectorate' || st.autonomy === 'vassal');
+}
+
 export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): string {
   const c = content();
   const owner = d.owner[id];
@@ -149,6 +181,21 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       if (d.railNet[id]) return P.tint(ramp(P.seqDev, 0.55 + 0.45 * ((lvl - d.railLevel) / Math.max(1, 5 - d.railLevel))));
       if (lvl >= d.railLevel) return P.tint(mix(P.war, P.land, 0.45));
       return P.tint(ramp(P.seqDev, 0.12 * lvl));
+    }
+    case 'spheres': {
+      // docs/11 §§ 7.6–7.7: great powers in full colour, their protected states light, dependencies by autonomy
+      if (!st) return P.tint(P.land);
+      if (st.lead && !st.overlord) return P.tint(st.color);
+      if (st.overlord && d.states[st.overlord]) return P.tint(mix(d.states[st.overlord].color, '#ffffff', AUTONOMY_LIGHT[st.autonomy ?? 'protectorate'] ?? 0.3));
+      if (st.sphereOf && d.states[st.sphereOf]) return P.tint(mix(d.states[st.sphereOf].color, '#ffffff', 0.6));
+      return P.tint(mix(P.land, '#ffffff', 0.25));
+    }
+    case 'interests': {
+      if (owner === d.player) return P.tint(P.gilt);
+      const r = d.region[id];
+      if (d.pendingInterests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.8));
+      if (d.interests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.55));
+      return P.tint(P.land);
     }
     case 'ambition': {
       if (d.ambitionTargets.includes(id)) return P.tint(P.gilt);
@@ -464,6 +511,8 @@ export function MapView(props: Props) {
   };
   const dataRef = useRef(data);
   dataRef.current = data;
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
   const updateHover = (e: React.PointerEvent) => {
     const t = e.target as Element;
     const id = t instanceof SVGPathElement ? t.getAttribute('data-id') : null;
@@ -476,13 +525,7 @@ export function MapView(props: Props) {
     if (hovered.current !== id) {
       hovered.current = id;
       hoverRef.current?.setAttribute('d', geo.paths[id] ?? '');
-      const c = content();
-      const d = dataRef.current;
-      const owner = d.states[d.owner[id]]?.name ?? d.owner[id];
-      const ctl = d.controller[id] ? ` (ocupada por ${d.states[d.controller[id]]?.name ?? d.controller[id]})` : '';
-      const cul = c.culture.get(d.culture[id])?.name ?? d.culture[id];
-      const rel = c.religion.get(d.religion[id])?.name ?? d.religion[id];
-      tip.textContent = `${c.province.get(id)?.name ?? id}, ${owner}${ctl} — ${cul.toLowerCase()}, ${rel.toLowerCase()}`;
+      tip.textContent = tipText(id, dataRef.current, modeRef.current);
       tip.style.display = 'block';
     }
     const x = e.clientX - r.left;
@@ -553,7 +596,7 @@ export function MapView(props: Props) {
     }
     return parts.join('');
   }, [geo, data.warFronts]);
-  const occupied = useMemo(() => Object.keys(data.controller), [data.controller]);
+  const occupied = useMemo(() => (mode === 'spheres' ? Object.keys(data.owner).filter((id) => hatched(id, data, mode)) : Object.keys(data.controller)), [data, mode]);
   const capitals = useMemo(
     () =>
       Object.entries(data.states)
@@ -710,6 +753,22 @@ export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
           <span>trilhos isolados</span>
           <b style={{ background: P.tint(ramp(P.seqDev, 0.12)) }} />
           <span>sem trilhos</span>
+        </div>
+      );
+    case 'spheres':
+      return (
+        <div className="legend">
+          <span>cor clara: na esfera da potência</span>
+          <span>hachura: protetorado ou influência disputada</span>
+        </div>
+      );
+    case 'interests':
+      return (
+        <div className="legend">
+          <b style={{ background: P.tint(mix(P.gilt, P.land, 0.55)) }} />
+          <span>regiões de interesse</span>
+          <b style={{ background: P.tint(mix(P.gilt, P.land, 0.8)) }} />
+          <span>declaração em curso</span>
         </div>
       );
     case 'ambition':

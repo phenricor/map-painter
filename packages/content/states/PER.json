@@ -52,5 +52,9 @@
   "colonies": [],
   "debtMonths": 3,
   "playable": true,
-  "notes": "Só as províncias ocidentais estão no mapa; o fracasso em Herat (1838) humilhou o xá."
+  "notes": "Só as províncias ocidentais estão no mapa; o fracasso em Herat (1838) humilhou o xá.",
+  "influence": {
+    "RUS": 40,
+    "GBR": 35
+  }
 }

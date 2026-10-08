@@ -64,6 +64,12 @@ export const StateDefSchema = z.object({
   tech: z.object({ industry: z.number(), military: z.number(), naval: z.number(), admin: z.number() }),
   reforms: z.record(z.enum(REFORM_IDS as [string, ...string[]]), z.number().int().min(0).max(3)).default({}),
   overlord: stateId.optional(),
+  /** dependency level under the overlord (docs/11 § 7.7) */
+  autonomy: z.enum(['dominion', 'company', 'protected', 'protectorate', 'vassal']).optional(),
+  /** great power whose sphere the state is in at the start (docs/11 § 7) */
+  sphereOf: stateId.optional(),
+  /** great powers' influence at the start, 0..100 */
+  influence: z.record(z.number().min(0).max(100)).default({}),
   flags: z.record(z.union([z.literal(true), z.number(), z.string()])).default({}),
   movements: z.array(MovementDefSchema).default([]),
   colonies: z.array(z.string()).default([]),
