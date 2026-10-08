@@ -30,6 +30,42 @@ export const DEFAULT_BALANCE = {
     investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15 },
     autoInvestShare: 0.45,
   },
+  /** private investment offers (docs/03 § 2.6) */
+  opportunities: {
+    /** chance per month of a new offer with every factor neutral */
+    baseChance: 0.18,
+    maxChance: 0.6,
+    /** AI states draw offers at this fraction of the rate (they also auto-invest); calibrated in balance.json */
+    aiChanceFactor: 0.25,
+    maxOpen: 3,
+    /** expiry = the share ÷ projected monthly net, within these bounds; offered only if the share fits savings + maxExpiry months of net */
+    minExpiry: 3,
+    maxExpiry: 12,
+    /** share of the total the treasury pays on signing */
+    share: { local: 0.5, national: 0.3, foreign: 0.12 },
+    maxProvinces: { local: 1, national: 3, foreign: 4 },
+    /** extra construction months per extra province on a line */
+    extraMonthsPerProvince: 4,
+    /** national capital: yearly interest guaranteed on the investors' part, for `guaranteeYears` */
+    guaranteeRate: 0.05,
+    guaranteeYears: 10,
+    /** foreign capital: share of the projected gain remitted abroad, for `remitYears` */
+    remitShare: 0.5,
+    remitYears: 15,
+    /** an obligation may not exceed this share of the projected monthly net */
+    obligationCap: 0.35,
+    /** investors only propose deals that pay the state back within this many years */
+    maxPaybackYears: 25,
+    /** relations with the investor's country on signing foreign capital */
+    foreignRelation: 5,
+    /** acceptance of a sphere of influence: interest per active contract with that power */
+    sphereInterestPerContract: 8,
+    /** declined or ignored offers cool the investors: ×snubFactor each, one forgiven every snubDecayMonths */
+    snubFactor: 0.85,
+    snubDecayMonths: 6,
+    /** AI accepts when the gain over this horizon beats everything it pays */
+    aiHorizonMonths: 240,
+  },
   politics: {
     stabilityRecovery: 2,
     contagion: 15,

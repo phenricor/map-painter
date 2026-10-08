@@ -261,3 +261,26 @@ Append-only. Uma entrada por decisão não coberta pela documentação, ou que a
 **Contexto:** com a compra realista (preço de 10 anos e as novas parcelas), o critério A4 (≥ 25% das províncias trocam de dono em ≥ 80% das execuções) caiu para 75%. A IA só oferecia compras que coubessem em 80% do tesouro, e o preço novo as tirou do alcance.
 **Decisão:** a IA pode gastar o tesouro inteiro numa compra que sua ambição cita; as regras de aceitação, iguais para todos, não mudam. Com isso, A2, A3, A4 e A9 passam: 32,7% das províncias trocam de dono, contra 33,5% antes da compra realista.
 **Consequências:** `ai.ts` (filtro de preço da compra).
+
+## 2026-10-08 — Propostas de investimento
+**Contexto:** investir exigia ir província a província ver o custo de cada obra, sem ver o retorno. O jogador pediu oportunidades que aparecessem de tempos em tempos, vindas de investidores locais, nacionais e estrangeiros, como em Victoria 2. Pediu também três regras: a proposta tem que caber na renda do país (nenhum investidor oferece o que o país não consegue pagar); o prazo depende da renda (renda 30 por mês e proposta de 90 → expira em 3 meses); e a frequência muda com modificadores, escolhidos por mim.
+**Decisão:** as regras estão em `docs/03-engine-systems.md` § 2.6. Em resumo:
+1. **Três origens com trocas diferentes.**
+   - **Local:** 50% pagos pelo Estado, sem contrapartida.
+   - **Nacional:** 30% pagos pelo Estado e garantia de juros por 10 anos.
+   - **Estrangeira:** 12% pagos pelo Estado, remessa de metade do ganho por 15 anos e influência do país do banco (relações e peso a favor de uma esfera de influência).
+2. **Renda:** é o saldo mensal projetado, o mesmo número "+x/mês" da barra do topo, suavizado (`netTrend`). Com isso, um mês ruim não espanta os investidores.
+3. **Tamanho:** a parte do Estado cabe no tesouro mais 12 meses de saldo; a contrapartida mensal não passa de 35% do saldo; o negócio se paga em até 25 anos. Com saldo negativo, ninguém propõe. Entre as obras que cabem, as que rendem mais são as preferidas, então economias maiores recebem linhas de ferrovia mais longas.
+4. **Prazo:** é a parte do Estado dividida pelo saldo projetado, com mínimo de 3 e máximo de 12 meses. O tesouro já guardado não encurta o prazo; ele só diz se o jogador já pode assinar.
+5. **Frequência:** a chance mensal base é 18%, com fatores mostrados ao jogador ("Clima de investimento"):
+   - estabilidade, guerra, crise, dívida, calote e comissão de credores;
+   - constituição;
+   - propostas recusadas ou deixadas expirar;
+   - um peso por origem: desenvolvimento e impostos para o capital local; alfabetização e tarifas altas para o nacional; uma grande potência amiga, tarifas baixas e esfera de influência para o estrangeiro.
+6. **Retorno:** é calculado pela mesma conta da receita (`marginalRevenue`) e testado contra ela. A proposta mostra quanto se paga agora, quanto rende, a contrapartida, em quantos anos se paga e se o tesouro já cobre a parte.
+7. **IA:** recebe propostas e decide na hora (ganho em 20 anos contra tudo o que paga). Na calibração, metade do ritmo do jogador deixou o critério A4 em 75%. Com um quarto do ritmo, todos os critérios passam (32,7% das províncias trocam de dono; antes, 31,8%). Os 20 cenários estão perto do limite de A4: com o recurso desligado na IA, eles ficam em exatamente 80%.
+**Consequências:**
+- **Tipos:** `shared/types.ts` ganha `InvestOffer`, `InvestContract`, `State.offers`, `State.contracts` e `State.netTrend` (opcionais, sem migração de save) e as ações `offer.accept` e `offer.decline`.
+- **Motor:** novo `systems/opportunities.ts`. Em `economy.ts`: `marginalRevenue`, `investmentGain`, contratos nas despesas (`garantias`, `remessas`) e `netTrend`. Também mudam `diplomacy.acceptance` (parcela `capital` na esfera), `views.opportunitiesView`, `topBar.offers` e `host.opportunities`.
+- **Interface:** propostas no alto da aba Economia (`Opportunities.tsx`), selo na barra do topo, número na aba e aviso com "Ver" quando chega uma proposta.
+- **Testes:** `opportunities.test.ts` e `e2e/opportunities.mjs`.

@@ -46,7 +46,7 @@ Objetivo: produzir decisões ("invisto em ferrovia ou em exército?"), tensão p
 
 ### 2.2 Despesas
 
-Manutenção do exército (por mil soldados, crescente com qualidade) + marinha + administração (função do nº de províncias e de culturas não aceitas: cada cultura não aceita custa +8%) + juros + reformas com custo recorrente (educação pública, assistência).
+Manutenção do exército (por mil soldados, crescente com qualidade) + marinha + administração (função do nº de províncias e de culturas não aceitas: cada cultura não aceita custa +8%) + juros + reformas com custo recorrente (educação pública, assistência) + garantias e remessas dos contratos de investimento (§ 2.6).
 
 Prioridades de orçamento (`budgetPriorities`, 0/1/2 em 5 áreas) distribuem o excedente automaticamente quando `settings.economyDetail = 'simple'`; no modo completo o jogador escolhe investimentos individuais.
 
@@ -70,6 +70,24 @@ Prioridades de orçamento (`budgetPriorities`, 0/1/2 em 5 áreas) distribuem o e
 - Crescimento 0.5–1.2%/ano; mais com desenvolvimento, menos com guerra, fome e emigração.
 - Emigração para o Exterior de culturas em agitação e províncias pobres (reduz agitação, reduz população).
 - Ciclos econômicos globais com sementes em 1847, 1857, 1873, 1890, 1907 (±3 anos, `economy.crisisSeeds`): −20% receita por 2 anos, +10 agitação em províncias industriais.
+
+### 2.6 Propostas de investimento
+
+De tempos em tempos, capitalistas propõem obras ao Estado e pagam a maior parte (`systems/opportunities.ts`, valores em `opportunities`):
+
+| Origem | Quem | O Estado paga | Contrapartida (depois da obra) | Tamanho |
+|---|---|---|---|---|
+| Local | notáveis, câmara de comércio, fabricantes da província | 50% | nenhuma | 1 província |
+| Nacional | banqueiros e capitalistas da capital | 30% | garantia de juros: 5% ao ano sobre a parte dos investidores, por 10 anos | linha de até 3 províncias |
+| Estrangeira | bancos de uma grande potência amiga (City de Londres, Rothschild, Crédit Mobilier, Creditanstalt, Deutsche Bank…) | 12% | remessa de 50% do ganho ao exterior por 15 anos; +5 de relações com o país do banco; pesa a favor de uma esfera de influência dele | linha de até 4 províncias |
+
+- **Obras:** ferrovia (linha por províncias vizinhas), indústria e porto, com o mesmo efeito do investimento comum em cada província. Uma linha leva 4 meses a mais por província extra.
+- **Retorno:** o ganho é a receita líquida a mais por mês depois da obra, pela mesma conta da receita (impostos e tarifas, menos administração e gastos sociais). A proposta mostra quanto se paga agora, quanto rende, a contrapartida e em quantos anos o negócio se paga.
+- **Do tamanho do bolso [INVARIANTE]:** o investidor olha o saldo mensal projetado (`netTrend`, média móvel de receita − despesa) e só propõe o que o tesouro consegue juntar antes de a proposta expirar: `parte ≤ tesouro + saldo × 12`. A contrapartida mensal não passa de 35% do saldo, e o negócio tem que se pagar em até 25 anos. Com saldo negativo, ninguém propõe. Entre as obras possíveis, o investidor prefere as que rendem mais, então economias maiores recebem projetos maiores.
+- **Prazo:** a parte do Estado dividida pelo saldo projetado, de 3 a 12 meses (saldo 30/mês e parte 90 → 3 meses). Proposta não respondida expira.
+- **Frequência (clima de investimento):** chance mensal base de 18%, multiplicada por fatores à vista na interface: estabilidade (×0,5 a ×1,5), guerra (×0,4), crise financeira (×0,4), dívida acima de 2 ou 4 anos de receita (×0,6 ou ×0,4), calote (×0,5), comissão de credores (×0,8), constituição (+10% por nível) e propostas recusadas ou deixadas expirar (×0,85 cada; uma é perdoada a cada 6 meses). Cada origem tem o seu peso: a local cresce com o desenvolvimento e cai com impostos altos; a nacional cresce com a alfabetização e com tarifas altas; a estrangeira exige uma grande potência amiga e cresce com tarifas baixas e com a esfera de influência. No máximo 3 propostas abertas.
+- **Contratos:** a garantia e a remessa entram nas despesas do mês (`garantias`, `remessas`) a partir da conclusão da obra. A remessa fica suspensa durante uma guerra com o país do banco. Se as províncias se perderem antes do fim da obra, o contrato caduca.
+- **IA:** recebe propostas a um quarto do ritmo do jogador (`aiChanceFactor`, calibrado) e assina na hora quando o ganho em 20 anos supera a parte e as contrapartidas, guardando um colchão de 2 meses de receita.
 
 ---
 

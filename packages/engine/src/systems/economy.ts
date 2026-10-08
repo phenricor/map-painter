@@ -26,6 +26,76 @@ function isBlockaded(ctx: Ctx, id: StateId): boolean {
   return ctx.s.states[id]?.flags.blockaded !== undefined;
 }
 
+/**
+ * Pure: extra net revenue per month from extra production in one province — taxes (and tariffs in a port)
+ * after administration and social costs, by the same rules as computeEconomy.
+ */
+export function marginalRevenue(ctx: Ctx, id: StateId, pid: string, dProd: number): number {
+  const b = ctx.bal.economy;
+  const st = ctx.s.states[id];
+  const p = ctx.s.provinces[pid];
+  if (!st || !p) return 0;
+  const scale = b.moneyScale / 12;
+  const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(id));
+  let mult = 1;
+  if (inUnion) mult += b.customsUnionBonus;
+  if (st.stability > 50) mult += 0.1;
+  if (st.stability < -50) mult -= 0.15;
+  if (ctx.s.worldFlags.crisis_active !== undefined) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
+  const tax = dProd * b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * scale * mult;
+  let tariff = p.port ? dProd * b.tariffRate[st.tariffLevel] * scale * 2 * mult : 0;
+  if (st.flags.creditor_commission !== undefined) tariff *= 0.5;
+  if (isBlockaded(ctx, id)) tariff *= 0.2;
+  const provs = ctx.provincesOf(id);
+  const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
+  const foreign = new Set(provs.map((q) => ctx.s.provinces[q].culture).filter((c) => !accepted.has(c)));
+  const adminShare = Math.min(0.35, b.adminBase + b.adminPerSqrtProvince * Math.sqrt(provs.length) + b.adminPerUnacceptedCulture * 0.25 * foreign.size);
+  const social = 0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0);
+  return (tax + tariff) * (1 - adminShare - social);
+}
+
+/** Pure: production of a province if one investment of `kind` were finished there. */
+export function productionAfter(ctx: Ctx, pid: string, kind: InvestmentKind): number {
+  const p = ctx.s.provinces[pid];
+  const q = { ...p };
+  if (kind === 'railway') q.infrastructure = Math.min(5, p.infrastructure + 1);
+  else if (kind === 'industry') q.industry = Math.min(10, p.industry + 1);
+  else if (kind === 'port') q.development = Math.min(20, p.development + 1);
+  const occupied = q.controller !== q.owner ? 0.4 : 1;
+  return q.population * (q.development / 10) * (1 + 0.25 * q.industry) * (1 + 0.1 * q.infrastructure) * occupied * (1 - q.unrest / 250);
+}
+
+/** Pure: extra net revenue per month once one investment of `kind` is finished in `pid`. */
+export function investmentGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): number {
+  return marginalRevenue(ctx, id, pid, productionAfter(ctx, pid, kind) - provinceProduction(ctx, pid));
+}
+
+/** Obligations from investment contracts due this month (remittances to a country at war with us are withheld). */
+export function contractPayments(ctx: Ctx, id: StateId): { guarantee: number; remit: number } {
+  const out = { guarantee: 0, remit: 0 };
+  for (const c of ctx.s.states[id]?.contracts ?? []) {
+    if (c.startsIn > 0) continue;
+    if (c.kind === 'remit' && c.investorState && ctx.atWarWith(id, c.investorState)) continue;
+    out[c.kind] += c.perMonth;
+  }
+  return out;
+}
+
+function progressContracts(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  if (!st.contracts?.length) return;
+  for (const c of st.contracts) {
+    if (c.startsIn > 0) {
+      c.startsIn--;
+      // the works never came to be (the provinces were lost): the contract lapses
+      if (c.startsIn === 0 && !c.provinces.some((p) => ctx.s.provinces[p]?.owner === id)) c.monthsLeft = 0;
+    } else c.monthsLeft--;
+  }
+  const ended = st.contracts.filter((c) => c.monthsLeft <= 0);
+  if (ended.length && ctx.isPlayer(id)) for (const c of ended) ctx.ticker(`Contrato encerrado: ${c.name} (${c.investor}).`, undefined, 1);
+  st.contracts = st.contracts.filter((c) => c.monthsLeft > 0);
+}
+
 export function computeEconomy(ctx: Ctx, dryRun = false): void {
   const b = ctx.bal.economy;
   const crisis = ctx.s.worldFlags.crisis_active !== undefined;
@@ -82,14 +152,19 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     const admin = (tax + tariffs) * adminShare;
     const interest = (st.debt * st.interestRate) / 12;
     const social = (tax + tariffs) * (0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0));
-    const expenses = armyCost + navyCost + admin + interest + social;
+    const contracts = contractPayments(ctx, id);
+    const expenses = armyCost + navyCost + admin + interest + social + contracts.guarantee + contracts.remit;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
+    if (contracts.guarantee) st.expenseBreakdown.garantias = round2(contracts.guarantee);
+    if (contracts.remit) st.expenseBreakdown.remessas = round2(contracts.remit);
     if (dryRun) continue;
 
     const net = income - expenses;
+    // what investors project: a smoothed monthly net, so one bad month does not scare them off
+    st.netTrend = round2(st.netTrend === undefined ? net : st.netTrend * 0.8 + net * 0.2);
     st.treasury += net;
     // vassal pays tribute
     if (st.overlord && ctx.exists(st.overlord)) st.treasury -= Math.max(0, st.income) * b.vassalTribute;
@@ -117,6 +192,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     if (st.taxLevel === 'high') st.highTaxMonths++;
     else st.highTaxMonths = 0;
     progressInvestments(ctx, id);
+    progressContracts(ctx, id);
     if (ctx.s.settings.economyDetail === 'simple' || !ctx.isPlayer(id)) autoInvest(ctx, id, net);
   }
   if (!dryRun && ctx.date.month === 1) populationYearly(ctx);

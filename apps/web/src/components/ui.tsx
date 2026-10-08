@@ -164,7 +164,7 @@ export function Modal(props: { title?: string; onClose: () => void; children: Re
  * Tabs (kit). One row that scrolls sideways when it does not fit. `compact` shows icons only (the label is the
  * tooltip and is announced) with the current tab's name beside them — for panels with many tabs.
  */
-export function Tabs<T extends string>(props: { tabs: { id: T; label: string; disabled?: boolean; icon?: string }[]; value: T; onChange: (t: T) => void; compact?: boolean }) {
+export function Tabs<T extends string>(props: { tabs: { id: T; label: string; disabled?: boolean; icon?: string; badge?: number }[]; value: T; onChange: (t: T) => void; compact?: boolean }) {
   const cur = props.tabs.find((t) => t.id === props.value);
   return (
     <div className={`tabs-wrap ${props.compact ? 'compact' : ''}`}>
@@ -174,7 +174,7 @@ export function Tabs<T extends string>(props: { tabs: { id: T; label: string; di
             key={t.id}
             role="tab"
             aria-selected={props.value === t.id}
-            aria-label={props.compact ? t.label : undefined}
+            aria-label={props.compact ? `${t.label}${t.badge ? ` (${t.badge})` : ''}` : undefined}
             title={props.compact ? t.label : undefined}
             className={props.value === t.id ? 'on' : ''}
             disabled={t.disabled}
@@ -182,6 +182,7 @@ export function Tabs<T extends string>(props: { tabs: { id: T; label: string; di
           >
             {t.icon && <Icon name={t.icon} />}
             {(!props.compact || !t.icon) && t.label}
+            {!!t.badge && <span className="tab-badge" aria-hidden>{t.badge}</span>}
           </button>
         ))}
       </div>

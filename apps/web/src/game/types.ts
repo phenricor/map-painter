@@ -15,6 +15,7 @@ export type DiploRowV = ReturnType<typeof E.diplomacyOverview>[number];
 export type DiploOptionV = ReturnType<typeof E.diplomacyOptions>[number];
 export type ChronicleV = ReturnType<typeof E.chronicleView>[number];
 export type ColoniesV = ReturnType<typeof E.coloniesView>;
+export type OpportunitiesV = ReturnType<typeof E.opportunitiesView>;
 export type PlayableV = ReturnType<typeof E.playableStates>[number];
 export type AdvanceResult = E.AdvanceResult;
 export type TickerItem = E.TickerItem;

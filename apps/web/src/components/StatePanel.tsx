@@ -6,6 +6,7 @@ import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT
 import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { WarCard } from './WarCard';
+import { Opportunities } from './Opportunities';
 
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
@@ -52,7 +53,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         )}
         {!s.isPlayer && s.visibility < 3 && <p className="small quiet">{s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Informação parcial; relações acima de 50 abrem tudo.'}</p>}
       </header>
-      <Tabs compact tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon }))} value={cur} onChange={setTab} />
+      <Tabs compact tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon, badge: t.id === 'economy' && s.isPlayer ? g.views.top.offers.length : undefined }))} value={cur} onChange={setTab} />
       <div className="tab-body">
         {cur === 'overview' && <Overview s={s} />}
         {cur === 'rise' && <Rise />}
@@ -294,6 +295,8 @@ function Economy({ s }: { s: StateV }) {
   const setPr = (k: keyof BudgetPriorities, v: 0 | 1 | 2) => g.act({ type: 'budget.set', priorities: { ...pr, [k]: v } }, { quiet: true });
   return (
     <>
+      <Opportunities />
+      <h4>Orçamento</h4>
       <div className="three">
         <span className="big-stat">
           <span className="v">{n1(t.income)}</span>
@@ -340,7 +343,7 @@ function Economy({ s }: { s: StateV }) {
       </ul>
       <h4>Obras em andamento</h4>
       {s.investments.length === 0 ? (
-        <Empty>Nenhuma. Clique numa província sua para investir.</Empty>
+        <Empty>Nenhuma. Assine uma proposta acima ou clique numa província sua para investir.</Empty>
       ) : (
         <ul className="plain small">
           {s.investments.map((i) => (

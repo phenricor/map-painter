@@ -9,6 +9,11 @@ export function n0(v: number | undefined | null): string {
 export function n1(v: number | undefined | null): string {
   return v == null || Number.isNaN(v) ? '—' : nf1.format(v);
 }
+const nf2 = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
+/** Money per month: two decimals below 1 (small states earn cents), one above. */
+export function nm(v: number | undefined | null): string {
+  return v == null || Number.isNaN(v) ? '—' : Math.abs(v) < 1 ? nf2.format(v) : nf1.format(v);
+}
 export function signed(v: number, digits = 1): string {
   const s = digits === 0 ? nf0.format(Math.abs(v)) : nf1.format(Math.abs(Math.round(v * 10) / 10));
   if (Math.abs(v) < 0.05) return '0';
@@ -39,6 +44,9 @@ const KEY_PT: Record<string, string> = {
   administracao: 'Administração',
   juros: 'Juros da dívida',
   social: 'Gastos sociais',
+  garantias: 'Garantias de juros',
+  remessas: 'Remessas ao exterior',
+  capital: 'Capital investido',
   educacao: 'Educação',
   infraestrutura: 'Infraestrutura',
   industria: 'Indústria',

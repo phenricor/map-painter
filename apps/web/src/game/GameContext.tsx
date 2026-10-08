@@ -563,6 +563,13 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         setAdvancing(false);
         void autosave();
         void updateUsage();
+        // new investment offers: a notice with a shortcut, never a modal (they stay open for months)
+        const before = new Set(views.top.offers.map((o) => o.id));
+        const fresh = last.top.offers.filter((o) => !before.has(o.id));
+        if (fresh.length) {
+          const open = { label: 'Ver', run: () => setPanel({ kind: 'state', id: last.top.player, tab: 'economy' }) };
+          toast(fresh.length > 1 ? `${fresh.length} novas propostas de investimento.` : `Proposta de investimento: ${fresh[0].name}.`, 'neutral', open);
+        }
         openNextEvent(last);
       }
     },

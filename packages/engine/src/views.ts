@@ -6,7 +6,8 @@ import { prestigeRanking, militaryStrength, powerScore, prestigeSources } from '
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
 import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
-import { investmentAllowed, investmentCost, provinceProduction } from './systems/economy';
+import { investmentAllowed, investmentCost, investmentGain, provinceProduction } from './systems/economy';
+import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { evaluate } from './rules/evaluate';
@@ -115,6 +116,8 @@ export interface TopBarView {
   atWar: boolean;
   gameOver: boolean;
   aiCost?: number;
+  /** open investment offers (docs/03 § 2.6) */
+  offers: { id: string; name: string; expiresIn: number; affordable: boolean }[];
 }
 
 export function topBar(s: GameState): TopBarView {
@@ -152,6 +155,7 @@ export function topBar(s: GameState): TopBarView {
     incoming: s.diplomacy.incoming.length,
     atWar: ctx.atWar(id),
     gameOver: !ctx.exists(id),
+    offers: (st?.offers ?? []).map((o) => ({ id: o.id, name: o.name, expiresIn: Math.max(0, o.expires - s.meta.turn), affordable: !offerBlocked(ctx, id, o) })),
   };
 }
 
@@ -812,4 +816,44 @@ export function advisorMenu(s: GameState): string {
     if (free.length) lines.push(`Colônias livres: ${free.slice(0, 8).join(', ')}.`);
   }
   return lines.join('\n');
+}
+
+/** Investment offers, signed contracts and the investment climate (docs/03 § 2.6). */
+export function opportunitiesView(s: GameState) {
+  const ctx = new Ctx(s);
+  const id = s.meta.playerState;
+  const st = s.states[id];
+  if (!st) return { offers: [], contracts: [], climate: undefined };
+  const climate = investmentClimate(ctx, id);
+  const net = climate.netTrend;
+  const offers = (st.offers ?? []).map((o) => {
+    const live = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
+    // what it yields today (production may have changed since the offer)
+    const gain = Math.round(live.reduce((a, p) => a + investmentGain(ctx, id, o.kind, p), 0) * 100) / 100;
+    const pb = offerPayback(o, gain);
+    const raise = monthsToRaise(st.treasury, o.share, net);
+    return {
+      ...o,
+      originName: ORIGIN_PT[o.origin],
+      investorStateName: o.investorState ? s.states[o.investorState]?.name : undefined,
+      provinceNames: o.provinces.map((p) => s.provinces[p]?.name ?? p),
+      gainNow: gain,
+      netDuring: Math.round(pb.netDuring * 100) / 100,
+      paybackYears: pb.paybackMonths === null ? null : Math.round((pb.paybackMonths / 12) * 10) / 10,
+      expiresIn: Math.max(0, o.expires - s.meta.turn),
+      monthsToRaise: Number.isFinite(raise) ? raise : null,
+      blocked: offerBlocked(ctx, id, o),
+    };
+  });
+  const contracts = (st.contracts ?? []).map((c) => ({ ...c, suspended: c.kind === 'remit' && !!c.investorState && ctx.atWarWith(id, c.investorState) }));
+  return {
+    offers,
+    contracts,
+    climate: {
+      ...climate,
+      netTrend: Math.round(climate.netTrend * 10) / 10,
+      // expected months between offers at this rate
+      everyMonths: climate.chance > 0 ? Math.round(1 / climate.chance) : null,
+    },
+  };
 }
