@@ -19,7 +19,7 @@ Esta pasta é a fonte de verdade do projeto. Quando algo aqui conflitar com uma 
 | 8 | [`08-ui.md`](08-ui.md) | Layout, painéis, eventos, audiências, princípios visuais | Fases 1–5 |
 | 9 | [`09-testing.md`](09-testing.md) | Pirâmide de testes, determinismo, contrato do LLM, autorun, playtests | todas as fases |
 | 10 | [`10-roadmap.md`](10-roadmap.md) | Fases, critérios de "pronto", riscos, decisões abertas | planejar qualquer fase |
-| 11 | [`11-world-map.md`](11-world-map.md) | Mapa mundial: horizonte, esferas, interesses, projeção naval, árvore de tecnologia, colonização (em discussão) | Fases W1–W7 |
+| 11 | [`11-world-map.md`](11-world-map.md) | Mapa mundial: horizonte, esferas, interesses, projeção naval, árvore de tecnologia, colonização | Fases W1–W7 |
 | — | [`PROMPTS.md`](PROMPTS.md) | Versão legível dos prompts do LLM | Fases 3–5 |
 | — | [`GLOSSARY.md`](GLOSSARY.md) | Vocabulário do projeto | em dúvida sobre um termo |
 | — | [`DECISIONS.md`](DECISIONS.md) | Registro de decisões do implementador (append-only) | ao decidir algo não coberto |

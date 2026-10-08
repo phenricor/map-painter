@@ -1,6 +1,6 @@
 # 11 — Mapa mundial
 
-**Status:** proposta em discussão (2026-10-08). As decisões em § 2 já foram tomadas pelo jogador; as questões em § 14 continuam abertas. Nada aqui altera as fases 0–6 já entregues: o mapa mundial é uma nova leva de fases (W1–W7, § 13).
+**Status:** aprovado para implementação (2026-10-08). As decisões em § 2 foram tomadas pelo jogador. Nada aqui altera as fases 0–6 já entregues: o mapa mundial é uma nova leva de fases (W1–W7, § 13).
 
 Este documento estende `00-vision.md` a `10-roadmap.md`. Quando conflitar com eles, vale este documento, que é mais recente. Cada conflito tem uma nota "substitui `xx § y`" para ser resolvido no documento original quando a fase correspondente for entregue.
 
@@ -23,7 +23,8 @@ As histórias que motivaram o projeto ("China católica", "Malásia colonizando 
 | D9 | **O mundo inteiro entra no mapa nesta versão.** Entre uma fase e outra, as regiões ainda não mapeadas continuam no Exterior abstrato (§ 9.3), para que cada fase entregue um jogo completo. |
 | D10 | **Estados `tribal` e terras nativas não são jogáveis.** |
 | D11 | **A árvore de tecnologia tem pontos de pesquisa** (§ 8.1). O conteúdo da árvore fica a cargo do implementador, dentro das regras deste documento. |
-| D12 | **Projeção cilíndrica da família Mercator** (§ 10.1). |
+| D12 | **Projeção Miller cilíndrica** (família Mercator, § 10.1). |
+| D13 | **Índia: todos os Estados indianos dependem diretamente do Reino Unido**, com níveis de autonomia diferentes (§ 7.7, § 9.4). |
 
 ## 3. O que o protótipo mediu
 
@@ -187,7 +188,7 @@ A **credibilidade** (0–100 por potência) é o que torna a dissuasão real: um
 
 ### 7.5 Protetorado
 
-É o degrau seguinte, sobretudo colonial. O protetor controla as relações exteriores, o protegido mantém o governo interno, e dá para integrar (`integration.ts`) depois de 10 anos de estabilidade. No mapa, aparece como vassalo com hachura.
+É o degrau seguinte, sobretudo colonial, e um dos níveis de dependência (§ 7.7). O protetor controla as relações exteriores, o protegido mantém o governo interno, e dá para integrar (`integration.ts`) depois de 10 anos de estabilidade. No mapa, aparece como vassalo com hachura.
 
 ### 7.6 Modo de mapa "Esferas"
 
@@ -195,6 +196,22 @@ A **credibilidade** (0–100 por potência) é o que torna a dissuasão real: um
 - Disputa de influência em listras.
 - Protetorados em hachura.
 - Ao tocar num Estado: influência das potências (barras), credibilidade do protetor e tratados.
+
+### 7.7 Dependências e níveis de autonomia
+
+Uma **dependência** é um Estado subordinado a um suserano (`overlord`) com um **nível de autonomia**. Serve para a Índia (§ 9.4) e para os casos parecidos do período: Egito sob os otomanos, Tunísia e Marrocos sob a França, Bukhara e Khiva sob a Rússia (1868–1873), Canadá e Austrália como domínios.
+
+| Nível | Governo interno | Política externa e guerra | Exército | Para o suserano | Exemplos |
+|---|---|---|---|---|---|
+| **Domínio** | próprio, com parlamento | do suserano; participa das guerras por decisão própria | próprio | prestígio, comércio | Canadá (1867), Austrália (1901) |
+| **Companhia** | delegado a uma companhia comercial | expande sozinha, só dentro das regiões de interesse do suserano; não declara guerra a Estados soberanos fora delas sem aval | próprio (sipaios) | dividendos (parte da renda) e prestígio | Companhia das Índias Orientais |
+| **Principado protegido** | próprio (o príncipe), sob um **residente** do suserano | do suserano | pequeno, mais tropas subsidiárias pagas ao suserano | tributo | Hyderabad, Mysore, Travancore, Oudh |
+| **Protetorado** | próprio | do suserano | próprio, limitado | tributo e bases | Tunísia (1881), Egito de fato (1882) |
+
+- **Mudar o nível** é decisão do suserano. Reduzir a autonomia (anexar um principado "por lapso" ou por má administração, a Coroa assumir a Companhia) aumenta a agitação e o risco de revolta em **todas** as dependências da mesma região. Aumentar a autonomia (conceder domínio) reduz a agitação e o controle.
+- **Satisfação** (0–100) de cada dependência: cai com tributo alto, anexações vizinhas, reformas impostas e cultura ou religião desrespeitadas; sobe com autonomia, prosperidade e prestígio do suserano. Com satisfação baixa, a dependência pode buscar outro protetor, recusar tributo ou se rebelar, junto com as vizinhas insatisfeitas.
+- Na IA, a dependência age com a mesma cadência de todo mundo (D4), mas suas ações ficam dentro do que o nível permite.
+- No modo de mapa "Esferas", as dependências aparecem na cor do suserano em tons por nível de autonomia: quanto mais autônoma, mais clara.
 
 ## 8. Árvore de tecnologia (substitui `03 § 7`)
 
@@ -277,7 +294,15 @@ Três modelos possíveis:
 | Equilíbrio | Bom: a Companhia conta como vassalo e não infla o Reino Unido no critério A3. | Ruim: o Reino Unido ganha cerca de 100 províncias de uma vez, e o contrapeso regional (§ 5.5) não tem a quem proteger dentro da Índia. | Bom. |
 | Desempenho e conteúdo | +1 Estado; conteúdo moderado. | Nenhum Estado a mais; pouco conteúdo. | +20 Estados (o horizonte segura o custo); muito conteúdo. |
 
-**Recomendação: A + C.** A Companhia como vassalo do Reino Unido, dona dos territórios diretos. Os principados maiores ficam como **protetorados da Companhia** (§ 7.5): Hyderabad, Mysore, Travancore, Oudh, Gwalior, Indore, Baroda e Rajputana agregada. Ficam independentes o Império Sikh, Sindh, Nepal e o Afeganistão. A anexação de protetorados vira comportamento da IA da Companhia: por sucessão ("lapso"), por má administração ou por guerra. A Revolta de 1857 é uma cadeia de eventos condicionada à agitação dos sipaios e dos príncipes, não uma data. Isso usa o protetorado da § 7, dá ao jogador britânico um império que se move sozinho e deixa a Índia jogável como tabuleiro diplomático para quem jogar com um principado ou com o Império Sikh.
+**Decisão (D13): todos os Estados indianos dependem diretamente do Reino Unido, cada um com seu nível de autonomia (§ 7.7).**
+
+- **Companhia das Índias Orientais** (`EIC`), nível *companhia*: dona de Bengala, Madras, Bombaim e do Doab. Exército de sipaios próprio; expande sozinha dentro da região "Índia" (Sindh 1843, Punjab 1849, Oudh 1856 como possibilidades, não datas).
+- **Principados**, nível *principado protegido*, cada um dependente direto do Reino Unido: Hyderabad, Mysore, Travancore, Oudh, Gwalior, Indore, Baroda e Rajputana (agregado).
+- **Anexação "por lapso"**: quando um príncipe morre sem herdeiro direto, o Reino Unido (ou a IA britânica) pode reduzir o principado a território da Companhia, à custa de satisfação em todas as dependências indianas.
+- **Revolta de 1857**: cadeia de eventos condicionada à satisfação dos sipaios e dos príncipes, não uma data. Desfechos possíveis: a Coroa assume a Companhia (a Companhia vira administração direta), a Companhia sobrevive reformada, ou Estados indianos se tornam independentes.
+- **Ficam independentes em 1840**, como na história: o Império Sikh, Sindh, Nepal e o Afeganistão. Podem virar dependências por guerra ou tratado.
+
+Para o jogador britânico: a Índia se move sozinha, sem microgestão. Ele age por decisões (nível de autonomia, tributo, anexação, reformas) e pela satisfação das dependências.
 
 ## 10. Mapa e interface no celular
 
@@ -293,7 +318,7 @@ Comparação para um mapa de jogo no celular:
 | Áreas em latitude alta | muito infladas (Sibéria, Canadá, Escandinávia ~2–4×) | infladas (~1,5–2,5×) | pouco | exatas |
 | Familiaridade | máxima (mapas da web) | alta (EU4, Victoria 2) | alta (atlas) | baixa |
 
-**Escolha: Miller cilíndrica**, recortada em ~72°N e ~56°S. Tem a cara de Mercator (o retângulo familiar dos jogos da Paradox e dos mapas da web) e permite **rolar na horizontal sem fim**, de modo que a rota EUA–Japão atravessa o Pacífico na tela. Ao mesmo tempo, infla menos que o Mercator a Rússia, a Escandinávia e o Canadá, que já são grandes no jogo. Províncias pequenas em regiões densas (Java, Índia, Caribe) ficam pequenas em qualquer projeção; isso se resolve com nível de detalhe e zoom. A Europa muda de aparência em relação ao mapa cônico de hoje; a W2 confere o checklist histórico de `02 § 7` na nova projeção.
+**Escolha (D12): Miller cilíndrica**, recortada em ~72°N e ~56°S. Tem a cara de Mercator (o retângulo familiar dos jogos da Paradox e dos mapas da web) e permite **rolar na horizontal sem fim**, de modo que a rota EUA–Japão atravessa o Pacífico na tela. Ao mesmo tempo, infla menos que o Mercator a Rússia, a Escandinávia e o Canadá, que já são grandes no jogo. Províncias pequenas em regiões densas (Java, Índia, Caribe) ficam pequenas em qualquer projeção; isso se resolve com nível de detalhe e zoom. A Europa muda de aparência em relação ao mapa cônico de hoje; a W2 confere o checklist histórico de `02 § 7` na nova projeção.
 
 ### 10.2 Render e interface
 
@@ -349,5 +374,4 @@ Cada fase termina com `pnpm test` verde, autorun dentro das metas aplicáveis e 
 
 ## 14. Questões em aberto
 
-1. **Índia em 1840**: aprovar a recomendação A + C (§ 9.4) ou escolher outro modelo.
-2. **Projeção**: aprovar Miller em vez de Mercator puro (§ 10.1).
+Nenhuma no momento. As próximas virão do rascunho da árvore de tecnologia (W4) e do conteúdo de cada região (W5–W7).
