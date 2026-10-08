@@ -64,6 +64,11 @@ export interface RunResult {
   sphereMembers: number;
   /** docs/11 § 13 (W4): year each 1840 great power adopted rifled/breech/modern doctrine and ocean steam */
   techDates: Record<string, Record<string, number>>;
+  /** congresses called to mediate a war, and wars they ended */
+  mediations: number;
+  congressPeace: number;
+  /** wars between sovereign states that started in Europe (the old continent's peace under the concert) */
+  europeWars: number;
   /** W-A7: share of equatorial Africa held by powers from outside Africa, in 1870 and 1900 */
   equatorialColonized: { y1870: number; y1900: number };
   /** W-A6: non-European states at the great powers' technology level in 1900 (and those of them still closed) */
@@ -168,6 +173,7 @@ export function simulate(opts: RunOptions): RunResult {
   if (opts.player) heuristicPlayerActions(s, opts.player, true);
   const techDates: Record<string, Record<string, number>> = {};
   const equatorial = { y1870: 0, y1900: 0 };
+  let europeWars = 0;
   let parity: { states: StateId[]; closed: StateId[] } = { states: [], closed: [] };
   const initialSteam = new Set(TECH_GPS.filter((g) => s.states[g]?.navy.steam));
   while (s.meta.date.year < opts.until || (s.meta.date.year === opts.until && s.meta.date.month < 12)) {
@@ -186,7 +192,12 @@ export function simulate(opts: RunOptions): RunResult {
       if (st.army.doctrine !== 'linear' && d[st.army.doctrine] === undefined) d[st.army.doctrine] = s.meta.date.year;
       if (st.navy.steam && d.steam === undefined && !initialSteam.has(g)) d.steam = s.meta.date.year;
     }
-    for (const id of Object.keys(s.wars)) if (warStart[id] === undefined) warStart[id] = s.meta.turn;
+    for (const id of Object.keys(s.wars)) if (warStart[id] === undefined) {
+      warStart[id] = s.meta.turn;
+      const w = s.wars[id];
+      const L = s.states[w.leaders[1]];
+      if (!w.civil && L && L.tier !== 'insurgent' && L.flags.native === undefined && !L.flags.rebel && homeArea(new Ctx(s), w.leaders[1]) === 'europe') europeWars++;
+    }
     for (const id of Object.keys(warStart)) if (!s.wars[id]) {
       durations.push(s.meta.turn - warStart[id]);
       delete warStart[id];
@@ -247,6 +258,9 @@ export function simulate(opts: RunOptions): RunResult {
     outOfInterestConquests: s.stats.outOfInterestConquests ?? 0,
     sphereMembers: Object.values(s.states).filter((x) => !x.dead && x.sphereOf).length,
     techDates,
+    mediations: s.stats.mediations ?? 0,
+    congressPeace: s.stats.congressPeace ?? 0,
+    europeWars,
     equatorialColonized: equatorial,
     techParity: parity,
     unchecked: s.meta.date.year >= 1900 ? unchecked(s, startHoldings) : [],

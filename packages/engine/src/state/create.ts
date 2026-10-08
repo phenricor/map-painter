@@ -12,7 +12,7 @@ import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
 import { worldSummary } from '../director/briefing';
 
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 export const DEFAULT_SETTINGS: Settings = {
   resistance: 50,

@@ -5,6 +5,7 @@ import { stepInPlace } from '../tick';
 import { applyEditorOp } from '../systems/editor';
 import { Ctx } from '../ctx';
 import { hashState } from './hash';
+import { rebuildFronts } from '../systems/war';
 
 export interface SaveFile {
   format: 'map-painter-save';
@@ -30,7 +31,89 @@ const MIGRATIONS: Record<number, Migration> = {
   }),
   // 2 → 3: the world map (docs/11 § 9.3)
   2: (s) => toWorld(s as unknown as GameState) as unknown as Record<string, unknown>,
+  // 3 → 4: unique province names and irregular cuts (docs/DECISIONS "Nomes únicos e bordas orgânicas")
+  3: (s) => refreshMap(s as unknown as GameState) as unknown as Record<string, unknown>,
 };
+
+/**
+ * The map was rebuilt (names, shapes, a few pieces merged): every province takes its name and geometry from the
+ * content; a province id the map no longer has moves to its alias (the piece now in its place), or is dropped when
+ * that piece is already there; ids the map gained come from a fresh start; war fronts are rebuilt.
+ */
+function refreshMap(s: GameState): GameState {
+  const fresh = createInitialState({
+    seed: s.meta.seed,
+    playerState: s.meta.log0Player ?? s.meta.playerState,
+    settings: s.meta.createSettings,
+    observer: s.meta.observer,
+    gameName: s.meta.gameName,
+  });
+  const ctx = new Ctx(fresh);
+  const rename = new Map<string, string>();
+  for (const pid of Object.keys(s.provinces)) {
+    if (fresh.provinces[pid]) continue;
+    const to = ctx.resolveProvince(pid);
+    if (to !== pid && fresh.provinces[to] && !s.provinces[to] && ![...rename.values()].includes(to)) rename.set(pid, to);
+  }
+  const re = (pid: string) => rename.get(pid) ?? pid;
+  for (const [from, to] of rename) {
+    s.provinces[to] = { ...s.provinces[from], id: to };
+    delete s.provinces[from];
+  }
+  for (const pid of Object.keys(s.provinces)) if (!fresh.provinces[pid]) delete s.provinces[pid];
+  for (const pid of Object.keys(fresh.provinces)) {
+    const f = fresh.provinces[pid];
+    const p = s.provinces[pid];
+    if (!p) {
+      s.provinces[pid] = f;
+      continue;
+    }
+    p.name = f.name;
+    p.modernName = f.modernName;
+    p.area = f.area;
+    p.centroid = f.centroid;
+    p.seaZone = f.seaZone;
+    p.port = f.port;
+    if (!s.states[p.owner]) {
+      p.owner = f.owner;
+      p.controller = f.owner;
+    }
+  }
+  for (const id of Object.keys(s.states)) {
+    const st = s.states[id];
+    st.capital = re(st.capital);
+    st.investments = st.investments.filter((i) => s.provinces[(i.province = re(i.province))]);
+    if (st.offers) st.offers = st.offers.filter((o) => (o.provinces = o.provinces.map(re)).every((pid) => s.provinces[pid]));
+  }
+  for (const m of Object.values(s.movements)) m.supportProvinces = m.supportProvinces.map(re).filter((pid) => s.provinces[pid]);
+  if (s.exterior.colonizations) s.exterior.colonizations = s.exterior.colonizations.map((c) => ({ ...c, province: re(c.province) })).filter((c) => s.provinces[c.province]);
+  for (const k of Object.keys(s.worldFlags)) {
+    if (!k.startsWith('acq:')) continue;
+    const pid = re(k.slice(4));
+    const v = s.worldFlags[k];
+    delete s.worldFlags[k];
+    if (s.provinces[pid]) s.worldFlags[`acq:${pid}`] = v;
+  }
+  // every live state still owns a capital
+  const owned = new Map<string, string[]>();
+  for (const pid of Object.keys(s.provinces).sort()) {
+    const o = s.provinces[pid].owner;
+    if (!owned.has(o)) owned.set(o, []);
+    owned.get(o)!.push(pid);
+  }
+  for (const id of Object.keys(s.states)) {
+    const st = s.states[id];
+    const mine = owned.get(id) ?? [];
+    if (s.provinces[st.capital]?.owner === id || !mine.length) continue;
+    st.capital = mine.slice().sort((a, b) => s.provinces[b].population - s.provinces[a].population || (a < b ? -1 : 1))[0];
+    s.provinces[st.capital].capitalOf = id;
+  }
+  // fronts list provinces: rebuild them on the new map
+  const now = new Ctx(s);
+  for (const w of Object.values(s.wars)) rebuildFronts(now, w);
+  s.meta = { ...s.meta, version: 4 };
+  return s;
+}
 
 /**
  * A Europe-only save (≤ 0.1.7) enters the world map: the game's Europe is kept as it is; the rest of the world comes

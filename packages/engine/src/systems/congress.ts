@@ -142,29 +142,30 @@ export function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; f
 
 function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
   const props: CongressProposal[] = [];
-  const add = (by: StateId, description: string, effects: EffectExpr[]) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {} });
+  const add = (by: StateId, description: string, effects: EffectExpr[], just = false) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {}, just });
   if (c.kind === 'settlement' && c.subject) {
     const acq = recentAcquisitions(ctx, c.subject).filter((a) => c.parties?.includes(a.from));
-    add(c.convokedBy, `As potências reconhecem o tratado de paz e o colocam sob sua garantia`, [['chronicle.note', `O Congresso de ${c.city} sanciona a paz e a garante.`]]);
+    add(c.convokedBy, `As potências reconhecem o tratado de paz e o colocam sob sua garantia`, [['chronicle.note', `O Congresso de ${c.city} sanciona a paz e a garante.`]], acq.length === 0);
     if (acq.length)
       add(acq[0].from, `${ctx.stateName(c.subject)} devolve ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}; a nova fronteira fica garantida`, [
         ...acq.map((a) => ['province.transfer', a.pid, a.from] as EffectExpr),
         ['as', c.subject, ['state.infamy', -20], ['state.prestige', -8]] as EffectExpr,
-      ]);
+      ], true);
   } else if (c.kind === 'infamy' && c.subject) {
     const acq = recentAcquisitions(ctx, c.subject);
     if (acq.length)
       add(c.convokedBy, `${ctx.stateName(c.subject)} restitui ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}`, [
         ...acq.map((a) => ['province.transfer', a.pid, a.from] as EffectExpr),
         ['as', c.subject, ['state.infamy', -30], ['state.prestige', -10]] as EffectExpr,
-      ]);
+      ], true);
     add(c.subject, `As potências reconhecem o status quo; ${ctx.stateName(c.subject)} se compromete com a moderação`, [['as', c.subject, ['state.infamy', -20], ['state.prestige', 3]] as EffectExpr]);
   } else if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
     const w = ctx.s.wars[c.warId];
-    add(c.convokedBy, `Paz branca na ${w.name.toLowerCase()}`, [['chronicle.note', `O Congresso de ${c.city} impõe a paz branca.`]]);
+    add(c.convokedBy, `Paz branca na ${w.name.toLowerCase()}`, [['chronicle.note', `O Congresso de ${c.city} impõe a paz branca.`]], true);
     const side = w.warScore >= 0 ? 'att' : 'def';
     const terms = desiredTerms(ctx, w, side, Math.max(10, Math.abs(w.warScore) * 0.7));
-    add(side === 'att' ? w.leaders[0] : w.leaders[1], `Paz com concessões: ${describeTerms(ctx, terms)}`, [['chronicle.note', `O Congresso de ${c.city} sanciona concessões.`]]);
+    // concessions to the victim restore the balance; concessions to the aggressor reward the war
+    add(side === 'att' ? w.leaders[0] : w.leaders[1], `Paz com concessões: ${describeTerms(ctx, terms)}`, [['chronicle.note', `O Congresso de ${c.city} sanciona concessões.`]], side === 'def');
     (props[1] as CongressProposal & { terms?: unknown }).terms = terms;
   } else if (c.kind === 'oriental_crisis') {
     add('GBR', 'A Síria, a Palestina e Creta voltam à Porta; o Egito fica hereditário para Muhammad Ali', [
@@ -226,8 +227,10 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
       else u += (onAtt && favorsAtt) || (onDef && !favorsAtt) ? 30 : onAtt || onDef ? -30 : 0;
     }
   }
-  // a cohesive concert leans toward settling: the states that suffered get a hearing
-  u += (cohesionOf(ctx, c.area ?? 'europe') - 50) / 10;
+  // a cohesive concert leans toward settling and toward justice: the states that suffered get a hearing
+  const coh = cohesionOf(ctx, c.area ?? 'europe');
+  u += (coh - 50) / 10;
+  if (member !== p.by) u += p.just ? coh / 8 : -coh / 16;
   const rng = ctx.rng(`vote/${c.id}/${member}/${p.id}`);
   u += rng.range(-8, 8);
   return u;
@@ -276,8 +279,11 @@ export function congressMonthly(ctx: Ctx): void {
         const terms = (best as CongressProposal & { terms?: unknown }).terms as never;
         if (terms) concludePeace(ctx, w, terms, w.warScore >= 0 ? 'att' : 'def');
         else concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+        ctx.s.stats.congressPeace = (ctx.s.stats.congressPeace ?? 0) + 1;
       }
-      addCohesion(ctx, c.area ?? 'europe', 10);
+      // a just settlement knits the concert; one that rewards the aggressor teaches that war pays
+      const b = ctx.bal.congress;
+      addCohesion(ctx, c.area ?? 'europe', best.just ? b.cohesionJust : -b.cohesionUnjust);
       // diplomatic success is prestige too: the author of the adopted settlement and the host city's convener
       const author = ctx.s.states[best.by];
       if (author && ctx.exists(best.by)) author.prestige += ctx.bal.progression.congressProposal;
@@ -296,6 +302,7 @@ export function congressMonthly(ctx: Ctx): void {
     ctx.s.diplomacy.concert.active = ctx.s.diplomacy.concert.cohesion >= 30;
   }
   settlementRequests(ctx);
+  mediation(ctx);
   if (ctx.date.month === 12) cohesionYearly(ctx);
   ctx.s.diplomacy.congresses = ctx.s.diplomacy.congresses.slice(-30);
   infamyCongresses(ctx);
@@ -454,9 +461,9 @@ function settlementRequests(ctx: Ctx): void {
     delete ctx.s.worldFlags[k];
     if (ctx.turn - t > 6 || !ctx.exists(winner)) continue;
     const area = areaOfState(ctx, winner);
-    if (cohesionOf(ctx, area) < 35) continue;
+    if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) continue;
     const caller = ctx.s.diplomacy.concert.members.filter((g) => g !== winner && ctx.exists(g) && !ctx.isPlayer(g) && ctx.relation(g, winner) < 10).sort((a, b) => ctx.relation(a, winner) - ctx.relation(b, winner) || (a < b ? -1 : 1))[0];
-    if (!caller || !ctx.rng(`settle/${winner}/${t}`).chance(0.5)) continue;
+    if (!caller || !ctx.rng(`settle/${winner}/${t}`).chance(concertWill(ctx, area))) continue;
     requestCongress(ctx, caller, { subject: winner });
   }
 }
@@ -552,20 +559,73 @@ export function honourGuarantee(ctx: Ctx, warId: string, target: StateId, guaran
   if (g?.broken) g.broken.honored.push(ctx.player);
 }
 
+// ------------------------------------------------------------------ the concert keeps the peace
+/** a war between sovereign states (not against rebels, insurgents or native lands) */
+function isStateWar(ctx: Ctx, w: War): boolean {
+  return [w.leaders[0], w.leaders[1]].every((x) => {
+    const X = ctx.s.states[x];
+    return X && X.tier !== 'insurgent' && !X.flags.rebel && X.flags.native === undefined;
+  });
+}
+
+/** how willing the powers of an area are to meet and settle, 0..0.9: nothing below 20 of cohesion */
+export function concertWill(ctx: Ctx, area: string): number {
+  return clamp((cohesionOf(ctx, area) - 20) / 80, 0, 0.9);
+}
+
+/**
+ * What the concert makes a war cost the AI before it starts (docs/DECISIONS "Congressos que evitam guerras"): in a
+ * cohesive area the powers are expected to step in, impose a peace and guarantee it, so aggression rarely pays —
+ * more so without a casus belli. Nothing when the concert has fallen apart.
+ */
+export function concertDeterrence(ctx: Ctx, target: StateId, hasCb: boolean): number {
+  const b = ctx.bal.congress;
+  return Math.max(0, cohesionOf(ctx, areaOfState(ctx, target)) - 20) * (hasCb ? b.deterCb : b.deterNoCb);
+}
+
+/**
+ * Monthly: a war between sovereign states draws a peace congress — a neutral power calls it a couple of months in,
+ * and again every year the war lasts, with a chance that grows with the area's cohesion. Low cohesion: few try.
+ */
+function mediation(ctx: Ctx): void {
+  const b = ctx.bal.congress;
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (w.civil || !isStateWar(ctx, w)) continue;
+    const age = ctx.turn - w.startTurn;
+    if (age !== b.mediateAfter && !(age >= 12 && age % 12 === 0)) continue;
+    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === wid)) continue;
+    const area = areaOfState(ctx, w.leaders[1]);
+    if (cohesionOf(ctx, area) < b.minCohesion) continue;
+    if (!ctx.rng(`mediate/${wid}/${age}`).chance(concertWill(ctx, area))) continue;
+    const parties = [...w.attackers, ...w.defenders];
+    // the mediator: a neutral great power (else a neutral secondary power of the area), the most prestigious
+    const neutral = (x: StateId) => ctx.exists(x) && !parties.includes(x) && !(ctx.isPlayer(x) && !ctx.s.meta.autopilot) && !ctx.s.states[x].flags.rebel;
+    const pool = ctx.s.diplomacy.concert.members.filter(neutral);
+    const mediator = (pool.length ? pool : congressMembers(ctx, area, []).filter(neutral)).sort((a, c) => ctx.s.states[c].prestige - ctx.s.states[a].prestige || (a < c ? -1 : 1))[0];
+    if (!mediator) continue;
+    const c = convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: parties, convokedBy: mediator, kind: 'war', warId: wid, parties, area });
+    if (c) ctx.s.stats.mediations = (ctx.s.stats.mediations ?? 0) + 1;
+  }
+}
+
 // ------------------------------------------------------------------ cohesion over the years
 /** yearly: peace among the great powers knits the concert; wars between them unravel it; old guarantees lapse */
 function cohesionYearly(ctx: Ctx): void {
-  const areas = new Set(['europe', ...Object.keys(ctx.s.diplomacy.concert.areas ?? {})]);
+  const areas = new Set(['europe', 'americas', 'asia', 'africa', ...Object.keys(ctx.s.diplomacy.concert.areas ?? {})]);
   for (const area of [...areas].sort()) {
     let gpWars = 0;
+    let wars = 0;
     for (const wid of sortedIds(ctx.s.wars)) {
       const w = ctx.s.wars[wid];
-      if (w.civil) continue;
+      if (w.civil || areaOfState(ctx, w.leaders[1]) !== area || !isStateWar(ctx, w)) continue;
       const gpA = w.attackers.some((x) => ctx.s.states[x]?.tier === 'great_power');
       const gpD = w.defenders.some((x) => ctx.s.states[x]?.tier === 'great_power');
-      if (gpA && gpD && areaOfState(ctx, w.leaders[1]) === area) gpWars++;
+      if (gpA && gpD) gpWars++;
+      else wars++;
     }
-    addCohesion(ctx, area, gpWars ? -4 * gpWars : 1);
+    const b = ctx.bal.congress;
+    addCohesion(ctx, area, gpWars || wars ? -(gpWars * b.gpWarYear + Math.min(4, wars) * b.warYear) : b.peaceYear);
   }
   if (ctx.s.diplomacy.guarantees) ctx.s.diplomacy.guarantees = ctx.s.diplomacy.guarantees.filter((g) => g.until > ctx.turn || (g.broken && ctx.turn - g.broken.turn < 24));
 }

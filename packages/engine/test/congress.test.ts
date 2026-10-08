@@ -1,7 +1,7 @@
 // Congresses with ceremony (docs/DECISIONS "Congressos"): seats, cohesion, votes in the corridors, ten-year
 // guarantees and the coalition against whoever breaks them.
 import { describe, expect, it } from 'vitest';
-import { Ctx, GameHost, addCohesion, cohesionOf, congressMembers, congressMonthly, convokeCongress, declareWar, guaranteesAgainst, lobbyVote, requestCongress } from '../src/index';
+import { Ctx, GameHost, addCohesion, cohesionOf, concertDeterrence, congressMembers, congressMonthly, convokeCongress, declareWar, guaranteesAgainst, lobbyVote, requestCongress, startWar, stepInPlace } from '../src/index';
 import { fresh } from './helpers';
 
 describe('congresses', () => {
@@ -73,5 +73,66 @@ describe('congresses', () => {
     const refused = s.diplomacy.guarantees.reduce((t, g) => t + (g.broken?.refused.length ?? 0), 0);
     expect(honored).toBeLessThan(refused);
     expect(cohesionOf(ctx, 'europe')).toBeLessThan(before);
+  });
+
+});
+
+describe('the concert keeps the peace', () => {
+  it('a cohesive concert makes war cost the AI more, above all without a casus belli; a broken one, nothing', () => {
+    const s = fresh('cg-deter', 'PRU');
+    const ctx = new Ctx(s);
+    const high = concertDeterrence(ctx, 'MOD', false);
+    expect(high).toBeGreaterThan(concertDeterrence(ctx, 'MOD', true));
+    expect(high).toBeGreaterThan(20);
+    addCohesion(ctx, 'europe', -100);
+    expect(concertDeterrence(ctx, 'MOD', false)).toBe(0);
+  });
+
+  it('a war in a cohesive area draws a peace congress from a neutral power within a couple of months', () => {
+    let mediated = 0;
+    for (const seed of ['cg-med-1', 'cg-med-2', 'cg-med-3', 'cg-med-4', 'cg-med-5']) {
+      const s = fresh(seed, 'POR');
+      s.meta.observer = true;
+      const ctx = new Ctx(s);
+      addCohesion(ctx, 'europe', 100);
+      const w = startWar(ctx, 'SAR', 'MOD', { kind: 'conquer', by: 'SAR', target: 'MOD' }, 'none', false);
+      for (let i = 0; i < 3; i++) stepInPlace(s);
+      const c = s.diplomacy.congresses.find((x) => x.warId === w.id);
+      if (c) {
+        mediated++;
+        expect(['SAR', 'MOD']).not.toContain(c.convokedBy);
+      }
+    }
+    expect(mediated).toBeGreaterThanOrEqual(3);
+  });
+
+  it('with the concert broken, nobody mediates', () => {
+    const s = fresh('cg-med-broken', 'POR');
+    s.meta.observer = true;
+    const ctx = new Ctx(s);
+    addCohesion(ctx, 'europe', -100);
+    const w = startWar(ctx, 'SAR', 'MOD', { kind: 'conquer', by: 'SAR', target: 'MOD' }, 'none', false);
+    for (let i = 0; i < 3; i++) stepInPlace(s);
+    expect(s.diplomacy.congresses.some((x) => x.warId === w.id)).toBe(false);
+  });
+
+  it('a just settlement knits the concert; one that rewards the aggressor unravels it', () => {
+    for (const just of [true, false]) {
+      const s = fresh(`cg-just-${just}`, 'POR');
+      s.meta.observer = true;
+      s.meta.turn = 5; // congresses do not close on the very first turn
+      const ctx = new Ctx(s);
+      const c = convokeCongress(ctx, { topic: 'teste', members: ['GBR', 'FRA', 'AUS', 'PRU', 'RUS'], convokedBy: 'GBR', kind: 'generic', area: 'europe' })!;
+      c.proposals = [{ id: 'p1', by: 'GBR', description: just ? 'paz justa' : 'prêmio ao agressor', effects: [], votes: {}, just }];
+      c.round = c.rounds;
+      const before = cohesionOf(ctx, 'europe');
+      // everyone votes yes: the proposal's own author always does; force the rest
+      for (const m of c.members) c.pledged = { ...(c.pledged ?? {}), [`${m}/p1`]: 'GBR' } as never;
+      for (const m of c.members) c.proposals[0].votes[m] = 'yes';
+      congressMonthly(ctx);
+      expect(c.status).toBe('succeeded');
+      if (just) expect(cohesionOf(ctx, 'europe')).toBeGreaterThan(before);
+      else expect(cohesionOf(ctx, 'europe')).toBeLessThan(before);
+    }
   });
 });

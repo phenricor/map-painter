@@ -676,6 +676,8 @@ export interface CongressProposal {
   description: string;
   effects: EffectExpr[];
   votes: Record<StateId, 'yes' | 'no' | 'abstain'>;
+  /** restores the balance (white peace, restitution, compensation to the victim): adopting it knits the concert */
+  just?: boolean;
 }
 
 export interface DiplomacyState {
@@ -1185,6 +1187,10 @@ export interface Stats {
   dissolutions: number;
   congresses: number;
   congressesSucceeded: number;
+  /** wars ended by a congress's peace */
+  congressPeace?: number;
+  /** congresses convened to mediate a war */
+  mediations?: number;
   bankruptcies: number;
   provincesChangedOwner: string[]; // province ids that changed owner at least once
   revolutionsByYear: Record<string, StateId[]>;

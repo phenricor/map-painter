@@ -519,6 +519,8 @@ describe('battle noise', () => {
 
   it('front resolutions in running wars: outcome/expected-force ratio (recorded noise) always within ±20%', { timeout: 60_000 }, async () => {
     const s = fresh('noise-wars', 'POR');
+    // a broken concert: no congress ends these wars early (this test samples battles, not diplomacy)
+    s.diplomacy.concert.cohesion = 10;
     const ctx = new Ctx(s);
     startWar(ctx, 'PRU', 'AUS', { kind: 'humiliate', by: 'PRU', target: 'AUS' }, 'none', false);
     startWar(ctx, 'RUS', 'OTT', { kind: 'humiliate', by: 'RUS', target: 'OTT' }, 'none', false);

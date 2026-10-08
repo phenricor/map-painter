@@ -1,11 +1,268 @@
 [
  {
+  "id": "charcoal_iron",
+  "name": "Siderurgia a carvão vegetal",
+  "branch": "production",
+  "area": "industry",
+  "year": 1680,
+  "requires": [],
+  "cost": 15,
+  "text": "Altos-fornos a carvão de lenha: ferro para arados, pregos e canhões.",
+  "unlocks": {}
+ },
+ {
+  "id": "bills_of_exchange",
+  "name": "Bancos e letras de câmbio",
+  "branch": "production",
+  "area": "industry",
+  "year": 1690,
+  "requires": [],
+  "cost": 15,
+  "text": "Casas de crédito e letras que viajam no lugar da prata.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
+  "id": "putting_out",
+  "name": "Manufatura dispersa",
+  "branch": "production",
+  "area": "industry",
+  "year": 1700,
+  "requires": [],
+  "cost": 15,
+  "text": "Mercadores entregam matéria-prima às casas camponesas e recolhem o tecido.",
+  "unlocks": {}
+ },
+ {
+  "id": "crop_rotation",
+  "name": "Rotação de culturas",
+  "branch": "production",
+  "area": "industry",
+  "year": 1730,
+  "requires": [],
+  "cost": 15,
+  "text": "Nabo e trevo no lugar do pousio: mais comida, mais gente.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
+  "id": "turnpikes",
+  "name": "Estradas de pedágio",
+  "branch": "production",
+  "area": "industry",
+  "year": 1750,
+  "requires": [
+   "bills_of_exchange"
+  ],
+  "cost": 15,
+  "text": "Companhias calçam as estradas e cobram a passagem.",
+  "unlocks": {}
+ },
+ {
+  "id": "canals_locks",
+  "name": "Canais e eclusas",
+  "branch": "production",
+  "area": "industry",
+  "year": 1760,
+  "requires": [
+   "turnpikes"
+  ],
+  "cost": 15,
+  "text": "Barcaças levam carvão e grãos onde os rios não chegam.",
+  "unlocks": {}
+ },
+ {
+  "id": "standing_army",
+  "name": "Exército permanente",
+  "branch": "military",
+  "area": "military",
+  "year": 1660,
+  "requires": [],
+  "cost": 15,
+  "text": "Regimentos pagos o ano inteiro no lugar das levas feudais.",
+  "unlocks": {
+   "quality": 3
+  }
+ },
+ {
+  "id": "bastion_forts",
+  "name": "Fortaleza abaluartada",
+  "branch": "military",
+  "area": "military",
+  "year": 1670,
+  "requires": [],
+  "cost": 15,
+  "text": "Muralhas baixas em estrela, à prova de canhão.",
+  "unlocks": {
+   "quality": 1
+  }
+ },
+ {
+  "id": "flintlock_bayonet",
+  "name": "Mosquete de pederneira e baioneta",
+  "branch": "military",
+  "area": "military",
+  "year": 1700,
+  "requires": [
+   "standing_army"
+  ],
+  "cost": 15,
+  "text": "O fuzileiro dispara e carrega a baioneta: o fim do piqueiro.",
+  "unlocks": {
+   "quality": 3
+  }
+ },
+ {
+  "id": "magazines",
+  "name": "Intendência e depósitos",
+  "branch": "military",
+  "area": "military",
+  "year": 1720,
+  "requires": [
+   "standing_army"
+  ],
+  "cost": 15,
+  "text": "Paióis e comboios de pão: o exército marcha sem saquear.",
+  "unlocks": {
+   "quality": 2
+  }
+ },
+ {
+  "id": "standard_artillery",
+  "name": "Artilharia padronizada",
+  "branch": "military",
+  "area": "military",
+  "year": 1765,
+  "requires": [
+   "flintlock_bayonet"
+  ],
+  "cost": 15,
+  "text": "Calibres iguais, peças leves e escolas de artilheiros (sistema Gribeauval).",
+  "unlocks": {
+   "quality": 2
+  }
+ },
+ {
+  "id": "frigate",
+  "name": "Fragata",
+  "branch": "military",
+  "area": "naval",
+  "year": 1740,
+  "requires": [],
+  "cost": 15,
+  "text": "Navio rápido de uma coberta: escolta, patrulha e corso.",
+  "unlocks": {}
+ },
+ {
+  "id": "sextant_chronometer",
+  "name": "Sextante e cronômetro",
+  "branch": "military",
+  "area": "naval",
+  "year": 1765,
+  "requires": [
+   "frigate"
+  ],
+  "cost": 15,
+  "text": "Latitude e longitude em alto-mar: rotas oceânicas seguras.",
+  "unlocks": {
+   "reachKm": 1500
+  }
+ },
+ {
+  "id": "printing_gazettes",
+  "name": "Imprensa e gazetas",
+  "branch": "society",
+  "area": "admin",
+  "year": 1680,
+  "requires": [],
+  "cost": 15,
+  "text": "Prelos, almanaques e as primeiras folhas de notícias.",
+  "unlocks": {
+   "literacy": 0.01
+  }
+ },
+ {
+  "id": "parish_schools",
+  "name": "Escolas paroquiais",
+  "branch": "society",
+  "area": "admin",
+  "year": 1700,
+  "requires": [],
+  "cost": 15,
+  "text": "O padre, o pastor ou o mestre-escola ensinam as letras na aldeia.",
+  "unlocks": {
+   "literacy": 0.02
+  }
+ },
+ {
+  "id": "postal_service",
+  "name": "Correio regular",
+  "branch": "society",
+  "area": "admin",
+  "year": 1710,
+  "requires": [],
+  "cost": 15,
+  "text": "Malas-postas em dias certos ligam as cidades à capital.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
+  "id": "cadastre",
+  "name": "Cadastro e coleta de impostos",
+  "branch": "society",
+  "area": "admin",
+  "year": 1720,
+  "requires": [
+   "printing_gazettes"
+  ],
+  "cost": 15,
+  "text": "Terras medidas e registradas: o imposto deixa de ser adivinhação.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
+  "id": "law_codes",
+  "name": "Códigos de leis",
+  "branch": "society",
+  "area": "admin",
+  "year": 1750,
+  "requires": [
+   "cadastre"
+  ],
+  "cost": 15,
+  "text": "Leis escritas e iguais para o reino inteiro.",
+  "unlocks": {
+   "stability": 3
+  }
+ },
+ {
+  "id": "smallpox_inoculation",
+  "name": "Inoculação contra a varíola",
+  "branch": "society",
+  "area": "admin",
+  "year": 1760,
+  "requires": [
+   "parish_schools"
+  ],
+  "cost": 15,
+  "text": "Pus de doentes leves protege das epidemias; Jenner virá depois.",
+  "unlocks": {
+   "stability": 2
+  }
+ },
+ {
   "id": "mechanized_textiles",
   "name": "Tecelagem mecânica",
   "branch": "production",
   "area": "industry",
   "year": 1790,
-  "requires": [],
+  "requires": [
+   "putting_out"
+  ],
   "text": "Fábricas têxteis movidas a água e a vapor."
  },
  {
@@ -14,7 +271,9 @@
   "branch": "production",
   "area": "industry",
   "year": 1800,
-  "requires": [],
+  "requires": [
+   "charcoal_iron"
+  ],
   "text": "Força motriz para minas e fábricas."
  },
  {
@@ -23,7 +282,9 @@
   "branch": "production",
   "area": "industry",
   "year": 1810,
-  "requires": [],
+  "requires": [
+   "charcoal_iron"
+  ],
   "text": "Ferro barato em altos-fornos."
  },
  {
@@ -277,7 +538,9 @@
   "branch": "military",
   "area": "military",
   "year": 1790,
-  "requires": [],
+  "requires": [
+   "flintlock_bayonet"
+  ],
   "text": "Mosquete de alma lisa e colunas de ataque."
  },
  {
@@ -286,7 +549,9 @@
   "branch": "military",
   "area": "military",
   "year": 1800,
-  "requires": [],
+  "requires": [
+   "standard_artillery"
+  ],
   "text": "Canhões leves móveis."
  },
  {
@@ -295,7 +560,9 @@
   "branch": "military",
   "area": "military",
   "year": 1815,
-  "requires": [],
+  "requires": [
+   "magazines"
+  ],
   "text": "Tropas de reserva treinadas."
  },
  {
@@ -547,7 +814,9 @@
   "branch": "military",
   "area": "naval",
   "year": 1790,
-  "requires": [],
+  "requires": [
+   "frigate"
+  ],
   "text": "Grandes navios de guerra a vela."
  },
  {
@@ -556,7 +825,9 @@
   "branch": "military",
   "area": "naval",
   "year": 1800,
-  "requires": [],
+  "requires": [
+   "sextant_chronometer"
+  ],
   "text": "Alcance oceânico limitado; feitorias costeiras.",
   "unlocks": {
    "reachKm": 2000
@@ -844,7 +1115,9 @@
   "branch": "society",
   "area": "admin",
   "year": 1790,
-  "requires": [],
+  "requires": [
+   "cadastre"
+  ],
   "text": "Funcionários de carreira e orçamento."
  },
  {
@@ -853,7 +1126,9 @@
   "branch": "society",
   "area": "admin",
   "year": 1800,
-  "requires": [],
+  "requires": [
+   "cadastre"
+  ],
   "text": "O Estado conhece seus súditos."
  },
  {
@@ -862,7 +1137,9 @@
   "branch": "society",
   "area": "admin",
   "year": 1814,
-  "requires": [],
+  "requires": [
+   "printing_gazettes"
+  ],
   "text": "Jornais baratos."
  },
  {

@@ -125,7 +125,7 @@ const md = [
   '',
   '## Médias',
   '',
-  `Guerras ${avg((r) => r.wars)} (duração média ${avg((r) => (r.warDurations.length ? r.warDurations.reduce((a, b) => a + b, 0) / r.warDurations.length : 0))} meses) · revoluções ${avg((r) => r.revolutions)} · ondas ${avg((r) => r.revolutionWaves)} · unificações ${avg((r) => r.unifications)} · dissoluções ${avg((r) => r.dissolutions)} · mudanças de regime ${avg((r) => r.regimeChanges)} · congressos ${avg((r) => r.congresses)} (bem-sucedidos ${avg((r) => r.congressesSucceeded)}) · falências ${avg((r) => r.bankruptcies)} · províncias que trocaram de dono ${avg((r) => r.changedOwnerShare * 100)}% · ${avg((r) => r.msPerTurnAvg)} ms/turno`,
+  `Guerras ${avg((r) => r.wars)} (duração média ${avg((r) => (r.warDurations.length ? r.warDurations.reduce((a, b) => a + b, 0) / r.warDurations.length : 0))} meses) · revoluções ${avg((r) => r.revolutions)} · ondas ${avg((r) => r.revolutionWaves)} · unificações ${avg((r) => r.unifications)} · dissoluções ${avg((r) => r.dissolutions)} · mudanças de regime ${avg((r) => r.regimeChanges)} · congressos ${avg((r) => r.congresses)} (bem-sucedidos ${avg((r) => r.congressesSucceeded)}; mediações ${avg((r) => r.mediations)}, guerras encerradas por congresso ${avg((r) => r.congressPeace)}) · guerras começadas na Europa ${avg((r) => r.europeWars)} · falências ${avg((r) => r.bankruptcies)} · províncias que trocaram de dono ${avg((r) => r.changedOwnerShare * 100)}% · ${avg((r) => r.msPerTurnAvg)} ms/turno`,
   '',
   '## Por execução',
   '',

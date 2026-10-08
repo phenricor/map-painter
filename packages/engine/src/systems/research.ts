@@ -165,7 +165,10 @@ export function techCost(ctx: Ctx, id: StateId, tech: TechDef): number {
   // learning: without engineers, clerks and schoolteachers every technique costs more to put to work
   // (weapons and warships can be bought abroad: the military branch feels it less)
   const learn = 1 + Math.max(0, b.learnLiteracy - ctx.avgLiteracy(id)) * b.learnPenalty * (tech.branch === 'military' ? b.learnMilitary : 1);
-  return Math.round(base * early * disc * advisers * learn * 10) / 10;
+  // old techniques are cheaper to copy: half a century after it spread, the mechanical loom is common knowledge
+  const age = ctx.date.year - tech.year;
+  const old = clamp(1 - (age - b.oldYears) / b.oldSpan, b.oldMin, 1);
+  return Math.round(base * early * disc * advisers * learn * old * 10) / 10;
 }
 
 /** techs a state can research now in a branch (prerequisites known), oldest first */

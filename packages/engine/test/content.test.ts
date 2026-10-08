@@ -126,4 +126,14 @@ describe('content 1840', () => {
   it('nations reference valid cultures', () => {
     for (const n of c.nations) n.cultures.forEach((x) => expect(idx.cultures.has(x), `${n.id} ${x}`).toBe(true));
   });
+
+  it('no two provinces of a country share a name (docs/DECISIONS "Nomes únicos")', () => {
+    const c = loadContent();
+    const seen = new Map<string, string>();
+    for (const p of c.provinces) {
+      const k = `${p.country ?? p.owner}|${p.name}`;
+      expect(seen.get(k), `${p.name} (${p.id}) repeats ${seen.get(k)}`).toBeUndefined();
+      seen.set(k, p.id);
+    }
+  });
 });

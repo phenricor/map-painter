@@ -276,7 +276,102 @@ for i, p in enumerate(provs):
     ids[i] = pid
     records.append((i, p, cur, pid, name))
 
-aliases = {}
+# ---------------------------------------------------------------------------
+# unique names (docs/DECISIONS "Nomes únicos"): a piece of a split modern unit is named after the most populous town
+# inside it (Natural Earth populated places), or after its direction in the unit; no two provinces of a country
+# share a name
+# ---------------------------------------------------------------------------
+# towns founded after 1840 (or renamed since) that would be anachronisms as province names
+MODERN_TOWNS = {'Brasília', 'Belo Horizonte', 'Goiânia', 'Palmas', 'Boa Vista', 'Porto Velho', 'Rio Branco', 'Campo Grande',
+                'Londrina', 'Maringá', 'Johannesburg', 'Kinshasa', 'Nairobi', 'Harare', 'Lusaka', 'Bulawayo', 'Windhoek', 'Kampala',
+                'Lubumbashi', 'Kananga', 'Mbuji-Mayi', 'Kisangani', 'Brazzaville', 'Bangui', "N'Djamena", 'Niamey', 'Abuja', 'Dodoma',
+                'Lilongwe', 'Gaborone', 'Francistown', 'Port Harcourt', 'Kaduna', 'Jos', 'Enugu', 'Canberra', 'Darwin', 'Alice Springs',
+                'Vancouver', 'Calgary', 'Edmonton', 'Regina', 'Saskatoon', 'Winnipeg', 'Anchorage', 'Fairbanks', 'Juneau', 'Seattle',
+                'Denver', 'Phoenix', 'Las Vegas', 'Salt Lake City', 'Miami', 'Tel Aviv-Yafo', 'Novosibirsk', 'Magadan', 'Norilsk',
+                'Vorkuta', 'Murmansk', 'Karaganda', 'Astana', 'Ulaanbaatar', 'Harbin', 'Dalian', 'Qingdao', 'Shenzhen', 'Haikou',
+                'Mar del Plata', 'La Plata', 'Birmingham', 'Tulsa', 'Oklahoma City', 'Wichita', 'Ciudad Juárez',
+                'Delicias', 'Torreón', 'Cuauhtémoc', 'Mexicali', 'Tijuana', 'Ciudad Obregón', 'Los Mochis', 'Nuevo Laredo', 'Ensenada', 'Comodoro Rivadavia', 'Neuquén', 'Bahía Blanca', 'Resistencia', 'Formosa', 'Posadas'}
+# Natural Earth places with a wrong position
+PLACE_ERRORS = {('Natal', 'Amazonas'), ('Crato', 'Amazonas')}
+_places = []
+for f in json.load(open(os.path.join(ROOT, '.download', 'ne_places.geojson')))['features']:
+    q = f['properties']
+    if q['name'] in MODERN_TOWNS or (q['name'], q['adm1name']) in PLACE_ERRORS:
+        continue
+    x, y = to_proj(q['longitude'], q['latitude'])
+    _places.append((Point(x, y), q['name'], q['pop_max'] or 0, q['adm0_a3'], q['adm1name'] or ''))
+_ptree = STRtree([pl[0] for pl in _places])
+DIRS = [('Setentrional', 0, 1), ('Meridional', 0, -1), ('Oriental', 1, 0), ('Ocidental', -1, 0), ('do Nordeste', 1, 1), ('do Noroeste', -1, 1), ('do Sudeste', 1, -1), ('do Sudoeste', -1, -1)]
+
+def split_base(p):
+    m = re.match(r'^(.*?)\s*\((\d+)/(\d+)\)$', p['modern'])
+    return m.group(1) if m else None
+
+# modern names that did not exist in 1840 (whole units, not split pieces)
+PERIOD_NAMES = {('USA', 'Washington'): 'Colúmbia', ('USA', 'Idaho'): 'Snake', ('USA', 'Montana'): 'Alto Missouri', ('USA', 'Wyoming'): 'Passo Sul',
+                ('USA', 'Nevada'): 'Grande Bacia', ('USA', 'Colorado'): 'Montanhas Rochosas', ('USA', 'Oklahoma'): 'Território Indígena'}
+records = [(i, p, cur, pid, PERIOD_NAMES.get((p['country'], p['modern']), name) if not cur.get('name_1840') and not p['anchors'] else name) for i, p, cur, pid, name in records]
+LATE_TOWNS = {'USA', 'CAN', 'AUS', 'NZL', 'KAZ'}
+taken = defaultdict(set)  # country → names
+for i, p, cur, pid, name in records:
+    if cur.get('name_1840') or p['anchors'] or not split_base(p):
+        taken[p['country']].add(name)
+parent = defaultdict(list)
+for i, p, cur, pid, name in records:
+    b = split_base(p)
+    if b and not cur.get('name_1840') and not p['anchors']:
+        parent[(p['country'], b)].append(i)
+renamed = {}
+for (country, b), members in sorted(parent.items()):
+    pc = unary_union([provs[i]['geom'] for i in members]).centroid
+    for i in members:
+        g = provs[i]['geom']
+        # towns where they are old: the Spanish and Portuguese Americas and Asia have colonial or older towns; in the
+        # American West, Canada, Australasia, Siberia and Africa's native interior most towns came after 1840
+        late = (country in LATE_TOWNS and not (country == 'USA' and provs[i]['lon'] > -95)) or (country == 'RUS' and provs[i]['lon'] > 60) or (provs[i]['owner'].startswith('X') and provs[i]['lat'] < 20 and -20 < provs[i]['lon'] < 55)
+        settled = not late
+        inside = [k for k in _ptree.query(g, predicate='contains')] if settled else []
+        # the town must lie in the same country and state as the piece (Natural Earth misplaces a few)
+        towns = sorted((_places[k] for k in inside if _places[k][3] == country and _places[k][4] in (b, '')), key=lambda t: -t[2])
+        nm = next((t[1] for t in towns if t[1] not in taken[country] and t[1] != b), None)
+        if not nm:
+            c = g.centroid
+            dx, dy = c.x - pc.x, c.y - pc.y
+            L = math.hypot(dx, dy) or 1
+            nm = f'{b} Central' if L < math.sqrt(g.area) * 0.35 else max(DIRS, key=lambda d: (d[1] * dx + d[2] * dy) / (L * math.hypot(d[1], d[2])))[0]
+            if not nm.startswith(b):
+                nm = f'{b} {nm}'
+        k = 2
+        base_nm = nm
+        while nm in taken[country]:
+            nm = f'{base_nm} {k}'
+            k += 1
+        taken[country].add(nm)
+        renamed[i] = nm
+records = [(i, p, cur, pid, renamed.get(i, name)) for i, p, cur, pid, name in records]
+# last pass: any name still repeated inside a country takes its modern unit as a qualifier
+_seen = defaultdict(set)
+_fixed = []
+for i, p, cur, pid, name in sorted(records, key=lambda r: r[3]):
+    if name in _seen[p['country']]:
+        q = re.sub(r'\s*\(\d+/\d+\)$', '', p['modern'])
+        name = f'{name} ({q})' if q and q != name and f'{name} ({q})' not in _seen[p['country']] else f'{name} 2'
+    _seen[p['country']].add(name)
+    _fixed.append((i, p, cur, pid, name))
+records = sorted(_fixed, key=lambda r: r[0])
+_dups = defaultdict(list)
+for i, p, cur, pid, name in records:
+    _dups[(p['country'], name)].append(pid)
+DUP_NAMES = {k: v for k, v in _dups.items() if len(v) > 1}
+log('split pieces renamed', len(renamed), '· names repeated within a country', len(DUP_NAMES))
+for (country, name), pids in sorted(DUP_NAMES.items()):
+    errors.append(f'name {name} repeated in {country}: {pids}')
+
+aliases = {
+    # province ids of 0.2.0 that the irregular cuts merged into a neighbour (save migration and content refs)
+    'PROV_HEILONGJIANG_1_3': 'PROV_INNER_MONGOL_1_6', 'PROV_LA_PAMPA_1_2': 'PROV_LAS_PAMPAS', 'PROV_TAMANGHASSET_4_8': 'PROV_HOGGAR',
+    'PROV_VIRGINIA_1_3': 'PROV_WASHINGTON', 'PROV_YAMAL_NENETS_3_4': 'PROV_YAMAL_NENETS_2_4',
+}
 for i, p, cur, pid, name in records:
     for a in p['anchors'][1:]:
         aliases[a] = pid

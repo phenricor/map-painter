@@ -3,13 +3,14 @@
 Deterministic: every iteration is over sorted keys; no randomness.
 Output: work/stage1.geojson (LCC metres) + work/stage1_meta.json
 """
-import json, math, os, sys, csv
+import json, math, os, random, sys, csv
 from collections import defaultdict
 import numpy as np
-from shapely.geometry import shape, mapping, Point, box, MultiPolygon, Polygon, GeometryCollection, MultiPoint
+from shapely.geometry import shape, mapping, Point, box, MultiPolygon, Polygon, GeometryCollection, MultiPoint, LineString
 from shapely.ops import unary_union, transform
 from shapely.validation import make_valid
-from shapely import voronoi_polygons, STRtree
+from shapely import voronoi_polygons, STRtree, set_precision
+from shapely.ops import polygonize
 from pyproj import Transformer
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -260,7 +261,7 @@ log('assigned units', len(assigned))
 # ---------------------------------------------------------------------------
 # 4. Split large units (k-means on interior grid + Voronoi)
 # ---------------------------------------------------------------------------
-def kmeans_split(geom, k):
+def kmeans_split(geom, k, organic_cuts=True):
     minx, miny, maxx, maxy = geom.bounds
     step = math.sqrt(geom.area / 1500)
     xs = np.arange(minx + step / 2, maxx, step)
@@ -291,21 +292,74 @@ def kmeans_split(geom, k):
         part = fix(cell.intersection(geom))
         if not part.is_empty and part.area > 1e6:
             out.append(part)
-    return out
+    # pairs (shape, straight cell): the straight cell keeps the pieces' order and so their ids
+    return list(zip(organic(geom, vor, out) if organic_cuts else out, out))
+
+
+ORGANIC_FALLBACK = []
+
+
+def _mpd(a, b, rng, amp, depth):
+    # midpoint displacement: a natural-looking line between two fixed ends
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    if depth == 0 or L < 4000:
+        return [a, b]
+    off = rng.uniform(-1, 1) * amp * L
+    m = ((a[0] + b[0]) / 2 - (b[1] - a[1]) / L * off, (a[1] + b[1]) / 2 + (b[0] - a[0]) / L * off)
+    return _mpd(a, m, rng, amp, depth - 1)[:-1] + _mpd(m, b, rng, amp, depth - 1)
+
+
+def organic(geom, vor, straight):
+    """The same split with irregular cut lines (docs/DECISIONS "Bordas orgânicas"): each Voronoi edge becomes a
+    deterministic wandering line shared by both sides; the faces it makes go to the part whose straight cell holds
+    most of them, so parts keep their order, size and names."""
+    edges = unary_union([c.boundary for c in vor.geoms])
+    pieces = list(edges.geoms) if hasattr(edges, 'geoms') else [edges]
+    lines = []
+    for ln in pieces:
+        cs = list(ln.coords)
+        pts = [(round(cs[0][0]), round(cs[0][1]))]
+        for a, b in zip(cs, cs[1:]):
+            lo, hi = sorted([(round(a[0]), round(a[1])), (round(b[0]), round(b[1]))])
+            rng = random.Random((lo[0] * 73856093) ^ (lo[1] * 19349663) ^ (hi[0] * 83492791) ^ (hi[1] * 2654435761))
+            seg = _mpd(lo, hi, rng, 0.16, 6)
+            if (round(a[0]), round(a[1])) != lo:
+                seg = seg[::-1]
+            pts += seg[1:]
+        lines.append(LineString(pts))
+    faces = list(polygonize(unary_union([set_precision(l, 1.0) for l in lines] + [geom.envelope.buffer(20000).boundary])))
+    if not faces:
+        return straight
+    groups = [[] for _ in straight]
+    for f in faces:
+        part = fix(f.intersection(geom))
+        if part.is_empty or part.area < 1e3:
+            continue
+        rp = part.representative_point()
+        best = max(range(len(straight)), key=lambda i: straight[i].intersection(part).area if straight[i].distance(rp) < 1 else -straight[i].distance(rp))
+        groups[best].append(part)
+    # a piece left without faces means the cut lines did not close somewhere: keep this unit's straight cuts
+    # (never mix them: a straight cell would overlap its jagged neighbours)
+    if any(not g for g in groups):
+        ORGANIC_FALLBACK.append(round(geom.area / 1e6))
+        return straight
+    return [fix(unary_union(g)) for g in groups]
 
 split_units = []
 for u in assigned:
     mx = u['maxA']
     if u['area'] > mx:
         k = math.ceil(u['area'] / (mx * 0.8))
-        parts = kmeans_split(u['geom'], k)
-        # sort parts north→south, west→east for stable naming
-        parts.sort(key=lambda g: (-round(g.centroid.y / 1e5), g.centroid.x))
+        # irregular cut lines outside the old Europe box (Europe keeps its curated provinces as they were)
+        pairs = kmeans_split(u['geom'], k, organic_cuts=u['tier'] != 'europe')
+        # sort parts north→south, west→east (by the straight cells, so ids do not move) for stable naming
+        pairs.sort(key=lambda gs: (-round(gs[1].centroid.y / 1e5), gs[1].centroid.x))
+        parts = [g for g, _ in pairs]
         for i, g in enumerate(parts):
             split_units.append({**u, 'uid': f"{u['uid']}~{i + 1}", 'geom': g, 'area': g.area, 'splitOf': u['name'], 'splitIndex': i + 1, 'splitCount': len(parts)})
     else:
         split_units.append(u)
-log('after split', len(split_units))
+log('after split', len(split_units), f'(organic cuts; {len(ORGANIC_FALLBACK)} units kept straight)')
 
 # ---------------------------------------------------------------------------
 # 5. Key places: anchor units

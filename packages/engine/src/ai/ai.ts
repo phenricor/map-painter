@@ -1,17 +1,15 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
-import { guaranteeShield, guaranteesAgainst } from '../systems/congress';
+import { cohesionOf, areaOfState, concertDeterrence, guaranteeShield, guaranteesAgainst } from '../systems/congress';
 import { techBonus } from '../systems/research';
 import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
 import { REFORM_IDS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { militaryStrength } from '../systems/rank';
 import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
-import { declareWar, sideOf, interestedPowers } from '../systems/war';
+import { declareWar, interestedPowers } from '../systems/war';
 import { proposeReform, repressMovement } from '../systems/politics';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
-import { convokeCongress } from '../systems/congress';
 import { wageFactor } from '../systems/economy';
 import { nationCores, canFormNation } from '../systems/nations';
 import { hasInterestIn } from '../systems/regions';
@@ -104,7 +102,6 @@ export function aiMonthly(ctx: Ctx): void {
     }
     if (st.tier === 'great_power' && (turn + hashIdx(id)) % 3 === 1) redLines(ctx, id);
   }
-  if (ctx.date.month === 6) gpMediation(ctx);
 }
 
 /** army/navy target by budget priority; applies to the player too (simple mode). */
@@ -242,6 +239,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
       if (upper < ctx.bal.diplomacy.actionThreshold * 2) continue;
     }
     const cb = findCb(ctx, id, t);
+    // the concert of the target's area: the powers would step in (docs/DECISIONS "Congressos que evitam guerras")
+    const concert = concertDeterrence(ctx, t, !!cb);
     let ambitionV = wanted * 10 + cores * 12;
     // the rival that blocks our national unification must be fought (the German question)
     if (blockers.has(t)) ambitionV += 35;
@@ -258,7 +257,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     const colonial = (T.tier === 'insurgent' && cb) || scramble ? 25 : 0;
     // the coalition estimate is the expensive part: skip targets that cannot reach the threshold even at the best
     // possible odds (opportunism ≤ expand × 40 × 1.5) — docs/11 § 4.4
-    const ceiling = (ambitionV + contain) * (0.5 + strat.expand) + strat.expand * 60 + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) + 5;
+    const ceiling = (ambitionV + contain) * (0.5 + strat.expand) + strat.expand * 60 + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + 5;
     if (ceiling < ctx.bal.diplomacy.actionThreshold * 2) continue;
     const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
     const weakness = clamp((ratio - 1) * 20, -40, 40);
@@ -266,7 +265,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (ctx.isPlayer(t) && ctx.s.ambitions.player.some((a) => a.antagonists.some((x) => x.state === id))) opportunism *= 0.5 + resistance;
     const need = 1.45 - 0.45 * strat.riskTolerance;
     if (ratio < need) continue;
-    const score = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) + rng.range(-5, 5);
+    const score = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + rng.range(-5, 5);
     if (score < ctx.bal.diplomacy.actionThreshold * 2) continue;
     const goal: WarGoal =
       wanted || cores || scramble ? { kind: 'conquer', by: id, target: t } : st.tier === 'great_power' && T.tier === 'minor' && ratio > 3 ? { kind: 'vassalize', by: id, target: t } : { kind: 'humiliate', by: id, target: t };
@@ -287,7 +286,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
       return true;
     }
   }
-  if (!best.hasCb && (strat.riskTolerance < 0.7 || ctx.s.diplomacy.concert.active)) {
+  if (!best.hasCb && (strat.riskTolerance < 0.7 || cohesionOf(ctx, areaOfState(ctx, best.t)) >= 30)) {
     // build a claim first (12 months) unless one is already being fabricated
     const k = `fabricate:${id}:${best.t}`;
     if (ctx.s.worldFlags[k] === undefined) executeAction(ctx, id, best.t, 'fabricate_claim');
@@ -418,20 +417,3 @@ function redLines(ctx: Ctx, id: StateId): void {
   }
 }
 
-/** A GP mediates long wars between others through a congress (docs/03 § 5.4). */
-function gpMediation(ctx: Ctx): void {
-  if (!ctx.s.diplomacy.concert.active) return;
-  for (const wid of sortedIds(ctx.s.wars)) {
-    const w = ctx.s.wars[wid];
-    if (w.civil || ctx.turn - w.startTurn < 18) continue;
-    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === wid)) continue;
-    const parties = [...w.attackers, ...w.defenders];
-    const mediator = ctx.s.diplomacy.concert.members.find((g) => !parties.includes(g) && ctx.exists(g) && !ctx.isPlayer(g));
-    if (!mediator) continue;
-    const rng = ctx.rng(`mediate/${wid}`);
-    if (!rng.chance(0.3)) continue;
-    convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: [...parties.filter((p) => ctx.s.states[p]?.tier !== 'minor'), w.leaders[0], w.leaders[1]], convokedBy: mediator, kind: 'war', warId: wid, parties: [...parties] });
-  }
-  void sideOf;
-  void militaryStrength;
-}

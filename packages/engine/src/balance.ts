@@ -237,6 +237,10 @@ export const DEFAULT_BALANCE = {
     learnLiteracy: 0.5,
     learnPenalty: 5,
     learnMilitary: 0.3,
+    /** a tech older than oldYears gets cheaper, down to oldMin of its cost after oldYears + oldSpan × (1 − oldMin) */
+    oldYears: 20,
+    oldSpan: 50,
+    oldMin: 0.4,
   },
   /** docs/11 § 6: naval reach, sea control, landings, tropical attrition */
   naval: {
@@ -313,7 +317,26 @@ export const DEFAULT_BALANCE = {
     packageExtraAsk: 5,
   },
   /** cohesion of the concerts (Europe starts at the height of the Vienna system), congresses, guarantees */
-  congress: { leakChance: 0.5, cohesionFail: 15, cohesionStart: 75, cohesionElsewhere: 25, minCohesion: 25, guaranteeMonths: 120 },
+  congress: {
+    leakChance: 0.5,
+    cohesionFail: 15,
+    cohesionStart: 75,
+    cohesionElsewhere: 25,
+    minCohesion: 25,
+    guaranteeMonths: 120,
+    /** a just settlement adopted (+), one that rewards the aggressor (−) */
+    cohesionJust: 10,
+    cohesionUnjust: 6,
+    /** yearly: a year without war in the area knits the concert; each war unravels it (great powers on both sides weigh more) */
+    peaceYear: 2,
+    warYear: 1,
+    gpWarYear: 4,
+    /** the AI's cost of a war in an area, per point of cohesion above 20 (without and with a casus belli) */
+    deterNoCb: 0.45,
+    deterCb: 0.25,
+    /** months into a war when a neutral power may call a peace congress (then once a year) */
+    mediateAfter: 2,
+  },
   effectCaps: { relations: 20, stability: 20, legitimacy: 20, convert: 0.15, movementStrength: 25 },
   anachronisms: [
     { word: 'telefone', from: 1876 },
