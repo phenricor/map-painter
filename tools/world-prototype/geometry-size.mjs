@@ -1,6 +1,5 @@
 // World-map prototype: how heavy would the map geometry be for the web client?
-// Simplifies work/<scenario>.geojson exactly like tools/map-pipeline/src/stage2_simplify.mjs (Visvalingam 4%,
-// keep-shapes, planar) and serialises every province as an SVG path the way stage3_finalize.py does
+// Simplifies work/<scenario>.geojson like tools/map-pipeline/src/stage2_simplify.mjs (Visvalingam, keep-shapes, planar) and
 // (km, one decimal), then reports bytes and vertex counts.
 // Usage (from the repo root): node tools/world-prototype/geometry-size.mjs europe-uniform asia-tiered world-tiered world-uniform
 import mapshaper from '../map-pipeline/node_modules/mapshaper/mapshaper.js';
@@ -10,12 +9,18 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const work = join(dirname(fileURLToPath(import.meta.url)), 'work');
-const pct = process.env.MAP_SIMPLIFY ?? '4%';
+// A percentage is relative to each file's own detail, so it is not comparable across scenarios: use a fixed
+// interval in metres (MAP_INTERVAL), calibrated so europe-uniform matches the real map's vertex count (1800 m → 62.6k vs 62.8k).
+const interval = process.env.MAP_INTERVAL ?? '1800';
 const rows = [];
 for (const name of process.argv.slice(2)) {
   const src = join(work, `${name}.geojson`);
   const dst = join(work, `${name}.simplified.geojson`);
-  await mapshaper.runCommands(`-i ${src} -simplify visvalingam ${pct} keep-shapes planar -clean -o ${dst} precision=100 force`);
+  // applyCommands in memory (runCommands with -clean and -o left the geometry unsimplified here)
+  const out = await mapshaper.applyCommands(`-i in.json -simplify visvalingam interval=${interval} keep-shapes planar -o out.json precision=100`, {
+    'in.json': readFileSync(src, 'utf8'),
+  });
+  writeFileSync(dst, out['out.json']);
   const fc = JSON.parse(readFileSync(dst, 'utf8'));
   let vertices = 0;
   const paths = {};
