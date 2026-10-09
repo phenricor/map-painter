@@ -169,5 +169,24 @@ describe('the concert keeps the peace', () => {
     expect(requestCongress(ctx, 'GBR', { subject: 'RUS' }).ok).toBe(false);
     expect(cohesionOf(ctx, c.area ?? 'europe')).toBeGreaterThanOrEqual(before);
   });
+
+  it('land moved by a congress decision is not an open conquest afterwards', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'cg-oriental', playerState: 'GBR' });
+    const s = host.state;
+    const ctx = new Ctx(s);
+    const c = convokeCongress(ctx, { topic: 'A Questão Oriental', members: ['OTT', 'EGY'], convokedBy: 'GBR', kind: 'oriental_crisis' })!;
+    const brit = c.proposals.find((p) => p.by === 'GBR')!;
+    for (const m of c.members) brit.votes[m] = 'yes';
+    for (const p of c.proposals) if (p !== brit) for (const m of c.members) p.votes[m] = 'no';
+    for (const m of c.members) (c.pledged ??= {})[`${m}/${brit.id}`] = 'GBR';
+    s.meta.turn = 1;
+    for (let i = 0; i < 6 && c.status === 'open'; i++) congressMonthly(ctx);
+    expect(c.status).toBe('succeeded');
+    const moved = brit.effects.filter((e) => e[0] === 'province.transfer').map((e) => String(e[1]));
+    expect(moved.length).toBeGreaterThan(0);
+    for (const pid of moved) expect(s.worldFlags[`acq:${pid}`]).toBeUndefined();
+    expect(requestCongress(ctx, 'FRA', { subject: 'OTT' }).ok).toBe(false);
+  });
 });
 

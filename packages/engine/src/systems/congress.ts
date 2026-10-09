@@ -303,6 +303,8 @@ export function congressMonthly(ctx: Ctx): void {
       c.status = 'succeeded';
       ctx.s.stats.congressesSucceeded++;
       applyEffects(best.effects, ctx, c.convokedBy, { $THIS: c.convokedBy }, { source: 'congress', label: c.topic });
+      // land moved by the concert's own decision is settled, not a conquest to revise
+      for (const e of best.effects) if (e[0] === 'province.transfer') delete ctx.s.worldFlags[`acq:${String(e[1])}`];
       if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
         const w = ctx.s.wars[c.warId];
         const terms = (best as CongressProposal & { terms?: unknown }).terms as never;
