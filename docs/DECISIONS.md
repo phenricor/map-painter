@@ -908,3 +908,68 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Se aprovada / Se rejeitada:** calculado pelo motor (`proposalStakes`, `failureStakes`) do ponto de vista do jogador, em três linhas: ganha, perde e muda (o que muda para os outros). Mostra províncias, termos de paz, prestígio do autor, coesão (+justa / −premia quem atacou) e garantia. Com uma pergunta só, aparece "Se rejeitada". Com alternativas, aparece "Se nenhuma passar" abaixo da lista.
 - **Corredores (con-3):** `lobbyOffer` é a fórmula que `lobbyVote` aplica. A tela mostra "aceitaria" ou "recusaria" para cada oferta, e o botão de quem recusaria fica desabilitado. Quem nunca muda (o réu, o autor, interesse muito contrário) mostra o motivo numa linha.
 - **Apresentar proposta (con-1):** nova ação `congress.template {congressId, template}`. Os modelos são montados pelo motor: paz branca; os termos que o inimigo aceitaria (vencendo, o que eu pediria, cortado até `evaluatePeaceProposal` aceitar; perdendo, o que ele pede); restituir uma província tomada recentemente (até 4); declaração com garantia (fora de congressos de paz). Os efeitos passam por `compileEffects` antes de entrar na mesa. É uma proposta por jogador por congresso. Um modelo igual a uma proposta já na mesa fica bloqueado ("Já está na mesa"). `congress.propose` só aceita efeitos idênticos a um modelo. Os termos de uma proposta do jogador levam o lado que os recebe (`termsSide`), usado no `concludePeace` do congresso.
+
+## 2026-10-09 — 0.5.0 § 1 Guerra e paz
+
+- **Ultimato antes da intervenção (war-6):** uma grande potência da IA não entra mais direto na guerra do jogador. Primeiro vem o evento `system.war_ultimatum` ("exige o fim da guerra"), com prazo de `warFlow.ultimatumMonths` (3). Ela só entra se o prazo vencer com a guerra viva. O ultimato aparece no cartão da guerra e nos alertas.
+- **Ceder (war-4, dip-11):** nova ação `play.concede {playId, partial?}`. O alvo de uma exigência cede já ou oferece indenização no lugar. A IA exigente aceita a indenização quando a razão de forças fica abaixo de `compromiseRatio` (1,5).
+- **Negociar com rebeldes (war-5):** nova ação `civil.talks {warId, option}` (`concede | amnesty | independence`), aberta enquanto o placar dos rebeldes for no máximo `civilTalkScore` (10). Anistia: movimento −15 e legitimidade −5. Ceder o objetivo: movimento −25. Independência só para movimentos separatistas.
+- **Intervir na guerra alheia (war-6, lado do jogador):** nova ação `war.intervene {war, side}`, onde o jogador tem interesse. Custa infâmia +8 e relações −40 com o lado atacado. Numa guerra civil, `att` apoia o levante.
+- **Carta de paz (war-7):** recusar perdendo por 40 ou mais custa estabilidade −3 e exaustão +4. Com 60 de placar contra e a capital ocupada vem a capitulação; "lutar até o fim" custa estabilidade −10 e legitimidade −8. Acima de 20 de placar, a paz por exaustão segue o placar.
+- **Oferecer termos (usr-2):** nova ação `peace.offer {warId, terms, mode?}`. O perdedor oferece as próprias províncias, indenização, humilhação ou a dívida do inimigo. A oferta é aceita se valer `offerShare` (0,8) do placar do inimigo, ou 0,6 se ele estiver exausto.
+- **Objetivo declarado (war-9):** termos que cumprem o objetivo declarado custam 75% do preço (`goalDiscount`).
+- **Visual:** exaustão por nome, alavanca de mobilização, peso de cada frente e a parte do jogador, posturas explicadas. A paz branca mostra o veredito antes do clique, e o custo da guerra é previsto.
+- Valores em `balance.warFlow` [AJUSTÁVEL].
+
+## 2026-10-09 — 0.5.0 § 2 Diplomacia, blocos e vassalos
+
+- **Vassalo leal (vas-1, vas-2):** um vassalo da IA não entra numa guerra sem o suserano. A Companhia das Índias não acompanha guerra em que o Reino Unido não está. Ele só age sozinho quando a utilidade da guerra passa a barra normal por `disloyaltyBar` (40). Nesse caso paga tudo: relações −50 e prestígio −20 com o suserano, que ganha casus belli de rebelião por 24 meses. Um suserano jogador recebe o evento com três respostas: exigir (relações), anexar (infâmia) ou tolerar (prestígio e satisfação). Um vassalo jogador é bloqueado pelo vínculo e pode "Agir mesmo assim" pelo preço mostrado (`defyFlag`).
+- **Tratados do vassalo:** virar vassalo derruba os tratados com terceiros. Potências com interesse nunca são vassalas. A IA não propõe aliança a um vassalo, e o vassalo não aceita.
+- **Poder com os vassalos (vas-3):** o poder do suserano soma `vassalPowerShare` × o poder próprio de cada vassalo. A spec dizia 0,5, mas com 0,5 a China continuava à frente do Reino Unido em 1840 (a Companhia é grande, mas não o bastante). Calibrado em **0,9**, o Reino Unido lidera em 1840. As Potências mostram "próprio X · vassalos +Y". A Companhia não tem delegação nos congressos, e o peso britânico inclui a parte dela (`delegationWeight`).
+- **Romper tratados (dip-1):** relações −15 com o parceiro, prestígio −5 por aliança ou garantia, infâmia +3 por pacto de não agressão. O custo aparece antes do clique.
+- **Esferas (dip-2):** o protegido sai com relações −20, e o protetor que libera perde credibilidade −5 e prestígio −5.
+- **Independência (dip-3):** conceder custa prestígio −10 e dá gratidão +25. Recusar, ou deixar vencer, um pedido de independência com satisfação abaixo de 10 vira guerra de independência.
+- **Propostas recebidas (dip-4):** recusar custa relações −8, ignorar −5. Aceitar algo impossível devolve o motivo, não "feito".
+- **Agentes estrangeiros (dip-12):** casus belli de subversão por 24 meses. Quem atende ao protesto fica longe por 36.
+- **Blocos (dip-8, pedido do jogador):** tela "Estados | Blocos", no estilo do Victoria 3. Cada bloco vivo aparece com força e membros. O jogador pode pedir para entrar (Zollverein), e um Estado menor pode pedir garantia ou esfera a uma grande potência.
+- Valores em `balance.bonds` [AJUSTÁVEL].
+
+## 2026-10-09 — 0.5.0 § 4 Política interna
+
+- **Revoltas (pol-6):** um movimento só se levanta acima da força de revolta com estabilidade abaixo de `revoltStability` (10). Uma crise baixa essa barra em 10 e multiplica a chance por 2,2. Um regime parlamentar cede a um movimento reformista em 60% dos sorteios de revolta, com intervalo de 36 meses.
+- **Culturas (pol-1):** nova ação `culture.accept`. Custa capital 20, legitimidade −4 e humor −6, e tira 10 do alvo do movimento. Cada nível de autonomia regional tira 7.
+- **Legitimidade em partes (pol-3):** coerência, governante, chefe de governo, derrota e regência, cada parte mostrada. A ação `court.ideology` troca a ideologia do governo (capital 15, intervalo de 24 meses).
+- **Decisões de regime fora da escada (pol-2):** ação `regime.decide`: proclamar a república, autogolpe ou restaurar a constituição. Custo de capital 25 e intervalo de 60 meses; efeitos em `balance.internal`.
+- **Conspirações (pol-7, pol-8):** grupos da corte conspiram com aprovação abaixo de −30 e influência a partir de 10, com chance de 3% ao mês. Na simulação de 20 anos, os valores antigos (−50/20/1%) nunca geraram conspiração. O golpe tem 40% de chance, e os golpistas ficam 120 meses no poder. A IA responde por pesos (ceder 0,5, expurgar 0,2, ignorar 0,3).
+- **A corte (pol-9):** ações `court.appoint`, `court.heir` e `court.abdicate`. Regência abaixo de 18 anos.
+- **Humor do líder (pol-11):** o humor validado do LLM move o preço do acordo uma vez por audiência, de −10% (caloroso) a +10% (irritado). Só vale com a IA online.
+- **Repressão (pol-12):** ação `politics.unrepress` para suspender a repressão antes do prazo (capital 5, humor +10).
+- Valores em `balance.internal` [AJUSTÁVEL].
+
+## 2026-10-09 — 0.5.0 § 5 E1 Diretor e conteúdo
+
+- **Congresso com substância:** um congresso convocado pelo Diretor sobre um tema ligado a uma guerra viva vira congresso de paz, com as partes. O validador não recusa nenhum.
+- **Mediação real:** a mediação aplica o que diz. Um teste de conteúdo confere que cada escolha faz o que o rótulo promete.
+- **Slots coerentes:** províncias próprias e do alvo, tipos de movimento, exigência de costa, frota ou colônia, e papéis. "Demitir" demite de fato. As variantes `_alt` perderam os nomes fora de lugar e ganharam gatilhos mais firmes.
+- **Fallback que segue o gatilho:** `fallbackProposals(ctx, amb, budget, trigger)` escolhe pela família do gatilho (`triggerFamily`). `generators.json` tem 57 modelos, com pelo menos três oportunidades e três complicações por tema.
+- **Editor:** as linhas da Intervenção estão em pt-BR (teste `editor-ptbr`).
+
+## 2026-10-09 — 0.5.0 § 6 Concerto e caminhos pacíficos
+
+- **Favores (con-4):** um voto comprado deixa um favor devido (`favorDebts`). O credor da IA o cobra depois de 3 meses (35% ao mês quando tem voto de congresso ou exigência a pedir), e no máximo aos 18, com um pedido de apoio público (`call_favor`, 3 meses para responder). Recusar custa relações −15.
+- **Voto prometido:** quebrar um voto prometido em congresso (`congressPledges`) custa credibilidade −10 e relações −15 com quem recebeu a promessa.
+- **Garantia:** uma garantia quebrada por exigência chama o jogador garantidor. Lavar as mãos custa prestígio −8.
+- **Anexação consentida:** o congresso pergunta se reconhece ou condena. Condenar custa prestígio −10; reconhecer tira o casus belli por 36 meses. A infâmia nunca cai além do que a anexação causou.
+- **Modernização (con-8):** abaixo de 30 de pressão, tudo custa o dobro, e o clero sobe 8 por 36 meses. Cada decisão mostra custo, ganho e perda.
+- **Colônias além do mapa (con-11):** valem os mesmos requisitos da IA (15 navios, prestígio 30) mais um custo de reivindicação de 40. A guarnição (`colony.garrison`) custa 0,25 × valor por mês e baixa a agitação em 4. A venda (`colony.sell`) tem intervalo de 36 meses e custa prestígio 3. A aba Colônias usa minimapa, anéis, degraus de risco e mostra a perda antes de abandonar.
+- Valores em `balance.concertPaths` [AJUSTÁVEL].
+
+## 2026-10-09 — 0.5.0 § 7 Sessão e interface
+
+- **Alertas fora da ambição (ui-alertas, pedido do jogador):** os alertas ganharam folha própria no celular e sino no computador, em três grupos: Decidir (por prazo), Guerra e Avisos. Avisos podem ser dispensados. As propostas recebidas usam o cartão completo (ganha/perde, contraproposta, termos da carta de paz, agentes estrangeiros). A faixa urgente mostra o que vence em até 1 mês ou uma guerra recém-declarada. O selo da ambição abre só a Ambição.
+- **Barra de baixo (ui-barra, desenho do jogador):** ▶ fixo no quinto da direita, sem rótulo de mês, porque a data no topo ficou nítida no app do iOS (ui-topo). Os outros 4/5 rolam: Alertas e Conselheiro primeiro, depois as ações do momento por urgência, e por fim Diplomacia, Diário e Mais. Segurar ▶ abre os avanços longos.
+- **Audiências do mês (ui-audiencias, pedido do jogador):** conversas de audiência diplomática, audiência interna e do Conselheiro ficam guardadas no save, fora do motor determinístico (campo de interface do arquivo). Podem ser retomadas até o fim do mês; depois vão ao Diário, só para leitura. Uma resposta que chega com a conversa fechada vira aviso. O fim do turno com conversa aberta pede confirmação. O preset de pauta (Ascensão → integração) vence o que a conversa do mês tinha deixado aberto.
+- **Avanço (ui-4, ui-5):** o avanço guarda os eventos pendentes no início e só para em evento novo. Um evento adiado volta a parar 1 mês antes do prazo. "12 meses" para também em guerra contra o jogador, morte do governante e proposta nova.
+- **Fim e exílio (ui-7, ui-8):** a tela final aparece em dezembro de 1914, com "Continuar jogando". No exílio, o avanço não para todo mês, e a nova ação `player.switch` assume outro Estado (só depois de perder o próprio).
+- **IA e salvamento (ui-9, ui-10):** o selo "Reconectar" faz checagem periódica. O servidor guarda 3 autosaves em rodízio por campanha (SQLite), e há "Recarregar o último" e aviso quando o salvamento falha.
+- **Celular (ui-11, ui-12):** o tutorial usa textos de toque. A ambição pode ser escolhida na tela inicial. Há pilha de painéis com "‹ Voltar a…" e "Buscar Estado".
