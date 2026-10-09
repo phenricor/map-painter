@@ -1036,3 +1036,26 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Agora:** o workflow de release tem jobs `version` → (`typecheck` ‖ `test` em 3 partes, com `vitest --shard`) → `release`. As 3 partes e a checagem de tipos rodam em paralelo.
 - **Determinismo:** 1000 turnos com 2 execuções em vez de 3. Duas execuções idênticas já provam o determinismo, e a terceira quase nunca acha algo que a segunda não achou. Com aval do jogador, o [INVARIANTE] do `docs/09-testing.md` foi atualizado.
 - **Esperado:** cerca de 2,5–3 min de release em vez de ~6,5.
+
+## 2026-10-09 — Blocos de poder (spec 0.6.0)
+
+- **Modelo:** um registro `Bloc` em `diplomacy.blocs` por império, pacto e liga. Os membros são derivados, e as regras que já existiam continuam onde estavam:
+  - **império:** os vassalos (`overlord`/`autonomy`) e os membros da esfera (`sphereOf`);
+  - **liga:** a união aduaneira;
+  - **Confederação Germânica:** um pacto que lê o próprio tratado (`treatyId`);
+  - **pacto comum:** guarda a própria lista de membros.
+- **Sincronização:** `syncBlocs` roda ao criar e carregar o jogo, todo mês e, desde a tela da 0.6.0, depois de cada ação bem-sucedida do jogador e de cada decreto. Assim, um bloco recém-formado aparece no mesmo mês. Saves 0.5.x ganham os blocos ao abrir, e o poder de cada país não muda (teste blk-1).
+- **Peso dos degraus no poder:** esfera 0,15, domínio 0,4, protegido 0,8, protetorado 0,85, vassalo e companhia 0,9. Com "protegido" em 0,5, a China passava o Reino Unido em 1840; com 0,8, o Reino Unido lidera, contando a Companhia como vassala. [AJUSTÁVEL]
+- **A chamada não se propaga (combinado com o jogador):** um pacto militar chama só os próprios membros, nunca os aliados deles. Ficam fora da regra:
+  - a confederação, que segue a regra antiga (só defesa);
+  - uma guerra entre membros do mesmo pacto, que não chama ninguém do pacto.
+- **Esfera só para grande potência:** a regra mensal das esferas já soltava os membros de quem não era grande potência. Por isso, o degrau esfera é recusado para os outros na Intervenção, no domínio negociado e na criação de império por decreto. Na falta de esfera, o padrão por decreto é "protegido".
+- **Por decreto, quem entra num pacto sai do anterior.** Se liderava o anterior, a liderança passa ao membro mais forte, e a crônica registra a saída. Foi preciso para o aceite blk-13: a Áustria lidera a Confederação Germânica e entra na Liga Latina.
+- **Pacto novo tem 6 meses** (`foundGraceMonths`) para ganhar o primeiro membro. Antes, um pacto sem membros sumia na sincronização seguinte, e com a sincronização a cada ação sumiria no mesmo clique. [AJUSTÁVEL]
+- **Agenda anual:** um único pedido `director.blocs` em janeiro, para todos os blocos que o jogador não lidera. A resposta volta como ação registrada, é validada (bloco e Estados existentes, nunca o bloco do jogador) e aplicada; cada recusa leva o motivo. Sem IA, ou sem resposta em 2 meses, o motor define as agendas (`source: 'engine'`). "Conter" dá +10 de vontade de guerra contra os rivais citados. [AJUSTÁVEL]
+- **`advance` para em todo pedido ao LLM:** o pedido anual de janeiro também para. O teste de contrato da crônica passou a avançar mês a mês.
+- **Tela (pedido do jogador):** três fileiras de abas (Diplomacia › Blocos › sub-abas › filtro) foram rejeitadas. A tela Blocos ficou numa página só:
+  - as vagas no alto levam ao império e ao pacto, com "‹ Blocos" para voltar;
+  - o filtro de "Todos os blocos" é uma fileira de chips no título da seção.
+- **Fora desta versão:** os "princípios do pacto" escolhidos na fundação. Por ora, só a identidade.
+
