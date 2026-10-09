@@ -20,6 +20,9 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (choice.id === 'honor') {
         const side = sideOf(w, leader);
         if (side) joinWar(ctx, warId, target, side);
+      } else if (ctx.s.states[leader]?.overlord === target) {
+        // declining to help a vassal: remembered (relations, prestige in the choice), the vassalage stands
+        ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa socorrer ${ctx.stateName(leader)}, seu vassalo.`, {}, 2);
       } else {
         // declining an alliance obligation ends it
         ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.members.includes(target) && t.members.includes(leader) && (t.type === 'alliance' || t.type === 'defensive_pact')));

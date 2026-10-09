@@ -23,6 +23,20 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
           <span className="vs">contra</span>
           <span>{war.defenders.map((a) => a.name).join(', ')}</span>
         </p>
+        {war.join && (
+          <div className="war-join">
+            {war.join.blocked ? (
+              <span className="small quiet">Entrar nesta guerra: {war.join.blocked}</span>
+            ) : (
+              <>
+                <button className="btn small primary" onClick={() => void g.act({ type: 'war.join', war: war.id, side: war.join!.side })}>
+                  <Icon name="war" /> Entrar na guerra ao lado de {war.join.leaderName}
+                </button>
+                <span className="small quiet">Por {war.join.why}. Suas tropas entram nas frentes; a paz segue as regras da guerra.</span>
+              </>
+            )}
+          </div>
+        )}
       </header>
       <Tip
         tip={

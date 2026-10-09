@@ -6,7 +6,7 @@ import { addMonths, sortedIds } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
-import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, separatePeace, sideOf } from './systems/war';
+import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { computeEconomy, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
@@ -243,6 +243,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return withdrawInterest(ctx, me, a.region) ? ok(a.type, `Retiramos o interesse em ${regionName(ctx, a.region)}.`) : fail(a.type, 'Não havia interesse declarado ali.');
     case 'congress.request': {
       const r = requestCongress(ctx, me, { warId: a.warId, subject: a.subject });
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'war.join': {
+      const r = playerJoinWar(ctx, me, a.war, a.side);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'concert.convene': {

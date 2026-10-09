@@ -352,8 +352,85 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
   w.civil = { movement: movementId, rebel: rebelId };
   w.name = `Revolução em ${st.name} (${ctx.date.year})`;
   interveneInRevolt(ctx, w, stateId, rebelId, m, provs);
+  callOverlord(ctx, w, stateId);
   if (ctx.isPlayer(stateId)) ctx.s.director.pendingTriggers.push({ kind: 'revolution', turn: ctx.turn, detail: movementId });
   return w;
+}
+
+/**
+ * A vassal facing rebels calls its overlord (spec 0.4.2 § 1): an AI overlord comes if relations allow it; the player
+ * is asked (call to arms). Civil wars skip the ordinary call to allies, so this is the overlord's way in.
+ */
+function callOverlord(ctx: Ctx, w: War, stateId: StateId): void {
+  const ov = ctx.s.states[stateId]?.overlord;
+  if (!ov || !ctx.exists(ov) || sideOf(w, ov) || ctx.atWarWith(ov, stateId)) return;
+  if (ctx.isPlayer(ov)) {
+    if (ctx.s.meta.observer) return;
+    pushSystemEvent(ctx, ov, {
+      id: 'system.call_to_arms',
+      kind: 'crisis',
+      title: `Seu vassalo pede ajuda: ${ctx.stateName(stateId)}`,
+      text: `${w.name}. ${ctx.stateName(stateId)} enfrenta os rebeldes e invoca a suserania: pede que ${ctx.stateName(ov)} mande tropas. Recusar não desfaz a vassalagem, mas será lembrado.`,
+      image: 'battle',
+      choices: [
+        { id: 'honor', label: 'Mandar tropas', effects: [['state.prestige', 3]] },
+        { id: 'decline', label: 'Recusar', effects: [['state.relations', stateId, -30], ['state.prestige', -10]], default: true },
+      ],
+      anchors: [w.id, stateId],
+    }, { $THIS: ov, $FROM: stateId, $TARGET: w.id } as never);
+    return;
+  }
+  if (ctx.relation(ov, stateId) <= -20) return;
+  joinWar(ctx, w.id, ov, 'def', 'suserania');
+  ctx.chronicle('war.declared', [ov, stateId], `${ctx.stateName(ov)} manda tropas para socorrer ${ctx.stateName(stateId)}, seu vassalo, contra os rebeldes.`, { war: w.id }, 2);
+}
+
+/** Once a year, an AI overlord not yet in its vassal's civil war comes in if the government is losing. */
+function overlordsReconsider(ctx: Ctx): void {
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (!w?.civil) continue;
+    const gov = w.leaders[1];
+    const ov = ctx.s.states[gov]?.overlord;
+    if (!ov || ctx.isPlayer(ov) || !ctx.exists(ov) || sideOf(w, ov) || ctx.atWarWith(ov, gov) || ctx.relation(ov, gov) <= -20) continue;
+    // the score is the attackers' (the rebels'): positive means the government is losing
+    if (w.warScore <= 10) continue;
+    joinWar(ctx, wid, ov, 'def', 'suserania');
+    ctx.chronicle('war.declared', [ov, gov], `${ctx.stateName(ov)} entra na ${w.name.toLowerCase()} para salvar o governo de ${ctx.stateName(gov)}, seu vassalo.`, { war: wid }, 2);
+  }
+}
+
+/** Why `me` cannot join a running war on `side` (null: it can), and the obligation that lets it (spec 0.4.2 § 1). */
+export function joinWarCheck(ctx: Ctx, me: StateId, w: War, side: 'att' | 'def'): { blocked: string | null; why?: string; leader?: StateId } {
+  if (sideOf(w, me)) return { blocked: 'Você já está nesta guerra.' };
+  const friends = side === 'att' ? w.attackers : w.defenders;
+  const enemies = side === 'att' ? w.defenders : w.attackers;
+  if (enemies.some((e) => ctx.allies(me).includes(e))) return { blocked: 'Você é aliado de quem está do outro lado.' };
+  for (const f of friends) {
+    if (isRebel(ctx, f)) continue;
+    const F = ctx.s.states[f];
+    const ties: string[] = [];
+    if (F?.overlord === me) ties.push('vassalagem');
+    if (ctx.s.states[me]?.overlord === f) ties.push('suserania');
+    for (const t of ctx.s.diplomacy.treaties) {
+      if (!t.members.includes(me) || !t.members.includes(f)) continue;
+      if (t.type === 'alliance') ties.push('aliança');
+      if (t.type === 'defensive_pact' && side === 'def') ties.push('pacto defensivo');
+      if (t.type === 'guarantee' && t.members[0] === me && t.members[1] === f && side === 'def') ties.push('garantia');
+    }
+    if (ties.length) return { blocked: null, why: ties[0], leader: f };
+  }
+  return { blocked: 'Você não tem aliança, garantia nem vassalagem com ninguém desse lado.' };
+}
+
+/** The player enters a running war beside a state it is bound to (vassal, overlord, ally, guarantee). */
+export function playerJoinWar(ctx: Ctx, me: StateId, warId: string, side: 'att' | 'def'): { ok: boolean; text: string } {
+  const w = ctx.s.wars[warId];
+  if (!w) return { ok: false, text: 'Guerra inexistente.' };
+  const chk = joinWarCheck(ctx, me, w, side);
+  if (chk.blocked) return { ok: false, text: chk.blocked };
+  joinWar(ctx, warId, me, side, chk.why);
+  return { ok: true, text: `Você entra na ${w.name.toLowerCase()} ao lado de ${ctx.stateName(chk.leader!)} (${chk.why}).` };
 }
 
 /** Foreign intervention in revolutions (docs/03 § 5.3): patrons of oppressed nations back independence
@@ -803,6 +880,7 @@ function repairOccupations(ctx: Ctx): void {
 export function warsMonthly(ctx: Ctx): void {
   const rng = ctx.rng('war');
   repairOccupations(ctx);
+  if (ctx.date.month === 1) overlordsReconsider(ctx);
   for (const id of ctx.liveStates()) delete ctx.s.states[id].flags.blockaded;
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];

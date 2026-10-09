@@ -835,3 +835,10 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - **Voto:** não usa a penalidade de coesão baixa dos outros congressos. Quem está em paz apoia; quem está em guerra, sobretudo contra quem convoca, rejeita.
   - **Medido:** numa Europa sem guerras, adotada em 10 de 10 sementes; com quem convoca em guerra e hostil às outras potências, rejeitada em 5 de 5.
 - **Diretor e Intervenção:** o efeito `diplo.cohesion <área> ±n` (teto ±10 para o Diretor; a área é validada) e a operação `concert_cohesion {area, value}`, que também reativa o concerto.
+
+## 2026-10-09 — O suserano socorre o vassalo (spec 0.4.2 § 1)
+
+- **Chamado na eclosão:** guerras civis pulam o chamado de aliados (continua assim, para que não virem guerras gerais), mas agora o suserano do Estado atacado é chamado. A IA vem se a relação for maior que −20. O jogador recebe "Seu vassalo pede ajuda". Recusar custa relação (−30) e prestígio (−10), e não desfaz a vassalagem nem tratados.
+- **Segunda chance:** todo janeiro, a IA suserana que ficou de fora entra na guerra civil do vassalo se o governo estiver perdendo (placar dos rebeldes acima de 10).
+- **Entrar numa guerra em curso:** a ação `war.join`, para qualquer guerra, desde que haja obrigação com um Estado daquele lado: vassalagem, suserania, aliança, pacto defensivo (só do lado defensor) ou garantia (só do lado defensor). Nunca do lado dos rebeldes. Sem obrigação, o cartão da guerra diz por quê.
+- **Medido** (Noruega, vassala da Suécia, semente fixa): contra levantes que tomam de 4 a 8 das 14 províncias, a Suécia dentro faz o governo vencer mais vezes e mais cedo. Por exemplo: 6 províncias, 12 meses em vez de 32; 7 províncias, monarquia mantida em vez de república. Um levante que já controla o país inteiro vence de qualquer jeito, pela regra de controle das guerras civis.

@@ -1212,6 +1212,7 @@ export type PlayerAction =
   | { type: 'congress.withdraw'; congressId: string }
   | { type: 'congress.request'; warId?: string; subject?: StateId }
   | { type: 'concert.convene'; area: string }
+  | { type: 'war.join'; war: string; side: 'att' | 'def' }
   | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy'; vote?: 'yes' | 'no' }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }

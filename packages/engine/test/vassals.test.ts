@@ -1,0 +1,109 @@
+// An overlord can help its vassal against rebels (docs/specs/0.4.2 § 1): the call at the outbreak (automatic for the
+// AI, an event for the player), the yearly second look, war.join for anyone with an obligation, and the reasons.
+import { describe, expect, it } from 'vitest';
+import { Ctx, GameHost, applyEffect, sideOf, startCivilWar, verifyReplay, warsView } from '../src/index';
+import type { War } from '@mp/shared';
+
+/** a rising in `state`: a strong liberal movement holding `k` provinces (default half the country), then its civil war */
+function rising(h: GameHost, state: string, k?: number): War {
+  const ctx = new Ctx(h.state);
+  applyEffect(['movement.spawn', state, 'liberal', null, 'republic', 70], ctx, state, { $THIS: state }, { source: 'event' } as never);
+  const mid = h.state.states[state].movements.at(-1)!;
+  const provs = ctx.provincesOf(state).filter((p) => p !== h.state.states[state].capital);
+  h.state.movements[mid].supportProvinces = provs.slice(0, k ?? Math.ceil(provs.length / 2));
+  const w = startCivilWar(new Ctx(h.state), state, mid);
+  expect(w).toBeTruthy();
+  return w!;
+}
+
+describe('vassals and rebels (spec 0.4.2 § 1)', () => {
+  it('an AI overlord comes to its vassal the month the rising starts', () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'vas-ai', playerState: 'SAR' });
+    expect(h.state.states.NOR.overlord).toBe('SWE');
+    const w = rising(h, 'NOR');
+    expect(w.defenders).toContain('SWE');
+    expect(h.state.chronicle.some((e) => e.text.includes('socorrer') && e.actors.includes('SWE'))).toBe(true);
+  });
+
+  it('…but not if it can hardly stand its vassal (relation ≤ −20)', () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'vas-ai-cold', playerState: 'SAR' });
+    new Ctx(h.state).addRelation('SWE', 'NOR', -200);
+    const w = rising(h, 'NOR');
+    expect(w.defenders).not.toContain('SWE');
+  });
+
+  it('the player overlord is asked; honouring puts them beside the vassal', () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'vas-pl-honor', playerState: 'SWE' });
+    const w = rising(h, 'NOR');
+    const pe = h.state.pendingEvents.find((x) => x.event.id === 'system.call_to_arms')!;
+    expect(pe).toBeTruthy();
+    expect(pe.event.title).toContain('vassalo');
+    expect(h.act({ type: 'event.choose', uid: pe.uid, choiceId: 'honor' }).ok).toBe(true);
+    expect(sideOf(h.state.wars[w.id], 'SWE')).toBe('def');
+  });
+
+  it('declining costs relations, keeps the vassalage, and the player can still join later', () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'vas-pl-decline', playerState: 'SWE' });
+    const w = rising(h, 'NOR');
+    const rel = new Ctx(h.state).relation('NOR', 'SWE');
+    const treaties = h.state.diplomacy.treaties.length;
+    const pe = h.state.pendingEvents.find((x) => x.event.id === 'system.call_to_arms')!;
+    h.act({ type: 'event.choose', uid: pe.uid, choiceId: 'decline' });
+    expect(new Ctx(h.state).relation('NOR', 'SWE')).toBeLessThan(rel);
+    expect(h.state.states.NOR.overlord).toBe('SWE');
+    expect(h.state.diplomacy.treaties.length).toBe(treaties);
+    // the war card offers the way in, and the action works
+    const v = warsView(h.state).find((x) => x.id === w.id)!;
+    expect(v.join?.blocked).toBeNull();
+    expect(v.join?.why).toBe('vassalagem');
+    expect(v.myVassal).toBe('NOR');
+    const r = h.act({ type: 'war.join', war: w.id, side: 'def' });
+    expect(r.ok, r.text).toBe(true);
+    expect(sideOf(h.state.wars[w.id], 'SWE')).toBe('def');
+  });
+
+  it('without an obligation the way in is closed, with the reason', () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'vas-none', playerState: 'SAR' });
+    const w = rising(h, 'NOR');
+    const v = warsView(h.state).find((x) => x.id === w.id)!;
+    expect(v.join?.blocked).toMatch(/aliança, garantia nem vassalagem/);
+    const r = h.act({ type: 'war.join', war: w.id, side: 'def' });
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/aliança, garantia nem vassalagem/);
+  });
+
+  it('the overlord weighs on the war: against regional risings, the government wins more often with it', () => {
+    let helped = 0;
+    let alone = 0;
+    for (let k = 4; k <= 8; k++) {
+      for (const help of [true, false]) {
+        const h = new GameHost();
+        h.newGame({ seed: 'vas-weight', playerState: 'SAR' });
+        if (!help) new Ctx(h.state).addRelation('SWE', 'NOR', -200);
+        const gov = h.state.states.NOR.government;
+        const w = rising(h, 'NOR', k);
+        for (let m = 0; m < 36 && h.state.wars[w.id]; m++) h.advance(1);
+        const govWon = !h.state.wars[w.id] && h.state.states.NOR.government === gov;
+        if (govWon) help ? helped++ : alone++;
+      }
+    }
+    expect(helped).toBeGreaterThan(alone);
+  });
+
+  it('war.join is a logged action: the replay reproduces the game', { timeout: 60_000 }, () => {
+    const h = new GameHost();
+    h.newGame({ seed: 'vas-replay', playerState: 'SAR' });
+    const w = Object.values(h.state.wars).find((x) => x.attackers.includes('FRA') || x.defenders.includes('FRA'))!;
+    expect(w).toBeTruthy();
+    expect(h.editor({ op: 'treaty_add', type: 'alliance', members: ['SAR', 'FRA'] })).toBeNull();
+    const side = sideOf(w, 'FRA')!;
+    expect(h.act({ type: 'war.join', war: w.id, side }).ok).toBe(true);
+    for (let m = 0; m < 3; m++) h.advance(1);
+    expect(verifyReplay(h.state).ok).toBe(true);
+  });
+});

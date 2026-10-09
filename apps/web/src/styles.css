@@ -6842,3 +6842,16 @@ input[type='radio'] {
   align-items: center;
   gap: 6px;
 }
+/* war card: entering a running war beside someone you are bound to */
+.war-join {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  margin-top: 6px;
+}
+.war-join .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

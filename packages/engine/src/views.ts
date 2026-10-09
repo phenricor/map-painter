@@ -18,7 +18,7 @@ import { investmentAllowed, investmentCost, investmentGain, provinceProduction, 
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
-import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
+import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
@@ -775,6 +775,18 @@ export function warsView(s: GameState) {
       playerSide: side,
       exhaustion: Object.fromEntries(Object.entries(w.exhaustion).map(([k, v]) => [k, Math.round(v)])),
       civil: !!w.civil,
+      // entering a running war beside someone the player is bound to (spec 0.4.2 § 1), or why not
+      join: side
+        ? undefined
+        : (() => {
+            for (const sd of ['def', 'att'] as const) {
+              const c = joinWarCheck(ctx, player, w, sd);
+              if (!c.blocked) return { side: sd, why: c.why!, leader: c.leader!, leaderName: s.states[c.leader!]?.name ?? c.leader!, blocked: null as string | null };
+            }
+            return { side: 'def' as const, why: '', leader: '', leaderName: '', blocked: joinWarCheck(ctx, player, w, 'def').blocked };
+          })(),
+      /** a vassal of the player fights here (for the alert) */
+      myVassal: [...w.attackers, ...w.defenders].find((x) => s.states[x]?.overlord === player),
       fronts: w.fronts
         .filter((f) => !side || [f.attacker, f.defender].some((x) => (side === 'att' ? w.attackers : w.defenders).includes(x)))
         .map((f) => {

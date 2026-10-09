@@ -245,6 +245,18 @@ function useAlerts() {
       </li>,
     );
   }
+  // a vassal fighting rebels (or any war) the player is not in yet: help is one tap away (spec 0.4.2 § 1)
+  for (const w of v.wars.filter((w) => !w.playerSide && w.myVassal && w.join && !w.join.blocked)) {
+    const vassal = [...w.attackers, ...w.defenders].find((x) => x.id === w.myVassal);
+    items.push(
+      <li key={`v${w.id}`} className="alert war">
+        <button className="link" onClick={() => g.setPanel({ kind: 'war', id: w.id })}>
+          <b>{w.civil ? `Seu vassalo ${vassal?.name ?? ''} enfrenta rebeldes` : `Seu vassalo ${vassal?.name ?? ''} está em guerra`}</b>
+          <span className="small">{w.name} · toque para entrar na guerra ao lado dele</span>
+        </button>
+      </li>,
+    );
+  }
   for (const e of v.events) {
     items.push(
       <li key={`e${e.uid}`} className="alert event">
