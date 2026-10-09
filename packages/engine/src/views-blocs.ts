@@ -6,7 +6,7 @@ import { Ctx } from './ctx';
 import { ownPowerScore, powerScore, prestigeRanking } from './systems/rank';
 import { autonomyOf } from './systems/spheres';
 import { allyCandidates } from './systems/war';
-import { SUBJECTION_RUNGS, acceptance, subjectionRung, subjectionTribute } from './systems/diplomacy';
+import { SUBJECTION_RUNGS, acceptance, diploBlocked, subjectionRung, subjectionTribute } from './systems/diplomacy';
 import { positionLabel } from './systems/audience';
 import {
   IDENTITY_PT,
@@ -358,4 +358,102 @@ export function empireWays(s: GameState) {
     { id: 'union', icon: 'personal_union', title: 'União pessoal', how: 'Diplomacia › o Estado › Integrar › união pessoal: a mesma coroa; entra como domínio.', blocked: subject ?? (monarchy ? null : 'só entre monarquias') },
     { id: 'sphere', icon: 'sphere', title: 'Esfera de influência', how: 'Missões diplomáticas para ganhar influência, depois "Esfera de influência".', blocked: subject ?? (gp ? null : 'só grande potência') },
   ];
+}
+
+// ------------------------------------------------------------------ spec 0.6.4 blk-15: the page of one bloc
+/** Every bloc opens a page of its own: who is in it and in what place, where its strength and cohesion come from,
+ * its agenda and why, what it does for its members, their wars, and where the player stands with it. */
+export function blocDetail(s: GameState, id: string) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const b = blocList(ctx).find((x) => x.id === id);
+  if (!b || !s.states[me]) return null;
+  const rows = allBlocs(ctx);
+  const row = rows.find((r) => r.id === id)!;
+  const members = blocMembers(ctx, b);
+  const all = [b.leader, ...members];
+  const own = (x: StateId) => Math.round(ownPowerScore(ctx, x));
+  const leaderOwn = own(b.leader);
+  const strength = {
+    value: row.strength,
+    share: row.share,
+    rank: rows.indexOf(row) + 1,
+    of: rows.length,
+    parts:
+      b.kind === 'empire'
+        ? [
+            { text: `${ctx.stateName(b.leader)}, o soberano`, value: leaderOwn },
+            { text: 'os súditos, pelo degrau', value: Math.max(0, row.strength - leaderOwn) },
+          ]
+        : [
+            { text: `${ctx.stateName(b.leader)}, o líder`, value: Math.round(row.strength - members.reduce((t, m) => t + ownPowerScore(ctx, m), 0)) },
+            { text: `${members.length} membro${members.length === 1 ? '' : 's'}`, value: Math.round(members.reduce((t, m) => t + ownPowerScore(ctx, m), 0)) },
+          ],
+  };
+  const coh = b.kind === 'empire' ? null : cohesionParts(ctx, b);
+  const cohesion = coh
+    ? { value: Math.round(b.cohesion ?? coh.target), target: Math.round(coh.target), leaveLine: ctx.bal.blocs.cohesionLeave, parts: Object.entries(coh.parts).map(([text, v]) => ({ text, value: Math.round(v) })) }
+    : null;
+  // a sphere member owes no satisfaction: its loyalty is its relation with the protector
+  const loyalty = (x: StateId) => (x === b.leader ? undefined : rungOf(ctx, x) === 'sphere' ? Math.round(Math.max(0, Math.min(100, 50 + ctx.relation(x, b.leader) / 2))) : loyaltyOf(ctx, b, x));
+  const person = (x: StateId) => ({ id: x, name: ctx.stateName(x), power: own(x), loyalty: loyalty(x), me: x === me });
+  // the rights of a rung are written for the sovereign ("protegido por você"); another's empire reads them in the third person
+  const lord = ctx.stateName(b.leader);
+  const rights = (list: string[]) =>
+    b.leader === me ? list : list.map((t) => t.replace('protegido por você', `protegido por ${lord}`).replace('segue a sua política', `segue a política de ${lord}`).replace('entra nas suas guerras', `entra nas guerras de ${lord}`));
+  // an empire groups its subjects by rung, with the rights of each; a pact or a league lists the leader, then the members
+  const groups =
+    b.kind === 'empire'
+      ? [
+          { label: '', rights: [] as string[], members: [{ ...person(b.leader), role: 'soberano' }] },
+          ...ladder(ctx, b.leader)
+            .filter((r) => r.subjects.length)
+            .map((r) => ({ label: r.label, rights: rights(r.rights), members: r.subjects.map((x) => ({ ...person(x.id), role: x.via ? `${r.label} · via ${x.via}` : r.label })) })),
+        ]
+      : [{ label: '', rights: [] as string[], members: all.map((x) => ({ ...person(x), role: x === b.leader ? 'líder' : 'membro' })) }];
+  const P = s.states[me];
+  const unionGain = Math.round(Math.max(0, P.income) * ctx.bal.economy.customsUnionBonus * 10) / 10;
+  const fx =
+    b.kind === 'pact'
+      ? pactEffects(ctx, b)
+      : b.kind === 'league'
+        ? { gains: [`+${Math.round(ctx.bal.economy.customsUnionBonus * 100)}% de impostos e alfândega para cada membro`], losses: ['nenhuma outra união aduaneira'] }
+        : { gains: ['o soberano soma a força dos súditos, pelo degrau', 'os súditos recebem a proteção do soberano'], losses: ['o soberano defende os súditos nas guerras deles', 'tributo e política externa conforme o degrau'] };
+  const wars = Object.values(s.wars)
+    .filter((w) => w.attackers.concat(w.defenders).some((x) => all.includes(x)))
+    .sort((x, y) => (x.id < y.id ? -1 : 1))
+    .map((w) => ({ id: w.id, name: w.name, attackers: w.attackers.map((x) => ctx.stateName(x)), defenders: w.defenders.map((x) => ctx.stateName(x)), mine: w.attackers.includes(me) || w.defenders.includes(me) }));
+  // where the player stands
+  const inIt = all.includes(me);
+  let you: { text: string; manage?: 'empire' | 'pact'; join?: { target: StateId; blocked?: string; S: number; T: number; position: string; gain: string } };
+  if (inIt) {
+    const role = b.leader === me ? (b.kind === 'empire' ? 'soberano' : 'líder') : b.kind === 'empire' ? RUNG_PT[rungOf(ctx, me) ?? 'sphere'] : 'membro';
+    you = { text: `Você está em ${row.name} como ${role}.`, manage: b.kind === 'empire' ? (b.leader === me ? 'empire' : undefined) : b.kind === 'pact' ? 'pact' : undefined };
+  } else if (b.kind === 'pact') {
+    const blocked = joinBlocked(ctx, b, me);
+    you = { text: blocked ? `Entra-se por convite de ${ctx.stateName(b.leader)}. Hoje: ${blocked}` : `Entra-se por convite de ${ctx.stateName(b.leader)}; nada impede você de ser convidado.` };
+  } else if (b.kind === 'league') {
+    const blocked = diploBlocked(ctx, me, b.leader, 'join_union');
+    const a = acceptance(ctx, me, b.leader, 'join_union');
+    you = { text: `Pede-se a adesão a ${ctx.stateName(b.leader)}, que lidera a liga.`, join: { target: b.leader, blocked: blocked ?? (a.impossible ? a.reason : undefined), S: a.S, T: a.T, position: positionLabel(a.S, a.T), gain: `+${unionGain}/mês` } };
+  } else you = { text: `Um império não recebe pedidos de entrada: ${ctx.stateName(b.leader)} traz súditos por audiência, guerra, união pessoal ou esfera.` };
+  return {
+    id: b.id,
+    kind: b.kind,
+    kindLabel: row.kindLabel,
+    icon: b.kind === 'pact' && b.identity ? IDENTITY_ICON[b.identity] : KIND_ICON[b.kind],
+    name: row.name,
+    leader: b.leader,
+    leaderName: ctx.stateName(b.leader),
+    founded: b.founded.year,
+    mine: inIt,
+    strength,
+    cohesion,
+    agenda: b.agenda && b.agenda.until > ctx.turn && !ctx.isPlayer(b.leader) ? { ...agendaLine(ctx, b)!, until: b.agenda.until - ctx.turn } : null,
+    groups,
+    gains: fx.gains,
+    losses: fx.losses,
+    wars,
+    you,
+  };
 }

@@ -12,7 +12,7 @@ import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
 import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-diplo';
-import { blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
+import { blocDetail, blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
 import { enforceOption } from './systems/rulings';
 import { deposedRegime } from './systems/politics';
@@ -278,6 +278,10 @@ export class GameHost {
   // spec 0.6.0 blk-14: the bloc screen, the dominion audience, who comes to a war, a bloc invitation
   blocScreen() {
     return blocScreen(this.state);
+  }
+  /** spec 0.6.4 blk-15: the page of one bloc */
+  blocDetail(id: string) {
+    return blocDetail(this.state, id);
   }
   releaseOffer(nation: string, rung: Rung, tribute: number) {
     return releaseOffer(this.state, nation, rung, tribute);

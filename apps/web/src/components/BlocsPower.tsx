@@ -9,6 +9,7 @@ import { Icon } from './icons';
 import { StateFlag } from './Flag';
 import { Chip, Chips, FlagStack, Gauge, Req, Sec } from './visual';
 import { presetAudience } from './Audience';
+import { STBar } from './ui';
 
 export type ScreenV = NonNullable<ReturnType<typeof E.blocScreen>>;
 type Rung = ScreenV['grantRungs'][number]['id'];
@@ -70,9 +71,9 @@ export function Slots({ sc, canEmpire, go }: { sc: ScreenV; canEmpire: boolean; 
 }
 
 // ------------------------------------------------------------------ Todos os blocos
-export function AllBlocs({ sc }: { sc: ScreenV }) {
-  const g = useGame();
-  const [kind, setKind] = useState<BlocKind | 'all'>('all');
+export type BlocFilter = BlocKind | 'all';
+/** every bloc of the world; a row opens the page of the bloc (spec 0.6.4 blk-15) */
+export function AllBlocs({ sc, kind, setKind, open }: { sc: ScreenV; kind: BlocFilter; setKind: (k: BlocFilter) => void; open: (id: string) => void }) {
   const rows = sc.all.filter((b) => kind === 'all' || b.kind === kind);
   return (
     <>
@@ -90,10 +91,11 @@ export function AllBlocs({ sc }: { sc: ScreenV }) {
       {rows.map((b) => (
         <div key={b.id} className={`bk-row${b.mine ? ' me' : ''}`}>
           <StateFlag id={b.leader} size={18} />
-          <button className="link bk-name" onClick={() => g.setPanel({ kind: 'state', id: b.leader })} aria-label={`${b.name}, liderado por ${b.leaderName}`}>
+          <button className="link bk-name" onClick={() => open(b.id)} aria-label={`${b.name}, liderado por ${b.leaderName} — abrir`}>
             <b>{b.name}</b>
             {b.mine && <span className="bk-tag">você</span>}
             <span className="quiet"> · {b.kindLabel} · {b.leaderName}</span>
+            <span className="bk-more small"> ›</span>
           </button>
           <span className="row gap">
             <span className="bk-type">
@@ -120,7 +122,7 @@ export function AllBlocs({ sc }: { sc: ScreenV }) {
           )}
         </div>
       ))}
-      <p className="small quiet">A barra é a força: num império, o poder do soberano com os súditos pelo degrau; num pacto ou liga, o do líder e o dos membros. A linha de baixo é a agenda do ano, que o Diretor decide para os blocos da IA.</p>
+      <p className="small quiet">Toque num bloco para ver os membros, a força, a coesão e como se entra. A barra é a força: num império, o poder do soberano com os súditos pelo degrau; num pacto ou liga, o do líder e o dos membros. A linha de baixo é a agenda do ano, que o Diretor decide para os blocos da IA.</p>
       {sc.all
         .filter((b) => b.renamable)
         .map((b) => (
@@ -591,5 +593,148 @@ export function EmpireWays() {
         ))}
       </ul>
     </>
+  );
+}
+
+// ------------------------------------------------------------------ spec 0.6.4 blk-15: the page of one bloc
+type DetailV = NonNullable<ReturnType<typeof E.blocDetail>>;
+
+export function BlocPage({ id, manage }: { id: string; manage: (to: 'empire' | 'pact') => void }) {
+  const g = useGame();
+  const d = useView((e) => e.blocDetail(id), [id]) as DetailV | null | undefined;
+  if (d === undefined) return <div className="quiet">Carregando…</div>;
+  if (!d) return <p className="small quiet">Este bloco não existe mais.</p>;
+  const state = (x: string) => g.setPanel({ kind: 'state', id: x });
+  return (
+    <div className="bk-page">
+      <div className="vk-box bloc-box">
+        <div className="vk-row">
+          <StateFlag id={d.leader} size={30} />
+          <div className="grow">
+            <b>
+              {d.name}
+              {d.mine && <span className="bk-tag">você</span>}
+            </b>
+            <span className="small quiet">
+              <Icon name={d.icon} /> {d.kindLabel} · liderado por{' '}
+              <button className="link small" onClick={() => state(d.leader)}>
+                {d.leaderName}
+              </button>{' '}
+              · desde {d.founded}
+            </span>
+          </div>
+        </div>
+        <Gauge value={d.strength.share * 100} label={`força · ${d.strength.rank}º de ${d.strength.of} blocos`} shown={d.strength.value} tone={d.mine ? 'gilt' : 'ink'} />
+        <span className="gl-pair small">
+          {d.strength.parts.map((x) => (
+            <span key={x.text} className="gl-line">
+              <span className="g">{x.value}</span>
+              <span>{x.text}</span>
+            </span>
+          ))}
+        </span>
+        {d.cohesion && (
+          <>
+            <Gauge value={d.cohesion.value} label="coesão" tone={d.cohesion.value < d.cohesion.leaveLine ? 'bad' : d.cohesion.value < 50 ? 'warn' : 'good'} trend={d.cohesion.target > d.cohesion.value + 1 ? 'up' : d.cohesion.target < d.cohesion.value - 1 ? 'down' : 'flat'} marks={[{ at: d.cohesion.leaveLine, label: `abaixo de ${d.cohesion.leaveLine}, membros saem`, start: true }]} />
+            <span className="gl-pair small">
+              {d.cohesion.parts.map((x) => (
+                <span key={x.text} className="gl-line">
+                  <span className={x.value >= 0 ? 'g' : 'l'}>
+                    {x.value >= 0 ? '+' : ''}
+                    {x.value}
+                  </span>
+                  <span>{x.text}</span>
+                </span>
+              ))}
+            </span>
+          </>
+        )}
+        {d.agenda && (
+          <span className="bk-agenda small">
+            <Icon name={d.agenda.icon} /> agenda: {d.agenda.text} · {d.agenda.why} ({d.agenda.until} {d.agenda.until === 1 ? 'mês' : 'meses'})
+          </span>
+        )}
+      </div>
+
+      <Sec icon="people">Membros</Sec>
+      {d.groups.map((grp) => (
+        <div key={grp.label || grp.members[0]?.id} className="bk-group">
+          {grp.label && (
+            <span className="small">
+              <b>{grp.label}</b>
+              {grp.rights.length > 0 && <span className="quiet"> · {grp.rights.join(' · ')}</span>}
+            </span>
+          )}
+          {grp.members.map((m) => (
+            <button key={m.id} className={`bk-member${m.me ? ' me' : ''}`} onClick={() => state(m.id)} aria-label={`${m.name}, ${m.role} — abrir`}>
+              <StateFlag id={m.id} size={20} />
+              <span className="grow small">
+                <b>{m.name}</b>
+                {m.me && <span className="bk-tag">você</span>}
+                <span className="quiet"> · {m.role} · força {m.power}</span>
+              </span>
+              {m.loyalty !== undefined && (
+                <span className="bk-coh" title="lealdade ao líder">
+                  lealdade
+                  <span className="vk-bar">
+                    <span className={m.loyalty < 40 ? 'bad' : ''} style={{ width: `${m.loyalty}%` }} />
+                  </span>
+                  {m.loyalty}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      ))}
+
+      <Sec icon="balance">O que o bloco faz</Sec>
+      <Chips>
+        {d.gains.map((x) => (
+          <Chip key={x} tone="good">
+            {x}
+          </Chip>
+        ))}
+        {d.losses.map((x) => (
+          <Chip key={x} tone="bad">
+            {x}
+          </Chip>
+        ))}
+      </Chips>
+
+      {d.wars.length > 0 && (
+        <>
+          <Sec icon="war">Guerras dos membros</Sec>
+          {d.wars.map((w) => (
+            <p key={w.id} className="small">
+              <b>{w.name}</b>
+              {w.mine && <span className="bk-tag">você</span>}
+              <span className="quiet">
+                {' '}
+                · {w.attackers.join(', ')} contra {w.defenders.join(', ')}
+              </span>
+            </p>
+          ))}
+        </>
+      )}
+
+      <Sec icon="handshake">Você e o bloco</Sec>
+      <div className="vk-box bk-you">
+        <span className="small">{d.you.text}</span>
+        {d.you.manage && (
+          <button className="btn small" onClick={() => manage(d.you.manage!)}>
+            Gerir
+          </button>
+        )}
+        {d.you.join && (
+          <span className="row gap wrap">
+            <button className="btn small" disabled={!!d.you.join.blocked} title={d.you.join.blocked} onClick={() => void g.act({ type: 'diplo', action: 'join_union', target: d.you.join!.target })}>
+              <Icon name="customs_union" /> Pedir adesão · {d.you.join.gain}
+            </button>
+            {!d.you.join.blocked && <STBar S={d.you.join.S} T={d.you.join.T} label={d.you.join.position} />}
+          </span>
+        )}
+        {d.you.join?.blocked && <span className="small quiet">{d.you.join.blocked}</span>}
+      </div>
+    </div>
   );
 }

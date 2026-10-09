@@ -1105,3 +1105,10 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Recusas em português:** `dslErrorPt` traduz pelo código do erro. A mensagem original em inglês continua indo para o Diretor (log e realimentação).
 - **`party.found` sem base:** usa a base da família da ideologia, que `newParty` já tinha.
 
+
+## 2026-10-09 — A página do bloco (spec 0.6.4)
+
+- **Tocar num bloco abre o bloco, não o líder:** em "Todos os blocos", a linha abre a página do bloco (`blocDetail`). O líder e cada membro abrem o painel do Estado a partir dela. O filtro de tipo passou para a tela de Blocos, para sobreviver à ida e volta.
+- **Direitos na terceira pessoa:** os direitos dos degraus foram escritos para o soberano ("protegido por você"). No império de outro, leem-se como "protegido por X", "segue a política de X", "entra nas guerras de X".
+- **Lealdade na esfera:** um país da esfera não tem satisfação de súdito. A lealdade dele é a relação com o protetor (50 + relação ÷ 2).
+- **Entrar:** num pacto, só por convite (a página diz o que impede hoje). Numa liga, "Pedir adesão" é a ação `join_union` de sempre. Num império, não há pedido de entrada.

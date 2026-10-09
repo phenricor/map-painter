@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { StateFlag } from './Flag';
 import { STBar } from './ui';
 import { Chip, Chips, FlagStack, Gauge, Sec } from './visual';
-import { AllBlocs, EmpireWays, FoundPact, Ladder, PactCard, Peoples, Slots } from './BlocsPower';
+import { AllBlocs, BlocPage, EmpireWays, FoundPact, Ladder, PactCard, Peoples, Slots, type BlocFilter } from './BlocsPower';
 
 type BlocsV = NonNullable<ReturnType<typeof E.blocsView>>;
 
@@ -132,13 +132,27 @@ export function TreatiesWithBox({ target, name }: { target: string; name: string
 
 // ------------------------------------------------------------------ the Blocs tab (dip-8; spec 0.6.0 blk-14)
 // One page, no sub-tabs: the three slots lead into the empire and the pact (a drill-in with a way back), and every
-// bloc of the world closes the page with a filter in chips.
-type Drill = 'empire' | 'pact' | null;
+// bloc of the world closes the page with a filter in chips; each of them opens a page of its own (spec 0.6.4 blk-15).
+type Drill = 'empire' | 'pact' | { bloc: string } | null;
 export function Blocs() {
   const v = useView((e) => e.blocs(), []);
   const sc = useView((e) => e.blocScreen(), []);
   const [drill, setDrill] = useState<Drill>(null);
+  const [kind, setKind] = useState<BlocFilter>('all');
   if (!v || !sc) return <div className="quiet">Carregando…</div>;
+  if (drill && typeof drill === 'object') {
+    return (
+      <div className="blocs">
+        <nav className="bk-crumb" aria-label="Caminho">
+          <button className="link" onClick={() => setDrill(null)}>
+            ‹ Blocos
+          </button>
+          <span className="quiet"> › {sc.all.find((b) => b.id === drill.bloc)?.name ?? 'Bloco'}</span>
+        </nav>
+        <BlocPage id={drill.bloc} manage={(to) => setDrill(to)} />
+      </div>
+    );
+  }
   if (drill) {
     const title = drill === 'empire' ? (sc.empire?.name ?? 'Império') : (sc.pact?.name ?? 'Fundar um pacto');
     return (
@@ -168,7 +182,7 @@ export function Blocs() {
     <div className="blocs">
       <Slots sc={sc} canEmpire={!!sc.empire || v.vassals.length > 0} go={(t) => setDrill(t)} />
       <MyPlace v={v} />
-      <AllBlocs sc={sc} />
+      <AllBlocs sc={sc} kind={kind} setKind={setKind} open={(id) => setDrill({ bloc: id })} />
     </div>
   );
 }

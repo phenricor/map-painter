@@ -87,6 +87,41 @@ expect('all blocs filtered to pacts', /Liga Constitucional/.test(pacts) && /Conf
 await page.screenshot({ path: `${out}/blocos-todos.png` });
 await overflow(page, 'todos');
 
+// ---- spec 0.6.4 blk-15: a bloc opens its page; back keeps the filter
+await page.click('.bk-row .bk-name:has-text("Confederação Germânica")');
+await page.waitForSelector('.bk-page', { timeout: 10000 });
+const conf = await text(page, '.bk-page');
+expect('bloc page: kind, strength, cohesion, members, how to enter', /confederação · só defesa/.test(conf) && /força · \d+º de \d+ blocos/.test(conf) && /coesão/.test(conf) && /lealdade/.test(conf) && /por convite de/.test(conf), conf.slice(0, 300));
+await page.screenshot({ path: `${out}/bloco-pagina.png` });
+await overflow(page, 'página do bloco');
+await page.click('.bk-crumb button');
+expect('back keeps the filter', (await page.textContent('.bk-filter button.on')) === 'pactos');
+await page.click('.bk-filter button:has-text("impérios")');
+await page.click('.bk-row .bk-name:has-text("Império Britânico")');
+await page.waitForSelector('.bk-page', { timeout: 10000 });
+const emp = await text(page, '.bk-page');
+expect('empire page: subjects by rung, no cohesion', /soberano/.test(emp) && /os súditos, pelo degrau/.test(emp) && !/coesão/.test(emp), emp.slice(0, 300));
+await page.screenshot({ path: `${out}/bloco-imperio.png`, fullPage: true });
+await overflow(page, 'página do império');
+const member = ((await page.textContent('.bk-page .bk-member >> nth=1 >> b')) ?? '').trim();
+await page.click('.bk-page .bk-member >> nth=1');
+await page.waitForTimeout(800);
+const opened = await text(page, '.sheet');
+expect('a member opens its state', opened.includes(member) && !(await page.$('.bk-page')), `${member} | ${opened.slice(0, 200)}`);
+await page.screenshot({ path: `${out}/bloco-membro.png` });
+// back to the blocs screen
+await page.click('.country-strip .cs-open');
+await page.waitForSelector('.sheet', { timeout: 10000 });
+await page.click('[role="tab"][aria-label^="Diplomacia"]');
+await page.click('.diplo-view button:has-text("Blocos")');
+await page.waitForSelector('.bk-slots', { timeout: 10000 });
+await page.click('.bk-row .bk-name:has-text("Liga Constitucional")');
+await page.waitForSelector('.bk-page', { timeout: 10000 });
+expect('own pact: você and Gerir', /você/.test(await text(page, '.bk-page')) && !!(await page.$('.bk-you button:has-text("Gerir")')));
+await page.click('.bk-you button:has-text("Gerir")');
+await page.waitForSelector('.blocs .bloc-box:has-text("Liga Constitucional")', { timeout: 10000 });
+expect('Gerir opens the management page', !!(await page.$('.blocs button:has-text("Convidar"), .blocs :text("Convidar")')));
+
 // ---- spec 0.6.1 imp-2: Spain proposes to New Granada to enter its empire
 await page.click('.bk-crumb button').catch(() => {});
 await page.click('.diplo-view button:has-text("Estados")');
