@@ -44,6 +44,8 @@ export const TREATY_PT: Record<string, string> = {
   neutrality_guarantee: 'garantia de neutralidade',
 };
 
+const CONCERT_AREA_PT: Record<string, string> = { europe: 'Europa', americas: 'Américas', asia: 'Ásia', africa: 'África' };
+
 export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings): string {
   if (!Array.isArray(e)) return '';
   const [name, ...raw] = e as [string, ...unknown[]];
@@ -181,6 +183,8 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `Convoca congresso: ${a[1]}`;
     case 'diplo.convokeCongress':
       return `Convoca congresso: ${a[0]}`;
+    case 'diplo.cohesion':
+      return `Coesão do concerto (${CONCERT_AREA_PT[String(a[0])] ?? a[0]}) ${sign(n(1))}`;
     case 'diplo.declareWar':
       return `GUERRA: ${ctx.stateName(String(a[0]))} contra ${ctx.stateName(String(a[1]))}`;
     case 'exterior.colonyValue':

@@ -1,0 +1,36 @@
+// The concert box on a phone (docs/specs/0.4.2 § 3): December's forecast with its parts, and "Reunir o concerto"
+// with gain and cost, which opens the congress. Usage: BASE_URL=… node e2e/concert-rebuild.mjs [outDir]
+import { chromium, devices } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+const out = process.argv[2] ?? 'test-results';
+const base = process.env.BASE_URL ?? 'http://localhost:8787/';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+const errors = [];
+const r = {};
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(base + '?svg');
+await page.waitForSelector('.start-sheet', { timeout: 60000 });
+await page.selectOption('.state-pick select', 'GBR');
+await page.click('.start-actions .btn.primary');
+await page.waitForSelector('.country-strip', { timeout: 30000 });
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
+await page.click('.country-strip .cs-open');
+await page.waitForSelector('.sheet', { timeout: 10000 });
+await page.click('[role="tab"][aria-label^="Diplomacia"]');
+await page.waitForSelector('.concert-box .coh-forecast', { timeout: 10000 });
+r.forecast = (await page.textContent('.concert-box .coh-forecast')).replace(/\s+/g, ' ').trim();
+r.convene = (await page.textContent('.concert-box .coh-convene')).replace(/\s+/g, ' ').trim();
+await page.$eval('.concert-box .coh-forecast', (e) => e.scrollIntoView({ block: 'start' }));
+await page.screenshot({ path: `${out}/concert-rebuild.png` });
+await page.click('.coh-convene .btn:has-text("Reunir o concerto")');
+await page.waitForSelector('.coh-convene :text("de novo em")', { timeout: 10000 });
+r.after = (await page.textContent('.concert-box .coh-convene')).replace(/\s+/g, ' ').trim().slice(-80);
+r.open = await page.$$eval('.concert-box .issue-card.open', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+if (!r.open.some((t) => /Reafirmar o concerto/.test(t))) errors.push('no open re-founding congress');
+const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
+if (w.doc > w.vw) errors.push(`horizontal overflow ${JSON.stringify(w)}`);
+console.log(JSON.stringify({ ...r, errors }, null, 1));
+await browser.close();
+process.exit(errors.length ? 1 : 0);

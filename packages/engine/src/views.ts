@@ -1,5 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionOf, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
+import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
@@ -966,6 +966,23 @@ export function concertView(s: GameState) {
       mine: a === mine,
       open: s.diplomacy.congresses.filter((c) => c.status === 'open' && (c.area ?? 'europe') === a).map((c) => ({ id: c.id, city: c.city, topic: c.topic })),
       issues: issues.filter((x) => x.area === a).sort((x, y) => Number(y.involvesMe) - Number(x.involvesMe) || (x.key < y.key ? -1 : 1)),
+      // what December will do, with its parts (spec 0.4.2 § 3)
+      forecast: (() => {
+        const f = cohesionForecast(ctx, a);
+        return { delta: f.delta, parts: f.parts };
+      })(),
+      // "Reafirmar o concerto": allowed even below the floor, with its cost and gain before the click
+      convene: (() => {
+        const b = ctx.bal.congress;
+        const blocked = convokeConcertBlocked(ctx, me, a);
+        const low = cohesionOf(ctx, a) < min;
+        return {
+          blocked,
+          gains: [`se adotada: coesão +${low ? b.refoundGainLow : b.refoundGain}`, `prestígio +${b.refoundPrestige}`],
+          losses: [`agora: prestígio −${b.refoundPrestige} e ${b.refoundTreasury} do tesouro`, `nova convocação só em ${b.refoundCooldown} meses`],
+          note: 'Se for rejeitada, a coesão não cai: você perde só o custo. Quem está em guerra, sobretudo contra você, tende a votar contra.',
+        };
+      })(),
     })),
     guarantees: (s.diplomacy.guarantees ?? [])
       .filter((g) => g.until > s.meta.turn || g.broken)

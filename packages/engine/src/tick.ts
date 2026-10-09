@@ -1,5 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
-import { lobbyVote, requestCongress } from './systems/congress';
+import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
 import type { GameState, PlayerAction, Ambition } from '@mp/shared';
 import { addMonths, sortedIds } from '@mp/shared';
@@ -243,6 +243,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return withdrawInterest(ctx, me, a.region) ? ok(a.type, `Retiramos o interesse em ${regionName(ctx, a.region)}.`) : fail(a.type, 'Não havia interesse declarado ali.');
     case 'congress.request': {
       const r = requestCongress(ctx, me, { warId: a.warId, subject: a.subject });
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'concert.convene': {
+      const r = convokeConcert(ctx, me, a.area);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'congress.lobby': {

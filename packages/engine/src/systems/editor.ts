@@ -10,6 +10,7 @@ import { setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
 import { addTreaty } from './diplomacy';
 import { concludePeace } from './war';
+import { AREA_PT, addCohesion, cohesionOf } from './congress';
 import { instantiate, deliverEvent } from './events';
 import { applyEffect } from '../rules/effects';
 import { GOVERNMENT_PT } from '../rules/describe';
@@ -188,6 +189,14 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!w) return 'Guerra inexistente';
       concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
       diff = `terminou a ${w.name.toLowerCase()}`;
+      break;
+    }
+    case 'concert_cohesion': {
+      if (!AREA_PT[op.area]) return 'Área desconhecida';
+      if (!(op.value >= 0 && op.value <= 100)) return 'Coesão fora de 0–100';
+      const before = Math.round(cohesionOf(ctx, op.area));
+      addCohesion(ctx, op.area, op.value - cohesionOf(ctx, op.area));
+      diff = `coesão do concerto (${AREA_PT[op.area]}) ${before} → ${Math.round(cohesionOf(ctx, op.area))}`;
       break;
     }
     case 'force_event': {

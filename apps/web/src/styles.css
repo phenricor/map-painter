@@ -6821,3 +6821,24 @@ input[type='radio'] {
 .mov-row-h b {
   font-weight: 500;
 }
+/* concert: December's forecast with its parts, and "Reafirmar o concerto" with gain and cost */
+.coh-forecast,
+.coh-convene {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--paper-2);
+  margin: 6px 0;
+}
+.coh-convene {
+  border: 1px dashed var(--rule-2);
+  background: none;
+  align-items: flex-start;
+}
+.coh-convene .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

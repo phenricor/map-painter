@@ -2033,9 +2033,46 @@ function ConcertBox() {
       <p className="small quiet">
         {meets
           ? `Coesão ${cur.value}: as potências ${cur.of} aceitam se reunir (mínimo ${v.minCohesion}).`
-          : `Coesão ${cur.value}: abaixo de ${v.minCohesion}, as potências ${cur.of} não se reúnem.`}{' '}
-        Cai com conquistas sem direito, guerras entre grandes potências e garantias traídas; sobe com congressos bem-sucedidos e anos de paz.
+          : `Coesão ${cur.value}: abaixo de ${v.minCohesion}, as potências ${cur.of} não aceitam congressos de paz ou de revisão; só reafirmar o concerto.`}{' '}
+        Cai com guerras, conquistas sem direito e garantias traídas; sobe com congressos bem-sucedidos e anos sem grandes potências em guerra.
       </p>
+      <div className="coh-forecast">
+        <span className="small">
+          <b>
+            Em dezembro: {cur.forecast.delta > 0 ? '+' : cur.forecast.delta < 0 ? '−' : '±'}
+            {Math.abs(cur.forecast.delta)}
+          </b>{' '}
+          <span className="quiet">se nada mudar</span>
+        </span>
+        <span className="mov-parts small">
+          {Object.entries(cur.forecast.parts).map(([k, x]) => (
+            <span key={k}>
+              {k} <b className={x < 0 ? 'neg' : 'pos'}>{x > 0 ? '+' : '−'}{Math.abs(x)}</b>
+            </span>
+          ))}
+        </span>
+      </div>
+      <div className="coh-convene">
+        <span className="small">
+          <b>Reafirmar o concerto</b> <span className="quiet">· uma pergunta só, votada pelas potências {cur.of}</span>
+        </span>
+        <GainLoss gains={cur.convene.gains} losses={cur.convene.losses} />
+        <span className="small quiet">{cur.convene.note}</span>
+        {cur.convene.blocked ? (
+          <span className="small quiet">{cur.convene.blocked}</span>
+        ) : (
+          <button
+            className="btn small primary"
+            disabled={busy === 'refound'}
+            onClick={() => {
+              setBusy('refound');
+              void g.act({ type: 'concert.convene', area: cur.id }).finally(() => setBusy(null));
+            }}
+          >
+            <Icon name="congress" /> Reunir o concerto
+          </button>
+        )}
+      </div>
       {cur.open.length > 0 && (
         <ul className="issue-list">
           {cur.open.map((c) => (

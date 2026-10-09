@@ -167,6 +167,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'diplo.treaty': { args: ['state', 'state', 'treatyType', 'number'], description: 'create treaty for n months (0 = permanent)', weight: 6 },
   'diplo.breakTreaty': { args: ['state', 'state', 'treatyType'], description: 'break treaty between states', weight: 4 },
   'diplo.convokeCongress': { args: ['string', 'states'], description: 'convoke a congress on topic', weight: 4 },
+  'diplo.cohesion': { args: ['string', 'number'], description: 'concert cohesion of an area (europe|americas|asia|africa) +/-n', weight: 1, cap: 10 },
   'diplo.convokeCrisis': { args: ['string', 'string', 'states'], description: 'convoke the congress of a known crisis (oriental_crisis) with its own proposals: kind, topic, members (scripted only)', weight: 4, directorForbidden: true },
   'diplo.declareWar': { args: ['state', 'state', 'warGoal'], description: 'AI→AI war, or player war only as explicit player choice', weight: 10 },
   'exterior.colonyValue': { args: ['colony', 'number'], description: 'colony value +/-n', weight: 1, cap: 5 },

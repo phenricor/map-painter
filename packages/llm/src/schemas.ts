@@ -242,6 +242,7 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('kill_character'), character: z.string() }),
   z.strictObject({ op: z.literal('character_trait'), character: z.string(), trait: z.string(), add: z.boolean() }),
   z.strictObject({ op: z.literal('force_peace'), war: z.string() }),
+  z.strictObject({ op: z.literal('concert_cohesion'), area: z.enum(['europe', 'americas', 'asia', 'africa']), value: z.number().min(0).max(100) }),
   z.strictObject({ op: z.literal('force_event'), eventId: z.string(), target: z.string().optional() }),
   z.strictObject({ op: z.literal('advance_era'), area: z.enum(TECH_AREAS as [string, ...string[]]).optional() }),
   z.strictObject({ op: z.literal('reform'), state: z.string(), reform: ReformEnum, level: z.number().int().min(0).max(3) }),

@@ -823,3 +823,15 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Fueros calibrados:** −10 no alvo por 5 anos, porque a IA faz a escolha histórica. Com −15 por 10 anos, os Carlistas sumiriam por uma década. Medido com a Espanha da IA: mínimo de cerca de 19 e de volta acima de 25 ao fim da década.
 - **Bases carlistas:** Navarra, Biscaia, Alto Aragão, Saragoça, Teruel, Lérida, Barcelona e Tarragona e Castelló, em vez de todas as províncias da Espanha. Saves antigos mantêm o apoio antigo.
 - **Visibilidade:** um bloco "Fora da política" no Resumo da política interna. O alerta mostra o número e a seta. O guia da ambição nomeia o movimento ("Carlistas (reacionário)"). As escolhas de evento mostram antes e depois ("Carlistas 35 → 20").
+
+## 2026-10-09 — Coesão do concerto: saída do impasse (spec 0.4.2 § 3)
+
+- **Impasse:** abaixo de 25, nenhum congresso podia ser convocado, e a única subida era +2 por ano sem guerra alguma na área. Uma guerra pequena por ano já tornava o saldo negativo, e a Europa ficava presa perto de zero.
+- **Regra anual:** toda guerra continua custando. A guerra entre grandes potências custa mais (−4); as outras custam −1 cada, até −4. O bônus de paz (+2) passa a exigir só que nenhuma grande potência esteja em guerra na área, e não mais que não haja guerra alguma. Abaixo de 25, sem guerra entre grandes potências, há ainda +3 ("memória de 1815"). A previsão de dezembro, com as parcelas, vem da mesma função que o motor aplica (`cohesionForecast`).
+- **Reafirmar o concerto:** a ação `concert.convene`, permitida mesmo abaixo de 25.
+  - **Quem pode:** grandes potências da área, ou potências secundárias com prestígio ≥ 30.
+  - **Custo:** prestígio −5 e 10 do tesouro, com 24 meses de espera.
+  - **Resultado:** adotada, dá coesão +10 (+15 abaixo do piso) e prestígio +5 a quem convocou. Rejeitada, não custa coesão.
+  - **Voto:** não usa a penalidade de coesão baixa dos outros congressos. Quem está em paz apoia; quem está em guerra, sobretudo contra quem convoca, rejeita.
+  - **Medido:** numa Europa sem guerras, adotada em 10 de 10 sementes; com quem convoca em guerra e hostil às outras potências, rejeitada em 5 de 5.
+- **Diretor e Intervenção:** o efeito `diplo.cohesion <área> ±n` (teto ±10 para o Diretor; a área é validada) e a operação `concert_cohesion {area, value}`, que também reativa o concerto.

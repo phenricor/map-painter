@@ -777,6 +777,8 @@ export interface Congress {
   parties?: StateId[];
   /** votes bought or pledged: "member/proposal" → who obtained it; the AI does not revise them */
   pledged?: Record<string, StateId>;
+  /** "Reafirmar o concerto": called to rebuild a divided concert, allowed below the usual floor (spec 0.4.2 § 3) */
+  refound?: boolean;
 }
 /** A congress settlement guaranteed by its members (docs/DECISIONS "Congressos"): an aggression by a bound state
  * against a protected party within the term calls the guarantors into a coalition. */
@@ -1209,6 +1211,7 @@ export type PlayerAction =
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
   | { type: 'congress.withdraw'; congressId: string }
   | { type: 'congress.request'; warId?: string; subject?: StateId }
+  | { type: 'concert.convene'; area: string }
   | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy'; vote?: 'yes' | 'no' }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
@@ -1263,6 +1266,7 @@ export type EditorOp =
   | { op: 'kill_character'; character: CharacterId }
   | { op: 'character_trait'; character: CharacterId; trait: TraitId; add: boolean }
   | { op: 'force_peace'; war: WarId }
+  | { op: 'concert_cohesion'; area: string; value: number }
   | { op: 'force_event'; eventId: string; target?: StateId }
   | { op: 'advance_era'; area?: TechArea }
   | { op: 'reform'; state: StateId; reform: ReformId; level: number }

@@ -379,6 +379,15 @@ export const DEFAULT_BALANCE = {
     revisionChance: 0.5,
     /** months before a failed revision of the same conquests can be called again */
     revisionCooldown: 24,
+    /** spec 0.4.2 § 3: a divided concert recovers toward the floor when no great powers fight each other [AJUSTÁVEL] */
+    floorRecovery: 3,
+    /** "Reafirmar o concerto": gain if adopted (more when below the floor), cost and wait for who convenes [AJUSTÁVEL] */
+    refoundGain: 10,
+    refoundGainLow: 15,
+    refoundPrestige: 5,
+    refoundTreasury: 10,
+    refoundCooldown: 24,
+    refoundMinPrestige: 30,
     /** a just settlement adopted (+), one that rewards the aggressor (−) */
     cohesionJust: 10,
     cohesionUnjust: 6,

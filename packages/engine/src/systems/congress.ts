@@ -78,6 +78,7 @@ export interface CongressSpec {
   /** states the settlement would protect (guarantee) */
   parties?: StateId[];
   area?: string;
+  refound?: boolean;
 }
 
 export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefined {
@@ -102,6 +103,7 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
     warId: spec.warId,
     area,
     parties: spec.parties?.filter((p) => ctx.exists(p)).sort(),
+    ...(spec.refound ? { refound: true } : {}),
   };
   c.proposals = defaultProposals(ctx, c);
   ctx.s.diplomacy.congresses.push(c);
@@ -181,6 +183,9 @@ function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
       ['as', 'OTT', ['state.prestige', 10]],
     ]);
     add('FRA', 'O Egito conserva a Síria em troca de reconhecer a suserania otomana', [['as', 'EGY', ['state.prestige', 10]], ['as', 'OTT', ['state.prestige', -10], ['state.stability', -5]]]);
+  } else if (c.refound) {
+    // re-found the concert: consult before acting, respect the treaties (spec 0.4.2 § 3)
+    add(c.convokedBy, 'Reafirmar o concerto: as potências voltam a se consultar antes de agir e a respeitar os tratados', [['chronicle.note', `Em ${c.city}, as potências reafirmam o concerto.`]], true, true);
   } else {
     // a common line of the concert: prestige for who brokered it, cohesion for the area if it passes
     add(c.convokedBy, `Declaração conjunta das potências sobre "${c.topic}": uma posição comum, sob garantia do concerto`, [['as', c.convokedBy, ['state.prestige', 5]], ['chronicle.note', `As potências reunidas em ${c.city} chegam a uma posição comum sobre "${c.topic}".`]], true, true);
@@ -248,8 +253,15 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
   }
   // a cohesive concert leans toward settling and toward justice: the states that suffered get a hearing
   const coh = cohesionOf(ctx, c.area ?? 'europe');
-  u += (coh - 50) / 10;
-  if (member !== p.by) u += p.just ? coh / 8 : -coh / 16;
+  if (c.refound) {
+    // re-founding is not judged by how divided the concert already is: who is at peace wants the order back,
+    // who is fighting (above all the convener) does not
+    u += ctx.atWar(member) ? -12 : 10;
+    if (ctx.atWarWith(member, p.by)) u -= 30;
+  } else {
+    u += (coh - 50) / 10;
+    if (member !== p.by) u += p.just ? coh / 8 : -coh / 16;
+  }
   const rng = ctx.rng(`vote/${c.id}/${member}/${p.id}`);
   u += rng.range(-8, 8);
   return u;
@@ -313,7 +325,12 @@ export function congressMonthly(ctx: Ctx): void {
         ctx.s.stats.congressPeace = (ctx.s.stats.congressPeace ?? 0) + 1;
       }
       // a just settlement knits the concert; one that rewards the aggressor teaches that war pays
-      addCohesion(ctx, c.area ?? 'europe', best.just ? b.cohesionJust : -b.cohesionUnjust);
+      const area = c.area ?? 'europe';
+      if (c.refound) {
+        addCohesion(ctx, area, cohesionOf(ctx, area) < b.minCohesion ? b.refoundGainLow : b.refoundGain);
+        const host = ctx.s.states[c.convokedBy];
+        if (host && ctx.exists(c.convokedBy)) host.prestige += b.refoundPrestige;
+      } else addCohesion(ctx, area, best.just ? b.cohesionJust : -b.cohesionUnjust);
       // diplomatic success is prestige too: the author of the adopted settlement and the host city's convener
       const author = ctx.s.states[best.by];
       if (author && ctx.exists(best.by)) author.prestige += ctx.bal.progression.congressProposal;
@@ -336,9 +353,10 @@ export function congressMonthly(ctx: Ctx): void {
       ctx.chronicle('congress', c.members, `O Congresso de ${c.city} não revê o tratado. ${text}`, { congress: c.id }, 3);
       closeEvent(ctx, c, text);
     } else if (motion) {
-      // a joint declaration that did not carry: no common line, a small blow to the concert
+      // a joint declaration that did not carry: no common line, a small blow to the concert (a failed re-founding
+      // costs only what its convener paid)
       c.status = 'failed';
-      addCohesion(ctx, c.area ?? 'europe', -b.cohesionRejected);
+      if (!c.refound) addCohesion(ctx, c.area ?? 'europe', -b.cohesionRejected);
       ctx.chronicle('congress', c.members, `O Congresso de ${c.city} não chega a uma posição comum sobre "${c.topic}".`, { congress: c.id }, 2);
       closeEvent(ctx, c, 'A declaração não reuniu maioria; cada potência mantém liberdade de ação.');
     } else {
@@ -706,20 +724,72 @@ function mediation(ctx: Ctx): void {
 function cohesionYearly(ctx: Ctx): void {
   const areas = new Set(['europe', 'americas', 'asia', 'africa', ...Object.keys(ctx.s.diplomacy.concert.areas ?? {})]);
   for (const area of [...areas].sort()) {
-    let gpWars = 0;
-    let wars = 0;
-    for (const wid of sortedIds(ctx.s.wars)) {
-      const w = ctx.s.wars[wid];
-      if (w.civil || areaOfState(ctx, w.leaders[1]) !== area || !isStateWar(ctx, w)) continue;
-      const gpA = w.attackers.some((x) => ctx.s.states[x]?.tier === 'great_power');
-      const gpD = w.defenders.some((x) => ctx.s.states[x]?.tier === 'great_power');
-      if (gpA && gpD) gpWars++;
-      else wars++;
-    }
-    const b = ctx.bal.congress;
-    addCohesion(ctx, area, gpWars || wars ? -(gpWars * b.gpWarYear + Math.min(4, wars) * b.warYear) : b.peaceYear);
+    addCohesion(ctx, area, cohesionForecast(ctx, area).delta);
   }
   if (ctx.s.diplomacy.guarantees) ctx.s.diplomacy.guarantees = ctx.s.diplomacy.guarantees.filter((g) => g.until > ctx.turn || (g.broken && ctx.turn - g.broken.turn < 24));
+}
+
+/**
+ * What December will do to an area's cohesion, from the wars running now (spec 0.4.2 § 3): every war costs, a great
+ * power war costs more; a year with no great power at war knits the concert (+peaceYear); below the floor, a year with
+ * no war between great powers recovers toward it (+floorRecovery).
+ */
+export function cohesionForecast(ctx: Ctx, area: string): { delta: number; gpWars: number; gpInvolved: number; minor: number; parts: Record<string, number> } {
+  let gpWars = 0;
+  let gpInvolved = 0;
+  let minor = 0;
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    if (w.civil || areaOfState(ctx, w.leaders[1]) !== area || !isStateWar(ctx, w)) continue;
+    const gpA = w.attackers.some((x) => ctx.s.states[x]?.tier === 'great_power');
+    const gpD = w.defenders.some((x) => ctx.s.states[x]?.tier === 'great_power');
+    if (gpA && gpD) gpWars++;
+    else if (gpA || gpD) gpInvolved++;
+    else minor++;
+  }
+  const b = ctx.bal.congress;
+  const parts: Record<string, number> = {};
+  if (gpWars) parts['guerras entre grandes potências'] = -gpWars * b.gpWarYear;
+  if (gpInvolved + minor) parts['outras guerras'] = -Math.min(4, gpInvolved + minor) * b.warYear;
+  if (!gpWars && !gpInvolved) parts['paz entre as potências'] = b.peaceYear;
+  if (!gpWars && cohesionOf(ctx, area) < b.minCohesion) parts['memória de 1815 (abaixo de ' + b.minCohesion + ')'] = b.floorRecovery;
+  const delta = Object.values(parts).reduce((a, v) => a + v, 0);
+  return { delta, gpWars, gpInvolved, minor, parts };
+}
+
+/** why the player cannot call "Reafirmar o concerto" in an area now (null: they can) */
+export function convokeConcertBlocked(ctx: Ctx, by: StateId, area: string): string | null {
+  const st = ctx.s.states[by];
+  const b = ctx.bal.congress;
+  if (!st || !ctx.exists(by)) return 'Estado inexistente.';
+  if (!AREA_PT[area]) return 'Área desconhecida.';
+  const inArea = areaOfState(ctx, by) === area || holdersOf(ctx, area).has(by);
+  if (!inArea) return `Você não tem presença em ${AREA_PT[area]}.`;
+  if (st.tier !== 'great_power' && !(st.tier === 'secondary' && st.prestige >= b.refoundMinPrestige)) return `Só uma grande potência, ou uma potência secundária com prestígio ${b.refoundMinPrestige} ou mais, pode reunir o concerto.`;
+  const last = st.flags[`refound:${area}`];
+  if (typeof last === 'number' && ctx.turn - last < b.refoundCooldown) return `Você reuniu o concerto há pouco; de novo em ${b.refoundCooldown - (ctx.turn - last)} mês(es).`;
+  if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.refound && (c.area ?? 'europe') === area)) return 'O concerto já está reunido.';
+  if (st.treasury < b.refoundTreasury) return `Faltam recursos: custa ${b.refoundTreasury} do tesouro.`;
+  return null;
+}
+
+/** "Reafirmar o concerto": a congress to rebuild a divided concert, allowed below the usual floor (spec 0.4.2 § 3) */
+export function convokeConcert(ctx: Ctx, by: StateId, area: string): { ok: boolean; text: string } {
+  const why = convokeConcertBlocked(ctx, by, area);
+  if (why) return { ok: false, text: why };
+  const b = ctx.bal.congress;
+  const st = ctx.s.states[by];
+  const spec: CongressSpec = { topic: `Reafirmar o concerto (${AREA_PT[area]})`, members: [by], convokedBy: by, kind: 'generic', area };
+  const members = congressMembers(ctx, area, [by]);
+  if (members.length < 2) return { ok: false, text: 'Não há potências suficientes para reunir.' };
+  // convokeCongress builds the proposals from the congress; mark it before they are drawn
+  const open = ctx.s.diplomacy.congresses.length;
+  const c = convokeCongress(ctx, { ...spec, refound: true });
+  if (!c || ctx.s.diplomacy.congresses.length === open) return { ok: false, text: 'Não foi possível reunir as potências.' };
+  st.treasury -= b.refoundTreasury;
+  st.prestige = Math.max(0, st.prestige - b.refoundPrestige);
+  st.flags[`refound:${area}`] = ctx.turn;
+  return { ok: true, text: `As potências se reúnem em ${c.city} para reafirmar o concerto.` };
 }
 
 /** unjust gains (conquest with no claim) cost the concert (called by the peace table) */

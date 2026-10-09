@@ -358,6 +358,7 @@ describe('editor: every operation applies or is refused with a reason; integrity
     { op: 'kill_character', character: aChar },
     { op: 'character_trait', character: s0.states.AUS.ruler, trait: 'proud', add: true },
     { op: 'force_peace', war: anyWar },
+    { op: 'concert_cohesion', area: 'europe', value: 60 },
     { op: 'force_event', eventId },
     { op: 'advance_era', area: 'industry' },
     { op: 'advance_era' },
@@ -393,6 +394,8 @@ describe('editor: every operation applies or is refused with a reason; integrity
     { op: 'character_trait', character: 'CHAR_NOPE', trait: 'proud', add: true },
     { op: 'character_trait', character: aChar, trait: 'invisible' as never, add: true },
     { op: 'force_peace', war: 'war_nope' },
+    { op: 'concert_cohesion', area: 'atlantis', value: 50 },
+    { op: 'concert_cohesion', area: 'europe', value: 140 },
     { op: 'force_event', eventId: 'scripted.nope' },
     { op: 'advance_era', area: 'magic' as never },
     { op: 'reform', state: 'XXX', reform: 'suffrage', level: 1 },
@@ -406,7 +409,7 @@ describe('editor: every operation applies or is refused with a reason; integrity
 
   it('covers every EditorOp kind with valid and invalid cases', () => {
     const kinds = new Set(valid.map((o) => o.op));
-    for (const k of ['transfer_province', 'state_religion', 'province_religion', 'province_culture', 'government', 'ideology', 'set_ruler', 'create_state', 'dissolve_state', 'treaty_add', 'treaty_remove', 'numbers', 'kill_character', 'character_trait', 'force_peace', 'force_event', 'advance_era', 'reform', 'movement_strength', 'movement_create'])
+    for (const k of ['transfer_province', 'state_religion', 'province_religion', 'province_culture', 'government', 'ideology', 'set_ruler', 'create_state', 'dissolve_state', 'treaty_add', 'treaty_remove', 'numbers', 'kill_character', 'character_trait', 'force_peace', 'concert_cohesion', 'force_event', 'advance_era', 'reform', 'movement_strength', 'movement_create'])
       expect(kinds.has(k as EditorOp['op']), k).toBe(true);
   });
 

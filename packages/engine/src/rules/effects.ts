@@ -11,7 +11,7 @@ import { killCharacter, generateCharacter } from '../systems/characters';
 import { formNation, releaseNation } from '../systems/nations';
 import { addTreaty, breakTreaty, grantCb } from '../systems/diplomacy';
 import { declareWar } from '../systems/war';
-import { convokeCongress } from '../systems/congress';
+import { addCohesion, convokeCongress } from '../systems/congress';
 import { setGovernment } from '../systems/politics';
 
 export interface EffectOptions {
@@ -380,6 +380,9 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       return;
     case 'diplo.convokeCongress':
       convokeCongress(ctx, { topic: String(a[0]), members: (a[1] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'generic' });
+      return;
+    case 'diplo.cohesion':
+      addCohesion(ctx, String(a[0]), num(1));
       return;
     case 'diplo.declareWar': {
       const from = String(a[0]);
