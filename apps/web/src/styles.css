@@ -7773,3 +7773,4 @@ div.bk-slot { cursor: default; }
 .bk-ways { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .bk-ways li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13px; }
 .bk-ways li.off b { text-decoration: line-through; color: var(--ink-3); }
+.ruling-box { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }

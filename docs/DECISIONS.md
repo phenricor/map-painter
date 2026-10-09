@@ -1072,3 +1072,27 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Pauta aberta:** `offer_subjection` entrou no vocabulário (`PACKAGE_ACTIONS`, `AGENDA_ACTIONS`, prompt `audience.frame/v2`). A anexação por plebiscito fica para quem quer deixar de existir dentro do mesmo país.
 - **A página do Império** abre para qualquer soberano (antes, só para quem tinha súditos ou povos) e mostra "Como trazer alguém".
 
+## 2026-10-09 — Confederação, decisões contestáveis, império difícil, esfera sem teto (spec 0.6.2)
+
+- **A confederação é o pacto do país:**
+  - **Identidade `confederation`:** "confederação · só defesa". Os registros antigos, que diziam "militar", são corrigidos na sincronização.
+  - **Integrar › confederação** é recusado a quem está em outro pacto.
+  - **Saves com dois pactos:** quem está num pacto e numa confederação sai do outro no mês seguinte, com uma linha na crônica (`oneConfederatePact`).
+  - **`exitPact`:** a saída por decreto passou para `blocs.ts`. O líder entrega o pacto ao membro mais forte, e um pacto vazio acaba.
+- **Decisões contestáveis (combinado com o jogador):**
+  - **Parte obrigada:** é quem perde províncias pela decisão, ou o líder derrotado numa paz imposta, desde que não tenha votado a favor (`rulingFor`).
+  - **Espera:** o congresso fica `awaiting`; os efeitos esperam a resposta; silêncio em 3 meses vale como aceite. A IA responde no mês seguinte, pesando o risco de coalizão e as sanções contra o que perde e o temperamento do governante.
+  - **Aplicação:** `adoptCongress` foi extraída do fechamento do congresso e roda na hora (sem parte obrigada) ou no aceite.
+  - **Recusa:** relações −5/−15/−30 com quem votou a favor, conforme a relação antes (≥ 30, entre os dois, ≤ −20); infâmia +10; embargo de 24 meses com renda −5% (`flags.embargo_until`); coesão −8; casus belli `congress` de 24 meses para cada votante a favor, com o id do congresso. [AJUSTÁVEL]
+  - **Coalizão, nunca automática [INVARIANTE docs/03 § 5.3]:** nunca no mês da recusa. Só quando a força somada dos votantes dispostos (relação < 30, sem aliança com o recusante) passa 1,2× a do recusante com os aliados; e mesmo assim cada mês só 35% de chance de declararem. Numa paz imposta recusada, a coalizão entra na guerra que já existe.
+  - **Guerra de execução:** objetivo `enforce` e termo de paz `enforce`. Vencida, impõe a decisão como foi adotada; perdida ou empatada, o recusante fica com o que tinha e a questão sai da mesa (`upholdDefiance`).
+  - **O jogador:** com o casus belli, pode declarar "Impor a decisão do Congresso de X", sem infâmia de ataque surpresa e fora do veto do governo à guerra de agressão (é mandato do concerto). Os votantes dispostos entram com ele (60% cada).
+  - **"Congresso em curso":** para as checagens de "já há um congresso sobre isso", `awaiting` conta como em curso, e `defied` também, enquanto valem as sanções (`pendingCongress`).
+- **Entrar no império:**
+  - **Só por audiência:** a ação direta `offer_subjection` é recusada; a audiência fecha o acordo com as concessões.
+  - **Soberania −30** em toda proposta.
+  - **Limiar por degrau:** domínio 50, protegido 60, protetorado 65, vassalo 80. [AJUSTÁVEL]
+  - **Espera de 12 meses** depois de uma recusa na mesa.
+- **Correção:** a audiência não recalculava a posição ao mudar o degrau e o tributo.
+- **Esfera sem limite de províncias:** `sphereCapacity` e as chaves `capacityPrestigeDiv`/`capacityShipsDiv` foram removidas. Ficam a influência, o rival e a regra de grande potência.
+

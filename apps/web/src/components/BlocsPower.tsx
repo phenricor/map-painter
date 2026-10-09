@@ -8,6 +8,7 @@ import { useGame, useView } from '../game/GameContext';
 import { Icon } from './icons';
 import { StateFlag } from './Flag';
 import { Chip, Chips, FlagStack, Gauge, Req, Sec } from './visual';
+import { presetAudience } from './Audience';
 
 export type ScreenV = NonNullable<ReturnType<typeof E.blocScreen>>;
 type Rung = ScreenV['grantRungs'][number]['id'];
@@ -313,7 +314,7 @@ export function PactCard({ p }: { p: NonNullable<ScreenV['pact']> }) {
         <div className="grow">
           <b>{p.name}</b>
           <span className="small quiet">
-            pacto {p.identityLabel} · {p.members.length} {p.members.length === 1 ? 'membro' : 'membros'} · {p.lead ? 'você lidera' : `liderado por ${p.leaderName}`}
+            {p.kindLabel} · {p.members.length} {p.members.length === 1 ? 'membro' : 'membros'} · {p.lead ? 'você lidera' : `liderado por ${p.leaderName}`}
           </span>
         </div>
       </div>
@@ -554,10 +555,16 @@ export function SubjectionOffer({ target }: { target: string }) {
               <span>{base.losses.join(' · ')}</span>
             </span>
           </span>
-          <button className="btn small primary" onClick={() => void g.act({ type: 'diplo', action: 'offer_subjection', target, params: { rung, tribute: shown / 100 } })}>
-            Propor a {base.name}
+          <button
+            className="btn small primary"
+            onClick={() => {
+              presetAudience(target, { topic: 'offer_subjection', rung: rung as 'dominion', tribute: shown });
+              g.openAudience(target);
+            }}
+          >
+            <Icon name="audience" /> Pedir audiência
           </button>
-          <span className="small quiet">Se recusarem, nova proposta só em 12 meses.</span>
+          <span className="small quiet">Só se negocia em audiência: lá eles pedem contrapartidas (subsídio, tratados, casamento…), e a conversa pesa. Recusada, nova proposta só em 12 meses.</span>
         </>
       )}
     </div>

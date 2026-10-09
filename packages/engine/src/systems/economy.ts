@@ -246,6 +246,8 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     if (st.stability < -50) mult -= 0.15;
     if (crisis) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
     if (isBlockaded(ctx, id)) tariffs *= 0.2;
+    // spec 0.6.2 cgr-2: the powers' embargo after a refused congress ruling
+    if (Number(st.flags.embargo_until ?? -1) > ctx.turn) mult -= ctx.bal.rulings.embargoIncome;
     tax *= mult;
     tariffs *= mult;
     const income = tax + tariffs + colonies + tribute;

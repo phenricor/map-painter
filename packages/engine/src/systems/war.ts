@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { enforceRuling, rulingCost, upholdDefiance } from './rulings';
 import { blocName, pactCallers } from './blocs';
 import { autonomyOf } from './spheres';
 import { guaranteesAgainst, honourChance, injustice, onAggression } from './congress';
@@ -1149,6 +1150,8 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
       return 0;
     case 'annex':
       return ANNEX.cost;
+    case 'enforce':
+      return Math.max(c.humiliate, rulingCost(ctx, t.congress));
   }
 }
 
@@ -1300,6 +1303,8 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   const amb = ctx.s.ambitions.ai[winner];
   const targets = new Set((ctx.content.ambitions.find((a) => a.id === amb?.id)?.targets ?? []).map((p) => ctx.resolveProvince(p)));
   const goal = w.goals.find((g) => winners.includes(g.by));
+  // spec 0.6.2 cgr-3: a coalition that wins imposes the congress ruling, nothing more
+  if (goal?.kind === 'enforce' && goal.congress) return [{ kind: 'enforce', congress: goal.congress }];
   if (goal?.kind === 'vassalize' && budget >= termCost(ctx, { kind: 'vassalize' }) && loserSide.length === 1) {
     return [{ kind: 'vassalize' }];
   }
@@ -1563,6 +1568,8 @@ export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
           return 'paz branca';
         case 'annex':
           return `anexação total de ${ctx.stateName(t.state)}`;
+        case 'enforce':
+          return `a decisão do Congresso de ${ctx.s.diplomacy.congresses.find((x) => x.id === t.congress)?.city ?? '?'}`;
       }
     })
     .join('; ');
@@ -1659,8 +1666,19 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'annex':
         if (ctx.exists(t.state) && losers.includes(t.state)) transferred.push(...applyAnnex(ctx, t.state, wl));
         break;
+      case 'enforce': {
+        // spec 0.6.2 cgr-3: the coalition imposes the congress ruling as adopted
+        const enforce = w.goals.find((g) => g.kind === 'enforce' && g.congress === t.congress);
+        if (enforce && winners.includes(enforce.by)) {
+          const done = enforceRuling(ctx, t.congress);
+          if (done) transferred.push(done);
+        }
+        break;
+      }
     }
   }
+  // an enforcement war the coalition did not win: the refuser keeps what it had (cgr-3)
+  for (const g of w.goals) if (g.kind === 'enforce' && g.congress && !(winners.includes(g.by) && terms.some((t) => t.kind === 'enforce'))) upholdDefiance(ctx, g.congress);
   // restore control, demobilize, truce, flags
   const all = [...w.attackers, ...w.defenders];
   for (const pid of ctx.provinceIds()) {

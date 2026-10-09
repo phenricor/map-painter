@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
 import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
@@ -251,16 +252,24 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'war.declare': {
-      const blocked = warBlocked(ctx, me);
+      // enforcing a congress ruling is the concert's mandate, not an aggression the government could veto (spec 0.6.2)
+      const blocked = a.goal.kind === 'enforce' ? null : warBlocked(ctx, me);
       if (blocked) return fail(a.type, blocked);
       // a vassal goes to war only for its overlord, unless it defies it (spec 0.5.0 vas-2)
       const bondW = warBond(ctx, me, a.target);
       if (bondW && !a.defy) return fail(a.type, bondW);
       // attacking without a demand first, or outside our regions of interest, costs more infamy (docs/11 §§ 5.1, 5.3)
       // charged before the war starts, so the interventions see it — the same parts the forecast shows (spec 0.5.0 war-2)
-      const extra = declarationInfamy(ctx, me, a.target, true).parts.filter((x) => x.label === 'ataque surpresa' || x.label === 'fora das suas regiões de interesse').reduce((t, x) => t + x.value, 0);
+      // spec 0.6.2 cgr-3: enforcing a refused congress ruling (its own casus belli, no surprise infamy)
+      const enforce = a.goal.kind === 'enforce';
+      if (enforce) {
+        const why = enforceBlocked(ctx, me, a.target, a.goal.congress);
+        if (why) return fail(a.type, why);
+      }
+      const extra = enforce ? 0 : declarationInfamy(ctx, me, a.target, true).parts.filter((x) => x.label === 'ataque surpresa' || x.label === 'fora das suas regiões de interesse').reduce((t, x) => t + x.value, 0);
       const w = declareWar(ctx, me, a.target, a.goal, undefined, extra);
       if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
+      if (enforce && a.goal.congress) joinEnforcers(ctx, w.id, a.goal.congress);
       const foes = w.defenders.slice(1).map((x) => ctx.stateName(x));
       const friends = w.attackers.slice(1).map((x) => ctx.stateName(x));
       return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}`);

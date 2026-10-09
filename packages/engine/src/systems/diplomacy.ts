@@ -10,7 +10,7 @@ import { provinceProduction } from './economy';
 import { assessIntegration, executeIntegration } from './integration';
 import { packageAcceptance, executePackage } from './agenda';
 import { canHold } from './war';
-import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy, sphereBlock, sphereCapacity, sphereLoad, sphereWeight } from './spheres';
+import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy, sphereBlock } from './spheres';
 import { hasInterestIn } from './regions';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
@@ -138,11 +138,14 @@ function sphereAskBlock(ctx: Ctx, gp: StateId, asker: StateId): string | null {
   if (A.overlord) return `${A.name} é dependência de ${ctx.stateName(A.overlord)}.`;
   if (A.sphereOf === gp) return `${A.name} já está na esfera de ${G.name}.`;
   if (!hasInterestIn(ctx, gp, asker)) return `${A.name} fica fora das regiões de interesse de ${G.name}.`;
-  if (sphereLoad(ctx, gp) + sphereWeight(ctx, asker) > sphereCapacity(ctx, gp)) return `A esfera de ${G.name} está no limite (capacidade ${sphereCapacity(ctx, gp)} províncias).`;
   return null;
 }
 function cooldownKey(action: DiploActionKind, from: StateId, to: StateId, params: Record<string, unknown>): string {
   return action === 'support_movement' ? `${action}:${from}:${params.movement ?? to}` : `${action}:${from}:${to}`;
+}
+/** a refused offer to enter the empire waits a year (spec 0.6.1 imp-2; refused in the audience since 0.6.2) */
+export function refuseSubjection(ctx: Ctx, from: StateId, to: StateId): void {
+  startCooldown(ctx, 'offer_subjection', from, to);
 }
 function startCooldown(ctx: Ctx, action: DiploActionKind, from: StateId, to: StateId, params: Record<string, unknown> = {}): void {
   const m = DIPLO_COOLDOWN[action];
@@ -335,7 +338,7 @@ const THRESHOLD: Partial<Record<DiploActionKind, number>> = {
   request_sphere: 30,
   request_autonomy: 25,
   protest: 20,
-  offer_subjection: 35,
+  offer_subjection: 50,
 };
 
 /** the war in which `a` and `b` fight on opposite sides */
@@ -423,7 +426,7 @@ export function subjectionParts(ctx: Ctx, from: StateId, to: StateId, params: Re
   const A = ctx.s.states[from];
   const B = ctx.s.states[to];
   const b = ctx.bal.subjection;
-  const parts: Record<string, number> = {};
+  const parts: Record<string, number> = { soberania: -b.sovereignty };
   const sb = militaryStrength(ctx, to);
   let danger = 0;
   for (const n of ctx.neighbors(to)) if (n !== from && ctx.exists(n) && militaryStrength(ctx, n) > sb * 2 && ctx.relation(n, to) < 0) danger += b.dangerousNeighbour;
@@ -519,6 +522,8 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     }
     case 'offer_subjection': {
       Object.assign(parts, subjectionParts(ctx, from, to, params));
+      // spec 0.6.2: each rung has its own bar
+      T = ctx.bal.subjection.threshold[subjectionRung(params)] ?? T;
       break;
     }
     case 'request_sphere': {
@@ -977,11 +982,11 @@ export function playerDiplomacy(ctx: Ctx, to: StateId, action: DiploActionKind, 
   const from = ctx.player;
   if (!ctx.exists(to) || to === from) return { ok: false, text: 'Alvo inválido.' };
   if (UNILATERAL.includes(action)) return tryExecute(ctx, from, to, action, params);
+  // spec 0.6.2: entering an empire is negotiated at the table, with concessions — never from the menu
+  if (action === 'offer_subjection') return { ok: false, text: 'Isso só se negocia em audiência: peça uma audiência e ofereça contrapartidas.' };
   const acc = acceptance(ctx, from, to, action, params);
   if (acc.S >= acc.T) return { ...tryExecute(ctx, from, to, action, params), acc };
   ctx.addRelation(from, to, -2);
-  // a refused offer to enter the empire waits a year (spec 0.6.1 imp-2)
-  if (action === 'offer_subjection' && !acc.impossible) startCooldown(ctx, action, from, to, params);
   if (action === 'protest' && !acc.impossible) for (const r of ctx.s.diplomacy.agents ?? []) if (r.by === to && r.target === from && !r.protest) r.protest = 'refused';
   return { ok: false, text: acc.impossible ? acc.reason ?? `${ctx.stateName(to)} considera isso inegociável.` : `${ctx.stateName(to)} recusa (${acc.S}/${acc.T}).`, acc };
 }

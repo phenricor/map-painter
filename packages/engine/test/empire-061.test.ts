@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, addTreaty, blocList, blocsOf, nameSuggestions, powerScore, stepInPlace, syncBlocs } from '../src/index';
 import { agendaMenu, agendaPreview } from '../src/systems/agenda';
+import { acceptance } from '../src/systems/diplomacy';
+import { concessionsValue } from '../src/systems/audience';
 import { fresh } from './helpers';
 
 function host(player: string, seed = 'imp'): GameHost {
@@ -65,26 +67,43 @@ describe('imp-2 enter the empire', () => {
     expect(o.reasons.find((r) => /independência/.test(r.text))!.good).toBe(false);
   });
 
-  it('a small, indebted, friendly state accepts a protectorate and shows in the empire this month', () => {
+  it('only in an audience, and only with concessions: the menu refuses; the table, with a subsidy and an alliance, closes it', () => {
     const h = host('FRA');
     const s = h.state;
     const ctx = new Ctx(s);
     ctx.setRelation('FRA', 'BAD', 100);
     s.states.BAD.treasury = -20;
-    const o = h.subjectionOffer('BAD', 'protectorate', NaN)!;
-    expect(o.blocked).toBeNull();
-    expect(o.S).toBeGreaterThanOrEqual(o.T);
-    expect(h.act({ type: 'diplo', action: 'offer_subjection', target: 'BAD', params: { rung: 'protectorate' } }).ok).toBe(true);
+    const direct = h.act({ type: 'diplo', action: 'offer_subjection', target: 'BAD', params: { rung: 'protectorate' } });
+    expect(direct.ok).toBe(false);
+    expect(direct.text).toMatch(/só se negocia em audiência/);
+    const params = { rung: 'protectorate' };
+    const acc = acceptance(ctx, 'FRA', 'BAD', 'offer_subjection', params);
+    expect(acc.parts.soberania).toBe(-ctx.bal.subjection.sovereignty);
+    expect(acc.T).toBe(ctx.bal.subjection.threshold.protectorate);
+    expect(acc.S).toBeLessThan(acc.T);
+    const concessions = [
+      { kind: 'subsidy', amount: 200, months: 1 },
+      { kind: 'treaty', type: 'alliance', months: 0 },
+    ] as never[];
+    const offer = concessionsValue(ctx, 'BAD', concessions).value;
+    expect(offer).toBeGreaterThan(0);
+    // what the conversation won (the session offset), the rest from the concessions
+    s.audiences.sOffsets['FRA:BAD:offer_subjection'] = Math.max(0, acc.T - acc.S - offer);
+    const r = h.act({ type: 'audience.apply', target: 'BAD', topic: 'offer_subjection', delta: 0, argumentTags: [], params, conclude: true, concessions });
+    expect(r.ok).toBe(true);
     expect(s.states.BAD.overlord).toBe('FRA');
     expect(s.states.BAD.autonomy).toBe('protectorate');
     const lad = h.blocScreen()!.empire!.ladder;
-    expect(lad.find((r) => r.rung === 'protectorate')!.subjects.map((x) => x.id)).toContain('BAD');
+    expect(lad.find((x) => x.rung === 'protectorate')!.subjects.map((x) => x.id)).toContain('BAD');
   });
 
-  it('a refusal waits a year; a great power cannot be asked', () => {
+  it('a heavier rung asks more; refused at the table, a new offer waits a year; a great power cannot be asked', () => {
     const h = host('ESP', 'imp-refuse');
-    new Ctx(h.state).setRelation('ESP', 'NGR', -50);
-    expect(h.act({ type: 'diplo', action: 'offer_subjection', target: 'NGR', params: { rung: 'vassal' } }).ok).toBe(false);
+    const ctx = new Ctx(h.state);
+    const t = (rung: string) => acceptance(ctx, 'ESP', 'NGR', 'offer_subjection', { rung }).T;
+    expect(t('vassal')).toBeGreaterThan(t('protectorate'));
+    expect(t('protectorate')).toBeGreaterThan(t('dominion'));
+    expect(h.act({ type: 'audience.apply', target: 'NGR', topic: 'offer_subjection', delta: 0, argumentTags: [], params: { rung: 'vassal' }, conclude: true }).ok).toBe(false);
     expect(h.subjectionOffer('NGR', 'dominion', NaN)!.blocked).toMatch(/recusou há pouco; nova proposta em 12 mês/);
     expect(h.subjectionOffer('AUS', 'dominion', NaN)!.blocked).toMatch(/grande potência/);
   });

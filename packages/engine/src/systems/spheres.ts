@@ -21,14 +21,6 @@ export function credibilityOf(ctx: Ctx, gp: StateId): number {
   return ctx.s.states[gp]?.credibility ?? ctx.bal.spheres.credibilityBase;
 }
 
-/** how many provinces of protected states a great power can shield (docs/11 § 7.1) */
-export function sphereCapacity(ctx: Ctx, gp: StateId): number {
-  const st = ctx.s.states[gp];
-  if (!st) return 0;
-  const b = ctx.bal.spheres;
-  return Math.floor(st.prestige / b.capacityPrestigeDiv + st.navy.ships / b.capacityShipsDiv);
-}
-
 export function sphereMembers(ctx: Ctx, gp: StateId): StateId[] {
   return ctx.liveStates().filter((x) => ctx.s.states[x].sphereOf === gp);
 }
@@ -57,8 +49,6 @@ export function sphereBlock(ctx: Ctx, gp: StateId, target: StateId): string | nu
   for (const [g, v] of Object.entries(T.influence ?? {}).sort()) {
     if (g !== gp && v > b.sphereRival && ctx.exists(g)) return `${ctx.stateName(g)} também tem influência forte (${Math.round(v)}).`;
   }
-  const size = sphereWeight(ctx, target);
-  if (sphereLoad(ctx, gp) + size > sphereCapacity(ctx, gp)) return `Esfera no limite (capacidade ${sphereCapacity(ctx, gp)} províncias).`;
   return null;
 }
 

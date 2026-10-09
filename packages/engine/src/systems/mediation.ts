@@ -4,6 +4,7 @@
 // ends in something: a peace congress, a mediated settlement of the demand, or a revision congress.
 import type { DiploPlay, StateId, War } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
+import { pendingCongress } from './rulings';
 import type { Ctx } from '../ctx';
 import { concedePlay, openPlays } from './plays';
 import { areaOfState, convokeCongress, recentAcquisitions, revisionWait } from './congress';
@@ -62,7 +63,7 @@ export interface CongressPlan {
 export function congressPlan(ctx: Ctx, topic: string, members: StateId[], convokedBy: StateId, opts: { war?: string; subject?: string } = {}): CongressPlan | { why: string } {
   const seated = new Set([...members, convokedBy].filter((m) => ctx.exists(m)));
   const warPlan = (w: War): CongressPlan | { why: string } => {
-    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === w.id)) return { why: `já há um congresso sobre a ${w.name.toLowerCase()}` };
+    if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.warId === w.id)) return { why: `já há um congresso sobre a ${w.name.toLowerCase()}` };
     return { kind: 'war', topic, warId: w.id, parties: [...w.attackers, ...w.defenders].filter((x) => ctx.exists(x)).sort(), area: areaOfState(ctx, w.leaders[1]) };
   };
   if (opts.war) {
@@ -96,7 +97,7 @@ export function congressPlan(ctx: Ctx, topic: string, members: StateId[], convok
     if (!ctx.exists(subject)) continue;
     const acq = recentAcquisitions(ctx, subject).filter((a) => a.from !== subject);
     if (!acq.length || revisionWait(ctx, subject) > 0) continue;
-    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.subject === subject)) return { why: `já há um congresso sobre ${ctx.stateName(subject)}` };
+    if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.subject === subject)) return { why: `já há um congresso sobre ${ctx.stateName(subject)}` };
     return { kind: 'settlement', topic, subject, parties: [subject, ...new Set(acq.map((a) => a.from))].sort(), area: areaOfState(ctx, subject) };
   }
   return { why: `"${topic}" não está ligado a uma guerra viva nem a um tratado em revisão` };
@@ -132,7 +133,7 @@ export function mediate(ctx: Ctx, mediator: StateId, a: StateId, b: StateId): bo
   if (!d) return false;
   if (d.kind === 'war') {
     const w = d.war;
-    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === w.id)) return false;
+    if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.warId === w.id)) return false;
     const parties = [...w.attackers, ...w.defenders].filter((x) => ctx.exists(x)).sort();
     return !!convokePlanned(ctx, { kind: 'war', topic: `A paz na ${w.name.toLowerCase()}`, warId: w.id, parties, area: areaOfState(ctx, w.leaders[1]) }, mediator, [mediator]);
   }

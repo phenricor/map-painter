@@ -1,6 +1,7 @@
 // spec 0.5.0 bug-2: the judged party never vetoes its own revision; a protector does, and the close says why.
 import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, congressMonthly, requestCongress, tallyProposal } from '../src/index';
+import { acceptRuling } from '../src/systems/rulings';
 
 function revision(seed: string) {
   const host = new GameHost();
@@ -40,6 +41,9 @@ describe('bug-2: a revision that wins the vote is adopted', () => {
     expect(t.veto).toBe(false);
     expect(t.margin).toBeGreaterThan(0);
     run();
+    // spec 0.6.2: adopted, it waits for Russia's answer; Russia accepts
+    expect(c.status).toBe('awaiting');
+    acceptRuling(ctx, c);
     expect(c.status).toBe('succeeded');
     expect(s.provinces[pid].owner).toBe('OTT');
   });

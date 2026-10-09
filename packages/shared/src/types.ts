@@ -763,7 +763,8 @@ export interface Movement {
 /** spec 0.6.0 blk-1: power blocs. The empire's members come from the overlord's dependencies and sphere, the league's
  * from its customs-union treaty; only the pact keeps its own list. */
 export type BlocKind = 'empire' | 'pact' | 'league';
-export type PactIdentity = 'military' | 'ideological' | 'religious';
+/** spec 0.6.2 conf-2: a confederation is a pact of its own kind (defence only, each keeps its ruler) */
+export type PactIdentity = 'military' | 'ideological' | 'religious' | 'confederation';
 export type BlocStance = 'expand' | 'consolidate' | 'defend' | 'contain';
 /** a rung of the empire's ladder: the sphere, then the autonomy levels */
 export type BlocRung = 'sphere' | AutonomyLevel;
@@ -821,6 +822,8 @@ export type CasusBelliType =
   | 'director'
   /** an overlord against a vassal that acted alone (spec 0.5.0 vas-2) */
   | 'rebellion'
+  /** spec 0.6.2 cgr-3: a power that voted a congress ruling, against the party that refused it */
+  | 'congress'
   /** a state against the power that funded a movement inside it (spec 0.5.0 dip-12) */
   | 'subversion';
 export interface CasusBelli {
@@ -830,6 +833,8 @@ export interface CasusBelli {
   type: CasusBelliType;
   expires: GameDate;
   province?: ProvinceId;
+  /** 'congress': the ruling it enforces */
+  congress?: string;
 }
 
 export interface Congress {
@@ -841,7 +846,8 @@ export interface Congress {
   round: number;
   rounds: number;
   started: GameDate;
-  status: 'open' | 'succeeded' | 'failed';
+  /** spec 0.6.2: 'awaiting' — adopted, waiting for the obliged party's answer; 'defied' — refused by it */
+  status: 'open' | 'succeeded' | 'failed' | 'awaiting' | 'defied';
   kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic' | 'settlement' | 'union';
   /** state(s) under scrutiny */
   subject?: StateId;
@@ -857,6 +863,22 @@ export interface Congress {
   refound?: boolean;
   /** kind 'union': a consented annexation the powers protested (spec 0.5.0 con-6): recognize it or condemn it */
   union?: { joined: string; infamyBefore: number; infamyAdded: number; objectors: StateId[] };
+  /** spec 0.6.2 cgr-1: an adopted settlement that takes something from a party waits for its answer */
+  ruling?: CongressRuling;
+}
+export interface CongressRuling {
+  proposal: string;
+  /** who loses by it and must accept it (the subject, or the beaten side's leader in an imposed peace) */
+  obligated: StateId;
+  /** the members that voted for it: they sanction a refusal and may enforce it */
+  yes: StateId[];
+  /** turn the answer is due (silence counts as acceptance) */
+  deadline: number;
+  decided?: 'accepted' | 'defied';
+  /** after a refusal: when the sanctions and the casus belli end */
+  until?: number;
+  /** the war that enforces it, once a coalition declares one */
+  war?: string;
 }
 /** A congress settlement guaranteed by its members (docs/DECISIONS "Congressos"): an aggression by a bound state
  * against a protected party within the term calls the guarantors into a coalition. */
@@ -1034,13 +1056,17 @@ export type WarGoalKind =
   | 'independence'
   | 'regime'
   | 'unify'
-  | 'contain';
+  | 'contain'
+  /** spec 0.6.2 cgr-3: enforce a congress ruling its obliged party refused (goal.congress) */
+  | 'enforce';
 export interface WarGoal {
   kind: WarGoalKind;
   by: StateId;
   target: StateId;
   provinces?: ProvinceId[];
   nation?: NationId;
+  /** 'enforce': the congress whose ruling is enforced */
+  congress?: string;
 }
 
 export interface War {
@@ -1448,7 +1474,9 @@ export type PeaceTerm =
   | { kind: 'reform'; reform: ReformId }
   | { kind: 'white_peace' }
   /** total annexation of one enemy state (settings.totalAnnexation) */
-  | { kind: 'annex'; state: StateId };
+  | { kind: 'annex'; state: StateId }
+  /** spec 0.6.2 cgr-3: the congress ruling the loser refused, now imposed */
+  | { kind: 'enforce'; congress: string };
 
 export type EditorOp =
   | { op: 'transfer_province'; province: ProvinceId; to: StateId; controller?: StateId }

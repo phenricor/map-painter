@@ -78,7 +78,15 @@ export function CongressCard({ c }: { c: CongressV }) {
       <h3>Congresso de {c.city}</h3>
       <p className="serif">{c.topic}</p>
       <p className="small quiet">
-        {open ? `Rodada ${c.round} de ${c.rounds}` : c.status === 'succeeded' ? 'Concluído com acordo' : 'Encerrado sem acordo'}
+        {open
+          ? `Rodada ${c.round} de ${c.rounds}`
+          : c.status === 'awaiting'
+            ? 'Decisão adotada, aguardando a resposta'
+            : c.status === 'defied'
+              ? 'Decisão recusada'
+              : c.status === 'succeeded'
+                ? 'Concluído com acordo'
+                : 'Encerrado sem acordo'}
         {c.member ? ' — você tem assento' : ' — você não tem assento'}. Concerto ({c.area}): coesão {c.cohesion}.
       </p>
       <p className="small">Delegações (peso do voto = prestígio): {c.members.map((m) => `${m.name} ${m.weight}`).join(', ')}</p>
@@ -94,6 +102,7 @@ export function CongressCard({ c }: { c: CongressV }) {
         </p>
       )}
       {c.pledge && open && <p className="small warn">{c.pledge.text}</p>}
+      {c.ruling && <RulingBox r={c.ruling} />}
       <h4>{c.proposals.length === 1 && c.proposals[0].motion ? 'A pergunta ao congresso' : 'Propostas na mesa: alternativas'}</h4>
       {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
       {open && c.proposals.length > 1 && <Standings c={c} />}
@@ -108,6 +117,11 @@ export function CongressCard({ c }: { c: CongressV }) {
               {p.description}
             </p>
             <Stakes title="Se aprovada" s={p.ifPass} />
+            {p.contest && (
+              <p className="small">
+                <Icon name="congress" /> {p.contest.who} pode recusar a decisão · chance de acatar hoje {p.contest.accept}%
+              </p>
+            )}
             {p.ifFail && <Stakes title={p.ifFail.title} s={p.ifFail.stakes} />}
             {open ? (
               <Forecast p={p} />
@@ -404,3 +418,25 @@ function AdvisorPanel() {
     </div>
   );
 }
+
+/** spec 0.6.2 cgr-4: an adopted ruling waiting for its answer, or refused, and what followed */
+function RulingBox({ r }: { r: NonNullable<CongressV['ruling']> }) {
+  if (!r.decided)
+    return (
+      <p className="small warn ruling-box">
+        <Icon name="calendar" /> Aguardando a resposta de {r.obligated} ({r.monthsLeft} {r.monthsLeft === 1 ? 'mês' : 'meses'}). Sem resposta no prazo, vale como acatada.
+        {r.mine && ' A decisão está nos seus Alertas.'}
+      </p>
+    );
+  if (r.decided === 'accepted') return <p className="small ruling-box">{r.obligated} acatou a decisão.</p>;
+  return (
+    <div className="small ruling-box vk-box">
+      <b>{r.obligated} recusou a decisão.</b>
+      <span>
+        Sanções por mais {r.sanctionsLeft} meses: relações piores com {r.enforcers.join(', ') || 'os votantes'}, infâmia +{r.infamy}, embargo −{r.embargo}% da renda.
+      </span>
+      <span>{r.war ? `Coalizão em guerra para impô-la: ${r.war}.` : r.enforcers.length ? `${r.enforcers.join(', ')} podem impô-la pela guerra.` : 'Ninguém tem como impô-la.'}</span>
+    </div>
+  );
+}
+

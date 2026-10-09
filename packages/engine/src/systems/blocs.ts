@@ -25,7 +25,9 @@ export const RUNG_PT: Record<Rung, string> = {
 /** from the lightest to the tightest (the company sits with the vassal) */
 export const RUNGS: Rung[] = ['sphere', 'dominion', 'protected', 'protectorate', 'vassal'];
 export const KIND_PT: Record<BlocKind, string> = { empire: 'império', pact: 'pacto', league: 'liga comercial' };
-export const IDENTITY_PT: Record<PactIdentity, string> = { military: 'militar', ideological: 'ideológico', religious: 'religioso' };
+export const IDENTITY_PT: Record<PactIdentity, string> = { military: 'militar', ideological: 'ideológico', religious: 'religioso', confederation: 'confederação' };
+/** the identities a pact can be founded with (a confederation is made by Integrar, from its treaty) */
+export const FOUNDABLE: PactIdentity[] = ['military', 'ideological', 'religious'];
 export const STANCE_PT: Record<BlocStance, string> = { expand: 'expandir', consolidate: 'consolidar', defend: 'defender', contain: 'conter' };
 
 /** regimes that read as "the same" for an ideological pact */
@@ -189,7 +191,8 @@ export function syncBlocs(ctx: Ctx): void {
     const leader = t.leader && live.includes(t.leader) ? t.leader : live.slice().sort((a, b) => powerScore(ctx, b) - powerScore(ctx, a) || (a < b ? -1 : 1))[0];
     const kind: BlocKind = t.type === 'customs_union' ? 'league' : 'pact';
     const old = has((b) => b.treatyId === t.id);
-    keep.push(old ? { ...old, leader } : { id: `${kind === 'league' ? 'lg' : 'pc'}:${t.id}`, kind, leader, treatyId: t.id, identity: kind === 'pact' ? 'military' : undefined, name: kind === 'pact' ? t.name : undefined, founded: { ...(t.started ?? ctx.date) }, cohesion: ctx.bal.blocs.cohesionStart });
+    // a confederation is a pact of its own identity (spec 0.6.2 conf-2; older records said 'military')
+    keep.push(old ? { ...old, leader, ...(kind === 'pact' ? { identity: 'confederation' as const } : {}) } : { id: `${kind === 'league' ? 'lg' : 'pc'}:${t.id}`, kind, leader, treatyId: t.id, identity: kind === 'pact' ? 'confederation' : undefined, name: kind === 'pact' ? t.name : undefined, founded: { ...(t.started ?? ctx.date) }, cohesion: ctx.bal.blocs.cohesionStart });
   }
   // pacts of their own: alive while the leader lives and one member remains
   for (const b of list) {
@@ -364,12 +367,52 @@ export function dissolveBloc(ctx: Ctx, b: Bloc, why: string): void {
   ctx.chronicle('treaty', [b.leader, ...members], `${name} se dissolve${why ? `: ${why}` : ''}.`, { bloc: b.id }, 2);
 }
 
+/** `x` leaves pact `b` quietly (the caller writes the Chronicle): a member just leaves; a leader hands the pact to its
+ * strongest member, and a pact left without members ends (spec 0.6.0 blk-13, 0.6.2 conf-3) */
+export function exitPact(ctx: Ctx, b: Bloc, x: StateId): void {
+  if (b.leader !== x) {
+    leaveBloc(ctx, b, x, 'decree');
+    return;
+  }
+  const rest = blocMembers(ctx, b);
+  const heir = rest.slice().sort((p, q) => powerScore(ctx, q) - powerScore(ctx, p) || (p < q ? -1 : 1))[0];
+  if (!heir || rest.length < (b.treatyId ? 2 : 1)) {
+    dissolveBloc(ctx, b, '');
+    return;
+  }
+  if (b.treatyId) {
+    const t = ctx.s.diplomacy.treaties.find((y) => y.id === b.treatyId);
+    if (t) {
+      t.members = t.members.filter((m) => m !== x);
+      t.leader = heir;
+    }
+    ctx.treatiesChanged();
+  } else b.members = rest.filter((m) => m !== heir);
+  b.leader = heir;
+}
+
+/** a state in two pacts (a confederation and another, from saves before 0.6.2) keeps the confederation (conf-3) */
+function oneConfederatePact(ctx: Ctx): void {
+  const pacts = blocList(ctx).filter((b) => b.kind === 'pact');
+  for (const conf of pacts.filter((b) => b.treatyId)) {
+    for (const x of [conf.leader, ...blocMembers(ctx, conf)]) {
+      for (const other of blocList(ctx).filter((b) => b.kind === 'pact' && !b.treatyId && (b.leader === x || blocMembers(ctx, b).includes(x)))) {
+        const name = blocName(ctx, other);
+        exitPact(ctx, other, x);
+        ctx.chronicle('treaty', [x], `${ctx.stateName(x)} deixa ${name}: já está na ${blocName(ctx, conf)}, e um país fica num pacto só.`, { bloc: other.id }, 2);
+      }
+    }
+  }
+}
+
 /** gains and losses of being in a pact, for the invitation and the screens */
 export function pactEffects(ctx: Ctx, b: Bloc): { gains: string[]; losses: string[] } {
   const bal = ctx.bal.blocs;
   switch (b.identity) {
     case 'ideological':
       return { gains: [`legitimidade +${bal.ideologicalLegitimacy}`, `movimentos contra o regime −${Math.round(bal.ideologicalMovements * 100)}%`], losses: ['quem muda de regime sai do pacto', 'sem outro pacto'] };
+    case 'confederation':
+      return { gains: ['os membros se defendem uns aos outros', 'cada um mantém o seu governante'], losses: ['só chama para defender, nunca para atacar', 'sem outro pacto'] };
     case 'religious':
       return { gains: [`estabilidade +${bal.religiousStability}`, `agitação religiosa −${Math.round(bal.religiousUnrest * 100)}%`], losses: ['sem outro pacto'] };
     default:
@@ -432,6 +475,7 @@ export function loyaltyOf(ctx: Ctx, b: Bloc, x: StateId): number {
 // ------------------------------------------------------------------ monthly
 export function blocsMonthly(ctx: Ctx): void {
   syncBlocs(ctx);
+  oneConfederatePact(ctx);
   const bal = ctx.bal.blocs;
   for (const b of blocList(ctx).slice()) {
     if (b.kind === 'empire') continue;
@@ -552,7 +596,7 @@ export function intakeBlocAgendas(ctx: Ctx, requestId: string, response: unknown
       rejected.push(`fundar: líder inválido (${String(f.leader)})`);
       continue;
     }
-    if (!f.identity || !(f.identity in IDENTITY_PT)) {
+    if (!f.identity || !FOUNDABLE.includes(f.identity)) {
       rejected.push('fundar: identidade inválida');
       continue;
     }
@@ -698,7 +742,7 @@ export function renameAnyBloc(ctx: Ctx, by: StateId, id: string, name: string): 
 export function playerBlocAction(ctx: Ctx, me: StateId, a: { type: string; bloc?: string; target?: StateId; identity?: PactIdentity; name?: string; invites?: StateId[] }): { ok: boolean; text: string } {
   const bal = ctx.bal.blocs;
   if (a.type === 'bloc.found') {
-    if (!a.identity || !(a.identity in IDENTITY_PT)) return { ok: false, text: 'Identidade inválida.' };
+    if (!a.identity || !FOUNDABLE.includes(a.identity)) return { ok: false, text: 'Identidade inválida.' };
     const r = foundPact(ctx, me, a.identity, a.name ?? '', (a.invites ?? []).filter((x) => typeof x === 'string'));
     return { ok: r.ok, text: r.text };
   }

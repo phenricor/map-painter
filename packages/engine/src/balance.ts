@@ -314,9 +314,6 @@ export const DEFAULT_BALANCE = {
     /** a sphere needs this much influence and no rival above `sphereRival` */
     sphereInfluence: 60,
     sphereRival: 40,
-    /** capacity: prestige/divisor + ocean ships/divisor (sum of protected states' size) */
-    capacityPrestigeDiv: 10,
-    capacityShipsDiv: 10,
     credibilityBase: 60,
     credibilityIntervene: 10,
     credibilityAbandon: 25,
@@ -586,8 +583,42 @@ export const DEFAULT_BALANCE = {
     mediationWait: 6,
   },
   /** spec 0.6.0: power blocs [AJUSTÁVEL] */
+  /** spec 0.6.2: congress rulings the obliged party may refuse */
+  rulings: {
+    /** months to answer (silence counts as acceptance) */
+    answerMonths: 3,
+    /** relations lost with each power that voted the ruling, by the relation before: friend, neutral, hostile */
+    friendAt: 30,
+    hostileAt: -20,
+    relFriend: 5,
+    relNeutral: 15,
+    relHostile: 30,
+    infamy: 10,
+    embargoMonths: 24,
+    /** share of the income lost to the embargo */
+    embargoIncome: 0.05,
+    cbMonths: 24,
+    cohesionDefied: 8,
+    /** a coalition forms only when its strength passes the refuser's (with its allies) by this ratio */
+    coalitionRatio: 1.2,
+    /** powers this friendly with the refuser do not join a coalition against it */
+    coalitionRelation: 30,
+    /** each month, the chance that willing powers strong enough actually declare */
+    coalitionChance: 0.35,
+    /** the AI's answer: risk of a coalition (per unit of strength ratio above 1, capped), the sanctions, the loss */
+    riskStep: 25,
+    riskMax: 60,
+    sanctionWeight: 15,
+    lossWeight: 0.5,
+    proud: 10,
+    cautious: 10,
+  },
   /** spec 0.6.1 imp-2: a sovereign's answer to "enter my empire" — the parts of S (threshold 35) */
   subjection: {
+    /** spec 0.6.2: nobody gives up its sovereignty for nothing — a fixed part against every offer */
+    sovereignty: 30,
+    /** the bar of each rung (a heavier rung is harder); only an audience, with concessions, gets there */
+    threshold: { dominion: 50, protected: 60, protectorate: 65, vassal: 80 } as Record<string, number>,
     /** each neighbour more than twice as strong and hostile, up to dangerMax */
     dangerousNeighbour: 10,
     dangerMax: 25,

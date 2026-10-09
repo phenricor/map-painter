@@ -94,7 +94,7 @@ await page.click('.diplo-filter button:has-text("Todos")');
 await page.click('.diplo-list .diplo-row:has-text("Nova Granada")');
 await page.waitForSelector('.bk-subjection', { timeout: 10000 });
 const sub = await text(page, '.bk-subjection');
-expect('offer: rungs, tribute, reasons with the independence', /Propor entrada no império/.test(sub) && /domínio/.test(sub) && /tributo \d+%/.test(sub) && /independência de vocês há \d+ anos/.test(sub) && !!(await page.$('.bk-subjection button.primary')), sub.slice(0, 300));
+expect('offer: rungs, tribute, reasons with the independence', /Propor entrada no império/.test(sub) && /domínio/.test(sub) && /tributo \d+%/.test(sub) && /independência de vocês há \d+ anos/.test(sub) && /soberania/.test(sub) && /Pedir audiência/.test(sub) && /Só se negocia em audiência/.test(sub), sub.slice(0, 300));
 await page.$eval('.bk-subjection', (e) => e.scrollIntoView({ block: 'center' }));
 await page.screenshot({ path: `${out}/blocos-propor-imperio.png` });
 await overflow(page, 'propor império');

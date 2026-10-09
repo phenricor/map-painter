@@ -989,6 +989,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [subsidy, setSubsidy] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const plays = useView((e) => e.plays(), []);
+  const enforce = useView((e) => e.enforceOption(target), [target]);
   const openPlay = plays?.find((p) => p.open && ((p.by === g.views.top.player && p.target === target) || (p.target === g.views.top.player && p.by === target)));
   const me = g.views.top.player;
   const myInterests = useView((e) => e.interestOptions(), []);
@@ -1097,9 +1098,16 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
                 {x.label}
               </option>
             ))}
+            {enforce && <option value="enforce">Impor a decisão do Congresso de {enforce.city}</option>}
           </select>
         </label>
-        {openPlay ? (
+        {goal === 'enforce' && enforce && (
+          <p className="small">
+            <Icon name="congress" /> {enforce.description}. Casus belli do congresso: sem infâmia de ataque surpresa.
+            {enforce.allies.length > 0 && ` Podem vir com você: ${enforce.allies.join(', ')}.`}
+          </p>
+        )}
+        {goal === 'enforce' ? null : openPlay ? (
           <p className="small">
             <Icon name="play" /> Exigência em curso: {openPlay.demand} — {openPlay.monthsLeft} mês(es) de prazo.
           </p>
@@ -1118,7 +1126,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
               className="btn small danger"
               onClick={async () => {
                 setConfirmWar(false);
-                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}) }, ...defyFlag() });
+                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}), ...(goal === 'enforce' && enforce ? { congress: enforce.congress } : {}) }, ...defyFlag() });
               }}
             >
               Confirmar guerra
@@ -1659,7 +1667,7 @@ function SphereBox({ s }: { s: StateV }) {
       )}
       {s.tier === 'great_power' && (
         <p className="small">
-          Credibilidade como protetor {sp.credibility}; esfera {sp.load}/{sp.capacity} províncias{sp.members.length ? `: ${sp.members.map((m) => m.name).join(', ')}` : ''}.
+          Credibilidade como protetor {sp.credibility}; esfera de {sp.load} províncias{sp.members.length ? `: ${sp.members.map((m) => m.name).join(', ')}` : ''}.
         </p>
       )}
       {sp.influence.length > 0 && (

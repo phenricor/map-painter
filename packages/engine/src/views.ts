@@ -13,6 +13,7 @@ import { pledgeIn, type FavorAsk } from './systems/favors';
 import type { BudgetPriorities, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
+import { rulingFor, rulingOutlook } from './systems/rulings';
 import { prestigeRanking, militaryStrength, ownPowerScore, powerScore, prestigeSources, vassalPower, SECONDARY_TOP } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted, UNILATERAL, unionLedBy, unionOf } from './systems/diplomacy';
 import { disloyaltyCost, treatyBond } from './systems/loyalty';
@@ -41,7 +42,7 @@ import { lobbyOffer } from './systems/congress';
 import { conditionGuide } from './systems/guide';
 
 import { interestQuota, interestsOf, regionName, regionOf, regionsHeld } from './systems/regions';
-import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereCapacity, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
+import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
 import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
 
@@ -501,7 +502,6 @@ function sphereInfo(ctx: Ctx, id: StateId) {
     tribute: st.overlord ? Math.round(tributeShare(ctx, id) * 100) : undefined,
     dependencies: st.vassals.filter((v) => ctx.exists(v)).map((v) => ({ ...ref(v), autonomy: AUTONOMY_PT[autonomyOf(ctx, v)], autonomyId: autonomyOf(ctx, v), satisfaction: Math.round(s.states[v].satisfaction ?? 60) })),
     credibility: gp ? Math.round(credibilityOf(ctx, id)) : undefined,
-    capacity: gp ? sphereCapacity(ctx, id) : undefined,
     load: gp ? sphereLoad(ctx, id) : undefined,
     members: gp ? sphereMembers(ctx, id).map(ref) : [],
     /** for the player (a great power) looking at this state */
@@ -1013,7 +1013,7 @@ export function congressesView(s: GameState) {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
   return s.diplomacy.congresses
-    .filter((c) => c.status === 'open' || s.meta.turn - (c.started.year * 12 + c.started.month - 1 - 1840 * 12) < 24)
+    .filter((c) => c.status === 'open' || c.status === 'awaiting' || s.meta.turn - (c.started.year * 12 + c.started.month - 1 - 1840 * 12) < 24)
     .map((c) => {
       const open = c.status === 'open';
       const member = c.members.includes(player);
@@ -1041,6 +1041,23 @@ export function congressesView(s: GameState) {
         })(),
         members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player, vetoes: (vetoRel(m) ?? 0) > 60 ? vetoRel(m) : undefined })),
         subjectName: c.subject ? ctx.stateName(c.subject) : undefined,
+        /** spec 0.6.2 cgr-4: the answer the obliged party owes, or the refusal and what followed */
+        ruling: (() => {
+          const r = c.ruling;
+          if (!r || (c.status !== 'awaiting' && c.status !== 'defied' && !r.decided)) return undefined;
+          const o = rulingOutlook(ctx, c, r);
+          return {
+            obligated: ctx.stateName(r.obligated),
+            mine: r.obligated === player,
+            decided: r.decided,
+            monthsLeft: Math.max(0, r.deadline - s.meta.turn),
+            sanctionsLeft: r.until ? Math.max(0, r.until - s.meta.turn) : 0,
+            enforcers: r.yes.map((m) => ctx.stateName(m)),
+            war: r.war && s.wars[r.war] ? s.wars[r.war].name : undefined,
+            embargo: o.embargo,
+            infamy: o.infamy,
+          };
+        })(),
         ifNone: c.proposals.length === 1 && c.proposals[0].motion ? undefined : fail,
         templates: open && member ? congressTemplates(ctx, c).map((t) => ({ id: t.id, label: t.label, description: t.description, blocked: t.blocked })) : [],
         proposals: c.proposals.map((p) => {
@@ -1053,10 +1070,14 @@ export function congressesView(s: GameState) {
           }
           const f = fc?.byProposal[p.id];
           const motionKeeps = p.motion && (c.kind === 'settlement' || c.kind === 'infamy');
+          // cgr-4: before the vote, who would have to accept it and how likely it is to accept today
+          const r0 = open ? rulingFor(ctx, c, p) : null;
+          const contest = r0 ? { who: ctx.stateName(r0.obligated), accept: Math.round(rulingOutlook(ctx, c, r0).acceptChance * 100) } : undefined;
           return {
             mine: p.by === player,
             /** spec 0.5.0 bug-6: a proposal the player tabled can be taken back */
             withdrawable: open && p.by === player && /_q\d+$/.test(p.id),
+            contest,
             forecast: f
               ? {
                   yes: f.yes,

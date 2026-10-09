@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import type { GameState, ScriptedEventDef } from '@mp/shared';
 import { loadContent } from '@mp/content';
 import { Ctx, DEFAULT_SETTINGS, GameHost, congressesView, eventsView, ambitionView, stepInPlace, instantiate, deliverEvent, bindingsFor, materialize, annexState, declareWar, lobbyVote } from '../src/index';
+import { acceptRuling } from '../src/systems/rulings';
 import { forecastCongress } from '../src/systems/congress-floor';
 import { directorMonthly } from '../src/director/director';
 import { ambitionFromDef } from '../src/state/create';
@@ -333,6 +334,8 @@ describe('con-1 / con-2 / con-3: the readable congress', () => {
     const fv = congressesView(h.state).find((x) => x.id === c.id)!.proposals.find((p) => p.id === mine.id)!;
     expect(fv.forecast!.passes).toBe(true);
     for (let i = 0; i < 6 && c.status === 'open'; i++) stepInPlace(h.state);
+    // spec 0.6.2: imposed terms wait for the beaten leader's answer; it accepts
+    if (c.status === 'awaiting') acceptRuling(new Ctx(h.state), c);
     expect(c.status).toBe('succeeded');
     expect(h.state.chronicle.some((e) => e.text.includes(`chega a um acordo: ${mine.description}`))).toBe(true);
     expect(h.state.wars[w.id]).toBeUndefined();

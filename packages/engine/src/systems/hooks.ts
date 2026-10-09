@@ -15,6 +15,7 @@ import { resolveConcession } from './politics';
 import { resolveSuccessionCrisis } from './statecraft';
 import { spawnPretenderMovement } from './characters';
 import { answerFailedAmbition } from './ambitions';
+import { acceptRuling, defyRuling } from './rulings';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -50,6 +51,19 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (ev.id === 'system.play_protector') applyProtectorChoice(ctx, play, choice.id as 'intervene' | 'mediate' | 'support' | 'abandon');
       else if (ev.id === 'system.play_side') takeSide(ctx, play, target, choice.id as 'att' | 'def' | 'none');
       else if (choice.id === 'yield') concedePlay(ctx, play);
+      return;
+    }
+    // spec 0.6.2: the player answers a congress ruling against it; a coalition invites the player to enforce one
+    case 'system.congress_ruling': {
+      const c = ctx.s.diplomacy.congresses.find((x) => x.id === ev.anchors[0]);
+      if (!c || c.status !== 'awaiting') return;
+      if (choice.id === 'defy') defyRuling(ctx, c);
+      else acceptRuling(ctx, c);
+      return;
+    }
+    case 'system.coalition_invite': {
+      const w = ctx.s.wars[ev.anchors[0]];
+      if (choice.id === 'join' && w && !w.attackers.includes(target) && !w.defenders.includes(target)) joinWar(ctx, w.id, target, ev.anchors[1] === 'def' ? 'def' : 'att', 'coalizão');
       return;
     }
     case 'system.bloc_invite': {

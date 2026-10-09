@@ -2,6 +2,7 @@
 import type { Congress, CongressGuarantee, CongressProposal, DiploPlay, EffectExpr, StateId, War } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { openRuling, pendingCongress, rulingFor, rulingsMonthly } from './rulings';
 import { applyEffects } from '../rules/effects';
 import { concludePeace, desiredTerms, describeTerms, joinWar, sideOf } from './war';
 import { regionOf } from './regions';
@@ -353,6 +354,8 @@ export function congressOutcome(ctx: Ctx, c: Congress): { best?: CongressProposa
 }
 
 export function congressMonthly(ctx: Ctx): void {
+  // spec 0.6.2: answers to adopted rulings, and the powers that may enforce a refused one
+  rulingsMonthly(ctx);
   for (const c of ctx.s.diplomacy.congresses) {
     if (c.status !== 'open') continue;
     if (c.started && ctx.turn === 0) continue;
@@ -372,38 +375,10 @@ export function congressMonthly(ctx: Ctx): void {
       continue;
     }
     if (best) {
-      c.status = 'succeeded';
-      ctx.s.stats.congressesSucceeded++;
-      applyEffects(best.effects, ctx, c.convokedBy, { $THIS: c.convokedBy }, { source: 'congress', label: c.topic });
-      // land moved by the concert's own decision is settled, not a conquest to revise
-      for (const e of best.effects) if (e[0] === 'province.transfer') delete ctx.s.worldFlags[`acq:${String(e[1])}`];
-      if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
-        const w = ctx.s.wars[c.warId];
-        const terms = (best as CongressProposal & { terms?: unknown }).terms as never;
-        // a player's template names who receives the terms (con-1); the default ones go to the side ahead
-        const side = (best as CongressProposal & { termsSide?: 'att' | 'def' }).termsSide ?? (w.warScore >= 0 ? 'att' : 'def');
-        if (terms) concludePeace(ctx, w, terms, side);
-        else concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
-        ctx.s.stats.congressPeace = (ctx.s.stats.congressPeace ?? 0) + 1;
-      }
-      // a just settlement knits the concert; one that rewards the aggressor teaches that war pays
-      const area = c.area ?? 'europe';
-      if (c.refound) {
-        addCohesion(ctx, area, cohesionOf(ctx, area) < b.minCohesion ? b.refoundGainLow : b.refoundGain);
-        const host = ctx.s.states[c.convokedBy];
-        if (host && ctx.exists(c.convokedBy)) host.prestige += b.refoundPrestige;
-      } else addCohesion(ctx, area, best.just ? b.cohesionJust : -b.cohesionUnjust);
-      // diplomatic success is prestige too: the author of the adopted settlement and the host city's convener
-      const author = ctx.s.states[best.by];
-      if (author && ctx.exists(best.by)) author.prestige += ctx.bal.progression.congressProposal;
-      const host = ctx.s.states[c.convokedBy];
-      if (host && c.convokedBy !== best.by && ctx.exists(c.convokedBy)) host.prestige += Math.round(ctx.bal.progression.congressProposal / 2);
-      ctx.chronicle('congress', c.members, `O Congresso de ${c.city} chega a um acordo: ${best.description}.`, { congress: c.id, proposal: best.id }, 3);
-      // the powers guarantee what they adopted (docs/DECISIONS "Congressos")
-      if (c.parties?.length && (c.kind === 'war' || c.kind === 'settlement' || c.kind === 'infamy')) guarantee(ctx, c);
-      // what was not given back is now recognized: the question leaves the table
-      if ((c.kind === 'settlement' || c.kind === 'infamy') && c.subject) for (const a of recentAcquisitions(ctx, c.subject)) delete ctx.s.worldFlags[`acq:${a.pid}`];
-      closeEvent(ctx, c, `O congresso adota: ${best.description}.`);
+      // spec 0.6.2 cgr-1: a settlement that takes something from a party waits for its answer
+      const ruling = rulingFor(ctx, c, best);
+      if (ruling) openRuling(ctx, c, best, ruling);
+      else adoptCongress(ctx, c, best);
     } else if (motion && (c.kind === 'settlement' || c.kind === 'infamy') && c.subject) {
       // the revision did not carry: the treaty stands, recognized and guaranteed — a decision, not a failure
       c.status = 'succeeded';
@@ -445,6 +420,44 @@ export function congressMonthly(ctx: Ctx): void {
   if (ctx.date.month === 12) cohesionYearly(ctx);
   ctx.s.diplomacy.congresses = ctx.s.diplomacy.congresses.slice(-30);
   infamyCongresses(ctx);
+}
+
+
+/** Applies an adopted settlement (at once, or when its obliged party accepts it: spec 0.6.2 cgr-1). */
+export function adoptCongress(ctx: Ctx, c: Congress, best: CongressProposal): void {
+  const b = ctx.bal.congress;
+  c.status = 'succeeded';
+  ctx.s.stats.congressesSucceeded++;
+  applyEffects(best.effects, ctx, c.convokedBy, { $THIS: c.convokedBy }, { source: 'congress', label: c.topic });
+  // land moved by the concert's own decision is settled, not a conquest to revise
+  for (const e of best.effects) if (e[0] === 'province.transfer') delete ctx.s.worldFlags[`acq:${String(e[1])}`];
+  if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
+    const w = ctx.s.wars[c.warId];
+    const terms = (best as CongressProposal & { terms?: unknown }).terms as never;
+    // a player's template names who receives the terms (con-1); the default ones go to the side ahead
+    const side = (best as CongressProposal & { termsSide?: 'att' | 'def' }).termsSide ?? (w.warScore >= 0 ? 'att' : 'def');
+    if (terms) concludePeace(ctx, w, terms, side);
+    else concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+    ctx.s.stats.congressPeace = (ctx.s.stats.congressPeace ?? 0) + 1;
+  }
+  // a just settlement knits the concert; one that rewards the aggressor teaches that war pays
+  const area = c.area ?? 'europe';
+  if (c.refound) {
+    addCohesion(ctx, area, cohesionOf(ctx, area) < b.minCohesion ? b.refoundGainLow : b.refoundGain);
+    const host = ctx.s.states[c.convokedBy];
+    if (host && ctx.exists(c.convokedBy)) host.prestige += b.refoundPrestige;
+  } else addCohesion(ctx, area, best.just ? b.cohesionJust : -b.cohesionUnjust);
+  // diplomatic success is prestige too: the author of the adopted settlement and the host city's convener
+  const author = ctx.s.states[best.by];
+  if (author && ctx.exists(best.by)) author.prestige += ctx.bal.progression.congressProposal;
+  const host = ctx.s.states[c.convokedBy];
+  if (host && c.convokedBy !== best.by && ctx.exists(c.convokedBy)) host.prestige += Math.round(ctx.bal.progression.congressProposal / 2);
+  ctx.chronicle('congress', c.members, `O Congresso de ${c.city} chega a um acordo: ${best.description}.`, { congress: c.id, proposal: best.id }, 3);
+  // the powers guarantee what they adopted (docs/DECISIONS "Congressos")
+  if (c.parties?.length && (c.kind === 'war' || c.kind === 'settlement' || c.kind === 'infamy')) guarantee(ctx, c);
+  // what was not given back is now recognized: the question leaves the table
+  if ((c.kind === 'settlement' || c.kind === 'infamy') && c.subject) for (const a of recentAcquisitions(ctx, c.subject)) delete ctx.s.worldFlags[`acq:${a.pid}`];
+  closeEvent(ctx, c, `O congresso adota: ${best.description}.`);
 }
 
 /** INVARIANT (docs/03 § 5.3): infamy > 75 → congress within ≤ 6 months; never automatic war. */
@@ -507,7 +520,7 @@ export function playerWithdraw(ctx: Ctx, congressId: string): void {
 void sortedIds;
 
 // ------------------------------------------------------------------ ceremony
-function closeEvent(ctx: Ctx, c: Congress, outcome: string): void {
+export function closeEvent(ctx: Ctx, c: Congress, outcome: string): void {
   if (!c.members.includes(ctx.player) || ctx.s.meta.observer) return;
   pushSystemEvent(ctx, ctx.player, {
     id: 'system.congress_close',
@@ -616,7 +629,7 @@ export function requestCongress(ctx: Ctx, by: StateId, opts: { warId?: string; s
     if (w.civil) return { ok: false, text: 'Guerras civis não vão a congresso.' };
     const area = areaOfState(ctx, w.leaders[1]);
     if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) return { ok: false, text: `O concerto está dividido demais para se reunir (coesão ${Math.round(cohesionOf(ctx, area))}).` };
-    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === w.id)) return { ok: false, text: 'Já há um congresso sobre essa guerra.' };
+    if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.warId === w.id)) return { ok: false, text: 'Já há um congresso sobre essa guerra.' };
     const parties = [...w.attackers, ...w.defenders];
     const c = convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: parties, convokedBy: by, kind: 'war', warId: w.id, parties, area });
     return c ? { ok: true, text: `Congresso convocado em ${c.city}.` } : { ok: false, text: 'Não foi possível reunir as potências.' };
@@ -627,7 +640,7 @@ export function requestCongress(ctx: Ctx, by: StateId, opts: { warId?: string; s
   if (!acq.length) return { ok: false, text: `${ctx.stateName(subject)} não tomou terras recentemente.` };
   const area = areaOfState(ctx, subject);
   if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) return { ok: false, text: `O concerto está dividido demais para se reunir (coesão ${Math.round(cohesionOf(ctx, area))}).` };
-  if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.subject === subject)) return { ok: false, text: 'Já há um congresso sobre isso.' };
+  if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.subject === subject)) return { ok: false, text: 'Já há um congresso sobre isso.' };
   const wait = revisionWait(ctx, subject);
   if (wait > 0) return { ok: false, text: `Um congresso fracassou sobre isso há pouco; nova revisão em ${wait} mês(es).` };
   const parties = [subject, ...new Set(acq.map((a) => a.from))];

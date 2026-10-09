@@ -2,6 +2,7 @@
 // guarantees and the coalition against whoever breaks them.
 import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, addCohesion, cohesionOf, concertDeterrence, congressMembers, congressMonthly, convokeCongress, declareWar, guaranteesAgainst, lobbyVote, requestCongress, startWar, stepInPlace } from '../src/index';
+import { acceptRuling } from '../src/systems/rulings';
 import { fresh } from './helpers';
 
 describe('congresses', () => {
@@ -182,6 +183,10 @@ describe('the concert keeps the peace', () => {
     for (const m of c.members) (c.pledged ??= {})[`${m}/${brit.id}`] = 'GBR';
     s.meta.turn = 1;
     for (let i = 0; i < 6 && c.status === 'open'; i++) congressMonthly(ctx);
+    // spec 0.6.2: Egypt gives up the provinces, so it answers; it accepts
+    expect(c.status).toBe('awaiting');
+    expect(c.ruling!.obligated).toBe('EGY');
+    acceptRuling(ctx, c);
     expect(c.status).toBe('succeeded');
     const moved = brit.effects.filter((e) => e[0] === 'province.transfer').map((e) => String(e[1]));
     expect(moved.length).toBeGreaterThan(0);

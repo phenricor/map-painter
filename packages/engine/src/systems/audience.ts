@@ -4,7 +4,7 @@ import type { CharacterId, Concession, DiploActionKind, MemoryEntry, PeaceTerm, 
 import { addMonths, compareDates, sortedIds } from '@mp/shared';
 import { addMemoryNotes } from './memory';
 import type { Ctx } from '../ctx';
-import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeAction, warBetween } from './diplomacy';
+import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeAction, refuseSubjection, warBetween } from './diplomacy';
 import { transferProvince } from './territory';
 import { concludePeace, joinWar, leaderConsent, sideOf } from './war';
 import { evaluate } from '../rules/evaluate';
@@ -175,6 +175,7 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
   if (offer.invalid) return { action: a.type, ok: false, text: `${position} Contrapartida inválida: ${offer.invalid}` };
   if (acc.impossible || acc.S + offer.value < acc.T) {
     ctx.addRelation(ctx.player, target, -2);
+    if (a.topic === 'offer_subjection' && !acc.impossible) refuseSubjection(ctx, ctx.player, target);
     ctx.chronicle('news', [ctx.player, target], `${about}: ${ctx.stateName(target)} não fechou o acordo.`, { audience: a.topic }, 2);
     return { action: a.type, ok: false, text: `${position}${offer.value ? ` Com as contrapartidas: ${acc.S + offer.value}.` : ''} ${ctx.stateName(target)} não fecha o acordo.` };
   }

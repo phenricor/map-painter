@@ -3,6 +3,7 @@
 // Pure assessment feeds diplomacy.acceptance(); execution and the great powers' reaction run once agreed.
 import type { NationDef, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { blocName, pactOf } from './blocs';
 import { powerScore } from './rank';
 import { annexState } from './territory';
 import { addTreaty, grantCb } from './diplomacy';
@@ -119,6 +120,11 @@ export function assessIntegration(ctx: Ctx, from: StateId, to: StateId, params: 
       if (!nation && !union) blockers.push('Sem nação comum nem união aduaneira, uma confederação não tem razão de ser.');
       if (sameConf) blockers.push('Já estão na mesma confederação.');
       else if (confB && confB.leader !== from) blockers.push(`${B.name} já pertence à ${confB.name ?? 'outra confederação'}.`);
+      // spec 0.6.2 conf-1: a confederation is the country's pact; one pact each (its own confederation aside)
+      for (const x of [from, to]) {
+        const p = pactOf(ctx, x);
+        if (p && !p.treatyId) blockers.push(`${ctx.stateName(x)} já está em ${blocName(ctx, p)}; saia antes para formar uma confederação.`);
+      }
       // a common threat (a great power hostile to both) brings small states together
       const threat = ctx.liveStates().some((g) => ctx.s.states[g].tier === 'great_power' && g !== from && ctx.relation(g, from) < 0 && ctx.relation(g, to) < 0);
       if (threat) parts.ameaca_comum = 10;

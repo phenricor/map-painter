@@ -6,7 +6,7 @@ import { powerScore } from './rank';
 import { addTreaty, endBond } from './diplomacy';
 import { enterSphere, leaveSphere } from './spheres';
 import { GRANT_RUNGS, grantDominion, tributeLimit } from './dominion';
-import { IDENTITY_PT, KIND_PT, RUNG_PT, RUNGS, STANCE_PT, blocList, blocMembers, blocName, blocsOf, findBloc, leaveBloc, dissolveBloc, nameSuggestions, pactOf, regimeFamily, rootOverlord, rungOf, syncBlocs, validateAgenda, type Rung } from './blocs';
+import { FOUNDABLE, IDENTITY_PT, KIND_PT, exitPact, RUNG_PT, RUNGS, STANCE_PT, blocList, blocMembers, blocName, blocsOf, findBloc, leaveBloc, dissolveBloc, nameSuggestions, pactOf, regimeFamily, rootOverlord, rungOf, syncBlocs, validateAgenda, type Rung } from './blocs';
 
 export type BlocEditorOp = Extract<EditorOp, { op: `bloc_${string}` } | { op: 'release_dominion' }>;
 type Result = { err: string } | { diff: string; check: () => string | null };
@@ -43,31 +43,12 @@ function pactBlocked(ctx: Ctx, leader: StateId, identity: Bloc['identity'], x: S
   return null;
 }
 
-/** by decree `x` leaves the pact it is in (its leader too: the leadership passes to the strongest member, and a pact
- * left alone ends); returns the name of the pact left, for the Chronicle */
+/** by decree `x` leaves the pact it is in (see exitPact); returns the name of the pact left, for the Chronicle */
 function leaveOwnPact(ctx: Ctx, x: StateId, except?: string): string | undefined {
   const p = pactOf(ctx, x);
   if (!p || p.id === except) return undefined;
   const name = blocName(ctx, p);
-  if (p.leader !== x) {
-    leaveBloc(ctx, p, x, 'decree');
-    return name;
-  }
-  const rest = blocMembers(ctx, p);
-  const heir = rest.slice().sort((a, b) => powerScore(ctx, b) - powerScore(ctx, a) || (a < b ? -1 : 1))[0];
-  if (!heir || rest.length < (p.treatyId ? 2 : 1)) {
-    dissolveBloc(ctx, p, '');
-    return name;
-  }
-  if (p.treatyId) {
-    const t = ctx.s.diplomacy.treaties.find((y) => y.id === p.treatyId);
-    if (t) {
-      t.members = t.members.filter((m) => m !== x);
-      t.leader = heir;
-    }
-    ctx.treatiesChanged();
-  } else p.members = rest.filter((m) => m !== heir);
-  p.leader = heir;
+  exitPact(ctx, p, x);
   return name;
 }
 
@@ -133,7 +114,7 @@ export function applyBlocOp(ctx: Ctx, op: BlocEditorOp): Result {
     const name = cleanName(op.name);
     const kind = op.kind;
     if (kind === 'pact') {
-      const identity = op.identity && op.identity in IDENTITY_PT ? op.identity : 'military';
+      const identity = op.identity && FOUNDABLE.includes(op.identity) ? op.identity : 'military';
       for (const m of members) {
         const why = pactBlocked(ctx, L, identity, m, members);
         if (why) return { err: why };

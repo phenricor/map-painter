@@ -14,6 +14,19 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.6.2
+Spec em `docs/specs/0.6.2-congressos-contestaveis.md`.
+- **Decisões de congresso contestáveis.** Uma decisão que tira algo de um país (devolver províncias numa revisão, os termos de uma paz imposta) espera a resposta dele por 3 meses; sem resposta, vale como acatada.
+  - **Acatar:** a decisão se aplica como antes.
+  - **Recusar:** sanções na hora (relações piores com quem votou a favor, mais com quem já era hostil; infâmia +10; embargo de 24 meses, com renda −5%), e quem votou a favor ganha um casus belli para impor a decisão.
+  - **Coalizão:** só se forma se as potências decidirem e se a força somada delas passar a de quem recusou. Nunca vem automática, nem no mês da recusa. Se você votou a favor, é convidado ou pode declarar "Impor a decisão do Congresso de X".
+  - **A guerra de execução:** vencida, a decisão é imposta; perdida, quem recusou fica com o que tinha.
+  - **No congresso:** a tela avisa quem pode recusar e a chance de acatar, e depois mostra a resposta, as sanções e a coalizão.
+- **Confederação é pacto.** A confederação ocupa a vaga de pacto: quem está em outro pacto não forma uma (o motivo aparece em Integrar). Ela aparece como "confederação · só defesa". Quem tinha ficado em dois pactos sai de um no mês seguinte.
+- **Entrar no império ficou difícil.** Só em audiência ("Pedir audiência" na caixa de Diplomacia) e, quase sempre, com contrapartidas. Toda proposta pesa −30 de perda de soberania, e o limiar sobe com o degrau: domínio 50, protegido 60, protetorado 65, vassalo 80.
+- **Correção:** na audiência "Entrar no seu império", a posição agora acompanha o degrau e o tributo.
+- **Esfera sem limite de províncias.** Uma grande potência põe na esfera quem tiver influência suficiente, qualquer que seja o tamanho.
+
 ## Novidades da 0.6.1
 Spec em `docs/specs/0.6.1-imperio.md`.
 - **Propor entrada no império.** Em Diplomacia › o Estado, e na audiência ("Entrar no seu império"), você propõe a um país soberano entrar no seu império sem deixar de existir. Você escolhe o degrau (domínio, principado protegido, protetorado ou vassalo) e o tributo, e vê como está a resposta hoje com os motivos:

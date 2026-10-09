@@ -14,6 +14,7 @@ import * as V from './views';
 import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-diplo';
 import { blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
+import { enforceOption } from './systems/rulings';
 import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
@@ -291,6 +292,10 @@ export class GameHost {
   }
   empireWays() {
     return empireWays(this.state);
+  }
+  // spec 0.6.2: a refused congress ruling the player may enforce, and where a ruling stands
+  enforceOption(target: StateId) {
+    return enforceOption(new Ctx(this.state), this.state.meta.playerState, target);
   }
   treatiesWith(target: StateId) {
     return treatiesWith(this.state, target);

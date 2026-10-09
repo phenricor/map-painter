@@ -144,7 +144,7 @@ export function Audience({ target }: { target: string }) {
 }
 
 /** spec 0.5.0 con-7: a screen (the Rise tab) opens the audience on a given agenda, e.g. integration by plebiscite */
-type AudiencePreset = { topic: DiploActionKind; level?: 'confederation' | 'personal_union' | 'annex'; terms?: 'plebiscite' | 'title' };
+type AudiencePreset = { topic: DiploActionKind; level?: 'confederation' | 'personal_union' | 'annex'; terms?: 'plebiscite' | 'title'; rung?: 'dominion' | 'protected' | 'protectorate' | 'vassal'; tribute?: number };
 let audiencePreset: (AudiencePreset & { target: string }) | null = null;
 export function presetAudience(target: string, p: AudiencePreset): void {
   audiencePreset = { target, ...p };
@@ -191,6 +191,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     setTopic(preset.topic);
     if (preset.level) setLevel(preset.level);
     if (preset.terms) setTerms(preset.terms);
+    if (preset.rung) setRung(preset.rung);
+    if (preset.tribute !== undefined) setTribute(preset.tribute);
   }, []);
   const integration = useView((e) => (topic === 'integrate' ? e.integrationOptions(target) : Promise.resolve(undefined)), [target, topic]);
   const [agenda, setAgenda] = useConvField<AgendaDraft | null>(cv, 'agenda', null);
@@ -246,7 +248,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   }, [topic, cessions, province]);
   useEffect(() => {
     g.engine.audienceScore(target, topic, params).then(setBase);
-  }, [g.engine, target, topic, province, price, level, terms, agendaParams, agenda, taken]);
+    // spec 0.6.1 imp-2: the rung and the tribute of "Entrar no seu império" move the position too
+  }, [g.engine, target, topic, province, price, level, terms, rung, tribute, agendaParams, agenda, taken]);
   useEffect(() => {
     // a conversation resumed this month keeps what it had (the topic did not change, it was restored)
     if (firstTopic.current) {

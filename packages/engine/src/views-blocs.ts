@@ -34,7 +34,7 @@ import {
 import { GRANT_RUNGS, peopleAsks, peoplesIn, releaseOutlook, releaseStakes, tributeLimit } from './systems/dominion';
 
 export const KIND_ICON: Record<BlocKind, string> = { empire: 'crown', pact: 'alliance', league: 'customs_union' };
-export const IDENTITY_ICON: Record<PactIdentity, string> = { military: 'swords', ideological: 'government', religious: 'religion' };
+export const IDENTITY_ICON: Record<PactIdentity, string> = { military: 'swords', ideological: 'government', religious: 'religion', confederation: 'confederation' };
 export const STANCE_ICON: Record<BlocStance, string> = { expand: 'handshake', consolidate: 'chain', defend: 'guarantee', contain: 'target' };
 
 export interface BlocRow {
@@ -92,7 +92,7 @@ export function allBlocs(ctx: Ctx): BlocRow[] {
     return {
       id: b.id,
       kind: b.kind,
-      kindLabel: b.kind === 'pact' && b.identity ? `pacto ${IDENTITY_PT[b.identity]}` : KIND_PT[b.kind],
+      kindLabel: b.kind === 'pact' && b.identity ? (b.identity === 'confederation' ? 'confederação · só defesa' : `pacto ${IDENTITY_PT[b.identity]}`) : KIND_PT[b.kind],
       identity: b.identity,
       name: blocName(ctx, b),
       leader: b.leader,
@@ -150,6 +150,7 @@ function pactCard(ctx: Ctx, b: Bloc) {
     name: blocName(ctx, b),
     identity: b.identity ?? 'military',
     identityLabel: IDENTITY_PT[b.identity ?? 'military'],
+    kindLabel: b.identity === 'confederation' ? 'confederação · só defesa' : `pacto ${IDENTITY_PT[b.identity ?? 'military']}`,
     lead,
     leader: b.leader,
     leaderName: ctx.stateName(b.leader),
@@ -214,7 +215,7 @@ export function blocScreen(s: GameState) {
         ? lead
           ? `você lidera · ${members.length} súdito${members.length === 1 ? '' : 's'}`
           : `você é ${RUNG_PT[rungOf(ctx, me) ?? 'sphere']} de ${ctx.stateName(b.leader)}`
-        : `${k === 'pact' ? (b.identity ? IDENTITY_PT[b.identity] : 'militar') : 'comercial'} · ${lead ? 'você lidera' : `liderado por ${ctx.stateName(b.leader)}`}`;
+        : `${k === 'pact' ? (b.identity === 'confederation' ? 'confederação · só defesa' : b.identity ? IDENTITY_PT[b.identity] : 'militar') : 'comercial'} · ${lead ? 'você lidera' : `liderado por ${ctx.stateName(b.leader)}`}`;
     return { id: b.id, kind: k, name: blocName(ctx, b), lead, role, others: [b.leader, ...members].filter((x) => x !== me), cohesion: b.cohesion !== undefined && k !== 'empire' ? Math.round(b.cohesion) : undefined };
   };
   const alliances = s.diplomacy.treaties
@@ -294,6 +295,7 @@ export function inviteDetail(s: GameState, blocId: string) {
 
 // ------------------------------------------------------------------ spec 0.6.1: entering the empire, and the ways in
 const SUBJECTION_PT: Record<string, (v: number, ctx: Ctx, me: StateId, target: StateId) => string> = {
+  soberania: () => 'perda de soberania',
   relacoes: (v) => `relações (${v >= 0 ? '+' : ''}${Math.round(v * 2)})`,
   interesse: () => 'interesses em comum',
   vizinho_perigoso: () => 'vizinho perigoso',
@@ -350,7 +352,7 @@ export function empireWays(s: GameState) {
   const ownPolicy = !P.overlord || P.autonomy === 'dominion';
   const subject = ownPolicy ? null : 'sem política externa própria';
   return [
-    { id: 'offer', icon: 'vassalage', title: 'Propor entrada no império', how: 'Diplomacia › Estados › o Estado: escolha o degrau e o tributo e veja a chance.', blocked: subject },
+    { id: 'offer', icon: 'vassalage', title: 'Propor entrada no império', how: 'Diplomacia › o Estado › Pedir audiência: degrau, tributo e as contrapartidas que eles pedirem.', blocked: subject },
     { id: 'dominion', icon: 'nation', title: 'Domínio negociado', how: 'Um povo com Estado possível no seu território ganha Estado próprio dentro do império (lista abaixo).', blocked: null },
     { id: 'war', icon: 'war', title: 'Pela guerra', how: 'Nos termos de paz, "Vassalizar".', blocked: subject },
     { id: 'union', icon: 'personal_union', title: 'União pessoal', how: 'Diplomacia › o Estado › Integrar › união pessoal: a mesma coroa; entra como domínio.', blocked: subject ?? (monarchy ? null : 'só entre monarquias') },
