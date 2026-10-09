@@ -776,3 +776,13 @@ Tudo isso veio de um protótipo jogável ("Paço Imperial") e das escolhas dele.
 - **Autoria:** no congresso sobre um tratado imposto, quem defende "reconhecer o tratado" é o vencedor. A revisão ("devolve…") é de quem convocou, ou da vítima quando quem convoca é o próprio vencedor. Antes, quem convocava aparecia como autor do reconhecimento, mesmo tendo convocado para rever.
 - **Um apoio por delegação:** as propostas na mesa são alternativas. Apoiar uma retira o apoio dado a outra, para o jogador, para a IA e para os votos comprados nos corredores. Cada delegação da IA apoia só a sua favorita.
 - **A questão sai da mesa:** um congresso adotado reconhece o que não foi devolvido, e a conquista deixa de ser "questão em aberto". Um congresso fracassado bloqueia nova revisão das mesmas conquistas por 24 meses (`congress.revisionCooldown`).
+
+## 2026-10-09 — Congressos de revisão: uma pergunta, lobby que segue o voto, o concerto que convoca
+
+Substitui a parte de "propostas alternativas" da entrada anterior para os congressos de revisão.
+
+- **Uma pergunta:** o congresso sobre um tratado imposto (e o de infâmia) põe uma só questão na mesa: "Rever o tratado". O sim devolve as terras; o não mantém o tratado. A declaração conjunta dos congressos genéricos também virou pergunta única.
+- **Sempre há decisão:** se a revisão não reúne maioria, o tratado é mantido, reconhecido e garantido. É uma decisão, não um fracasso: a coesão sobe um pouco (`cohesionDecided` 3) em vez de cair 15. A declaração rejeitada custa pouco (`cohesionRejected` 4). Congressos de guerra continuam com propostas alternativas, e o fracasso deles caiu de 15 para 10.
+- **Lobby que segue o voto:** comprar uma delegação (subsídio ou favor) a empenha a votar como o jogador votou, nunca ao contrário. Quem já vota assim não é oferecido. O Estado cujo tratado está em jogo também faz lobby contra a revisão.
+- **O concerto convoca:** depois de uma paz que move terras, convoca a revisão uma grande potência que não é amiga do vencedor (relação abaixo de 35) ou que é aliada do perdedor (antes: relação abaixo de 10). Cada primavera, uma grande potência da área pode levar ao concerto uma conquista que ninguém levou (chance = vontade do concerto × `revisionChance` 0,5).
+- **Medição rápida** (15 anos, autopiloto, duas sementes): os congressos de revisão foram de 1 para 4, todos decididos, e a coesão terminou em 61–64 (antes, 46–48).

@@ -795,10 +795,17 @@ export function congressesView(s: GameState) {
             no,
             votes: c.members.map((m) => {
               const pledgedBy = c.pledged?.[`${m}/${p.id}`];
-              const price = open && member && m !== player && !pledgedBy ? lobbyPrice(ctx, c, m, p) : undefined;
-              return { id: m, state: s.states[m]?.name ?? m, vote: p.votes[m] ?? 'abstain', pledged: pledgedBy ? s.states[pledgedBy]?.name ?? pledgedBy : undefined, subsidy: price && !price.refuses ? price.subsidy : undefined, refuses: price?.refuses };
+              // the corridors ask a delegation to vote as the player does
+              const side: 'yes' | 'no' = p.votes[player] === 'no' ? 'no' : 'yes';
+              const price = open && member && m !== player && !pledgedBy && p.votes[m] !== side ? lobbyPrice(ctx, c, m, p, side) : undefined;
+              return { id: m, state: s.states[m]?.name ?? m, vote: p.votes[m] ?? 'abstain', pledged: pledgedBy ? s.states[pledgedBy]?.name ?? pledgedBy : undefined, subsidy: price && !price.refuses ? price.subsidy : undefined, refuses: price?.refuses, side };
             }),
             myVote: p.votes[player],
+            motion: !!p.motion,
+            /** a single question: what yes and no mean here */
+            yesLabel: p.motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Rever o tratado' : 'Apoiar') : 'Apoiar',
+            noLabel: p.motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Respeitar o tratado' : 'Rejeitar') : 'Rejeitar',
+            outcome: p.motion ? (yes > no ? 'se votassem hoje: aprovada' : c.kind === 'settlement' || c.kind === 'infamy' ? 'se votassem hoje: o tratado é mantido' : 'se votassem hoje: rejeitada') : undefined,
           };
         }),
       };

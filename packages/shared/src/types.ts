@@ -795,6 +795,9 @@ export interface CongressProposal {
   votes: Record<StateId, 'yes' | 'no' | 'abstain'>;
   /** restores the balance (white peace, restitution, compensation to the victim): adopting it knits the concert */
   just?: boolean;
+  /** a single question put to the congress (revise the treaty? a joint declaration?): yes adopts it, otherwise the
+   * status quo stands; a decision is reached either way */
+  motion?: boolean;
 }
 
 export interface DiplomacyState {
@@ -1200,7 +1203,7 @@ export type PlayerAction =
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
   | { type: 'congress.withdraw'; congressId: string }
   | { type: 'congress.request'; warId?: string; subject?: StateId }
-  | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy' }
+  | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy'; vote?: 'yes' | 'no' }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
   | { type: 'colony.establish'; province: ProvinceId }

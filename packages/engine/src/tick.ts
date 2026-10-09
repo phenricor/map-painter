@@ -246,7 +246,7 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'congress.lobby': {
-      const r = lobbyVote(ctx, a.congressId, a.proposalId, a.target, a.offer);
+      const r = lobbyVote(ctx, a.congressId, a.proposalId, a.target, a.offer, a.vote);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'colony.establish': {

@@ -142,24 +142,25 @@ export function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; f
 
 function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
   const props: CongressProposal[] = [];
-  const add = (by: StateId, description: string, effects: EffectExpr[], just = false) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {}, just });
+  const add = (by: StateId, description: string, effects: EffectExpr[], just = false, motion = false) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {}, just, motion: motion || undefined });
   if (c.kind === 'settlement' && c.subject) {
+    // one question: revise the treaty, or let it stand (docs/DECISIONS "Congressos de revisão: uma pergunta")
     const acq = recentAcquisitions(ctx, c.subject).filter((a) => c.parties?.includes(a.from));
-    // the winner defends its treaty; whoever called the congress (unless it is the winner) asks for the revision
-    add(c.subject, `As potências reconhecem o tratado de paz e o colocam sob sua garantia`, [['chronicle.note', `O Congresso de ${c.city} sanciona a paz e a garante.`]], acq.length === 0);
+    const by = c.convokedBy !== c.subject ? c.convokedBy : acq[0]?.from ?? c.convokedBy;
     if (acq.length)
-      add(c.convokedBy !== c.subject ? c.convokedBy : acq[0].from, `${ctx.stateName(c.subject)} devolve ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}; a nova fronteira fica garantida`, [
+      add(by, `Rever o tratado: ${ctx.stateName(c.subject)} devolve ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}, e a nova fronteira fica garantida`, [
         ...acq.map((a) => ['province.transfer', a.pid, a.from] as EffectExpr),
         ['as', c.subject, ['state.infamy', -20], ['state.prestige', -8]] as EffectExpr,
-      ], true);
+      ], true, true);
+    else add(c.subject, `As potências reconhecem o tratado de paz e o colocam sob sua garantia`, [['chronicle.note', `O Congresso de ${c.city} sanciona a paz e a garante.`]], true, true);
   } else if (c.kind === 'infamy' && c.subject) {
     const acq = recentAcquisitions(ctx, c.subject);
     if (acq.length)
       add(c.convokedBy, `${ctx.stateName(c.subject)} restitui ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}`, [
         ...acq.map((a) => ['province.transfer', a.pid, a.from] as EffectExpr),
         ['as', c.subject, ['state.infamy', -30], ['state.prestige', -10]] as EffectExpr,
-      ], true);
-    add(c.subject, `As potências reconhecem o status quo; ${ctx.stateName(c.subject)} se compromete com a moderação`, [['as', c.subject, ['state.infamy', -20], ['state.prestige', 3]] as EffectExpr]);
+      ], true, true);
+    else add(c.convokedBy, `${ctx.stateName(c.subject)} se compromete com a moderação diante das potências`, [['as', c.subject, ['state.infamy', -20], ['state.prestige', -3]] as EffectExpr], true, true);
   } else if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
     const w = ctx.s.wars[c.warId];
     add(c.convokedBy, `Paz branca na ${w.name.toLowerCase()}`, [['chronicle.note', `O Congresso de ${c.city} impõe a paz branca.`]], true);
@@ -181,9 +182,8 @@ function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
     ]);
     add('FRA', 'O Egito conserva a Síria em troca de reconhecer a suserania otomana', [['as', 'EGY', ['state.prestige', 10]], ['as', 'OTT', ['state.prestige', -10], ['state.stability', -5]]]);
   } else {
-    // a common line of the concert: prestige for who brokered it, cohesion for the area if it passes (a just outcome)
-    add(c.convokedBy, `Declaração conjunta das potências sobre "${c.topic}": uma posição comum, sob garantia do concerto`, [['as', c.convokedBy, ['state.prestige', 5]], ['chronicle.note', `As potências reunidas em ${c.city} chegam a uma posição comum sobre "${c.topic}".`]], true);
-    add(c.members.find((m) => m !== c.convokedBy) ?? c.convokedBy, 'Adiar a questão: cada potência mantém liberdade de ação (nada muda; o concerto não se fortalece)', []);
+    // a common line of the concert: prestige for who brokered it, cohesion for the area if it passes
+    add(c.convokedBy, `Declaração conjunta das potências sobre "${c.topic}": uma posição comum, sob garantia do concerto`, [['as', c.convokedBy, ['state.prestige', 5]], ['chronicle.note', `As potências reunidas em ${c.city} chegam a uma posição comum sobre "${c.topic}".`]], true, true);
   }
   // resolve ids via aliases (oriental proposal uses key places)
   for (const p of props) {
@@ -267,9 +267,7 @@ export function congressMonthly(ctx: Ctx): void {
       continue;
     }
     // final tally: prestige-weighted majority without protector veto
-    let best: CongressProposal | undefined;
-    let bestMargin = 0;
-    for (const p of c.proposals) {
+    const weighed = (p: CongressProposal) => {
       let yes = 0;
       let no = 0;
       let veto = false;
@@ -283,10 +281,22 @@ export function congressMonthly(ctx: Ctx): void {
           if (ctx.s.states[m].tier === 'great_power' && c.subject && ctx.relation(m, c.subject) > 60) veto = true;
         }
       }
-      const margin = yes - no;
-      if (!veto && margin > bestMargin) {
-        best = p;
-        bestMargin = margin;
+      return { margin: yes - no, veto };
+    };
+    const b = ctx.bal.congress;
+    const motion = c.proposals.length === 1 && c.proposals[0].motion ? c.proposals[0] : undefined;
+    let best: CongressProposal | undefined;
+    if (motion) {
+      const t = weighed(motion);
+      if (t.margin > 0 && !t.veto) best = motion;
+    } else {
+      let bestMargin = 0;
+      for (const p of c.proposals) {
+        const t = weighed(p);
+        if (!t.veto && t.margin > bestMargin) {
+          best = p;
+          bestMargin = t.margin;
+        }
       }
     }
     if (best) {
@@ -301,7 +311,6 @@ export function congressMonthly(ctx: Ctx): void {
         ctx.s.stats.congressPeace = (ctx.s.stats.congressPeace ?? 0) + 1;
       }
       // a just settlement knits the concert; one that rewards the aggressor teaches that war pays
-      const b = ctx.bal.congress;
       addCohesion(ctx, c.area ?? 'europe', best.just ? b.cohesionJust : -b.cohesionUnjust);
       // diplomatic success is prestige too: the author of the adopted settlement and the host city's convener
       const author = ctx.s.states[best.by];
@@ -314,11 +323,25 @@ export function congressMonthly(ctx: Ctx): void {
       // what was not given back is now recognized: the question leaves the table
       if ((c.kind === 'settlement' || c.kind === 'infamy') && c.subject) for (const a of recentAcquisitions(ctx, c.subject)) delete ctx.s.worldFlags[`acq:${a.pid}`];
       closeEvent(ctx, c, `O congresso adota: ${best.description}.`);
+    } else if (motion && (c.kind === 'settlement' || c.kind === 'infamy') && c.subject) {
+      // the revision did not carry: the treaty stands, recognized and guaranteed — a decision, not a failure
+      c.status = 'succeeded';
+      ctx.s.stats.congressesSucceeded++;
+      for (const a of recentAcquisitions(ctx, c.subject)) delete ctx.s.worldFlags[`acq:${a.pid}`];
+      addCohesion(ctx, c.area ?? 'europe', b.cohesionDecided);
+      if (c.parties?.length) guarantee(ctx, c);
+      const text = `O tratado de ${ctx.stateName(c.subject)} é mantido: as potências o reconhecem e o garantem.`;
+      ctx.chronicle('congress', c.members, `O Congresso de ${c.city} não revê o tratado. ${text}`, { congress: c.id }, 3);
+      closeEvent(ctx, c, text);
+    } else if (motion) {
+      // a joint declaration that did not carry: no common line, a small blow to the concert
+      c.status = 'failed';
+      addCohesion(ctx, c.area ?? 'europe', -b.cohesionRejected);
+      ctx.chronicle('congress', c.members, `O Congresso de ${c.city} não chega a uma posição comum sobre "${c.topic}".`, { congress: c.id }, 2);
+      closeEvent(ctx, c, 'A declaração não reuniu maioria; cada potência mantém liberdade de ação.');
     } else {
       c.status = 'failed';
-      // a failed revision cannot be called again at once
-      if ((c.kind === 'settlement' || c.kind === 'infamy') && c.subject) ctx.s.worldFlags[`revision:${c.subject}`] = ctx.turn;
-      addCohesion(ctx, c.area ?? 'europe', -ctx.bal.congress.cohesionFail);
+      addCohesion(ctx, c.area ?? 'europe', -b.cohesionFail);
       ctx.chronicle('congress', c.members, `O Congresso de ${c.city} fracassa sem acordo sobre "${c.topic}".`, { congress: c.id }, 2);
       closeEvent(ctx, c, 'Nenhuma proposta reuniu maioria; cada potência volta livre, e o concerto sai enfraquecido.');
     }
@@ -327,6 +350,7 @@ export function congressMonthly(ctx: Ctx): void {
   settlementRequests(ctx);
   mediation(ctx);
   if (ctx.date.month === 12) cohesionYearly(ctx);
+  if (ctx.date.month === 3) concertRevisions(ctx);
   ctx.s.diplomacy.congresses = ctx.s.diplomacy.congresses.slice(-30);
   infamyCongresses(ctx);
 }
@@ -404,6 +428,17 @@ function closeEvent(ctx: Ctx, c: Congress, outcome: string): void {
 // ------------------------------------------------------------------ votes in the corridors
 /** each round, the authors of proposals court an undecided delegation they get on with; it costs them a favour */
 function aiLobbying(ctx: Ctx, c: Congress): void {
+  // the state whose treaty is on the table works the corridors against the revision
+  const motion = c.proposals.length === 1 && c.proposals[0].motion ? c.proposals[0] : undefined;
+  if (motion && c.subject && !ctx.isPlayer(c.subject) && ctx.exists(c.subject) && motion.by !== c.subject) {
+    const target = c.members.filter((m) => m !== c.subject && m !== motion.by && !ctx.isPlayer(m) && motion.votes[m] === 'abstain' && !c.pledged?.[`${m}/${motion.id}`] && ctx.relation(c.subject!, m) > 25).sort((a, b) => ctx.relation(c.subject!, b) - ctx.relation(c.subject!, a) || (a < b ? -1 : 1))[0];
+    if (target && ctx.rng(`lobby-no/${c.id}/${c.round}`).chance(0.5)) {
+      motion.votes[target] = 'no';
+      (c.pledged ??= {})[`${target}/${motion.id}`] = c.subject;
+      const fav = ctx.s.diplomacy.favors;
+      fav[`${c.subject}>${target}`] = (fav[`${c.subject}>${target}`] ?? 0) + 1;
+    }
+  }
   for (const p of c.proposals) {
     if (ctx.isPlayer(p.by) || !ctx.exists(p.by)) continue;
     const target = c.members.filter((m) => m !== p.by && !ctx.isPlayer(m) && p.votes[m] === 'abstain' && !c.pledged?.[`${m}/${p.id}`] && ctx.relation(p.by, m) > 25).sort((a, b) => ctx.relation(p.by, b) - ctx.relation(p.by, a) || (a < b ? -1 : 1))[0];
@@ -416,28 +451,30 @@ function aiLobbying(ctx: Ctx, c: Congress): void {
 }
 
 /** the price a delegation asks for its vote: money now, or a favour owed */
-export function lobbyPrice(ctx: Ctx, c: Congress, member: StateId, p: CongressProposal): { subsidy: number; refuses: boolean; utility: number } {
-  const u = voteUtility(ctx, c, member, p);
+export function lobbyPrice(ctx: Ctx, c: Congress, member: StateId, p: CongressProposal, side: 'yes' | 'no' = 'yes'): { subsidy: number; refuses: boolean; utility: number } {
+  const u = voteUtility(ctx, c, member, p) * (side === 'yes' ? 1 : -1);
   const income = Math.max(1, ctx.s.states[member]?.income ?? 1);
-  return { subsidy: Math.round(Math.max(10, income * 3)), refuses: u < -25 || member === c.subject, utility: Math.round(u) };
+  return { subsidy: Math.round(Math.max(10, income * 3)), refuses: u < -25 || member === c.subject || member === p.by, utility: Math.round(u) };
 }
-
-/** the player buys or pledges a vote. Returns pt-BR text and whether it worked. */
-export function lobbyVote(ctx: Ctx, congressId: string, proposalId: string, target: StateId, offer: 'favor' | 'subsidy'): { ok: boolean; text: string } {
+/** Player: buy a delegation's vote — it pledges to vote as asked (the player's own vote by default), never the other way. */
+export function lobbyVote(ctx: Ctx, congressId: string, proposalId: string, target: StateId, offer: 'favor' | 'subsidy', vote?: 'yes' | 'no'): { ok: boolean; text: string } {
   const me = ctx.player;
   const c = ctx.s.diplomacy.congresses.find((x) => x.id === congressId && x.status === 'open');
   const p = c?.proposals.find((x) => x.id === proposalId);
   if (!c || !p || !c.members.includes(me)) return { ok: false, text: 'Congresso inexistente ou sem assento.' };
   if (!c.members.includes(target) || target === me || ctx.isPlayer(target)) return { ok: false, text: 'Essa delegação não está no congresso.' };
+  const mine = p.votes[me];
+  const side: 'yes' | 'no' = vote ?? (mine === 'no' ? 'no' : 'yes');
+  if (p.votes[target] === side) return { ok: false, text: `${ctx.stateName(target)} já vota assim.` };
   if (c.pledged?.[`${target}/${p.id}`]) return { ok: false, text: `${ctx.stateName(target)} já empenhou o voto.` };
-  const price = lobbyPrice(ctx, c, target, p);
+  const price = lobbyPrice(ctx, c, target, p, side);
   const st = ctx.s.states[me];
   if (offer === 'subsidy' && st.treasury < price.subsidy) return { ok: false, text: `Tesouro insuficiente (${price.subsidy}).` };
   const rel = ctx.relation(me, target);
   const bonus = offer === 'subsidy' ? 25 : rel > -10 ? 15 : 0;
   if (price.refuses || price.utility + bonus + rel / 5 <= 5) {
     ctx.addRelation(me, target, -2);
-    return { ok: false, text: `${ctx.stateName(target)} recusa: a proposta fere os seus interesses.` };
+    return { ok: false, text: `${ctx.stateName(target)} recusa: votar assim fere os seus interesses.` };
   }
   if (offer === 'subsidy') {
     st.treasury -= price.subsidy;
@@ -446,10 +483,12 @@ export function lobbyVote(ctx: Ctx, congressId: string, proposalId: string, targ
     const fav = ctx.s.diplomacy.favors;
     fav[`${me}>${target}`] = (fav[`${me}>${target}`] ?? 0) + 1;
   }
-  backOnly(c, target, p);
+  if (side === 'yes') backOnly(c, target, p);
+  else p.votes[target] = 'no';
   (c.pledged ??= {})[`${target}/${p.id}`] = me;
   ctx.addRelation(me, target, 3);
-  return { ok: true, text: `${ctx.stateName(target)} votará a favor${offer === 'subsidy' ? ` (custou ${price.subsidy})` : '; ficamos devendo um favor'}.` };
+  const how = side === 'yes' ? (p.motion ? 'a favor' : 'por essa proposta') : 'contra';
+  return { ok: true, text: `${ctx.stateName(target)} votará ${how}${offer === 'subsidy' ? ` (custou ${price.subsidy})` : '; ficamos devendo um favor'}.` };
 }
 
 // ------------------------------------------------------------------ requests and settlements
@@ -486,6 +525,22 @@ export function revisionWait(ctx: Ctx, subject: StateId): number {
   return typeof t === 'number' ? Math.max(0, ctx.bal.congress.revisionCooldown - (ctx.turn - t)) : 0;
 }
 
+/** each spring, a great power of the area may bring to the concert a conquest nobody took up (post-Napoleonic order) */
+function concertRevisions(ctx: Ctx): void {
+  for (const subject of ctx.liveStates()) {
+    const acq = recentAcquisitions(ctx, subject).filter((a) => a.from !== subject);
+    if (!acq.length || ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.subject === subject)) continue;
+    const area = areaOfState(ctx, subject);
+    if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) continue;
+    const losers = new Set(acq.map((a) => a.from));
+    const caller = ctx.s.diplomacy.concert.members
+      .filter((g) => g !== subject && !losers.has(g) && ctx.exists(g) && !ctx.isPlayer(g) && areaOfState(ctx, g) === area && (ctx.relation(g, subject) < 40 || (ctx.s.states[g].strategy?.contain.includes(subject) ?? false)))
+      .sort((a, b) => ctx.relation(a, subject) - ctx.relation(b, subject) || (a < b ? -1 : 1))[0];
+    if (!caller || !ctx.rng(`concert-rev/${subject}/${ctx.date.year}`).chance(concertWill(ctx, area) * ctx.bal.congress.revisionChance)) continue;
+    requestCongress(ctx, caller, { subject });
+  }
+}
+
 /** after a peace that moved land, a great power that dislikes the winner may call a settlement congress */
 function settlementRequests(ctx: Ctx): void {
   for (const k of Object.keys(ctx.s.worldFlags).sort()) {
@@ -496,7 +551,8 @@ function settlementRequests(ctx: Ctx): void {
     if (ctx.turn - t > 6 || !ctx.exists(winner)) continue;
     const area = areaOfState(ctx, winner);
     if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) continue;
-    const caller = ctx.s.diplomacy.concert.members.filter((g) => g !== winner && ctx.exists(g) && !ctx.isPlayer(g) && ctx.relation(g, winner) < 10).sort((a, b) => ctx.relation(a, winner) - ctx.relation(b, winner) || (a < b ? -1 : 1))[0];
+    const losers = new Set(recentAcquisitions(ctx, winner).map((a) => a.from));
+    const caller = ctx.s.diplomacy.concert.members.filter((g) => g !== winner && !losers.has(g) && ctx.exists(g) && !ctx.isPlayer(g) && (ctx.relation(g, winner) < 35 || [...losers].some((l) => ctx.allies(g).includes(l)))).sort((a, b) => ctx.relation(a, winner) - ctx.relation(b, winner) || (a < b ? -1 : 1))[0];
     if (!caller || !ctx.rng(`settle/${winner}/${t}`).chance(concertWill(ctx, area))) continue;
     requestCongress(ctx, caller, { subject: winner });
   }
