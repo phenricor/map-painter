@@ -8,7 +8,7 @@ import { isReleasable, nationCores } from './nations';
 import { createStateFromProvinces } from './territory';
 import { homeArea, regionDef } from './colonize';
 import { regionOf } from './regions';
-import { RUNG_PT, regimeFamily, type Rung } from './blocs';
+import { RUNG_PT, regimeFamily, syncBlocs, type Rung } from './blocs';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -72,6 +72,8 @@ export function releaseOutlook(ctx: Ctx, owner: StateId, nation: string, rung: R
   if (!p) return { chance: 0, reasons: [], asks: 'dominion', limit: 0, blocked: 'Esse povo não tem Estado possível no seu território.' };
   if (p.wait > 0) return { chance: 0, reasons: [], asks: peopleAsks(p), limit: 0, blocked: `Recusaram há pouco; nova oferta em ${p.wait} mês(es).` };
   if (!GRANT_RUNGS.includes(rung)) return { chance: 0, reasons: [], asks: peopleAsks(p), limit: 0, blocked: 'Degrau inválido.' };
+  // only a great power keeps a sphere (the monthly rule of the spheres)
+  if (rung === 'sphere' && ctx.s.states[owner]?.tier !== 'great_power') return { chance: 0, reasons: [], asks: peopleAsks(p), limit: 0, blocked: 'Só uma grande potência mantém uma esfera; escolha outro degrau.' };
   const asks = peopleAsks(p);
   const { limit } = tributeLimit(ctx, rung);
   const reasons: { text: string; good: boolean }[] = [];
@@ -145,6 +147,8 @@ export function grantDominion(ctx: Ctx, owner: StateId, nation: string, rung: Ru
   if (p.heartland) O.legitimacy = Math.max(0, O.legitimacy - bal.releaseHeartlandLegitimacy);
   ctx.setRelation(owner, st.id, 60);
   ctx.invalidate();
+  // the empire's record now, so the screens show it this month
+  syncBlocs(ctx);
   ctx.chronicle('treaty', [owner, st.id], `${O.name} concede a ${def.name} um Estado próprio, como ${RUNG_PT[rung]} no seu império.`, { nation }, 3);
   return { ok: true, text: `${def.name} nasce como ${RUNG_PT[rung]} de ${O.name}.`, state: st.id };
 }

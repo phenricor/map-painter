@@ -25,6 +25,7 @@ export * from './systems/congress';
 export * from './systems/convene';
 export * from './systems/blocs';
 export * from './systems/dominion';
+export * from './systems/bloc-editor';
 export * from './systems/audience';
 export * from './systems/editor';
 export * from './systems/events';

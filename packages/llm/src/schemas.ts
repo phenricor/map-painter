@@ -235,6 +235,9 @@ const LawEnum = z.enum(LAW_IDS as [string, ...string[]]);
 const GroupTypeEnum = z.enum(GROUP_TYPES as [string, ...string[]]);
 const Ideals = z.record(z.string(), z.number().int().min(0).max(3));
 const Base = z.record(z.string(), z.number().min(0).max(1));
+const BlocKindEnum = z.enum(['empire', 'pact', 'league']);
+const IdentityEnum = z.enum(['military', 'ideological', 'religious']);
+const RungEnum = z.enum(['sphere', 'dominion', 'protected', 'protectorate', 'vassal']);
 /** The editor's closed vocabulary (packages/shared EditorOp); the engine re-validates every id and value. */
 export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('transfer_province'), province: z.string(), to: z.string(), controller: z.string().optional() }),
@@ -252,6 +255,17 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('treaty_leave'), id: z.string(), state: z.string() }),
   z.strictObject({ op: z.literal('independence'), state: z.string() }),
   z.strictObject({ op: z.literal('relations'), a: z.string(), b: z.string(), value: z.number().min(-100).max(100) }),
+  // spec 0.6.0 blk-13: the bloc system ("bloc": the bloc id from [IDS], or its name)
+  z.strictObject({ op: z.literal('bloc_create'), kind: BlocKindEnum, identity: IdentityEnum.optional(), leader: z.string(), members: z.array(z.string()).min(1).max(12), name: z.string().min(1).max(60) }),
+  z.strictObject({ op: z.literal('bloc_dissolve'), bloc: z.string() }),
+  z.strictObject({ op: z.literal('bloc_join'), bloc: z.string(), state: z.string(), rung: RungEnum.optional() }),
+  z.strictObject({ op: z.literal('bloc_leave'), bloc: z.string(), state: z.string() }),
+  z.strictObject({ op: z.literal('bloc_rename'), bloc: z.string(), name: z.string().min(1).max(60) }),
+  z.strictObject({ op: z.literal('bloc_leader'), bloc: z.string(), state: z.string() }),
+  z.strictObject({ op: z.literal('bloc_rung'), bloc: z.string(), state: z.string(), rung: RungEnum }),
+  z.strictObject({ op: z.literal('bloc_cohesion'), bloc: z.string(), value: z.number().min(0).max(100) }),
+  z.strictObject({ op: z.literal('bloc_agenda'), bloc: z.string(), stance: StanceEnum, targets: z.array(z.string()).max(4).optional(), rivals: z.array(z.string()).max(3).optional(), why: z.string().min(1).max(240) }),
+  z.strictObject({ op: z.literal('release_dominion'), nation: z.string(), from: z.string(), rung: RungEnum, tribute: z.number().min(0).max(0.5).optional() }),
   z.strictObject({ op: z.literal('numbers'), state: z.string(), field: z.enum(NUMBER_FIELDS), value: z.number() }),
   z.strictObject({ op: z.literal('kill_character'), character: z.string() }),
   z.strictObject({ op: z.literal('character_trait'), character: z.string(), trait: z.string(), add: z.boolean() }),

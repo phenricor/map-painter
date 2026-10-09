@@ -9,6 +9,7 @@ import { transferProvince, createStateFromProvinces, annexState } from './territ
 import { dissolveMovement, setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
 import { addTreaty, endBond } from './diplomacy';
+import { applyBlocOp } from './bloc-editor';
 import { concludePeace } from './war';
 import { AREA_PT, addCohesion, cohesionOf } from './congress';
 import { instantiate, deliverEvent } from './events';
@@ -74,6 +75,16 @@ export const EDITOR_OP_PT: Record<string, string> = {
   initiatives: 'iniciativas',
   demand: 'exigência do governo',
   pledge: 'compromisso',
+  bloc_create: 'criar bloco',
+  bloc_dissolve: 'desfazer bloco',
+  bloc_join: 'entrar em bloco',
+  bloc_leave: 'sair de bloco',
+  bloc_rename: 'nome de bloco',
+  bloc_leader: 'líder de bloco',
+  bloc_rung: 'degrau no império',
+  bloc_cohesion: 'coesão de bloco',
+  bloc_agenda: 'agenda de bloco',
+  release_dominion: 'conceder domínio',
 };
 const NUMBER_FIELDS = ['treasury', 'debt', 'stability', 'legitimacy', 'prestige', 'infamy', 'armySize', 'armyQuality', 'navyShips', 'techIndustry', 'techMilitary', 'techNaval', 'techAdmin'];
 const isOneOf = (v: unknown, list: readonly string[]) => typeof v === 'string' && list.includes(v);
@@ -86,6 +97,7 @@ function live(ctx: Ctx, id: StateId): boolean {
 export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
   const s = ctx.s;
   let diff = '';
+  let post: (() => string | null) | undefined;
   switch (op.op) {
     case 'transfer_province': {
       const p = s.provinces[op.province];
@@ -562,11 +574,28 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       diff = `${st.name}: compromisso de ${partyById(ctx, op.by)?.short ?? groupById(ctx, op.by)?.name}`;
       break;
     }
+    // spec 0.6.0 blk-13: the bloc system
+    case 'bloc_create':
+    case 'bloc_dissolve':
+    case 'bloc_join':
+    case 'bloc_leave':
+    case 'bloc_rename':
+    case 'bloc_leader':
+    case 'bloc_rung':
+    case 'bloc_cohesion':
+    case 'bloc_agenda':
+    case 'release_dominion': {
+      const r = applyBlocOp(ctx, op);
+      if ('err' in r) return r.err;
+      diff = r.diff;
+      post = r.check;
+      break;
+    }
     default:
       return 'Operação desconhecida';
   }
   // the operation checks its own result: what it says it did must be true of the state (spec 0.5.0 bug-3)
-  const wrong = verifyOp(ctx, op);
+  const wrong = post ? post() : verifyOp(ctx, op);
   if (wrong) return `Não teve efeito: ${wrong}`;
   integrityCheck(ctx);
   ctx.chronicle('editor.intervention', [ctx.player], diff.charAt(0).toUpperCase() + diff.slice(1) + '.', { op }, 2);

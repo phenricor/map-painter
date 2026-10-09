@@ -765,6 +765,8 @@ export interface Movement {
 export type BlocKind = 'empire' | 'pact' | 'league';
 export type PactIdentity = 'military' | 'ideological' | 'religious';
 export type BlocStance = 'expand' | 'consolidate' | 'defend' | 'contain';
+/** a rung of the empire's ladder: the sphere, then the autonomy levels */
+export type BlocRung = 'sphere' | AutonomyLevel;
 export interface BlocAgenda {
   stance: BlocStance;
   /** whom to invite (pact, league) or take into the sphere (empire) */
@@ -1464,6 +1466,17 @@ export type EditorOp =
   | { op: 'treaty_leave'; id: string; state: StateId }
   | { op: 'independence'; state: StateId }
   | { op: 'relations'; a: StateId; b: StateId; value: number }
+  /** spec 0.6.0 blk-13: every move of the bloc system ("bloc" is the bloc id, the treaty id behind it, or its name) */
+  | { op: 'bloc_create'; kind: BlocKind; identity?: PactIdentity; leader: StateId; members: StateId[]; name: string }
+  | { op: 'bloc_dissolve'; bloc: string }
+  | { op: 'bloc_join'; bloc: string; state: StateId; rung?: BlocRung }
+  | { op: 'bloc_leave'; bloc: string; state: StateId }
+  | { op: 'bloc_rename'; bloc: string; name: string }
+  | { op: 'bloc_leader'; bloc: string; state: StateId }
+  | { op: 'bloc_rung'; bloc: string; state: StateId; rung: BlocRung }
+  | { op: 'bloc_cohesion'; bloc: string; value: number }
+  | { op: 'bloc_agenda'; bloc: string; stance: BlocStance; targets?: StateId[]; rivals?: StateId[]; why: string }
+  | { op: 'release_dominion'; nation: string; from: StateId; rung: BlocRung; tribute?: number }
   | { op: 'numbers'; state: StateId; field: EditorNumberField; value: number }
   | { op: 'kill_character'; character: CharacterId }
   | { op: 'character_trait'; character: CharacterId; trait: TraitId; add: boolean }

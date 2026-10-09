@@ -3,7 +3,7 @@
 // state. The empire's members are read from overlord/autonomy/sphereOf and the league's from its treaty, so the rules
 // that already run them stay where they are; a Bloc record adds the name, cohesion and the agenda. Only the pact keeps
 // its own list of members.
-import type { AutonomyLevel, Bloc, BlocAgenda, BlocKind, BlocStance, Government, PactIdentity, StateId } from '@mp/shared';
+import type { AutonomyLevel, Bloc, BlocAgenda, BlocKind, BlocRung, EditorOp, BlocStance, Government, PactIdentity, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { autonomyOf, sphereMembers } from './spheres';
@@ -13,7 +13,7 @@ import { llmEnabled } from '../director/director';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
-export type Rung = 'sphere' | AutonomyLevel;
+export type Rung = BlocRung;
 export const RUNG_PT: Record<Rung, string> = {
   sphere: 'esfera',
   dominion: 'domínio',
@@ -298,7 +298,7 @@ export function joinPact(ctx: Ctx, b: Bloc, x: StateId): string | null {
 }
 
 /** leaving (or being expelled from) a pact or a league */
-export function leaveBloc(ctx: Ctx, b: Bloc, x: StateId, how: 'leave' | 'expel' | 'regime' | 'cohesion'): string | null {
+export function leaveBloc(ctx: Ctx, b: Bloc, x: StateId, how: 'leave' | 'expel' | 'regime' | 'cohesion' | 'decree'): string | null {
   if (!blocMembers(ctx, b).includes(x)) return `${ctx.stateName(x)} não é membro de ${blocName(ctx, b)}.`;
   const bal = ctx.bal.blocs;
   if (b.treatyId) {
@@ -313,8 +313,9 @@ export function leaveBloc(ctx: Ctx, b: Bloc, x: StateId, how: 'leave' | 'expel' 
     ctx.addRelation(x, b.leader, -bal.leaveRelations);
     b.cohesion = clamp((b.cohesion ?? 50) - bal.expelCohesion, 0, 100);
   }
-  const words = { leave: 'deixa', expel: 'é expulso de', regime: 'muda de regime e deixa', cohesion: 'se afasta e deixa' }[how];
-  ctx.chronicle('treaty', [b.leader, x], `${ctx.stateName(x)} ${words} ${blocName(ctx, b)}.`, { bloc: b.id }, 2);
+  const words = { leave: 'deixa', expel: 'é expulso de', regime: 'muda de regime e deixa', cohesion: 'se afasta e deixa', decree: '' }[how];
+  // by decree the Intervention writes its own line
+  if (how !== 'decree') ctx.chronicle('treaty', [b.leader, x], `${ctx.stateName(x)} ${words} ${blocName(ctx, b)}.`, { bloc: b.id }, 2);
   return null;
 }
 

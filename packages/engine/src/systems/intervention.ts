@@ -8,6 +8,8 @@ import { LAW_IDS, sortedIds } from '@mp/shared';
 import { lawLevel } from './factions';
 import { Ctx } from '../ctx';
 import { applyEditorOp, EDITOR_OP_PT } from './editor';
+import { blocList, blocMembers, blocName, rungOf } from './blocs';
+import { peoplesIn } from './dominion';
 import { applyEffects } from '../rules/effects';
 import { compileEffects, DslError } from '../rules/compile';
 import { TREATY_PT, describeEffects } from '../rules/describe';
@@ -200,6 +202,20 @@ export function interventionMenu(s: GameState, text: string): string {
     return out;
   });
   if (bonds.length) lines.push(`Suserania: ${[...new Set(bonds)].join('; ')}.`);
+  // spec 0.6.0 blk-13: every bloc by name, with members and rungs; the peoples with a possible state in play
+  const blocs = blocList(ctx);
+  if (blocs.length)
+    lines.push(
+      `Blocos (id só para as operações; ao jogador, diga o nome): ${blocs
+        .map((b) => {
+          const members = blocMembers(ctx, b);
+          const shown = members.slice(0, 14).map((m) => (b.kind === 'empire' ? `${m} ${rungOf(ctx, m) ?? 'sphere'}` : m));
+          return `${b.id} = "${blocName(ctx, b)}" (${b.kind}${b.identity ? ` ${b.identity}` : ''}), líder ${b.leader}, membros ${shown.join(', ') || 'nenhum'}${members.length > 14 ? ` e mais ${members.length - 14}` : ''}${b.cohesion !== undefined ? `, coesão ${Math.round(b.cohesion)}` : ''}${b.agenda ? `, agenda ${b.agenda.stance}` : ''}`;
+        })
+        .join('; ')}.`,
+    );
+  const peoples = [...mentioned].filter((id) => ctx.exists(id)).slice(0, 8).flatMap((id) => peoplesIn(ctx, id).map((p) => `${p.nation} (${p.name}) em ${id}, ${p.provinces.length} províncias${p.movement ? `, movimento ${p.movement.strength}` : ''}`));
+  if (peoples.length) lines.push(`Povos com Estado possível (release_dominion): ${peoples.slice(0, 20).join('; ')}.`);
   const ment = [...mentioned].filter((id) => ctx.exists(id)).slice(0, 8);
   const rels: string[] = [];
   for (let i = 0; i < ment.length; i++) for (let j = i + 1; j < ment.length; j++) rels.push(`${ment[i]}–${ment[j]} ${Math.round(ctx.relation(ment[i], ment[j]))}`);
@@ -229,7 +245,17 @@ export function humanizeIds(s: GameState, text: string): string {
     if (/^[A-Z]{3}$/.test(tok) && s.states[tok]) return s.states[tok].name;
     return undefined;
   };
+  // bloc ids (emp:GBR, pc:tr_4, pc_1a…) become the bloc's name
+  const blocs = s.diplomacy.blocs ?? [];
+  let bctx: Ctx | undefined;
+  const blocWord = (id: string) => {
+    const b = blocs.find((x) => x.id === id);
+    if (!b) return undefined;
+    bctx ??= new Ctx(s);
+    return blocName(bctx, b);
+  };
   return text
+    .replace(/\b(?:emp|lg|pc):[A-Za-z0-9_]+|\bpc_[a-z0-9]+\b/g, (tok) => blocWord(tok) ?? tok)
     .replace(/\s*\(?\b([A-Za-z]{1,4}_[A-Za-z0-9_]+)\b\)?/g, (m, tok: string) => (treaties.has(tok) ? '' : m))
     .replace(/\b[A-Za-z][A-Za-z0-9_]*\b/g, (tok) => name(tok) ?? tok);
 }
