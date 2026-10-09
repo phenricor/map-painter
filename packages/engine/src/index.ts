@@ -12,6 +12,7 @@ export * from './rules/describe';
 export * from './systems/economy';
 export * from './systems/opportunities';
 export * from './systems/parliament';
+export * from './systems/factions';
 export * from './systems/politics';
 export * from './systems/diplomacy';
 export * from './systems/war';

@@ -65,6 +65,8 @@ export function worldIndex(ctx: Ctx): WorldIndex {
     colonies: new Set(sortedIds(s.exterior.colonies)),
     externalPowers: new Set(sortedIds(s.exterior.powers)),
     events: new Set(ctx.content.events.map((e) => e.id)),
+    groups: new Set(sortedIds(s.states).flatMap((id) => (s.states[id].politics?.groups ?? []).map((g) => g.id))),
+    parties: new Set(sortedIds(s.states).flatMap((id) => (s.states[id].politics?.parties ?? []).map((p) => p.id))),
   };
 }
 

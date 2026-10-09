@@ -7,6 +7,7 @@ import { annexState } from './territory';
 import { reformName } from '../rules/effects';
 import { GOVERNMENT_PT } from '../rules/describe';
 import { parliamentStability, reformVote, represented } from './parliament';
+import { groupPressure, lawMoved, peasantPressure } from './factions';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const LIBERAL_REFORMS: ReformId[] = ['suffrage', 'press_freedom', 'association', 'constitution', 'religious_tolerance', 'serfdom_abolition'];
@@ -59,6 +60,7 @@ export function politicsMonthly(ctx: Ctx): void {
     // unrest per province
     const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
     const rail = ctx.railNet(id);
+    const peasants = peasantPressure(ctx, id);
     for (const pid of ctx.provincesOf(id)) {
       const p = ctx.s.provinces[pid];
       let foreign = 0;
@@ -70,6 +72,7 @@ export function politicsMonthly(ctx: Ctx): void {
       if (p.controller !== p.owner) target += 15;
       if (st.reforms.serfdom_abolition === 0 && p.development < 7) target += 4;
       if (rail.has(pid)) target += ctx.bal.railways.unrest;
+      if (peasants && p.development < 9) target += peasants;
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
     // legitimacy
@@ -95,6 +98,7 @@ export function politicsMonthly(ctx: Ctx): void {
       guerra: atWar ? -5 : 0,
       divida: st.debt > st.income * 36 ? -6 : 0,
       parlamento: parliamentStability(ctx, id),
+      neutralidade: st.politics && (st.reforms.foreign_policy ?? 1) === 0 ? ctx.bal.factions.neutralStability : 0,
     };
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
     let delta = clamp((target - st.stability) * 0.06, -3, 3);
@@ -171,7 +175,7 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
   const st = ctx.s.states[id];
   const b = ctx.bal.politics;
   // a movement whose party sits in the cabinet is channelled into politics (docs/03 § 3.6)
-  const target = clamp(movementTarget(ctx, id, m) - (represented(st, m.kind, m.goal) ? ctx.bal.parliament.representation : 0), 0, 95);
+  const target = clamp(movementTarget(ctx, id, m) + groupPressure(ctx, id, m.kind) - (represented(st, m.kind, m.goal) ? ctx.bal.parliament.representation : 0), 0, 95);
   const inCrisis = ctx.s.worldFlags.crisis_active !== undefined;
   const crisis = inCrisis && (m.kind === 'socialist' || m.kind === 'liberal' || m.kind === 'nationalist') ? 0.5 : 0;
   m.strength = clamp(m.strength + (target - m.strength) * 0.025 + rng.range(-b.movementDrift, b.movementDrift) + crisis, 0, 100);
@@ -348,7 +352,20 @@ export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | 
   const chance = reformChance(ctx, id, reform, dir);
   const rng = ctx.rng(`reform/${id}/${reform}`);
   const passed = rng.chance(chance);
-  if (passed) {
+  if (passed) applyReformChange(ctx, id, reform, dir);
+  else if (ctx.isPlayer(id)) {
+    ctx.ticker(`A proposta de ${reformName(reform).toLowerCase()} foi rejeitada.`, undefined, 2, false);
+    st.stability = clamp(st.stability - 2, -100, 100);
+  }
+  return { passed, chance };
+}
+
+/** A reform moves one level (passed, decreed, granted): movements react, the regime may change, the chronicle records it. */
+export function applyReformChange(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1, how?: string): void {
+  const st = ctx.s.states[id];
+  const cur = st.reforms[reform] ?? 0;
+  if ((dir > 0 && cur >= 3) || (dir < 0 && cur <= 0)) return;
+  {
     st.reforms[reform] = cur + dir;
     const liberalDir = dir > 0;
     for (const mid of st.movements) {
@@ -368,12 +385,9 @@ export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | 
     const fits = ['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) === liberalDir;
     st.legitimacy = clamp(st.legitimacy + (fits ? 3 : -3), 0, 100);
     st.stability = clamp(st.stability + (fits ? 2 : -4), -100, 100);
-    ctx.chronicle('reform', [id], `${st.name}: ${reformName(reform)} ${dir > 0 ? 'aprovada' : 'revogada'} (nível ${st.reforms[reform]}).`, { reform, level: st.reforms[reform] }, ctx.isPlayer(id) ? 2 : 1);
-  } else if (ctx.isPlayer(id)) {
-    ctx.ticker(`A proposta de ${reformName(reform).toLowerCase()} foi rejeitada.`, undefined, 2, false);
-    st.stability = clamp(st.stability - 2, -100, 100);
+    ctx.chronicle('reform', [id], `${st.name}: ${reformName(reform)} ${dir > 0 ? 'aprovada' : 'revogada'} (nível ${st.reforms[reform]}${how ? `, ${how}` : ''}).`, { reform, level: st.reforms[reform] }, ctx.isPlayer(id) ? 2 : 1);
   }
-  return { passed, chance };
+  lawMoved(ctx, id, reform, cur, st.reforms[reform]);
 }
 
 export function reformChance(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1): number {

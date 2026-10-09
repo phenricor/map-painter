@@ -38,6 +38,7 @@ const singles = {
   generators: 'generators.json',
   regions: 'regions.json',
   techs: 'techs.json',
+  politics: 'politics.json',
 };
 for (const [k, f] of Object.entries(singles)) {
   if (existsSync(join(root, f))) {

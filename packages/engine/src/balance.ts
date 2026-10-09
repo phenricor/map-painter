@@ -33,7 +33,7 @@ export const DEFAULT_BALANCE = {
   /** parliaments, elections and cabinets (docs/03 § 3.6) */
   parliament: {
     /** seats ∝ votes^k (districts favour the largest parties) */
-    seatExponent: 1.6,
+    seatExponent: 1.3,
     /** months between elections */
     interval: { constitutional_monarchy: 60, parliamentary_monarchy: 48, republic: 48, confederation: 48 },
     /** an early election needs this many months since the last */
@@ -55,6 +55,42 @@ export const DEFAULT_BALANCE = {
     stability: { strong: 3, majority: 1, minority: -4 },
     /** a choice of government left unanswered resolves after this many months */
     formationExpiry: 4,
+  },
+  /** interest groups, parties and the agenda (docs/03 § 3.7) */
+  factions: {
+    /** groups move this fraction toward their economic share each January */
+    cloutRate: 0.25,
+    /** approval moves this fraction toward its target each month */
+    approvalRate: 0.05,
+    /** approval target: base, minus this × the weighted distance of the laws from the ideals (0..1) */
+    approvalBase: 35,
+    approvalLaws: 90,
+    /** immediate approval change per point of a law's score when it moves */
+    lawJolt: 10,
+    /** a law change worth this much or less to a governing party (or the court) is vetoed */
+    veto: -1.2,
+    /** the government demands a law change worth more than this */
+    demandMin: 0.35,
+    /** political capital: start, monthly base (+ legitimacy/100, +0.25 with stability > 25) */
+    startCapital: 40,
+    capitalBase: 0.8,
+    /** initiatives per year before bonuses (max 5) */
+    initiatives: 2,
+    cost: { law: 10, decree: 25, courtDecree: 10, cabinet: 15, dissolve: 15, ban: 20, unban: 5, repress: 15, deal: 5 },
+    /** a party under this vote share in two elections in a row dissolves */
+    partySurvival: 0.04,
+    /** a group type with this much clout and this approval or less, unrepresented, founds a party */
+    birthClout: 8,
+    birthApproval: -20,
+    /** conspiracies at court: approval below, clout at least, monthly chance */
+    conspiracyApproval: -50,
+    conspiracyClout: 20,
+    conspiracyChance: 0.01,
+    /** foreign policy: war exhaustion multiplier by level; conscription: manpower multiplier by level */
+    exhaustionByForeign: [1, 1, 0.85, 0.7],
+    manpowerByConscription: [0.7, 1, 1.2, 1.4],
+    /** stability from neutrality */
+    neutralStability: 3,
   },
   /** rail network (docs/03 § 2.7) */
   railways: {
@@ -214,7 +250,7 @@ export const DEFAULT_BALANCE = {
    * × education × government, × scale; cost by era (base techs first), military branch cheaper (it holds army and navy) */
   research: {
     /** the automatic choice takes a doctrine or ocean-steam tech this many years ahead of its turn */
-    milestoneLead: 5,
+    milestoneLead: 6,
     scale: 3,
     /** raw points are compressed (raw^compress): the leaders' lead stays real without leaving the rest a century behind */
     compress: 0.8,

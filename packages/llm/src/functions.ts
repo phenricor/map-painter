@@ -6,9 +6,10 @@ import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type CallTools, type Effort, type LlmBackend } from './client';
 import { WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
+import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
 import { buildAgendaFramePrompt } from './prompts/agenda';
 import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
 import { buildCompilePrompt, type CompileContext } from './prompts/compile';
@@ -31,6 +32,7 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'director.intervene': { effort: 'high', thinking: true, maxTokens: 14000 },
   audience: { effort: 'medium', thinking: false, maxTokens: 2000 },
   'audience.frame': { effort: 'low', thinking: false, maxTokens: 1500 },
+  'politics.audience': { effort: 'medium', thinking: false, maxTokens: 2000 },
   'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000 },
 };
 
@@ -135,6 +137,16 @@ export async function audienceReply(backend: LlmBackend, input: AudienceInput, m
   const world = input.context.world;
   const tools: CallTools | undefined = world ? { defs: WORLD_TOOLS, run: (name, args) => runWorldTool(world, name, args) } : undefined;
   return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta, 1, tools);
+}
+
+/** Internal audience (docs/03 § 3.7.6): a party or group leader answers; a deal, if any, uses the engine's menu ids. */
+export async function politicsAudience(backend: LlmBackend, input: { context: PoliticsAudienceContext; history: PoliticsTurn[]; message: string; mood?: string }, meta: Meta = {}): Promise<FnResult<PoliticsReply>> {
+  if (!input?.context?.who || typeof input.message !== 'string' || !input.message.trim()) throw new LlmCallError('schema', 'audiência interna sem contexto ou mensagem', 400);
+  const r = await runStructured(backend, 'politics.audience', buildPoliticsAudiencePrompt(input), PoliticsReplySchema, pickModel(input.context.model), meta);
+  // a deal outside the menu is dropped, never "fixed" (the engine re-checks anyway)
+  const d = r.value.deal;
+  if (d && (!input.context.menu.asks.some((a) => a.id === d.ask) || d.offers.some((o) => !input.context.menu.offers.some((x) => x.id === o)))) r.value.deal = undefined;
+  return r;
 }
 
 /** Open agenda: frames the player's words as a package of asks. A quick classification (routine model). */

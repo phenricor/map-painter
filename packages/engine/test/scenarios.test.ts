@@ -536,7 +536,8 @@ describe('battle noise', () => {
         }
       if (m % 50 === 0) await yieldToRunner();
     }
-    expect(resolutions).toBeGreaterThan(300);
+    // enough samples (fewer AI wars since a government may veto aggression: docs/03 § 3.7.4)
+    expect(resolutions).toBeGreaterThan(200);
   });
 });
 

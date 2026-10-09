@@ -8,6 +8,7 @@ import type { Ctx } from '../ctx';
 import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
 import { declareWar, interestedPowers } from '../systems/war';
 import { proposeReform, repressMovement } from '../systems/politics';
+import { lawVeto, vetoMode, warVeto } from '../systems/factions';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
 import { wageFactor } from '../systems/economy';
@@ -111,7 +112,7 @@ function military(ctx: Ctx, id: StateId): void {
   const wage = wageFactor(ctx, id);
   const perK = (ctx.bal.economy.armyCostPerK + ctx.bal.economy.armyCostPerQuality * st.army.quality) * wage;
   const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
-  const manpower = ctx.population(id) * 0.012 * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap'));
+  const manpower = ctx.population(id) * 0.012 * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1);
   const target = Math.min(manpower, (income * share) / Math.max(0.005, perK));
   const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
   if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
@@ -166,11 +167,12 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
   const reformWill = strat.reform * 0.5 + libPressure / 150 + (['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) ? 0.2 : 0) - (st.rulingIdeology === 'reactionary' ? 0.25 : 0);
   if (rng.chance(clamp(reformWill, 0.02, 0.8))) {
     const order: ReformId[] = libPressure > 40 ? ['constitution', 'press_freedom', 'suffrage', 'association'] : ['public_education', 'serfdom_abolition', 'religious_tolerance', 'press_freedom', 'labor_laws', 'constitution'];
-    const r = order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => (st.reforms[x] ?? 0) < 2);
-    if (r) proposeReform(ctx, id, r, 1);
+    const r = order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && (st.reforms[x] ?? 0) < 2);
+    // in a parliamentary regime the government's veto binds the AI too (docs/03 § 3.7.4)
+    if (r && !(vetoMode(st.government) === 'hard' && lawVeto(ctx, id, r, 1))) proposeReform(ctx, id, r, 1);
   } else if (st.rulingIdeology === 'reactionary' && rng.chance(0.15)) {
     const r = (['press_freedom', 'association', 'suffrage'] as ReformId[]).find((x) => (st.reforms[x] ?? 0) > 0);
-    if (r) proposeReform(ctx, id, r, -1);
+    if (r && !(vetoMode(st.government) === 'hard' && lawVeto(ctx, id, r, -1))) proposeReform(ctx, id, r, -1);
   }
   // repression by authoritarian regimes
   if (worst && worst.strength > 50 && worst.radicalism > 50 && ['absolute_monarchy', 'dictatorship', 'theocracy'].includes(st.government) && rng.chance(0.5)) repressMovement(ctx, worst.id);
@@ -181,6 +183,9 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   const st = ctx.s.states[id];
   const strat = st.strategy;
   if (!strat) return false;
+  // internal politics (docs/03 § 3.7.4): neutrality forbids; a government that vetoes war halves the will
+  if (st.politics && (st.reforms.foreign_policy ?? 1) === 0) return false;
+  const halfWill = st.politics && warVeto(ctx, id) ? 0.5 : 1;
   if (ctx.warsOf(id).length > 0 || st.warExhaustion > 25 || st.stability < -30 || st.treasury < 0) return false;
   // a dependency does not wage its own wars, except a company inside its overlord's interests (docs/11 § 7.7)
   const company = !!st.overlord && autonomyOf(ctx, id) === 'company';
@@ -257,7 +262,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     const colonial = (T.tier === 'insurgent' && cb) || scramble ? 25 : 0;
     // the coalition estimate is the expensive part: skip targets that cannot reach the threshold even at the best
     // possible odds (opportunism ≤ expand × 40 × 1.5) — docs/11 § 4.4
-    const ceiling = (ambitionV + contain) * (0.5 + strat.expand) + strat.expand * 60 + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + 5;
+    const ceiling0 = (ambitionV + contain) * (0.5 + strat.expand) + strat.expand * 60 + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + 5;
+    const ceiling = ceiling0 > 0 ? ceiling0 * halfWill : ceiling0;
     if (ceiling < ctx.bal.diplomacy.actionThreshold * 2) continue;
     const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
     const weakness = clamp((ratio - 1) * 20, -40, 40);
@@ -265,7 +271,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (ctx.isPlayer(t) && ctx.s.ambitions.player.some((a) => a.antagonists.some((x) => x.state === id))) opportunism *= 0.5 + resistance;
     const need = 1.45 - 0.45 * strat.riskTolerance;
     if (ratio < need) continue;
-    const score = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + rng.range(-5, 5);
+    const score0 = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + rng.range(-5, 5);
+    const score = score0 > 0 ? score0 * halfWill : score0;
     if (score < ctx.bal.diplomacy.actionThreshold * 2) continue;
     const goal: WarGoal =
       wanted || cores || scramble ? { kind: 'conquer', by: id, target: t } : st.tier === 'great_power' && T.tier === 'minor' && ratio > 3 ? { kind: 'vassalize', by: id, target: t } : { kind: 'humiliate', by: id, target: t };

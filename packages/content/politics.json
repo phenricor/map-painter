@@ -1,0 +1,91 @@
+{
+ "parties": {
+  "BRA": [
+   { "id": "conservative", "name": "Partido Conservador", "short": "Saquaremas", "ideology": "conservative", "color": "#3d5a8a", "base": { "landed": 0.75, "clergy": 0.7, "capital": 0.6, "military": 0.6 } },
+   { "id": "liberal", "name": "Partido Liberal", "short": "Luzias", "ideology": "liberal", "color": "#a8322d", "base": { "intelligentsia": 0.7, "landed": 0.5, "industry": 0.5, "peasantry": 0.4, "capital": 0.3 } }
+  ],
+  "GBR": [
+   { "id": "conservative", "name": "Partido Conservador", "short": "Tories", "ideology": "conservative", "color": "#2e4d8c", "base": { "landed": 0.85, "clergy": 0.8, "military": 0.6, "capital": 0.3 } },
+   { "id": "liberal", "name": "Whigs", "short": "Whigs", "ideology": "liberal", "color": "#c8902c", "base": { "capital": 0.7, "industry": 0.6, "intelligentsia": 0.6, "landed": 0.25 } },
+   { "id": "radical", "name": "Radicais e cartistas", "short": "Radicais", "ideology": "radical", "color": "#a33a3a", "base": { "workers": 0.6, "intelligentsia": 0.4, "peasantry": 0.3 } },
+   { "id": "nationalist", "name": "Associação pela Revogação (Irlanda)", "short": "Repeal", "ideology": "nationalist", "color": "#3f7a4a", "base": { "peasantry": 0.45, "clergy": 0.2 } }
+  ],
+  "FRA": [
+   { "id": "conservative", "name": "Partido da Resistência", "short": "Doutrinários", "ideology": "conservative", "color": "#3a5e9a", "base": { "capital": 0.8, "landed": 0.5, "industry": 0.5, "military": 0.4 } },
+   { "id": "liberal", "name": "Partido do Movimento", "short": "Movimento", "ideology": "liberal", "color": "#cf8e2e", "base": { "intelligentsia": 0.7, "capital": 0.3, "industry": 0.4 } },
+   { "id": "reactionary", "name": "Legitimistas", "short": "Legitimistas", "ideology": "reactionary", "color": "#f0f0f0", "base": { "landed": 0.5, "clergy": 0.7 } },
+   { "id": "radical", "name": "Republicanos", "short": "Republicanos", "ideology": "radical", "color": "#b03030", "base": { "workers": 0.6, "intelligentsia": 0.5, "peasantry": 0.3 } }
+  ],
+  "BEL": [
+   { "id": "clerical", "name": "Partido Católico", "short": "Católicos", "ideology": "clerical", "color": "#d4a12a", "base": { "clergy": 0.9, "peasantry": 0.6, "landed": 0.6 } },
+   { "id": "liberal", "name": "Partido Liberal", "short": "Liberais", "ideology": "liberal", "color": "#3b6fb5", "base": { "capital": 0.7, "industry": 0.7, "intelligentsia": 0.7 } }
+  ],
+  "NLD": [
+   { "id": "conservative", "name": "Conservadores", "short": "Conservadores", "ideology": "conservative", "color": "#2f4f7f", "base": { "landed": 0.7, "capital": 0.5, "clergy": 0.5, "military": 0.5 } },
+   { "id": "liberal", "name": "Liberais de Thorbecke", "short": "Liberais", "ideology": "liberal", "color": "#e07b1f", "base": { "capital": 0.6, "intelligentsia": 0.7, "industry": 0.5 } }
+  ],
+  "ESP": [
+   { "id": "conservative", "name": "Partido Moderado", "short": "Moderados", "ideology": "conservative", "color": "#2f5aa0", "base": { "landed": 0.7, "clergy": 0.6, "military": 0.6, "capital": 0.4 } },
+   { "id": "liberal", "name": "Partido Progressista", "short": "Progressistas", "ideology": "liberal", "color": "#b8392f", "base": { "intelligentsia": 0.7, "capital": 0.5, "industry": 0.5, "workers": 0.3 } }
+  ],
+  "POR": [
+   { "id": "conservative", "name": "Cartistas", "short": "Cartistas", "ideology": "conservative", "color": "#2f5aa0", "base": { "landed": 0.7, "clergy": 0.6, "capital": 0.5, "military": 0.5 } },
+   { "id": "liberal", "name": "Setembristas", "short": "Setembristas", "ideology": "liberal", "color": "#b8392f", "base": { "intelligentsia": 0.7, "industry": 0.4, "workers": 0.4, "peasantry": 0.3 } }
+  ],
+  "USA": [
+   { "id": "conservative", "name": "Partido Democrata", "short": "Democratas", "ideology": "conservative", "color": "#2f5aa0", "base": { "landed": 0.8, "peasantry": 0.6, "workers": 0.4 } },
+   { "id": "liberal", "name": "Partido Whig", "short": "Whigs", "ideology": "liberal", "color": "#c8902c", "base": { "capital": 0.7, "industry": 0.8, "intelligentsia": 0.5, "clergy": 0.4 } }
+  ],
+  "MEX": [
+   { "id": "conservative", "name": "Conservadores", "short": "Conservadores", "ideology": "conservative", "color": "#2f5aa0", "base": { "landed": 0.7, "clergy": 0.9, "military": 0.6 } },
+   { "id": "liberal", "name": "Liberais (puros e moderados)", "short": "Liberais", "ideology": "liberal", "color": "#b8392f", "base": { "intelligentsia": 0.7, "capital": 0.4, "peasantry": 0.3 } }
+  ],
+  "CHL": [
+   { "id": "conservative", "name": "Pelucones", "short": "Pelucones", "ideology": "conservative", "color": "#2f5aa0", "base": { "landed": 0.8, "clergy": 0.7, "capital": 0.4 } },
+   { "id": "liberal", "name": "Pipiolos", "short": "Pipiolos", "ideology": "liberal", "color": "#b8392f", "base": { "intelligentsia": 0.7, "capital": 0.4, "industry": 0.4 } }
+  ],
+  "ARG": [
+   { "id": "conservative", "name": "Federales", "short": "Federales", "ideology": "conservative", "color": "#b8392f", "base": { "landed": 0.8, "military": 0.6, "peasantry": 0.5 } },
+   { "id": "liberal", "name": "Unitarios", "short": "Unitarios", "ideology": "liberal", "color": "#3b6fb5", "base": { "capital": 0.7, "intelligentsia": 0.7 } }
+  ],
+  "URU": [
+   { "id": "conservative", "name": "Partido Blanco", "short": "Blancos", "ideology": "conservative", "color": "#e8e8e8", "base": { "landed": 0.8, "peasantry": 0.5, "clergy": 0.5 } },
+   { "id": "liberal", "name": "Partido Colorado", "short": "Colorados", "ideology": "liberal", "color": "#c0392b", "base": { "capital": 0.7, "intelligentsia": 0.6, "workers": 0.3 } }
+  ],
+  "SWE": [
+   { "id": "conservative", "name": "Conservadores da Dieta", "short": "Conservadores", "ideology": "conservative", "color": "#2f5aa0", "base": { "landed": 0.8, "clergy": 0.8, "military": 0.6 } },
+   { "id": "liberal", "name": "Liberais", "short": "Liberais", "ideology": "liberal", "color": "#d6a525", "base": { "capital": 0.6, "intelligentsia": 0.7, "industry": 0.5, "peasantry": 0.4 } }
+  ],
+  "SWI": [
+   { "id": "conservative", "name": "Conservadores católicos", "short": "Conservadores", "ideology": "conservative", "color": "#d4a12a", "base": { "clergy": 0.8, "peasantry": 0.6, "landed": 0.5 } },
+   { "id": "radical", "name": "Radicais", "short": "Radicais", "ideology": "radical", "color": "#2f7a46", "base": { "intelligentsia": 0.7, "industry": 0.5, "capital": 0.4, "workers": 0.4 } }
+  ]
+ },
+ "groups": {
+  "BRA": { "landed": "Barões do café e do açúcar", "peasantry": "Lavradores pobres e libertos", "military": "Exército e Guarda Nacional", "capital": "Comerciantes do Rio e da Bahia", "intelligentsia": "Bacharéis e imprensa" },
+  "USA": { "landed": "Fazendeiros escravistas do Sul", "peasantry": "Pequenos agricultores do Oeste", "capital": "Banqueiros e armadores do Nordeste" },
+  "GBR": { "landed": "Aristocracia rural", "clergy": "Igreja Anglicana", "capital": "City de Londres", "industry": "Industriais de Manchester" },
+  "RUS": { "landed": "Nobreza dona de servos", "peasantry": "Servos e camponeses", "clergy": "Igreja Ortodoxa" },
+  "PRU": { "landed": "Junkers", "military": "Corpo de oficiais" },
+  "AUS": { "landed": "Alta nobreza", "military": "Exército imperial", "clergy": "Igreja Católica" },
+  "FRA": { "capital": "Alta burguesia (pays légal)", "clergy": "Igreja Católica" },
+  "OTT": { "clergy": "Ulemás", "military": "Oficiais do Nizam-ı Cedid", "landed": "Ayans e notáveis das províncias", "capital": "Mercadores e banqueiros de Gálata" },
+  "JAP": { "landed": "Daimiôs", "military": "Samurais", "clergy": "Templos budistas e xintoístas", "capital": "Mercadores de Osaka", "peasantry": "Camponeses" },
+  "CHN": { "landed": "Gentry dos letrados proprietários", "military": "Estandartes manchus", "clergy": "Mosteiros budistas e taoístas", "intelligentsia": "Letrados confucianos", "capital": "Comerciantes do Cohong" },
+  "ESP": { "military": "Generais (espadões)", "clergy": "Igreja Católica" },
+  "MEX": { "military": "Caudilhos e o Exército", "clergy": "Igreja Católica" }
+ },
+ "laws": {
+  "SWI": { "foreign_policy": 0 },
+  "BEL": { "foreign_policy": 0 },
+  "PRU": { "conscription": 3 },
+  "RUS": { "conscription": 2 },
+  "AUS": { "conscription": 2 },
+  "OTT": { "conscription": 2 },
+  "FRA": { "conscription": 1 },
+  "GBR": { "conscription": 0 },
+  "USA": { "conscription": 0, "foreign_policy": 1 },
+  "JAP": { "foreign_policy": 0 },
+  "CHN": { "foreign_policy": 0 }
+ }
+}

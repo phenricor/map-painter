@@ -757,7 +757,7 @@ function updateExhaustion(ctx: Ctx, w: War): void {
     const ownOcc = ctx.provincesOf(s).filter((p) => ctx.s.provinces[p].controller !== s).length / Math.max(1, ctx.provincesOf(s).length);
     const inc = ctx.bal.war.exhaustionPerMonth + ownOcc * 4 + (st.army.mobilized ? 0.3 : 0);
     w.exhaustion[s] = clamp((w.exhaustion[s] ?? 0) + inc, 0, 100);
-    st.warExhaustion = clamp(st.warExhaustion + inc * 0.8, 0, 100);
+    st.warExhaustion = clamp(st.warExhaustion + inc * 0.8 * (st.politics ? (ctx.bal.factions.exhaustionByForeign[st.reforms.foreign_policy ?? 1] ?? 1) : 1), 0, 100);
     if (st.army.mobilized) st.army.mobilizedMonths++;
   }
 }

@@ -9,6 +9,7 @@ import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
+import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
 import { TREATY_PT } from './rules/describe';
 import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
@@ -154,6 +155,23 @@ export class GameHost {
   }
   powers() {
     return V.powersView(this.state);
+  }
+  /** internal politics of a state (docs/03 § 3.7) */
+  politics(id?: StateId) {
+    const ctx = new Ctx(this.state);
+    const me = this.state.meta.playerState;
+    return V.politicsView(ctx, id ?? me, (id ?? me) === me);
+  }
+  /** what can be asked of and offered to a party or group leader, and whether a deal closes */
+  dealMenu(w: { party?: string; group?: string }) {
+    return dealMenu(new Ctx(this.state), this.state.meta.playerState, w);
+  }
+  dealCheck(a: { party?: string; group?: string; ask: string; offers: string[] }) {
+    return dealCheck(new Ctx(this.state), this.state.meta.playerState, a);
+  }
+  /** context for the internal audience (the LLM plays the leader; the engine owns the menu) */
+  politicsAudienceContext(w: { party?: string; group?: string }) {
+    return politicsAudienceContext(new Ctx(this.state), this.state.meta.playerState, w);
   }
   research() {
     return V.researchView(this.state);

@@ -1,0 +1,36 @@
+{
+ "request": {
+  "context": {
+   "date": "março de 1841",
+   "year": 1841,
+   "stateName": "Império do Brasil",
+   "government": "constitutional_monarchy",
+   "mode": "decree",
+   "who": { "id": "BRA.conservative", "kind": "party", "name": "Partido Conservador", "leader": "Bernardo de Vasconcelos", "trust": 50 },
+   "kind": "party",
+   "family": "conservative",
+   "seats": 72,
+   "base": ["Barões do café e do açúcar (aprovação 34)", "Clero católico (aprovação 26)"],
+   "inPower": true,
+   "governs": ["Saquaremas"],
+   "wants": ["tarifa → livre comércio"],
+   "hates": ["fim da servidão → restrições ao cativeiro"],
+   "promisesOwed": [],
+   "menu": {
+    "asks": [{ "id": "unveto:serfdom_abolition:1", "label": "Retirar o veto: Fim da servidão → restrições ao cativeiro", "points": 29 }, { "id": "calm", "label": "Acalmar a base (movimentos −10)", "points": 10 }],
+    "offers": [{ "id": "official", "label": "Candidatos oficiais na próxima eleição", "points": 14 }, { "id": "budget", "label": "Orçamento voltado à base, por 2 anos", "points": 12 }, { "id": "promise:tariff:-1", "label": "Prometer em 2 anos: Tarifa → livre comércio", "points": 14 }],
+    "factor": 0.85
+   }
+  },
+  "history": [],
+  "message": "Os ingleses apertam o cerco aos navios. Preciso que o partido aceite restringir o tráfico."
+ },
+ "response": {
+  "reply": "Vossa Majestade pede que eu vá aos barões do Vale e lhes diga que o braço do cafezal ficará mais caro. Posso fazê-lo, mas não de mãos vazias. Se a Coroa garantir aos nossos candidatos o apoio do governo nas próximas eleições e prometer, em dois anos, abrir os portos ao comércio livre, levarei a proposta ao partido e responderei pela disciplina da bancada.",
+  "mood": "cordial",
+  "deal": { "ask": "unveto:serfdom_abolition:1", "offers": ["official", "promise:tariff:-1"] }
+ },
+ "model": "fixture",
+ "recordedAt": "2026-10-09",
+ "note": "placeholder written by hand until recorded with pnpm llm:record (internal audience, docs/03 § 3.7.6)"
+}

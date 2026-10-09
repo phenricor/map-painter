@@ -2,6 +2,8 @@
 import type { Ctx } from '../ctx';
 import { bind, type Bindings } from './evaluate';
 import { reformName } from './effects';
+import type { LawId } from '@mp/shared';
+import { groupById, lawName, partyById } from '../systems/factions';
 
 const sign = (n: number) => (n > 0 ? `+${fmt(n)}` : `−${fmt(Math.abs(n))}`);
 function fmt(n: number): string {
@@ -116,6 +118,29 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `${ctx.stateName(String(a[1]))} renuncia a ${pn(0)}`;
     case 'province.transfer':
       return `${pn(0)} passa a ${ctx.stateName(String(a[1]))}`;
+    case 'state.law':
+      return `${lawName(String(a[0]) as LawId)} ${n(1) > 0 ? 'avança' : 'recua'} um nível`;
+    case 'group.transform': {
+      const spec = (a[1] ?? {}) as { name?: string; declining?: boolean };
+      const g = groupById(ctx, String(a[0]));
+      return spec.name ? `${g?.name ?? a[0]} viram ${spec.name}` : `${g?.name ?? a[0]} mudam de rumo${spec.declining ? ' e entram em declínio' : ''}`;
+    }
+    case 'group.split': {
+      const spec = (a[1] ?? {}) as { name?: string; share?: number };
+      return `Surgem ${spec.name ?? 'novos grupos'} (${Math.round((spec.share ?? 0.3) * 100)}% da influência de ${groupById(ctx, String(a[0]))?.name ?? a[0]})`;
+    }
+    case 'group.clout':
+      return `Influência de ${groupById(ctx, String(a[0]))?.name ?? a[0]} ${sign(n(1))}`;
+    case 'group.approval':
+      return `Aprovação de ${groupById(ctx, String(a[0]))?.name ?? a[0]} ${sign(n(1))}`;
+    case 'party.found':
+      return `Nasce o ${String((a[1] as { name?: string })?.name ?? 'novo partido')}`;
+    case 'party.rename':
+      return `${partyById(ctx, String(a[0]))?.name ?? a[0]} passa a se chamar ${String(a[1])}`;
+    case 'party.trust':
+      return `Confiança de ${partyById(ctx, String(a[0]))?.short ?? a[0]} na Coroa ${sign(n(1))}`;
+    case 'party.dissolve':
+      return `${partyById(ctx, String(a[0]))?.name ?? a[0]} se dissolve`;
     case 'movement.strength':
       return `${mv(0)} ${sign(n(1))}`;
     case 'movement.radicalism':

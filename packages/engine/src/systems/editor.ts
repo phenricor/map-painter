@@ -1,6 +1,8 @@
 // Editor — "Intervenção divina" (docs/06 § 2). Every op passes integrity validation; invalid ops are refused with a reason.
 import type { EditorOp, StateId } from '@mp/shared';
-import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REFORM_IDS, MOVEMENT_KINDS, MOVEMENT_GOALS, TRAITS } from '@mp/shared';
+import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REFORM_IDS, MOVEMENT_KINDS, MOVEMENT_GOALS, TRAITS, LAW_IDS, GROUP_TYPES } from '@mp/shared';
+import { dissolveParty, groupById, lawLevelName, lawMax, lawName, newParty, partyById, partyLabel, setBanned, setLaw, shiftClout, splitGroup, transformGroup } from './factions';
+import { cabinetName, formCabinet, holdElection } from './parliament';
 import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces, annexState } from './territory';
 import { setGovernment } from './politics';
@@ -230,6 +232,178 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       diff = `surgiu um movimento ${op.kind} em ${ctx.stateName(op.state)}`;
       break;
     }
+    // ---------------------------------------------------------------- internal politics (docs/03 § 3.7.8)
+    case 'law': {
+      const st = s.states[op.state];
+      if (!st || !live(ctx, op.state)) return 'Estado inexistente';
+      if (!isOneOf(op.law, LAW_IDS)) return 'Lei inexistente';
+      if (!Number.isFinite(op.level)) return 'Nível inválido';
+      const lvl = clamp(Math.round(op.level), 0, lawMax(op.law));
+      if (st.politics) setLaw(ctx, op.state, op.law, lvl, 'intervenção');
+      else if (op.law === 'tariff') st.tariffLevel = (['low', 'medium', 'high'] as const)[lvl];
+      else st.reforms[op.law] = lvl;
+      diff = `${st.name}: ${lawName(op.law).toLowerCase()} em ${lawLevelName(op.law, lvl)}`;
+      break;
+    }
+    case 'group_set': {
+      const st = s.states[op.state];
+      const g = st?.politics?.groups.find((x) => x.id === op.group);
+      if (!st || !g) return 'Grupo inexistente';
+      if (op.name !== undefined || op.ideals !== undefined || op.declining !== undefined) transformGroup(ctx, g.id, { name: op.name, ideals: op.ideals, declining: op.declining });
+      if (op.clout !== undefined) {
+        if (!Number.isFinite(op.clout)) return 'Influência inválida';
+        shiftClout(ctx, g.id, clamp(op.clout, 0, 100) - g.clout);
+      }
+      if (op.approval !== undefined) {
+        if (!Number.isFinite(op.approval)) return 'Aprovação inválida';
+        g.approval = clamp(op.approval, -100, 100);
+      }
+      if (op.banned !== undefined) setBanned(ctx, op.state, { group: g.id }, op.banned, true);
+      if (op.leaderName) g.leader = generateCharacter(ctx, { state: op.state, role: 'none', name: op.leaderName.slice(0, 60), culture: st.primaryCulture, religion: st.stateReligion, ideology: st.rulingIdeology, minAge: 35, maxAge: 65 }).id;
+      diff = `${st.name}: ${g.name} (influência ${Math.round(g.clout)}, aprovação ${Math.round(g.approval)}${g.banned ? ', banidos' : ''})`;
+      break;
+    }
+    case 'group_create': {
+      const st = s.states[op.state];
+      if (!st?.politics) return 'Estado sem vida política';
+      if (!isOneOf(op.type, GROUP_TYPES)) return 'Tipo de grupo inexistente';
+      if (typeof op.name !== 'string' || !op.name.trim()) return 'Grupo sem nome';
+      const base = st.politics.groups.find((x) => x.type === op.type);
+      let gid: string | null;
+      if (base) gid = splitGroup(ctx, base.id, { name: op.name, share: 0.5, ideals: op.ideals, approval: op.approval });
+      else {
+        gid = `${op.state}.${op.type}`;
+        st.politics.groups.push({ id: gid, type: op.type, name: op.name.slice(0, 60), clout: 0, approval: op.approval ?? 0, ideals: op.ideals, since: ctx.turn });
+      }
+      if (!gid) return 'Não foi possível criar o grupo';
+      if (base) base.declining = undefined;
+      if (Number.isFinite(op.clout)) shiftClout(ctx, gid, clamp(op.clout, 0, 100) - (st.politics.groups.find((x) => x.id === gid)?.clout ?? 0));
+      if (op.leaderName) st.politics.groups.find((x) => x.id === gid)!.leader = generateCharacter(ctx, { state: op.state, role: 'none', name: op.leaderName.slice(0, 60), culture: st.primaryCulture, religion: st.stateReligion, ideology: st.rulingIdeology, minAge: 35, maxAge: 65 }).id;
+      diff = `${st.name}: surgem ${op.name}`;
+      break;
+    }
+    case 'group_remove': {
+      const st = s.states[op.state];
+      const P = st?.politics;
+      const g = P?.groups.find((x) => x.id === op.group);
+      if (!st || !P || !g) return 'Grupo inexistente';
+      P.groups = P.groups.filter((x) => x.id !== g.id);
+      const tot = P.groups.reduce((t, x) => t + x.clout, 0) || 1;
+      for (const x of P.groups) x.clout = Math.round(((x.clout * 100) / tot) * 10) / 10;
+      diff = `${st.name}: ${g.name} deixam de existir como força política`;
+      break;
+    }
+    case 'party_set': {
+      const st = s.states[op.state];
+      const p = st?.politics?.parties.find((x) => x.id === op.party);
+      if (!st || !p) return 'Partido inexistente';
+      if (op.ideology !== undefined && !isOneOf(op.ideology, IDEOLOGIES)) return 'Ideologia inexistente';
+      if (op.base && Object.entries(op.base).some(([k, w]) => !isOneOf(k, GROUP_TYPES) || typeof w !== 'number' || w < 0 || w > 1)) return 'Base inválida';
+      if (op.name) p.name = op.name.slice(0, 60);
+      if (op.short) p.short = op.short.slice(0, 30);
+      else if (op.name) p.short = p.name.replace(/^Partido /, '');
+      if (op.ideology) p.ideology = op.ideology;
+      if (op.color && /^#[0-9a-fA-F]{6}$/.test(op.color)) p.color = op.color;
+      if (op.base) p.base = { ...op.base };
+      if (op.trust !== undefined && Number.isFinite(op.trust)) p.trust = clamp(op.trust, 0, 100);
+      if (op.banned !== undefined) setBanned(ctx, op.state, { party: p.id }, op.banned, true);
+      if (op.leaderName) p.leader = generateCharacter(ctx, { state: op.state, role: 'minister', name: op.leaderName.slice(0, 60), culture: st.primaryCulture, religion: st.stateReligion, ideology: p.ideology, minAge: 35, maxAge: 65 }).id;
+      if (st.parliament?.cabinet[0] === p.id) st.rulingIdeology = p.ideology;
+      diff = `${st.name}: ${p.name}${p.banned ? ' (banido)' : ''}`;
+      break;
+    }
+    case 'party_create': {
+      const st = s.states[op.state];
+      if (!st?.politics) return 'Estado sem vida política';
+      if (!isOneOf(op.ideology, IDEOLOGIES)) return 'Ideologia inexistente';
+      if (typeof op.name !== 'string' || !op.name.trim()) return 'Partido sem nome';
+      if (op.base && Object.entries(op.base).some(([k, w]) => !isOneOf(k, GROUP_TYPES) || typeof w !== 'number' || w < 0 || w > 1)) return 'Base inválida';
+      const p = newParty(ctx, op.state, { name: op.name.slice(0, 60), short: op.short, ideology: op.ideology, base: op.base, color: op.color && /^#[0-9a-fA-F]{6}$/.test(op.color) ? op.color : undefined });
+      if (op.leaderName) p.leader = generateCharacter(ctx, { state: op.state, role: 'minister', name: op.leaderName.slice(0, 60), culture: st.primaryCulture, religion: st.stateReligion, ideology: p.ideology, minAge: 35, maxAge: 65 }).id;
+      if (st.parliament) {
+        st.parliament.seats[p.id] = 0;
+        if (op.seats && op.seats > 0) setSeats(st.parliament.seats, { ...(st.parliament.seats as Record<string, number>), [p.id]: op.seats }, p.id);
+      }
+      diff = `${st.name}: nasce o ${p.name}`;
+      break;
+    }
+    case 'party_remove': {
+      const st = s.states[op.state];
+      if (!st?.politics?.parties.some((x) => x.id === op.party)) return 'Partido inexistente';
+      const name = partyById(ctx, op.party)!.name;
+      dissolveParty(ctx, op.state, op.party, 'intervenção');
+      diff = `${st.name}: ${name} deixa de existir`;
+      break;
+    }
+    case 'seats': {
+      const st = s.states[op.state];
+      const p = st?.parliament;
+      if (!st || !p) return 'Não há câmara';
+      for (const k of Object.keys(op.seats ?? {})) if (!st.politics?.parties.some((x) => x.id === k && !x.banned)) return `Partido ${k} inexistente ou banido`;
+      setSeats(p.seats, op.seats, undefined);
+      p.cabinet = p.cabinet.filter((x) => (p.seats[x] ?? 0) > 0);
+      diff = `${st.name}: a câmara fica ${Object.entries(p.seats).filter(([, n]) => n).map(([k, n]) => `${partyLabel(ctx, k)} ${n}`).join(', ')}`;
+      break;
+    }
+    case 'cabinet': {
+      const st = s.states[op.state];
+      const p = st?.parliament;
+      if (!st || !p) return 'Não há câmara';
+      if (!op.parties?.length || op.parties.some((x) => !st.politics?.parties.some((y) => y.id === x && !y.banned))) return 'Partido inexistente ou banido';
+      formCabinet(ctx, op.state, op.parties, 'por intervenção');
+      diff = `${st.name}: gabinete ${cabinetName(ctx, op.parties)}`;
+      break;
+    }
+    case 'election': {
+      const st = s.states[op.state];
+      if (!st?.parliament) return 'Não há câmara';
+      holdElection(ctx, op.state, 'eleições convocadas por intervenção', ctx.rng(`editor-election/${op.state}/${ctx.turn}`));
+      diff = `${st.name}: eleições`;
+      break;
+    }
+    case 'political_capital': {
+      const P = s.states[ctx.player]?.politics;
+      if (!P) return 'Sem vida política';
+      if (!Number.isFinite(op.value)) return 'Valor inválido';
+      P.capital = clamp(op.value, 0, 100);
+      diff = `capital político em ${Math.round(P.capital)}`;
+      break;
+    }
+    case 'initiatives': {
+      const P = s.states[ctx.player]?.politics;
+      if (!P) return 'Sem vida política';
+      if (!Number.isFinite(op.used)) return 'Valor inválido';
+      P.initiatives = { year: ctx.date.year, used: clamp(Math.round(op.used), 0, 5) };
+      diff = `iniciativas usadas no ano: ${P.initiatives.used}`;
+      break;
+    }
+    case 'demand': {
+      const st = s.states[op.state];
+      const P = st?.politics;
+      if (!st || !P) return 'Estado sem vida política';
+      if (!op.law) {
+        P.demand = undefined;
+        P.demandAfter = ctx.turn + 12;
+        diff = `${st.name}: o governo retira a exigência`;
+        break;
+      }
+      if (!isOneOf(op.law, LAW_IDS)) return 'Lei inexistente';
+      const by = op.by ?? st.parliament?.cabinet[0] ?? P.groups.slice().sort((x, y) => y.clout - x.clout)[0]?.id;
+      if (!by || (!partyById(ctx, by) && !groupById(ctx, by))) return 'Quem exige não existe';
+      P.demand = { by, law: op.law, dir: op.dir === -1 ? -1 : 1, until: ctx.turn + clamp(Math.round(op.months ?? 36), 1, 120) };
+      diff = `${st.name}: exigência de ${lawName(op.law).toLowerCase()}`;
+      break;
+    }
+    case 'pledge': {
+      const st = s.states[op.state];
+      const P = st?.politics;
+      if (!st || !P) return 'Estado sem vida política';
+      if (op.law !== 'war' && !isOneOf(op.law, LAW_IDS)) return 'Lei inexistente';
+      if (!partyById(ctx, op.by) && !groupById(ctx, op.by)) return 'Partido ou grupo inexistente';
+      P.pledges.push({ by: op.by, law: op.law, dir: op.dir === -1 ? -1 : 1, until: ctx.turn + clamp(Math.round(op.months ?? 24), 1, 120) });
+      diff = `${st.name}: compromisso de ${partyById(ctx, op.by)?.short ?? groupById(ctx, op.by)?.name}`;
+      break;
+    }
     default:
       return 'Operação desconhecida';
   }
@@ -238,6 +412,31 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
   // with the LLM on, the narrated retcon (director.retcon) is the Director's reaction; offline, the fallback reacts
   if (s.worldFlags.llm_available === undefined) s.director.pendingTriggers.unshift({ kind: 'editor', turn: ctx.turn, detail: diff });
   return null;
+}
+
+/** set seats to the given counts, scaled to 100 (largest remainder); `keep` keeps its count when scaling */
+function setSeats(target: Partial<Record<string, number>>, want: Record<string, number>, keep: string | undefined): void {
+  const keys = Object.keys(want).filter((k) => (want[k] ?? 0) > 0).sort();
+  for (const k of Object.keys(target)) delete target[k];
+  const tot = keys.reduce((t, k) => t + Math.max(0, want[k]), 0);
+  if (!tot) return;
+  const fixed = keep && want[keep] ? clamp(Math.round(want[keep]), 0, 100) : 0;
+  const rest = keys.filter((k) => k !== keep);
+  const rtot = rest.reduce((t, k) => t + want[k], 0) || 1;
+  const pool = 100 - fixed;
+  const parts = rest.map((k) => ({ k, v: (want[k] * pool) / rtot }));
+  let left = pool;
+  for (const x of parts) {
+    target[x.k] = Math.floor(x.v);
+    left -= Math.floor(x.v);
+  }
+  for (const x of parts.sort((a, b) => b.v - Math.floor(b.v) - (a.v - Math.floor(a.v)) || (a.k < b.k ? -1 : 1))) {
+    if (left <= 0) break;
+    target[x.k] = (target[x.k] ?? 0) + 1;
+    left--;
+  }
+  if (keep && fixed) target[keep] = fixed;
+  else if (left > 0 && parts[0]) target[parts[0].k] = (target[parts[0].k] ?? 0) + left;
 }
 
 /** Integrity invariants (docs/06 § 2): no province without owner; no live state without capital. */

@@ -267,6 +267,7 @@ import frontsJson from '../fronts.json';
 import generatorsJson from '../generators.json';
 import regionsJson from '../regions.json';
 import techsJson from '../techs.json';
+import politicsJson from '../politics.json';
 
 export const statesFiles: Record<string, unknown> = {
   "ACE.json": f0,
@@ -544,3 +545,4 @@ export const frontsData: unknown = frontsJson;
 export const generatorsData: unknown = generatorsJson;
 export const regionsData: unknown = regionsJson;
 export const techsData: unknown = techsJson;
+export const politicsData: unknown = politicsJson;

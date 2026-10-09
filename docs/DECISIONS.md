@@ -698,3 +698,61 @@ Pedido do playtest: o concerto não pode virar "guerra louca". As potências pre
 - **Potências:** ranking por poder, filtrável por continente, com grandes potências, secundárias (até a 30ª) e os demais Estados, além da subida ou queda desde o ano passado. O primeiro do ranking pode ser uma potência secundária: em 1840, o Império Qing tem o maior poder bruto (população), mas prestígio 40, abaixo dos 50 exigidos.
 - **Concerto:** cartões das quatro áreas, com a sua primeiro e marcador do mínimo, questões em aberto com "Convocar congresso" ou o motivo do bloqueio, congressos abertos e garantias.
 - **Zoom:** até 48× no mapa mundial, equivalente aos 12× do antigo mapa só da Europa. Nomes de província aparecem a partir de 12×.
+
+## 2026-10-09 — Política interna II: grupos de interesse, partidos com vida, agenda e acordos
+
+**Contexto:** a política interna ainda era só uma câmara de ideologias. O jogador pediu algo mais rico que o Victoria 3 e o EU4:
+- partidos com interesses que bloqueiam ações;
+- elites também nos regimes autoritários;
+- banimentos;
+- conversas com líderes;
+- partidos que nascem e morrem;
+- sufrágio que decide quem vota.
+
+Tudo isso veio de um protótipo jogável ("Paço Imperial") e das escolhas dele. Regras em `03-engine-systems.md` § 3.7.
+
+**Escolhas do jogador:**
+- **Papel:** o jogador é **o Estado**, não uma pessoa. O regime define quem ele "veste" e quanto manda. Ele pode ter um partido preferido sem ser esse partido.
+- **Veto conforme o regime:**
+  - parlamentar e república: o veto bloqueia;
+  - monarquia constitucional: decreto caro;
+  - regimes sem câmara: decreto barato, mas as elites conspiram.
+- **Capital político:** uma moeda nova.
+- **Grupos:** oito tipos fixos no motor, com identidade local (nome, líder, ideais) que muda com o tempo. Os gatilhos dessas mudanças são do **Diretor**.
+- **Iniciativas:** 2 a 3 por ano, no máximo 5.
+- **Intervenção:** poder total sobre a mecânica.
+
+**Implementação:**
+- **Motor:**
+  - `systems/factions.ts` cuida de grupos, influência, aprovação, pressão sobre movimentos, governo, vetos, capital, iniciativas, votação determinística, decreto, acordos, banimento, repressão, nascimento e morte de partidos, conspirações e sinais para o Diretor;
+  - `parliament.ts` passa a ter partidos como entidades (ids `<ESTADO>.<slug>`);
+  - leis novas: `foreign_policy`, `conscription` e a tarifa como lei;
+  - a IA respeita a neutralidade e os vetos duros; o veto de guerra corta pela metade a vontade de declarar guerra.
+- **Conteúdo:** `politics.json` com partidos históricos (Saquaremas e Luzias, Tories e Whigs, Doutrinários e Movimento, Católicos e Liberais…), nomes de grupos e leis iniciais.
+- **Diretor:**
+  - efeitos novos: `state.law`, `group.transform`, `group.split`, `group.clout`, `group.approval`, `party.found`, `party.rename`, `party.trust`, `party.dissolve`;
+  - o briefing traz grupos, partidos, quem governa, a exigência e as "pressões de transformação" (influência que mudou em 10 anos, religião trocada, fim da servidão, guerra longa, grupo banido). O Diretor decide o que elas viram.
+- **Intervenção:** 14 operações novas no decreto (lei, grupos, partidos, cadeiras, gabinete, eleição, capital, iniciativas, exigência, compromisso). O cardápio de ids lista grupos, partidos e leis dos Estados citados.
+- **Audiência interna:** `politics.audience` (LLM) interpreta o líder e sugere acordos só com ids do cardápio; o motor decide se o acordo fecha (`dealCheck`). Sem servidor de IA, a mesa de acordo funciona sozinha.
+- **Interface:** a aba "Política interna" tem:
+  - persona, capital e iniciativas;
+  - agenda (exigência, vetos, promessas, compromissos);
+  - grupos;
+  - câmara em hemiciclo;
+  - leis com previsão de votos, veto e decreto;
+  - e o modal da audiência.
+- **Calibragem:**
+  - cadeiras ∝ votos^1,3 (antes 1,6), porque os grupos já concentram o voto;
+  - uma lei por ano, e as iniciativas são o limite geral;
+  - na corte, camponeses e operários não entram no círculo do poder.
+- **Saves:** v4 → v5. Cria a política de todos os Estados e troca a chave das cadeiras de ideologia para partido.
+- **Nomes:** pools de nomes para brasileiros, hispano-americanos, americanos, japoneses e chineses. Antes, os líderes gerados fora da Europa saíam do pool genérico.
+- **Influência:** o clero passa a contar os fiéis da religião de Estado, e a elite rural cai menos onde há indústria. Antes, a Bélgica de 1840 saía com Liberais 90 × Católicos 10; agora sai com 74 × 26.
+- **Autorun (8 partidas, até 1914):**
+  - 26,8 guerras por partida, 40 revoluções, 10,8 congressos;
+  - 6,8 partidos fundados e 0,1 dissolvido por partida (em ~70 câmaras); nenhum golpe;
+  - 37,3 ms por turno; o `bench:world` num processo só ficou em 27–30 ms, como antes.
+  - A antecipação das tecnologias de doutrina e vapor passou de 5 para 6 anos: com menos reformas de educação (vetadas), a doutrina moderna tinha escorregado para 1891,2.
+  - O A4 continua oscilando no limiar de 25%.
+- **Em aberto:** golpes e mortes de partidos são raros na IA. A calibragem fica para depois das partidas reais.
+

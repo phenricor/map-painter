@@ -8,11 +8,12 @@ import { Rng } from '../rng';
 import { Ctx } from '../ctx';
 import { computeEconomy } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
+import { ensureLeaders, initAllPolitics } from '../systems/factions';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
 import { worldSummary } from '../director/briefing';
 
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 export const DEFAULT_SETTINGS: Settings = {
   resistance: 50,
@@ -370,7 +371,9 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // treasury and debt in months of income (docs/07 § 5)
   // technologies known in 1840, from the content's levels per area (docs/11 § 8.2)
   for (const id of sortedIds(states)) ensureResearch(ctx, id);
+  initAllPolitics(ctx);
   initParliaments(ctx);
+  ensureLeaders(ctx, ctx.player);
   computeEconomy(ctx, true);
   for (const d of c.states) {
     const st = states[d.id];

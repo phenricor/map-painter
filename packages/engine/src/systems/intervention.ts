@@ -4,7 +4,8 @@
 // on a copy, the player unticks what they don't want and confirms each consequence; only then is it applied,
 // as one logged action (replayable without the LLM).
 import type { EditorOp, GameState, MemoryNoteInput, StateId } from '@mp/shared';
-import { sortedIds } from '@mp/shared';
+import { LAW_IDS, sortedIds } from '@mp/shared';
+import { lawLevel } from './factions';
 import { Ctx } from '../ctx';
 import { applyEditorOp } from './editor';
 import { applyEffects } from '../rules/effects';
@@ -193,6 +194,12 @@ export function interventionMenu(s: GameState, text: string): string {
   const cultures = new Set<string>();
   for (const pid of provs) cultures.add(s.provinces[pid].culture);
   lines.push(`Culturas: ${[...cultures].sort().join(', ')}. Religiões: ${ctx.content.religions.map((r) => r.id).join(', ')}.`);
+  // internal politics (docs/03 § 3.7.8): the groups and parties of the states in play
+  for (const id of [...mentioned].slice(0, 4)) {
+    const P = s.states[id]?.politics;
+    if (!P) continue;
+    lines.push(`Política de ${id}: grupos ${P.groups.map((g) => `${g.id} (${g.name}, influência ${Math.round(g.clout)}, aprovação ${Math.round(g.approval)}${g.banned ? ', banido' : ''})`).join('; ')}.${P.parties.length ? ` Partidos ${P.parties.map((p) => `${p.id} (${p.name}, ${p.ideology}, ${s.states[id].parliament?.seats[p.id] ?? 0} cadeiras${p.banned ? ', banido' : ''})`).join('; ')}.` : ''}${s.states[id].parliament ? ` Gabinete: ${s.states[id].parliament!.cabinet.join(' + ') || 'em formação'}.` : ''} Leis: ${LAW_IDS.map((l) => `${l} ${lawLevel(ctx, id, l)}`).join(', ')}.`);
+  }
   const events = ctx.content.events.filter((e) => e.target === '$ANY' || mentioned.has(e.target)).slice(0, 25);
   if (events.length) lines.push(`Eventos que podem ser forçados: ${events.map((e) => `${e.id} (${e.title})`).join('; ')}.`);
   return lines.join('\n');

@@ -67,6 +67,10 @@ export interface RunResult {
   /** congresses called to mediate a war, and wars they ended */
   mediations: number;
   congressPeace: number;
+  /** internal politics (docs/03 § 3.7) */
+  partiesFounded: number;
+  partiesDissolved: number;
+  coups: number;
   /** wars between sovereign states that started in Europe (the old continent's peace under the concert) */
   europeWars: number;
   /** W-A7: share of equatorial Africa held by powers from outside Africa, in 1870 and 1900 */
@@ -260,6 +264,9 @@ export function simulate(opts: RunOptions): RunResult {
     techDates,
     mediations: s.stats.mediations ?? 0,
     congressPeace: s.stats.congressPeace ?? 0,
+    partiesFounded: s.stats.partiesFounded ?? 0,
+    partiesDissolved: s.stats.partiesDissolved ?? 0,
+    coups: s.stats.coups ?? 0,
     europeWars,
     equatorialColonized: equatorial,
     techParity: parity,

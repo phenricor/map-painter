@@ -8,12 +8,13 @@ import { Icon } from './icons';
 import { WarCard } from './WarCard';
 import { Opportunities } from './Opportunities';
 import { Parliament } from './Parliament';
+import { PoliticsPanel } from './Politics';
 
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
   { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
   { id: 'research', label: 'Pesquisa', min: 3, playerOnly: true, icon: 'research' },
-  { id: 'government', label: 'Governo e reformas', min: 2, icon: 'government' },
+  { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
   { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
   { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
   { id: 'military', label: 'Militar', min: 2, icon: 'military' },
@@ -196,12 +197,15 @@ function Government({ s }: { s: StateV }) {
   const g = useGame();
   return (
     <>
-      <p className="small">
-        {s.government[0].toUpperCase() + s.government.slice(1)}, ideologia {s.ideology}.
-      </p>
-      {s.parliament && <Parliament p={s.parliament} isPlayer={s.isPlayer} />}
-      {s.parliament && <h4>Reformas</h4>}
-      <ul className="reforms">
+      {!s.politics && (
+        <p className="small">
+          {s.government[0].toUpperCase() + s.government.slice(1)}, ideologia {s.ideology}.
+        </p>
+      )}
+      {s.politics && <PoliticsPanel s={s} />}
+      {!s.politics && s.parliament && <Parliament p={s.parliament} isPlayer={s.isPlayer} />}
+      {!s.politics && s.parliament && <h4>Reformas</h4>}
+      {!s.politics && <ul className="reforms">
         {s.reforms.map((r) => (
           <li key={r.id}>
             <span className="r-name">{r.name}</span>
@@ -227,8 +231,8 @@ function Government({ s }: { s: StateV }) {
             )}
           </li>
         ))}
-      </ul>
-      {s.isPlayer && <p className="small quiet">Cada proposta mexe com facções: quem ganha agradece, quem perde se organiza.</p>}
+      </ul>}
+      {s.isPlayer && !s.politics && <p className="small quiet">Cada proposta mexe com facções: quem ganha agradece, quem perde se organiza.</p>}
     </>
   );
 }

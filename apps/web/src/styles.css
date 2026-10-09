@@ -4752,3 +4752,281 @@ input[type='radio'] {
 .peace-map-btn {
   margin: 4px 0 8px;
 }
+
+/* ---------------------------------------------------------------- internal politics (docs/03 § 3.7) */
+.politics {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.politics h4 {
+  margin: 8px 0 2px;
+}
+.pol-persona {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pol-persona p {
+  margin: 0;
+}
+.pol-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pol-chips .chip {
+  font-size: 12.5px;
+  padding: 3px 9px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pol-chips .chip.neg {
+  color: var(--war);
+  border-color: var(--war);
+}
+.pol-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.agenda-card {
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  padding: 7px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--paper-2);
+}
+.agenda-card .eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.agenda-card.demand {
+  border-color: var(--gilt);
+}
+.agenda-card.veto {
+  border-color: var(--war);
+}
+.agenda-card.promise {
+  border-style: dashed;
+}
+.agenda-card.pledge {
+  border-color: var(--good);
+}
+.pill {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--rule-2);
+  white-space: nowrap;
+}
+.pill.pos {
+  color: var(--good);
+  border-color: var(--good);
+}
+.pill.neg {
+  color: var(--war);
+  border-color: var(--war);
+}
+.pill.warn {
+  color: #a8641c;
+  border-color: #a8641c;
+}
+.tag.neg {
+  color: var(--war);
+  border-color: var(--war);
+}
+.tag.gilt {
+  color: var(--gilt);
+  border-color: var(--gilt);
+}
+.pol-groups,
+.pol-parties,
+.pol-laws {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pol-group {
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.pol-group.banned .pg-name b,
+.pol-party.banned .pp-name b {
+  text-decoration: line-through;
+  color: var(--ink-3);
+}
+.pg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 8px;
+}
+.pg-name {
+  min-width: 0;
+}
+.pg-name small,
+.pp-name small {
+  display: block;
+  color: var(--ink-3);
+  font-size: 11.5px;
+}
+.pg-meter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pg-meter .meter {
+  flex: 1;
+}
+.pg-line {
+  margin: 0;
+}
+.pg-why summary {
+  cursor: pointer;
+}
+.hemicycle {
+  width: 100%;
+  max-width: 240px;
+  display: block;
+  margin: 2px auto 0;
+}
+.hemicycle .seat {
+  stroke: var(--rule-2);
+  stroke-width: 0.5;
+}
+.hemi-n {
+  font: 600 18px var(--serif);
+  fill: var(--ink);
+}
+.pol-party {
+  display: grid;
+  grid-template-columns: 12px minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: start;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 6px;
+}
+.pol-party .sw {
+  width: 12px;
+  height: 12px;
+  border-radius: 2px;
+  margin-top: 4px;
+}
+.pp-seats {
+  font-weight: 600;
+  font-size: 16px;
+}
+.pp-acts {
+  grid-column: 2 / -1;
+}
+.pol-party.gov .pp-name b {
+  color: var(--gilt);
+}
+.pol-law {
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.law-steps {
+  display: flex;
+  gap: 3px;
+}
+.law-steps span {
+  flex: 1;
+  font-size: 11px;
+  line-height: 1.2;
+  text-align: center;
+  padding: 4px 2px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  color: var(--ink-3);
+}
+.law-steps span.on {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
+}
+.law-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.law-act {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.internal-audience .ia-chat {
+  max-height: 34vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 0;
+}
+.ia-msg {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  max-width: 88%;
+}
+.ia-msg.me {
+  align-self: flex-end;
+  background: var(--paper-2);
+}
+.ia-msg.them {
+  align-self: flex-start;
+  font: italic 16px/1.4 var(--serif);
+  border-left: 2px solid var(--gilt);
+  border-radius: 0;
+}
+.ia-input textarea {
+  flex: 1;
+  min-width: 0;
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--rule-2);
+  border-radius: 6px;
+  background: var(--paper);
+  color: var(--ink);
+}
+.ia-table {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 8px;
+}
+@media (max-width: 640px) {
+  .ia-table {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.ia-opts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.ia-foot {
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 8px;
+}

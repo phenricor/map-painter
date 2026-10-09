@@ -59,6 +59,11 @@ const POOLS: Record<string, { first: string[]; last: string[] }> = {
   swedish: { first: ['Carl', 'Gustaf', 'Louis', 'Erik', 'Johan', 'Oscar'], last: ['De Geer', 'Gripenstedt', 'Posse', 'Lagerheim', 'Boström', 'Mannerheim'] },
   danish: { first: ['Carl', 'Christian', 'Ditlev', 'Orla', 'Frederik', 'Anders'], last: ['Hall', 'Monrad', 'Lehmann', 'Bluhme', 'Moltke', 'Estrup'] },
   dutch: { first: ['Johan', 'Willem', 'Gijsbert', 'Jan', 'Pieter', 'Abraham'], last: ['Thorbecke', 'van Hall', 'Kappeyne', 'Heemskerk', 'Kuyper', 'van Zuylen'] },
+  brazilian: { first: ['Honório', 'Paulino', 'Eusébio', 'Teófilo', 'José', 'Bernardo', 'Joaquim', 'Antônio', 'Francisco', 'Zacarias'], last: ['Carneiro Leão', 'Soares de Sousa', 'de Queirós', 'Ottoni', 'Vasconcelos', 'Nabuco', 'Paranhos', 'Saraiva', 'Silveira Lobo', 'Cotegipe'] },
+  hispano_american: { first: ['José', 'Juan', 'Manuel', 'Bernardo', 'Domingo', 'Bartolomé', 'Benito', 'Francisco', 'Miguel', 'Ramón'], last: ['Rosas', 'Sarmiento', 'Mitre', 'Juárez', 'Portales', 'Montt', 'Santander', 'Mosquera', 'Lerdo', 'Castilla'] },
+  yankee: { first: ['John', 'Henry', 'Daniel', 'James', 'William', 'Abraham', 'Stephen', 'Thaddeus', 'Charles', 'Horace'], last: ['Clay', 'Webster', 'Calhoun', 'Douglas', 'Seward', 'Sumner', 'Greeley', 'Polk', 'Stevens', 'Chase'] },
+  japanese: { first: ['Toshimichi', 'Takamori', 'Hirobumi', 'Aritomo', 'Kaoru', 'Shigenobu', 'Tomomi', 'Naosuke', 'Masahiro', 'Yoshinobu'], last: ['Ōkubo', 'Saigō', 'Itō', 'Yamagata', 'Inoue', 'Ōkuma', 'Iwakura', 'Ii', 'Abe', 'Matsudaira'] },
+  han: { first: ['Guofan', 'Hongzhang', 'Zongtang', 'Zexu', 'Yixin', 'Kangxi', 'Wenxiang', 'Baozhen', 'Zhidong', 'Youwei'], last: ['Zeng', 'Li', 'Zuo', 'Lin', 'Gong', 'Wen', 'Shen', 'Zhang', 'Kang', 'Liang'] },
   default: {
     first: ['Alexandre', 'Constantino', 'Nicolau', 'Jorge', 'Teodoro', 'Leopoldo', 'Frederico', 'Luís', 'Carlos'],
     last: ['de Valmont', 'Ardeleanu', 'Kristensen', 'Arslan', 'Vasquez', 'Brandt', 'Novak', 'Lindqvist'],
@@ -66,6 +71,17 @@ const POOLS: Record<string, { first: string[]; last: string[] }> = {
 };
 
 const ALIAS: Record<string, string> = {
+  afro_brazilian: 'brazilian',
+  mexican: 'hispano_american',
+  central_american: 'hispano_american',
+  colombian: 'hispano_american',
+  venezuelan: 'hispano_american',
+  andean_creole: 'hispano_american',
+  chilean: 'hispano_american',
+  platine: 'hispano_american',
+  afro_american: 'yankee',
+  french_canadian: 'french',
+  manchu: 'han',
   dutch: 'dutch',
   flemish: 'dutch',
   walloon: 'french',

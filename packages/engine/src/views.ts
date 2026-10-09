@@ -5,8 +5,8 @@ import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, i
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
 import { availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
 import { decisionBlocked } from './systems/tech';
-import type { BudgetPriorities, DiploActionKind, GameState, InvestmentKind, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
-import { REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
+import type { BudgetPriorities, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
+import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources, SECONDARY_TOP } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
@@ -15,6 +15,7 @@ import { canFormNation, nationCores, nationDef, unionPartners } from './systems/
 import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
+import { GROUP_TYPE_PT, approvalTarget, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawLevel, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { evaluate } from './rules/evaluate';
@@ -369,6 +370,7 @@ export function stateView(s: GameState, id: StateId) {
     investments: isPlayer ? st.investments.map((i) => ({ ...i, provinceName: s.provinces[i.province]?.name })) : [],
     railNetwork: isPlayer ? railNetworkView(ctx, id) : undefined,
     parliament: st.parliament && visibility >= 2 ? parliamentView(ctx, id, isPlayer) : undefined,
+    politics: visibility >= 2 ? politicsView(ctx, id, isPlayer) : undefined,
     stability: Math.round(st.stability),
     legitimacy: Math.round(st.legitimacy),
     prestige: Math.round(st.prestige),
@@ -1208,23 +1210,40 @@ export function parliamentView(ctx: Ctx, id: StateId, isPlayer: boolean) {
   const s = ctx.s;
   const st = s.states[id];
   const p = st.parliament!;
+  const P = st.politics;
   const b = ctx.bal.parliament;
   const n = cabinetSeats(p);
   const months = Math.max(0, p.nextElection - s.meta.turn);
   const vs = isPlayer ? voteShares(ctx, id) : undefined;
   const dissolveWait = Math.max(0, b.dissolveAfterMonths - (s.meta.turn - p.lastElection));
   const dismissWait = Math.max(0, b.dismissCooldownMonths - (s.meta.turn - (p.lastDismissal ?? -999)));
+  const ids = (P?.parties ?? [])
+    .filter((x) => (p.seats[x.id] ?? 0) > 0 || (p.previous?.[x.id] ?? 0) > 0 || !x.banned)
+    .sort((a, c) => AXIS.indexOf(a.ideology) - AXIS.indexOf(c.ideology) || (a.id < c.id ? -1 : 1));
   return {
-    parties: AXIS.filter((x) => (p.seats[x] ?? 0) > 0 || (p.previous?.[x] ?? 0) > 0).map((x) => ({
-      id: x,
-      name: PARTY_PT[x],
-      seats: p.seats[x] ?? 0,
-      swing: p.previous ? (p.seats[x] ?? 0) - (p.previous[x] ?? 0) : undefined,
-      inCabinet: p.cabinet.includes(x),
-      forecast: vs ? Math.round(vs.shares[x] * 100) : undefined,
-      why: vs ? vs.why[x] : undefined,
+    parties: ids.map((x) => ({
+      id: x.id,
+      name: x.short,
+      fullName: x.name,
+      ideology: x.ideology,
+      family: PARTY_PT[x.ideology],
+      color: x.color,
+      seats: p.seats[x.id] ?? 0,
+      swing: p.previous ? (p.seats[x.id] ?? 0) - (p.previous[x.id] ?? 0) : undefined,
+      inCabinet: p.cabinet.includes(x.id),
+      forecast: vs ? Math.round((vs.shares[x.id] ?? 0) * 100) : undefined,
+      why: vs ? vs.why[x.id] : undefined,
+      trust: Math.round(x.trust),
+      banned: !!x.banned,
+      leader: x.leader ? s.characters[x.leader]?.name : undefined,
+      leaderId: x.leader,
+      preferred: P?.preferred === x.id,
+      base: Object.entries(x.base)
+        .filter(([, w]) => (w ?? 0) >= 0.4)
+        .sort((a, c) => (c[1] ?? 0) - (a[1] ?? 0))
+        .map(([t]) => P?.groups.find((g) => g.type === t)?.name ?? GROUP_TYPE_PT[t as GroupType]),
     })),
-    cabinet: cabinetName(p.cabinet),
+    cabinet: cabinetName(ctx, p.cabinet),
     cabinetIds: p.cabinet,
     cabinetSeats: n,
     majority: n > 50,
@@ -1232,12 +1251,117 @@ export function parliamentView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     nextElection: formatDatePt(addMonths(s.meta.date, months)),
     nextElectionIn: months,
     constitutional: st.government === 'constitutional_monarchy',
-    options: isPlayer ? coalitionOptions(p).map((o) => ({ ...o, name: cabinetName(o.parties), current: o.parties.join('+') === p.cabinet.join('+') })) : [],
+    options: isPlayer ? coalitionOptions(ctx, id).map((o) => ({ ...o, name: cabinetName(ctx, o.parties), current: o.parties.join('+') === p.cabinet.join('+') })) : [],
     dissolveWait: isPlayer ? dissolveWait : undefined,
     dismissWait: isPlayer ? dismissWait : undefined,
     backCost: isPlayer ? backCost(ctx, id) : undefined,
-    backed: p.backed ? PARTY_PT[p.backed] : undefined,
+    backed: p.backed ? partyLabel(ctx, p.backed) : undefined,
     auto: !!s.settings.autoPolitics,
+  };
+}
+
+const PERSONA_PT: Record<string, string> = {
+  hard: 'Você é o Estado, e governa pelo gabinete eleito: o que ele veta, não passa. Para mudar o rumo, ganhe eleições ou negocie.',
+  decree: 'Você é a Coroa, com o poder de nomear o gabinete e de decretar contra ele, a um preço alto.',
+  court: 'Você é o soberano. Decide sem câmara, mas o círculo do poder (as elites mais fortes) cobra; contrariá-lo demais arrisca conspirações.',
+};
+const PRESSES_PT: Partial<Record<GroupType, string>> = { intelligentsia: 'movimento liberal', workers: 'movimento socialista', clergy: 'movimento clerical', landed: 'reação', military: 'reação', peasantry: 'agitação no campo' };
+
+/** Internal politics (docs/03 § 3.7): groups, parties, who governs, the agenda, the laws and what the player can do. */
+export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
+  const s = ctx.s;
+  const st = s.states[id];
+  const P = st?.politics;
+  if (!P) return undefined;
+  const mode = vetoMode(st.government);
+  const gov = governors(ctx, id);
+  const fb = ctx.bal.factions;
+  const shares = st.parliament ? voteShares(ctx, id).shares : {};
+  const lit = ctx.avgLiteracy(id);
+  const groups = P.groups
+    .slice()
+    .sort((a, b) => b.clout - a.clout || (a.id < b.id ? -1 : 1))
+    .map((g) => {
+      const tgt = isPlayer ? approvalTarget(ctx, id, g) : undefined;
+      // which party this group leans to
+      let prefers: string | undefined;
+      let best = 0;
+      for (const party of P.parties.filter((x) => !x.banned)) if ((party.base[g.type] ?? 0) > best) {
+        best = party.base[g.type] ?? 0;
+        prefers = party.short;
+      }
+      const suffrage = Math.max(0, Math.min(3, st.reforms.suffrage ?? 0));
+      return {
+        id: g.id,
+        type: g.type,
+        typeName: GROUP_TYPE_PT[g.type],
+        name: g.name,
+        leader: g.leader ? s.characters[g.leader]?.name : undefined,
+        leaderId: g.leader,
+        clout: Math.round(g.clout),
+        approval: Math.round(g.approval),
+        target: tgt ? Math.round(tgt.value) : undefined,
+        parts: tgt?.parts,
+        banned: !!g.banned,
+        declining: !!g.declining,
+        repressed: !!g.repressedUntil && g.repressedUntil > s.meta.turn,
+        inPower: gov.kind === 'court' ? gov.groups.some((x) => x.id === g.id) : gov.parties.some((x) => (x.base[g.type] ?? 0) >= 0.4),
+        votes: st.parliament ? Math.round(electorateShare(suffrage, g.type, lit) * 100) : undefined,
+        prefers: st.parliament ? prefers : undefined,
+        presses: g.approval < -30 && g.clout >= 8 ? PRESSES_PT[g.type] : undefined,
+      };
+    });
+  const lawAction = (law: LawId, dir: 1 | -1) => {
+    const from = lawLevel(ctx, id, law);
+    const to = from + dir;
+    if (to < 0 || to > lawMax(law)) return undefined;
+    const veto = lawVeto(ctx, id, law, dir);
+    const vote = st.parliament ? lawVote(ctx, id, law, dir) : null;
+    return {
+      to: lawLevelName(law, to),
+      level: to,
+      veto: veto ? veto.name : undefined,
+      canDecree: !!veto && mode !== 'hard',
+      decreeCost: mode === 'decree' ? fb.cost.decree : fb.cost.courtDecree,
+      vote: vote ? { yes: vote.yes, no: vote.no, passes: vote.passes, parties: vote.parties.map((x) => ({ name: x.name, seats: x.seats, vote: x.vote, why: x.why })) } : undefined,
+    };
+  };
+  const laws = LAW_IDS.map((law) => ({
+    id: law,
+    name: lawName(law),
+    level: lawLevel(ctx, id, law),
+    max: lawMax(law),
+    levels: Array.from({ length: lawMax(law) + 1 }, (_, i) => lawLevelName(law, i)),
+    up: isPlayer ? lawAction(law, 1) : undefined,
+    down: isPlayer ? lawAction(law, -1) : undefined,
+  }));
+  const vetoes: { label: string; by: string }[] = [];
+  if (isPlayer)
+    for (const l of laws)
+      for (const a of [l.up, l.down]) if (a?.veto) vetoes.push({ label: `${l.name} → ${a.to}`, by: a.veto });
+  const wv = warVeto(ctx, id);
+  if (wv) vetoes.push({ label: 'Guerra de agressão', by: wv.name });
+  const whoName = (pid: string) => partyById(ctx, pid)?.short ?? groupById(ctx, pid)?.name ?? pid;
+  const date = (turn: number) => formatDatePt(addMonths(s.meta.date, Math.max(0, turn - s.meta.turn)));
+  return {
+    government: GOVERNMENT_PT[st.government],
+    mode,
+    persona: PERSONA_PT[mode],
+    embodied: mode === 'hard' && st.headOfGovernment ? s.characters[st.headOfGovernment]?.name : s.characters[st.ruler]?.name,
+    capital: isPlayer ? Math.floor(P.capital) : undefined,
+    initiatives: isPlayer ? { left: initiativesLeft(ctx, id), max: initiativesMax(ctx, id) } : undefined,
+    costs: isPlayer ? fb.cost : undefined,
+    governors: gov.kind === 'cabinet' ? { kind: 'cabinet' as const, names: gov.parties.map((x) => x.short) } : { kind: 'court' as const, names: gov.groups.map((x) => x.name) },
+    groups,
+    parliament: st.parliament ? parliamentView(ctx, id, isPlayer) : undefined,
+    demand: isPlayer && P.demand ? { by: whoName(P.demand.by), law: lawName(P.demand.law), to: lawLevelName(P.demand.law, lawLevel(ctx, id, P.demand.law) + P.demand.dir), until: date(P.demand.until), monthsLeft: Math.max(0, P.demand.until - s.meta.turn) } : undefined,
+    vetoes,
+    pledges: isPlayer ? P.pledges.map((x) => ({ by: whoName(x.by), what: x.law === 'war' ? 'aceitar uma guerra de agressão' : `${lawName(x.law)} → ${lawLevelName(x.law, lawLevel(ctx, id, x.law) + x.dir)}`, until: date(x.until) })) : [],
+    promises: isPlayer ? P.promises.map((x) => ({ to: whoName(x.to), what: `${lawName(x.law)} → ${lawLevelName(x.law, lawLevel(ctx, id, x.law) + x.dir)}`, until: date(x.until), monthsLeft: Math.max(0, x.until - s.meta.turn) })) : [],
+    preferred: P.preferred ? whoName(P.preferred) : undefined,
+    laws,
+    warBlocked: isPlayer ? (warBlocked(ctx, id) ?? undefined) : undefined,
+    voteShares: isPlayer ? Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, Math.round(v * 100)])) : undefined,
   };
 }
 

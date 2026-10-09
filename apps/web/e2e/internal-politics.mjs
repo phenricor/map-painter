@@ -1,0 +1,50 @@
+// Internal politics on a phone (docs/03 § 3.7): Brazil's groups, the chamber, the agenda with the Saquaremas' veto,
+// a decree, and the internal audience with the leader (fake LLM fixture) proposing a deal.
+// Usage: BASE_URL=… node e2e/internal-politics.mjs [outDir]
+import { chromium, devices } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+const out = process.argv[2] ?? 'test-results';
+const base = process.env.BASE_URL ?? 'http://localhost:8787/';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const errors = [];
+const r = {};
+const ctx = await browser.newContext({ ...devices['iPhone 13'] });
+const page = await ctx.newPage();
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(base + '?svg');
+await page.waitForSelector('.start-sheet', { timeout: 60000 });
+await page.selectOption('.state-pick select', 'BRA');
+await page.click('.start-actions .btn.primary');
+await page.waitForSelector('.country-strip', { timeout: 30000 });
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
+await page.click('.country-strip');
+await page.waitForSelector('.sheet', { timeout: 10000 });
+await page.click('[role="tab"][aria-label="Política interna"]');
+await page.waitForSelector('.politics', { timeout: 10000 });
+r.chips = await page.$$eval('.pol-chips .chip', (e) => e.map((x) => x.textContent.trim()));
+r.groups = await page.$$eval('.pol-group .pg-name b', (e) => e.map((x) => x.textContent));
+r.parties = await page.$$eval('.pol-party .pp-name b', (e) => e.map((x) => x.textContent));
+r.vetoes = await page.$$eval('.agenda-card.veto', (e) => e.map((x) => x.textContent));
+await page.screenshot({ path: `${out}/politics-1-top.png` });
+await page.$eval('.hemicycle', (e) => e.scrollIntoView());
+await page.screenshot({ path: `${out}/politics-2-chamber.png` });
+await page.$eval('.pol-laws', (e) => e.scrollIntoView());
+await page.screenshot({ path: `${out}/politics-3-laws.png` });
+// talk to the Saquaremas' leader
+await page.$eval('.pol-party', (e) => e.scrollIntoView());
+await page.click('.pol-party >> nth=0 >> button:has-text("Conversar")');
+await page.waitForSelector('.internal-audience', { timeout: 10000 });
+await page.fill('.ia-input textarea', 'Os ingleses apertam o cerco aos navios. Preciso que o partido aceite restringir o tráfico.');
+await page.click('.ia-input .btn.primary');
+await page.waitForSelector('.ia-msg.them', { timeout: 20000 });
+r.reply = (await page.textContent('.ia-msg.them')).slice(0, 100);
+await page.waitForTimeout(500);
+r.check = await page.textContent('.ia-foot').catch(() => null);
+await page.screenshot({ path: `${out}/politics-4-audience.png` });
+await page.click('.ia-foot .btn.primary');
+await page.waitForTimeout(800);
+r.after = (await page.$$eval('.ia-msg.them', (e) => e.map((x) => x.textContent))).pop();
+console.log(JSON.stringify({ r, errors }, null, 1));
+await browser.close();
+if (errors.length) process.exit(1);

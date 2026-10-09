@@ -2,7 +2,7 @@
 // Structural checks only: the engine re-validates semantics (ids, caps, budget, dedupe…) before applying.
 // zod/v4 (shipped inside zod 3.25) is used here because it has a native JSON Schema exporter.
 import * as z from 'zod/v4';
-import { THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, TECH_AREAS } from '@mp/shared';
+import { GROUP_TYPES, LAW_IDS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, TECH_AREAS } from '@mp/shared';
 
 const wordCount = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 const maxWords = (n: number) => (t: string) => wordCount(t) <= n;
@@ -212,6 +212,10 @@ export type Retcon = z.infer<typeof RetconSchema>;
 // ---------------------------------------------------------------- Conversational intervention (editor)
 const GovEnum = z.enum(GOVERNMENTS as [string, ...string[]]);
 const NUMBER_FIELDS = ['treasury', 'debt', 'stability', 'legitimacy', 'prestige', 'infamy', 'armySize', 'armyQuality', 'navyShips', 'techIndustry', 'techMilitary', 'techNaval', 'techAdmin'] as const;
+const LawEnum = z.enum(LAW_IDS as [string, ...string[]]);
+const GroupTypeEnum = z.enum(GROUP_TYPES as [string, ...string[]]);
+const Ideals = z.record(z.string(), z.number().int().min(0).max(3));
+const Base = z.record(z.string(), z.number().min(0).max(1));
 /** The editor's closed vocabulary (packages/shared EditorOp); the engine re-validates every id and value. */
 export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('transfer_province'), province: z.string(), to: z.string(), controller: z.string().optional() }),
@@ -234,6 +238,21 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('reform'), state: z.string(), reform: ReformEnum, level: z.number().int().min(0).max(3) }),
   z.strictObject({ op: z.literal('movement_strength'), movement: z.string(), strength: z.number().min(0).max(100) }),
   z.strictObject({ op: z.literal('movement_create'), state: z.string(), kind: z.enum(MOVEMENT_KINDS as [string, ...string[]]), goal: z.enum(MOVEMENT_GOALS as [string, ...string[]]), culture: z.string().optional(), strength: z.number().min(0).max(100) }),
+  // internal politics (docs/03 § 3.7.8)
+  z.strictObject({ op: z.literal('law'), state: z.string(), law: LawEnum, level: z.number().int().min(0).max(3) }),
+  z.strictObject({ op: z.literal('group_set'), state: z.string(), group: z.string(), name: z.string().max(60).optional(), clout: z.number().min(0).max(100).optional(), approval: z.number().min(-100).max(100).optional(), ideals: Ideals.optional(), banned: z.boolean().optional(), declining: z.boolean().optional(), leaderName: z.string().max(60).optional() }),
+  z.strictObject({ op: z.literal('group_create'), state: z.string(), type: GroupTypeEnum, name: z.string().min(1).max(60), clout: z.number().min(0).max(100), approval: z.number().min(-100).max(100).optional(), ideals: Ideals.optional(), leaderName: z.string().max(60).optional() }),
+  z.strictObject({ op: z.literal('group_remove'), state: z.string(), group: z.string() }),
+  z.strictObject({ op: z.literal('party_set'), state: z.string(), party: z.string(), name: z.string().max(60).optional(), short: z.string().max(30).optional(), ideology: z.enum(IDEOLOGIES as [string, ...string[]]).optional(), color: z.string().optional(), base: Base.optional(), trust: z.number().min(0).max(100).optional(), banned: z.boolean().optional(), leaderName: z.string().max(60).optional() }),
+  z.strictObject({ op: z.literal('party_create'), state: z.string(), name: z.string().min(1).max(60), short: z.string().max(30).optional(), ideology: z.enum(IDEOLOGIES as [string, ...string[]]), base: Base, color: z.string().optional(), leaderName: z.string().max(60).optional(), seats: z.number().int().min(0).max(100).optional() }),
+  z.strictObject({ op: z.literal('party_remove'), state: z.string(), party: z.string() }),
+  z.strictObject({ op: z.literal('seats'), state: z.string(), seats: z.record(z.string(), z.number().int().min(0).max(100)) }),
+  z.strictObject({ op: z.literal('cabinet'), state: z.string(), parties: z.array(z.string()).min(1).max(4) }),
+  z.strictObject({ op: z.literal('election'), state: z.string() }),
+  z.strictObject({ op: z.literal('political_capital'), value: z.number().min(0).max(100) }),
+  z.strictObject({ op: z.literal('initiatives'), used: z.number().int().min(0).max(5) }),
+  z.strictObject({ op: z.literal('demand'), state: z.string(), by: z.string().optional(), law: LawEnum.optional(), dir: z.union([z.literal(1), z.literal(-1)]).optional(), months: z.number().int().min(1).max(120).optional() }),
+  z.strictObject({ op: z.literal('pledge'), state: z.string(), by: z.string(), law: z.union([LawEnum, z.literal('war')]), dir: z.union([z.literal(1), z.literal(-1)]), months: z.number().int().min(1).max(120) }),
 ]);
 export const InterventionSchema = z.strictObject({
   reply: z.string().min(1).refine(maxWords(140), { message: 'resposta com mais de 140 palavras' }),
@@ -255,6 +274,15 @@ export const AgendaFrameSchema = z.strictObject({
 });
 export type AgendaFrame = z.infer<typeof AgendaFrameSchema>;
 
+/** Internal audience (docs/03 § 3.7.6): a leader's reply, maybe a deal from the engine's menu (ids only). */
+export const PoliticsReplySchema = z.strictObject({
+  reply: z.string().min(1).refine(maxWords(140), { message: 'resposta com mais de 140 palavras' }),
+  mood: z.enum(['warm', 'cordial', 'neutral', 'cold', 'irritated']),
+  deal: z.strictObject({ ask: z.string().min(1), offers: z.array(z.string()).max(4) }).optional(),
+  memory: MemoryList.optional(),
+});
+export type PoliticsReply = z.infer<typeof PoliticsReplySchema>;
+
 export const SCHEMAS = {
   'director.propose': DirectorProposalSchema,
   'director.compile': AmbitionDraftSchema,
@@ -263,6 +291,7 @@ export const SCHEMAS = {
   'director.intervene': InterventionSchema,
   audience: AudienceReplySchema,
   'audience.frame': AgendaFrameSchema,
+  'politics.audience': PoliticsReplySchema,
   'chronicle.chapter': ChapterSchema,
 } as const;
 export type LlmFn = keyof typeof SCHEMAS;

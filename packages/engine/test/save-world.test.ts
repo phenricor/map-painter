@@ -12,7 +12,7 @@ describe('save migration to the world map', () => {
     expect(file.state.meta.version).toBe(2);
     const before = file.state.states.GBR.treasury;
     const s = deserialize(file);
-    expect(s.meta.version).toBe(4);
+    expect(s.meta.version).toBe(5);
     expect(s.meta.date.year).toBe(1846);
     // Europe kept as it was; the rest of the world arrived
     expect(s.states.GBR.treasury).toBe(before);

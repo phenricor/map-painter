@@ -13,6 +13,7 @@ import {
   PRICES,
   PROMPT_VERSIONS,
   audienceReply,
+  politicsAudience,
   audienceFrame,
   chronicleChapter,
   directorAdvisor,
@@ -157,6 +158,22 @@ export function createApp(opts: AppOptions = {}) {
       const r = await audienceReply(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined }, meta(c, b));
       usageHeaders(c, r, t0);
       // an inclination only: the engine clamps it (clampAudienceReply) and decides acceptance
+      return c.json(r.value);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // internal audience (docs/03 § 3.7.6): a party or group leader answers; a deal uses the engine's menu ids only
+  app.post('/api/llm/politics', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    if (!b.context) return c.json({ error: 'bad_request', message: 'esperado { context, history, message } (GameHost.politicsAudienceContext)' }, 400);
+    try {
+      const t0 = Date.now();
+      const r = await politicsAudience(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined }, meta(c, b));
+      usageHeaders(c, r, t0);
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);

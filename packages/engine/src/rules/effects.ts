@@ -1,6 +1,7 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
 import { grantResearch } from '../systems/research';
-import type { CasusBelliType, Government, Ideology, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
+import type { CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
+import { dissolveParty, groupById, lawLevel, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
 import { addMonths, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { bind, type Bindings } from './evaluate';
@@ -202,6 +203,53 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       }
       return;
     }
+    case 'state.law':
+      if (st) setLaw(ctx, scope, a[0] as LawId, lawLevel(ctx, scope, a[0] as LawId) + Math.sign(num(1)), opts.label);
+      return;
+    case 'group.transform':
+      transformGroup(ctx, String(a[0]), (a[1] ?? {}) as Parameters<typeof transformGroup>[2]);
+      return;
+    case 'group.split': {
+      const spec = (a[1] ?? {}) as { name?: string; share?: number; ideals?: Partial<Record<LawId, number>> };
+      if (spec.name) splitGroup(ctx, String(a[0]), { name: spec.name, share: spec.share ?? 0.3, ideals: spec.ideals });
+      return;
+    }
+    case 'group.clout':
+      shiftClout(ctx, String(a[0]), num(1));
+      return;
+    case 'group.approval': {
+      const g = groupById(ctx, String(a[0]));
+      if (g) g.approval = clamp(g.approval + num(1), -100, 100);
+      return;
+    }
+    case 'party.found': {
+      const target = s.states[String(a[0])];
+      const spec = (a[1] ?? {}) as { name?: string; short?: string; ideology?: Ideology; base?: Partial<Record<GroupType, number>> };
+      if (!target?.politics || !spec.name || !spec.ideology) return;
+      const p = newParty(ctx, String(a[0]), { name: spec.name, short: spec.short, ideology: spec.ideology, base: spec.base });
+      if (target.parliament) target.parliament.seats[p.id] = target.parliament.seats[p.id] ?? 0;
+      ctx.s.stats.partiesFounded = (ctx.s.stats.partiesFounded ?? 0) + 1;
+      ctx.chronicle('news', [String(a[0])], `${target.name}: nasce o ${p.name}.`, { party: p.id }, 2);
+      return;
+    }
+    case 'party.rename': {
+      const p = partyById(ctx, String(a[0]));
+      if (p && typeof a[1] === 'string' && a[1].trim()) {
+        p.name = a[1].slice(0, 60);
+        p.short = p.name.replace(/^Partido /, '');
+      }
+      return;
+    }
+    case 'party.trust': {
+      const p = partyById(ctx, String(a[0]));
+      if (p) p.trust = clamp(p.trust + num(1), 0, 100);
+      return;
+    }
+    case 'party.dissolve': {
+      const pid = String(a[0]);
+      dissolveParty(ctx, pid.split('.')[0], pid, opts.label ?? 'fusão e colapso');
+      return;
+    }
     case 'movement.strength': {
       const m = s.movements[String(a[0])];
       if (m && !m.dead) m.strength = clamp(m.strength + num(1), 0, 100);
@@ -388,6 +436,8 @@ export function reformName(r: ReformId): string {
     religious_tolerance: 'Tolerância religiosa',
     public_education: 'Educação pública',
     labor_laws: 'Leis trabalhistas',
+    foreign_policy: 'Política externa',
+    conscription: 'Recrutamento',
     regional_autonomy: 'Autonomia regional',
     constitution: 'Constituição',
   }[r];

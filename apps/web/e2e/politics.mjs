@@ -1,4 +1,4 @@
-// Parliament (Governo tab), rail network (Economia tab, province panel, map mode) and the audience reach hint.
+// Parliament (Política interna tab), rail network (Economia tab, province panel, map mode) and the audience reach hint.
 // Desktop and phone. Server: MP_FAKE_LLM=1. Usage: BASE_URL=… node e2e/politics.mjs [outDir]
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -26,20 +26,20 @@ async function play(kind) {
   for (let k = 0; k < 6 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0', { timeout: 4000 }).catch(() => undefined);
 
   // ---- parliament
-  await page.click('.topbar .tb-state');
-  await page.click('.state .tabs button[aria-label^="Governo"]');
+  await page.click(kind === 'phone' ? '.country-strip' : '.topbar .tb-state');
+  await page.click('.state .tabs button[aria-label^="Política"]');
   await page.waitForSelector('.parliament', { timeout: 5000 }).catch(() => errors.push(`${kind}: no parliament for Belgium`));
   const parl = (await page.textContent('.parliament'))?.replace(/\s+/g, ' ') ?? '';
   console.log(kind, 'parliament:', parl.slice(0, 260));
   if (!/Gabinete/.test(parl) || !/Próxima eleição/.test(parl)) errors.push(`${kind}: parliament text incomplete`);
-  const tip = await page.getAttribute('.reforms li >> nth=0 >> .r-act button >> nth=1', 'aria-label');
-  void tip;
+  // the laws with their vote forecast (docs/03 § 3.7)
+  if (!(await page.$('.pol-law .law-act'))) errors.push(`${kind}: laws without actions`);
   await page.click('.forecast-votes summary');
   await page.screenshot({ path: `${out}/parliament-${kind}.png`, fullPage: false });
   if (await overflow('.parliament')) errors.push(`${kind}: parliament overflows`);
   // autopilot switch is wired to the settings
   await page.click('.parliament label.check input');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(1200);
   if (!(await page.isChecked('.parliament label.check input'))) errors.push(`${kind}: autopilot switch did not stick`);
 
   // ---- rail network

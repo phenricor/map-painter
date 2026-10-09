@@ -10,6 +10,7 @@ import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluate
 import { computeEconomy, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
+import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setBanned, warBlocked } from './systems/factions';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
@@ -24,7 +25,7 @@ import { recalcTiers, prestigeYearly } from './systems/rank';
 import { applyIntervention } from './systems/intervention';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
-import { applyAudience, promisesMonthly } from './systems/audience';
+import { applyAudience, promisesMonthly, remember } from './systems/audience';
 import { applyEditorOp } from './systems/editor';
 import { chronicleYearly } from './systems/chronicle';
 import { addMemoryNotes, forgetMemory } from './systems/memory';
@@ -74,6 +75,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   economyCycles(ctx);
   computeEconomy(ctx);
   opportunitiesMonthly(ctx);
+  factionsMonthly(ctx);
   politicsMonthly(ctx);
   parliamentMonthly(ctx);
   charactersMonthly(ctx);
@@ -138,9 +140,18 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'tax.set':
       st.taxLevel = a.level;
       return ok(a.type, 'Impostos ajustados.');
-    case 'tariff.set':
-      st.tariffLevel = a.level;
-      return ok(a.type, 'Tarifas ajustadas.');
+    case 'tariff.set': {
+      // the tariff is a law (docs/03 § 3.7.1): one step at a time, through the chamber or the court
+      const to = { low: 0, medium: 1, high: 2 }[a.level];
+      const cur = lawLevel(ctx, me, 'tariff');
+      if (to === cur) return ok(a.type, 'A tarifa já é essa.');
+      if (!st.politics) {
+        st.tariffLevel = a.level;
+        return ok(a.type, 'Tarifas ajustadas.');
+      }
+      const r = proposeLaw(ctx, me, 'tariff', to > cur ? 1 : -1);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'invest':
       return startInvestment(ctx, me, a.kind, a.province) ? ok(a.type, 'Investimento iniciado.') : fail(a.type, 'Investimento não permitido ou tesouro insuficiente.');
     case 'parliament.dissolve': {
@@ -164,6 +175,11 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'offer.decline':
       return declineOffer(ctx, me, a.id) ? ok(a.type, 'Proposta recusada.') : fail(a.type, 'Essa proposta não está mais de pé.');
     case 'reform.propose': {
+      if (st.politics) {
+        const r = proposeLaw(ctx, me, a.reform, a.direction);
+        return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+      }
+      if (a.reform === 'tariff') return fail(a.type, 'Use a tarifa na economia.');
       const r = proposeReform(ctx, me, a.reform, a.direction);
       if (r.wait) return fail(a.type, `Essa reforma já foi proposta este ano; de novo em ${r.wait} mês(es).`);
       if (!r.passed && r.chance === 0) return fail(a.type, 'Reforma já no limite.');
@@ -187,6 +203,8 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, replyToMessage(ctx, a.messageId, a.accept));
     }
     case 'war.declare': {
+      const blocked = warBlocked(ctx, me);
+      if (blocked) return fail(a.type, blocked);
       // attacking without a demand first, or outside our regions of interest, costs more infamy (docs/11 §§ 5.1, 5.3)
       const T = s.states[a.target];
       const outside = !!T && T.tier !== 'insurgent' && !hasInterestIn(ctx, me, a.target);
@@ -202,6 +220,8 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'play.start': {
       const T = s.states[a.target];
       if (!T) return fail(a.type, 'Alvo inválido.');
+      const blockedPlay = warBlocked(ctx, me);
+      if (blockedPlay) return fail(a.type, blockedPlay);
       if (s.diplomacy.plays?.some((p) => p.status === 'open' && p.by === me)) return fail(a.type, 'Já há uma exigência nossa em curso.');
       const play = startPlay(ctx, me, a.target, a.goal);
       if (!play) return fail(a.type, 'Não é possível fazer essa exigência agora.');
@@ -312,6 +332,30 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       amb.status = 'abandoned';
       ctx.chronicle('milestone', [me], `${st.name} abandona a ambição "${amb.title}".`, {}, 2);
       return ok(a.type, 'Ambição abandonada.');
+    }
+    case 'politics.decree': {
+      const r = decree(ctx, me, a.law, a.direction);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'politics.ban': {
+      const r = setBanned(ctx, me, { party: a.party, group: a.group }, a.ban);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'politics.repress': {
+      const r = repressGroup(ctx, me, a.group);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'politics.deal': {
+      const r = applyDeal(ctx, me, a);
+      if (a.characterId && ctx.s.characters[a.characterId])
+        remember(ctx, a.characterId, { date: { ...ctx.date }, kind: 'audience', summary: `${r.ok ? 'Acordo' : 'Sem acordo'} com o Estado: ${(a.summary ?? a.ask).slice(0, 160)}`, sentiment: r.ok ? 1 : -1, withState: me });
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'politics.prefer': {
+      if (!st.politics) return fail(a.type, 'Sem vida política organizada.');
+      if (a.party && !st.politics.parties.some((p) => p.id === a.party)) return fail(a.type, 'Partido inexistente.');
+      st.politics.preferred = a.party ?? undefined;
+      return ok(a.type, a.party ? `Partido preferido: ${partyLabel(ctx, a.party)}.` : 'Sem partido preferido.');
     }
     case 'settings.set':
       s.settings = { ...s.settings, ...a.settings };

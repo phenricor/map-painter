@@ -1,0 +1,1330 @@
+// Interest groups, parties and the agenda (docs/03 § 3.7). Every state has interest groups (eight types, local
+// identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
+// the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
+// player is the State: political capital and a few initiatives a year, deals with leaders, bans and decrees.
+import type { Government, GroupType, Ideology, InterestGroup, LawId, MovementKind, Party, PoliticalPledge, PoliticsState, ReformId, StateId } from '@mp/shared';
+import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
+import type { Ctx } from '../ctx';
+import { generateCharacter } from './characters';
+import { pushSystemEvent } from './events';
+import { applyReformChange, setGovernment } from './politics';
+import { reformName } from '../rules/effects';
+
+const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+const r1 = (v: number) => Math.round(v * 10) / 10;
+
+// ---------------------------------------------------------------------------------------------- tables
+
+export const GROUP_TYPE_PT: Record<GroupType, string> = {
+  landed: 'Elite rural',
+  clergy: 'Clero',
+  military: 'Militares',
+  capital: 'Comerciantes e banqueiros',
+  industry: 'Industriais',
+  intelligentsia: 'Profissionais e imprensa',
+  peasantry: 'Povo do campo',
+  workers: 'Operários',
+};
+
+export const LAW_PT: Record<LawId, string> = {
+  suffrage: 'Sufrágio',
+  press_freedom: 'Liberdade de imprensa',
+  association: 'Direito de associação',
+  serfdom_abolition: 'Fim da servidão',
+  religious_tolerance: 'Tolerância religiosa',
+  public_education: 'Educação pública',
+  labor_laws: 'Leis trabalhistas',
+  regional_autonomy: 'Autonomia regional',
+  constitution: 'Constituição',
+  foreign_policy: 'Política externa',
+  conscription: 'Recrutamento',
+  tariff: 'Tarifa',
+};
+/** level names of the laws that are not a plain 0–3 scale */
+export const LAW_LEVELS_PT: Partial<Record<LawId, string[]>> = {
+  suffrage: ['censitário alto', 'censitário baixo', 'ampliado', 'universal masculino'],
+  press_freedom: ['censura', 'censura branda', 'imprensa vigiada', 'imprensa livre'],
+  association: ['proibida', 'clubes tolerados', 'associações legais', 'sindicatos legais'],
+  serfdom_abolition: ['servidão ou escravidão', 'restrições ao cativeiro', 'emancipação gradual', 'abolição'],
+  religious_tolerance: ['religião única', 'culto privado tolerado', 'tolerância', 'liberdade de culto'],
+  public_education: ['nenhuma', 'escolas paroquiais', 'primário público', 'ensino obrigatório'],
+  labor_laws: ['nenhuma', 'fábricas fiscalizadas', 'jornada limitada', 'proteção social'],
+  regional_autonomy: ['centralizado', 'conselhos provinciais', 'autonomia', 'federação'],
+  constitution: ['nenhuma', 'carta outorgada', 'constituição', 'governo parlamentar'],
+  foreign_policy: ['neutralidade', 'equilíbrio', 'intervenção', 'expansão'],
+  conscription: ['voluntários', 'recrutamento seletivo', 'serviço obrigatório', 'conscrição universal'],
+  tariff: ['livre comércio', 'moderada', 'protecionista'],
+};
+export function lawLevelName(law: LawId, level: number): string {
+  return LAW_LEVELS_PT[law]?.[level] ?? `nível ${level}`;
+}
+
+/** what each type wants: [ideal level, weight] per law [AJUSTÁVEL] */
+const IDEALS: Record<GroupType, Record<LawId, [number, number]>> = {
+  landed: { suffrage: [0, 1], press_freedom: [1, 0.4], association: [0, 0.4], serfdom_abolition: [0, 2.5], religious_tolerance: [0, 0.4], public_education: [0, 0.4], labor_laws: [0, 0.5], regional_autonomy: [2, 0.6], constitution: [1, 0.5], foreign_policy: [1, 0.4], conscription: [1, 0.6], tariff: [0, 1.2] },
+  clergy: { suffrage: [0, 0.4], press_freedom: [0, 1.2], association: [1, 0.4], serfdom_abolition: [1, 0.3], religious_tolerance: [0, 2.5], public_education: [0, 1.5], labor_laws: [1, 0.4], regional_autonomy: [1, 0.2], constitution: [1, 0.3], foreign_policy: [0, 0.3], conscription: [0, 0.4], tariff: [1, 0] },
+  military: { suffrage: [0, 0.3], press_freedom: [0, 0.6], association: [0, 0.5], serfdom_abolition: [1, 0.2], religious_tolerance: [1, 0], public_education: [2, 0.3], labor_laws: [0, 0.2], regional_autonomy: [0, 1.2], constitution: [0, 0.6], foreign_policy: [2, 1.6], conscription: [3, 1.6], tariff: [1, 0.3] },
+  capital: { suffrage: [1, 0.6], press_freedom: [2, 0.6], association: [1, 0.3], serfdom_abolition: [2, 0.4], religious_tolerance: [2, 0.6], public_education: [2, 0.4], labor_laws: [0, 1.2], regional_autonomy: [0, 0.6], constitution: [2, 0.8], foreign_policy: [1, 1], conscription: [0, 0.6], tariff: [0, 1.6] },
+  industry: { suffrage: [1, 0.5], press_freedom: [2, 0.4], association: [1, 0.4], serfdom_abolition: [3, 0.8], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [0, 1.6], regional_autonomy: [0, 0.4], constitution: [2, 0.6], foreign_policy: [1, 0.4], conscription: [1, 0.3], tariff: [2, 2] },
+  intelligentsia: { suffrage: [2, 1.4], press_freedom: [3, 2], association: [3, 1], serfdom_abolition: [3, 1], religious_tolerance: [3, 1], public_education: [3, 1.2], labor_laws: [1, 0.4], regional_autonomy: [2, 0.6], constitution: [3, 1.5], foreign_policy: [1, 0.4], conscription: [1, 0.4], tariff: [1, 0.2] },
+  peasantry: { suffrage: [3, 0.8], press_freedom: [1, 0.2], association: [2, 0.4], serfdom_abolition: [3, 2], religious_tolerance: [0, 0.4], public_education: [2, 0.5], labor_laws: [1, 0.3], regional_autonomy: [2, 0.6], constitution: [1, 0.3], foreign_policy: [0, 1.2], conscription: [0, 1.6], tariff: [1, 0.3] },
+  workers: { suffrage: [3, 1.6], press_freedom: [3, 0.8], association: [3, 1.6], serfdom_abolition: [3, 0.6], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [3, 2.2], regional_autonomy: [1, 0.2], constitution: [3, 0.8], foreign_policy: [0, 0.8], conscription: [0, 0.8], tariff: [2, 0.8] },
+};
+
+/** share of each type that can vote, by suffrage level (docs/03 § 3.7.3) [AJUSTÁVEL] */
+const ELECTORATE: Record<GroupType, number>[] = [
+  { landed: 1, clergy: 0.6, military: 0.4, capital: 0.9, industry: 0.6, intelligentsia: 0.35, peasantry: 0, workers: 0 },
+  { landed: 1, clergy: 0.8, military: 0.6, capital: 1, industry: 0.9, intelligentsia: 0.8, peasantry: 0.12, workers: 0.05 },
+  { landed: 1, clergy: 1, military: 0.8, capital: 1, industry: 1, intelligentsia: 1, peasantry: 0.35, workers: 0.45 },
+  { landed: 1, clergy: 1, military: 1, capital: 1, industry: 1, intelligentsia: 1, peasantry: 1, workers: 1 },
+];
+
+/** a party family's default base, generic name and colour */
+const FAMILY: Record<Ideology, { base: Partial<Record<GroupType, number>>; name: string; short: string; color: string }> = {
+  reactionary: { base: { landed: 0.7, clergy: 0.6, military: 0.4 }, name: 'Partido Legitimista', short: 'Legitimistas', color: '#5b4a6e' },
+  clerical: { base: { clergy: 0.9, peasantry: 0.5, landed: 0.3 }, name: 'Partido Católico', short: 'Católicos', color: '#c9a02e' },
+  conservative: { base: { landed: 0.6, capital: 0.5, military: 0.5, clergy: 0.4 }, name: 'Partido Conservador', short: 'Conservadores', color: '#3d5a8a' },
+  nationalist: { base: { military: 0.6, intelligentsia: 0.3, industry: 0.3, peasantry: 0.2 }, name: 'Partido Nacional', short: 'Nacionais', color: '#7a4b2a' },
+  liberal: { base: { capital: 0.6, industry: 0.6, intelligentsia: 0.6 }, name: 'Partido Liberal', short: 'Liberais', color: '#c8902c' },
+  radical: { base: { intelligentsia: 0.6, workers: 0.5, peasantry: 0.4 }, name: 'Partido Radical', short: 'Radicais', color: '#b03a2e' },
+  socialist: { base: { workers: 0.9, intelligentsia: 0.3 }, name: 'Partido Socialista', short: 'Socialistas', color: '#d0453a' },
+};
+/** the family of a party born to represent a group type */
+const BORN_FAMILY: Record<GroupType, Ideology> = { landed: 'reactionary', clergy: 'clerical', military: 'nationalist', capital: 'liberal', industry: 'liberal', intelligentsia: 'radical', peasantry: 'radical', workers: 'socialist' };
+/** the movement a furious group pushes */
+const PRESSES: Partial<Record<GroupType, MovementKind>> = { intelligentsia: 'liberal', workers: 'socialist', clergy: 'clerical', landed: 'reactionary', military: 'reactionary' };
+
+const CLERGY_PT: Record<string, string> = {
+  catholic: 'Clero católico',
+  protestant: 'Clero protestante',
+  orthodox: 'Clero ortodoxo',
+  sunni: 'Ulemás',
+  shia: 'Ulemás xiitas',
+  buddhist: 'Monges budistas',
+  hindu: 'Brâmanes',
+  jewish: 'Rabinos',
+};
+const GENERIC_PT: Record<GroupType, string> = {
+  landed: 'Grandes proprietários de terra',
+  clergy: 'Clero',
+  military: 'Oficiais do Exército',
+  capital: 'Comerciantes e banqueiros',
+  industry: 'Industriais',
+  intelligentsia: 'Profissionais liberais e imprensa',
+  peasantry: 'Camponeses',
+  workers: 'Operários',
+};
+
+// ---------------------------------------------------------------------------------------------- basics
+
+export function lawMax(law: LawId): number {
+  return law === 'tariff' ? 2 : 3;
+}
+export function lawLevel(ctx: Ctx, id: StateId, law: LawId): number {
+  const st = ctx.s.states[id];
+  if (law === 'tariff') return { low: 0, medium: 1, high: 2 }[st.tariffLevel];
+  return st.reforms[law] ?? 0;
+}
+export function lawName(law: LawId): string {
+  return LAW_PT[law] ?? reformName(law as ReformId);
+}
+function idealOf(g: InterestGroup, law: LawId): number {
+  return g.ideals?.[law] ?? IDEALS[g.type][law][0];
+}
+function weightOf(g: InterestGroup, law: LawId): number {
+  return IDEALS[g.type][law][1];
+}
+/** how much a group likes a law at a level (0 = ideal, negative = worse) */
+function lawScore(g: InterestGroup, law: LawId, level: number): number {
+  return -weightOf(g, law) * Math.abs(level - idealOf(g, law));
+}
+
+export function politicsOf(ctx: Ctx, id: StateId): PoliticsState | undefined {
+  return ctx.s.states[id]?.politics;
+}
+export function groupById(ctx: Ctx, gid: string): InterestGroup | undefined {
+  return ctx.s.states[gid.split('.')[0]]?.politics?.groups.find((g) => g.id === gid);
+}
+export function partyById(ctx: Ctx, pid: string): Party | undefined {
+  return ctx.s.states[pid.split('.')[0]]?.politics?.parties.find((p) => p.id === pid);
+}
+export function legalParties(ctx: Ctx, id: StateId): Party[] {
+  return (ctx.s.states[id]?.politics?.parties ?? []).filter((p) => !p.banned);
+}
+/** short label of a party id, for chamber lines */
+export function partyLabel(ctx: Ctx, pid: string): string {
+  return partyById(ctx, pid)?.short ?? pid.split('.').slice(1).join('.');
+}
+export function partyFamily(ctx: Ctx, pid: string): Ideology | undefined {
+  return partyById(ctx, pid)?.ideology;
+}
+
+/** politics only for real polities (no native lands, no insurgents) */
+function hasPolitics(ctx: Ctx, id: StateId): boolean {
+  const st = ctx.s.states[id];
+  return !!st && !st.dead && st.tier !== 'insurgent' && st.flags.native === undefined;
+}
+
+// ---------------------------------------------------------------------------------------------- influence
+
+/** Pure: the share of power (0..100) each type would hold now, from the economy (docs/03 § 3.7.2). */
+export function cloutTargets(ctx: Ctx, id: StateId): Record<GroupType, number> {
+  const st = ctx.s.states[id];
+  const provs = ctx.provincesOf(id);
+  const lit = ctx.avgLiteracy(id);
+  const ind = clamp(ctx.industryTotal(id) / Math.max(1, provs.length * 3), 0, 1);
+  const dev = ctx.avgDevelopment(id);
+  const ports = provs.filter((p) => ctx.s.provinces[p].port).length;
+  const y = clamp((ctx.date.year - 1840) / 60, 0, 1);
+  const serf = st.reforms.serfdom_abolition ?? 0;
+  // the faithful of the state religion (the pulpit's reach)
+  let pop = 0;
+  let faithful = 0;
+  for (const p of provs) {
+    const pr = ctx.s.provinces[p];
+    pop += pr.population;
+    faithful += pr.population * (pr.religions[st.stateReligion] ?? 0);
+  }
+  const relShare = pop ? faithful / pop : 1;
+  const raw: Record<GroupType, number> = {
+    landed: 30 * (1 - 0.6 * ind) * (1 - 0.5 * lit) + (serf === 0 ? 12 : serf === 1 ? 6 : 0),
+    clergy: Math.max(3, 6 + 8 * relShare + (100 - st.tolerance) / 10 + (st.government === 'theocracy' ? 25 : 0) - 1.5 * (st.reforms.religious_tolerance ?? 0)),
+    military: 6 + (st.government === 'dictatorship' ? 20 : 0) + (ctx.atWar(id) ? 5 : 0) + 2 * (st.reforms.conscription ?? 1) + (st.tier === 'great_power' ? 3 : 0),
+    capital: 4 + dev / 2.5 + Math.min(6, ports / 4) + (st.tariffLevel === 'low' ? 3 : 0),
+    industry: 1 + 14 * ind,
+    intelligentsia: 2 + 30 * lit,
+    peasantry: 30 * (1 - lit) * (1 - 0.6 * ind),
+    workers: 16 * ind * (0.3 + y),
+  };
+  const tot = GROUP_TYPES.reduce((t, k) => t + raw[k], 0) || 1;
+  return Object.fromEntries(GROUP_TYPES.map((k) => [k, (raw[k] * 100) / tot])) as Record<GroupType, number>;
+}
+
+/** Move each group toward its type's share (rate 1 = jump there). Groups of one type split it; a declining one loses ground. */
+function updateClout(ctx: Ctx, id: StateId, rate: number): void {
+  const P = ctx.s.states[id].politics!;
+  const target = cloutTargets(ctx, id);
+  for (const t of GROUP_TYPES) {
+    const gs = P.groups.filter((g) => g.type === t);
+    if (!gs.length) continue;
+    const cur = gs.reduce((a, g) => a + g.clout, 0);
+    // a declining identity hands ground to the others of its type (30%/year)
+    const live = gs.filter((g) => !g.declining);
+    if (live.length && rate < 1)
+      for (const g of gs.filter((x) => x.declining)) {
+        const moved = g.clout * 0.3 * rate * 4;
+        g.clout -= moved;
+        for (const o of live) o.clout += moved / live.length;
+      }
+    const banned = gs.every((g) => g.banned) ? 0.8 : 1;
+    const want = target[t] * banned;
+    const next = cur + (want - cur) * rate;
+    for (const g of gs) g.clout = cur > 0 ? (g.clout / cur) * next : next / gs.length;
+  }
+  // repression and bans shrink a group; then shares are renormalized to 100
+  for (const g of P.groups) {
+    if (g.banned) g.clout *= 1 - 0.2 * rate * 4;
+    if (g.repressedUntil && g.repressedUntil > ctx.turn) g.clout *= 0.85 ** rate;
+  }
+  const tot = P.groups.reduce((a, g) => a + g.clout, 0) || 1;
+  for (const g of P.groups) g.clout = r1((g.clout * 100) / tot);
+}
+
+// ---------------------------------------------------------------------------------------------- approval
+
+/** Pure: where a group's approval is heading, and why (docs/03 § 3.7.2). */
+export function approvalTarget(ctx: Ctx, id: StateId, g: InterestGroup, gov: Governors = governors(ctx, id), levels?: Record<LawId, number>): { value: number; parts: Record<string, number> } {
+  const st = ctx.s.states[id];
+  const P = st.politics!;
+  const b = ctx.bal.factions;
+  // laws: weighted distance to the ideal, normalized
+  let wsum = 0;
+  let miss = 0;
+  for (const law of LAW_IDS) {
+    const w = weightOf(g, law);
+    wsum += w;
+    miss += (w * Math.min(3, Math.abs((levels ? levels[law] : lawLevel(ctx, id, law)) - idealOf(g, law)))) / 3;
+  }
+  const parts: Record<string, number> = { base: b.approvalBase, leis: -b.approvalLaws * (wsum ? miss / wsum : 0) };
+  const bp = st.budgetPriorities;
+  const budget =
+    g.type === 'military' ? 4 * (bp.army - 1) :
+    g.type === 'intelligentsia' ? 4 * (bp.education - 1) :
+    g.type === 'clergy' ? -2 * (bp.education - 1) :
+    g.type === 'industry' ? 2 * (bp.industry - 1) + 2 * (bp.infrastructure - 1) :
+    g.type === 'capital' ? 2 * (bp.infrastructure - 1) + 2 * (bp.navy - 1) :
+    0;
+  if (budget) parts.orcamento = budget;
+  if (st.taxLevel === 'high' && g.type !== 'military') parts.impostos = -8;
+  if (ctx.atWar(id)) {
+    if (g.type === 'military') parts.guerra = 5;
+    if (g.type === 'peasantry' && (st.reforms.conscription ?? 1) >= 2) parts.guerra = -8;
+  }
+  if (representedGroup(gov, g)) parts.governo = 10;
+  for (const m of P.mods ?? []) if (m.group === g.id && m.until > ctx.turn) parts[m.why] = (parts[m.why] ?? 0) + m.value;
+  if (g.banned) parts.banido = -40;
+  const value = clamp(Object.values(parts).reduce((a, v) => a + v, 0), -100, 100);
+  return { value, parts: Object.fromEntries(Object.entries(parts).map(([k, v]) => [k, r1(v)])) };
+}
+
+/** a group sits in power: a cabinet party leans on it (base ≥ 0.4), or it is in the circle of power */
+function representedGroup(gov: Governors, g: InterestGroup): boolean {
+  if (gov.kind === 'court') return gov.groups.some((x) => x.id === g.id);
+  return gov.parties.some((p) => (p.base[g.type] ?? 0) >= 0.4);
+}
+
+/** Pure: extra target strength a furious group gives to movements of a kind (docs/03 § 3.7.2). */
+export function groupPressure(ctx: Ctx, id: StateId, kind: MovementKind): number {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return 0;
+  let out = 0;
+  for (const g of P.groups) {
+    if (PRESSES[g.type] !== kind || g.approval >= -30 || g.clout < 8) continue;
+    out += ((-g.approval - 30) / 70) * (g.clout / 4) * (g.banned ? 2 : 1);
+  }
+  return Math.min(25, out);
+}
+/** Pure: extra province unrest from a furious peasantry. */
+export function peasantPressure(ctx: Ctx, id: StateId): number {
+  const g = ctx.s.states[id]?.politics?.groups.find((x) => x.type === 'peasantry' && x.approval < -30 && x.clout >= 8);
+  return g ? Math.min(10, ((-g.approval - 30) / 70) * (g.clout / 3)) : 0;
+}
+
+// ---------------------------------------------------------------------------------------------- who governs
+
+export type Governors = { kind: 'cabinet'; parties: Party[] } | { kind: 'court'; groups: InterestGroup[] };
+
+/** Pure: the cabinet's parties, or the circle of power at court (largest groups up to half the power, at most 3). */
+export function governors(ctx: Ctx, id: StateId): Governors {
+  const st = ctx.s.states[id];
+  const P = st.politics;
+  if (st.parliament && P) {
+    const parties = st.parliament.cabinet.map((pid) => P.parties.find((p) => p.id === pid)).filter((p): p is Party => !!p && !p.banned);
+    return { kind: 'cabinet', parties };
+  }
+  const groups: InterestGroup[] = [];
+  let sum = 0;
+  // the people of the fields and the factories have no seat at court
+  for (const g of (P?.groups ?? []).filter((x) => !x.banned && x.type !== 'peasantry' && x.type !== 'workers').sort((a, b) => b.clout - a.clout || (a.id < b.id ? -1 : 1))) {
+    if (groups.length >= 3 || sum >= 50) break;
+    groups.push(g);
+    sum += g.clout;
+  }
+  return { kind: 'court', groups };
+}
+
+/** how hard a veto binds, by regime (docs/03 § 3.7.4) [INVARIANTE] */
+export function vetoMode(gov: Government): 'hard' | 'decree' | 'court' {
+  if (gov === 'parliamentary_monarchy' || gov === 'republic' || gov === 'confederation') return 'hard';
+  if (gov === 'constitutional_monarchy') return 'decree';
+  return 'court';
+}
+
+/** Pure: what a law change is worth to a party (its base, weighted by base × clout) or a set of groups (by clout). */
+export function changeValue(ctx: Ctx, id: StateId, who: Party | InterestGroup[], law: LawId, from: number, to: number): number {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return 0;
+  let tot = 0;
+  let wsum = 0;
+  const add = (g: InterestGroup, w: number) => {
+    if (w <= 0 || g.banned) return;
+    tot += w * (lawScore(g, law, to) - lawScore(g, law, from));
+    wsum += w;
+  };
+  if (Array.isArray(who)) for (const g of who) add(g, g.clout);
+  else for (const g of P.groups) add(g, (who.base[g.type] ?? 0) * g.clout);
+  return wsum ? tot / wsum : 0;
+}
+function idealForeign(ctx: Ctx, id: StateId, who: Party | InterestGroup[]): number {
+  const P = ctx.s.states[id].politics!;
+  let tot = 0;
+  let wsum = 0;
+  const add = (g: InterestGroup, w: number) => {
+    if (w <= 0 || g.banned) return;
+    tot += w * weightOf(g, 'foreign_policy') * idealOf(g, 'foreign_policy');
+    wsum += w * weightOf(g, 'foreign_policy');
+  };
+  if (Array.isArray(who)) for (const g of who) add(g, g.clout);
+  else for (const g of P.groups) add(g, (who.base[g.type] ?? 0) * g.clout);
+  return wsum ? tot / wsum : 1;
+}
+
+function pledged(P: PoliticsState, by: string, law: LawId | 'war', dir: 1 | -1, turn: number): boolean {
+  return P.pledges.some((x) => x.by === by && x.law === law && x.dir === dir && x.until > turn);
+}
+
+export interface Veto {
+  by: string;
+  name: string;
+}
+/** Pure: who in power vetoes this law change (docs/03 § 3.7.4), if anyone. */
+export function lawVeto(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): Veto | null {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return null;
+  const from = lawLevel(ctx, id, law);
+  const to = from + dir;
+  if (to < 0 || to > lawMax(law)) return null;
+  const limit = ctx.bal.factions.veto;
+  const gov = governors(ctx, id);
+  if (gov.kind === 'cabinet') {
+    for (const p of gov.parties) if (!pledged(P, p.id, law, dir, ctx.turn) && changeValue(ctx, id, p, law, from, to) <= limit) return { by: p.id, name: p.short };
+    return null;
+  }
+  if (!gov.groups.length || gov.groups.every((g) => pledged(P, g.id, law, dir, ctx.turn))) return null;
+  if (changeValue(ctx, id, gov.groups, law, from, to) <= limit) return { by: gov.groups[0].id, name: gov.groups.length > 1 ? 'o círculo do poder' : gov.groups[0].name };
+  return null;
+}
+/** Pure: who in power vetoes an offensive war. The neutrality law is not a veto: it forbids. */
+export function warVeto(ctx: Ctx, id: StateId): Veto | null {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return null;
+  const gov = governors(ctx, id);
+  if (gov.kind === 'cabinet') {
+    for (const p of gov.parties) if (!pledged(P, p.id, 'war', 1, ctx.turn) && idealForeign(ctx, id, p) <= 0.5) return { by: p.id, name: p.short };
+    return null;
+  }
+  if (!gov.groups.length || gov.groups.some((g) => pledged(P, g.id, 'war', 1, ctx.turn))) return null;
+  return idealForeign(ctx, id, gov.groups) <= 0.5 ? { by: gov.groups[0].id, name: gov.groups[0].name } : null;
+}
+/** Why an offensive war is impossible now (neutrality law, or a hard veto), if it is. */
+export function warBlocked(ctx: Ctx, id: StateId): string | null {
+  const st = ctx.s.states[id];
+  if (!st?.politics) return null;
+  if ((st.reforms.foreign_policy ?? 1) === 0) return 'A lei de neutralidade proíbe declarar guerra; mude a política externa antes.';
+  const v = warVeto(ctx, id);
+  if (!v) return null;
+  const mode = vetoMode(st.government);
+  if (mode === 'hard') return `${v.name} veta uma guerra de agressão; troque o governo ou negocie.`;
+  return `${v.name} veta uma guerra de agressão; decrete (Poder do Estado) ou negocie.`;
+}
+
+// ---------------------------------------------------------------------------------------------- the player's means
+
+export function initiativesMax(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  let n = ctx.bal.factions.initiatives;
+  if (st.legitimacy >= 70) n++;
+  const hog = st.headOfGovernment ? ctx.s.characters[st.headOfGovernment] : undefined;
+  const ruler = ctx.s.characters[st.ruler];
+  if ([hog, ruler].some((c) => c && !c.died && c.traits.includes('brilliant'))) n++;
+  if (ctx.atWar(id)) n++;
+  return Math.min(5, n);
+}
+export function initiativesLeft(ctx: Ctx, id: StateId): number {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return 0;
+  const used = P.initiatives.year === ctx.date.year ? P.initiatives.used : 0;
+  return Math.max(0, initiativesMax(ctx, id) - used);
+}
+/** Spend political capital and one initiative (player only); returns why not, if it cannot. */
+export function spend(ctx: Ctx, id: StateId, capital: number, initiative = true): string | null {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return 'Este Estado não tem vida política organizada.';
+  if (!ctx.isPlayer(id)) return null;
+  if (initiative && initiativesLeft(ctx, id) <= 0) return `As iniciativas deste ano acabaram (${initiativesMax(ctx, id)}); espere janeiro.`;
+  if (P.capital < capital) return `Faltam ${Math.ceil(capital - P.capital)} de capital político (tem ${Math.floor(P.capital)}).`;
+  P.capital = r1(P.capital - capital);
+  if (initiative) {
+    if (P.initiatives.year !== ctx.date.year) P.initiatives = { year: ctx.date.year, used: 0 };
+    P.initiatives.used++;
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------------------------- laws
+
+export interface LawVote {
+  yes: number;
+  no: number;
+  passes: boolean;
+  parties: { id: string; name: string; seats: number; vote: 'yes' | 'no'; why: string }[];
+}
+/** Pure: how the chamber votes a law change (deterministic: cabinet, gainers and pledged parties vote yes). */
+export function lawVote(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): LawVote | null {
+  const st = ctx.s.states[id];
+  const p = st?.parliament;
+  const P = st?.politics;
+  if (!p || !P) return null;
+  const from = lawLevel(ctx, id, law);
+  const to = from + dir;
+  let yes = 0;
+  const parties: LawVote['parties'] = [];
+  for (const party of P.parties) {
+    const seats = p.seats[party.id] ?? 0;
+    if (!seats || party.banned) continue;
+    const inCab = p.cabinet.includes(party.id);
+    const promised = pledged(P, party.id, law, dir, ctx.turn);
+    const v = changeValue(ctx, id, party, law, from, to);
+    const y = promised || inCab || v > 0.05;
+    if (y) yes += seats;
+    parties.push({ id: party.id, name: party.short, seats, vote: y ? 'yes' : 'no', why: promised ? 'compromisso' : inCab ? 'governo' : v > 0.05 ? 'a base ganha' : 'a base perde' });
+  }
+  return { yes, no: 100 - yes, passes: yes > 50, parties };
+}
+
+/** Set a law to a level (any path: vote, decree, editor, Director). Reforms go through the reform machinery. */
+export function setLaw(ctx: Ctx, id: StateId, law: LawId, level: number, how?: string): void {
+  const st = ctx.s.states[id];
+  if (!st) return;
+  const to = clamp(Math.round(level), 0, lawMax(law));
+  const from = lawLevel(ctx, id, law);
+  if (to === from) return;
+  if (law === 'tariff') {
+    st.tariffLevel = (['low', 'medium', 'high'] as const)[to];
+    ctx.chronicle('reform', [id], `${st.name}: tarifa ${lawLevelName('tariff', to)}${how ? ` (${how})` : ''}.`, { law, level: to }, ctx.isPlayer(id) ? 2 : 1);
+    lawMoved(ctx, id, law, from, to);
+    return;
+  }
+  const dir = to > from ? 1 : -1;
+  for (let l = from; l !== to; l += dir) applyReformChange(ctx, id, law, dir, how);
+}
+
+/** After a law moved: every group reacts at once; demands, promises and pledges on it are settled. */
+export function lawMoved(ctx: Ctx, id: StateId, law: LawId, from: number, to: number): void {
+  const P = ctx.s.states[id]?.politics;
+  if (!P || from === to) return;
+  for (const g of P.groups) g.approval = clamp(r1(g.approval + (lawScore(g, law, to) - lawScore(g, law, from)) * ctx.bal.factions.lawJolt), -100, 100);
+  const dir = (to > from ? 1 : -1) as 1 | -1;
+  if (P.demand && P.demand.law === law && P.demand.dir === dir) {
+    const who = partyById(ctx, P.demand.by) ?? groupById(ctx, P.demand.by);
+    if (who && 'trust' in who) who.trust = clamp(who.trust + 15, 0, 100);
+    for (const g of baseGroups(ctx, id, P.demand.by)) g.approval = clamp(g.approval + 8, -100, 100);
+    if (ctx.isPlayer(id) && who) ctx.ticker(`${'short' in who ? who.short : who.name} comemora: a exigência foi cumprida.`, { kind: 'state', id }, 1);
+    P.demand = undefined;
+    P.demandAfter = ctx.turn + 12;
+  }
+  for (const pr of P.promises.filter((x) => x.law === law && x.dir === dir)) {
+    const who = partyById(ctx, pr.to);
+    if (who) who.trust = clamp(who.trust + 10, 0, 100);
+  }
+  P.promises = P.promises.filter((x) => !(x.law === law && x.dir === dir));
+  P.pledges = P.pledges.filter((x) => !(x.law === law && x.dir === dir));
+}
+
+/** the groups a party or a group id stands for */
+function baseGroups(ctx: Ctx, id: StateId, who: string): InterestGroup[] {
+  const P = ctx.s.states[id].politics!;
+  const party = P.parties.find((p) => p.id === who);
+  if (party) return P.groups.filter((g) => (party.base[g.type] ?? 0) >= 0.4);
+  return P.groups.filter((g) => g.id === who);
+}
+
+/** Player: propose a law change (one initiative and political capital). With a chamber it is voted; at court it passes unless vetoed. */
+export function proposeLaw(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  if (!st?.politics) return { ok: false, text: 'Sem vida política organizada.' };
+  const from = lawLevel(ctx, id, law);
+  const to = from + dir;
+  if (to < 0 || to > lawMax(law)) return { ok: false, text: 'A lei já está no limite.' };
+  // one bill per law a year (docs/DECISIONS "Sem gestos repetidos")
+  const last = st.flags[`reform_cd:${law}`] as number | undefined;
+  const wait = last === undefined ? 0 : Math.max(0, 12 - (ctx.turn - last));
+  if (wait > 0) return { ok: false, text: `Essa lei já foi proposta este ano; de novo em ${wait} mês(es).` };
+  const veto = lawVeto(ctx, id, law, dir);
+  if (veto) return { ok: false, text: `${veto.name} veta: ${lawName(law).toLowerCase()} → ${lawLevelName(law, to)}. ${vetoMode(st.government) === 'hard' ? 'Troque o governo ou negocie.' : 'Decrete ou negocie.'}` };
+  const err = spend(ctx, id, ctx.bal.factions.cost.law);
+  if (err) return { ok: false, text: err };
+  st.flags[`reform_cd:${law}`] = ctx.turn;
+  const vote = lawVote(ctx, id, law, dir);
+  if (vote && !vote.passes) {
+    st.stability = clamp(st.stability - 2, -100, 100);
+    for (const p of st.parliament!.cabinet) {
+      const party = partyById(ctx, p);
+      if (party) party.trust = clamp(party.trust - 5, 0, 100);
+    }
+    return { ok: false, text: `A câmara rejeita (${vote.yes} a ${vote.no}).` };
+  }
+  setLaw(ctx, id, law, to, vote ? `aprovada por ${vote.yes} a ${vote.no}` : 'por ato do governo');
+  return { ok: true, text: `${lawName(law)}: ${lawLevelName(law, to)}${vote ? ` (${vote.yes} a ${vote.no})` : ''}.` };
+}
+
+/** Player: force a vetoed law change or an offensive war, at the regime's price (docs/03 § 3.7.4). */
+export function decree(ctx: Ctx, id: StateId, law: LawId | 'war', dir: 1 | -1): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return { ok: false, text: 'Sem vida política organizada.' };
+  const mode = vetoMode(st.government);
+  if (mode === 'hard') return { ok: false, text: 'Num regime parlamentar o Estado não decreta contra o governo: troque o governo pelas urnas ou negocie.' };
+  const veto = law === 'war' ? warVeto(ctx, id) : lawVeto(ctx, id, law, dir);
+  if (!veto) return { ok: false, text: 'Não há veto a contornar: proponha normalmente.' };
+  const b = ctx.bal.factions;
+  const err = spend(ctx, id, mode === 'decree' ? b.cost.decree : b.cost.courtDecree);
+  if (err) return { ok: false, text: err };
+  const party = partyById(ctx, veto.by);
+  if (mode === 'decree') {
+    st.legitimacy = clamp(st.legitimacy - 6, 0, 100);
+    if (party) party.trust = clamp(party.trust - 20, 0, 100);
+    for (const g of baseGroups(ctx, id, veto.by)) g.approval = clamp(g.approval - 10, -100, 100);
+  } else {
+    for (const g of governors(ctx, id).kind === 'court' ? (governors(ctx, id) as { groups: InterestGroup[] }).groups : []) g.approval = clamp(g.approval - 15, -100, 100);
+  }
+  ctx.s.stats.decrees = (ctx.s.stats.decrees ?? 0) + 1;
+  if (law === 'war') {
+    P.pledges.push({ by: veto.by, law: 'war', dir: 1, until: ctx.turn + 2 });
+    ctx.chronicle('regime.change', [id], `${st.name}: o Estado passa por cima de ${veto.name} e autoriza a guerra.`, { decree: 'war' }, 2);
+    return { ok: true, text: 'Decreto: a guerra está autorizada neste mês.' };
+  }
+  const to = lawLevel(ctx, id, law) + dir;
+  setLaw(ctx, id, law, to, `por decreto, contra o veto de ${veto.name}`);
+  return { ok: true, text: `Decreto: ${lawName(law)} → ${lawLevelName(law, to)}.` };
+}
+
+// ---------------------------------------------------------------------------------------------- deals
+
+export interface DealItem {
+  id: string;
+  label: string;
+  /** asks: what it costs them; offers: what it is worth to them */
+  points: number;
+  invalid?: string;
+}
+export interface DealMenu {
+  who: { id: string; kind: 'party' | 'group'; name: string; leader?: string; trust: number };
+  asks: DealItem[];
+  offers: DealItem[];
+  /** asks are paid at cost × factor (low trust makes everything dearer) */
+  factor: number;
+}
+
+function lawChanges(ctx: Ctx, id: StateId): { law: LawId; dir: 1 | -1; to: number }[] {
+  const out: { law: LawId; dir: 1 | -1; to: number }[] = [];
+  for (const law of LAW_IDS)
+    for (const dir of [1, -1] as const) {
+      const to = lawLevel(ctx, id, law) + dir;
+      if (to >= 0 && to <= lawMax(law)) out.push({ law, dir, to });
+    }
+  return out;
+}
+
+/** Pure: what can be asked of and offered to a party or a group leader (docs/03 § 3.7.6). */
+export function dealMenu(ctx: Ctx, id: StateId, with_: { party?: string; group?: string }): DealMenu | null {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return null;
+  const party = with_.party ? P.parties.find((p) => p.id === with_.party) : undefined;
+  const group = with_.group ? P.groups.find((g) => g.id === with_.group) : undefined;
+  if (!party && !group) return null;
+  const subject: Party | InterestGroup[] = party ?? [group!];
+  const trust = party ? party.trust : clamp(50 + group!.approval / 2, 0, 100);
+  const inGov = party ? !!st.parliament?.cabinet.includes(party.id) : governors(ctx, id).kind === 'court' && (governors(ctx, id) as { groups: InterestGroup[] }).groups.some((g) => g.id === group!.id);
+  const asks: DealItem[] = [];
+  for (const c of lawChanges(ctx, id)) {
+    const v = changeValue(ctx, id, subject, c.law, c.to - c.dir, c.to);
+    const cost = Math.round(Math.max(0.4, -v) * 22);
+    const label = `${lawName(c.law)} → ${lawLevelName(c.law, c.to)}`;
+    if (inGov) {
+      const veto = c.law && (party ? changeValue(ctx, id, party, c.law, c.to - c.dir, c.to) <= ctx.bal.factions.veto : lawVeto(ctx, id, c.law, c.dir));
+      if (veto) asks.push({ id: `unveto:${c.law}:${c.dir}`, label: `Retirar o veto: ${label}`, points: cost });
+    } else if (party && v <= 0.05 && st.parliament?.seats[party.id]) asks.push({ id: `vote:${c.law}:${c.dir}`, label: `Votar a favor: ${label}`, points: cost });
+  }
+  const fv = idealForeign(ctx, id, subject);
+  if (inGov && fv <= 0.5) asks.push({ id: 'unveto:war', label: 'Retirar o veto a uma guerra de agressão', points: 20 });
+  if (party && st.parliament && !inGov && !party.banned) asks.push({ id: 'join', label: 'Entrar no gabinete como parceiro', points: Math.round(18 - party.trust / 10) });
+  asks.push({ id: 'calm', label: party ? 'Acalmar a base (movimentos −10)' : 'Acalmar os ânimos (movimentos −10)', points: 10 });
+  const offers: DealItem[] = [];
+  if (party && st.parliament) {
+    offers.push(inGov ? { id: 'post', label: 'Uma pasta no gabinete', points: 0, invalid: 'já está no gabinete' } : { id: 'post', label: 'Uma pasta no gabinete', points: 16 });
+    offers.push(st.parliament.backed ? { id: 'official', label: 'Candidatos oficiais na próxima eleição', points: 0, invalid: 'já há candidatos oficiais' } : { id: 'official', label: 'Candidatos oficiais na próxima eleição', points: 14 });
+  }
+  offers.push({ id: 'budget', label: 'Orçamento voltado à base, por 2 anos', points: 12 });
+  const subsidy = Math.max(5, Math.round(Math.max(0, st.income) * 3));
+  offers.push(st.treasury >= subsidy ? { id: 'subsidy', label: `Subsídio de ${subsidy}`, points: 10 } : { id: 'subsidy', label: `Subsídio de ${subsidy}`, points: 0, invalid: 'o tesouro não cobre' });
+  for (const c of lawChanges(ctx, id)) {
+    const v = changeValue(ctx, id, subject, c.law, c.to - c.dir, c.to);
+    if (v > 0.3) offers.push({ id: `promise:${c.law}:${c.dir}`, label: `Prometer em 2 anos: ${lawName(c.law)} → ${lawLevelName(c.law, c.to)}`, points: Math.round(v * 18) });
+  }
+  for (const o of P.parties) {
+    if (o.id === party?.id || o.banned) continue;
+    const rival = party && Math.abs(AXIS_INDEX[o.ideology] - AXIS_INDEX[party.ideology]) >= 2;
+    offers.push({ id: `sacrifice:${o.id}`, label: `Sacrificar ${o.short}: tirá-los da sua graça${st.parliament?.cabinet.includes(o.id) ? ' e do gabinete' : ''}`, points: rival ? 15 : 10 });
+  }
+  for (const o of P.groups) {
+    if (o.id === group?.id || o.banned || (party && (party.base[o.type] ?? 0) >= 0.4)) continue;
+    offers.push({ id: `sacrifice:${o.id}`, label: `Sacrificar ${o.name}`, points: 8 });
+  }
+  const leader = party?.leader ?? group?.leader;
+  return {
+    who: { id: (party ?? group)!.id, kind: party ? 'party' : 'group', name: party ? party.name : group!.name, leader: leader ? ctx.s.characters[leader]?.name : undefined, trust: Math.round(trust) },
+    asks,
+    offers,
+    factor: r1(1.35 - trust / 100),
+  };
+}
+const AXIS_INDEX: Record<Ideology, number> = { reactionary: 0, clerical: 1, conservative: 2, nationalist: 3, liberal: 4, radical: 5, socialist: 6 };
+
+/** Pure: does the deal close? */
+export function dealCheck(ctx: Ctx, id: StateId, a: { party?: string; group?: string; ask: string; offers: string[] }): { ok: boolean; offered: number; needed: number; invalid?: string } {
+  const m = dealMenu(ctx, id, a);
+  if (!m) return { ok: false, offered: 0, needed: 0, invalid: 'Interlocutor inexistente.' };
+  const ask = m.asks.find((x) => x.id === a.ask);
+  if (!ask) return { ok: false, offered: 0, needed: 0, invalid: 'Esse pedido não está na mesa.' };
+  let offered = 0;
+  for (const oid of [...new Set(a.offers)].slice(0, 4)) {
+    const o = m.offers.find((x) => x.id === oid);
+    if (!o) return { ok: false, offered, needed: 0, invalid: 'Essa oferta não está na mesa.' };
+    if (o.invalid) return { ok: false, offered, needed: 0, invalid: `${o.label}: ${o.invalid}.` };
+    offered += o.points;
+  }
+  const needed = Math.round(ask.points * m.factor);
+  return { ok: offered >= needed, offered, needed };
+}
+
+/** Player: close a deal with a leader (5 capital and one initiative, whatever the outcome). */
+export function applyDeal(ctx: Ctx, id: StateId, a: { party?: string; group?: string; ask: string; offers: string[]; summary?: string }): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return { ok: false, text: 'Sem vida política organizada.' };
+  const chk = dealCheck(ctx, id, a);
+  if (chk.invalid) return { ok: false, text: chk.invalid };
+  const err = spend(ctx, id, ctx.bal.factions.cost.deal);
+  if (err) return { ok: false, text: err };
+  const party = a.party ? P.parties.find((p) => p.id === a.party) : undefined;
+  const group = a.group ? P.groups.find((g) => g.id === a.group) : undefined;
+  const who = (party ?? group)!;
+  const name = party ? party.short : group!.name;
+  if (!chk.ok) {
+    if (party) party.trust = clamp(party.trust - 3, 0, 100);
+    else group!.approval = clamp(group!.approval - 3, -100, 100);
+    return { ok: false, text: `${name} recusa: ofereceu ${chk.offered}, pediam ${chk.needed}.` };
+  }
+  const until = ctx.turn + 24;
+  const [kind, law, dirS] = a.ask.split(':');
+  const dir = Number(dirS) === -1 ? -1 : 1;
+  if (kind === 'vote' || kind === 'unveto') P.pledges.push({ by: who.id, law: (law ?? 'war') as LawId | 'war', dir: dir as 1 | -1, until } satisfies PoliticalPledge);
+  if (kind === 'join' && party && st.parliament && !st.parliament.cabinet.includes(party.id)) st.parliament.cabinet.push(party.id);
+  if (kind === 'calm') {
+    for (const g of baseGroups(ctx, id, who.id)) addMod(ctx, id, g.id, 10, 24, 'acordo');
+    for (const mid of st.movements) {
+      const mv = ctx.s.movements[mid];
+      if (mv && !mv.dead && baseGroups(ctx, id, who.id).some((g) => PRESSES[g.type] === mv.kind)) mv.strength = clamp(mv.strength - 10, 0, 100);
+    }
+  }
+  for (const oid of [...new Set(a.offers)].slice(0, 4)) {
+    const [ok, olaw, odir] = oid.split(':');
+    if (ok === 'post' && party && st.parliament && !st.parliament.cabinet.includes(party.id)) st.parliament.cabinet.push(party.id);
+    if (ok === 'official' && party && st.parliament) st.parliament.backed = party.id;
+    if (ok === 'budget') {
+      const t = baseGroups(ctx, id, who.id)[0]?.type;
+      const bp = st.budgetPriorities;
+      if (t === 'military') bp.army = 2;
+      else if (t === 'intelligentsia' || t === 'workers') bp.education = 2;
+      else if (t === 'industry') bp.industry = 2;
+      else if (t === 'capital' || t === 'landed') bp.infrastructure = 2;
+      for (const g of baseGroups(ctx, id, who.id)) addMod(ctx, id, g.id, 6, 24, 'orçamento prometido');
+    }
+    if (ok === 'subsidy') {
+      st.treasury -= Math.max(5, Math.round(Math.max(0, st.income) * 3));
+      for (const g of baseGroups(ctx, id, who.id)) addMod(ctx, id, g.id, 8, 24, 'subsídio');
+    }
+    if (ok === 'promise') P.promises.push({ to: who.id, law: olaw as LawId, dir: (Number(odir) === -1 ? -1 : 1) as 1 | -1, until });
+    if (ok === 'sacrifice') {
+      const tgt = olaw;
+      const op = P.parties.find((p) => p.id === tgt);
+      const og = P.groups.find((g) => g.id === tgt);
+      if (op) {
+        op.trust = clamp(op.trust - 25, 0, 100);
+        if (st.parliament) st.parliament.cabinet = st.parliament.cabinet.filter((x) => x !== op.id);
+      }
+      if (og) addMod(ctx, id, og.id, -20, 24, 'sacrificado');
+    }
+  }
+  if (st.parliament?.cabinet.length) st.rulingIdeology = partyFamily(ctx, st.parliament.cabinet[0]) ?? st.rulingIdeology;
+  if (party) party.trust = clamp(party.trust + 6, 0, 100);
+  else group!.approval = clamp(group!.approval + 4, -100, 100);
+  const leader = party?.leader ?? group?.leader;
+  const text = `Acordo com ${leader ? ctx.s.characters[leader]?.name ?? name : name} (${name})${a.summary ? `: ${a.summary.slice(0, 160)}` : ''}.`;
+  ctx.chronicle('news', [id], `${st.name}: ${text}`, { deal: a.ask, offers: a.offers }, 1);
+  return { ok: true, text };
+}
+
+function addMod(ctx: Ctx, id: StateId, group: string, value: number, months: number, why: string): void {
+  const P = ctx.s.states[id].politics!;
+  (P.mods ??= []).push({ group, value, until: ctx.turn + months, why });
+}
+
+/** Pure: what the LLM needs to play a party or group leader in an internal audience (docs/03 § 3.7.6). */
+export function politicsAudienceContext(ctx: Ctx, id: StateId, w: { party?: string; group?: string }) {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  const m = dealMenu(ctx, id, w);
+  if (!st || !P || !m) return null;
+  const party = w.party ? P.parties.find((p) => p.id === w.party) : undefined;
+  const group = w.group ? P.groups.find((g) => g.id === w.group) : undefined;
+  const leaderId = party?.leader ?? group?.leader;
+  const ch = leaderId ? ctx.s.characters[leaderId] : undefined;
+  const subject: Party | InterestGroup[] = party ?? [group!];
+  // what they want most: the law changes worth most to them
+  const wants = lawChanges(ctx, id)
+    .map((c) => ({ c, v: changeValue(ctx, id, subject, c.law, c.to - c.dir, c.to) }))
+    .filter((x) => Math.abs(x.v) >= 0.3)
+    .sort((a, b) => b.v - a.v);
+  const fmt = (x: { c: { law: LawId; to: number }; v: number }) => `${lawName(x.c.law).toLowerCase()} → ${lawLevelName(x.c.law, x.c.to)}`;
+  const gov = governors(ctx, id);
+  return {
+    date: ctx.dateText(),
+    year: ctx.date.year,
+    stateName: st.name,
+    government: st.government,
+    mode: vetoMode(st.government),
+    who: m.who,
+    kind: party ? 'party' : 'group',
+    family: party?.ideology,
+    seats: party ? st.parliament?.seats[party.id] ?? 0 : undefined,
+    clout: group ? Math.round(group.clout) : undefined,
+    approval: group ? Math.round(group.approval) : undefined,
+    base: party ? P.groups.filter((g) => (party.base[g.type] ?? 0) >= 0.4).map((g) => `${g.name} (aprovação ${Math.round(g.approval)})`) : [],
+    inPower: gov.kind === 'cabinet' ? gov.parties.some((p) => p.id === party?.id) : gov.groups.some((g) => g.id === group?.id),
+    governs: gov.kind === 'cabinet' ? gov.parties.map((p) => p.short) : gov.groups.map((g) => g.name),
+    wants: wants.slice(0, 4).map(fmt),
+    hates: wants.slice(-3).filter((x) => x.v < 0).reverse().map(fmt),
+    promisesOwed: P.promises.filter((x) => x.to === m.who.id).map((x) => `${lawName(x.law).toLowerCase()} até ${x.until - ctx.turn} meses`),
+    character: ch ? { id: ch.id, name: ch.name, traits: ch.traits, persona: ch.persona, memory: ch.memory.slice(-6).map((x) => x.summary) } : undefined,
+    menu: { asks: m.asks.map((a) => ({ id: a.id, label: a.label, points: a.points })), offers: m.offers.filter((o) => !o.invalid).map((o) => ({ id: o.id, label: o.label, points: o.points })), factor: m.factor },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------- bans and repression
+
+/** Player (or editor): ban or legalize a party or a group (docs/03 § 3.7.7). */
+export function setBanned(ctx: Ctx, id: StateId, t: { party?: string; group?: string }, ban: boolean, free = false): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return { ok: false, text: 'Sem vida política organizada.' };
+  const party = t.party ? P.parties.find((p) => p.id === t.party) : undefined;
+  const group = t.group ? P.groups.find((g) => g.id === t.group) : undefined;
+  const target = party ?? group;
+  if (!target) return { ok: false, text: 'Não encontrado.' };
+  if (!!target.banned === ban) return { ok: false, text: ban ? 'Já está banido.' : 'Já está na legalidade.' };
+  const b = ctx.bal.factions;
+  if (!free) {
+    const err = spend(ctx, id, ban ? b.cost.ban : b.cost.unban);
+    if (err) return { ok: false, text: err };
+  }
+  target.banned = ban || undefined;
+  const name = party ? party.name : group!.name;
+  if (!ban) {
+    ctx.chronicle('reform', [id], `${st.name}: ${name} volta à legalidade.`, {}, 1);
+    return { ok: true, text: `${name} volta à legalidade.` };
+  }
+  if (!free) {
+    const press = st.reforms.press_freedom ?? 0;
+    st.legitimacy = clamp(st.legitimacy - (group ? 10 : press >= 2 ? 14 : press === 1 ? 8 : 4), 0, 100);
+    st.stability = clamp(st.stability - 5, -100, 100);
+  }
+  if (party) {
+    for (const g of baseGroups(ctx, id, party.id)) g.approval = clamp(g.approval - 15, -100, 100);
+    const kind = FAMILY_MOVEMENT[party.ideology];
+    for (const mid of st.movements) {
+      const m = ctx.s.movements[mid];
+      if (m && !m.dead && m.kind === kind) {
+        m.strength = clamp(m.strength + 15, 0, 100);
+        m.radicalism = clamp(m.radicalism + 15, 0, 100);
+      }
+    }
+    if (st.parliament) {
+      // its seats are shared out among the others in proportion
+      const freed = st.parliament.seats[party.id] ?? 0;
+      delete st.parliament.seats[party.id];
+      st.parliament.cabinet = st.parliament.cabinet.filter((x) => x !== party.id);
+      if (st.parliament.backed === party.id) st.parliament.backed = undefined;
+      redistribute(st.parliament.seats, freed);
+    }
+    ctx.s.stats.partiesBanned = (ctx.s.stats.partiesBanned ?? 0) + 1;
+  } else {
+    group!.approval = -60;
+    if (group!.type === 'clergy') st.tolerance = clamp(st.tolerance - 10, 0, 100);
+  }
+  ctx.chronicle('regime.change', [id], `${st.name} põe ${name} fora da lei.`, { banned: target.id }, 2);
+  if (ctx.isPlayer(id)) ctx.s.director.pendingTriggers.push({ kind: 'politics_shift', turn: ctx.turn, detail: `ban:${target.id}` });
+  return { ok: true, text: `${name} está fora da lei.` };
+}
+const FAMILY_MOVEMENT: Record<Ideology, MovementKind> = { reactionary: 'reactionary', clerical: 'clerical', conservative: 'reactionary', nationalist: 'nationalist', liberal: 'liberal', radical: 'liberal', socialist: 'socialist' };
+
+function redistribute(seats: Partial<Record<string, number>>, freed: number): void {
+  const keys = Object.keys(seats).filter((k) => (seats[k] ?? 0) > 0).sort();
+  const tot = keys.reduce((t, k) => t + (seats[k] ?? 0), 0);
+  if (!keys.length || !tot) return;
+  let left = freed;
+  for (const k of keys) {
+    const add = Math.floor((freed * (seats[k] ?? 0)) / tot);
+    seats[k] = (seats[k] ?? 0) + add;
+    left -= add;
+  }
+  const big = keys.slice().sort((a, b) => (seats[b] ?? 0) - (seats[a] ?? 0) || (a < b ? -1 : 1));
+  for (let i = 0; left > 0; i++, left--) seats[big[i % big.length]] = (seats[big[i % big.length]] ?? 0) + 1;
+}
+
+/** Player: repress a group for a while (docs/03 § 3.7.7). */
+export function repressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  const g = st?.politics?.groups.find((x) => x.id === gid);
+  if (!g) return { ok: false, text: 'Grupo inexistente.' };
+  const err = spend(ctx, id, ctx.bal.factions.cost.repress);
+  if (err) return { ok: false, text: err };
+  g.repressedUntil = ctx.turn + 36;
+  addMod(ctx, id, g.id, -25, 36, 'repressão');
+  g.approval = clamp(g.approval - 25, -100, 100);
+  st.stability = clamp(st.stability - 4, -100, 100);
+  st.legitimacy = clamp(st.legitimacy - 3, 0, 100);
+  for (const mid of st.movements) {
+    const m = ctx.s.movements[mid];
+    if (m && !m.dead && PRESSES[g.type] === m.kind) m.strength = clamp(m.strength - 15, 0, 100);
+  }
+  ctx.chronicle('revolt', [id], `${st.name} reprime ${g.name.toLowerCase()}.`, { group: g.id }, 1);
+  return { ok: true, text: `${g.name}: repressão por três anos.` };
+}
+
+// ---------------------------------------------------------------------------------------------- setup
+
+function groupName(ctx: Ctx, id: StateId, t: GroupType): string {
+  const over = ctx.content.politics.groups[id]?.[t];
+  if (over) return over;
+  if (t === 'clergy') return CLERGY_PT[ctx.s.states[id].stateReligion] ?? 'Clero';
+  return GENERIC_PT[t];
+}
+
+/** a new party, with a unique id in the state */
+export function newParty(ctx: Ctx, id: StateId, spec: { slug?: string; name?: string; short?: string; ideology: Ideology; color?: string; base?: Partial<Record<GroupType, number>>; trust?: number }): Party {
+  const P = ctx.s.states[id].politics!;
+  const fam = FAMILY[spec.ideology];
+  const relig = ctx.s.states[id].stateReligion;
+  const genericName = spec.ideology === 'clerical' && relig !== 'catholic' ? 'Partido Confessional' : fam.name;
+  let slug = (spec.slug ?? spec.ideology).toLowerCase().replace(/[^a-z0-9_]/g, '_');
+  if (P.parties.some((p) => p.id === `${id}.${slug}`)) slug = `${slug}_${(P.serial = (P.serial ?? 0) + 1)}`;
+  const p: Party = {
+    id: `${id}.${slug}`,
+    name: spec.name ?? genericName,
+    short: spec.short ?? (spec.name ? spec.name.replace(/^Partido /, '') : spec.ideology === 'clerical' && relig !== 'catholic' ? 'Confessionais' : fam.short),
+    ideology: spec.ideology,
+    color: spec.color ?? fam.color,
+    base: { ...(spec.base ?? fam.base) },
+    trust: spec.trust ?? 50,
+    founded: ctx.turn,
+  };
+  P.parties.push(p);
+  return p;
+}
+
+/** Create the politics of a state: groups at their economic weight, parties from the chamber (or the content). */
+export function initPolitics(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  if (!hasPolitics(ctx, id) || st.politics) return;
+  st.reforms.foreign_policy ??= ctx.content.politics.laws[id]?.foreign_policy ?? (st.tier === 'great_power' ? 2 : 1);
+  st.reforms.conscription ??= ctx.content.politics.laws[id]?.conscription ?? 1;
+  const P: PoliticsState = { groups: [], parties: [], capital: ctx.bal.factions.startCapital, initiatives: { year: ctx.date.year, used: 0 }, pledges: [], promises: [], religion: st.stateReligion };
+  st.politics = P;
+  for (const t of GROUP_TYPES) P.groups.push({ id: `${id}.${t}`, type: t, name: groupName(ctx, id, t), clout: 0, approval: 0, since: ctx.turn });
+  updateClout(ctx, id, 1);
+  if (st.parliament) adoptChamber(ctx, id);
+  for (const g of P.groups) g.approval = r1(approvalTarget(ctx, id, g).value);
+}
+
+/** Parties for an existing chamber whose seats are keyed by ideology (a new chamber, or a save before v5). */
+export function adoptChamber(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const P = st.politics;
+  const p = st.parliament;
+  if (!P || !p) return;
+  const content = ctx.content.politics.parties[id] ?? [];
+  const map: Record<string, string> = {};
+  const keys = Object.keys(p.seats).filter((k) => !k.includes('.'));
+  for (const k of keys) {
+    const def = content.find((c) => c.id === k);
+    const party = P.parties.find((x) => x.id === `${id}.${k}`) ?? newParty(ctx, id, def ? { slug: def.id, name: def.name, short: def.short, ideology: def.ideology as Ideology, color: def.color, base: def.base as Partial<Record<GroupType, number>> } : { ideology: k as Ideology });
+    map[k] = party.id;
+  }
+  const rekey = (o?: Partial<Record<string, number>>) => (o ? Object.fromEntries(Object.entries(o).map(([k, v]) => [map[k] ?? k, v])) : o);
+  p.seats = rekey(p.seats)!;
+  p.previous = rekey(p.previous);
+  p.cabinet = p.cabinet.map((k) => map[k] ?? k);
+  if (p.backed) p.backed = map[p.backed] ?? p.backed;
+}
+
+export function initAllPolitics(ctx: Ctx): void {
+  for (const id of ctx.liveStates()) initPolitics(ctx, id);
+}
+
+/** Leaders exist for the player's groups and parties (others get one when the player meets them). */
+export function ensureLeaders(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return;
+  const alive = (c?: string) => !!c && !!ctx.s.characters[c] && !ctx.s.characters[c].died;
+  for (const party of P.parties) {
+    if (party.banned || alive(party.leader)) continue;
+    party.leader = generateCharacter(ctx, { state: id, role: 'minister', culture: st.primaryCulture, religion: st.stateReligion, ideology: party.ideology, minAge: 38, maxAge: 66 }).id;
+  }
+  for (const g of P.groups) {
+    if (alive(g.leader)) continue;
+    const ideology: Ideology = g.type === 'clergy' ? 'clerical' : g.type === 'landed' ? 'conservative' : g.type === 'military' ? 'nationalist' : g.type === 'workers' ? 'socialist' : g.type === 'peasantry' ? 'radical' : 'liberal';
+    g.leader = generateCharacter(ctx, { state: id, role: g.type === 'clergy' ? 'cleric' : g.type === 'military' ? 'general' : g.type === 'industry' ? 'industrialist' : 'none', culture: st.primaryCulture, religion: st.stateReligion, ideology, minAge: 35, maxAge: 70 }).id;
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- elections
+
+/** share of a group type that votes at a suffrage level (docs/03 § 3.7.3) */
+export function electorateShare(suffrage: number, t: GroupType, lit: number): number {
+  const lvl = clamp(Math.round(suffrage), 0, 3);
+  const el = ELECTORATE[lvl][t];
+  return lvl === 2 && (t === 'peasantry' || t === 'workers') ? Math.max(el, lit) : el;
+}
+
+/** Pure: expected vote shares by party now, from the groups and the suffrage (docs/03 § 3.7.3), with reasons. */
+export function partyVotes(ctx: Ctx, id: StateId): { shares: Record<string, number>; why: Record<string, string[]> } {
+  const st = ctx.s.states[id];
+  const P = st.politics!;
+  const parties = P.parties.filter((p) => !p.banned);
+  const suffrage = clamp(st.reforms.suffrage ?? 0, 0, 3);
+  const lit = ctx.avgLiteracy(id);
+  const votes: Record<string, number> = Object.fromEntries(parties.map((p) => [p.id, 0]));
+  const why: Record<string, string[]> = Object.fromEntries(parties.map((p) => [p.id, []]));
+  const cab = st.parliament?.cabinet ?? [];
+  for (const g of P.groups) {
+    if (g.banned) continue;
+    const el = electorateShare(suffrage, g.type, lit);
+    const voters = g.clout * el * (g.repressedUntil && g.repressedUntil > ctx.turn ? 0.3 : 1);
+    if (voters <= 0) continue;
+    const w: Record<string, number> = {};
+    let tot = 0;
+    for (const p of parties) {
+      let a = (p.base[g.type] ?? 0) + 0.01;
+      if (cab.includes(p.id)) a *= 1 + g.approval / 160;
+      w[p.id] = Math.max(0.005, a);
+      tot += w[p.id];
+    }
+    for (const p of parties) {
+      const v = (voters * w[p.id]) / tot;
+      votes[p.id] += v;
+      if (v >= 3) why[p.id].push(`${g.name.toLowerCase()} (${Math.round(v)})`);
+    }
+  }
+  // the government's record, official candidates, movements (docs/03 § 3.6)
+  const crisis = ctx.s.worldFlags.crisis_active !== undefined;
+  const lost = st.flags.lost_war !== undefined;
+  const f = clamp(1 + st.stability / 200 - st.warExhaustion / 250 - (crisis ? 0.15 : 0) - (lost ? 0.1 : 0), 0.6, 1.4);
+  for (const pid of cab) if (votes[pid] !== undefined) {
+    votes[pid] *= f;
+    why[pid].push(f >= 1 ? `no governo, com o país em ordem (×${f.toFixed(2).replace('.', ',')})` : `no governo, desgastado (×${f.toFixed(2).replace('.', ',')})`);
+  }
+  const backed = st.parliament?.backed;
+  if (backed && votes[backed] !== undefined) {
+    votes[backed] *= ctx.bal.parliament.backBoost;
+    why[backed].push('candidatos oficiais do governo');
+  }
+  for (const mid of st.movements) {
+    const m = ctx.s.movements[mid];
+    if (!m || m.dead || m.strength < 5) continue;
+    const fam: Ideology | undefined = m.kind === 'liberal' ? (m.goal === 'republic' ? 'radical' : 'liberal') : m.kind === 'socialist' ? 'socialist' : m.kind === 'reactionary' ? 'reactionary' : m.kind === 'clerical' ? 'clerical' : m.kind === 'nationalist' || m.kind === 'pan_national' ? 'nationalist' : undefined;
+    const p = fam && parties.find((x) => x.ideology === fam);
+    if (!p) continue;
+    votes[p.id] += m.strength * 0.15;
+    why[p.id].push(`${m.name} (força ${Math.round(m.strength)})`);
+  }
+  const tot = Object.values(votes).reduce((a, v) => a + v, 0) || 1;
+  return { shares: Object.fromEntries(Object.entries(votes).map(([k, v]) => [k, v / tot])), why };
+}
+
+/** After an election: weak parties fade (two elections under the threshold). */
+export function afterElection(ctx: Ctx, id: StateId, shares: Record<string, number>): void {
+  const st = ctx.s.states[id];
+  const P = st.politics;
+  if (!P) return;
+  for (const p of P.parties.slice()) {
+    if (p.banned) continue;
+    p.votes = shares[p.id] ?? 0;
+    p.weakElections = p.votes < ctx.bal.factions.partySurvival ? (p.weakElections ?? 0) + 1 : 0;
+    if (p.weakElections >= 2 && P.parties.filter((x) => !x.banned).length > 2) dissolveParty(ctx, id, p.id, 'duas eleições sem eleitores');
+  }
+}
+
+export function dissolveParty(ctx: Ctx, id: StateId, pid: string, why: string): void {
+  const st = ctx.s.states[id];
+  const P = st.politics;
+  const p = P?.parties.find((x) => x.id === pid);
+  if (!P || !p) return;
+  P.parties = P.parties.filter((x) => x.id !== pid);
+  if (st.parliament) {
+    const freed = st.parliament.seats[pid] ?? 0;
+    delete st.parliament.seats[pid];
+    st.parliament.cabinet = st.parliament.cabinet.filter((x) => x !== pid);
+    if (st.parliament.backed === pid) st.parliament.backed = undefined;
+    redistribute(st.parliament.seats, freed);
+  }
+  if (P.preferred === pid) P.preferred = undefined;
+  ctx.s.stats.partiesDissolved = (ctx.s.stats.partiesDissolved ?? 0) + 1;
+  ctx.chronicle('news', [id], `${st.name}: ${p.name} se dissolve (${why}).`, { party: pid }, ctx.isPlayer(id) ? 2 : 1);
+}
+
+/** Yearly: a furious, unrepresented group type founds its party (docs/03 § 3.7.3). */
+function partyBirths(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const P = st.politics!;
+  if (!st.parliament || Math.max(st.reforms.association ?? 0, st.reforms.press_freedom ?? 0) < 1) return;
+  const legal = P.parties.filter((p) => !p.banned);
+  if (legal.length >= 7) return;
+  const b = ctx.bal.factions;
+  const byType = new Map<GroupType, { clout: number; approval: number }>();
+  for (const g of P.groups) {
+    if (g.banned) continue;
+    const cur = byType.get(g.type) ?? { clout: 0, approval: 0 };
+    cur.approval = (cur.approval * cur.clout + g.approval * g.clout) / Math.max(0.001, cur.clout + g.clout);
+    cur.clout += g.clout;
+    byType.set(g.type, cur);
+  }
+  for (const t of GROUP_TYPES) {
+    const x = byType.get(t);
+    if (!x || x.clout < b.birthClout || x.approval > b.birthApproval) continue;
+    if (Math.max(0, ...legal.map((p) => p.base[t] ?? 0)) >= 0.35) continue;
+    let fam = BORN_FAMILY[t];
+    // republicans in a monarchy, an agrarian party for the countryside
+    const monarchy = st.government.includes('monarchy');
+    const name = t === 'intelligentsia' && monarchy ? 'Partido Republicano' : t === 'peasantry' ? 'Partido Agrário' : t === 'industry' ? 'Partido Industrial' : t === 'capital' ? 'Partido do Comércio' : undefined;
+    if (legal.some((p) => p.ideology === fam && !name)) fam = fam === 'radical' ? 'socialist' : fam;
+    const base: Partial<Record<GroupType, number>> = { ...FAMILY[fam].base, [t]: 0.8 };
+    const p = newParty(ctx, id, { slug: name ? name.replace(/^Partido /, '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') : fam, name, ideology: fam, base, trust: 45 });
+    if (st.parliament) st.parliament.seats[p.id] = 0;
+    ctx.s.stats.partiesFounded = (ctx.s.stats.partiesFounded ?? 0) + 1;
+    ctx.chronicle('news', [id], `${st.name}: nasce o ${p.name}, voz de ${groupName(ctx, id, t).toLowerCase()}.`, { party: p.id }, ctx.isPlayer(id) ? 2 : 1);
+    if (ctx.isPlayer(id)) {
+      ctx.ticker(`Nasce o ${p.name}.`, { kind: 'state', id }, 2);
+      ctx.s.director.pendingTriggers.push({ kind: 'politics_shift', turn: ctx.turn, detail: `party:${p.id}` });
+    }
+    return; // one a year
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- the agenda (player)
+
+function newDemand(ctx: Ctx, id: StateId): void {
+  const P = ctx.s.states[id].politics!;
+  const gov = governors(ctx, id);
+  const who: Party | InterestGroup[] | undefined = gov.kind === 'cabinet' ? gov.parties[0] : gov.groups.length ? [gov.groups[0]] : undefined;
+  if (!who) return;
+  let best: { law: LawId; dir: 1 | -1; v: number } | null = null;
+  for (const c of lawChanges(ctx, id)) {
+    const v = changeValue(ctx, id, who, c.law, c.to - c.dir, c.to);
+    if (v > ctx.bal.factions.demandMin && (!best || v > best.v)) best = { law: c.law, dir: c.dir, v };
+  }
+  if (!best) return;
+  const by = Array.isArray(who) ? who[0].id : who.id;
+  P.demand = { by, law: best.law, dir: best.dir, until: ctx.turn + 36 };
+  const name = Array.isArray(who) ? who[0].name : who.short;
+  ctx.ticker(`${name} exige: ${lawName(best.law).toLowerCase()} → ${lawLevelName(best.law, lawLevel(ctx, id, best.law) + best.dir)} (prazo de 3 anos).`, { kind: 'state', id }, 2);
+}
+
+function agendaMonthly(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const P = st.politics!;
+  const b = ctx.bal.factions;
+  P.capital = r1(clamp(P.capital + b.capitalBase + st.legitimacy / 100 + (st.stability > 25 ? 0.25 : 0), 0, 100));
+  // the demand: renewed when the governors change, due at its deadline
+  if (P.demand) {
+    const gov = governors(ctx, id);
+    const still = gov.kind === 'cabinet' ? gov.parties.some((p) => p.id === P.demand!.by) : gov.groups.some((g) => g.id === P.demand!.by);
+    if (!still) P.demand = undefined;
+    else if (ctx.turn >= P.demand.until) {
+      const who = partyById(ctx, P.demand.by);
+      if (who) who.trust = clamp(who.trust - 18, 0, 100);
+      for (const g of baseGroups(ctx, id, P.demand.by)) g.approval = clamp(g.approval - 8, -100, 100);
+      const name = who?.short ?? groupById(ctx, P.demand.by)?.name ?? '';
+      ctx.chronicle('news', [id], `${name} perde a paciência: a exigência não foi atendida.`, {}, 2);
+      // a junior partner leaves the cabinet
+      if (st.parliament && who && st.parliament.cabinet[0] !== who.id && st.parliament.cabinet.includes(who.id)) {
+        st.parliament.cabinet = st.parliament.cabinet.filter((x) => x !== who.id);
+        ctx.ticker(`${who.short} deixa o gabinete.`, { kind: 'state', id }, 2, true);
+      }
+      P.demand = undefined;
+      P.demandAfter = ctx.turn + 12;
+    }
+  }
+  if (!P.demand && ctx.turn >= (P.demandAfter ?? 0)) newDemand(ctx, id);
+  // broken promises and lapsed pledges
+  for (const pr of P.promises.filter((x) => x.until <= ctx.turn)) {
+    const who = partyById(ctx, pr.to);
+    if (who) who.trust = clamp(who.trust - 25, 0, 100);
+    for (const g of baseGroups(ctx, id, pr.to)) g.approval = clamp(g.approval - 10, -100, 100);
+    const name = who?.short ?? groupById(ctx, pr.to)?.name ?? pr.to;
+    ctx.chronicle('news', [id], `${name} acusa o Estado de faltar à palavra: ${lawName(pr.law).toLowerCase()} não veio.`, { promise: pr.law }, 2);
+  }
+  P.promises = P.promises.filter((x) => x.until > ctx.turn);
+  P.pledges = P.pledges.filter((x) => x.until > ctx.turn);
+  P.mods = (P.mods ?? []).filter((m) => m.until > ctx.turn);
+  ensureLeaders(ctx, id);
+}
+
+// ---------------------------------------------------------------------------------------------- conspiracies
+
+function conspiracies(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const P = st.politics!;
+  if (st.parliament || vetoMode(st.government) !== 'court') return;
+  const b = ctx.bal.factions;
+  const g = P.groups.find((x) => (x.type === 'military' || x.type === 'landed') && !x.banned && x.approval < b.conspiracyApproval && x.clout >= b.conspiracyClout);
+  if (!g || st.flags.conspiracy_cd !== undefined && (st.flags.conspiracy_cd as number) > ctx.turn) return;
+  if (!ctx.rng(`conspiracy/${id}`).chance(b.conspiracyChance)) return;
+  st.flags.conspiracy_cd = ctx.turn + 24;
+  if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) {
+    pushSystemEvent(ctx, id, {
+      id: 'system.conspiracy',
+      kind: 'crisis',
+      title: `${g.name} conspiram`,
+      text: `${g.name} (influência ${Math.round(g.clout)}, aprovação ${Math.round(g.approval)}) tramam contra o governo. Ceder pode bastar; expurgar custa caro; ignorar é apostar.`,
+      image: 'palace',
+      anchors: [g.id],
+      expiresInTurns: 3,
+      choices: [
+        { id: 'concede', label: 'Ceder no que mais querem', effects: [], default: true },
+        { id: 'purge', label: 'Expurgar os conspiradores', effects: [] },
+        { id: 'ignore', label: 'Ignorar', effects: [] },
+      ],
+    });
+    return;
+  }
+  resolveConspiracy(ctx, id, g.id, 'concede');
+}
+
+/** The answer to a conspiracy (player event, or the AI conceding). */
+export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: string): void {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  const g = P?.groups.find((x) => x.id === gid);
+  if (!st || !P || !g) return;
+  if (choice === 'concede') {
+    let best: { law: LawId; dir: 1 | -1; v: number } | null = null;
+    for (const c of lawChanges(ctx, id)) {
+      const v = changeValue(ctx, id, [g], c.law, c.to - c.dir, c.to);
+      if (v > 0 && (!best || v > best.v)) best = { law: c.law, dir: c.dir, v };
+    }
+    if (best) setLaw(ctx, id, best.law, lawLevel(ctx, id, best.law) + best.dir, `concessão a ${g.name.toLowerCase()}`);
+    P.capital = clamp(P.capital - 10, 0, 100);
+    addMod(ctx, id, g.id, 20, 24, 'concessão');
+    return;
+  }
+  if (choice === 'purge') {
+    g.clout = r1(g.clout * 0.7);
+    addMod(ctx, id, g.id, -30, 36, 'expurgo');
+    st.stability = clamp(st.stability - 10, -100, 100);
+    if (g.type === 'military') st.army.quality = clamp(st.army.quality - 10, 5, 100);
+    ctx.chronicle('revolt', [id], `${st.name} expurga ${g.name.toLowerCase()}.`, { group: g.id }, 2);
+    return;
+  }
+  if (ctx.rng(`coup/${id}`).chance(0.4)) {
+    ctx.s.stats.coups = (ctx.s.stats.coups ?? 0) + 1;
+    st.stability = clamp(st.stability - 20, -100, 100);
+    st.legitimacy = clamp(st.legitimacy - 15, 0, 100);
+    ctx.chronicle('regime.change', [id], `Golpe em ${st.name}: ${g.name.toLowerCase()} tomam as rédeas.`, { coup: g.id }, 3);
+    if (g.type === 'military' && st.government !== 'dictatorship') setGovernment(ctx, id, 'dictatorship', 'golpe militar');
+    addMod(ctx, id, g.id, 30, 24, 'no poder');
+  }
+}
+
+// ---------------------------------------------------------------------------------------------- transformations (Director, Intervention)
+
+/** A group takes a new identity (docs/03 § 3.7.8): a new name and wants; the type stays. */
+export function transformGroup(ctx: Ctx, gid: string, spec: { name?: string; ideals?: Partial<Record<LawId, number>>; declining?: boolean }): boolean {
+  const id = gid.split('.')[0];
+  const st = ctx.s.states[id];
+  const g = st?.politics?.groups.find((x) => x.id === gid);
+  if (!st || !g) return false;
+  const old = g.name;
+  if (spec.name) g.name = spec.name.slice(0, 60);
+  if (spec.ideals) g.ideals = { ...(g.ideals ?? {}), ...cleanIdeals(spec.ideals) };
+  if (spec.declining !== undefined) g.declining = spec.declining || undefined;
+  g.since = ctx.turn;
+  if (g.type === 'clergy') st.politics!.religion = st.stateReligion;
+  if (g.leader && spec.name && spec.name !== old) g.leader = undefined;
+  ctx.chronicle('news', [id], spec.name && spec.name !== old ? `${st.name}: ${old} dão lugar a ${g.name}.` : `${st.name}: ${g.name} mudam de rumo.`, { group: gid }, ctx.isPlayer(id) ? 2 : 1);
+  return true;
+}
+
+/** A new group of the same type rises and takes a share of its influence; the old identity declines. */
+export function splitGroup(ctx: Ctx, gid: string, spec: { name: string; share: number; ideals?: Partial<Record<LawId, number>>; approval?: number }): string | null {
+  const id = gid.split('.')[0];
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  const g = P?.groups.find((x) => x.id === gid);
+  if (!st || !P || !g) return null;
+  const share = clamp(spec.share, 0.1, 0.6);
+  let n = 2;
+  while (P.groups.some((x) => x.id === `${id}.${g.type}_${n}`)) n++;
+  const ng: InterestGroup = { id: `${id}.${g.type}_${n}`, type: g.type, name: spec.name.slice(0, 60), clout: r1(g.clout * share), approval: spec.approval ?? g.approval, ideals: spec.ideals ? cleanIdeals(spec.ideals) : g.ideals ? { ...g.ideals } : undefined, since: ctx.turn };
+  g.clout = r1(g.clout * (1 - share));
+  g.declining = true;
+  P.groups.push(ng);
+  ctx.chronicle('news', [id], `${st.name}: surgem ${ng.name}, enquanto ${g.name} perdem terreno.`, { group: ng.id, from: gid }, ctx.isPlayer(id) ? 2 : 1);
+  return ng.id;
+}
+
+function cleanIdeals(ideals: Partial<Record<LawId, number>>): Partial<Record<LawId, number>> {
+  const out: Partial<Record<LawId, number>> = {};
+  for (const [k, v] of Object.entries(ideals)) if (LAW_IDS.includes(k as LawId) && typeof v === 'number') out[k as LawId] = clamp(Math.round(v), 0, lawMax(k as LawId));
+  return out;
+}
+
+/** shift a group's share of power by n points (the others give way in proportion) */
+export function shiftClout(ctx: Ctx, gid: string, n: number): void {
+  const P = ctx.s.states[gid.split('.')[0]]?.politics;
+  const g = P?.groups.find((x) => x.id === gid);
+  if (!P || !g) return;
+  const d = clamp(n, -g.clout, 100 - g.clout);
+  const others = P.groups.filter((x) => x !== g);
+  const ot = others.reduce((a, x) => a + x.clout, 0) || 1;
+  g.clout = r1(g.clout + d);
+  for (const o of others) o.clout = r1(Math.max(0, o.clout - (d * o.clout) / ot));
+}
+
+// ---------------------------------------------------------------------------------------------- signals for the Director
+
+/** Pure: what is changing under the surface of the player's politics (the Director decides what it becomes). */
+export function politicsSignals(ctx: Ctx, id: StateId): string[] {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return [];
+  const out: string[] = [];
+  const old = (P.cloutHistory ?? []).find((h) => ctx.turn - h.turn >= 108);
+  if (old)
+    for (const t of GROUP_TYPES) {
+      const now = P.groups.filter((g) => g.type === t).reduce((a, g) => a + g.clout, 0);
+      const d = now - (old.byType[t] ?? now);
+      if (Math.abs(d) >= 8) out.push(`${GROUP_TYPE_PT[t]} ${d > 0 ? 'ganharam' : 'perderam'} ${Math.round(Math.abs(d))} pontos de influência em 10 anos`);
+    }
+  if (P.religion && P.religion !== st.stateReligion) out.push(`a religião de Estado mudou (agora ${st.stateReligion}), mas o clero ainda é o de ${P.religion}`);
+  if ((st.reforms.serfdom_abolition ?? 0) >= 2 && P.groups.some((g) => g.type === 'landed' && !g.declining && g.since < ctx.turn - 120)) out.push('a servidão (ou escravidão) acabou e a velha elite rural ainda é a mesma');
+  const longWar = ctx.warsOf(id).find((w) => ctx.turn - w.startTurn >= 30);
+  if (longWar) out.push(`guerra longa (${longWar.name}): os militares mudam`);
+  for (const g of P.groups.filter((x) => x.banned)) out.push(`${g.name} estão banidos`);
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------- monthly
+
+export function factionsMonthly(ctx: Ctx): void {
+  const yearly = ctx.date.month === 1;
+  for (const id of ctx.liveStates()) {
+    if (!hasPolitics(ctx, id)) continue;
+    const st = ctx.s.states[id];
+    if (!st.politics) initPolitics(ctx, id);
+    const P = st.politics!;
+    if (st.parliament && Object.keys(st.parliament.seats).some((k) => !k.includes('.'))) adoptChamber(ctx, id);
+    if (yearly) {
+      updateClout(ctx, id, ctx.bal.factions.cloutRate);
+      if (ctx.isPlayer(id)) {
+        const hist = (P.cloutHistory ??= []);
+        if (!hist.length || ctx.turn - hist[hist.length - 1].turn >= 60) {
+          hist.push({ turn: ctx.turn, byType: Object.fromEntries(GROUP_TYPES.map((t) => [t, r1(P.groups.filter((g) => g.type === t).reduce((a, g) => a + g.clout, 0))])) });
+          if (hist.length > 4) hist.shift();
+        }
+        const sig = politicsSignals(ctx, id);
+        if (sig.length) ctx.s.director.pendingTriggers.push({ kind: 'politics_shift', turn: ctx.turn, detail: sig[0] });
+      }
+      partyBirths(ctx, id);
+    }
+    const rate = ctx.bal.factions.approvalRate;
+    const gov = governors(ctx, id);
+    const levels = Object.fromEntries(LAW_IDS.map((l) => [l, lawLevel(ctx, id, l)])) as Record<LawId, number>;
+    for (const g of P.groups) g.approval = r1(g.approval + (approvalTarget(ctx, id, g, gov, levels).value - g.approval) * rate);
+    if (ctx.isPlayer(id)) agendaMonthly(ctx, id);
+    conspiracies(ctx, id);
+  }
+}

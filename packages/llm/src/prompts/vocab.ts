@@ -1,6 +1,6 @@
 // DSL vocabulary for the Director system prompt, generated from packages/shared/src/dsl-vocab.ts
 // (single source of truth: weights and caps come from there, never hand-copied).
-import { CONDITIONS, EFFECTS, VALUE_PATHS, TRAITS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, CHARACTER_ROLES, TIERS, TECH_AREAS, ERAS } from '@mp/shared';
+import { CONDITIONS, EFFECTS, GROUP_TYPES, VALUE_PATHS, TRAITS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, CHARACTER_ROLES, TIERS, TECH_AREAS, ERAS } from '@mp/shared';
 import type { ArgKind } from '@mp/shared';
 
 const ARG_PT: Partial<Record<ArgKind, string>> = {
@@ -39,6 +39,9 @@ const ARG_PT: Partial<Record<ArgKind, string>> = {
   eventId: 'idEvento',
   object: '{spec}',
   any: 'valor',
+  group: 'Grupo',
+  party: 'Partido',
+  law: 'Lei',
 };
 
 const sig = (name: string, args: ArgKind[]) => `["${name}"${args.map((a) => `, ${ARG_PT[a] ?? a}`).join('')}]`;
@@ -73,7 +76,8 @@ export function conditionGrammar(): string {
     'Enumerações:',
     `- Governo: ${GOVERNMENTS.join(', ')}`,
     `- Ideologia: ${IDEOLOGIES.join(', ')}`,
-    `- Reforma: ${REFORM_IDS.join(', ')} (níveis 0–3)`,
+    `- Reforma: ${REFORM_IDS.join(', ')} (níveis 0–3); Lei: as reformas e "tariff" (0–2)`,
+    `- TipoGrupo: ${GROUP_TYPES.join(', ')}. Grupo = id "<ESTADO>.<tipo>" (ou "<ESTADO>.<tipo>_<n>"); Partido = id "<ESTADO>.<slug>" (veja o briefing)`,
     `- TipoTratado: ${TREATY_TYPES.join(', ')}`,
     `- Nível: ${TIERS.join(', ')}`,
     `- TipoMovimento: ${MOVEMENT_KINDS.join(', ')}; Objetivo: ${MOVEMENT_GOALS.join(', ')}`,

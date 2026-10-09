@@ -36,6 +36,9 @@ export type ArgKind =
   | 'warGoal'
   | 'eventId'
   | 'object' // structured spec, validated separately
+  | 'group' // interest group id, "<STATE>.<type>"
+  | 'party' // party id, "<STATE>.<slug>"
+  | 'law' // a reform id or "tariff"
   | 'any'; // flag values
 
 export interface VocabEntry {
@@ -178,6 +181,16 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'state.setRuler': { args: ['character'], description: 'character becomes ruler of target', weight: 10 },
   'state.movementGoal': { args: ['movement', 'goal'], description: 'movement changes goal', weight: 3 },
   'state.loan': { args: ['number'], description: 'take debt (treasury += n, debt += n)', weight: 0.01 },
+  // Internal politics (docs/03 § 3.7.8): the Director decides when interest groups change identity
+  'state.law': { args: ['law', 'number'], description: 'law (reform or tariff) level +/-1', weight: 4, cap: 1 },
+  'group.transform': { args: ['group', 'object'], description: 'a group takes a new identity: {name?, ideals? {law: level}, declining?}', weight: 6 },
+  'group.split': { args: ['group', 'object'], description: 'a new group of the same type rises: {name, share 0.1–0.6, ideals?}; the old one declines', weight: 8 },
+  'group.clout': { args: ['group', 'number'], description: 'group influence +/-n (share of power)', weight: 0.5, cap: 10 },
+  'group.approval': { args: ['group', 'number'], description: 'group approval +/-n', weight: 0.3, cap: 30 },
+  'party.found': { args: ['state', 'object'], description: 'a new party: {name, short?, ideology, base {groupType: 0–1}}', weight: 8 },
+  'party.rename': { args: ['party', 'string'], description: 'rename a party', weight: 1 },
+  'party.trust': { args: ['party', 'number'], description: 'party trust in the Crown +/-n', weight: 0.3, cap: 20 },
+  'party.dissolve': { args: ['party'], description: 'a party dissolves (merger, collapse)', weight: 6 },
 };
 
 export const TRAITS = [

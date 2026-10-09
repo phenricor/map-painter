@@ -65,7 +65,7 @@ describe('save / load', () => {
     const loaded = deserialize({ format: 'map-painter-save', version: 0, state: old });
     expect(loaded.audiences).toEqual({ used: {}, yearlyDelta: {}, lastTurn: {}, sOffsets: {} });
     expect(loaded.memory).toEqual({ notes: [], seq: 0 });
-    expect(loaded.meta.version).toBe(4);
+    expect(loaded.meta.version).toBe(5);
     expect(() => deserialize(null)).toThrow();
     expect(() => deserialize({})).toThrow();
   });

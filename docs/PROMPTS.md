@@ -94,6 +94,17 @@ Depois preencha o objeto de saída: `delta` de -5 a +5 (sua inclinação após e
 Você não decide o resultado da negociação; apenas sua inclinação.
 ```
 
+### 2.1 Audiência interna (`politics.audience`, v1)
+
+O líder de um partido ou de um grupo de interesse conversa com o Estado (docs/03 § 3.7.6). O motor monta o contexto (`GameHost.politicsAudienceContext`):
+- o regime e o que ele permite ao Estado;
+- quem governa;
+- a base do partido e o que ela mais quer e mais teme;
+- a confiança, as promessas devidas e a memória do personagem;
+- o **cardápio**: pedidos e ofertas com ids e pontos, e o fator de desconfiança.
+
+O LLM responde em caráter, em até 120 palavras, e pode sugerir `deal { ask, offers }` só com ids do cardápio. Um acordo fora do cardápio é descartado. O motor decide se o acordo fecha (ofertas ≥ pedido × fator); o jogador confirma.
+
 ## 3. Delegação em congresso (`congress.delegation`, v1)
 
 Igual ao de audiência, com acréscimo:
@@ -153,3 +164,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-07 | audience.system | v6 | ouvir de boa-fé (sem distorcer nem caçar contradições), régua explícita de `delta`, subsídios dentro do tesouro do enviado (`playerTreasury`) |
 | 2026-10-08 | audience.system | v7 | sem sarcasmo nem ironia; não "oferecer" laços que já existem; citar só atos que constem do contexto, sem inventar contradições; responder antes de objetar e dizer o que tornaria o acordo possível |
 | 2026-10-07 | director.intervene | v2 | `featureRequest` (fora do jogo) |
+| 2026-10-09 | director.intervene | v3 | operações de política interna no decreto (leis, grupos, partidos, cadeiras, gabinete, eleição, capital político, iniciativas, exigência, compromissos) e efeitos de grupos e partidos no empurrão |
+| 2026-10-09 | politics.audience | v1 | audiência interna com líderes de partidos e grupos; acordo só com ids do cardápio do motor |

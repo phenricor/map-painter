@@ -6,6 +6,7 @@ import { applyEditorOp } from '../systems/editor';
 import { Ctx } from '../ctx';
 import { hashState } from './hash';
 import { rebuildFronts } from '../systems/war';
+import { initAllPolitics } from '../systems/factions';
 
 export interface SaveFile {
   format: 'map-painter-save';
@@ -33,6 +34,14 @@ const MIGRATIONS: Record<number, Migration> = {
   2: (s) => toWorld(s as unknown as GameState) as unknown as Record<string, unknown>,
   // 3 → 4: unique province names and irregular cuts (docs/DECISIONS "Nomes únicos e bordas orgânicas")
   3: (s) => refreshMap(s as unknown as GameState) as unknown as Record<string, unknown>,
+  // 4 → 5: interest groups, parties as entities, the new laws (docs/03 § 3.7); chambers keep their seats
+  4: (s) => {
+    const g = s as unknown as GameState;
+    const ctx = new Ctx(g);
+    initAllPolitics(ctx);
+    g.meta.version = 5;
+    return g as unknown as Record<string, unknown>;
+  },
 };
 
 /**

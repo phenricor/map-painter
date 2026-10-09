@@ -6,6 +6,8 @@ import {
   ERAS,
   GOVERNMENTS,
   IDEOLOGIES,
+  GROUP_TYPES,
+  LAW_IDS,
   MOVEMENT_GOALS,
   MOVEMENT_KINDS,
   REFORM_IDS,
@@ -26,6 +28,9 @@ export interface WorldIndex {
   colonies: Set<string>;
   externalPowers: Set<string>;
   events: Set<string>;
+  /** interest groups and parties (docs/03 § 3.7) */
+  groups?: Set<string>;
+  parties?: Set<string>;
   /** province alias → real id */
   provinceAliases?: Record<string, string>;
 }
@@ -236,6 +241,12 @@ function checkArg(kind: ArgKind, v: unknown, idx: WorldIndex, opts: CompileOptio
     case 'object':
       if (typeof v !== 'object' || v === null || Array.isArray(v)) throw new DslError('expected object', 'bad_arg');
       return;
+    case 'group':
+      return checkId('Group', v, idx.groups ?? new Set(), opts, idx);
+    case 'party':
+      return checkId('Party', v, idx.parties ?? new Set(), opts, idx);
+    case 'law':
+      return checkEnum('Law', v, LAW_IDS);
     case 'cond':
       return compileCondition(v, idx, opts);
     case 'conds':
@@ -297,6 +308,31 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
   const magnitude = numeric.length ? Math.abs(numeric[numeric.length - 1]) : 1;
   if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap + 1e-9)
     throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap}`, 'cap_exceeded');
+  if (name === 'group.transform' || name === 'group.split') {
+    const spec = args[1] as Record<string, unknown>;
+    if (name === 'group.split') {
+      if (typeof spec.name !== 'string' || !spec.name.trim()) throw new DslError('group.split needs name', 'bad_arg');
+      if (typeof spec.share !== 'number' || spec.share < 0.1 || spec.share > 0.6) throw new DslError('group.split share must be 0.1–0.6', 'bad_arg');
+    }
+    if (spec.name !== undefined && (typeof spec.name !== 'string' || spec.name.length > 60)) throw new DslError('group name must be a string up to 60 chars', 'bad_arg');
+    if (spec.ideals !== undefined) {
+      if (typeof spec.ideals !== 'object' || spec.ideals === null) throw new DslError('ideals must be {law: level}', 'bad_arg');
+      for (const [k, lv] of Object.entries(spec.ideals as Record<string, unknown>)) {
+        checkEnum('Law', k, LAW_IDS);
+        if (typeof lv !== 'number' || lv < 0 || lv > (k === 'tariff' ? 2 : 3)) throw new DslError(`ideal for ${k} out of range`, 'bad_arg');
+      }
+    }
+  }
+  if (name === 'party.found') {
+    const spec = args[1] as Record<string, unknown>;
+    if (typeof spec.name !== 'string' || !spec.name.trim() || spec.name.length > 60) throw new DslError('party.found needs name', 'bad_arg');
+    checkEnum('Ideology', spec.ideology, IDEOLOGIES);
+    if (typeof spec.base !== 'object' || spec.base === null) throw new DslError('party.found needs base {groupType: weight}', 'bad_arg');
+    for (const [k, w] of Object.entries(spec.base as Record<string, unknown>)) {
+      checkEnum('Group type', k, GROUP_TYPES);
+      if (typeof w !== 'number' || w < 0 || w > 1) throw new DslError('base weights are 0–1', 'bad_arg');
+    }
+  }
   if (name === 'character.spawn') {
     const spec = args[0] as Record<string, unknown>;
     if (typeof spec.id !== 'string' || !/^CHAR_[A-Z0-9_]+$/.test(spec.id))

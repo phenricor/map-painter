@@ -22,7 +22,11 @@ export type ReformId =
   | 'public_education'
   | 'labor_laws'
   | 'regional_autonomy'
-  | 'constitution';
+  | 'constitution'
+  /** 0 neutrality, 1 balance, 2 intervention, 3 expansion (docs/03 § 3.7.1) */
+  | 'foreign_policy'
+  /** 0 volunteers, 1 selective levy, 2 compulsory service, 3 universal conscription */
+  | 'conscription';
 export const REFORM_IDS: ReformId[] = [
   'suffrage',
   'press_freedom',
@@ -33,7 +37,16 @@ export const REFORM_IDS: ReformId[] = [
   'labor_laws',
   'regional_autonomy',
   'constitution',
+  'foreign_policy',
+  'conscription',
 ];
+/** Laws parties fight over (docs/03 § 3.7.1): the reforms plus the tariff (0 free trade, 1 moderate, 2 protection). */
+export type LawId = ReformId | 'tariff';
+export const LAW_IDS: LawId[] = [...REFORM_IDS, 'tariff'];
+
+/** Interest group types (docs/03 § 3.7.2): what the engine reasons with; the identity (name, ideals) is local. */
+export type GroupType = 'landed' | 'clergy' | 'military' | 'capital' | 'industry' | 'intelligentsia' | 'peasantry' | 'workers';
+export const GROUP_TYPES: GroupType[] = ['landed', 'clergy', 'military', 'capital', 'industry', 'intelligentsia', 'peasantry', 'workers'];
 
 export type Month = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12;
 export interface GameDate {
@@ -340,21 +353,114 @@ export interface Investment {
   offer?: string;
 }
 
-/** Elected chamber (docs/03 § 3.6): parties are the ideologies; 100 seats. */
+/** Elected chamber (docs/03 § 3.6): 100 seats by party id (docs/03 § 3.7.3). */
 export interface Parliament {
-  seats: Partial<Record<Ideology, number>>;
+  seats: Partial<Record<string, number>>;
   /** seats at the previous election (swing) */
-  previous?: Partial<Record<Ideology, number>>;
-  /** governing parties; the first leads and sets the ruling ideology */
-  cabinet: Ideology[];
+  previous?: Partial<Record<string, number>>;
+  /** governing parties (ids); the first leads and its family sets the ruling ideology */
+  cabinet: string[];
   lastElection: number;
   nextElection: number;
   /** the player must choose who forms the government (an event is open) */
   pending?: boolean;
   /** party backed with official candidates at the next election */
-  backed?: Ideology;
+  backed?: string;
   /** last turn the crown dismissed a cabinet */
   lastDismissal?: number;
+}
+
+/** An interest group (docs/03 § 3.7.2). Ids are unique in the world: "<STATE>.<type>" or "<STATE>.<type>_<n>". */
+export interface InterestGroup {
+  id: string;
+  type: GroupType;
+  /** player-facing name (pt-BR), e.g. "Barões do café do Vale" */
+  name: string;
+  leader?: CharacterId;
+  /** share of the state's power, 0..100 (the groups of a state add up to 100) */
+  clout: number;
+  /** −100..100 */
+  approval: number;
+  /** desired level per law, overriding the type's (a transformed identity wants other things) */
+  ideals?: Partial<Record<LawId, number>>;
+  /** banned: no vote, no place at court, its anger feeds the movements */
+  banned?: boolean;
+  /** an old identity fading: loses 30% of its share of the type per year */
+  declining?: boolean;
+  /** repressed until this turn */
+  repressedUntil?: number;
+  since: number;
+}
+
+/** A political party (docs/03 § 3.7.3). Ids are unique in the world: "<STATE>.<slug>". */
+export interface Party {
+  id: string;
+  name: string;
+  /** short name for the chamber (e.g. "Luzias") */
+  short: string;
+  /** family on the left–right axis; the leading party's family is the ruling ideology */
+  ideology: Ideology;
+  color: string;
+  /** weight of each group type in the party's base, 0..1 */
+  base: Partial<Record<GroupType, number>>;
+  leader?: CharacterId;
+  /** trust in the Crown (the player's state), 0..100 */
+  trust: number;
+  banned?: boolean;
+  founded: number;
+  /** consecutive elections under the survival threshold */
+  weakElections?: number;
+  /** vote share at the last election (0..1) */
+  votes?: number;
+}
+
+/** A law change somebody demands or vetoes. */
+export interface LawChange {
+  law: LawId;
+  dir: 1 | -1;
+}
+/** The government's demand (docs/03 § 3.7.4). */
+export interface PoliticalDemand extends LawChange {
+  /** party id, or group id when there is no chamber */
+  by: string;
+  until: number;
+}
+/** A commitment won in a deal: vote for / lift the veto on a law change, or allow an offensive war. */
+export interface PoliticalPledge {
+  by: string;
+  law: LawId | 'war';
+  dir: 1 | -1;
+  until: number;
+}
+/** The Crown's promise in a deal: pass this law change before `until`. */
+export interface PoliticalPromise extends LawChange {
+  to: string;
+  until: number;
+}
+
+/** Internal politics of a state (docs/03 § 3.7). Capital and initiatives matter for the player only. */
+export interface PoliticsState {
+  groups: InterestGroup[];
+  parties: Party[];
+  /** political capital, 0..100 */
+  capital: number;
+  /** initiatives used in `year` */
+  initiatives: { year: number; used: number };
+  demand?: PoliticalDemand;
+  /** no new demand before this turn */
+  demandAfter?: number;
+  pledges: PoliticalPledge[];
+  promises: PoliticalPromise[];
+  /** the player's preferred party */
+  preferred?: string;
+  /** temporary approval modifiers: group id → { value, until } */
+  mods?: { group: string; value: number; until: number; why: string }[];
+  /** clout by type ten years ago (signals for the Director) */
+  cloutHistory?: { turn: number; byType: Partial<Record<GroupType, number>> }[];
+  /** party slugs used so far (new ids never reuse an old one) */
+  serial?: number;
+  /** the religion the clergy group stands for (a change is a signal for the Director) */
+  religion?: string;
 }
 
 /** Who brings the capital (docs/03 § 2.6). */
@@ -475,6 +581,8 @@ export interface State {
   investments: Investment[];
   /** elected chamber of a constitutional or parliamentary state (docs/03 § 3.6) */
   parliament?: Parliament;
+  /** interest groups, parties and the agenda (docs/03 § 3.7) */
+  politics?: PoliticsState;
   /** open investment offers (player only; the AI decides on the spot) */
   offers?: InvestOffer[];
   /** signed obligations from accepted offers */
@@ -1026,11 +1134,19 @@ export type PlayerAction =
   | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId }
   | { type: 'parliament.dissolve' }
-  | { type: 'parliament.cabinet'; parties: Ideology[] }
-  | { type: 'parliament.back'; party: Ideology }
+  | { type: 'parliament.cabinet'; parties: string[] }
+  | { type: 'parliament.back'; party: string }
+  /** force a vetoed law change (docs/03 § 3.7.4) */
+  | { type: 'politics.decree'; law: LawId | 'war'; direction: 1 | -1 }
+  /** ban (or legalize) a party or an interest group */
+  | { type: 'politics.ban'; party?: string; group?: string; ban: boolean }
+  | { type: 'politics.repress'; group: string }
+  /** a deal with a party or group leader (docs/03 § 3.7.6) */
+  | { type: 'politics.deal'; party?: string; group?: string; ask: string; offers: string[]; characterId?: string; summary?: string }
+  | { type: 'politics.prefer'; party: string | null }
   | { type: 'offer.accept'; id: string }
   | { type: 'offer.decline'; id: string }
-  | { type: 'reform.propose'; reform: ReformId; direction: 1 | -1 }
+  | { type: 'reform.propose'; reform: LawId; direction: 1 | -1 }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   | { type: 'diplo.reply'; messageId: string; accept: boolean }
   | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal }
@@ -1132,7 +1248,22 @@ export type EditorOp =
   | { op: 'advance_era'; area?: TechArea }
   | { op: 'reform'; state: StateId; reform: ReformId; level: number }
   | { op: 'movement_strength'; movement: MovementId; strength: number }
-  | { op: 'movement_create'; state: StateId; kind: MovementKind; goal: MovementGoal; culture?: CultureId; strength: number };
+  | { op: 'movement_create'; state: StateId; kind: MovementKind; goal: MovementGoal; culture?: CultureId; strength: number }
+  // internal politics (docs/03 § 3.7.8): the Intervention has full power over laws, groups, parties and votes
+  | { op: 'law'; state: StateId; law: LawId; level: number }
+  | { op: 'group_set'; state: StateId; group: string; name?: string; clout?: number; approval?: number; ideals?: Partial<Record<LawId, number>>; banned?: boolean; declining?: boolean; leaderName?: string }
+  | { op: 'group_create'; state: StateId; type: GroupType; name: string; clout: number; approval?: number; ideals?: Partial<Record<LawId, number>>; leaderName?: string }
+  | { op: 'group_remove'; state: StateId; group: string }
+  | { op: 'party_set'; state: StateId; party: string; name?: string; short?: string; ideology?: Ideology; color?: string; base?: Partial<Record<GroupType, number>>; trust?: number; banned?: boolean; leaderName?: string }
+  | { op: 'party_create'; state: StateId; name: string; short?: string; ideology: Ideology; base: Partial<Record<GroupType, number>>; color?: string; leaderName?: string; seats?: number }
+  | { op: 'party_remove'; state: StateId; party: string }
+  | { op: 'seats'; state: StateId; seats: Record<string, number> }
+  | { op: 'cabinet'; state: StateId; parties: string[] }
+  | { op: 'election'; state: StateId }
+  | { op: 'political_capital'; value: number }
+  | { op: 'initiatives'; used: number }
+  | { op: 'demand'; state: StateId; by?: string; law?: LawId; dir?: 1 | -1; months?: number }
+  | { op: 'pledge'; state: StateId; by: string; law: LawId | 'war'; dir: 1 | -1; months: number };
 export type EditorNumberField =
   | 'treasury'
   | 'debt'
@@ -1206,6 +1337,12 @@ export interface Stats {
   monthsFree?: number;
   /** conquests outside the conqueror's regions of interest (W-A2) */
   outOfInterestConquests?: number;
+  /** internal politics (docs/03 § 3.7) */
+  partiesFounded?: number;
+  partiesDissolved?: number;
+  coups?: number;
+  decrees?: number;
+  partiesBanned?: number;
 }
 
 // ---------------------------------------------------------------------------

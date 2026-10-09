@@ -137,7 +137,7 @@ Quando `strength > 60 && stability < 0` ou `strength > 85` (`politics.revoltThre
 
 Estados com câmara: monarquia constitucional, monarquia parlamentar, república e confederação (`systems/parliament.ts`, valores em `parliament`).
 
-- **Câmara:** 100 cadeiras e sete partidos, que são as ideologias. No eixo esquerda–direita, a ordem é reacionários, clericais, conservadores, nacionalistas, liberais, radicais e socialistas.
+- **Câmara:** 100 cadeiras. Os partidos são entidades com nome, base e líder (§ 3.7.3); cada um pertence a uma das sete famílias ideológicas. No eixo esquerda–direita, a ordem é reacionários, clericais, conservadores, nacionalistas, liberais, radicais e socialistas.
 - **Votos:**
   - **Base:** conservadores e liberais.
   - **Sufrágio:** o voto censitário (sufrágio 0) favorece os conservadores; o sufrágio ampliado traz radicais e clericais.
@@ -147,7 +147,7 @@ Estados com câmara: monarquia constitucional, monarquia parlamentar, república
   - **Governo:** os partidos do gabinete ganham ou perdem conforme estabilidade, exaustão de guerra, crise e derrota.
   - **Candidatos oficiais:** ×1,25 para o partido apoiado.
   - **Acaso:** ±15% por partido.
-- **Cadeiras:** proporcionais a votos^1,6 (`seatExponent`). O voto distrital do século XIX dava aos partidos grandes mais cadeiras do que votos.
+- **Cadeiras:** proporcionais a votos^1,3 (`seatExponent`; era 1,6 antes dos grupos de interesse, que já concentram o voto). O voto distrital do século XIX dava aos partidos grandes mais cadeiras do que votos.
 - **Eleições:** a cada 5 anos na monarquia constitucional e a cada 4 nos demais regimes. Uma constituição nova convoca a primeira eleição.
 - **Gabinete:** as opções são coalizões vencedoras mínimas e contíguas no eixo, com o maior partido primeiro, o menor número de parceiros e a maioria mais justa. O líder da coalizão define a ideologia dominante e, quando o partido líder muda, há um novo chefe de governo.
   - Um partido com maioria própria governa sozinho.
@@ -162,6 +162,196 @@ Estados com câmara: monarquia constitucional, monarquia parlamentar, república
   - **Trocar o gabinete:** só na monarquia constitucional, a cada 2 anos; custa −3 de estabilidade.
   - **Candidatos oficiais:** custam 3 meses de receita e legitimidade (−3 na monarquia constitucional, −6 nos demais regimes).
 - **Diretor:** a briefing inclui a câmara e o gabinete do jogador.
+### 3.7 Grupos de interesse, partidos e agenda
+
+O jogador é **o Estado**: a continuidade do país (Coroa, burocracia, diplomacia), não uma pessoa. O regime define o quanto ele manda e quem ele "veste" (a interface mostra quem encarna o poder: o rei, a Coroa com o Poder Moderador, o gabinete eleito). Ele tem um **partido preferido**, mas não é esse partido: precisa fazê-lo vencer ou contornar quem venceu.
+
+Motor: `systems/factions.ts` (grupos, partidos, agenda, acordos, banimentos), `systems/parliament.ts` (câmara, votos, gabinetes), valores em `factions` no `balance`.
+
+#### 3.7.1 Leis
+
+As leis são as reformas (§ 3.2) mais três:
+- **Política externa** (`foreign_policy`, 0–3): neutralidade, equilíbrio, intervenção, expansão.
+  - Na neutralidade o Estado não declara guerra ofensiva e ganha +3 de estabilidade.
+  - Intervenção e expansão reduzem o cansaço de guerra (×0,85 e ×0,7).
+- **Recrutamento** (`conscription`, 0–3): voluntários, recrutamento seletivo, serviço obrigatório, conscrição universal. O teto de efetivo é multiplicado por 0,7 / 1 / 1,2 / 1,4.
+- **Tarifa** (`tariff`, 0–2): livre comércio, moderada, protecionista. É o `tariffLevel`, agora mudado como lei.
+
+**Níveis iniciais:**
+- política externa: 1 (equilíbrio); 2 para as grandes potências; 0 para Suíça e Bélgica;
+- recrutamento: 1; 3 na Prússia; 2 na Rússia, na Áustria e no Império Otomano; 0 na Grã-Bretanha e nos EUA.
+
+#### 3.7.2 Grupos de interesse
+
+Todo Estado tem grupos de oito **tipos**, em qualquer regime:
+
+| Tipo | Exemplo |
+|---|---|
+| elite rural (`landed`) | latifundiários, boiardos, daimiôs |
+| clero (`clergy`) | o clero da religião de Estado |
+| militares (`military`) | oficiais, Guarda Nacional |
+| capital (`capital`) | comerciantes e banqueiros |
+| indústria (`industry`) | industriais |
+| profissionais (`intelligentsia`) | bacharéis, imprensa |
+| povo do campo (`peasantry`) | lavradores e servos |
+| povo urbano (`workers`) | operários |
+
+- **Identidade:** cada grupo tem nome, líder (personagem) e **ideais** (o nível desejado de cada lei e o peso que dá a ela). Os ideais começam pelos do tipo. O nome vem do tipo, da cultura e da religião; as exceções históricas ficam no conteúdo.
+- **Influência (0–100, soma 100):** sai da economia real, ano a ano, movendo-se 25% por ano em direção ao alvo [AJUSTÁVEL]:
+  - elite rural: população rural (menos onde há indústria) e servidão;
+  - clero: fiéis da religião de Estado, intolerância e teocracia;
+  - militares: regime, guerra e recrutamento;
+  - capital: desenvolvimento, portos e livre comércio;
+  - indústria: indústria;
+  - profissionais: alfabetização e universidades;
+  - povo do campo: população rural iletrada;
+  - povo urbano: indústria, a partir de 1840, crescendo com os anos.
+  - Vários grupos do mesmo tipo dividem a influência do tipo. Um grupo **em declínio** perde 30% da parte dele por ano para os outros do mesmo tipo.
+- **Aprovação (−100..100):** move-se 5% por mês em direção ao alvo, que soma:
+  - 35;
+  - a distância entre as leis e os ideais: −90 × a média, ponderada pelos pesos, de distância ÷ 3;
+  - o orçamento (exército → militares; educação → profissionais e −clero; indústria e infraestrutura → indústria e capital; marinha → capital);
+  - impostos altos (−8, exceto militares);
+  - guerra (militares +5; povo do campo −8 com recrutamento ≥ 2);
+  - estar representado no governo (+10);
+  - modificadores temporários de acordos, promessas e repressão;
+  - banido: −40.
+- **Pressão:** um grupo com aprovação < −30 e influência ≥ 8 empurra movimentos:
+  - profissionais → liberal;
+  - povo urbano → socialista;
+  - clero → clerical;
+  - elite rural e militares → reacionário;
+  - povo do campo → inquietação nas províncias.
+- **Conspiração:** nos regimes sem câmara, militares ou elite rural com aprovação < −50 e influência ≥ 20 conspiram (1% ao mês [AJUSTÁVEL]).
+  - **Jogador:** recebe um evento com três escolhas: **ceder** (a lei que mais querem avança um nível, capital político −10), **expurgar** (influência −30%, aprovação −30, estabilidade −10, qualidade do exército −10 se forem os militares) ou **ignorar** (40% de golpe: estabilidade −20, legitimidade −15; militares instalam ditadura).
+  - **IA:** cede.
+- **Transformações:** os gatilhos ficam com o **Diretor** (§ 3.7.8). O motor só registra sinais e os põe no briefing:
+  - a influência de um tipo mudou ≥ 8 pontos em 10 anos;
+  - a religião de Estado mudou;
+  - a servidão acabou;
+  - houve uma guerra longa;
+  - um grupo foi banido.
+
+#### 3.7.3 Partidos
+
+Só nos Estados com câmara (§ 3.6).
+- **Partido:** nome, sigla, família ideológica (as 7 ideologias, que definem a posição no eixo esquerda–direita e a "ideologia dominante"), cor, líder (personagem) e **base**: o peso de cada tipo de grupo (0–1). Tem também **confiança** na Coroa (0–100), banimento e data de fundação.
+- **Partidos iniciais:** um por ideologia com cadeiras na primeira legislatura, com nomes históricos onde houver (Saquaremas e Luzias, Tories e Whigs…). A base vem da família.
+- **Plataforma:** o ideal da base, ponderado por peso × influência. A mudança de uma lei de *a* para *b* vale, para o partido, a média ponderada de (−peso_lei × |b − ideal|) − (−peso_lei × |a − ideal|).
+- **Votos numa eleição:** `Σ_grupos influência × eleitorado(sufrágio, tipo) × parte do grupo que vai ao partido`.
+  - A parte de cada partido é proporcional a base × (1 + aprovação/160 se governa).
+  - Valem também os fatores de § 3.6: histórico do governo, candidatos oficiais, movimentos com o seu partido e acaso de ±15%.
+  - Partido banido não concorre.
+
+  **Eleitorado** [AJUSTÁVEL]:
+
+  | Sufrágio | Elite rural | Clero | Militares | Capital | Indústria | Profissionais | Povo do campo | Povo urbano |
+  |---|---|---|---|---|---|---|---|---|
+  | 0 (censitário alto) | 1 | 0,6 | 0,4 | 0,9 | 0,6 | 0,35 | 0 | 0 |
+  | 1 | 1 | 0,8 | 0,6 | 1 | 0,9 | 0,8 | 0,12 | 0,05 |
+  | 2 | 1 | 1 | 0,8 | 1 | 1 | 1 | 0,35 | 0,45 |
+  | 3 (universal masculino) | 1 | 1 | 1 | 1 | 1 | 1 | 1 | 1 |
+
+  No nível 2, povo do campo e povo urbano votam também na proporção da alfabetização (o maior dos dois valores).
+- **Nascimento:** uma vez por ano. Nasce um partido quando um tipo de grupo:
+  - tem influência ≥ 8 e aprovação ≤ −20;
+  - não tem partido legal que o represente (base máxima < 0,35);
+  - e o Estado tem direito de associação ou imprensa ≥ 1.
+
+  A família vem do tipo: povo urbano → socialista; profissionais → radical ("republicano" numa monarquia); clero → clerical; militares → nacionalista; elite rural → reacionário; capital e indústria → liberal; povo do campo → radical ("agrário"). No máximo 7 partidos legais.
+- **Morte:** abaixo de 4% dos votos em duas eleições seguidas, o partido se dissolve.
+- **Rachas, fusões e renomeações:** só pelo Diretor ou pela Intervenção.
+
+#### 3.7.4 Quem manda: gabinete ou círculo do poder
+
+- **Com câmara:** governa o gabinete (§ 3.6). Os partidos do gabinete têm exigência e veto.
+- **Sem câmara** (absolutismo, ditadura, teocracia): o **círculo do poder** são os grupos de maior influência até somar 50, no máximo 3. A plataforma do círculo é a média deles ponderada pela influência.
+- **Exigência:** a mudança de lei de maior valor (> 0,35) para o governo (ou para o grupo mais influente do círculo), com prazo de 36 meses.
+  - Cumprida: confiança +15 e aprovação da base +8.
+  - Vencida: confiança −18 e base −8; um parceiro de coalizão sai do gabinete.
+  - A próxima exigência vem 12 meses depois.
+- **Veto:** uma mudança de lei que vale ≤ −1,2 para algum partido do gabinete (ou para o círculo) é vetada, salvo compromisso (§ 3.7.6). A **guerra ofensiva** é vetada quando o ideal de política externa do governo é ≤ 0,5.
+- **Força do veto** depende do regime [INVARIANTE]:
+  - **Parlamentar, república, confederação:** o veto bloqueia. O jogador precisa trocar o governo (eleição, queda) ou negociar.
+  - **Monarquia constitucional:** o jogador pode **decretar**: capital político −25, legitimidade −6, confiança do partido −20, base −10.
+  - **Absolutismo, ditadura, teocracia:** o decreto custa capital político −10 e a aprovação do círculo cai 15. Grupos furiosos conspiram (§ 3.7.2).
+- **IA:** respeita os vetos de lei nos regimes com câmara. A guerra ofensiva só é proibida pela lei de neutralidade; o veto de guerra apenas reduz pela metade a vontade de declará-la.
+
+#### 3.7.5 Capital político e iniciativas (jogador)
+
+- **Capital político (0–100):** começa em 40 e rende por mês 0,8 + legitimidade/100, mais 0,25 com estabilidade > 25 [AJUSTÁVEL].
+- **Iniciativas por ano:** 2; +1 com legitimidade ≥ 70; +1 com chefe de governo ou ministro brilhante; +1 em guerra. **No máximo 5** [INVARIANTE].
+
+| Ação (gasta 1 iniciativa) | Capital político |
+|---|---|
+| propor lei (incluída a tarifa) | 10 |
+| decretar | 25 constitucional / 10 absolutista |
+| trocar o gabinete | 15 |
+| dissolver a câmara | 15 |
+| banir | 20 |
+| reprimir um grupo | 15 |
+| audiência com líder (acordo) | 5 |
+
+Escolher o gabinete quando a câmara pede não gasta iniciativa.
+- **Votação de lei com câmara:** é determinística. Votam sim:
+  - os partidos do gabinete;
+  - os partidos que ganham com a mudança;
+  - os partidos com compromisso.
+
+  Passa com mais de 50 cadeiras. Sem câmara, passa se não houver veto.
+
+#### 3.7.6 Acordos (audiência interna)
+
+O jogador conversa com o líder de um partido ou de um grupo. O LLM interpreta o líder, e o motor só aceita acordos do cardápio [INVARIANTE P4].
+- **O que se pede** (um por acordo):
+
+  | Pedido | Custo |
+  |---|---|
+  | votar uma lei | max(0,4, −valor) × 22 |
+  | retirar o veto a uma lei | max(0,4, −valor) × 22 |
+  | retirar o veto à guerra | 20 |
+  | entrar no gabinete como parceiro | 18 − confiança/10 |
+  | acalmar a base (−10 nos movimentos, +10 de aprovação) | 10 |
+
+- **O que se oferece:**
+
+  | Oferta | Valor |
+  |---|---|
+  | uma pasta no gabinete | 16 |
+  | candidatos oficiais na próxima eleição | 14 (custo do § 3.6) |
+  | orçamento voltado à base, por 24 meses | 12 |
+  | prometer uma lei em 24 meses | valor × 18, só se valor > 0,3 |
+  | sacrificar outro partido ou grupo | 10, ou 15 se for um rival no eixo (o sacrificado perde 25 de confiança ou 20 de aprovação) |
+  | subsídio de 3 meses de receita | 10 |
+
+- **Fecha** se as ofertas ≥ custo × (1,35 − confiança/100). Acordo fechado: confiança +6. Recusa: −3.
+- **Compromissos** (votar, retirar veto) duram 24 meses.
+- **Promessa quebrada:** confiança −25, base −10 e uma notícia ("acusa a Coroa de faltar à palavra").
+
+#### 3.7.7 Banimento e repressão
+
+- **Banir um partido:**
+  - legitimidade −4 / −8 / −14 (imprensa 0 / 1 / ≥ 2), estabilidade −5;
+  - a base perde 15 de aprovação;
+  - o movimento da família ganha +15 de força e +15 de radicalismo;
+  - as cadeiras vagam e são redistribuídas entre os demais partidos na proporção dos votos.
+- **Banir um grupo:**
+  - ele perde o voto e o lugar no círculo do poder; a aprovação vai a −60 e a influência cai 20% por ano;
+  - a pressão sobre os movimentos dobra;
+  - legitimidade −10.
+  - Banir o clero da religião de Estado também custa tolerância −10 e é um gatilho para o Diretor.
+- **Reprimir um grupo** (temporário): aprovação −25, movimentos ligados −15, estabilidade −4, legitimidade −3; a influência fica ×0,85 por 3 anos.
+- **Legalizar de novo:** capital político −5.
+
+#### 3.7.8 Diretor e Intervenção
+
+- **Efeitos do Diretor** (DSL, com tetos): `group.transform`, `group.split`, `group.clout`, `group.approval`, `party.found`, `party.rename`, `party.trust`, `party.dissolve`.
+  - `group.transform` e `group.split` trocam a identidade de um grupo. Por exemplo: os barões do Vale entram em declínio e surgem os fazendeiros do Oeste paulista, com outros ideais; ou o clero católico dá lugar ao de outra religião.
+  - Os sinais de § 3.7.2 entram no briefing como "pressões de transformação". O Diretor decide se e quando.
+- **Intervenção (poder total):** operações de editor para leis, grupos (criar, mudar, remover, banir), partidos (criar, mudar, remover, banir), cadeiras, gabinete, eleição imediata, capital político, iniciativas, exigência e compromissos.
+  - O cardápio de ids da Intervenção lista os grupos e partidos do Estado mencionado.
+  - O LLM consulta o estado político pela ferramenta `politics` da consulta ao mundo.
+
 ---
 
 ## 4. Personagens e corte

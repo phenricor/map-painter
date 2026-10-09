@@ -1,0 +1,149 @@
+// Internal audience (docs/03 § 3.7.6): talk with a party or interest-group leader. The engine owns the menu (what can
+// be asked and offered, and what each is worth); the LLM plays the leader and may suggest a deal from that menu; the
+// player confirms. Without the AI server, the deal table alone works.
+import { useEffect, useRef, useState } from 'react';
+import { useGame, useView } from '../game/GameContext';
+import { Modal } from './ui';
+import { Icon } from './icons';
+import { isAbort, useLlmRequest } from './ModelPicker';
+
+interface Reply {
+  reply: string;
+  mood: string;
+  deal?: { ask: string; offers: string[] };
+}
+const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', neutral: 'neutro', cold: 'frio', irritated: 'irritado' };
+
+export function InternalAudience(props: { with: { party?: string; group?: string }; onClose: () => void }) {
+  const g = useGame();
+  const w = props.with;
+  const menu = useView((e) => e.dealMenu(w), [w.party, w.group]);
+  const [ask, setAsk] = useState<string>('');
+  const [offers, setOffers] = useState<string[]>([]);
+  const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string } | null>(null);
+  const [history, setHistory] = useState<{ who: 'me' | 'them'; text: string }[]>([]);
+  const [text, setText] = useState('');
+  const [mood, setMood] = useState('neutral');
+  const [sending, setSending] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const req = useLlmRequest();
+  const scroll = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!ask) return setCheck(null);
+    g.engine.dealCheck({ ...w, ask, offers }).then(setCheck);
+  }, [ask, offers.join(','), g.rev]);
+  useEffect(() => {
+    scroll.current?.scrollTo({ top: scroll.current.scrollHeight });
+  }, [history.length]);
+  if (!menu) return null;
+  const toggle = (id: string) => setOffers((o) => (o.includes(id) ? o.filter((x) => x !== id) : o.length >= 4 ? o : [...o, id]));
+  const send = async () => {
+    const message = text.trim();
+    if (!message) return;
+    setSending(true);
+    setText('');
+    const prior = history;
+    setHistory([...prior, { who: 'me', text: message }]);
+    const signal = req.start();
+    try {
+      const context = await g.engine.politicsAudienceContext(w);
+      const { data } = await g.aiFetch<Reply>({ fn: 'politics.audience', url: '/api/llm/politics', body: { context, history: prior, message, mood }, signal, prompt: message, target: menu.who.id });
+      setHistory([...prior, { who: 'me', text: message }, { who: 'them', text: data.reply }]);
+      setMood(data.mood);
+      if (data.deal) {
+        setAsk(data.deal.ask);
+        setOffers(data.deal.offers.slice(0, 4));
+      }
+    } catch (e) {
+      setHistory(prior);
+      setText(message);
+      if (!isAbort(e)) g.toast(`A conversa falhou: ${(e as Error).message}`, 'bad');
+    } finally {
+      req.done();
+      setSending(false);
+    }
+  };
+  const close = async () => {
+    if (!ask) return;
+    setClosing(true);
+    const leader = menu.who.leader;
+    const r = await g.act({ type: 'politics.deal', ...w, ask, offers, summary: menu.asks.find((a) => a.id === ask)?.label });
+    setClosing(false);
+    setHistory((h) => [...h, { who: 'them', text: r.ok ? `${leader ?? menu.who.name}: “Temos um acordo.”` : r.text }]);
+    if (r.ok) {
+      setAsk('');
+      setOffers([]);
+    }
+  };
+  return (
+    <Modal title={`Audiência: ${menu.who.leader ?? menu.who.name}`} onClose={props.onClose} wide className="internal-audience">
+      <p className="small quiet">
+        {menu.who.name} · confiança {menu.who.trust}
+        {mood !== 'neutral' ? ` · humor ${MOOD_PT[mood] ?? mood}` : ''}. Cada acordo custa 5 de capital político e uma iniciativa, fechando ou não.
+      </p>
+      {g.llm.online ? (
+        <div className="ia-chat" ref={scroll}>
+          {history.length === 0 && <p className="small quiet">Fale com {menu.who.leader ?? 'o líder'}: o que você quer, o que pode dar. Ele pode propor um acordo, e você confirma abaixo.</p>}
+          {history.map((m, i) => (
+            <p key={i} className={`ia-msg ${m.who}`}>
+              {m.text}
+            </p>
+          ))}
+        </div>
+      ) : (
+        <p className="small quiet">O servidor de IA está fora: negocie pela mesa abaixo.</p>
+      )}
+      {g.llm.online && (
+        <div className="row gap ia-input">
+          <textarea value={text} onChange={(e) => setText(e.target.value)} rows={2} placeholder="O que você diz…" aria-label="Mensagem" disabled={sending} />
+          <button className="btn primary" disabled={sending || !text.trim()} onClick={() => void send()}>
+            {sending ? '…' : 'Falar'}
+          </button>
+        </div>
+      )}
+      <div className="ia-table">
+        <div>
+          <h5>O que você pede</h5>
+          <ul className="ia-opts">
+            {menu.asks.map((a) => (
+              <li key={a.id}>
+                <label className={`term ${ask === a.id ? 'on' : ''}`}>
+                  <input type="radio" name="ask" checked={ask === a.id} onChange={() => setAsk(a.id)} />
+                  <span className="term-label">{a.label}</span>
+                  <span className="term-cost">{Math.round(a.points * menu.factor)}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h5>O que você oferece (até 4)</h5>
+          <ul className="ia-opts">
+            {menu.offers.map((o) => (
+              <li key={o.id}>
+                <label className={`term ${offers.includes(o.id) ? 'on' : ''} ${o.invalid ? 'off' : ''}`}>
+                  <input type="checkbox" checked={offers.includes(o.id)} disabled={!!o.invalid} onChange={() => toggle(o.id)} />
+                  <span className="term-label">
+                    {o.label}
+                    {o.invalid && <span className="small quiet"> · {o.invalid}</span>}
+                  </span>
+                  <span className="term-cost">{o.points}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div className="row gap wrap ia-foot">
+        {check && (
+          <span className={`small ${check.ok ? 'pos' : 'neg'}`}>
+            <Icon name={check.ok ? 'done' : 'break'} /> {check.invalid ?? `Oferta ${check.offered} de ${check.needed} — ${check.ok ? 'fecha' : 'não fecha'}`}
+          </span>
+        )}
+        <button className="btn primary" disabled={!ask || closing} onClick={() => void close()}>
+          Propor o acordo
+        </button>
+      </div>
+    </Modal>
+  );
+}

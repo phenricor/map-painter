@@ -9,7 +9,8 @@ import { attitude } from '../systems/diplomacy';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
 import { directorBudget } from './budget';
 import { memoryBlock } from '../systems/memory';
-import { AXIS, PARTY_PT, cabinetName, cabinetSeats } from '../systems/parliament';
+import { cabinetName, cabinetSeats } from '../systems/parliament';
+import { governors, lawName, partyLabel, politicsSignals } from '../systems/factions';
 import type { Parliament } from '@mp/shared';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
@@ -83,11 +84,28 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
     .slice(0, 10)
     .map(({ x, r }) => `${ctx.stateName(x)} [${x}] ${Math.round(r)} (${attitude(ctx, x, player).attitude})`);
   return [
-    `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(st.parliament)}`,
+    `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(ctx, st.parliament)}`,
+    ...politicsLines(ctx, player),
     `Relações principais: ${rel.join('; ')}.`,
     ...spheresLines(ctx, player),
     `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
   ].join('\n');
+}
+
+/** docs/03 § 3.7: groups, parties, who governs and the pressures for transformation (the Director decides what they become) */
+export function politicsLines(ctx: Ctx, id: StateId): string[] {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return [];
+  const gov = governors(ctx, id);
+  const out = [
+    `Grupos de interesse (id, tipo, influência, aprovação): ${P.groups.map((g) => `${g.id} "${g.name}" ${g.type} ${Math.round(g.clout)} ${Math.round(g.approval)}${g.banned ? ' BANIDO' : ''}${g.declining ? ' em declínio' : ''}`).join('; ')}.`,
+  ];
+  if (P.parties.length) out.push(`Partidos (id, nome, família, cadeiras, confiança na Coroa): ${P.parties.map((p) => `${p.id} "${p.name}" ${p.ideology} ${ctx.s.states[id].parliament?.seats[p.id] ?? 0} ${Math.round(p.trust)}${p.banned ? ' BANIDO' : ''}`).join('; ')}.`);
+  out.push(gov.kind === 'cabinet' ? `Governa: ${gov.parties.map((p) => p.short).join(' + ') || 'gabinete em formação'}.` : `Círculo do poder: ${gov.groups.map((g) => g.name).join(', ')}.`);
+  if (P.demand) out.push(`Exigência do governo: ${lawName(P.demand.law)} ${P.demand.dir > 0 ? 'avançar' : 'recuar'} (prazo em ${P.demand.until - ctx.turn} meses).`);
+  const sig = politicsSignals(ctx, id);
+  if (sig.length) out.push(`Pressões de transformação dos grupos (você decide se e quando viram group.transform/group.split ou um partido novo): ${sig.join('; ')}.`);
+  return out;
 }
 
 /** docs/11 § 11: the player's sphere, interests and the demands that involve it */
@@ -140,7 +158,7 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
   };
 }
 
-function parliamentLine(p: Parliament | undefined): string {
+function parliamentLine(ctx: Ctx, p: Parliament | undefined): string {
   if (!p) return '';
-  return ` Câmara: ${AXIS.filter((x) => p.seats[x]).map((x) => `${PARTY_PT[x]} ${p.seats[x]}`).join(', ')}; gabinete ${cabinetName(p.cabinet) || 'em formação'} (${cabinetSeats(p)} cadeiras).`;
+  return ` Câmara: ${Object.keys(p.seats).filter((x) => p.seats[x]).map((x) => `${partyLabel(ctx, x)} ${p.seats[x]}`).join(', ')}; gabinete ${cabinetName(ctx, p.cabinet) || 'em formação'} (${cabinetSeats(p)} cadeiras).`;
 }

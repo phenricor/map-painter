@@ -8,6 +8,7 @@ import type { Ctx } from '../ctx';
 import { joinWar, concludePeace, sideOf } from './war';
 import { resolveRestructuring } from './economy';
 import { resolveCabinetEvent } from './parliament';
+import { resolveConspiracy } from './factions';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -49,6 +50,9 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       }
       return;
     }
+    case 'system.conspiracy':
+      resolveConspiracy(ctx, target, ev.anchors[0], choice.id);
+      return;
     case 'system.capital_move':
       if (choice.id === 'abandon') abandonCapitalMove(ctx, target);
       return;

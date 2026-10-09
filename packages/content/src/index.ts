@@ -106,6 +106,14 @@ export interface ContentBundle {
   fronts: Record<string, string>;
   generators: GeneratorTemplate[];
   regions: RegionDef[];
+  politics: PoliticsContent;
+}
+
+/** Historical parties, group names and initial laws (docs/03 § 3.7). Everything else comes from the generic templates. */
+export interface PoliticsContent {
+  parties: Record<string, { id: string; name: string; short: string; ideology: string; color: string; base: Record<string, number> }[]>;
+  groups: Record<string, Record<string, string>>;
+  laws: Record<string, Record<string, number>>;
 }
 
 function regionOfProvince(p: MapProvinceData, regions: RegionDef[]): string {
@@ -180,6 +188,7 @@ export function loadContent(): ContentBundle {
     fronts: (gen.frontsData as Record<string, string>) ?? {},
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
     regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
+    politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
   };
   for (const p of cached.provinces) if (!p.region) p.region = regionOfProvince(p, cached.regions);
   return cached!;

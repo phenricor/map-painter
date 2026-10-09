@@ -55,13 +55,18 @@ describe('prestige without war', () => {
     const start = { prestige: h.state.states.SAR.prestige, power: powerScore(new Ctx(h.state), 'SAR') };
     for (let y = 0; y < 25; y++) {
       for (const pe of [...h.state.pendingEvents]) {
-        const c = pe.event.id === 'system.call_to_arms' ? 'decline' : pe.event.id.startsWith('system.union_request') ? 'accept' : (pe.event.choices.find((x) => x.default) ?? pe.event.choices[0]).id;
+        // a guarantee of the concert is honoured (defending is not attacking); calls to arms of allies are declined
+        const c = pe.event.id === 'system.call_to_arms' ? 'decline' : pe.event.id === 'system.congress_guarantee' ? 'honor' : pe.event.id.startsWith('system.union_request') ? 'accept' : (pe.event.choices.find((x) => x.default) ?? pe.event.choices[0]).id;
         h.act({ type: 'event.choose', uid: pe.uid, choiceId: c });
       }
       for (const m of [...h.state.diplomacy.incoming]) h.act({ type: 'diplo.reply', messageId: m.id, accept: m.action !== 'buy_province' && m.action !== 'sphere' });
       const ctx = new Ctx(h.state);
       for (const t of ['PAR', 'MOD', 'TUS']) if (ctx.exists(t)) h.act({ type: 'diplo', action: ctx.relation('SAR', t) < 45 ? 'improve_relations' : 'customs_union', target: t });
-      for (const r of ['constitution', 'press_freedom', 'public_education'] as const) h.act({ type: 'reform.propose', reform: r, direction: 1 });
+      // two initiatives a year (docs/03 § 3.7.5): a reform the court vetoes is decreed (cheap in an absolute monarchy)
+      for (const r of ['constitution', 'press_freedom', 'public_education'] as const) {
+        const res = h.act({ type: 'reform.propose', reform: r, direction: 1 });
+        if (!res.ok && /veta/.test(res.text)) h.act({ type: 'politics.decree', law: r, direction: 1 });
+      }
       h.advance(12);
     }
     const ctx = new Ctx(h.state);
