@@ -48,7 +48,8 @@
         "aiWeight": 6,
         "effects": [
           [
-            "diplo.convokeCongress",
+            "diplo.convokeCrisis",
+            "oriental_crisis",
             "A Questão Oriental: a Síria de Muhammad Ali",
             [
               "GBR",
@@ -230,7 +231,8 @@
         "aiWeight": 4,
         "effects": [
           [
-            "diplo.convokeCongress",
+            "diplo.convokeCrisis",
+            "oriental_crisis",
             "A Questão Oriental: a Síria de Muhammad Ali",
             [
               "AUS",

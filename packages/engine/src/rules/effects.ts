@@ -354,6 +354,9 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'diplo.breakTreaty':
       breakTreaty(ctx, String(a[0]), String(a[1]), a[2] as TreatyType);
       return;
+    case 'diplo.convokeCrisis':
+      if (a[0] === 'oriental_crisis') convokeCongress(ctx, { topic: String(a[1]), members: (a[2] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'oriental_crisis' });
+      return;
     case 'diplo.convokeCongress':
       convokeCongress(ctx, { topic: String(a[0]), members: (a[1] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'generic' });
       return;

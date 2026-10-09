@@ -58,6 +58,7 @@ export class DslError extends Error {
   }
 }
 
+const CRISIS_KINDS = ['oriental_crisis'];
 const PLACEHOLDERS = new Set(['$THIS', '$PLAYER', '$FROM', '$TARGET', '$PROVINCE', '$ANTAGONIST', '$CHARACTER', '$MOVEMENT', '$ALLY', '$RIVAL']);
 const CB_TYPES = new Set([
   'core',
@@ -308,6 +309,7 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
   const magnitude = numeric.length ? Math.abs(numeric[numeric.length - 1]) : 1;
   if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap + 1e-9)
     throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap}`, 'cap_exceeded');
+  if (name === 'diplo.convokeCrisis' && !CRISIS_KINDS.includes(String(args[0]))) throw new DslError(`crisis kind must be one of ${CRISIS_KINDS.join(', ')}`, 'bad_enum');
   if (name === 'group.transform' || name === 'group.split') {
     const spec = args[1] as Record<string, unknown>;
     if (name === 'group.split') {

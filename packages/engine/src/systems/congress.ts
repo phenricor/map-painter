@@ -180,8 +180,9 @@ function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
     ]);
     add('FRA', 'O Egito conserva a Síria em troca de reconhecer a suserania otomana', [['as', 'EGY', ['state.prestige', 10]], ['as', 'OTT', ['state.prestige', -10], ['state.stability', -5]]]);
   } else {
-    add(c.convokedBy, `Declaração conjunta das potências sobre "${c.topic}"`, [['chronicle.note', `As potências reunidas em ${c.city} afirmam o equilíbrio europeu.`]]);
-    add(c.members.find((m) => m !== c.convokedBy) ?? c.convokedBy, 'Adiar a questão: cada potência mantém liberdade de ação', []);
+    // a common line of the concert: prestige for who brokered it, cohesion for the area if it passes (a just outcome)
+    add(c.convokedBy, `Declaração conjunta das potências sobre "${c.topic}": uma posição comum, sob garantia do concerto`, [['as', c.convokedBy, ['state.prestige', 5]], ['chronicle.note', `As potências reunidas em ${c.city} chegam a uma posição comum sobre "${c.topic}".`]], true);
+    add(c.members.find((m) => m !== c.convokedBy) ?? c.convokedBy, 'Adiar a questão: cada potência mantém liberdade de ação (nada muda; o concerto não se fortalece)', []);
   }
   // resolve ids via aliases (oriental proposal uses key places)
   for (const p of props) {

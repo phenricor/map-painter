@@ -163,6 +163,8 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `Tratado: ${TREATY_PT[String(a[2])] ?? a[2]} entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}`;
     case 'diplo.breakTreaty':
       return `Rompe ${TREATY_PT[String(a[2])] ?? a[2]} entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}`;
+    case 'diplo.convokeCrisis':
+      return `Convoca congresso: ${a[1]}`;
     case 'diplo.convokeCongress':
       return `Convoca congresso: ${a[0]}`;
     case 'diplo.declareWar':
