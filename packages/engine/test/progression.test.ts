@@ -230,7 +230,7 @@ describe('conversation becomes action', () => {
       { kind: 'invest', invest: 'railway', province: 'PROV_VIENNA', why: 'província alheia' },
       { kind: 'diplo', action: 'declare_war', target: 'AUS', why: 'nunca por botão' },
     ]);
-    expect(h.advisorMenu()).toContain('Reformas');
+    expect(h.advisorMenu()).toContain('Leis (id nível');
     expect(hashState(h.state)).toBe(before);
     expect(out[0].action?.type).toBe('reform.propose');
     expect(out[1].invalid).toBeTruthy();
