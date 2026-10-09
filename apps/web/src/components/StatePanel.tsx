@@ -65,7 +65,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         {cur === 'rise' && <Rise />}
         {cur === 'research' && <ResearchTab />}
         {cur === 'government' && <Government s={s} />}
-        {cur === 'movements' && <Movements s={s} />}
+        {cur === 'movements' && <Movements s={s} onTab={setTab} />}
         {cur === 'economy' && <Economy s={s} />}
         {cur === 'military' && <Military s={s} />}
         {cur === 'diplomacy' && (s.isPlayer ? <DiplomacyTab initialTarget={props.target} /> : <ForeignDiplomacy s={s} />)}
@@ -363,42 +363,100 @@ function Government({ s }: { s: StateV }) {
   );
 }
 
-function Movements({ s }: { s: StateV }) {
+const MOVEMENT_ICON: Record<string, string> = { liberal: 'reform', nationalist: 'flag', socialist: 'people', reactionary: 'crown', clerical: 'religion', separatist: 'flag', pan_national: 'nation', agrarian: 'revolt' };
+const moodOf = (a: number) => (a <= -30 ? 'furiosos' : a < -10 ? 'insatisfeitos' : a < 10 ? 'indiferentes' : 'satisfeitos');
+
+/** Movimentos: each with strength and radicalism, what it wants, who feeds it (the groups of internal politics) and
+ *  the two ways out: the root (the law, in internal politics) or the symptom (repression), each with gain and cost. */
+function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
   const g = useGame();
-  if (!s.movements.length) return <Empty>Nenhum movimento organizado.</Empty>;
+  if (!s.movements.length)
+    return (
+      <div className="mov">
+        <div className="empty-card">
+          <b>Nenhum movimento organizado</b>
+          <span className="small">{s.nearMovement.length ? 'Mas há grupos perto de formar um. Resolva na raiz, na política interna, antes que se organizem:' : 'Movimentos nascem de grupos de interesse furiosos e fortes. Nenhum está perto disso agora.'}</span>
+        </div>
+        {s.nearMovement.length > 0 && (
+          <ul className="mov-near">
+            {s.nearMovement.map((n) => (
+              <li key={n.id}>
+                <span className={`att ${n.close ? 'bad' : 'warn'}`}>{n.close ? 'a um passo' : 'perto'}</span>
+                <span>
+                  <b>{n.name}</b> <span className="small quiet">({moodOf(n.approval)} {signed(n.approval, 0)}, força {n.clout})</span>
+                  <span className="small quiet"> · {n.presses}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {s.isPlayer && s.nearMovement.length > 0 && (
+          <button className="btn" onClick={() => onTab('government')}>
+            <Icon name="government" /> Abrir a política interna
+          </button>
+        )}
+      </div>
+    );
   return (
-    <ul className="movements">
-      {s.movements.map((m) => (
-        <li key={m.id}>
-          <div className="row between">
-            <b>{m.name}</b>
-            <span className="small quiet">
-              {MOVEMENT_KIND_PT[m.kind] ?? m.kind}, quer {MOVEMENT_GOAL_PT[m.goal] ?? m.goal}
+    <div className="mov">
+      <ul className="mov-list">
+        {s.movements.map((m) => (
+          <li key={m.id}>
+            <span className="mov-h">
+              <span className={`ov-ico${m.strength > 60 ? ' bad' : m.strength > 30 ? ' warn' : ''}`}>
+                <Icon name={MOVEMENT_ICON[m.kind] ?? 'movements'} />
+              </span>
+              <b>{m.name}</b>
+              <span className="small quiet">{MOVEMENT_KIND_PT[m.kind] ?? m.kind}</span>
             </span>
-          </div>
-          <div className="meter-row">
-            <span>Força</span>
-            <Meter value={m.strength} tone={m.strength > 60 ? 'bad' : 'ink'} />
-            <span className="num">{m.strength}</span>
-          </div>
-          <div className="meter-row">
-            <span>Radicalismo</span>
-            <Meter value={m.radicalism} tone={m.radicalism > 60 ? 'bad' : 'ink'} />
-            <span className="num">{m.radicalism}</span>
-          </div>
-          <p className="small quiet">
-            {m.leader ? `Liderado por ${m.leader}. ` : ''}Presente em {m.provinces} províncias.
-          </p>
-          {s.isPlayer && (
-            <Tip tip={<span className="bd">Reprimir enfraquece o movimento se der certo, mas radicaliza e custa estabilidade se falhar.</span>}>
-              <button className="btn small ghost" disabled={m.wait > 0} onClick={() => g.act({ type: 'movement.repress', movement: m.id })}>
-                Reprimir{m.wait > 0 ? ` (em ${m.wait} m)` : ''}
-              </button>
-            </Tip>
-          )}
-        </li>
-      ))}
-    </ul>
+            <span className="small">
+              Quer: <b>{MOVEMENT_GOAL_PT[m.goal] ?? m.goal}</b> · {m.provinces} província{m.provinces === 1 ? '' : 's'}
+              {m.leader ? ` · liderado por ${m.leader}` : ''}
+            </span>
+            {m.fedBy.length > 0 && (
+              <span className="small quiet">
+                Alimentado por{' '}
+                {m.fedBy.map((f, i) => (
+                  <span key={f.id}>
+                    {i > 0 ? ' e ' : ''}
+                    <b className={f.approval <= -30 ? 'neg' : ''}>{f.name.toLowerCase()}</b> ({moodOf(f.approval)}){f.wants.length ? `, que querem ${f.wants.join(' e ').toLowerCase()}` : ''}
+                  </span>
+                ))}
+                .
+              </span>
+            )}
+            <div className="mov-meters">
+              <span>força</span>
+              <Meter value={m.strength} tone={m.strength > 60 ? 'bad' : 'ink'} label="Força" />
+              <span className="num">{m.strength}</span>
+              <span>radicalismo</span>
+              <Meter value={m.radicalism} tone={m.radicalism > 60 ? 'bad' : 'ink'} label="Radicalismo" />
+              <span className="num">{m.radicalism}</span>
+            </div>
+            {s.isPlayer && (
+              <div className="mov-ways">
+                {m.fedBy.length > 0 && (
+                  <div className="mov-way">
+                    <button className="btn small" onClick={() => onTab('government')}>
+                      <Icon name="government" /> Resolver na raiz
+                    </button>
+                    <span className="small quiet">Atender {m.fedBy[0].name.toLowerCase()} pela lei, na política interna: acalma o grupo e esvazia o movimento.</span>
+                  </div>
+                )}
+                {m.repress && (
+                  <div className="mov-way">
+                    <button className="btn small danger" disabled={m.wait > 0} onClick={() => g.act({ type: 'movement.repress', movement: m.id })}>
+                      Reprimir{m.wait > 0 ? ` (em ${m.wait} m)` : ''}
+                    </button>
+                    <GainLoss gains={m.repress.gains} losses={m.repress.losses} />
+                  </div>
+                )}
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -1023,46 +1081,139 @@ function ForeignDiplomacy({ s }: { s: StateV }) {
   );
 }
 
-function Characters({ s }: { s: StateV }) {
-  if (!s.characters.length) return <Empty>Ninguém de destaque.</Empty>;
+const ROLE_ICON: Record<string, string> = { ruler: 'crown', heir: 'crown', head_of_government: 'government', foreign_minister: 'diplomacy', minister: 'government', general: 'swords', admiral: 'ship', diplomat: 'handshake', pretender: 'flag', agitator: 'movements', cleric: 'religion', industrialist: 'industry' };
+type CharV = StateV['characters'][number];
+
+function Medal({ c, color, small }: { c: CharV; color: string; small?: boolean }) {
   return (
-    <ul className="chars">
-      {s.characters.map((c) => (
-        <li key={c.id}>
-          <div className="row between">
-            <b>{c.name}</b>
-            <span className="small quiet">{c.age} anos</span>
-          </div>
-          <p className="small">
-            {c.title || ROLE_PT[c.role] || c.role}
-            {c.ideology ? `, ${c.ideology}` : ''}
-          </p>
-          {c.traits.length > 0 && <p className="small quiet">{c.traits.join(', ')}</p>}
-          <p className="small num">
-            Administração {c.competence.admin}, diplomacia {c.competence.diplo}, guerra {c.competence.mil}
-          </p>
-          {c.persona && <p className="persona serif">{c.persona}</p>}
-          {!s.isPlayer && (
-            <details className="memory">
-              <summary>
-                O que ele lembra de você <span className="quiet">(opinião {signed(c.opinionOfPlayer, 0)})</span>
-              </summary>
-              {c.memoryOfPlayer.length === 0 ? (
-                <p className="small quiet">Ainda nada.</p>
-              ) : (
-                <ul className="plain small">
-                  {c.memoryOfPlayer.map((m, i) => (
-                    <li key={i} className={m.sentiment > 0 ? 'pos' : m.sentiment < 0 ? 'neg' : ''}>
-                      {m.date}: {m.summary}
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </details>
-          )}
-        </li>
+    <span className={`medal${small ? ' sm' : ''}`} style={{ ['--c' as string]: color }} aria-hidden>
+      {c.name.replace(/^(D\.|Dom|Dona|Sir|Lord|Lady)\s+/i, '').slice(0, 1)}
+      <span className="role">
+        <Icon name={ROLE_ICON[c.role] ?? 'characters'} />
+      </span>
+    </span>
+  );
+}
+
+function Pips({ n, label }: { n: number; label: string }) {
+  return (
+    <span className="pips5" role="img" aria-label={`${label} ${n} de 5`}>
+      <span className="k">{label}</span>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <i key={i} className={i <= n ? 'on' : ''} />
       ))}
-    </ul>
+    </span>
+  );
+}
+
+/** Personagens: the court as a small chart, then each person with a medal, the post, competence as pips and traits
+ *  that say what they do; persona and what they remember of you open on tap. */
+function Characters({ s }: { s: StateV }) {
+  const [open, setOpen] = useState<string | null>(null);
+  const [all, setAll] = useState(false);
+  if (!s.characters.length) return <Empty>Ninguém de destaque.</Empty>;
+  const top = s.characters.find((c) => c.role === 'ruler');
+  const court = s.characters.filter((c) => c !== top && ['head_of_government', 'foreign_minister', 'minister', 'general', 'admiral', 'heir'].includes(c.role)).slice(0, 4);
+  const shown = all ? s.characters : s.characters.slice(0, 5);
+  const best = (k: 'admin' | 'diplo' | 'mil') => Math.max(...s.characters.map((c) => c.competence[k]));
+  return (
+    <div className="chars-tab">
+      {top && court.length > 0 && (
+        <div className="court" aria-label="A corte">
+          <span className="court-who">
+            <Medal c={top} color={s.color} />
+            <span>{top.name.split(' ').slice(0, 2).join(' ')}</span>
+          </span>
+          <span className="court-line" />
+          <span className="court-row">
+            {court.map((c) => (
+              <span key={c.id} className="court-who">
+                <Medal c={c} color={s.color} small />
+                <span>{c.name.split(' ').slice(-1)[0]}</span>
+                <span className="quiet">{(c.title || ROLE_PT[c.role] || c.role).toLowerCase()}</span>
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
+      <ul className="people">
+        {shown.map((c) => {
+          const isOpen = open === c.id;
+          const tops = (['admin', 'diplo', 'mil'] as const).filter((k) => c.competence[k] >= 4 && c.competence[k] === best(k));
+          return (
+            <li key={c.id}>
+              <button className="person" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : c.id)}>
+                <Medal c={c} color={s.color} small />
+                <span className="person-main">
+                  <b>{c.name}</b>
+                  <span className="small quiet">
+                    {c.title || ROLE_PT[c.role] || c.role} · {c.age} anos{c.ideology ? ` · ${c.ideology}` : ''}
+                  </span>
+                  <span className="skills">
+                    <Pips n={c.competence.admin} label="admin." />
+                    <Pips n={c.competence.diplo} label="diplom." />
+                    <Pips n={c.competence.mil} label="guerra" />
+                  </span>
+                  {(c.traitInfo.length > 0 || tops.length > 0) && (
+                    <span className="traits">
+                      {c.traitInfo.map((t) => (
+                        <span key={t.id} className="trait" title={t.about}>
+                          {t.name}
+                          {t.effect && <b className={t.tone < 0 ? 'neg' : 'pos'}>{t.effect}</b>}
+                        </span>
+                      ))}
+                      {tops.map((k) => (
+                        <span key={k} className="trait best">
+                          melhor em {k === 'admin' ? 'administração' : k === 'diplo' ? 'diplomacia' : 'guerra'}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                </span>
+                <span className="chev">{isOpen ? '⌃' : '›'}</span>
+              </button>
+              {isOpen && (
+                <div className="person-more">
+                  {c.persona ? <p className="persona serif">{c.persona}</p> : <p className="small quiet">Pouco se sabe sobre esta pessoa por aqui.</p>}
+                  {c.traitInfo.length > 0 && (
+                    <ul className="plain small">
+                      {c.traitInfo.map((t) => (
+                        <li key={t.id}>
+                          <b>{t.name}:</b> {t.about}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {!s.isPlayer && (
+                    <>
+                      <p className="small">
+                        O que lembra de você <span className="quiet">(opinião {signed(c.opinionOfPlayer, 0)})</span>
+                      </p>
+                      {c.memoryOfPlayer.length === 0 ? (
+                        <p className="small quiet">Ainda nada.</p>
+                      ) : (
+                        <ul className="plain small">
+                          {c.memoryOfPlayer.map((m, i) => (
+                            <li key={i} className={m.sentiment > 0 ? 'pos' : m.sentiment < 0 ? 'neg' : ''}>
+                              {m.date}: {m.summary}
+                            </li>
+                          ))}
+                        </ul>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      {!all && s.characters.length > shown.length && (
+        <button className="btn ghost" onClick={() => setAll(true)}>
+          Mais {s.characters.length - shown.length} personagens
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -1629,6 +1780,62 @@ function ResearchTab() {
           <Icon name="globe" /> alcance {n0(r.reachKm)} km
         </span>
       </div>
+      <p className="ov-eyebrow">Pesquisando agora</p>
+      <ul className="rs-now">
+        {r.branches.map((b) => {
+          const c = b.current;
+          const pct = c ? Math.min(1, (c.progress ?? 0) / Math.max(1, c.cost)) : 0;
+          const C = 2 * Math.PI * 17;
+          return (
+            <li key={b.id}>
+              <div className="rs-cur">
+                <svg className="ring sm" viewBox="0 0 44 44" role="img" aria-label={c ? `${Math.round(pct * 100)}% de ${c.name}` : 'parado'}>
+                  <circle className="bg" cx="22" cy="22" r="17" />
+                  <circle className="fg" cx="22" cy="22" r="17" strokeDasharray={`${C * pct} ${C}`} transform="rotate(-90 22 22)" />
+                  <text x="22" y="26" textAnchor="middle">
+                    {Math.round(pct * 100)}%
+                  </text>
+                </svg>
+                <span className="rs-main">
+                  <span className="small quiet">{b.name}</span>
+                  <b>{c ? c.name : 'Nada em pesquisa'}</b>
+                  {c && (
+                    <span className="small quiet">
+                      {c.progress}/{c.cost} pts · ~{c.months} {c.months === 1 ? 'mês' : 'meses'}
+                    </span>
+                  )}
+                  {c && c.effects.length > 0 && (
+                    <span className="tech-effects">
+                      {c.effects.map((e) => (
+                        <span key={e} className="chip">
+                          {e}
+                        </span>
+                      ))}
+                    </span>
+                  )}
+                  {b.opens.length > 0 && <span className="small quiet">abre: {b.opens.slice(0, 3).join(', ').toLowerCase()}</span>}
+                </span>
+              </div>
+              {b.next && (
+                <div className="rs-next">
+                  <span className="small">
+                    <span className="rise-tag">a seguir</span> <b>{b.next.name}</b> · {b.next.why} · {n0(b.next.cost)} pts
+                  </span>
+                  <GainLoss gains={b.next.gains.slice(0, 3)} losses={b.next.delays ? [b.next.delays] : []} />
+                  {b.next.automatic && !b.next.queued ? (
+                    <span className="small quiet">Já é a próxima automática.</span>
+                  ) : (
+                    <button className={`btn small${b.next.queued ? ' primary' : ''}`} aria-pressed={b.next.queued} onClick={() => choose(b.id, b.next!.queued ? null : b.next!.id)}>
+                      {b.next.queued ? 'Na fila ✓' : 'Pôr na fila'}
+                    </button>
+                  )}
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+      <p className="ov-eyebrow">A árvore</p>
       <p className="small quiet">Arraste para os lados para ver as eras. Toque numa tecnologia para ver o que ela dá.</p>
       <div className="tech-tree" ref={scroller}>
         <div className="tt-grid" style={{ gridTemplateColumns: `72px repeat(${r.cols.length}, 140px)` }}>
@@ -1730,18 +1937,24 @@ function ResearchTab() {
         <p className="small">
           {r.isolated ? 'O país está fechado ao estrangeiro: pesquisa e difusão de técnicas são mínimas.' : 'O país está aberto.'} Pressão por modernização: {r.pressure}.
         </p>
-        <ul className="decision-list">
-          {r.decisions
-            .filter((d) => !d.blocked || d.id.startsWith('modernize'))
-            .map((d) => (
+        {r.decisions.every((d) => d.blocked) ? (
+          <div className="empty-card">
+            <b>{r.isolated ? 'Fechado ao estrangeiro' : 'Nada a decidir agora'}</b>
+            <span className="small">{[...new Set(r.decisions.map((d) => d.blocked))].slice(0, 2).join(' ')}</span>
+          </div>
+        ) : (
+          <ul className="decision-list">
+            {r.decisions
+              .filter((d) => !d.blocked)
+              .map((d) => (
               <li key={d.id}>
                 <button className="btn small" disabled={!!d.blocked} onClick={() => void g.act({ type: 'decision.take', decision: d.id })}>
                   {d.label}
                 </button>
-                {d.blocked && <span className="small quiet">{d.blocked}</span>}
-              </li>
-            ))}
-        </ul>
+                </li>
+              ))}
+          </ul>
+        )}
       </section>
     </div>
   );

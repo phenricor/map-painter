@@ -178,9 +178,9 @@ export function availableTechs(ctx: Ctx, id: StateId, branch: TechBranch): TechD
 }
 
 /** automatic choice: the oldest tech; in the military branch, army or navy first by budget priority */
-function autoPick(ctx: Ctx, id: StateId, branch: TechBranch): TechDef | undefined {
+export function autoPick(ctx: Ctx, id: StateId, branch: TechBranch, except?: string): TechDef | undefined {
   const st = ctx.s.states[id];
-  const opts = availableTechs(ctx, id, branch);
+  const opts = availableTechs(ctx, id, branch).filter((t) => t.id !== except);
   const score = (t: TechDef) =>
     t.year - (t.area === 'naval' ? 4 * st.budgetPriorities.navy : t.area === 'military' ? 4 * st.budgetPriorities.army : 0) - (t.unlocks?.doctrine || t.unlocks?.steam ? ctx.bal.research.milestoneLead : 0);
   return opts.sort((a, b) => score(a) - score(b) || (a.id < b.id ? -1 : 1))[0];

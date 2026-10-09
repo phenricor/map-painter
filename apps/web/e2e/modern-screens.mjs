@@ -1,5 +1,6 @@
-// The Military tab on a phone: own forces, the comparison on land and at sea, the levers with gain and cost, and
-// mobilizing from the tab; then Ascensão. Usage: BASE_URL=… node e2e/military.mjs [outDir]
+// The modernized country tabs on a phone: Militar (comparison on land and at sea, levers with gain and cost,
+// mobilizing), Ascensão (ladder, paths that open where to act), Personagens, Pesquisa and Movimentos.
+// Usage: BASE_URL=… node e2e/modern-screens.mjs [outDir]
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 const out = process.argv[2] ?? 'test-results';
@@ -42,6 +43,17 @@ await page.screenshot({ path: `${out}/rise-2-paths.png` });
 await page.click('.rise-path:has-text("União aduaneira")');
 await page.waitForSelector('.diplo-target', { timeout: 10000 });
 r.unionOpens = await page.$eval('.diplo-target', (e) => e.textContent.slice(0, 60).replace(/\s+/g, ' '));
+// Personagens, Pesquisa, Movimentos (back on the player's own sheet)
+await page.click('.country-strip').catch(() => undefined);
+for (const [tab, sel, shot] of [['Personagens', '.chars-tab .person', 'chars'], ['Pesquisa', '.rs-now li', 'research'], ['Movimentos', '.mov', 'movements']]) {
+  await page.click(`[role="tab"][aria-label="${tab}"]`);
+  await page.waitForSelector(sel, { timeout: 10000 });
+  r[shot] = await page.$$eval(sel, (e) => e.slice(0, 3).map((x) => x.textContent.replace(/\s+/g, ' ').trim().slice(0, 220)));
+  await page.screenshot({ path: `${out}/${shot}.png` });
+}
+await page.click('[role="tab"][aria-label="Personagens"]');
+await page.click('.person');
+r.personMore = await page.$eval('.person-more', (e) => e.textContent.slice(0, 120));
 const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
 if (w.doc > w.vw) errors.push(`horizontal overflow ${JSON.stringify(w)}`);
 console.log(JSON.stringify({ ...r, errors }, null, 1));

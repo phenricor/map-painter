@@ -92,7 +92,7 @@ const FAMILY: Record<Ideology, { base: Partial<Record<GroupType, number>>; name:
 /** the family of a party born to represent a group type */
 const BORN_FAMILY: Record<GroupType, Ideology> = { landed: 'reactionary', clergy: 'clerical', military: 'nationalist', capital: 'liberal', industry: 'liberal', intelligentsia: 'radical', peasantry: 'radical', workers: 'socialist' };
 /** the movement a furious group pushes */
-const PRESSES: Partial<Record<GroupType, MovementKind>> = { intelligentsia: 'liberal', workers: 'socialist', clergy: 'clerical', landed: 'reactionary', military: 'reactionary' };
+export const PRESSES: Partial<Record<GroupType, MovementKind>> = { intelligentsia: 'liberal', workers: 'socialist', clergy: 'clerical', landed: 'reactionary', military: 'reactionary' };
 
 const CLERGY_PT: Record<string, string> = {
   catholic: 'Clero católico',

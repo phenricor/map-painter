@@ -6217,3 +6217,269 @@ input[type='radio'] {
   flex-wrap: wrap;
   gap: 2px 10px;
 }
+/* characters: the court as a small chart, medals with the post's seal, competence pips, traits with their effect */
+.chars-tab {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.medal.sm {
+  width: 34px;
+  height: 34px;
+  font-size: 14px;
+}
+.medal.sm .role {
+  width: 17px;
+  height: 17px;
+  right: -4px;
+  bottom: -3px;
+}
+.medal.sm .role .ico {
+  width: 10px;
+  height: 10px;
+}
+.court {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+}
+.court-row {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+.court-who {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--ink-2);
+  text-align: center;
+  max-width: 76px;
+  line-height: 1.2;
+}
+.court-line {
+  width: 1px;
+  height: 10px;
+  background: var(--rule-2);
+}
+.people {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.people > li {
+  border-bottom: 1px solid var(--rule);
+}
+.person {
+  width: 100%;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px 11px;
+  align-items: start;
+  padding: 10px 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.person-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.person-main > b {
+  font: 500 16px var(--serif);
+}
+.skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.pips5 {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.pips5 .k {
+  margin-right: 3px;
+}
+.pips5 i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--rule-2);
+}
+.pips5 i.on {
+  background: var(--gilt);
+}
+.traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.trait {
+  font-size: 11.5px;
+  padding: 1px 7px;
+  border-radius: 10px;
+  border: 1px solid var(--rule-2);
+  color: var(--ink-2);
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+.trait b {
+  font-weight: 600;
+}
+.trait b.pos {
+  color: var(--good);
+}
+.trait b.neg {
+  color: var(--war);
+}
+.trait.best {
+  border-color: var(--gilt);
+  color: var(--gilt);
+}
+.person-more {
+  padding: 0 0 10px 45px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.person-more p {
+  margin: 0;
+}
+/* research: what is being researched in each branch, and the recommended next one with gain and delay */
+.ring.sm {
+  width: 44px;
+  height: 44px;
+}
+.ring.sm circle {
+  stroke-width: 5;
+}
+.ring.sm text {
+  font-size: 10.5px;
+}
+.rs-now {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.rs-now > li {
+  border: 1px solid var(--rule-2);
+  border-radius: 12px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.rs-cur {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+.rs-main {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.rs-main b {
+  font-weight: 500;
+}
+.rs-next {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 7px;
+  border-top: 1px dashed var(--rule-2);
+}
+/* movements: what it wants, who feeds it, and the two ways out (root or symptom) with gain and cost */
+.mov {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mov-list,
+.mov-near {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mov-list > li {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.mov-list > li:last-child {
+  border-bottom: 0;
+}
+.mov-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mov-h b {
+  font-weight: 500;
+  flex: 1;
+}
+.mov-meters {
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr) 30px;
+  gap: 4px 8px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.mov-meters .num {
+  text-align: right;
+}
+.mov-ways {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 4px;
+}
+.mov-way {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--rule);
+}
+.mov-way .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mov-near li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: baseline;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}

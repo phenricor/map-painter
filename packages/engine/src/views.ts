@@ -3,7 +3,7 @@ import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionOf, lobbyPrice, recent
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
-import { availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
+import { autoPick, availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
 import { decisionBlocked } from './systems/tech';
 import type { BudgetPriorities, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
@@ -17,7 +17,7 @@ import { canFormNation, nationCores, nationDef, unionPartners } from './systems/
 import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
-import { GROUP_TYPE_PT, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
+import { GROUP_TYPE_PT, PRESSES, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
@@ -320,6 +320,12 @@ export function stateView(s: GameState, id: StateId) {
       role: c.role,
       age: ageAt(c.born, s.meta.date),
       traits: c.traits.map((t) => ctx.content.traits.find((x) => x.id === t)?.name ?? t),
+      // each trait with what it does in the rules, in a few words (the full description on hover)
+      traitInfo: c.traits.map((t) => {
+        const d = ctx.content.traits.find((x) => x.id === t);
+        const e = TRAIT_EFFECT[t];
+        return { id: t, name: d?.name ?? t, effect: e?.[0], tone: e?.[1] ?? 0, about: d?.description ?? '' };
+      }),
       ideology: IDEOLOGY_PT[c.ideology],
       competence: c.competence,
       persona: isPlayer || rel > 0 ? c.persona : '',
@@ -343,7 +349,26 @@ export function stateView(s: GameState, id: StateId) {
   const movements = st.movements
     .map((m) => s.movements[m])
     .filter((m) => m && !m.dead)
-    .map((m) => ({ id: m.id, name: m.name, kind: m.kind, goal: m.goal, strength: Math.round(m.strength), radicalism: Math.round(m.radicalism), leader: m.leader ? s.characters[m.leader]?.name : undefined, provinces: m.supportProvinces.length, wait: isPlayer ? repressCooldown(ctx, m.id) : 0 }));
+    .map((m) => {
+      // who feeds it (the interest groups whose anger presses this kind of movement) and what they want: the root
+      const feeders = (st.politics?.groups ?? []).filter((g) => PRESSES[g.type] === m.kind).sort((a, b) => a.approval - b.approval || (a.id < b.id ? -1 : 1));
+      const chance = Math.max(0, Math.min(1, 0.65 - m.radicalism / 300));
+      return {
+        id: m.id,
+        name: m.name,
+        kind: m.kind,
+        goal: m.goal,
+        strength: Math.round(m.strength),
+        radicalism: Math.round(m.radicalism),
+        leader: m.leader ? s.characters[m.leader]?.name : undefined,
+        provinces: m.supportProvinces.length,
+        wait: isPlayer ? repressCooldown(ctx, m.id) : 0,
+        fedBy: feeders.slice(0, 2).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law)).sort((a, b) => lawWeight(g, b) - lawWeight(g, a) || (a < b ? -1 : 1)).slice(0, 2).map((law) => lawLevelName(law, lawIdeal(g, law))) })),
+        repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
+      };
+    });
+  // no movement yet: the angry, strong groups close to forming one
+  const nearMovement = isPlayer && st.politics ? st.politics.groups.filter((g) => g.approval < -15 && g.clout >= 6 && PRESSES_PT[g.type] && !movements.some((m) => PRESSES[g.type] === m.kind)).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), clout: Math.round(g.clout), presses: PRESSES_PT[g.type]!, close: g.approval < -30 && g.clout >= 8 })) : [];
   const att = isPlayer ? undefined : attitude(ctx, id, player);
   const nations = isPlayer
     ? ctx.content.nations
@@ -394,6 +419,7 @@ export function stateView(s: GameState, id: StateId) {
     industry: ctx.industryTotal(id),
     reforms: visibility >= 2 ? reforms : [],
     movements: visibility >= 2 ? movements : [],
+    nearMovement,
     characters: visibility >= 2 ? chars : chars.filter((c) => c.role === 'ruler'),
     treaties,
     relation: Math.round(rel),
@@ -496,6 +522,15 @@ export function interestOptions(s: GameState) {
   };
 }
 
+/** what a trait does in the rules (docs/03), as a chip: text and tone (+1 helps its holder's state, −1 hurts) */
+const TRAIT_EFFECT: Record<string, [string, number]> = {
+  cautious: ['alianças −10', -1],
+  proud: ['acordos −5', -1],
+  pragmatic: ['acordos +5', 1],
+  pious: ['correligionários +5', 1],
+  brilliant: ['+1 iniciativa/ano', 1],
+  offended: ['fecha audiências', -1],
+};
 function roleOrder(r: string): number {
   return ['ruler', 'heir', 'head_of_government', 'foreign_minister', 'minister', 'general', 'admiral', 'diplomat', 'pretender', 'agitator', 'cleric', 'industrialist', 'none'].indexOf(r);
 }
@@ -1939,6 +1974,40 @@ export function researchView(s: GameState) {
   const ix = techIndex(ctx);
   const r = st.research;
   const points = researchPoints(ctx, me);
+  // dependents: the techs a tech is a prerequisite of
+  const opensOf = (tid: string) => [...ix.byId.values()].filter((t) => t.requires.includes(tid)).map((t) => t.name);
+  // what the player's active ambitions name (milestone conditions that mention a tech)
+  const ambText = s.ambitions.player.filter((a) => a.status === 'active').flatMap((a) => a.milestones.filter((m) => !m.achievedOn).map((m) => ({ title: m.title, json: JSON.stringify(m.condition) })));
+  /** the recommended next tech in a branch, why, and what it delays (the automatic pick it would displace) */
+  const nextPick = (b: TechBranch, curId?: string) => {
+    const opts = availableTechs(ctx, me, b).filter((t) => t.id !== curId);
+    if (!opts.length) return undefined;
+    const auto = autoPick(ctx, me, b, curId);
+    const scored = opts.map((t) => {
+      const amb = ambText.find((m) => m.json.includes(`"${t.id}"`));
+      const deps = opensOf(t.id).length;
+      const big = t.unlocks?.doctrine || t.unlocks?.steam;
+      const score = (amb ? 10 : 0) + deps + (big ? 2 : 0) - Math.max(0, t.year - s.meta.date.year) / 8 + (t.id === auto?.id ? 0.5 : 0);
+      const why = amb ? `pedida pelo marco "${amb.title}"` : big ? (t.unlocks?.steam ? 'traz o vapor à frota' : 'traz uma doutrina nova') : deps >= 2 ? `abre ${deps} tecnologias` : t.id === auto?.id ? 'a mais antiga disponível' : 'disponível';
+      return { t, score, why };
+    });
+    scored.sort((x, y) => y.score - x.score || (x.t.id < y.t.id ? -1 : 1));
+    const best = scored[0];
+    const cost = Math.round(techCost(ctx, me, best.t));
+    const months = Math.max(1, Math.ceil(cost / Math.max(0.1, points / 3)));
+    const queued = r.queue?.[b] === best.t.id;
+    return {
+      id: best.t.id,
+      name: best.t.name,
+      cost,
+      months,
+      why: best.why,
+      gains: [...unlockText(best.t.unlocks ?? {}), ...(opensOf(best.t.id).length ? [`abre ${opensOf(best.t.id).slice(0, 2).join(', ').toLowerCase()}`] : [])],
+      delays: auto && auto.id !== best.t.id ? `adia ${auto.name} em ~${months} ${months > 1 ? 'meses' : 'mês'}` : undefined,
+      automatic: auto?.id === best.t.id,
+      queued,
+    };
+  };
   const branches = TECH_BRANCHES.map((b) => {
     const cur = r.current[b];
     const curDef = cur ? ix.byId.get(cur.id) : undefined;
@@ -1969,6 +2038,9 @@ export function researchView(s: GameState) {
         };
       }),
       recent: all.filter((t) => hasTech(ctx, me, t.id) && t.year >= 1840).slice(-3).map((t) => t.name),
+      /** what the current tech opens next */
+      opens: cur ? opensOf(cur.id) : [],
+      next: nextPick(b, cur?.id),
     };
   });
   return {
