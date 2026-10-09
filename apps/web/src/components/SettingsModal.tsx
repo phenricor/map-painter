@@ -67,6 +67,11 @@ export function SettingsModal() {
           </button>
         </span>
       </div>
+      <p className="small quiet eco-mode-desc">
+        {s.economyDetail === 'full'
+          ? 'Completo: você escolhe cada obra. As prioridades de Infraestrutura e Indústria viram verba: em Alta custam 2/mês e deixam as obras do tipo 25% mais rápidas e 15% mais baratas; em Mínima economizam e atrasam.'
+          : 'Simples: o governo inicia obras sozinho com o tesouro, guiado pelas prioridades do orçamento, e avisa a cada obra iniciada. Você ainda pode investir à mão.'}
+      </p>
       {g.llm.online && (
         <fieldset className="models">
           <legend>Modelos de IA</legend>

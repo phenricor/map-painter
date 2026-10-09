@@ -2,11 +2,13 @@
 // foreign capital propose works — a railway line, a factory, a port — paying most of the cost themselves.
 // Offers are sized to what the treasury can raise before they expire; how often they come depends on the
 // investment climate (stability, war, crisis, debt, institutions, tariffs, offers turned down).
-import type { InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
+import type { ConcessionKind, InvestConcession, InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import type { Rng } from '../rng';
-import { investmentAllowed, investmentCost, provinceProduction, worksGain } from './economy';
+import { investmentAllowed, investmentCost, marginalRevenue, provinceProduction, worksGain } from './economy';
 import { eraOfLevel } from './tech';
+import { concessionBonus, hasConcession } from './concessions';
+import { researchPoints, techBonus } from './research';
 
 export const ORIGIN_PT: Record<InvestorOrigin, string> = { local: 'Capital local', national: 'Capital nacional', foreign: 'Capital estrangeiro' };
 const ORIGINS: InvestorOrigin[] = ['local', 'national', 'foreign'];
@@ -254,7 +256,11 @@ export function drawOffer(ctx: Ctx, id: StateId, rng: Rng, climate = investmentC
     foreign = rng.weighted(lenders, (gp) => Math.max(1, ctx.s.states[gp].income) * (1 + ctx.relation(id, gp) / 100) * (st.sphereOf === gp ? 2 : 1));
     if (!foreign) return null;
   }
-  const taken = new Set((st.offers ?? []).flatMap((o) => o.provinces.map((p) => `${o.kind}:${p}`)));
+  if (ctx.isPlayer(id) && rng.chance(b.concessionChance)) {
+    const c = drawConcession(ctx, id, rng, origin, foreign, netTrend);
+    if (c) return c;
+  }
+  const taken = new Set((st.offers ?? []).filter((o) => !o.concession).flatMap((o) => o.provinces.map((p) => `${o.kind}:${p}`)));
   const share = b.share[origin];
   // savings: a rich treasury draws bigger works (longer lines, industrial programmes)
   const rich = wealthFactor(ctx, id);
@@ -310,6 +316,11 @@ export function offerBlocked(ctx: Ctx, id: StateId, o: InvestOffer): string | nu
   const st = ctx.s.states[id];
   if (ctx.turn > o.expires) return 'A proposta expirou.';
   if (o.investorState && ctx.atWarWith(id, o.investorState)) return `Em guerra com ${ctx.stateName(o.investorState)}.`;
+  if (o.concession) {
+    const no = concessionInvalid(ctx, id, o.concession, o.provinces[0]);
+    if (no) return no;
+    return st.treasury < o.share ? `Faltam ${Math.ceil(o.share - st.treasury)} no tesouro.` : null;
+  }
   const ok = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
   if (!ok.length) return 'As obras já não são possíveis nessas províncias.';
   if (st.treasury < o.share) return `Faltam ${Math.ceil(o.share - st.treasury)} no tesouro.`;
@@ -320,12 +331,13 @@ export function offerBlocked(ctx: Ctx, id: StateId, o: InvestOffer): string | nu
 export function acceptOffer(ctx: Ctx, id: StateId, o: InvestOffer): string | null {
   const why = offerBlocked(ctx, id, o);
   if (why) return why;
+  if (o.concession) return signConcession(ctx, id, o);
   const b = ctx.bal.opportunities;
   const st = ctx.s.states[id];
   const provinces = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
   st.treasury -= o.share;
   const each = Math.round((o.share / provinces.length) * 100) / 100;
-  for (const p of provinces) st.investments.push({ id: ctx.uid('inv'), kind: o.kind, province: p, monthsLeft: o.months, cost: each, offer: o.id });
+  for (const p of provinces) st.investments.push({ id: ctx.uid('inv'), kind: o.kind, province: p, monthsLeft: o.months, cost: each, offer: o.id, months: o.months });
   if (o.obligation) {
     const c: InvestContract = {
       id: ctx.uid('contract'),
@@ -384,7 +396,7 @@ export function opportunitiesMonthly(ctx: Ctx): void {
     if (st.tier === 'insurgent') continue;
     const player = ctx.isPlayer(id);
     if (st.offers?.length) {
-      const lapsed = st.offers.filter((o) => ctx.turn >= o.expires || o.provinces.every((p) => investmentAllowed(ctx, id, o.kind, p)));
+      const lapsed = st.offers.filter((o) => ctx.turn >= o.expires || (o.concession ? !!concessionInvalid(ctx, id, o.concession, o.provinces[0]) : o.provinces.every((p) => investmentAllowed(ctx, id, o.kind, p))));
       for (const o of lapsed) {
         if (ctx.turn >= o.expires) snub(ctx, id);
         if (player) ctx.ticker(`A proposta "${o.name}" (${o.investor}) expirou.`, undefined, 1);
@@ -408,4 +420,174 @@ export function opportunitiesMonthly(ctx: Ctx): void {
 
 function round2(n: number): number {
   return Math.round(n * 100) / 100;
+}
+
+// ------------------------------------------------------------------ concessions (spec 0.5.0 eco-6)
+// What the state does not build by itself: mines worked by foreign capital, a national bank, a telegraph line, a
+// shipping company. Each has its own effect (concessions.ts) and a political price paid on signing.
+
+/** who brings each concession */
+const CONCESSION_ORIGINS: Record<ConcessionKind, InvestorOrigin[]> = { mining: ['foreign'], bank: ['national'], telegraph: ['foreign', 'national'], shipping: ['national', 'local'] };
+const PERMANENT = 12 * 1000;
+
+/** Why a concession of `kind` no longer makes sense here (taken, lost, nothing to gain), or null. */
+export function concessionInvalid(ctx: Ctx, id: StateId, kind: ConcessionKind, pid?: ProvinceId): string | null {
+  const st = ctx.s.states[id];
+  if (kind === 'mining') {
+    const p = pid ? ctx.s.provinces[pid] : undefined;
+    if (!p || p.owner !== id) return 'A província das minas não é mais sua.';
+    return hasConcession(ctx, id, 'mining', pid) ? 'As minas já estão concedidas.' : null;
+  }
+  if (hasConcession(ctx, id, kind)) return kind === 'bank' ? 'Já há um banco nacional.' : kind === 'telegraph' ? 'A linha telegráfica já foi concedida.' : 'Já há uma companhia de navegação.';
+  if (kind === 'shipping' && !(st.incomeBreakdown?.tarifas ?? 0) && !(st.incomeBreakdown?.colonias ?? 0)) return 'Sem portos nem colônias, não há comércio a levar.';
+  return null;
+}
+
+/** the base colonial income (before the techs and the shipping company) */
+function colonyBase(ctx: Ctx, id: StateId): number {
+  return (ctx.s.states[id].incomeBreakdown?.colonias ?? 0) / (1 + techBonus(ctx, id, 'colonyIncome'));
+}
+
+/** Pure: the money a concession yields per month now (mines: taxes on the extra ore; bank: interest saved; shipping:
+ *  colonial trade; telegraph: none, it pays in research and in war). */
+export function concessionGain(ctx: Ctx, id: StateId, kind: ConcessionKind, pid?: ProvinceId): number {
+  const b = ctx.bal.opportunities;
+  const st = ctx.s.states[id];
+  if (kind === 'mining') return pid && ctx.s.provinces[pid]?.owner === id ? round2(marginalRevenue(ctx, id, pid, provinceProduction(ctx, pid) * b.miningBoost)) : 0;
+  if (kind === 'bank') return round2((st.debt * b.bankRateCut) / 12);
+  if (kind === 'shipping') return round2(colonyBase(ctx, id) * b.shippingColonyIncome + ((st.incomeBreakdown?.tarifas ?? 0) / (1 + concessionBonus(ctx, id, 'tariff'))) * b.shippingTariff);
+  return 0;
+}
+
+/** Pure: research points a month the telegraph adds */
+export function telegraphResearch(ctx: Ctx, id: StateId): number {
+  return round2(researchPoints(ctx, id) * ctx.bal.opportunities.telegraphResearch / (1 + techBonus(ctx, id, 'research') + 0.04 * ((ctx.s.states[id].reforms.press_freedom ?? 0) + (ctx.s.states[id].reforms.public_education ?? 0))));
+}
+
+/** the landed group (the national bank's price), if the state has organised politics */
+function landedGroup(ctx: Ctx, id: StateId) {
+  return ctx.s.states[id].politics?.groups.find((g) => g.type === 'landed' && !g.banned);
+}
+
+/** Pure: what a concession offer gains and loses, for the card (pt-BR). */
+export function concessionEffects(ctx: Ctx, id: StateId, o: InvestOffer): { gains: string[]; losses: string[] } {
+  const b = ctx.bal.opportunities;
+  const k = o.concession!;
+  const gains: string[] = [];
+  const losses: string[] = [];
+  const f = (x: number) => String(round2(x)).replace('.', ',');
+  const yrs = `${b.concessionYears} anos`;
+  const gain = concessionGain(ctx, id, k, o.provinces[0]);
+  const who = o.investorState ? ctx.stateName(o.investorState) : undefined;
+  if (k === 'mining') {
+    gains.push(`+${f(gain)}/mês por ${yrs}`, `produção de ${ctx.provinceName(o.provinces[0])} +${Math.round(b.miningBoost * 100)}%`);
+    if (!o.share) gains.push('sem custo para o tesouro');
+    losses.push(`${Math.round(b.miningProfitShare * 100)}% do lucro vai para ${who ?? 'o investidor'} (${f(o.obligation?.perMonth ?? 0)}/mês)`);
+    if (who) losses.push(`influência de ${who} +${b.miningInfluence} (puxa para a esfera dele)`);
+  } else if (k === 'bank') {
+    gains.push(`juros −${f(b.bankRateCut * 100)} ponto, para sempre (≈ −${f(gain)}/mês hoje)`);
+    losses.push(`${f(o.share)} do tesouro para o capital do banco`);
+    if (landedGroup(ctx, id)) losses.push(`${landedGroup(ctx, id)!.name}: humor ${b.bankLandedMood} por 5 anos (o crédito muda de mãos)`);
+  } else if (k === 'telegraph') {
+    gains.push(`pesquisa +${f(telegraphResearch(ctx, id))}/mês`, `ordens e suprimento mais rápidos na guerra (+${Math.round(b.telegraphSupply * 100)}% nas frentes)`);
+    losses.push(`${f(o.share)} do tesouro`);
+    if (o.obligation) losses.push(`${o.obligation.kind === 'remit' ? 'tarifas da linha para' : 'garantia aos'} ${who ?? 'investidores'}: ${f(o.obligation.perMonth)}/mês por ${yrs}`);
+    if (who) losses.push(`influência de ${who} +5`);
+  } else {
+    gains.push(`alfândegas +${Math.round(b.shippingTariff * 100)}% e comércio colonial +${Math.round(b.shippingColonyIncome * 100)}% (+${f(gain)}/mês) por ${yrs}`);
+    losses.push(`${f(o.share)} do tesouro`, `subvenção postal: ${f(o.obligation?.perMonth ?? 0)}/mês por ${yrs}`);
+  }
+  return { gains, losses };
+}
+
+function capitalName(ctx: Ctx, id: StateId): string {
+  return ctx.provinceName(ctx.s.states[id].capital);
+}
+
+/** Draw a concession offer for `id` from `origin` (null when none fits); `only` limits the kinds (tests). */
+export function drawConcession(ctx: Ctx, id: StateId, rng: Rng, origin: InvestorOrigin, foreign: StateId | undefined, netTrend: number, only?: ConcessionKind): InvestOffer | null {
+  const st = ctx.s.states[id];
+  const b = ctx.bal.opportunities;
+  const income = Math.max(0, st.income);
+  const open = new Set((st.offers ?? []).map((o) => o.concession).filter(Boolean));
+  const kinds = (Object.keys(CONCESSION_ORIGINS) as ConcessionKind[]).filter((k) => CONCESSION_ORIGINS[k].includes(origin) && !open.has(k) && !(k === 'telegraph' && ctx.date.year < 1846) && (!only || k === only));
+  const options: InvestOffer[] = [];
+  const months = b.concessionYears * 12;
+  for (const k of kinds) {
+    let pid: ProvinceId = st.capital;
+    if (k === 'mining') {
+      const mines = ctx
+        .provincesOf(id)
+        .filter((p) => (ctx.s.provinces[p].terrain === 'mountains' || ctx.s.provinces[p].terrain === 'hills') && ctx.s.provinces[p].controller === id && !concessionInvalid(ctx, id, 'mining', p))
+        .map((p) => [p, provinceProduction(ctx, p)] as const)
+        .sort((a, c) => c[1] - a[1] || (a[0] < c[0] ? -1 : 1))
+        .slice(0, 3);
+      if (!mines.length) continue;
+      pid = mines[rng.int(mines.length)][0];
+    } else if (concessionInvalid(ctx, id, k)) continue;
+    if (k === 'shipping') pid = ctx.s.provinces[st.capital]?.port ? st.capital : (ctx.provincesOf(id).find((p) => ctx.s.provinces[p].port) ?? st.capital);
+    if (k === 'bank' && st.debt <= 0) continue;
+    const gain = concessionGain(ctx, id, k, pid);
+    if (k !== 'telegraph' && gain <= 0) continue;
+    const share = k === 'mining' ? 0 : Math.round(income * (k === 'bank' ? b.bankShareMonths : k === 'telegraph' ? b.telegraphShareMonths * (origin === 'foreign' ? 0.5 : 1) : b.shippingShareMonths));
+    let obligation: InvestOffer['obligation'];
+    if (k === 'mining') obligation = { kind: 'remit', perMonth: round2(gain * b.miningProfitShare), months };
+    if (k === 'telegraph') obligation = origin === 'foreign' ? { kind: 'remit', perMonth: round2(income * 0.01), months } : { kind: 'guarantee', perMonth: round2(income * 0.008), months };
+    if (k === 'shipping') obligation = { kind: 'guarantee', perMonth: round2(income * b.shippingSubsidyShare), months };
+    if (monthsToRaise(st.treasury, share, netTrend) > b.maxExpiry) continue;
+    if (obligation && obligation.perMonth > Math.max(netTrend, 0) * b.obligationCap + (k === 'mining' ? gain : 0)) continue;
+    const place = ctx.provinceName(pid);
+    const fcap = foreign ? capitalName(ctx, foreign) : '';
+    const name = k === 'mining' ? `Concessão das minas de ${place}` : k === 'bank' ? 'Banco nacional de emissão' : k === 'telegraph' ? `Linha telegráfica de ${capitalName(ctx, id)}` : `Companhia de navegação de ${place}`;
+    const investor =
+      origin === 'foreign' ? (k === 'mining' ? `Companhia mineira de ${fcap}` : `Companhia telegráfica de ${fcap}`) : origin === 'local' ? `Armadores de ${place}` : `Banqueiros de ${capitalName(ctx, id)}`;
+    const lifetime = Math.max(b.minExpiry, Math.min(b.maxExpiry, share > 0 && netTrend > 0 ? Math.ceil(share / netTrend) : b.minExpiry + 2));
+    options.push({
+      id: '',
+      origin,
+      investor,
+      investorState: foreign,
+      kind: k === 'shipping' ? 'port' : 'industry',
+      concession: k,
+      provinces: [pid],
+      name,
+      total: share,
+      share,
+      months: k === 'telegraph' ? b.telegraphMonths : 0,
+      gain,
+      obligation,
+      created: ctx.turn,
+      expires: ctx.turn + lifetime + 1,
+    });
+  }
+  const pick = options.length ? options[rng.int(options.length)] : undefined;
+  if (!pick) return null;
+  return { ...pick, id: ctx.uid('offer') };
+}
+
+/** Sign a concession: pay the share, register it and its obligation, pay the political price. */
+function signConcession(ctx: Ctx, id: StateId, o: InvestOffer): string | null {
+  const b = ctx.bal.opportunities;
+  const st = ctx.s.states[id];
+  const k = o.concession!;
+  const months = b.concessionYears * 12;
+  st.treasury -= o.share;
+  const from = ctx.turn + o.months;
+  const c: InvestConcession = { id: ctx.uid('conc'), kind: k, offer: o.id, name: o.name, investor: o.investor, investorState: o.investorState, province: k === 'mining' ? o.provinces[0] : undefined, from, until: k === 'bank' ? from + PERMANENT : from + months };
+  st.concessions = [...(st.concessions ?? []), c];
+  if (o.obligation) {
+    // the mines pay the investor his share of what they yield now
+    const perMonth = k === 'mining' ? round2(concessionGain(ctx, id, 'mining', o.provinces[0]) * b.miningProfitShare) : o.obligation.perMonth;
+    st.contracts = [...(st.contracts ?? []), { id: ctx.uid('contract'), offer: o.id, name: o.name, investor: o.investor, investorState: o.investorState, kind: o.obligation.kind, perMonth, startsIn: o.months, monthsLeft: o.obligation.months, provinces: [...o.provinces] }];
+  }
+  if (o.investorState) {
+    const inf = (st.influence ??= {});
+    inf[o.investorState] = Math.min(100, (inf[o.investorState] ?? 0) + (k === 'mining' ? b.miningInfluence : 5));
+    ctx.addRelation(id, o.investorState, b.foreignRelation);
+  }
+  const landed = k === 'bank' ? landedGroup(ctx, id) : undefined;
+  if (landed) (st.politics!.mods ??= []).push({ group: landed.id, value: b.bankLandedMood, until: ctx.turn + 60, why: 'banco nacional' });
+  st.offers = (st.offers ?? []).filter((x) => x.id !== o.id);
+  if (ctx.isPlayer(id)) ctx.ticker(`Concessão assinada: ${o.name}, com ${o.investor}.`, { kind: 'state', id }, 1);
+  return null;
 }

@@ -4,10 +4,44 @@ import { useGame, useView } from '../game/GameContext';
 import { n0, n1, nm } from '../lib/format';
 import { Empty, Tip } from './ui';
 import { Icon } from './icons';
+import { GainLoss } from './EconomyParts';
 import type { OpportunitiesV as OppV } from '../game/types';
 type OfferV = OppV['offers'][number];
 
 const KIND_ICON: Record<string, string> = { railway: 'railway', industry: 'industry', port: 'port', schools: 'school' };
+const CONCESSION_ICON: Record<string, string> = { mining: 'industry', bank: 'treasury', telegraph: 'research', shipping: 'port' };
+
+/** A concession (spec 0.5.0 eco-6): what you would not build by yourself, with its own effect and political price. */
+function ConcessionCard({ o }: { o: OfferV }) {
+  const g = useGame();
+  const raise = o.monthsToRaise;
+  return (
+    <li className={`offer ${o.origin} concession`}>
+      <div className="offer-head">
+        <Icon name={CONCESSION_ICON[o.concession!] ?? 'economy'} />
+        <b className="offer-name">{o.name}</b>
+        <span className="chip">{o.originName}</span>
+      </div>
+      <p className="small quiet offer-by">
+        {o.investor}
+        {o.investorStateName ? ` (${o.investorStateName})` : ''} · {o.provinceNames[0]} · {o.expiresIn <= 0 ? 'último mês' : `caduca em ${months(o.expiresIn)}`}
+      </p>
+      {o.effects && <GainLoss gains={o.effects.gains} losses={o.effects.losses} />}
+      {o.concession === 'mining' && <p className="small quiet">Você não abre minas assim sozinho: falta o capital e a técnica de fora.</p>}
+      <div className="offer-act">
+        <span className="small quiet">{o.blocked ? o.blocked : o.share <= 0 || raise === 0 ? 'O tesouro já cobre a sua parte.' : raise !== null ? `No saldo atual, você junta em ${months(raise)}.` : ''}</span>
+        <span className="row gap">
+          <button className="btn small" onClick={() => g.act({ type: 'offer.decline', id: o.id })}>
+            Recusar
+          </button>
+          <button className="btn small primary" disabled={!!o.blocked} onClick={() => g.act({ type: 'offer.accept', id: o.id })}>
+            Assinar
+          </button>
+        </span>
+      </div>
+    </li>
+  );
+}
 
 function months(n: number): string {
   return n === 1 ? '1 mês' : `${n} meses`;
@@ -127,7 +161,7 @@ export function Opportunities() {
       <h4>
         <Icon name="opportunity" /> Propostas de investimento
       </h4>
-      {v.offers.length === 0 ? <Empty>Nenhuma proposta aberta. Elas chegam de tempos em tempos.</Empty> : <ul className="offers">{v.offers.map((o) => <OfferCard key={o.id} o={o} />)}</ul>}
+      {v.offers.length === 0 ? <Empty>Nenhuma proposta aberta. Elas chegam de tempos em tempos.</Empty> : <ul className="offers">{v.offers.map((o) => (o.concession ? <ConcessionCard key={o.id} o={o} /> : <OfferCard key={o.id} o={o} />))}</ul>}
       {v.climate && <Climate c={v.climate} />}
       {v.contracts.length > 0 && (
         <>

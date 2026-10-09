@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react';
 import type { AutonomyLevel, BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
-import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
+import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
 import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { Flag, StateFlag } from './Flag';
@@ -10,6 +10,7 @@ import { WarCard } from './WarCard';
 import { ForecastCost, PlayFlow } from './WarFlows';
 import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
 import { Opportunities } from './Opportunities';
+import { ConcessionsList, DebtBox, EconomyModeNote, TaxTariff, WorksInProgress } from './EconomyParts';
 import { Parliament } from './Parliament';
 import { PoliticsPanel } from './Politics';
 
@@ -490,8 +491,8 @@ function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
 const BUDGET_ICON: Record<string, string> = { army: 'army', navy: 'navy', education: 'school', infrastructure: 'railway', industry: 'industry' };
 const INCOME_PT: Record<string, string> = { impostos: 'impostos', tarifas: 'alfândega', colonias: 'colônias', tributos: 'tributos' };
 const INCOME_COLOR: Record<string, string> = { impostos: '#5d7a45', tarifas: '#d6ad3c', colonias: '#86602c', tributos: '#7b5ea7' };
-const EXPENSE_PT: Record<string, string> = { exercito: 'exército', marinha: 'marinha', administracao: 'administração', juros: 'juros', social: 'social', garantias: 'garantias', remessas: 'remessas' };
-const EXPENSE_COLOR: Record<string, string> = { exercito: '#a8322d', marinha: '#3d5a8a', administracao: '#3f8fa8', juros: '#6b4a4a', social: '#8f9a3a', garantias: '#6f7c8a', remessas: '#c8693a' };
+const EXPENSE_PT: Record<string, string> = { exercito: 'exército', marinha: 'marinha', administracao: 'administração', juros: 'juros', social: 'social', garantias: 'garantias', remessas: 'remessas', tributo: 'tributo ao suserano', obras: 'verba de obras' };
+const EXPENSE_COLOR: Record<string, string> = { exercito: '#a8322d', marinha: '#3d5a8a', administracao: '#3f8fa8', juros: '#6b4a4a', social: '#8f9a3a', garantias: '#6f7c8a', remessas: '#c8693a', tributo: '#7b5ea7', obras: '#9c7a3c' };
 
 function MoneyFlow({ label, total, parts, colors, names }: { label: string; total: number; parts: Record<string, number>; colors: Record<string, string>; names: Record<string, string> }) {
   const items = Object.entries(parts ?? {}).filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1]);
@@ -604,115 +605,13 @@ function Economy({ s }: { s: StateV }) {
           );
         })}
       </ul>
-      <h4>Impostos e tarifas</h4>
-      <ul className="prios">
-        {(['tax', 'tariff'] as const).map((k) => (
-          <li key={k}>
-            <span>{k === 'tax' ? 'Impostos' : 'Tarifas'}</span>
-            <span className="seg">
-              {(['low', 'medium', 'high'] as const).map((lv) => (
-                <button key={lv} className={(k === 'tax' ? s.taxLevel : s.tariffLevel) === lv ? 'on' : ''} onClick={() => g.act(k === 'tax' ? { type: 'tax.set', level: lv } : { type: 'tariff.set', level: lv })}>
-                  {LEVEL_PT[lv]}
-                </button>
-              ))}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <EconomyModeNote />
+      <TaxTariff />
       {s.railNetwork && <RailNetwork r={s.railNetwork} />}
       <h4>Obras em andamento</h4>
-      {s.investments.length === 0 ? (
-        <Empty>Nenhuma. Assine uma proposta acima ou clique numa província sua para investir.</Empty>
-      ) : (
-        <ul className="plain small">
-          {s.investments.map((i) => (
-            <li key={i.id}>
-              {INVEST_PT[i.kind] ?? i.kind} em {i.provinceName} — {i.monthsLeft} meses
-            </li>
-          ))}
-        </ul>
-      )}
+      <WorksInProgress items={s.investments} />
+      <ConcessionsList items={s.concessions} />
     </>
-  );
-}
-
-/** Debt (spec 0.4.2 § 2): pay part or all, borrow up to the limit, renegotiate — each with gain and loss first. */
-function DebtBox() {
-  const g = useGame();
-  const d = useView((e) => e.debt(), []);
-  const [busy, setBusy] = useState(false);
-  if (!d) return null;
-  const run = (a: Parameters<typeof g.act>[0]) => {
-    setBusy(true);
-    void g.act(a).finally(() => setBusy(false));
-  };
-  return (
-    <section className="debt-box">
-      <h4>
-        <Icon name="debt" /> Dívida
-      </h4>
-      <div className="three">
-        <span className="big-stat">
-          <span className="v">{n1(d.debt)}</span>
-          <span className="k">dívida</span>
-        </span>
-        <span className="big-stat">
-          <span className="v">{String(d.rate).replace('.', ',')}%</span>
-          <span className="k">juros ao ano{d.rateCut ? ' (renegociados)' : ''}</span>
-        </span>
-        <span className="big-stat">
-          <span className="v">{n1(d.monthly)}</span>
-          <span className="k">juros/mês</span>
-        </span>
-      </div>
-      <p className="small quiet">
-        Os banqueiros de Londres e Paris emprestam até {n0(d.limit)} ({d.room > 0 ? `faltam ${n0(d.room)}` : 'no teto'}). Acima disso, vem a reestruturação.
-      </p>
-      {d.debt > 0 && (
-        <ul className="debt-opts">
-          {d.repay.map((o) => (
-            <li key={o.label}>
-              <button className="btn small" disabled={busy || !!o.blocked} onClick={() => run({ type: 'debt.repay', amount: o.amount })}>
-                {o.label}
-                {o.amount > 0 ? ` (${n1(o.amount)})` : ''}
-              </button>
-              {o.blocked ? <span className="small quiet">{o.blocked}</span> : <GainLoss gains={o.gains} losses={o.losses} />}
-            </li>
-          ))}
-        </ul>
-      )}
-      <ul className="debt-opts">
-        {d.borrow.map((o) => (
-          <li key={o.label}>
-            <button className="btn small ghost" disabled={busy} onClick={() => run({ type: 'debt.borrow', amount: o.amount })}>
-              {o.label}
-            </button>
-            <GainLoss gains={o.gains} losses={o.losses} />
-          </li>
-        ))}
-        {d.borrowBlocked && <li className="small quiet">{d.borrowBlocked}</li>}
-      </ul>
-      {d.debt > 0 && (
-        <>
-          <p className="small">
-            <b>Renegociar com os banqueiros</b>
-            {d.renegotiate.blocked ? <span className="quiet"> · {d.renegotiate.blocked}</span> : <span className="quiet"> · uma vez a cada 5 anos</span>}
-          </p>
-          {!d.renegotiate.blocked && (
-            <ul className="debt-opts">
-              {d.renegotiate.options.map((o) => (
-                <li key={o.id}>
-                  <button className="btn small ghost" disabled={busy} onClick={() => run({ type: 'debt.renegotiate', option: o.id })}>
-                    {o.label}
-                  </button>
-                  <GainLoss gains={o.gains} losses={o.losses} />
-                </li>
-              ))}
-            </ul>
-          )}
-        </>
-      )}
-    </section>
   );
 }
 

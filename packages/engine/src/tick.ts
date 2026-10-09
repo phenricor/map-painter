@@ -9,7 +9,7 @@ import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
-import { computeEconomy, startInvestment } from './systems/economy';
+import { cancelInvestment, computeEconomy, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, warBlocked } from './systems/factions';
@@ -166,8 +166,26 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const r = proposeLaw(ctx, me, 'tariff', to > cur ? 1 : -1);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
-    case 'invest':
-      return startInvestment(ctx, me, a.kind, a.province) ? ok(a.type, 'Investimento iniciado.') : fail(a.type, 'Investimento não permitido ou tesouro insuficiente.');
+    case 'invest': {
+      // spec 0.5.0 eco-6: the reason when it cannot start; with `borrow`, what the treasury lacks is taken as a loan first
+      const no = investmentAllowed(ctx, me, a.kind, a.province);
+      if (no) return fail(a.type, no);
+      let loan = '';
+      if (a.borrow) {
+        const missing = investmentCost(ctx, me, a.kind, a.province) - st.treasury;
+        if (missing > 0) {
+          const r = borrow(ctx, me, Math.ceil(missing * 10) / 10 + 0.1);
+          if (!r.ok) return fail(a.type, r.text);
+          loan = ` ${r.text}`;
+        }
+      }
+      const err = startInvestment(ctx, me, a.kind, a.province);
+      return err ? fail(a.type, err) : ok(a.type, `Investimento iniciado.${loan}`);
+    }
+    case 'invest.cancel': {
+      const r = cancelInvestment(ctx, me, a.id);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'parliament.dissolve': {
       const err = dissolveParliament(ctx, me);
       return err ? fail(a.type, err) : ok(a.type, 'Câmara dissolvida: eleições antecipadas.');

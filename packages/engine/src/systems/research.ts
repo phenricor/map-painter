@@ -2,6 +2,7 @@
 // researches one technology at a time. The level per area (`st.tech[area]`) is derived from what is known:
 // the pre-1840 techs of an area are worth 1 level together, and so is each era's set — so old formulas that read
 // `tech.industry` etc. keep working (docs/11 § 8.2, "Migração").
+import { concessionBonus } from './concessions';
 import type { StateId, TechArea, TechBranch, TechDef, TechUnlocks } from '@mp/shared';
 import { TECH_AREAS, TECH_BRANCHES } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -59,7 +60,8 @@ export function techBonus(ctx: Ctx, id: StateId, key: keyof TechUnlocks): number
   if (!row) m.set(id, (row = {}));
   const hit = row[key];
   if (hit !== undefined) return hit;
-  return (row[key] = computeBonus(ctx, id, key));
+  // spec 0.5.0 eco-6: telegraph (research, supply) and shipping company (colonial income) add to the techs
+  return (row[key] = computeBonus(ctx, id, key) + concessionBonus(ctx, id, key));
 }
 function computeBonus(ctx: Ctx, id: StateId, key: keyof TechUnlocks): number {
   const ix = techIndex(ctx);

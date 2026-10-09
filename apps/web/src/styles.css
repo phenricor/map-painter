@@ -7026,3 +7026,24 @@ input[type='radio'] {
 .gilt-text { color: var(--gilt); }
 button.vk-power { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); font: inherit; color: inherit; cursor: pointer; }
 button.vk-power:hover { background: var(--paper-2); }
+/* ---- 0.5.0 C — Economia */
+.eco-rate summary { cursor: pointer; color: var(--ink-2); }
+.eco-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; font-size: 12.5px; margin-top: 4px; }
+.eco-kv-row { display: contents; }
+.eco-kv .num { text-align: right; font-variant-numeric: tabular-nums; }
+.eco-kv-row.tot > span { border-top: 1px solid var(--rule); padding-top: 3px; font-weight: 600; }
+.eco-check { display: flex; align-items: flex-start; gap: 6px; margin: 4px 0; }
+.eco-check input { margin-top: 2px; flex: none; }
+.prios li.eco-lever { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 4px; padding: 6px 0; }
+.eco-lever .seg { flex-wrap: wrap; max-width: 100%; }
+.eco-lever .seg button:disabled { opacity: 0.45; cursor: not-allowed; }
+.eco-mode { margin: 6px 0; }
+.eco-works { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.eco-works > li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.eco-works > li:last-child { border-bottom: 0; }
+.eco-work-body { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; flex: 1; }
+.eco-pworks > li.eco-off { opacity: 0.75; }
+.eco-pworks .link, .eco-mode .link { padding: 0; }
+.eco-conc li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.offer.concession .gl-pair { margin: 4px 0; }
+.eco-mode-desc { margin: 2px 0 8px; }

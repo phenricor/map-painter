@@ -3,6 +3,7 @@
 import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
+import { taxPreview } from './economyViews';
 import { playPreview } from './systems/plays';
 import { applyAction, stepInPlace, type ActionResult } from './tick';
 import { createInitialState } from './state/create';
@@ -194,6 +195,10 @@ export class GameHost {
   }
   budgetPreview() {
     return V.budgetPreview(this.state);
+  }
+  /** spec 0.5.0 eco-7: taxes and tariff with gains and losses per level */
+  taxPreview() {
+    return taxPreview(this.state);
   }
   playPreview(target: StateId, goal: { kind: WarGoalKind; provinces?: string[] }) {
     const by = this.state.meta.playerState;

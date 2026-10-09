@@ -276,6 +276,8 @@ export interface Settings {
   showAiCost: boolean;
   /** player may annex a defeated state whole (capital and most land occupied, war score ≥ 90); off by default */
   totalAnnexation?: boolean;
+  /** spec 0.5.0 eco-1: pay the debt down by itself when the treasury passes 12 months of income (off by default; the AI always does) */
+  autoRepay?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -351,6 +353,10 @@ export interface Investment {
   cost: number;
   /** the investment offer this work came from (docs/03 § 2.6) */
   offer?: string;
+  /** spec 0.5.0 eco-5: construction time when it started (default: balance investMonths[kind]) */
+  months?: number;
+  /** spec 0.5.0 eco-12: started by the government on its own (simple mode) */
+  auto?: boolean;
 }
 
 /** Elected chamber (docs/03 § 3.6): 100 seats by party id (docs/03 § 3.7.3). */
@@ -493,6 +499,25 @@ export interface InvestOffer {
   created: number;
   /** last turn the offer can be signed */
   expires: number;
+  /** spec 0.5.0 eco-6: not works the state builds itself but a concession (mine, bank, telegraph, shipping line);
+   *  `kind` is then only nominal */
+  concession?: ConcessionKind;
+}
+
+/** spec 0.5.0 eco-6: investment offers with their own effect and political price. */
+export type ConcessionKind = 'mining' | 'bank' | 'telegraph' | 'shipping';
+/** A signed concession: its effect lasts from `from` to `until` (turns). */
+export interface InvestConcession {
+  id: string;
+  kind: ConcessionKind;
+  offer: string;
+  name: string;
+  investor: string;
+  investorState?: StateId;
+  /** mining: the province of the mines */
+  province?: ProvinceId;
+  from: number;
+  until: number;
 }
 
 /** An obligation signed with an offer, paid monthly after the works are finished. */
@@ -598,6 +623,8 @@ export interface State {
   contracts?: InvestContract[];
   /** smoothed monthly net (income − expenses): what investors project */
   netTrend?: number;
+  /** spec 0.5.0 eco-6: signed concessions (mines, national bank, telegraph, shipping company) */
+  concessions?: InvestConcession[];
   /** strategy weights from the AI ambition */
   strategy?: StrategyWeights;
   /** months since the state lost a hard peace (revanchism) */
@@ -1201,7 +1228,8 @@ export type PlayerAction =
   | { type: 'budget.set'; priorities: BudgetPriorities }
   | { type: 'tax.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
-  | { type: 'invest'; kind: InvestmentKind; province: ProvinceId }
+  /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
+  | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
   | { type: 'parliament.dissolve' }
   | { type: 'parliament.cabinet'; parties: string[] }
   | { type: 'parliament.back'; party: string }
@@ -1299,7 +1327,9 @@ export type PlayerAction =
   /** spec 0.5.0 usr-2: the loser offers concessions (its own provinces, indemnity, humiliation, the enemy's debt) */
   | { type: 'peace.offer'; warId: WarId; terms: PeaceTerm[]; mode?: 'coalition' | 'separate' }
   /** spec 0.5.0 war-5: the government negotiates with the rebels */
-  | { type: 'civil.talks'; warId: WarId; option: 'concede' | 'amnesty' | 'independence' };
+  | { type: 'civil.talks'; warId: WarId; option: 'concede' | 'amnesty' | 'independence' }
+  /** spec 0.5.0 eco-5: cancel works in progress, part of what is still to spend comes back */
+  | { type: 'invest.cancel'; id: string };
 
 export type PeaceTerm =
   | { kind: 'province'; province: ProvinceId; to: StateId }

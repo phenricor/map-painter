@@ -1,9 +1,10 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
 import { knownTechs, techBonus } from './research';
 import { rateCut } from './debt';
+import { bankCut, concessionBonus, mineFactor } from './concessions';
 import { tributeShare } from './spheres';
-import type { Investment, InvestmentKind, Province, StateId } from '@mp/shared';
-import { sortedIds } from '@mp/shared';
+import type { BudgetPriorities, Investment, InvestmentKind, Province, StateId } from '@mp/shared';
+import { addMonths, formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
@@ -23,7 +24,7 @@ export function railBonus(ctx: Ctx, size: number): number {
 export function provinceProduction(ctx: Ctx, pid: string): number {
   const p = ctx.s.provinces[pid];
   const net = ctx.railNet(p.owner);
-  return baseProduction(p) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1);
+  return baseProduction(p) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
 }
 
 function adminEfficiency(ctx: Ctx, id: StateId): number {
@@ -63,7 +64,7 @@ export function revenueFactors(ctx: Ctx, id: StateId): { inland: number; port: n
   if (st.stability < -50) mult -= 0.15;
   if (ctx.s.worldFlags.crisis_active !== undefined) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
   const tax = b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * scale * mult;
-  let tariff = b.tariffRate[st.tariffLevel] * scale * 2 * mult;
+  let tariff = b.tariffRate[st.tariffLevel] * scale * 2 * mult * (1 + concessionBonus(ctx, id, 'tariff'));
   if (st.flags.creditor_commission !== undefined) tariff *= 0.5;
   if (isBlockaded(ctx, id)) tariff *= 0.2;
   const provs = ctx.provincesOf(id);
@@ -83,7 +84,7 @@ export function productionAfter(ctx: Ctx, pid: string, kind: InvestmentKind): nu
   else if (kind === 'industry') q.industry = Math.min(10, p.industry + 1);
   else if (kind === 'port') q.development = Math.min(20, p.development + 1);
   const net = ctx.railNet(p.owner);
-  return baseProduction(q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1);
+  return baseProduction(q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
 }
 
 /**
@@ -101,7 +102,7 @@ export function worksGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pids: str
   let gain = 0;
   for (const q of ctx.provincesOf(id)) {
     const p = ctx.s.provinces[q];
-    const after = baseProduction(boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p) * (net.has(q) ? 1 + bonus : 1);
+    const after = baseProduction(boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p) * (net.has(q) ? 1 + bonus : 1) * mineFactor(ctx, q);
     const d = after - provinceProduction(ctx, q);
     if (Math.abs(d) > 1e-9) gain += rev(q, d);
   }
@@ -139,7 +140,67 @@ function progressContracts(ctx: Ctx, id: StateId): void {
   st.contracts = st.contracts.filter((c) => c.monthsLeft > 0);
 }
 
-export function computeEconomy(ctx: Ctx, dryRun = false): void {
+/** The date (pt-BR) of a turn, counted from now. */
+export function turnDatePt(ctx: Ctx, turn: number): string {
+  return formatDatePt(addMonths(ctx.date, turn - ctx.turn));
+}
+
+/** When the state last repudiated its debt (the default's stamp), or undefined. */
+export function defaultSince(ctx: Ctx, id: StateId): number | undefined {
+  const f = ctx.s.states[id]?.flags;
+  if (!f) return undefined;
+  if (typeof f.repudiated === 'number') return f.repudiated;
+  return typeof f.defaulted_at === 'number' ? f.defaulted_at : undefined;
+}
+
+/** Turn the creditor commission on the customs ends (the halving applies up to it), or undefined. */
+export function commissionUntil(ctx: Ctx, id: StateId): number | undefined {
+  const c = ctx.s.states[id]?.flags.creditor_commission;
+  return c === undefined ? undefined : Number(c) + ctx.bal.economy.restructuringCommissionMonths;
+}
+
+/** Pure: where the interest rate comes from (spec 0.5.0 eco-3): stability, the defaulter's mark, prestige,
+ *  a renegotiated term and a national bank; `total` is the rate the month applies. */
+export function interestParts(ctx: Ctx, id: StateId): { base: number; defaulted: number; prestige: number; renegotiated: number; bank: number; total: number } {
+  const b = ctx.bal.economy;
+  const st = ctx.s.states[id];
+  const spread = (b.interestMax - b.interestMin) * (0.5 - st.stability / 200);
+  const defaulted = st.defaulted ? spread * (b.defaultRateFactor - 1) : 0;
+  const prestige = -Math.min(0.02, st.prestige / 5000);
+  const cut = rateCut(ctx, id) + bankCut(ctx, id);
+  const rate = b.interestMin + spread + defaulted + prestige - cut;
+  const total = Math.max(b.interestMin - cut, Math.min(b.interestMax, round4(rate)));
+  return { base: b.interestMin + spread, defaulted, prestige, renegotiated: -rateCut(ctx, id), bank: -bankCut(ctx, id), total };
+}
+
+const PRIO_OF: Partial<Record<InvestmentKind, keyof BudgetPriorities>> = { railway: 'infrastructure', port: 'infrastructure', industry: 'industry' };
+
+/** Full mode (spec 0.5.0 eco-12): the player's infrastructure / industry priority as cost and time of its works. */
+export function prioFactors(ctx: Ctx, id: StateId, kind: InvestmentKind): { cost: number; time: number } {
+  const k = PRIO_OF[kind];
+  if (!k || !ctx.isPlayer(id) || ctx.s.settings.economyDetail !== 'full') return { cost: 1, time: 1 };
+  const b = ctx.bal.economy;
+  const lvl = ctx.s.states[id].budgetPriorities[k];
+  return lvl === 2 ? { cost: b.prioCheapFactor, time: b.prioFastFactor } : lvl === 0 ? { cost: 1, time: b.prioSlowFactor } : { cost: 1, time: 1 };
+}
+
+/** Full mode: the monthly allotment of the infrastructure and industry priorities (negative: what Minimal saves). */
+export function prioAllotment(ctx: Ctx, id: StateId): number {
+  if (!ctx.isPlayer(id) || ctx.s.settings.economyDetail !== 'full') return 0;
+  const b = ctx.bal.economy;
+  const pr = ctx.s.states[id].budgetPriorities;
+  let v = 0;
+  for (const k of ['infrastructure', 'industry'] as const) v += pr[k] === 2 ? b.prioAllot : pr[k] === 0 ? -b.prioAllot / 2 : 0;
+  return v;
+}
+
+/** Construction months of works of `kind` started now (balance, priorities in full mode). */
+export function investmentMonths(ctx: Ctx, id: StateId, kind: InvestmentKind): number {
+  return Math.max(1, Math.round(ctx.bal.economy.investMonths[kind] * prioFactors(ctx, id, kind).time));
+}
+
+/** `only`: compute one state (dry previews); the monthly tick computes them all. */
+export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
   const b = ctx.bal.economy;
   const crisis = ctx.s.worldFlags.crisis_active !== undefined;
   // colonies by owner, in id order (one pass instead of one per state)
@@ -151,7 +212,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     if (!arr) coloniesByOwner.set(c.owner, (arr = []));
     arr.push(c);
   }
-  for (const id of ctx.liveStates()) {
+  for (const id of only ? [only] : ctx.liveStates()) {
     const st = ctx.s.states[id];
     const provs = ctx.provincesOf(id);
     let prod = 0;
@@ -164,9 +225,10 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     const eff = adminEfficiency(ctx, id);
     const scale = b.moneyScale / 12;
     let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax'));
-    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2;
+    // a shipping company carries more trade through the ports (spec 0.5.0 eco-6)
+    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * (1 + concessionBonus(ctx, id, 'tariff'));
     if (st.flags.creditor_commission !== undefined) {
-      if (ctx.turn - Number(st.flags.creditor_commission) > 120) delete st.flags.creditor_commission;
+      if (ctx.turn > commissionUntil(ctx, id)!) delete st.flags.creditor_commission;
       else tariffs *= 0.5;
     }
     let colonies = 0;
@@ -203,33 +265,49 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     const interest = (st.debt * st.interestRate) / 12;
     const social = (tax + tariffs) * (0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0));
     const contracts = contractPayments(ctx, id);
-    const expenses = armyCost + navyCost + admin + interest + social + contracts.guarantee + contracts.remit;
+    // a vassal's tribute is an expense like any other (spec 0.5.0 eco-8): the shown net is what the treasury gets
+    const tributePaid = st.overlord && ctx.exists(st.overlord) ? Math.max(0, income) * tributeShare(ctx, id) : 0;
+    // full mode: what the infrastructure and industry priorities cost or save (spec 0.5.0 eco-12)
+    const allot = prioAllotment(ctx, id);
+    const expenses = armyCost + navyCost + admin + interest + social + contracts.guarantee + contracts.remit + tributePaid + allot;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (contracts.guarantee) st.expenseBreakdown.garantias = round2(contracts.guarantee);
     if (contracts.remit) st.expenseBreakdown.remessas = round2(contracts.remit);
+    if (tributePaid) st.expenseBreakdown.tributo = round2(tributePaid);
+    if (allot) st.expenseBreakdown.obras = round2(allot);
     if (dryRun) continue;
 
     const net = income - expenses;
     // what investors project: a smoothed monthly net, so one bad month does not scare them off
     st.netTrend = round2(st.netTrend === undefined ? net : st.netTrend * 0.8 + net * 0.2);
     st.treasury += net;
-    // vassal pays tribute
-    if (st.overlord && ctx.exists(st.overlord)) st.treasury -= Math.max(0, st.income) * tributeShare(ctx, id);
     if (st.treasury < 0) {
       // insurgents live off levies and plunder: no credit market
       if (st.tier !== 'insurgent') st.debt += -st.treasury;
       st.treasury = 0;
-    } else if (st.debt > 0 && st.treasury > Math.max(10, income * 12)) {
-      const pay = Math.min(st.debt, st.treasury - income * 6);
+    } else if (st.debt > 0 && (!ctx.isPlayer(id) || ctx.s.settings.autoRepay) && st.treasury > Math.max(10, income * b.autoRepayAboveMonths)) {
+      // the AI pays its debt down by itself; the player only with the setting on (spec 0.5.0 eco-1)
+      const pay = Math.min(st.debt, st.treasury - income * b.autoRepayKeepMonths);
       st.debt -= pay;
       st.treasury -= pay;
     }
+    // the defaulter's mark fades (spec 0.5.0 eco-3)
+    if (st.defaulted || st.flags.repudiated !== undefined) {
+      const since = defaultSince(ctx, id);
+      // a 0.4.2 save: the mark starts counting now
+      if (since === undefined) st.flags.defaulted_at = ctx.turn;
+      else if (ctx.turn - since >= b.defaultMemoryMonths) {
+        delete st.defaulted;
+        delete st.flags.repudiated;
+        delete st.flags.defaulted_at;
+        if (ctx.isPlayer(id)) ctx.ticker('Os banqueiros esqueceram o calote: os juros voltam ao normal.', { kind: 'state', id }, 2);
+      }
+    }
     // interest rate by stability, prestige and default history
-    const rate = b.interestMin + (b.interestMax - b.interestMin) * (0.5 - st.stability / 200) * (st.defaulted ? 1.4 : 1) - Math.min(0.02, st.prestige / 5000) - rateCut(ctx, id);
-    st.interestRate = Math.max(b.interestMin - rateCut(ctx, id), Math.min(b.interestMax, round4(rate)));
+    st.interestRate = interestParts(ctx, id).total;
     // debt limit → restructuring (docs/03 § 2.3)
     const lastRestr = st.flags.restructuring as number | undefined;
     if (st.debt > Math.max(5, income * 12 * b.debtLimitYears) && (lastRestr === undefined || ctx.turn - lastRestr > 60)) {
@@ -243,6 +321,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
     else st.highTaxMonths = 0;
     progressInvestments(ctx, id);
     progressContracts(ctx, id);
+    if (st.concessions?.length) st.concessions = st.concessions.filter((c) => c.until > ctx.turn);
     if (ctx.s.settings.economyDetail === 'simple' || !ctx.isPlayer(id)) autoInvest(ctx, id, net);
   }
   if (!dryRun && ctx.date.month === 1) populationYearly(ctx);
@@ -256,19 +335,26 @@ function restructuring(ctx: Ctx, id: StateId): void {
     st.flags.bankruptcy_counted = ctx.turn;
   }
   st.flags.restructuring = ctx.turn;
+  // the restructuring counts as a renegotiation for the bankers' interval (spec 0.5.0 eco-4)
+  st.flags.renegotiated = ctx.turn;
   st.interestRate = ctx.bal.economy.interestMin;
   if (ctx.isPlayer(id)) {
+    const fx = restructuringEffects(ctx, id);
+    const limit = Math.max(5, Math.max(0, st.income) * 12 * ctx.bal.economy.debtLimitYears);
     pushSystemEvent(ctx, id, {
       id: 'system.restructuring',
       kind: 'crisis',
       title: 'Os credores batem à porta',
-      text: `A dívida de ${st.name} ultrapassou o que os banqueiros de Londres e Paris aceitam financiar. Uma comissão de credores propõe administrar as alfândegas; os radicais pedem o repúdio puro e simples.`,
+      text: `A dívida de ${st.name} chegou a ${fmt0(st.debt)}, acima de ${ctx.bal.economy.debtLimitYears} anos de receita (${fmt0(limit)}): mais do que os banqueiros de Londres e Paris aceitam financiar. Uma comissão de credores propõe administrar as alfândegas; os radicais pedem o repúdio puro e simples.`,
       image: 'palace',
       choices: [
         { id: 'commission', label: 'Aceitar a comissão de credores', effects: [['state.prestige', -15], ['state.setFlag', 'creditor_commission', ctx.turn], ['state.stability', -5]], default: true },
         { id: 'repudiate', label: 'Repudiar a dívida', effects: [['state.infamy', 10], ['state.stability', -10], ['state.setFlag', 'repudiated', ctx.turn]] },
       ],
     });
+    // the choices list what they really do, not only the generic effects (spec 0.5.0 eco-2)
+    const pe = ctx.s.pendingEvents[ctx.s.pendingEvents.length - 1];
+    if (pe?.event.id === 'system.restructuring') for (const c of pe.event.choices) c.tooltipEffects = fx[c.id as 'commission' | 'repudiate'];
   } else {
     const rng = ctx.rng(`restructuring/${id}`);
     if (rng.chance(0.75)) {
@@ -279,11 +365,38 @@ function restructuring(ctx: Ctx, id: StateId): void {
     } else {
       st.debt = 0;
       st.defaulted = true;
+      st.flags.defaulted_at = ctx.turn;
       st.infamy = Math.min(100, st.infamy + 10);
       for (const cr of ['GBR', 'FRA']) if (cr !== id && ctx.exists(cr)) ctx.addRelation(id, cr, -30);
       ctx.chronicle('economy.crisis', [id], `${st.name} repudia sua dívida externa; Londres e Paris protestam.`, {}, 2);
     }
   }
+}
+
+const fmt0 = (x: number) => String(Math.round(x)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+/** the bankers who protest a repudiation */
+const CREDITORS = ['GBR', 'FRA'];
+
+/** Pure: what each restructuring choice really does, in the event card (spec 0.5.0 eco-2); the same numbers
+ *  `resolveRestructuring` applies. */
+export function restructuringEffects(ctx: Ctx, id: StateId): { commission: string; repudiate: string } {
+  const st = ctx.s.states[id];
+  const b = ctx.bal.economy;
+  const after = Math.min(st.debt * 0.5, Math.max(0, st.income) * 24);
+  const creditors = CREDITORS.filter((cr) => cr !== id && ctx.exists(cr)).map((cr) => ctx.stateName(cr));
+  const years = (m: number) => `${Math.round(m / 12)} anos`;
+  return {
+    commission: [`dívida ${fmt0(st.debt)} → ${fmt0(after)}`, `alfândegas rendem metade por ${years(b.restructuringCommissionMonths)}`, 'prestígio −15', 'estabilidade −5'].join(' · '),
+    repudiate: [
+      'dívida → 0',
+      `juros ×${String(b.defaultRateFactor).replace('.', ',')} por ${years(b.defaultMemoryMonths)}`,
+      `sem empréstimos por ${years(b.defaultNoCreditMonths)}`,
+      'investidores ×0,5',
+      ...(creditors.length ? [`relações com ${creditors.join(' e ')} −30`] : []),
+      'infâmia +10',
+      'estabilidade −10',
+    ].join(' · '),
+  };
 }
 
 /** Applied when the player picks the restructuring choice (effects run first). */
@@ -293,7 +406,8 @@ export function resolveRestructuring(ctx: Ctx, id: StateId): void {
   if (st.flags.repudiated !== undefined) {
     st.debt = 0;
     st.defaulted = true;
-    for (const cr of ['GBR', 'FRA']) if (cr !== id && ctx.exists(cr)) ctx.addRelation(id, cr, -30);
+    st.flags.defaulted_at = ctx.turn;
+    for (const cr of CREDITORS) if (cr !== id && ctx.exists(cr)) ctx.addRelation(id, cr, -30);
   }
 }
 
@@ -331,25 +445,86 @@ export function investmentAllowed(ctx: Ctx, id: StateId, kind: InvestmentKind, p
 
 export function investmentCost(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): number {
   const p = ctx.s.provinces[pid];
-  const base = ctx.bal.economy.investCost[kind];
+  const base = ctx.bal.economy.investCost[kind] * prioFactors(ctx, id, kind).cost;
   const scale = Math.max(0.3, Math.sqrt(p.population / 600)) * wageFactor(ctx, id);
   const tech = techBonus(ctx, id, 'investCost') * (kind === 'railway' ? techBonus(ctx, id, 'railCost') : 1);
   return Math.round(base * scale * tech * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : kind === 'university' ? 1 + (p.university ?? 0) * 0.5 : 1));
 }
 
-export function startInvestment(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): boolean {
+/** Why works cannot start now (spec 0.5.0 eco-6: what is missing in the treasury), or null. */
+export function investmentBlocked(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): string | null {
+  const no = investmentAllowed(ctx, id, kind, pid);
+  if (no) return no;
+  const missing = investmentCost(ctx, id, kind, pid) - ctx.s.states[id].treasury;
+  return missing > 0 ? `Faltam ${Math.ceil(missing)} no tesouro.` : null;
+}
+
+/** Start works; returns why not (pt-BR), or null. */
+export function startInvestment(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string, auto = false): string | null {
   const st = ctx.s.states[id];
-  if (investmentAllowed(ctx, id, kind, pid)) return false;
+  const why = investmentBlocked(ctx, id, kind, pid);
+  if (why) return why;
   const cost = investmentCost(ctx, id, kind, pid);
-  if (st.treasury < cost) return false;
   st.treasury -= cost;
-  const inv: Investment = { id: ctx.uid('inv'), kind, province: pid, monthsLeft: ctx.bal.economy.investMonths[kind], cost };
+  const months = investmentMonths(ctx, id, kind);
+  const inv: Investment = { id: ctx.uid('inv'), kind, province: pid, monthsLeft: months, cost, months };
+  if (auto) inv.auto = true;
   st.investments.push(inv);
-  return true;
+  return null;
+}
+
+/** Pure: what cancelling works gives back (spec 0.5.0 eco-5): `cancelRefund` of the cost still to spend. */
+export function cancelRefund(ctx: Ctx, inv: Investment): number {
+  const total = Math.max(1, inv.months ?? ctx.bal.economy.investMonths[inv.kind]);
+  return Math.round(ctx.bal.economy.cancelRefund * inv.cost * (Math.min(total, Math.max(0, inv.monthsLeft)) / total) * 10) / 10;
+}
+
+/** Why works cannot be cancelled, or null. */
+export function cancelBlocked(ctx: Ctx, id: StateId, invId: string): string | null {
+  const inv = ctx.s.states[id]?.investments.find((i) => i.id === invId);
+  if (!inv) return 'Essa obra não está em andamento.';
+  if (inv.offer) return 'Obra contratada com investidores: o contrato não deixa cancelar.';
+  return null;
+}
+
+export function cancelInvestment(ctx: Ctx, id: StateId, invId: string): { ok: boolean; text: string } {
+  const why = cancelBlocked(ctx, id, invId);
+  if (why) return { ok: false, text: why };
+  const st = ctx.s.states[id];
+  const inv = st.investments.find((i) => i.id === invId)!;
+  const back = cancelRefund(ctx, inv);
+  st.treasury += back;
+  st.investments = st.investments.filter((i) => i.id !== invId);
+  return { ok: true, text: `Obra cancelada: ${investmentName(inv.kind)} em ${ctx.provinceName(inv.province)}. Voltam ${String(back).replace('.', ',')} ao tesouro.` };
+}
+
+/** Pure: literacy after one schools programme in a province (diminishing returns; big provinces need many). */
+export function schoolsAfter(p: Pick<Province, 'literacy' | 'population'>): number {
+  return Math.min(0.98, p.literacy + 0.06 * (1 - p.literacy) ** 2 * Math.min(1, 600 / Math.max(1, p.population)));
+}
+
+/** Pure: how many schools programmes take a province to `target` literacy (null: more than 20). */
+export function schoolsToReach(p: Pick<Province, 'literacy' | 'population'>, target: number): number | null {
+  let lit = p.literacy;
+  for (let n = 0; n <= 20; n++) {
+    if (lit >= target - 1e-9) return n;
+    lit = schoolsAfter({ literacy: lit, population: p.population });
+  }
+  return null;
 }
 
 function progressInvestments(ctx: Ctx, id: StateId): void {
   const st = ctx.s.states[id];
+  // works in a province that changed hands are lost with it (spec 0.5.0 eco-5)
+  const lost = st.investments.filter((i) => ctx.s.provinces[i.province]?.owner !== id);
+  if (lost.length) {
+    if (ctx.isPlayer(id))
+      for (const inv of lost) {
+        const p = ctx.s.provinces[inv.province];
+        ctx.ticker(`Obra perdida: ${investmentName(inv.kind)} de ${p?.name ?? inv.province} ficou com ${p ? ctx.stateName(p.owner) : 'outro Estado'} junto com a província.`, p ? { kind: 'province', id: p.id } : undefined, 2);
+      }
+    st.investments = st.investments.filter((i) => !lost.includes(i));
+  }
   const done: Investment[] = [];
   for (const inv of st.investments) {
     inv.monthsLeft--;
@@ -369,7 +544,7 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
         case 'schools':
           // diminishing returns: the first schools teach the towns, the last ones reach the remote villages
           // and a programme reaches a fixed number of pupils: a province of millions needs many of them
-          p.literacy = Math.min(0.98, p.literacy + 0.06 * (1 - p.literacy) ** 2 * Math.min(1, 600 / Math.max(1, p.population)));
+          p.literacy = schoolsAfter(p);
           break;
         case 'fortress':
           p.fortLevel = Math.min(3, p.fortLevel + 1) as 0 | 1 | 2 | 3;
@@ -430,7 +605,9 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
     pid = pool.map((c) => [c, worksGain(ctx, id, 'railway', [c]) / Math.max(1, investmentCost(ctx, id, 'railway', c))] as const).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
   }
   const cost = investmentCost(ctx, id, kind, pid);
-  if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare)) startInvestment(ctx, id, kind, pid);
+  if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare) && !startInvestment(ctx, id, kind, pid, true) && ctx.isPlayer(id))
+    // simple mode: the government spends the player's treasury, and says so (spec 0.5.0 eco-12)
+    ctx.ticker(`O governo iniciou: ${investmentName(kind)} em ${ctx.provinceName(pid)} (custo ${Math.round(cost)}).`, { kind: 'province', id: pid }, 1);
 }
 
 const meansCache = new WeakMap<Ctx, Map<StateId, number>>();

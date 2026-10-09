@@ -37,6 +37,24 @@ export const DEFAULT_BALANCE = {
     investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45 },
     investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30 },
     autoInvestShare: 0.45,
+    // ---- spec 0.5.0 § 3 (economy flows) [AJUSTÁVEL]
+    /** the player's own amortization (setting autoRepay): above this many months of income, down to `autoRepayKeepMonths` */
+    autoRepayAboveMonths: 12,
+    autoRepayKeepMonths: 6,
+    /** after a repudiation: no credit for this long, and the defaulter's mark (rate ×defaultRateFactor) lasts this long */
+    defaultNoCreditMonths: 60,
+    defaultMemoryMonths: 240,
+    defaultRateFactor: 1.4,
+    /** the forced commission (restructuring) sits on the customs this long */
+    restructuringCommissionMonths: 120,
+    /** cancelling works gives back this share of what was still to spend */
+    cancelRefund: 0.5,
+    /** full mode: infrastructure / industry priority High costs this per month and makes works of the type faster
+     *  and cheaper; Minimal saves half of it and slows them */
+    prioAllot: 2,
+    prioFastFactor: 0.75,
+    prioCheapFactor: 0.85,
+    prioSlowFactor: 1.25,
   },
   /** parliaments, elections and cabinets (docs/03 § 3.6) */
   parliament: {
@@ -148,6 +166,30 @@ export const DEFAULT_BALANCE = {
     snubDecayMonths: 6,
     /** AI accepts when the gain over this horizon beats everything it pays */
     aiHorizonMonths: 240,
+    // ---- spec 0.5.0 eco-6: concessions (mines, national bank, telegraph, shipping company) [AJUSTÁVEL]
+    /** chance that a drawn offer is a concession, when one fits */
+    concessionChance: 0.35,
+    /** concessions last this long */
+    concessionYears: 15,
+    /** mines: production of the province ×(1 + miningBoost); this share of the gain goes to the investor; influence gained */
+    miningBoost: 0.4,
+    miningProfitShare: 0.25,
+    miningInfluence: 10,
+    /** national bank: interest −bankRateCut (permanent); the treasury subscribes bankShareMonths of income; landed humor */
+    bankRateCut: 0.005,
+    bankShareMonths: 2,
+    bankLandedMood: -6,
+    /** telegraph: research ×(1 + telegraphResearch), front supply +telegraphSupply; cost in months of income */
+    telegraphResearch: 0.06,
+    telegraphSupply: 0.04,
+    telegraphShareMonths: 1.5,
+    telegraphMonths: 12,
+    /** shipping company: customs ×(1 + shippingTariff), colonial income ×(1 + shippingColonyIncome); a mail subsidy
+     *  per month (share of income) */
+    shippingTariff: 0.15,
+    shippingColonyIncome: 0.25,
+    shippingSubsidyShare: 0.01,
+    shippingShareMonths: 1,
   },
   politics: {
     /** a movement this weak for this many months in a row dissolves (docs/specs/0.4.2 § 4) [AJUSTÁVEL] */

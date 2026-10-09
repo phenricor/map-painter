@@ -18,7 +18,8 @@ import { flagOf, type FlagRef } from './systems/identity';
 import { borrowBlocked, debtView } from './systems/debt';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
 import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
-import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
+import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
+import { provinceWorks, workItem } from './economyViews';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
@@ -234,14 +235,8 @@ export function provinceView(s: GameState, pid: string) {
     .filter((m) => !m.dead && m.supportProvinces.includes(pid) && m.state === p.owner)
     .map((m) => ({ id: m.id, name: m.name, strength: Math.round(m.strength), kind: m.kind }));
   const owner = s.states[p.owner];
-  const investments = (['railway', 'industry', 'schools', 'university', 'fortress', 'port'] as const).map((k) => ({
-    kind: k,
-    blocked: p.owner === player ? investmentAllowed(ctx, player, k, pid) : 'Província não é sua',
-    cost: p.owner === player ? investmentCost(ctx, player, k, pid) : 0,
-    inProgress: owner?.investments.find((i) => i.province === pid && i.kind === k)?.monthsLeft,
-    // what it adds to the treasury per month once finished (railways: with the network effect)
-    gain: p.owner === player && (k === 'railway' || k === 'industry' || k === 'port') ? Math.round(investmentGain(ctx, player, k, pid) * 100) / 100 : undefined,
-  }));
+  // spec 0.5.0 eco-5/6/9: what is missing, the loan shortcut, what each work delivers, cancelling
+  const investments = provinceWorks(ctx, player, pid);
   const net = ctx.railNet(p.owner);
   const rail = {
     level: ctx.bal.railways.level,
@@ -419,7 +414,9 @@ export function stateView(s: GameState, id: StateId) {
     taxLevel: st.taxLevel,
     tariffLevel: st.tariffLevel,
     budgetPriorities: isPlayer ? st.budgetPriorities : undefined,
-    investments: isPlayer ? st.investments.map((i) => ({ ...i, provinceName: s.provinces[i.province]?.name })) : [],
+    investments: isPlayer ? st.investments.map((i) => ({ ...i, ...workItem(ctx, id, i) })) : [],
+    /** spec 0.5.0 eco-6: signed concessions */
+    concessions: isPlayer ? (st.concessions ?? []).filter((c) => c.until > s.meta.turn).map((c) => ({ id: c.id, kind: c.kind, name: c.name, investor: c.investor, startsIn: Math.max(0, c.from - s.meta.turn), yearsLeft: c.until - s.meta.turn > 12 * 500 ? null : Math.ceil((c.until - s.meta.turn) / 12) })) : [],
     railNetwork: isPlayer ? railNetworkView(ctx, id) : undefined,
     parliament: st.parliament && visibility >= 2 ? parliamentView(ctx, id, isPlayer) : undefined,
     politics: visibility >= 2 ? politicsView(ctx, id, isPlayer) : undefined,
@@ -1603,8 +1600,8 @@ export function opportunitiesView(s: GameState) {
   const net = climate.netTrend;
   const offers = (st.offers ?? []).map((o) => {
     const live = o.provinces.filter((p) => !investmentAllowed(ctx, id, o.kind, p));
-    // what it yields today (production may have changed since the offer)
-    const gain = Math.round(worksGain(ctx, id, o.kind, live) * 100) / 100;
+    // what it yields today (production may have changed since the offer); a concession has its own (spec 0.5.0 eco-6)
+    const gain = o.concession ? concessionGain(ctx, id, o.concession, o.provinces[0]) : Math.round(worksGain(ctx, id, o.kind, live) * 100) / 100;
     const pb = offerPayback(o, gain);
     const raise = monthsToRaise(st.treasury, o.share, net);
     return {
@@ -1618,6 +1615,8 @@ export function opportunitiesView(s: GameState) {
       expiresIn: Math.max(0, o.expires - s.meta.turn),
       monthsToRaise: Number.isFinite(raise) ? raise : null,
       blocked: offerBlocked(ctx, id, o),
+      /** a concession: what it gains and loses (its own effect and its political price) */
+      effects: o.concession ? concessionEffects(ctx, id, o) : undefined,
     };
   });
   const contracts = (st.contracts ?? []).map((c) => ({ ...c, suspended: c.kind === 'remit' && !!c.investorState && ctx.atWarWith(id, c.investorState) }));
@@ -1845,6 +1844,21 @@ export function budgetPreview(s: GameState) {
     infrastructure: [simple ? 'ferrovias e portos primeiro nas obras automáticas' : 'ferrovias e portos primeiro nas obras automáticas (modo simples)', 'menos obras de infraestrutura'],
     industry: [simple ? 'fomento industrial primeiro nas obras automáticas' : 'fomento industrial primeiro nas obras automáticas (modo simples)', 'menos fomento industrial'],
   };
+  // full mode (spec 0.5.0 eco-12): the priority is an allotment that makes works of the type faster and cheaper
+  const eb = ctx.bal.economy;
+  const fullMode = (k: keyof BudgetPriorities, lvl: number, cur: number): { gains: string[]; losses: string[] } | null => {
+    if (simple || (k !== 'infrastructure' && k !== 'industry')) return null;
+    const works = k === 'infrastructure' ? 'ferrovias e portos' : 'fomento industrial';
+    const at = (l: number) => (l === 2 ? eb.prioAllot : l === 0 ? -eb.prioAllot / 2 : 0);
+    const dm = at(lvl) - at(cur);
+    const gains: string[] = [];
+    const losses: string[] = [];
+    if (lvl === 2) gains.push(`${works} ${Math.round((1 - eb.prioFastFactor) * 100)}% mais rápidos e ${Math.round((1 - eb.prioCheapFactor) * 100)}% mais baratos`);
+    if (lvl === 0) losses.push(`${works}: obras ${Math.round((eb.prioSlowFactor - 1) * 100)}% mais lentas`);
+    if (cur === 2 && lvl < 2) losses.push(`${works} perdem a verba (mais lentos e caros)`);
+    if (dm) (dm > 0 ? losses : gains).push(`${dm > 0 ? '+' : '−'}${String(Math.abs(dm)).replace('.', ',')}/mês de verba`);
+    return { gains, losses };
+  };
   const groupsNow = new Map((st.politics?.groups ?? []).map((g) => [g.id, approvalTarget(ctx, id, g).value]));
   const out: Record<string, Record<number, { gains: string[]; losses: string[] }>> = {};
   for (const k of keys) {
@@ -1855,7 +1869,11 @@ export function budgetPreview(s: GameState) {
       const up = lvl > cur;
       const gains: string[] = [];
       const losses: string[] = [];
-      (up ? gains : losses).push(effect[k][up ? 0 : 1]);
+      const fm = fullMode(k, lvl, cur);
+      if (fm) {
+        gains.push(...fm.gains);
+        losses.push(...fm.losses);
+      } else (up ? gains : losses).push(effect[k][up ? 0 : 1]);
       if (k === 'army') {
         // upkeep scales with the priority: × (0.7 + 0.15 × level)
         const army = st.expenseBreakdown?.exercito ?? 0;

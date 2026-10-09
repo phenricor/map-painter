@@ -63,6 +63,13 @@ describe('investment offers', () => {
         const net = st.netTrend!;
         expect(o.share).toBeLessThanOrEqual(st.treasury + net * b.maxExpiry + 0.5);
         const lifetime = o.expires - o.created - 1;
+        if (o.concession) {
+          // spec 0.5.0 eco-6: a concession is not works; it still never asks more than can be raised in time, and what
+          // it owes is paid out of what it yields (mines) or fits the projected net
+          expect(lifetime).toBe(o.share > 0 ? Math.max(b.minExpiry, Math.min(b.maxExpiry, Math.ceil(o.share / net))) : b.minExpiry + 2);
+          if (o.obligation) expect(o.obligation.perMonth).toBeLessThanOrEqual(o.concession === 'mining' ? o.gain : net * b.obligationCap + 0.01);
+          continue;
+        }
         // the user's rule: income 30/month and a share of 90 → 3 months
         expect(lifetime).toBe(Math.max(b.minExpiry, Math.min(b.maxExpiry, Math.ceil(o.share / net))));
         if (o.obligation) expect(o.obligation.perMonth).toBeLessThanOrEqual(net * b.obligationCap + 0.01);
