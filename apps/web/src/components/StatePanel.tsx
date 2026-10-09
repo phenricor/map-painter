@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { AutonomyLevel, BudgetPriorities, DiploActionKind, ReformId, WarGoalKind } from '@mp/shared';
+import type { AutonomyLevel, BudgetPriorities, DiploActionKind, LawId, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
@@ -13,6 +13,7 @@ import { Opportunities } from './Opportunities';
 import { ConcessionsList, DebtBox, EconomyModeNote, TaxTariff, WorksInProgress } from './EconomyParts';
 import { Parliament } from './Parliament';
 import { PoliticsPanel } from './Politics';
+import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politics050';
 
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
@@ -34,6 +35,8 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
   const g = useGame();
   const s = useView((e) => e.stateInfo(props.id), [props.id]);
   const [tab, setTab] = useState<StateTab>(props.tab ?? 'overview');
+  // a law to open in internal politics (the autonomy law from a national movement, spec 0.5.0 pol-1)
+  const [polLaw, setPolLaw] = useState<LawId | undefined>();
   useEffect(() => setTab(props.tab ?? 'overview'), [props.id, props.tab]);
   if (!s) return <div className="pad quiet">Carregando…</div>;
   const tabs = ALL_TABS.filter((t) => (!t.playerOnly || s.isPlayer) && s.visibility >= t.min);
@@ -67,12 +70,29 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         {cur === 'overview' && <Overview s={s} onTab={setTab} />}
         {cur === 'rise' && <Rise />}
         {cur === 'research' && <ResearchTab />}
-        {cur === 'government' && <Government s={s} onTab={setTab} />}
-        {cur === 'movements' && <Movements s={s} onTab={setTab} />}
+        {cur === 'government' && <Government s={s} onTab={setTab} openLaw={polLaw} />}
+        {cur === 'movements' && (
+          <Movements
+            s={s}
+            onTab={(t) => {
+              setPolLaw(undefined);
+              setTab(t);
+            }}
+            onLaw={(law) => {
+              setPolLaw(law);
+              setTab('government');
+            }}
+          />
+        )}
         {cur === 'economy' && <Economy s={s} />}
         {cur === 'military' && <Military s={s} />}
         {cur === 'diplomacy' && (s.isPlayer ? <DiplomacyTab initialTarget={props.target} /> : <ForeignDiplomacy s={s} />)}
-        {cur === 'characters' && <Characters s={s} />}
+        {cur === 'characters' && (
+          <>
+            {s.isPlayer && <CourtActions />}
+            <Characters s={s} />
+          </>
+        )}
         {cur === 'colonies' && <Colonies s={s} />}
         {cur === 'nations' && <Nations s={s} />}
       </div>
@@ -153,7 +173,7 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
         <h4 className="ov-eyebrow">Saúde do Estado</h4>
         <div className="ov-health">
           <Gauge icon="stability" label="Estabilidade" v={s.stability} min={-100} max={100} why={why(t.stabilityBreakdown) || 'sem pressões fortes'} />
-          <Gauge icon="legitimacy" label="Legitimidade" v={s.legitimacy} why="decretos e banimentos a gastam; reformas bem-vindas e vitórias a repõem" />
+          <Gauge icon="legitimacy" label="Legitimidade" v={s.legitimacy} why={s.legitimacyTarget !== undefined ? `tende a ${s.legitimacyTarget}${s.legitimacyParts ? `: ${Object.entries(s.legitimacyParts).filter(([k, v]) => k !== 'base' && v).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])).slice(0, 2).map(([k, v]) => `${k} ${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}`).join(' · ')}` : ''}` : 'decretos e banimentos a gastam; reformas bem-vindas e vitórias a repõem'} />
           <Gauge icon="prestige" label="Prestígio" v={s.prestige} max={Math.max(100, s.prestige)} why={`${t.prestigeRank}º do mundo${why(t.prestigeYearly) ? ` · por ano: ${why(t.prestigeYearly, 3)}` : ''}`} />
           <Gauge icon="infamy" label="Infâmia" v={s.infamy} bad why="conquistas sem direito a sobem; acima de 75 o concerto reage" />
           {s.atWar && <Gauge icon="exhaustion" label="Exaustão de guerra" v={s.warExhaustion} bad why="cresce com a guerra; acima de 50 o país exige paz" />}
@@ -322,7 +342,7 @@ function voteTip(v: VoteV | undefined, chance: number | undefined, what: string)
   return `Votos previstos para ${what}: ${v.yes} a favor, ${v.no} contra (chance ${chance}%). A favor: ${side('yes') || 'ninguém'}. Contra: ${side('no') || 'ninguém'}.${side('split') ? ` Divididos: ${side('split')}.` : ''}`;
 }
 
-function Government({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
+function Government({ s, onTab, openLaw }: { s: StateV; onTab: (t: StateTab) => void; openLaw?: LawId }) {
   const g = useGame();
   return (
     <>
@@ -331,7 +351,7 @@ function Government({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
           {s.government[0].toUpperCase() + s.government.slice(1)}, ideologia {s.ideology}.
         </p>
       )}
-      {s.politics && <PoliticsPanel s={s} onMovements={() => onTab('movements')} />}
+      {s.politics && <PoliticsPanel s={s} onMovements={() => onTab('movements')} openLaw={openLaw} />}
       {!s.politics && s.parliament && <Parliament p={s.parliament} isPlayer={s.isPlayer} />}
       {!s.politics && s.parliament && <h4>Reformas</h4>}
       {!s.politics && <ul className="reforms">
@@ -371,7 +391,7 @@ const moodOf = (a: number) => (a <= -30 ? 'furiosos' : a < -10 ? 'insatisfeitos'
 
 /** Movimentos: each with strength and radicalism, what it wants, who feeds it (the groups of internal politics) and
  *  the two ways out: the root (the law, in internal politics) or the symptom (repression), each with gain and cost. */
-function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
+function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => void; onLaw: (law: LawId) => void }) {
   const g = useGame();
   if (!s.movements.length)
     return (
@@ -429,14 +449,10 @@ function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
                 .
               </span>
             )}
-            <div className="mov-meters">
-              <span>força</span>
-              <span className="mov-scale" role="img" aria-label={`Força ${m.strength}, tende a ${m.target}, revolta possível acima de ${m.revoltAt}`}>
-                <span style={{ width: `${m.strength}%` }} />
-                <i style={{ left: `${m.target}%` }} />
-                <i className="revolt" style={{ left: `${m.revoltAt}%` }} />
-              </span>
-              <span className="num">{m.strength}</span>
+            <span className="p050-movgauge" role="img" aria-label={`Força ${m.strength}, tende a ${m.target}, revolta possível acima de ${m.revolt.at}`}>
+              <MovementGauge m={m} />
+            </span>
+            <div className="mov-meters p050-rad">
               <span>radicalismo</span>
               <Meter value={m.radicalism} tone={m.radicalism > 60 ? 'bad' : 'ink'} label="Radicalismo" />
               <span className="num">{m.radicalism}</span>
@@ -451,18 +467,20 @@ function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
               <span className="mov-parts small">
                 {Object.entries(m.targetParts).map(([k, v]) => (
                   <span key={k}>
-                    {k} <b className={v < 0 ? 'pos' : k === 'base' || k === 'condições do país' ? '' : 'neg'}>{v > 0 && k !== 'base' && k !== 'condições do país' ? '+' : ''}{String(v).replace('.', ',').replace('-', '−')}</b>
+                    {k} <b className={v < 0 ? 'pos' : k === 'base' ? '' : 'neg'}>{v > 0 && k !== 'base' ? '+' : ''}{String(v).replace('.', ',').replace('-', '−')}</b>
                   </span>
                 ))}
                 {m.targetClamped && <span className="quiet">(limitado a 0–95)</span>}
               </span>
+              <RevoltRule m={m} />
               <span className="small quiet">
-                Revolta possível acima de {m.revoltAt} com o país instável, e acima de {m.revoltAlways} mesmo com o país estável. Irrelevante abaixo de {m.dissolveBelow}: se dispersa após 12 meses seguidos assim, e só volta depois de 5 anos se as causas o empurrarem a 30 ou mais
+                Irrelevante abaixo de {m.dissolveBelow}: se dispersa após 12 meses seguidos assim, e só volta depois de 5 anos se as causas o empurrarem a 30 ou mais
                 {m.dissolveIn !== undefined ? ` (faltam ${m.dissolveIn} ${m.dissolveIn === 1 ? 'mês' : 'meses'})` : ''}.
               </span>
             </div>
             {s.isPlayer && (
               <div className="mov-ways">
+                <NationalWays m={m} onLaw={onLaw} />
                 {m.fedBy.length > 0 && (
                   <div className="mov-way">
                     <button className="btn small" onClick={() => onTab('government')}>

@@ -7,11 +7,11 @@ import { createPortal } from 'react-dom';
 import type { GroupType, LawId } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
-import { n0 } from '../lib/format';
 import { Tip } from './ui';
 import { Icon } from './icons';
 import { InternalAudience } from './InternalAudience';
 import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
+import { ConspiracyLine, FallChance, LegitimacyBox, OfficialCandidates, RegimeTab, RepressionBox } from './Politics050';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
@@ -19,7 +19,7 @@ type DeskV = NonNullable<Awaited<ReturnType<ReturnType<typeof useGame>['engine']
 type CardV = DeskV['cards'][number];
 type OptionV = CardV['options'][number];
 type Outcome = { gains: string[]; losses: string[] };
-type Tab = 'summary' | 'groups' | 'laws' | 'chamber';
+type Tab = 'summary' | 'groups' | 'laws' | 'chamber' | 'regime';
 type Sheet = { kind: 'group'; id: string } | { kind: 'party'; id: string } | { kind: 'law'; law: LawId; dir?: 1 | -1 } | null;
 type Talk = { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null;
 
@@ -148,11 +148,11 @@ function Stack({ parts, dim, tall }: { parts: { w: number; color: string; key: s
   );
 }
 
-export function PoliticsPanel({ s, onMovements }: { s: StateV; onMovements?: () => void }) {
+export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMovements?: () => void; openLaw?: LawId }) {
   const g = useGame();
   const v = s.politics;
   const [tab, setTab] = useState<Tab>('summary');
-  const [sheet, setSheet] = useState<Sheet>(null);
+  const [sheet, setSheet] = useState<Sheet>(openLaw ? { kind: 'law', law: openLaw } : null);
   const [talk, setTalk] = useState<Talk>(null);
   const desk = useView((e) => (s.isPlayer ? e.politicsDesk() : Promise.resolve(null)), [s.isPlayer, s.id]) ?? undefined;
   if (!v) return null;
@@ -174,8 +174,9 @@ export function PoliticsPanel({ s, onMovements }: { s: StateV; onMovements?: () 
     { id: 'groups', label: 'Grupos', badge: angry || undefined },
     { id: 'laws', label: 'Leis' },
     ...(v.parliament ? [{ id: 'chamber' as const, label: 'Câmara' }] : []),
+    ...(me ? [{ id: 'regime' as const, label: 'Regime' }] : []),
   ];
-  const ctx: Ctx = { v, desk, me, run, setSheet, setTalk, go, movements: s.movements, onMovements };
+  const ctx: Ctx = { v, s, desk, me, run, setSheet, setTalk, go, movements: s.movements, onMovements };
   return (
     <section className="politics">
       <div className="pol-tabs" role="tablist" aria-label="Política interna">
@@ -194,6 +195,7 @@ export function PoliticsPanel({ s, onMovements }: { s: StateV; onMovements?: () 
         {!sheet && tab === 'groups' && <Groups c={ctx} />}
         {!sheet && tab === 'laws' && <Laws c={ctx} />}
         {!sheet && tab === 'chamber' && v.parliament && <Chamber c={ctx} p={v.parliament} />}
+        {!sheet && tab === 'regime' && me && <RegimeTab v={v} s={s} />}
       </div>
       {talk && createPortal(<InternalAudience with={talk.with} initial={talk.initial} onClose={() => setTalk(null)} />, document.querySelector('.game') ?? document.body)}
     </section>
@@ -202,6 +204,7 @@ export function PoliticsPanel({ s, onMovements }: { s: StateV; onMovements?: () 
 
 interface Ctx {
   v: PolV;
+  s: StateV;
   desk?: DeskV;
   me: boolean;
   run: (o: OptionV) => void;
@@ -253,6 +256,7 @@ function Summary({ c }: { c: Ctx }) {
   const ini = partyInitials(p?.parties ?? []);
   return (
     <>
+      {me && <LegitimacyBox s={c.s} />}
       {me && d && (
         <div className="pol-box">
           <span className="eyebrow">
@@ -292,7 +296,7 @@ function Summary({ c }: { c: Ctx }) {
               {lead && <PartyBadge name={lead.name} color={lead.color} initials={ini[lead.id]} />}
               <b>{p.cabinet || '—'}</b>
               <span className="small">
-                {p.cabinetSeats} de 100 cadeiras · {p.majority ? 'maioria' : <span className="neg">minoria: pode cair</span>}
+                {p.cabinetSeats} de 100 cadeiras · {p.majority ? 'maioria' : <FallChance fall={p.fall} />}
               </span>
             </span>
             <button className="hemi-link" onClick={() => c.go('chamber')} aria-label="Abrir a câmara">
@@ -423,9 +427,10 @@ function Groups({ c }: { c: Ctx }) {
                 <span className="small quiet pg-line">
                   {x.wants.length ? `Querem: ${x.wants.join(', ')}` : 'Satisfeitos com as leis'}
                   {x.inPower ? ' · no poder' : ''}
-                  {x.repressed ? ' · reprimidos' : ''}
+                  {x.repressed ? ` · reprimidos${x.repressedUntil ? ` até ${x.repressedUntil}` : ''}` : ''}
                   {x.declining ? ' · em declínio' : ''}
                 </span>
+                <ConspiracyLine x={x} />
                 <span className="pol-meters">
                   <span>força</span>
                   <span className="bar">
@@ -475,6 +480,7 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           {x.leader ? ` · líder: ${x.leader}` : ''}
           {x.inPower ? ' · no poder' : ''}
         </span>
+        <ConspiracyLine x={x} />
         {top.length > 0 && parties.length > 0 && (
           <span className="split">
             <Stack parts={top.map(([pid, n]) => ({ key: pid, w: n, color: parties.find((p) => p.id === pid)?.color ?? '#888' }))} />
@@ -528,6 +534,7 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
               </button>
             </div>
           )}
+          {sh.unrepress && <RepressionBox id={id} sheet={sh} />}
           {sh.repress && (
             <div className="opt">
               <button className="btn small" onClick={() => void g.act({ type: 'politics.repress', group: id })}>
@@ -767,9 +774,19 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
     <>
       <Hemicycle p={p} />
       <p className="small">
-        Gabinete: <b>{p.cabinet || '—'}</b>, {p.cabinetSeats} de 100 cadeiras {p.majority ? <span className="pos">(maioria)</span> : <span className="neg">(minoria: pode cair)</span>}. Próxima eleição em {p.nextElection} ({p.nextElectionIn} meses).
+        Gabinete: <b>{p.cabinet || '—'}</b>, {p.cabinetSeats} de 100 cadeiras {p.majority ? <span className="pos">(maioria)</span> : <>(<FallChance fall={p.fall} />)</>}. Próxima eleição em {p.nextElection} ({p.nextElectionIn} meses).
       </p>
       {me && p.pending && <p className="small neg">Nenhum partido tem maioria: escolha o governo no Resumo.</p>}
+      {me && (
+        <p className="small quiet p050-pref">
+          {v.preferred ? (
+            <>
+              Preferido: <b>{v.preferred}</b>.{' '}
+            </>
+          ) : null}
+          O partido preferido é a escolha padrão quando o gabinete cai (se puder governar com maioria), ganha confiança +1 por ano, e o Diretor considera a preferência.
+        </p>
+      )}
       <div>
         {p.parties.map((x) => {
           const voters = aff?.voters[x.id] ?? [];
@@ -883,24 +900,12 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
                 <option key={o.name} value={o.name}>
                   {o.name} ({o.seats}
                   {o.majority ? '' : ', minoria'})
+                  {c.desk?.cabinetLegitimacy[o.parties.join('+')] !== undefined ? ` · legitimidade tende a ${c.desk.cabinetLegitimacy[o.parties.join('+')]}` : ''}
                 </option>
               ))}
             </select>
           )}
-          {p.backed ? (
-            <span className="small quiet">Candidatos oficiais desta eleição: {p.backed}.</span>
-          ) : (
-            <select className="small" value="" onChange={(e) => e.target.value && act({ type: 'parliament.back', party: e.target.value })} aria-label="Candidatos oficiais">
-              <option value="">Candidatos oficiais ({n0(p.backCost)})…</option>
-              {p.parties
-                .filter((x) => !x.banned)
-                .map((x) => (
-                  <option key={x.id} value={x.id}>
-                    {x.name}
-                  </option>
-                ))}
-            </select>
-          )}
+          <OfficialCandidates back={c.desk?.back ?? []} backed={p.backed} cost={p.backCost !== undefined ? Math.round(p.backCost) : undefined} />
           <label className="check small">
             <input type="checkbox" checked={p.auto} onChange={(e) => g.act({ type: 'settings.set', settings: { autoPolitics: e.target.checked } }, { quiet: true })} /> Política automática: o gabinete se forma sozinho depois de eleições e quedas
           </label>

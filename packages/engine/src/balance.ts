@@ -108,10 +108,11 @@ export const DEFAULT_BALANCE = {
     /** a group type with this much clout and this approval or less, unrepresented, founds a party */
     birthClout: 8,
     birthApproval: -20,
-    /** conspiracies at court: approval below, clout at least, monthly chance */
-    conspiracyApproval: -50,
-    conspiracyClout: 20,
-    conspiracyChance: 0.01,
+    /** conspiracies at court: approval below, clout at least, monthly chance (spec 0.5.0 pol-7/pol-8: from −50/20/1%,
+     *  under which no court group ever conspired in 20 simulated years) */
+    conspiracyApproval: -30,
+    conspiracyClout: 10,
+    conspiracyChance: 0.03,
     /** foreign policy: war exhaustion multiplier by level; conscription: manpower multiplier by level */
     exhaustionByForeign: [1, 1, 0.85, 0.7],
     manpowerByConscription: [0.7, 1, 1.2, 1.4],
@@ -211,6 +212,67 @@ export const DEFAULT_BALANCE = {
     movementCooldownMonths: 72,
     /** after any civil war, every movement of that state waits this long before rising */
     aftermathMonths: 36,
+  },
+  /** internal politics, spec 0.5.0 § 4 [AJUSTÁVEL] */
+  internal: {
+    /** pol-6: a movement may rise above revoltStrength only when stability is below this; a crisis lowers the bar and multiplies the chance */
+    revoltStability: 10,
+    crisisRevoltDrop: 10,
+    crisisRevoltFactor: 2.2,
+    /** a parliamentary regime concedes to a reformist movement this often when the revolt draw comes */
+    concedeChance: 0.6,
+    concedeCooldown: 36,
+    /** pol-1: recognizing a culture */
+    acceptCapital: 20,
+    acceptLegitimacy: -4,
+    acceptHumor: -6,
+    /** what a recognized minority culture takes off its movement's target (besides the +10 of not being accepted) */
+    acceptedRelief: 10,
+    /** each level of regional autonomy takes this much off a national movement's target */
+    autonomyRelief: 7,
+    /** pol-3: legitimacy parts; the head of government's competence (court and cabinet) */
+    legitimacyCoherence: 20,
+    legitimacyRuler: 4,
+    legitimacyHog: 1.5,
+    legitimacyDefeat: -10,
+    legitimacyRegency: -5,
+    ideologyCapital: 15,
+    ideologyCooldown: 24,
+    /** pol-4: the preferred party's trust each January */
+    preferredTrust: 1,
+    /** pol-2: regime decisions */
+    regimeCapital: 25,
+    regimeCooldown: 60,
+    republicMovement: 50,
+    republicMilitary: -25,
+    republicLegitimacy: -15,
+    selfCoupMilitary: 10,
+    selfCoupLegitimacy: -20,
+    selfCoupRelations: -10,
+    restoreStability: -5,
+    /** pol-7: who conspires, how close the warning starts, the coup's odds, how long coup plotters stay in power */
+    conspiracyWarn: 10,
+    coupChance: 0.4,
+    coupPowerMonths: 120,
+    /** pol-8: the AI's answer to a conspiracy (weights), its will to decree past a court veto */
+    aiConspiracy: { concede: 0.5, purge: 0.2, ignore: 0.3 },
+    aiDecreeChance: 0.5,
+    /** pol-9: the court */
+    appointCapital: 10,
+    heirCapital: 15,
+    heirLegitimacy: -5,
+    abdicateStability: -5,
+    abdicateCooldown: 120,
+    regencyAge: 18,
+    crisisBuyMonths: 6,
+    crisisRepressStrength: 15,
+    crisisMarriageLegitimacy: 8,
+    crisisMarriageRelations: 20,
+    /** pol-11: the leader's mood (validated LLM output) moves the price of a deal, once per audience */
+    moodPrice: { warm: -0.1, cordial: -0.05, neutral: 0, cold: 0.05, irritated: 0.1 },
+    /** pol-12: lifting a repression */
+    unrepressCapital: 5,
+    unrepressHumor: 10,
   },
   characters: {
     baseAnnualMortality: 0.005,

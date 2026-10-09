@@ -5,10 +5,11 @@ import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { startCivilWar } from './war';
 import { annexState } from './territory';
-import { reformName } from '../rules/effects';
-import { GOVERNMENT_PT } from '../rules/describe';
+import { cultureName, reformName } from '../rules/effects';
+import { GOVERNMENT_PT, IDEOLOGY_PT } from '../rules/describe';
 import { parliamentStability, reformVote, represented } from './parliament';
-import { groupPressure, lawMoved, peasantPressure } from './factions';
+import { groupPressure, lawLevelName, lawMoved, lawName, peasantPressure, setLaw } from './factions';
+import { deliverEvent, instantiate } from './events';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const LIBERAL_REFORMS: ReformId[] = ['suffrage', 'press_freedom', 'association', 'constitution', 'religious_tolerance', 'serfdom_abolition'];
@@ -78,10 +79,8 @@ export function politicsMonthly(ctx: Ctx): void {
       if (peasants && p.development < 9) target += peasants;
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
-    // legitimacy
-    const ruler = ctx.s.characters[st.ruler];
-    const comp = ruler && !ruler.died ? (ruler.competence.admin + ruler.competence.diplo) / 2 : 2;
-    const legTarget = clamp(50 + coherence(st.government, st.rulingIdeology) * 20 + (comp - 3) * 4 + (st.flags.lost_war !== undefined ? -10 : 0) + Math.min(10, st.prestige / 14), 0, 100);
+    // legitimacy (its parts: legitimacyBreakdown, spec 0.5.0 pol-3)
+    const legTarget = legitimacyBreakdown(ctx, id).target;
     st.legitimacy = clamp(st.legitimacy + clamp((legTarget - st.legitimacy) * 0.05, -1, 1), 0, 100);
     // stability (INVARIANT: +2/month recovery when negative and at peace)
     const unrest = avgUnrest(ctx, id);
@@ -122,6 +121,66 @@ export function politicsMonthly(ctx: Ctx): void {
   }
 }
 
+const COMPETENCE_PT = ['nula', 'baixa', 'baixa', 'mediana', 'alta', 'alta'];
+/**
+ * Where legitimacy is heading and why (spec 0.5.0 pol-3), like stabilityBreakdown: regime × ruling ideology, the
+ * ruler's and the head of government's competence, a lost war, a regency, prestige. The parts sum to the target the
+ * engine moves toward (1 point a month at most). `over` asks "what if": another ruling ideology or regime.
+ */
+export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Ideology; government?: Government; ruler?: string; regency?: boolean } = {}): { parts: Record<string, number>; target: number } {
+  const st = ctx.s.states[id];
+  const b = ctx.bal.internal;
+  const gov = over.government ?? st.government;
+  const ideo = over.ideology ?? st.rulingIdeology;
+  const parts: Record<string, number> = { base: 50 };
+  const coh = coherence(gov, ideo);
+  parts[`${GOVERNMENT_PT[gov]} × governo ${IDEOLOGY_PT[ideo] ?? ideo}: ${coh > 0 ? 'coerente' : 'incoerente'}`] = coh * b.legitimacyCoherence;
+  const ruler = ctx.s.characters[over.ruler ?? st.ruler];
+  const comp = ruler && !ruler.died ? (ruler.competence.admin + ruler.competence.diplo) / 2 : 2;
+  if (comp !== 3) parts[`${ruler && !ruler.died ? ruler.name : 'sem governante'}: competência ${COMPETENCE_PT[Math.round(comp)] ?? ''}`.trim()] = (comp - 3) * b.legitimacyRuler;
+  const hog = st.headOfGovernment && st.headOfGovernment !== st.ruler ? ctx.s.characters[st.headOfGovernment] : undefined;
+  if (hog && !hog.died) {
+    const hc = (hog.competence.admin + hog.competence.diplo) / 2;
+    if (hc !== 3) parts[`chefe de governo ${hog.name}: competência ${COMPETENCE_PT[Math.round(hc)] ?? ''}`] = (hc - 3) * b.legitimacyHog;
+  }
+  if (st.flags.lost_war !== undefined) parts['derrota recente'] = b.legitimacyDefeat;
+  if (over.regency ?? Number(st.flags.regency_until ?? 0) > ctx.turn) parts['regência'] = b.legitimacyRegency;
+  const pr = Math.min(10, st.prestige / 14);
+  if (pr) parts[`prestígio ${Math.round(st.prestige)}`] = pr;
+  for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
+  return { parts, target: clamp(Object.values(parts).reduce((a, v) => a + v, 0), 0, 100) };
+}
+
+/** The rule of a revolt, from the engine's own constants (spec 0.5.0 pol-6): when it may rise and the monthly chance. */
+export function revoltRule(ctx: Ctx, id: StateId, m: Movement) {
+  const st = ctx.s.states[id];
+  const b = ctx.bal.politics;
+  const bi = ctx.bal.internal;
+  const crisis = ctx.s.worldFlags.crisis_active !== undefined;
+  const at = crisis ? b.revoltStrength - bi.crisisRevoltDrop : b.revoltStrength;
+  const vol = ctx.s.settings.volatility / 100;
+  const chance = b.revoltChancePerMonth * (0.5 + m.radicalism / 100) * (0.6 + 0.8 * vol) * (crisis ? bi.crisisRevoltFactor : 1);
+  const unstable = st.stability < bi.revoltStability;
+  return {
+    /** above this strength with the country unstable */
+    at,
+    /** above this, in any case */
+    always: b.revoltStrengthAbsolute,
+    stabilityBelow: bi.revoltStability,
+    stability: Math.round(st.stability),
+    unstable,
+    crisis,
+    crisisFactor: bi.crisisRevoltFactor,
+    /** chance per month once the condition holds */
+    chance,
+    cooldown: m.cooldown ?? 0,
+    atWar: ctx.atWar(id),
+    goalMet: goalMet(st, m),
+    /** the condition holds now */
+    can: !goalMet(st, m) && !ctx.atWar(id) && !(m.cooldown && m.cooldown > 0) && ((m.strength > at && unstable) || m.strength > b.revoltStrengthAbsolute),
+  };
+}
+
 /**
  * The strength a movement tends to, with its named parts: the UI shows exactly the sum the engine uses
  * (docs/specs/0.4.2 § 4). Parts are rounded to one decimal; `target` is their clamped sum.
@@ -135,7 +194,7 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
     parts['reformas liberais'] = 4 * libReforms;
     if (st.government === 'absolute_monarchy') parts['monarquia absoluta'] = -8;
     if (m.goal === 'restoration' && st.government === 'republic') parts['república'] = 15;
-  } else parts['condições do país'] = movementTarget(ctx, id, m);
+  } else Object.assign(parts, movementConditionParts(ctx, id, m));
   const press = groupPressure(ctx, id, m.kind);
   if (press) parts['grupos furiosos'] = press;
   if (represented(st, m.kind, m.goal)) parts['representado no gabinete'] = -ctx.bal.parliament.representation;
@@ -147,61 +206,112 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
   return { parts, target, clamped: target !== sum };
 }
 
-function movementTarget(ctx: Ctx, id: StateId, m: Movement): number {
+/** The country's conditions behind a movement, decomposed into named parts that sum to what the engine uses
+ *  (spec 0.5.0 pol-1: "condições do país" opens into regional concentration, literacy, era, autonomy…). */
+export function movementConditionParts(ctx: Ctx, id: StateId, m: Movement): Record<string, number> {
   const st = ctx.s.states[id];
   const lit = ctx.avgLiteracy(id);
   const provs = ctx.provincesOf(id);
   const indAvg = provs.length ? ctx.industryTotal(id) / provs.length : 0;
   const libReforms = LIBERAL_REFORMS.reduce((t, r) => t + (st.reforms[r] ?? 0), 0);
   const year = ctx.date.year;
+  const litPt = `alfabetização ${Math.round(lit * 100)}%`;
+  const p: Record<string, number> = {};
   switch (m.kind) {
     case 'liberal': {
-      let t = 12 + 55 * lit + 6 * indAvg - 3.5 * libReforms + (st.government === 'absolute_monarchy' ? 10 : 0);
-      if (m.goal === 'republic') t += st.government === 'republic' ? -40 : 5;
-      return t;
+      p['base'] = 12;
+      p[litPt] = 55 * lit;
+      if (indAvg) p['indústria'] = 6 * indAvg;
+      if (libReforms) p['reformas liberais'] = -3.5 * libReforms;
+      if (st.government === 'absolute_monarchy') p['monarquia absoluta'] = 10;
+      if (m.goal === 'republic') p[st.government === 'republic' ? 'já é república' : 'quer a república'] = st.government === 'republic' ? -40 : 5;
+      return p;
     }
     case 'nationalist':
     case 'separatist': {
-      if (!m.culture) return 15 + 20 * lit;
-      let pop = 0;
-      let cpop = 0;
-      for (const pid of provs) {
-        const p = ctx.s.provinces[pid];
-        pop += p.population;
-        cpop += p.population * (p.cultures[m.culture] ?? 0);
+      if (!m.culture) {
+        p['base'] = 15;
+        p[litPt] = 20 * lit;
+        return p;
       }
-      const share = pop ? cpop / pop : 0;
-      if (m.culture === st.primaryCulture || st.acceptedCultures.includes(m.culture)) {
+      if (m.culture === st.primaryCulture) {
         // unification nationalism inside a nation-state (e.g. German nationalists in Baden); the state that
         // champions the national cause (Prussia, Piedmont pursuing unification) channels it instead of facing it
         const champion = ctx.content.nations.some((n) => n.formable && n.formableBy.includes(id) && n.cultures.includes(m.culture!)) && (ctx.s.ambitions.ai[id]?.themes.includes('unification') || ctx.isPlayer(id));
-        return 18 + 50 * lit - (st.formedNation ? 25 : 0) - (champion ? 30 : 0);
+        p['base'] = 18;
+        p[litPt] = 50 * lit;
+        if (st.formedNation) p['nação já formada'] = -25;
+        if (champion) p['o Estado encampa a causa'] = -30;
+        return p;
       }
+      const b = ctx.bal.internal;
+      const cname = cultureName(ctx, m.culture);
+      const accepted = st.acceptedCultures.includes(m.culture);
       // regional concentration matters more than the share of the whole empire (Greeks in the Morea, Serbs in Belgrade)
+      let pop = 0;
+      let cpop = 0;
       let rpop = 0;
       let rcpop = 0;
       for (const pid of provs) {
-        const p = ctx.s.provinces[pid];
-        const sh = p.cultures[m.culture] ?? 0;
+        const pr = ctx.s.provinces[pid];
+        const sh = pr.cultures[m.culture] ?? 0;
+        pop += pr.population;
+        cpop += pr.population * sh;
         if (sh < 0.3) continue;
-        rpop += p.population;
-        rcpop += p.population * sh;
+        rpop += pr.population;
+        rcpop += pr.population * sh;
       }
+      const share = pop ? cpop / pop : 0;
       const conc = rpop ? rcpop / rpop : 0;
       const era = Math.min(12, Math.max(0, (year - 1840) / 5));
-      const regional = conc * 55 * (0.4 + lit) + era;
-      return Math.min(90, Math.max(share * 150 * (0.5 + lit), regional) + 10 - 7 * (st.reforms.regional_autonomy ?? 0));
+      if (conc * 55 * (0.4 + lit) + era >= share * 150 * (0.5 + lit)) {
+        p['concentração regional'] = conc * 55 * 0.4;
+        p[litPt] = conc * 55 * lit;
+        if (era) p['era do nacionalismo'] = era;
+      } else {
+        p['peso no país'] = share * 150 * 0.5;
+        p[litPt] = share * 150 * lit;
+      }
+      if (!accepted) p[`${cname}: cultura não aceita`] = 10;
+      const aut = st.reforms.regional_autonomy ?? 0;
+      if (aut) p[`autonomia regional: ${AUTONOMY_LEVELS_PT[aut] ?? aut}`] = -b.autonomyRelief * aut;
+      const sum = Object.values(p).reduce((t, v) => t + v, 0);
+      if (sum > 90) p['teto'] = 90 - sum;
+      // a recognized minority loses most of its grievance (pol-1)
+      if (accepted) p[`${cname}: cultura reconhecida`] = -b.acceptedRelief;
+      return p;
     }
     case 'socialist':
-      return year < 1845 ? 2 : 4 + 9 * indAvg + 25 * lit - 9 * (st.reforms.labor_laws ?? 0) + (year > 1880 ? 8 : 0);
+      if (year < 1845) {
+        p['base'] = 2;
+        return p;
+      }
+      p['base'] = 4;
+      if (indAvg) p['indústria'] = 9 * indAvg;
+      p[litPt] = 25 * lit;
+      if (st.reforms.labor_laws) p['leis trabalhistas'] = -9 * (st.reforms.labor_laws ?? 0);
+      if (year > 1880) p['era industrial'] = 8;
+      return p;
     case 'reactionary':
-      return 10 + 4 * libReforms - (st.government === 'absolute_monarchy' ? 8 : 0) + (m.goal === 'restoration' && st.government === 'republic' ? 15 : 0);
+      p['base'] = 10;
+      if (libReforms) p['reformas liberais'] = 4 * libReforms;
+      if (st.government === 'absolute_monarchy') p['monarquia absoluta'] = -8;
+      if (m.goal === 'restoration' && st.government === 'republic') p['república'] = 15;
+      return p;
     case 'clerical':
-      return 12 + (100 - st.tolerance) * 0.05 + (st.stateReligion !== ctx.s.provinces[st.capital]?.religion ? 25 : 0) + (st.flags.kulturkampf !== undefined ? 25 : 0);
+      p['base'] = 12;
+      p['intolerância'] = (100 - st.tolerance) * 0.05;
+      if (st.stateReligion !== ctx.s.provinces[st.capital]?.religion) p['religião de Estado estrangeira'] = 25;
+      if (st.flags.kulturkampf !== undefined) p['Kulturkampf'] = 25;
+      return p;
     case 'pan_national':
-      return 12 + 25 * lit;
+      p['base'] = 12;
+      p[litPt] = 25 * lit;
+      return p;
   }
+  return p;
 }
+const AUTONOMY_LEVELS_PT = ['centralizado', 'conselhos provinciais', 'autonomia', 'federação'];
 
 /** A dispersed movement comes back, weak, when its causes are strong again after a long quiet (docs/specs/0.4.2 § 4). */
 function movementRevival(ctx: Ctx, id: StateId, m: Movement): void {
@@ -244,20 +354,62 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
     return;
   }
   // a movement whose goal the regime already meets has nothing to rise for (no restoration of a monarchy that rules)
-  if (goalMet(st, m)) return;
-  const inCrisisNow = ctx.s.worldFlags.crisis_active !== undefined;
-  const revoltCond = (m.strength > (inCrisisNow ? b.revoltStrength - 10 : b.revoltStrength) && st.stability < 10) || m.strength > b.revoltStrengthAbsolute;
-  if (!revoltCond || ctx.atWar(id)) return;
-  const vol = ctx.s.settings.volatility / 100;
-  const p = b.revoltChancePerMonth * (0.5 + m.radicalism / 100) * (0.6 + 0.8 * vol) * (inCrisisNow ? 2.2 : 1);
-  if (!rng.chance(p)) return;
+  // the rule shown on the card (pol-6) is this one
+  const rule = revoltRule(ctx, id, m);
+  if (!rule.can) return;
+  if (!rng.chance(rule.chance)) return;
   // a parliamentary/constitutional regime may concede peacefully to reformist movements
   const parliamentary = ['constitutional_monarchy', 'parliamentary_monarchy', 'republic', 'confederation'].includes(st.government);
-  if (m.goal === 'reform' && parliamentary && rng.chance(0.6)) {
+  if (m.goal === 'reform' && parliamentary && rng.chance(ctx.bal.internal.concedeChance)) {
+    // the player decides: yield the law, or resist and face the rising (spec 0.5.0 pol-5)
+    if (ctx.isPlayer(id) && !ctx.s.meta.autopilot && pickReformFor(m, st.reforms)) {
+      concessionEvent(ctx, id, m);
+      return;
+    }
     concede(ctx, id, m);
     return;
   }
   startCivilWar(ctx, id, m.id);
+}
+
+/** "Ceder ou resistir" (spec 0.5.0 pol-5): the player's movement forces the question; the law moves only by choice. */
+export function concessionEvent(ctx: Ctx, id: StateId, m: Movement): void {
+  const st = ctx.s.states[id];
+  const r = pickReformFor(m, st.reforms)!;
+  const cur = st.reforms[r] ?? 0;
+  const expires = 3;
+  // the movement waits for the answer
+  m.cooldown = Math.max(m.cooldown ?? 0, expires + 1);
+  const ev = instantiate(
+    ctx,
+    {
+      id: 'system.concession',
+      kind: 'crisis',
+      title: `${m.name} exigem: ${reformName(r).toLowerCase()}`,
+      text: `${m.name} (força ${Math.round(m.strength)}, radicalismo ${Math.round(m.radicalism)}) enchem as ruas. Ceder abre a lei um nível e acalma o movimento por ${ctx.bal.internal.concedeCooldown} meses; resistir é aceitar a revolta.`,
+      image: 'street',
+      anchors: [m.id, r],
+      expiresInTurns: expires,
+      choices: [
+        { id: 'concede', label: `Ceder: ${lawName(r).toLowerCase()} → ${lawLevelName(r, cur + 1)}`, effects: [] },
+        { id: 'resist', label: 'Resistir', effects: [], default: true },
+      ],
+    } as never,
+    id,
+    'system',
+  );
+  ev.choices[0].tooltipEffects = `lei: ${lawName(r).toLowerCase()} sobe para ${lawLevelName(r, cur + 1)} · ${m.name.toLowerCase()}: força −30, radicalismo −20 · estabilidade +5 · trégua de ${ctx.bal.internal.concedeCooldown} meses · os grupos reagem à lei`;
+  ev.choices[1].tooltipEffects = `${m.name.toLowerCase()} se levantam: guerra civil · nenhuma lei muda`;
+  deliverEvent(ctx, ev);
+}
+
+/** The answer to "Ceder ou resistir". */
+export function resolveConcession(ctx: Ctx, id: StateId, mid: string, choice: string): void {
+  const m = ctx.s.movements[mid];
+  if (!m || m.dead || m.state !== id) return;
+  m.cooldown = 0;
+  if (choice === 'concede') concede(ctx, id, m);
+  else if (!ctx.atWar(id)) startCivilWar(ctx, id, m.id);
 }
 
 /** The movement's goal is already the state of things. */
@@ -290,12 +442,14 @@ export function civilWarAftermath(ctx: Ctx, stateId: StateId): void {
 export function concede(ctx: Ctx, id: StateId, m: Movement): void {
   const st = ctx.s.states[id];
   const r = pickReformFor(m, st.reforms);
-  if (r) st.reforms[r] = Math.min(3, (st.reforms[r] ?? 0) + 1);
+  // through the law system (spec 0.5.0 pol-5): groups react, demands and promises settle, the regime may change
+  if (r) setLaw(ctx, id, r, (st.reforms[r] ?? 0) + 1, `concessão a ${m.name.toLowerCase()}`);
   m.strength = Math.max(0, m.strength - 30);
   m.radicalism = Math.max(0, m.radicalism - 20);
-  m.cooldown = 36;
+  m.cooldown = ctx.bal.internal.concedeCooldown;
   st.stability = clamp(st.stability + 5, -100, 100);
   ctx.chronicle('reform', [id], `Sob pressão de ${m.name.toLowerCase()}, ${st.name} concede: ${r ? reformName(r).toLowerCase() : 'reformas'}.`, { movement: m.id, reform: r }, 2);
+  if (ctx.isPlayer(id)) ctx.ticker(`Concessão a ${m.name.toLowerCase()}: ${r ? reformName(r).toLowerCase() : 'reformas'}.`, { kind: 'state', id }, 2);
 }
 
 function pickReformFor(m: Movement, reforms: Record<ReformId, number>): ReformId | undefined {

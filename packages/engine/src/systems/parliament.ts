@@ -151,12 +151,14 @@ function needGovernment(ctx: Ctx, id: StateId, reason: string, initial = false):
   const p = st.parliament!;
   const opts = coalitionOptions(ctx, id);
   const ownMajority = opts.find((o) => o.parties.length === 1 && o.majority);
-  const playerChooses = ctx.isPlayer(id) && !ctx.s.settings.autoPolitics && !initial && !ownMajority;
+  // the player's preferred party is the default when it can govern (spec 0.5.0 pol-4)
+  const preferred = !initial && ctx.isPlayer(id) ? preferredOption(ctx, id, opts) : undefined;
+  const playerChooses = ctx.isPlayer(id) && !ctx.s.settings.autoPolitics && !initial && !ownMajority && !preferred;
   if (!playerChooses) {
     // at the start the historical government stays if it can (the ruling ideology in the content)
     const ruling = legalParties(ctx, id).find((x) => x.ideology === st.rulingIdeology)?.id;
     const keep = initial && ruling ? opts.find((o) => o.parties.includes(ruling)) : undefined;
-    const pick = ownMajority ?? keep ?? opts[0];
+    const pick = ownMajority ?? preferred ?? keep ?? opts[0];
     if (pick) formCabinet(ctx, id, keep && initial && ruling ? [ruling, ...keep.parties.filter((x) => x !== ruling)] : pick.parties, reason, initial);
     return;
   }
@@ -170,8 +172,15 @@ function needGovernment(ctx: Ctx, id: StateId, reason: string, initial = false):
     text: `${reason[0].toUpperCase()}${reason.slice(1)}. A câmara: ${seats}. Nenhum partido tem maioria sozinho. Cabe a você chamar quem forma o gabinete; uma minoria governa, mas cai com facilidade.`,
     image: 'parliament',
     expiresInTurns: ctx.bal.parliament.formationExpiry,
-    choices: opts.map((o, i) => ({ id: `c:${o.parties.join('+')}`, label: `${cabinetName(ctx, o.parties)} (${o.seats} cadeiras${o.majority ? '' : ', minoria'})`, effects: [], default: i === 0 })),
+    choices: opts.map((o, i) => ({ id: `c:${o.parties.join('+')}`, label: `${cabinetName(ctx, o.parties)} (${o.seats} cadeiras${o.majority ? '' : ', minoria'})`, effects: [], default: i === Math.max(0, opts.findIndex((x) => !!st.politics?.preferred && x.parties.includes(st.politics.preferred))) })),
   });
+}
+
+/** Pure: the cabinet the player's preferred party can form with a majority (it leads or joins), if any. */
+export function preferredOption(ctx: Ctx, id: StateId, opts: CoalitionOption[] = coalitionOptions(ctx, id)): CoalitionOption | undefined {
+  const pref = ctx.s.states[id]?.politics?.preferred;
+  if (!pref || partyById(ctx, pref)?.banned) return undefined;
+  return opts.find((o) => o.majority && o.parties[0] === pref) ?? opts.find((o) => o.majority && o.parties.includes(pref));
 }
 
 /** The parties a new chamber starts with: the content's historical ones, or the two great families plus the strong movements. */

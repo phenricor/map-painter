@@ -17,21 +17,23 @@ const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', 
 export function InternalAudience(props: { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] }; onClose: () => void }) {
   const g = useGame();
   const w = props.with;
-  const menu = useView((e) => e.dealMenu(w), [w.party, w.group]);
+  const [mood, setMood] = useState('neutral');
+  // the leader's validated mood moves the price once per audience (spec 0.5.0 pol-11); only with the AI online
+  const priced = g.llm.online && mood !== 'neutral' ? mood : undefined;
+  const menu = useView((e) => e.dealMenu(w, priced), [w.party, w.group, priced]);
   const [ask, setAsk] = useState<string>(props.initial?.ask ?? '');
   const [offers, setOffers] = useState<string[]>(props.initial?.offers?.slice(0, 4) ?? []);
-  const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string } | null>(null);
+  const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string; neededBase?: number } | null>(null);
   const [history, setHistory] = useState<{ who: 'me' | 'them'; text: string }[]>([]);
   const [text, setText] = useState('');
-  const [mood, setMood] = useState('neutral');
   const [sending, setSending] = useState(false);
   const [closing, setClosing] = useState(false);
   const req = useLlmRequest();
   const scroll = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (!ask) return setCheck(null);
-    g.engine.dealCheck({ ...w, ask, offers }).then(setCheck);
-  }, [ask, offers.join(','), g.rev]);
+    g.engine.dealCheck({ ...w, ask, offers, mood: priced }).then(setCheck);
+  }, [ask, offers.join(','), g.rev, priced]);
   useEffect(() => {
     scroll.current?.scrollTo({ top: scroll.current.scrollHeight });
   }, [history.length]);
@@ -67,7 +69,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
     if (!ask) return;
     setClosing(true);
     const leader = menu.who.leader;
-    const r = await g.act({ type: 'politics.deal', ...w, ask, offers, summary: menu.asks.find((a) => a.id === ask)?.label });
+    const r = await g.act({ type: 'politics.deal', ...w, ask, offers, summary: menu.asks.find((a) => a.id === ask)?.label, ...(priced ? { mood: priced } : {}) });
     setClosing(false);
     setHistory((h) => [...h, { who: 'them', text: r.ok ? `${leader ?? menu.who.name}: “Temos um acordo.”` : r.text }]);
     if (r.ok) {
@@ -79,7 +81,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
     <Modal title={`Audiência: ${menu.who.leader ?? menu.who.name}`} onClose={props.onClose} wide className="internal-audience">
       <p className="small quiet">
         {menu.who.name} · confiança {menu.who.trust}
-        {mood !== 'neutral' ? ` · humor ${MOOD_PT[mood] ?? mood}` : ''}. Cada acordo custa 5 de capital político e uma iniciativa, fechando ou não.
+        {mood !== 'neutral' ? ` · humor ${MOOD_PT[mood] ?? mood}` : ''}. Um acordo custa 5 de capital político e uma iniciativa, só quando fecha.
       </p>
       {g.llm.online ? (
         <div className="ia-chat" ref={scroll}>
@@ -140,9 +142,15 @@ export function InternalAudience(props: { with: { party?: string; group?: string
             <Icon name={check.ok ? 'done' : 'break'} /> {check.invalid ?? `Oferta ${check.offered} de ${check.needed} — ${check.ok ? 'fecha' : 'não fecha'}`}
           </span>
         )}
-        <button className="btn primary" disabled={!ask || closing} onClick={() => void close()}>
-          Propor o acordo
+        {check && !check.invalid && check.neededBase !== undefined && check.neededBase !== check.needed && (
+          <span className={`small ia-mood ${check.needed < check.neededBase ? 'pos' : 'neg'}`}>
+            O tom {MOOD_PT[mood] ?? mood} da conversa {check.needed < check.neededBase ? 'barateou' : 'encareceu'} o preço em {Math.abs(menu.mood?.pct ?? 0)}% ({check.neededBase} → {check.needed}).
+          </span>
+        )}
+        <button className="btn primary" disabled={!ask || closing || !check || !check.ok} onClick={() => void close()}>
+          {check && !check.ok && !check.invalid ? `Faltam ${check.needed - check.offered} para fechar` : 'Propor o acordo'}
         </button>
+        <span className="small quiet">Uma iniciativa só é gasta quando o acordo fecha.</span>
       </div>
     </Modal>
   );

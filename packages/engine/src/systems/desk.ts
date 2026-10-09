@@ -6,7 +6,8 @@ import { LAW_IDS, addMonths, formatDatePt } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { applyAction } from '../tick';
 import { approvalTarget, changeValue, dealMenu, electorateShare, governors, groupSympathy, initiativesLeft, lawIdeal, lawLevel, lawLevelName, lawMax, lawName, lawVeto, lawVote, lawWeight, legalParties, partyVotes, vetoMode } from './factions';
-import { coalitionOptions, cabinetName, toSeats } from './parliament';
+import { coalitionOptions, cabinetName, formCabinet, toSeats } from './parliament';
+import { legitimacyBreakdown } from './politics';
 
 export interface Outcome {
   ok: boolean;
@@ -422,7 +423,7 @@ export class Desk {
         text: 'Nenhum partido tem maioria. Uma coalizão governa com folga; uma minoria cai com facilidade.',
         options: coalitionOptions(ctx, id)
           .slice(0, 4)
-          .map((c, i) => ({ key: `cab:${c.parties.join('+')}`, label: `${cabinetName(ctx, c.parties)} (${c.seats})`, badge: c.majority ? 'maioria' : 'minoria', tone: i === 0 ? ('primary' as const) : ('normal' as const), action: { type: 'parliament.cabinet' as const, parties: c.parties }, outcome: this.outcome({ type: 'parliament.cabinet', parties: c.parties }) })),
+          .map((c, i) => ({ key: `cab:${c.parties.join('+')}`, label: `${cabinetName(ctx, c.parties)} (${c.seats})`, badge: c.majority ? 'maioria' : 'minoria', tone: i === 0 ? ('primary' as const) : ('normal' as const), action: { type: 'parliament.cabinet' as const, parties: c.parties }, outcome: this.outcome({ type: 'parliament.cabinet', parties: c.parties }), note: `Legitimidade tende a ${this.cabinetLegitimacy(c.parties)}.` })),
       });
     }
     if (P.demand) {
@@ -585,10 +586,35 @@ export class Desk {
       reasons: this.reasons(g),
       fixes: this.fixes(g),
       sympathy: aff ? { votes: aff.votes, shares: aff.shares } : undefined,
-      repress: g.banned ? undefined : { cost: b.cost.repress, outcome: this.outcome({ type: 'politics.repress', group: g.id }) },
+      // a repressed group cannot be repressed again; it shows until when, and the repression can be lifted (pol-12)
+      repress: g.banned || this.repressed(g) ? undefined : { cost: b.cost.repress, outcome: this.outcome({ type: 'politics.repress', group: g.id }) },
+      unrepress: this.repressed(g) ? { cost: this.ctx.bal.internal.unrepressCapital, until: this.date(g.repressedUntil!), months: g.repressedUntil! - this.s.meta.turn, outcome: this.outcome({ type: 'politics.unrepress', group: g.id }) } : undefined,
       ban: { cost: g.banned ? b.cost.unban : b.cost.ban, unban: !!g.banned, outcome: this.outcome({ type: 'politics.ban', group: g.id, ban: !g.banned }) },
       talk: g.banned ? undefined : { cost: b.cost.deal },
     };
+  }
+
+  repressed(g: InterestGroup): boolean {
+    return !!g.repressedUntil && g.repressedUntil > this.s.meta.turn;
+  }
+
+  /** where legitimacy would head with this cabinet (spec 0.5.0 pol-3): the engine's formCabinet run on a copy */
+  cabinetLegitimacy(parties: string[]): number {
+    const sh = this.shadow();
+    const c = new Ctx(sh);
+    formCabinet(c, this.id, parties, 'previsão');
+    return Math.round(legitimacyBreakdown(c, this.id).target);
+  }
+
+  /** official candidates for each party, with what it gains and loses (spec 0.5.0 pol-13) */
+  backOptions() {
+    const p = this.st.parliament;
+    if (!p || p.backed) return [];
+    const boost = String(this.ctx.bal.parliament.backBoost).replace('.', ',');
+    return legalParties(this.ctx, this.id).map((party) => {
+      const o = this.outcome({ type: 'parliament.back', party: party.id });
+      return { party: party.id, name: party.short, color: party.color, outcome: { ...o, gains: [`votos de ${party.short} ×${boost} na próxima eleição`, ...o.gains], losses: o.losses.filter((x) => !x.startsWith('candidatos oficiais')) }, blocked: Desk.refused(o) ? o.text : undefined };
+    });
   }
 
   /** a party's sheet: who votes for it, what it wants, and the outcomes of the moves on it */

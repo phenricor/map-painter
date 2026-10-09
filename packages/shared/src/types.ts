@@ -469,6 +469,8 @@ export interface PoliticsState {
   religion?: string;
   /** the State's agenda: up to 3 laws the player wants to reach, and the level (docs/03 § 3.7.9) */
   agenda?: { law: LawId; target: number }[];
+  /** a group that seized power in a coup sits in the circle of power until `until` (spec 0.5.0 pol-7) */
+  coup?: { group: string; until: number };
 }
 
 /** Who brings the capital (docs/03 § 2.6). */
@@ -1239,7 +1241,7 @@ export type PlayerAction =
   | { type: 'politics.ban'; party?: string; group?: string; ban: boolean }
   | { type: 'politics.repress'; group: string }
   /** a deal with a party or group leader (docs/03 § 3.7.6) */
-  | { type: 'politics.deal'; party?: string; group?: string; ask: string; offers: string[]; characterId?: string; summary?: string }
+  | { type: 'politics.deal'; party?: string; group?: string; ask: string; offers: string[]; characterId?: string; summary?: string; mood?: string }
   | { type: 'politics.prefer'; party: string | null }
   | { type: 'politics.agenda'; law: LawId; target: number | null }
   | { type: 'offer.accept'; id: string }
@@ -1329,7 +1331,22 @@ export type PlayerAction =
   /** spec 0.5.0 war-5: the government negotiates with the rebels */
   | { type: 'civil.talks'; warId: WarId; option: 'concede' | 'amnesty' | 'independence' }
   /** spec 0.5.0 eco-5: cancel works in progress, part of what is still to spend comes back */
-  | { type: 'invest.cancel'; id: string };
+  | { type: 'invest.cancel'; id: string }
+  // spec 0.5.0 § 4 (internal politics)
+  /** recognize a minority culture (pol-1) */
+  | { type: 'culture.accept'; culture: CultureId }
+  /** regime decisions outside the constitution's ladder (pol-2) */
+  | { type: 'regime.decide'; decision: RegimeDecision; target?: Government }
+  /** the court: ruling ideology (pol-3), head of government, heir, abdication (pol-9) */
+  | { type: 'court.ideology'; ideology: Ideology }
+  | { type: 'court.appoint'; character?: CharacterId }
+  | { type: 'court.heir'; character: CharacterId }
+  | { type: 'court.abdicate' }
+  /** lift the repression of a group early (pol-12) */
+  | { type: 'politics.unrepress'; group: string };
+
+/** spec 0.5.0 pol-2 */
+export type RegimeDecision = 'proclaim_republic' | 'self_coup' | 'restore_constitution';
 
 export type PeaceTerm =
   | { kind: 'province'; province: ProvinceId; to: StateId }
@@ -1461,6 +1478,10 @@ export interface Stats {
   coups?: number;
   decrees?: number;
   partiesBanned?: number;
+  /** spec 0.5.0 § 4 (pol-8): vetoes the AI met on its own bills, its decrees, and coups born of conspiracies */
+  aiVetoes?: number;
+  aiDecrees?: number;
+  conspiracyCoups?: number;
 }
 
 // ---------------------------------------------------------------------------

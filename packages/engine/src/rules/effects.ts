@@ -97,9 +97,8 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (!st) return;
       const r = a[0] as ReformId;
       const before = st.reforms[r] ?? 0;
-      st.reforms[r] = clamp(before + Math.sign(num(1)), 0, 3);
-      if (st.reforms[r] !== before)
-        ctx.chronicle('reform', [scope], `${st.name}: ${reformName(r)} ${st.reforms[r] > before ? 'avança' : 'recua'} (nível ${st.reforms[r]}).`, { reform: r, level: st.reforms[r] }, 1);
+      // through the law system (spec 0.5.0 pol-5): groups react, demands and promises settle, the regime may change
+      setLaw(ctx, scope, r, clamp(before + Math.sign(num(1)), 0, 3), opts.label ? `efeito de ${opts.label}` : undefined);
       return;
     }
     case 'state.government':

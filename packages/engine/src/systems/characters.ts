@@ -5,6 +5,7 @@ import type { Ctx } from '../ctx';
 import { Rng } from '../rng';
 import { namePool } from './names';
 import { evaluate } from '../rules/evaluate';
+import { successionCrisisEvent } from './statecraft';
 
 export interface CharSpec {
   state: StateId;
@@ -120,7 +121,9 @@ export function succession(ctx: Ctx, stateId: StateId, dead: Character, cause: s
     st.legitimacy = Math.max(0, st.legitimacy - 20);
     st.stability = Math.max(-100, st.stability - 15);
     ctx.chronicle('succession', [stateId], `${dead.name} ${cause} sem herdeiro direto; crise sucessória em ${st.name}: ${next.name} assume, contestado.`, { dead: dead.id, next: next.id, crisis: true }, 3);
-    if (rng.chance(0.35)) spawnPretenderMovement(ctx, stateId);
+    // the player answers the crisis (spec 0.5.0 pol-9); elsewhere the pretender rises by chance
+    if (ctx.isPlayer(stateId) && !ctx.s.meta.autopilot) successionCrisisEvent(ctx, stateId, next);
+    else if (rng.chance(0.35)) spawnPretenderMovement(ctx, stateId);
     if (ctx.isPlayer(stateId)) ctx.s.director.pendingTriggers.push({ kind: 'succession_crisis', turn: ctx.turn });
   } else {
     const role: CharacterRole = 'ruler';
@@ -140,17 +143,18 @@ export function succession(ctx: Ctx, stateId: StateId, dead: Character, cause: s
   }
 }
 
-function spawnPretenderMovement(ctx: Ctx, stateId: StateId): void {
+export function spawnPretenderMovement(ctx: Ctx, stateId: StateId, strength = 30, radicalism = 50): void {
   const st = ctx.s.states[stateId];
   const id = `${stateId}.pretenders_${ctx.turn}`;
+  if (ctx.s.movements[id]) return;
   ctx.s.movements[id] = {
     id,
     state: stateId,
     name: 'Partidários do pretendente',
     kind: 'reactionary',
     goal: 'restoration',
-    strength: 30,
-    radicalism: 50,
+    strength,
+    radicalism,
     supportProvinces: ctx.provincesOf(stateId).slice(0, 6),
   };
   st.movements.push(id);

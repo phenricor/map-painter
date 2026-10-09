@@ -7047,3 +7047,30 @@ button.vk-power:hover { background: var(--paper-2); }
 .eco-conc li { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 .offer.concession .gl-pair { margin: 4px 0; }
 .eco-mode-desc { margin: 2px 0 8px; }
+/* ---- 0.5.0 Política interna (spec § 4) */
+.p050-leg .row.between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.p050-kv { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--ink-2); }
+.p050-kv-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.p050-kv-row .num { font-variant-numeric: tabular-nums; text-align: right; }
+.p050-kv-row.tot { border-top: 1px solid var(--rule); padding-top: 3px; font-weight: 600; color: var(--ink); }
+.p050-h { margin: 12px 0 6px; font: 600 14px var(--sans); }
+.p050-regime { margin-bottom: 8px; }
+.p050-regime > b { display: flex; align-items: center; gap: 6px; }
+.p050-regime .btn { align-self: flex-start; }
+.p050-reqs { display: flex; flex-direction: column; }
+.p050-ideo > li { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.p050-ideo > li > span:first-child { flex: 1 1 140px; min-width: 0; }
+.p050-consp { display: flex; gap: 5px; align-items: flex-start; line-height: 1.35; }
+.p050-consp .ico { flex: none; width: 14px; height: 14px; margin-top: 1px; }
+.p050-repressed { margin: 8px 0; }
+.p050-back { min-width: 0; max-width: 100%; }
+.p050-seg { display: flex; flex-wrap: wrap; max-width: 100%; }
+.p050-seg button { min-width: 0; }
+.p050-revolt { margin-top: 4px; }
+.p050-movgauge { display: block; margin: 4px 0 2px; }
+.p050-way .btn { white-space: normal; text-align: left; }
+.p050-court { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.p050-court select { max-width: 100%; min-width: 0; flex: 1 1 160px; }
+.p050-court .row.between { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.p050-pref { margin: 4px 0 8px; }
+.ia-mood { flex-basis: 100%; }

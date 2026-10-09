@@ -102,6 +102,9 @@ export function politicsLines(ctx: Ctx, id: StateId): string[] {
   ];
   if (P.parties.length) out.push(`Partidos (id, nome, família, cadeiras, confiança na Coroa): ${P.parties.map((p) => `${p.id} "${p.name}" ${p.ideology} ${ctx.s.states[id].parliament?.seats[p.id] ?? 0} ${Math.round(p.trust)}${p.banned ? ' BANIDO' : ''}`).join('; ')}.`);
   out.push(gov.kind === 'cabinet' ? `Governa: ${gov.parties.map((p) => p.short).join(' + ') || 'gabinete em formação'}.` : `Círculo do poder: ${gov.groups.map((g) => g.name).join(', ')}.`);
+  // the player's preference among the parties (spec 0.5.0 pol-4): the Director may weigh it
+  const pref = P.preferred ? P.parties.find((p) => p.id === P.preferred) : undefined;
+  if (pref) out.push(`Partido preferido do jogador: ${pref.id} "${pref.name}" (confiança ${Math.round(pref.trust)}); é a escolha padrão quando o gabinete cai.`);
   if (P.demand) out.push(`Exigência do governo: ${lawName(P.demand.law)} ${P.demand.dir > 0 ? 'avançar' : 'recuar'} (prazo em ${P.demand.until - ctx.turn} meses).`);
   const sig = politicsSignals(ctx, id);
   if (sig.length) out.push(`Pressões de transformação dos grupos (você decide se e quando viram group.transform/group.split ou um partido novo): ${sig.join('; ')}.`);

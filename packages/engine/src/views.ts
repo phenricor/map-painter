@@ -12,7 +12,8 @@ import { prestigeRanking, militaryStrength, ownPowerScore, powerScore, prestigeS
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted, UNILATERAL, unionLedBy, unionOf } from './systems/diplomacy';
 import { disloyaltyCost, treatyBond } from './systems/loyalty';
 import { proposalDetails, unilateralEffect } from './views-diplo';
-import { movementTargetParts, reformChance, reformCooldown, repressCooldown } from './systems/politics';
+import { legitimacyBreakdown, movementTargetParts, reformChance, reformCooldown, repressCooldown } from './systems/politics';
+import { movementExtras, regimeOptions } from './systems/statecraft';
 import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { flagOf, type FlagRef } from './systems/identity';
 import { borrowBlocked, debtView } from './systems/debt';
@@ -21,7 +22,7 @@ import { investmentAllowed, investmentCost, investmentGain, provinceProduction, 
 import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { provinceWorks, workItem } from './economyViews';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
-import { GROUP_TYPE_PT, PRESSES, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
+import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
@@ -376,6 +377,8 @@ export function stateView(s: GameState, id: StateId) {
         revoltAlways: ctx.bal.politics.revoltStrengthAbsolute,
         dissolveBelow: ctx.bal.politics.movementDissolveBelow,
         dissolveIn: m.strength < ctx.bal.politics.movementDissolveBelow ? Math.max(0, ctx.bal.politics.movementDissolveMonths - (m.lowMonths ?? 0)) : undefined,
+        // spec 0.5.0 pol-1 / pol-6: the revolt rule in numbers, recognizing the culture, the autonomy law
+        ...movementExtras(ctx, id, m, isPlayer),
       };
     });
   // no movement yet: the angry, strong groups close to forming one
@@ -422,6 +425,11 @@ export function stateView(s: GameState, id: StateId) {
     politics: visibility >= 2 ? politicsView(ctx, id, isPlayer) : undefined,
     stability: Math.round(st.stability),
     legitimacy: Math.round(st.legitimacy),
+    // where legitimacy heads and why (spec 0.5.0 pol-3)
+    ...(visibility >= 2 ? (() => {
+      const lb = legitimacyBreakdown(ctx, id);
+      return { legitimacyTarget: Math.round(lb.target), legitimacyParts: lb.parts };
+    })() : {}),
     prestige: Math.round(st.prestige),
     infamy: Math.round(st.infamy),
     warExhaustion: Math.round(st.warExhaustion),
@@ -1713,6 +1721,13 @@ export function parliamentView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     backCost: isPlayer ? backCost(ctx, id) : undefined,
     backed: p.backed ? partyLabel(ctx, p.backed) : undefined,
     auto: !!s.settings.autoPolitics,
+    // spec 0.5.0 pol-13: the chance a minority cabinet falls, from the balance the engine rolls
+    fall: (() => {
+      const m = (n <= 50 ? b.minorityFall : 0) + (st.stability < -40 ? b.unstableFall : 0);
+      return { month: Math.round(m * 1000) / 10, year: Math.round((1 - Math.pow(1 - m, 12)) * 100) };
+    })(),
+    backBoost: b.backBoost,
+    backLegitimacy: st.government === 'constitutional_monarchy' ? b.backLegitimacy.constitutional : b.backLegitimacy.parliamentary,
   };
 }
 
@@ -1761,6 +1776,9 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
         banned: !!g.banned,
         declining: !!g.declining,
         repressed: !!g.repressedUntil && g.repressedUntil > s.meta.turn,
+        repressedUntil: isPlayer && g.repressedUntil && g.repressedUntil > s.meta.turn ? formatDatePt(addMonths(s.meta.date, g.repressedUntil - s.meta.turn)) : undefined,
+        // spec 0.5.0 pol-7: the risk of a conspiracy, near the line
+        conspiracy: isPlayer ? conspiracyRisk(ctx, id, g) ?? undefined : undefined,
         inPower: gov.kind === 'court' ? gov.groups.some((x) => x.id === g.id) : gov.parties.some((x) => (x.base[g.type] ?? 0) >= 0.4),
         votes: st.parliament ? Math.round(electorateShare(suffrage, g.type, lit) * 100) : undefined,
         prefers: st.parliament ? prefers : undefined,
@@ -1824,6 +1842,8 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     laws,
     warBlocked: isPlayer ? (warBlocked(ctx, id) ?? undefined) : undefined,
     voteShares: isPlayer ? Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, Math.round(v * 100)])) : undefined,
+    // spec 0.5.0 pol-2: regime decisions with their checks and costs
+    regime: isPlayer ? regimeOptions(ctx, id) : undefined,
   };
 }
 
@@ -2079,6 +2099,9 @@ export function deskView(s: GameState, id: StateId) {
     ),
     cooldowns: Object.fromEntries(LAW_IDS.map((l) => [l, d.cooldown(l)]).filter(([, n]) => (n as number) > 0)),
     agendaSet: Object.fromEntries((st.politics?.agenda ?? []).map((x) => [x.law, x.target])),
+    // spec 0.5.0 pol-3 / pol-13: where legitimacy heads with each cabinet; official candidates with gains and losses
+    cabinetLegitimacy: st.parliament ? Object.fromEntries(coalitionOptions(d.ctx, id).map((o) => [o.parties.join('+'), d.cabinetLegitimacy(o.parties)])) : {},
+    back: d.backOptions(),
   };
 }
 

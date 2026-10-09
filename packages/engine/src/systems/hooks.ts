@@ -10,6 +10,9 @@ import { resolveRestructuring } from './economy';
 import { resolveCabinetEvent } from './parliament';
 import { resolveConspiracy } from './factions';
 import { resolveDisloyal } from './loyalty';
+import { resolveConcession } from './politics';
+import { resolveSuccessionCrisis } from './statecraft';
+import { spawnPretenderMovement } from './characters';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -56,6 +59,13 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
     }
     case 'system.conspiracy':
       resolveConspiracy(ctx, target, ev.anchors[0], choice.id);
+      return;
+    // spec 0.5.0 § 4: "Ceder ou resistir" (pol-5) and the succession crisis (pol-9)
+    case 'system.concession':
+      resolveConcession(ctx, target, ev.anchors[0], choice.id);
+      return;
+    case 'system.succession_crisis':
+      resolveSuccessionCrisis(ctx, target, choice.id, (strength, radicalism) => spawnPretenderMovement(ctx, target, strength, radicalism));
       return;
     case 'system.capital_move':
       if (choice.id === 'abandon') abandonCapitalMove(ctx, target);

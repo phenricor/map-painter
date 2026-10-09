@@ -51,3 +51,4 @@ export * from './views-diplo';
 export * from './systems/loyalty';
 export * from './economyViews';
 export * from './systems/concessions';
+export * from './systems/statecraft';

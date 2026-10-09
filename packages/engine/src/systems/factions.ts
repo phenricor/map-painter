@@ -6,7 +6,7 @@ import type { Government, GroupType, Ideology, InterestGroup, LawId, MovementKin
 import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { generateCharacter } from './characters';
-import { pushSystemEvent } from './events';
+import { deliverEvent, instantiate } from './events';
 import { applyReformChange, setGovernment } from './politics';
 import { reformName } from '../rules/effects';
 
@@ -311,8 +311,14 @@ export function governors(ctx: Ctx, id: StateId): Governors {
   }
   const groups: InterestGroup[] = [];
   let sum = 0;
+  // those who seized power in a coup sit in the circle first (spec 0.5.0 pol-7)
+  const coup = P?.coup && P.coup.until > ctx.turn ? P.groups.find((g) => g.id === P.coup!.group && !g.banned) : undefined;
+  if (coup) {
+    groups.push(coup);
+    sum += coup.clout;
+  }
   // the people of the fields and the factories have no seat at court
-  for (const g of (P?.groups ?? []).filter((x) => !x.banned && x.type !== 'peasantry' && x.type !== 'workers').sort((a, b) => b.clout - a.clout || (a.id < b.id ? -1 : 1))) {
+  for (const g of (P?.groups ?? []).filter((x) => !x.banned && x.type !== 'peasantry' && x.type !== 'workers' && x !== coup).sort((a, b) => b.clout - a.clout || (a.id < b.id ? -1 : 1))) {
     if (groups.length >= 3 || sum >= 50) break;
     groups.push(g);
     sum += g.clout;
@@ -607,6 +613,18 @@ export interface DealMenu {
   offers: DealItem[];
   /** asks are paid at cost × factor (low trust makes everything dearer) */
   factor: number;
+  /** the factor before the leader's mood, and the mood's share of it (spec 0.5.0 pol-11), when it counts */
+  baseFactor?: number;
+  mood?: { key: string; pct: number };
+}
+
+/** The validated mood of the leader (the LLM's answer, checked against the enum) moves the price of a deal once per
+ *  audience: the multiplier on the factor, or 1 without the AI or with an unknown mood (spec 0.5.0 pol-11). */
+export function moodMultiplier(ctx: Ctx, mood?: string): number {
+  if (!mood || ctx.s.worldFlags.llm_available === undefined) return 1;
+  const table = ctx.bal.internal.moodPrice as Record<string, number>;
+  const v = Object.prototype.hasOwnProperty.call(table, mood) ? table[mood] : 0;
+  return 1 + clamp(v, -0.15, 0.15);
 }
 
 function lawChanges(ctx: Ctx, id: StateId): { law: LawId; dir: 1 | -1; to: number }[] {
@@ -620,7 +638,7 @@ function lawChanges(ctx: Ctx, id: StateId): { law: LawId; dir: 1 | -1; to: numbe
 }
 
 /** Pure: what can be asked of and offered to a party or a group leader (docs/03 § 3.7.6). */
-export function dealMenu(ctx: Ctx, id: StateId, with_: { party?: string; group?: string }): DealMenu | null {
+export function dealMenu(ctx: Ctx, id: StateId, with_: { party?: string; group?: string }, mood?: string): DealMenu | null {
   const st = ctx.s.states[id];
   const P = st?.politics;
   if (!P) return null;
@@ -670,14 +688,20 @@ export function dealMenu(ctx: Ctx, id: StateId, with_: { party?: string; group?:
     who: { id: (party ?? group)!.id, kind: party ? 'party' : 'group', name: party ? party.name : group!.name, leader: leader ? ctx.s.characters[leader]?.name : undefined, trust: Math.round(trust) },
     asks,
     offers,
-    factor: r1(1.35 - trust / 100),
+    ...dealFactor(ctx, trust, mood),
   };
+}
+function dealFactor(ctx: Ctx, trust: number, mood?: string): Pick<DealMenu, 'factor' | 'baseFactor' | 'mood'> {
+  const base = r1(1.35 - trust / 100);
+  const k = moodMultiplier(ctx, mood);
+  if (k === 1) return { factor: base };
+  return { factor: Math.round(base * k * 100) / 100, baseFactor: base, mood: { key: mood!, pct: Math.round((k - 1) * 100) } };
 }
 const AXIS_INDEX: Record<Ideology, number> = { reactionary: 0, clerical: 1, conservative: 2, nationalist: 3, liberal: 4, radical: 5, socialist: 6 };
 
 /** Pure: does the deal close? */
-export function dealCheck(ctx: Ctx, id: StateId, a: { party?: string; group?: string; ask: string; offers: string[] }): { ok: boolean; offered: number; needed: number; invalid?: string } {
-  const m = dealMenu(ctx, id, a);
+export function dealCheck(ctx: Ctx, id: StateId, a: { party?: string; group?: string; ask: string; offers: string[]; mood?: string }): { ok: boolean; offered: number; needed: number; invalid?: string; neededBase?: number } {
+  const m = dealMenu(ctx, id, a, a.mood);
   if (!m) return { ok: false, offered: 0, needed: 0, invalid: 'Interlocutor inexistente.' };
   const ask = m.asks.find((x) => x.id === a.ask);
   if (!ask) return { ok: false, offered: 0, needed: 0, invalid: 'Esse pedido não está na mesa.' };
@@ -689,27 +713,25 @@ export function dealCheck(ctx: Ctx, id: StateId, a: { party?: string; group?: st
     offered += o.points;
   }
   const needed = Math.round(ask.points * m.factor);
-  return { ok: offered >= needed, offered, needed };
+  const neededBase = m.baseFactor !== undefined ? Math.round(ask.points * m.baseFactor) : undefined;
+  return { ok: offered >= needed, offered, needed, ...(neededBase !== undefined ? { neededBase } : {}) };
 }
 
-/** Player: close a deal with a leader (5 capital and one initiative, whatever the outcome). */
-export function applyDeal(ctx: Ctx, id: StateId, a: { party?: string; group?: string; ask: string; offers: string[]; summary?: string }): { ok: boolean; text: string } {
+/** Player: close a deal with a leader (5 capital and one initiative, only when it closes: spec 0.5.0 pol-10). */
+export function applyDeal(ctx: Ctx, id: StateId, a: { party?: string; group?: string; ask: string; offers: string[]; summary?: string; mood?: string }): { ok: boolean; text: string } {
   const st = ctx.s.states[id];
   const P = st?.politics;
   if (!P) return { ok: false, text: 'Sem vida política organizada.' };
   const chk = dealCheck(ctx, id, a);
   if (chk.invalid) return { ok: false, text: chk.invalid };
-  const err = spend(ctx, id, ctx.bal.factions.cost.deal);
-  if (err) return { ok: false, text: err };
   const party = a.party ? P.parties.find((p) => p.id === a.party) : undefined;
   const group = a.group ? P.groups.find((g) => g.id === a.group) : undefined;
   const who = (party ?? group)!;
   const name = party ? party.short : group!.name;
-  if (!chk.ok) {
-    if (party) party.trust = clamp(party.trust - 3, 0, 100);
-    else group!.approval = clamp(group!.approval - 3, -100, 100);
-    return { ok: false, text: `${name} recusa: ofereceu ${chk.offered}, pediam ${chk.needed}.` };
-  }
+  // a certain refusal costs nothing: no initiative, no capital
+  if (!chk.ok) return { ok: false, text: `${name} recusa: ofereceu ${chk.offered}, pediam ${chk.needed}. Faltam ${chk.needed - chk.offered}.` };
+  const err = spend(ctx, id, ctx.bal.factions.cost.deal);
+  if (err) return { ok: false, text: err };
   const until = ctx.turn + 24;
   const [kind, law, dirS] = a.ask.split(':');
   const dir = Number(dirS) === -1 ? -1 : 1;
@@ -882,6 +904,8 @@ export function repressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolean;
   const st = ctx.s.states[id];
   const g = st?.politics?.groups.find((x) => x.id === gid);
   if (!g) return { ok: false, text: 'Grupo inexistente.' };
+  // no second repression on top of the first (spec 0.5.0 pol-12)
+  if (g.repressedUntil && g.repressedUntil > ctx.turn) return { ok: false, text: `${g.name} já estão reprimidos (faltam ${g.repressedUntil - ctx.turn} meses).` };
   const err = spend(ctx, id, ctx.bal.factions.cost.repress);
   if (err) return { ok: false, text: err };
   g.repressedUntil = ctx.turn + 36;
@@ -895,6 +919,23 @@ export function repressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolean;
   }
   ctx.chronicle('revolt', [id], `${st.name} reprime ${g.name.toLowerCase()}.`, { group: g.id }, 1);
   return { ok: true, text: `${g.name}: repressão por três anos.` };
+}
+
+/** Player: lift a group's repression early (spec 0.5.0 pol-12): a little capital, and their humor rises. */
+export function unrepressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  const g = P?.groups.find((x) => x.id === gid);
+  if (!P || !g) return { ok: false, text: 'Grupo inexistente.' };
+  if (!g.repressedUntil || g.repressedUntil <= ctx.turn) return { ok: false, text: `${g.name} não estão reprimidos.` };
+  const b = ctx.bal.internal;
+  const err = spend(ctx, id, b.unrepressCapital, false);
+  if (err) return { ok: false, text: err };
+  g.repressedUntil = undefined;
+  P.mods = (P.mods ?? []).filter((m) => !(m.group === g.id && m.why === 'repressão'));
+  g.approval = clamp(r1(g.approval + b.unrepressHumor), -100, 100);
+  ctx.chronicle('reform', [id], `${st.name} suspende a repressão contra ${g.name.toLowerCase()}.`, { group: g.id }, 1);
+  return { ok: true, text: `${g.name}: repressão suspensa.` };
 }
 
 // ---------------------------------------------------------------------------------------------- setup
@@ -1188,48 +1229,102 @@ function agendaMonthly(ctx: Ctx, id: StateId): void {
 
 // ---------------------------------------------------------------------------------------------- conspiracies
 
+/** the groups that plot at court (spec 0.5.0 pol-7: the clergy too) */
+export const CONSPIRATORS: GroupType[] = ['military', 'landed', 'clergy'];
+
+/** Pure: how close a group is to conspiring (spec 0.5.0 pol-7), shown on its card within `conspiracyWarn` points of
+ *  the line. Null when it is far from it or the regime has no court to plot in. */
+export function conspiracyRisk(ctx: Ctx, id: StateId, g: InterestGroup): { approvalAt: number; cloutAt: number; chance: number; gap: number; cloutGap: number; ready: boolean } | null {
+  const st = ctx.s.states[id];
+  if (!st || st.parliament || vetoMode(st.government) !== 'court' || g.banned || !CONSPIRATORS.includes(g.type)) return null;
+  const b = ctx.bal.factions;
+  const w = ctx.bal.internal.conspiracyWarn;
+  if (g.approval >= b.conspiracyApproval + w || g.clout < b.conspiracyClout - w / 2) return null;
+  const gap = Math.max(0, Math.ceil(g.approval - b.conspiracyApproval));
+  const cloutGap = Math.max(0, Math.ceil(b.conspiracyClout - g.clout));
+  return { approvalAt: b.conspiracyApproval, cloutAt: b.conspiracyClout, chance: b.conspiracyChance, gap, cloutGap, ready: g.approval < b.conspiracyApproval && g.clout >= b.conspiracyClout };
+}
+
+/** the law a group would take to stand down: its most wanted one-step change */
+function conspiracyConcession(ctx: Ctx, id: StateId, g: InterestGroup): { law: LawId; dir: 1 | -1; to: number } | null {
+  let best: { law: LawId; dir: 1 | -1; to: number; v: number } | null = null;
+  for (const c of lawChanges(ctx, id)) {
+    const v = changeValue(ctx, id, [g], c.law, c.to - c.dir, c.to);
+    if (v > 0 && (!best || v > best.v)) best = { ...c, v };
+  }
+  return best ? { law: best.law, dir: best.dir, to: best.to } : null;
+}
+
+/** what a coup by this group would do */
+function coupText(g: InterestGroup): string {
+  return g.type === 'military' ? 'viraria ditadura militar' : `${g.name.toLowerCase()} assumiriam o círculo do poder`;
+}
+
+/** Pure: the three answers to a conspiracy, each with what it does (spec 0.5.0 pol-7). */
+export function conspiracyChoices(ctx: Ctx, id: StateId, g: InterestGroup): { id: 'concede' | 'purge' | 'ignore'; label: string; fx: string }[] {
+  const c = conspiracyConcession(ctx, id, g);
+  const pct = Math.round(ctx.bal.internal.coupChance * 100);
+  return [
+    { id: 'concede', label: 'Ceder no que mais querem', fx: `${c ? `lei: ${lawName(c.law).toLowerCase()} → ${lawLevelName(c.law, c.to)} · ` : ''}capital político −10 · ${g.name.toLowerCase()}: humor +20 por 2 anos` },
+    { id: 'purge', label: 'Expurgar os conspiradores', fx: `estabilidade −10${g.type === 'military' ? ' · qualidade do exército −10' : ''} · ${g.name.toLowerCase()}: força −30%, humor −30 por 3 anos` },
+    { id: 'ignore', label: 'Ignorar', fx: `${pct}% de golpe: ${coupText(g)}, estabilidade −20, legitimidade −15 · senão, nada` },
+  ];
+}
+
 function conspiracies(ctx: Ctx, id: StateId): void {
   const st = ctx.s.states[id];
   const P = st.politics!;
   if (st.parliament || vetoMode(st.government) !== 'court') return;
   const b = ctx.bal.factions;
-  const g = P.groups.find((x) => (x.type === 'military' || x.type === 'landed') && !x.banned && x.approval < b.conspiracyApproval && x.clout >= b.conspiracyClout);
+  const g = P.groups.find((x) => CONSPIRATORS.includes(x.type) && !x.banned && x.approval < b.conspiracyApproval && x.clout >= b.conspiracyClout);
   if (!g || st.flags.conspiracy_cd !== undefined && (st.flags.conspiracy_cd as number) > ctx.turn) return;
   if (!ctx.rng(`conspiracy/${id}`).chance(b.conspiracyChance)) return;
   st.flags.conspiracy_cd = ctx.turn + 24;
   if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) {
-    pushSystemEvent(ctx, id, {
-      id: 'system.conspiracy',
-      kind: 'crisis',
-      title: `${g.name} conspiram`,
-      text: `${g.name} (influência ${Math.round(g.clout)}, aprovação ${Math.round(g.approval)}) tramam contra o governo. Ceder pode bastar; expurgar custa caro; ignorar é apostar.`,
-      image: 'palace',
-      anchors: [g.id],
-      expiresInTurns: 3,
-      choices: [
-        { id: 'concede', label: 'Ceder no que mais querem', effects: [], default: true },
-        { id: 'purge', label: 'Expurgar os conspiradores', effects: [] },
-        { id: 'ignore', label: 'Ignorar', effects: [] },
-      ],
-    });
+    const choices = conspiracyChoices(ctx, id, g);
+    const ev = instantiate(
+      ctx,
+      {
+        id: 'system.conspiracy',
+        kind: 'crisis',
+        title: `${g.name} conspiram`,
+        text: `${g.name} (influência ${Math.round(g.clout)}, aprovação ${Math.round(g.approval)}) tramam contra o governo. Ceder pode bastar; expurgar custa caro; ignorar é apostar.`,
+        image: 'palace',
+        anchors: [g.id],
+        expiresInTurns: 3,
+        choices: choices.map((c) => ({ id: c.id, label: c.label, effects: [], default: c.id === 'ignore' })),
+      } as never,
+      id,
+      'system',
+    );
+    for (const c of ev.choices) c.tooltipEffects = choices.find((x) => x.id === c.id)?.fx;
+    deliverEvent(ctx, ev);
     return;
   }
-  resolveConspiracy(ctx, id, g.id, 'concede');
+  resolveConspiracy(ctx, id, g.id, aiConspiracyChoice(ctx, id, g));
 }
 
-/** The answer to a conspiracy (player event, or the AI conceding). */
+/** The AI answers a conspiracy by a weighted draw (spec 0.5.0 pol-8): concede, purge or ignore. */
+export function aiConspiracyChoice(ctx: Ctx, id: StateId, g: InterestGroup): 'concede' | 'purge' | 'ignore' {
+  const w = ctx.bal.internal.aiConspiracy;
+  const canConcede = !!conspiracyConcession(ctx, id, g);
+  const items: { id: 'concede' | 'purge' | 'ignore'; w: number }[] = [
+    { id: 'concede', w: canConcede ? w.concede : 0 },
+    { id: 'purge', w: w.purge },
+    { id: 'ignore', w: w.ignore },
+  ];
+  return ctx.rng(`conspiracy-ai/${id}`).weighted(items, (x) => x.w)?.id ?? 'ignore';
+}
+
+/** The answer to a conspiracy (player event, or the AI's draw). */
 export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: string): void {
   const st = ctx.s.states[id];
   const P = st?.politics;
   const g = P?.groups.find((x) => x.id === gid);
   if (!st || !P || !g) return;
   if (choice === 'concede') {
-    let best: { law: LawId; dir: 1 | -1; v: number } | null = null;
-    for (const c of lawChanges(ctx, id)) {
-      const v = changeValue(ctx, id, [g], c.law, c.to - c.dir, c.to);
-      if (v > 0 && (!best || v > best.v)) best = { law: c.law, dir: c.dir, v };
-    }
-    if (best) setLaw(ctx, id, best.law, lawLevel(ctx, id, best.law) + best.dir, `concessão a ${g.name.toLowerCase()}`);
+    const best = conspiracyConcession(ctx, id, g);
+    if (best) setLaw(ctx, id, best.law, best.to, `concessão a ${g.name.toLowerCase()}`);
     P.capital = clamp(P.capital - 10, 0, 100);
     addMod(ctx, id, g.id, 20, 24, 'concessão');
     return;
@@ -1242,12 +1337,17 @@ export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: st
     ctx.chronicle('revolt', [id], `${st.name} expurga ${g.name.toLowerCase()}.`, { group: g.id }, 2);
     return;
   }
-  if (ctx.rng(`coup/${id}`).chance(0.4)) {
+  if (ctx.rng(`coup/${id}`).chance(ctx.bal.internal.coupChance)) {
     ctx.s.stats.coups = (ctx.s.stats.coups ?? 0) + 1;
+    ctx.s.stats.conspiracyCoups = (ctx.s.stats.conspiracyCoups ?? 0) + 1;
     st.stability = clamp(st.stability - 20, -100, 100);
     st.legitimacy = clamp(st.legitimacy - 15, 0, 100);
     ctx.chronicle('regime.change', [id], `Golpe em ${st.name}: ${g.name.toLowerCase()} tomam as rédeas.`, { coup: g.id }, 3);
     if (g.type === 'military' && st.government !== 'dictatorship') setGovernment(ctx, id, 'dictatorship', 'golpe militar');
+    // the plotters sit in the circle of power, and the government speaks their language (pol-7)
+    P.coup = { group: g.id, until: ctx.turn + ctx.bal.internal.coupPowerMonths };
+    if (g.type === 'clergy') st.rulingIdeology = 'clerical';
+    else if (g.type === 'landed') st.rulingIdeology = st.government === 'absolute_monarchy' ? 'reactionary' : 'conservative';
     addMod(ctx, id, g.id, 30, 24, 'no poder');
   }
 }
@@ -1357,7 +1457,16 @@ export function factionsMonthly(ctx: Ctx): void {
     const gov = governors(ctx, id);
     const levels = Object.fromEntries(LAW_IDS.map((l) => [l, lawLevel(ctx, id, l)])) as Record<LawId, number>;
     for (const g of P.groups) g.approval = r1(g.approval + (approvalTarget(ctx, id, g, gov, levels).value - g.approval) * rate);
-    if (ctx.isPlayer(id)) agendaMonthly(ctx, id);
+    if (ctx.isPlayer(id)) {
+      agendaMonthly(ctx, id);
+      // the preferred party warms to the Crown, slowly (spec 0.5.0 pol-4)
+      const pref = yearly && P.preferred ? P.parties.find((p) => p.id === P.preferred && !p.banned) : undefined;
+      if (pref) pref.trust = clamp(pref.trust + ctx.bal.internal.preferredTrust, 0, 100);
+    } else {
+      // the AI has a budget of political capital too, earned the same way (spec 0.5.0 pol-8)
+      P.capital = r1(clamp(P.capital + ctx.bal.factions.capitalBase + st.legitimacy / 100 + (st.stability > 25 ? 0.25 : 0), 0, 100));
+    }
+    if (P.coup && P.coup.until <= ctx.turn) P.coup = undefined;
     conspiracies(ctx, id);
   }
 }

@@ -12,7 +12,8 @@ import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneChec
 import { cancelInvestment, computeEconomy, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
-import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, warBlocked } from './systems/factions';
+import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
+import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decideRegime, designateHeir } from './systems/statecraft';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
@@ -418,6 +419,24 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'politics.agenda': {
       const r = setAgenda(ctx, me, a.law, a.target);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    // spec 0.5.0 § 4 (internal politics)
+    case 'culture.accept':
+    case 'regime.decide':
+    case 'court.ideology':
+    case 'court.appoint':
+    case 'court.heir':
+    case 'court.abdicate':
+    case 'politics.unrepress': {
+      const r =
+        a.type === 'culture.accept' ? acceptCulture(ctx, me, a.culture)
+        : a.type === 'regime.decide' ? decideRegime(ctx, me, a.decision, a.target)
+        : a.type === 'court.ideology' ? changeIdeology(ctx, me, a.ideology)
+        : a.type === 'court.appoint' ? appointHeadOfGovernment(ctx, me, a.character)
+        : a.type === 'court.heir' ? designateHeir(ctx, me, a.character)
+        : a.type === 'court.abdicate' ? abdicate(ctx, me)
+        : unrepressGroup(ctx, me, a.group);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'settings.set':

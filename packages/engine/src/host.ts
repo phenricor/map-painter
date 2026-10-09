@@ -15,6 +15,7 @@ import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-d
 import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
+import { courtView } from './systems/statecraft';
 import { TREATY_PT } from './rules/describe';
 import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
@@ -168,10 +169,11 @@ export class GameHost {
     return V.politicsView(ctx, id ?? me, (id ?? me) === me);
   }
   /** what can be asked of and offered to a party or group leader, and whether a deal closes */
-  dealMenu(w: { party?: string; group?: string }) {
-    return dealMenu(new Ctx(this.state), this.state.meta.playerState, w);
+  /** `mood`: the leader's validated mood in this audience (spec 0.5.0 pol-11) */
+  dealMenu(w: { party?: string; group?: string }, mood?: string) {
+    return dealMenu(new Ctx(this.state), this.state.meta.playerState, w, mood);
   }
-  dealCheck(a: { party?: string; group?: string; ask: string; offers: string[] }) {
+  dealCheck(a: { party?: string; group?: string; ask: string; offers: string[]; mood?: string }) {
     return dealCheck(new Ctx(this.state), this.state.meta.playerState, a);
   }
   /** context for the internal audience (the LLM plays the leader; the engine owns the menu) */
@@ -227,6 +229,11 @@ export class GameHost {
   }
   politicsParty(pid: string) {
     return V.politicsPartyView(this.state, pid);
+  }
+  /** the court of the player's state: ruler, heir, head of government and the moves on them (spec 0.5.0 pol-9) */
+  court() {
+    const id = this.state.meta.playerState;
+    return this.state.states[id] ? courtView(new Ctx(this.state), id) : null;
   }
   advisorMenu() {
     return V.advisorMenu(this.state);
