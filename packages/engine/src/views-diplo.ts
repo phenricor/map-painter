@@ -10,6 +10,7 @@ import { provinceProduction } from './systems/economy';
 import { positionLabel } from './systems/audience';
 import { disloyaltyCost } from './systems/loyalty';
 import { TREATY_PT } from './rules/describe';
+import { allBlocs } from './views-blocs';
 
 const n1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
 const n0 = (x: number) => String(Math.round(x));
@@ -163,50 +164,7 @@ export function treatiesWith(s: GameState, target: StateId): TreatyRow[] {
   return rows;
 }
 
-// ------------------------------------------------------------------ blocs (dip-8)
-export interface BlocRow {
-  id: string;
-  kind: 'sphere' | 'customs_union' | 'confederation';
-  name: string;
-  leader: StateId;
-  leaderName: string;
-  members: StateId[];
-  strength: number;
-  share: number;
-  mine: boolean;
-  /** the player leads it and may name it */
-  renamable?: boolean;
-}
-
-function blocName(ctx: Ctx, kind: BlocRow['kind'], leader: StateId, t?: Treaty): string {
-  if (kind === 'sphere') return `Esfera de ${ctx.stateName(leader)}`;
-  return t?.name ?? (kind === 'customs_union' ? `União aduaneira de ${ctx.stateName(leader)}` : 'Confederação');
-}
-
-/** Every live bloc with its leader, members and strength (leader's power with vassals, members' own power). */
-export function allBlocs(ctx: Ctx): BlocRow[] {
-  const me = ctx.player;
-  const rows: Omit<BlocRow, 'share'>[] = [];
-  const strength = (leader: StateId, members: StateId[]) => Math.round(powerScore(ctx, leader) + members.reduce((t, m) => t + ownPowerScore(ctx, m), 0));
-  for (const g of ctx.liveStates()) {
-    if (ctx.s.states[g].tier !== 'great_power') continue;
-    const members = sphereMembers(ctx, g);
-    if (!members.length) continue;
-    rows.push({ id: `sphere:${g}`, kind: 'sphere', name: blocName(ctx, 'sphere', g), leader: g, leaderName: ctx.stateName(g), members, strength: strength(g, members), mine: g === me || members.includes(me) });
-  }
-  for (const t of ctx.s.diplomacy.treaties) {
-    if (t.type !== 'customs_union' && t.type !== 'confederation') continue;
-    const live = t.members.filter((m) => ctx.exists(m));
-    if (live.length < 2) continue;
-    const leader = t.leader && live.includes(t.leader) ? t.leader : live.slice().sort((a, b) => powerScore(ctx, b) - powerScore(ctx, a) || (a < b ? -1 : 1))[0];
-    const members = live.filter((m) => m !== leader);
-    rows.push({ id: t.id, kind: t.type, name: blocName(ctx, t.type, leader, t), leader, leaderName: ctx.stateName(leader), members, strength: strength(leader, members), mine: live.includes(me), renamable: t.leader === me && live.includes(me) });
-  }
-  rows.sort((a, b) => b.strength - a.strength || (a.id < b.id ? -1 : 1));
-  const top = Math.max(1, ...rows.map((r) => r.strength));
-  return rows.map((r) => ({ ...r, share: Math.round((r.strength / top) * 1000) / 1000 }));
-}
-
+// ------------------------------------------------------------------ blocs (dip-8; spec 0.6.0 blk-14: views-blocs)
 export interface Chip {
   icon: string;
   text: string;

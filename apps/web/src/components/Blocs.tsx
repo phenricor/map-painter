@@ -10,6 +10,7 @@ import { Icon } from './icons';
 import { StateFlag } from './Flag';
 import { STBar } from './ui';
 import { Chip, Chips, FlagStack, Gauge, Sec } from './visual';
+import { AllBlocs, FoundPact, Ladder, PactCard, Peoples, Slots } from './BlocsPower';
 
 type BlocsV = NonNullable<ReturnType<typeof E.blocsView>>;
 
@@ -29,8 +30,6 @@ export function diploIcon(action: string): string {
   return ACTION_ICON[action] ?? action;
 }
 
-const KIND_ICON: Record<string, string> = { sphere: 'crown', customs_union: 'treasury', confederation: 'congress' };
-const KIND_PT: Record<string, string> = { sphere: 'esfera', customs_union: 'união aduaneira', confederation: 'confederação' };
 
 // ------------------------------------------------------------------ "act anyway" (vas-2)
 let defyOn = false;
@@ -131,96 +130,45 @@ export function TreatiesWithBox({ target, name }: { target: string; name: string
   );
 }
 
-// ------------------------------------------------------------------ the Blocs tab (dip-8)
+// ------------------------------------------------------------------ the Blocs tab (dip-8; spec 0.6.0 blk-14)
+// One page, no sub-tabs: the three slots lead into the empire and the pact (a drill-in with a way back), and every
+// bloc of the world closes the page with a filter in chips.
+type Drill = 'empire' | 'pact' | null;
 export function Blocs() {
   const v = useView((e) => e.blocs(), []);
-  const [tab, setTab] = useState<'mine' | 'all'>('mine');
-  if (!v) return <div className="quiet">Carregando…</div>;
+  const sc = useView((e) => e.blocScreen(), []);
+  const [drill, setDrill] = useState<Drill>(null);
+  if (!v || !sc) return <div className="quiet">Carregando…</div>;
+  if (drill) {
+    const title = drill === 'empire' ? (sc.empire?.name ?? 'Império') : (sc.pact?.name ?? 'Fundar um pacto');
+    return (
+      <div className="blocs">
+        <nav className="bk-crumb" aria-label="Caminho">
+          <button className="link" onClick={() => setDrill(null)}>
+            ‹ Blocos
+          </button>
+          <span className="quiet"> › {title}</span>
+        </nav>
+        {drill === 'empire' ? (
+          <>
+            {sc.empire && <Ladder sc={sc} />}
+            <EmpireSubjects v={v} />
+            <Peoples sc={sc} />
+          </>
+        ) : sc.pact ? (
+          <PactCard p={sc.pact} />
+        ) : sc.found ? (
+          <FoundPact f={sc.found} />
+        ) : null}
+      </div>
+    );
+  }
   return (
     <div className="blocs">
-      <div className="seg" role="tablist" aria-label="Blocos">
-        <button role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} onClick={() => setTab('mine')}>
-          Seu lugar
-        </button>
-        <button role="tab" aria-selected={tab === 'all'} className={tab === 'all' ? 'on' : ''} onClick={() => setTab('all')}>
-          Todos os blocos
-        </button>
-      </div>
-      {tab === 'all' ? <AllBlocs v={v} /> : <MyPlace v={v} />}
+      <Slots sc={sc} canEmpire={!!sc.empire || v.vassals.length > 0} go={(t) => setDrill(t)} />
+      <MyPlace v={v} />
+      <AllBlocs sc={sc} />
     </div>
-  );
-}
-
-function AllBlocs({ v }: { v: BlocsV }) {
-  const g = useGame();
-  if (!v.all.length) return <p className="small quiet">Nenhum bloco no mundo.</p>;
-  return (
-    <>
-      <Sec icon="balance">Força dos blocos</Sec>
-      {v.all.map((b) => (
-        <button key={b.id} className={`vk-power bloc-row${b.mine ? ' me' : ''}`} onClick={() => g.setPanel({ kind: 'state', id: b.leader })} aria-label={`${b.name}: força ${b.strength}`}>
-          <StateFlag id={b.leader} size={16} />
-          <span className="small bloc-name">
-            <b>{b.name}</b> <Icon name={KIND_ICON[b.kind]} label={KIND_PT[b.kind]} className="quiet" />
-            {b.mine && <> · você</>}
-          </span>
-          <FlagStack ids={b.members} max={3} />
-          <span className="vk-bar">
-            <span className={b.mine ? 'gilt' : ''} style={{ width: `${Math.max(2, b.share * 100)}%` }} />
-          </span>
-        </button>
-      ))}
-      <div className="vk-legend">
-        <span>
-          <Icon name="crown" /> esfera
-        </span>
-        <span>
-          <Icon name="congress" /> confederação
-        </span>
-        <span>
-          <Icon name="treasury" /> união aduaneira
-        </span>
-      </div>
-      <p className="small quiet">A barra é a força do bloco: o poder do líder, com os vassalos, e o dos membros.</p>
-      {v.all
-        .filter((b) => b.renamable)
-        .map((b) => (
-          <RenameBloc key={b.id} id={b.id} name={b.name} />
-        ))}
-    </>
-  );
-}
-
-/** the bloc the player leads can carry a name of its own */
-function RenameBloc({ id, name }: { id: string; name: string }) {
-  const g = useGame();
-  const [editing, setEditing] = useState(false);
-  const [text, setText] = useState(name);
-  if (!editing)
-    return (
-      <p className="small bloc-rename">
-        Você lidera <b>{name}</b>.{' '}
-        <button className="link small" onClick={() => (setText(name), setEditing(true))}>
-          Dar outro nome
-        </button>
-      </p>
-    );
-  return (
-    <form
-      className="bloc-rename row gap"
-      onSubmit={(e) => {
-        e.preventDefault();
-        void g.act({ type: 'bloc.rename', treatyId: id, name: text }).then(() => setEditing(false));
-      }}
-    >
-      <input value={text} maxLength={60} onChange={(e) => setText(e.target.value)} aria-label="Nome do bloco" autoFocus />
-      <button className="btn small primary" type="submit" disabled={!text.trim()}>
-        Salvar
-      </button>
-      <button className="link small" type="button" onClick={() => setEditing(false)}>
-        Cancelar
-      </button>
-    </form>
   );
 }
 
@@ -236,10 +184,10 @@ function MyPlace({ v }: { v: BlocsV }) {
   const [sure, setSure] = useState<string | null>(null);
   useEffect(() => setSure(null), [g.rev]);
   const act = (target: string, action: DiploActionKind, params?: Record<string, unknown>) => void g.act({ type: 'diplo', action, target, params });
-  const nothing = !v.sphere && !v.protects.length && !v.union && !v.vassals.length && !v.overlord;
+  const nothing = !v.sphere && !v.union && !v.overlord;
   return (
     <>
-      {nothing && <p className="small quiet bloc-empty">Você não pertence a nenhum bloco. Abaixo, as uniões a que pode pedir adesão; e, no painel de cada Estado, as alianças, garantias e esferas.</p>}
+      {nothing && <p className="small quiet bloc-empty">Abaixo, as uniões a que pode pedir adesão; no painel de cada Estado, as alianças, garantias e esferas.</p>}
 
       {v.overlord && (
         <div className="vk-box bloc-box">
@@ -318,30 +266,6 @@ function MyPlace({ v }: { v: BlocsV }) {
         </div>
       )}
 
-      {v.protects.length > 0 && (
-        <div className="vk-box bloc-box">
-          <Sec icon="sphere">Sua esfera</Sec>
-          {v.protects.map((p) => (
-            <div key={p.id} className="vk-row">
-              <StateFlag id={p.id} size={22} />
-              <div className="grow">
-                <Gauge value={p.influence} label={p.name} shown={`influência ${p.influence}`} tone="gilt" />
-              </div>
-              {sure === `rel:${p.id}` ? (
-                <button className="btn tiny danger" onClick={() => act(p.id, 'release_sphere')}>
-                  Confirmar
-                </button>
-              ) : (
-                <button className="btn tiny ghost" title={p.release} onClick={() => setSure(`rel:${p.id}`)}>
-                  Liberar
-                </button>
-              )}
-            </div>
-          ))}
-          <span className="small quiet">Liberar um protegido: {v.protects[0].release}.</span>
-        </div>
-      )}
-
       {v.union && (
         <div className="vk-box bloc-box">
           <div className="vk-row">
@@ -416,6 +340,43 @@ function MyPlace({ v }: { v: BlocsV }) {
         </>
       )}
 
+      {!v.union && v.canInvite && <p className="small quiet">Sem união aduaneira: proponha uma a um vizinho (no painel dele) e lidere-a.</p>}
+    </>
+  );
+}
+
+/** the empire's own subjects: the sphere and the vassals, with the moves on each (moved from "Seu lugar") */
+function EmpireSubjects({ v }: { v: BlocsV }) {
+  const g = useGame();
+  const [sure, setSure] = useState<string | null>(null);
+  useEffect(() => setSure(null), [g.rev]);
+  const act = (target: string, action: DiploActionKind, params?: Record<string, unknown>) => void g.act({ type: 'diplo', action, target, params });
+  return (
+    <>
+      {v.protects.length > 0 && (
+        <div className="vk-box bloc-box">
+          <Sec icon="sphere">Sua esfera</Sec>
+          {v.protects.map((p) => (
+            <div key={p.id} className="vk-row">
+              <StateFlag id={p.id} size={22} />
+              <div className="grow">
+                <Gauge value={p.influence} label={p.name} shown={`influência ${p.influence}`} tone="gilt" />
+              </div>
+              {sure === `rel:${p.id}` ? (
+                <button className="btn tiny danger" onClick={() => act(p.id, 'release_sphere')}>
+                  Confirmar
+                </button>
+              ) : (
+                <button className="btn tiny ghost" title={p.release} onClick={() => setSure(`rel:${p.id}`)}>
+                  Liberar
+                </button>
+              )}
+            </div>
+          ))}
+          <span className="small quiet">Liberar um protegido: {v.protects[0].release}.</span>
+        </div>
+      )}
+
       {v.vassals.length > 0 && (
         <div className="vk-box bloc-box">
           <Sec icon="vassalage">Seus vassalos</Sec>
@@ -468,7 +429,6 @@ function MyPlace({ v }: { v: BlocsV }) {
           <span className="small quiet">Abaixo de {v.lines.asks}, o vassalo pede a independência; recusada abaixo de {v.lines.revolt}, ele pega em armas. Reduzir a autonomia de um inquieta todos os outros.</span>
         </div>
       )}
-      {!v.union && v.canInvite && <p className="small quiet">Sem união aduaneira: proponha uma a um vizinho (no painel dele) e lidere-a.</p>}
     </>
   );
 }

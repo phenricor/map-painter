@@ -1,3 +1,4 @@
+import { WarCalls } from './BlocsPower';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { StateSearch } from './StateSearch';
 import { AudiencesLink } from './Audiences';
@@ -1085,6 +1086,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           <Icon name="war" /> Exigir ou declarar guerra
         </h4>
         <WarForecastBox target={target} />
+        <WarCalls target={target} />
         <VassalBond target={target} />
         <label>
           <span className="small">Objetivo</span>

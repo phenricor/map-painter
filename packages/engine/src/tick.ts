@@ -1,5 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
-import { blocsMonthly, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
+import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
 import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
@@ -132,7 +132,14 @@ function fail(action: PlayerAction['type'], text: string): ActionResult {
   return { action, ok: false, text };
 }
 
+/** a player action; the bloc records follow at once, so a union or pact just made shows this month (spec 0.6.0) */
 export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
+  const r = applyActionInner(ctx, a);
+  if (r.ok) syncBlocs(ctx);
+  return r;
+}
+
+function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
   const s = ctx.s;
   const me = ctx.player;
   const st = s.states[me];

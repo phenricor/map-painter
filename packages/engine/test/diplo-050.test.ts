@@ -266,12 +266,12 @@ describe('dip-8 — blocs', () => {
   it('lists every live bloc with its strength and members', () => {
     const h = game('SAR');
     const v = blocsView(h.state)!;
-    const zv = v.all.find((b) => b.kind === 'customs_union' && b.leader === 'PRU')!;
+    const zv = v.all.find((b) => b.kind === 'league' && b.leader === 'PRU')!;
     expect(zv).toBeTruthy();
     expect(zv.members.length).toBeGreaterThan(2);
     expect(zv.strength).toBeGreaterThan(0);
-    expect(v.all.some((b) => b.kind === 'sphere' && b.leader === 'GBR' && b.members.includes('POR'))).toBe(true);
-    expect(v.all.some((b) => b.kind === 'confederation')).toBe(true);
+    expect(v.all.some((b) => b.kind === 'empire' && b.leader === 'GBR' && b.members.includes('POR'))).toBe(true);
+    expect(v.all.some((b) => b.kind === 'pact' && !!b.treatyId)).toBe(true);
     for (const b of v.all) expect(b.share).toBeLessThanOrEqual(1);
   });
 

@@ -10,6 +10,7 @@ import { dissolveMovement, setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
 import { addTreaty, endBond } from './diplomacy';
 import { applyBlocOp } from './bloc-editor';
+import { syncBlocs } from './blocs';
 import { concludePeace } from './war';
 import { AREA_PT, addCohesion, cohesionOf } from './congress';
 import { instantiate, deliverEvent } from './events';
@@ -594,6 +595,8 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     default:
       return 'Operação desconhecida';
   }
+  // the bloc records follow the treaties and bonds at once (spec 0.6.0)
+  syncBlocs(ctx);
   // the operation checks its own result: what it says it did must be true of the state (spec 0.5.0 bug-3)
   const wrong = post ? post() : verifyOp(ctx, op);
   if (wrong) return `Não teve efeito: ${wrong}`;

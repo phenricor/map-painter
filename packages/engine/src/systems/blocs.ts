@@ -167,7 +167,9 @@ export function syncBlocs(ctx: Ctx): void {
       b.leader = heir;
     }
     b.members = (b.members ?? []).filter((m) => ctx.exists(m) && m !== b.leader);
-    if (!b.members.length) continue;
+    // a new pact has six months to gather its members; after that, a pact of one is no pact
+    const age = ctx.date.year * 12 + ctx.date.month - (b.founded.year * 12 + b.founded.month);
+    if (!b.members.length && age >= ctx.bal.blocs.foundGraceMonths) continue;
     keep.push(b);
   }
   ctx.s.diplomacy.blocs = keep;
@@ -252,7 +254,7 @@ export function foundPact(ctx: Ctx, leader: StateId, identity: PactIdentity, nam
   ctx.chronicle('treaty', [leader], `${ctx.stateName(leader)} funda ${n}, um pacto ${IDENTITY_PT[identity]}.`, { bloc: b.id }, 2);
   const sent = invites.filter((x) => x !== leader).slice(0, 8);
   for (const x of sent) inviteToBloc(ctx, b, x);
-  // nobody yet: the record waits for the answers (a pact alone is dropped at the next sync if none comes)
+  // nobody yet: the record waits for the answers (a pact alone is dropped after `foundGraceMonths`)
   return { ok: true, text: `${n} fundado${sent.length ? `; convites enviados a ${sent.map((x) => ctx.stateName(x)).join(', ')}` : ''}.`, bloc: b };
 }
 
@@ -269,7 +271,7 @@ export function inviteToBloc(ctx: Ctx, b: Bloc, x: StateId): { ok: boolean; text
       text: `${blocName(ctx, b)} é um pacto ${IDENTITY_PT[b.identity ?? 'military']} liderado por ${ctx.stateName(b.leader)}${blocMembers(ctx, b).length ? `, com ${blocMembers(ctx, b).map((m) => ctx.stateName(m)).join(', ')}` : ''}. Ganha: ${fx.gains.join(' · ')}. Perde: ${fx.losses.join(' · ')}. Recusar: relações com ${ctx.stateName(b.leader)} −${ctx.bal.blocs.refuseRelations}.`,
       image: 'palace',
       choices: [
-        { id: 'join', label: `Entrar em ${blocName(ctx, b)}`, effects: [], fx: fx.gains.join(' · ') },
+        { id: 'join', label: `Entrar em ${blocName(ctx, b)}`, effects: [], fx: `ganha: ${fx.gains.join(', ')} · perde: ${fx.losses.join(', ')}` },
         { id: 'refuse', label: 'Recusar', effects: [['state.relations', b.leader, -ctx.bal.blocs.refuseRelations]], default: true },
       ],
       anchors: [b.id, b.leader],

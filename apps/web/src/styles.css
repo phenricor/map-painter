@@ -7705,3 +7705,66 @@ button.vk-power:hover { background: var(--paper-2); }
 /* ---- blocs with a name of their own */
 .bloc-rename { margin-top: 8px; }
 .bloc-rename input { flex: 1; min-width: 0; }
+
+/* spec 0.6.0 blk-14: the blocs screen (prototype v2) */
+.bk-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.bk-slot { border: 1px solid var(--rule-2); border-radius: 3px; padding: 7px 8px; display: flex; flex-direction: column; gap: 3px; min-width: 0; background: var(--paper); text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.bk-slot.empty { border-style: dashed; color: var(--ink-3); }
+.bk-slot .bk-type { align-self: flex-start; }
+.bk-slot b { font: 500 14px/1.15 var(--serif); overflow-wrap: anywhere; }
+.bk-slot .small { font-size: 11px; }
+.bk-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.bk-row .vk-bar, .bk-row .bk-coh, .bk-row .bk-agenda { grid-column: 2 / 4; }
+.bk-row.me { background: color-mix(in srgb, var(--gilt) 7%, transparent); }
+.bk-name { min-width: 0; font-size: 13px; text-align: left; color: var(--ink); text-decoration: none; }
+.bk-name .quiet { font-size: 11.5px; }
+.bk-coh { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--ink-2); }
+.bk-coh .vk-bar { flex: 1; height: 5px; }
+.bk-coh .vk-bar > span.bad { background: var(--war); }
+.bk-agenda { display: flex; gap: 5px; align-items: center; color: var(--ink-2); }
+.bk-type { display: inline-flex; gap: 3px; align-items: center; font: 600 10px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-2); border: 1px solid var(--rule-2); border-radius: 3px; padding: 1px 4px; }
+.bk-tag { font: 600 10px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--gilt); border: 1px solid currentColor; border-radius: 3px; padding: 1px 4px; margin-left: 6px; vertical-align: 1px; }
+.bk-call { border: 1px solid var(--rule-2); border-radius: 3px; padding: 8px 10px; margin: 6px 0; }
+.bk-call h5 { margin: 0 0 6px; font: 600 12.5px var(--sans); display: flex; gap: 6px; align-items: center; }
+.bk-call ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.bk-call li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 6px; align-items: center; }
+.bk-call .why { font-size: 11px; color: var(--ink-2); }
+.bk-call .yes { color: var(--good); font-weight: 600; font-size: 11.5px; }
+.bk-call .no { color: var(--ink-3); font-size: 11.5px; }
+.bk-ladder { display: flex; flex-direction: column; border-left: 3px solid var(--rule-2); margin-left: 6px; }
+.bk-rung { position: relative; padding: 6px 0 8px 14px; }
+.bk-rung::before { content: ''; position: absolute; left: -8px; top: 11px; width: 13px; height: 13px; border-radius: 50%; background: var(--paper); border: 2px solid var(--ink-3); }
+.bk-rung.has::before { background: var(--gilt); border-color: var(--gilt); }
+.bk-rung h5 { margin: 0; font: 500 15px var(--serif); display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.bk-rung .vk-chips { margin-top: 3px; }
+.bk-rung .who { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 12px; }
+.bk-subj { display: inline-flex; gap: 4px; align-items: center; border: 1px solid var(--rule-2); border-radius: 11px; padding: 2px 8px 2px 4px; background: var(--paper); }
+.bk-subj .sat { font-size: 10.5px; color: var(--ink-2); }
+.bk-form { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.bk-form .vk-gauge, .bk-form .bk-audience { grid-column: 2 / 4; }
+.bk-pfl { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); }
+.bk-audience { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.bk-audience input[type='range'] { flex: 1; min-width: 0; }
+.bk-seg { display: flex; border: 1px solid var(--rule-2); border-radius: 3px; overflow: hidden; margin: 4px 0 6px; }
+.bk-seg button { flex: 1; font: 500 12px var(--sans); padding: 6px 4px; border: 0; background: var(--paper); color: var(--ink-2); border-right: 1px solid var(--rule-2); min-width: 0; }
+.bk-seg button:last-child { border-right: 0; }
+.bk-seg button.on { background: var(--ink); color: var(--paper); }
+.bk-ids { display: flex; flex-direction: column; gap: 6px; }
+.bk-id { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px 10px; padding: 9px 10px; border: 1px solid var(--rule-2); border-radius: 3px; background: var(--paper); text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.bk-id.on { border-color: var(--ink); box-shadow: inset 3px 0 0 var(--gilt); }
+.bk-id > .ico { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--paper-2); grid-row: span 2; }
+.bk-id b { font: 500 15px var(--serif); }
+.bk-id .vk-chips, .bk-id .bk-fit { grid-column: 2; }
+.bk-fit { font-size: 11.5px; color: var(--ink-2); }
+.bk-inv.off { opacity: .6; }
+.bk-step { font: 600 11px/1.3 var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 6px; display: flex; gap: 6px; align-items: center; }
+.bk-step b { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 11px; letter-spacing: 0; }
+@media (max-width: 340px) { .bk-slots { grid-template-columns: minmax(0, 1fr); } }
+.bk-crumb { margin-bottom: 8px; font-size: 13px; }
+.bk-slot.go { cursor: pointer; }
+.bk-slot .bk-more { color: var(--ink-3); margin-top: auto; }
+div.bk-slot { cursor: default; }
+.bk-allhead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; margin-top: 14px; }
+.bk-filter { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.bk-filter button { font: 500 11.5px var(--sans); padding: 2px 9px; border: 1px solid var(--rule-2); border-radius: 11px; background: transparent; color: var(--ink-2); cursor: pointer; }
+.bk-filter button.on { background: var(--ink); border-color: var(--ink); color: var(--paper); }

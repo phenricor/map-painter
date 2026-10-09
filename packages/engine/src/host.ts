@@ -12,6 +12,8 @@ import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
 import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-diplo';
+import { blocScreen, inviteDetail, releaseOffer, warCalls } from './views-blocs';
+import type { Rung } from './systems/blocs';
 import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
@@ -269,6 +271,19 @@ export class GameHost {
   // spec 0.5.0 § 2: blocs, treaties with a state, the cost line of an action, foreign agents, the vassal's bond
   blocs() {
     return blocsView(this.state);
+  }
+  // spec 0.6.0 blk-14: the bloc screen, the dominion audience, who comes to a war, a bloc invitation
+  blocScreen() {
+    return blocScreen(this.state);
+  }
+  releaseOffer(nation: string, rung: Rung, tribute: number) {
+    return releaseOffer(this.state, nation, rung, tribute);
+  }
+  warCalls(target: StateId) {
+    return warCalls(this.state, target);
+  }
+  blocInvite(blocId: string) {
+    return inviteDetail(this.state, blocId);
   }
   treatiesWith(target: StateId) {
     return treatiesWith(this.state, target);

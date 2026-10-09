@@ -614,6 +614,8 @@ export const DEFAULT_BALANCE = {
     leaveCohesion: 10,
     expelCohesion: 10,
     dissolvePrestige: 10,
+    /** months a new pact may stay without members before it lapses */
+    foundGraceMonths: 6,
     /** the negotiated dominion (blk-10): the smallest people, the wait after a refusal, the tribute margin over the
      *  rung's usual share, what the grant does, the AI's grants */
     releaseMinProvinces: 3,

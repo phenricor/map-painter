@@ -31,7 +31,7 @@ await page.click('.diplo-view button:has-text("Blocos")');
 await page.waitForSelector('.blocs', { timeout: 10000 });
 expect('your place', (await text('.blocs')).length > 20, await text('.blocs'));
 await page.screenshot({ path: `${out}/diplo-blocos-seu-lugar.png` });
-await page.click('.blocs .seg button:has-text("Todos os blocos")');
+await page.$eval('.bk-allhead', (e) => e.scrollIntoView({ block: 'start' }));
 const all = await text('.blocs');
 expect('all blocs with strength', /Zollverein|Confedera/.test(all) && /esfera/i.test(all), all.slice(0, 200));
 await page.screenshot({ path: `${out}/diplo-blocos-todos.png` });
