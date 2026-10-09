@@ -17,6 +17,5 @@ describe('military view', () => {
     expect(v.levers!.mobilize.on).toBe(false);
     expect(v.levers!.mobilize.gains[0]).toMatch(/tropas/);
     expect(v.levers!.mobilize.losses[0]).toMatch(/\/mês/);
-    console.log(JSON.stringify({ compare: v.compare.map((r) => [r.name, r.why, r.land, r.landPct, r.sea, r.seaPct]), goals: v.goals, levers: v.levers }));
   });
 });

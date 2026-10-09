@@ -20,7 +20,7 @@ await page.waitForSelector('.country-strip', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });
-await page.click('[role="tab"][aria-label="Militar"]');
+await page.click('[role="tab"][aria-label^="Militar"]');
 await page.waitForSelector('.mil .mil-cmp li', { timeout: 10000 });
 r.rows = await page.$$eval('.mil-cmp li', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
 r.levers = await page.$$eval('.mil-lever', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
@@ -33,7 +33,7 @@ await page.click('.mil-lever .btn:has-text("Mobilizar")');
 await page.waitForSelector('.mil-lever .btn:has-text("Desmobilizar")', { timeout: 10000 });
 r.kpi = await page.$eval('.mil-kpi', (e) => e.textContent.replace(/\s+/g, ' '));
 // Ascensão: the ring, the ladder with distances, peaceful paths that open where to act
-await page.click('[role="tab"][aria-label="Ascensão"]');
+await page.click('[role="tab"][aria-label^="Ascensão"]');
 await page.waitForSelector('.rise .ladder li', { timeout: 10000 });
 r.ladder = await page.$$eval('.ladder li', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
 r.paths = await page.$$eval('.rise-path-main b', (e) => e.map((x) => x.textContent.trim()));
@@ -46,12 +46,12 @@ r.unionOpens = await page.$eval('.diplo-target', (e) => e.textContent.slice(0, 6
 // Personagens, Pesquisa, Movimentos (back on the player's own sheet)
 await page.click('.country-strip .cs-open').catch(() => undefined);
 for (const [tab, sel, shot] of [['Personagens', '.chars-tab .person', 'chars'], ['Pesquisa', '.rs-now li', 'research'], ['Movimentos', '.mov', 'movements']]) {
-  await page.click(`[role="tab"][aria-label="${tab}"]`);
+  await page.click(`[role="tab"][aria-label^="${tab}"]`);
   await page.waitForSelector(sel, { timeout: 10000 });
   r[shot] = await page.$$eval(sel, (e) => e.slice(0, 3).map((x) => x.textContent.replace(/\s+/g, ' ').trim().slice(0, 220)));
   await page.screenshot({ path: `${out}/${shot}.png` });
 }
-await page.click('[role="tab"][aria-label="Personagens"]');
+await page.click('[role="tab"][aria-label^="Personagens"]');
 await page.click('.person');
 r.personMore = await page.$eval('.person-more', (e) => e.textContent.slice(0, 120));
 const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));

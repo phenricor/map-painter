@@ -1028,7 +1028,32 @@ export function playableStates(s: GameState) {
   return ctx
     .liveStates()
     .filter((id) => s.states[id].tier !== 'insurgent' && ctx.content.states.find((d) => d.id === id)?.playable !== false)
-    .map((id) => ({ id, name: s.states[id].name, tier: s.states[id].tier, color: s.states[id].color, provinces: ctx.provincesOf(id).length, continent: continentOf(ctx, id), government: GOVERNMENT_PT[s.states[id].government], ambitions: ctx.content.ambitions.filter((a) => a.state === id).map((a) => ({ id: a.id, title: a.title, text: a.text, historical: a.historical })) }))
+    .map((id) => {
+      const st = s.states[id];
+      const provinces = ctx.provincesOf(id).length;
+      // difficulty 1..5 from size and neighbors: a great power is the easy seat, a small state among giants the hard one
+      const gpNext = st.tier !== 'great_power' && ctx.neighbors(id).some((n) => s.states[n]?.tier === 'great_power');
+      const difficulty = Math.max(1, Math.min(5, ({ great_power: 1, secondary: 2, minor: 3 } as Record<string, number>)[st.tier] ?? 3) + (provinces <= 4 ? 1 : 0) + (gpNext ? 1 : 0));
+      return {
+        id,
+        name: st.name,
+        shortName: st.shortName ?? st.name,
+        tier: st.tier,
+        color: st.color,
+        provinces,
+        continent: continentOf(ctx, id),
+        government: GOVERNMENT_PT[st.government],
+        difficulty,
+        ambitions: ctx.content.ambitions
+          .filter((a) => a.state === id)
+          .map((a) => {
+            // a play-style tag from the ambition's themes, so the player picks by how they want to play
+            const th = a.themes ?? [];
+            const style = th.includes('expansion') || th.includes('hegemony') ? 'guerra provável' : th.some((t) => ['industrialization', 'reform', 'neutrality'].includes(t)) ? 'sem guerra' : undefined;
+            return { id: a.id, title: a.title, text: a.text, historical: a.historical, style };
+          }),
+      };
+    })
     .sort((a, b) => ['great_power', 'secondary', 'minor'].indexOf(a.tier) - ['great_power', 'secondary', 'minor'].indexOf(b.tier) || a.name.localeCompare(b.name, 'pt'));
 }
 

@@ -34,7 +34,7 @@ await page.waitForSelector('.country-strip', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });
-await page.click('[role="tab"][aria-label="Política interna"]');
+await page.click('[role="tab"][aria-label^="Política interna"]');
 await page.waitForSelector('.politics .pol-tabs', { timeout: 10000 });
 r.tabs = await page.$$eval('.pol-tabs button', (e) => e.map((x) => x.textContent.trim()));
 await page.screenshot({ path: `${out}/politics-1-summary.png` });

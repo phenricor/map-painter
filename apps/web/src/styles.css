@@ -6622,3 +6622,136 @@ input[type='radio'] {
   display: flex;
   flex-direction: column;
 }
+/* advisor: questions that follow the moment as chips, suggestions as decision cards */
+.advisor-qs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qchip {
+  font: inherit;
+  font-size: 13px;
+  padding: 7px 12px;
+  min-height: 36px;
+  border-radius: 18px;
+  border: 1px dashed var(--rule-2);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+  text-align: left;
+}
+.qchip:hover:not(:disabled) {
+  border-style: solid;
+  color: var(--ink);
+}
+.advisor-actions .actcard {
+  border: 1px solid var(--rule-2);
+  border-left: 3px solid var(--gilt);
+  border-radius: 10px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.advisor-actions .actcard.invalid {
+  opacity: 0.7;
+}
+.actcard-h {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.actcard-h b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.actcard p {
+  margin: 0;
+}
+/* start screen on phones: region chips, then seat cards with flag, tier, difficulty and ambitions */
+.region-chips {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.region-chips button {
+  flex: none;
+  font: inherit;
+  font-size: 13px;
+  padding: 6px 12px;
+  min-height: 36px;
+  border-radius: 18px;
+  border: 1px solid var(--rule-2);
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.region-chips button.on {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.seat-cards {
+  list-style: none;
+  margin: 8px 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-height: 46vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.seat {
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--rule-2);
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seat.on {
+  border-color: var(--gilt);
+  box-shadow: inset 0 0 0 1px var(--gilt);
+}
+.seat b {
+  font: 500 16px var(--serif);
+}
+.seat-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  gap: 6px;
+  margin-top: auto;
+}
+.diff {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+}
+.diff i {
+  width: 12px;
+  height: 5px;
+  border-radius: 3px;
+  background: var(--rule-2);
+}
+.diff i.on {
+  background: var(--warn, #d39a4e);
+}
+.tag.calm {
+  color: var(--good);
+  border-color: var(--good);
+}

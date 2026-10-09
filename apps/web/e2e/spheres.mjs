@@ -23,7 +23,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   const r = {};
   // own state → Diplomacy: interests box, declare one
   await page.click('.tb-state');
-  await page.click('[role="tab"][aria-label="Diplomacia"]');
+  await page.click('[role="tab"][aria-label^="Diplomacia"]');
   await page.waitForSelector('.interests-box', { timeout: 10000 });
   await page.selectOption('.interests-box select', 'japan_korea');
   await page.click('.interests-box button:has-text("Declarar")');
@@ -45,7 +45,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   // Portugal: sphere box
   await page.click('.diplo-list button:has-text("Portugal")');
   await page.click('.diplo-target button:has-text("Ver Estado")');
-  await page.click('[role="tab"][aria-label="Diplomacia"]');
+  await page.click('[role="tab"][aria-label^="Diplomacia"]');
   await page.waitForSelector('.sphere-box', { timeout: 10000 });
   r.sphereText = (await page.textContent('.sphere-box')).replace(/\s+/g, ' ').slice(0, 160);
   await page.screenshot({ path: `${out}/spheres-${name}-03-portugal.png` });

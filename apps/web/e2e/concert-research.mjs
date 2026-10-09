@@ -28,7 +28,7 @@ for (let i = 0; i < 3; i++) {
   }
 }
 await page.click('.tb-state');
-await page.click('[role="tab"][aria-label="Diplomacia"]');
+await page.click('[role="tab"][aria-label^="Diplomacia"]');
 await page.waitForSelector('.concert-box', { timeout: 10000 });
 r.firstArea = (await page.textContent('.cohesion-tab >> nth=0')).trim();
 r.issues = await page.$$eval('.concert-box .issue-card', (els) => els.map((e) => e.textContent.slice(0, 90)));
@@ -37,7 +37,7 @@ await page.screenshot({ path: `${out}/concert-phone.png` });
 await page.click('.cohesion-tab >> nth=1');
 await page.waitForTimeout(300);
 await page.screenshot({ path: `${out}/concert-phone-europe.png` });
-await page.click('[role="tab"][aria-label="Pesquisa"]');
+await page.click('[role="tab"][aria-label^="Pesquisa"]');
 await page.waitForSelector('.tech-card', { timeout: 10000 });
 await page.click('.tech-list .tech-card >> nth=1 >> button');
 await page.waitForTimeout(500);

@@ -799,3 +799,18 @@ Substitui a parte de "propostas alternativas" da entrada anterior para os congre
 - **Época:** a bandeira é a de 1840 (o Império do Brasil com a coroa e a esfera armilar, os EUA com 26 estrelas, a Sardenha com a cruz de Saboia). Variantes por regime ou ano trocam sozinhas (Brasil república, Espanha república, México império, o Estatuto da Sardenha).
 - **Download parcial:** a Wikimedia limita requisições, e o download segue em etapas. Quem ainda não tem a bandeira real usa a composta.
 - **Nomes:** nome curto no mapa e nas listas; o oficial segue o regime, salvo nome dado à mão. Save v6 acrescenta os nomes curtos.
+
+## 2026-10-09 — As outras telas no formato da política interna
+
+Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela começa pelo que pede o jogador, cada tema tem ícone, e cada alavanca mostra o que ganha e o que perde antes do clique, com números do motor.
+
+- **Militar:** compara o jogador com quem importa (inimigos, rivais da ambição e vizinhos da mesma parte do mundo antes das fronteiras coloniais), numa escala por coluna: em terra (homens × qualidade) e no mar (navios × qualidade). Quem passa de 2,5× o jogador sai do fim da barra em vez de achatar os outros. Mobilizar mostra tropas, força e soldo (×2,4: mais homens, cada um a ×1,6). Os passos militares da ambição aparecem em barras.
+- **Ascensão:** um anel até o próximo nível, a escada com as distâncias reais (o topo, a marca, quem está logo acima e abaixo) e os caminhos sem guerra como cartões que abrem onde agir. Os prontos agora vêm primeiro.
+- **Personagens:** medalhões com a inicial e o selo do cargo, competência em pontos de 1 a 5 e traços com o efeito que têm nas regras (só os que o motor aplica: cauteloso, orgulhoso, pragmático, piedoso, brilhante, ofendido). Os outros mostram a descrição.
+- **Pesquisa:** o que cada ramo pesquisa e a próxima recomendada, com o motivo e o que ela adia (a escolha automática que deixaria para depois). O motivo, por ordem: o marco da ambição que a pede, o vapor ou uma doutrina, quantas tecnologias abre.
+- **Movimentos:** quem alimenta cada movimento (os grupos de interesse que o pressionam) e as duas saídas: a raiz (a lei, na política interna) ou o sintoma (reprimir), com chance, ganho e perda. Sem movimentos, a tela mostra os grupos perto de formar um.
+- **Ambição:** trilho numerado, metas numéricas em barras, antagonistas com bandeira.
+- **Barra do celular:** cada número abre a sua aba, com seta de tendência e explicação para leitor de tela. A conta do tesouro vem do motor sem arredondamento, para bater com o alerta. Os alertas trazem os pedidos da Visão geral.
+- **Conselheiro:** perguntas prontas que seguem o momento (déficit, estabilidade, guerra, marco atual) e sugestões como cartões de decisão.
+- **Tela inicial (celular):** regiões em fichas e Estados em cartões com bandeira, porte, dificuldade (1 a 5, pelo porte e por grandes potências vizinhas) e ambições. As ambições levam uma etiqueta de estilo pelos temas: "guerra provável" (expansão, hegemonia) ou "sem guerra" (industrialização, reforma, neutralidade).
+- **Bandeiras:** 76 de ~129 no repositório. O servidor de arquivos do Wikimedia nega (429) todo arquivo fora do cache a partir do ambiente de desenvolvimento. `node scripts/fetch-flags.mjs` em outra rede completa o acervo.

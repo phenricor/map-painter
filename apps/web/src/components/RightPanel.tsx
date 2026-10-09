@@ -158,7 +158,19 @@ function AdvisorPanel() {
   const g = useGame();
   const amb = g.views.ambitions.find((a) => a.status === 'active');
   const current = amb?.milestones.find((m) => m.current);
-  const qs = ['O que está acontecendo?', 'Como avanço no próximo marco?', 'Como crescer sem guerra?', 'Quem são meus aliados naturais?'];
+  // ready questions follow the moment: deficit, unrest, war, the current milestone; the general ones fill the rest
+  const t = g.views.top;
+  const qs = [
+    t.monthlyNet < 0 ? 'Como saio do déficit?' : '',
+    t.stability < 0 ? 'Como acalmo o país?' : '',
+    t.atWar ? 'Como termino a guerra com vantagem?' : '',
+    current ? `Como avanço em "${current.title}"?` : 'Que ambição combina com meu país?',
+    'Quem me ameaça?',
+    'O que está acontecendo?',
+    'Como crescer sem guerra?',
+  ]
+    .filter(Boolean)
+    .slice(0, 4);
   const [done, setDone] = useState<Record<string, string>>({});
   const [chat, setChat] = useState<AdvisorMsg[]>([]);
   const [text, setText] = useState('');
@@ -250,8 +262,8 @@ function AdvisorPanel() {
                   {m.actions.map((a, j) => {
                     const key = `${i}/${j}`;
                     return (
-                      <li key={key} className={a.invalid ? 'invalid' : ''}>
-                        <div className="row between gap">
+                      <li key={key} className={`actcard${a.invalid ? ' invalid' : ''}`}>
+                        <div className="actcard-h">
                           <b className="small">
                             <Icon name={a.action?.type === 'diplo' ? a.action.action : a.action?.type === 'invest' ? (a.action.kind === 'schools' ? 'school' : a.action.kind) : a.action?.type === 'reform.propose' ? 'reform' : a.open?.kind === 'politics' || a.action?.type.startsWith('politics.') || a.action?.type.startsWith('parliament.') ? 'government' : a.open ? 'audience' : a.action?.type === 'nation.form' ? 'nation' : a.action?.type === 'colony.claim' ? 'colonies' : 'economy'} /> {a.label}
                           </b>
@@ -287,18 +299,20 @@ function AdvisorPanel() {
                           {a.odds ? ` · ${a.odds}` : ''}
                         </p>
                         {a.outcome && (a.outcome.gains.length > 0 || a.outcome.losses.length > 0) && (
-                          <div className="advisor-gl small">
+                          <span className="gl-pair small">
                             {a.outcome.gains.length > 0 && (
-                              <p>
-                                <b className="pos">Ganha</b> {a.outcome.gains.join(' · ')}
-                              </p>
+                              <span className="gl-line">
+                                <span className="g">ganha</span>
+                                <span>{a.outcome.gains.join(' · ')}</span>
+                              </span>
                             )}
                             {a.outcome.losses.length > 0 && (
-                              <p>
-                                <b className="neg">Perde</b> {a.outcome.losses.join(' · ')}
-                              </p>
+                              <span className="gl-line">
+                                <span className="l">perde</span>
+                                <span>{a.outcome.losses.join(' · ')}</span>
+                              </span>
                             )}
-                          </div>
+                          </span>
                         )}
                       </li>
                     );
@@ -318,7 +332,7 @@ function AdvisorPanel() {
       <ul className="plain advisor-qs">
         {qs.map((q) => (
           <li key={q}>
-            <button className="btn small ghost" disabled={busy} onClick={() => ask(q)}>
+            <button className="qchip" disabled={busy} onClick={() => ask(q)}>
               {q}
             </button>
           </li>

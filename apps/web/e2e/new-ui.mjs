@@ -31,12 +31,12 @@ r.zoom = (await page.textContent('.map-zoom, .zoom-level').catch(() => '')) || n
 await page.screenshot({ path: `${out}/ui-02-zoom.png` });
 await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });
-await page.click('[role="tab"][aria-label="Pesquisa"]');
+await page.click('[role="tab"][aria-label^="Pesquisa"]');
 await page.waitForSelector('.tech-tree', { timeout: 10000 });
 await page.waitForTimeout(400);
 r.treeNodes = await page.$$eval('.tech-tree [class*="tt-node"]', (e) => e.length);
 await page.screenshot({ path: `${out}/ui-03-tree.png` });
-await page.click('[role="tab"][aria-label="Diplomacia"]');
+await page.click('[role="tab"][aria-label^="Diplomacia"]');
 await page.waitForSelector('.concert-box', { timeout: 10000 });
 await page.$eval('.concert-box', (e) => e.scrollIntoView());
 r.firstArea = (await page.textContent('.cohesion-tab >> nth=0')).trim();

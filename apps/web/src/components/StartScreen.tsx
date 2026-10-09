@@ -14,6 +14,18 @@ export interface StartOptions {
   name: string;
 }
 
+const TIER_SHORT: Record<string, string> = { great_power: 'grande potência', secondary: 'potência secundária', minor: 'menor' };
+const DIFF_PT = ['Muito fácil', 'Fácil', 'Média', 'Difícil', 'Muito difícil'];
+function Difficulty({ n }: { n: number }) {
+  return (
+    <span className="diff" role="img" aria-label={`Dificuldade: ${DIFF_PT[n - 1]}`}>
+      {[1, 2, 3, 4, 5].map((i) => (
+        <i key={i} className={i <= n ? 'on' : ''} />
+      ))}
+    </span>
+  );
+}
+
 function randomSeed(): string {
   const words = ['viena', 'turim', 'crimeia', 'zollverein', 'risorgimento', 'quarenta-e-oito', 'carbonari', 'sublime-porta', 'ferrovia', 'telegrafo'];
   return `${words[Math.floor(Math.random() * words.length)]}-${Math.floor(Math.random() * 9000 + 1000)}`;
@@ -48,10 +60,16 @@ export function StartScreen(props: {
     return [...m].filter(([, l]) => l.length);
   }, [props.playable]);
   const cur = props.playable.find((p) => p.id === sel);
+  // phones: pick a region (or the great powers), then a seat card
+  const regions = useMemo(() => [...groups.map(([c]) => c), 'Grandes potências'], [groups]);
+  const [region, setRegion] = useState(() => cur?.continent ?? 'Europa');
+  const seats = region === 'Grandes potências' ? props.playable.filter((p) => p.tier === 'great_power') : (groups.find(([c]) => c === region)?.[1] ?? []);
   const hasAutosave = !!storageGet('mp.autosave');
   const mobile = useIsMobile();
   useEffect(() => {
     document.getElementById(`st-${sel}`)?.scrollIntoView({ block: 'nearest' });
+    // a seat picked on the map or in the list brings its region's cards along
+    if (cur && region !== 'Grandes potências' && cur.continent !== region) setRegion(cur.continent);
   }, [sel]);
 
   return (
@@ -65,6 +83,31 @@ export function StartScreen(props: {
         <SavedGames busy={props.busy} onLoad={props.onLoadSave} />
         <div className="start-cols">
           {mobile ? (
+            <>
+            <div className="region-chips" role="tablist" aria-label="Regiões">
+              {regions.map((r) => (
+                <button key={r} role="tab" aria-selected={region === r} className={region === r ? 'on' : ''} onClick={() => setRegion(r)}>
+                  {r}
+                </button>
+              ))}
+            </div>
+            <ul className="seat-cards">
+              {seats.map((p) => (
+                <li key={p.id}>
+                  <button className={`seat${sel === p.id ? ' on' : ''}`} onClick={() => setSel(p.id)} aria-pressed={sel === p.id}>
+                    <Flag flag={{ key: p.id }} fallback={p.color} size={30} large />
+                    <b>{p.shortName}</b>
+                    <span className="small quiet">
+                      {TIER_SHORT[p.tier] ?? p.tier} · {p.provinces} prov.
+                    </span>
+                    <span className="seat-foot">
+                      <Difficulty n={p.difficulty} />
+                      <span className="small quiet">{p.ambitions.length ? `${p.ambitions.length} ambiç${p.ambitions.length > 1 ? 'ões' : 'ão'}` : 'livre'}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
             <label className="field state-pick">
               <span>Estado (ou toque no mapa)</span>
               <select value={sel} onChange={(e) => setSel(e.target.value)}>
@@ -79,6 +122,7 @@ export function StartScreen(props: {
                 ))}
               </select>
             </label>
+            </>
           ) : (
           <nav className="state-list" aria-label="Estados jogáveis">
             {groups.map(([continent, list]) => (
@@ -112,12 +156,16 @@ export function StartScreen(props: {
                 <p className="small quiet">
                   {cur.government}, {cur.provinces} {cur.provinces === 1 ? 'província' : 'províncias'}
                 </p>
+                <p className="small">
+                  <Difficulty n={cur.difficulty} /> {DIFF_PT[cur.difficulty - 1]}: vem do tamanho, dos vizinhos e da ambição que você escolher.
+                </p>
                 <h4>Ambições prontas</h4>
                 {cur.ambitions.length ? (
                   <ul className="amb-preview">
                     {cur.ambitions.map((a) => (
                       <li key={a.id}>
                         <b>{a.title}</b> <span className={`tag ${a.historical ? '' : 'alt'}`}>{a.historical ? 'histórica' : 'alternativa'}</span>
+                        {a.style && <span className={`tag ${a.style === 'sem guerra' ? 'calm' : 'war'}`}>{a.style}</span>}
                         {a.text && <p className="serif">{a.text}</p>}
                       </li>
                     ))}

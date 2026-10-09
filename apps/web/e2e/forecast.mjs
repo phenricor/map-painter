@@ -18,7 +18,7 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   if (await page.$('.tutorial')) await page.click('.tutorial .link');
   // own state → Diplomacy → Austria
   await page.click('.tb-state');
-  await page.click('[role="tab"][aria-label="Diplomacia"]');
+  await page.click('[role="tab"][aria-label^="Diplomacia"]');
   await page.click('.diplo-filter button:has-text("Todos")');
   await page.click('.diplo-list button:has-text("Império Austríaco"), li:has-text("Império Austríaco") button >> nth=0').catch(async () => {
     await page.click('text=Império Austríaco >> nth=0');
