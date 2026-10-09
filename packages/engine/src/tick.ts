@@ -1,5 +1,6 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
 import { blocsMonthly, findBloc, playerBlocAction, renameAnyBloc } from './systems/blocs';
+import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
@@ -461,6 +462,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'bloc.rename': {
       const r = findBloc(ctx, a.treatyId) ? renameAnyBloc(ctx, me, a.treatyId, a.name) : renameBloc(ctx, me, a.treatyId, a.name);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'empire.release': {
+      const r = offerDominion(ctx, me, a.nation, a.rung, a.tribute);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'bloc.found':

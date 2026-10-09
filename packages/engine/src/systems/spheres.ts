@@ -129,7 +129,8 @@ export function autonomyOf(ctx: Ctx, subject: StateId): AutonomyLevel {
 
 /** tribute share of the subject's income paid to the overlord */
 export function tributeShare(ctx: Ctx, subject: StateId): number {
-  return ctx.bal.spheres.tributeByAutonomy[autonomyOf(ctx, subject)];
+  const agreed = ctx.s.states[subject]?.tribute;
+  return typeof agreed === 'number' ? agreed : ctx.bal.spheres.tributeByAutonomy[autonomyOf(ctx, subject)];
 }
 
 const ORDER: AutonomyLevel[] = ['vassal', 'protectorate', 'protected', 'company', 'dominion'];

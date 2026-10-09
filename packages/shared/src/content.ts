@@ -192,6 +192,8 @@ export const NationDefSchema = z.object({
   /** pseudo-nations are regions used only by conditions (e.g. north_germany) */
   formable: z.boolean().default(true),
   government: z.enum(GOVERNMENTS as [string, ...string[]]).optional(),
+  /** spec 0.6.0 blk-9: a people the sovereign can grant a state of its own (dominion), not only form by unification */
+  releasable: z.boolean().optional(),
 });
 export type NationDef = z.infer<typeof NationDefSchema>;
 

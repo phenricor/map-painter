@@ -658,6 +658,8 @@ export interface State {
   autonomy?: AutonomyLevel;
   /** subject: contentment with the overlord, 0..100 */
   satisfaction?: number;
+  /** subject: tribute share agreed in a negotiated dominion (spec 0.6.0 blk-10); else the rung's usual one */
+  tribute?: number;
   /** infamy counted by strategic region (decays like the global one) */
   infamyByRegion?: Record<string, number>;
 }
@@ -1416,6 +1418,8 @@ export type PlayerAction =
   | { type: 'bloc.leave'; bloc: string }
   | { type: 'bloc.expel'; bloc: string; target: StateId }
   | { type: 'bloc.dissolve'; bloc: string }
+  /** spec 0.6.0 blk-10: grant a people of the realm a state of its own, on a rung, for a tribute */
+  | { type: 'empire.release'; nation: string; rung: 'sphere' | AutonomyLevel; tribute: number }
   /** spec 0.5.0 bug-6: take back a proposal the player tabled */
   | { type: 'congress.unpropose'; congressId: string; proposalId: string }
   /** spec 0.5.0 con-11: a garrison on a colony beyond the map (monthly cost, unrest falls), or its sale to a power */

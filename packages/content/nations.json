@@ -103,7 +103,8 @@
       "KRA"
     ],
     "plausibility": 40,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "romania",
@@ -180,7 +181,8 @@
     "exclude": [],
     "formableBy": [],
     "plausibility": 40,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "bohemia",
@@ -195,7 +197,8 @@
     "exclude": [],
     "formableBy": [],
     "plausibility": 25,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "ireland",
@@ -210,7 +213,8 @@
     "exclude": [],
     "formableBy": [],
     "plausibility": 30,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "greater_greece",
@@ -338,7 +342,8 @@
     "exclude": [],
     "formableBy": [],
     "plausibility": 30,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "baltic",
@@ -370,7 +375,8 @@
     "exclude": [],
     "formableBy": [],
     "plausibility": 15,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "brittany",
@@ -385,7 +391,8 @@
     "exclude": [],
     "formableBy": [],
     "plausibility": 5,
-    "formable": true
+    "formable": true,
+    "releasable": true
   },
   {
     "id": "israel",
@@ -744,5 +751,137 @@
     "formableBy": [],
     "plausibility": 0,
     "formable": false
+  },
+  {
+    "id": "philippines",
+    "name": "Filipinas",
+    "adjective": "filipino",
+    "newStateId": "PHI",
+    "color": "#2f5fa8",
+    "cultures": [
+      "filipino"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 40,
+    "formable": true,
+    "releasable": true
+  },
+  {
+    "id": "cuba",
+    "name": "Cuba",
+    "adjective": "cubano",
+    "newStateId": "CUB",
+    "color": "#3a5fb0",
+    "cultures": [],
+    "include": [
+      "PROV_CAMAGUEY",
+      "PROV_GRANMA",
+      "PROV_HAVANA"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 45,
+    "formable": true,
+    "releasable": true
+  },
+  {
+    "id": "puerto_rico",
+    "name": "Porto Rico",
+    "adjective": "porto-riquenho",
+    "newStateId": "PRC",
+    "color": "#c0453a",
+    "cultures": [],
+    "include": [
+      "PROV_SAN_JUAN"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 30,
+    "formable": true,
+    "releasable": true
+  },
+  {
+    "id": "canada",
+    "name": "Canadá",
+    "adjective": "canadense",
+    "newStateId": "CAN",
+    "color": "#b8382c",
+    "cultures": [
+      "french_canadian"
+    ],
+    "include": [
+      "PROV_HALIFAX",
+      "PROV_NEWFOUNDLAND_AND_LABRADOR_1_3",
+      "PROV_NEWFOUNDLAND_AND_LABRADOR_2_3",
+      "PROV_NEWFOUNDLAND_AND_LABRADOR_3_3",
+      "PROV_NEW_BRUNSWICK",
+      "PROV_ONTARIO_1_6",
+      "PROV_ONTARIO_2_6",
+      "PROV_ONTARIO_3_6",
+      "PROV_ONTARIO_4_6",
+      "PROV_ONTARIO_5_6",
+      "PROV_TORONTO"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 60,
+    "formable": true,
+    "releasable": true
+  },
+  {
+    "id": "australia",
+    "name": "Austrália",
+    "adjective": "australiano",
+    "newStateId": "AUL",
+    "color": "#2f7a4f",
+    "cultures": [],
+    "include": [
+      "PROV_ADELAIDE",
+      "PROV_HOBART",
+      "PROV_MELBOURNE",
+      "PROV_NEW_SOUTH_WALES_1_3",
+      "PROV_NEW_SOUTH_WALES_3_3",
+      "PROV_PERTH",
+      "PROV_SYDNEY"
+    ],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 50,
+    "formable": true,
+    "releasable": true
+  },
+  {
+    "id": "ceylon",
+    "name": "Ceilão",
+    "adjective": "cingalês",
+    "newStateId": "CEY",
+    "color": "#8a5a2b",
+    "cultures": [
+      "sinhalese"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 30,
+    "formable": true,
+    "releasable": true
+  },
+  {
+    "id": "iceland",
+    "name": "Islândia",
+    "adjective": "islandês",
+    "newStateId": "ICE",
+    "color": "#5f86b0",
+    "cultures": [
+      "icelandic"
+    ],
+    "include": [],
+    "exclude": [],
+    "formableBy": [],
+    "plausibility": 35,
+    "formable": true,
+    "releasable": true
   }
 ]

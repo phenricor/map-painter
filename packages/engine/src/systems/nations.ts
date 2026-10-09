@@ -33,7 +33,7 @@ export function nationCores(ctx: Ctx, nationId: string): string[] {
  * Poland, Bulgaria) can; multinational or exotic projects (Latin Empire, Danubian confederation, Iberia) are only
  * formed by a state that unites them. */
 export function isReleasable(n: NationDef | undefined): boolean {
-  return !!n && n.formable && n.cultures.length > 0 && n.cultures.length <= 2 && n.plausibility >= 10;
+  return !!n && n.formable && (n.releasable === true || (n.cultures.length > 0 && n.cultures.length <= 2 && n.plausibility >= 10));
 }
 
 export function nationDef(ctx: Ctx, id: string): NationDef | undefined {

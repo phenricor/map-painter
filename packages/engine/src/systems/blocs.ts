@@ -8,6 +8,7 @@ import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { autonomyOf, sphereMembers } from './spheres';
 import { prestigeRanking, ownPowerScore, powerScore } from './rank';
+import { aiGrants } from './dominion';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -426,6 +427,7 @@ export function blocsMonthly(ctx: Ctx): void {
     }
   }
   aiBlocs(ctx);
+  aiGrants(ctx);
 }
 
 /** the AI's own bloc moves (spec 0.6.0 blk-11): leaders invite, founders found, unhappy members leave */

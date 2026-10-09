@@ -17,7 +17,7 @@ function hashIdx(id: string): number {
 }
 
 const regionDefs = new WeakMap<object, Map<string, { tropical: boolean; equatorial: boolean; area: string }>>();
-function regionDef(ctx: Ctx, rid: string): { tropical: boolean; equatorial: boolean; area: string } {
+export function regionDef(ctx: Ctx, rid: string): { tropical: boolean; equatorial: boolean; area: string } {
   let m = regionDefs.get(ctx.content);
   if (!m) {
     m = new Map(ctx.content.regions.map((r) => [r.id, { tropical: !!r.tropical, equatorial: !!r.equatorial, area: r.area ?? 'europe' }]));

@@ -614,6 +614,17 @@ export const DEFAULT_BALANCE = {
     leaveCohesion: 10,
     expelCohesion: 10,
     dissolvePrestige: 10,
+    /** the negotiated dominion (blk-10): the smallest people, the wait after a refusal, the tribute margin over the
+     *  rung's usual share, what the grant does, the AI's grants */
+    releaseMinProvinces: 3,
+    releaseWait: 12,
+    releaseTributeMargin: 0.05,
+    releaseUnrest: 25,
+    releaseMovement: 30,
+    releasePrestige: 5,
+    releaseHeartlandLegitimacy: 10,
+    aiReleaseUnrest: 55,
+    aiReleaseChance: 0.5,
     leaveRelationBelow: -10,
     leaveChance: 0.05,
     /** cohesion: start, monthly step, the line below which members leave, its parts (blk-7) */
