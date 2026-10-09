@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Flag } from './Flag';
 import type { Geometry } from '../lib/geometry';
 import type { MapData, PlayableV } from '../game/types';
 import { LIGHT, DARK, mix } from '../lib/color';
@@ -87,7 +88,7 @@ export function StartScreen(props: {
                   {list.map((p) => (
                     <li key={p.id}>
                       <button id={`st-${p.id}`} className={sel === p.id ? 'on' : ''} onClick={() => setSel(p.id)} aria-pressed={sel === p.id}>
-                        <span className="swatch" style={{ background: p.color }} />
+                        <Flag flag={{ key: p.id }} fallback={p.color} size={13} />
                         <span className="nm">
                           {p.name}
                           {p.tier === 'great_power' && <small className="tier"> · grande potência</small>}
@@ -105,7 +106,7 @@ export function StartScreen(props: {
             {cur && (
               <>
                 <h2>
-                  <span className="swatch big" style={{ background: cur.color }} />
+                  <Flag flag={{ key: cur.id }} fallback={cur.color} size={26} large />
                   {cur.name}
                 </h2>
                 <p className="small quiet">

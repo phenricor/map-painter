@@ -1,4 +1,5 @@
 // Editor — "Intervenção divina" (docs/06 § 2). Every op passes integrity validation; invalid ops are refused with a reason.
+import { parseFlagSpec } from './identity';
 import type { EditorOp, StateId } from '@mp/shared';
 import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REFORM_IDS, MOVEMENT_KINDS, MOVEMENT_GOALS, TRAITS, LAW_IDS, GROUP_TYPES } from '@mp/shared';
 import { dissolveParty, groupById, lawLevelName, lawMax, lawName, newParty, partyById, partyLabel, setBanned, setLaw, shiftClout, splitGroup, transformGroup } from './factions';
@@ -325,6 +326,38 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
         if (op.seats && op.seats > 0) setSeats(st.parliament.seats, { ...(st.parliament.seats as Record<string, number>), [p.id]: op.seats }, p.id);
       }
       diff = `${st.name}: nasce o ${p.name}`;
+      break;
+    }
+    case 'state_identity': {
+      const st = s.states[op.state];
+      if (!st) return 'Estado inexistente';
+      const parts: string[] = [];
+      if (op.name?.trim()) {
+        st.name = op.name.trim().slice(0, 60);
+        st.flags.renamed = ctx.turn;
+        parts.push(`passa a se chamar ${st.name}`);
+      }
+      if (op.shortName?.trim()) {
+        st.shortName = op.shortName.trim().slice(0, 30);
+        parts.push(`nome curto ${st.shortName}`);
+      }
+      if (op.flag !== undefined) {
+        const f = op.flag.trim();
+        if (!f) {
+          st.flagSpec = undefined;
+          st.flagKey = undefined;
+          parts.push('volta à bandeira histórica');
+        } else if (ctx.content.flags.keys.includes(f)) {
+          st.flagKey = f;
+          st.flagSpec = undefined;
+          parts.push('adota outra bandeira histórica');
+        } else if (parseFlagSpec(f)) {
+          st.flagSpec = f.toLowerCase();
+          parts.push('adota uma bandeira nova');
+        } else return 'Bandeira inválida: use uma chave do acervo ou "layout:#c1,#c2[:emblema]"';
+      }
+      if (!parts.length) return 'Nada a mudar';
+      diff = `${op.state}: ${parts.join('; ')}`;
       break;
     }
     case 'party_remove': {

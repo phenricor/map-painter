@@ -5,6 +5,7 @@ import type { StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, INVEST_PT, LEVEL_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
 import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
+import { Flag, StateFlag } from './Flag';
 import { WarCard } from './WarCard';
 import { Opportunities } from './Opportunities';
 import { Parliament } from './Parliament';
@@ -36,7 +37,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
     <div className="state">
       <header className="ph">
         <h2>
-          <Swatch color={s.color} size={14} /> {s.name}
+          <Flag flag={s.flag} size={24} large label={`Bandeira: ${s.shortName}`} /> {s.name}
         </h2>
         <p className="small quiet">
           <Icon name={s.tier} /> {TIER_PT_ONE[s.tier] ?? s.tier}, <Icon name="government" /> {s.government}
@@ -521,7 +522,7 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
         {shown.map((r) => (
           <li key={r.id} className="diplo-item">
             <button className="diplo-row" onClick={() => setTarget(r.id)}>
-              <Swatch color={r.color} />
+              <StateFlag id={r.id} size={14} color={r.color} />
               <span className="d-name">
                 <Icon name={r.tier} label={TIER_PT_ONE[r.tier]} className="tier-ico" /> {r.name}
                 {r.ally && (
@@ -590,7 +591,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
         ‹ Todos os Estados
       </button>
       <h3>
-        {info && <Swatch color={info.color} />} {info?.name ?? target}
+        {info && <Flag flag={info.flag} size={20} large />} {info?.name ?? target}
       </h3>
       {info && (
         <p className="small">
@@ -1053,7 +1054,7 @@ function SphereBox({ s }: { s: StateV }) {
       </h4>
       {sp.of ? (
         <p className="small">
-          Na esfera de <Swatch color={sp.of.color} /> {sp.of.name} (credibilidade {sp.of.credibility}).
+          Na esfera de <StateFlag id={sp.of.id} size={12} color={sp.of.color} /> {sp.of.name} (credibilidade {sp.of.credibility}).
         </p>
       ) : s.tier !== 'great_power' && !sp.autonomy ? (
         <p className="small quiet">Fora de qualquer esfera.</p>
@@ -1072,7 +1073,7 @@ function SphereBox({ s }: { s: StateV }) {
         <ul className="plain small influence">
           {sp.influence.map((i) => (
             <li key={i.id}>
-              <Swatch color={i.color} /> {i.name} <Meter value={i.value} tone={i.value >= 60 ? 'gilt' : 'ink'} marker={60} label={`Influência de ${i.name}`} /> {i.value}
+              <StateFlag id={i.id} size={12} color={i.color} /> {i.name} <Meter value={i.value} tone={i.value >= 60 ? 'gilt' : 'ink'} marker={60} label={`Influência de ${i.name}`} /> {i.value}
             </li>
           ))}
         </ul>
@@ -1206,7 +1207,7 @@ function DependenciesBox() {
       <ul className="plain small">
         {deps.map((d) => (
           <li key={d.id}>
-            <Swatch color={d.color} /> {d.name}: satisfação <span className={d.satisfaction < 30 ? 'bad' : ''}>{d.satisfaction}</span>{' '}
+            <StateFlag id={d.id} size={12} color={d.color} /> {d.name}: satisfação <span className={d.satisfaction < 30 ? 'bad' : ''}>{d.satisfaction}</span>{' '}
             <select
               value={d.autonomyId}
               aria-label={`Autonomia de ${d.name}`}

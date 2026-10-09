@@ -107,6 +107,14 @@ export interface ContentBundle {
   generators: GeneratorTemplate[];
   regions: RegionDef[];
   politics: PoliticsContent;
+  flags: FlagsContent;
+}
+
+/** Real flags available, their variants by regime or year, and state names (docs/03 § 3.8). */
+export interface FlagsContent {
+  keys: string[];
+  variants: Record<string, { key: string; government?: string[]; fromYear?: number; untilYear?: number }[]>;
+  names: Record<string, { short?: string; prep?: string; monarchy?: string; republic?: string; theocracy?: string }>;
 }
 
 /** Historical parties, group names and initial laws (docs/03 § 3.7). Everything else comes from the generic templates. */
@@ -189,6 +197,7 @@ export function loadContent(): ContentBundle {
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
     regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
+    flags: { keys: gen.flagKeys, variants: {}, names: {}, ...((gen.flagsData as Partial<FlagsContent> | undefined) ?? {}) },
   };
   for (const p of cached.provinces) if (!p.region) p.region = regionOfProvince(p, cached.regions);
   return cached!;

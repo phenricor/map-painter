@@ -1,4 +1,5 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
 import type { CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
 import { dissolveParty, groupById, lawLevel, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
@@ -243,6 +244,21 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'party.trust': {
       const p = partyById(ctx, String(a[0]));
       if (p) p.trust = clamp(p.trust + num(1), 0, 100);
+      return;
+    }
+    case 'state.flag': {
+      const st = s.states[String(a[0])];
+      if (st && parseFlagSpec(String(a[1]))) st.flagSpec = String(a[1]).trim().toLowerCase();
+      return;
+    }
+    case 'state.rename': {
+      const st = s.states[String(a[0])];
+      const name = String(a[1] ?? '').trim();
+      if (!st || !name) return;
+      st.name = name.slice(0, 60);
+      const short = String(a[2] ?? '').trim();
+      if (short) st.shortName = short.slice(0, 30);
+      st.flags.renamed = ctx.turn;
       return;
     }
     case 'party.dissolve': {

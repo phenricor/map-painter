@@ -538,7 +538,14 @@ export type StateDecision = 'open_country' | 'isolate' | 'modernize_missions' | 
 
 export interface State {
   id: StateId;
+  /** long, official name; follows the regime (docs/03 § 3.8) */
   name: string;
+  /** short name for the map and lists ("Brasil"); absent in old saves until migrated */
+  shortName?: string;
+  /** a real flag picked by an event or nation (a key of the flags bundle), overriding the regime's variant */
+  flagKey?: string;
+  /** a composed flag for special cases (Director, Intervention), as a FlagSpec string; wins over everything */
+  flagSpec?: string;
   adjective: string;
   color: string;
   tier: Tier;
@@ -1260,6 +1267,7 @@ export type EditorOp =
   | { op: 'party_set'; state: StateId; party: string; name?: string; short?: string; ideology?: Ideology; color?: string; base?: Partial<Record<GroupType, number>>; trust?: number; banned?: boolean; leaderName?: string }
   | { op: 'party_create'; state: StateId; name: string; short?: string; ideology: Ideology; base: Partial<Record<GroupType, number>>; color?: string; leaderName?: string; seats?: number }
   | { op: 'party_remove'; state: StateId; party: string }
+  | { op: 'state_identity'; state: StateId; name?: string; shortName?: string; flag?: string }
   | { op: 'seats'; state: StateId; seats: Record<string, number> }
   | { op: 'cabinet'; state: StateId; parties: string[] }
   | { op: 'election'; state: StateId }

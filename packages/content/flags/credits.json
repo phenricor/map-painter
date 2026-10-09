@@ -1,0 +1,618 @@
+{
+ "ANH": {
+  "file": "Flagge Herzogtum Anhalt.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Anhalt.svg",
+  "author": "unknown",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "AUS": {
+  "file": "Flag of the Habsburg Monarchy.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Habsburg_Monarchy.svg",
+  "author": "<!-- (didn't do good worhk!), earlier version by -->  and .",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "BAV": {
+  "file": "Flag of Bavaria (lozengy).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Bavaria_(lozengy).svg",
+  "author": "diese Datei:",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany",
+   "GFDL",
+   "cc-by-sa-3.0"
+  ]
+ },
+ "BEL": {
+  "file": "Flag of Belgium.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Belgium.svg",
+  "author": "and others",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "BRA": {
+  "file": "Flag of Brazil (1822–1853).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1822%E2%80%931853).svg",
+  "author": "Feitidede, based on work of Jean-Baptiste Debret",
+  "license": "PD-BrazilGov",
+  "all": [
+   "PD-BrazilGov",
+   "PD-Flag"
+  ]
+ },
+ "BRA@republic": {
+  "file": "Flag of Brazil (1889–1960).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1889%E2%80%931960).svg",
+  "author": "Raimundo Teixeira Mendes",
+  "license": "PD-BrazilGov",
+  "all": [
+   "PD-BrazilGov",
+   "PD/1923"
+  ]
+ },
+ "BRE": {
+  "file": "Flag of Bremen.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Bremen.svg",
+  "author": "unknown",
+  "license": "PD-GermanGov",
+  "all": [
+   "PD-GermanGov"
+  ]
+ },
+ "BUK": {
+  "file": "Flag of the Emirate of Bukhara.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Emirate_of_Bukhara.svg",
+  "author": "unknown",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ },
+ "CAM": {
+  "file": "Flag of the Federal Republic of Central America.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Federal_Republic_of_Central_America.svg",
+  "author": "Huhsunqu",
+  "license": "cc-by-sa-2.5",
+  "all": [
+   "cc-by-sa-2.5"
+  ]
+ },
+ "CHL": {
+  "file": "Flag of Chile.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Chile.svg",
+  "author": "See file history below for details.",
+  "license": "PD-Chile",
+  "all": [
+   "PD-Chile",
+   "PD-ineligible",
+   "cc-zero"
+  ]
+ },
+ "DEN": {
+  "file": "Flag of Denmark.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Denmark.svg",
+  "author": "and others",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "EIC": {
+  "file": "Flag of the British East India Company (1801).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_British_East_India_Company_(1801).svg",
+  "author": "unknown",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ },
+ "ESP": {
+  "file": "Flag of Spain (1785–1873, 1875–1931).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Spain_(1785%E2%80%931873%2C_1875%E2%80%931931).svg",
+  "author": "previous version User:Ignaciogavira ; current version HansenBCN, designs from SanchoPanzaXXI",
+  "license": "Cc-by-sa-3.0-migrated",
+  "all": [
+   "GFDL",
+   "Cc-by-sa-3.0-migrated",
+   "Cc-by-sa-2.5,2.0,1.0"
+  ]
+ },
+ "ESP@republic": {
+  "file": "Flag of Spain (1873–1874).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Spain_(1873%E2%80%931874).svg",
+  "author": "Ignacio Gavira (original image), B1mbo (modifications)",
+  "license": "cc-by-sa-2.5",
+  "all": [
+   "cc-by-sa-2.5"
+  ]
+ },
+ "FRA": {
+  "file": "Flag of France.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_France.svg",
+  "author": "}}",
+  "license": "PD-simple",
+  "all": [
+   "PD-simple",
+   "PD-flag",
+   "PD-France"
+  ]
+ },
+ "GBR": {
+  "file": "Flag of the United Kingdom (3-5).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_United_Kingdom_(3-5).svg",
+  "author": "|Yaddah}}",
+  "license": "PD-UKGov",
+  "all": [
+   "PD-UKGov",
+   "PD-old-100-1923"
+  ]
+ },
+ "GRE": {
+  "file": "Flag of Greece (1822-1978).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Greece_(1822-1978).svg",
+  "author": "(of code) User:Makaristos",
+  "license": "pd-ineligible",
+  "all": [
+   "pd-ineligible"
+  ]
+ },
+ "HAI": {
+  "file": "Flag of Haiti (1820–1849, 1859–1964).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Haiti_(1820%E2%80%931849%2C_1859%E2%80%931964).svg",
+  "author": "Wrestlingring",
+  "license": "PD-Haiti",
+  "all": [
+   "PD-Haiti",
+   "PD-ineligible"
+  ]
+ },
+ "HAM": {
+  "file": "Flag of Hamburg.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Hamburg.svg",
+  "author": "unknown",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany"
+  ]
+ },
+ "HED": {
+  "file": "Flagge Großherzogtum Hessen ohne Wappen.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flagge_Gro%C3%9Fherzogtum_Hessen_ohne_Wappen.svg",
+  "author": "unknown",
+  "license": "PD-flag",
+  "all": [
+   "PD-flag"
+  ]
+ },
+ "HEK": {
+  "file": "Flag of Hesse.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Hesse.svg",
+  "author": "unknown",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany",
+   "PD-flag"
+  ]
+ },
+ "KBO": {
+  "file": "Flag of the Bornu Empire.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Bornu_Empire.svg",
+  "author": "Germenfer",
+  "license": "cc-zero",
+  "all": [
+   "cc-zero",
+   "PD-ineligible"
+  ]
+ },
+ "LUB": {
+  "file": "Flag of the Free City of Lübeck.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Free_City_of_L%C3%BCbeck.svg",
+  "author": "unknown",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany"
+  ]
+ },
+ "LUX": {
+  "file": "Flag of Luxembourg.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Luxembourg.svg",
+  "author": "Drawn by User:SKopp",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "MEX": {
+  "file": "Flag of Mexico (1823-1864, 1867-1893).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Mexico_(1823-1864%2C_1867-1893).svg",
+  "author": "TownDown",
+  "license": "PD-Coa-Mexico",
+  "all": [
+   "PD-Coa-Mexico"
+  ]
+ },
+ "NAS": {
+  "file": "Flagge Herzogtum Nassau (1806-1866).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Nassau_(1806-1866).svg",
+  "author": "Sebastian Walderich",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany"
+  ]
+ },
+ "NEP": {
+  "file": "Flag of Nepal.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Nepal.svg",
+  "author": "Drawn by ,",
+  "license": "PD-Nepal",
+  "all": [
+   "PD-Nepal"
+  ]
+ },
+ "NGR": {
+  "file": "Flag of New Granada.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_New_Granada.svg",
+  "author": "unknown",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ },
+ "NLD": {
+  "file": "Flag of the Netherlands.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Netherlands.svg",
+  "author": "unknown",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "NOR": {
+  "file": "Flag of Norway (1821–1844).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Norway_(1821%E2%80%931844).svg",
+  "author": "Dekodrak",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "OMA": {
+  "file": "Flag of Muscat.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Muscat.svg",
+  "author": "unknown",
+  "license": "PD-user-en",
+  "all": [
+   "PD-user-en"
+  ]
+ },
+ "OTT": {
+  "file": "Flag of the Ottoman Empire (1844–1922).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Ottoman_Empire_(1844%E2%80%931922).svg",
+  "author": "User:Orwellianist",
+  "license": "PD-Ottoman",
+  "all": [
+   "PD-Ottoman",
+   "PD-Turkey",
+   "PD-self"
+  ]
+ },
+ "PGY": {
+  "file": "Flag of Paraguay (1826-1842).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Paraguay_(1826-1842).svg",
+  "author": "<br/>",
+  "license": "PD-user-en",
+  "all": [
+   "PD-user-en"
+  ]
+ },
+ "POR": {
+  "file": "Flag of Portugal (1830–1910).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Portugal_(1830%E2%80%931910).svg",
+  "author": ", based on ancient national symbol. https://commons.wikimedia.org/wiki/File:Coimbra_Sala_do_Exame_Privado_929.jpg|100px",
+  "license": "PD-self",
+  "all": [
+   "PD-self",
+   "PD-old-100"
+  ]
+ },
+ "POR@republic": {
+  "file": "Flag of Portugal.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Portugal.svg",
+  "author": "unknown",
+  "license": "PD-old-auto-expired",
+  "all": [
+   "PD-old-auto-expired",
+   "PD-EUGov"
+  ]
+ },
+ "RUS": {
+  "file": "Flag of Russia.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Russia.svg",
+  "author": "Конституция Российской Федерации (1993). Статья 70, часть 1}}",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape",
+   "PD-RU-exempt",
+   "PD-flag"
+  ]
+ },
+ "SAR": {
+  "file": "State Flag and War Ensign of the Kingdom of Sardinia (1816-1848).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:State_Flag_and_War_Ensign_of_the_Kingdom_of_Sardinia_(1816-1848).svg",
+  "author": "FDRMRZUSA",
+  "license": "PD-Self",
+  "all": [
+   "PD-Self"
+  ]
+ },
+ "SAR@statuto": {
+  "file": "Flag of Kingdom of Sardinia (1848).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Kingdom_of_Sardinia_(1848).svg",
+  "author": "unknown",
+  "license": "PD-user",
+  "all": [
+   "PD-user"
+  ]
+ },
+ "SIA": {
+  "file": "Flag of Thailand (1817).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Thailand_(1817).svg",
+  "author": "Xiengyod & Sodacan",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ },
+ "SND": {
+  "file": "Flag of Sindh (1783–1843).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Sindh_(1783%E2%80%931843).svg",
+  "author": "AfghanTsakhtan",
+  "license": "cc-zero",
+  "all": [
+   "cc-zero"
+  ]
+ },
+ "SWI": {
+  "file": "Flag of Switzerland.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Switzerland.svg",
+  "author": "Original: Unknown<br>",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape",
+   "PD-Flag-Switzerland"
+  ]
+ },
+ "SWR": {
+  "file": "Flagge Großherzogtum Sachsen-Weimar-Eisenach (1813-1897).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flagge_Gro%C3%9Fherzogtum_Sachsen-Weimar-Eisenach_(1813-1897).svg",
+  "author": "unknown",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany"
+  ]
+ },
+ "TEX": {
+  "file": "Flag of Texas.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Texas.svg",
+  "author": "Paul B. Joiner",
+  "license": "pdc",
+  "all": [
+   "pdc",
+   "PD-flag"
+  ]
+ },
+ "URU": {
+  "file": "Flag of Uruguay.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Uruguay.svg",
+  "author": "See File history below for details.",
+  "license": "PD-Uruguay",
+  "all": [
+   "PD-Uruguay",
+   "PD-ineligible"
+  ]
+ },
+ "USA": {
+  "file": "Flag of the United States (1837–1845).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_United_States_(1837%E2%80%931845).svg",
+  "author": "unknown",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ },
+ "WUR": {
+  "file": "Flagge Königreich Württemberg.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flagge_K%C3%B6nigreich_W%C3%BCrttemberg.svg",
+  "author": "unknown",
+  "license": "PD-Flag-Germany",
+  "all": [
+   "PD-Flag-Germany"
+  ]
+ },
+ "DEU": {
+  "file": "Flag of Germany (1867–1918).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Germany_(1867%E2%80%931918).svg",
+  "author": ", |v=, }}",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "DEU@republic": {
+  "file": "Flag of Germany.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Germany.svg",
+  "author": "User:SKopp, User:Madden, and other users",
+  "license": "PD-simple",
+  "all": [
+   "PD-simple",
+   "PD-Flag-Germany"
+  ]
+ },
+ "ITA": {
+  "file": "Flag of Italy (1861–1946).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Italy_(1861%E2%80%931946).svg",
+  "author": "unknown",
+  "license": "PD-user",
+  "all": [
+   "PD-user"
+  ]
+ },
+ "ITA@republic": {
+  "file": "Flag of Italy.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg",
+  "author": "See below.",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "POL": {
+  "file": "Flag of Poland.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Poland.svg",
+  "author": "unknown",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "ROM": {
+  "file": "Flag of Romania.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Romania.svg",
+  "author": "unknown",
+  "license": "PD-simple",
+  "all": [
+   "PD-simple",
+   "PD-RO-exempt"
+  ]
+ },
+ "HEL": {
+  "file": "Flag of Greece (1822-1978).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Greece_(1822-1978).svg",
+  "author": "(of code) User:Makaristos",
+  "license": "pd-ineligible",
+  "all": [
+   "pd-ineligible"
+  ]
+ },
+ "BUL": {
+  "file": "Flag of Bulgaria.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Bulgaria.svg",
+  "author": "unknown",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "ALB": {
+  "file": "Flag of Albania.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Albania.svg",
+  "author": "Sadik Kaceli",
+  "license": "PD-Albania-exempt",
+  "all": [
+   "PD-Albania-exempt",
+   "PD-ineligible"
+  ]
+ },
+ "ARA": {
+  "file": "Flag of Hejaz (1917).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Hejaz_(1917).svg",
+  "author": "/ ( ()}})",
+  "license": "PD-user-en",
+  "all": [
+   "PD-user-en"
+  ]
+ },
+ "KUR": {
+  "file": "Flag of Kurdistan.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Kurdistan.svg",
+  "author": "unknown",
+  "license": "PD-Iraqi Kurdistan",
+  "all": [
+   "PD-Iraqi Kurdistan",
+   "PD-ineligible",
+   "PD-flag",
+   "PD-Syria"
+  ]
+ },
+ "ARM": {
+  "file": "Flag of Armenia.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Armenia.svg",
+  "author": "unknown",
+  "license": "PD-AM-exempt",
+  "all": [
+   "PD-AM-exempt"
+  ]
+ },
+ "UKR": {
+  "file": "Flag of Ukraine.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Ukraine.svg",
+  "author": "Government of Ukraine",
+  "license": "PD-UA-exempt",
+  "all": [
+   "PD-UA-exempt"
+  ]
+ },
+ "FIN": {
+  "file": "Flag of Finland.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Finland.svg",
+  "author": "Unknown",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape",
+   "PD-FinlandGov"
+  ]
+ },
+ "CAT": {
+  "file": "Flag of Catalonia.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Catalonia.svg",
+  "author": "unknown",
+  "license": "PD-ineligible",
+  "all": [
+   "PD-ineligible"
+  ]
+ },
+ "BRT": {
+  "file": "Flag of Brittany.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brittany.svg",
+  "author": "Lexicon and GwenofGwened",
+  "license": "cc-by-sa-4.0",
+  "all": [
+   "cc-by-sa-4.0"
+  ]
+ },
+ "ISR": {
+  "file": "Flag of Israel.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Israel.svg",
+  "author": "* Israel Belkind and Fanny Abramovitch (original)",
+  "license": "PD-Israel",
+  "all": [
+   "PD-Israel",
+   "PD-flag"
+  ]
+ },
+ "UNL": {
+  "file": "Flag of the Netherlands.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Netherlands.svg",
+  "author": "unknown",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
+ },
+ "EUR": {
+  "file": "Flag of Europe.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Europe.svg",
+  "author": "User:Verdy p, User:-xfi-, User:Paddu, User:Nightstallion, User:Funakoshi, User:Jeltz, User:Dbenbenn, User:Zscout370",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ }
+}

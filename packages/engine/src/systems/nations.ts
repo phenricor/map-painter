@@ -1,4 +1,5 @@
 // Formable nations (docs/03 § 5.5): cores, formation, release.
+import { officialName } from './identity';
 import type { NationDef } from '@mp/shared';
 import type { StateId, State } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
@@ -105,6 +106,10 @@ export function formNation(ctx: Ctx, stateId: StateId, nationId: string): StateI
   ns.prestige += 25;
   ns.legitimacy = Math.min(100, ns.legitimacy + 10);
   if (def.government) ns.government = def.government as State['government'];
+  ns.shortName = def.name;
+  ns.flagKey = undefined;
+  ns.flagSpec = undefined;
+  if (ns.flags.renamed === undefined) ns.name = officialName(ctx, newId, ns.government);
   for (const pid of nationCores(ctx, nationId)) {
     const p = ctx.s.provinces[pid];
     if (!p.cores.includes(newId)) {

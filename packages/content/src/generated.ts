@@ -268,6 +268,7 @@ import generatorsJson from '../generators.json';
 import regionsJson from '../regions.json';
 import techsJson from '../techs.json';
 import politicsJson from '../politics.json';
+import flagsJson from '../flags/flags.json';
 
 export const statesFiles: Record<string, unknown> = {
   "ACE.json": f0,
@@ -546,3 +547,5 @@ export const generatorsData: unknown = generatorsJson;
 export const regionsData: unknown = regionsJson;
 export const techsData: unknown = techsJson;
 export const politicsData: unknown = politicsJson;
+export const flagsData: unknown = flagsJson;
+export const flagKeys: string[] = ["ALB","ANH","ARA","ARG","ARM","AUS","BAV","BEL","BOL","BRA","BRA@empire2","BRA@republic","BRE","BRT","BRU","BUK","BUL","CAM","CAT","CHL","CHN","DEN","DEU","DEU@republic","EGY","EIC","ESP","ESP@republic","EUR","FIN","FRA","GBR","GRE","HAI","HAM","HED","HEK","HEL","ISR","ITA","ITA@republic","KBO","KUR","LUB","LUX","MEX","NAS","NEP","NGR","NLD","NOR","OMA","OTT","PGY","POL","POR","POR@republic","ROM","RUS","SAR","SAR@statuto","SIA","SND","SWI","SWR","TEX","UKR","UNL","URU","USA","WUR"];

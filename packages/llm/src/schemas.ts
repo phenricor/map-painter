@@ -255,6 +255,7 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('party_set'), state: z.string(), party: z.string(), name: z.string().max(60).optional(), short: z.string().max(30).optional(), ideology: z.enum(IDEOLOGIES as [string, ...string[]]).optional(), color: z.string().optional(), base: Base.optional(), trust: z.number().min(0).max(100).optional(), banned: z.boolean().optional(), leaderName: z.string().max(60).optional() }),
   z.strictObject({ op: z.literal('party_create'), state: z.string(), name: z.string().min(1).max(60), short: z.string().max(30).optional(), ideology: z.enum(IDEOLOGIES as [string, ...string[]]), base: Base, color: z.string().optional(), leaderName: z.string().max(60).optional(), seats: z.number().int().min(0).max(100).optional() }),
   z.strictObject({ op: z.literal('party_remove'), state: z.string(), party: z.string() }),
+  z.strictObject({ op: z.literal('state_identity'), state: z.string(), name: z.string().max(60).optional(), shortName: z.string().max(30).optional(), flag: z.string().max(80).optional() }),
   z.strictObject({ op: z.literal('seats'), state: z.string(), seats: z.record(z.string(), z.number().int().min(0).max(100)) }),
   z.strictObject({ op: z.literal('cabinet'), state: z.string(), parties: z.array(z.string()).min(1).max(4) }),
   z.strictObject({ op: z.literal('election'), state: z.string() }),

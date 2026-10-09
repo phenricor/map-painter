@@ -224,10 +224,10 @@ describe('internal politics', () => {
     }
     old.meta.version = 4;
     const back = deserialize({ format: 'map-painter-save', version: 4, state: old });
-    expect(back.meta.version).toBe(5);
+    expect(back.meta.version).toBe(6);
     expect(back.states.BRA.politics!.groups.length).toBe(8);
     expect(Object.keys(back.states.BRA.parliament!.seats).every((k) => k.startsWith('BRA.'))).toBe(true);
-    expect(serialize(back).version).toBe(5);
+    expect(serialize(back).version).toBe(6);
     // and it keeps running
     run(back, 3);
   });

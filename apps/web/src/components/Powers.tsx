@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import { Meter, Swatch } from './ui';
 import { Icon } from './icons';
+import { StateFlag } from './Flag';
 
 export function PowersPanel() {
   const g = useGame();
@@ -19,7 +20,7 @@ export function PowersPanel() {
     <li key={r.id}>
       <button className={`power-row${r.mine ? ' mine' : ''}`} onClick={() => g.setPanel({ kind: 'state', id: r.id })}>
         <span className="pr-rank num">{r.rank}</span>
-        <Swatch color={r.color} size={12} />
+        <StateFlag id={r.id} size={13} color={r.color} />
         <span className="pr-name">
           {r.name}
           {r.mine && <small> · você</small>}

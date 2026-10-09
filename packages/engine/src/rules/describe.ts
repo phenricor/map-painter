@@ -139,6 +139,10 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `${partyById(ctx, String(a[0]))?.name ?? a[0]} passa a se chamar ${String(a[1])}`;
     case 'party.trust':
       return `Confiança de ${partyById(ctx, String(a[0]))?.short ?? a[0]} na Coroa ${sign(n(1))}`;
+    case 'state.flag':
+      return `${ctx.stateName(String(a[0]))} adota uma bandeira nova`;
+    case 'state.rename':
+      return `${ctx.stateName(String(a[0]))} passa a se chamar ${String(a[1])}`;
     case 'party.dissolve':
       return `${partyById(ctx, String(a[0]))?.name ?? a[0]} se dissolve`;
     case 'movement.strength':

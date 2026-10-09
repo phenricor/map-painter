@@ -1,6 +1,7 @@
 // Save format, migrations and replay (docs/01 § 3, § 5). Saves are plain JSON { state }.
 import type { GameState } from '@mp/shared';
 import { createInitialState, SAVE_VERSION } from './create';
+import { shortNameOf } from '../systems/identity';
 import { stepInPlace } from '../tick';
 import { applyEditorOp } from '../systems/editor';
 import { Ctx } from '../ctx';
@@ -40,6 +41,14 @@ const MIGRATIONS: Record<number, Migration> = {
     const ctx = new Ctx(g);
     initAllPolitics(ctx);
     g.meta.version = 5;
+    return g as unknown as Record<string, unknown>;
+  },
+  // 5 → 6: short names (docs/03 § 3.8); flags come from the content
+  5: (s) => {
+    const g = s as unknown as GameState;
+    const ctx = new Ctx(g);
+    for (const id of Object.keys(g.states).sort()) g.states[id].shortName ??= shortNameOf(ctx, id, g.states[id].name);
+    g.meta.version = 6;
     return g as unknown as Record<string, unknown>;
   },
 };

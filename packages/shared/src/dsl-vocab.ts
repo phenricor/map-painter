@@ -192,6 +192,8 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'party.rename': { args: ['party', 'string'], description: 'rename a party', weight: 1 },
   'party.trust': { args: ['party', 'number'], description: 'party trust in the Crown +/-n', weight: 0.3, cap: 20 },
   'party.dissolve': { args: ['party'], description: 'a party dissolves (merger, collapse)', weight: 6 },
+  'state.flag': { args: ['state', 'string'], description: 'a new flag for a state that has no historical one: "layout:#c1,#c2[,#c3][:emblem]" (layouts tri_v tri_h bi_h bi_v cross nordic saltire canton border diagonal plain; emblems star crescent sun crown eagle cross wreath circle)', weight: 1 },
+  'state.rename': { args: ['state', 'string', 'string'], description: 'rename a state: official name, short name ("" keeps it)', weight: 2 },
 };
 
 export const TRAITS = [

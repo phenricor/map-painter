@@ -2,6 +2,7 @@ import { useGame } from '../game/GameContext';
 import { n0, ordinal, signed } from '../lib/format';
 import { Breakdown, Swatch, Tip } from './ui';
 import { Icon } from './icons';
+import { Flag } from './Flag';
 import { useIsMobile } from '../lib/mobile';
 import { LlmActivity } from './LlmActivity';
 
@@ -24,7 +25,7 @@ export function TopBar() {
   return (
     <header className="topbar">
       <button className="tb-state" onClick={() => g.setPanel({ kind: 'state', id: t.player })} title="Abrir o painel do seu Estado">
-        <Swatch color={t.color} size={16} />
+        <Flag flag={t.flag} size={16} />
         <span className="tb-name">{t.name}</span>
       </button>
       <span className="tb-date" aria-live="polite">
@@ -144,7 +145,7 @@ export function CountryStrip() {
   const t = g.views.top;
   return (
     <button className="country-strip" onClick={() => g.setPanel({ kind: 'state', id: t.player })} aria-label={`Abrir ${t.name}`}>
-      <Swatch color={t.color} size={22} />
+      <Flag flag={t.flag} size={22} />
       <span className="cs-main">
         <span className="cs-name">{t.name}</span>
         <span className="cs-stats">

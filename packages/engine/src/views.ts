@@ -12,6 +12,7 @@ import { prestigeRanking, militaryStrength, powerScore, prestigeSources, SECONDA
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
 import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { Desk, groupShort, type DeskOption } from './systems/desk';
+import { flagOf, type FlagRef } from './systems/identity';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
 import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
@@ -44,7 +45,7 @@ export interface MapData {
   railLevel: number;
   cultureShare: Record<string, number>;
   religionShare: Record<string, number>;
-  states: Record<string, { name: string; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean }>;
+  states: Record<string, { name: string; short: string; flag: FlagRef; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean }>;
   /** strategic region of each province, and the player's interests (docs/11 § 5.1) */
   region: Record<string, string>;
   interests: string[];
@@ -96,6 +97,8 @@ export function mapData(s: GameState): MapData {
     md.techLevel[id] = Math.round(((st.tech.industry + st.tech.military + st.tech.naval + st.tech.admin) / 4) * 100) / 100;
     md.states[id] = {
       name: st.name,
+      short: st.shortName ?? st.name,
+      flag: flagOf(ctx, id),
       color: st.color,
       tier: st.tier,
       overlord: st.overlord,
@@ -139,6 +142,8 @@ export interface TopBarView {
   turn: number;
   player: string;
   name: string;
+  shortName: string;
+  flag: FlagRef;
   color: string;
   treasury: number;
   monthlyNet: number;
@@ -181,6 +186,8 @@ export function topBar(s: GameState): TopBarView {
     turn: s.meta.turn,
     player: id,
     name: st?.name ?? id,
+    shortName: st?.shortName ?? st?.name ?? id,
+    flag: flagOf(ctx, id),
     color: st?.color ?? '#888',
     treasury: Math.round(st?.treasury ?? 0),
     monthlyNet: Math.round(((st?.income ?? 0) - (st?.expenses ?? 0)) * 10) / 10,
@@ -346,6 +353,8 @@ export function stateView(s: GameState, id: StateId) {
   return {
     id,
     name: st.name,
+    shortName: st.shortName ?? st.name,
+    flag: flagOf(ctx, id),
     adjective: st.adjective,
     color: st.color,
     tier: st.tier,

@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { renameForRegime } from './identity';
 import type { Government, Ideology, Movement, ReformId, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -35,7 +36,9 @@ export function setGovernment(ctx: Ctx, id: StateId, gov: Government, reason: st
   if (gov === 'absolute_monarchy' && !['reactionary', 'conservative', 'clerical'].includes(st.rulingIdeology)) st.rulingIdeology = 'conservative';
   if (gov === 'constitutional_monarchy' || gov === 'parliamentary_monarchy') st.reforms.constitution = Math.max(st.reforms.constitution ?? 0, gov === 'parliamentary_monarchy' ? 2 : 1);
   if (gov === 'republic') st.reforms.constitution = Math.max(st.reforms.constitution ?? 0, 2);
-  ctx.chronicle('regime.change', [id], `${st.name}: o regime muda de ${GOVERNMENT_PT[old]} para ${GOVERNMENT_PT[gov]} (${reason}).`, { from: old, to: gov }, 3);
+  const oldName = st.name;
+  renameForRegime(ctx, id);
+  ctx.chronicle('regime.change', [id], `${oldName}: o regime muda de ${GOVERNMENT_PT[old]} para ${GOVERNMENT_PT[gov]} (${reason}).`, { from: old, to: gov }, 3);
   if (ctx.isPlayer(id)) ctx.s.director.pendingTriggers.push({ kind: 'regime_change', turn: ctx.turn, detail: gov });
 }
 

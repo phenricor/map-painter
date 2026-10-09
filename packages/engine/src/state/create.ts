@@ -9,11 +9,12 @@ import { Ctx } from '../ctx';
 import { computeEconomy } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
 import { ensureLeaders, initAllPolitics } from '../systems/factions';
+import { shortNameOf } from '../systems/identity';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
 import { worldSummary } from '../director/briefing';
 
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 export const DEFAULT_SETTINGS: Settings = {
   resistance: 50,
@@ -372,6 +373,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // technologies known in 1840, from the content's levels per area (docs/11 § 8.2)
   for (const id of sortedIds(states)) ensureResearch(ctx, id);
   initAllPolitics(ctx);
+  for (const id of sortedIds(states)) states[id].shortName ??= shortNameOf(ctx, id, states[id].name);
   initParliaments(ctx);
   ensureLeaders(ctx, ctx.player);
   computeEconomy(ctx, true);
