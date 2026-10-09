@@ -29,7 +29,7 @@ import { positionLabel } from './systems/audience';
 import { DIPLO_ACTION_PT } from './views';
 import { memoryBlock, scopeLabel } from './systems/memory';
 import { evaluateOffer, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, warForecast } from './systems/war';
-import { interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
+import { humanizeIds, interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
 
 export interface AdvanceResult {
@@ -124,6 +124,10 @@ export class GameHost {
   /** Pure: item-by-item preview of a proposed intervention. */
   interventionPreview(bundle: InterventionBundle) {
     return previewIntervention(this.state, bundle);
+  }
+  /** spec 0.5.0 bug-3: the Editor's words without internal ids */
+  humanizeIds(text: string) {
+    return humanizeIds(this.state, text);
   }
   /** Everything the intervention prompt needs: briefing (with campaign memory) and the ids the request mentions. */
   interventionContext(text: string) {

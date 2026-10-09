@@ -10,7 +10,7 @@ import { Ctx } from '../ctx';
 import { applyEditorOp, EDITOR_OP_PT } from './editor';
 import { applyEffects } from '../rules/effects';
 import { compileEffects, DslError } from '../rules/compile';
-import { describeEffects } from '../rules/describe';
+import { TREATY_PT, describeEffects } from '../rules/describe';
 import { worldIndex, validateItem, materialize, findAnachronisms, type ProposalItem } from '../director/validate';
 import { deAnachronize } from '../director/director';
 import { deliverEvent } from './events';
@@ -190,7 +190,20 @@ export function interventionMenu(s: GameState, text: string): string {
   const wars = sortedIds(s.wars).map((w) => s.wars[w]);
   if (wars.length) lines.push(`Guerras: ${wars.map((w) => `${w.id} (${w.name})`).join('; ')}.`);
   const treaties = s.diplomacy.treaties.filter((t) => t.members.some((m) => mentioned.has(m)) && t.type !== 'truce').slice(0, 30);
-  if (treaties.length) lines.push(`Tratados: ${treaties.map((t) => `${t.id} (${t.type}: ${t.members.join(', ')})`).join('; ')}.`);
+  // spec 0.5.0 bug-3: treaties by kind and members (the id is only for the ops), who is whose vassal, the relations
+  if (treaties.length) lines.push(`Tratados (id só para as operações; ao jogador, diga o tipo e os membros): ${treaties.map((t) => `${t.id} = ${TREATY_PT[t.type] ?? t.type}${t.name ? ` "${t.name}"` : ''} entre ${t.members.map((m) => s.states[m]?.name ?? m).join(', ')}`).join('; ')}.`);
+  const bonds = [...mentioned].flatMap((id) => {
+    const st = s.states[id];
+    const out: string[] = [];
+    if (st?.overlord) out.push(`${id} é vassalo de ${st.overlord}`);
+    for (const v of st?.vassals ?? []) if (!mentioned.has(v)) out.push(`${v} é vassalo de ${id}`);
+    return out;
+  });
+  if (bonds.length) lines.push(`Suserania: ${[...new Set(bonds)].join('; ')}.`);
+  const ment = [...mentioned].filter((id) => ctx.exists(id)).slice(0, 8);
+  const rels: string[] = [];
+  for (let i = 0; i < ment.length; i++) for (let j = i + 1; j < ment.length; j++) rels.push(`${ment[i]}–${ment[j]} ${Math.round(ctx.relation(ment[i], ment[j]))}`);
+  if (rels.length) lines.push(`Relações: ${rels.join('; ')}.`);
   const cultures = new Set<string>();
   for (const pid of provs) cultures.add(s.provinces[pid].culture);
   lines.push(`Culturas: ${[...cultures].sort().join(', ')}. Religiões: ${ctx.content.religions.map((r) => r.id).join(', ')}.`);
@@ -203,4 +216,20 @@ export function interventionMenu(s: GameState, text: string): string {
   const events = ctx.content.events.filter((e) => e.target === '$ANY' || mentioned.has(e.target)).slice(0, 25);
   if (events.length) lines.push(`Eventos que podem ser forçados: ${events.map((e) => `${e.id} (${e.title})`).join('; ')}.`);
   return lines.join('\n');
+}
+
+/** spec 0.5.0 bug-3: text shown to the player never carries an internal id. A treaty id drops out (the prose names
+ * the treaty's kind next to it); movement, character, war and state ids become their names. */
+export function humanizeIds(s: GameState, text: string): string {
+  const treaties = new Set(s.diplomacy.treaties.map((t) => t.id));
+  const name = (tok: string): string | undefined => {
+    if (s.movements[tok]) return s.movements[tok].name;
+    if (s.characters[tok]) return s.characters[tok].name;
+    if (s.wars[tok]) return s.wars[tok].name;
+    if (/^[A-Z]{3}$/.test(tok) && s.states[tok]) return s.states[tok].name;
+    return undefined;
+  };
+  return text
+    .replace(/\s*\(?\b([A-Za-z]{1,4}_[A-Za-z0-9_]+)\b\)?/g, (m, tok: string) => (treaties.has(tok) ? '' : m))
+    .replace(/\b[A-Za-z][A-Za-z0-9_]*\b/g, (tok) => name(tok) ?? tok);
 }

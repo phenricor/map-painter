@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { EditorOp } from '@mp/shared';
 import { GOVERNMENTS, GROUP_TYPES, IDEOLOGIES, LAW_IDS, MOVEMENT_GOALS, MOVEMENT_KINDS, REFORM_IDS, TECH_AREAS, TREATY_TYPES } from '@mp/shared';
-import { Ctx, applyEditorOp, startWar } from '../src/index';
+import { Ctx, addTreaty, applyEditorOp, startWar } from '../src/index';
 import { EDITOR_OP_PT } from '../src/systems/editor';
 import { fresh } from './helpers';
 
@@ -21,6 +21,7 @@ describe('evt-14 — the Intervention writes the Chronicle in pt-BR', () => {
     const smallProv = ctx.provincesOf('SAX').find((p) => p !== s.states.SAX.capital)!;
     const someChar = Object.keys(s.characters).sort().find((c) => s.characters[c].state === 'FRA' && s.characters[c].role !== 'ruler' && !s.characters[c].died)!;
     const treaty = s.diplomacy.treaties.find((t) => !t.name)!;
+    const cu = addTreaty(ctx, 'customs_union', ['ESP', 'POR', 'SAR'])!;
     const movement = st.movements[0];
     const w = startWar(ctx, 'SAR', 'MOD', { kind: 'conquer', by: 'SAR', target: 'MOD' }, 'none', true);
     const event = ctx.content.events.find((e) => e.target === P && e.choices.length > 1)!;
@@ -36,6 +37,9 @@ describe('evt-14 — the Intervention writes the Chronicle in pt-BR', () => {
       { op: 'dissolve_state', state: 'LUC', to: 'TUS' },
       { op: 'treaty_add', type: 'alliance', members: ['PRU', 'AUS'] },
       { op: 'treaty_remove', id: treaty.id },
+      { op: 'treaty_leave', id: cu.id, state: 'POR' },
+      { op: 'independence', state: 'LUX' },
+      { op: 'relations', a: 'ESP', b: 'POR', value: -40 },
       { op: 'numbers', state: P, field: 'treasury', value: 500 },
       { op: 'numbers', state: P, field: 'techNaval', value: 2 },
       { op: 'numbers', state: P, field: 'armyQuality', value: 60 },

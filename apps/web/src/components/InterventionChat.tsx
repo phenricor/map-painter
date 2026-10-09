@@ -93,6 +93,9 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
         topic: mode,
       });
       g.patchAi(logId, { reply: rep.reply, result: `${rep.ops.length} mudança(s), ${rep.effects.length} efeito(s), ${rep.consequences.length} consequência(s)${rep.question ? '; pergunta de volta' : ''}` });
+      // spec 0.5.0 bug-3: never an internal id in what the player reads
+      rep.reply = await g.engine.humanizeIds(rep.reply);
+      rep.narration = await g.engine.humanizeIds(rep.narration);
       setChat((c) => [...c, { who: 'director', text: rep.reply }]);
       setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: q } : null);
       const has = rep.ops.length + rep.effects.length + rep.consequences.length > 0;

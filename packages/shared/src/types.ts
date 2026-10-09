@@ -1406,6 +1406,10 @@ export type EditorOp =
   | { op: 'dissolve_state'; state: StateId; to: StateId }
   | { op: 'treaty_add'; type: TreatyType; members: StateId[] }
   | { op: 'treaty_remove'; id: string }
+  /** spec 0.5.0 bug-3: a member leaves a multilateral treaty; the overlord bond ends; relations set */
+  | { op: 'treaty_leave'; id: string; state: StateId }
+  | { op: 'independence'; state: StateId }
+  | { op: 'relations'; a: StateId; b: StateId; value: number }
   | { op: 'numbers'; state: StateId; field: EditorNumberField; value: number }
   | { op: 'kill_character'; character: CharacterId }
   | { op: 'character_trait'; character: CharacterId; trait: TraitId; add: boolean }

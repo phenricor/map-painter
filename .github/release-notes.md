@@ -14,6 +14,9 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.5.1
+- **Decretos confiáveis.** Desfazer uma vassalagem pela Intervenção agora liberta o vassalo de fato; antes, o registro sumia e o Estado continuava "vassalo de". Novos decretos: independência (inclusive dos vassalos do início do jogo), relações entre dois Estados e saída de um Estado de uma união aduaneira sem desfazê-la. Cada decreto confere o próprio resultado: se não surtir efeito, é recusado com o motivo, em vez de passar pela metade. O Editor também deixou de mostrar códigos internos como "tr_a7".
+
 ## Novidades da 0.5.0
 Revisão de todos os fluxos do jogo, com spec e critérios de aceite em `docs/specs/0.5.0-revisao-dos-fluxos.md` e protótipos em `docs/specs/0.5.0-prototipos.html`. Princípio geral: mostrar antes de dizer, com anéis, medidores, chips e minimapas no lugar de parágrafos.
 - **Barra de baixo nova.** O ▶ fica sempre no mesmo lugar, à direita: toque para avançar um mês, segure para os avanços longos. O resto da barra rola com o que o momento pede: Alertas, Conselheiro, Guerra com placar, Mobilizar, Congresso, Audiências, Pesquisa, Orçamento, Diplomacia, Diário e Mais. No app do iPhone, a data no topo ficou nítida.

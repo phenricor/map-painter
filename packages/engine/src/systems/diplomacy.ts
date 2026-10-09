@@ -808,17 +808,27 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
   }
 }
 
+/** Ends the overlord bond itself (the treaty record, if any, and overlord, vassals, autonomy, satisfaction), with no
+ * cost: the same release for a granted independence and a decree (spec 0.5.0 bug-3). */
+export function endBond(ctx: Ctx, overlord: StateId, v: StateId): void {
+  const O = ctx.s.states[overlord];
+  const V = ctx.s.states[v];
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !((t.type === 'vassalage' || t.type === 'personal_union') && t.members.includes(overlord) && t.members.includes(v)));
+  ctx.treatiesChanged();
+  if (V && V.overlord === overlord) {
+    V.overlord = undefined;
+    V.autonomy = undefined;
+    V.satisfaction = undefined;
+  }
+  if (O) O.vassals = O.vassals.filter((x) => x !== v);
+}
+
 /** The overlord frees a vassal (spec 0.5.0 dip-3): the bond ends, prestige is lost, gratitude is won. */
 function grantIndependence(ctx: Ctx, overlord: StateId, v: StateId): string {
   const O = ctx.s.states[overlord];
   const V = ctx.s.states[v];
   const b = ctx.bal.bonds;
-  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !((t.type === 'vassalage' || t.type === 'personal_union') && t.members.includes(overlord) && t.members.includes(v)));
-  ctx.treatiesChanged();
-  V.overlord = undefined;
-  V.autonomy = undefined;
-  V.satisfaction = undefined;
-  O.vassals = O.vassals.filter((x) => x !== v);
+  endBond(ctx, overlord, v);
   O.prestige = Math.max(0, O.prestige - b.independencePrestige);
   ctx.addRelation(overlord, v, b.independenceRelations);
   ctx.chronicle('treaty', [overlord, v], `${O.name} reconhece a plena independência de ${V.name}.`, {}, 3);

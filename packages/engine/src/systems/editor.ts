@@ -8,7 +8,7 @@ import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces, annexState } from './territory';
 import { dissolveMovement, setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
-import { addTreaty } from './diplomacy';
+import { addTreaty, endBond } from './diplomacy';
 import { concludePeace } from './war';
 import { AREA_PT, addCohesion, cohesionOf } from './congress';
 import { instantiate, deliverEvent } from './events';
@@ -45,6 +45,9 @@ export const EDITOR_OP_PT: Record<string, string> = {
   dissolve_state: 'dissolver Estado',
   treaty_add: 'firmar tratado',
   treaty_remove: 'desfazer tratado',
+  treaty_leave: 'sair de um tratado',
+  independence: 'independência',
+  relations: 'relações',
   numbers: 'ajustar números',
   kill_character: 'morte de personagem',
   character_trait: 'temperamento de personagem',
@@ -170,7 +173,43 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       const t = s.diplomacy.treaties.find((x) => x.id === op.id);
       if (!t) return 'Tratado inexistente';
       s.diplomacy.treaties = s.diplomacy.treaties.filter((x) => x.id !== op.id);
-      diff = t.name ? `desfez-se o tratado ${t.name}` : `desfez-se o tratado de ${TREATY_PT[t.type] ?? t.type}`;
+      ctx.treatiesChanged();
+      // a vassalage or personal union ends the bond itself, not only its record (spec 0.5.0 bug-3)
+      if ((t.type === 'vassalage' || t.type === 'personal_union') && t.members.length === 2) endBond(ctx, t.members[0], t.members[1]);
+      diff = `desfez-se ${treatyWords(ctx, t)}`;
+      break;
+    }
+    case 'treaty_leave': {
+      const t = s.diplomacy.treaties.find((x) => x.id === op.id);
+      if (!t) return 'Tratado inexistente';
+      if (!t.members.includes(op.state)) return `${ctx.stateName(op.state)} não faz parte desse tratado`;
+      const before = treatyWords(ctx, t);
+      if (t.members.length <= 2) {
+        s.diplomacy.treaties = s.diplomacy.treaties.filter((x) => x.id !== op.id);
+        if (t.type === 'vassalage' || t.type === 'personal_union') endBond(ctx, t.members[0], t.members[1]);
+      } else {
+        const members = t.members.filter((m) => m !== op.state);
+        const leader = t.leader === op.state ? members.slice().sort((x, y) => ctx.industryTotal(y) - ctx.industryTotal(x) || (x < y ? -1 : 1))[0] : t.leader;
+        s.diplomacy.treaties = s.diplomacy.treaties.map((x) => (x.id === op.id ? { ...x, members, leader } : x));
+      }
+      ctx.treatiesChanged();
+      diff = `${ctx.stateName(op.state)} deixa ${before}`;
+      break;
+    }
+    case 'independence': {
+      const st = s.states[op.state];
+      if (!st || !live(ctx, op.state)) return 'Estado inexistente';
+      if (!st.overlord) return `${st.name} já é independente`;
+      const o = st.overlord;
+      endBond(ctx, o, op.state);
+      diff = `${st.name} deixa de ser vassalo de ${ctx.stateName(o)}`;
+      break;
+    }
+    case 'relations': {
+      if (!live(ctx, op.a) || !live(ctx, op.b) || op.a === op.b) return 'Relações precisam de dois Estados existentes';
+      if (typeof op.value !== 'number' || !Number.isFinite(op.value)) return 'Valor inválido';
+      ctx.setRelation(op.a, op.b, clamp(Math.round(op.value), -100, 100));
+      diff = `as relações entre ${ctx.stateName(op.a)} e ${ctx.stateName(op.b)} passam a ${clamp(Math.round(op.value), -100, 100)}`;
       break;
     }
     case 'numbers': {
@@ -510,12 +549,48 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     default:
       return 'Operação desconhecida';
   }
+  // the operation checks its own result: what it says it did must be true of the state (spec 0.5.0 bug-3)
+  const wrong = verifyOp(ctx, op);
+  if (wrong) return `Não teve efeito: ${wrong}`;
   integrityCheck(ctx);
   ctx.chronicle('editor.intervention', [ctx.player], diff.charAt(0).toUpperCase() + diff.slice(1) + '.', { op }, 2);
   // with the LLM on, the narrated retcon (director.retcon) is the Director's reaction; offline, the fallback reacts
   // the detail leads with the operation so the fallback can answer the kind of change (spec 0.5.0 evt-13)
   if (s.worldFlags.llm_available === undefined) s.director.pendingTriggers.unshift({ kind: 'editor', turn: ctx.turn, detail: `${op.op}: ${diff}` });
   return null;
+}
+
+/** a treaty in words: its name, or its kind and members (never its id) */
+function treatyWords(ctx: Ctx, t: { type: string; name?: string; members: StateId[] }): string {
+  return t.name ? `o tratado ${t.name}` : `o tratado de ${TREATY_PT[t.type] ?? t.type} (${t.members.map((m) => ctx.stateName(m)).join(', ')})`;
+}
+
+/** spec 0.5.0 bug-3: the post-condition of the operations whose effect the player checks on the map and panels */
+function verifyOp(ctx: Ctx, op: EditorOp): string | null {
+  const s = ctx.s;
+  const bonded = (a: StateId, b: StateId) => s.states[a]?.overlord === b || s.states[b]?.overlord === a;
+  switch (op.op) {
+    case 'treaty_add': {
+      const ok = s.diplomacy.treaties.some((t) => t.type === op.type && op.members.every((m) => t.members.includes(m)));
+      if (!ok) return 'o tratado não consta';
+      if ((op.type === 'vassalage' || op.type === 'personal_union') && !bonded(op.members[0], op.members[1])) return 'o vínculo de suserania não se formou';
+      return null;
+    }
+    case 'treaty_remove':
+      return s.diplomacy.treaties.some((t) => t.id === op.id) ? 'o tratado ainda consta' : null;
+    case 'treaty_leave':
+      return s.diplomacy.treaties.some((t) => t.id === op.id && t.members.includes(op.state)) ? `${ctx.stateName(op.state)} ainda é membro` : null;
+    case 'independence':
+      return s.states[op.state]?.overlord ? `${ctx.stateName(op.state)} ainda tem suserano` : null;
+    case 'relations':
+      return Math.round(ctx.relation(op.a, op.b)) !== clamp(Math.round(op.value), -100, 100) ? 'as relações não mudaram' : null;
+    case 'transfer_province':
+      return s.provinces[op.province]?.owner !== op.to ? 'a província não mudou de dono' : null;
+    case 'government':
+      return s.states[op.state]?.government !== op.government ? 'a forma de governo não mudou' : null;
+    default:
+      return null;
+  }
 }
 
 /** set seats to the given counts, scaled to 100 (largest remainder); `keep` keeps its count when scaling */
