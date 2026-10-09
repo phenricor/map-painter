@@ -37,7 +37,9 @@
   },
   "reforms": {},
   "flags": {
-    "manifest_destiny": true
+    "manifest_destiny": true,
+    "metropole": "GBR",
+    "independence": 1776
   },
   "movements": [],
   "colonies": [],

@@ -37,6 +37,11 @@ export function regimeFamily(g: Government): 'autocracy' | 'constitutional' | 'r
 const FAMILY_PT = { autocracy: 'autocracia', constitutional: 'monarquia constitucional', republic: 'república' };
 
 /** "austríaco" → "austríaca", "francês" → "francesa", for a feminine noun */
+/** the adjective as the head of a name: "Britânico", but "da Companhia" stays lower case (spec 0.6.1 imp-1) */
+function adjCap(adj: string): string {
+  return /^(da|do|de|das|dos) /.test(adj) ? adj : adj.charAt(0).toUpperCase() + adj.slice(1);
+}
+
 function feminine(adj: string): string {
   if (adj.endsWith('ês')) return adj.slice(0, -2) + 'esa';
   if (adj.endsWith('o')) return adj.slice(0, -1) + 'a';
@@ -50,13 +55,40 @@ export function blocById(ctx: Ctx, id: string): Bloc | undefined {
   return blocList(ctx).find((b) => b.id === id);
 }
 
+/** the top of `x`'s chain of overlords (spec 0.6.1 imp-1: a subject's subjects belong to the top empire) */
+export function rootOverlord(ctx: Ctx, x: StateId): StateId {
+  let cur = x;
+  for (let i = 0; i < 8; i++) {
+    const o = ctx.s.states[cur]?.overlord;
+    if (!o || !ctx.exists(o) || o === x) break;
+    cur = o;
+  }
+  return cur;
+}
+
+/** every formal subject under `leader`, its subjects' subjects included */
+function subjectsUnder(ctx: Ctx, leader: StateId): StateId[] {
+  const out: StateId[] = [];
+  const queue = [leader];
+  const seen = new Set(queue);
+  while (queue.length) {
+    const o = queue.shift()!;
+    for (const v of ctx.s.states[o]?.vassals ?? []) {
+      if (seen.has(v) || ctx.s.states[v]?.overlord !== o || !ctx.exists(v)) continue;
+      seen.add(v);
+      out.push(v);
+      queue.push(v);
+    }
+  }
+  return out;
+}
+
 /** the members of a bloc, its leader excluded */
 export function blocMembers(ctx: Ctx, b: Bloc): StateId[] {
   if (b.kind === 'empire') {
     const L = ctx.s.states[b.leader];
     if (!L) return [];
-    const subjects = L.vassals.filter((v) => ctx.s.states[v]?.overlord === b.leader && ctx.exists(v));
-    return [...new Set([...subjects, ...sphereMembers(ctx, b.leader)])].sort();
+    return [...new Set([...subjectsUnder(ctx, b.leader), ...sphereMembers(ctx, b.leader)])].sort();
   }
   if (b.treatyId) {
     const t = ctx.s.diplomacy.treaties.find((x) => x.id === b.treatyId);
@@ -89,7 +121,7 @@ export function blocsOf(ctx: Ctx, x: StateId): Partial<Record<BlocKind, Bloc>> {
   // a subject belongs to its overlord's empire
   if (!out.empire) {
     const X = ctx.s.states[x];
-    const o = X?.overlord ?? X?.sphereOf;
+    const o = X?.overlord ? rootOverlord(ctx, x) : X?.sphereOf;
     if (o) out.empire = blocList(ctx).find((b) => b.kind === 'empire' && b.leader === o);
   }
   return out;
@@ -107,11 +139,11 @@ export function blocName(ctx: Ctx, b: Bloc): string {
   }
   if (b.name) return b.name;
   const L = ctx.s.states[b.leader];
-  const adj = L?.adjective ? L.adjective.charAt(0).toUpperCase() + L.adjective.slice(1) : undefined;
+  const adj = L?.adjective ? adjCap(L.adjective) : undefined;
   if (b.kind === 'empire') {
     const formal = blocMembers(ctx, b).some((m) => rungOf(ctx, m) !== 'sphere');
     if (!adj) return `${formal ? 'Império' : 'Esfera'} de ${ctx.stateName(b.leader)}`;
-    return formal ? `Império ${adj}` : `Esfera ${feminine(adj.toLowerCase())}`;
+    return formal ? `Império ${adj}` : `Esfera ${/^(da|do|de|das|dos) /.test(adj) ? adj : feminine(adj.toLowerCase())}`;
   }
   return `Pacto de ${ctx.stateName(b.leader)}`;
 }
@@ -120,7 +152,7 @@ export function blocName(ctx: Ctx, b: Bloc): string {
 export function nameSuggestions(ctx: Ctx, leader: StateId, kind: BlocKind, identity?: PactIdentity): string[] {
   const L = ctx.s.states[leader];
   const capital = L ? ctx.provinceName(L.capital) : '';
-  const adj = L?.adjective ? L.adjective.charAt(0).toUpperCase() + L.adjective.slice(1) : ctx.stateName(leader);
+  const adj = L?.adjective ? adjCap(L.adjective) : ctx.stateName(leader);
   const used = new Set(blocList(ctx).map((b) => blocName(ctx, b)));
   let list: string[];
   if (kind === 'empire') list = [`Império ${adj}`, `Comunidade ${adj}`, `Domínios de ${ctx.stateName(leader)}`];
@@ -144,7 +176,8 @@ export function syncBlocs(ctx: Ctx): void {
   const overlords = new Set<StateId>();
   for (const id of ctx.liveStates()) {
     const X = ctx.s.states[id];
-    if (X.overlord && ctx.exists(X.overlord)) overlords.add(X.overlord);
+    // only the top of a chain leads an empire (spec 0.6.1 imp-1)
+    if (X.overlord && ctx.exists(X.overlord)) overlords.add(rootOverlord(ctx, id));
     if (X.sphereOf && ctx.exists(X.sphereOf)) overlords.add(X.sphereOf);
   }
   for (const o of [...overlords].sort()) keep.push(has((b) => b.kind === 'empire' && b.leader === o) ?? { id: `emp:${o}`, kind: 'empire', leader: o, founded: { ...ctx.date } });

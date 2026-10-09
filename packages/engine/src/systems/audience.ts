@@ -48,7 +48,7 @@ export function interlocutors(ctx: Ctx, target: StateId): CharacterId[] {
 }
 
 /** Audience agendas, in menu order. */
-export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'request_autonomy', 'integrate', 'open_agenda'];
+export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'request_autonomy', 'integrate', 'offer_subjection', 'open_agenda'];
 
 /** Pure: which agendas make sense with `target` now, and why the others do not. Independence and autonomy only for a
  * vassal; with an enemy at war, only peace (spec 0.5.0 dip-13). */

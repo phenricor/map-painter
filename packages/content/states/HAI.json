@@ -34,7 +34,10 @@
     "admin": 0.4
   },
   "reforms": {},
-  "flags": {},
+  "flags": {
+    "metropole": "FRA",
+    "independence": 1804
+  },
   "movements": [],
   "colonies": [],
   "debtMonths": 24,

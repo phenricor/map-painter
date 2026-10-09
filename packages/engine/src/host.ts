@@ -12,7 +12,7 @@ import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
 import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-diplo';
-import { blocScreen, inviteDetail, releaseOffer, warCalls } from './views-blocs';
+import { blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
 import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
@@ -284,6 +284,13 @@ export class GameHost {
   }
   blocInvite(blocId: string) {
     return inviteDetail(this.state, blocId);
+  }
+  // spec 0.6.1: entering the empire, and the ways in
+  subjectionOffer(target: StateId, rung: string, tribute: number) {
+    return subjectionOffer(this.state, target, rung, tribute);
+  }
+  empireWays() {
+    return empireWays(this.state);
   }
   treatiesWith(target: StateId) {
     return treatiesWith(this.state, target);

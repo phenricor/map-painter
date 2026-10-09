@@ -36,7 +36,10 @@
     "admin": 0.6
   },
   "reforms": {},
-  "flags": {},
+  "flags": {
+    "metropole": "POR",
+    "independence": 1822
+  },
   "movements": [],
   "colonies": [],
   "debtMonths": 0,

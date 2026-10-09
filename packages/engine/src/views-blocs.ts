@@ -6,6 +6,8 @@ import { Ctx } from './ctx';
 import { ownPowerScore, powerScore, prestigeRanking } from './systems/rank';
 import { autonomyOf } from './systems/spheres';
 import { allyCandidates } from './systems/war';
+import { SUBJECTION_RUNGS, acceptance, subjectionRung, subjectionTribute } from './systems/diplomacy';
+import { positionLabel } from './systems/audience';
 import {
   IDENTITY_PT,
   KIND_PT,
@@ -131,7 +133,7 @@ function ladder(ctx: Ctx, leader: StateId) {
       label: RUNG_PT[r],
       rights: [...RIGHTS[r], ...(r === 'sphere' ? [] : [`tributo ${tribute}%`])],
       weight: Math.round(rungWeight(ctx, r) * 100),
-      subjects: who.map((m) => ({ id: m, name: ctx.stateName(m), satisfaction: r === 'sphere' ? undefined : Math.round(ctx.s.states[m].satisfaction ?? 60), tribute: ctx.s.states[m].tribute !== undefined ? Math.round(ctx.s.states[m].tribute! * 100) : undefined })),
+      subjects: who.map((m) => ({ id: m, name: ctx.stateName(m), via: ctx.s.states[m].overlord && ctx.s.states[m].overlord !== leader ? ctx.stateName(ctx.s.states[m].overlord!) : undefined, satisfaction: r === 'sphere' ? undefined : Math.round(ctx.s.states[m].satisfaction ?? 60), tribute: ctx.s.states[m].tribute !== undefined ? Math.round(ctx.s.states[m].tribute! * 100) : undefined })),
     };
   }).filter((x) => x.rung !== 'company' || x.subjects.length);
 }
@@ -226,7 +228,7 @@ export function blocScreen(s: GameState) {
     slots: { empire: slot('empire'), pact: slot('pact'), league: slot('league') },
     alliances,
     all: allBlocs(ctx),
-    empire: leadsEmpire || peoples.length || P.tier === 'great_power' ? { name: mine.empire && leadsEmpire ? blocName(ctx, mine.empire) : `Império de ${ctx.stateName(me)}`, id: leadsEmpire ? mine.empire!.id : undefined, ladder: ladder(ctx, me), sphereOk: P.tier === 'great_power' } : null,
+    empire: leadsEmpire || !P.overlord || P.autonomy === 'dominion' ? { name: mine.empire && leadsEmpire ? blocName(ctx, mine.empire) : `Império de ${ctx.stateName(me)}`, id: leadsEmpire ? mine.empire!.id : undefined, ladder: ladder(ctx, me), sphereOk: P.tier === 'great_power' } : null,
     peoples,
     grantRungs: GRANT_RUNGS.filter((r) => r !== 'sphere' || P.tier === 'great_power').map((r) => ({ id: r, label: RUNG_PT[r], usual: Math.round(tributeLimit(ctx, r).usual * 100), limit: Math.round(tributeLimit(ctx, r).limit * 100) })),
     pact: pact ? pactCard(ctx, pact) : null,
@@ -288,4 +290,70 @@ export function inviteDetail(s: GameState, blocId: string) {
   if (!b) return null;
   const fx = pactEffects(ctx, b);
   return { name: blocName(ctx, b), leader: b.leader, members: blocMembers(ctx, b), identity: b.identity ? IDENTITY_PT[b.identity] : undefined, gains: fx.gains, losses: fx.losses, blocked: joinBlocked(ctx, b, s.meta.playerState) };
+}
+
+// ------------------------------------------------------------------ spec 0.6.1: entering the empire, and the ways in
+const SUBJECTION_PT: Record<string, (v: number, ctx: Ctx, me: StateId, target: StateId) => string> = {
+  relacoes: (v) => `relações (${v >= 0 ? '+' : ''}${Math.round(v * 2)})`,
+  interesse: () => 'interesses em comum',
+  vizinho_perigoso: () => 'vizinho perigoso',
+  sua_forca: (_v, ctx, me, t) => `sua força: ${Math.round((powerScore(ctx, me) / Math.max(1, powerScore(ctx, t))) * 10) / 10}× a deles`,
+  crise_financeira: () => 'tesouro em crise',
+  mesma_cultura: () => 'mesma cultura',
+  mesma_religiao: () => 'mesma religião',
+  orgulho: () => 'orgulho (tamanho e prestígio)',
+  degrau: () => 'o degrau pedido',
+  tributo: (v) => (v >= 0 ? 'tributo abaixo do usual' : 'tributo acima do usual'),
+  independencia: (_v, ctx, _me, t) => `independência de vocês há ${ctx.date.year - Number(ctx.s.states[t].flags.independence)} anos`,
+  potencias: () => 'grandes potências que se incomodariam',
+  favores: () => 'favores devidos',
+  tracos: () => 'temperamento do governante',
+  audiencia: () => 'audiências',
+};
+
+/** "Propor entrada no império" (imp-2): where the answer stands today, why, and what it brings and costs */
+export function subjectionOffer(s: GameState, target: StateId, rung: string, tribute: number) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const T = s.states[target];
+  if (!T || !ctx.exists(target) || target === me) return null;
+  const params = { rung, tribute };
+  const acc = acceptance(ctx, me, target, 'offer_subjection', params);
+  const r = subjectionRung(params);
+  const t = subjectionTribute(ctx, params);
+  const reasons = Object.entries(acc.parts)
+    .filter(([k, v]) => Math.round(v) !== 0 && SUBJECTION_PT[k])
+    .map(([k, v]) => ({ text: SUBJECTION_PT[k](v, ctx, me, target), value: Math.round(v), good: v > 0 }))
+    .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+  const income = Math.max(0, T.income);
+  return {
+    name: T.name,
+    blocked: acc.impossible ? (acc.reason ?? 'Inegociável.') : null,
+    S: acc.S,
+    T: acc.T,
+    position: positionLabel(acc.S, acc.T),
+    reasons,
+    rungs: SUBJECTION_RUNGS.map((x) => ({ id: x, label: RUNG_PT[x], usual: Math.round((ctx.bal.spheres.tributeByAutonomy[x] ?? 0.1) * 100) })),
+    gains: [`${T.name} entra no seu império como ${RUNG_PT[r]}`, `tributo de ${Math.round(t * 100)}% da renda deles (≈ +${Math.round(income * t * 10) / 10}/mês)`, `${Math.round(rungWeight(ctx, r) * 100)}% da força deles conta no seu poder`],
+    losses: [`você defende ${T.name} nas guerras dele`, ...(r === 'dominion' ? ['um domínio pode recusar o chamado às suas guerras'] : [])],
+  };
+}
+
+/** imp-3: the ways to bring someone into the empire, each with whether it is open to the player */
+export function empireWays(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const P = s.states[me];
+  if (!P) return [];
+  const gp = P.tier === 'great_power';
+  const monarchy = /monarchy/.test(P.government);
+  const ownPolicy = !P.overlord || P.autonomy === 'dominion';
+  const subject = ownPolicy ? null : 'sem política externa própria';
+  return [
+    { id: 'offer', icon: 'vassalage', title: 'Propor entrada no império', how: 'Diplomacia › Estados › o Estado: escolha o degrau e o tributo e veja a chance.', blocked: subject },
+    { id: 'dominion', icon: 'nation', title: 'Domínio negociado', how: 'Um povo com Estado possível no seu território ganha Estado próprio dentro do império (lista abaixo).', blocked: null },
+    { id: 'war', icon: 'war', title: 'Pela guerra', how: 'Nos termos de paz, "Vassalizar".', blocked: subject },
+    { id: 'union', icon: 'personal_union', title: 'União pessoal', how: 'Diplomacia › o Estado › Integrar › união pessoal: a mesma coroa; entra como domínio.', blocked: subject ?? (monarchy ? null : 'só entre monarquias') },
+    { id: 'sphere', icon: 'sphere', title: 'Esfera de influência', how: 'Missões diplomáticas para ganhar influência, depois "Esfera de influência".', blocked: subject ?? (gp ? null : 'só grande potência') },
+  ];
 }

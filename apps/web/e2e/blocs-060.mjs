@@ -50,6 +50,11 @@ await page.waitForSelector('.bk-ladder', { timeout: 10000 });
 const ladder = await text(page, '.bk-ladder');
 expect('ladder with rungs and rights', /domínio/.test(ladder) && /tributo \d+%/.test(ladder), ladder.slice(0, 200));
 expect('the Philippines among the peoples', /Filipinas · 19 províncias/.test(await text(page, '.blocs')));
+// spec 0.6.1 imp-3: the ways in, the sphere struck out for Spain
+const ways = await text(page, '.bk-ways');
+expect('ways in: offer, dominion, war, union; sphere struck', /Propor entrada no império/.test(ways) && /só grande potência/.test(ways), ways.slice(0, 300));
+await page.$eval('.bk-ways', (e) => e.scrollIntoView({ block: 'center' }));
+await page.screenshot({ path: `${out}/blocos-caminhos.png` });
 await page.click('.bk-form:has-text("Filipinas") button:has-text("Negociar")');
 await page.waitForSelector('.bk-audience .vk-gauge', { timeout: 10000 });
 const aud = await text(page, '.bk-audience');
@@ -81,6 +86,18 @@ const pacts = (await page.$$eval('.bk-row', (xs) => xs.map((x) => x.textContent)
 expect('all blocs filtered to pacts', /Liga Constitucional/.test(pacts) && /Confederação/.test(pacts) && !/Zollverein/.test(pacts), pacts.slice(0, 300));
 await page.screenshot({ path: `${out}/blocos-todos.png` });
 await overflow(page, 'todos');
+
+// ---- spec 0.6.1 imp-2: Spain proposes to New Granada to enter its empire
+await page.click('.bk-crumb button').catch(() => {});
+await page.click('.diplo-view button:has-text("Estados")');
+await page.click('.diplo-filter button:has-text("Todos")');
+await page.click('.diplo-list .diplo-row:has-text("Nova Granada")');
+await page.waitForSelector('.bk-subjection', { timeout: 10000 });
+const sub = await text(page, '.bk-subjection');
+expect('offer: rungs, tribute, reasons with the independence', /Propor entrada no império/.test(sub) && /domínio/.test(sub) && /tributo \d+%/.test(sub) && /independência de vocês há \d+ anos/.test(sub) && !!(await page.$('.bk-subjection button.primary')), sub.slice(0, 300));
+await page.$eval('.bk-subjection', (e) => e.scrollIntoView({ block: 'center' }));
+await page.screenshot({ path: `${out}/blocos-propor-imperio.png` });
+await overflow(page, 'propor império');
 
 // ---- the United Kingdom: who comes to its war
 const gb = await start('GBR');

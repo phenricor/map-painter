@@ -1059,3 +1059,16 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - o filtro de "Todos os blocos" é uma fileira de chips no título da seção.
 - **Fora desta versão:** os "princípios do pacto" escolhidos na fundação. Por ora, só a identidade.
 
+## 2026-10-09 — O império por dentro e por fora (spec 0.6.1)
+
+- **Só lidera um império quem não tem suserano.** `syncBlocs` cria o registro só para o topo da cadeia (`rootOverlord`). Os membros do império incluem os súditos dos súditos, e a escada mostra "via <suserano direto>". O poder não muda: `vassalPower` continua contando só os súditos diretos. Um registro antigo de império da Companhia some na sincronização seguinte.
+- **Nomes:** um adjetivo que começa com "da/do/de/das/dos" não ganha maiúscula ("Império da Companhia").
+- **Nova ação `offer_subjection {rung, tribute}`:** o caminho pacífico para um soberano entrar no império sem deixar de existir. Antes só havia a esfera (grande potência), a união pessoal (monarquias) e a guerra.
+  - **Limiar e partes:** limiar 35. As partes ficam em `balance.subjection` [AJUSTÁVEL].
+  - **Bloqueios:** grande potência; já súdito; não soberano; quem propõe sem política externa própria; alvo na esfera de outra potência.
+  - **Recusa:** espera de 12 meses (`DIPLO_COOLDOWN`).
+  - **Aceite:** tratado de vassalagem, com o degrau, satisfação 65 e o tributo combinado.
+- **Memória da independência:** as ex-colônias das Américas ganharam nos dados do início `flags.metropole` e `flags.independence` (ano). Os países hispano-americanos ficam ligados à Espanha, o Brasil a Portugal, os EUA ao Reino Unido, o Haiti à França e o Texas ao México. Todo súdito libertado durante o jogo grava os mesmos flags (`markIndependence`). O peso contra é `50 − anos × 0,4`, nunca abaixo de 10.
+- **Pauta aberta:** `offer_subjection` entrou no vocabulário (`PACKAGE_ACTIONS`, `AGENDA_ACTIONS`, prompt `audience.frame/v2`). A anexação por plebiscito fica para quem quer deixar de existir dentro do mesmo país.
+- **A página do Império** abre para qualquer soberano (antes, só para quem tinha súditos ou povos) e mostra "Como trazer alguém".
+

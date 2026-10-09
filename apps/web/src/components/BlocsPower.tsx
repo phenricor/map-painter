@@ -184,6 +184,7 @@ export function Ladder({ sc }: { sc: ScreenV }) {
                 r.subjects.map((x) => (
                   <span key={x.id} className="bk-subj">
                     <StateFlag id={x.id} size={14} /> {x.name}
+                    {x.via && <span className="sat">via {x.via}</span>}
                     {x.satisfaction !== undefined && <span className="sat">satisfação {x.satisfaction}</span>}
                   </span>
                 ))
@@ -195,7 +196,6 @@ export function Ladder({ sc }: { sc: ScreenV }) {
         ))}
       </div>
       {e.id && <RenameBloc id={e.id} name={e.name} />}
-      {!e.sphereOk && <p className="small quiet">Só uma grande potência mantém uma esfera.</p>}
     </>
   );
 }
@@ -500,5 +500,89 @@ export function WarCalls({ target }: { target: string }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ spec 0.6.1: entering the empire, and the ways in
+/** Diplomacia › o Estado: "Propor entrada no império" — degrau, tributo, a posição de hoje com os motivos */
+export function SubjectionOffer({ target }: { target: string }) {
+  const g = useGame();
+  const [rung, setRung] = useState('dominion');
+  const [tribute, setTribute] = useState<number | null>(null);
+  const base = useView((e) => e.subjectionOffer(target, rung, tribute === null ? NaN : tribute / 100), [target, rung, tribute]);
+  if (!base) return null;
+  const usual = base.rungs.find((r) => r.id === rung)?.usual ?? 10;
+  const shown = tribute ?? usual;
+  return (
+    <div className="bk-subjection vk-box">
+      <b>
+        <Icon name="vassalage" /> Propor entrada no império
+      </b>
+      {base.blocked ? (
+        <span className="small quiet">{base.blocked}</span>
+      ) : (
+        <>
+          <span className="small quiet">{base.name} entra no seu império sem deixar de existir.</span>
+          <div className="bk-seg" role="radiogroup" aria-label="Degrau">
+            {base.rungs.map((r) => (
+              <button key={r.id} role="radio" aria-checked={rung === r.id} className={rung === r.id ? 'on' : ''} onClick={() => (setRung(r.id), setTribute(null))}>
+                {r.label}
+              </button>
+            ))}
+          </div>
+          <label className="row gap small">
+            <input type="range" min={0} max={50} value={shown} onChange={(e) => setTribute(Number(e.target.value))} aria-label="Tributo" />
+            <span className="num">tributo {shown}%</span>
+            <span className="quiet">usual {usual}%</span>
+          </label>
+          <Gauge value={Math.max(0, Math.min(100, Math.round((base.S / Math.max(1, base.T)) * 50)))} label={`hoje: ${base.position}`} shown={`${base.S} / ${base.T}`} tone={base.S >= base.T ? 'good' : base.S >= base.T * 0.7 ? 'warn' : 'bad'} marks={[{ at: 50, label: 'aceitam', tone: 'ink' }]} />
+          <Chips>
+            {base.reasons.map((x) => (
+              <Chip key={x.text} tone={x.good ? 'good' : 'bad'}>
+                {x.text} {x.value > 0 ? '+' : ''}
+                {x.value}
+              </Chip>
+            ))}
+          </Chips>
+          <span className="gl-pair small">
+            <span className="gl-line">
+              <span className="g">ganha</span>
+              <span>{base.gains.join(' · ')}</span>
+            </span>
+            <span className="gl-line">
+              <span className="l">perde</span>
+              <span>{base.losses.join(' · ')}</span>
+            </span>
+          </span>
+          <button className="btn small primary" onClick={() => void g.act({ type: 'diplo', action: 'offer_subjection', target, params: { rung, tribute: shown / 100 } })}>
+            Propor a {base.name}
+          </button>
+          <span className="small quiet">Se recusarem, nova proposta só em 12 meses.</span>
+        </>
+      )}
+    </div>
+  );
+}
+
+/** Página do Império: os caminhos para trazer alguém, com o que vale para você */
+export function EmpireWays() {
+  const ways = useView((e) => e.empireWays(), []);
+  if (!ways?.length) return null;
+  return (
+    <>
+      <Sec icon="handshake">Como trazer alguém</Sec>
+      <ul className="bk-ways">
+        {ways.map((w) => (
+          <li key={w.id} className={w.blocked ? 'off' : ''}>
+            <Icon name={w.icon} />
+            <span>
+              <b>{w.title}</b>
+              {w.blocked && <span className="neg small"> · {w.blocked}</span>}
+              <span className="small quiet"> {w.how}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

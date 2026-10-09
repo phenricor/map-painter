@@ -35,7 +35,9 @@
   },
   "reforms": {},
   "flags": {
-    "isolated": 0
+    "isolated": 0,
+    "metropole": "ESP",
+    "independence": 1811
   },
   "movements": [],
   "colonies": [],

@@ -991,6 +991,8 @@ export type DiploActionKind =
   | 'request_autonomy'
   /** a protest to the power that funds a movement inside us: stop it (dip-12) */
   | 'protest'
+  /** spec 0.6.1 imp-2: propose that a sovereign enter the proposer's empire; params.rung, params.tribute */
+  | 'offer_subjection'
   /** the protected state leaves the sphere; the protector releases it (dip-2) */
   | 'leave_sphere'
   | 'release_sphere'

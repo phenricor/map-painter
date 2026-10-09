@@ -36,7 +36,10 @@
     "admin": 0.7
   },
   "reforms": {},
-  "flags": {},
+  "flags": {
+    "metropole": "MEX",
+    "independence": 1836
+  },
   "movements": [],
   "colonies": [],
   "debtMonths": 24,

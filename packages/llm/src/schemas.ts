@@ -147,13 +147,15 @@ export const CounterproposalSchema = z.discriminatedUnion('kind', [
 ]);
 
 /** Open audience agenda: the player's words framed as up to three ordinary asks (the engine judges them). */
-export const AGENDA_ACTIONS = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate'] as const;
+export const AGENDA_ACTIONS = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate', 'offer_subjection'] as const;
 export const AgendaAskSchema = z.strictObject({
   action: z.enum(AGENDA_ACTIONS),
   province: z.string().optional(),
   price: z.number().min(0).optional(),
   level: z.enum(['confederation', 'personal_union', 'annex']).optional(),
   terms: z.enum(['title', 'plebiscite']).optional(),
+  rung: z.enum(['dominion', 'protected', 'protectorate', 'vassal']).optional(),
+  tribute: z.number().min(0).max(0.5).optional(),
 });
 export type AgendaAsk = z.infer<typeof AgendaAskSchema>;
 export const AudienceReplySchema = z.strictObject({

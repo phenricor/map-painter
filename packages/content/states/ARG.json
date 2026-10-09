@@ -34,7 +34,10 @@
     "admin": 0.5
   },
   "reforms": {},
-  "flags": {},
+  "flags": {
+    "metropole": "ESP",
+    "independence": 1816
+  },
   "movements": [],
   "colonies": [],
   "debtMonths": 0,

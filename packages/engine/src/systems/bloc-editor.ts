@@ -6,7 +6,7 @@ import { powerScore } from './rank';
 import { addTreaty, endBond } from './diplomacy';
 import { enterSphere, leaveSphere } from './spheres';
 import { GRANT_RUNGS, grantDominion, tributeLimit } from './dominion';
-import { IDENTITY_PT, KIND_PT, RUNG_PT, RUNGS, STANCE_PT, blocList, blocMembers, blocName, blocsOf, findBloc, leaveBloc, dissolveBloc, nameSuggestions, pactOf, regimeFamily, rungOf, syncBlocs, validateAgenda, type Rung } from './blocs';
+import { IDENTITY_PT, KIND_PT, RUNG_PT, RUNGS, STANCE_PT, blocList, blocMembers, blocName, blocsOf, findBloc, leaveBloc, dissolveBloc, nameSuggestions, pactOf, regimeFamily, rootOverlord, rungOf, syncBlocs, validateAgenda, type Rung } from './blocs';
 
 export type BlocEditorOp = Extract<EditorOp, { op: `bloc_${string}` } | { op: 'release_dominion' }>;
 type Result = { err: string } | { diff: string; check: () => string | null };
@@ -98,7 +98,8 @@ function placeInEmpire(ctx: Ctx, leader: StateId, x: StateId, rung: Rung): void 
 
 function removeFromEmpire(ctx: Ctx, leader: StateId, x: StateId): void {
   const X = ctx.s.states[x];
-  if (X.overlord === leader) endBond(ctx, leader, x);
+  // a subject's subject leaves through its own overlord (spec 0.6.1 imp-1)
+  if (X.overlord && rootOverlord(ctx, x) === leader) endBond(ctx, X.overlord, x);
   if (X.sphereOf === leader) leaveSphere(ctx, x, 'switch');
 }
 

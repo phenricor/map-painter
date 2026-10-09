@@ -10,7 +10,7 @@ import { Icon } from './icons';
 import { StateFlag } from './Flag';
 import { STBar } from './ui';
 import { Chip, Chips, FlagStack, Gauge, Sec } from './visual';
-import { AllBlocs, FoundPact, Ladder, PactCard, Peoples, Slots } from './BlocsPower';
+import { AllBlocs, EmpireWays, FoundPact, Ladder, PactCard, Peoples, Slots } from './BlocsPower';
 
 type BlocsV = NonNullable<ReturnType<typeof E.blocsView>>;
 
@@ -153,6 +153,7 @@ export function Blocs() {
           <>
             {sc.empire && <Ladder sc={sc} />}
             <EmpireSubjects v={v} />
+            <EmpireWays />
             <Peoples sc={sc} />
           </>
         ) : sc.pact ? (

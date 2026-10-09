@@ -1,4 +1,4 @@
-import { WarCalls } from './BlocsPower';
+import { SubjectionOffer, WarCalls } from './BlocsPower';
 import { Fragment, useEffect, useRef, useState } from 'react';
 import { StateSearch } from './StateSearch';
 import { AudiencesLink } from './Audiences';
@@ -1081,6 +1081,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
         ))}
       </ul>
       <Cessions target={target} />
+      <SubjectionOffer target={target} />
       <div className="declare-war">
         <h4>
           <Icon name="war" /> Exigir ou declarar guerra

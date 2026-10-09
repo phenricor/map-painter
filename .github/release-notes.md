@@ -14,6 +14,16 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.6.1
+Spec em `docs/specs/0.6.1-imperio.md`.
+- **Propor entrada no império.** Em Diplomacia › o Estado, e na audiência ("Entrar no seu império"), você propõe a um país soberano entrar no seu império sem deixar de existir. Você escolhe o degrau (domínio, principado protegido, protetorado ou vassalo) e o tributo, e vê como está a resposta hoje com os motivos:
+  - **a favor:** um vizinho perigoso, a sua força, relações, um tesouro em crise, cultura e religião em comum;
+  - **contra:** o orgulho dele, um degrau pesado, tributo acima do usual, grandes potências que se incomodariam e a independência de vocês. As ex-colônias das Américas lembram de quem se tornaram independentes e há quantos anos.
+
+  Recusada, nova proposta só em 12 meses. Na pauta aberta, "fazer parte do meu império" vira essa proposta, e não mais a anexação por plebiscito, que fica para a unificação nacional.
+- **Como trazer alguém.** A página do Império lista os caminhos: propor entrada, domínio negociado, guerra, união pessoal e esfera. Os que não valem para você aparecem riscados, com o motivo. A página agora abre para qualquer país soberano.
+- **Correção:** o súdito de um súdito pertence ao império do topo. A Companhia das Índias não tem mais um "Império Da Companhia" próprio: o vassalo dela aparece no Império Britânico, com "via Companhia das Índias". Nos nomes, "da Companhia" fica em minúscula.
+
 ## Novidades da 0.6.0
 Blocos de poder, com spec e critérios de aceite em `docs/specs/0.6.0-blocos-de-poder.md`.
 - **Três tipos de bloco, um de cada.** Cada país pode estar em um **império**, um **pacto** e uma **liga comercial**. As alianças continuam à parte. "Império" é só o nome do tipo: os EUA também podem ter o seu. As esferas de influência viraram o degrau mais leve do império, e as uniões aduaneiras viraram as ligas comerciais.

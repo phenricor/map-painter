@@ -90,6 +90,15 @@ const KEY_PT: Record<string, string> = {
   financas: 'Aperto financeiro',
   vendedor_em_guerra: 'Vendedor em guerra',
   exposta: 'Exposta a um rival',
+  vizinho_perigoso: 'Vizinho perigoso',
+  sua_forca: 'A sua força',
+  crise_financeira: 'Tesouro em crise',
+  mesma_cultura: 'Mesma cultura',
+  mesma_religiao: 'Mesma religião',
+  orgulho: 'Orgulho',
+  degrau: 'Degrau pedido',
+  tributo: 'Tributo',
+  independencia: 'Independência de vocês',
 };
 export function keyPt(k: string): string {
   if (KEY_PT[k]) return KEY_PT[k];

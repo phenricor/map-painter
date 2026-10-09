@@ -23,6 +23,7 @@ const TOPIC_PT: Record<string, string> = {
   buy_province: 'Comprar uma província',
   request_independence: 'Negociar a sua independência',
   integrate: 'Integração (confederação, união, anexação)',
+  offer_subjection: 'Entrar no seu império',
   open_agenda: 'Outro assunto (pauta aberta)',
 };
 
@@ -181,6 +182,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [fr, setFr] = useConvField<{ fr: FeatureRequestV; asked: string } | null>(cv, 'fr', null);
   const [level, setLevel] = useConvField<'confederation' | 'personal_union' | 'annex'>(cv, 'level', preset?.level ?? 'confederation');
   const [terms, setTerms] = useConvField<'plebiscite' | 'title'>(cv, 'terms', preset?.terms ?? 'plebiscite');
+  const [rung, setRung] = useConvField<'dominion' | 'protected' | 'protectorate' | 'vassal'>(cv, 'rung', 'dominion');
+  const [tribute, setTribute] = useConvField(cv, 'tribute', 5);
   // a screen that opens the audience on an agenda wins over what the month's conversation had left open
   useEffect(() => {
     // (once, on opening)
@@ -211,7 +214,9 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         ? { price }
         : topic === 'integrate'
           ? { level, terms }
-          : topic === 'open_agenda'
+          : topic === 'offer_subjection'
+            ? { rung, tribute: tribute / 100 }
+            : topic === 'open_agenda'
             ? (agendaParams ?? agenda?.params ?? {})
             : {};
   const concessions = chosen.map((i) => asks[i]).filter(Boolean);
@@ -555,6 +560,23 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
                     <Icon name="war" /> <b>Reação provável:</b> {integration.concerns.map((c) => `${c.name} (${c.why})`).join('; ')}.
                   </p>
                 )}
+              </>
+            )}
+            {topic === 'offer_subjection' && (
+              <>
+                <label className="field">
+                  <span>Degrau</span>
+                  <select value={rung} onChange={(e) => setRung(e.target.value as typeof rung)} disabled={sending}>
+                    <option value="dominion">Domínio (governo e política externa próprios)</option>
+                    <option value="protected">Principado protegido</option>
+                    <option value="protectorate">Protetorado</option>
+                    <option value="vassal">Vassalo (sem política própria)</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span>Tributo: {tribute}% da renda deles</span>
+                  <input type="range" min={0} max={50} value={tribute} onChange={(e) => setTribute(Number(e.target.value))} disabled={sending} aria-label="Tributo" />
+                </label>
               </>
             )}
             {topic === 'open_agenda' && !agenda && <p className="small quiet">Diga com suas palavras o que quer propor. O secretário transforma isso numa pauta formal, que você confere antes da conversa.</p>}

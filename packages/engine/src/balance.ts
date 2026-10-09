@@ -586,6 +586,36 @@ export const DEFAULT_BALANCE = {
     mediationWait: 6,
   },
   /** spec 0.6.0: power blocs [AJUSTÁVEL] */
+  /** spec 0.6.1 imp-2: a sovereign's answer to "enter my empire" — the parts of S (threshold 35) */
+  subjection: {
+    /** each neighbour more than twice as strong and hostile, up to dangerMax */
+    dangerousNeighbour: 10,
+    dangerMax: 25,
+    /** (your power / theirs − strengthPar) × strengthStep, within ±strengthMax */
+    strengthPar: 3,
+    strengthStep: 3,
+    strengthMax: 20,
+    /** debt above this many months of income, or an empty treasury */
+    debtMonths: 24,
+    crisis: 15,
+    sameCulture: 10,
+    sameReligion: 5,
+    /** a secondary power's pride, plus prestige / 5 up to prestigeMax */
+    secondaryPride: 25,
+    prestigeMax: 15,
+    /** the cost of each rung */
+    rungCost: { dominion: 0, protected: 10, protectorate: 15, vassal: 30 } as Record<string, number>,
+    /** tribute away from the usual of the rung: per point above, per point below */
+    tributeAbove: 200,
+    tributeBelow: 100,
+    /** independence from the proposer: memory − years × memoryFade, never below memoryFloor */
+    memory: 50,
+    memoryFade: 0.4,
+    memoryFloor: 10,
+    /** each great power that contains the proposer and watches the target */
+    minder: 10,
+    mindersMax: 20,
+  },
   blocs: {
     /** share of a subject's own power counted for its overlord, by rung (blk-3); calibrated so the United Kingdom still
      *  leads China in 1840 with the princely states as protected (0.5 would put China first) */
