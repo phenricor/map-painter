@@ -14,6 +14,18 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.4.1
+Todas as telas no formato da política interna: ícones, o que pede você primeiro, e ganho e perda antes de cada clique.
+- **Militar.** Você contra inimigos, rivais da ambição e vizinhos, em terra e no mar, na mesma escala. Os passos militares da ambição aparecem em barras. Mobilizar mostra tropas, força e soldo antes do clique.
+- **Ascensão.** Um anel até o próximo nível, a escada das potências com as distâncias reais, e os caminhos sem guerra como cartões que abrem onde agir.
+- **Personagens.** A corte em organograma, medalhões com o selo do cargo, competência em pontos e traços com o efeito real nas regras.
+- **Pesquisa.** O que cada ramo pesquisa e a próxima recomendada, com o motivo, o que destrava e o que adia.
+- **Movimentos.** Quem alimenta cada movimento e as duas saídas: resolver na raiz (a lei) ou reprimir, com a chance e o custo. Sem movimentos, a tela mostra quem está perto de formar um.
+- **Ambição** em trilho numerado, com as metas em barras e os antagonistas com bandeira.
+- **Barra do celular.** Cada número abre a sua aba, com seta de tendência. Os alertas trazem o que pede atenção, com gravidade e o que fazer.
+- **Conselheiro.** Perguntas prontas que mudam com o momento (déficit, estabilidade, guerra, marco atual) e sugestões em cartões de decisão.
+- **Tela inicial no celular.** Regiões em fichas, Estados em cartões com bandeira, porte, dificuldade e ambições. Cada ambição traz uma etiqueta de estilo ("sem guerra", "guerra provável").
+
 ## Novidades da 0.4.0
 - **Bandeiras reais.** Os Estados mostram a bandeira de 1840 (o Império do Brasil com a coroa, os EUA com 26 estrelas, a Sardenha com a cruz de Saboia), que muda com o regime (o Brasil república ganha "Ordem e Progresso"). Quem não tem bandeira histórica, ou é criado na partida, ganha uma bandeira composta. Créditos em `packages/content/flags/CREDITS.md`; o acervo ainda está sendo completado.
 - **Nomes que seguem o regime.** Nome curto no mapa e nas listas ("Brasil"); o nome oficial muda com o regime (Império do Brasil → Estados Unidos do Brasil).
