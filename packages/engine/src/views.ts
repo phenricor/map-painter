@@ -1,5 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionOf, lobbyPrice, recentAcquisitions } from './systems/congress';
+import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionOf, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
@@ -839,7 +839,7 @@ export function concertView(s: GameState) {
       title: `As conquistas de ${ctx.stateName(id)}`,
       detail: `${acq.length} província(s) tomada(s) de ${from.join(', ')}: ${acq.slice(0, 4).map((a) => ctx.provinceName(a.pid)).join(', ')}${acq.length > 4 ? '…' : ''}.`,
       subject: id,
-      blocked: openOn((c) => c.subject === id) ? 'Já há um congresso sobre isso.' : blockedIn(area),
+      blocked: openOn((c) => c.subject === id) ? 'Já há um congresso sobre isso.' : revisionWait(ctx, id) > 0 ? `Um congresso fracassou sobre isso; nova revisão em ${revisionWait(ctx, id)} mês(es).` : blockedIn(area),
       involvesMe: id === me || acq.some((a) => a.from === me),
     });
   }

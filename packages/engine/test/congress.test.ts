@@ -135,4 +135,37 @@ describe('the concert keeps the peace', () => {
       else expect(cohesionOf(ctx, 'europe')).toBeLessThan(before);
     }
   });
+
+  it('a revision congress: the caller authors the revision, a delegation backs one proposal, and the question closes', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'cg-revision', playerState: 'GBR' });
+    const s = host.state;
+    const ctx = new Ctx(s);
+    // Russia took a province from the Ottomans
+    const pid = Object.keys(s.provinces).sort().find((k) => s.provinces[k].owner === 'OTT' && s.provinces[k].cores.includes('OTT'))!;
+    s.provinces[pid].owner = 'RUS';
+    s.provinces[pid].controller = 'RUS';
+    s.worldFlags[`acq:${pid}`] = `${s.meta.turn}:OTT:RUS`;
+    ctx.invalidate();
+    expect(requestCongress(ctx, 'GBR', { subject: 'RUS' }).ok).toBe(true);
+    const c = s.diplomacy.congresses.find((x) => x.status === 'open' && x.subject === 'RUS')!;
+    const keep = c.proposals.find((p) => p.description.startsWith('As potências reconhecem'))!;
+    const give = c.proposals.find((p) => p.description.includes('devolve'))!;
+    expect(keep.by).toBe('RUS');
+    expect(give.by).toBe('GBR');
+    // backing one alternative withdraws the support for the other
+    host.act({ type: 'congress.vote', congressId: c.id, proposalId: keep.id, vote: 'yes' });
+    host.act({ type: 'congress.vote', congressId: c.id, proposalId: give.id, vote: 'yes' });
+    expect(give.votes.GBR).toBe('yes');
+    expect(keep.votes.GBR).not.toBe('yes');
+    s.meta.turn = 1; // the opening month does not vote
+    congressMonthly(ctx);
+    for (const m of c.members) expect(c.proposals.filter((p) => p.votes[m] === 'yes').length).toBeLessThanOrEqual(1);
+    for (let i = 0; i < 6 && c.status === 'open'; i++) congressMonthly(ctx);
+    expect(c.status).not.toBe('open');
+    // the question is settled (land returned or recognized) or, after a failure, blocked for a while
+    const again = requestCongress(ctx, 'GBR', { subject: 'RUS' });
+    expect(again.ok).toBe(false);
+  });
 });
+

@@ -362,6 +362,8 @@ export const DEFAULT_BALANCE = {
     cohesionElsewhere: 25,
     minCohesion: 25,
     guaranteeMonths: 120,
+    /** months before a failed revision of the same conquests can be called again */
+    revisionCooldown: 24,
     /** a just settlement adopted (+), one that rewards the aggressor (−) */
     cohesionJust: 10,
     cohesionUnjust: 6,

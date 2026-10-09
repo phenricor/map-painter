@@ -770,3 +770,9 @@ Tudo isso veio de um protótipo jogável ("Paço Imperial") e das escolhas dele.
 - **Leis:** passam a mostrar efeitos fora da política (alfândega, recrutas, cansaço de guerra, gasto social, agitação), espelhando a economia, a guerra e a política.
 - **Custo:** a vista política do jogador leva cerca de 27 ms no motor, quase todos nas previsões de sufrágio e nas prévias das metas.
 
+
+## 2026-10-09 — Congressos de revisão: autoria, um apoio por delegação e questão encerrada
+
+- **Autoria:** no congresso sobre um tratado imposto, quem defende "reconhecer o tratado" é o vencedor. A revisão ("devolve…") é de quem convocou, ou da vítima quando quem convoca é o próprio vencedor. Antes, quem convocava aparecia como autor do reconhecimento, mesmo tendo convocado para rever.
+- **Um apoio por delegação:** as propostas na mesa são alternativas. Apoiar uma retira o apoio dado a outra, para o jogador, para a IA e para os votos comprados nos corredores. Cada delegação da IA apoia só a sua favorita.
+- **A questão sai da mesa:** um congresso adotado reconhece o que não foi devolvido, e a conquista deixa de ser "questão em aberto". Um congresso fracassado bloqueia nova revisão das mesmas conquistas por 24 meses (`congress.revisionCooldown`).
