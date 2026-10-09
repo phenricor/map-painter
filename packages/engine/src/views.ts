@@ -147,6 +147,8 @@ export interface TopBarView {
   color: string;
   treasury: number;
   monthlyNet: number;
+  /** months until the treasury runs out at today's deficit (undefined: not shrinking) */
+  treasuryMonths?: number;
   income: number;
   expenses: number;
   incomeBreakdown: Record<string, number>;
@@ -191,6 +193,7 @@ export function topBar(s: GameState): TopBarView {
     color: st?.color ?? '#888',
     treasury: Math.round(st?.treasury ?? 0),
     monthlyNet: Math.round(((st?.income ?? 0) - (st?.expenses ?? 0)) * 10) / 10,
+    treasuryMonths: st && st.income < st.expenses && st.treasury > 0 ? Math.floor(st.treasury / (st.expenses - st.income)) : undefined,
     income: Math.round((st?.income ?? 0) * 10) / 10,
     expenses: Math.round((st?.expenses ?? 0) * 10) / 10,
     incomeBreakdown: st?.incomeBreakdown ?? {},

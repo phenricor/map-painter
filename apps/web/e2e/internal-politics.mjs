@@ -32,7 +32,7 @@ await page.selectOption('.state-pick select', 'BRA');
 await page.click('.start-actions .btn.primary');
 await page.waitForSelector('.country-strip', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
-await page.click('.country-strip');
+await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });
 await page.click('[role="tab"][aria-label="Política interna"]');
 await page.waitForSelector('.politics .pol-tabs', { timeout: 10000 });

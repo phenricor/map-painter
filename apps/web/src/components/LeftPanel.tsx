@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import { Sheet } from './Sheet';
 import { isMobileNow, useIsMobile } from '../lib/mobile';
 import { Icon } from './icons';
-import { useGame } from '../game/GameContext';
+import { useGame, useView } from '../game/GameContext';
 import type { AmbitionV, StateTab } from '../game/types';
 import { ambitionFromContent } from '../lib/content';
 import { n0, plural, toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
+import { StateFlag } from './Flag';
 
 export function LeftPanel() {
   const g = useGame();
@@ -93,10 +94,10 @@ function AmbitionSection() {
         </span>
       </Tip>
       <ol className="milestones">
-        {a.milestones.map((m) => (
+        {a.milestones.map((m, i) => (
           <li key={m.id} className={m.achieved ? 'done' : m.current ? 'current' : 'future'}>
-            <span className="ms-mark" aria-hidden>
-              <Icon name={m.achieved ? 'done' : m.current ? 'current' : 'todo'} />
+            <span className="ms-dot" aria-label={m.achieved ? 'alcançado' : m.current ? 'marco atual' : 'por vir'}>
+              {m.achieved ? '✓' : i + 1}
             </span>
             <div>
               {m.current || m.achieved ? (
@@ -127,9 +128,10 @@ function AmbitionSection() {
         <div className="antagonists">
           <span className="label">Antagonistas</span>
           {a.antagonists.map((x, i) => (
-            <button key={i} className="link" onClick={() => x.state && g.setPanel({ kind: 'state', id: x.state })}>
-              {x.name || x.state}
-              {x.attitude && <span className={`att ${toneOf(x.attitude)}`}> ({x.attitude})</span>}
+            <button key={i} className="antag" onClick={() => x.state && g.setPanel({ kind: 'state', id: x.state })}>
+              {x.state && <StateFlag id={x.state} size={12} />}
+              <span>{x.name || x.state}</span>
+              {x.attitude && <span className={`att ${toneOf(x.attitude)}`}>{x.attitude}</span>}
             </button>
           ))}
         </div>
@@ -228,6 +230,7 @@ function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
 function useAlerts() {
   const g = useGame();
   const v = g.views;
+  const attention = useView((e) => e.attention(), []);
   const items: JSX.Element[] = [];
   for (const w of v.wars.filter((w) => w.playerSide)) {
     items.push(
@@ -284,25 +287,20 @@ function useAlerts() {
       </li>,
     );
   }
+  // what the country asks of you (the Overview's "Pede atenção"): severity color, icon, one line on what to do
   const t = v.top;
-  if (t.treasury < 0 || (t.debt > 0 && t.debt > Math.max(1, t.income) * 18)) {
+  for (const a of attention?.items ?? []) {
+    if (a.key === 'war') continue;
     items.push(
-      <li key="debt" className="alert debt">
-        <button className="link" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'economy' })}>
-          <b>{t.treasury < 0 ? 'Tesouro negativo' : 'Dívida pesada'}</b>
-          <span className="small">
-            Dívida {n0(t.debt)} · saldo {n0(t.monthlyNet)}/mês
+      <li key={`a${a.key}`} className={`alert att-${a.tone}`}>
+        <button className="link alert-row" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: a.tab as StateTab })}>
+          <span className={`ov-ico ${a.tone === 'bad' ? 'bad' : a.tone === 'warn' ? 'warn' : 'gilt'}`}>
+            <Icon name={a.icon} />
           </span>
-        </button>
-      </li>,
-    );
-  }
-  if (t.stability < -20) {
-    items.push(
-      <li key="stab" className="alert debt">
-        <button className="link" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'movements' })}>
-          <b>Estabilidade crítica</b>
-          <span className="small">Movimentos podem se levantar.</span>
+          <span>
+            <b>{a.title}</b>
+            <span className="small">{a.text}</span>
+          </span>
         </button>
       </li>,
     );
@@ -329,8 +327,14 @@ function Guide({ lines }: { lines: GuideLineV[] }) {
       <div className="gl-head">
         <Icon name={l.ok ? 'done' : l.icon} className={l.ok ? 'pos' : ''} />
         <span>{l.text}</span>
-        {l.progress && <span className="gl-prog small quiet">{l.progress}</span>}
+        {l.progress && <span className="gl-prog small quiet">{l.need ? `${Math.min(100, Math.round(((l.have ?? 0) / l.need) * 100))}%` : l.progress}</span>}
       </div>
+      {l.need !== undefined && !l.ok && (
+        <div className="gl-bar">
+          <Meter value={Math.min(100, ((l.have ?? 0) / l.need) * 100)} tone="gilt" label={l.text} />
+          <span className="small quiet">{l.progress}</span>
+        </div>
+      )}
       {l.any && <ul className="guide any">{l.any.map((x, i) => item(x, `${k}.${i}`))}</ul>}
       {l.actions.length > 0 && (
         <div className="gl-actions">

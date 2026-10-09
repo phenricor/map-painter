@@ -26,7 +26,7 @@ async function play(kind) {
   for (let k = 0; k < 6 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0', { timeout: 4000 }).catch(() => undefined);
 
   // ---- parliament
-  await page.click(kind === 'phone' ? '.country-strip' : '.topbar .tb-state');
+  await page.click(kind === 'phone' ? '.country-strip .cs-open' : '.topbar .tb-state');
   await page.click('.state .tabs button[aria-label^="Política"]');
   await page.waitForSelector('.politics .pol-tabs', { timeout: 5000 }).catch(() => errors.push(`${kind}: no politics for Belgium`));
   await page.click('.pol-tabs button:has-text("Câmara")').catch(() => errors.push(`${kind}: no chamber tab for Belgium`));

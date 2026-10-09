@@ -25,6 +25,9 @@ export interface GuideLine {
   ok: boolean;
   /** "agora: 5 · meta: 7" */
   progress?: string;
+  /** numeric goals: where it stands and the target, for a bar */
+  have?: number;
+  need?: number;
   icon: string;
   actions: GuideAction[];
   /** "or": any child is enough */
@@ -313,7 +316,13 @@ function leaf(ctx: Ctx, c: unknown[], b: Bindings, neg: boolean): GuideLine {
         }
       }
       const fmt = (v: number | string) => (typeof v === 'number' ? String(Math.round(v * 10) / 10) : String(v));
-      return line(`${label} ${neg ? '(não) ' : ''}${sign} ${typeof target === 'number' ? fmt(target) : valueLabel(ctx, a[1], b)}`, 'gauge', acts, `agora: ${fmt(cur)}`);
+      const l = line(`${label} ${neg ? '(não) ' : ''}${sign} ${typeof target === 'number' ? fmt(target) : valueLabel(ctx, a[1], b)}`, 'gauge', acts, `agora: ${fmt(cur)}`);
+      // a bar only makes sense for "reach at least N" from below zero-or-more
+      if (!neg && (op === 'gte' || op === 'gt') && typeof cur === 'number' && typeof target === 'number' && target > 0 && cur >= 0) {
+        l.have = Math.round(cur * 10) / 10;
+        l.need = Math.round(target * 10) / 10;
+      }
+      return l;
     }
     case 'exists':
       return line(`${sName(ctx, st(a[0]))} ${neg ? 'deixar de existir' : 'existir'}`, 'flag');

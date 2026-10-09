@@ -191,6 +191,10 @@ export class GameHost {
   budgetPreview() {
     return V.budgetPreview(this.state);
   }
+  attention() {
+    const id = this.state.meta.playerState;
+    return this.state.states[id] ? V.attentionView(new Ctx(this.state), id) : { items: [], byTab: {} };
+  }
   military(id: StateId) {
     return V.militaryView(this.state, id);
   }

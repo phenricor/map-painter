@@ -18,7 +18,7 @@ await page.selectOption('.state-pick select', 'BRA');
 await page.click('.start-actions .btn.primary');
 await page.waitForSelector('.country-strip', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
-await page.click('.country-strip');
+await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });
 await page.click('[role="tab"][aria-label="Militar"]');
 await page.waitForSelector('.mil .mil-cmp li', { timeout: 10000 });
@@ -44,7 +44,7 @@ await page.click('.rise-path:has-text("União aduaneira")');
 await page.waitForSelector('.diplo-target', { timeout: 10000 });
 r.unionOpens = await page.$eval('.diplo-target', (e) => e.textContent.slice(0, 60).replace(/\s+/g, ' '));
 // Personagens, Pesquisa, Movimentos (back on the player's own sheet)
-await page.click('.country-strip').catch(() => undefined);
+await page.click('.country-strip .cs-open').catch(() => undefined);
 for (const [tab, sel, shot] of [['Personagens', '.chars-tab .person', 'chars'], ['Pesquisa', '.rs-now li', 'research'], ['Movimentos', '.mov', 'movements']]) {
   await page.click(`[role="tab"][aria-label="${tab}"]`);
   await page.waitForSelector(sel, { timeout: 10000 });

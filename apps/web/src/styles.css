@@ -6483,3 +6483,142 @@ input[type='radio'] {
   padding: 6px 0;
   border-bottom: 1px solid var(--rule);
 }
+/* ambition as a trail: numbered steps, goals as bars, antagonists with flags */
+.milestones > li {
+  grid-template-columns: 24px 1fr;
+  gap: 8px;
+  padding: 5px 0;
+}
+.milestones > li:not(:last-child)::after {
+  left: 11px;
+  top: 28px;
+  border-left-width: 2px;
+}
+.ms-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid var(--rule-2);
+  display: grid;
+  place-items: center;
+  font: 600 11px var(--sans);
+  color: var(--ink-3);
+  background: var(--paper);
+  position: relative;
+  z-index: 1;
+}
+.milestones li.current .ms-dot {
+  border-color: var(--gilt);
+  color: var(--gilt);
+}
+.milestones li.done .ms-dot {
+  background: var(--gilt);
+  border-color: var(--gilt);
+  color: var(--paper);
+}
+.milestones li.current .ms-title {
+  font-weight: 600;
+}
+.gl-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+  margin: 3px 0 0 22px;
+}
+.antagonists {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.antag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 14px;
+  border: 1px solid var(--rule-2);
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  min-height: 32px;
+}
+.antag .att {
+  font-size: 11px;
+  padding: 0 6px;
+}
+/* phone strip: the name opens the country; each number is its own door, with a trend arrow */
+.country-strip {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  height: auto;
+  min-height: 60px;
+  padding: 4px 10px 2px;
+  cursor: default;
+}
+.country-strip .cs-open {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+  background: none;
+  color: inherit;
+  padding: 2px 4px;
+  min-height: 28px;
+  cursor: pointer;
+  text-align: left;
+}
+.country-strip .cs-open .cs-name {
+  flex: 1;
+}
+.country-strip .cs-stats {
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.country-strip .cs-stats button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  padding: 6px 7px;
+  min-height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.country-strip .cs-stats button:active {
+  background: var(--paper-3, var(--rule));
+}
+.country-strip .cs-arrow {
+  font-size: 10px;
+}
+/* alerts as an inbox: the country's asks with icon, severity and what to do */
+.alert.att-bad {
+  border-color: var(--war);
+}
+.alert.att-warn {
+  border-color: var(--warn, #d39a4e);
+}
+.alert.att-gilt,
+.alert.att-info {
+  border-color: var(--gilt);
+}
+.alert .alert-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  text-align: left;
+}
+.alert .alert-row > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
