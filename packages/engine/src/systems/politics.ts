@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { blocName, ideologicalPact, religiousPact } from './blocs';
 import { renameForRegime } from './identity';
 import type { Government, Ideology, Movement, ReformId, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
@@ -63,6 +64,8 @@ export function politicsMonthly(ctx: Ctx): void {
     const atWar = ctx.atWar(id);
     // unrest per province
     const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
+    // spec 0.6.0 blk-5: a religious pact calms religious unrest
+    const relUnrest = religiousPact(ctx, id) ? 1 - ctx.bal.blocs.religiousUnrest : 1;
     const rail = ctx.railNet(id);
     const peasants = peasantPressure(ctx, id);
     for (const pid of ctx.provincesOf(id)) {
@@ -70,7 +73,7 @@ export function politicsMonthly(ctx: Ctx): void {
       let foreign = 0;
       for (const [c, sh] of Object.entries(p.cultures)) if (!accepted.has(c)) foreign += sh;
       const otherRel = 1 - (p.religions[st.stateReligion] ?? 0);
-      let target = foreign * Math.max(5, 35 - 8 * (st.reforms.regional_autonomy ?? 0)) + otherRel * Math.max(0, 25 * (1 - st.tolerance / 100) - 5 * (st.reforms.religious_tolerance ?? 0));
+      let target = foreign * Math.max(5, 35 - 8 * (st.reforms.regional_autonomy ?? 0)) + otherRel * Math.max(0, 25 * (1 - st.tolerance / 100) - 5 * (st.reforms.religious_tolerance ?? 0)) * relUnrest;
       if (st.taxLevel === 'high' && st.highTaxMonths > ctx.bal.economy.highTaxUnrestMonths && p.development < 8) target += 10;
       target += st.warExhaustion * 0.15 + (crisis ? 6 * Math.min(1, p.industry / 3) : 0);
       if (p.controller !== p.owner) target += 15;
@@ -101,6 +104,7 @@ export function politicsMonthly(ctx: Ctx): void {
       divida: st.debt > st.income * 36 ? -6 : 0,
       parlamento: parliamentStability(ctx, id),
       neutralidade: st.politics && (st.reforms.foreign_policy ?? 1) === 0 ? ctx.bal.factions.neutralStability : 0,
+      pacto: religiousPact(ctx, id) ? ctx.bal.blocs.religiousStability : 0,
     };
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
     let delta = clamp((target - st.stability) * 0.06, -3, 3);
@@ -147,6 +151,9 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   if (over.regency ?? Number(st.flags.regency_until ?? 0) > ctx.turn) parts['regência'] = b.legitimacyRegency;
   const pr = Math.min(10, st.prestige / 14);
   if (pr) parts[`prestígio ${Math.round(st.prestige)}`] = pr;
+  // spec 0.6.0 blk-5: an ideological pact lends its members legitimacy
+  const ip = ideologicalPact(ctx, id);
+  if (ip) parts[`pacto ideológico (${blocName(ctx, ip)})`] = ctx.bal.blocs.ideologicalLegitimacy;
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
   return { parts, target: clamp(Object.values(parts).reduce((a, v) => a + v, 0), 0, 100) };
 }
@@ -200,6 +207,13 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
   if (represented(st, m.kind, m.goal)) parts['representado no gabinete'] = -ctx.bal.parliament.representation;
   const mods = (m.mods ?? []).filter((x) => x.until > ctx.turn).reduce((t, x) => t + x.value, 0);
   if (mods) parts['concessões e golpes recentes'] = mods;
+  // spec 0.6.0 blk-5: an ideological pact weighs on the movements against the regime it shares
+  const ip = ideologicalPact(ctx, id);
+  const against = m.kind === 'liberal' ? st.government !== 'republic' : m.kind === 'reactionary' ? st.government === 'republic' : false;
+  if (ip && against) {
+    const pos = Object.values(parts).reduce((a, v) => a + v, 0);
+    if (pos > 0) parts[`pacto ideológico (${blocName(ctx, ip)})`] = -Math.round(pos * ctx.bal.blocs.ideologicalMovements * 10) / 10;
+  }
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
   const sum = Object.values(parts).reduce((a, b) => a + b, 0);
   const target = clamp(sum, 0, 95);

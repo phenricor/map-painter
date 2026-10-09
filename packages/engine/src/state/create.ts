@@ -12,6 +12,7 @@ import { ensureLeaders, initAllPolitics } from '../systems/factions';
 import { shortNameOf } from '../systems/identity';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
+import { syncBlocs } from '../systems/blocs';
 import { worldSummary } from '../director/briefing';
 
 export const SAVE_VERSION = 6;
@@ -392,6 +393,8 @@ export function createInitialState(opts: NewGameOptions): GameState {
   if (states.FRA && states.ALG) startWar(ctx, 'FRA', 'ALG', { kind: 'conquer', by: 'FRA', target: 'ALG' }, 'core', true);
   if (states.RUS && states.CAU) startWar(ctx, 'RUS', 'CAU', { kind: 'conquer', by: 'RUS', target: 'CAU' }, 'core', true);
   recalcTiersInitial(ctx);
+  // spec 0.6.0: empires, leagues and confederations as blocs from the start
+  syncBlocs(ctx);
   state.chronicle = [];
   // the Director's world summary is frozen per year (prompt cache); computed once here and each January
   worldSummary(ctx);

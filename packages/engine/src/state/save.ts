@@ -1,4 +1,5 @@
 // Save format, migrations and replay (docs/01 § 3, § 5). Saves are plain JSON { state }.
+import { syncBlocs } from '../systems/blocs';
 import type { GameState } from '@mp/shared';
 import { createInitialState, SAVE_VERSION } from './create';
 import { shortNameOf } from '../systems/identity';
@@ -220,7 +221,10 @@ export function deserialize(file: unknown): GameState {
     s = m(s);
     v++;
   }
-  return s as unknown as GameState;
+  // spec 0.6.0 blk-1: a 0.5.x save opens with its empires, leagues and confederations as blocs
+  const g = s as unknown as GameState;
+  if (!g.diplomacy.blocs) syncBlocs(new Ctx(g));
+  return g;
 }
 
 /** Rebuilds a game from seed + log (docs/01 § 3 Replay) and returns the reconstructed state. */

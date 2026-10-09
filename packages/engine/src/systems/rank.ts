@@ -22,10 +22,13 @@ export function ownPowerScore(ctx: Ctx, id: StateId): number {
  * own vassals are not counted again. */
 export function vassalPower(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
-  if (!st?.vassals.length) return 0;
+  if (!st) return 0;
+  // spec 0.6.0 blk-3: each subject counts by its rung (a vassal as before, a dominion less, the sphere a little)
+  const w = ctx.bal.blocs.rungWeight;
   let v = 0;
-  for (const x of st.vassals) if (ctx.s.states[x]?.overlord === id && ctx.exists(x)) v += ownPowerScore(ctx, x);
-  return v * ctx.bal.bonds.vassalPowerShare;
+  for (const x of st.vassals) if (ctx.s.states[x]?.overlord === id && ctx.exists(x)) v += ownPowerScore(ctx, x) * (w[ctx.s.states[x].autonomy ?? 'protectorate'] ?? ctx.bal.bonds.vassalPowerShare);
+  for (const x of ctx.liveStates()) if (ctx.s.states[x].sphereOf === id && !ctx.s.states[x].overlord) v += ownPowerScore(ctx, x) * (w.sphere ?? 0);
+  return v;
 }
 
 export function powerScore(ctx: Ctx, id: StateId): number {

@@ -1,4 +1,6 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { blocName, pactCallers } from './blocs';
+import { autonomyOf } from './spheres';
 import { guaranteesAgainst, honourChance, injustice, onAggression } from './congress';
 import { addPressure } from './tech';
 import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
@@ -151,13 +153,17 @@ export interface AllyCandidate {
   id: StateId;
   why: string;
   obliged: boolean;
+  /** called by a pact (spec 0.6.0 blk-6) */
+  bloc?: string;
+  /** a dominion: it may refuse its overlord's call (blk-3) */
+  dominion?: boolean;
   /** probability of joining (1 / 0 for treaty decisions, 0.35–0.75 for interventions) */
   chance: number;
   /** the player decides through an event */
   player: boolean;
 }
 export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 'att' | 'def', exclude: StateId[] = []): AllyCandidate[] {
-  const candidates: { id: StateId; why: string; obliged: boolean }[] = [];
+  const candidates: { id: StateId; why: string; obliged: boolean; bloc?: string }[] = [];
   for (const t of ctx.s.diplomacy.treaties) {
     if (!t.members.includes(leader)) continue;
     const others = t.members.filter((m) => m !== leader);
@@ -167,6 +173,8 @@ export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 
     if (t.type === 'guarantee' && side === 'def' && t.members[1] === leader && t.members[0] !== enemy) candidates.push({ id: t.members[0], why: 'garantia', obliged: true });
     if (t.type === 'neutrality_guarantee' && side === 'def' && t.members[0] === leader) others.forEach((o) => candidates.push({ id: o, why: 'garantia de neutralidade', obliged: true }));
   }
+  // spec 0.6.0 blk-6: a military pact calls every member, not their allies
+  for (const p of pactCallers(ctx, leader, enemy)) candidates.push({ id: p.id, why: blocName(ctx, p.bloc), obliged: true, bloc: p.bloc.id });
   const ls = ctx.s.states[leader];
   for (const v of ls?.vassals ?? []) candidates.push({ id: v, why: 'vassalagem', obliged: true });
   if (side === 'def') for (const g of interestedPowers(ctx, enemy, leader)) candidates.push({ id: g, why: 'intervenção', obliged: false });
@@ -176,16 +184,23 @@ export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 
   for (const c of candidates) {
     if (seen.has(c.id) || c.id === leader || c.id === enemy || exclude.includes(c.id) || !ctx.exists(c.id)) continue;
     seen.add(c.id);
-    // a vassal is called only by its own overlord (spec 0.5.0 vas-1)
-    if (ctx.s.states[c.id]?.overlord && c.why !== 'vassalagem') continue;
+    // a vassal is called only by its own overlord (spec 0.5.0 vas-1); a dominion keeps its own pacts (spec 0.6.0)
+    const dominion = !!ctx.s.states[c.id]?.overlord && autonomyOf(ctx, c.id) === 'dominion';
+    if (ctx.s.states[c.id]?.overlord && c.why !== 'vassalagem' && !(dominion && c.bloc)) continue;
     // won't fight its own ally/overlord
     if (ctx.allies(c.id).includes(enemy) || ctx.s.states[enemy]?.overlord === c.id || ctx.s.states[c.id].overlord === enemy) continue;
+    const isDominionCall = dominion && c.why === 'vassalagem';
     if (ctx.isPlayer(c.id)) {
-      out.push({ ...c, chance: 1, player: true });
+      out.push({ ...c, chance: 1, player: true, dominion: isDominionCall || undefined });
       continue;
     }
     const rel = ctx.relation(c.id, leader);
     let chance = c.obliged ? (rel > -20 ? 1 : 0) : rel > 20 && ctx.relation(c.id, enemy) < 0 ? 1 : 0;
+    // a dominion is called and may refuse: below the line of satisfaction it stays out (spec 0.6.0 blk-3)
+    if (isDominionCall) {
+      out.push({ ...c, chance: (ctx.s.states[c.id].satisfaction ?? 60) >= ctx.bal.blocs.dominionCallSatisfaction ? 1 : 0, player: false, dominion: true });
+      continue;
+    }
     if (c.why === 'intervenção') {
       const gs = ctx.s.states[c.id];
       chance = !ctx.atWar(c.id) && ctx.relation(c.id, enemy) < 25 ? 0.35 + 0.4 * (gs.strategy?.riskTolerance ?? 0.4) : 0;
@@ -249,12 +264,18 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): Joined[] {
           { id: 'honor', label: 'Honrar o compromisso', effects: [['state.prestige', 3]], fx: `entra na guerra ao lado de ${ctx.stateName(leader)}` },
           { id: 'decline', label: breaks ? `Recusar (${pact ? 'o pacto' : 'a aliança'} com ${ctx.stateName(leader)} se desfaz)` : 'Recusar', effects: [['state.relations', leader, -30], ['state.prestige', -10]], default: true, fx: breaks ? `${pact ? 'pacto defensivo encerrado' : 'aliança e pacto defensivo encerrados'} · se o prazo vencer, conta como recusa` : 'se o prazo vencer, conta como recusa' },
         ],
-        anchors: [w.id, leader],
+        anchors: c.bloc ? [w.id, leader, c.bloc] : [w.id, leader],
       }, { $THIS: c.id, $FROM: leader, $TARGET: w.id } as never);
       continue;
     }
     let willing = c.chance >= 1;
     if (c.why === 'intervenção') willing = c.chance > 0 && ctx.rng(`intervene/${w.id}/${c.id}`).chance(c.chance);
+    if (!willing && c.dominion) {
+      // the dominion refuses: remembered in its satisfaction
+      const D = ctx.s.states[c.id];
+      D.satisfaction = Math.max(0, (D.satisfaction ?? 60) - ctx.bal.blocs.dominionRefuseSatisfaction);
+      ctx.chronicle('treaty', [c.id, leader], `${ctx.stateName(c.id)}, domínio de ${ctx.stateName(leader)}, recusa entrar na ${w.name.toLowerCase()}.`, { war: w.id }, 1);
+    }
     if (!willing) continue;
     // spec 0.5.0 war-6: a great power drawn in by interest first sends an ultimatum; it joins only if no peace comes
     if (c.why === 'intervenção' && !w.civil) {

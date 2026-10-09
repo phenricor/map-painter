@@ -585,6 +585,62 @@ export const DEFAULT_BALANCE = {
     mediateAfter: 2,
     mediationWait: 6,
   },
+  /** spec 0.6.0: power blocs [AJUSTÁVEL] */
+  blocs: {
+    /** share of a subject's own power counted for its overlord, by rung (blk-3); calibrated so the United Kingdom still
+     *  leads China in 1840 with the princely states as protected (0.5 would put China first) */
+    rungWeight: { sphere: 0.15, dominion: 0.4, protected: 0.8, protectorate: 0.85, vassal: 0.9, company: 0.9 } as Record<string, number>,
+    /** a dominion called to its overlord's war refuses below this satisfaction; refusing costs satisfaction */
+    dominionCallSatisfaction: 50,
+    dominionRefuseSatisfaction: 10,
+    /** founding: great powers or the top N by prestige */
+    founderRank: 12,
+    foundChance: 0.08,
+    /** a founder needs two partners at least this likely to accept */
+    foundPartnerChance: 0.6,
+    maxMembers: 6,
+    /** invitations: monthly chance an AI leader sends one; refusing costs relations */
+    inviteChance: 0.05,
+    refuseRelations: 8,
+    /** acceptance: a common rival, the leader's strength (capped), the agenda's targets */
+    joinCommonRival: 20,
+    joinStrength: 15,
+    agendaInvite: 15,
+    /** the acceptance curve: a score of this many points is an even chance */
+    joinMidpoint: 25,
+    /** leaving: relations with the leader, cohesion lost; expelling costs more cohesion; a relation this low makes an
+     *  AI member leave at `leaveChance` a month */
+    leaveRelations: 25,
+    leaveCohesion: 10,
+    expelCohesion: 10,
+    dissolvePrestige: 10,
+    leaveRelationBelow: -10,
+    leaveChance: 0.05,
+    /** cohesion: start, monthly step, the line below which members leave, its parts (blk-7) */
+    cohesionStart: 60,
+    cohesionStep: 2,
+    cohesionLeave: 25,
+    cohesionCommonRival: 15,
+    cohesionLeaderPrestige: 20,
+    cohesionAffinity: 10,
+    cohesionWarBetween: 30,
+    cohesionHumiliated: 15,
+    cohesionUnhappy: 6,
+    /** identities (blk-5) */
+    ideologicalLegitimacy: 5,
+    ideologicalMovements: 0.2,
+    religiousStability: 3,
+    religiousUnrest: 0.3,
+    /** a pact member that refuses the call to arms */
+    refuseCallCohesion: 10,
+    refuseCallRelations: 20,
+    /** the agenda (blk-12): how long it lasts, and its modifiers */
+    agendaMonths: 12,
+    agendaRelations: 1,
+    agendaConsolidate: 10,
+    agendaDefend: 5,
+    agendaWar: 10,
+  },
   /** spec 0.5.0 bug-5: the will to convene = motive × hope × availability × personality [AJUSTÁVEL] */
   convene: {
     /** monthly chance = 1 − e^(−rate × will) */

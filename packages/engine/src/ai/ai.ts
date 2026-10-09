@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { agendaRivals } from '../systems/blocs';
 import { cohesionOf, areaOfState, concertDeterrence, guaranteeShield, guaranteesAgainst } from '../systems/congress';
 import { techBonus } from '../systems/research';
 import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
@@ -226,6 +227,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   if (openPlays(ctx).some((p) => p.by === id)) return false;
   const interestOf = company ? st.overlord! : id;
   const protector = st.sphereOf && ctx.exists(st.sphereOf) ? st.sphereOf : undefined;
+  // spec 0.6.0 blk-12: a bloc's "contain" agenda points its members at the rivals
+  const blocRivals = agendaRivals(ctx, id);
   const targets = ambitionTargets(ctx, id);
   const rng = ctx.rng(`aiwar/${id}`);
   const resistance = ctx.s.settings.resistance / 100;
@@ -266,7 +269,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     // cheap upper bound first (a casus belli adds at most 15 and costs no infamy; no great power objects): most
     // targets stop here before the casus belli and great-power lookups
     {
-      const contain0 = strat.contain.includes(t) ? 10 : 0;
+      const contain0 = (strat.contain.includes(t) ? 10 : 0) + (blocRivals.has(t) ? ctx.bal.blocs.agendaWar : 0);
       const shielded0 = T.sphereOf && T.sphereOf !== id ? 15 : 0;
       const restless0 = Math.min(12, (ctx.turn - Number(st.flags.last_war_turn ?? 0)) / 12) * strat.expand;
       const diversion0 = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
@@ -281,7 +284,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     // the rival that blocks our national unification must be fought (the German question)
     if (blockers.has(t)) ambitionV += 35;
     if (cb?.type === 'revanche') ambitionV += 15;
-    const contain = strat.contain.includes(t) ? 10 : 0;
+    const contain = (strat.contain.includes(t) ? 10 : 0) + (blocRivals.has(t) ? ctx.bal.blocs.agendaWar : 0);
     const infamyCost = cb ? 0 : 20 + st.infamy * 0.5;
     // conquest of another power's protected state is the last rung of the ladder (docs/11 § 5.2)
     const shielded = (T.sphereOf && T.sphereOf !== id ? 15 : 0) + (guaranteesAgainst(ctx, id, t).length ? 25 : 0);

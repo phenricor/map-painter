@@ -23,6 +23,7 @@ export * from './systems/rank';
 export * from './systems/tech';
 export * from './systems/congress';
 export * from './systems/convene';
+export * from './systems/blocs';
 export * from './systems/audience';
 export * from './systems/editor';
 export * from './systems/events';

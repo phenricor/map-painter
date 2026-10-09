@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { blocsMonthly, findBloc, playerBlocAction, renameAnyBloc } from './systems/blocs';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
@@ -71,6 +72,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   aiMonthly(ctx);
   diplomacyMonthly(ctx);
   spheresMonthly(ctx);
+  blocsMonthly(ctx);
   playsMonthly(ctx);
   capitalsMonthly(ctx);
   colonizeMonthly(ctx);
@@ -458,7 +460,15 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'bloc.rename': {
-      const r = renameBloc(ctx, me, a.treatyId, a.name);
+      const r = findBloc(ctx, a.treatyId) ? renameAnyBloc(ctx, me, a.treatyId, a.name) : renameBloc(ctx, me, a.treatyId, a.name);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bloc.found':
+    case 'bloc.invite':
+    case 'bloc.leave':
+    case 'bloc.expel':
+    case 'bloc.dissolve': {
+      const r = playerBlocAction(ctx, me, a);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'congress.unpropose': {

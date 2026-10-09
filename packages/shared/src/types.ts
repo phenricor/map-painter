@@ -758,6 +758,40 @@ export interface Movement {
 // ---------------------------------------------------------------------------
 // Diplomacy and war
 // ---------------------------------------------------------------------------
+/** spec 0.6.0 blk-1: power blocs. The empire's members come from the overlord's dependencies and sphere, the league's
+ * from its customs-union treaty; only the pact keeps its own list. */
+export type BlocKind = 'empire' | 'pact' | 'league';
+export type PactIdentity = 'military' | 'ideological' | 'religious';
+export type BlocStance = 'expand' | 'consolidate' | 'defend' | 'contain';
+export interface BlocAgenda {
+  stance: BlocStance;
+  /** whom to invite (pact, league) or take into the sphere (empire) */
+  targets: StateId[];
+  /** whom to treat as the enemy */
+  rivals: StateId[];
+  /** one sentence in pt-BR */
+  why: string;
+  /** turn the next agenda is due (the modifiers last until then) */
+  until: number;
+  source: 'llm' | 'engine' | 'editor';
+}
+export interface Bloc {
+  id: string;
+  kind: BlocKind;
+  name?: string;
+  leader: StateId;
+  /** pact only */
+  identity?: PactIdentity;
+  /** pact only (a confederation pact reads its treaty instead) */
+  members?: StateId[];
+  /** league and confederation pact: the treaty behind it */
+  treatyId?: string;
+  founded: GameDate;
+  /** pact and league, 0..100 */
+  cohesion?: number;
+  agenda?: BlocAgenda;
+}
+
 export interface Treaty {
   id: string;
   type: TreatyType;
@@ -856,6 +890,8 @@ export interface DiplomacyState {
   casusBelli: CasusBelli[];
   concert: { active: boolean; members: StateId[]; cohesion: number; /** cohesion outside Europe, by concert area */ areas?: Record<string, number> };
   guarantees?: CongressGuarantee[];
+  /** spec 0.6.0: power blocs */
+  blocs?: Bloc[];
   /** pending AI→player proposals the player must answer */
   incoming: DiploMessage[];
   /** favors owed: key "A>B" means A owes B */
@@ -1372,8 +1408,14 @@ export type PlayerAction =
   | { type: 'ambition.milestone'; ambition: AmbitionId; milestone: string; op: 'skip' | 'rewrite' }
   /** con-1: put an engine-built proposal template on the congress table */
   | { type: 'congress.template'; congressId: string; template: string }
-  /** name the bloc (customs union, confederation) the player leads */
+  /** name the bloc the player leads (`treatyId`: a bloc id, or the treaty of a league or confederation) */
   | { type: 'bloc.rename'; treatyId: string; name: string }
+  /** spec 0.6.0: found a pact, invite, leave, expel, dissolve */
+  | { type: 'bloc.found'; identity: PactIdentity; name: string; invites: StateId[] }
+  | { type: 'bloc.invite'; bloc: string; target: StateId }
+  | { type: 'bloc.leave'; bloc: string }
+  | { type: 'bloc.expel'; bloc: string; target: StateId }
+  | { type: 'bloc.dissolve'; bloc: string }
   /** spec 0.5.0 bug-6: take back a proposal the player tabled */
   | { type: 'congress.unpropose'; congressId: string; proposalId: string }
   /** spec 0.5.0 con-11: a garrison on a colony beyond the map (monthly cost, unrest falls), or its sale to a power */

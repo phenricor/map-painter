@@ -1,4 +1,5 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import { blocById, blocName, joinPact } from './blocs';
 import { addCohesion, honourGuarantee, honourGuaranteePlay, playerWithdraw } from './congress';
 import { abandonCapitalMove } from './capital';
 import { applyProtectorChoice, concedePlay, resolvePlayDecision, takeSide } from './plays';
@@ -25,6 +26,11 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (choice.id === 'honor') {
         const side = sideOf(w, leader);
         if (side) joinWar(ctx, warId, target, side);
+      } else if (ev.anchors[2] && blocById(ctx, ev.anchors[2])) {
+        // declining a pact's call: the pact holds, its cohesion and the leader's goodwill suffer (spec 0.6.0 blk-5)
+        const b = blocById(ctx, ev.anchors[2])!;
+        b.cohesion = Math.max(0, (b.cohesion ?? 50) - ctx.bal.blocs.refuseCallCohesion);
+        ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa o chamado de ${ctx.stateName(leader)} em ${blocName(ctx, b)}.`, { bloc: b.id }, 2);
       } else if (ctx.s.states[leader]?.overlord === target) {
         // declining to help a vassal: remembered (relations, prestige in the choice), the vassalage stands
         ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa socorrer ${ctx.stateName(leader)}, seu vassalo.`, {}, 2);
@@ -44,6 +50,11 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (ev.id === 'system.play_protector') applyProtectorChoice(ctx, play, choice.id as 'intervene' | 'mediate' | 'support' | 'abandon');
       else if (ev.id === 'system.play_side') takeSide(ctx, play, target, choice.id as 'att' | 'def' | 'none');
       else if (choice.id === 'yield') concedePlay(ctx, play);
+      return;
+    }
+    case 'system.bloc_invite': {
+      const b = blocById(ctx, ev.anchors[0]);
+      if (b && choice.id === 'join') joinPact(ctx, b, target);
       return;
     }
     case 'system.congress_open':
