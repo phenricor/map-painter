@@ -11,11 +11,12 @@ import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources, SECONDARY_TOP } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
 import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
+import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
 import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
-import { GROUP_TYPE_PT, approvalTarget, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawLevel, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
+import { GROUP_TYPE_PT, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { evaluate } from './rules/evaluate';
@@ -947,6 +948,15 @@ export interface AdvisorSuggestion {
   colony?: string;
   level?: string;
   focus?: string;
+  /** internal politics (docs/03 § 3.7.9) */
+  law?: string;
+  party?: string;
+  group?: string;
+  ask?: string;
+  offers?: string[];
+  parties?: string[];
+  ban?: boolean;
+  goal?: number | null;
 }
 export interface AdvisorActionView {
   label: string;
@@ -954,7 +964,9 @@ export interface AdvisorActionView {
   /** one-click player action (validated again by the engine when executed) */
   action?: PlayerAction;
   /** UI navigation instead of an action (audiences are conversations) */
-  open?: { kind: 'audience'; target: StateId; topic: DiploActionKind };
+  open?: { kind: 'audience'; target: StateId; topic: DiploActionKind } | { kind: 'politics'; party?: string; group?: string; ask?: string; offers?: string[] };
+  /** what it would gain and lose, from the engine running it on a copy of the state */
+  outcome?: { gains: string[]; losses: string[] };
   /** S/T for negotiated actions */
   odds?: string;
   invalid?: string;
@@ -971,9 +983,128 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
   const me = s.meta.playerState;
   const st = s.states[me];
   const out: AdvisorActionView[] = [];
+  const desk = st?.politics ? new Desk(s, me) : undefined;
   for (const a of (list ?? []).slice(0, 3)) {
     const why = String(a.why ?? '').slice(0, 200);
     const bad = (label: string, invalid: string) => out.push({ label, why, invalid });
+    // internal politics: every move is run on a copy first; a refusal is shown, not offered
+    const politic = (label: string, action: PlayerAction, odds?: string) => {
+      if (!desk) return bad(label, 'este Estado não tem vida política organizada');
+      const o = desk.outcome(action);
+      if (Desk.refused(o)) bad(label, o.text);
+      else out.push({ label, why, action, odds, outcome: { gains: o.gains, losses: o.losses } });
+    };
+    const law = (a.law ?? a.reform) as LawId | undefined;
+    const dir = (a.direction === -1 ? -1 : 1) as 1 | -1;
+    const who = a.party ? { party: a.party } : a.group ? { group: a.group } : undefined;
+    const whoName = (w?: { party?: string; group?: string }) => (w?.party ? partyById(ctx, w.party)?.short : w?.group ? groupById(ctx, w.group)?.name : undefined);
+    if (desk && (a.kind === 'law' || (a.kind === 'reform' && law))) {
+      if (!law || !LAW_IDS.includes(law)) {
+        bad(`Lei ${law ?? '?'}`, 'lei desconhecida');
+        continue;
+      }
+      const to = lawLevel(ctx, me, law) + dir;
+      const label = `Propor: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`;
+      const veto = lawVeto(ctx, me, law, dir);
+      if (veto) {
+        bad(label, `vetado por ${veto.name}: negocie${vetoMode(st.government) === 'hard' ? '' : ' ou decrete'}`);
+        continue;
+      }
+      const vote = lawVote(ctx, me, law, dir);
+      politic(label, { type: 'reform.propose', reform: law, direction: dir }, vote ? `${vote.passes ? 'passa' : 'perde'} ${vote.yes}–${vote.no}` : undefined);
+      continue;
+    }
+    if (desk && a.kind === 'tariff' && a.level) {
+      politic(`Tarifa ${LEVEL_PT_V[a.level] ?? a.level}`, { type: 'tariff.set', level: a.level as 'low' | 'medium' | 'high' });
+      continue;
+    }
+    switch (a.kind) {
+      case 'decree': {
+        if (!law || !LAW_IDS.includes(law)) {
+          bad('Decreto', 'lei desconhecida');
+          break;
+        }
+        const to = lawLevel(ctx, me, law) + dir;
+        politic(`Decretar: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`, { type: 'politics.decree', law, direction: dir });
+        break;
+      }
+      case 'deal':
+      case 'politics_audience': {
+        const name = whoName(who);
+        if (!who || !name || !desk) {
+          bad('Audiência interna', 'partido ou grupo desconhecido');
+          break;
+        }
+        const label = a.kind === 'deal' ? `Acordo com ${name}` : `Conversar com ${name}`;
+        const open = { kind: 'politics' as const, ...who, ask: a.ask, offers: a.offers?.slice(0, 4) };
+        if (a.kind === 'politics_audience' || !a.ask) {
+          out.push({ label, why, open });
+          break;
+        }
+        const chk = dealCheck(ctx, me, { ...who, ask: a.ask, offers: a.offers ?? [] });
+        if (chk.invalid) out.push({ label, why, open: { ...open, offers: undefined }, odds: `${chk.invalid} Abra a conversa para montar outra oferta.` });
+        else if (!chk.ok) out.push({ label, why, open, odds: `oferta ${chk.offered} de ${chk.needed}: não fecha; abra a conversa para completar` });
+        else politic(label, { type: 'politics.deal', ...who, ask: a.ask, offers: (a.offers ?? []).slice(0, 4) }, `fecha (${chk.offered} de ${chk.needed})`);
+        break;
+      }
+      case 'cabinet': {
+        const parties = (a.parties ?? []).filter((x) => !!partyById(ctx, x));
+        politic(`Gabinete: ${parties.map((x) => partyById(ctx, x)!.short).join(' + ') || '?'}`, { type: 'parliament.cabinet', parties });
+        break;
+      }
+      case 'dissolve': {
+        if (!desk || !st.parliament) {
+          bad('Convocar eleições', 'não há câmara');
+          break;
+        }
+        // the election itself is not previewed (it has its own surprises): only the refusal and the forecast
+        const r = desk.run({ type: 'parliament.dissolve' });
+        if (!r.ok) bad('Convocar eleições', r.text);
+        else {
+          const o = desk.dissolve();
+          out.push({ label: 'Convocar eleições', why, action: { type: 'parliament.dissolve' }, outcome: { gains: o.gains, losses: o.losses } });
+        }
+        break;
+      }
+      case 'back': {
+        const name = whoName(who);
+        if (!a.party || !name) bad('Candidatos oficiais', 'partido desconhecido');
+        else politic(`Candidatos oficiais para ${name}`, { type: 'parliament.back', party: a.party });
+        break;
+      }
+      case 'prefer': {
+        const name = whoName(who);
+        if (!a.party || !name) bad('Partido preferido', 'partido desconhecido');
+        else out.push({ label: `Preferir ${name}`, why, action: { type: 'politics.prefer', party: a.party } });
+        break;
+      }
+      case 'repress': {
+        const name = whoName(who);
+        if (!a.group || !name) bad('Reprimir', 'grupo desconhecido');
+        else politic(`Reprimir ${name}`, { type: 'politics.repress', group: a.group });
+        break;
+      }
+      case 'ban': {
+        const name = whoName(who);
+        const ban = a.ban !== false;
+        if (!who || !name) bad(ban ? 'Banir' : 'Legalizar', 'partido ou grupo desconhecido');
+        else politic(`${ban ? 'Banir' : 'Legalizar'} ${name}`, { type: 'politics.ban', ...who, ban });
+        break;
+      }
+      case 'agenda': {
+        if (!law || !LAW_IDS.includes(law)) {
+          bad('Agenda', 'lei desconhecida');
+          break;
+        }
+        const goal = a.goal === null || a.goal === undefined ? null : Math.max(0, Math.min(lawMax(law), Math.round(a.goal)));
+        if (!desk) bad('Agenda', 'este Estado não tem vida política organizada');
+        else out.push({ label: goal === null ? `Tirar da agenda: ${lawName(law)}` : `Agenda: ${lawName(law)} → ${lawLevelName(law, goal)}`, why, action: { type: 'politics.agenda', law, target: goal } });
+        break;
+      }
+      default:
+        break;
+    }
+    if (['decree', 'deal', 'politics_audience', 'cabinet', 'dissolve', 'back', 'prefer', 'repress', 'ban', 'agenda'].includes(a.kind)) continue;
     const target = a.target && s.states[a.target] && ctx.exists(a.target) && a.target !== me ? a.target : undefined;
     switch (a.kind) {
       case 'diplo': {
@@ -1102,11 +1233,14 @@ export function advisorMenu(s: GameState): string {
   if (!st) return '';
   const lines: string[] = [];
   lines.push(`Tesouro ${Math.round(st.treasury)}; ${st.overlord ? `vassalo de ${st.overlord} (request_independence possível)` : 'independente'}.`);
-  const reforms = REFORM_IDS.map((r) => {
-    const up = Math.round(reformChance(ctx, me, r, 1) * 100);
-    return `${r} nível ${st.reforms[r] ?? 0}${up > 0 ? ` (subir: ${up}%)` : ''}`;
-  });
-  lines.push(`Reformas: ${reforms.join('; ')}.`);
+  if (st.politics) lines.push(advisorPoliticsMenu(s, me));
+  else {
+    const reforms = REFORM_IDS.map((r) => {
+      const up = Math.round(reformChance(ctx, me, r, 1) * 100);
+      return `${r} nível ${st.reforms[r] ?? 0}${up > 0 ? ` (subir: ${up}%)` : ''}`;
+    });
+    lines.push(`Reformas: ${reforms.join('; ')}.`);
+  }
   const provs = ctx
     .provincesOf(me)
     .slice()
@@ -1134,6 +1268,65 @@ export function advisorMenu(s: GameState): string {
     if (free.length) lines.push(`Colônias livres: ${free.slice(0, 8).join(', ')}.`);
   }
   return lines.join('\n');
+}
+
+/** Internal politics for the Advisor (docs/03 § 3.7.9): everything the panel shows, with the exact ids its actions take. */
+export function advisorPoliticsMenu(s: GameState, me: StateId): string {
+  const st = s.states[me];
+  const P = st.politics;
+  if (!P) return '';
+  const d = new Desk(s, me);
+  const ctx = d.ctx;
+  const v = politicsView(ctx, me, true)!;
+  const gl = (o?: { gains: string[]; losses: string[] }) => (o ? ` — ganha: ${o.gains.join(', ') || 'nada'}; perde: ${o.losses.join(', ') || 'nada'}` : '');
+  const opt = (o: DeskOption) => {
+    const how = o.action ? JSON.stringify(o.action) : o.audience ? `deal ${JSON.stringify(o.audience)}` : '';
+    return `  · ${o.label}${o.badge ? ` (${o.badge.replace(/^· /, 'custa ')})` : ''}${o.blocked ? ` [impossível: ${o.blocked}]` : ''}${o.path ? ` [${o.path}]` : ''}${how ? ` {${how}}` : ''}${gl(o.outcome)}${o.note ? ` · ${o.note}` : ''}`;
+  };
+  const out: string[] = ['POLÍTICA INTERNA (use estes ids nas "actions")'];
+  out.push(`Regime: ${v.government}; veto ${v.mode === 'hard' ? 'duro (sem decreto: só negociando ou trocando o governo)' : v.mode === 'decree' ? 'contornável por decreto' : 'da corte (decreto barato)'}. Governa: ${v.governors.names.join(' + ') || '—'}. Capital político ${v.capital}/100; ações ${v.initiatives?.left}/${v.initiatives?.max} este ano. Custos: ${Object.entries(v.costs ?? {}).map(([k, n]) => `${k} ${n}`).join(', ')}.`);
+  const ag = d.agenda();
+  out.push(ag.length ? 'Agenda do Estado (metas do jogador):' : 'Agenda do Estado: vazia (sugira uma com kind "agenda" se fizer sentido).');
+  for (const g of ag) {
+    out.push(`- ${g.law}: ${g.levelName} → meta ${g.targetName} (${g.target}); ${g.status.text}${g.hint ? `; ${g.hint}` : ''}`);
+    for (const o of g.next?.options ?? []) out.push(opt(o));
+  }
+  const cards = d.cards();
+  if (cards.length) out.push('Pedem decisão:');
+  for (const c of cards) {
+    out.push(`- ${c.title}${c.text ? ` (${c.text})` : ''}`);
+    for (const o of c.options) out.push(opt(o));
+  }
+  out.push('Leis (id nível/máx "nome": próximo passo ↑ e ↓):');
+  for (const l of v.laws) {
+    const step = (a: (typeof l)['up'], arrow: string) => (a ? `${arrow} ${a.to}: ${a.veto ? `vetado por ${a.veto}${a.canDecree ? ` (decreto ${a.decreeCost})` : ''}` : a.vote ? `${a.vote.passes ? 'passa' : 'perde'} ${a.vote.yes}–${a.vote.no}` : 'sem veto'}` : '');
+    const cd = d.cooldown(l.id as LawId);
+    out.push(`- ${l.id} ${l.level}/${l.max} "${l.levels[l.level]}": ${[step(l.up, '↑'), step(l.down, '↓')].filter(Boolean).join(' | ')}${cd ? ` (proposta este ano; de novo em ${cd} meses)` : ''}`);
+  }
+  const aff = d.affiliation();
+  const pname = (pid: string) => aff.parties.find((p) => p.id === pid)?.name ?? pid;
+  out.push('Grupos (id "nome": força, humor, quanto vota, simpatia por partido, o que querem):');
+  for (const g of v.groups) {
+    const a = aff.groups.find((x) => x.id === g.id);
+    const sym = a ? Object.entries(a.shares).filter(([, n]) => n >= 5).map(([pid, n]) => `${pname(pid)} ${n}%`).join('/') : '';
+    out.push(`- ${g.id} "${g.name}": força ${g.clout}, humor ${g.approval}${g.target !== undefined && g.target !== g.approval ? ` (tende a ${g.target})` : ''}${g.votes !== undefined ? `, vota ${g.votes}%` : ''}${sym ? `, simpatia ${sym}` : ''}${g.wants.length ? `; querem ${g.wants.join(', ')}` : ''}${g.inPower ? '; no poder' : ''}${g.banned ? '; BANIDO' : ''}${g.repressed ? '; reprimido' : ''}`);
+  }
+  if (v.parliament) {
+    const p = v.parliament;
+    out.push(`Câmara: gabinete ${p.cabinet} (${p.cabinetSeats} cadeiras${p.majority ? ', maioria' : ', minoria'}); eleição em ${p.nextElectionIn} meses${p.dissolveWait ? `; dissolver só em ${p.dissolveWait} meses` : ''}${p.dismissWait ? `; trocar gabinete só em ${p.dismissWait} meses` : ''}${p.backed ? `; candidatos oficiais: ${p.backed}` : ''}.`);
+    out.push('Partidos (id "nome": cadeiras, governo, confiança, quem vota neles, o que querem e o que vetariam):');
+    for (const x of p.parties) {
+      const sh = d.partySheet(x.id);
+      out.push(`- ${x.id} "${x.name}" (${x.family}${x.leader ? `, líder ${x.leader}` : ''}): ${x.seats} cadeiras${x.inCabinet ? ', no governo' : ''}, confiança ${x.trust}, previsão ${x.forecast ?? '?'}% dos votos${sh?.voters.length ? `; votos de ${sh.voters.map((y) => `${y.short} ${y.pct}%`).join(', ')}` : ''}${sh?.voiceless.length ? `; simpatizantes sem voto: ${sh.voiceless.map((y) => y.short).join(', ')}` : ''}${sh?.wants.length ? `; querem ${sh.wants.join(', ')}` : ''}${sh?.hates.length ? `; contra ${sh.hates.join(', ')}` : ''}${x.banned ? '; BANIDO' : ''}`);
+    }
+    if (p.options.length) out.push(`Gabinetes possíveis: ${p.options.map((o) => `[${o.parties.join(',')}] ${o.name} ${o.seats}${o.majority ? '' : ' minoria'}${o.current ? ' (atual)' : ''}`).join(' | ')}.`);
+    const sf = d.suffrageForecast();
+    if (sf.length) out.push(`Cadeiras previstas por nível de sufrágio: ${sf.map((f) => `${f.name}${f.current ? ' (atual)' : ''}: ${Object.entries(f.seats).map(([pid, n]) => `${pname(pid)} ${n}`).join('/')}`).join('; ')}.`);
+  }
+  if (P.promises.length) out.push(`Promessas do Estado: ${v.promises.map((x) => `${x.what} a ${x.to} até ${x.until}`).join('; ')}.`);
+  if (P.pledges.length) out.push(`Compromissos recebidos: ${v.pledges.map((x) => `${x.by}: ${x.what} até ${x.until}`).join('; ')}.`);
+  out.push('Acordos (kind "deal"): ask ∈ unveto:<lei>:<1|-1> (quem governa retira o veto), vote:<lei>:<1|-1> (oposição vota a favor), join (entra no gabinete), calm (acalma a base); offers (até 4) ∈ post, official, budget, subsidy, promise:<lei>:<1|-1>, sacrifice:<id de partido ou grupo>. O motor confere se fecha; se não fechar, abre a conversa.');
+  return out.join('\n');
 }
 
 /** Investment offers, signed contracts and the investment climate (docs/03 § 2.6). */
@@ -1309,6 +1502,12 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
         votes: st.parliament ? Math.round(electorateShare(suffrage, g.type, lit) * 100) : undefined,
         prefers: st.parliament ? prefers : undefined,
         presses: g.approval < -30 && g.clout >= 8 ? PRESSES_PT[g.type] : undefined,
+        short: groupShort(g.name),
+        /** what it wants most, as level names ("imprensa livre") */
+        wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law))
+          .sort((a, b) => lawWeight(g, b) * Math.abs(lawLevel(ctx, id, b) - lawIdeal(g, b)) - lawWeight(g, a) * Math.abs(lawLevel(ctx, id, a) - lawIdeal(g, a)) || (a < b ? -1 : 1))
+          .slice(0, 3)
+          .map((law) => lawLevelName(law, lawIdeal(g, law))),
       };
     });
   const lawAction = (law: LawId, dir: 1 | -1) => {
@@ -1362,7 +1561,54 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     laws,
     warBlocked: isPlayer ? (warBlocked(ctx, id) ?? undefined) : undefined,
     voteShares: isPlayer ? Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, Math.round(v * 100)])) : undefined,
+    desk: isPlayer ? deskView(s, id) : undefined,
   };
+}
+
+/** the player's politics desk (docs/03 § 3.7.9): agenda, decisions with gains and losses, affiliation, forecasts */
+function deskView(s: GameState, id: StateId) {
+  const d = new Desk(s, id);
+  const st = s.states[id];
+  return {
+    agenda: d.agenda(),
+    cards: d.cards(),
+    affiliation: d.affiliation(),
+    suffrage: d.suffrageForecast(),
+    dissolve: st.parliament ? d.dissolve() : undefined,
+    /** who gains and loses with the next step of each law, both ways */
+    sides: Object.fromEntries(
+      LAW_IDS.flatMap((law) =>
+        ([1, -1] as const)
+          .map((dir) => [law, dir, lawLevel(d.ctx, id, law) + dir] as const)
+          .filter(([law, , to]) => to >= 0 && to <= lawMax(law))
+          .map(([law, dir, to]) => {
+            const x = d.sides(law, to);
+            return [`${law}:${dir}`, { favor: x.favor.groups.map((g) => g.short), against: x.against.groups.map((g) => g.short) }];
+          }),
+      ),
+    ),
+    cooldowns: Object.fromEntries(LAW_IDS.map((l) => [l, d.cooldown(l)]).filter(([, n]) => (n as number) > 0)),
+    agendaSet: Object.fromEntries((st.politics?.agenda ?? []).map((x) => [x.law, x.target])),
+  };
+}
+
+/** a law's detail: every way to move it one step, each with its gains and losses */
+export function politicsLawView(s: GameState, law: LawId, dir: 1 | -1) {
+  const id = s.meta.playerState;
+  if (!s.states[id]?.politics || !LAW_IDS.includes(law)) return null;
+  const d = new Desk(s, id);
+  const step = d.lawOptions(law, dir);
+  if (!step) return null;
+  const to = lawLevel(d.ctx, id, law) + dir;
+  return { law, name: lawName(law), dir, ...step, sides: d.sides(law, to), cooldown: d.cooldown(law) };
+}
+export function politicsGroupView(s: GameState, gid: string) {
+  const id = s.meta.playerState;
+  return s.states[id]?.politics ? new Desk(s, id).groupSheet(gid) : null;
+}
+export function politicsPartyView(s: GameState, pid: string) {
+  const id = s.meta.playerState;
+  return s.states[id]?.politics ? new Desk(s, id).partySheet(pid) : null;
 }
 
 const BRANCH_PT: Record<TechBranch, string> = { production: 'Produção', military: 'Militar e naval', society: 'Sociedade e Estado' };

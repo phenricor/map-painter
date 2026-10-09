@@ -10,7 +10,7 @@ import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluate
 import { computeEconomy, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
-import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setBanned, warBlocked } from './systems/factions';
+import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, warBlocked } from './systems/factions';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
@@ -356,6 +356,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       if (a.party && !st.politics.parties.some((p) => p.id === a.party)) return fail(a.type, 'Partido inexistente.');
       st.politics.preferred = a.party ?? undefined;
       return ok(a.type, a.party ? `Partido preferido: ${partyLabel(ctx, a.party)}.` : 'Sem partido preferido.');
+    }
+    case 'politics.agenda': {
+      const r = setAgenda(ctx, me, a.law, a.target);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'settings.set':
       s.settings = { ...s.settings, ...a.settings };

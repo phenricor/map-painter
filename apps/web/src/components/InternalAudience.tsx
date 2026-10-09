@@ -14,12 +14,12 @@ interface Reply {
 }
 const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', neutral: 'neutro', cold: 'frio', irritated: 'irritado' };
 
-export function InternalAudience(props: { with: { party?: string; group?: string }; onClose: () => void }) {
+export function InternalAudience(props: { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] }; onClose: () => void }) {
   const g = useGame();
   const w = props.with;
   const menu = useView((e) => e.dealMenu(w), [w.party, w.group]);
-  const [ask, setAsk] = useState<string>('');
-  const [offers, setOffers] = useState<string[]>([]);
+  const [ask, setAsk] = useState<string>(props.initial?.ask ?? '');
+  const [offers, setOffers] = useState<string[]>(props.initial?.offers?.slice(0, 4) ?? []);
   const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string } | null>(null);
   const [history, setHistory] = useState<{ who: 'me' | 'them'; text: string }[]>([]);
   const [text, setText] = useState('');

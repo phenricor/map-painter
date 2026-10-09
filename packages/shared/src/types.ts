@@ -461,6 +461,8 @@ export interface PoliticsState {
   serial?: number;
   /** the religion the clergy group stands for (a change is a signal for the Director) */
   religion?: string;
+  /** the State's agenda: up to 3 laws the player wants to reach, and the level (docs/03 § 3.7.9) */
+  agenda?: { law: LawId; target: number }[];
 }
 
 /** Who brings the capital (docs/03 § 2.6). */
@@ -1144,6 +1146,7 @@ export type PlayerAction =
   /** a deal with a party or group leader (docs/03 § 3.7.6) */
   | { type: 'politics.deal'; party?: string; group?: string; ask: string; offers: string[]; characterId?: string; summary?: string }
   | { type: 'politics.prefer'; party: string | null }
+  | { type: 'politics.agenda'; law: LawId; target: number | null }
   | { type: 'offer.accept'; id: string }
   | { type: 'offer.decline'; id: string }
   | { type: 'reform.propose'; reform: LawId; direction: 1 | -1 }

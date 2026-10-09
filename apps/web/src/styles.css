@@ -4753,155 +4753,115 @@ input[type='radio'] {
   margin: 4px 0 8px;
 }
 
-/* ---------------------------------------------------------------- internal politics (docs/03 § 3.7) */
+/* ---------------------------------------------------------------- internal politics (docs/03 § 3.7, § 3.7.9) */
 .politics {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
+  overflow-x: hidden;
 }
-.politics h4 {
-  margin: 8px 0 2px;
-}
-.pol-persona {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.pol-persona p {
-  margin: 0;
-}
-.pol-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-.pol-chips .chip {
-  font-size: 12.5px;
-  padding: 3px 9px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.pol-chips .chip.neg {
-  color: var(--war);
-  border-color: var(--war);
-}
-.pol-agenda {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-.agenda-card {
+.pol-tabs {
+  position: sticky;
+  top: -16px;
+  z-index: 3;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
   border: 1px solid var(--rule-2);
-  border-radius: 6px;
-  padding: 7px 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  background: var(--paper-2);
+  border-radius: 8px;
+  overflow: hidden;
+  background: var(--paper);
 }
-.agenda-card .eyebrow {
-  font-size: 10.5px;
-  letter-spacing: 0.07em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+.pol-tabs button {
+  font: 500 13px var(--sans);
+  padding: 8px 2px;
+  min-height: 38px;
+  color: var(--ink-2);
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
-.agenda-card.demand {
-  border-color: var(--gilt);
+.pol-tabs button + button {
+  border-left: 1px solid var(--rule-2);
 }
-.agenda-card.veto {
-  border-color: var(--war);
+.pol-tabs button.on {
+  background: var(--ink);
+  color: var(--paper);
+  font-weight: 600;
 }
-.agenda-card.promise {
-  border-style: dashed;
-}
-.agenda-card.pledge {
-  border-color: var(--good);
-}
-.pill {
+.pol-badge {
+  font-style: normal;
   display: inline-block;
-  font-size: 11.5px;
-  padding: 1px 8px;
-  border-radius: 10px;
-  border: 1px solid var(--rule-2);
-  white-space: nowrap;
+  min-width: 16px;
+  margin-left: 4px;
+  border-radius: 8px;
+  background: var(--war);
+  color: #fff;
+  font-size: 11px;
+  padding: 0 4px;
 }
-.pill.pos {
-  color: var(--good);
-  border-color: var(--good);
-}
-.pill.neg {
-  color: var(--war);
-  border-color: var(--war);
-}
-.pill.warn {
-  color: #a8641c;
-  border-color: #a8641c;
-}
-.tag.neg {
-  color: var(--war);
-  border-color: var(--war);
-}
-.tag.gilt {
-  color: var(--gilt);
-  border-color: var(--gilt);
-}
-.pol-groups,
-.pol-parties,
-.pol-laws {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.pol-body {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-.pol-group {
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-.pol-group.banned .pg-name b,
-.pol-party.banned .pp-name b {
-  text-decoration: line-through;
-  color: var(--ink-3);
-}
-.pg-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-}
-.pg-name {
+  gap: 10px;
   min-width: 0;
 }
-.pg-name small,
-.pp-name small {
-  display: block;
+.pol-body .eyebrow {
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--ink-3);
-  font-size: 11.5px;
+  margin-top: 4px;
 }
-.pg-meter {
+.pol-box {
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.politics .who {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
 }
-.pg-meter .meter {
-  flex: 1;
+.politics .who b {
+  font: 500 17px var(--serif);
 }
-.pg-line {
-  margin: 0;
+.politics .who-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 }
-.pg-why summary {
+.politics .who-list .who {
+  cursor: pointer;
+}
+.hemi-link {
+  background: none;
+  border: 0;
+  padding: 0;
   cursor: pointer;
 }
 .hemicycle {
   width: 100%;
-  max-width: 240px;
+  max-width: 260px;
   display: block;
   margin: 2px auto 0;
+}
+.hemicycle.compact {
+  max-width: 210px;
 }
 .hemicycle .seat {
   stroke: var(--rule-2);
@@ -4911,67 +4871,649 @@ input[type='radio'] {
   font: 600 18px var(--serif);
   fill: var(--ink);
 }
-.pol-party {
-  display: grid;
-  grid-template-columns: 12px minmax(0, 1fr) auto;
-  gap: 4px 8px;
-  align-items: start;
-  border-bottom: 1px solid var(--rule);
-  padding-bottom: 6px;
+.legend-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12px;
+  color: var(--ink-2);
+  margin: 0;
 }
-.pol-party .sw {
-  width: 12px;
-  height: 12px;
+.legend-row .sw {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
   border-radius: 2px;
-  margin-top: 4px;
+  margin-right: 4px;
+  vertical-align: -1px;
 }
-.pp-seats {
-  font-weight: 600;
-  font-size: 16px;
-}
-.pp-acts {
-  grid-column: 2 / -1;
-}
-.pol-party.gov .pp-name b {
-  color: var(--gilt);
-}
-.pol-law {
+.help-q {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
   border: 1px solid var(--rule-2);
-  border-radius: 6px;
+  font-size: 10.5px;
+  color: var(--ink-3);
+  margin-left: 3px;
+  vertical-align: 1px;
+  cursor: help;
+}
+.politics .means {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.politics .mean {
+  border: 1px solid var(--rule-2);
+  border-radius: 8px;
   padding: 8px 10px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 3px;
 }
-.law-steps {
+.politics .mean b {
+  font-size: 18px;
+}
+.politics .pill {
+  display: inline-block;
+  font-size: 11.5px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--rule-2);
+  white-space: nowrap;
+}
+.politics .pill.pos {
+  color: var(--good);
+  border-color: var(--good);
+}
+.politics .pill.neg {
+  color: var(--war);
+  border-color: var(--war);
+}
+.politics .pill.warn {
+  color: #a8641c;
+  border-color: #a8641c;
+}
+.pol-pips {
+  display: flex;
+  gap: 4px;
+}
+.pol-pips i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gilt);
+}
+.pol-pips i.off {
+  background: none;
+  border: 1.5px solid var(--rule-2);
+}
+/* agenda */
+.politics .goal {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  width: 100%;
+}
+.goal-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  flex-wrap: wrap;
+}
+.goal-h b {
+  font-weight: 500;
+}
+.politics .track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 3px;
+}
+.politics .track span {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--paper-3);
+}
+.politics .track span.done {
+  background: var(--gilt);
+}
+.politics .track span.next {
+  background: repeating-linear-gradient(90deg, var(--gilt) 0 4px, transparent 4px 7px);
+}
+.addgoal {
+  border: 1px dashed var(--rule-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: 13px var(--sans);
+  color: var(--ink-2);
+  background: none;
+  cursor: pointer;
+}
+/* decisions and options */
+.pol-alert {
+  border-radius: 8px;
+  padding: 10px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border: 1px solid var(--rule-2);
+  border-left-width: 4px;
+}
+.pol-alert.demand {
+  border-left-color: var(--gilt);
+}
+.pol-alert.block {
+  border-left-color: var(--war);
+}
+.pol-alert.angry {
+  border-left-color: #a8641c;
+}
+.pol-alert p {
+  margin: 0;
+}
+.pol-alert .t {
+  font-weight: 500;
+}
+.politics .opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--rule);
+  min-width: 0;
+}
+.politics .opt .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: left;
+}
+.politics .opt .btn small {
+  opacity: 0.75;
+  font-weight: 400;
+}
+.opt-label {
+  font-weight: 500;
+}
+.politics .opt.path-best,
+.politics .opt.path-fast,
+.politics .opt.path-dead,
+.politics .opt.path-long {
+  border: 1px solid var(--rule-2);
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+.politics .opt.path-best {
+  border-color: var(--gilt);
+}
+.politics .opt.path-dead,
+.politics .opt.path-long {
+  opacity: 0.8;
+}
+.path-tag {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--gilt);
+}
+.path-dead .path-tag,
+.path-long .path-tag {
+  color: var(--ink-3);
+}
+.gl-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+}
+.politics .gl {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.politics .gl .g,
+.politics .gl .l {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding-top: 2px;
+}
+.politics .gl .g {
+  color: var(--good);
+}
+.politics .gl .l {
+  color: var(--war);
+}
+.politics .acts {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+/* icons and badges */
+.gicon {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  color: #fff;
+  flex: none;
+  font-style: normal;
+}
+.gicon svg {
+  width: 15px;
+  height: 15px;
+}
+.gicon.lg {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+}
+.gicon.lg svg {
+  width: 21px;
+  height: 21px;
+}
+.gicon.sm {
+  width: 16px;
+  height: 16px;
+  border-radius: 4px;
+  vertical-align: -3px;
+}
+.gicon.sm svg {
+  width: 11px;
+  height: 11px;
+}
+.pbadge {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  color: #fff;
+  font: 600 12px var(--serif);
+  font-style: normal;
+  flex: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+}
+.pbadge.sm {
+  width: 16px;
+  height: 16px;
+  font-size: 9.5px;
+  vertical-align: -3px;
+}
+.pbadge.lg {
+  width: 32px;
+  height: 32px;
+  font-size: 17px;
+}
+/* groups */
+.pol-groups {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.pol-group {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  padding: 9px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+.pol-group.banned .pg-name b {
+  text-decoration: line-through;
+  color: var(--ink-3);
+}
+.pg-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.pg-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.pg-name b {
+  font-weight: 500;
+}
+.pg-line {
+  margin: 0;
+}
+.pol-meters {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 36px;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.politics .bar {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--paper-3);
+  overflow: hidden;
+}
+.politics .bar > span {
+  display: block;
+  height: 100%;
+  background: var(--gilt);
+}
+.politics .stack {
+  display: flex;
+  height: 9px;
+  border-radius: 3px;
+  overflow: hidden;
+  gap: 1px;
+  background: var(--paper-3);
+  width: 100%;
+}
+.politics .stack span {
+  height: 100%;
+  display: block;
+}
+.politics .stack.dim span {
+  opacity: 0.45;
+  background-image: repeating-linear-gradient(135deg, transparent 0 3px, rgba(0, 0, 0, 0.35) 3px 5px);
+}
+.politics .stack.tall {
+  height: 14px;
+  border-radius: 4px;
+}
+.politics .split {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.politics .split b {
+  color: var(--ink-2);
+  font-weight: 500;
+}
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.sheet-head h3 {
+  font: 500 20px/1.2 var(--serif);
+  margin: 0;
+  color: var(--ink);
+}
+.politics .reasons {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13.5px;
+}
+.politics .fix {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  padding: 5px 0;
+  border-bottom: 1px dashed var(--rule);
+}
+.politics .fix b {
+  color: var(--good);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.politics .comp {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 12.5px;
+  color: var(--ink-2);
+}
+.politics .comp > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.politics .hint {
+  font-size: 12.5px;
+  color: var(--ink-2);
+  background: var(--paper-2);
+  border-radius: 8px;
+  padding: 7px 9px;
+  margin: 0;
+}
+.politics .hint b {
+  color: var(--gilt);
+  font-weight: 600;
+}
+/* laws */
+.politics .law {
+  border-bottom: 1px solid var(--rule);
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.law-h {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: center;
+}
+.law-name b {
+  font-weight: 500;
+  color: var(--ink);
+}
+.star {
+  font: 12px var(--sans);
+  color: var(--gilt);
+  border: 1px solid var(--gilt);
+  border-radius: 10px;
+  padding: 1px 8px;
+  background: none;
+  cursor: pointer;
+  white-space: nowrap;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.star.off {
+  color: var(--ink-3);
+  border-color: var(--rule-2);
+}
+.picker {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  background: var(--paper-2);
+  border-radius: 8px;
+  padding: 8px;
+}
+.chip-btn {
+  font: 12.5px var(--sans);
+  padding: 4px 10px;
+  border-radius: 12px;
+  border: 1px solid var(--rule-2);
+  background: var(--paper);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 30px;
+}
+.chip-btn.on {
+  border-color: var(--gilt);
+  color: var(--gilt);
+}
+.chip-btn.ghost {
+  border-style: dashed;
+  color: var(--ink-2);
+}
+.politics .next {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+}
+.pol-sides {
+  font-size: 12px;
+  color: var(--ink-3);
+}
+.steps-row {
   display: flex;
   gap: 3px;
 }
-.law-steps span {
+.steps-row span {
   flex: 1;
   font-size: 11px;
   line-height: 1.2;
   text-align: center;
   padding: 4px 2px;
   border-radius: 4px;
-  background: var(--paper-2);
+  background: var(--paper-3);
   color: var(--ink-3);
 }
-.law-steps span.on {
+.steps-row span.path {
+  outline: 1px dashed var(--gilt);
+}
+.steps-row span.tgt {
+  outline: 1.5px solid var(--gilt);
+  color: var(--ink-2);
+}
+.steps-row span.on {
   background: var(--ink);
   color: var(--paper);
   font-weight: 600;
 }
-.law-acts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 14px;
+.seg2 {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  border: 1px solid var(--rule-2);
+  border-radius: 8px;
+  overflow: hidden;
 }
-.law-act {
+.seg2 button {
+  font: 12.5px var(--sans);
+  padding: 7px 4px;
+  background: none;
+  border: 0;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+.seg2 button + button {
+  border-left: 1px solid var(--rule-2);
+}
+.seg2 button.on {
+  background: var(--paper-3);
+  color: var(--ink);
+  font-weight: 600;
+}
+/* chamber */
+.pcard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.pcard.banned .pcard-name b {
+  text-decoration: line-through;
+  color: var(--ink-3);
+}
+.pcard-h {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pcard-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.pcard-name b {
+  font: 500 17px var(--serif);
+}
+.pcard-seats {
+  text-align: right;
+}
+.pcard-seats b {
+  font-size: 16px;
+}
+.politics .hscroll {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  padding-bottom: 4px;
+  max-width: 100%;
+}
+.politics .matrix {
+  display: grid;
+  grid-template-columns: minmax(104px, 1fr) repeat(var(--n), 46px);
+  gap: 3px 6px;
+  align-items: center;
+  font-size: 12px;
+  width: max-content;
+  min-width: 100%;
+}
+.politics .matrix .c {
+  height: 18px;
+  border-radius: 3px;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  font-size: 11px;
+}
+.politics .matrix .lab,
+.politics .matrix .corner {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  background: var(--paper);
   display: flex;
   align-items: center;
   gap: 6px;
-  flex-wrap: wrap;
+  color: var(--ink-2);
+  white-space: nowrap;
+  align-self: stretch;
+  padding-right: 6px;
+}
+.politics .matrix .hd {
+  text-align: center;
 }
 .internal-audience .ia-chat {
   max-height: 34vh;
@@ -5029,4 +5571,13 @@ input[type='radio'] {
   align-items: center;
   justify-content: flex-end;
   margin-top: 8px;
+}
+.advisor-gl p {
+  margin: 2px 0 0;
+}
+.advisor-gl b {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-right: 4px;
 }

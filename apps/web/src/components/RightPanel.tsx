@@ -1,5 +1,7 @@
 import { PowersPanel } from './Powers';
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { InternalAudience } from './InternalAudience';
 import { useGame, useView } from '../game/GameContext';
 import type { CongressV } from '../game/types';
 import { ProvincePanel } from './ProvincePanel';
@@ -165,6 +167,7 @@ function AdvisorPanel() {
   const setModel = useSetModel();
   const req = useLlmRequest();
   const inflight = useRef<Promise<void> | null>(null);
+  const [talk, setTalk] = useState<{ with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null>(null);
   useEffect(() => {
     if (!g.llm.online) return;
     let alive = true;
@@ -249,7 +252,7 @@ function AdvisorPanel() {
                       <li key={key} className={a.invalid ? 'invalid' : ''}>
                         <div className="row between gap">
                           <b className="small">
-                            <Icon name={a.action?.type === 'diplo' ? a.action.action : a.action?.type === 'invest' ? (a.action.kind === 'schools' ? 'school' : a.action.kind) : a.action?.type === 'reform.propose' ? 'reform' : a.open ? 'audience' : a.action?.type === 'nation.form' ? 'nation' : a.action?.type === 'colony.claim' ? 'colonies' : 'economy'} /> {a.label}
+                            <Icon name={a.action?.type === 'diplo' ? a.action.action : a.action?.type === 'invest' ? (a.action.kind === 'schools' ? 'school' : a.action.kind) : a.action?.type === 'reform.propose' ? 'reform' : a.open?.kind === 'politics' || a.action?.type.startsWith('politics.') || a.action?.type.startsWith('parliament.') ? 'government' : a.open ? 'audience' : a.action?.type === 'nation.form' ? 'nation' : a.action?.type === 'colony.claim' ? 'colonies' : 'economy'} /> {a.label}
                           </b>
                           {a.invalid ? (
                             <span className="small neg">{a.invalid}</span>
@@ -259,6 +262,11 @@ function AdvisorPanel() {
                             <button
                               className="btn tiny primary"
                               onClick={async () => {
+                                if (a.open?.kind === 'politics') {
+                                  setTalk({ with: { party: a.open.party, group: a.open.group }, initial: { ask: a.open.ask, offers: a.open.offers } });
+                                  setDone((d) => ({ ...d, [key]: 'conversa aberta' }));
+                                  return;
+                                }
                                 if (a.open) {
                                   g.openAudience(a.open.target);
                                   setDone((d) => ({ ...d, [key]: 'audiência aberta' }));
@@ -269,7 +277,7 @@ function AdvisorPanel() {
                                 setDone((d) => ({ ...d, [key]: r?.text ?? 'feito' }));
                               }}
                             >
-                              {a.open ? 'Abrir audiência' : 'Executar'}
+                              {a.open?.kind === 'politics' ? 'Abrir conversa' : a.open ? 'Abrir audiência' : 'Executar'}
                             </button>
                           )}
                         </div>
@@ -277,6 +285,20 @@ function AdvisorPanel() {
                           {a.why}
                           {a.odds ? ` · ${a.odds}` : ''}
                         </p>
+                        {a.outcome && (a.outcome.gains.length > 0 || a.outcome.losses.length > 0) && (
+                          <div className="advisor-gl small">
+                            {a.outcome.gains.length > 0 && (
+                              <p>
+                                <b className="pos">Ganha</b> {a.outcome.gains.join(' · ')}
+                              </p>
+                            )}
+                            {a.outcome.losses.length > 0 && (
+                              <p>
+                                <b className="neg">Perde</b> {a.outcome.losses.join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                        )}
                       </li>
                     );
                   })}
@@ -312,6 +334,7 @@ function AdvisorPanel() {
         {estimate && <span className="small quiet">Custo por pergunta: {estimate}</span>}
         <ModelPicker fn="advisor" disabled={busy} />
       </div>
+      {talk && createPortal(<InternalAudience with={talk.with} initial={talk.initial} onClose={() => setTalk(null)} />, document.querySelector('.game') ?? document.body)}
     </div>
   );
 }

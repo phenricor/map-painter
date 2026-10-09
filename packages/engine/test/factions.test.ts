@@ -231,4 +231,56 @@ describe('internal politics', () => {
     // and it keeps running
     run(back, 3);
   });
+
+  it('the desk previews a move on a copy: the real state is untouched and the preview is what the engine applies', () => {
+    const h = brazil('fac-desk');
+    expect(h.act({ type: 'politics.agenda', law: 'serfdom_abolition', target: 3 }).ok).toBe(true);
+    const before = h.hash();
+    const v = h.stateInfo('BRA')!.politics!.desk!;
+    h.politicsGroup('BRA.intelligentsia');
+    h.politicsParty('BRA.conservative');
+    const law = h.politicsLaw('serfdom_abolition', 1)!;
+    expect(h.hash()).toBe(before);
+    // the Saquaremas veto abolition: negotiate (a deal that closes) or decree
+    expect(v.agenda[0].status.text).toMatch(/bloqueado por Saquaremas/);
+    const decree = law.options.find((o) => o.key.startsWith('decree:'))!;
+    const deal = law.options.find((o) => o.key.startsWith('unveto:'))!;
+    expect(deal.audience?.offers?.length).toBeGreaterThan(0);
+    expect(decree.outcome!.gains[0]).toMatch(/Fim da servidão/);
+    // applying it changes exactly what the preview said
+    const legit = h.state.states.BRA.legitimacy;
+    const line = decree.outcome!.losses.find((x) => x.startsWith('legitimidade'))!;
+    expect(h.act(decree.action!).ok).toBe(true);
+    expect(`legitimidade −${legit - h.state.states.BRA.legitimacy}`).toBe(line);
+    // the agenda can be cleared, and holds at most three laws
+    for (const l of ['tariff', 'press_freedom'] as const) h.act({ type: 'politics.agenda', law: l, target: 0 });
+    expect(h.act({ type: 'politics.agenda', law: 'suffrage', target: 3 }).ok).toBe(false);
+    expect(h.act({ type: 'politics.agenda', law: 'tariff', target: null }).ok).toBe(true);
+    expect(h.state.states.BRA.politics!.agenda!.length).toBe(2);
+  });
+
+  it('the Advisor reads the whole of politics and its political suggestions come validated, with gains and losses', () => {
+    const h = brazil('fac-adv');
+    const menu = h.advisorMenu();
+    expect(menu).toMatch(/POLÍTICA INTERNA/);
+    expect(menu).toMatch(/BRA\.conservative "Saquaremas"/);
+    expect(menu).toMatch(/BRA\.landed "/);
+    const acts = h.advisorActions([
+      { kind: 'law', law: 'tariff', direction: -1, why: 'a' },
+      { kind: 'law', law: 'serfdom_abolition', direction: 1, why: 'b' },
+      { kind: 'decree', law: 'serfdom_abolition', direction: 1, why: 'c' },
+    ]);
+    expect(acts[0].action?.type).toBe('reform.propose');
+    expect(acts[0].outcome?.losses[0]).toMatch(/ação/);
+    expect(acts[1].invalid).toMatch(/vetado por Saquaremas/);
+    expect(acts[2].action?.type).toBe('politics.decree');
+    const more = h.advisorActions([
+      { kind: 'deal', party: 'BRA.conservative', ask: 'unveto:serfdom_abolition:1', offers: ['budget'], why: 'd' },
+      { kind: 'politics_audience', group: 'BRA.intelligentsia', why: 'e' },
+      { kind: 'agenda', law: 'suffrage', goal: 2, why: 'f' },
+    ]);
+    expect(more[0].open).toMatchObject({ kind: 'politics', party: 'BRA.conservative' });
+    expect(more[1].open).toMatchObject({ kind: 'politics', group: 'BRA.intelligentsia' });
+    expect(more[2].action).toEqual({ type: 'politics.agenda', law: 'suffrage', target: 2 });
+  });
 });

@@ -216,7 +216,7 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     try {
       const t0 = Date.now();
-      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 6000) : undefined }, meta(c, b));
+      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 16000) : undefined }, meta(c, b));
       usageHeaders(c, r, t0);
       return c.json({ text: r.value.text, actions: r.value.actions ?? [], featureRequest: r.value.featureRequest });
     } catch (e) {

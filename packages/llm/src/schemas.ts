@@ -181,7 +181,7 @@ export type Chapter = z.infer<typeof ChapterSchema>;
 
 /** A concrete move the Advisor suggests; the engine validates it and the player decides (one click). */
 export const AdvisorActionSchema = z.strictObject({
-  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget']),
+  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget', 'law', 'decree', 'deal', 'politics_audience', 'cabinet', 'dissolve', 'back', 'prefer', 'repress', 'ban', 'agenda']),
   why: z.string().min(1).max(200),
   target: z.string().optional(),
   action: z.string().optional(),
@@ -195,6 +195,15 @@ export const AdvisorActionSchema = z.strictObject({
   colony: z.string().optional(),
   level: z.enum(['low', 'medium', 'high']).optional(),
   focus: z.enum(['army', 'navy', 'education', 'infrastructure', 'industry']).optional(),
+  // internal politics (docs/03 § 3.7.9)
+  law: z.string().optional(),
+  party: z.string().optional(),
+  group: z.string().optional(),
+  ask: z.string().optional(),
+  offers: z.array(z.string()).max(4).optional(),
+  parties: z.array(z.string()).max(4).optional(),
+  ban: z.boolean().optional(),
+  goal: z.number().int().min(0).max(3).nullable().optional(),
 });
 export type AdvisorAction = z.infer<typeof AdvisorActionSchema>;
 export const AdvisorSchema = z.strictObject({

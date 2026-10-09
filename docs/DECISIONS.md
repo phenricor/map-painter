@@ -756,3 +756,17 @@ Tudo isso veio de um protótipo jogável ("Paço Imperial") e das escolhas dele.
   - O A4 continua oscilando no limiar de 25%.
 - **Em aberto:** golpes e mortes de partidos são raros na IA. A calibragem fica para depois das partidas reais.
 
+## 2026-10-09 — Painel de política interna redesenhado, Agenda do Estado e Conselheiro com a política inteira
+
+- **Por quê:** o painel antigo mostrava grupos, câmara, agenda e doze leis numa rolagem só, com três botões por linha e sem dizer o que cada ação custava.
+- **Interface:** quatro abas (Resumo, Grupos, Leis, Câmara) e fichas de grupo, partido e lei.
+  - O Resumo abre pela Agenda do Estado, mostra o hemiciclo e lista as decisões pendentes, cada opção com "Ganha" e "Perde".
+  - Cada tipo de grupo tem ícone e cor fixos, iguais em todos os países; cada partido aparece com a sua cor e a inicial.
+  - A aba Câmara mostra quem vota em cada partido, os simpatizantes sem voto e a tabela de afiliação.
+  - A barra de abas fica parada no topo; tabelas largas rolam só dentro delas, e a página nunca rola de lado.
+- **Agenda do Estado:** é a resposta a "como pensar a política interna": o jogador fixa o que quer, e o jogo mostra o caminho mais barato até lá (negociar, decretar, trocar o gabinete, esperar a eleição, ampliar o sufrágio).
+- **Prévia por simulação:** em vez de repetir as regras numa função de previsão, a prévia roda a ação de verdade numa cópia rasa do mundo e compara. Assim ela nunca diverge do que o motor aplica. Eleições ficam de fora para não revelar o sorteio.
+- **Conselheiro:** o cardápio ganhou a seção POLÍTICA INTERNA e o vocabulário ganhou 11 ações políticas, validadas pela mesma simulação. O limite do cardápio no servidor subiu de 6 000 para 16 000 caracteres.
+- **Leis:** passam a mostrar efeitos fora da política (alfândega, recrutas, cansaço de guerra, gasto social, agitação), espelhando a economia, a guerra e a política.
+- **Custo:** a vista política do jogador leva cerca de 27 ms no motor, quase todos nas previsões de sufrágio e nas prévias das metas.
+

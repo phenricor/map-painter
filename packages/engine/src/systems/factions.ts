@@ -128,6 +128,13 @@ export function lawLevel(ctx: Ctx, id: StateId, law: LawId): number {
 export function lawName(law: LawId): string {
   return LAW_PT[law] ?? reformName(law as ReformId);
 }
+/** the level of a law a group wants, and how much it cares (0..2.5) */
+export function lawIdeal(g: InterestGroup, law: LawId): number {
+  return idealOf(g, law);
+}
+export function lawWeight(g: InterestGroup, law: LawId): number {
+  return weightOf(g, law);
+}
 function idealOf(g: InterestGroup, law: LawId): number {
   return g.ideals?.[law] ?? IDEALS[g.type][law][0];
 }
@@ -569,6 +576,22 @@ export function decree(ctx: Ctx, id: StateId, law: LawId | 'war', dir: 1 | -1): 
   return { ok: true, text: `Decreto: ${lawName(law)} → ${lawLevelName(law, to)}.` };
 }
 
+/** Player: set (or clear, with target null) a law on the State's agenda (docs/03 § 3.7.9). Free: it only orients. */
+export function setAgenda(ctx: Ctx, id: StateId, law: LawId, target: number | null): { ok: boolean; text: string } {
+  const P = ctx.s.states[id]?.politics;
+  if (!P) return { ok: false, text: 'Sem vida política organizada.' };
+  if (!LAW_IDS.includes(law)) return { ok: false, text: 'Lei desconhecida.' };
+  const list = (P.agenda ?? []).filter((x) => x.law !== law);
+  if (target === null) {
+    P.agenda = list.length ? list : undefined;
+    return { ok: true, text: `${lawName(law)} sai da agenda.` };
+  }
+  const t = clamp(Math.round(target), 0, lawMax(law));
+  if (list.length >= 3) return { ok: false, text: 'A agenda já tem três leis; tire uma antes.' };
+  P.agenda = [...list, { law, target: t }];
+  return { ok: true, text: `Agenda: ${lawName(law).toLowerCase()} → ${lawLevelName(law, t)}.` };
+}
+
 // ---------------------------------------------------------------------------------------------- deals
 
 export interface DealItem {
@@ -970,6 +993,23 @@ export function electorateShare(suffrage: number, t: GroupType, lit: number): nu
   return lvl === 2 && (t === 'peasantry' || t === 'workers') ? Math.max(el, lit) : el;
 }
 
+/** Pure: how a group's votes would split among the legal parties (shares summing to 1): its weight in each party's
+ *  base, warmed or cooled for the cabinet parties by the group's approval (docs/03 § 3.7.3). */
+export function groupSympathy(ctx: Ctx, id: StateId, g: InterestGroup): Record<string, number> {
+  const st = ctx.s.states[id];
+  const cab = st.parliament?.cabinet ?? [];
+  const w: Record<string, number> = {};
+  let tot = 0;
+  for (const p of legalParties(ctx, id)) {
+    let a = (p.base[g.type] ?? 0) + 0.01;
+    if (cab.includes(p.id)) a *= 1 + g.approval / 160;
+    w[p.id] = Math.max(0.005, a);
+    tot += w[p.id];
+  }
+  for (const k of Object.keys(w)) w[k] /= tot || 1;
+  return w;
+}
+
 /** Pure: expected vote shares by party now, from the groups and the suffrage (docs/03 § 3.7.3), with reasons. */
 export function partyVotes(ctx: Ctx, id: StateId): { shares: Record<string, number>; why: Record<string, string[]> } {
   const st = ctx.s.states[id];
@@ -985,16 +1025,9 @@ export function partyVotes(ctx: Ctx, id: StateId): { shares: Record<string, numb
     const el = electorateShare(suffrage, g.type, lit);
     const voters = g.clout * el * (g.repressedUntil && g.repressedUntil > ctx.turn ? 0.3 : 1);
     if (voters <= 0) continue;
-    const w: Record<string, number> = {};
-    let tot = 0;
+    const w = groupSympathy(ctx, id, g);
     for (const p of parties) {
-      let a = (p.base[g.type] ?? 0) + 0.01;
-      if (cab.includes(p.id)) a *= 1 + g.approval / 160;
-      w[p.id] = Math.max(0.005, a);
-      tot += w[p.id];
-    }
-    for (const p of parties) {
-      const v = (voters * w[p.id]) / tot;
+      const v = voters * w[p.id];
       votes[p.id] += v;
       if (v >= 3) why[p.id].push(`${g.name.toLowerCase()} (${Math.round(v)})`);
     }

@@ -352,6 +352,15 @@ O jogador conversa com o líder de um partido ou de um grupo. O LLM interpreta o
   - O cardápio de ids da Intervenção lista os grupos e partidos do Estado mencionado.
   - O LLM consulta o estado político pela ferramenta `politics` da consulta ao mundo.
 
+#### 3.7.9 Agenda do Estado e mesa de política
+
+- **Agenda do Estado:** até 3 leis que o jogador quer alcançar, cada uma com o nível-alvo (`PoliticsState.agenda`, ação `politics.agenda`, sem custo). Ela só orienta: o painel abre por ela, e o Conselheiro a lê. Cada meta mostra o estado do próximo passo (pronto, perde na câmara, vetado, proposta este ano), quem ganha e quem perde com o caminho inteiro, e o tempo mínimo (uma lei por ano).
+- **Prévia por simulação [INVARIANTE]:** toda prévia de ganhos e perdas roda a ação de verdade (`applyAction`) numa cópia rasa do mundo, com cópia profunda só do que a política do jogador toca (o Estado, os seus movimentos e personagens, estatísticas, crônica). Ela compara antes e depois: custo, leis, legitimidade, estabilidade, tesouro, humor dos grupos, modificadores, confiança dos partidos, gabinete, movimentos, compromissos, promessas e orçamento, mais os efeitos de cada lei fora da política. O estado real nunca muda (o hash é o mesmo). Eleições não são previstas pela simulação (o sorteio revelaria o resultado): para dissolver, mostra-se o custo e a previsão de cadeiras.
+- **Caminhos para um passo de lei:** propor (com o placar); com veto, negociar com quem veta (o acordo de menor sobrepreço que fecha, até 4 ofertas, sacrifícios por último), decretar (fora do regime parlamentar) e trocar o gabinete (monarquia constitucional, até 2 opções). Cada caminho diz o que vem depois: "passa 75–25", ou "o veto some, mas a câmara rejeita". Num regime parlamentar entra a espera pela eleição. O primeiro caminho que resolve é marcado como o mais barato.
+- **Decisões pendentes:** formação de gabinete; exigência com prazo (atender, com os caminhos, ou ignorar, com a perda no prazo); promessas que vencem em até 12 meses; grupos furiosos com força ≥ 5.
+- **Afiliação:** a simpatia de cada grupo por partido é a mesma divisão que a eleição usa (`groupSympathy`). A composição do voto de cada partido é simpatia × força × parcela que vota. "Simpatizantes sem voto" são grupos com força ≥ 6 que dão ao partido pelo menos metade da simpatia e votam menos de 25%. A previsão de cadeiras por nível de sufrágio roda a eleição sem sorteio para cada nível.
+- **Conselheiro:** recebe tudo isso no cardápio (`advisorPoliticsMenu`) e pode sugerir 11 ações políticas (lei, decreto, acordo, conversa, gabinete, eleições, candidatos oficiais, preferido, repressão, banimento, agenda). O motor valida cada uma pela mesma simulação; o jogador confirma.
+
 ---
 
 ## 4. Personagens e corte

@@ -13,7 +13,7 @@ async function play(kind) {
   const ctx = kind === 'phone' ? await browser.newContext({ ...devices['iPhone 13'] }) : await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errors.push(`${kind}: ${e.message}`));
-  const overflow = async (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s}, ${s} *`)].filter((el) => !(el instanceof SVGElement) && el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length, sel);
+  const overflow = async (sel) => page.evaluate((s) => [...document.querySelectorAll(`${s}, ${s} *`)].filter((el) => !(el instanceof SVGElement) && !el.closest('.hscroll') && el.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length, sel);
   await page.goto(base);
   await page.waitForSelector('.start-sheet', { timeout: 60000 });
   if (kind === 'phone') await page.selectOption('.start-sheet select', 'BEL');
@@ -28,19 +28,22 @@ async function play(kind) {
   // ---- parliament
   await page.click(kind === 'phone' ? '.country-strip' : '.topbar .tb-state');
   await page.click('.state .tabs button[aria-label^="Política"]');
-  await page.waitForSelector('.parliament', { timeout: 5000 }).catch(() => errors.push(`${kind}: no parliament for Belgium`));
-  const parl = (await page.textContent('.parliament'))?.replace(/\s+/g, ' ') ?? '';
+  await page.waitForSelector('.politics .pol-tabs', { timeout: 5000 }).catch(() => errors.push(`${kind}: no politics for Belgium`));
+  await page.click('.pol-tabs button:has-text("Câmara")').catch(() => errors.push(`${kind}: no chamber tab for Belgium`));
+  await page.waitForSelector('.politics .pcard', { timeout: 5000 }).catch(() => undefined);
+  const parl = (await page.textContent('.politics .pol-body'))?.replace(/\s+/g, ' ') ?? '';
   console.log(kind, 'parliament:', parl.slice(0, 260));
   if (!/Gabinete/.test(parl) || !/Próxima eleição/.test(parl)) errors.push(`${kind}: parliament text incomplete`);
-  // the laws with their vote forecast (docs/03 § 3.7)
-  if (!(await page.$('.pol-law .law-act'))) errors.push(`${kind}: laws without actions`);
   await page.click('.forecast-votes summary');
   await page.screenshot({ path: `${out}/parliament-${kind}.png`, fullPage: false });
-  if (await overflow('.parliament')) errors.push(`${kind}: parliament overflows`);
+  if (await overflow('.politics')) errors.push(`${kind}: parliament overflows`);
   // autopilot switch is wired to the settings
-  await page.click('.parliament label.check input');
+  await page.click('.politics label.check input');
   await page.waitForTimeout(1200);
-  if (!(await page.isChecked('.parliament label.check input'))) errors.push(`${kind}: autopilot switch did not stick`);
+  if (!(await page.isChecked('.politics label.check input'))) errors.push(`${kind}: autopilot switch did not stick`);
+  // the laws with their vote forecast (docs/03 § 3.7)
+  await page.click('.pol-tabs button:has-text("Leis")');
+  if (!(await page.$('.politics .law .next .btn'))) errors.push(`${kind}: laws without actions`);
 
   // ---- rail network
   await page.click('.state .tabs button[aria-label^="Economia"]');

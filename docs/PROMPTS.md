@@ -55,13 +55,15 @@ Se o jogador deu um prazo, use-o em `deadline`. Nunca recuse a ambição; se ela
 Se o compilador do jogo devolver um erro de condição, corrija somente a condição apontada.
 ```
 
-### 1.3 Conselheiro (`director.advisor`, v2)
+### 1.3 Conselheiro (`director.advisor`, v4)
 
 ```
 Responda ao jogador como um conselheiro de corte experiente, em português do Brasil, em até 200 palavras. Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
 ```
 
 v2: além do texto, até 3 `actions` num vocabulário fechado (diplomacia sem guerra, audiência, investimento, reforma, nação, colônia, impostos, tarifas, orçamento), validadas pelo motor (`advisorActions`) e executadas pelo jogador com um clique. Um cardápio do motor (`advisorMenu`) vai em `[AÇÕES POSSÍVEIS]`. Texto completo em `packages/llm/src/prompts/advisor.ts`.
+
+v4: a política interna inteira entra no cardápio (seção POLÍTICA INTERNA: agenda do Estado com os caminhos e o que cada um ganha e perde, decisões pendentes, leis com voto e veto, grupos com força, humor e simpatia, partidos com quem vota neles, gabinetes possíveis, cadeiras por nível de sufrágio e o vocabulário dos acordos). Ações novas: `law`, `decree`, `deal`, `politics_audience`, `cabinet`, `dissolve`, `back`, `prefer`, `repress`, `ban`, `agenda`. O motor roda cada uma numa cópia do estado antes de oferecê-la, mostra ganhos e perdas, e recusa as impossíveis com o motivo.
 
 ### 1.4 Retcon do Editor (`director.retcon`, v1)
 
@@ -166,3 +168,4 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-07 | director.intervene | v2 | `featureRequest` (fora do jogo) |
 | 2026-10-09 | director.intervene | v3 | operações de política interna no decreto (leis, grupos, partidos, cadeiras, gabinete, eleição, capital político, iniciativas, exigência, compromissos) e efeitos de grupos e partidos no empurrão |
 | 2026-10-09 | politics.audience | v1 | audiência interna com líderes de partidos e grupos; acordo só com ids do cardápio do motor |
+| 2026-10-09 | director.advisor | v4 | política interna completa no cardápio e 11 ações de política interna (lei, decreto, acordo, conversa, gabinete, eleições, candidatos oficiais, preferido, repressão, banimento, agenda), cada uma com ganhos e perdas calculados pelo motor |

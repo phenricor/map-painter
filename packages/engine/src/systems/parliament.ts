@@ -55,7 +55,7 @@ function axisOrder(ctx: Ctx, ids: string[]): string[] {
 }
 
 /** 100 seats by largest remainder. Single-member districts reward the big parties: seats ∝ votes^k. */
-function toSeats(ctx: Ctx, shares: Record<string, number>, k: number): Partial<Record<string, number>> {
+export function toSeats(ctx: Ctx, shares: Record<string, number>, k: number): Partial<Record<string, number>> {
   const ids = axisOrder(ctx, Object.keys(shares));
   const pow = ids.map((i) => Math.pow(Math.max(0, shares[i]), k));
   const sum = pow.reduce((t, v) => t + v, 0) || 1;
