@@ -196,6 +196,9 @@ export const DEFAULT_BALANCE = {
     /** a movement this weak for this many months in a row dissolves (docs/specs/0.4.2 § 4) [AJUSTÁVEL] */
     movementDissolveBelow: 10,
     movementDissolveMonths: 12,
+    /** a victorious revolution's base groups are in power: humor bonus and how long it lasts (spec 0.5.0 bug-1) [AJUSTÁVEL] */
+    victoryMood: 15,
+    victoryMoodMonths: 60,
     /** a dispersed movement returns (at the threshold's strength) after this long, if what it tends to is this high */
     movementReviveAfter: 60,
     movementReviveTarget: 30,

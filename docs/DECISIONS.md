@@ -882,3 +882,12 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **eco-9, o que as obras entregam:** escolas mostram alfabetização antes → depois (`schoolsAfter`, a mesma fórmula da conclusão) e quantos programas faltam para os 30% (`schoolsToReach`). Universidade mostra a pesquisa a mais, calculada com `researchPoints` numa cópia da província. Fortaleza mostra o nível, os meses de cerco (nível + 1) e +12% de defesa na frente.
 - **eco-12, prioridades:** no modo completo, só para o jogador, Infraestrutura (ferrovia e porto) e Indústria (fomento) em Alta custam `prioAllot` (2/mês, despesa "verba de obras") e deixam as obras do tipo 25% mais rápidas e 15% mais baratas. Em Mínima, economizam 1/mês (a linha pode ficar negativa) e atrasam 25%. As propostas de investimento usam o mesmo custo de obra, então também ficam mais baratas. No modo simples, cada obra que o governo inicia gera o aviso "O governo iniciou: …" e fica marcada (`Investment.auto`). As configurações e a aba Economia explicam os dois modos, e a aba tem o atalho para trocar.
 - **Visual:** obras em andamento como `Ring` (aba Economia e província); o reembolso como `Chip`. A taxa usa a mesma grade de chave e valor do protótipo.
+
+## 2026-10-09 — Movimento vitorioso sai da clandestinidade (spec 0.5.0 bug-1)
+
+- **Antes:** uma revolução vitoriosa de restauração, reforma, república ou autonomia deixava o movimento vivo com força 10. Os Carlistas, já no trono, continuavam "clandestinos". A Intervenção só baixava a força, e o movimento podia voltar a crescer antes de se dispersar.
+- **Agora:**
+  - O movimento cujo objetivo passa a valer se dissolve no mesmo mês. Os grupos da base dele ganham humor +15 por 60 meses ("no poder com a vitória").
+  - Ele só ressurge pela regra da 0.4.2 e nunca enquanto o objetivo continuar valendo.
+  - A Intervenção com força abaixo do limiar de dispersão (10) dissolve o movimento na hora.
+- **Saves antigos:** um movimento que já venceu (há "Revolução vitoriosa" com ele na crônica) e cujo objetivo vale se dissolve no mês seguinte. Os movimentos de restauração que o conteúdo põe de propósito em monarquias absolutas (lealistas otomanos no Egito, ulemás reacionários) não são tocados, porque nunca venceram.

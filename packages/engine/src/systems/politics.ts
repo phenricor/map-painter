@@ -8,7 +8,7 @@ import { annexState } from './territory';
 import { cultureName, reformName } from '../rules/effects';
 import { GOVERNMENT_PT, IDEOLOGY_PT } from '../rules/describe';
 import { parliamentStability, reformVote, represented } from './parliament';
-import { groupPressure, lawLevelName, lawMoved, lawName, peasantPressure, setLaw } from './factions';
+import { PRESSES, groupPressure, lawLevelName, lawMoved, lawName, peasantPressure, setLaw } from './factions';
 import { deliverEvent, instantiate } from './events';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -318,6 +318,8 @@ function movementRevival(ctx: Ctx, id: StateId, m: Movement): void {
   const b = ctx.bal.politics;
   if (m.dissolvedAt === undefined || ctx.turn - m.dissolvedAt < b.movementReviveAfter) return;
   if (movementTargetParts(ctx, id, m).target < b.movementReviveTarget) return;
+  // a movement in power has nothing to come back for until its goal stops holding (spec 0.5.0 bug-1)
+  if (goalMet(ctx.s.states[id], m)) return;
   m.dead = false;
   m.dissolvedAt = undefined;
   m.lowMonths = 0;
@@ -329,6 +331,12 @@ function movementRevival(ctx: Ctx, id: StateId, m: Movement): void {
 function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx['rng']>): void {
   const st = ctx.s.states[id];
   const b = ctx.bal.politics;
+  // saves from before spec 0.5.0 bug-1: a movement that already won its revolution and holds power still lingers
+  // underground; it leaves it now
+  if (m.goal !== 'independence' && m.goal !== 'unification' && goalMet(st, m) && ctx.s.chronicle.some((e) => e.kind === 'revolt' && e.data.movement === m.id && e.text.startsWith('Revolução vitoriosa'))) {
+    dissolveMovement(ctx, m, `${m.name} deixam a clandestinidade: estão no poder em ${st.name}.`);
+    return;
+  }
   // a movement whose party sits in the cabinet is channelled into politics (docs/03 § 3.6)
   if (m.mods?.length) m.mods = m.mods.filter((x) => x.until > ctx.turn);
   const target = movementTargetParts(ctx, id, m).target;
@@ -342,11 +350,7 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
   // too weak for long enough, it disperses (a movement can be beaten, not only contained)
   m.lowMonths = m.strength < b.movementDissolveBelow ? (m.lowMonths ?? 0) + 1 : 0;
   if (m.lowMonths >= b.movementDissolveMonths) {
-    m.dead = true;
-    m.dissolvedAt = ctx.turn;
-    m.mods = [];
-    ctx.chronicle('revolt', [id], `${m.name}: o movimento se dispersa em ${st.name}.`, { movement: m.id }, 2);
-    if (ctx.isPlayer(id)) ctx.ticker(`${m.name}: o movimento se dispersa.`, undefined, 2);
+    dissolveMovement(ctx, m, `${m.name}: o movimento se dispersa em ${st.name}.`);
     return;
   }
   if (m.cooldown && m.cooldown > 0) {
@@ -515,6 +519,14 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
   m.radicalism = 20;
   m.cooldown = ctx.bal.politics.movementCooldownMonths;
   if (independenceState || m.goal === 'independence' || m.goal === 'unification') m.dead = true;
+  else if (m.goal === 'republic' || m.goal === 'reform' || m.goal === 'restoration' || m.goal === 'autonomy') {
+    // the goal is met: the movement leaves the underground and its base groups are in power (spec 0.5.0 bug-1); it
+    // comes back only through the revival rule, if its causes push it again and the goal stops holding
+    dissolveMovement(ctx, m, `${m.name} deixam a clandestinidade: estão no poder em ${st.name}.`);
+    const b = ctx.bal.politics;
+    const P = st.politics;
+    if (P) for (const g of P.groups) if (PRESSES[g.type] === m.kind) (P.mods ??= []).push({ group: g.id, value: b.victoryMood, until: ctx.turn + b.victoryMoodMonths, why: `no poder com a vitória dos ${m.name.toLowerCase()}` });
+  }
   // contagion (INVARIANT docs/03 § 3.3)
   const vol = ctx.s.settings.volatility / 100;
   const bonus = (ctx.bal.politics.contagion * (2 + 2 * vol)) / 3; // +10..+20 by volatility (docs/06 § 4)
@@ -527,6 +539,17 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
     }
   }
   ctx.chronicle('revolt', [stateId, ...ctx.neighbors(stateId)], `Revolução vitoriosa em ${st.name}: ${m.name.toLowerCase()} impõem sua vontade${independenceState ? ` e ${ctx.stateName(independenceState)} se torna independente` : ''}. A notícia corre as fronteiras.`, { movement: m.id }, 3);
+}
+
+/** A movement disperses now (too weak for long, its goal met, or the Editor): out of the Movements tab, back only
+ * through the revival rule. */
+export function dissolveMovement(ctx: Ctx, m: Movement, text: string): void {
+  m.dead = true;
+  m.dissolvedAt = ctx.turn;
+  m.lowMonths = 0;
+  m.mods = [];
+  ctx.chronicle('revolt', [m.state], text, { movement: m.id }, 2);
+  if (ctx.isPlayer(m.state)) ctx.ticker(text, undefined, 2);
 }
 
 /** Revolt crushed. */

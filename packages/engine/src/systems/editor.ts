@@ -6,7 +6,7 @@ import { dissolveParty, groupById, lawLevelName, lawMax, lawName, newParty, part
 import { cabinetName, formCabinet, holdElection } from './parliament';
 import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces, annexState } from './territory';
-import { setGovernment } from './politics';
+import { dissolveMovement, setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
 import { addTreaty } from './diplomacy';
 import { concludePeace } from './war';
@@ -286,6 +286,11 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!Number.isFinite(op.strength)) return 'Valor inválido';
       m.strength = clamp(op.strength, 0, 100);
       diff = `${m.name} em ${ctx.stateName(m.state)} tem agora força ${m.strength}`;
+      // below the dispersal line the movement is gone now, not after a year of weakness (spec 0.5.0 bug-1)
+      if (m.strength < ctx.bal.politics.movementDissolveBelow) {
+        dissolveMovement(ctx, m, `${m.name}: o movimento se dispersa em ${ctx.stateName(m.state)}.`);
+        diff = `${m.name} em ${ctx.stateName(m.state)} se dispersa`;
+      }
       break;
     }
     case 'movement_create': {
