@@ -659,8 +659,29 @@ export function diplomacyOverview(s: GameState) {
         neighbor: ctx.neighbors(player).includes(id),
         /** why "improve relations" cannot be done now (null = it can): the list offers it in one tap */
         improve: ctx.atWarWith(player, id) ? 'Em guerra.' : diploBlocked(ctx, player, id, 'improve_relations'),
+        ...diploOdds(ctx, player, id, att.attitude),
       };
     });
+}
+
+const ODDS_ACTIONS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'guarantee'];
+/** what a state would accept from the player today (the chance before the ask), and whether it is an opportunity or a threat */
+function diploOdds(ctx: Ctx, player: StateId, id: StateId, att: string) {
+  if (ctx.atWarWith(player, id) || ctx.s.states[id]?.flags.native !== undefined) return { odds: [], opportunity: false, threat: att === 'hostil' };
+  const odds = ODDS_ACTIONS.filter((a) => !ctx.hasTreaty(player, id, a as never))
+    .map((a) => {
+      const acc = acceptance(ctx, player, id, a);
+      return { action: a, label: DIPLO_ACTION_PT[a] ?? a, S: acc.S, T: acc.T, ok: !acc.impossible && acc.S >= acc.T, impossible: !!acc.impossible };
+    })
+    .filter((x) => !x.impossible && x.S >= x.T * 0.6)
+    .sort((a, b) => Number(b.ok) - Number(a.ok) || b.S / Math.max(1, b.T) - a.S / Math.max(1, a.T))
+    .slice(0, 3);
+  const r = ctx.relation(player, id);
+  // an opportunity is a pact that matters: a non-aggression pact counts only with a neighbour
+  const neighbor = ctx.neighbors(player).includes(id);
+  const near = neighbor || areaOfState(ctx, id) === areaOfState(ctx, player);
+  const opportunity = near && odds.some((x) => x.ok && (x.action !== 'non_aggression' || neighbor));
+  return { odds, opportunity, threat: att === 'hostil' || att === 'dominador' || (att === 'cauteloso' && r < -25) };
 }
 
 export function warsView(s: GameState) {

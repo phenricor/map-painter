@@ -610,16 +610,19 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const g = useGame();
   const list = useView((e) => e.diplomacy(), []);
   const [target, setTarget] = useState<string | undefined>(initialTarget);
-  const [filter, setFilter] = useState<'recent' | 'neighbors' | 'allies' | 'war' | 'all'>(() => (g.recent.length ? 'recent' : 'neighbors'));
+  const [filter, setFilter] = useState<'opportunities' | 'threats' | 'recent' | 'neighbors' | 'allies' | 'war' | 'all' | null>(null);
   useEffect(() => setTarget(initialTarget), [initialTarget]);
   if (!list) return <div className="quiet">Carregando…</div>;
   if (target) return <DiploTarget target={target} onBack={() => setTarget(undefined)} />;
   const recentSet = new Set(g.recent);
-  const shown =
-    filter === 'recent'
+  const pick = (f: NonNullable<typeof filter>) =>
+    f === 'recent'
       ? g.recent.map((id) => list.find((r) => r.id === id)).filter((r): r is (typeof list)[number] => !!r)
-      : list.filter((r) => (filter === 'neighbors' ? r.neighbor : filter === 'allies' ? r.ally : filter === 'war' ? r.atWar : true));
-  const count = (f: typeof filter) => (f === 'recent' ? list.filter((r) => recentSet.has(r.id)).length : f === 'neighbors' ? list.filter((r) => r.neighbor).length : f === 'allies' ? list.filter((r) => r.ally).length : f === 'war' ? list.filter((r) => r.atWar).length : list.length);
+      : list.filter((r) => (f === 'opportunities' ? r.opportunity : f === 'threats' ? r.threat : f === 'neighbors' ? r.neighbor : f === 'allies' ? r.ally : f === 'war' ? r.atWar : true));
+  const count = (f: NonNullable<typeof filter>) => pick(f).length;
+  // opens on what can be done today, else on what threatens, else on the neighbours
+  const cur = filter ?? (count('opportunities') ? 'opportunities' : count('threats') ? 'threats' : g.recent.length ? 'recent' : 'neighbors');
+  const shown = pick(cur);
   return (
     <>
       <ConcertBox />
@@ -629,6 +632,8 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
       <div className="seg diplo-filter" role="tablist" aria-label="Filtrar Estados">
         {(
           [
+            ['opportunities', 'Oportunidades'],
+            ['threats', 'Ameaças'],
             ['recent', 'Recentes'],
             ['neighbors', 'Vizinhos'],
             ['allies', 'Aliados'],
@@ -636,7 +641,7 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
             ['all', 'Todos'],
           ] as const
         ).map(([f, l]) => (
-          <button key={f} className={filter === f ? 'on' : ''} onClick={() => setFilter(f)} disabled={count(f) === 0 && f !== 'all'}>
+          <button key={f} className={cur === f ? 'on' : ''} onClick={() => setFilter(f)} disabled={count(f) === 0 && f !== 'all'}>
             {l}
             {f !== 'all' && count(f) > 0 ? <span className="n"> {count(f)}</span> : null}
           </button>
@@ -666,6 +671,15 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
               </span>
               <span className="num">{signed(r.relation, 0)}</span>
               <span className="d-why small quiet">{r.why}</span>
+              {r.odds.length > 0 && (
+                <span className="d-odds">
+                  {r.odds.map((o) => (
+                    <span key={o.action} className={`odds-chip${o.ok ? ' ok' : ''}`} title={`${o.label}: ${o.S} de ${o.T}`}>
+                      <Icon name={o.action} /> {o.label.toLowerCase()} <b>{o.ok ? 'fecha' : `${o.S}/${o.T}`}</b>
+                    </span>
+                  ))}
+                </span>
+              )}
             </button>
             <span className="diplo-quick">
               <button
