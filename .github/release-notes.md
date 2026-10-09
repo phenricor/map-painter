@@ -27,6 +27,7 @@ Revisão de todos os fluxos do jogo, com spec e critérios de aceite em `docs/sp
 - **Concerto e caminhos pacíficos.** Votos comprados viram favores que serão cobrados. União por plebiscito com as condições à vista. Modernização com custo, ganho e perda. Aba Colônias com minimapa, guarnição e venda.
 - **Sessão.** Adiar um evento não trava mais o avanço, e "12 meses" para no que importa. Em 1914 vem a tela final, com "Continuar jogando". No exílio dá para assumir outro Estado. A IA reconecta pelo botão "Reconectar". São 3 salvamentos automáticos em rodízio, com "Recarregar o último" e aviso se o salvamento falhar. No celular, o tutorial é de toque e a ambição é escolhida na tela inicial. Há "‹ Voltar a…" e "Buscar Estado".
 - **Correção:** um movimento que vence a revolução (como os Carlistas no trono) deixa a clandestinidade no mesmo mês. Saves antigos são corrigidos no mês seguinte.
+- **Correção:** a revisão do tratado de uma grande potência podia ganhar nos votos e mesmo assim terminar com o tratado mantido, porque o próprio réu contava como veto. Agora só vetam as potências próximas do réu, a previsão mostra quem veta, e o encerramento diz o motivo.
 
 ## Novidades da 0.4.2
 Correções pedidas pelo jogador, com spec e critérios de aceite em `docs/specs/0.4.2-vassalos-divida-coesao-movimentos.md`.
