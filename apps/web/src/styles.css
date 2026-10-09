@@ -7016,3 +7016,13 @@ input[type='radio'] {
 .wf-kv .wf-sub { display: contents; }
 .wf-kv .wf-sub > span:first-child { padding-left: 8px; }
 .wf-ultimatum .vk-row .grow { min-width: 0; flex: 1; }
+
+/* ---- 0.5.0 diplomacy wiring */
+.diplo-view { margin-bottom: 10px; }
+.diplo-opts li.has-effect { grid-template-columns: 130px 1fr auto; }
+.diplo-opts .o-effect { color: var(--ink-2); }
+.diplo-opts .o-extra { grid-column: 1 / -1; }
+.pr-vassals { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 0 6px 38px; }
+.gilt-text { color: var(--gilt); }
+button.vk-power { width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); font: inherit; color: inherit; cursor: pointer; }
+button.vk-power:hover { background: var(--paper-2); }

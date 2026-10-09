@@ -189,7 +189,9 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   if (ctx.warsOf(id).length > 0 || st.warExhaustion > 25 || st.stability < -30 || st.treasury < 0) return false;
   // a dependency does not wage its own wars, except a company inside its overlord's interests (docs/11 § 7.7)
   const company = !!st.overlord && autonomyOf(ctx, id) === 'company';
-  if (st.overlord && !company) return false;
+  // any other vassal acts alone only when the war is worth far more than the usual bar: disloyalty costs dearly
+  // (spec 0.5.0 vas-2)
+  const disloyal = !!st.overlord && !company ? ctx.bal.bonds.disloyaltyBar : 0;
   // war appetite (docs/11 § 5.4): one play at a time and a pause after the last one
   const lastPlay = st.flags.last_play_turn as number | undefined;
   if (lastPlay !== undefined && ctx.turn - lastPlay < ctx.bal.plays.cooldownMonths) return false;
@@ -221,6 +223,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     // native lands are colonized, not conquered (docs/11 § 9.2)
     if (T.flags.native !== undefined) continue;
     if (myAllies.has(t) || T.overlord === id || st.overlord === t) continue;
+    if (disloyal && (T.overlord === st.overlord || ctx.allies(st.overlord!).includes(t))) continue;
     if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
     if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;
     // [INVARIANTE] docs/11 § 5.1: the AI only considers war inside its regions of interest
@@ -241,7 +244,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
       const diversion0 = ctx.s.worldFlags.crisis_active !== undefined && st.stability < 10 ? 8 : 0;
       const colonial0 = T.tier === 'insurgent' || ctx.s.worldFlags[`scramble:${id}:${t}`] !== undefined ? 25 : 0;
       const upper = (wanted * 10 + cores * 12 + (blockers.has(t) ? 35 : 0) + 15 + contain0) * (0.5 + strat.expand) + strat.expand * 60 + restless0 + diversion0 + colonial0 - shielded0 * (1 - strat.riskTolerance) + 5;
-      if (upper < ctx.bal.diplomacy.actionThreshold * 2) continue;
+      if (upper < ctx.bal.diplomacy.actionThreshold * 2 + disloyal) continue;
     }
     const cb = findCb(ctx, id, t);
     // the concert of the target's area: the powers would step in (docs/DECISIONS "Congressos que evitam guerras")
@@ -264,7 +267,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     // possible odds (opportunism ≤ expand × 40 × 1.5) — docs/11 § 4.4
     const ceiling0 = (ambitionV + contain) * (0.5 + strat.expand) + strat.expand * 60 + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + 5;
     const ceiling = ceiling0 > 0 ? ceiling0 * halfWill : ceiling0;
-    if (ceiling < ctx.bal.diplomacy.actionThreshold * 2) continue;
+    if (ceiling < ctx.bal.diplomacy.actionThreshold * 2 + disloyal) continue;
     const ratio = offensiveCoalition(ctx, id, t) / Math.max(1, defensiveCoalition(ctx, t, id));
     const weakness = clamp((ratio - 1) * 20, -40, 40);
     let opportunism = strat.expand * weakness;
@@ -273,7 +276,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (ratio < need) continue;
     const score0 = (ambitionV + contain) * (0.5 + strat.expand) + opportunism + restless + diversion + colonial - infamyCost - gpRisk * (1 - strat.riskTolerance) - concert + rng.range(-5, 5);
     const score = score0 > 0 ? score0 * halfWill : score0;
-    if (score < ctx.bal.diplomacy.actionThreshold * 2) continue;
+    if (score < ctx.bal.diplomacy.actionThreshold * 2 + disloyal) continue;
     const goal: WarGoal =
       wanted || cores || scramble ? { kind: 'conquer', by: id, target: t } : st.tier === 'great_power' && T.tier === 'minor' && ratio > 3 ? { kind: 'vassalize', by: id, target: t } : { kind: 'humiliate', by: id, target: t };
     if (!best || score > best.score) best = { t, score, goal, hasCb: !!cb };
@@ -369,7 +372,8 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
   if (ctx.isPlayer(pick.to) && !ctx.s.meta.observer) {
     if (['alliance', 'defensive_pact', 'customs_union', 'sphere', 'non_aggression', 'buy_province'].includes(pick.action)) {
       if (ctx.s.diplomacy.incoming.some((m) => m.from === id)) return;
-      const names: Record<string, string> = { alliance: 'uma aliança', defensive_pact: 'um pacto defensivo', customs_union: 'a adesão à sua união aduaneira', sphere: 'que entre em sua esfera de influência', non_aggression: 'um pacto de não agressão' };
+      const rivals = (st.strategy?.contain ?? []).filter((x) => ctx.exists(x)).map((x) => ctx.stateName(x));
+      const names: Record<string, string> = { alliance: 'uma aliança', defensive_pact: 'um pacto defensivo', customs_union: 'a adesão à sua união aduaneira', sphere: `que entre em sua esfera de influência: proteção, mas sem alianças com os rivais de ${st.name}${rivals.length ? ` (${rivals.join(', ')})` : ''}`, non_aggression: 'um pacto de não agressão' };
       if (pick.action === 'buy_province') ctx.s.worldFlags[`buyoffer:${id}:${pick.params?.province}`] = ctx.turn;
       if (pick.action === 'buy_province') names.buy_province = `comprar ${ctx.provinceName(String(pick.params?.province))} por ${pick.params?.price}`;
       ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: id, to: pick.to, action: pick.action, turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${st.name} propõe ${names[pick.action] ?? pick.action}.`, params: pick.params });

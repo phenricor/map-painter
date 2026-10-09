@@ -9,6 +9,7 @@ import { joinWar, concludePeace, sideOf } from './war';
 import { resolveRestructuring } from './economy';
 import { resolveCabinetEvent } from './parliament';
 import { resolveConspiracy } from './factions';
+import { resolveDisloyal } from './loyalty';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -107,6 +108,10 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (choice.id === 'defy') ctx.s.worldFlags[`ultimatum_defied:${from}:${target}`] = ctx.turn;
       return;
     }
+    // a vassal acted alone (spec 0.5.0 vas-2)
+    case 'system.vassal_disloyal':
+      resolveDisloyal(ctx, target, ev.anchors, choice.id);
+      return;
     default:
       return;
   }

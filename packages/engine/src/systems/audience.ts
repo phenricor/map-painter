@@ -1,12 +1,12 @@
 // Conversational diplomacy mechanics (docs/05): delta bands, repeated arguments, promises, memory.
 // INVARIANT: the LLM never decides acceptance; it only proposes a bounded delta that the engine clamps.
-import type { CharacterId, Concession, DiploActionKind, MemoryEntry, PlayerAction, StateId } from '@mp/shared';
+import type { CharacterId, Concession, DiploActionKind, MemoryEntry, PeaceTerm, PlayerAction, StateId } from '@mp/shared';
 import { addMonths, compareDates, sortedIds } from '@mp/shared';
 import { addMemoryNotes } from './memory';
 import type { Ctx } from '../ctx';
-import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeAction } from './diplomacy';
+import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeAction, warBetween } from './diplomacy';
 import { transferProvince } from './territory';
-import { joinWar, sideOf } from './war';
+import { concludePeace, joinWar, leaderConsent, sideOf } from './war';
 import { evaluate } from '../rules/evaluate';
 import { TREATY_PT } from '../rules/describe';
 import { INTEGRATION_LEVELS } from './integration';
@@ -25,7 +25,7 @@ export function audienceAvailable(ctx: Ctx, target: StateId): { ok: boolean; rea
   if (!ctx.exists(target) || target === ctx.player) return { ok: false, reason: 'Estado inválido' };
   const last = ctx.s.audiences.lastTurn[target];
   if (last !== undefined && last >= ctx.turn) return { ok: false, reason: 'Já houve uma audiência com este Estado neste mês' };
-  if (ctx.atWarWith(ctx.player, target)) return { ok: true, reason: 'Em guerra: apenas pautas de paz' };
+  if (ctx.atWarWith(ctx.player, target)) return { ok: true, reason: 'Em guerra com você: só se fala de paz' };
   const ruler = ctx.s.characters[ctx.s.states[target].ruler];
   if (ruler && (ruler.traits.includes('offended') || (ruler.traits.includes('proud') && ctx.relation(ctx.player, target) < -40)))
     return { ok: false, reason: `${ruler.name} recusa-se a receber o enviado` };
@@ -47,12 +47,17 @@ export function interlocutors(ctx: Ctx, target: StateId): CharacterId[] {
 }
 
 /** Audience agendas, in menu order. */
-export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'integrate', 'open_agenda'];
+export const AUDIENCE_TOPICS: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'customs_union', 'dynastic_marriage', 'guarantee', 'join_war', 'buy_province', 'request_independence', 'request_autonomy', 'integrate', 'open_agenda'];
 
-/** Pure: which agendas make sense with `target` now, and why the others do not. Independence only for a vassal. */
+/** Pure: which agendas make sense with `target` now, and why the others do not. Independence and autonomy only for a
+ * vassal; with an enemy at war, only peace (spec 0.5.0 dip-13). */
 export function audienceTopics(ctx: Ctx, target: StateId): { id: DiploActionKind; ok: boolean; reason?: string }[] {
   const me = ctx.s.states[ctx.player];
-  return AUDIENCE_TOPICS.filter((t) => t !== 'request_independence' || me?.overlord === target).map((t) => {
+  if (ctx.atWarWith(ctx.player, target)) {
+    const acc = acceptance(ctx, ctx.player, target, 'propose_peace');
+    return [acc.impossible && acc.reason ? { id: 'propose_peace', ok: false, reason: acc.reason } : { id: 'propose_peace', ok: true }];
+  }
+  return AUDIENCE_TOPICS.filter((t) => (t !== 'request_independence' && t !== 'request_autonomy') || me?.overlord === target).map((t) => {
     // buy_province is judged per province: the menu only needs to know that some province can be discussed
     if (t === 'buy_province') {
       const any = ctx.provincesOf(target).some((p) => !cessionBlockedFor(ctx, target, p));
@@ -181,6 +186,17 @@ export function concludeTopic(ctx: Ctx, target: StateId, topic: DiploActionKind,
       out.push(concludeTopic(ctx, target, a.action, a.params ?? {}));
     }
     return out.join(' ');
+  }
+  if (topic === 'propose_peace') {
+    // peace agreed in the audience: the same treaty the peace table signs (spec 0.5.0 dip-13)
+    const w = warBetween(ctx, ctx.player, target);
+    if (!w) return 'A guerra já terminou.';
+    const terms = Array.isArray(params.terms) && params.terms.length ? (params.terms as PeaceTerm[]) : ([{ kind: 'white_peace' }] as PeaceTerm[]);
+    const consent = leaderConsent(ctx, w, ctx.player, terms);
+    if (!consent.ok) return consent.reason;
+    const white = terms.every((t) => t.kind === 'white_peace');
+    concludePeace(ctx, w, terms, white ? 'none' : sideOf(w, ctx.player) ?? 'none');
+    return 'Paz assinada.';
   }
   if (topic === 'join_war') {
     const w = ctx.warsOf(ctx.player).find((x) => !sideOf(x, target));

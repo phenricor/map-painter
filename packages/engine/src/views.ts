@@ -1,5 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
+import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
@@ -8,8 +8,10 @@ import { decisionBlocked } from './systems/tech';
 import type { BudgetPriorities, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
-import { prestigeRanking, militaryStrength, powerScore, prestigeSources, SECONDARY_TOP } from './systems/rank';
-import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
+import { prestigeRanking, militaryStrength, ownPowerScore, powerScore, prestigeSources, vassalPower, SECONDARY_TOP } from './systems/rank';
+import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted, UNILATERAL, unionLedBy, unionOf } from './systems/diplomacy';
+import { disloyaltyCost, treatyBond } from './systems/loyalty';
+import { proposalDetails, unilateralEffect } from './views-diplo';
 import { movementTargetParts, reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { flagOf, type FlagRef } from './systems/identity';
@@ -573,6 +575,16 @@ export const DIPLO_ACTION_PT: Record<string, string> = {
   request_independence: 'Negociar a independência',
   integrate: 'Integração',
   open_agenda: 'Pauta aberta',
+  join_union: 'Pedir adesão',
+  request_guarantee: 'Pedir garantia',
+  request_sphere: 'Pedir proteção (esfera)',
+  request_autonomy: 'Pedir mais autonomia',
+  protest: 'Protestar',
+  leave_sphere: 'Deixar a esfera',
+  release_sphere: 'Liberar da esfera',
+  grant_independence: 'Conceder independência',
+  break_treaty: 'Romper tratado',
+  propose_peace: 'Paz',
 };
 
 /** Provinces of `target` the player could negotiate to buy (docs/DECISIONS.md "Ascensão sem guerra"). */
@@ -698,17 +710,66 @@ export function progressionView(s: GameState) {
   };
 }
 
+const TREATY_EFFECT: Partial<Record<DiploActionKind, string>> = {
+  military_access: 'eles concedem: seus exércitos atravessam as terras deles para abrir frentes por terra contra os vizinhos deles, e as águas deles contam como suas bases',
+  request_guarantee: 'se você for atacado, eles são chamados a defendê-lo',
+  request_sphere: 'a força deles dissuade quem atacar você; em troca, nada de alianças com os rivais deles',
+};
+
 export function diplomacyOptions(s: GameState, target: StateId) {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  // spheres are a great power's business (docs/11 § 7)
-  const actions = DIPLO_ACTIONS.filter((a) => (a !== 'mission' && a !== 'sphere') || s.states[player]?.tier === 'great_power');
-  if (s.states[player]?.overlord === target) actions.push('request_independence');
-  return actions.map((a) => {
-    const unilateral = ['improve_relations', 'insult', 'subsidy', 'fabricate_claim', 'support_movement', 'mission'].includes(a);
-    const acc = unilateral ? undefined : acceptance(ctx, player, target, a);
-    const blocked = unilateral && a !== 'support_movement' ? diploBlocked(ctx, player, target, a) : null;
-    return { action: a, label: DIPLO_ACTION_PT[a] ?? a, unilateral, S: acc?.S, T: acc?.T, parts: acc?.parts, position: acc ? positionLabel(acc.S, acc.T) : undefined, reason: acc?.impossible ? acc.reason : blocked ?? undefined };
+  const P = s.states[player];
+  const T = s.states[target];
+  const gp = P?.tier === 'great_power';
+  const list: { action: DiploActionKind; label?: string; params?: Record<string, unknown> }[] = [];
+  for (const a of DIPLO_ACTIONS) {
+    // spheres are a great power's business (docs/11 § 7)
+    if ((a === 'mission' || a === 'sphere') && !gp) continue;
+    if (a === 'customs_union') {
+      // join someone else's union, or invite into ours: two different things (spec 0.5.0 dip-8)
+      const led = unionLedBy(ctx, target);
+      const mine = unionOf(ctx, player);
+      if (led && !led.members.includes(player)) list.push({ action: 'join_union', label: `Pedir adesão à ${led.name ?? 'união aduaneira'}` });
+      if (!mine || (mine.leader ?? mine.members[0]) === player) list.push({ action: 'customs_union', label: mine ? `Convidar para a ${mine.name ?? 'nossa união'}` : 'Propor união aduaneira (você lidera)' });
+      continue;
+    }
+    list.push({ action: a });
+  }
+  // a smaller state asks a great power for protection (dip-9)
+  if (!gp && T?.tier === 'great_power') list.push({ action: 'request_guarantee' }, { action: 'request_sphere' });
+  if (P?.overlord === target) list.push({ action: 'request_independence' }, { action: 'request_autonomy' });
+  if ((s.diplomacy.agents ?? []).some((r) => r.by === target && r.target === player && !r.protest && s.meta.turn - r.turn <= 12)) list.push({ action: 'protest' });
+  const bondCost = disloyaltyCost(ctx, player)?.lines;
+  return list.map(({ action: a, label, params = {} }) => {
+    const unilateral = UNILATERAL.includes(a);
+    let acc = unilateral ? undefined : acceptance(ctx, player, target, a, params);
+    const blocked = unilateral && a !== 'support_movement' ? diploBlocked(ctx, player, target, a, params) : null;
+    // a vassal's own treaties: blocked by the bond, with "act anyway" and its price (spec 0.5.0 vas-2)
+    let defy: string[] | undefined;
+    const ownBond = !!P?.overlord && P.overlord !== target && !(T?.overlord && T.overlord !== player);
+    const bond = !unilateral && bondCost && ownBond ? treatyBond(ctx, player, target, a) : null;
+    if (bond) {
+      const withDefy = acceptance(ctx, player, target, a, { ...params, defy: true });
+      if (!withDefy.impossible) {
+        defy = bondCost;
+        acc = { ...withDefy, impossible: true, reason: bond };
+      }
+    }
+    return {
+      action: a,
+      label: label ?? DIPLO_ACTION_PT[a] ?? a,
+      params: Object.keys(params).length ? params : undefined,
+      unilateral,
+      S: acc?.S,
+      T: acc?.T,
+      parts: acc?.parts,
+      position: acc ? positionLabel(acc.S, acc.T) : undefined,
+      reason: acc?.impossible ? acc.reason : blocked ?? undefined,
+      /** cost and effect of an action taken alone (dip-5); what a treaty does (dip-7, dip-9) */
+      effect: unilateral ? unilateralEffect(ctx, player, target, a, params) : TREATY_EFFECT[a],
+      defy,
+    };
   });
 }
 
@@ -875,7 +936,7 @@ export function congressesView(s: GameState) {
     .map((c) => {
       const open = c.status === 'open';
       const member = c.members.includes(player);
-      const weight = (m: string) => Math.max(5, Math.round(s.states[m]?.prestige ?? 0));
+      const weight = (m: string) => Math.round(delegationWeight(ctx, m, c));
       return {
         id: c.id,
         topic: c.topic,
@@ -1008,7 +1069,7 @@ export function concertView(s: GameState) {
 
 export function incomingView(s: GameState) {
   const ctx = new Ctx(s);
-  return s.diplomacy.incoming.filter((m) => m.to === s.meta.playerState).map((m) => ({ id: m.id, from: m.from, fromName: s.states[m.from]?.name ?? m.from, action: m.action, text: m.text, expiresIn: m.expiresTurn - s.meta.turn, peace: m.action === 'propose_peace' ? peaceLetterView(ctx, m, s.meta.playerState) : undefined }));
+  return s.diplomacy.incoming.filter((m) => m.to === s.meta.playerState).map((m) => ({ id: m.id, from: m.from, fromName: s.states[m.from]?.name ?? m.from, action: m.action, text: m.text, expiresIn: m.expiresTurn - s.meta.turn, war: m.action === 'propose_peace' ? String(m.params?.war ?? '') : undefined, peace: m.action === 'propose_peace' ? peaceLetterView(ctx, m, s.meta.playerState) : undefined, ...proposalDetails(ctx, m) }));
 }
 
 export function reformOptions(s: GameState): { id: ReformId; name: string }[] {
@@ -1041,6 +1102,12 @@ export function powersView(s: GameState) {
   const me = s.meta.playerState;
   const ranking = prestigeRanking(ctx).filter((id) => s.states[id].tier !== 'insurgent' && s.states[id].flags.native === undefined);
   const scores = new Map(ranking.map((id) => [id, powerScore(ctx, id)]));
+  // the overlord's power counts its vassals (spec 0.5.0 vas-3): own power and the vassals' share, shown apart
+  const vassalsOf = (id: StateId) =>
+    s.states[id].vassals
+      .filter((v) => s.states[v]?.overlord === id && ctx.exists(v))
+      .map((v) => ({ id: v, name: s.states[v].name, power: Math.round(ownPowerScore(ctx, v) * ctx.bal.bonds.vassalPowerShare) }))
+      .sort((a, b) => b.power - a.power || (a.id < b.id ? -1 : 1));
   const top = Math.max(1, ...scores.values());
   return {
     player: me,
@@ -1057,6 +1124,10 @@ export function powersView(s: GameState) {
         rank: i + 1,
         prestige: Math.round(st.prestige),
         power: Math.round(scores.get(id) ?? 0),
+        own: Math.round(ownPowerScore(ctx, id)),
+        fromVassals: Math.round(vassalPower(ctx, id)),
+        vassals: vassalsOf(id),
+        overlord: st.overlord,
         share: Math.round(((scores.get(id) ?? 0) / top) * 1000) / 1000,
         delta: Number(st.flags.rank_prev ?? now) - now,
         continent: continentOf(ctx, id),

@@ -48,15 +48,33 @@ function holdersOf(ctx: Ctx, area: string): Set<StateId> {
   return m.get(area) ?? new Set();
 }
 
-/** seats: the great powers, the secondary powers that hold land in the area, and the parties themselves */
+/** A vassal has no delegation: its overlord speaks for it (spec 0.5.0 vas-3). */
+function seatOf(ctx: Ctx, id: StateId): StateId {
+  const o = ctx.s.states[id]?.overlord;
+  return o && ctx.exists(o) ? o : id;
+}
+
+/** seats: the great powers, the secondary powers that hold land in the area, and the parties themselves (a vassal
+ * through its overlord) */
 export function congressMembers(ctx: Ctx, area: string, parties: StateId[]): StateId[] {
-  const out = new Set<StateId>(ctx.s.diplomacy.concert.members.filter((g) => ctx.exists(g)));
+  const out = new Set<StateId>(ctx.s.diplomacy.concert.members.filter((g) => ctx.exists(g)).map((g) => seatOf(ctx, g)));
   for (const x of holdersOf(ctx, area)) {
     const st = ctx.s.states[x];
     if (st && ctx.exists(x) && (st.tier === 'secondary' || st.tier === 'great_power') && !st.overlord && !st.flags.rebel) out.add(x);
   }
-  for (const p of parties) if (ctx.exists(p) && ctx.s.states[p]?.tier !== 'insurgent') out.add(p);
+  for (const p of parties) if (ctx.exists(p) && ctx.s.states[p]?.tier !== 'insurgent') out.add(seatOf(ctx, p));
   return [...out].sort();
+}
+
+/** A delegation's weight in the vote: its prestige, plus the share of each vassal of it that the congress would
+ * have seated (a party or the subject), whose seat it takes (spec 0.5.0 vas-3). */
+export function delegationWeight(ctx: Ctx, m: StateId, c?: Pick<Congress, 'parties' | 'subject'>): number {
+  const st = ctx.s.states[m];
+  if (!st) return 0;
+  let w = Math.max(5, st.prestige);
+  const folded = new Set([...(c?.parties ?? []), ...(c?.subject ? [c.subject] : [])]);
+  for (const v of folded) if (v !== m && ctx.s.states[v]?.overlord === m && ctx.exists(v)) w += Math.max(5, ctx.s.states[v].prestige) * ctx.bal.bonds.vassalPowerShare;
+  return w;
 }
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -285,7 +303,7 @@ export function congressMonthly(ctx: Ctx): void {
       let veto = false;
       for (const m of c.members) {
         if (!ctx.exists(m)) continue;
-        const w = Math.max(5, ctx.s.states[m].prestige);
+        const w = delegationWeight(ctx, m, c);
         const v = p.votes[m] ?? 'abstain';
         if (v === 'yes') yes += w;
         if (v === 'no') {

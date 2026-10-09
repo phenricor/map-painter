@@ -14,6 +14,7 @@ import { militaryStrength } from './rank';
 import { applyReformChange, civilWarAftermath, goalMet, revolutionSucceeds, revolutionFails, setGovernment } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
+import { actAlone, warBond } from './loyalty';
 import { cultureName } from '../rules/effects';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -82,6 +83,8 @@ export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal:
     st.prestige = Math.max(0, st.prestige - 5);
   } else if (cb) consumeCb(ctx, cb.id);
   const w = startWar(ctx, attacker, defender, goal, cbType, false);
+  // a vassal at war on its own pays for it (spec 0.5.0 vas-2); a war of independence is another matter
+  if (goal.kind !== 'independence' && cbHint !== 'director' && cbHint !== 'scripted' && warBond(ctx, attacker, defender)) actAlone(ctx, attacker, { kind: 'war', other: defender, warId: w.id });
   // a congress guarantee broken: the guarantors are summoned (docs/DECISIONS "Congressos")
   onAggression(ctx, attacker, defender, w);
   return w;
@@ -173,6 +176,8 @@ export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 
   for (const c of candidates) {
     if (seen.has(c.id) || c.id === leader || c.id === enemy || exclude.includes(c.id) || !ctx.exists(c.id)) continue;
     seen.add(c.id);
+    // a vassal is called only by its own overlord (spec 0.5.0 vas-1)
+    if (ctx.s.states[c.id]?.overlord && c.why !== 'vassalagem') continue;
     // won't fight its own ally/overlord
     if (ctx.allies(c.id).includes(enemy) || ctx.s.states[enemy]?.overlord === c.id || ctx.s.states[c.id].overlord === enemy) continue;
     if (ctx.isPlayer(c.id)) {
@@ -336,6 +341,8 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
     if (g === attacker || g === defender || !ctx.exists(g)) continue;
     if (ctx.relation(g, defender) < 0) continue;
     const gs = ctx.s.states[g];
+    // a vassal has no foreign policy of its own (spec 0.5.0 vas-1)
+    if (gs.overlord) continue;
     if (ctx.allies(g).includes(attacker) || ctx.s.states[attacker]?.overlord === g) continue;
     const amb = ctx.s.ambitions.ai[g];
     const redLine = amb?.redLines?.some((r) => (r.against ?? []).includes(attacker)) ?? false;
@@ -596,6 +603,8 @@ export function rebuildFronts(ctx: Ctx, w: War): void {
         }
       }
       let naval = false;
+      // military access: across a third state's land to an enemy that borders it (spec 0.5.0 dip-7)
+      if (dProv.size === 0) transitFront(ctx, a, d, held, sides, aProv, dProv);
       if (dProv.size === 0) {
         // amphibious front: the fleet must reach the landing zone and not be outgunned there (docs/11 § 6.2)
         const mine = w.attackers.includes(a) ? w.attackers : w.defenders;
@@ -632,6 +641,23 @@ export function rebuildFronts(ctx: Ctx, w: War): void {
     }
   }
   w.fronts = fronts;
+}
+
+/** Land transit (spec 0.5.0 dip-7): a belligerent with military access granted by a state outside the war reaches the
+ * enemy across that state's land. Treaty members are [receiver, grantor]. Both directions of the front count. */
+function transitFront(ctx: Ctx, a: StateId, d: StateId, held: Map<StateId, string[]>, sides: Set<StateId>, aProv: Set<string>, dProv: Set<string>): void {
+  const grantors = (who: StateId) => ctx.s.diplomacy.treaties.filter((t) => t.type === 'military_access' && t.members[0] === who && !sides.has(t.members[1]) && ctx.exists(t.members[1])).map((t) => t.members[1]);
+  const tryVia = (x: StateId, mine: StateId, theirs: StateId, myOut: Set<string>, theirOut: Set<string>) => {
+    const viaProvs = new Set(ctx.provincesOf(x));
+    const touchMine = (held.get(mine) ?? []).filter((p) => ctx.adjacency(p).some((n) => viaProvs.has(n)));
+    const touchTheirs = (held.get(theirs) ?? []).filter((p) => ctx.adjacency(p).some((n) => viaProvs.has(n)));
+    if (!touchMine.length || !touchTheirs.length) return false;
+    touchMine.forEach((p) => myOut.add(p));
+    touchTheirs.forEach((p) => theirOut.add(p));
+    return true;
+  };
+  for (const x of grantors(a).sort()) if (tryVia(x, a, d, aProv, dProv)) return;
+  for (const x of grantors(d).sort()) if (tryVia(x, d, a, dProv, aProv)) return;
 }
 
 function central(pids: string[], ctx: Ctx): string {

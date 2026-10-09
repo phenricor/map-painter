@@ -47,3 +47,5 @@ export * from './systems/naval';
 export * from './systems/capital';
 export * from './systems/colonize';
 export * from './views-war';
+export * from './views-diplo';
+export * from './systems/loyalty';

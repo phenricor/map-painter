@@ -221,6 +221,42 @@ export const DEFAULT_BALANCE = {
     satisfactionBase: { dominion: 75, company: 70, protected: 60, protectorate: 55, vassal: 50 },
     tributeByAutonomy: { dominion: 0, company: 0.2, protected: 0.12, protectorate: 0.1, vassal: 0.15 },
   },
+  /** spec 0.5.0 § 2: treaties, blocs and vassals [AJUSTÁVEL] */
+  bonds: {
+    /** an overlord's power counts this share of each vassal's own power (vas-3; 0.5 in the spec, calibrated so the
+     * United Kingdom leads China in 1840: see docs/DECISIONS.md) */
+    vassalPowerShare: 0.9,
+    /** an AI vassal acts alone only when its war utility clears the usual bar by this much (vas-2) */
+    disloyaltyBar: 40,
+    disloyalRelations: 50,
+    disloyalPrestige: 20,
+    rebellionCbMonths: 24,
+    /** the player overlord's answers to a disloyal vassal */
+    demandRelations: 20,
+    demandThirdRelations: 10,
+    annexInfamy: 5,
+    tolerancePrestige: 10,
+    toleranceSatisfaction: 5,
+    /** breaking a treaty (dip-1): relations with the partner, prestige for an alliance or guarantee, infamy for a pact */
+    breakRelations: 15,
+    breakPrestige: 5,
+    breakNonAggressionInfamy: 3,
+    /** spheres (dip-2) */
+    leaveSphereRelations: 20,
+    releaseCredibility: 5,
+    releasePrestige: 5,
+    /** freeing a vassal (dip-3): prestige lost, gratitude gained */
+    independencePrestige: 10,
+    independenceRelations: 25,
+    /** a refused independence request below this satisfaction becomes a war of independence (dip-3) */
+    independenceWarSatisfaction: 10,
+    /** answering a proposal (dip-4) */
+    refuseRelations: 8,
+    ignoreRelations: 5,
+    /** foreign agents (dip-12): casus belli months; months a funder that heeds a protest keeps away */
+    subversionCbMonths: 24,
+    protestStopMonths: 36,
+  },
   plays: {
     months: 3,
     /** attacker backs down below this odds ratio at the deadline; target yields above `yieldRatio` */

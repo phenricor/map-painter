@@ -254,8 +254,10 @@ export function spheresMonthly(ctx: Ctx): void {
     if (ctx.atWar(t) || ctx.atWar(o)) continue;
     // first a negotiated independence; refused, the most unhappy rise (docs/11 § 7.7)
     if (ctx.isPlayer(o) && !ctx.s.meta.observer) {
+      // refused (or unanswered) below the line, the request becomes a war of independence (spec 0.5.0 dip-3)
+      const risk = s < ctx.bal.bonds.independenceWarSatisfaction ? ` Com satisfação ${Math.round(s)}, uma recusa leva à guerra de independência.` : '';
       if (!ctx.s.diplomacy.incoming.some((m) => m.from === t))
-        ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: t, to: o, action: 'request_independence', turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${T.name}, insatisfeito com a sua condição de ${AUTONOMY_PT[autonomyOf(ctx, t)]}, pede a independência.`, params: {} });
+        ctx.s.diplomacy.incoming.push({ id: ctx.uid('msg'), from: t, to: o, action: 'request_independence', turn: ctx.turn, expiresTurn: ctx.turn + 3, text: `${T.name}, insatisfeito com a sua condição de ${AUTONOMY_PT[autonomyOf(ctx, t)]}, pede a independência.${risk}`, params: {} });
       continue;
     }
     const acc = acceptance(ctx, t, o, 'request_independence');

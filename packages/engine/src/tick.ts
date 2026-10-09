@@ -33,6 +33,7 @@ import { chronicleYearly } from './systems/chronicle';
 import { addMemoryNotes, forgetMemory } from './systems/memory';
 import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
 import { playsMonthly, startPlay, backDown, playerConcede } from './systems/plays';
+import { actAlone, warBond } from './systems/loyalty';
 import { declareInterest, hasInterestIn, interestsYearly, containmentYearly, regionName, withdrawInterest } from './systems/regions';
 
 export interface ActionResult {
@@ -215,11 +216,15 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
         concludePeace(ctx, w, msg.params?.terms as never, side ?? 'none');
         return ok(a.type, 'Paz assinada.');
       }
-      return ok(a.type, replyToMessage(ctx, a.messageId, a.accept));
+      const r = replyToMessage(ctx, a.messageId, a.accept, a.price);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'war.declare': {
       const blocked = warBlocked(ctx, me);
       if (blocked) return fail(a.type, blocked);
+      // a vassal goes to war only for its overlord, unless it defies it (spec 0.5.0 vas-2)
+      const bondW = warBond(ctx, me, a.target);
+      if (bondW && !a.defy) return fail(a.type, bondW);
       // attacking without a demand first, or outside our regions of interest, costs more infamy (docs/11 §§ 5.1, 5.3)
       // charged before the war starts, so the interventions see it — the same parts the forecast shows (spec 0.5.0 war-2)
       const extra = declarationInfamy(ctx, me, a.target, true).parts.filter((x) => x.label === 'ataque surpresa' || x.label === 'fora das suas regiões de interesse').reduce((t, x) => t + x.value, 0);
@@ -235,8 +240,11 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const blockedPlay = warBlocked(ctx, me);
       if (blockedPlay) return fail(a.type, blockedPlay);
       if (s.diplomacy.plays?.some((p) => p.status === 'open' && p.by === me)) return fail(a.type, 'Já há uma exigência nossa em curso.');
+      const bondP = warBond(ctx, me, a.target);
+      if (bondP && !a.defy) return fail(a.type, bondP);
       const play = startPlay(ctx, me, a.target, a.goal);
       if (!play) return fail(a.type, 'Não é possível fazer essa exigência agora.');
+      if (bondP) actAlone(ctx, me, { kind: 'demand', other: a.target });
       if (!hasInterestIn(ctx, me, a.target)) st.infamy = Math.min(100, st.infamy + ctx.bal.diplomacy.infamyNoCb / 2);
       if (play.status !== 'open') return ok(a.type, `${T.name} cede sem resistir.`);
       return ok(a.type, `Exigência feita: ${play.demand}. Prazo de ${ctx.bal.plays.months} meses.`);

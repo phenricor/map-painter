@@ -751,7 +751,11 @@ export type CasusBelliType =
   | 'revanche'
   | 'containment'
   | 'red_line'
-  | 'director';
+  | 'director'
+  /** an overlord against a vassal that acted alone (spec 0.5.0 vas-2) */
+  | 'rebellion'
+  /** a state against the power that funded a movement inside it (spec 0.5.0 dip-12) */
+  | 'subversion';
 export interface CasusBelli {
   id: string;
   from: StateId;
@@ -832,6 +836,21 @@ export interface DiplomacyState {
   cooldowns?: Record<string, number>;
   /** diplomatic plays, open and recently resolved (docs/11 § 5.3) */
   plays?: DiploPlay[];
+  /** foreign funding of movements inside the player's state, newest last (spec 0.5.0 dip-12) */
+  agents?: AgentFunding[];
+}
+
+/** A power funded a movement in the player's state (spec 0.5.0 dip-12): the alert, the protest and its answer. */
+export interface AgentFunding {
+  id: string;
+  by: StateId;
+  target: StateId;
+  movement: string;
+  from: number;
+  to: number;
+  turn: number;
+  /** the player protested: the funder's answer */
+  protest?: 'stopped' | 'refused';
 }
 
 export interface DiploMessage {
@@ -887,7 +906,21 @@ export type DiploActionKind =
   /** open agenda: params.package = { asks: { action, params }[] } framed from the player's own words */
   | 'open_agenda'
   /** diplomatic mission: spends treasury for influence (docs/11 § 7.1) */
-  | 'mission';
+  | 'mission'
+  /** spec 0.5.0 § 2: ask to join the union `to` leads (dip-8) */
+  | 'join_union'
+  /** a smaller state asks a great power for a guarantee / for its protection (dip-9) */
+  | 'request_guarantee'
+  | 'request_sphere'
+  /** a vassal asks its overlord for more autonomy (dip-3) */
+  | 'request_autonomy'
+  /** a protest to the power that funds a movement inside us: stop it (dip-12) */
+  | 'protest'
+  /** the protected state leaves the sphere; the protector releases it (dip-2) */
+  | 'leave_sphere'
+  | 'release_sphere'
+  /** the overlord frees a vassal (dip-3) */
+  | 'grant_independence';
 
 export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
 export interface Front {
@@ -1185,10 +1218,12 @@ export type PlayerAction =
   | { type: 'offer.decline'; id: string }
   | { type: 'reform.propose'; reform: LawId; direction: 1 | -1 }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
-  | { type: 'diplo.reply'; messageId: string; accept: boolean }
-  | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal }
+  /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
+  | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }
+  /** defy: a vassal acts alone and pays for it (spec 0.5.0 vas-2) */
+  | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal; defy?: boolean }
   /** docs/11 § 5.3: demand with a deadline; war only if nobody yields */
-  | { type: 'play.start'; target: StateId; goal: WarGoal }
+  | { type: 'play.start'; target: StateId; goal: WarGoal; defy?: boolean }
   | { type: 'play.withdraw'; playId: string }
   | { type: 'interest.declare'; region: string }
   | { type: 'interest.withdraw'; region: string }

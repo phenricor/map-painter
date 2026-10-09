@@ -8,6 +8,7 @@ import { Icon } from './icons';
 import { Flag, StateFlag } from './Flag';
 import { WarCard } from './WarCard';
 import { ForecastCost, PlayFlow } from './WarFlows';
+import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
 import { Opportunities } from './Opportunities';
 import { Parliament } from './Parliament';
 import { PoliticsPanel } from './Politics';
@@ -942,9 +943,28 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const list = useView((e) => e.diplomacy(), []);
   const [target, setTarget] = useState<string | undefined>(initialTarget);
   const [filter, setFilter] = useState<'opportunities' | 'threats' | 'recent' | 'neighbors' | 'allies' | 'war' | 'all' | null>(null);
+  const [view, setView] = useState<'states' | 'blocs'>('states');
   useEffect(() => setTarget(initialTarget), [initialTarget]);
   if (!list) return <div className="quiet">Carregando…</div>;
   if (target) return <DiploTarget target={target} onBack={() => setTarget(undefined)} />;
+  // the Blocs view (spec 0.5.0 dip-8): spheres, customs unions and confederations, yours first
+  const viewSeg = (
+    <div className="seg diplo-view" role="tablist" aria-label="Diplomacia">
+      <button role="tab" aria-selected={view === 'states'} className={view === 'states' ? 'on' : ''} onClick={() => setView('states')}>
+        Estados
+      </button>
+      <button role="tab" aria-selected={view === 'blocs'} className={view === 'blocs' ? 'on' : ''} onClick={() => setView('blocs')}>
+        Blocos
+      </button>
+    </div>
+  );
+  if (view === 'blocs')
+    return (
+      <>
+        {viewSeg}
+        <Blocs />
+      </>
+    );
   const recentSet = new Set(g.recent);
   const pick = (f: NonNullable<typeof filter>) =>
     f === 'recent'
@@ -956,6 +976,7 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const shown = pick(cur);
   return (
     <>
+      {viewSeg}
       <ConcertBox />
       <PlaysBox />
       <InterestsBox />
@@ -1041,6 +1062,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [movement, setMovement] = useState('');
   const [confirmWar, setConfirmWar] = useState(false);
   const [ransom, setRansom] = useState(0);
+  const [subsidy, setSubsidy] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
   const plays = useView((e) => e.plays(), []);
   const openPlay = plays?.find((p) => p.open && ((p.by === g.views.top.player && p.target === target) || (p.target === g.views.top.player && p.by === target)));
@@ -1054,8 +1076,11 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       params.movement = movement;
     }
     if (action === 'request_independence') params.price = ransom;
+    if (action === 'subsidy' && subsidy !== null) params.amount = subsidy;
     return g.act({ type: 'diplo', action, target, params });
   };
+  const subsidyEffectAny = useView((e) => e.diploEffect(target, 'subsidy', subsidy !== null ? { amount: subsidy } : {}), [target, subsidy]);
+  const subsidyEffect = subsidy !== null ? subsidyEffectAny : null;
   return (
     <div className="diplo-target">
       <button className="link small" onClick={onBack}>
@@ -1079,16 +1104,39 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           Ver Estado
         </button>
       </div>
+      <TreatiesWithBox target={target} name={info?.name ?? target} />
       <ul className="diplo-opts">
         {(opts ?? []).map((o) => (
-          <li key={o.action}>
+          <li key={o.action} className={o.effect ? 'has-effect' : ''}>
             <span className="o-label">
-              <Icon name={o.action} /> {o.label}
+              <Icon name={diploIcon(o.action)} /> {o.label}
             </span>
-            {o.reason ? <span className="small quiet">{o.reason}</span> : o.unilateral ? <span className="small quiet">ação unilateral</span> : <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />}
+            {o.reason && !o.defy ? (
+              <span className="small quiet">{o.reason}</span>
+            ) : o.unilateral ? (
+              <span className="small o-effect">{o.action === 'subsidy' && subsidyEffect ? subsidyEffect : o.effect}</span>
+            ) : (
+              <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />
+            )}
             <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!!o.reason || (!o.unilateral && (o.T ?? 0) >= 999)}>
               Executar
             </button>
+            {!o.unilateral && o.effect && <span className="o-extra small quiet">{o.effect}</span>}
+            {o.defy && (
+              <span className="o-extra small">
+                <span className="neg">{o.reason}</span>{' '}
+                <button className="btn tiny ghost" onClick={() => void g.act({ type: 'diplo', action: o.action as DiploActionKind, target, params: { ...(o.params ?? {}), defy: true } })}>
+                  Agir mesmo assim
+                </button>{' '}
+                <span className="quiet">custa: {o.defy.join(' · ')}</span>
+              </span>
+            )}
+            {o.action === 'subsidy' && (
+              <label className="o-extra small">
+                valor{' '}
+                <input type="number" min={1} step={5} value={subsidy ?? ''} placeholder="automático" onChange={(e) => setSubsidy(e.target.value === '' ? null : Math.max(1, Math.round(Number(e.target.value) || 0)))} style={{ width: '6em' }} aria-label="Valor do subsídio" />
+              </label>
+            )}
             {o.action === 'request_independence' && (
               <label className="o-extra small">
                 indenização{' '}
@@ -1114,6 +1162,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           <Icon name="war" /> Exigir ou declarar guerra
         </h4>
         <WarForecastBox target={target} />
+        <VassalBond target={target} />
         <label>
           <span className="small">Objetivo</span>
           <select value={goal} onChange={(e) => setGoal(e.target.value as WarGoalKind)}>
@@ -1143,7 +1192,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
               className="btn small danger"
               onClick={async () => {
                 setConfirmWar(false);
-                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}) } });
+                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}) }, ...defyFlag() });
               }}
             >
               Confirmar guerra
@@ -1643,7 +1692,7 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
         Se resistir: {p.resists} Atacar sem aviso custa mais infâmia.
         {outside && ' Fora das nossas regiões de interesse: infâmia em dobro e nenhum apoio do Concerto.'}
       </span>
-      <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length ? { provinces: chosen } : {}) } })}>
+      <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length ? { provinces: chosen } : {}) }, ...defyFlag() })}>
         <Icon name="play" /> Exigir de {p.targetName}: {p.demand}
       </button>
     </div>
@@ -1893,7 +1942,11 @@ function DependenciesBox() {
                   {l.label}
                 </option>
               ))}
-            </select>
+            </select>{' '}
+            <button className="btn tiny ghost" onClick={() => void g.act({ type: 'diplo', action: 'grant_independence', target: d.id })}>
+              Conceder independência
+            </button>
+            {d.satisfaction < 10 && <span className="small neg"> · abaixo de 10, se você recusar o pedido de independência, pega em armas</span>}
           </li>
         ))}
       </ul>

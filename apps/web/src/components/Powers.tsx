@@ -5,6 +5,7 @@ import { useGame, useView } from '../game/GameContext';
 import { Meter, Swatch } from './ui';
 import { Icon } from './icons';
 import { StateFlag } from './Flag';
+import { FlagStack } from './visual';
 
 export function PowersPanel() {
   const g = useGame();
@@ -28,6 +29,12 @@ export function PowersPanel() {
         <Meter value={r.share * 100} max={100} tone="gilt" label={`Poder de ${r.name}`} />
         <span className={`pr-delta small ${r.delta > 0 ? 'up' : r.delta < 0 ? 'down' : ''}`}>{r.delta > 0 ? `▲${r.delta}` : r.delta < 0 ? `▼${-r.delta}` : '—'}</span>
       </button>
+      {r.fromVassals > 0 && (
+        <span className="pr-vassals small quiet">
+          <FlagStack ids={r.vassals.map((x) => x.id)} max={3} size={11} /> próprio {r.own} · <span className="gilt-text">vassalos +{r.fromVassals}</span>
+          {r.vassals.length > 0 && ` (${r.vassals.slice(0, 2).map((x) => `${x.name} ${x.power}`).join(', ')}${r.vassals.length > 2 ? '…' : ''})`}
+        </span>
+      )}
     </li>
   );
   return (

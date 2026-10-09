@@ -8,7 +8,7 @@ import { ambitionFromContent } from '../lib/content';
 import { n0, plural, toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
 import { StateFlag } from './Flag';
-import { PeaceLetterAlert } from './WarFlows';
+import { useIncomingAlerts } from './IncomingCard';
 
 export function LeftPanel() {
   const g = useGame();
@@ -268,30 +268,7 @@ function useAlerts() {
       </li>,
     );
   }
-  for (const m of v.incoming) {
-    // a peace letter: what accepting and refusing bring, and the way to the table (spec 0.5.0 war-7)
-    if (m.peace) {
-      items.push(<PeaceLetterAlert key={`m${m.id}`} m={m} />);
-      continue;
-    }
-    items.push(
-      <li key={`m${m.id}`} className="alert msg">
-        <span>
-          <b>{m.fromName}</b>
-          <span className="msg-text">{m.text}</span>
-          <span className="small quiet">{m.expiresIn > 0 ? `Responder em ${plural(m.expiresIn, 'mês', 'meses')}` : 'Responder este mês'}</span>
-        </span>
-        <span className="row gap">
-          <button className="btn small" onClick={() => g.act({ type: 'diplo.reply', messageId: m.id, accept: true })}>
-            Aceitar
-          </button>
-          <button className="btn small ghost" onClick={() => g.act({ type: 'diplo.reply', messageId: m.id, accept: false })}>
-            Recusar
-          </button>
-        </span>
-      </li>,
-    );
-  }
+  items.push(...useIncomingAlerts());
   for (const c of v.congresses.filter((c) => c.status === 'open')) {
     items.push(
       <li key={`c${c.id}`} className="alert congress">

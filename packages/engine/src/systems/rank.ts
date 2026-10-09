@@ -12,9 +12,24 @@ export function militaryStrength(ctx: Ctx, id: StateId): number {
   return st.army.size * (st.army.quality / 50) * (st.army.mobilized ? 1 : 1) + st.navy.ships * st.navy.quality * 0.05;
 }
 
-export function powerScore(ctx: Ctx, id: StateId): number {
+/** A state's own power: prestige, army and navy, industry, population (no vassals). */
+export function ownPowerScore(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   return st.prestige + militaryStrength(ctx, id) * 0.05 + ctx.industryTotal(id) * 1.5 + ctx.population(id) / 1000;
+}
+
+/** What the overlord's power gains from its vassals: a share of each one's own power (spec 0.5.0 vas-3); a vassal's
+ * own vassals are not counted again. */
+export function vassalPower(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  if (!st?.vassals.length) return 0;
+  let v = 0;
+  for (const x of st.vassals) if (ctx.s.states[x]?.overlord === id && ctx.exists(x)) v += ownPowerScore(ctx, x);
+  return v * ctx.bal.bonds.vassalPowerShare;
+}
+
+export function powerScore(ctx: Ctx, id: StateId): number {
+  return ownPowerScore(ctx, id) + vassalPower(ctx, id);
 }
 
 export function prestigeRanking(ctx: Ctx): StateId[] {

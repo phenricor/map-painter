@@ -10,6 +10,8 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
+import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-diplo';
+import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
 import { TREATY_PT } from './rules/describe';
@@ -247,6 +249,26 @@ export class GameHost {
   }
   incoming() {
     return V.incomingView(this.state);
+  }
+  // spec 0.5.0 § 2: blocs, treaties with a state, the cost line of an action, foreign agents, the vassal's bond
+  blocs() {
+    return blocsView(this.state);
+  }
+  treatiesWith(target: StateId) {
+    return treatiesWith(this.state, target);
+  }
+  diploEffect(target: StateId, action: DiploActionKind, params: Record<string, unknown> = {}) {
+    return unilateralEffect(new Ctx(this.state), this.state.meta.playerState, target, action, params);
+  }
+  agents() {
+    return agentsView(this.state);
+  }
+  /** the player as a vassal: why a war or demand against `target` is blocked, and what acting anyway costs */
+  vassalBond(target: StateId) {
+    const ctx = new Ctx(this.state);
+    const me = this.state.meta.playerState;
+    const why = warBond(ctx, me, target);
+    return why ? { why, cost: disloyaltyCost(ctx, me)?.lines ?? [] } : null;
   }
   colonies() {
     return V.coloniesView(this.state);
