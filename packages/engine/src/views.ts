@@ -367,7 +367,7 @@ export function stateView(s: GameState, id: StateId) {
         provinces: m.supportProvinces.length,
         wait: isPlayer ? repressCooldown(ctx, m.id) : 0,
         fedBy: feeders.slice(0, 2).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law)).sort((a, b) => lawWeight(g, b) - lawWeight(g, a) || (a < b ? -1 : 1)).slice(0, 2).map((law) => lawLevelName(law, lawIdeal(g, law))) })),
-        repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`, `tende a ${ctx.bal.politics.repressTargetShift} por ${ctx.bal.politics.repressTargetMonths} meses`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
+        repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`, `tende a ${String(ctx.bal.politics.repressTargetShift).replace("-", "−")} por ${ctx.bal.politics.repressTargetMonths} meses`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
         // where it is heading and why: the parts sum to the target the engine uses
         ...(() => {
           const tp = movementTargetParts(ctx, id, m);
