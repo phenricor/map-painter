@@ -6906,3 +6906,79 @@ input[type='radio'] {
   text-align: left;
   white-space: normal;
 }
+
+/* ---------------------------------------------------------------- visual vocabulary (spec 0.5.0 § 0) */
+.vk-ring { position: relative; width: 46px; height: 46px; display: inline-grid; place-items: center; flex: none; }
+.vk-ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.vk-ring circle { fill: none; stroke: var(--paper-3); stroke-width: 3.5; }
+.vk-ring circle.arc { stroke: var(--gilt); stroke-linecap: round; }
+.vk-ring b { font: 600 10.5px/1 var(--sans); text-align: center; font-variant-numeric: tabular-nums; }
+.vk-ring b small { display: block; font: 400 9px var(--sans); color: var(--ink-3); }
+.vk-gauge { display: flex; flex-direction: column; gap: 3px; min-width: 0; width: 100%; }
+.vk-gauge-top { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; color: var(--ink-2); }
+.vk-gauge-top b { color: var(--ink); font-variant-numeric: tabular-nums; }
+.vk-gauge-top b.neg { color: var(--war); }
+.vk-gauge-top b.pos { color: var(--good); }
+.vk-bar { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--paper-3); }
+.vk-bar.has-labels { margin-bottom: 13px; }
+.vk-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: var(--ink-2); }
+.vk-bar > span.bad { background: var(--war); }
+.vk-bar > span.good { background: var(--good); }
+.vk-bar > span.gilt { background: var(--gilt); }
+.vk-bar > span.warn { background: #a8641c; }
+.vk-bar > i { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; background: var(--war); border-radius: 1px; }
+.vk-bar > i.ink { background: var(--ink); }
+.vk-bar > i.good { background: var(--good); }
+.vk-bar > i.gilt { background: var(--gilt); }
+.vk-bar > i[data-l]::after { content: attr(data-l); position: absolute; top: 12px; left: 50%; transform: translateX(-50%); font: 600 9.5px var(--sans); color: var(--war); white-space: nowrap; }
+.vk-bar > i.start[data-l]::after { left: -2px; transform: none; }
+.vk-bar > i.ink[data-l]::after { color: var(--ink-2); }
+.vk-bar > i.good[data-l]::after { color: var(--good); }
+.vk-pips-wrap { display: inline-flex; align-items: center; gap: 5px; }
+.vk-pips { display: inline-flex; gap: 2px; }
+.vk-pips i { width: 7px; height: 11px; border-radius: 2px; background: var(--paper-3); }
+.vk-pips i.on { background: var(--war); }
+.vk-pips.low i.on { background: var(--good); }
+.vk-pips.mid i.on { background: #a8641c; }
+.vk-chip { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px/1 var(--sans); color: var(--ink); background: var(--paper-2); border: 1px solid var(--rule); border-radius: 11px; padding: 3px 8px 3px 6px; white-space: nowrap; }
+.vk-chip .ico { width: 13px; height: 13px; color: var(--ink-2); }
+.vk-chip.bad { color: var(--war); border-color: color-mix(in srgb, var(--war) 40%, transparent); }
+.vk-chip.good { color: var(--good); }
+.vk-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.vk-req { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto 16px; gap: 6px; align-items: center; font-size: 12px; padding: 3px 0; }
+.vk-req .ico { width: 15px; height: 15px; }
+.vk-req .num { font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.vk-req .ok { color: var(--good); }
+.vk-req .no { color: var(--war); }
+.vk-map { display: block; width: 100%; height: 150px; max-width: 100%; border: 1px solid var(--rule-2); border-radius: 3px; background: var(--sea); }
+.vk-map .sea { fill: var(--sea); }
+.vk-map .land { fill: var(--paper-2); stroke: var(--prov-stroke); }
+.vk-map .reach { fill: color-mix(in srgb, var(--gilt) 10%, transparent); stroke: var(--gilt); }
+.vk-map .lbl { font-family: var(--sans); font-weight: 600; fill: var(--ink); paint-order: stroke; stroke: var(--paper); }
+.vk-map .tgt { fill: none; stroke: var(--ink); }
+.vk-map .col,
+.vk-map .me { fill: var(--gilt); stroke: var(--paper); }
+.vk-map .blk { fill: var(--ink-3); stroke: var(--paper); }
+.vk-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11px; color: var(--ink-2); margin-top: 4px; }
+.vk-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; vertical-align: -1px; margin-right: 3px; }
+.vk-spark { width: 54px; height: 18px; vertical-align: middle; }
+.vk-spark polyline { fill: none; stroke: var(--ink-2); stroke-width: 1.6; stroke-linejoin: round; }
+.vk-spark.bad polyline { stroke: var(--war); }
+.vk-spark.good polyline { stroke: var(--good); }
+.vk-flags { display: inline-flex; align-items: center; }
+.vk-flags > * + * { margin-left: -5px; }
+.vk-flags img,
+.vk-flags .flag { box-shadow: 0 0 0 1.5px var(--paper); }
+.vk-flags em { font: 500 11px var(--sans); color: var(--ink-3); margin-left: 4px; font-style: normal; }
+.vk-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.vk-tile { border: 1px solid var(--rule-2); border-radius: 4px; padding: 8px; display: flex; flex-direction: column; gap: 6px; min-width: 0; background: var(--paper); }
+.vk-tile.off { background: var(--paper-2); opacity: 0.85; }
+.vk-tile h5 { margin: 0; font: 600 13px var(--sans); display: flex; gap: 5px; align-items: center; }
+.vk-row { display: flex; align-items: center; gap: 10px; }
+.vk-row > .grow { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 5px; }
+.vk-sec { font: 600 11px/1.3 var(--sans); letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-3); margin: 12px 0 6px; display: flex; gap: 6px; align-items: center; }
+.vk-box { border: 1px solid var(--rule-2); border-radius: 3px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.vk-box.warn { border-color: color-mix(in srgb, var(--war) 55%, transparent); }
+.vk-power { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
+.vk-power .vk-bar { grid-column: 2 / 4; height: 6px; }
+.vk-power.me { background: color-mix(in srgb, var(--gilt) 10%, transparent); border-radius: 3px; padding-inline: 4px; }
