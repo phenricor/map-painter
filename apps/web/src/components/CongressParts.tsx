@@ -43,12 +43,12 @@ export function Forecast({ p }: { p: ProposalV }) {
   const total = Math.max(1, f.yes + f.no);
   return (
     <div className="cg-forecast">
-      <span className="cg-bar" role="img" aria-label={`Previsão: ${f.yes} a favor, ${f.no} contra`}>
+      <span className="cg-bar" role="img" aria-label={`Previsão: ${f.yes} ${f.sides.yes}, ${f.no} ${f.sides.no}`}>
         <span className="y" style={{ width: `${(f.yes / total) * 100}%` }} />
         <span className="n" style={{ width: `${(f.no / total) * 100}%` }} />
       </span>
       <p className="small quiet">
-        Previsão: <b>{f.yes}</b> a favor × <b>{f.no}</b> contra · <span className={f.passes ? 'pos' : 'neg'}>{f.label}</span>
+        Previsão: <b>{f.yes}</b> {f.sides.yes} × <b>{f.no}</b> {f.sides.no} · <span className={f.passes ? 'pos' : 'neg'}>{f.label}</span>
         {f.vetoBy.length > 0 && (
           <>
             {' · '}
@@ -67,7 +67,7 @@ export function Forecast({ p }: { p: ProposalV }) {
 /** con-3: one delegation in the corridors: its vote, its weight, and whether it would take each offer */
 export function LobbyRow({ c, p, v }: { c: CongressV; p: ProposalV; v: ProposalV['votes'][number] }) {
   const g = useGame();
-  const word = v.vote === 'yes' ? 'a favor' : v.vote === 'no' ? 'contra' : 'indeciso';
+  const word = v.vote === 'yes' ? (p.forecast?.sides.yes ?? 'a favor') : v.vote === 'no' ? (p.forecast?.sides.no ?? 'contra') : 'indeciso';
   const ask = v.side === 'yes' ? p.yesLabel.toLowerCase() : p.noLabel.toLowerCase();
   const offer = (o: 'subsidy' | 'favor') => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: o, vote: v.side });
   return (

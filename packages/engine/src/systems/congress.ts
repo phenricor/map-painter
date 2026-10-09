@@ -301,7 +301,7 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
 
 /** con-2: the prestige-weighted count of one proposal, the same for the final tally and the forecast. The author's
  * vote counts (yes, unless it said otherwise); a great power voting no while close to the subject (relation > 60)
- * vetoes it. */
+ * vetoes it (the subject itself never does). */
 export function tallyProposal(ctx: Ctx, c: Congress, p: CongressProposal): { yes: number; no: number; margin: number; veto: boolean; vetoBy: StateId[] } {
   let yes = 0;
   let no = 0;
@@ -314,7 +314,8 @@ export function tallyProposal(ctx: Ctx, c: Congress, p: CongressProposal): { yes
     if (v === 'yes') yes += w;
     if (v === 'no') {
       no += w;
-      if (ctx.s.states[m].tier === 'great_power' && c.subject && ctx.relation(m, c.subject) > 60) vetoBy.push(m);
+      // the judged party's own no is an ordinary vote, never a veto (spec 0.5.0 bug-2: its relation to itself is 100)
+      if (ctx.s.states[m].tier === 'great_power' && c.subject && m !== c.subject && ctx.relation(m, c.subject) > 60) vetoBy.push(m);
     }
   }
   return { yes, no, margin: yes - no, veto: vetoBy.length > 0, vetoBy };
@@ -400,7 +401,10 @@ export function congressMonthly(ctx: Ctx): void {
       for (const a of recentAcquisitions(ctx, c.subject)) delete ctx.s.worldFlags[`acq:${a.pid}`];
       addCohesion(ctx, c.area ?? 'europe', b.cohesionDecided);
       if (c.parties?.length) guarantee(ctx, c);
-      const text = `O tratado de ${ctx.stateName(c.subject)} é mantido: as potências o reconhecem e o garantem.`;
+      // say why (bug-2): the veto, or the count
+      const t = tallyProposal(ctx, c, motion);
+      const why = t.veto ? `Vetado por ${t.vetoBy.map((m) => ctx.stateName(m)).join(', ')}.` : `${Math.round(t.yes)} pela revisão × ${Math.round(t.no)} pelo tratado.`;
+      const text = `O tratado de ${ctx.stateName(c.subject)} é mantido: as potências o reconhecem e o garantem. ${why}`;
       ctx.chronicle('congress', c.members, `O Congresso de ${c.city} não revê o tratado. ${text}`, { congress: c.id }, 3);
       closeEvent(ctx, c, text);
     } else if (motion) {

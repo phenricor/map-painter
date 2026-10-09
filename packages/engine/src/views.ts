@@ -1059,7 +1059,9 @@ export function congressesView(s: GameState) {
                   yes: f.yes,
                   no: f.no,
                   passes: f.passes,
-                  label: f.passes ? 'aprovada hoje' : motionKeeps ? 'rejeitada hoje: o tratado é mantido' : 'rejeitada hoje',
+                  label: f.passes ? 'aprovada hoje' : motionKeeps ? (f.vetoBy.length && f.yes > f.no ? 'vetada hoje: o tratado é mantido' : 'rejeitada hoje: o tratado é mantido') : f.vetoBy.length && f.yes > f.no ? 'vetada hoje' : 'rejeitada hoje',
+                  /** bug-2: in a revision, the sides are named */
+                  sides: motionKeeps ? { yes: 'pela revisão', no: 'pelo tratado' } : { yes: 'a favor', no: 'contra' },
                   vetoBy: f.vetoBy.map((m) => ({ id: m, name: ctx.stateName(m), rel: vetoRel(m) ?? 0 })),
                   votes: c.members.map((m) => ({ id: m, vote: fc!.votes[p.id]?.[m] ?? (m === p.by ? 'yes' : 'abstain') })),
                 }

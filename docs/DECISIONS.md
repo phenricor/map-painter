@@ -973,3 +973,9 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Fim e exílio (ui-7, ui-8):** a tela final aparece em dezembro de 1914, com "Continuar jogando". No exílio, o avanço não para todo mês, e a nova ação `player.switch` assume outro Estado (só depois de perder o próprio).
 - **IA e salvamento (ui-9, ui-10):** o selo "Reconectar" faz checagem periódica. O servidor guarda 3 autosaves em rodízio por campanha (SQLite), e há "Recarregar o último" e aviso quando o salvamento falha.
 - **Celular (ui-11, ui-12):** o tutorial usa textos de toque. A ambição pode ser escolhida na tela inicial. Há pilha de painéis com "‹ Voltar a…" e "Buscar Estado".
+
+## 2026-10-09 — O réu não veta a própria revisão (spec 0.5.0 bug-2)
+
+- **Antes:** o veto de congresso ("grande potência que vota contra e tem relação acima de 60 com o réu") pegava o próprio réu, porque `ctx.relation(x, x)` vale 100. Nenhuma revisão do tratado de uma grande potência podia passar, por maior que fosse a maioria. A previsão da 0.4.2 não considerava o veto, e o encerramento dizia só "é mantido".
+- **Agora:** em `tallyProposal`, o réu fica fora do veto: o voto contra dele pesa como os outros. Os protetores (grandes potências próximas do réu) continuam vetando e aparecem na previsão. A revisão nomeia os lados ("pela revisão × pelo tratado"), e o veredito com veto diz "vetada hoje". O encerramento traz o motivo: quem vetou ou o placar.
+- Escolhi corrigir o veto, e não `relation(x, x)`, porque outras regras contam com o valor 100 (um Estado é sempre o mais próximo de si mesmo).
