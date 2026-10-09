@@ -60,9 +60,10 @@ export function PeaceMapDock({ war, T, focus, setFocus }: { war: WarV; T: Table;
   const p = focus ? opt.provinces.find((x) => x.id === focus) : undefined;
   const focusName = focus && !p ? (g.views.map.states[g.views.map.owner[focus]]?.name ?? '') : '';
   const provTerm = (id: string): PeaceTerm => ({ kind: 'province', province: id, to: me });
-  const chosen = terms.map((t) => ({ t, label: label(t, opt), cost: separate && t.kind === 'indemnity' ? Math.round(costOf(t) * opt.share) : costOf(t) }));
+  const chosen = terms.map((t) => ({ t, label: label(t, opt), cost: separate && (t.kind === 'indemnity' || t.kind === 'debt_transfer') ? Math.round(costOf(t) * opt.share) : costOf(t) }));
   const quick: { t: PeaceTerm; label: string; cost: number }[] = [];
   if (opt.indemnity) quick.push({ t: { kind: 'indemnity' }, label: 'Indenização', cost: separate ? Math.round(opt.indemnity.cost * opt.share) : opt.indemnity.cost });
+  if (opt.debtTransfer) quick.push({ t: { kind: 'debt_transfer' }, label: 'Assumir dívida', cost: separate ? Math.round(opt.debtTransfer.cost * opt.share) : opt.debtTransfer.cost });
   if (opt.humiliate && !separate) quick.push({ t: { kind: 'humiliate' }, label: 'Humilhar', cost: opt.humiliate.cost });
   if (opt.vassalize && !separate) quick.push({ t: { kind: 'vassalize' }, label: 'Vassalizar', cost: opt.vassalize.cost });
   if (!separate) for (const l of opt.liberate) quick.push({ t: { kind: 'liberate', nation: l.nation }, label: `Libertar ${l.name}`, cost: l.cost });
@@ -213,6 +214,8 @@ function label(t: PeaceTerm, opt: NonNullable<Table['opt']>): string {
       return opt.provinces.find((p) => p.id === t.province)?.name ?? t.province;
     case 'indemnity':
       return opt.indemnity ? `Indenização ≈ ${n0(opt.indemnity.amount)}` : 'Indenização';
+    case 'debt_transfer':
+      return opt.debtTransfer ? `Assumir dívida ≈ ${n0(opt.debtTransfer.amount)}` : 'Assumir dívida';
     case 'humiliate':
       return 'Humilhação';
     case 'vassalize':

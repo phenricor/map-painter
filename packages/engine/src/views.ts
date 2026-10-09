@@ -13,6 +13,7 @@ import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, prov
 import { movementTargetParts, reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { flagOf, type FlagRef } from './systems/identity';
+import { borrowBlocked, debtView } from './systems/debt';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
 import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
 import { ORIGIN_PT, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
@@ -1112,6 +1113,8 @@ export interface AdvisorSuggestion {
   colony?: string;
   level?: string;
   focus?: string;
+  /** debt move (spec 0.4.2 § 2): repay | borrow | extend | commission; `price` is the amount for repay/borrow */
+  debt?: string;
   /** internal politics (docs/03 § 3.7.9) */
   law?: string;
   party?: string;
@@ -1380,6 +1383,28 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
         }
         const pr = { ...st.budgetPriorities, [f]: 2 } as BudgetPriorities;
         out.push({ label: `Prioridade máxima para ${FOCUS_PT[f]}`, why, action: { type: 'budget.set', priorities: pr } });
+        break;
+      }
+      case 'debt': {
+        const dv = debtView(ctx, me);
+        const opt = a.debt;
+        if (opt === 'repay') {
+          const amount = Math.min(Number(a.price ?? dv.repay.at(-1)?.amount ?? 0) || 0, st.debt, st.treasury);
+          const label = `Pagar ${Math.round(amount)} da dívida`;
+          if (st.debt <= 0) bad(label, 'não há dívida');
+          else if (amount <= 0) bad(label, 'o tesouro está vazio');
+          else out.push({ label, why, action: { type: 'debt.repay', amount }, outcome: { gains: [`economiza ${String(Math.round(((amount * st.interestRate) / 12) * 10) / 10).replace('.', ',')}/mês de juros`], losses: [`tesouro fica em ${Math.round(st.treasury - amount)}`] } });
+        } else if (opt === 'borrow') {
+          const amount = Number(a.price ?? dv.borrow[0]?.amount ?? 0);
+          const label = `Tomar empréstimo de ${Math.round(amount)}`;
+          const why2 = borrowBlocked(ctx, me, amount);
+          if (why2) bad(label, why2);
+          else out.push({ label, why, action: { type: 'debt.borrow', amount }, outcome: { gains: [`+${Math.round(amount)} no tesouro`], losses: [`+${String(Math.round(((amount * st.interestRate) / 12) * 10) / 10).replace('.', ',')}/mês de juros`] } });
+        } else if (opt === 'extend' || opt === 'commission') {
+          const o = dv.renegotiate.options.find((x) => x.id === opt)!;
+          if (dv.renegotiate.blocked) bad(o.label, dv.renegotiate.blocked);
+          else out.push({ label: `Renegociar: ${o.label.toLowerCase()}`, why, action: { type: 'debt.renegotiate', option: opt }, outcome: { gains: o.gains, losses: o.losses } });
+        } else bad('Dívida', 'opção inválida');
         break;
       }
       default:

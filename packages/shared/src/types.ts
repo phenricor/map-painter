@@ -1213,6 +1213,9 @@ export type PlayerAction =
   | { type: 'congress.request'; warId?: string; subject?: StateId }
   | { type: 'concert.convene'; area: string }
   | { type: 'war.join'; war: string; side: 'att' | 'def' }
+  | { type: 'debt.repay'; amount: number }
+  | { type: 'debt.borrow'; amount: number }
+  | { type: 'debt.renegotiate'; option: 'extend' | 'commission' }
   | { type: 'congress.lobby'; congressId: string; proposalId: string; target: StateId; offer: 'favor' | 'subsidy'; vote?: 'yes' | 'no' }
   | { type: 'director.proposal'; proposal: unknown; requestId: string }
   | { type: 'colony.claim'; colony: ColonyId }
@@ -1246,6 +1249,7 @@ export type PeaceTerm =
   | { kind: 'vassalize' }
   | { kind: 'humiliate' }
   | { kind: 'indemnity' }
+  | { kind: 'debt_transfer' }
   | { kind: 'reform'; reform: ReformId }
   | { kind: 'white_peace' }
   /** total annexation of one enemy state (settings.totalAnnexation) */

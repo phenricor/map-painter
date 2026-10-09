@@ -842,3 +842,15 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Segunda chance:** todo janeiro, a IA suserana que ficou de fora entra na guerra civil do vassalo se o governo estiver perdendo (placar dos rebeldes acima de 10).
 - **Entrar numa guerra em curso:** a ação `war.join`, para qualquer guerra, desde que haja obrigação com um Estado daquele lado: vassalagem, suserania, aliança, pacto defensivo (só do lado defensor) ou garantia (só do lado defensor). Nunca do lado dos rebeldes. Sem obrigação, o cartão da guerra diz por quê.
 - **Medido** (Noruega, vassala da Suécia, semente fixa): contra levantes que tomam de 4 a 8 das 14 províncias, a Suécia dentro faz o governo vencer mais vezes e mais cedo. Por exemplo: 6 províncias, 12 meses em vez de 32; 7 províncias, monarquia mantida em vez de república. Um levante que já controla o país inteiro vence de qualquer jeito, pela regra de controle das guerras civis.
+
+## 2026-10-09 — Dívida em que o jogador age (spec 0.4.2 § 2)
+
+- **Pagar e tomar:** as ações `debt.repay {amount}` e `debt.borrow {amount}`. O pagamento é limitado ao tesouro e à dívida. O empréstimo vai até o teto que já existia (`debtLimitYears` × receita anual, acima do qual vem a reestruturação). A amortização automática quando o tesouro passa de 12 meses de receita continua.
+- **Renegociar** (`debt.renegotiate`), uma vez a cada 5 anos e nunca nos 10 anos seguintes a um calote:
+  - **Alongar:** juros −2 pontos por 10 anos, ao custo de prestígio −5.
+  - **Comissão voluntária:** dívida −25%, ao custo das alfândegas pela metade por 5 anos e prestígio −10.
+  - A comissão reaproveita a marca da comissão da reestruturação, que vence 120 meses depois de carimbada; por isso ela é carimbada com data recuada.
+- **Espólio de guerra:** o termo de paz `debt_transfer`. O perdedor assume até 2 anos da própria receita da dívida do vencedor. Custa no placar como a indenização e vale também na paz separada (pela parte da coalizão). A IA vencedora o pede quando deve mais de 24 meses de receita.
+- **Diretor:** o efeito `state.debt ±n` mexe só na dívida, sem tocar o tesouro, nunca abaixo de zero, com teto de 1 ano de receita quando vem do Diretor. `state.loan` passa a recusar valores negativos.
+- **Conselheiro (v5):** a sugestão `debt` (repay, borrow, extend, commission), com ganho e perda calculados pelo motor.
+- **Fica para depois** (decisão do jogador): empréstimos entre Estados, com credor nomeado, e o tema "dívida" na audiência.

@@ -572,6 +572,7 @@ function Economy({ s }: { s: StateV }) {
           <span className="k">dívida</span>
         </span>
       </div>
+      <DebtBox />
       <h4>Prioridades do orçamento</h4>
       <ul className="prios">
         {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => {
@@ -630,6 +631,86 @@ function Economy({ s }: { s: StateV }) {
         </ul>
       )}
     </>
+  );
+}
+
+/** Debt (spec 0.4.2 § 2): pay part or all, borrow up to the limit, renegotiate — each with gain and loss first. */
+function DebtBox() {
+  const g = useGame();
+  const d = useView((e) => e.debt(), []);
+  const [busy, setBusy] = useState(false);
+  if (!d) return null;
+  const run = (a: Parameters<typeof g.act>[0]) => {
+    setBusy(true);
+    void g.act(a).finally(() => setBusy(false));
+  };
+  return (
+    <section className="debt-box">
+      <h4>
+        <Icon name="debt" /> Dívida
+      </h4>
+      <div className="three">
+        <span className="big-stat">
+          <span className="v">{n1(d.debt)}</span>
+          <span className="k">dívida</span>
+        </span>
+        <span className="big-stat">
+          <span className="v">{String(d.rate).replace('.', ',')}%</span>
+          <span className="k">juros ao ano{d.rateCut ? ' (renegociados)' : ''}</span>
+        </span>
+        <span className="big-stat">
+          <span className="v">{n1(d.monthly)}</span>
+          <span className="k">juros/mês</span>
+        </span>
+      </div>
+      <p className="small quiet">
+        Os banqueiros de Londres e Paris emprestam até {n0(d.limit)} ({d.room > 0 ? `faltam ${n0(d.room)}` : 'no teto'}). Acima disso, vem a reestruturação.
+      </p>
+      {d.debt > 0 && (
+        <ul className="debt-opts">
+          {d.repay.map((o) => (
+            <li key={o.label}>
+              <button className="btn small" disabled={busy || !!o.blocked} onClick={() => run({ type: 'debt.repay', amount: o.amount })}>
+                {o.label}
+                {o.amount > 0 ? ` (${n1(o.amount)})` : ''}
+              </button>
+              {o.blocked ? <span className="small quiet">{o.blocked}</span> : <GainLoss gains={o.gains} losses={o.losses} />}
+            </li>
+          ))}
+        </ul>
+      )}
+      <ul className="debt-opts">
+        {d.borrow.map((o) => (
+          <li key={o.label}>
+            <button className="btn small ghost" disabled={busy} onClick={() => run({ type: 'debt.borrow', amount: o.amount })}>
+              {o.label}
+            </button>
+            <GainLoss gains={o.gains} losses={o.losses} />
+          </li>
+        ))}
+        {d.borrowBlocked && <li className="small quiet">{d.borrowBlocked}</li>}
+      </ul>
+      {d.debt > 0 && (
+        <>
+          <p className="small">
+            <b>Renegociar com os banqueiros</b>
+            {d.renegotiate.blocked ? <span className="quiet"> · {d.renegotiate.blocked}</span> : <span className="quiet"> · uma vez a cada 5 anos</span>}
+          </p>
+          {!d.renegotiate.blocked && (
+            <ul className="debt-opts">
+              {d.renegotiate.options.map((o) => (
+                <li key={o.id}>
+                  <button className="btn small ghost" disabled={busy} onClick={() => run({ type: 'debt.renegotiate', option: o.id })}>
+                    {o.label}
+                  </button>
+                  <GainLoss gains={o.gains} losses={o.losses} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 

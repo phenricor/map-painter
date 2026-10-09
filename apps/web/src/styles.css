@@ -6855,3 +6855,31 @@ input[type='radio'] {
   align-items: center;
   gap: 6px;
 }
+/* debt: pay, borrow, renegotiate — each option with gain and loss */
+.debt-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 8px 0;
+}
+.debt-box p {
+  margin: 0;
+}
+.debt-opts {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.debt-opts > li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.debt-opts > li:last-child {
+  border-bottom: 0;
+}

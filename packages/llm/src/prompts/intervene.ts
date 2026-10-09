@@ -5,7 +5,7 @@ import { directorStableBlocks } from './director';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.intervene/v3';
+export const PROMPT_VERSION = 'director.intervene/v4';
 
 export type InterventionTurn = { who: 'player' | 'director'; text: string };
 

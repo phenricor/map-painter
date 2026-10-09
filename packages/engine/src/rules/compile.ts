@@ -311,6 +311,7 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
   if (name === 'movement.target' && !(Number(args[2]) >= 1 && Number(args[2]) <= (opts.director ? 120 : 240))) throw new DslError(`movement.target months must be 1..${opts.director ? 120 : 240}`, 'bad_arg');
   if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap + 1e-9)
     throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap}`, 'cap_exceeded');
+  if (name === 'state.loan' && !(Number(args[0]) > 0)) throw new DslError('state.loan takes a positive amount (to repay or forgive, use state.debt)', 'bad_arg');
   if (name === 'diplo.cohesion' && !['europe', 'americas', 'asia', 'africa'].includes(String(args[0]))) throw new DslError('diplo.cohesion area must be one of europe, americas, asia, africa', 'bad_enum');
   if (name === 'diplo.convokeCrisis' && !CRISIS_KINDS.includes(String(args[0]))) throw new DslError(`crisis kind must be one of ${CRISIS_KINDS.join(', ')}`, 'bad_enum');
   if (name === 'group.transform' || name === 'group.split') {
@@ -346,7 +347,7 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
     if (spec.role !== undefined) checkEnum('Role', spec.role, CHARACTER_ROLES);
     if (typeof spec.name !== 'string') throw new DslError('character.spawn needs name', 'bad_arg');
   }
-  const flat = ['state.treasury', 'state.armySize', 'state.loan'].includes(name);
+  const flat = ['state.treasury', 'state.armySize', 'state.loan', 'state.debt'].includes(name);
   const usesMagnitude = numeric.length > 0 && !['diplo.grantCb', 'diplo.treaty', 'event.schedule', 'movement.spawn'].includes(name);
   return usesMagnitude ? def.weight * magnitude * (flat ? 1 : 1) : def.weight;
 }

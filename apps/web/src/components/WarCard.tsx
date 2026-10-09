@@ -175,6 +175,7 @@ export function usePeaceTable(war: WarV | undefined) {
     if (!opt) return 0;
     if (t.kind === 'province') return opt.provinces.find((p) => p.id === t.province)?.cost ?? 0;
     if (t.kind === 'indemnity') return opt.indemnity?.cost ?? 0;
+    if (t.kind === 'debt_transfer') return opt.debtTransfer?.cost ?? 0;
     if (t.kind === 'humiliate') return opt.humiliate?.cost ?? 0;
     if (t.kind === 'vassalize') return opt.vassalize?.cost ?? 0;
     if (t.kind === 'liberate') return opt.liberate.find((l) => l.nation === t.nation)?.cost ?? 0;
@@ -183,7 +184,7 @@ export function usePeaceTable(war: WarV | undefined) {
     return 0;
   };
   // in a separate peace the indemnity is scaled by the member's weight, like its budget
-  const total = opt ? terms.reduce((a, t) => a + (separate && t.kind === 'indemnity' ? Math.round(costOf(t) * opt.share) : costOf(t)), 0) : 0;
+  const total = opt ? terms.reduce((a, t) => a + (separate && (t.kind === 'indemnity' || t.kind === 'debt_transfer') ? Math.round(costOf(t) * opt.share) : costOf(t)), 0) : 0;
   const budget = opt ? Math.max(0, separate ? opt.separateBudget : opt.budget) : 0;
   const fits = total <= budget;
   const toggle = (t: PeaceTerm) =>
@@ -298,6 +299,13 @@ function PeaceBox({ war }: { war: WarV }) {
               'Indenização de guerra',
               separate ? Math.round(opt.indemnity.cost * opt.share) : opt.indemnity.cost,
               separate ? `≈ ${n0(opt.indemnity.amount * opt.share)} para o seu tesouro` : opt.isLeader ? `≈ ${n0(opt.indemnity.amount)} para o seu tesouro` : `≈ ${n0(opt.indemnity.amount)} para ${opt.leader.name}`,
+            )}
+          {opt.debtTransfer &&
+            row(
+              { kind: 'debt_transfer' },
+              'Assumir dívida',
+              separate ? Math.round(opt.debtTransfer.cost * opt.share) : opt.debtTransfer.cost,
+              separate ? `o inimigo assume ≈ ${n0(opt.debtTransfer.amount * opt.share)} da sua dívida` : `o inimigo assume ≈ ${n0(opt.debtTransfer.amount)} da dívida ${opt.isLeader ? 'sua' : `de ${opt.leader.name}`}`,
             )}
           {opt.humiliate && !separate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`)}
           {opt.vassalize && !separate && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa')}

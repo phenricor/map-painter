@@ -61,11 +61,21 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       return;
     }
     case 'state.loan':
-      if (st) {
+      if (st && num(0) > 0) {
         st.treasury += num(0);
         st.debt += num(0);
       }
       return;
+    case 'state.debt': {
+      if (!st) return;
+      let v = num(0);
+      if (opts.source === 'director') {
+        const cap = Math.max(10, st.income * 12);
+        v = clamp(v, -cap, cap);
+      }
+      st.debt = Math.max(0, st.debt + v);
+      return;
+    }
     case 'state.infamy':
       if (st) st.infamy = clamp(st.infamy + num(0), 0, 100);
       return;

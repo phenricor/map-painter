@@ -1,5 +1,6 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
 import { knownTechs, techBonus } from './research';
+import { rateCut } from './debt';
 import { tributeShare } from './spheres';
 import type { Investment, InvestmentKind, Province, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
@@ -227,8 +228,8 @@ export function computeEconomy(ctx: Ctx, dryRun = false): void {
       st.treasury -= pay;
     }
     // interest rate by stability, prestige and default history
-    const rate = b.interestMin + (b.interestMax - b.interestMin) * (0.5 - st.stability / 200) * (st.defaulted ? 1.4 : 1) - Math.min(0.02, st.prestige / 5000);
-    st.interestRate = Math.max(b.interestMin, Math.min(b.interestMax, round4(rate)));
+    const rate = b.interestMin + (b.interestMax - b.interestMin) * (0.5 - st.stability / 200) * (st.defaulted ? 1.4 : 1) - Math.min(0.02, st.prestige / 5000) - rateCut(ctx, id);
+    st.interestRate = Math.max(b.interestMin - rateCut(ctx, id), Math.min(b.interestMax, round4(rate)));
     // debt limit → restructuring (docs/03 § 2.3)
     const lastRestr = st.flags.restructuring as number | undefined;
     if (st.debt > Math.max(5, income * 12 * b.debtLimitYears) && (lastRestr === undefined || ctx.turn - lastRestr > 60)) {

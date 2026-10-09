@@ -17,6 +17,14 @@ export const DEFAULT_BALANCE = {
     adminPerSqrtProvince: 0.006,
     adminPerUnacceptedCulture: 0.08,
     debtLimitYears: 5,
+    /** renegotiation with the bankers (spec 0.4.2 § 2) [AJUSTÁVEL] */
+    renegotiateCooldown: 60,
+    renegotiateRateCut: 0.02,
+    renegotiateRateMonths: 120,
+    renegotiatePrestige: 5,
+    commissionWriteOff: 0.25,
+    commissionMonths: 60,
+    commissionPrestige: 10,
     interestMin: 0.04,
     interestMax: 0.12,
     highTaxUnrestMonths: 24,
@@ -235,7 +243,7 @@ export const DEFAULT_BALANCE = {
     exhaustionPerMonth: 0.7,
     mobilizeBonus: 0.5,
     mobilizeMonths: 12,
-    peaceCost: { province: 2, liberate: 25, vassalize: 40, humiliate: 10, indemnity: 10, reform: 15 },
+    peaceCost: { province: 2, liberate: 25, vassalize: 40, humiliate: 10, indemnity: 10, reform: 15, debt_transfer: 10 },
     hardPeace: 60,
     /** taking a nation's heartland (its own culture) costs this much more war score and infamy */
     heartlandCost: 1.5,

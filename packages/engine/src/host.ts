@@ -2,6 +2,7 @@
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
 import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
+import { debtView } from './systems/debt';
 import { applyAction, stepInPlace, type ActionResult } from './tick';
 import { createInitialState } from './state/create';
 import { deserialize, serialize, type SaveFile } from './state/save';
@@ -190,6 +191,10 @@ export class GameHost {
   }
   budgetPreview() {
     return V.budgetPreview(this.state);
+  }
+  debt() {
+    const id = this.state.meta.playerState;
+    return this.state.states[id] ? debtView(new Ctx(this.state), id) : null;
   }
   attention() {
     const id = this.state.meta.playerState;

@@ -183,7 +183,8 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'state.annex': { args: ['state', 'state'], description: 'second annexes all of first (scripted only)', weight: 30, directorForbidden: true },
   'state.setRuler': { args: ['character'], description: 'character becomes ruler of target', weight: 10 },
   'state.movementGoal': { args: ['movement', 'goal'], description: 'movement changes goal', weight: 3 },
-  'state.loan': { args: ['number'], description: 'take debt (treasury += n, debt += n)', weight: 0.01 },
+  'state.loan': { args: ['number'], description: 'take debt (treasury += n, debt += n); n > 0', weight: 0.01 },
+  'state.debt': { args: ['number'], description: 'debt +/-n without touching the treasury (write-off, forgiveness, imposed burden); capped at 1 year of income for the Director, never below 0', weight: 0.02 },
   // Internal politics (docs/03 § 3.7.8): the Director decides when interest groups change identity
   'state.law': { args: ['law', 'number'], description: 'law (reform or tariff) level +/-1', weight: 4, cap: 1 },
   'group.transform': { args: ['group', 'object'], description: 'a group takes a new identity: {name?, ideals? {law: level}, declining?}', weight: 6 },

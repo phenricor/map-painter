@@ -70,6 +70,8 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `Tesouro ${sign(n(0))}`;
     case 'state.loan':
       return `Empréstimo de ${fmt(n(0))} (dívida)`;
+    case 'state.debt':
+      return `Dívida ${sign(n(0))}`;
     case 'state.infamy':
       return `Infâmia ${sign(n(0))}`;
     case 'state.warExhaustion':

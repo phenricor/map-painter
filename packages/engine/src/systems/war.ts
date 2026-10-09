@@ -959,6 +959,8 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
       return c.humiliate;
     case 'indemnity':
       return c.indemnity;
+    case 'debt_transfer':
+      return c.debt_transfer;
     case 'reform':
       return c.reform;
     case 'white_peace':
@@ -1217,6 +1219,12 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       if (terms.length >= 2) break;
     }
   }
+  // an indebted winner makes the loser take over part of its debt (spec 0.4.2 § 2)
+  const W = ctx.s.states[winner];
+  if (W && W.debt > Math.max(0, W.income) * 24 && budget - spent >= termCost(ctx, { kind: 'debt_transfer' })) {
+    terms.push({ kind: 'debt_transfer' });
+    spent += termCost(ctx, { kind: 'debt_transfer' });
+  }
   if (budget - spent >= termCost(ctx, { kind: 'indemnity' })) {
     terms.push({ kind: 'indemnity' });
     spent += termCost(ctx, { kind: 'indemnity' });
@@ -1302,6 +1310,8 @@ export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
           return 'humilhação';
         case 'indemnity':
           return 'indenização de guerra';
+        case 'debt_transfer':
+          return 'assumir parte da dívida';
         case 'reform':
           return `reforma imposta`;
         case 'white_peace':
@@ -1374,6 +1384,12 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         const gain = Math.min(20, lp.prestige * 0.2);
         lp.prestige = Math.max(0, lp.prestige - gain);
         ctx.s.states[wl].prestige += gain;
+        break;
+      }
+      case 'debt_transfer': {
+        const amount = debtTransferAmount(ctx, wl, ll);
+        ctx.s.states[wl].debt -= amount;
+        ctx.s.states[ll].debt += amount;
         break;
       }
       case 'indemnity': {
@@ -1537,6 +1553,14 @@ function endWarByCollapse(ctx: Ctx, w: War): void {
 }
 
 /** Player peace proposal: AI leader accepts if terms fit the war score (docs/03 § 6.4). */
+/** how much of the winner's debt the loser takes over: up to the winner's debt and two years of the loser's income */
+export function debtTransferAmount(ctx: Ctx, winner: StateId, loser: StateId | undefined): number {
+  const W = ctx.s.states[winner];
+  const L = loser ? ctx.s.states[loser] : undefined;
+  if (!W || !L) return 0;
+  return Math.max(0, Math.min(W.debt, Math.max(5, Math.max(0, L.income) * 24)));
+}
+
 /** What the proposer's side may demand and what each term costs (player term picker, docs/03 § 6.6). */
 export interface PeaceOptions {
   /** score the other side will honour: war score + slack when it is exhausted */
@@ -1546,6 +1570,8 @@ export interface PeaceOptions {
   /** holdable: the proposer can keep it (border, core or coast); otherwise only the side leader may take it */
   provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; holdable: boolean; cost: number }[];
   indemnity?: { cost: number; amount: number };
+  /** the loser takes over part of the winner's debt (spec 0.4.2 § 2) */
+  debtTransfer?: { cost: number; amount: number };
   humiliate?: { cost: number; prestige: number };
   vassalize?: { cost: number };
   liberate: { nation: string; name: string; cost: number; provinces: number }[];
@@ -1671,6 +1697,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
     enemies: enemies.map((e) => ({ id: e, name: ctx.stateName(e) })),
     provinces,
     indemnity: L ? { cost: termCost(ctx, { kind: 'indemnity' }), amount: Math.round(Math.max(5, L.income * 12)) } : undefined,
+    debtTransfer: L && debtTransferAmount(ctx, myLeader, enemies[0]) > 0 ? { cost: termCost(ctx, { kind: 'debt_transfer' }), amount: Math.round(debtTransferAmount(ctx, myLeader, enemies[0])) } : undefined,
     humiliate: L ? { cost: termCost(ctx, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, L.prestige * 0.2)) } : undefined,
     vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: termCost(ctx, { kind: 'vassalize' }) },
     liberate,
@@ -1768,7 +1795,7 @@ export function leaderConsent(ctx: Ctx, w: War, proposer: StateId, terms: PeaceT
   };
 }
 
-const SEPARATE_TERMS = new Set<PeaceTerm['kind']>(['white_peace', 'province', 'indemnity']);
+const SEPARATE_TERMS = new Set<PeaceTerm['kind']>(['white_peace', 'province', 'indemnity', 'debt_transfer']);
 
 /** Pure: would the enemy let the proposer leave the war on these terms? Only its own weight in the coalition counts. */
 export function evaluateSeparatePeace(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; cost: number; budget: number } {
@@ -1796,7 +1823,7 @@ export function evaluateSeparatePeace(ctx: Ctx, w: War, proposer: StateId, terms
     if (bad) return { accept: false, reason: bad, cost: 0, budget };
     const far = unholdable(ctx, [t, ...terms.filter((x) => x !== t)], proposer);
     if (far) return { accept: false, reason: far, cost: 0, budget };
-    cost += t.kind === 'indemnity' ? Math.round(proposalTermCost(ctx, w, side, t) * coalitionShare(ctx, w, proposer)) : proposalTermCost(ctx, w, side, t);
+    cost += t.kind === 'indemnity' || t.kind === 'debt_transfer' ? Math.round(proposalTermCost(ctx, w, side, t) * coalitionShare(ctx, w, proposer)) : proposalTermCost(ctx, w, side, t);
   }
   const ok = cost <= budget;
   return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o seu peso na coalizão sustenta ${budget}`, cost, budget };
@@ -1818,6 +1845,11 @@ export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[])
       transferProvince(ctx, t.province, me);
       if (!p.cores.includes(me)) ctx.s.states[me].infamy = clamp(ctx.s.states[me].infamy + p.development * 0.6, 0, 100);
       got.push(p.name);
+    } else if (t.kind === 'debt_transfer') {
+      const amount = Math.round(debtTransferAmount(ctx, me, other) * share);
+      ctx.s.states[me].debt -= amount;
+      ctx.s.states[other].debt += amount;
+      if (amount > 0) got.push(`${other ? ctx.stateName(other) : ''} assume ${amount} da dívida`);
     } else if (t.kind === 'indemnity') {
       const lp = ctx.s.states[other];
       const amount = Math.round(Math.max(5, lp.income * 12) * share);

@@ -17,6 +17,7 @@ export * from './systems/identity';
 export * from './systems/politics';
 export * from './systems/diplomacy';
 export * from './systems/war';
+export * from './systems/debt';
 export * from './systems/nations';
 export * from './systems/rank';
 export * from './systems/tech';

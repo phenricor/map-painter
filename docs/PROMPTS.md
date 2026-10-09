@@ -55,7 +55,7 @@ Se o jogador deu um prazo, use-o em `deadline`. Nunca recuse a ambição; se ela
 Se o compilador do jogo devolver um erro de condição, corrija somente a condição apontada.
 ```
 
-### 1.3 Conselheiro (`director.advisor`, v4)
+### 1.3 Conselheiro (`director.advisor`, v5)
 
 ```
 Responda ao jogador como um conselheiro de corte experiente, em português do Brasil, em até 200 palavras. Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
@@ -169,3 +169,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-09 | director.intervene | v3 | operações de política interna no decreto (leis, grupos, partidos, cadeiras, gabinete, eleição, capital político, iniciativas, exigência, compromissos) e efeitos de grupos e partidos no empurrão |
 | 2026-10-09 | politics.audience | v1 | audiência interna com líderes de partidos e grupos; acordo só com ids do cardápio do motor |
 | 2026-10-09 | director.advisor | v4 | política interna completa no cardápio e 11 ações de política interna (lei, decreto, acordo, conversa, gabinete, eleições, candidatos oficiais, preferido, repressão, banimento, agenda), cada uma com ganhos e perdas calculados pelo motor |
+| 2026-10-09 | director.advisor | v5 | sugestão `debt` (pagar, tomar empréstimo, alongar o prazo, comissão de credores), com ganho e perda calculados pelo motor |
+| 2026-10-09 | director.intervene | v4 | operação `concert_cohesion {area, value}` |
