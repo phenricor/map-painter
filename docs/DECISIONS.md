@@ -1029,3 +1029,10 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - O campo `Treaty.name` já existia, mas nem a Intervenção nem o jogo o preenchiam. `treaty_add` ganhou `name?` (até 60 caracteres), e a nova operação `treaty_rename {id, name}` dá ou troca o nome. As duas conferem o resultado (bug-3). Os blocos mostram o nome no lugar de "União aduaneira de X".
 - Corrigido o texto "entreReino": faltava espaço.
 - **No jogo (complemento):** a nova ação `bloc.rename {treatyId, name}` permite ao líder de uma união aduaneira ou confederação dar nome ao bloco (até 60 caracteres, registrado na crônica). Na aba Blocos → Todos os blocos aparece "Você lidera X · Dar outro nome". Um membro que não lidera não pode renomear.
+
+## 2026-10-09 — CI mais rápido
+
+- **Medido na release 0.5.1:** checagem de tipos 46 s e testes 5 min 16 s, num job de ~6,5 min. A soma dos testes (287 s) era quase igual ao tempo de parede (315 s): a máquina do CI rodava um arquivo por vez. O determinismo de 1000 turnos × 3 sozinho levava 108 s.
+- **Agora:** o workflow de release tem jobs `version` → (`typecheck` ‖ `test` em 3 partes, com `vitest --shard`) → `release`. As 3 partes e a checagem de tipos rodam em paralelo.
+- **Determinismo:** 1000 turnos com 2 execuções em vez de 3. Duas execuções idênticas já provam o determinismo, e a terceira quase nunca acha algo que a segunda não achou. Com aval do jogador, o [INVARIANTE] do `docs/09-testing.md` foi atualizado.
+- **Esperado:** cerca de 2,5–3 min de release em vez de ~6,5.

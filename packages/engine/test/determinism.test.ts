@@ -9,9 +9,10 @@ const LONG_TURNS = 1000;
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 describe('determinism: same seed → same state', () => {
-  it(`${LONG_TURNS} turns, 3 executions, identical hashes (checkpoints every 100 turns)`, { timeout: 180_000 }, async () => {
+  it(`${LONG_TURNS} turns, 2 executions, identical hashes (checkpoints every 100 turns)`, { timeout: 180_000 }, async () => {
     const runs: string[][] = [];
-    for (let r = 0; r < 3; r++) {
+    // two runs prove it: a third almost never finds what the second did not (docs/DECISIONS "CI mais rápido")
+    for (let r = 0; r < 2; r++) {
       const s = fresh('det-long');
       const checkpoints: string[] = [];
       for (let t = 1; t <= LONG_TURNS; t++) {
@@ -25,7 +26,6 @@ describe('determinism: same seed → same state', () => {
     }
     expect(runs[0]).toHaveLength(LONG_TURNS / 100);
     expect(runs[1]).toEqual(runs[0]);
-    expect(runs[2]).toEqual(runs[0]);
   });
 
   it('different seeds diverge (sanity: the hash is sensitive)', () => {

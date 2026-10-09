@@ -14,10 +14,14 @@ concurrency:
   group: release
   cancel-in-progress: false
 jobs:
-  release:
+  # which version this push would publish, and whether it already is
+  version:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      skip: ${{ steps.v.outputs.skip }}
     steps:
       - uses: actions/checkout@v4
       - name: Version
@@ -30,26 +34,55 @@ jobs:
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
-      - if: steps.v.outputs.skip == 'false'
-        uses: pnpm/action-setup@v4
-      - if: steps.v.outputs.skip == 'false'
-        uses: actions/setup-node@v4
+  typecheck:
+    needs: version
+    if: needs.version.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: '22.x'
           cache: pnpm
-      - if: steps.v.outputs.skip == 'false'
-        run: pnpm install --frozen-lockfile
-      - if: steps.v.outputs.skip == 'false'
-        run: pnpm typecheck
-      - if: steps.v.outputs.skip == 'false'
-        run: pnpm test
-      - if: steps.v.outputs.skip == 'false'
-        run: pnpm build
-      - if: steps.v.outputs.skip == 'false'
-        run: pnpm release "${{ steps.v.outputs.version }}"
-      - if: steps.v.outputs.skip == 'false'
-        name: Publish
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+  # the suite in three parallel parts (the runners have few cores: one file at a time each)
+  test:
+    needs: version
+    if: needs.version.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/3
+  release:
+    needs: [version, typecheck, test]
+    if: needs.version.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm release "${{ needs.version.outputs.version }}"
+      - name: Publish
         run: |
-          v="${{ steps.v.outputs.version }}"
+          v="${{ needs.version.outputs.version }}"
           gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" --target "$GITHUB_SHA" --title "map-painter v$v" --notes-file .github/release-notes.md
           gh release upload "v$v" "release/map-painter-v$v.zip" "release/map-painter-v$v.tar.gz" --clobber

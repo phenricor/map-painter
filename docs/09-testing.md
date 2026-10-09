@@ -19,7 +19,7 @@ Os testes não são opcionais nem "para depois". Os de determinismo e de contrat
 
 ## 2. Determinismo e replay
 
-- `step()` com seed fixa 1.000 turnos → hash do estado idêntico em 3 execuções.
+- `step()` com seed fixa 1.000 turnos → hash do estado idêntico em 2 execuções (eram 3; ver DECISIONS "CI mais rápido").
 - Save → load → 120 turnos ≡ 120 turnos sem save (hash).
 - Replay do log de uma partida gravada (com respostas do LLM gravadas) reproduz o estado final (hash).
 - Fork de RNG: mudar o número de sorteios no sistema `economy` não altera os resultados de `war` no mesmo turno.
