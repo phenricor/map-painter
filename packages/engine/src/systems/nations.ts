@@ -176,44 +176,106 @@ export function isUnification(ctx: Ctx, stateId: StateId, nationId: string): boo
   return nationCores(ctx, nationId).some((p) => ctx.s.provinces[p].owner === stateId && original.get(p) !== stateId && original.get(p) !== ctx.s.states[stateId]?.flags.renamed_from);
 }
 
+export interface UnionCond {
+  key: string;
+  /** who the condition is about: the unifier (the same for every kin state) or the kin state */
+  of: 'me' | 'kin';
+  label: string;
+  have?: string;
+  need?: string;
+  ok: boolean;
+}
+export interface UnionCheck {
+  conds: UnionCond[];
+  /** every condition holds: the yearly plebiscite can happen */
+  ready: boolean;
+  /** yearly chance of the plebiscite when ready (0 otherwise) */
+  chance: number;
+}
+
+/** the formable nations a unifier can lead (docs/03 § 5.5) */
+function unifierNations(ctx: Ctx, x: StateId): NationDef[] {
+  const X = ctx.s.states[x];
+  if (!X) return [];
+  return ctx.content.nations.filter((n) => n.formable && n.plausibility >= 30 && (n.formableBy.includes(x) || (!n.formableBy.length && n.cultures.includes(X.primaryCulture))) && n.cultures.includes(X.primaryCulture));
+}
+
+const r1 = (v: number) => String(Math.round(v * 10) / 10).replace('.', ',');
+
+/**
+ * Pure: every condition the yearly plebiscite of `m` joining `x` checks, with the numbers (spec 0.5.0 con-7). The
+ * engine's own loop (peacefulUnification) decides with this, so what the player reads is what the engine does.
+ */
+export function unionConditions(ctx: Ctx, x: StateId, m: StateId): UnionCheck {
+  const X = ctx.s.states[x];
+  const M = ctx.s.states[m];
+  const conds: UnionCond[] = [];
+  const add = (c: UnionCond) => conds.push(c);
+  if (!X || !M) return { conds: [{ key: 'state', of: 'kin', label: 'Estado inexistente', ok: false }], ready: false, chance: 0 };
+  // the unifier
+  const nats = unifierNations(ctx, x);
+  add({ key: 'nation', of: 'me', label: 'uma nação a unificar', have: nats.length ? nats.map((n) => n.name).join(', ') : 'nenhuma', ok: nats.length > 0 });
+  add({ key: 'tier', of: 'me', label: 'você não é potência menor', have: X.tier === 'minor' ? 'menor' : 'sim', ok: X.tier !== 'insurgent' && !X.flags.rebel && X.tier !== 'minor' });
+  add({ key: 'peace', of: 'me', label: 'você em paz e sem suserano', have: ctx.atWar(x) ? 'em guerra' : X.overlord ? `vassalo de ${ctx.stateName(X.overlord)}` : 'sim', ok: !ctx.atWar(x) && !X.overlord });
+  const amb = ctx.isPlayer(x) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[x];
+  const wants = !!amb?.themes.includes('unification');
+  const designated = nats.some((n) => n.formableBy.includes(x));
+  add({ key: 'will', of: 'me', label: 'ambição de unificação ou unificador designado', have: wants ? 'ambição' : designated ? 'designado (metade da chance)' : 'não', ok: wants || designated });
+  add({ key: 'year', of: 'me', label: 'a partir de 1848', have: String(ctx.date.year), need: '1848', ok: ctx.date.year >= 1848 });
+  // the kin state
+  const smallSecondary = M.tier === 'secondary' && ctx.provincesOf(m).length * 2 <= ctx.provincesOf(x).length && M.stability < 20;
+  add({ key: 'small', of: 'kin', label: `${M.name} é potência menor (ou secundária pequena e instável)`, have: M.tier === 'minor' ? 'menor' : smallSecondary ? 'secundária instável' : M.tier === 'great_power' ? 'grande potência' : 'secundária', ok: M.tier === 'minor' || smallSecondary });
+  add({ key: 'kin', of: 'kin', label: 'da mesma nação', ok: nats.some((n) => n.cultures.includes(M.primaryCulture)) });
+  add({ key: 'free', of: 'kin', label: `${M.name} em paz, soberana e sem rebeldes`, have: M.flags.rebel ? 'rebelde' : ctx.atWar(m) ? 'em guerra' : M.overlord ? `vassalo de ${ctx.stateName(M.overlord)}` : 'sim', ok: !M.flags.rebel && !ctx.atWar(m) && !M.overlord });
+  add({ key: 'gov', of: 'kin', label: 'governo que pode votar a união', have: M.government === 'theocracy' ? 'teocracia' : M.government === 'confederation' ? 'confederação' : 'sim', ok: M.government !== 'theocracy' && M.government !== 'confederation' });
+  const rival = M.strategy?.align.find((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50 && ctx.relation(m, a) > ctx.relation(m, x));
+  add({ key: 'align', of: 'kin', label: 'não prefere outra potência', have: rival ? `alinhada a ${ctx.stateName(rival)}` : 'sim', ok: !rival });
+  const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m));
+  const border = ctx.neighbors(x).includes(m);
+  const reach = ctx.date.year >= 1855 && ctx.reachable(x, m);
+  add({ key: 'link', of: 'kin', label: 'fronteira, união aduaneira ou alcance (desde 1855)', have: border ? 'fronteira' : inUnion ? 'união aduaneira' : reach ? 'alcance' : 'nenhuma', ok: border || inUnion || reach });
+  const rel = ctx.relation(x, m);
+  add({ key: 'relation', of: 'kin', label: 'relações', have: String(Math.round(rel)), need: '40', ok: rel >= 40 });
+  const ratio = powerScore(ctx, x) / Math.max(0.01, powerScore(ctx, m));
+  add({ key: 'power', of: 'kin', label: 'seu poder, em vezes o dela', have: `${r1(ratio)}×`, need: '2×', ok: powerScore(ctx, x) >= powerScore(ctx, m) * 2 });
+  let national = 0;
+  for (const mid of M.movements) {
+    const mv = ctx.s.movements[mid];
+    if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture)) national = Math.max(national, mv.strength);
+  }
+  // a shared customs union (the Zollverein) makes the nation feel real: a lower bar, like alignment
+  const lower = !!M.strategy?.align.includes(x) || inUnion;
+  add({ key: 'national', of: 'kin', label: lower ? 'sentimento nacional (com união ou alinhamento)' : 'sentimento nacional', have: String(Math.round(national)), need: lower ? '35' : '50', ok: national >= 50 || (lower && national >= 35) });
+  // a hostile great power guaranteeing the minor blocks the union
+  const g = ctx.s.diplomacy.treaties.find((t) => t.type === 'guarantee' && t.members[1] === m && t.members[0] !== x && ctx.relation(t.members[0], x) < 0);
+  add({ key: 'guarantee', of: 'kin', label: g ? `${ctx.stateName(g.members[0])} garante ${M.name} (garantia hostil)` : 'sem garantia hostil', ok: !g });
+  const ready = conds.every((c) => c.ok);
+  const p = 0.03 + Math.max(0, national - 50) / 500 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.03 : 0) + (inUnion ? 0.03 : 0);
+  const pScale = wants ? 1 : 0.5;
+  return { conds, ready, chance: ready ? p * pScale * (smallSecondary ? 0.5 : 1) : 0 };
+}
+
 /** Unification "from above" (docs/03 § 5.5): minors of the same nation join a leading state by plebiscite. */
 export function peacefulUnification(ctx: Ctx): void {
   const rng = ctx.rng('unify');
   for (const x of ctx.liveStates()) {
     const X = ctx.s.states[x];
     if (X.tier === 'insurgent' || X.flags.rebel || X.tier === 'minor' || ctx.atWar(x) || X.overlord) continue;
-    const nats = ctx.content.nations.filter((n) => n.formable && n.plausibility >= 30 && (n.formableBy.includes(x) || (!n.formableBy.length && n.cultures.includes(X.primaryCulture))) && n.cultures.includes(X.primaryCulture));
+    const nats = unifierNations(ctx, x);
     if (!nats.length) continue;
     const amb = ctx.isPlayer(x) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[x];
     const wants = !!amb?.themes.includes('unification');
     // the designated unifier (Prussia, Sardinia) attracts plebiscites even without the ambition, less often
     const designated = nats.some((n) => n.formableBy.includes(x));
     if ((!wants && !designated) || ctx.date.year < 1848) continue;
-    const pScale = wants ? 1 : 0.5;
     let done = 0;
     for (const m of ctx.liveStates()) {
       if (m === x || ctx.isPlayer(m) || done >= 1) continue;
       const M = ctx.s.states[m];
-      // secondary kin states (the Two Sicilies, 1860) may also vote, if much smaller than the unifier
-      const smallSecondary = M.tier === 'secondary' && ctx.provincesOf(m).length * 2 <= ctx.provincesOf(x).length && M.stability < 20;
-      if ((M.tier !== 'minor' && !smallSecondary) || M.flags.rebel || ctx.atWar(m) || !nats.some((n) => n.cultures.includes(M.primaryCulture))) continue;
-      if (M.government === 'theocracy' || M.government === 'confederation' || M.overlord) continue;
-      if (M.strategy?.align.some((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50 && ctx.relation(m, a) > ctx.relation(m, x))) continue;
-      const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m));
-      const linked = ctx.neighbors(x).includes(m) || inUnion || (ctx.date.year >= 1855 && ctx.reachable(x, m));
-      if (!linked || ctx.relation(x, m) < 40 || powerScore(ctx, x) < powerScore(ctx, m) * 2) continue;
-      let national = 0;
-      for (const mid of M.movements) {
-        const mv = ctx.s.movements[mid];
-        if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture)) national = Math.max(national, mv.strength);
-      }
-      // a shared customs union (the Zollverein) makes the nation feel real: a lower bar, like alignment
-      if (national < 50 && !((M.strategy?.align.includes(x) || inUnion) && national >= 35)) continue;
-      // a hostile great power guaranteeing the minor blocks the union
-      const blocked = ctx.s.diplomacy.treaties.some((t) => t.type === 'guarantee' && t.members[1] === m && t.members[0] !== x && ctx.relation(t.members[0], x) < 0);
-      if (blocked) continue;
-      const p = 0.03 + Math.max(0, national - 50) / 500 + (M.stability < 0 ? 0.02 : 0) + (ctx.date.year > 1860 ? 0.03 : 0) + (inUnion ? 0.03 : 0);
-      if (!rng.chance(p * pScale * (smallSecondary ? 0.5 : 1))) continue;
+      // the same conditions the Rise tab lists (spec 0.5.0 con-7)
+      const u = unionConditions(ctx, x, m);
+      if (!u.ready) continue;
+      if (!rng.chance(u.chance)) continue;
       done++;
       if (ctx.isPlayer(x)) {
         pushSystemEvent(ctx, x, {

@@ -92,6 +92,7 @@ export function CongressCard({ c }: { c: CongressV }) {
           .
         </p>
       )}
+      {c.pledge && open && <p className="small warn">{c.pledge.text}</p>}
       <h4>{c.proposals.length === 1 && c.proposals[0].motion ? 'A pergunta ao congresso' : 'Propostas na mesa (alternativas: apoie uma)'}</h4>
       {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
       <ul className="proposals">

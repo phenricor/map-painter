@@ -7109,3 +7109,23 @@ button.vk-power:hover { background: var(--paper-2); }
 .cg-propose { margin-top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .cg-propose > .btn { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
 .cg-templates { list-style: none; padding: 0; margin: 4px 0 0; display: flex; flex-direction: column; gap: 6px; }
+/* ---- 0.5.0 concerto e caminhos pacíficos (con-4 a con-11) */
+.colonies-tab { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.vk-iconbtn { display: inline-flex; align-items: center; gap: 5px; }
+.vk-iconbtn .vk-chip { padding: 1px 6px 1px 4px; }
+.col-going { display: flex; flex-direction: column; gap: 4px; padding: 4px 0; border-bottom: 1px solid var(--rule); }
+.col-going .vk-chip .vk-pips-wrap .small { font-size: 11px; }
+.col-loss { margin-left: 56px; }
+.col-confirm { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 6px 8px; border: 1px solid color-mix(in srgb, var(--war) 45%, transparent); border-radius: 3px; }
+.col-abandon { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+.col-own,
+.col-claim { margin-top: 8px; }
+.col-claim > .btn { align-self: flex-start; }
+.col-buyers { display: flex; flex-direction: column; gap: 4px; border-top: 1px dashed var(--rule-2); padding-top: 6px; }
+.vk-tile .row.gap { margin-top: auto; }
+.kin-union .kin-boxes { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.kin-union .vk-box.focus { border-color: var(--gilt); }
+.kin-union .vk-box > .row.gap { flex-wrap: wrap; }
+.modernize .vk-gauge { margin: 6px 0 2px; }
+.decision-gl > li > .btn { align-self: flex-start; }
+.congress p.warn { color: #a8641c; }

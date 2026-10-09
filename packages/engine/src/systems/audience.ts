@@ -13,6 +13,7 @@ import { INTEGRATION_LEVELS } from './integration';
 import { packageAsks } from './agenda';
 import { DIPLO_ACTION_PT } from '../views';
 import type { ActionResult } from '../tick';
+import { addCongressPledge, pledgesMonthly } from './favors';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -330,6 +331,8 @@ function applyConcession(ctx: Ctx, target: StateId, c: Concession, characterId?:
       return `promessa de reforma (${c.id})`;
     case 'support_in_congress':
       promise(`Prometeu apoio no congresso: ${c.topic}.`);
+      // the word becomes a pledged vote in the next congress both attend (spec 0.5.0 con-4)
+      addCongressPledge(ctx, me, target);
       return 'apoio no próximo congresso';
   }
   return '';
@@ -355,6 +358,7 @@ export function remember(ctx: Ctx, charId: CharacterId, m: MemoryEntry): void {
 
 /** Promise checking (docs/05 § 2): a broken promise costs relations −20, opinion −30 and leaves a betrayal. */
 export function promisesMonthly(ctx: Ctx): void {
+  pledgesMonthly(ctx);
   for (const cid of sortedIds(ctx.s.characters)) {
     const c = ctx.s.characters[cid];
     if (c.died) continue;

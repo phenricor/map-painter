@@ -122,10 +122,11 @@ describe('naval reach and landings', () => {
 });
 
 describe('isolation and modernization', () => {
-  it('modernizing needs an external shock; opening ends isolation; both are logged', () => {
+  it('modernizing without an external shock costs double (spec 0.5.0 con-8); opening ends isolation; both are logged', () => {
     const s = fresh('modernize');
     const ctx = new Ctx(s);
-    expect(decisionBlocked(ctx, 'OTT', 'modernize_missions')).toMatch(/choque externo/);
+    s.states.OTT.treasury = 0;
+    expect(decisionBlocked(ctx, 'OTT', 'modernize_missions')).toBe(`Exige ${Math.round(Math.max(1, s.states.OTT.income) * 6 * 2)} no tesouro.`);
     s.states.OTT.flags.modernization_pressure = 60;
     s.states.OTT.treasury = 10_000;
     expect(takeDecision(ctx, 'OTT', 'modernize_missions')).toBeNull();

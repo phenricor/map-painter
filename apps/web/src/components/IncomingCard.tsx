@@ -77,6 +77,21 @@ export function IncomingCard({ m }: { m: IncomingV }) {
           </span>
         </span>
       )}
+      {m.favor && (
+        // a favour called in (spec 0.5.0 con-4): what paying and refusing cost, before the click
+        <span className="gl-pair small">
+          {m.favor.acceptLoss && (
+            <span className="gl-line">
+              <span className="l">pagar</span>
+              <span>{m.favor.acceptLoss}</span>
+            </span>
+          )}
+          <span className="gl-line">
+            <span className="l">recusar</span>
+            <span>{m.favor.refuseLoss.join(' · ')}</span>
+          </span>
+        </span>
+      )}
       {m.refuseWarning && <span className="small neg">{m.refuseWarning}</span>}
       {confirm && m.confirm ? (
         <div className="vk-box warn incoming-confirm">
@@ -111,7 +126,7 @@ export function IncomingCard({ m }: { m: IncomingV }) {
       ) : (
         <div className="row gap wrap incoming-acts">
           <button className="btn small primary" onClick={() => (m.confirm ? setConfirm(true) : reply(true))}>
-            {m.confirm ? 'Aceitar…' : 'Aceitar'}
+            {m.confirm ? 'Aceitar…' : (m.favor?.accept ?? 'Aceitar')}
           </button>
           {peace && m.war ? (
             <button className="btn small" onClick={() => g.setPanel({ kind: 'war', id: m.war! })}>

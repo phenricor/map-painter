@@ -584,6 +584,37 @@ export const DEFAULT_BALANCE = {
     /** months into a war when a neutral power may call a peace congress (then once a year) */
     mediateAfter: 2,
   },
+  /** spec 0.5.0 § 6, concert and peaceful paths [AJUSTÁVEL] */
+  concertPaths: {
+    /** a favour owed for a bought vote: the creditor calls it in after `favorMinMonths` (chance per month when it has a
+     * congress vote or a demand to ask for), and by `favorCallMonths` at the latest with a plea for public support */
+    favorMinMonths: 3,
+    favorChance: 0.35,
+    favorCallMonths: 18,
+    favorReplyMonths: 3,
+    favorRefuseRelations: 15,
+    /** a pledged congress vote broken: credibility and relations with who was promised */
+    pledgeCredibility: 10,
+    pledgeRelations: 15,
+    /** a guarantee broken by a demand: the player washes their hands */
+    guaranteePlayPrestige: 8,
+    /** the congress on a consented annexation: condemned costs prestige; recognized lifts the casus belli */
+    unionCondemnPrestige: 10,
+    unionCbMonths: 36,
+    /** modernization below the pressure floor: everything doubled, and the clergy rises */
+    modernizeFloor: 30,
+    modernizeFactor: 2,
+    clericalRise: 8,
+    clericalModMonths: 36,
+    /** colonies beyond the map: the same bar as the AI, a claim cost, a garrison, a sale */
+    claimShips: 15,
+    claimPrestige: 30,
+    claimCost: 40,
+    garrisonCostPerValue: 0.25,
+    garrisonUnrest: 4,
+    saleMonths: 36,
+    salePrestige: 3,
+  },
   effectCaps: { relations: 20, stability: 20, legitimacy: 20, convert: 0.15, movementStrength: 25 },
   anachronisms: [
     { word: 'telefone', from: 1876 },

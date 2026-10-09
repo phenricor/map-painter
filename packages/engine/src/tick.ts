@@ -18,7 +18,7 @@ import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFOR
 import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
-import { exteriorYearly, claimColony } from './systems/exterior';
+import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
 import { abandonColony, colonizeMonthly, startColony } from './systems/colonize';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
 import { abandonActive, ambitionsMonthly, resolveImpossible } from './systems/ambitions';
@@ -74,6 +74,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   playsMonthly(ctx);
   capitalsMonthly(ctx);
   colonizeMonthly(ctx);
+  exteriorMonthly(ctx);
   congressMonthly(ctx);
   warsMonthly(ctx);
   ctx.invalidate();
@@ -475,11 +476,11 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, `Diretor: ${r.accepted.length} proposta(s) aceita(s), ${r.rejections.length} rejeitada(s).`);
     }
     case 'colony.claim': {
-      const c = s.exterior.colonies[a.colony];
-      if (!s.exterior.scramble || !c || c.owner || (c.claimableFrom ?? 0) > s.meta.date.year) return fail(a.type, 'Colônia indisponível.');
-      if (st.navy.ships < 10 || st.prestige < 20) return fail(a.type, 'Exige marinha (10+ navios) e prestígio 20.');
+      // the same bar as the AI, and a claim cost (spec 0.5.0 con-11)
+      const why = claimBlocked(ctx, me, a.colony);
+      if (why) return fail(a.type, why);
       claimColony(ctx, me, a.colony);
-      return ok(a.type, `${c.name} reivindicada.`);
+      return ok(a.type, `${s.exterior.colonies[a.colony].name} reivindicada (custou ${ctx.bal.concertPaths.claimCost}).`);
     }
     case 'chronicle.prose': {
       const ch = s.chronicle.find((e) => e.kind === 'chapter' && e.date.year === a.year);
@@ -531,6 +532,16 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       if (!w) return fail(a.type, 'Guerra inexistente.');
       const r = civilTalks(ctx, w, me, a.option);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'colony.garrison': {
+      const why = setGarrison(ctx, me, a.colony, a.on);
+      const name = s.exterior.colonies[a.colony]?.name ?? a.colony;
+      return why ? fail(a.type, why) : ok(a.type, a.on ? `Guarnição enviada a ${name} (${garrisonCost(ctx, a.colony)} por mês).` : `A guarnição deixa ${name}.`);
+    }
+    case 'colony.sell': {
+      const name = s.exterior.colonies[a.colony]?.name ?? a.colony;
+      const why = sellColony(ctx, me, a.colony, a.to);
+      return why ? fail(a.type, why) : ok(a.type, `${name} vendida a ${ctx.stateName(a.to)}.`);
     }
     default:
       return fail((a as PlayerAction).type, 'Ação desconhecida.');

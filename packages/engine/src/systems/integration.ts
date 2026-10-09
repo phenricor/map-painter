@@ -172,6 +172,7 @@ export function executeIntegration(ctx: Ctx, from: StateId, to: StateId, params:
   const concerns = powerConcerns(ctx, from, to);
   let text: string;
   let happened = true;
+  const infamyBefore = A.infamy;
   switch (level) {
     case 'confederation': {
       const name = confederationOf(ctx, from)?.name ?? (nation ? `Confederação da ${nation.name}` : `Confederação de ${A.name}`);
@@ -221,14 +222,14 @@ export function executeIntegration(ctx: Ctx, from: StateId, to: StateId, params:
     }
   }
   if (happened) {
-    const reaction = reactToIntegration(ctx, from, concerns, level, bName);
+    const reaction = reactToIntegration(ctx, from, concerns, level, bName, { before: infamyBefore, added: Math.max(0, A.infamy - infamyBefore) });
     if (reaction) text += ` ${reaction}`;
   }
   return text;
 }
 
 /** The great powers resent the integration: relations, a casus belli for the guarantors, a congress if several mind. */
-function reactToIntegration(ctx: Ctx, from: StateId, concerns: PowerConcern[], level: IntegrationLevel, bName: string): string {
+function reactToIntegration(ctx: Ctx, from: StateId, concerns: PowerConcern[], level: IntegrationLevel, bName: string, infamy: { before: number; added: number }): string {
   const list = concerns.filter((c) => ctx.exists(c.gp));
   const w = gpWeight(ctx, level);
   const said: string[] = [];
@@ -242,7 +243,8 @@ function reactToIntegration(ctx: Ctx, from: StateId, concerns: PowerConcern[], l
   }
   const strong = list.filter((c) => c.kind === 'strong');
   if (level === 'annex' && strong.length >= 1 && list.length >= 2) {
-    convokeCongress(ctx, { topic: `A questão de ${bName}`, members: list.map((c) => c.gp), convokedBy: strong[0].gp, kind: 'infamy', subject: from });
+    // its own question: recognize the union under guarantee, or condemn it (spec 0.5.0 con-6)
+    convokeCongress(ctx, { topic: `A questão de ${bName}`, members: list.map((c) => c.gp), convokedBy: strong[0].gp, kind: 'union', subject: from, union: { joined: bName, infamyBefore: infamy.before, infamyAdded: infamy.added, objectors: list.map((c) => c.gp).sort() } });
     said.push('convoca-se um congresso');
   }
   if (said.length) ctx.chronicle('news', [from, ...list.map((c) => c.gp)], `Reação à integração de ${bName}: ${said.join('; ')}.`, {}, 2);

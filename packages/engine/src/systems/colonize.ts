@@ -222,6 +222,62 @@ export function colonyTargets(ctx: Ctx, id: StateId, limit = 8): string[] {
   return out.sort((a, b) => b.score - a.score || (a.pid < b.pid ? -1 : 1)).slice(0, limit).map((x) => x.pid);
 }
 
+// ------------------------------------------------------------------ the Colonies tab (spec 0.5.0 con-10)
+/** risk of a colony in progress in four steps, from the monthly chance the natives rise; the word names the danger */
+export function colonyRisk(ctx: Ctx, c: Colonization): { level: number; label: string; chance: number } {
+  const p = resistChance(ctx, c);
+  const level = p < 0.01 ? 1 : p < 0.025 ? 2 : p < 0.05 ? 3 : 4;
+  const r = regionDef(ctx, regionOf(ctx, c.province));
+  const fever = r.equatorial && !hasTech(ctx, c.state, 'tropical_medicine');
+  return { level, label: fever ? 'febre' : 'nativos', chance: p };
+}
+
+/** a short reason for a blocked target tile */
+function shortReason(why: string): string {
+  if (why.startsWith('Fora de alcance')) return 'fora do alcance';
+  if (why.startsWith('Exige a tecnologia')) return why.replace('Exige a tecnologia ', 'exige ').replace(/\.$/, '');
+  if (why.startsWith('Exige ')) return 'falta tesouro';
+  if (why.startsWith('No máximo')) return 'colônias demais em curso';
+  if (why.startsWith('Sem interesse')) return 'sem interesse na região';
+  return why.replace(/\.$/, '');
+}
+
+export interface ColonyCandidate {
+  pid: string;
+  cost: number;
+  months: number;
+  /** full reason (null: can colonize now) */
+  blocked: string | null;
+  /** the reason in a few words, for the tile */
+  short: string | null;
+}
+
+/** Targets for the Colonies tab: the best `colonyTargets` (blocked only by money or by colonies in progress), then
+ * the nearest blocked native lands in the regions of interest, each with the reason in one line. */
+export function colonyCandidates(ctx: Ctx, id: StateId, limit = 6): ColonyCandidate[] {
+  const out: ColonyCandidate[] = [];
+  const open = colonyTargets(ctx, id, limit);
+  for (const pid of open) {
+    const why = colonizeBlocked(ctx, id, pid);
+    out.push({ pid, cost: colonyCost(ctx, pid), months: colonyMonths(ctx, id, pid), blocked: why, short: why ? shortReason(why) : null });
+  }
+  const interests = interestsOf(ctx, id);
+  const seen = new Set(open);
+  const blocked: { pid: string; why: string; score: number }[] = [];
+  for (const x of nativeStates(ctx)) {
+    for (const pid of ctx.provincesOf(x)) {
+      if (seen.has(pid) || !interests.has(regionOf(ctx, pid))) continue;
+      const why = colonizeBlocked(ctx, id, pid, false);
+      if (!why || why.includes('já está sendo')) continue;
+      const p = ctx.s.provinces[pid];
+      blocked.push({ pid, why, score: p.development * 2 + p.population / 300 + (p.port ? 1 : 0) });
+    }
+  }
+  blocked.sort((a, b) => b.score - a.score || (a.pid < b.pid ? -1 : 1));
+  for (const b of blocked.slice(0, Math.max(2, limit - out.length))) out.push({ pid: b.pid, cost: colonyCost(ctx, b.pid), months: colonyMonths(ctx, id, b.pid), blocked: b.why, short: shortReason(b.why) });
+  return out;
+}
+
 function nativeStates(ctx: Ctx): StateId[] {
   return ctx.liveStates().filter((x) => ctx.s.states[x].flags.native !== undefined);
 }

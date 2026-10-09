@@ -14,6 +14,7 @@ import { autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy
 import { hasInterestIn } from './regions';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
+import { favorsMonthly, resolveFavor } from './favors';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -983,8 +984,12 @@ export function diplomacyMonthly(ctx: Ctx): void {
   const expired: typeof ctx.s.diplomacy.incoming = [];
   ctx.s.diplomacy.incoming = ctx.s.diplomacy.incoming.filter((m) => {
     if (ctx.turn >= m.expiresTurn) {
-      ctx.addRelation(m.from, m.to, -ctx.bal.bonds.ignoreRelations);
-      expired.push(m);
+      // a favour called in and left unanswered is a favour refused (spec 0.5.0 con-4)
+      if (m.action === 'call_favor') resolveFavor(ctx, m, false);
+      else {
+        ctx.addRelation(m.from, m.to, -ctx.bal.bonds.ignoreRelations);
+        expired.push(m);
+      }
       return false;
     }
     return true;
@@ -992,6 +997,7 @@ export function diplomacyMonthly(ctx: Ctx): void {
   for (const m of expired) if (m.action === 'request_independence') independenceRefused(ctx, m.from, m.to);
   // vassals keep no treaties of their own with third parties (spec 0.5.0 vas-1; older saves on the first pass)
   dropThirdPartyTreaties(ctx);
+  favorsMonthly(ctx);
   void sortedIds;
   void pairKey;
 }
@@ -1013,6 +1019,11 @@ export function counterCeiling(ctx: Ctx, buyer: StateId, pid: string): number {
 export function replyToMessage(ctx: Ctx, messageId: string, accept: boolean, price?: number): { ok: boolean; text: string } {
   const m = ctx.s.diplomacy.incoming.find((x) => x.id === messageId);
   if (!m) return { ok: false, text: 'Mensagem não encontrada.' };
+  // a favour called in (spec 0.5.0 con-4): paying it or refusing it
+  if (m.action === 'call_favor') {
+    ctx.s.diplomacy.incoming = ctx.s.diplomacy.incoming.filter((x) => x.id !== messageId);
+    return { ok: true, text: resolveFavor(ctx, m, accept) };
+  }
   if (!accept) {
     ctx.s.diplomacy.incoming = ctx.s.diplomacy.incoming.filter((x) => x.id !== messageId);
     ctx.addRelation(m.from, m.to, -ctx.bal.bonds.refuseRelations);

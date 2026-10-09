@@ -804,7 +804,7 @@ export interface Congress {
   rounds: number;
   started: GameDate;
   status: 'open' | 'succeeded' | 'failed';
-  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic' | 'settlement';
+  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic' | 'settlement' | 'union';
   /** state(s) under scrutiny */
   subject?: StateId;
   proposals: CongressProposal[];
@@ -817,6 +817,8 @@ export interface Congress {
   pledged?: Record<string, StateId>;
   /** "Reafirmar o concerto": called to rebuild a divided concert, allowed below the usual floor (spec 0.4.2 § 3) */
   refound?: boolean;
+  /** kind 'union': a consented annexation the powers protested (spec 0.5.0 con-6): recognize it or condemn it */
+  union?: { joined: string; infamyBefore: number; infamyAdded: number; objectors: StateId[] };
 }
 /** A congress settlement guaranteed by its members (docs/DECISIONS "Congressos"): an aggression by a bound state
  * against a protected party within the term calls the guarantors into a coalition. */
@@ -867,6 +869,10 @@ export interface DiplomacyState {
   plays?: DiploPlay[];
   /** foreign funding of movements inside the player's state, newest last (spec 0.5.0 dip-12) */
   agents?: AgentFunding[];
+  /** favours the player owes for votes bought in the corridors: the creditor calls them in (spec 0.5.0 con-4) */
+  favorDebts?: { debtor: StateId; creditor: StateId; turn: number; city: string }[];
+  /** "support in the next congress" promised in an audience: a pledged vote in the next congress both attend */
+  congressPledges?: { by: StateId; to: StateId; turn: number; congress?: string; proposal?: string; vote?: 'yes' | 'no' }[];
 }
 
 /** A power funded a movement in the player's state (spec 0.5.0 dip-12): the alert, the protest and its answer. */
@@ -949,7 +955,9 @@ export type DiploActionKind =
   | 'leave_sphere'
   | 'release_sphere'
   /** the overlord frees a vassal (dip-3) */
-  | 'grant_independence';
+  | 'grant_independence'
+  /** an AI calls in a favour the player owes (spec 0.5.0 con-4): params.favor = { kind, congress?, proposal?, play?, rival? } */
+  | 'call_favor';
 
 export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
 export interface Front {
@@ -1035,6 +1043,10 @@ export interface Colony {
   value: number;
   unrest: number;
   claimableFrom?: number; // year
+  /** a garrison and an administration paid monthly by the owner: unrest falls every month (spec 0.5.0 con-11) */
+  garrison?: boolean;
+  /** value and unrest at each new year, oldest first (last 8), for the trend on the Colonies tab */
+  history?: { value: number[]; unrest: number[] };
 }
 export interface ExternalPower {
   id: string;
@@ -1359,7 +1371,10 @@ export type PlayerAction =
   /** evt-11: an impossible milestone — skip it (prestige cost) or have the Director's template rewrite it */
   | { type: 'ambition.milestone'; ambition: AmbitionId; milestone: string; op: 'skip' | 'rewrite' }
   /** con-1: put an engine-built proposal template on the congress table */
-  | { type: 'congress.template'; congressId: string; template: string };
+  | { type: 'congress.template'; congressId: string; template: string }
+  /** spec 0.5.0 con-11: a garrison on a colony beyond the map (monthly cost, unrest falls), or its sale to a power */
+  | { type: 'colony.garrison'; colony: ColonyId; on: boolean }
+  | { type: 'colony.sell'; colony: ColonyId; to: StateId };
 
 /** spec 0.5.0 pol-2 */
 export type RegimeDecision = 'proclaim_republic' | 'self_coup' | 'restore_constitution';

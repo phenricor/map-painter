@@ -4,7 +4,11 @@ import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
 import { autoPick, availableTechs, hasTech, researchPoints, techCost, techEra, techIndex } from './systems/research';
-import { decisionBlocked } from './systems/tech';
+import { decisionBlocked, decisionPreview } from './systems/tech';
+import { claimReqs, colonyBuyers, colonyPrice, garrisonCost } from './systems/exterior';
+import { colonyCandidates, colonyRisk } from './systems/colonize';
+import { unionConditions } from './systems/nations';
+import { pledgeIn, type FavorAsk } from './systems/favors';
 import type { BudgetPriorities, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
@@ -297,7 +301,7 @@ function colonyView(ctx: Ctx, player: StateId, pid: string) {
   const c = colonizations(ctx).find((x) => x.province === pid);
   const need = colonyTech(ctx, pid);
   return {
-    by: c ? { id: c.state, name: ctx.stateName(c.state), months: Math.max(0, c.until - ctx.turn), mine: c.state === player } : undefined,
+    by: c ? { id: c.state, name: ctx.stateName(c.state), months: Math.max(0, c.until - ctx.turn), mine: c.state === player, spent: c.cost } : undefined,
     cost: colonyCost(ctx, pid),
     months: colonyMonths(ctx, player, pid),
     tech: need?.label,
@@ -659,19 +663,20 @@ export function progressionView(s: GameState) {
     });
   // kin states that could vote to join (plebiscite): national feeling, relations, link
   const kinCultures = new Set(ctx.content.nations.filter((n) => n.formable && n.plausibility >= 40 && !ctx.exists(n.newStateId) && (n.formableBy.includes(id) || n.cultures.includes(st.primaryCulture))).flatMap((n) => n.cultures));
+  // spec 0.5.0 con-7: each kin state lists the conditions of the engine's yearly plebiscite (nations.ts), with numbers
   const kin = ctx
     .liveStates()
     .filter((m) => m !== id && kinCultures.has(s.states[m].primaryCulture) && s.states[m].tier !== 'great_power' && !s.states[m].flags.rebel)
     .map((m) => {
       const M = s.states[m];
-      let national = 0;
-      for (const mid of M.movements) {
-        const mv = s.movements[mid];
-        if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national')) national = Math.max(national, Math.round(mv.strength));
-      }
+      const u = unionConditions(ctx, id, m);
+      const national = Number(u.conds.find((c) => c.key === 'national')?.have ?? 0);
       const union = s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.leader === id && t.members.includes(m));
-      return { id: m, name: M.name, tier: M.tier, relation: Math.round(ctx.relation(id, m)), national, union };
-    });
+      return { id: m, name: M.name, tier: M.tier, relation: Math.round(ctx.relation(id, m)), national, union, ready: u.ready, chancePct: Math.round(u.chance * 100), conds: u.conds.filter((c) => c.of === 'kin'), missing: u.conds.filter((c) => !c.ok).length };
+    })
+    .sort((a, b) => Number(b.ready) - Number(a.ready) || a.missing - b.missing || (a.id < b.id ? -1 : 1));
+  // what the unifier itself lacks is the same for every kin state: shown once
+  const kinMine = kin.length ? unionConditions(ctx, id, kin[0].id).conds.filter((c) => c.of === 'me') : [];
   // the ladder: the top, the bar to clear, whoever is just above and below you, and you — with the real distances
   const bar = st.tier === 'great_power' ? 8 : st.tier === 'secondary' ? 5 : SECONDARY_TOP;
   const keep = [...new Set([1, bar, rank - 1, rank, rank + 1].filter((r) => r >= 1 && r <= ranking.length))].sort((a, b) => a - b);
@@ -697,8 +702,9 @@ export function progressionView(s: GameState) {
     const c = cands[0];
     if (c) paths.push({ key: 'union', icon: 'customs_union', title: `União aduaneira com ${s.states[c.x].shortName ?? s.states[c.x].name}`, gain: 'prestígio diplomático; Estados irmãos na união ganham sentimento nacional', next: c.a.S >= c.a.T ? 'aceitaria hoje' : `hoje: ${positionLabel(c.a.S, c.a.T)} (faltam ${c.a.T - c.a.S} pontos de ${c.a.T}); melhore as relações primeiro`, open: { tab: 'diplomacy', target: c.x }, ready: c.a.S >= c.a.T });
   }
-  const kinReady = kin.filter((k) => k.national >= 50 && k.relation >= 40);
-  if (kin.length) paths.push({ key: 'kin', icon: 'people', title: 'União por plebiscito', gain: 'o Estado irmão inteiro, sem guerra', next: kinReady.length ? `prontos: ${kinReady.map((k) => k.name).join(', ')}` : `${kin.length} Estado${kin.length > 1 ? 's' : ''} irmão${kin.length > 1 ? 's' : ''}; nenhum pronto ainda`, open: { tab: 'rise' }, ready: kinReady.length > 0 });
+  const kinReady = kin.filter((k) => k.ready);
+  const nearest = kin[0];
+  if (kin.length) paths.push({ key: 'kin', icon: 'people', title: 'União por plebiscito', gain: 'o Estado irmão inteiro, sem guerra', next: kinReady.length ? `prontos: ${kinReady.map((k) => k.name).join(', ')}; abra a audiência de integração` : `${kin.length} Estado${kin.length > 1 ? 's' : ''} irmão${kin.length > 1 ? 's' : ''}; o mais perto (${nearest.name}) ainda tem ${nearest.missing} condição${nearest.missing > 1 ? 'ões' : ''} a cumprir`, open: { tab: 'rise', target: kinReady[0]?.id ?? nearest.id }, ready: kinReady.length > 0 });
   paths.push({ key: 'buy', icon: 'treasury', title: 'Comprar províncias', gain: 'território e população, sem infâmia', next: 'em "Comprar província", na diplomacia de cada vizinho', open: { tab: 'diplomacy' } });
   if (st.navy.ships > 0) paths.push({ key: 'colonies', icon: 'ship', title: 'Colônias', gain: `prestígio (hoje +${r1(yearly['colônias'] ?? 0)}) e poder`, next: 'terras nativas ao alcance da sua marinha', open: { tab: 'colonies' } });
   paths.push({ key: 'congress', icon: 'congress', title: 'Congressos', gain: 'a proposta adotada dá prestígio a quem a apresentou', next: 'convoque pelo concerto da sua região' });
@@ -714,6 +720,7 @@ export function progressionView(s: GameState) {
     ladder,
     nations,
     kin,
+    kinMine,
     paths,
   };
 }
@@ -1013,6 +1020,11 @@ export function congressesView(s: GameState) {
         cohesion: Math.round(cohesionOf(ctx, c.area ?? 'europe')),
         guaranteed: !!c.parties?.length,
         parties: (c.parties ?? []).map((m) => s.states[m]?.name ?? m),
+        /** spec 0.5.0 con-4: the vote promised in an audience binds here */
+        pledge: (() => {
+          const pl = pledgeIn(ctx, c);
+          return pl ? { to: s.states[pl.to]?.name ?? pl.to, proposal: pl.proposal, vote: pl.vote, text: `Seu voto está empenhado com ${s.states[pl.to]?.name ?? pl.to}, como prometido na audiência. Mudar o voto custa credibilidade −${ctx.bal.concertPaths.pledgeCredibility} e relações −${ctx.bal.concertPaths.pledgeRelations}.` } : undefined;
+        })(),
         members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player, vetoes: (vetoRel(m) ?? 0) > 60 ? vetoRel(m) : undefined })),
         subjectName: c.subject ? ctx.stateName(c.subject) : undefined,
         ifNone: c.proposals.length === 1 && c.proposals[0].motion ? undefined : fail,
@@ -1072,9 +1084,9 @@ export function congressesView(s: GameState) {
             myVote: p.votes[player],
             motion: !!p.motion,
             /** a single question: what yes and no mean here */
-            yesLabel: p.motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Rever o tratado' : 'Apoiar') : 'Apoiar',
-            noLabel: p.motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Respeitar o tratado' : 'Rejeitar') : 'Rejeitar',
-            outcome: f ? `se votassem hoje: ${f.passes ? 'aprovada' : motionKeeps ? 'o tratado é mantido' : 'rejeitada'}` : undefined,
+            yesLabel: p.motion ? (c.kind === 'union' ? 'Condenar a união' : c.kind === 'settlement' || c.kind === 'infamy' ? 'Rever o tratado' : 'Apoiar') : 'Apoiar',
+            noLabel: p.motion ? (c.kind === 'union' ? 'Reconhecer a união' : c.kind === 'settlement' || c.kind === 'infamy' ? 'Respeitar o tratado' : 'Rejeitar') : 'Rejeitar',
+            outcome: f ? `se votassem hoje: ${f.passes ? (c.kind === 'union' ? 'a união é condenada' : 'aprovada') : c.kind === 'union' ? 'a união é reconhecida' : motionKeeps ? 'o tratado é mantido' : 'rejeitada'}` : undefined,
           };
         }),
       };
@@ -1167,7 +1179,15 @@ export function concertView(s: GameState) {
 
 export function incomingView(s: GameState) {
   const ctx = new Ctx(s);
-  return s.diplomacy.incoming.filter((m) => m.to === s.meta.playerState).map((m) => ({ id: m.id, from: m.from, fromName: s.states[m.from]?.name ?? m.from, action: m.action, text: m.text, expiresIn: m.expiresTurn - s.meta.turn, war: m.action === 'propose_peace' ? String(m.params?.war ?? '') : undefined, peace: m.action === 'propose_peace' ? peaceLetterView(ctx, m, s.meta.playerState) : undefined, ...proposalDetails(ctx, m) }));
+  const refuse = ctx.bal.concertPaths.favorRefuseRelations;
+  return s.diplomacy.incoming
+    .filter((m) => m.to === s.meta.playerState)
+    .map((m) => {
+      const f = m.action === 'call_favor' ? (m.params?.favor as FavorAsk | undefined) : undefined;
+      // spec 0.5.0 con-4: what paying the favour and refusing it cost, before the click
+      const favor = f ? { accept: f.accept, acceptLoss: f.acceptLoss, refuseLoss: [`relações com ${s.states[m.from]?.name ?? m.from} −${refuse}`, 'o favor se consome'] } : undefined;
+      return { id: m.id, from: m.from, fromName: s.states[m.from]?.name ?? m.from, action: m.action, text: m.text, expiresIn: m.expiresTurn - s.meta.turn, war: m.action === 'propose_peace' ? String(m.params?.war ?? '') : undefined, peace: m.action === 'propose_peace' ? peaceLetterView(ctx, m, s.meta.playerState) : undefined, favor, ...proposalDetails(ctx, m) };
+    });
 }
 
 export function reformOptions(s: GameState): { id: ReformId; name: string }[] {
@@ -1176,7 +1196,53 @@ export function reformOptions(s: GameState): { id: ReformId; name: string }[] {
 
 export function coloniesView(s: GameState) {
   const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const b = ctx.bal.concertPaths;
+  const income = (c: { value: number; unrest: number }) => Math.round(c.value * ctx.bal.economy.colonyIncomePerValue * (1 - c.unrest / 200) * 10) / 10;
+  // spec 0.5.0 con-10/11: what the player colonizes, where it could, and what it does with what it holds
+  const colonizing = colonizations(ctx)
+    .filter((c) => c.state === me)
+    .map((c) => {
+      const risk = colonyRisk(ctx, c);
+      const total = Math.max(1, c.until - c.start);
+      return { province: c.province, name: ctx.provinceName(c.province), region: regionName(ctx, regionOf(ctx, c.province)), done: Math.max(0, Math.min(total, s.meta.turn - c.start)), total, left: Math.max(0, c.until - s.meta.turn), cost: c.cost, risk: risk.level, riskLabel: risk.label, riskPct: Math.round(risk.chance * 1000) / 10, abandonLoss: `perde os ${c.cost} gastos e prestígio −2` };
+    });
+  const targets = colonyCandidates(ctx, me, 6).map((t) => ({ ...t, name: ctx.provinceName(t.pid), region: regionName(ctx, regionOf(ctx, t.pid)), terrain: colonyTech(ctx, t.pid)?.label }));
+  const bases = ctx.provincesOf(me).filter((pid) => s.provinces[pid]?.seaZone && s.provinces[pid]?.port).slice(0, 80);
+  const mine = sortedIds(s.exterior.colonies)
+    .filter((c) => s.exterior.colonies[c].owner === me)
+    .map((cid) => {
+      const c = s.exterior.colonies[cid];
+      const hv = c.history?.value ?? [];
+      const hu = c.history?.unrest ?? [];
+      const prevU = hu[hu.length - 1];
+      return {
+        id: cid,
+        name: c.name,
+        region: c.region,
+        value: Math.round(c.value * 10) / 10,
+        income: income(c),
+        valueTrend: [...hv, Math.round(c.value * 100) / 100],
+        unrest: Math.round(c.unrest),
+        unrestTrend: prevU === undefined || Math.abs(prevU - c.unrest) < 1 ? ('flat' as const) : c.unrest > prevU ? ('up' as const) : ('down' as const),
+        revoltAt: 80,
+        garrison: !!c.garrison,
+        garrisonCost: garrisonCost(ctx, cid),
+        garrisonUnrest: b.garrisonUnrest,
+        price: colonyPrice(ctx, cid),
+        buyers: colonyBuyers(ctx, me, cid).map((x) => ({ id: x.id, name: ctx.stateName(x.id), price: x.price })),
+      };
+    });
+  const reqs = claimReqs(ctx, me);
   return {
+    colonizing,
+    targets,
+    bases,
+    hasInterest: targets.length > 0 || interestsOf(ctx, me).size > 0,
+    mine,
+    claimReqs: reqs.filter((r) => r.key === 'ships' || r.key === 'prestige' || r.key === 'peace' || !r.ok),
+    claimOk: reqs.every((r) => r.ok),
+    claimCost: b.claimCost,
     scramble: s.exterior.scramble,
     colonies: sortedIds(s.exterior.colonies).map((c) => {
       const col = s.exterior.colonies[c];
@@ -2364,7 +2430,9 @@ export function researchView(s: GameState) {
     branches,
     isolated: st.flags.isolated !== undefined,
     pressure: Math.round(Number(st.flags.modernization_pressure ?? 0)),
-    decisions: (Object.keys(DECISION_LABEL) as StateDecision[]).map((d) => ({ id: d, label: DECISION_LABEL[d], blocked: decisionBlocked(ctx, me, d) })),
+    /** spec 0.5.0 con-8: below this, modernizing costs double and the clergy rises */
+    pressureFloor: ctx.bal.concertPaths.modernizeFloor,
+    decisions: (Object.keys(DECISION_LABEL) as StateDecision[]).map((d) => ({ id: d, label: DECISION_LABEL[d], blocked: decisionBlocked(ctx, me, d), ...decisionPreview(ctx, me, d) })),
   };
 }
 

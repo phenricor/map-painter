@@ -139,10 +139,23 @@ export function Audience({ target }: { target: string }) {
   return <AudienceChat target={target} name={info?.name ?? target} interlocutors={info?.interlocutors ?? []} canAudience={info?.canAudience} onClose={close} />;
 }
 
+/** spec 0.5.0 con-7: a screen (the Rise tab) opens the audience on a given agenda, e.g. integration by plebiscite */
+type AudiencePreset = { topic: DiploActionKind; level?: 'confederation' | 'personal_union' | 'annex'; terms?: 'plebiscite' | 'title' };
+let audiencePreset: (AudiencePreset & { target: string }) | null = null;
+export function presetAudience(target: string, p: AudiencePreset): void {
+  audiencePreset = { target, ...p };
+}
+function takePreset(target: string): AudiencePreset | null {
+  const p = audiencePreset && audiencePreset.target === target ? audiencePreset : null;
+  audiencePreset = null;
+  return p;
+}
+
 function AudienceChat(props: { target: string; name: string; interlocutors: { id: string; name?: string; role?: string }[]; canAudience?: { ok: boolean; reason: string }; onClose: () => void }) {
   const g = useGame();
   const { target } = props;
-  const [topic, setTopic] = useState<DiploActionKind>('alliance');
+  const [preset] = useState(() => takePreset(target));
+  const [topic, setTopic] = useState<DiploActionKind>(preset?.topic ?? 'alliance');
   const topics = useView((e) => e.audienceTopics(target), [target]);
   const [checks, setChecks] = useState<{ value: number; invalid?: string }[]>([]);
   const [character, setCharacter] = useState<string>('');
@@ -161,8 +174,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [offer, setOffer] = useState<{ value: number; invalid?: string }>({ value: 0 });
   const [names, setNames] = useState<Record<string, string>>({});
   const [fr, setFr] = useState<{ fr: FeatureRequestV; asked: string } | null>(null);
-  const [level, setLevel] = useState<'confederation' | 'personal_union' | 'annex'>('confederation');
-  const [terms, setTerms] = useState<'plebiscite' | 'title'>('plebiscite');
+  const [level, setLevel] = useState<'confederation' | 'personal_union' | 'annex'>(preset?.level ?? 'confederation');
+  const [terms, setTerms] = useState<'plebiscite' | 'title'>(preset?.terms ?? 'plebiscite');
   const integration = useView((e) => (topic === 'integrate' ? e.integrationOptions(target) : Promise.resolve(undefined)), [target, topic]);
   const [agenda, setAgenda] = useState<AgendaDraft | null>(null);
   const [agendaParams, setAgendaParams] = useState<Record<string, unknown> | null>(null);

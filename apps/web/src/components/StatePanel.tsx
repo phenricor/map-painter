@@ -14,6 +14,8 @@ import { ConcessionsList, DebtBox, EconomyModeNote, TaxTariff, WorksInProgress }
 import { Parliament } from './Parliament';
 import { PoliticsPanel } from './Politics';
 import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politics050';
+import { ColoniesTab } from './ColoniesTab';
+import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
@@ -93,7 +95,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
             <Characters s={s} />
           </>
         )}
-        {cur === 'colonies' && <Colonies s={s} />}
+        {cur === 'colonies' && <ColoniesTab s={s} />}
         {cur === 'nations' && <Nations s={s} />}
       </div>
       {s.native && <p className="small panel-foot">Terras sem Estado: não há com quem negociar. Abra uma província para estabelecer uma colônia.</p>}
@@ -1285,47 +1287,6 @@ function Characters({ s }: { s: StateV }) {
   );
 }
 
-function Colonies({ s }: { s: StateV }) {
-  const g = useGame();
-  const col = useView((e) => e.colonies(), []);
-  const mine = s.colonies;
-  return (
-    <>
-      <h4>{s.isPlayer ? 'Suas colônias' : 'Colônias'}</h4>
-      {mine.length === 0 ? (
-        <Empty>Nenhuma.</Empty>
-      ) : (
-        <ul className="plain small">
-          {mine.map((c) => (
-            <li key={c.id}>
-              {c.name} — valor {c.value}, agitação {c.unrest}
-            </li>
-          ))}
-        </ul>
-      )}
-      {s.isPlayer && col && (
-        <>
-          <h4>Mundo além do mapa</h4>
-          {!col.scramble && <p className="small quiet">A partilha colonial ainda não começou. Por ora, as terras abaixo têm donos ou estão fora de alcance.</p>}
-          <ul className="colonies">
-            {col.colonies.map((c) => (
-              <li key={c.id}>
-                <span>{c.name}</span>
-                <span className="small quiet">{c.ownerName ?? 'livre'}</span>
-                {c.claimable && (
-                  <button className="btn tiny" onClick={() => g.act({ type: 'colony.claim', colony: c.id })}>
-                    Reivindicar
-                  </button>
-                )}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-    </>
-  );
-}
-
 /** How to rise without war: rank, the next tier, yearly prestige, nations and kin states within peaceful reach. */
 const POWER_COLOR: Record<string, string> = { prestígio: 'var(--gilt)', 'força militar': '#a8322d', indústria: '#6f7c8a', população: '#5d7a45' };
 function Rise() {
@@ -1401,7 +1362,18 @@ function Rise() {
       <ul className="rise-paths">
         {r.paths.map((p) => (
           <li key={p.key} className={p.ready ? 'ready' : ''}>
-            <button className="rise-path" disabled={!p.open || (p.open.tab === 'rise' && !p.open.target)} onClick={() => go(p.open)}>
+            <button
+              className="rise-path"
+              disabled={!p.open || (p.open.tab === 'rise' && !p.open.target)}
+              onClick={() => {
+                // the plebiscite path opens the integration audience when a kin state is ready (spec 0.5.0 con-7)
+                if (p.key === 'kin' && p.open?.target) {
+                  if (p.ready) return openIntegration(g, p.open.target);
+                  return document.getElementById(`kin-${p.open.target}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+                go(p.open);
+              }}
+            >
               <span className="ov-ico">
                 <Icon name={p.icon} />
               </span>
@@ -1443,32 +1415,7 @@ function Rise() {
           </ul>
         </>
       )}
-      {r.kin.length > 0 && (
-        <>
-          <p className="ov-eyebrow">
-            <Icon name="people" /> Estados irmãos (união por plebiscito)
-          </p>
-          <p className="small quiet">Votam pela união quando o sentimento nacional passa de 50, as relações de 40 e há fronteira ou união aduaneira com você. Sua união aduaneira faz o sentimento nacional crescer todo ano.</p>
-          <ul className="kin-list">
-            {r.kin.map((k) => (
-              <li key={k.id}>
-                <button className="rise-path" onClick={() => g.setPanel({ kind: 'state', id: me, tab: 'diplomacy', target: k.id })}>
-                  <StateFlag id={k.id} size={12} />
-                  <span className="rise-path-main">
-                    <b>{k.name}</b>
-                    <span className="kin-meters small">
-                      <span className={k.national >= 50 ? 'pos' : ''}>nacional {k.national}/50</span>
-                      <span className={k.relation >= 40 ? 'pos' : 'neg'}>relações {signed(k.relation, 0)}/40</span>
-                      <span className={k.union ? 'pos' : 'quiet'}>{k.union ? 'na união' : 'fora da união'}</span>
-                    </span>
-                  </span>
-                  <span className="chev">›</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
+      {r.kin.length > 0 && <KinUnion r={r} />}
     </div>
   );
 }
@@ -2058,30 +2005,7 @@ function ResearchTab() {
           )}
         </div>
       )}
-      <section className="research-branch">
-        <h4>Abertura e modernização</h4>
-        <p className="small">
-          {r.isolated ? 'O país está fechado ao estrangeiro: pesquisa e difusão de técnicas são mínimas.' : 'O país está aberto.'} Pressão por modernização: {r.pressure}.
-        </p>
-        {r.decisions.every((d) => d.blocked) ? (
-          <div className="empty-card">
-            <b>{r.isolated ? 'Fechado ao estrangeiro' : 'Nada a decidir agora'}</b>
-            <span className="small">{[...new Set(r.decisions.map((d) => d.blocked))].slice(0, 2).join(' ')}</span>
-          </div>
-        ) : (
-          <ul className="decision-list">
-            {r.decisions
-              .filter((d) => !d.blocked)
-              .map((d) => (
-              <li key={d.id}>
-                <button className="btn small" disabled={!!d.blocked} onClick={() => void g.act({ type: 'decision.take', decision: d.id })}>
-                  {d.label}
-                </button>
-                </li>
-              ))}
-          </ul>
-        )}
-      </section>
+      <Modernization r={r} />
     </div>
   );
 }

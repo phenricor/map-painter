@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import { MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
 import { Icon } from './icons';
@@ -122,9 +123,7 @@ export function ProvincePanel({ id }: { id: string }) {
             <p className="small">Terra nativa, sem Estado: pode ser colonizada.</p>
           )}
           {p.colony.by?.mine ? (
-            <button className="btn small ghost" onClick={() => g.act({ type: 'colony.abandon', province: p.id })}>
-              Abandonar a colônia
-            </button>
+            <AbandonColony province={p.id} spent={p.colony.by.spent} />
           ) : (
             !p.colony.by && (
               <Tip
@@ -168,4 +167,35 @@ function MeterRow(props: { label: string; value: number; max: number; suffix?: s
     </div>
   );
   return props.hint ? <Tip tip={<span className="bd">{props.hint}</span>}>{row}</Tip> : row;
+}
+
+/** Abandoning a colony in progress shows the loss first (spec 0.5.0 con-10): the money spent and prestige. */
+function AbandonColony({ province, spent }: { province: string; spent: number }) {
+  const g = useGame();
+  const [ask, setAsk] = useState(false);
+  const loss = `perde os ${n0(spent)} gastos e prestígio −2`;
+  if (!ask)
+    return (
+      <span className="col-abandon">
+        <button className="btn small ghost" title={`Abandonar: ${loss}`} onClick={() => setAsk(true)}>
+          Abandonar a colônia
+        </button>
+        <span className="small quiet">Abandonar: {loss}.</span>
+      </span>
+    );
+  return (
+    <span className="col-confirm small">
+      <span>
+        Abandonar a colônia: <b className="neg">{loss}</b>.
+      </span>
+      <span className="row gap">
+        <button className="btn small" onClick={() => void g.act({ type: 'colony.abandon', province }).then(() => setAsk(false))}>
+          Abandonar
+        </button>
+        <button className="btn small ghost" onClick={() => setAsk(false)}>
+          Manter
+        </button>
+      </span>
+    </span>
+  );
 }

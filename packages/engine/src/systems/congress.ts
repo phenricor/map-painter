@@ -7,6 +7,7 @@ import { concludePeace, desiredTerms, describeTerms, joinWar, sideOf } from './w
 import { regionOf } from './regions';
 import { pushSystemEvent } from './events';
 import { congressTemplates, proposeTemplate } from './congress-floor';
+import { grantCb } from './diplomacy';
 
 // ------------------------------------------------------------------ concert areas and cohesion
 /** concert area of a region (regions.json `area`; Europe and the Near East form the European concert) */
@@ -98,6 +99,8 @@ export interface CongressSpec {
   parties?: StateId[];
   area?: string;
   refound?: boolean;
+  /** kind 'union': the consented annexation under question (spec 0.5.0 con-6) */
+  union?: Congress['union'];
 }
 
 export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefined {
@@ -123,6 +126,7 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
     area,
     parties: spec.parties?.filter((p) => ctx.exists(p)).sort(),
     ...(spec.refound ? { refound: true } : {}),
+    ...(spec.union ? { union: spec.union } : {}),
   };
   c.proposals = defaultProposals(ctx, c);
   ctx.s.diplomacy.congresses.push(c);
@@ -164,7 +168,14 @@ export function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; f
 function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
   const props: CongressProposal[] = [];
   const add = (by: StateId, description: string, effects: EffectExpr[], just = false, motion = false) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {}, just, motion: motion || undefined });
-  if (c.kind === 'settlement' && c.subject) {
+  if (c.kind === 'union' && c.subject && c.union) {
+    // one question on a consented annexation (spec 0.5.0 con-6): condemn it, or the union stands recognized
+    const b = ctx.bal.concertPaths;
+    add(c.convokedBy, `Condenar a anexação de ${c.union.joined} por ${ctx.stateName(c.subject)}: ${ctx.stateName(c.subject)} perde ${b.unionCondemnPrestige} de prestígio e as potências que protestaram guardam o direito de agir (${b.unionCbMonths} meses)`, [
+      ['as', c.subject, ['state.prestige', -b.unionCondemnPrestige]] as EffectExpr,
+      ['chronicle.note', `O Congresso de ${c.city} condena a anexação de ${c.union.joined}.`],
+    ], true, true);
+  } else if (c.kind === 'settlement' && c.subject) {
     // one question: revise the treaty, or let it stand (docs/DECISIONS "Congressos de revisão: uma pergunta")
     const acq = recentAcquisitions(ctx, c.subject).filter((a) => c.parties?.includes(a.from));
     const by = c.convokedBy !== c.subject ? c.convokedBy : acq[0]?.from ?? c.convokedBy;
@@ -249,7 +260,7 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
   let u = relBy / 3;
   if (c.subject) {
     const relS = ctx.relation(member, c.subject);
-    const harmsSubject = p.effects.some((e) => e[0] === 'province.transfer') || p.description.includes('restitui');
+    const harmsSubject = c.kind === 'union' || p.effects.some((e) => e[0] === 'province.transfer') || p.description.includes('restitui');
     if (member === c.subject) return harmsSubject ? -99 : 99;
     u += harmsSubject ? -relS / 2 + (st.strategy?.contain.includes(c.subject) ? 25 : 0) : relS / 3;
     if (harmsSubject && p.effects.some((e) => e[0] === 'province.transfer' && e[2] === member)) u += 50;
@@ -344,6 +355,11 @@ export function congressMonthly(ctx: Ctx): void {
     // final tally: prestige-weighted majority without protector veto (the same count the forecast shows, con-2)
     const b = ctx.bal.congress;
     const { best, motion } = congressOutcome(ctx, c);
+    if (c.kind === 'union' && c.union && c.subject) {
+      unionOutcome(ctx, c, best);
+      ctx.s.diplomacy.concert.active = ctx.s.diplomacy.concert.cohesion >= 30;
+      continue;
+    }
     if (best) {
       c.status = 'succeeded';
       ctx.s.stats.congressesSucceeded++;
@@ -559,6 +575,8 @@ export function lobbyVote(ctx: Ctx, congressId: string, proposalId: string, targ
   } else {
     const fav = ctx.s.diplomacy.favors;
     fav[`${me}>${target}`] = (fav[`${me}>${target}`] ?? 0) + 1;
+    // the delegation will call the favour in (spec 0.5.0 con-4)
+    (ctx.s.diplomacy.favorDebts ??= []).push({ debtor: me, creditor: target, turn: ctx.turn, city: c.city });
   }
   if (side === 'yes') backOnly(c, target, p);
   else p.votes[target] = 'no';
@@ -686,7 +704,23 @@ export function onAggression(ctx: Ctx, attacker: StateId, target: StateId, w?: W
     for (const x of g.guarantors.slice().sort()) {
       if (!ctx.exists(x) || x === attacker || ctx.allies(x).includes(attacker) || ctx.s.states[x].tier === 'insurgent') continue;
       if (w && sideOf(w, x)) continue;
+      if (play && (play.att.includes(x) || play.def.includes(x))) continue;
       if (ctx.isPlayer(x) && !ctx.s.meta.observer) {
+        // a demand breaks the guarantee too: the player guarantor is called (spec 0.5.0 con-5)
+        if (!w && play)
+          pushSystemEvent(ctx, x, {
+            id: 'system.congress_guarantee',
+            kind: 'crisis',
+            title: 'Garantia rompida',
+            text: `${ctx.stateName(attacker)} exige de ${ctx.stateName(target)} ${play.demand}. ${ctx.stateName(target)} está protegido pelo acordo do Congresso de ${g.city}, que garantimos. Honrar a palavra é entrar na disputa ao lado de ${ctx.stateName(target)}; lavar as mãos custa prestígio e enfraquece o concerto.`,
+            image: 'palace',
+            choices: [
+              { id: 'honor', label: `Honrar: ficar ao lado de ${ctx.stateName(target)} na exigência`, effects: [] },
+              { id: 'decline', label: 'Lavar as mãos', effects: [['state.prestige', -ctx.bal.concertPaths.guaranteePlayPrestige]], default: true },
+            ],
+            anchors: [play.id, target, g.id],
+            expiresInTurns: Math.max(1, play.deadlineTurn - ctx.turn),
+          });
         if (w)
           pushSystemEvent(ctx, x, {
             id: 'system.congress_guarantee',
@@ -717,6 +751,19 @@ export function onAggression(ctx: Ctx, attacker: StateId, target: StateId, w?: W
   }
 }
 
+/** event hook: the player honours a guarantee broken by a demand: they take the target's side of the play */
+export function honourGuaranteePlay(ctx: Ctx, playId: string, guaranteeId: string): boolean {
+  const play = (ctx.s.diplomacy.plays ?? []).find((p) => p.id === playId && p.status === 'open');
+  if (!play) return false;
+  if (!play.def.includes(ctx.player)) play.def.push(ctx.player);
+  if (!play.decided.includes(ctx.player)) play.decided.push(ctx.player);
+  ctx.addRelation(ctx.player, play.target, 5);
+  const g = ctx.s.diplomacy.guarantees?.find((x) => x.id === guaranteeId);
+  if (g?.broken && !g.broken.honored.includes(ctx.player)) g.broken.honored.push(ctx.player);
+  ctx.chronicle('congress', [ctx.player, play.target, play.by], `${ctx.stateName(ctx.player)} honra a garantia de ${g?.city ?? 'congresso'} e fica ao lado de ${ctx.stateName(play.target)} diante de ${ctx.stateName(play.by)}.`, { play: play.id }, 2);
+  return true;
+}
+
 /** event hook: the player honours a guarantee */
 export function honourGuarantee(ctx: Ctx, warId: string, target: StateId, guaranteeId: string): void {
   const w = ctx.s.wars[warId];
@@ -724,6 +771,35 @@ export function honourGuarantee(ctx: Ctx, warId: string, target: StateId, guaran
   joinWar(ctx, warId, ctx.player, sideOf(w, target) ?? 'def', 'garantia do congresso');
   const g = ctx.s.diplomacy.guarantees?.find((x) => x.id === guaranteeId);
   if (g?.broken) g.broken.honored.push(ctx.player);
+}
+
+// ------------------------------------------------------------------ the union question (spec 0.5.0 con-6)
+/**
+ * The congress on a consented annexation decides. Condemned: the annexer loses prestige and the protesting powers keep
+ * (or gain) a casus belli. Not condemned: the union stands recognized and guaranteed — the protests are withdrawn
+ * (their casus belli lapse) and at most the infamy the integration itself generated is forgiven, never more.
+ */
+function unionOutcome(ctx: Ctx, c: Congress, condemned: CongressProposal | undefined): void {
+  const u = c.union!;
+  const subject = c.subject!;
+  const b = ctx.bal.concertPaths;
+  const area = c.area ?? 'europe';
+  c.status = 'succeeded';
+  ctx.s.stats.congressesSucceeded++;
+  addCohesion(ctx, area, ctx.bal.congress.cohesionDecided);
+  let text: string;
+  if (condemned && ctx.exists(subject)) {
+    applyEffects(condemned.effects, ctx, c.convokedBy, { $THIS: c.convokedBy }, { source: 'congress', label: c.topic });
+    for (const x of u.objectors) if (ctx.exists(x) && x !== subject) grantCb(ctx, x, subject, 'treaty_violation', b.unionCbMonths);
+    text = `As potências condenam a anexação de ${u.joined} por ${ctx.stateName(subject)}: prestígio −${b.unionCondemnPrestige}, e quem protestou guarda o direito de agir.`;
+  } else {
+    const st = ctx.s.states[subject];
+    if (st) st.infamy = Math.max(Math.min(st.infamy, u.infamyBefore), st.infamy - u.infamyAdded);
+    ctx.s.diplomacy.casusBelli = ctx.s.diplomacy.casusBelli.filter((cb) => !(cb.to === subject && cb.type === 'treaty_violation' && u.objectors.includes(cb.from)));
+    text = `As potências reconhecem a união de ${u.joined} a ${ctx.stateName(subject)} e a põem sob garantia: os protestos são retirados.`;
+  }
+  ctx.chronicle('congress', c.members, `Congresso de ${c.city}: ${text}`, { congress: c.id }, 3);
+  closeEvent(ctx, c, text);
 }
 
 // ------------------------------------------------------------------ the concert keeps the peace
