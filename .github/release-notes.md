@@ -14,11 +14,14 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
-## Novidades da 0.3.3
-- **Congressos de revisão com uma pergunta só:** "Rever o tratado?". Você escolhe rever ou respeitar, e o placar mostra o que aconteceria se votassem hoje.
-- **Sempre sai uma decisão.** Se a revisão não passa, o tratado é mantido, reconhecido e garantido, e o concerto se fortalece um pouco em vez de desabar.
-- **Votos comprados seguem o seu voto.** Subsídio ou favor empenham a delegação a votar como você, nunca contra você.
-- **As potências convocam.** Depois de conquistas, as grandes potências levam a questão ao concerto, como na ordem pós-napoleônica; você não é mais o único a convocar.
+## Novidades da 0.4.0
+- **Bandeiras reais.** Os Estados mostram a bandeira de 1840 (o Império do Brasil com a coroa, os EUA com 26 estrelas, a Sardenha com a cruz de Saboia), que muda com o regime (o Brasil república ganha "Ordem e Progresso"). Quem não tem bandeira histórica, ou é criado na partida, ganha uma bandeira composta. Créditos em `packages/content/flags/CREDITS.md`; o acervo ainda está sendo completado.
+- **Nomes que seguem o regime.** Nome curto no mapa e nas listas ("Brasil"); o nome oficial muda com o regime (Império do Brasil → Estados Unidos do Brasil).
+- **Visão geral nova.** Quem governa, tudo o que pede atenção (de todas as abas) e a saúde do Estado com o porquê. As abas mostram o nome e um contador.
+- **Diplomacia nova.** Abre por oportunidades e ameaças, e cada país mostra o que aceitaria hoje.
+- **Economia nova.** De onde vem e para onde vai o dinheiro, e o que cada nível do orçamento ganha e perde (soldo, crescimento, humor dos grupos).
+- **Congressos de revisão com uma pergunta só:** "Rever o tratado?". Você escolhe rever ou respeitar; sempre sai uma decisão (se a revisão não passa, o tratado é mantido e garantido, e o concerto se fortalece). Votos comprados seguem o seu voto, as potências convocam congressos por conta própria, e terras devolvidas por decisão do congresso não viram "conquista" a rever.
+- **Desempenho no celular.** O pulso das frentes de guerra deixou de redesenhar o mapa a cada quadro, e os avanços de vários meses atualizam mapa e painéis a cada 3 meses: menos aquecimento e bateria.
 
 ## Novidades da 0.3.2
 - **Congressos de revisão corrigidos.** Quem convoca para rever uma conquista passa a ser o autor da proposta de devolução; o vencedor é quem defende reconhecer o tratado. Antes, quem convocava aparecia como autor da proposta oposta.

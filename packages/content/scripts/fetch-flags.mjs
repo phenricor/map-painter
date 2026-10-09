@@ -61,11 +61,13 @@ function authorOf(wikitext) {
   return m[1].replace(/\[\[(?:[^|\]]*\|)?([^\]]*)\]\]/g, '$1').replace(/\{\{[^}]*\}\}/g, '').replace(/\[https?:\S+\s([^\]]*)\]/g, '$1').replace(/''+/g, '').trim().slice(0, 160) || 'unknown';
 }
 
-const only = process.argv.slice(2);
+const creditsOnly = process.argv.includes('--credits');
+const only = process.argv.slice(2).filter((x) => !x.startsWith('--'));
 const skipped = [];
 for (const [key, file] of Object.entries(sources)) {
   if (key.startsWith('_')) continue;
-  if (only.length ? !only.includes(key) : existsSync(join(ROOT, 'svg', `${key}.svg`))) continue;
+  // --credits: only fill the credits of files already on disk (no download)
+  if (creditsOnly ? !existsSync(join(ROOT, 'svg', `${key}.svg`)) || credits[key] : only.length ? !only.includes(key) : existsSync(join(ROOT, 'svg', `${key}.svg`))) continue;
   try {
     let name = file;
     let wikitext = '';
@@ -79,6 +81,12 @@ for (const [key, file] of Object.entries(sources)) {
     const lic = licenseOf(wikitext);
     if (!lic.ok) {
       skipped.push(`${key}: ${name} (${lic.licenses.join(', ') || 'no license found'})`);
+      continue;
+    }
+    if (creditsOnly) {
+      credits[key] = { file: name, url: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(norm(name))}`, author: authorOf(wikitext), license: lic.ok, all: lic.licenses };
+      console.log(`${key}: credits · ${lic.ok}`);
+      await sleep(1500);
       continue;
     }
     await sleep(800);

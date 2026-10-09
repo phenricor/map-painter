@@ -361,6 +361,13 @@ O jogador conversa com o líder de um partido ou de um grupo. O LLM interpreta o
 - **Afiliação:** a simpatia de cada grupo por partido é a mesma divisão que a eleição usa (`groupSympathy`). A composição do voto de cada partido é simpatia × força × parcela que vota. "Simpatizantes sem voto" são grupos com força ≥ 6 que dão ao partido pelo menos metade da simpatia e votam menos de 25%. A previsão de cadeiras por nível de sufrágio roda a eleição sem sorteio para cada nível.
 - **Conselheiro:** recebe tudo isso no cardápio (`advisorPoliticsMenu`) e pode sugerir 11 ações políticas (lei, decreto, acordo, conversa, gabinete, eleições, candidatos oficiais, preferido, repressão, banimento, agenda). O motor valida cada uma pela mesma simulação; o jogador confirma.
 
+### 3.8 Identidade do Estado: nome e bandeira
+
+- **Nomes:** cada Estado tem um nome curto (`shortName`, para o mapa e as listas) e um nome oficial, que segue o regime. A tabela `flags/flags.json` dá o nome por família de regime (monarquia, república, teocracia). Sem entrada, vale o nome do conteúdo para a família fundadora e "República <prep> <curto>" ou "Reino <prep> <curto>" para a outra. Um nome dado à mão (Diretor `state.rename`, Intervenção `state_identity`) marca `flags.renamed` e não muda mais com o regime.
+- **Bandeiras reais:** baixadas do Wikimedia Commons por `scripts/fetch-flags.mjs` (lista em `flags/sources.json`), guardadas como SVG otimizado (cabeçalhos) e PNG de 64 px (listas e mapa), com autor e licença em `flags/CREDITS.md`. Só entram arquivos de domínio público, CC0, CC BY ou CC BY-SA.
+- **Qual bandeira [INVARIANTE: pura]:** `flagOf` escolhe, nesta ordem: a bandeira composta dada ao Estado (`flagSpec`), a chave escolhida por evento ou nação (`flagKey`), a variante por regime ou ano (`flags.json`), a bandeira do próprio Estado e, sem nenhuma, uma bandeira composta a partir da cor e do id (sempre a mesma).
+- **Bandeiras compostas:** "layout:#c1,#c2[,#c3][:emblema]" (faixas, cruz, cruz nórdica, aspa, cantão, borda, diagonal; estrela, crescente, sol, coroa, águia, cruz, ramos, círculo). É o que o Diretor (`state.flag`) e a Intervenção usam para Estados sem bandeira histórica.
+
 ---
 
 ## 4. Personagens e corte

@@ -792,3 +792,10 @@ Substitui a parte de "propostas alternativas" da entrada anterior para os congre
 - **Pulso das frentes de guerra:** com qualquer guerra visível, o mapa WebGL era redesenhado inteiro a cada quadro (60 a 120 por segundo no iPhone, em resolução 2×), mesmo parado. Agora o pulso redesenha cerca de 10 vezes por segundo, por temporizador, e para quando o app vai para segundo plano.
 - **Avanço de vários meses:** cada mês buscava todas as vistas (a do mapa tem ~0,5 MB) e fazia todos os painéis abertos se recalcularem. Agora, entre meses, só a barra do topo e os eventos; mapa e painéis se atualizam a cada 3 meses e no fim do avanço.
 - **Prévias da política interna:** a mesa de prévias (~12 ms por consulta) saiu da vista do Estado e só é calculada com a aba Política aberta (`politicsDesk`).
+
+## 2026-10-09 — Bandeiras reais e nomes que seguem o regime
+
+- **Bandeiras reais em vez de geradas:** o jogador pediu as bandeiras de verdade. Elas são baixadas uma vez do Wikimedia Commons e ficam no repositório (SVG otimizado e PNG pequeno, ~2 MB no total), com autor e licença de cada arquivo em `flags/CREDITS.md`. A geração fica para os casos especiais: Estados sem bandeira histórica, ou criados pelo Diretor ou pela Intervenção.
+- **Época:** a bandeira é a de 1840 (o Império do Brasil com a coroa e a esfera armilar, os EUA com 26 estrelas, a Sardenha com a cruz de Saboia). Variantes por regime ou ano trocam sozinhas (Brasil república, Espanha república, México império, o Estatuto da Sardenha).
+- **Download parcial:** a Wikimedia limita requisições, e o download segue em etapas. Quem ainda não tem a bandeira real usa a composta.
+- **Nomes:** nome curto no mapa e nas listas; o oficial segue o regime, salvo nome dado à mão. Save v6 acrescenta os nomes curtos.

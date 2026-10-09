@@ -614,5 +614,113 @@
   "all": [
    "PD-self"
   ]
+ },
+ "ARG": {
+  "file": "Flag of the Argentine Confederation.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Argentine_Confederation.svg",
+  "author": "Juan Manuel de Rosas (1793–1877), according to La Gazeta website <br> (vector graphics by Guilherme Paula)",
+  "license": "PD-old-100",
+  "all": [
+   "PD-old-100"
+  ]
+ },
+ "BOL": {
+  "file": "Flag of Bolivia (1826-1851).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Bolivia_(1826-1851).svg",
+  "author": "unknown",
+  "license": "PD-self",
+  "all": [
+   "PD-self",
+   "PD-Bolivia",
+   "PD-ineligible"
+  ]
+ },
+ "BRA@empire2": {
+  "file": "Flag of Brazil (1853-1889).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Brazil_(1853-1889).svg",
+  "author": "Feitidede based in and [http://www.sgex.eb.mil.br/index.php/cerimonial/vade-mecum/99-guarda-bandeira",
+  "license": "PD-BrazilGov",
+  "all": [
+   "PD-BrazilGov",
+   "PD-Flag"
+  ]
+ },
+ "BRU": {
+  "file": "Flagge Herzogtum Braunschweig.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flagge_Herzogtum_Braunschweig.svg",
+  "author": "unknown",
+  "license": "PD-self",
+  "all": [
+   "PD-self"
+  ]
+ },
+ "CHN": {
+  "file": "Flag of China (1862–1889).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_China_(1862%E2%80%931889).svg",
+  "author": "Sodacan",
+  "license": "cc-by-sa-4.0",
+  "all": [
+   "cc-by-sa-4.0",
+   "PD-old-assumed-expired"
+  ]
+ },
+ "EGY": {
+  "file": "Flag of Egypt (1844–1867).svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Egypt_(1844%E2%80%931867).svg",
+  "author": "unknown",
+  "license": "cc-by-sa-3.0,2.5,2.0,1.0",
+  "all": [
+   "GFDL",
+   "cc-by-sa-3.0,2.5,2.0,1.0"
+  ]
+ },
+ "HAN": {
+  "file": "Flag of Hanover 1837-1866.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Hanover_1837-1866.svg",
+  "author": "User:Kalan, User:F l a n k e r (crown)",
+  "license": "Cc-by-sa-2.5",
+  "all": [
+   "Cc-by-sa-2.5"
+  ]
+ },
+ "HBC": {
+  "file": "Hudson's Bay Company Flag.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Hudson's_Bay_Company_Flag.svg",
+  "author": "unknown",
+  "license": "PD-old-100",
+  "all": [
+   "PD-old-100"
+  ]
+ },
+ "IDR": {
+  "file": "Flag of Indore.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Indore.svg",
+  "author": "VulpesVulpes42",
+  "license": "cc-zero",
+  "all": [
+   "cc-zero"
+  ]
+ },
+ "KOK": {
+  "file": "Flag of the Khanate of Kokand.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_Khanate_of_Kokand.svg",
+  "author": "Germenfer",
+  "license": "cc-zero",
+  "all": [
+   "cc-zero",
+   "PD-ineligible"
+  ]
+ },
+ "KOR": {
+  "file": "Flag of the king of Joseon.svg",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_the_king_of_Joseon.svg",
+  "author": "|permission=",
+  "license": "PD-old-100",
+  "all": [
+   "PD-old-100",
+   "PD-South Korea",
+   "PD-US-expired",
+   "PD-old-assumed"
+  ]
  }
 }
