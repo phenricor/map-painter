@@ -16,6 +16,7 @@ import {
   politicsAudience,
   audienceFrame,
   chronicleChapter,
+  directorBlocs,
   directorAdvisor,
   directorIntervene,
   directorCompile,
@@ -205,6 +206,21 @@ export function createApp(opts: AppOptions = {}) {
       const r = await chronicleChapter(backend!, b.request as never, meta(c, b));
       usageHeaders(c, r, t0);
       return c.json({ prose: r.value.prose, title: r.value.title, memory: r.value.memory ?? [] });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // spec 0.6.0 blk-12: the AI blocs' yearly agenda
+  app.post('/api/llm/director/blocs', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const t0 = Date.now();
+      const r = await directorBlocs(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
+      return c.json({ result: r.value, model: r.model, attempts: r.attempts });
     } catch (e) {
       return fail(c, e);
     }

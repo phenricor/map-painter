@@ -1366,6 +1366,8 @@ export type PlayerAction =
   | { type: 'colony.abandon'; province: ProvinceId }
   | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
   | { type: 'director.retcon'; requestId: string; narration: string; proposal?: unknown }
+  /** spec 0.6.0 blk-12: the Director's yearly agendas for the AI blocs */
+  | { type: 'director.blocs'; requestId: string; response: unknown }
   | {
       type: 'intervention.apply';
       requestId: string;
@@ -1506,7 +1508,7 @@ export type EditorNumberField =
 // LLM requests emitted by the engine ---------------------------------------
 export interface LlmRequest {
   id: string;
-  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText';
+  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText';
   turn: number;
   payload: Record<string, unknown>;
 }

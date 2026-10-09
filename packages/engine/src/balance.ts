@@ -647,6 +647,8 @@ export const DEFAULT_BALANCE = {
     refuseCallRelations: 20,
     /** the agenda (blk-12): how long it lasts, and its modifiers */
     agendaMonths: 12,
+    /** months to wait for the Director's answer before the engine sets its own */
+    agendaWaitMonths: 2,
     agendaRelations: 1,
     agendaConsolidate: 10,
     agendaDefend: 5,

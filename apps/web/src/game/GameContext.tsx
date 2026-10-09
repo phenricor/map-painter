@@ -614,6 +614,11 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const p = j.proposal ?? (j.result as typeof j.proposal) ?? (j as unknown as typeof j.proposal);
           reply = [...(p?.opportunities ?? []).map((o) => `+ ${o.title}`), ...(p?.complications ?? []).map((c) => `− ${c.title}`)].join('\n');
           result = (await engine.act({ type: 'director.proposal', requestId: req.id, proposal: p })).text;
+        } else if (req.fn === 'director.blocs') {
+          // spec 0.6.0 blk-12: the AI blocs' agenda, validated and applied by the engine
+          const res = (j.result ?? j) as { agendas?: { why?: string }[] };
+          reply = (res.agendas ?? []).map((a) => `· ${a.why ?? ''}`).join('\n');
+          result = (await engine.act({ type: 'director.blocs', requestId: req.id, response: res })).text;
         } else if (req.fn === 'chronicle.chapter') {
           const year = Number(payload.year ?? 0);
           const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
@@ -626,7 +631,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         const id = (e as { aiLogId?: string }).aiLogId;
         const skipped = skippedIds.current.has(req.id);
         if (id) reqLogId.current.set(req.id, id);
-        if (req.fn === 'director.propose') {
+        if (req.fn === 'director.propose' || req.fn === 'director.blocs') {
           const r = await engine.act({ type: 'llm.timeout', requestId: req.id });
           if (id) patchAi(id, { outcome: skipped ? 'skipped' : undefined, result: r.text, blockedMs: blockedMs.current.get(req.id) });
         }

@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { modelLabel, useModel } from './ModelPicker';
 import { Tip } from './ui';
 
-const FN_PT: Record<string, string> = { 'director.propose': 'Diretor escrevendo', 'chronicle.chapter': 'Crônica sendo escrita' };
+const FN_PT: Record<string, string> = { 'director.propose': 'Diretor escrevendo', 'director.blocs': 'Diretor pensando os blocos', 'chronicle.chapter': 'Crônica sendo escrita' };
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());

@@ -9,6 +9,7 @@ import { pushSystemEvent } from './events';
 import { autonomyOf, sphereMembers } from './spheres';
 import { prestigeRanking, ownPowerScore, powerScore } from './rank';
 import { aiGrants } from './dominion';
+import { llmEnabled } from '../director/director';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -428,6 +429,113 @@ export function blocsMonthly(ctx: Ctx): void {
   }
   aiBlocs(ctx);
   aiGrants(ctx);
+  blocAgendas(ctx);
+}
+
+// ------------------------------------------------------------------ the Director's agenda (blk-12)
+/** blocs whose agenda the Director (or the engine) sets: every bloc the player does not lead */
+function agendaBlocs(ctx: Ctx): Bloc[] {
+  return blocList(ctx).filter((b) => !ctx.isPlayer(b.leader) || ctx.s.meta.autopilot);
+}
+
+/** Each January one call (`director.blocs`) asks the Director for the year's agenda of every AI bloc; offline, or
+ * without an answer in `agendaWaitMonths`, the engine sets its own (the same reckoning), sealed "gerado sem IA". */
+function blocAgendas(ctx: Ctx): void {
+  const bal = ctx.bal.blocs;
+  const pending = ctx.s.worldFlags.blocs_pending as string | undefined;
+  if (pending) {
+    const turn = Number(pending.split('@')[1]);
+    if (ctx.turn - turn >= bal.agendaWaitMonths || turn < 0) {
+      delete ctx.s.worldFlags.blocs_pending;
+      fillAgendas(ctx);
+    }
+    return;
+  }
+  if (ctx.date.month !== 1) return;
+  const blocs = agendaBlocs(ctx);
+  if (!blocs.length) return;
+  if (llmEnabled(ctx)) {
+    const id = `blocs_${ctx.turn}`;
+    ctx.out.llmRequests.push({ id, fn: 'director.blocs', turn: ctx.turn, payload: { briefing: blocBriefing(ctx), model: ctx.s.settings.models.director } });
+    ctx.s.worldFlags.blocs_pending = `${id}@${ctx.turn}`;
+  } else fillAgendas(ctx);
+}
+
+/** the engine's agenda for every AI bloc whose agenda ran out */
+export function fillAgendas(ctx: Ctx): void {
+  for (const b of agendaBlocs(ctx)) if (!b.agenda || b.agenda.until <= ctx.turn) b.agenda = engineAgenda(ctx, b);
+}
+
+/** what the Director reads: every AI bloc with its members, cohesion, rivals, wars and current agenda; the would-be
+ * founders; the ids it may use */
+export function blocBriefing(ctx: Ctx): string {
+  const lines: string[] = [];
+  const name = (x: StateId) => `${ctx.stateName(x)} [${x}]`;
+  lines.push(`Data: ${ctx.date.month}/${ctx.date.year}. Jogador: ${name(ctx.player)} (não decida pelos blocos que ele lidera).`);
+  for (const b of blocList(ctx)) {
+    const members = blocMembers(ctx, b);
+    const player = ctx.isPlayer(b.leader) && !ctx.s.meta.autopilot;
+    const rivals = [...new Set([b.leader, ...members].flatMap((m) => ctx.s.states[m]?.strategy?.contain ?? []))].filter((r) => ctx.exists(r)).slice(0, 4);
+    const wars = [b.leader, ...members].filter((m) => ctx.atWar(m)).map((m) => ctx.stateName(m));
+    lines.push(
+      `- ${b.id} "${blocName(ctx, b)}" (${KIND_PT[b.kind]}${b.identity ? ` ${IDENTITY_PT[b.identity]}` : ''}${player ? ', DO JOGADOR: não proponha agenda' : ''}); líder ${name(b.leader)}; membros: ${members.map((m) => (b.kind === 'empire' ? `${name(m)} ${RUNG_PT[rungOf(ctx, m) ?? 'sphere']}` : name(m))).join(', ') || 'nenhum'}${b.cohesion !== undefined ? `; coesão ${Math.round(b.cohesion)}` : ''}${rivals.length ? `; rivais: ${rivals.map(name).join(', ')}` : ''}${wars.length ? `; em guerra: ${wars.join(', ')}` : ''}${b.agenda ? `; agenda atual: ${STANCE_PT[b.agenda.stance]} (${b.agenda.why})` : ''}.`,
+    );
+  }
+  const founders = prestigeRanking(ctx)
+    .slice(0, ctx.bal.blocs.founderRank)
+    .filter((x) => !ctx.isPlayer(x) && !foundBlocked(ctx, x));
+  if (founders.length) lines.push(`Podem fundar um pacto: ${founders.map(name).join(', ')}.`);
+  return lines.join('\n');
+}
+
+/** The Director's answer, validated and applied as modifiers (a logged action, spec 0.6.0 blk-12) */
+export function intakeBlocAgendas(ctx: Ctx, requestId: string, response: unknown): { applied: number; rejected: string[] } {
+  const rejected: string[] = [];
+  let applied = 0;
+  const pending = ctx.s.worldFlags.blocs_pending as string | undefined;
+  if (pending && pending.startsWith(requestId)) delete ctx.s.worldFlags.blocs_pending;
+  const r = (response ?? {}) as { agendas?: unknown[]; found?: unknown[]; dissolve?: unknown[] };
+  for (const raw of Array.isArray(r.agendas) ? r.agendas.slice(0, 30) : []) {
+    const a = raw as Partial<BlocAgenda> & { bloc?: string };
+    const b = a.bloc ? findBloc(ctx, a.bloc) : undefined;
+    if (!b) {
+      rejected.push(`agenda: bloco inexistente (${String(a.bloc)})`);
+      continue;
+    }
+    const v = validateAgenda(ctx, b, a, 'llm');
+    if (!v.agenda) {
+      rejected.push(`agenda de ${blocName(ctx, b)}: ${v.why}`);
+      continue;
+    }
+    b.agenda = v.agenda;
+    applied++;
+  }
+  for (const raw of Array.isArray(r.found) ? r.found.slice(0, 2) : []) {
+    const f = raw as { identity?: PactIdentity; leader?: StateId; invites?: StateId[]; name?: string };
+    if (!f.leader || !ctx.exists(f.leader) || ctx.isPlayer(f.leader)) {
+      rejected.push(`fundar: líder inválido (${String(f.leader)})`);
+      continue;
+    }
+    if (!f.identity || !(f.identity in IDENTITY_PT)) {
+      rejected.push('fundar: identidade inválida');
+      continue;
+    }
+    const res = foundPact(ctx, f.leader, f.identity, f.name ?? '', (f.invites ?? []).filter((x) => typeof x === 'string' && ctx.exists(x)));
+    if (res.ok) applied++;
+    else rejected.push(`fundar (${ctx.stateName(f.leader)}): ${res.text}`);
+  }
+  for (const raw of Array.isArray(r.dissolve) ? r.dissolve.slice(0, 2) : []) {
+    const d = raw as { bloc?: string; why?: string };
+    const b = d.bloc ? findBloc(ctx, d.bloc) : undefined;
+    if (!b || b.kind === 'empire' || ctx.isPlayer(b.leader) || blocMembers(ctx, b).some((m) => ctx.isPlayer(m))) {
+      rejected.push(`dissolver: ${b ? 'não é um bloco que a IA possa desfazer' : 'bloco inexistente'}`);
+      continue;
+    }
+    dissolveBloc(ctx, b, String(d.why ?? '').slice(0, 160));
+    applied++;
+  }
+  fillAgendas(ctx);
+  return { applied, rejected };
 }
 
 /** the AI's own bloc moves (spec 0.6.0 blk-11): leaders invite, founders found, unhappy members leave */

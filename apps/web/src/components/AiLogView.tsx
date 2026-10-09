@@ -7,6 +7,7 @@ import { Empty } from './ui';
 
 const FN_PT: Record<string, string> = {
   'director.propose': 'Diretor (eventos)',
+  'director.blocs': 'Diretor (agenda dos blocos)',
   'director.compile': 'Diretor (ambição)',
   'director.advisor': 'Conselheiro',
   'director.intervene': 'Intervenção',

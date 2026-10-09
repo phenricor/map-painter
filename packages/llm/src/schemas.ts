@@ -172,6 +172,15 @@ export const AudienceReplySchema = z.strictObject({
 export type AudienceReply = z.infer<typeof AudienceReplySchema>;
 
 // ---------------------------------------------------------------- Chronicle, advisor, retcon
+/** spec 0.6.0 blk-12: the AI blocs' yearly agenda (the engine validates ids and limits again) */
+const StanceEnum = z.enum(['expand', 'consolidate', 'defend', 'contain']);
+export const BlocsAgendaSchema = z.strictObject({
+  agendas: z.array(z.strictObject({ bloc: z.string(), stance: StanceEnum, targets: z.array(z.string()).max(4).default([]), rivals: z.array(z.string()).max(3).default([]), why: z.string().min(1).max(240) })).max(30),
+  found: z.array(z.strictObject({ leader: z.string(), identity: z.enum(['military', 'ideological', 'religious']), invites: z.array(z.string()).max(6).default([]), name: z.string().min(1).max(60) })).max(2).optional(),
+  dissolve: z.array(z.strictObject({ bloc: z.string(), why: z.string().max(160).default('') })).max(2).optional(),
+});
+export type BlocsAgenda = z.infer<typeof BlocsAgendaSchema>;
+
 export const ChapterSchema = z.strictObject({
   title: z.string().min(1).max(120),
   prose: z.string().min(1).refine((t) => wordCount(t) <= 1100, { message: 'capítulo longo demais' }),
@@ -309,6 +318,7 @@ export const SCHEMAS = {
   'audience.frame': AgendaFrameSchema,
   'politics.audience': PoliticsReplySchema,
   'chronicle.chapter': ChapterSchema,
+  'director.blocs': BlocsAgendaSchema,
 } as const;
 export type LlmFn = keyof typeof SCHEMAS;
 export const LLM_FNS = Object.keys(SCHEMAS) as LlmFn[];

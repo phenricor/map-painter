@@ -1,5 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
-import { blocsMonthly, findBloc, playerBlocAction, renameAnyBloc } from './systems/blocs';
+import { blocsMonthly, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
 import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
@@ -524,9 +524,19 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       if (a.on) s.worldFlags.llm_available = true;
       else delete s.worldFlags.llm_available;
       return ok(a.type, a.on ? 'IA conectada.' : 'IA desligada.');
+    case 'director.blocs': {
+      const r = intakeBlocAgendas(ctx, a.requestId, a.response);
+      return ok(a.type, `Agenda dos blocos: ${r.applied} aplicada(s)${r.rejected.length ? `, ${r.rejected.length} recusada(s): ${r.rejected.slice(0, 3).join('; ')}` : ''}.`);
+    }
     case 'llm.timeout': {
       const pending = s.worldFlags.director_pending as string | undefined;
       if (pending?.startsWith(a.requestId)) s.worldFlags.director_pending = `${a.requestId}@-99`;
+      // the blocs' agenda without an answer: the engine's own, now (spec 0.6.0 blk-12)
+      if ((s.worldFlags.blocs_pending as string | undefined)?.startsWith(a.requestId)) {
+        delete s.worldFlags.blocs_pending;
+        fillAgendas(ctx);
+        return ok(a.type, 'Diretor indisponível: agenda dos blocos de reserva.');
+      }
       return ok(a.type, 'Diretor indisponível: usando eventos de reserva.');
     }
     // ---- spec 0.5.0 § 1: war and peace flows

@@ -1,0 +1,23 @@
+{
+  "request": {
+    "id": "blocs_12",
+    "fn": "director.blocs",
+    "turn": 12,
+    "payload": {
+      "briefing": "Data: 1/1841. Jogador: Espanha [ESP] (não decida pelos blocos que ele lidera).\n- emp:GBR \"Império Britânico\" (império); líder Reino Unido [GBR]; membros: Companhia das Índias Orientais [EIC] companhia.\n- pc:TR_GERMAN_CONFEDERATION \"Confederação Germânica\" (pacto militar); líder Império Austríaco [AUS]; membros: Prússia [PRU]; coesão 60.\n- lg:TR_ZOLLVEREIN \"Zollverein\" (liga comercial); líder Prússia [PRU]; membros: Baviera [BAV]; coesão 60.\nPodem fundar um pacto: Império Russo [RUS], França [FRA]."
+    }
+  },
+  "response": {
+    "agendas": [
+      { "bloc": "emp:GBR", "stance": "expand", "targets": ["POR"], "rivals": [], "why": "Londres quer Lisboa sob a sua asa antes que Paris se adiante." },
+      { "bloc": "pc:TR_GERMAN_CONFEDERATION", "stance": "consolidate", "targets": [], "rivals": [], "why": "Viena prefere a Dieta tranquila a qualquer aventura." },
+      { "bloc": "lg:TR_ZOLLVEREIN", "stance": "expand", "targets": ["HAN"], "rivals": [], "why": "Berlim corteja Hanôver: as tarifas também fazem política." }
+    ],
+    "found": [
+      { "leader": "RUS", "identity": "ideological", "invites": ["AUS", "PRU"], "name": "Santa Aliança" }
+    ]
+  },
+  "model": "fake",
+  "recordedAt": "2026-10-09T00:00:00Z",
+  "note": "recorded by hand as a sample for MP_FAKE_LLM and tests"
+}

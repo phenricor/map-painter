@@ -16,6 +16,7 @@ export { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './
 export { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './politics';
 export { buildAgendaFramePrompt } from './agenda';
 export { buildChapterPrompt, type ChapterPayload } from './chronicle';
+export { buildBlocsPrompt, type BlocsPayload } from './blocs';
 export { effectsVocabulary, conditionGrammar } from './vocab';
 export { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
@@ -28,4 +29,5 @@ import { PROMPT_VERSION as U } from './audience';
 import { PROMPT_VERSION as PA } from './politics';
 import { PROMPT_VERSION as H } from './chronicle';
 import { PROMPT_VERSION as G } from './agenda';
-export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'chronicle.chapter': H } as const;
+import { PROMPT_VERSION as BL } from './blocs';
+export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'chronicle.chapter': H, 'director.blocs': BL } as const;

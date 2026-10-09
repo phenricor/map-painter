@@ -6,12 +6,13 @@ import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type CallTools, type Effort, type LlmBackend } from './client';
 import { WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
 import { buildAgendaFramePrompt } from './prompts/agenda';
 import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
+import { buildBlocsPrompt, type BlocsPayload } from './prompts/blocs';
 import { buildCompilePrompt, type CompileContext } from './prompts/compile';
 import { buildDirectorPrompt } from './prompts/director';
 import { buildRetconPrompt } from './prompts/retcon';
@@ -34,6 +35,7 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'audience.frame': { effort: 'low', thinking: false, maxTokens: 1500 },
   'politics.audience': { effort: 'medium', thinking: false, maxTokens: 2000 },
   'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000 },
+  'director.blocs': { effort: 'medium', thinking: false, maxTokens: 6000 },
 };
 
 export function pickModel(m: unknown): string {
@@ -159,6 +161,12 @@ export async function audienceFrame(backend: LlmBackend, input: { context: Audie
 export async function chronicleChapter(backend: LlmBackend, req: { turn?: number; payload: ChapterPayload }, meta: Meta = {}): Promise<FnResult<Chapter>> {
   if (!req?.payload?.year) throw new LlmCallError('schema', 'pedido de capítulo sem ano', 400);
   return runStructured(backend, 'chronicle.chapter', buildChapterPrompt(req.payload), ChapterSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+
+// ------------------------------------------------------------------ the AI blocs' agenda (spec 0.6.0 blk-12)
+export async function directorBlocs(backend: LlmBackend, req: { turn?: number; payload: BlocsPayload }, meta: Meta = {}): Promise<FnResult<BlocsAgenda>> {
+  if (!req?.payload?.briefing) throw new LlmCallError('schema', 'pedido de agenda dos blocos sem briefing', 400);
+  return runStructured(backend, 'director.blocs', buildBlocsPrompt(req.payload), BlocsAgendaSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
 }
 
 // ------------------------------------------------------------------ advisor
