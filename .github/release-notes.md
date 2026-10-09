@@ -14,6 +14,15 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.3.1
+- **Painel de política interna redesenhado.** Quatro abas (Resumo, Grupos, Leis, Câmara) e fichas de grupo, partido e lei, em vez de tudo numa rolagem só.
+- **Agenda do Estado.** Marque até 3 leis que você quer alcançar; o painel mostra quem ajuda, quem trava e o caminho mais barato até cada uma: negociar (com uma oferta que fecha), decretar ou trocar o gabinete.
+- **Ganha e perde em cada decisão.** Toda opção mostra o que você ganha e o que perde, calculado pelo motor, que testa a ação numa cópia do jogo.
+- **Ícones e cores.** Cada tipo de grupo tem ícone e cor; cada partido tem sua cor e inicial.
+- **Afiliação.** Veja com quem cada grupo simpatiza, quem vota em cada partido, os simpatizantes que não podem votar e quantas cadeiras cada partido teria com mais sufrágio.
+- **Conselheiro na política interna.** Ele lê tudo isso e sugere leis, decretos, acordos, conversas com líderes, gabinetes, eleições, repressão, banimento e metas da agenda, cada sugestão com o que ganha e o que perde.
+- **Congresso da Questão Oriental** traz as propostas certas sobre a Síria, e a "Declaração conjunta" agora dá prestígio a quem a mediou.
+
 ## Novidades da 0.3.0
 - **Política interna viva.** Grupos de interesse em todo país (elite rural, clero, militares, capital, indústria, profissionais, povo do campo, operários) com nomes locais, influência vinda da economia e humor vindo das leis.
 - **Partidos com vida própria.** Os partidos históricos estão lá (Saquaremas e Luzias, Tories e Whigs…), o sufrágio decide quem vota, partidos nascem de grupos sem voz e somem sem eleitores. Você pode banir partidos e grupos, a um custo.
