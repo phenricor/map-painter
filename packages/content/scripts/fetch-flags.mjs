@@ -96,11 +96,13 @@ for (const [key, file] of Object.entries(sources)) {
     const png = new Resvg(small, { fitTo: { mode: 'height', value: 64 } }).render().asPng();
     writeFileSync(join(ROOT, 'png', `${key}.png`), png);
     credits[key] = { file: name, url: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(norm(name))}`, author: authorOf(wikitext), license: lic.ok, all: lic.licenses };
+    writeFileSync(creditsPath, JSON.stringify(credits, null, 1) + '\n');
     console.log(`${key}: ${name} · ${lic.ok} · svg ${(small.length / 1024).toFixed(1)} KB · png ${(png.length / 1024).toFixed(1)} KB`);
   } catch (e) {
     skipped.push(`${key}: ${file} (${String(e.message).split('\n')[0].slice(0, 120)})`);
   }
-  await sleep(3000);
+  // FLAG_PAUSE (ms): a long pause between files keeps a shared egress IP under the upload server's rate limit
+  await sleep(Number(process.env.FLAG_PAUSE ?? 3000));
 }
 writeFileSync(creditsPath, JSON.stringify(credits, null, 1) + '\n');
 const md = ['# Créditos das bandeiras', '', 'Bandeiras históricas do Wikimedia Commons, otimizadas (svgo) e com miniaturas PNG geradas pelo `scripts/fetch-flags.mjs`. Cada arquivo segue a licença da origem.', '', '| Estado | Arquivo | Autor | Licença |', '|---|---|---|---|'];
