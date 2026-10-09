@@ -6,6 +6,7 @@ import { useGame, useView } from '../game/GameContext';
 import { Modal } from './ui';
 import { Icon } from './icons';
 import { isAbort, useLlmRequest } from './ModelPicker';
+import { useConvField, useConvNames, useConversation } from '../game/useConversation';
 
 interface Reply {
   reply: string;
@@ -17,16 +18,19 @@ const MOOD_PT: Record<string, string> = { warm: 'caloroso', cordial: 'cordial', 
 export function InternalAudience(props: { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] }; onClose: () => void }) {
   const g = useGame();
   const w = props.with;
-  const [mood, setMood] = useState('neutral');
+  // kept until the end of the month, like the diplomatic audiences (spec 0.5.0 ui-audiencias)
+  const cv = useConversation(`int:${w.party ?? ''}:${w.group ?? ''}`, { kind: 'internal', who: 'O líder', where: w.party ?? w.group ?? '', with: w });
+  const [mood, setMood] = useConvField(cv, 'mood', 'neutral');
   // the leader's validated mood moves the price once per audience (spec 0.5.0 pol-11); only with the AI online
   const priced = g.llm.online && mood !== 'neutral' ? mood : undefined;
   const menu = useView((e) => e.dealMenu(w, priced), [w.party, w.group, priced]);
-  const [ask, setAsk] = useState<string>(props.initial?.ask ?? '');
-  const [offers, setOffers] = useState<string[]>(props.initial?.offers?.slice(0, 4) ?? []);
+  useConvNames(cv, menu ? (menu.who.leader ?? menu.who.name) : undefined, menu?.who.name);
+  const [ask, setAsk] = useConvField<string>(cv, 'ask', props.initial?.ask ?? '');
+  const [offers, setOffers] = useConvField<string[]>(cv, 'offers', props.initial?.offers?.slice(0, 4) ?? []);
   const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string; neededBase?: number } | null>(null);
-  const [history, setHistory] = useState<{ who: 'me' | 'them'; text: string }[]>([]);
+  const [history, setHistory] = useConvField<{ who: 'me' | 'them'; text: string }[]>(cv, 'history', []);
   const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
+  const [sending, setSending] = useConvField(cv, 'sending', false);
   const [closing, setClosing] = useState(false);
   const req = useLlmRequest();
   const scroll = useRef<HTMLDivElement>(null);
@@ -47,10 +51,15 @@ export function InternalAudience(props: { with: { party?: string; group?: string
     const prior = history;
     setHistory([...prior, { who: 'me', text: message }]);
     const signal = req.start();
+    cv.conv.patch(cv.id, (c) => ({ ...c, awaiting: true }));
     try {
       const context = await g.engine.politicsAudienceContext(w);
       const { data } = await g.aiFetch<Reply>({ fn: 'politics.audience', url: '/api/llm/politics', body: { context, history: prior, message, mood }, signal, prompt: message, target: menu.who.id });
       setHistory([...prior, { who: 'me', text: message }, { who: 'them', text: data.reply }]);
+      if (!cv.conv.mounted(cv.id)) {
+        cv.conv.patch(cv.id, (c) => ({ ...c, unread: true }));
+        g.toast(`${menu.who.leader ?? menu.who.name} espera sua oferta.`, 'neutral', { label: 'Retomar', run: () => g.openInternal({ with: w }) });
+      }
       setMood(data.mood);
       if (data.deal) {
         setAsk(data.deal.ask);
@@ -61,6 +70,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
       setText(message);
       if (!isAbort(e)) g.toast(`A conversa falhou: ${(e as Error).message}`, 'bad');
     } finally {
+      cv.conv.patch(cv.id, (c) => ({ ...c, awaiting: false }));
       req.done();
       setSending(false);
     }
@@ -73,6 +83,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
     setClosing(false);
     setHistory((h) => [...h, { who: 'them', text: r.ok ? `${leader ?? menu.who.name}: “Temos um acordo.”` : r.text }]);
     if (r.ok) {
+      cv.conv.patch(cv.id, (c) => ({ ...c, status: 'closed', outcome: `acordo: ${menu.asks.find((a) => a.id === ask)?.label ?? 'fechado'}`.slice(0, 90) }));
       setAsk('');
       setOffers([]);
     }

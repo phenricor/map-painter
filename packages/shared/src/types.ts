@@ -1374,7 +1374,9 @@ export type PlayerAction =
   | { type: 'congress.template'; congressId: string; template: string }
   /** spec 0.5.0 con-11: a garrison on a colony beyond the map (monthly cost, unrest falls), or its sale to a power */
   | { type: 'colony.garrison'; colony: ColonyId; on: boolean }
-  | { type: 'colony.sell'; colony: ColonyId; to: StateId };
+  | { type: 'colony.sell'; colony: ColonyId; to: StateId }
+  /** after losing the state (exile or annexation), take another throne (spec 0.5.0 ui-8) */
+  | { type: 'player.switch'; state: StateId };
 
 /** spec 0.5.0 pol-2 */
 export type RegimeDecision = 'proclaim_republic' | 'self_coup' | 'restore_constitution';

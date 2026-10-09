@@ -2,22 +2,14 @@
 // costs, what refusing and ignoring cost, "Conversar" (the audience opens on the subject), a counter-offer for a
 // purchase, one more tap before giving up land or sovereignty; and the power that funds agitators inside the country,
 // with the casus belli and the protest.
-import { useEffect, useState, type JSX } from 'react';
-import { useGame, useView } from '../game/GameContext';
+import { useEffect, useState } from 'react';
+import { useGame } from '../game/GameContext';
 import type * as E from '@mp/engine';
 import type { IncomingV } from '../game/types';
 import { plural } from '../lib/format';
 import { setAudienceIntent } from '../lib/audienceIntent';
 import { Icon } from './icons';
 import { diploIcon } from './Blocs';
-import { PeaceLetterAlert } from './WarFlows';
-
-/** Every incoming proposal and foreign-agent notice, ready for the alerts list. */
-export function useIncomingAlerts(): JSX.Element[] {
-  const g = useGame();
-  const agents = useView((e) => e.agents(), []);
-  return [...g.views.incoming.map((m) => (m.peace ? <PeaceLetterAlert key={`m${m.id}`} m={m} /> : <IncomingCard key={`m${m.id}`} m={m} />)), ...(agents ?? []).map((a) => <AgentsCard key={`ag${a.id}`} a={a} />)];
-}
 
 function GainsLosses({ title, gains, losses }: { title?: string; gains: string[]; losses: string[] }) {
   return (
@@ -150,9 +142,9 @@ export function IncomingCard({ m }: { m: IncomingV }) {
   );
 }
 
-type AgentV = ReturnType<typeof E.agentsView>[number];
+export type AgentV = ReturnType<typeof E.agentsView>[number];
 
-function AgentsCard({ a }: { a: AgentV }) {
+export function AgentsCard({ a }: { a: AgentV }) {
   const g = useGame();
   const me = g.views.top.player;
   const capital = g.views.map.states[a.by]?.short ?? a.byName;

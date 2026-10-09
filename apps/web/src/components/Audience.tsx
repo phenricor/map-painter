@@ -7,6 +7,9 @@ import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
 import { Icon } from './icons';
 import { useIsMobile } from '../lib/mobile';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
+import { useConvField, useConvNames, useConversation } from '../game/useConversation';
+import type { PlayerAction } from '@mp/shared';
+import { n0 } from '../lib/format';
 
 const TOPIC_PT: Record<string, string> = {
   alliance: 'Aliança',
@@ -155,38 +158,49 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const g = useGame();
   const { target } = props;
   const [preset] = useState(() => takePreset(target));
-  const [topic, setTopic] = useState<DiploActionKind>(preset?.topic ?? 'alliance');
+  // the conversation stays open until the end of the month, in the save (spec 0.5.0 ui-audiencias)
+  const cv = useConversation(`dip:${target}`, { kind: 'diplomatic', who: props.interlocutors[0]?.name ?? props.name, where: props.name, target });
+  const [topic, setTopic] = useConvField<DiploActionKind>(cv, 'topic', preset?.topic ?? 'alliance');
   const topics = useView((e) => e.audienceTopics(target), [target]);
   const [checks, setChecks] = useState<{ value: number; invalid?: string }[]>([]);
-  const [character, setCharacter] = useState<string>('');
+  const [character, setCharacter] = useConvField<string>(cv, 'character', '');
   const [base, setBase] = useState<{ S: number; T: number; parts: Record<string, number>; impossible?: boolean; reason?: string; room: { session: number; yearLeft: number } } | null>(null);
-  const [session, setSession] = useState(0);
-  const [history, setHistory] = useState<Msg[]>([]);
-  const [tags, setTags] = useState<string[]>([]);
-  const [mood, setMood] = useState('neutral');
-  const [reason, setReason] = useState('');
-  const [promise, setPromise] = useState<Reply['promiseDetected']>();
-  const [notes, setNotes] = useState<NonNullable<Reply['memory']>>([]);
+  const [session, setSession] = useConvField(cv, 'session', 0);
+  const [history, setHistory] = useConvField<Msg[]>(cv, 'history', []);
+  const [tags, setTags] = useConvField<string[]>(cv, 'tags', []);
+  const [mood, setMood] = useConvField(cv, 'mood', 'neutral');
+  const [reason, setReason] = useConvField(cv, 'reason', '');
+  const [promise, setPromise] = useConvField<Reply['promiseDetected']>(cv, 'promise', undefined);
+  const [notes, setNotes] = useConvField<NonNullable<Reply['memory']>>(cv, 'notes', []);
   const [text, setText] = useState('');
-  const [sending, setSending] = useState(false);
-  const [asks, setAsks] = useState<Concession[]>([]);
-  const [chosen, setChosen] = useState<number[]>([]);
+  const [sending, setSending] = useConvField(cv, 'sending', false);
+  const [asks, setAsks] = useConvField<Concession[]>(cv, 'asks', []);
+  const [chosen, setChosen] = useConvField<number[]>(cv, 'chosen', []);
   const [offer, setOffer] = useState<{ value: number; invalid?: string }>({ value: 0 });
-  const [names, setNames] = useState<Record<string, string>>({});
-  const [fr, setFr] = useState<{ fr: FeatureRequestV; asked: string } | null>(null);
-  const [level, setLevel] = useState<'confederation' | 'personal_union' | 'annex'>(preset?.level ?? 'confederation');
-  const [terms, setTerms] = useState<'plebiscite' | 'title'>(preset?.terms ?? 'plebiscite');
+  const [names, setNames] = useConvField<Record<string, string>>(cv, 'names', {});
+  const [fr, setFr] = useConvField<{ fr: FeatureRequestV; asked: string } | null>(cv, 'fr', null);
+  const [level, setLevel] = useConvField<'confederation' | 'personal_union' | 'annex'>(cv, 'level', preset?.level ?? 'confederation');
+  const [terms, setTerms] = useConvField<'plebiscite' | 'title'>(cv, 'terms', preset?.terms ?? 'plebiscite');
+  // a screen that opens the audience on an agenda wins over what the month's conversation had left open
+  useEffect(() => {
+    // (once, on opening)
+    if (!preset) return;
+    setTopic(preset.topic);
+    if (preset.level) setLevel(preset.level);
+    if (preset.terms) setTerms(preset.terms);
+  }, []);
   const integration = useView((e) => (topic === 'integrate' ? e.integrationOptions(target) : Promise.resolve(undefined)), [target, topic]);
-  const [agenda, setAgenda] = useState<AgendaDraft | null>(null);
-  const [agendaParams, setAgendaParams] = useState<Record<string, unknown> | null>(null);
-  const [framing, setFraming] = useState(false);
+  const [agenda, setAgenda] = useConvField<AgendaDraft | null>(cv, 'agenda', null);
+  const [agendaParams, setAgendaParams] = useConvField<Record<string, unknown> | null>(cv, 'agendaParams', null);
+  const [framing, setFraming] = useConvField(cv, 'framing', false);
   const mobile = useIsMobile();
-  const [sideOpen, setSideOpen] = useState(true);
-  const [counter, setCounter] = useState<CounterView | null>(null);
-  const [taken, setTaken] = useState<CounterView | null>(null);
+  const [sideOpen, setSideOpen] = useState(() => !history.length);
+  const [counter, setCounter] = useConvField<CounterView | null>(cv, 'counter', null);
+  const [taken, setTaken] = useConvField<CounterView | null>(cv, 'taken', null);
   const keepSession = useRef(false);
-  const [province, setProvince] = useState('');
-  const [price, setPrice] = useState(0);
+  const [province, setProvince] = useConvField(cv, 'province', '');
+  const [price, setPrice] = useConvField(cv, 'price', 0);
+  const firstTopic = useRef(true);
   const scroll = useRef<HTMLDivElement>(null);
   const cessions = useView((e) => (topic === 'buy_province' ? e.cessionOptions(target) : Promise.resolve([])), [target, topic]);
   const params: Record<string, unknown> = taken && taken.topic === topic
@@ -229,6 +243,11 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     g.engine.audienceScore(target, topic, params).then(setBase);
   }, [g.engine, target, topic, province, price, level, terms, agendaParams, agenda, taken]);
   useEffect(() => {
+    // a conversation resumed this month keeps what it had (the topic did not change, it was restored)
+    if (firstTopic.current) {
+      firstTopic.current = false;
+      return;
+    }
     // accepting their counter-offer keeps what was won in the conversation; a manual switch starts over
     if (keepSession.current) keepSession.current = false;
     else {
@@ -273,6 +292,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     scroll.current?.scrollTo({ top: scroll.current.scrollHeight });
   }, [history]);
 
+  const whoNow = props.interlocutors.find((i) => i.id === character)?.name;
+  useConvNames(cv, whoNow, props.name);
   const model = useModel('audience', 'claude-sonnet-5-5');
   const setModel = useSetModel();
   const req = useLlmRequest();
@@ -326,6 +347,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   };
   const sendNow = async (message: string, modelOverride?: string) => {
     setSending(true);
+    cv.conv.patch(cv.id, (c) => ({ ...c, awaiting: true }));
     const signal = req.start();
     setText('');
     const prior = history;
@@ -361,6 +383,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       }
       if (rep.memory?.length) setNotes((n) => [...n, ...rep.memory!].slice(-4));
       setHistory([...h, { who: 'them', text: rep.reply }]);
+      // the answer came with the audience closed: a notice in the period's voice (ui-audiencias)
+      if (!cv.conv.mounted(cv.id)) {
+        const who = cv.conv.get(cv.id)?.who ?? props.name;
+        cv.conv.patch(cv.id, (c) => ({ ...c, unread: true }));
+        g.toast(`${who} aguarda sua réplica.`, 'neutral', { label: 'Retomar', run: () => g.openAudience(target) });
+      }
       if (mobile && prior.length === 0) setSideOpen(false);
       setFr(rep.featureRequest ? { fr: rep.featureRequest, asked: message } : null);
       const co = rep.counterOffer ? await g.engine.counterOffer(target, rep.counterOffer) : null;
@@ -370,6 +398,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       setText(message);
       if (!isAbort(e)) g.toast(`A conversa falhou: ${(e as Error).message}`, 'bad');
     } finally {
+      cv.conv.patch(cv.id, (c) => ({ ...c, awaiting: false }));
       req.done();
       setSending(false);
     }
@@ -379,8 +408,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     g.logAi({ fn: 'audience.close', outcome: 'ok', target, topic, result: `${conclude ? 'fechar acordo' : 'encerrar'}: ${r.text}${concessions.length && conclude ? ` (contrapartidas: ${concessions.length})` : ''}` });
     return r;
   };
-  const applyNow = (conclude: boolean) =>
-    g.act({
+  const applyAction = (conclude: boolean): PlayerAction => ({
       type: 'audience.apply',
       target,
       topic,
@@ -394,13 +422,25 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       conclude: conclude || undefined,
       concessions: conclude && concessions.length ? concessions : undefined,
     });
+  const applyNow = (conclude: boolean) => g.act(applyAction(conclude));
+  // what the month's end does with this conversation if the player never closes it ("Encerrar o mês")
+  const endKey = JSON.stringify(history.length ? applyAction(false) : null);
+  useEffect(() => {
+    if (history.length) cv.conv.patch(cv.id, (c) => ({ ...c, data: { ...c.data, endAction: JSON.parse(endKey) } }));
+  }, [endKey]);
+  /** "Sair": the audience stays open until the end of the month */
+  const leave = () => props.onClose();
   const end = async () => {
-    if (history.length) await apply(false);
+    if (history.length) {
+      await apply(false);
+      cv.conv.patch(cv.id, (c) => ({ ...c, status: 'closed', outcome: 'terminou sem acordo' }));
+    }
     props.onClose();
   };
   // closing the deal turns the conversation into a treaty (or a refusal): the engine checks S ≥ T
   const close = async () => {
-    await apply(true);
+    const r = await apply(true);
+    cv.conv.patch(cv.id, (c) => ({ ...c, status: 'closed', outcome: r.ok ? r.text.replace(/\.$/, '').slice(0, 90) : 'sem acordo: não fechou' }));
     props.onClose();
   };
   const total = base ? base.S + session + offer.value : 0;
@@ -420,7 +460,12 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
           : '';
   const who = props.interlocutors.find((i) => i.id === character);
   return (
-    <Modal title={`Audiência com ${props.name}`} onClose={end} wide className="audience">
+    <Modal title={`Audiência com ${props.name}`} onClose={leave} wide className="audience">
+      {history.length > 0 && (
+        <button className="link small aud-leave" onClick={leave}>
+          ‹ Sair · a audiência fica aberta até o fim de {g.views.top.date.split(' ')[0]}
+        </button>
+      )}
       {props.canAudience && !props.canAudience.ok ? (
         <p className="neg">{props.canAudience.reason}.</p>
       ) : (
@@ -592,6 +637,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             )}
             {reason && <p className="small quiet">{reason}</p>}
             {promise && <p className="small">Promessa registrada: {promise.summary}</p>}
+            <Consult target={target} name={props.name} base={base} total={base ? base.S + session + offer.value : 0} asks={asks.map((a) => askLabel(a, names))} onOpen={() => (leave(), g.setPanel({ kind: 'state', id: target }))} />
           </div>
           </details>
           <div className="aud-chat">
@@ -648,5 +694,52 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         </div>
       )}
     </Modal>
+  );
+}
+
+/** "Consultar" (spec 0.5.0 ui-audiencias): the numbers that weigh in the room, without leaving it */
+function Consult(props: { target: string; name: string; base: { S: number; T: number; impossible?: boolean } | null; total: number; asks: string[]; onOpen: () => void }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <details className="consult" open={open} onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="small">
+        <b>Consultar</b>
+      </summary>
+      {open && <ConsultBody {...props} />}
+    </details>
+  );
+}
+
+function ConsultBody(props: { target: string; name: string; base: { S: number; T: number; impossible?: boolean } | null; total: number; asks: string[]; onOpen: () => void }) {
+  const g = useGame();
+  const them = useView((e) => e.stateInfo(props.target), [props.target]);
+  const me = useView((e) => e.stateInfo(g.views.top.player), []);
+  if (!them) return <p className="small quiet">Abrindo os papéis…</p>;
+  const treaties = them.treaties.filter((t) => t.members.includes(g.views.top.name)).map((t) => t.typeName.toLowerCase());
+  const wants = props.asks.length ? props.asks.join('; ') : them.ambition ? them.ambition.title : (them.attitudeWhy ?? '').toString() || 'nada declarado';
+  const b = props.base;
+  return (
+    <div className="consult-body">
+      <div className="kv">
+        <span>Relações</span>
+        <span className="num">
+          {them.relation}
+          {them.attitude ? `, ${them.attitude}` : ''}
+        </span>
+        <span>Forças (terra)</span>
+        <span className="num">
+          {me ? n0(me.army.strength) : '…'} × {n0(them.army.strength)}
+        </span>
+        <span>Tratados</span>
+        <span className="num">{treaties.length ? treaties.join(', ') : 'nenhum'}</span>
+        <span>O que ele quer</span>
+        <span className="num">{wants}</span>
+        <span>Chance hoje</span>
+        <span className="num">{!b ? '…' : b.impossible ? 'fora de cogitação' : `${positionPt(props.total, b.T)}, ${Math.round(props.total)}/${b.T}`}</span>
+      </div>
+      <button className="link small" onClick={props.onOpen}>
+        Abrir o painel de {props.name}
+      </button>
+    </div>
   );
 }

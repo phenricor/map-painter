@@ -12,6 +12,8 @@ export interface StartOptions {
   seed: string;
   preset: (typeof PRESETS)[number];
   name: string;
+  /** a ready-made ambition picked here (spec 0.5.0 ui-11) */
+  ambition?: string;
 }
 
 const TIER_SHORT: Record<string, string> = { great_power: 'grande potência', secondary: 'potência secundária', minor: 'menor' };
@@ -48,6 +50,7 @@ export function StartScreen(props: {
   const [sel, setSel] = useState('SAR');
   const [preset, setPreset] = useState(PRESETS[1]);
   const [seed, setSeed] = useState(randomSeed);
+  const [amb, setAmb] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => {
     const m = new Map<string, PlayableV[]>();
@@ -161,15 +164,24 @@ export function StartScreen(props: {
                 </p>
                 <h4>Ambições prontas</h4>
                 {cur.ambitions.length ? (
-                  <ul className="amb-preview">
-                    {cur.ambitions.map((a) => (
-                      <li key={a.id}>
-                        <b>{a.title}</b> <span className={`tag ${a.historical ? '' : 'alt'}`}>{a.historical ? 'histórica' : 'alternativa'}</span>
-                        {a.style && <span className={`tag ${a.style === 'sem guerra' ? 'calm' : 'war'}`}>{a.style}</span>}
-                        {a.text && <p className="serif">{a.text}</p>}
-                      </li>
-                    ))}
-                  </ul>
+                  <>
+                    <ul className="amb-choices start-amb">
+                      {cur.ambitions.map((a) => (
+                        <li key={a.id}>
+                          <button className={`amb-choice ${amb === a.id ? 'on' : ''}`} onClick={() => setAmb(amb === a.id ? null : a.id)} aria-pressed={amb === a.id}>
+                            <span className="amb-choice-title">
+                              {a.title}
+                              {amb === a.id ? ' ✓' : ''}
+                            </span>
+                            <span className={`tag ${a.historical ? '' : 'alt'}`}>{a.historical ? 'histórica' : 'alternativa'}</span>
+                            {a.style && <span className={`tag ${a.style === 'sem guerra' ? 'calm' : 'war'}`}>{a.style}</span>}
+                            {a.text && <span className="amb-choice-text">{a.text}</span>}
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="small quiet">Toque numa ambição para começar com ela. Dá para trocar depois. Sem ambição, o primeiro turno abre a escolha.</p>
+                  </>
                 ) : (
                   <p className="small quiet">Sem ambição pronta — você poderá escrever a sua com o servidor de IA ligado.</p>
                 )}
@@ -200,7 +212,7 @@ export function StartScreen(props: {
             {props.error && <p className="neg small">{props.error}</p>}
         </footer>
             <div className="start-actions">
-              <button className="btn primary big" disabled={props.busy || !cur} onClick={() => props.onStart({ playerState: sel, seed: seed.trim() || randomSeed(), preset, name: `${cur?.name ?? sel}, ${seed}` })}>
+              <button className="btn primary big" disabled={props.busy || !cur} onClick={() => props.onStart({ playerState: sel, seed: seed.trim() || randomSeed(), preset, name: `${cur?.name ?? sel}, ${seed}`, ambition: amb && cur?.ambitions.some((a) => a.id === amb) ? amb : undefined })}>
                 {props.busy ? 'Preparando a Europa…' : `Começar como ${cur?.name ?? sel}`}
               </button>
               <button className="btn" onClick={() => fileRef.current?.click()} disabled={props.busy}>

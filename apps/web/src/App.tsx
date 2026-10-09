@@ -6,8 +6,10 @@ import { loadGeometry, type Geometry } from './lib/geometry';
 import { Game } from './components/Game';
 import { StartScreen, type StartOptions } from './components/StartScreen';
 import { readAiLog, type AiLogEntry } from './lib/aiLog';
+import { readUi, type UiFile } from './game/conversations';
+import { ambitionFromContent } from './lib/content';
 
-type Phase = { kind: 'loading' } | { kind: 'start' } | { kind: 'game'; views: Views; playable: PlayableV[]; aiLog: AiLogEntry[]; n: number };
+type Phase = { kind: 'loading' } | { kind: 'start' } | { kind: 'game'; views: Views; playable: PlayableV[]; aiLog: AiLogEntry[]; ui?: UiFile; n: number };
 
 function usePrefersDark(): boolean {
   const [d, setD] = useState(() => {
@@ -52,9 +54,9 @@ export function App() {
       .catch((e) => setError(String((e as Error).message ?? e)));
   }, [prepareMenu]);
 
-  const enter = useCallback(async (aiLog: AiLogEntry[] = []) => {
+  const enter = useCallback(async (aiLog: AiLogEntry[] = [], ui?: UiFile) => {
     const [views, pl] = await Promise.all([fetchViews(engine), engine.playable()]);
-    setPhase((p) => ({ kind: 'game', views, playable: pl.length ? pl : playable, aiLog, n: (p.kind === 'game' ? p.n : 0) + 1 }));
+    setPhase((p) => ({ kind: 'game', views, playable: pl.length ? pl : playable, aiLog, ui, n: (p.kind === 'game' ? p.n : 0) + 1 }));
   }, [engine, playable]);
 
   const start = async (o: StartOptions) => {
@@ -62,6 +64,9 @@ export function App() {
     setError(undefined);
     try {
       await engine.newGame({ seed: o.seed, playerState: o.playerState, name: o.name, settings: { resistance: o.preset.r, historicalFidelity: o.preset.f, volatility: o.preset.v } });
+      // spec 0.5.0 ui-11: the ambition picked on the start screen is active at turn 0 (a logged action)
+      const amb = o.ambition ? ambitionFromContent(o.ambition, o.playerState, { year: 1840, month: 1 }) : null;
+      if (amb) await engine.act({ type: 'ambition.set', ambition: amb });
       await enter();
     } catch (e) {
       setError(`Não foi possível iniciar: ${(e as Error).message}`);
@@ -75,7 +80,7 @@ export function App() {
     setError(undefined);
     try {
       await engine.load(json);
-      await enter(readAiLog(json));
+      await enter(readAiLog(json), readUi(json));
     } catch (e) {
       setError(`Arquivo de partida inválido: ${(e as Error).message}`);
     } finally {
@@ -118,7 +123,7 @@ export function App() {
   if (phase.kind === 'start')
     return <StartScreen geo={geo} map={menuMap} playable={playable} dark={dark} busy={busy} error={error} onStart={start} onLoad={load} onContinue={cont} onLoadSave={(id) => void loadSave(id)} />;
   return (
-    <GameProvider key={phase.n} engine={engine} initial={phase.views} playable={phase.playable} aiLog={phase.aiLog} onExit={exit}>
+    <GameProvider key={phase.n} engine={engine} initial={phase.views} playable={phase.playable} aiLog={phase.aiLog} ui={phase.ui} onExit={exit} onLoadSave={(id) => void loadSave(id)}>
       <Game geo={geo} />
     </GameProvider>
   );

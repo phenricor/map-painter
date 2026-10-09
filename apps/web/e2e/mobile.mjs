@@ -92,10 +92,10 @@ for (let k = 0; k < 3 && (await page.$('.modal.event')); k++) {
   await page.tap('.modal.event .choice >> nth=0').catch(() => {});
   await page.waitForTimeout(300);
 }
-await page.tap('.bottombar [aria-label="Mais opções"]');
-await page.waitForSelector('.bb-menu');
+await page.tap('.sbar-item[data-item="more"]');
+await page.waitForSelector('.more-sheet');
 await shot('08-more-menu');
-await page.tap('.bb-menu button:has-text("Avançar 12 meses")');
+await page.tap('.more-sheet button:has-text("Avançar 12 meses")');
 await page.waitForFunction(() => !!document.querySelector('.bb-turn') && !document.querySelector('.bb-turn')?.textContent?.includes('Parar'), null, { timeout: 60000 }).catch(() => {});
 for (let k = 0; k < 4 && (await page.$('.modal.event')); k++) {
   await page.tap('.modal.event .choice >> nth=0').catch(() => {});

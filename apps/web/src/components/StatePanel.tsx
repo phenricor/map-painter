@@ -1,4 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
+import { StateSearch } from './StateSearch';
+import { AudiencesLink } from './Audiences';
 import type { AutonomyLevel, BudgetPriorities, DiploActionKind, LawId, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateTab, StateV } from '../game/types';
@@ -900,6 +902,8 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
       <PlaysBox />
       <InterestsBox />
       <DependenciesBox />
+      <StateSearch />
+      <AudiencesLink />
       <div className="seg diplo-filter" role="tablist" aria-label="Filtrar Estados">
         {(
           [

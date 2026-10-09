@@ -28,7 +28,8 @@ export function chronicleYearly(ctx: Ctx): void {
   // player's own entries and everything of importance ≥ 2 stay for the Diary and the Director)
   const cutoff = year - 10;
   ctx.s.chronicle = ctx.s.chronicle.filter((e) => e.kind === 'chapter' || e.importance >= 2 || e.date.year > cutoff || e.actors.includes(ctx.player));
-  if (!ctx.s.meta.observer && ctx.s.settings.models.chronicle !== 'off' && ctx.s.worldFlags.llm_available !== undefined) {
+  // in exile the chapters go on with the AI too (spec 0.5.0 ui-8: "a Crônica continua")
+  if (ctx.s.settings.models.chronicle !== 'off' && ctx.s.worldFlags.llm_available !== undefined) {
     const lines = yearEntries(ctx, year);
     const prev = ctx.s.chronicle.filter((e) => e.kind === 'chapter' && e.date.year === year - 1)[0];
     const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');

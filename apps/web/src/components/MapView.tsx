@@ -363,6 +363,34 @@ export function MapView(props: Props) {
     return () => ro.disconnect();
   }, [fit, geo, apply, clamp]);
 
+  // frame what the caller asks (the state search, spec 0.5.0 ui-12; the peace table's provinces)
+  useEffect(() => {
+    const f = props.focusIds;
+    const el = wrapRef.current;
+    if (!f?.ids.length || !el) return;
+    let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const id of f.ids) {
+      const c = geo.centroids[id];
+      if (!c) continue;
+      x0 = Math.min(x0, c[0]);
+      y0 = Math.min(y0, c[1]);
+      x1 = Math.max(x1, c[0]);
+      y1 = Math.max(y1, c[1]);
+    }
+    if (!Number.isFinite(x0)) return;
+    const v = view.current;
+    const w = Math.max(120, el.clientWidth - (f.pad?.right ?? 0));
+    const h = Math.max(120, el.clientHeight - (f.pad?.bottom ?? 0));
+    const bw = Math.max(260, (x1 - x0) * 1.6);
+    const bh = Math.max(200, (y1 - y0) * 1.6);
+    v.z = Math.max(MIN_Z, Math.min(MAX_Z, Math.min(w / (bw * v.base), h / (bh * v.base))));
+    const k = v.base * v.z;
+    v.x = w / 2 - ((x0 + x1) / 2) * k;
+    v.y = h / 2 - ((y0 + y1) / 2) * k;
+    clamp();
+    apply();
+  }, [props.focusIds?.key]);
+
   // wheel zoom (non-passive so we can prevent page zoom/scroll)
   useEffect(() => {
     const el = wrapRef.current;

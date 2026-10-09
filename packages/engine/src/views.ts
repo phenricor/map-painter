@@ -188,6 +188,12 @@ export interface TopBarView {
   offers: { id: string; name: string; expiresIn: number; affordable: boolean }[];
   /** research points per month (docs/11 § 8.1) */
   research: number;
+  /** the player watches from exile (the continuity event's "exile" choice; spec 0.5.0 ui-8) */
+  observer?: boolean;
+  /** an enemy at war with the player is mobilized while the player is not (the bottom bar's "Mobilizar", ui-barra) */
+  enemyMobilized?: boolean;
+  /** ids of the wars the player fights (a new one stops "Avançar 12 meses", ui-5) */
+  playerWars?: string[];
 }
 
 export function topBar(s: GameState): TopBarView {
@@ -230,6 +236,13 @@ export function topBar(s: GameState): TopBarView {
     gameOver: !ctx.exists(id),
     offers: (st?.offers ?? []).map((o) => ({ id: o.id, name: o.name, expiresIn: Math.max(0, o.expires - s.meta.turn), affordable: !offerBlocked(ctx, id, o) })),
     research: st ? researchPoints(ctx, id) : 0,
+    observer: !!s.meta.observer,
+    enemyMobilized: !!st && !st.army.mobilized && ctx.exists(id) && sortedIds(s.wars).some((w) => {
+      const side = sideOf(s.wars[w], id);
+      const foes = side === 'att' ? s.wars[w].defenders : side === 'def' ? s.wars[w].attackers : [];
+      return foes.some((f) => s.states[f]?.army.mobilized);
+    }),
+    playerWars: sortedIds(s.wars).filter((w) => !!sideOf(s.wars[w], id)),
   };
 }
 

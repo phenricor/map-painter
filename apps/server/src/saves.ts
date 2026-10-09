@@ -1,7 +1,8 @@
 // Saves in SQLite (docs/01 § 5): one database file, ~/.map-painter/map-painter.db (MP_DB changes it).
 // Uses node:sqlite, built into Node 22.13+: nothing native to install, and the release bundle carries no binary.
 // Each row is one save: gzip JSON of the SaveFile plus metadata read from it (state, date, turn), so the menu
-// lists saves without opening them. Autosave keeps one row per campaign (seed + starting state), overwritten.
+// lists saves without opening them. Autosave keeps three rows per campaign (seed + starting state) in rotation: the
+// oldest is overwritten (spec 0.5.0 ui-10).
 import { createRequire } from 'node:module';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -37,7 +38,9 @@ export interface SaveInfo {
 }
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
+/** autosaves kept per campaign, in rotation (spec 0.5.0 ui-10) */
+export const AUTOSAVE_SLOTS = 3;
 
 export function dbPath(): string {
   return process.env.MP_DB ?? join(dataDir(), 'map-painter.db');
@@ -81,7 +84,8 @@ function open(): Db {
       size INTEGER NOT NULL,
       data BLOB NOT NULL
     );
-    CREATE UNIQUE INDEX IF NOT EXISTS saves_one_auto ON saves (campaign) WHERE kind = 'auto';
+    DROP INDEX IF EXISTS saves_one_auto;
+    CREATE INDEX IF NOT EXISTS saves_auto ON saves (campaign, kind);
     CREATE INDEX IF NOT EXISTS saves_updated ON saves (updated_at DESC);
     CREATE TABLE IF NOT EXISTS kv (key TEXT PRIMARY KEY, value TEXT NOT NULL);
     PRAGMA user_version = ${SCHEMA_VERSION};
@@ -146,24 +150,45 @@ export function listSaves(): SaveInfo[] {
   return open().prepare(`SELECT ${COLS} FROM saves ORDER BY updated_at DESC, id DESC`).all().map(info);
 }
 
-/** Manual saves add a row; the autosave of a campaign overwrites its single row. */
+/** ISO time that never repeats in this process (the autosave rotation orders by it) */
+let lastStamp = 0;
+function stamp(): string {
+  lastStamp = Math.max(Date.now(), lastStamp + 1);
+  return new Date(lastStamp).toISOString();
+}
+
+/** Manual saves add a row; the autosaves of a campaign rotate over AUTOSAVE_SLOTS rows (the oldest is overwritten). */
 export function writeSave(file: unknown, opts: { kind?: SaveKind; label?: string } = {}): SaveInfo {
   if (file === undefined || file === null || typeof file !== 'object') throw new Error('save sem conteúdo');
   const m = metaOf(file);
   const kind: SaveKind = opts.kind === 'auto' ? 'auto' : 'manual';
   const label = String(opts.label ?? '').trim().slice(0, 120) || (kind === 'auto' ? `Autosave — ${m.stateName}` : `${m.stateName}, ${m.date}`);
   const data = gzipSync(Buffer.from(JSON.stringify(file)));
-  const now = new Date().toISOString();
+  const now = stamp();
   const d = open();
   if (kind === 'auto') {
-    d.prepare(
-      `INSERT INTO saves (kind, label, campaign, state, state_name, game_date, turn, created_at, updated_at, size, data)
-       VALUES ('auto', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (campaign) WHERE kind = 'auto' DO UPDATE SET
-         label = excluded.label, state = excluded.state, state_name = excluded.state_name, game_date = excluded.game_date,
-         turn = excluded.turn, updated_at = excluded.updated_at, size = excluded.size, data = excluded.data`,
-    ).run(label, m.campaign, m.state, m.stateName, m.date, m.turn, now, now, data.length, data);
-    return info(d.prepare(`SELECT ${COLS} FROM saves WHERE kind = 'auto' AND campaign = ?`).get(m.campaign)!);
+    const autos = d.prepare(`SELECT id FROM saves WHERE kind = 'auto' AND campaign = ? ORDER BY updated_at ASC, id ASC`).all(m.campaign).map((r) => Number(r.id));
+    if (autos.length >= AUTOSAVE_SLOTS) {
+      const oldest = autos[0];
+      for (const extra of autos.slice(1, autos.length - AUTOSAVE_SLOTS + 1)) d.prepare('DELETE FROM saves WHERE id = ?').run(extra);
+      d.prepare(`UPDATE saves SET label = ?, state = ?, state_name = ?, game_date = ?, turn = ?, created_at = ?, updated_at = ?, size = ?, data = ? WHERE id = ?`).run(
+        label,
+        m.state,
+        m.stateName,
+        m.date,
+        m.turn,
+        now,
+        now,
+        data.length,
+        data,
+        oldest,
+      );
+      return info(d.prepare(`SELECT ${COLS} FROM saves WHERE id = ?`).get(oldest)!);
+    }
+    const r = d
+      .prepare(`INSERT INTO saves (kind, label, campaign, state, state_name, game_date, turn, created_at, updated_at, size, data) VALUES ('auto', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
+      .run(label, m.campaign, m.state, m.stateName, m.date, m.turn, now, now, data.length, data);
+    return info(d.prepare(`SELECT ${COLS} FROM saves WHERE id = ?`).get(Number(r.lastInsertRowid))!);
   }
   const r = d
     .prepare(`INSERT INTO saves (kind, label, campaign, state, state_name, game_date, turn, created_at, updated_at, size, data) VALUES ('manual', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`)

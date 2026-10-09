@@ -50,7 +50,7 @@ if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.waitForSelector('.modal.event', { timeout: 4000 }).catch(() => {});
 // a loaded game does not pop pending events by itself: open it from its alert
 if (!(await page.$('.modal.event'))) {
-  await page.click('.amb-chip').catch(() => {});
+  await page.click('.sbar-item[data-item="alerts"]').catch(() => {});
   await page.click('.alert.event .link', { timeout: 5000 }).catch(() => {});
   await page.waitForSelector('.modal.event', { timeout: 4000 }).catch(() => {});
 }
@@ -60,7 +60,7 @@ await shot('war-ultimato');
 if (await page.$('.modal.event')) await page.click('.modal.event button:has-text("Decidir depois")');
 
 // war-7: the peace letter in the alerts
-if (!(await page.$('.alerts'))) await page.click('.amb-chip');
+if (!(await page.$('.alerts'))) await page.click('.sbar-item[data-item="alerts"]');
 await page.waitForSelector('.alerts', { timeout: 10000 });
 const letter = (await page.$('.wf-letter')) ? await text('.wf-letter') : '';
 expect('letter with gains, losses and refusal cost', /Abrir na mesa de paz/.test(letter) && /estabilidade −3/.test(letter) && /perde/.test(letter), letter.slice(0, 200));
@@ -92,7 +92,7 @@ await shot('war-frentes', '.war-card');
 await closeSheets();
 
 // war-5: the rebels' table
-await page.click('.amb-chip');
+await page.click('.sbar-item[data-item="alerts"]');
 await page.waitForSelector('.alerts', { timeout: 10000 });
 await page.click('.alert button:has-text("Revolução")');
 await page.waitForSelector('.wf-civil', { timeout: 10000 });

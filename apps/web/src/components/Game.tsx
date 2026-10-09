@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
 import { MAP_MODES } from '../game/types';
 import { MapAny } from './MapGL';
-import { CountryStrip, TopBar } from './TopBar';
+import { TopBar } from './TopBar';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
 import { EventModal } from './EventModal';
@@ -15,6 +15,11 @@ import { Tutorial } from './Tutorial';
 import { PeaceMapDock, usePeaceMap } from './PeaceMap';
 import { content } from '../lib/content';
 import { useIsMobile } from '../lib/mobile';
+import { AlertsSheet, UrgentStrip } from './AlertsSheet';
+import { BottomBar, MoreSheet } from './BottomBar';
+import { AudiencesSheet, EndTurnConfirm } from './Audiences';
+import { EndScreen, ExitConfirm, LostState } from './Session';
+import { InternalAudience } from './InternalAudience';
 
 export function Game({ geo }: { geo: Geometry }) {
   const g = useGame();
@@ -31,14 +36,14 @@ export function Game({ geo }: { geo: Geometry }) {
     setMenu(null);
     if (pm) return pm.setFocus(id);
     if (g.editorPickRef.current) return g.editorPickRef.current(id);
-    g.setPanel({ kind: 'province', id });
+    g.setPanel({ kind: 'province', id }, { root: true });
   };
   const onContext = (id: string, x: number, y: number) => {
     if (pm) return pm.setFocus(id);
     const owner = g.views.map.owner[id];
     if (!owner || owner === g.views.top.player) {
       setMenu(null);
-      return g.setPanel({ kind: 'province', id });
+      return g.setPanel({ kind: 'province', id }, { root: true });
     }
     setMenu({ id, x, y });
   };
@@ -56,13 +61,19 @@ export function Game({ geo }: { geo: Geometry }) {
           selected={sel}
           highlight={pm ? pm.highlight : g.panel?.kind === 'editor' ? g.editorSelection : undefined}
           fillOverride={pm?.fill}
-          focusIds={pm ? { ...pm.focusIds, key: `${pm.focusIds.key}:${mobile ? 'm' : 'd'}`, pad: mobile ? { bottom: Math.round(window.innerHeight * 0.46) } : { right: 400 } } : undefined}
+          focusIds={
+            pm
+              ? { ...pm.focusIds, key: `${pm.focusIds.key}:${mobile ? 'm' : 'd'}`, pad: mobile ? { bottom: Math.round(window.innerHeight * 0.46) } : { right: 400 } }
+              : g.mapFocus
+                ? { ...g.mapFocus, pad: mobile ? { bottom: Math.round(window.innerHeight * 0.5) } : { right: 400 } }
+                : undefined
+          }
           provincesOnly={!!pm}
           onProvince={onProvince}
           onState={(id) => {
             setMenu(null);
             if (pm) return;
-            g.setPanel({ kind: 'state', id });
+            g.setPanel({ kind: 'state', id }, { root: true });
           }}
           onContext={onContext}
           onMode={g.setMode}
@@ -114,18 +125,26 @@ export function Game({ geo }: { geo: Geometry }) {
             )}
           </div>
         )}
+        <UrgentStrip />
         <LeftPanel />
         {pm ? <PeaceMapDock war={pm.war} T={pm.T} focus={pm.focus} setFocus={pm.setFocus} /> : <RightPanel />}
+        <AlertsSheet />
+        <AudiencesSheet />
+        {mobile && <MoreSheet />}
         <Ticker />
         {mobile ? <BottomBar /> : <CornerDock />}
+        <LostState />
         <Toasts />
       </main>
       {g.overlay === 'diary' && <Diary />}
       {g.overlay === 'settings' && <SettingsModal />}
       {g.audience && <Audience target={g.audience} />}
+      {g.internal && <InternalAudience key={`${g.internal.with.party ?? ''}:${g.internal.with.group ?? ''}`} with={g.internal.with} initial={g.internal.initial} onClose={() => g.openInternal(null)} />}
       <EventModal />
+      <EndTurnConfirm />
+      <ExitConfirm />
+      {g.endOpen && <EndScreen />}
       <Tutorial />
-      {g.views.top.gameOver && <p className="gameover serif">Seu Estado deixou de existir. A história continua — use a Intervenção para recomeçar em outro trono ou observe o mundo seguir.</p>}
     </div>
   );
 }
@@ -139,13 +158,14 @@ function useKeyboard(closeMenu: () => void, menuOpen: boolean) {
       if (e.key === 'Escape') {
         if (menuOpen) return closeMenu();
         if (g.eventOpen) return g.postponeEvent(g.eventOpen);
-        if (g.audience) return g.openAudience(null); // Esc discards an unfinished audience; "Encerrar" applies it
+        if (g.audience) return g.openAudience(null); // Esc leaves the audience open until the end of the month
         if (g.overlay) return g.setOverlay(null);
         if (g.panel) return g.setPanel(null);
+        if (g.sheet) return g.setSheet(null);
         return;
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-      const modalOpen = !!(g.eventOpen || g.overlay || g.audience);
+      const modalOpen = !!(g.eventOpen || g.overlay || g.audience || g.internal || g.confirmAdvance || g.endOpen);
       if (e.key === ' ' || e.code === 'Space') {
         if (t.tagName === 'BUTTON') return; // let buttons handle space natively
         e.preventDefault();
@@ -195,95 +215,6 @@ function CornerDock() {
         </button>
       ))}
     </nav>
-  );
-}
-
-/** Phones: tools and the turn button within thumb reach. Hold the turn button (or "Mais") for the other advances. */
-function BottomBar() {
-  const g = useGame();
-  const [more, setMore] = useState(false);
-  const hold = useRef(0);
-  const held = useRef(false);
-  const close = () => setMore(false);
-  const tool = (id: string, label: string, on: boolean, run: () => void) => (
-    <button key={id} className={`bb-tool ${on ? 'on' : ''}`} onClick={run} aria-label={label} aria-pressed={on}>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" aria-hidden>
-        {ICONS[id]}
-      </svg>
-      <span>{label}</span>
-    </button>
-  );
-  return (
-    <>
-      {more && (
-        <div className="bb-menu-back" onPointerDown={close}>
-          <div className="bb-menu" role="menu" onPointerDown={(e) => e.stopPropagation()}>
-            <button role="menuitem" disabled={g.advancing} onClick={() => (close(), void g.advance('until'))}>
-              Avançar até algo acontecer
-            </button>
-            <button role="menuitem" disabled={g.advancing} onClick={() => (close(), void g.advance('year'))}>
-              Avançar 12 meses
-            </button>
-            <hr />
-            <button role="menuitem" onClick={() => (close(), g.setPanel({ kind: 'powers' }))}>
-              Potências do mundo
-            </button>
-            <button role="menuitem" onClick={() => (close(), g.setPanel(g.panel?.kind === 'editor' ? null : { kind: 'editor' }))}>
-              Intervenção
-            </button>
-            <button role="menuitem" onClick={() => (close(), g.setOverlay('settings'))}>
-              Configurações
-            </button>
-            <button role="menuitem" onClick={() => (close(), void g.save())}>
-              Salvar
-            </button>
-            <button role="menuitem" onClick={() => (close(), void g.exportFile())}>
-              Exportar arquivo
-            </button>
-          </div>
-        </div>
-      )}
-      <div className="bottom-dock">
-      <CountryStrip />
-      <nav className="bottombar" aria-label="Turno e ferramentas">
-        {tool('diary', 'Diário', g.overlay === 'diary', () => g.setOverlay(g.overlay === 'diary' ? null : 'diary'))}
-        {tool('advisor', 'Conselheiro', g.panel?.kind === 'advisor', () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }))}
-        {g.advancing ? (
-          <button className="btn primary bb-turn" onClick={g.stopAdvance}>
-            Parar
-          </button>
-        ) : (
-          <button
-            className="btn primary bb-turn"
-            onPointerDown={() => {
-              held.current = false;
-              hold.current = window.setTimeout(() => {
-                held.current = true;
-                if (navigator.vibrate) navigator.vibrate(12);
-                setMore(true);
-              }, 450);
-            }}
-            onPointerUp={() => clearTimeout(hold.current)}
-            onPointerLeave={() => clearTimeout(hold.current)}
-            onContextMenu={(e) => e.preventDefault()}
-            onClick={() => {
-              if (held.current) return;
-              void g.advance('turn');
-            }}
-            title="Segure para avançar vários meses"
-          >
-            Fim do turno
-          </button>
-        )}
-        <button className={`bb-tool ${more ? 'on' : ''}`} onClick={() => setMore((m) => !m)} aria-label="Mais opções" aria-expanded={more}>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden>
-            <path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="3" />
-          </svg>
-          <span>Mais</span>
-        </button>
-      </nav>
-      </div>
-    </>
   );
 }
 

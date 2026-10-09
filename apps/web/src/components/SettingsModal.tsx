@@ -4,6 +4,7 @@ import { useGame, useView } from '../game/GameContext';
 import { Modal } from './ui';
 import { MODELS } from './ModelPicker';
 import { FeatureRequestForm } from './FeatureRequest';
+import { AiLine, SaveLine } from './Session';
 
 export const PRESETS: { id: string; label: string; r: number; f: number; v: number; note: string }[] = [
   { id: 'aventura', label: 'Aventura', r: 25, f: 40, v: 60, note: 'O mundo cede mais e muda depressa.' },
@@ -143,10 +144,12 @@ export function SettingsModal() {
           ))}
         </span>
       </div>
+      <AiLine />
+      <SaveLine />
       <FeatureRequestForm />
       <footer className="row gap between">
         <span className="row gap">
-          <button className="btn small ghost" onClick={g.exitToMenu}>
+          <button className="btn small ghost" onClick={() => (g.setOverlay(null), g.setConfirmExit(true))}>
             Voltar ao menu
           </button>
           <button className="btn small ghost" onClick={() => void g.exportFile()} title="Baixa a partida como arquivo .json (para guardar ou levar a outro computador)">

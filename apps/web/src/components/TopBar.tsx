@@ -6,6 +6,10 @@ import { Icon } from './icons';
 import { Flag } from './Flag';
 import { useIsMobile } from '../lib/mobile';
 import { LlmActivity } from './LlmActivity';
+import { AlertsBell } from './AlertsSheet';
+import { ADVANCE_NOTES } from '../lib/advance';
+import { RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 
 export function TopBar() {
   const g = useGame();
@@ -81,6 +85,7 @@ export function TopBar() {
           </Tip>
         )}
       </div>
+      <AlertsBell />
       <TopChips />
       {!mobile && <div className="tb-actions">
         {g.advancing ? (
@@ -89,10 +94,10 @@ export function TopBar() {
           </button>
         ) : (
           <>
-            <button className="btn tb-year" onClick={() => g.advance('year')} title="Avança até 12 meses; para em eventos com escolha">
+            <button className="btn tb-year" onClick={() => g.advance('year')} title={`Avança até 12 meses. ${ADVANCE_NOTES.year}`}>
               <span className="long">Avançar </span>12 meses
             </button>
-            <button className="btn" onClick={() => g.advance('until')} title="Avançar até algo acontecer (tecla Enter)">
+            <button className="btn" onClick={() => g.advance('until')} title={`Avançar até algo acontecer (tecla Enter). ${ADVANCE_NOTES.until}`}>
               <span className="long">Avançar até algo acontecer</span>
               <span className="short">Até algo acontecer</span> <kbd>Enter</kbd>
             </button>
@@ -125,11 +130,7 @@ function TopChips() {
           <Icon name="opportunity" /> <span className="chip-t">Propostas </span>({t.offers.length})
         </button>
       )}
-      {g.llm.checked && !g.llm.online && (
-        <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados.</span>}>
-          <span className="chip"><Icon name="ai" /> <span className="chip-t">IA </span>offline</span>
-        </Tip>
-      )}
+      {g.llm.checked && (!g.llm.online || g.llmDown) && <ReconnectChip />}
       <LlmActivity />
       {g.llm.online && g.llm.totalUsd !== undefined && (
         <Tip tip={<span className="bd">Custo de IA desta partida</span>}>
@@ -137,6 +138,29 @@ function TopChips() {
         </Tip>
       )}
     </div>
+  );
+}
+
+/** ui-9: the "IA offline" chip is a button that checks the server again */
+function ReconnectChip() {
+  const g = useGame();
+  const [busy, setBusy] = useState(false);
+  return (
+    <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Conselheiro e prosa da Crônica ficam desligados. Toque para tentar de novo.</span>}>
+      <button
+        className="chip reconnect-chip"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          await g.reconnect();
+          setBusy(false);
+        }}
+        aria-label="IA offline: reconectar"
+      >
+        <Icon name="ai" /> <span className="chip-t">IA offline · </span>
+        <RefreshCw size="1em" aria-hidden /> {busy ? '…' : 'Reconectar'}
+      </button>
+    </Tip>
   );
 }
 

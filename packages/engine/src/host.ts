@@ -291,6 +291,10 @@ export class GameHost {
   settings(): Settings {
     return this.state.settings;
   }
+  /** the campaign key the server groups saves by (seed + starting state; spec 0.5.0 ui-10 "Recarregar o último") */
+  campaign(): string {
+    return `${this.state.meta.seed}:${this.state.meta.log0Player ?? this.state.meta.playerState}`;
+  }
   /** Read-only: the world-summary cache that buildBriefing refreshes is restored, so UI calls never change state. */
   briefing() {
     const saved = this.state.director.worldSummary;

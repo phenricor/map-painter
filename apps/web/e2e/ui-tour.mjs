@@ -59,8 +59,8 @@ async function tour(kind) {
   const menu = async (label) => {
     if (kind === 'phone') {
       if (label === 'Diário' || label === 'Conselheiro') return page.click(`.bottombar button:has-text("${label}")`);
-      await page.click('.bottombar [aria-label="Mais opções"]');
-      await page.click(`.bb-menu button:has-text("${label}")`);
+      await page.click('.sbar-item[data-item="more"]');
+      await page.click(`.more-sheet button:has-text("${label}")`);
     } else await page.click(`.dock button[aria-label="${label}"]`);
   };
 

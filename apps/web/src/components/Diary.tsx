@@ -5,12 +5,14 @@ import { CongressCard } from './RightPanel';
 import { Empty, Modal, Tabs } from './ui';
 import { Icon } from './icons';
 import { AiLogView } from './AiLogView';
+import { AudiencesDiary } from './Audiences';
 
-type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory' | 'ai';
+type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory' | 'ai' | 'audiences';
+const DTABS: DTab[] = ['chronicle', 'timeline', 'congresses', 'memory', 'ai', 'audiences'];
 
 export function Diary() {
   const g = useGame();
-  const [tab, setTab] = useState<DTab>('chronicle');
+  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'chronicle'));
   return (
     <Modal title="Diário" onClose={() => g.setOverlay(null)} wide className="diary">
       <Tabs
@@ -19,6 +21,7 @@ export function Diary() {
           { id: 'timeline', label: 'Linha do tempo' },
           { id: 'congresses', label: 'Congressos' },
           { id: 'memory', label: 'Memória' },
+          { id: 'audiences', label: 'Audiências', icon: 'audience' },
           { id: 'ai', label: 'Registro da IA', icon: 'ai' },
         ]}
         value={tab}
@@ -30,6 +33,7 @@ export function Diary() {
         {tab === 'congresses' && <Congresses />}
         {tab === 'memory' && <Memory />}
         {tab === 'ai' && <AiLogView />}
+        {tab === 'audiences' && <AudiencesDiary />}
       </div>
     </Modal>
   );

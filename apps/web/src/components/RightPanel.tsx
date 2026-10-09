@@ -1,8 +1,8 @@
 import { PowersPanel } from './Powers';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
-import { InternalAudience } from './InternalAudience';
 import { useGame, useView } from '../game/GameContext';
+import { useConvField, useConversation } from '../game/useConversation';
+import { BackLink } from './BackLink';
 import type { CongressV } from '../game/types';
 import { ProvincePanel } from './ProvincePanel';
 import { StatePanel } from './StatePanel';
@@ -25,6 +25,7 @@ export function RightPanel() {
   const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : p.kind === 'powers' ? 'Potências' : 'Conselheiro';
   const body = (
     <>
+      <BackLink />
       {p.kind === 'province' && <ProvincePanel id={p.id} />}
       {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
       {p.kind === 'war' && <WarPanel id={p.id} />}
@@ -181,15 +182,17 @@ function AdvisorPanel() {
     .filter(Boolean)
     .slice(0, 4);
   const [done, setDone] = useState<Record<string, string>>({});
-  const [chat, setChat] = useState<AdvisorMsg[]>([]);
+  // the conversation stays until the end of the month, in the save (spec 0.5.0 ui-audiencias)
+  const cv = useConversation('advisor', { kind: 'advisor', who: 'Conselheiro', where: 'Conselheiro' });
+  const [chat, setChat] = useConvField<AdvisorMsg[]>(cv, 'chat', []);
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useConvField(cv, 'busy', false);
   const [estimate, setEstimate] = useState('');
   const model = useModel('advisor');
   const setModel = useSetModel();
   const req = useLlmRequest();
   const inflight = useRef<Promise<void> | null>(null);
-  const [talk, setTalk] = useState<{ with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null>(null);
+  const setTalk = g.openInternal;
   useEffect(() => {
     if (!g.llm.online) return;
     let alive = true;
@@ -225,6 +228,10 @@ function AdvisorPanel() {
       const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
       g.patchAi(id, { reply: String(j.text ?? ''), result: `${actions.length} sugestão(ões) de ação${j.featureRequest ? '; sugestão de recurso' : ''}` });
       setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions, featureRequest: j.featureRequest, asked: q }]);
+      if (!cv.conv.mounted(cv.id)) {
+        cv.conv.patch(cv.id, (c) => ({ ...c, unread: true }));
+        g.toast('O Conselheiro respondeu.', 'neutral', { label: 'Ler', run: () => g.setPanel({ kind: 'advisor' }) });
+      }
     } catch (e) {
       setChat((c) => c.slice(0, -1));
       setText(q);
@@ -358,7 +365,6 @@ function AdvisorPanel() {
         {estimate && <span className="small quiet">Custo por pergunta: {estimate}</span>}
         <ModelPicker fn="advisor" disabled={busy} />
       </div>
-      {talk && createPortal(<InternalAudience with={talk.with} initial={talk.initial} onClose={() => setTalk(null)} />, document.querySelector('.game') ?? document.body)}
     </div>
   );
 }

@@ -3,6 +3,9 @@ import type { LlmRequest, PeaceTerm, PlayerAction } from '@mp/shared';
 import type { Engine } from '../engineClient';
 import { AI_LOG_MAX, clip, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
+import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
+import { readUi, rollMonth, openConversations, type Conversation, type UiFile } from './conversations';
+import { isMobileNow } from '../lib/mobile';
 
 export interface Views {
   top: TopBarView;
@@ -14,7 +17,34 @@ export interface Views {
   congresses: CongressV[];
 }
 
-export type AdvanceMode = 'turn' | 'until' | 'year';
+export type { AdvanceMode } from '../lib/advance';
+/** phone sheets and desktop pop-overs that are not panels (spec 0.5.0 § 7) */
+export type SheetKind = 'ambition' | 'alerts' | 'audiences' | 'more' | null;
+/** what "‹ Voltar a…" reopens: a panel, or the Ambition sheet (ui-12) */
+export type BackEntry = Exclude<Panel, null> | { kind: 'ambition' };
+export interface InternalTalk {
+  with: { party?: string; group?: string };
+  initial?: { ask?: string; offers?: string[] };
+}
+/** month-long conversations kept beside the engine state (ui-audiencias) */
+export interface ConvApi {
+  /** the open conversation of `base` this month, created when missing; returns its id */
+  ensure: (base: string, meta: Pick<Conversation, 'kind' | 'who' | 'where'> & Partial<Pick<Conversation, 'target' | 'with'>>) => string;
+  get: (id: string) => Conversation | undefined;
+  patch: (id: string, f: (c: Conversation) => Conversation) => void;
+  /** a conversation on screen (its answers do not need a notice) */
+  mount: (id: string, on: boolean) => void;
+  mounted: (id: string) => boolean;
+  all: () => Conversation[];
+}
+export interface SaveStatus {
+  /** last successful save (server or browser) */
+  at?: number;
+  date?: string;
+  where?: 'server' | 'browser';
+  /** the last autosave failed everywhere */
+  failed?: string;
+}
 export type Theme = 'auto' | 'light' | 'dark';
 export interface ToastAction {
   label: string;
@@ -49,7 +79,8 @@ interface GameCtx {
   ticker: TickerItem[];
   clearTicker: () => void;
   panel: Panel;
-  setPanel: (p: Panel) => void;
+  /** `root`: opened from the map, not from another panel (no "Voltar") */
+  setPanel: (p: Panel, opts?: { root?: boolean }) => void;
   overlay: Overlay;
   setOverlay: (o: Overlay) => void;
   mode: MapMode;
@@ -91,6 +122,39 @@ interface GameCtx {
   /** downloads the game as a .json file */
   exportFile: () => Promise<void>;
   exitToMenu: () => void;
+  // ---- 0.5.0 session and interface (spec § 7)
+  sheet: SheetKind;
+  setSheet: (s: SheetKind) => void;
+  back: BackEntry[];
+  goBack: () => void;
+  /** frame a state on the map (Buscar Estado, ui-12) */
+  mapFocus: { key: string; ids: string[] } | null;
+  centerOn: (state: string) => void;
+  internal: InternalTalk | null;
+  openInternal: (t: InternalTalk | null) => void;
+  conv: ConvApi;
+  convRev: number;
+  /** an advance waiting for "Encerrar o mês?" (open audiences) */
+  confirmAdvance: AdvanceMode | null;
+  resolveAdvance: (go: boolean) => void;
+  /** the event the end-of-turn button opens instead of advancing ("!") */
+  blockingEvent: string | null;
+  isPostponed: (uid: string) => boolean;
+  dismissed: Set<string>;
+  dismiss: (key: string) => void;
+  saveStatus: SaveStatus;
+  /** the campaign's saves on the server, most recent first (autosaves in rotation and manual saves) */
+  campaignSaves: () => Promise<{ id: number; kind: 'auto' | 'manual'; date: string; updatedAt: string }[]>;
+  reload: (id: number) => void;
+  reconnect: () => Promise<boolean>;
+  /** two AI calls in a row failed: the scripted events took over */
+  llmDown: boolean;
+  endOpen: boolean;
+  setEndOpen: (b: boolean) => void;
+  diaryTab: string | null;
+  openDiary: (tab?: string) => void;
+  confirmExit: boolean;
+  setConfirmExit: (b: boolean) => void;
 }
 
 export interface PeaceDraft {
@@ -139,6 +203,22 @@ export function storageSet(key: string, value: string): void {
     /* storage unavailable or full: ignore */
   }
 }
+/** like storageSet, but says whether it worked (the autosave reports a full browser storage, ui-10) */
+export function storageTry(key: string, value: string): boolean {
+  try {
+    localStorage.setItem(key, value);
+    return true;
+  } catch {
+    return false;
+  }
+}
+export function storageDel(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    /* ignore */
+  }
+}
 
 function slug(s: string): string {
   return s
@@ -164,7 +244,7 @@ export async function fetchViews(engine: Engine): Promise<Views> {
 
 const DEFAULT_MODELS = { director: 'claude-opus-5-5', audience: 'claude-sonnet-5-5', chronicle: 'claude-opus-5-5', routine: 'claude-haiku-4-5', advisor: 'claude-opus-5-5' } as const;
 
-export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; aiLog?: AiLogEntry[]; onExit: () => void; children: ReactNode }) {
+export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; aiLog?: AiLogEntry[]; ui?: UiFile; onExit: () => void; onLoadSave?: (id: number) => void; children: ReactNode }) {
   const { engine } = props;
   const [views, setViews] = useState<Views>(props.initial);
   const [rev, setRev] = useState(0);
@@ -217,16 +297,75 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   );
   const viewsRef0 = useRef(views);
   viewsRef0.current = views;
+  // ---- panel stack and sheets (spec 0.5.0 ui-12, ui-alertas): one sheet at a time on phones; a panel opened from
+  // another panel (or from the Ambition sheet) remembers the way back
+  const [sheet, setSheetRaw] = useState<SheetKind>(null);
+  const sheetRef = useRef<SheetKind>(null);
+  sheetRef.current = sheet;
+  const panelRef = useRef<Panel>(null);
+  panelRef.current = panel;
+  const backRef = useRef<BackEntry[]>([]);
+  const [back, setBackState] = useState<BackEntry[]>([]);
+  const setBack = useCallback((b: BackEntry[]) => {
+    backRef.current = b.slice(-12);
+    setBackState(backRef.current);
+  }, []);
   const setPanelT = useCallback(
-    (p: Panel) => {
+    (p: Panel, opts?: { root?: boolean }) => {
       if (p && p.kind === 'state') {
         touchState(p.id);
         touchState((p as { target?: string }).target);
       }
+      const cur = panelRef.current;
+      const mobile = isMobileNow();
+      const same = (a: Exclude<Panel, null>, b: Exclude<Panel, null>) => a.kind === b.kind && (a as { id?: string }).id === (b as { id?: string }).id;
+      if (!p || opts?.root) setBack([]);
+      else if (mobile && sheetRef.current === 'ambition') setBack([...backRef.current, { kind: 'ambition' }]);
+      else if (cur && !same(cur, p)) setBack([...backRef.current, cur]);
+      if (p && mobile && sheetRef.current) setSheetRaw(null);
+      panelRef.current = p;
       setPanel(p);
     },
-    [touchState],
+    [touchState, setBack],
   );
+  const setSheet = useCallback(
+    (k: SheetKind) => {
+      if (k && isMobileNow() && panelRef.current) {
+        panelRef.current = null;
+        setPanel(null);
+        setBack([]);
+      }
+      setSheetRaw(k);
+    },
+    [setBack],
+  );
+  const goBack = useCallback(() => {
+    const b = backRef.current;
+    const last = b[b.length - 1];
+    if (!last) return;
+    if (last.kind === 'ambition') {
+      setBack([]);
+      panelRef.current = null;
+      setPanel(null);
+      setSheetRaw('ambition');
+      return;
+    }
+    setBack(b.slice(0, -1));
+    panelRef.current = last;
+    setPanel(last);
+  }, [setBack]);
+  const [mapFocus, setMapFocus] = useState<{ key: string; ids: string[] } | null>(null);
+  const focusSeq = useRef(0);
+  const centerOn = useCallback((state: string) => {
+    const owner = viewsRef0.current.map.owner;
+    const ids = Object.keys(owner).filter((p) => owner[p] === state);
+    if (ids.length) setMapFocus({ key: `${state}:${++focusSeq.current}`, ids });
+  }, []);
+  const [internal, openInternal] = useState<InternalTalk | null>(null);
+  const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
+  const dismiss = useCallback((key: string) => setDismissed((d) => new Set([...d, key])), []);
+  const [diaryTab, setDiaryTab] = useState<string | null>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
   const openAudienceT = useCallback(
     (t: string | null) => {
       if (t) touchState(t);
@@ -241,6 +380,44 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const viewsRef = useRef(views);
   viewsRef.current = views;
   const aiSeq = useRef(0);
+
+  // ------------------------------------------------------------- month-long conversations (spec 0.5.0 ui-audiencias)
+  const convRef = useRef<Conversation[]>(props.ui?.conversations ?? []);
+  const [convRev, setConvRev] = useState(0);
+  const convMounted = useRef(new Set<string>());
+  const bumpConv = useCallback(() => queueMicrotask(() => setConvRev((r) => r + 1)), []);
+  const conv = useMemo<ConvApi>(
+    () => ({
+      ensure: (base, meta) => {
+        const top = viewsRef.current.top;
+        const cur = convRef.current.find((c) => c.base === base && c.status === 'open' && c.turn === top.turn);
+        if (cur) return cur.id;
+        const n = convRef.current.filter((c) => c.base === base && c.turn === top.turn).length;
+        const c: Conversation = { id: `${base}@${top.turn}#${n + 1}`, base, turn: top.turn, date: top.date, status: 'open', data: {}, at: Date.now(), ...meta };
+        convRef.current = [...convRef.current, c];
+        bumpConv();
+        return c.id;
+      },
+      get: (id) => convRef.current.find((c) => c.id === id),
+      patch: (id, f) => {
+        convRef.current = convRef.current.map((c) => (c.id === id ? { ...f(c), at: Date.now() } : c));
+        bumpConv();
+      },
+      mount: (id, on) => {
+        if (on) convMounted.current.add(id);
+        else convMounted.current.delete(id);
+      },
+      mounted: (id) => convMounted.current.has(id),
+      all: () => convRef.current,
+    }),
+    [bumpConv],
+  );
+  const endSeenRef = useRef(!!props.ui?.endSeen);
+  const uiFile = useCallback((): UiFile => ({ version: 1, conversations: convRef.current, endSeen: endSeenRef.current || undefined }), []);
+  const failsRef = useRef(0);
+  const [llmDown, setLlmDown] = useState(false);
+  const toastRef = useRef<((text: string, tone?: Toast['tone'], action?: ToastAction) => void) | null>(null);
+  const reconnectRef = useRef<(() => Promise<boolean>) | null>(null);
   const logAi = useCallback((e: Omit<AiLogEntry, 'id' | 'turn' | 'date' | 'at'> & Partial<Pick<AiLogEntry, 'turn' | 'date' | 'at'>>): string => {
     const id = `ai${Date.now().toString(36)}${(aiSeq.current++).toString(36)}`;
     const top = viewsRef.current.top;
@@ -268,9 +445,16 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           throw new Error(failed);
         }
         const data = (await r.json()) as T;
+        failsRef.current = 0;
+        setLlmDown(false);
         return { data, id: logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: 'ok' }) };
       } catch (e) {
         const aborted = (e as { name?: string }).name === 'AbortError';
+        // ui-9: two failures in a row say so (the scripted events take over until the AI comes back)
+        if (!aborted && ++failsRef.current === 2) {
+          setLlmDown(true);
+          toastRef.current?.('A IA caiu: duas chamadas seguidas falharam. Os eventos de reserva assumem até ela voltar.', 'bad', { label: 'Reconectar', run: () => void reconnectRef.current?.() });
+        }
         const id = logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: aborted ? 'aborted' : 'error', error: aborted ? undefined : (failed ?? (e as Error).message) });
         if (e && typeof e === 'object') (e as { aiLogId?: string }).aiLogId = id;
         throw e;
@@ -286,6 +470,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     setToasts((t) => [...t.filter((x) => x.text !== text).slice(-3), { id, text, tone, action }]);
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 9000 : tone === 'bad' ? 6000 : 4000);
   }, []);
+  toastRef.current = toast;
 
   const lastFull = useRef(props.initial.top.turn);
   const refresh = useCallback(async () => {
@@ -298,8 +483,9 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   /** between months of a long advance: the top bar and the events only; panels keep their last views */
   const refreshLight = useCallback(
     async (prev: Views) => {
-      const [top, events] = await Promise.all([engine.topBar(), engine.events()]);
-      const v = { ...prev, top, events };
+      // proposals too: a new one stops "Avançar 12 meses" (ui-5)
+      const [top, events, incoming] = await Promise.all([engine.topBar(), engine.events(), engine.incoming()]);
+      const v = { ...prev, top, events, incoming };
       setViews(v);
       return v;
     },
@@ -322,40 +508,60 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   );
 
   // ------------------------------------------------------------- LLM server (optional)
-  useEffect(() => {
-    let alive = true;
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 2500);
-    fetch('/api/health', { signal: ctl.signal })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then(async (j: { llm?: boolean; mode?: string; prices?: LlmStatus['prices'] }) => {
-        if (!alive) return;
-        if (j && j.llm) {
-          setLlm({ checked: true, online: true, mode: j.mode, prices: j.prices });
-          // the engine only emits Director/chronicle LLM requests once this flag is set (once per engine)
+  // ui-9: checked at the start, again every minute while offline (every 3 while online), and by "Reconectar"
+  const checkHealth = useCallback(
+    async (manual = false): Promise<boolean> => {
+      const ctl = new AbortController();
+      const timer = setTimeout(() => ctl.abort(), manual ? 6000 : 2500);
+      const was = llmRef.current;
+      try {
+        const r = await fetch('/api/health', { signal: ctl.signal });
+        const j = (r.ok ? await r.json() : null) as { llm?: boolean; mode?: string; prices?: LlmStatus['prices'] } | null;
+        if (!j?.llm) throw new Error('llm off');
+        setLlm((l) => ({ ...l, checked: true, online: true, mode: j.mode, prices: j.prices }));
+        failsRef.current = 0;
+        setLlmDown(false);
+        if (!llmFlagged.current || !was.online) {
+          // the engine only emits Director/chronicle LLM requests once this flag is set
           if (!llmFlagged.current) {
             llmFlagged.current = true;
             // games saved by older versions while offline had every model set to 'off': bring the defaults back
             const st = await engine.settings();
             if (Object.values(st.models).every((m) => m === 'off')) await engine.act({ type: 'settings.set', settings: { models: DEFAULT_MODELS } as never });
-            await engine.act({ type: 'llm.available', on: true });
-            await refresh();
           }
-        } else throw new Error('llm off');
-      })
-      .catch(async () => {
-        if (!alive) return;
-        setLlm({ checked: true, online: false });
+          await engine.act({ type: 'llm.available', on: true });
+          await refresh();
+        }
+        return true;
+      } catch {
+        setLlm((l) => ({ ...l, checked: true, online: false }));
         // offline: the engine stops emitting LLM requests; the player's model choices are kept for next time
-        await engine.act({ type: 'llm.available', on: false });
-        await refresh();
-      })
-      .finally(() => clearTimeout(timer));
-    return () => {
-      alive = false;
-      ctl.abort();
-    };
-  }, [engine, refresh]);
+        if (!was.checked || was.online) {
+          await engine.act({ type: 'llm.available', on: false });
+          await refresh();
+        }
+        return false;
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    [engine, refresh],
+  );
+  useEffect(() => {
+    void checkHealth();
+  }, [checkHealth]);
+  useEffect(() => {
+    const t = setInterval(() => {
+      if (!busyRef.current) void checkHealth();
+    }, llm.online ? 180_000 : 60_000);
+    return () => clearInterval(t);
+  }, [checkHealth, llm.online]);
+  const reconnect = useCallback(async () => {
+    const ok = await checkHealth(true);
+    toast(ok ? 'IA conectada: audiências, Conselheiro e Diretor de volta.' : 'O servidor de IA ainda não responde.', ok ? 'good' : 'bad');
+    return ok;
+  }, [checkHealth, toast]);
+  reconnectRef.current = reconnect;
 
   const updateUsage = useCallback(async () => {
     if (!llmRef.current.online) return;
@@ -496,29 +702,59 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   // ------------------------------------------------------------- save
   // Saves live in the server's SQLite database (apps/server/src/saves.ts). The browser's storage is only a
   // fallback for when the server cannot be reached; the JSON file is an export.
+  // ui-10: "Salvo há X min", a notice when the autosave fails everywhere, the browser copy cleared once the server saved
+  const [saveStatus, setSaveStatus] = useState<SaveStatus>({});
+  const campaignRef = useRef<string | null>(null);
+  const saveFile = useCallback(async () => ({ ...(await engine.save()), aiLog: aiLogFile(), ui: uiFile() }), [engine, aiLogFile, uiFile]);
   const postSave = useCallback(
     async (kind: 'auto' | 'manual', label?: string) => {
-      const file = { ...(await engine.save()), aiLog: aiLogFile() };
+      const file = await saveFile();
       const r = await fetch('/api/saves', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ file, kind, label }) });
       if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`);
-      return { file, info: (await r.json()) as { id: number; stateName: string; date: string } };
+      const info = (await r.json()) as { id: number; stateName: string; date: string; campaign?: string };
+      if (info.campaign) campaignRef.current = info.campaign;
+      // the browser copy is only a fallback for when the server cannot be reached: an older one must not win later
+      storageDel('mp.autosave');
+      setSaveStatus({ at: Date.now(), date: viewsRef.current.top.date, where: 'server' });
+      return { file, info };
     },
-    [engine, aiLogFile],
+    [saveFile],
   );
-  const autosave = useCallback(async () => {
+  const autosaveRef = useRef<(() => Promise<boolean>) | null>(null);
+  const autosave = useCallback(async (): Promise<boolean> => {
+    let why = '';
     try {
       await postSave('auto');
-    } catch {
-      try {
-        storageSet('mp.autosave', JSON.stringify({ ...(await engine.save()), aiLog: aiLogFile() }));
-      } catch {
-        /* ignore */
-      }
+      return true;
+    } catch (e) {
+      why = (e as Error).message;
     }
-  }, [engine, postSave, aiLogFile]);
+    try {
+      if (storageTry('mp.autosave', JSON.stringify(await saveFile()))) {
+        setSaveStatus({ at: Date.now(), date: viewsRef.current.top.date, where: 'browser' });
+        toast('O servidor de saves não respondeu: uma cópia da partida ficou no navegador.', 'neutral');
+        return true;
+      }
+    } catch {
+      /* the browser refused too */
+    }
+    const failed = `O servidor não respondeu${why ? ` (${why})` : ''} e o navegador está sem espaço.`;
+    setSaveStatus((x) => ({ ...x, failed }));
+    toast(`Não foi possível salvar. ${failed} Sua partida segue aberta.`, 'bad', { label: 'Tentar de novo', run: () => void autosaveRef.current?.() });
+    return false;
+  }, [postSave, saveFile, toast]);
+  autosaveRef.current = autosave;
+  const campaignSaves = useCallback(async () => {
+    campaignRef.current ??= await engine.campaign();
+    const r = await fetch('/api/saves');
+    if (!r.ok) throw new Error(`servidor respondeu ${r.status}`);
+    const all = (await r.json()) as { id: number; kind: 'auto' | 'manual'; date: string; updatedAt: string; campaign: string }[];
+    return all.filter((x) => x.campaign === campaignRef.current);
+  }, [engine]);
+  const reload = useCallback((id: number) => props.onLoadSave?.(id), [props.onLoadSave]);
 
   const exportFile = useCallback(async () => {
-    const s = { ...(await engine.save()), aiLog: aiLogFile() };
+    const s = await saveFile();
     const blob = new Blob([JSON.stringify(s)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
@@ -527,7 +763,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     a.click();
     a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-  }, [engine, views.top, aiLogFile]);
+  }, [views.top, saveFile]);
 
   const save = useCallback(async () => {
     try {
@@ -582,8 +818,39 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   }
   audienceRef.current = audience;
 
+  const [confirmAdvance, setConfirmAdvance] = useState<AdvanceMode | null>(null);
+  const [endOpen, setEndOpenRaw] = useState(false);
+  const setEndOpen = useCallback((b: boolean) => {
+    // "Continuar jogando": the 1914 screen does not stop the game again
+    if (!b) endSeenRef.current = true;
+    setEndOpenRaw(b);
+  }, []);
+  const ambitionAsked = useRef(false);
+  /** the month turned: open conversations end and go to the Diary (ui-audiencias) */
+  const rollConversations = useCallback(
+    (v: Views) => {
+      const { list, ended } = rollMonth(convRef.current, v.top.turn);
+      if (list.length === convRef.current.length && !ended.length) return;
+      convRef.current = list;
+      bumpConv();
+      const said = ended.filter((c) => c.kind !== 'advisor');
+      if (!said.length) return;
+      const month = v.top.date.split(' ')[0];
+      const head = month.charAt(0).toUpperCase() + month.slice(1);
+      toast(`${head}: ${said.length > 1 ? `${said.length} audiências terminaram sem acordo` : `a audiência com ${said[0].who} terminou sem acordo`}.`, 'neutral', {
+        label: 'Ler',
+        run: () => {
+          setDiaryTab('audiences');
+          setOverlay('diary');
+        },
+      });
+    },
+    [bumpConv, toast],
+  );
+  useEffect(() => rollConversations(views), []); // a save from an earlier month
+
   const advance = useCallback(
-    async (m: AdvanceMode) => {
+    async (m: AdvanceMode, opts?: { confirmed?: boolean }) => {
       if (busyRef.current) return;
       // a decision that arrived in the background and was never opened comes first
       const pending = views.events.find((e) => unseenEvents.current.has(e.uid));
@@ -592,14 +859,35 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         setEventOpen(pending.uid);
         return;
       }
+      // ui-11: without an ambition the first turn opens the choice (once; advancing again goes on without one)
+      if (views.top.turn === 0 && !ambitionAsked.current && !views.top.gameOver && !views.ambitions.some((a) => a.status === 'active')) {
+        ambitionAsked.current = true;
+        setSheet('ambition');
+        toast('Declare uma ambição antes do primeiro mês, ou avance de novo sem ela.');
+        return;
+      }
+      // "!": an event the player has not put off is decided (or put off) first (ui-barra)
+      const block = views.events.find((e) => !postponed.current.has(e.uid));
+      if (block) {
+        setEventOpen(block.uid);
+        return;
+      }
+      // open audiences end with the month: ask first (ui-audiencias)
+      if (!opts?.confirmed && openConversations(convRef.current).some((c) => c.kind !== 'advisor')) {
+        setConfirmAdvance(m);
+        return;
+      }
       busyRef.current = true;
       stopRef.current = false;
-      postponed.current.clear();
       setEventOpen(null);
       setAdvancing(true);
       setTicker([]);
       const max = m === 'turn' ? 1 : m === 'year' ? 12 : 120;
       let last = views;
+      // ui-4: what was pending when the advance started (events put off) does not stop it again
+      const start = startOf(views.events, views.incoming, views.top.playerWars ?? []);
+      const startTurn = views.top.turn;
+      let reason: ReturnType<typeof stopReason> = null;
       try {
         for (let i = 0; i < max; i++) {
           await awaitDue(last.top.turn);
@@ -607,13 +895,27 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const r = await engine.advance(1, m === 'until');
           if (r.ticker.length) setTicker((t) => [...t, ...r.ticker].slice(-200));
           // the map and the panels cost the most to rebuild (the map view is ~0.5 MB): between months of a long
-          // advance only the top bar and the events are fetched; everything is refreshed every 3 months and at the end
+          // advance only the top bar, the events and the proposals are fetched; everything is refreshed every 3
+          // months and at the end
           const light = max > 1 && i % 3 !== 2 && !r.interrupts.length;
           last = light ? await refreshLight(last) : await refresh();
           if (r.llmRequests.length) handleLlm(r.llmRequests);
-          if (stopRef.current || last.top.gameOver) break;
-          if (m === 'until' && (r.interrupts.length || last.events.length || last.top.dateShort.month === 1)) break;
-          if (m === 'year' && last.events.some((e) => e.choices.length > 1)) break;
+          if (stopRef.current) break;
+          reason = stopReason(
+            m,
+            start,
+            {
+              interrupts: r.interrupts,
+              events: last.events.map((e) => ({ uid: e.uid, expiresIn: e.expiresIn, choices: e.choices.length })),
+              incoming: last.incoming.map((x) => x.id),
+              wars: last.top.playerWars ?? [],
+              date: last.top.dateShort,
+              gameOver: last.top.gameOver,
+              observer: !!last.top.observer,
+            },
+            endSeenRef.current,
+          );
+          if (reason) break;
         }
       } catch (e) {
         toast(`Erro no motor: ${(e as Error).message}`, 'bad');
@@ -630,10 +932,32 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const open = { label: 'Ver', run: () => setPanel({ kind: 'state', id: last.top.player, tab: 'economy' }) };
           toast(fresh.length > 1 ? `${fresh.length} novas propostas de investimento.` : `Proposta de investimento: ${fresh[0].name}.`, 'neutral', open);
         }
-        openNextEvent(last);
+        // ui-4: an event put off comes back a month before its deadline; events gone leave the list
+        for (const e of last.events) if (postponed.current.has(e.uid) && e.expiresIn <= 1 && (start.events.get(e.uid) ?? 0) > 1) postponed.current.delete(e.uid);
+        for (const uid of [...postponed.current]) if (!last.events.some((e) => e.uid === uid)) postponed.current.delete(uid);
+        if (last.top.turn !== startTurn) rollConversations(last);
+        // ui-7: December 1914 opens the final screen (once)
+        if (reason === 'end' || (!endSeenRef.current && reachedEnd(last.top.dateShort))) setEndOpenRaw(true);
+        else openNextEvent(last);
       }
     },
-    [engine, refresh, refreshLight, maybeAutosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent],
+    [engine, refresh, refreshLight, maybeAutosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent, rollConversations, setSheet],
+  );
+  /** "Encerrar o mês": open audiences end without a deal (the engine records each), then the advance goes on */
+  const resolveAdvance = useCallback(
+    async (go: boolean) => {
+      const m = confirmAdvance;
+      setConfirmAdvance(null);
+      if (!go || !m) return;
+      for (const c of openConversations(convRef.current)) {
+        if (c.kind === 'advisor') continue;
+        const end = c.data.endAction as PlayerAction | undefined;
+        if (c.kind === 'diplomatic' && end) await engine.act(end).catch(() => undefined);
+        conv.patch(c.id, (x) => ({ ...x, status: 'ended', awaiting: false, outcome: 'terminou sem acordo' }));
+      }
+      await advance(m, { confirmed: true });
+    },
+    [confirmAdvance, engine, conv, advance],
   );
 
   const stopAdvance = useCallback(() => {
@@ -725,8 +1049,38 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       save,
       exportFile,
       exitToMenu: () => void exitToMenu(),
+      sheet,
+      setSheet,
+      back,
+      goBack,
+      mapFocus,
+      centerOn,
+      internal,
+      openInternal,
+      conv,
+      convRev,
+      confirmAdvance,
+      resolveAdvance: (go: boolean) => void resolveAdvance(go),
+      blockingEvent: views.events.find((e) => !postponed.current.has(e.uid))?.uid ?? null,
+      isPostponed: (uid: string) => postponed.current.has(uid),
+      dismissed,
+      dismiss,
+      saveStatus,
+      campaignSaves,
+      reload,
+      reconnect,
+      llmDown,
+      endOpen,
+      setEndOpen,
+      diaryTab,
+      openDiary: (tab?: string) => {
+        setDiaryTab(tab ?? null);
+        setOverlay('diary');
+      },
+      confirmExit,
+      setConfirmExit,
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, internal, conv, convRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

@@ -543,6 +543,19 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const why = sellColony(ctx, me, a.colony, a.to);
       return why ? fail(a.type, why) : ok(a.type, `${name} vendida a ${ctx.stateName(a.to)}.`);
     }
+    case 'player.switch': {
+      // spec 0.5.0 ui-8: with the state gone (exile, or before the continuity choice) the player takes another throne
+      if (ctx.exists(me) && !s.meta.observer) return fail(a.type, 'Só dá para assumir outro Estado depois de perder o seu.');
+      const next = s.states[a.state];
+      if (!next || !ctx.exists(a.state) || next.tier === 'insurgent' || next.flags.rebel !== undefined || next.flags.native !== undefined) return fail(a.type, 'Esse Estado não pode ser assumido.');
+      s.meta.playerState = a.state;
+      s.meta.observer = false;
+      for (const x of s.ambitions.player) if (x.status === 'active') x.status = 'abandoned';
+      // the continuity choice, if still open, no longer applies
+      s.pendingEvents = s.pendingEvents.filter((p) => p.event.id !== 'system.continuity');
+      ctx.chronicle('regime.change', [a.state], `A partir de agora, a história é contada de ${next.name}.`, { from: me }, 2);
+      return ok(a.type, `Você agora governa ${next.name}.`);
+    }
     default:
       return fail((a as PlayerAction).type, 'Ação desconhecida.');
   }

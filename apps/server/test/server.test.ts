@@ -101,7 +101,7 @@ describe('server (fake LLM)', () => {
     expect(Number(r.headers.get('x-mp-ms'))).toBeGreaterThanOrEqual(0);
   });
 
-  it('saves live in SQLite: manual saves add rows, the autosave keeps one row per campaign, legacy files are imported', async () => {
+  it('saves live in SQLite: manual saves add rows, the autosaves rotate over three rows per campaign, legacy files are imported', async () => {
     // a save from an earlier version, before the database exists
     const dir = join(process.env.MP_HOME!, 'saves');
     mkdirSync(dir, { recursive: true });
@@ -112,14 +112,19 @@ describe('server (fake LLM)', () => {
     const b = await js(post(app, '/api/saves', { file: host.save(), label: 'Antes da guerra' }));
     expect(b.id).not.toBe(a.id);
     expect(b.label).toBe('Antes da guerra');
-    const auto1 = await js(post(app, '/api/saves', { file: host.save(), kind: 'auto' }));
-    host.advance(1, false);
-    const auto2 = await js(post(app, '/api/saves', { file: host.save(), kind: 'auto' }));
-    expect(auto2.id).toBe(auto1.id); // overwritten, not added
-    expect(auto2.date).toBe('fev 1840');
+    // three autosave cycles leave three distinct rows (spec 0.5.0 ui-10); the fourth overwrites the oldest
+    const autos = [];
+    for (let i = 0; i < 4; i++) {
+      if (i) host.advance(1, false);
+      autos.push(await js(post(app, '/api/saves', { file: host.save(), kind: 'auto' })));
+    }
+    expect(new Set(autos.slice(0, 3).map((x) => x.id)).size).toBe(3);
+    const auto2 = autos[3];
+    expect(auto2.id).toBe(autos[0].id); // rotated: the oldest row was overwritten, not a fourth one added
+    expect(auto2.date).toBe('abr 1840');
 
     const list = await js(app.request('/api/saves'));
-    expect(list.filter((x: { kind: string }) => x.kind === 'auto')).toHaveLength(1);
+    expect(list.filter((x: { kind: string }) => x.kind === 'auto').map((x: { date: string }) => x.date)).toEqual(['abr 1840', 'mar 1840', 'fev 1840']);
     expect(list.some((x: { label: string }) => x.label === 'antigo-20260101-120000')).toBe(true);
     expect(list[0].id).toBe(auto2.id); // most recent first
     expect(list[0]).not.toHaveProperty('data');

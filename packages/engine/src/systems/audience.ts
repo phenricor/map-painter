@@ -164,12 +164,18 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
   }
   const acc = acceptance(ctx, ctx.player, target, a.topic, a.params ?? {});
   const position = `Posição de ${ctx.stateName(target)}: ${acc.S}/${acc.T >= 999 ? '∞' : acc.T} (${positionLabel(acc.S, acc.T)}).`;
-  if (!a.conclude) return { action: a.type, ok: true, text: position };
+  // spec 0.5.0 ui-audiencias: the chronicle keeps how each audience ended
+  const about = `Audiência com ${ctx.stateName(target)} (${(DIPLO_ACTION_PT[a.topic] ?? a.topic).toLowerCase()})`;
+  if (!a.conclude) {
+    ctx.chronicle('news', [ctx.player, target], `${about}: terminou sem acordo.`, { audience: a.topic }, 2);
+    return { action: a.type, ok: true, text: position };
+  }
   // closing the deal at the table: what was said becomes a treaty (or a refusal), the engine decides
   const offer = concessionsValue(ctx, target, a.concessions ?? []);
   if (offer.invalid) return { action: a.type, ok: false, text: `${position} Contrapartida inválida: ${offer.invalid}` };
   if (acc.impossible || acc.S + offer.value < acc.T) {
     ctx.addRelation(ctx.player, target, -2);
+    ctx.chronicle('news', [ctx.player, target], `${about}: ${ctx.stateName(target)} não fechou o acordo.`, { audience: a.topic }, 2);
     return { action: a.type, ok: false, text: `${position}${offer.value ? ` Com as contrapartidas: ${acc.S + offer.value}.` : ''} ${ctx.stateName(target)} não fecha o acordo.` };
   }
   const given = (a.concessions ?? []).map((c) => applyConcession(ctx, target, c, a.characterId));

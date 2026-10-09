@@ -2,63 +2,56 @@ import { useEffect, useState } from 'react';
 import { Sheet } from './Sheet';
 import { isMobileNow, useIsMobile } from '../lib/mobile';
 import { Icon } from './icons';
-import { useGame, useView } from '../game/GameContext';
+import { useGame } from '../game/GameContext';
 import type { AmbitionV, StateTab } from '../game/types';
 import { ambitionFromContent } from '../lib/content';
-import { n0, plural, toneOf } from '../lib/format';
+import { toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
 import { StateFlag } from './Flag';
-import { useIncomingAlerts } from './IncomingCard';
 import { AmbitionHistory, DirectorBox, ImpossibleBox, ReconstructionNote, SwitchAbandon } from './AmbitionParts';
 
+/** The ambition only (spec 0.5.0 ui-alertas): the alerts have their own sheet and bell (AlertsSheet.tsx). Phones: a
+ *  chip with title and progress opens the Ambition sheet; desktop: the left panel. */
 export function LeftPanel() {
   const g = useGame();
   const mobile = useIsMobile();
   const [open, setOpen] = useState(() => !isMobileNow());
-  const alerts = useAlerts();
   const amb = g.views.ambitions.find((a) => a.status === 'active');
-  // phones: one sheet at a time — a panel opening closes this one, and opening this closes the panel
+  // desktop: the first turn without an ambition (or the guide) asks for the panel
   useEffect(() => {
-    if (mobile && g.panel) setOpen(false);
-  }, [mobile, g.panel]);
-  useEffect(() => {
-    if (mobile) setOpen(false);
-  }, [mobile]);
-  const openIt = () => {
-    if (mobile) g.setPanel(null);
-    setOpen(true);
-  };
+    if (!mobile && g.sheet === 'ambition') {
+      setOpen(true);
+      g.setSheet(null);
+    }
+  }, [mobile, g.sheet]);
   const content = (
     <>
       <AmbitionSection />
-      <section className="alerts">
-        <h3>Alertas</h3>
-        {alerts.length === 0 ? <p className="quiet">Nada exige sua atenção agora.</p> : <ul className="alert-list">{alerts}</ul>}
-      </section>
       {g.advancing && <p className="quiet small">Avançando o tempo…</p>}
     </>
   );
-  if (!open)
-    return mobile ? (
-      <button className={`amb-chip ${alerts.length ? 'has-alerts' : ''}`} onClick={openIt} aria-label={`Ambição e alertas: ${alerts.length} alerta(s)`}>
-        <span className="amb-chip-title">{amb ? amb.title : 'Declarar ambição'}</span>
-        {amb && <span className="amb-chip-pct">{Math.round(amb.progress * 100)}%</span>}
-        {alerts.length > 0 && <b className="count">{alerts.length}</b>}
-      </button>
-    ) : (
-      <button className="left-tab" onClick={openIt} aria-label="Abrir painel de ambição e alertas">
-        <span>Ambição</span>
-        {alerts.length > 0 && <b className="count">{alerts.length}</b>}
-      </button>
-    );
-  if (mobile)
+  if (mobile) {
+    if (g.sheet !== 'ambition')
+      return (
+        <button className="amb-chip" onClick={() => g.setSheet('ambition')} aria-label={amb ? `Ambição: ${amb.title}, ${Math.round(amb.progress * 100)}%` : 'Declarar ambição'}>
+          <span className="amb-chip-title">{amb ? amb.title : 'Declarar ambição'}</span>
+          {amb && <span className="amb-chip-pct">{Math.round(amb.progress * 100)}%</span>}
+        </button>
+      );
     return (
-      <Sheet label="Ambição e alertas" onClose={() => setOpen(false)} className="left-sheet">
+      <Sheet label="Ambição" onClose={() => g.setSheet(null)} className="left-sheet">
         {content}
       </Sheet>
     );
+  }
+  if (!open)
+    return (
+      <button className="left-tab" onClick={() => setOpen(true)} aria-label="Abrir o painel da ambição">
+        <span>Ambição</span>
+      </button>
+    );
   return (
-    <aside className="left panel" aria-label="Ambição e alertas">
+    <aside className="left panel" aria-label="Ambição">
       <button className="collapse" onClick={() => setOpen(false)} aria-label="Recolher painel" title="Recolher">
         ‹
       </button>
@@ -225,81 +218,6 @@ function DeclareAmbition(props: { onDone: () => void; canCancel: boolean; replac
       <AmbitionHistory list={g.views.ambitions} />
     </section>
   );
-}
-
-function useAlerts() {
-  const g = useGame();
-  const v = g.views;
-  const attention = useView((e) => e.attention(), []);
-  const items: JSX.Element[] = [];
-  for (const w of v.wars.filter((w) => w.playerSide)) {
-    items.push(
-      <li key={`w${w.id}`} className="alert war">
-        <button className="link" onClick={() => g.setPanel({ kind: 'war', id: w.id })}>
-          <b>{w.name}</b>
-          <span className="small">
-            Placar {w.myScore > 0 ? '+' : ''}
-            {Math.round(w.myScore)} · {plural(w.months, 'mês', 'meses')}
-          </span>
-        </button>
-      </li>,
-    );
-  }
-  // a vassal fighting rebels (or any war) the player is not in yet: help is one tap away (spec 0.4.2 § 1)
-  for (const w of v.wars.filter((w) => !w.playerSide && w.myVassal && w.join && !w.join.blocked)) {
-    const vassal = [...w.attackers, ...w.defenders].find((x) => x.id === w.myVassal);
-    items.push(
-      <li key={`v${w.id}`} className="alert war">
-        <button className="link" onClick={() => g.setPanel({ kind: 'war', id: w.id })}>
-          <b>{w.civil ? `Seu vassalo ${vassal?.name ?? ''} enfrenta rebeldes` : `Seu vassalo ${vassal?.name ?? ''} está em guerra`}</b>
-          <span className="small">{w.name} · toque para entrar na guerra ao lado dele</span>
-        </button>
-      </li>,
-    );
-  }
-  for (const e of v.events) {
-    items.push(
-      <li key={`e${e.uid}`} className="alert event">
-        <button className="link" onClick={() => g.openEvent(e.uid)}>
-          <b>{e.title}</b>
-          <span className="small">{e.expiresIn > 0 ? `Decidir em ${plural(e.expiresIn, 'mês', 'meses')}` : 'Decidir este mês'}</span>
-        </button>
-      </li>,
-    );
-  }
-  items.push(...useIncomingAlerts());
-  for (const c of v.congresses.filter((c) => c.status === 'open')) {
-    items.push(
-      <li key={`c${c.id}`} className="alert congress">
-        <button className="link" onClick={() => g.setPanel({ kind: 'congress', id: c.id })}>
-          <b>Congresso de {c.city}</b>
-          <span className="small">
-            {c.topic} · rodada {c.round}/{c.rounds}
-            {c.member ? '' : ' · sem assento'}
-          </span>
-        </button>
-      </li>,
-    );
-  }
-  // what the country asks of you (the Overview's "Pede atenção"): severity color, icon, one line on what to do
-  const t = v.top;
-  for (const a of attention?.items ?? []) {
-    if (a.key === 'war') continue;
-    items.push(
-      <li key={`a${a.key}`} className={`alert att-${a.tone}`}>
-        <button className="link alert-row" onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: a.tab as StateTab })}>
-          <span className={`ov-ico ${a.tone === 'bad' ? 'bad' : a.tone === 'warn' ? 'warn' : 'gilt'}`}>
-            <Icon name={a.icon} />
-          </span>
-          <span>
-            <b>{a.title}</b>
-            <span className="small">{a.text}</span>
-          </span>
-        </button>
-      </li>,
-    );
-  }
-  return items;
 }
 
 type GuideLineV = AmbitionV['milestones'][number]['guide'][number];
