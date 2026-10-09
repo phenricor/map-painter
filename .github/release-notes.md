@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.3.2
+- **Congressos de revisão corrigidos.** Quem convoca para rever uma conquista passa a ser o autor da proposta de devolução; o vencedor é quem defende reconhecer o tratado. Antes, quem convocava aparecia como autor da proposta oposta.
+- **Um apoio por delegação.** As propostas de um congresso são alternativas: apoiar uma retira o apoio à outra, para você, para a IA e para os votos negociados nos corredores.
+- **A questão sai da mesa.** Depois de um congresso adotado, a conquista é reconhecida e deixa de aparecer como questão em aberto; depois de um fracasso, nova revisão só em 24 meses.
+
 ## Novidades da 0.3.1
 - **Painel de política interna redesenhado.** Quatro abas (Resumo, Grupos, Leis, Câmara) e fichas de grupo, partido e lei, em vez de tudo numa rolagem só.
 - **Agenda do Estado.** Marque até 3 leis que você quer alcançar; o painel mostra quem ajuda, quem trava e o caminho mais barato até cada uma: negociar (com uma oferta que fecha), decretar ou trocar o gabinete.
