@@ -81,7 +81,7 @@ export function CongressCard({ c }: { c: CongressV }) {
       </p>
       <p className="small">Delegações (peso do voto = prestígio): {c.members.map((m) => `${m.name} ${m.weight}`).join(', ')}</p>
       {c.guaranteed && <p className="small">O acordo adotado ficará garantido por dez anos para {c.parties.join(', ')}: quem o romper enfrenta o concerto.</p>}
-      <h4>Propostas na mesa</h4>
+      <h4>{c.proposals.length === 1 && c.proposals[0].motion ? 'A pergunta ao congresso' : 'Propostas na mesa (alternativas: apoie uma)'}</h4>
       {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
       <ul className="proposals">
         {c.proposals.map((p) => (
@@ -90,14 +90,14 @@ export function CongressCard({ c }: { c: CongressV }) {
               <b>{p.by}:</b> {p.description}
             </p>
             <p className="small quiet">
-              {p.yes} a favor × {p.no} contra (ponderado)
-              {p.myVote ? `; seu voto: ${p.myVote === 'yes' ? 'sim' : p.myVote === 'no' ? 'não' : 'abstenção'}` : ''}
+              {p.yes} a favor × {p.no} contra (ponderado){p.outcome ? ` — ${p.outcome}` : ''}
+              {p.myVote ? `; seu voto: ${p.myVote === 'yes' ? p.yesLabel.toLowerCase() : p.myVote === 'no' ? p.noLabel.toLowerCase() : 'abstenção'}` : ''}
             </p>
             {open && c.member && (
               <span className="seg">
                 {(['yes', 'no', 'abstain'] as const).map((v) => (
                   <button key={v} className={p.myVote === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
-                    {v === 'yes' ? 'Apoiar' : v === 'no' ? 'Rejeitar' : 'Abster-se'}
+                    {v === 'yes' ? p.yesLabel : v === 'no' ? p.noLabel : 'Abster-se'}
                   </button>
                 ))}
               </span>
@@ -115,13 +115,14 @@ export function CongressCard({ c }: { c: CongressV }) {
                     <li key={v.id}>
                       {v.state}: {v.vote === 'yes' ? 'a favor' : v.vote === 'no' ? 'contra' : 'indeciso'}
                       {v.pledged ? <span className="quiet"> (voto empenhado com {v.pledged})</span> : null}
-                      {!v.pledged && v.vote !== 'yes' && (v.refuses ? <span className="quiet"> — não se deixa comprar nesta questão</span> : (
+                      {!v.pledged && v.vote !== v.side && (v.refuses ? <span className="quiet"> — não se deixa comprar nesta questão</span> : (
                         <span className="row gap">
                           {' '}
-                          <button className="btn tiny" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'subsidy' })}>
+                          <span className="quiet">pedir voto: {v.side === 'yes' ? p.yesLabel.toLowerCase() : p.noLabel.toLowerCase()}</span>
+                          <button className="btn tiny" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'subsidy', vote: v.side })}>
                             Subsídio {v.subsidy}
                           </button>
-                          <button className="btn tiny ghost" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'favor' })}>
+                          <button className="btn tiny ghost" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'favor', vote: v.side })}>
                             Dever um favor
                           </button>
                         </span>

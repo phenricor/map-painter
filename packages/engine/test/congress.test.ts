@@ -136,7 +136,7 @@ describe('the concert keeps the peace', () => {
     }
   });
 
-  it('a revision congress: the caller authors the revision, a delegation backs one proposal, and the question closes', () => {
+  it('a revision congress is one question; bought votes follow the player; a decision always closes the question', () => {
     const host = new GameHost();
     host.newGame({ seed: 'cg-revision', playerState: 'GBR' });
     const s = host.state;
@@ -149,23 +149,25 @@ describe('the concert keeps the peace', () => {
     ctx.invalidate();
     expect(requestCongress(ctx, 'GBR', { subject: 'RUS' }).ok).toBe(true);
     const c = s.diplomacy.congresses.find((x) => x.status === 'open' && x.subject === 'RUS')!;
-    const keep = c.proposals.find((p) => p.description.startsWith('As potências reconhecem'))!;
-    const give = c.proposals.find((p) => p.description.includes('devolve'))!;
-    expect(keep.by).toBe('RUS');
-    expect(give.by).toBe('GBR');
-    // backing one alternative withdraws the support for the other
-    host.act({ type: 'congress.vote', congressId: c.id, proposalId: keep.id, vote: 'yes' });
-    host.act({ type: 'congress.vote', congressId: c.id, proposalId: give.id, vote: 'yes' });
-    expect(give.votes.GBR).toBe('yes');
-    expect(keep.votes.GBR).not.toBe('yes');
+    expect(c.proposals.length).toBe(1);
+    const motion = c.proposals[0];
+    expect(motion.motion).toBe(true);
+    expect(motion.by).toBe('GBR');
+    expect(motion.description).toMatch(/^Rever o tratado/);
+    // the player votes to uphold; a delegation bought in the corridors votes the same way
+    host.act({ type: 'congress.vote', congressId: c.id, proposalId: motion.id, vote: 'no' });
+    s.states.GBR.treasury = 100_000;
+    const target = c.members.find((m) => m !== 'GBR' && m !== 'RUS' && m !== 'OTT' && motion.votes[m] !== 'no')!;
+    const r = host.act({ type: 'congress.lobby', congressId: c.id, proposalId: motion.id, target, offer: 'subsidy' });
+    if (r.ok) expect(motion.votes[target]).toBe('no');
     s.meta.turn = 1; // the opening month does not vote
-    congressMonthly(ctx);
-    for (const m of c.members) expect(c.proposals.filter((p) => p.votes[m] === 'yes').length).toBeLessThanOrEqual(1);
+    const before = cohesionOf(ctx, c.area ?? 'europe');
     for (let i = 0; i < 6 && c.status === 'open'; i++) congressMonthly(ctx);
-    expect(c.status).not.toBe('open');
-    // the question is settled (land returned or recognized) or, after a failure, blocked for a while
-    const again = requestCongress(ctx, 'GBR', { subject: 'RUS' });
-    expect(again.ok).toBe(false);
+    expect(c.status).toBe('succeeded');
+    if (r.ok) expect(motion.votes[target]).toBe('no');
+    // returned or upheld, the question leaves the table and the concert is not weakened
+    expect(requestCongress(ctx, 'GBR', { subject: 'RUS' }).ok).toBe(false);
+    expect(cohesionOf(ctx, c.area ?? 'europe')).toBeGreaterThanOrEqual(before);
   });
 });
 

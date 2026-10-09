@@ -14,6 +14,12 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.3.3
+- **Congressos de revisão com uma pergunta só:** "Rever o tratado?". Você escolhe rever ou respeitar, e o placar mostra o que aconteceria se votassem hoje.
+- **Sempre sai uma decisão.** Se a revisão não passa, o tratado é mantido, reconhecido e garantido, e o concerto se fortalece um pouco em vez de desabar.
+- **Votos comprados seguem o seu voto.** Subsídio ou favor empenham a delegação a votar como você, nunca contra você.
+- **As potências convocam.** Depois de conquistas, as grandes potências levam a questão ao concerto, como na ordem pós-napoleônica; você não é mais o único a convocar.
+
 ## Novidades da 0.3.2
 - **Congressos de revisão corrigidos.** Quem convoca para rever uma conquista passa a ser o autor da proposta de devolução; o vencedor é quem defende reconhecer o tratado. Antes, quem convocava aparecia como autor da proposta oposta.
 - **Um apoio por delegação.** As propostas de um congresso são alternativas: apoiar uma retira o apoio à outra, para você, para a IA e para os votos negociados nos corredores.

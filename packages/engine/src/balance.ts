@@ -357,11 +357,17 @@ export const DEFAULT_BALANCE = {
   /** cohesion of the concerts (Europe starts at the height of the Vienna system), congresses, guarantees */
   congress: {
     leakChance: 0.5,
-    cohesionFail: 15,
+    cohesionFail: 10,
     cohesionStart: 75,
     cohesionElsewhere: 25,
     minCohesion: 25,
     guaranteeMonths: 120,
+    /** a decision that keeps the status quo (a treaty upheld) still knits the concert a little */
+    cohesionDecided: 3,
+    /** a joint declaration that did not carry */
+    cohesionRejected: 4,
+    /** yearly chance factor (× concert will) that a great power brings an untaken conquest to the concert */
+    revisionChance: 0.5,
     /** months before a failed revision of the same conquests can be called again */
     revisionCooldown: 24,
     /** a just settlement adopted (+), one that rewards the aggressor (−) */
