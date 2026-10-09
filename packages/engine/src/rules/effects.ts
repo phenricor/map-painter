@@ -3,7 +3,7 @@ import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
 import type { CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
 import { dissolveParty, groupById, lawLevel, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
-import { addMonths, sortedIds } from '@mp/shared';
+import { addMonths, normalizeCbType, normalizeWarGoal, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { bind, type Bindings } from './evaluate';
 import { transferProvince, annexState } from '../systems/territory';
@@ -400,7 +400,7 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       return;
     }
     case 'diplo.grantCb':
-      grantCb(ctx, String(a[0]), String(a[1]), a[2] as CasusBelliType, num(3) || 24);
+      grantCb(ctx, String(a[0]), String(a[1]), (normalizeCbType(a[2]) ?? 'director') as CasusBelliType, num(3) || 24);
       return;
     case 'diplo.treaty':
       addTreaty(ctx, a[2] as TreatyType, [String(a[0]), String(a[1])], num(3) > 0 ? addMonths(ctx.date, num(3)) : undefined);
@@ -447,7 +447,7 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       const from = String(a[0]);
       const to = String(a[1]);
       if (ctx.exists(from) && ctx.exists(to) && from !== to && !ctx.atWarWith(from, to))
-        declareWar(ctx, from, to, { kind: a[2] as WarGoalKind, by: from, target: to }, 'director');
+        declareWar(ctx, from, to, { kind: (normalizeWarGoal(a[2]) ?? 'humiliate') as WarGoalKind, by: from, target: to }, 'director');
       return;
     }
     case 'exterior.colonyValue': {

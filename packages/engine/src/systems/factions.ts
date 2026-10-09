@@ -1342,6 +1342,10 @@ export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: st
     ctx.s.stats.conspiracyCoups = (ctx.s.stats.conspiracyCoups ?? 0) + 1;
     st.stability = clamp(st.stability - 20, -100, 100);
     st.legitimacy = clamp(st.legitimacy - 15, 0, 100);
+    // spec 0.6.3: what the coup deposed, for a counter-revolution to restore
+    st.flags.deposed_government = st.government;
+    st.flags.deposed_ideology = st.rulingIdeology;
+    st.flags.deposed_turn = ctx.turn;
     ctx.chronicle('regime.change', [id], `Golpe em ${st.name}: ${g.name.toLowerCase()} tomam as rédeas.`, { coup: g.id }, 3);
     if (g.type === 'military' && st.government !== 'dictatorship') setGovernment(ctx, id, 'dictatorship', 'golpe militar');
     // the plotters sit in the circle of power, and the government speaks their language (pol-7)

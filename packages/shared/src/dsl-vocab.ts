@@ -207,7 +207,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'group.split': { args: ['group', 'object'], description: 'a new group of the same type rises: {name, share 0.1–0.6, ideals?}; the old one declines', weight: 8 },
   'group.clout': { args: ['group', 'number'], description: 'group influence +/-n (share of power)', weight: 0.5, cap: 10 },
   'group.approval': { args: ['group', 'number'], description: 'group approval +/-n', weight: 0.3, cap: 30 },
-  'party.found': { args: ['state', 'object'], description: 'a new party: {name, short?, ideology, base {groupType: 0–1}}', weight: 8 },
+  'party.found': { args: ['state', 'object'], description: 'a new party: {name, short?, ideology, base? {groupType: 0–1}} (without base, the usual base of its ideology)', weight: 8 },
   'party.rename': { args: ['party', 'string'], description: 'rename a party', weight: 1 },
   'party.trust': { args: ['party', 'number'], description: 'party trust in the Crown +/-n', weight: 0.3, cap: 20 },
   'party.dissolve': { args: ['party'], description: 'a party dissolves (merger, collapse)', weight: 6 },
@@ -248,3 +248,46 @@ export const TRAITS = [
   'pragmatic',
   'offended',
 ] as const;
+
+/** spec 0.6.3: the casus belli and war goals the DSL accepts (the Director reads them in its vocabulary), with the
+ * names the Director tends to use for them, normalized instead of refused */
+export const DSL_CB_TYPES = ['core', 'fabricated', 'ally_protection', 'liberation', 'humiliation', 'counter_revolution', 'succession', 'treaty_violation', 'revanche', 'containment', 'red_line', 'director'] as const;
+export const DSL_WAR_GOALS = ['conquer', 'liberate', 'vassalize', 'humiliate', 'independence', 'regime', 'unify', 'contain'] as const;
+const CB_ALIAS: Record<string, string> = {
+  regime: 'counter_revolution',
+  restoration: 'counter_revolution',
+  restore: 'counter_revolution',
+  counterrevolution: 'counter_revolution',
+  legitimacy: 'counter_revolution',
+  conquest: 'fabricated',
+  conquer: 'fabricated',
+  claim: 'fabricated',
+  liberate: 'liberation',
+  humiliate: 'humiliation',
+  contain: 'containment',
+  revenge: 'revanche',
+  violation: 'treaty_violation',
+};
+const GOAL_ALIAS: Record<string, string> = {
+  conquest: 'conquer',
+  restoration: 'regime',
+  restore: 'regime',
+  counter_revolution: 'regime',
+  regime_change: 'regime',
+  humiliation: 'humiliate',
+  liberation: 'liberate',
+  containment: 'contain',
+  vassalage: 'vassalize',
+  unification: 'unify',
+};
+/** a casus belli type, or the one an alias stands for; undefined when it is neither */
+export function normalizeCbType(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const k = v.trim().toLowerCase();
+  return (DSL_CB_TYPES as readonly string[]).includes(k) ? k : CB_ALIAS[k];
+}
+export function normalizeWarGoal(v: unknown): string | undefined {
+  if (typeof v !== 'string') return undefined;
+  const k = v.trim().toLowerCase();
+  return (DSL_WAR_GOALS as readonly string[]).includes(k) ? k : GOAL_ALIAS[k];
+}

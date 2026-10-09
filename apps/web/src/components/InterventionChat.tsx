@@ -162,6 +162,14 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
         ))}
       </div>
       <p className="small quiet">{MODE_HELP[mode]}</p>
+      {prop && prop.mode !== mode && !busy && (
+        <p className="small warn int-mode-note">
+          A proposta abaixo foi pedida como {prop.mode === 'nudge' ? 'empurrão' : 'decreto'}; o modo escolhido vale para o próximo pedido.{' '}
+          <button className="link small" onClick={() => send({ text: prop.request, model })}>
+            Pedir de novo como {mode === 'nudge' ? 'empurrão' : 'decreto'}
+          </button>
+        </p>
+      )}
       {chat.length > 0 && (
         <ol className="advisor-chat" aria-live="polite">
           {chat.map((m, i) => (
@@ -180,7 +188,9 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
       {fr && <FeatureRequestNote key={fr.asked} fr={fr.fr} source="intervention" playerText={fr.asked} />}
       {prop && (
         <div className="int-proposal">
-          <h4>Proposta ({prop.mode === 'nudge' ? 'empurrão' : 'decreto'})</h4>
+          <h4>
+            Proposta pedida como {prop.mode === 'nudge' ? 'empurrão' : 'decreto'}
+          </h4>
           <ul className="plain">
             {prop.preview.ops.map((x) => (
               <li key={`o${x.index}`} className={x.invalid ? 'invalid' : ''}>

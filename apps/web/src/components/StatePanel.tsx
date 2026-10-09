@@ -990,6 +990,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [chosen, setChosen] = useState<string[]>([]);
   const plays = useView((e) => e.plays(), []);
   const enforce = useView((e) => e.enforceOption(target), [target]);
+  const restore = useView((e) => e.restoreOption(target), [target]);
   const openPlay = plays?.find((p) => p.open && ((p.by === g.views.top.player && p.target === target) || (p.target === g.views.top.player && p.by === target)));
   const me = g.views.top.player;
   const myInterests = useView((e) => e.interestOptions(), []);
@@ -1099,6 +1100,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
               </option>
             ))}
             {enforce && <option value="enforce">Impor a decisão do Congresso de {enforce.city}</option>}
+            {restore && <option value="regime">Restaurar o governo deposto ({restore.government})</option>}
           </select>
         </label>
         {goal === 'enforce' && enforce && (
@@ -1107,7 +1109,12 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
             {enforce.allies.length > 0 && ` Podem vir com você: ${enforce.allies.join(', ')}.`}
           </p>
         )}
-        {goal === 'enforce' ? null : openPlay ? (
+        {goal === 'regime' && restore && (
+          <p className="small">
+            <Icon name="government" /> Vencendo, a paz restaura em {info?.name ?? target} o governo deposto há {restore.years} ano(s): {restore.government}. O casus belli de contra-revolução evita a infâmia de guerra sem motivo.
+          </p>
+        )}
+        {goal === 'enforce' || goal === 'regime' ? null : openPlay ? (
           <p className="small">
             <Icon name="play" /> Exigência em curso: {openPlay.demand} — {openPlay.monthsLeft} mês(es) de prazo.
           </p>

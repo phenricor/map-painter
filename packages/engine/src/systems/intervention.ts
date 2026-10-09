@@ -11,7 +11,10 @@ import { applyEditorOp, EDITOR_OP_PT } from './editor';
 import { blocList, blocMembers, blocName, rungOf } from './blocs';
 import { peoplesIn } from './dominion';
 import { applyEffects } from '../rules/effects';
-import { compileEffects, DslError } from '../rules/compile';
+import { compileEffects, DslError, dslErrorPt } from '../rules/compile';
+
+/** the codes of a DSL compile error (the validator's own codes carry Portuguese reasons already) */
+const DSL_CODES = new Set(['unknown_id', 'bad_enum', 'bad_arg', 'bad_arity', 'unknown_effect', 'unknown_op', 'forbidden_effect', 'cap_exceeded', 'random_forbidden', 'bad_path', 'bad_value', 'bad_shape']);
 import { TREATY_PT, describeEffects } from '../rules/describe';
 import { worldIndex, validateItem, materialize, findAnachronisms, type ProposalItem } from '../director/validate';
 import { deAnachronize } from '../director/director';
@@ -82,7 +85,7 @@ export function previewIntervention(s: GameState, b: InterventionBundle): Interv
       compileEffects([e], idx, { director: true, enforceCaps: true });
       out.effects.push({ index: i, label });
     } catch (err) {
-      out.effects.push({ index: i, label, invalid: (err as DslError).message });
+      out.effects.push({ index: i, label, invalid: dslErrorPt((err as DslError).message, (err as DslError).code) });
     }
   });
   (b.consequences ?? []).forEach((raw, i) => {
@@ -91,7 +94,8 @@ export function previewIntervention(s: GameState, b: InterventionBundle): Interv
     const base = { index: i, title: String(item?.title ?? ''), text: String(item?.text ?? ''), choices: (item?.choices ?? []).map((c) => `${c.label}: ${describeEffects(c.effects ?? [], real, player, { $THIS: player, $PLAYER: player })}`), kind };
     if (i >= INTERVENTION_LIMITS.consequences) return out.consequences.push({ ...base, label: base.title, invalid: `no máximo ${INTERVENTION_LIMITS.consequences} consequências` });
     const r = validateItem(real, idx, { ...item, kind });
-    out.consequences.push('code' in r ? { ...base, label: base.title, invalid: r.reason } : { ...base, label: base.title });
+    // spec 0.6.3: the player reads the refusal in Portuguese (a DSL error keeps its English for the Director's log)
+    out.consequences.push('code' in r ? { ...base, label: base.title, invalid: DSL_CODES.has(r.code) && (r.code !== 'unknown_id' || / not found/.test(r.reason)) ? dslErrorPt(r.reason, r.code) : r.reason } : { ...base, label: base.title });
   });
   return out;
 }

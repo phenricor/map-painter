@@ -32,6 +32,10 @@ export function setGovernment(ctx: Ctx, id: StateId, gov: Government, reason: st
   const st = ctx.s.states[id];
   if (!st || st.government === gov) return;
   const old = st.government;
+  // spec 0.6.3: the regime deposed is remembered, so a counter-revolution can restore it
+  st.flags.deposed_government = old;
+  st.flags.deposed_ideology = st.rulingIdeology;
+  st.flags.deposed_turn = ctx.turn;
   st.government = gov;
   ctx.s.stats.regimeChanges++;
   if (gov === 'republic' && !['liberal', 'radical', 'socialist', 'nationalist'].includes(st.rulingIdeology)) st.rulingIdeology = 'liberal';
@@ -679,3 +683,31 @@ export function repressMovement(ctx: Ctx, mid: string): boolean {
 }
 
 void sortedIds;
+
+/** spec 0.6.3: a regime deposed in the last twenty years (by a coup or a revolution) that a peace could restore */
+export function deposedRegime(ctx: Ctx, id: StateId): { government: Government; ideology?: string; years: number } | null {
+  const st = ctx.s.states[id];
+  const turn = st?.flags.deposed_turn;
+  if (!st || typeof turn !== 'number' || ctx.turn - turn > 240) return null;
+  const gov = st.flags.deposed_government as Government | undefined;
+  const coup = !!st.politics?.coup && st.politics.coup.until > ctx.turn;
+  if ((!gov || gov === st.government) && !coup) return null;
+  return { government: gov ?? st.government, ideology: st.flags.deposed_ideology as string | undefined, years: Math.max(0, Math.floor((ctx.turn - turn) / 12)) };
+}
+
+/** the peace restores the deposed regime: its form of government and ruling line come back, the plotters lose power */
+export function restoreRegime(ctx: Ctx, id: StateId, by: StateId): string | null {
+  const st = ctx.s.states[id];
+  const d = deposedRegime(ctx, id);
+  if (!st || !d) return null;
+  const turn = st.flags.deposed_turn;
+  if (d.government !== st.government) setGovernment(ctx, id, d.government, `restaurado pela paz com ${ctx.stateName(by)}`);
+  if (d.ideology) st.rulingIdeology = d.ideology as never;
+  if (st.politics) st.politics.coup = undefined;
+  delete st.flags.deposed_government;
+  delete st.flags.deposed_ideology;
+  delete st.flags.deposed_turn;
+  st.stability = Math.max(-100, st.stability - 10);
+  ctx.chronicle('regime.change', [id, by], `A paz com ${ctx.stateName(by)} restaura em ${st.name} o governo deposto${typeof turn === 'number' ? ` há ${d.years} ano(s)` : ''}.`, { restore: true }, 3);
+  return `restauração do governo de ${st.name}`;
+}

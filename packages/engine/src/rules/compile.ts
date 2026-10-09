@@ -1,5 +1,5 @@
 // DSL compiler/validator (docs/04-director.md § 7). Pure functions; no state mutation.
-import { CONDITIONS, EFFECTS, VALUE_PATHS, TRAITS } from '@mp/shared';
+import { CONDITIONS, EFFECTS, VALUE_PATHS, TRAITS, normalizeCbType, normalizeWarGoal } from '@mp/shared';
 import type { ArgKind } from '@mp/shared';
 import {
   CHARACTER_ROLES,
@@ -60,21 +60,6 @@ export class DslError extends Error {
 
 const CRISIS_KINDS = ['oriental_crisis'];
 const PLACEHOLDERS = new Set(['$THIS', '$PLAYER', '$FROM', '$TARGET', '$PROVINCE', '$ANTAGONIST', '$CHARACTER', '$MOVEMENT', '$ALLY', '$RIVAL', '$OWN_PROVINCE', '$TARGET_PROVINCE', '$COLONY_PROVINCE', '$RULER', '$HEIR', '$MINISTER']);
-const CB_TYPES = new Set([
-  'core',
-  'fabricated',
-  'ally_protection',
-  'liberation',
-  'humiliation',
-  'counter_revolution',
-  'succession',
-  'treaty_violation',
-  'revanche',
-  'containment',
-  'red_line',
-  'director',
-]);
-const WAR_GOALS = new Set(['conquer', 'liberate', 'vassalize', 'humiliate', 'independence', 'regime', 'unify', 'contain']);
 
 function levenshtein(a: string, b: string): number {
   const m = a.length;
@@ -232,10 +217,10 @@ function checkArg(kind: ArgKind, v: unknown, idx: WorldIndex, opts: CompileOptio
     case 'addRemove':
       return checkEnum('add/remove', v, ['add', 'remove']);
     case 'cbType':
-      if (typeof v !== 'string' || !CB_TYPES.has(v)) throw new DslError(`Unknown CB type ${JSON.stringify(v)}`, 'bad_enum');
+      if (!normalizeCbType(v)) throw new DslError(`Unknown CB type ${JSON.stringify(v)}`, 'bad_enum');
       return;
     case 'warGoal':
-      if (typeof v !== 'string' || !WAR_GOALS.has(v)) throw new DslError(`Unknown war goal ${JSON.stringify(v)}`, 'bad_enum');
+      if (!normalizeWarGoal(v)) throw new DslError(`Unknown war goal ${JSON.stringify(v)}`, 'bad_enum');
       return;
     case 'eventId':
       return checkId('Event', v, idx.events, opts, idx);
@@ -341,8 +326,9 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
     const spec = args[1] as Record<string, unknown>;
     if (typeof spec.name !== 'string' || !spec.name.trim() || spec.name.length > 60) throw new DslError('party.found needs name', 'bad_arg');
     checkEnum('Ideology', spec.ideology, IDEOLOGIES);
-    if (typeof spec.base !== 'object' || spec.base === null) throw new DslError('party.found needs base {groupType: weight}', 'bad_arg');
-    for (const [k, w] of Object.entries(spec.base as Record<string, unknown>)) {
+    // spec 0.6.3: the base is optional — without it, the party takes its ideology's usual base (newParty)
+    if (spec.base !== undefined && (typeof spec.base !== 'object' || spec.base === null)) throw new DslError('party.found base must be {groupType: weight}', 'bad_arg');
+    for (const [k, w] of Object.entries((spec.base ?? {}) as Record<string, unknown>)) {
       checkEnum('Group type', k, GROUP_TYPES);
       if (typeof w !== 'number' || w < 0 || w > 1) throw new DslError('base weights are 0–1', 'bad_arg');
     }
@@ -369,4 +355,38 @@ export function compileEffects(effects: unknown[], idx: WorldIndex, opts: Compil
   }
   for (const e of effects) w += compileEffect(e, idx, { ...opts, extraCharacters });
   return w;
+}
+
+const KIND_PT: Record<string, string> = { State: 'Estado', Province: 'província', Character: 'personagem', Movement: 'movimento', War: 'guerra', Nation: 'nação', Religion: 'religião', Culture: 'cultura', Event: 'evento', Colony: 'colônia', Group: 'grupo', Party: 'partido', 'External power': 'potência externa' };
+/** spec 0.6.3: a DSL refusal in words the player reads (the English message stays for the Director's feedback) */
+export function dslErrorPt(message: string, code?: string): string {
+  const got = /got (".*?"|\S+)\s*$/.exec(message)?.[1] ?? /"(.*?)"/.exec(message)?.[1];
+  if (/^Unknown CB type/.test(message)) return `motivo de guerra que o jogo não conhece (${got ?? '?'})`;
+  if (/^Unknown war goal/.test(message)) return `objetivo de guerra que o jogo não conhece (${got ?? '?'})`;
+  if (/party\.found base must be/.test(message)) return 'base do partido malformada (grupos e pesos de 0 a 1)';
+  if (/needs name/.test(message)) return 'falta o nome';
+  if (/cannot declare war on the player/.test(message)) return 'o Diretor não declara guerra ao jogador';
+  switch (code) {
+    case 'unknown_id': {
+      const kind = Object.keys(KIND_PT).find((k) => message.startsWith(k));
+      return `${kind ? KIND_PT[kind] : 'algo citado'} que não existe no mundo`;
+    }
+    case 'bad_enum':
+      return `valor que o jogo não aceita${got ? ` (${got.replace(/"/g, '')})` : ''}`;
+    case 'bad_arity':
+      return 'faltam ou sobram informações no efeito';
+    case 'unknown_effect':
+    case 'unknown_op':
+      return 'efeito que o jogo não conhece';
+    case 'forbidden_effect':
+      return 'efeito proibido ao Diretor';
+    case 'cap_exceeded':
+      return 'passa do limite permitido';
+    case 'random_forbidden':
+      return 'sorteio não é permitido aqui';
+    case 'bad_arg':
+      return /must be a number/.test(message) ? 'número inválido' : 'informação inválida no efeito';
+    default:
+      return 'efeito malformado';
+  }
 }

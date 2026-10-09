@@ -1,5 +1,7 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
 import { enforceRuling, rulingCost, upholdDefiance } from './rulings';
+import { deposedRegime, restoreRegime } from './politics';
+import { GOVERNMENT_PT } from '../rules/describe';
 import { blocName, pactCallers } from './blocs';
 import { autonomyOf } from './spheres';
 import { guaranteesAgainst, honourChance, injustice, onAggression } from './congress';
@@ -1152,6 +1154,8 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
       return ANNEX.cost;
     case 'enforce':
       return Math.max(c.humiliate, rulingCost(ctx, t.congress));
+    case 'restore':
+      return c.humiliate;
   }
 }
 
@@ -1305,6 +1309,11 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   const goal = w.goals.find((g) => winners.includes(g.by));
   // spec 0.6.2 cgr-3: a coalition that wins imposes the congress ruling, nothing more
   if (goal?.kind === 'enforce' && goal.congress) return [{ kind: 'enforce', congress: goal.congress }];
+  // spec 0.6.3: a counter-revolution that wins restores the deposed regime first
+  if (goal?.kind === 'regime' && loserSide.includes(goal.target) && deposedRegime(ctx, goal.target) && budget >= termCost(ctx, { kind: 'restore', state: goal.target })) {
+    terms.push({ kind: 'restore', state: goal.target });
+    spent += termCost(ctx, terms[0]);
+  }
   if (goal?.kind === 'vassalize' && budget >= termCost(ctx, { kind: 'vassalize' }) && loserSide.length === 1) {
     return [{ kind: 'vassalize' }];
   }
@@ -1570,6 +1579,8 @@ export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
           return `anexação total de ${ctx.stateName(t.state)}`;
         case 'enforce':
           return `a decisão do Congresso de ${ctx.s.diplomacy.congresses.find((x) => x.id === t.congress)?.city ?? '?'}`;
+        case 'restore':
+          return `restauração do governo deposto de ${ctx.stateName(t.state)}`;
       }
     })
     .join('; ');
@@ -1666,6 +1677,14 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'annex':
         if (ctx.exists(t.state) && losers.includes(t.state)) transferred.push(...applyAnnex(ctx, t.state, wl));
         break;
+      case 'restore': {
+        // spec 0.6.3: a counter-revolution restores the regime the coup or revolution deposed
+        if (losers.includes(t.state)) {
+          const done = restoreRegime(ctx, t.state, wl);
+          if (done) transferred.push(done);
+        }
+        break;
+      }
       case 'enforce': {
         // spec 0.6.2 cgr-3: the coalition imposes the congress ruling as adopted
         const enforce = w.goals.find((g) => g.kind === 'enforce' && g.congress === t.congress);
@@ -1824,6 +1843,8 @@ export function debtTransferAmount(ctx: Ctx, winner: StateId, loser: StateId | u
 
 /** What the proposer's side may demand and what each term costs (player term picker, docs/03 § 6.6). */
 export interface PeaceOptions {
+  /** spec 0.6.3: enemies whose deposed regime the peace can restore */
+  restore: { state: StateId; name: string; cost: number; years: number; government: string }[];
   /** score the other side will honour: war score + slack when it is exhausted */
   budget: number;
   score: number;
@@ -1991,6 +2012,9 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
     indemnity: L ? { cost: termCost(ctx, { kind: 'indemnity' }), amount: Math.round(Math.max(5, L.income * 12)) } : undefined,
     debtTransfer: L && debtTransferAmount(ctx, myLeader, enemies[0]) > 0 ? { cost: termCost(ctx, { kind: 'debt_transfer' }), amount: Math.round(debtTransferAmount(ctx, myLeader, enemies[0])) } : undefined,
     humiliate: L ? { cost: proposalTermCost(ctx, w, side, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, L.prestige * 0.2)), goal: isGoalTerm(w, side, { kind: 'humiliate' }) || undefined, base: termCost(ctx, { kind: 'humiliate' }) } : undefined,
+    restore: enemies
+      .filter((e) => ctx.exists(e) && deposedRegime(ctx, e))
+      .map((e) => ({ state: e, name: ctx.stateName(e), cost: proposalTermCost(ctx, w, side, { kind: 'restore', state: e }), years: deposedRegime(ctx, e)!.years, government: GOVERNMENT_PT[deposedRegime(ctx, e)!.government] })),
     vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: proposalTermCost(ctx, w, side, { kind: 'vassalize' }), goal: isGoalTerm(w, side, { kind: 'vassalize' }) || undefined, base: termCost(ctx, { kind: 'vassalize' }) },
     goal: goalOf(ctx, w, side, proposer),
     liberate,
@@ -2007,7 +2031,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
   };
 }
 
-const GOAL_PT: Record<string, string> = { conquer: 'Conquistar', humiliate: 'Humilhar', vassalize: 'Vassalizar', liberate: 'Libertar' };
+const GOAL_PT: Record<string, string> = { conquer: 'Conquistar', humiliate: 'Humilhar', vassalize: 'Vassalizar', liberate: 'Libertar', regime: 'Restaurar o governo de' };
 
 /** The side's goal as terms the proposer can put on the table now (spec 0.5.0 war-9). */
 function goalOf(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId): PeaceOptions['goal'] {
@@ -2017,6 +2041,7 @@ function goalOf(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId): Peace
   const terms: PeaceTerm[] = [];
   if (g.kind === 'conquer') for (const pid of g.provinces ?? []) if (enemies.includes(ctx.s.provinces[pid]?.owner) && !ctx.s.states[ctx.s.provinces[pid].owner]?.flags.rebel) terms.push({ kind: 'province', province: pid, to: proposer });
   if (g.kind === 'humiliate') terms.push({ kind: 'humiliate' });
+  if (g.kind === 'regime' && enemies.includes(g.target) && deposedRegime(ctx, g.target)) terms.push({ kind: 'restore', state: g.target });
   if (g.kind === 'vassalize' && !termInvalid(ctx, w, side, proposer, { kind: 'vassalize' })) terms.push({ kind: 'vassalize' });
   if (g.kind === 'liberate' && g.nation && !termInvalid(ctx, w, side, proposer, { kind: 'liberate', nation: g.nation })) terms.push({ kind: 'liberate', nation: g.nation });
   const what = g.kind === 'conquer' ? (g.provinces?.length ? g.provinces.map((x) => ctx.provinceName(x)).join(' e ') : 'províncias') : g.kind === 'liberate' && g.nation ? nationDef(ctx, g.nation)?.name ?? g.nation : ctx.stateName(g.target);

@@ -1096,3 +1096,12 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Correção:** a audiência não recalculava a posição ao mudar o degrau e o tributo.
 - **Esfera sem limite de províncias:** `sphereCapacity` e as chaves `capacityPrestigeDiv`/`capacityShipsDiv` foram removidas. Ficam a influência, o rival e a regra de grande potência.
 
+## 2026-10-09 — O Diretor e os motivos de guerra; restaurar um governo (spec 0.6.3)
+
+- **Listas no pacote compartilhado:** `DSL_CB_TYPES` e `DSL_WAR_GOALS` (antes duas listas privadas do validador). O vocabulário do Diretor as mostra (prompt `director.system/v4`).
+- **Apelidos normalizados, não recusados:** `normalizeCbType` e `normalizeWarGoal`, com "regime"/"restoration" → `counter_revolution` e "conquest" → `conquer`. O validador e a aplicação usam a mesma normalização. Valores sem sentido continuam recusados. Os casus belli `congress` e `rebellion` e o objetivo `enforce` ficam fora da lista do Diretor: só o motor os cria.
+- **Regime deposto:** `setGovernment` e o golpe gravam `flags.deposed_government`, `deposed_ideology` e `deposed_turn`. `deposedRegime` vale por 240 meses, enquanto o regime atual for outro ou o golpe estiver no poder.
+- **Termo de paz `restore`:** custa como uma humilhação; devolve o governo e a linha, encerra o golpe e custa estabilidade −10. A IA vencedora de uma guerra `regime` o pede. Na tela de declarar guerra, o objetivo "Restaurar o governo deposto" aparece só quando há o que restaurar.
+- **Recusas em português:** `dslErrorPt` traduz pelo código do erro. A mensagem original em inglês continua indo para o Diretor (log e realimentação).
+- **`party.found` sem base:** usa a base da família da ideologia, que `newParty` já tinha.
+

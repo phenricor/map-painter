@@ -15,6 +15,8 @@ import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-d
 import { blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
 import { enforceOption } from './systems/rulings';
+import { deposedRegime } from './systems/politics';
+import { GOVERNMENT_PT } from './rules/describe';
 import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
@@ -294,6 +296,11 @@ export class GameHost {
     return empireWays(this.state);
   }
   // spec 0.6.2: a refused congress ruling the player may enforce, and where a ruling stands
+  /** spec 0.6.3: the regime a coup or revolution deposed in `target`, which a war can restore */
+  restoreOption(target: StateId) {
+    const d = deposedRegime(new Ctx(this.state), target);
+    return d ? { government: GOVERNMENT_PT[d.government], years: d.years } : null;
+  }
   enforceOption(target: StateId) {
     return enforceOption(new Ctx(this.state), this.state.meta.playerState, target);
   }

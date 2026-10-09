@@ -1476,7 +1476,9 @@ export type PeaceTerm =
   /** total annexation of one enemy state (settings.totalAnnexation) */
   | { kind: 'annex'; state: StateId }
   /** spec 0.6.2 cgr-3: the congress ruling the loser refused, now imposed */
-  | { kind: 'enforce'; congress: string };
+  | { kind: 'enforce'; congress: string }
+  /** spec 0.6.3: the regime a coup or revolution deposed comes back (a counter-revolution war) */
+  | { kind: 'restore'; state: StateId };
 
 export type EditorOp =
   | { op: 'transfer_province'; province: ProvinceId; to: StateId; controller?: StateId }

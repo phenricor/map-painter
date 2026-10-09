@@ -164,7 +164,7 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
 const POSTURE_HELP_SHORT: Record<string, string> = { attack: 'força ×1,0', hold: 'defende ×1,15, ataca ×0,8', siege: 'força ×0,9; cercos 2× mais rápidos', raid: 'força ×0,65; baixas do inimigo +30%' };
 
 type Pick = Record<string, PeaceTerm>;
-export const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind);
+export const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind === 'restore' ? `g:${t.state}` : t.kind);
 
 /**
  * The peace table's state and rules, shared by the list (PeaceBox) and the map (PeaceMapDock): the draft lives in the
@@ -202,6 +202,7 @@ export function usePeaceTable(war: WarV | undefined) {
     if (t.kind === 'liberate') return opt.liberate.find((l) => l.nation === t.nation)?.cost ?? 0;
     if (t.kind === 'reform') return opt.reforms.find((r) => r.reform === t.reform)?.cost ?? 0;
     if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
+    if (t.kind === 'restore') return opt.restore?.find((r) => r.state === t.state)?.cost ?? 0;
     return 0;
   };
   // in a separate peace the indemnity is scaled by the member's weight, like its budget
@@ -361,6 +362,7 @@ function PeaceBox({ war }: { war: WarV }) {
             )}
           {opt.humiliate && !separate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`, false, opt.humiliate.goal ? opt.humiliate.base : undefined)}
           {opt.vassalize && !separate && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa', false, opt.vassalize.goal ? opt.vassalize.base : undefined)}
+          {!separate && (opt.restore ?? []).map((r) => row({ kind: 'restore', state: r.state }, `Restaurar o governo de ${r.name}`, r.cost, `${r.government} de volta, deposto há ${r.years} ano(s)`))}
         </ul>
         {opt.provinces.length > 0 && (
           <>

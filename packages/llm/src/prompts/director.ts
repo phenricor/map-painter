@@ -3,7 +3,7 @@ import { conditionGrammar, effectsVocabulary } from './vocab';
 import { MEMORY_OUTPUT, memoryInstruction } from './memory';
 import { EPHEMERAL, dateFromBriefing, type BriefingLike, type BuiltPrompt, type SystemBlock } from './types';
 
-export const PROMPT_VERSION = 'director.system/v3+director.turn/v1';
+export const PROMPT_VERSION = 'director.system/v4+director.turn/v1';
 
 const GOOD_EXAMPLE = `{
   "opportunities": [{

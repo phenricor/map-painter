@@ -1,6 +1,6 @@
 // DSL vocabulary for the Director system prompt, generated from packages/shared/src/dsl-vocab.ts
 // (single source of truth: weights and caps come from there, never hand-copied).
-import { CONDITIONS, EFFECTS, GROUP_TYPES, VALUE_PATHS, TRAITS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, CHARACTER_ROLES, TIERS, TECH_AREAS, ERAS } from '@mp/shared';
+import { DSL_CB_TYPES, DSL_WAR_GOALS, CONDITIONS, EFFECTS, GROUP_TYPES, VALUE_PATHS, TRAITS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, CHARACTER_ROLES, TIERS, TECH_AREAS, ERAS } from '@mp/shared';
 import type { ArgKind } from '@mp/shared';
 
 const ARG_PT: Partial<Record<ArgKind, string>> = {
@@ -87,5 +87,7 @@ export function conditionGrammar(): string {
     `- Traço: ${TRAITS.join(', ')}`,
     `- ÁreaTec: ${TECH_AREAS.join(', ')}; Era: ${ERAS.map((e) => `${e.id} (${e.year})`).join(', ')}`,
     `- Tema: ${THEMES.join(', ')}`,
+    `- TipoCB (casus belli de diplo.grantCb): ${DSL_CB_TYPES.join(', ')}. Restaurar um governo deposto é counter_revolution; não confunda com ObjetivoGuerra.`,
+    `- ObjetivoGuerra (de diplo.declareWar): ${DSL_WAR_GOALS.join(', ')}. Tomar terras é conquer; restaurar um governo deposto é regime.`,
   ].join('\n');
 }

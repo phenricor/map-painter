@@ -14,6 +14,14 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.6.3
+Spec em `docs/specs/0.6.3-diretor-e-guerra.md`.
+- **Restaurar um governo deposto.** Depois de um golpe ou de uma revolução, você pode ir à guerra para restaurar o governo derrubado ("Restaurar o governo deposto" ao declarar guerra; o motivo é a contra-revolução). Vencendo, a paz traz de volta a forma de governo e a linha deposta, e quem deu o golpe perde o poder. A IA também faz isso.
+- **O Diretor conhece os motivos de guerra.** Ele vê a lista de casus belli e de objetivos de guerra e não precisa mais adivinhar; um nome trocado (como "regime" no lugar de contra-revolução) é corrigido em vez de derrubar a proposta.
+- **Recusas em português.** Um item recusado na Intervenção diz o motivo em português, sem códigos.
+- **Partido sem base.** Um partido proposto sem dizer quem o apoia nasce com a base usual da sua ideologia.
+- **O modo da Intervenção à vista.** A proposta diz se foi pedida como empurrão ou decreto, e trocar o modo depois oferece pedir de novo no modo novo.
+
 ## Novidades da 0.6.2
 Spec em `docs/specs/0.6.2-congressos-contestaveis.md`.
 - **Decisões de congresso contestáveis.** Uma decisão que tira algo de um país (devolver províncias numa revisão, os termos de uma paz imposta) espera a resposta dele por 3 meses; sem resposta, vale como acatada.
