@@ -6883,3 +6883,26 @@ input[type='radio'] {
 .debt-opts > li:last-child {
   border-bottom: 0;
 }
+/* "Exigir o quê?": the provinces to ask for, the demand text and what each answer brings */
+.demand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--paper-2);
+  margin: 6px 0;
+}
+.demand-provs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.demand .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+  white-space: normal;
+}

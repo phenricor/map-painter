@@ -854,3 +854,11 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Diretor:** o efeito `state.debt ±n` mexe só na dívida, sem tocar o tesouro, nunca abaixo de zero, com teto de 1 ano de receita quando vem do Diretor. `state.loan` passa a recusar valores negativos.
 - **Conselheiro (v5):** a sugestão `debt` (repay, borrow, extend, commission), com ganho e perda calculados pelo motor.
 - **Fica para depois** (decisão do jogador): empréstimos entre Estados, com credor nomeado, e o tema "dívida" na audiência.
+
+## 2026-10-09 — "Exigir o quê?": a exigência à vista antes do clique
+
+- **Antes:** o botão "Exigir de X" não dizia o que seria pedido. Com "Conquistar províncias", o motor pedia núcleos ou alvos da ambição, mas os alvos só contavam para a IA. Para o jogador sem núcleos, a exigência virava "uma indenização" sem aviso.
+- **Agora:** a prévia (`playPreview`) mostra o texto exato que o alvo e as potências vão ler, o que se ganha se o alvo ceder (com o valor) e o que acontece se resistir.
+  - Com "Conquistar províncias", o jogador escolhe até 3 províncias entre as que consegue segurar (fronteira ou mar). Núcleos e alvos da ambição vêm marcados.
+  - Sem eles, a tela marca a província mais valiosa, para que o objetivo e a exigência combinem. Desmarcar tudo vira indenização, e a tela diz isso.
+- **Ambição do jogador:** os alvos da ambição ativa do jogador passam a contar, como já contavam para a IA. A IA continua com a regra antiga quando não tem núcleos nem alvos.

@@ -1128,13 +1128,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           </p>
         ) : (
           <>
-            <p className="small quiet">
-              Uma exigência dá {info?.name ?? target} e às potências da região três meses para escolher um lado; a maioria termina sem tiros. Atacar sem aviso custa mais infâmia.
-              {outside && ' Fora das nossas regiões de interesse: infâmia em dobro e nenhum apoio do Concerto.'}
-            </p>
-            <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target } })}>
-              <Icon name="play" /> Exigir de {info?.name ?? target}
-            </button>
+            <DemandPreview target={target} goal={goal} me={me} outside={outside} />
           </>
         )}
         {!confirmWar ? (
@@ -1600,6 +1594,57 @@ const PCT = (x: number) => `${Math.round(x * 100)}%`;
 
 /** Before declaring: both coalitions with who comes for sure, who might, and the expected balance. */
 const RATIO = (r: number) => (r >= 1 ? `${n1(r)}×` : r > 0 ? `1 : ${n1(1 / r)}` : '—');
+
+/** "Exigir o quê?": what the demand asks before it is made, the provinces to ask for (up to 3), and what each answer
+ *  brings (docs/specs/0.4.2). The text shown is the one the target and the powers will read. */
+function DemandPreview({ target, goal, me, outside }: { target: string; goal: WarGoalKind; me: string; outside: boolean }) {
+  const g = useGame();
+  const [picks, setPicks] = useState<string[] | null>(null);
+  useEffect(() => setPicks(null), [target, goal]);
+  const p = useView((e) => e.playPreview(target, { kind: goal, provinces: goal === 'conquer' && picks ? picks : undefined }), [target, goal, picks?.join(',')]);
+  // "Conquistar províncias" with nothing pre-picked (no cores, no ambition targets): start from the most valuable
+  // province you can hold, so the goal and the demand agree; untick it to ask for money instead
+  useEffect(() => {
+    if (p && goal === 'conquer' && picks === null && p.candidates.length && !p.candidates.some((c) => c.selected)) setPicks([p.candidates[0].id]);
+  }, [p, goal, picks]);
+  if (!p) return null;
+  const chosen = p.candidates.filter((c) => c.selected).map((c) => c.id);
+  const toggle = (id: string) => {
+    const cur = picks ?? chosen;
+    setPicks(cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < p.max ? [...cur, id] : cur);
+  };
+  return (
+    <div className="demand">
+      {goal === 'conquer' && p.candidates.length > 0 && (
+        <>
+          <span className="small">
+            Províncias a exigir <span className="quiet">(até {p.max}; você consegue segurar estas)</span>
+          </span>
+          <span className="demand-provs">
+            {p.candidates.map((c) => (
+              <button key={c.id} className={`chip-btn${c.selected ? ' on' : ''}`} aria-pressed={c.selected} onClick={() => toggle(c.id)}>
+                {c.name}
+                {c.core ? ' · núcleo' : c.wanted ? ' · da ambição' : ''}
+              </button>
+            ))}
+          </span>
+        </>
+      )}
+      <span className="small">
+        <b>Exige:</b> {p.demand}.
+      </span>
+      {p.note && <span className="small quiet">{p.note}</span>}
+      <GainLoss title="Se ceder" gains={p.yields} losses={[]} />
+      <span className="small quiet">
+        Se resistir: {p.resists} Atacar sem aviso custa mais infâmia.
+        {outside && ' Fora das nossas regiões de interesse: infâmia em dobro e nenhum apoio do Concerto.'}
+      </span>
+      <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length ? { provinces: chosen } : {}) } })}>
+        <Icon name="play" /> Exigir de {p.targetName}: {p.demand}
+      </button>
+    </div>
+  );
+}
 
 function WarForecastBox({ target }: { target: string }) {
   const [mob, setMob] = useState(false);

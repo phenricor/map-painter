@@ -29,10 +29,9 @@ export function playOf(ctx: Ctx, a: StateId, b: StateId): DiploPlay | undefined 
 /** provinces a play for conquest asks for: named ones, or the target's provinces the aggressor has cores on or wants,
  * that it could hold (border or coast), at most three */
 function demandedProvinces(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string[] {
-  if (goal.provinces?.length) return goal.provinces.filter((p) => ctx.s.provinces[p]?.owner === target);
-  const amb = ctx.s.ambitions.ai[by];
-  const def = amb ? ctx.content.ambitions.find((a) => a.id === amb.id) : undefined;
-  const wanted = new Set((def?.targets ?? []).map((p) => ctx.resolveProvince(p)));
+  // provinces the demander chose: only the target's, only what it could hold, at most three
+  if (goal.provinces?.length) return goal.provinces.filter((p) => ctx.s.provinces[p]?.owner === target && canHold(ctx, p, by)).slice(0, 3);
+  const wanted = wantedBy(ctx, by);
   if (goal.nation) for (const p of nationCores(ctx, goal.nation)) wanted.add(p);
   const own = ctx.provincesOf(target);
   const pick = own.filter((p) => (ctx.s.provinces[p].cores.includes(by) || wanted.has(p)) && canHold(ctx, p, by));
@@ -41,12 +40,76 @@ function demandedProvinces(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal
     .slice(0, 3);
 }
 
+/** provinces a state's ambition names (the AI's, or the player's active ones) */
+function wantedBy(ctx: Ctx, by: StateId): Set<string> {
+  const ids = ctx.isPlayer(by) ? ctx.s.ambitions.player.filter((a) => a.status === 'active').map((a) => a.id) : ctx.s.ambitions.ai[by] ? [ctx.s.ambitions.ai[by].id] : [];
+  const out = new Set<string>();
+  for (const id of ids) for (const p of ctx.content.ambitions.find((a) => a.id === id)?.targets ?? []) out.add(ctx.resolveProvince(p));
+  return out;
+}
+
+/** indemnity the target pays when a demand falls back to money (`months` of its income, up to its treasury) */
+function indemnityAmount(ctx: Ctx, target: StateId, months: number): number {
+  const T = ctx.s.states[target];
+  return Math.max(0, Math.round(Math.min(Math.max(0, T.treasury), Math.max(1, T.income) * months)));
+}
+
+/**
+ * What a demand would ask, before it is made (docs/specs/0.4.2, "Exigir o quê?"): the text the target and the powers
+ * will read, the provinces the demander could ask for (pre-picked: its cores and its ambition's targets), and what
+ * yielding or resisting brings.
+ */
+export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal) {
+  const T = ctx.s.states[target];
+  const wanted = wantedBy(ctx, by);
+  const picked = new Set(demandedProvinces(ctx, by, target, goal));
+  const candidates = ctx
+    .provincesOf(target)
+    .filter((p) => canHold(ctx, p, by))
+    .map((p) => {
+      const pr = ctx.s.provinces[p];
+      return { id: p, name: pr.name, core: pr.cores.includes(by), wanted: wanted.has(p), development: Math.round(pr.development * 10) / 10, selected: picked.has(p) };
+    })
+    .sort((a, b) => Number(b.selected) - Number(a.selected) || Number(b.core) - Number(a.core) || Number(b.wanted) - Number(a.wanted) || b.development - a.development || (a.id < b.id ? -1 : 1))
+    .slice(0, 12);
+  const yields: string[] = [];
+  let note: string | undefined;
+  switch (goal.kind) {
+    case 'conquer': {
+      const ps = [...picked];
+      if (ps.length) yields.push(`${ctx.stateName(target)} cede ${ps.map((p) => ctx.provinceName(p)).join(', ')}`);
+      else {
+        yields.push(`indenização de ${indemnityAmount(ctx, target, 8)}`);
+        note = candidates.length
+          ? 'Nenhuma província escolhida: a exigência vira indenização.'
+          : `Você não consegue segurar nenhuma província de ${ctx.stateName(target)} (é preciso fronteira ou alcance pelo mar): a exigência vira indenização.`;
+      }
+      break;
+    }
+    case 'vassalize':
+      yields.push(`${ctx.stateName(target)} vira seu protetorado`);
+      break;
+    default:
+      yields.push(`indenização de ${indemnityAmount(ctx, target, 6)}`, 'desculpas públicas');
+  }
+  yields.push(`prestígio +${Math.round(ctx.bal.plays.yieldPrestige * 0.7)}`, 'trégua de 5 anos');
+  return {
+    demand: demandText(ctx, by, target, goal),
+    candidates,
+    max: 3,
+    yields,
+    resists: `em ${ctx.bal.plays.months} meses, o lado mais fraco recua; num impasse, é a guerra, com os lados já formados.`,
+    note,
+    targetName: T?.name ?? target,
+  };
+}
+
 function demandText(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string {
   const T = ctx.stateName(target);
   switch (goal.kind) {
     case 'conquer': {
       const ps = demandedProvinces(ctx, by, target, goal);
-      return ps.length ? `a cessão de ${ps.map((p) => ctx.provinceName(p)).join(', ')}` : 'uma indenização';
+      return ps.length ? `a cessão de ${ps.map((p) => ctx.provinceName(p)).join(', ')}` : `uma indenização de ${indemnityAmount(ctx, target, 8)}`;
     }
     case 'vassalize':
       return `que ${T} aceite a proteção de ${ctx.stateName(by)}, como protetorado`;
@@ -288,7 +351,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
   const T = ctx.s.states[play.target];
   const what: string[] = [];
   const indemnity = (months: number) => {
-    const amount = Math.max(0, Math.round(Math.min(Math.max(0, T.treasury), Math.max(1, T.income) * months)));
+    const amount = indemnityAmount(ctx, play.target, months);
     T.treasury -= amount;
     A.treasury += amount;
     if (amount) what.push(`indenização de ${amount}`);

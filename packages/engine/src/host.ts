@@ -1,8 +1,9 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
-import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId } from '@mp/shared';
+import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
+import { playPreview } from './systems/plays';
 import { applyAction, stepInPlace, type ActionResult } from './tick';
 import { createInitialState } from './state/create';
 import { deserialize, serialize, type SaveFile } from './state/save';
@@ -191,6 +192,10 @@ export class GameHost {
   }
   budgetPreview() {
     return V.budgetPreview(this.state);
+  }
+  playPreview(target: StateId, goal: { kind: WarGoalKind; provinces?: string[] }) {
+    const by = this.state.meta.playerState;
+    return playPreview(new Ctx(this.state), by, target, { kind: goal.kind, by, target, provinces: goal.provinces });
   }
   debt() {
     const id = this.state.meta.playerState;

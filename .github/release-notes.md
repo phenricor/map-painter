@@ -14,6 +14,14 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.4.2
+Correções pedidas pelo jogador, com spec e critérios de aceite em `docs/specs/0.4.2-vassalos-divida-coesao-movimentos.md`.
+- **Socorrer o vassalo.** Quando rebeldes se levantam num vassalo, o suserano é chamado: a IA vem por conta própria, e você recebe o pedido de ajuda. Recusar custa relação e prestígio, sem desfazer a vassalagem. Agora dá para **entrar numa guerra em curso** ao lado de quem você tem vassalagem, aliança, pacto defensivo ou garantia; sem obrigação, o cartão da guerra diz por quê. Um alerta avisa quando um vassalo seu enfrenta rebeldes.
+- **Dívida de verdade.** Na Economia, pague parte ou toda a dívida, tome empréstimo até o teto e renegocie com os banqueiros (alongar o prazo com juros menores, ou aceitar uma comissão de credores que abate 25%), cada opção com ganho e perda antes do clique. Na paz, o termo **"Assumir dívida"** faz o derrotado assumir parte da sua dívida (a IA endividada também exige isso). O Diretor e o Conselheiro passam a mexer na dívida.
+- **A coesão do concerto volta a subir.** Sem guerra entre grandes potências, a coesão baixa se recupera todo ano, e **"Reunir o concerto"** funciona mesmo com a coesão no chão: se aprovado, a coesão sobe; se rejeitado, não cai. A caixa do concerto mostra quanto vai mudar em dezembro e por quê. O Diretor e a Intervenção podem ajustar a coesão.
+- **Movimentos com número e rumo (os Carlistas).** A política interna ganha o bloco "Fora da política", e a aba Movimentos mostra a força, para onde ela tende e por quê (reformas liberais, grupos furiosos, concessões, repressões), além dos limiares de revolta. Repressões e concessões têm efeito que dura; um movimento fraco por um ano se dispersa, e só volta anos depois se as causas persistirem. Os Carlistas ficam nas suas bases (Navarra, País Basco, Aragão e Catalunha), e as escolhas de evento mostram antes e depois ("Carlistas 35 → 20").
+- **"Exigir o quê?"** Antes de exigir, você vê o texto da exigência, escolhe até 3 províncias que consegue segurar e sabe o que ganha se o alvo ceder. Os alvos da sua ambição passam a contar.
+
 ## Novidades da 0.4.1
 Todas as telas no formato da política interna: ícones, o que pede você primeiro, e ganho e perda antes de cada clique.
 - **Militar.** Você contra inimigos, rivais da ambição e vizinhos, em terra e no mar, na mesma escala. Os passos militares da ambição aparecem em barras. Mobilizar mostra tropas, força e soldo antes do clique.
