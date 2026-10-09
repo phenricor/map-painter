@@ -1,5 +1,6 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
 import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
+import { playerConveneOutlook, topicFor } from './systems/convene';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
 import { navalStrength, reachKm, reachZones, transportCapacity } from './systems/naval';
@@ -1155,6 +1156,14 @@ export function concertView(s: GameState) {
       involvesMe: id === me || acq.some((a) => a.from === me),
     });
   }
+  // spec 0.5.0 bug-5: before calling, the chance it carries (the engine's forecast with the player as author) and the
+  // prestige a failure costs
+  const outlook = new Map<string, { chance: number; veto: boolean; failCost: number }>();
+  for (const i of issues) {
+    if (i.blocked) continue;
+    const t = topicFor(ctx, i.warId ? { warId: i.warId } : { subject: i.subject });
+    if (t) outlook.set(i.key, playerConveneOutlook(ctx, t));
+  }
   return {
     myArea: CONCERT_AREA_PT[mine] ?? mine,
     minCohesion: min,
@@ -1167,7 +1176,7 @@ export function concertView(s: GameState) {
       value: Math.round(cohesionOf(ctx, a)),
       mine: a === mine,
       open: s.diplomacy.congresses.filter((c) => c.status === 'open' && (c.area ?? 'europe') === a).map((c) => ({ id: c.id, city: c.city, topic: c.topic })),
-      issues: issues.filter((x) => x.area === a).sort((x, y) => Number(y.involvesMe) - Number(x.involvesMe) || (x.key < y.key ? -1 : 1)),
+      issues: issues.filter((x) => x.area === a).map((x) => ({ ...x, outlook: outlook.get(x.key) })).sort((x, y) => Number(y.involvesMe) - Number(x.involvesMe) || (x.key < y.key ? -1 : 1)),
       // what December will do, with its parts (spec 0.4.2 § 3)
       forecast: (() => {
         const f = cohesionForecast(ctx, a);

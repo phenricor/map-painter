@@ -8,6 +8,7 @@ import { regionOf } from './regions';
 import { pushSystemEvent } from './events';
 import { congressTemplates, proposeTemplate } from './congress-floor';
 import { grantCb } from './diplomacy';
+import { aiConvene } from './convene';
 
 // ------------------------------------------------------------------ concert areas and cohesion
 /** concert area of a region (regions.json `area`; Europe and the Near East form the European concert) */
@@ -103,14 +104,14 @@ export interface CongressSpec {
   union?: Congress['union'];
 }
 
-export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefined {
+/** The congress a spec would open, built without storing anything (spec 0.5.0 bug-5: the AI forecasts it first) */
+export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congress | undefined {
   const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
   const members = congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])]);
   if (members.length < 2) return undefined;
-  if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.kind === spec.kind && c.subject === spec.subject && c.topic === spec.topic)) return undefined;
   const rng = ctx.rng(`congress/${spec.topic}`);
   const c: Congress = {
-    id: ctx.uid('cg'),
+    id,
     topic: spec.topic,
     city: cityFor(ctx, spec.convokedBy),
     convokedBy: spec.convokedBy,
@@ -129,6 +130,15 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
     ...(spec.union ? { union: spec.union } : {}),
   };
   c.proposals = defaultProposals(ctx, c);
+  return c;
+}
+
+export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefined {
+  if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.kind === spec.kind && c.subject === spec.subject && c.topic === spec.topic)) return undefined;
+  const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
+  if (congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])]).length < 2) return undefined;
+  const c = draftCongress(ctx, spec, ctx.uid('cg'))!;
+  const members = c.members;
   ctx.s.diplomacy.congresses.push(c);
   ctx.s.stats.congresses++;
   ctx.chronicle('congress', members, `${ctx.stateName(spec.convokedBy)} convoca um congresso em ${c.city}: "${spec.topic}". Delegações de ${members.map((m) => ctx.stateName(m)).join(', ')}.`, { congress: c.id }, 3);
@@ -420,12 +430,19 @@ export function congressMonthly(ctx: Ctx): void {
       ctx.chronicle('congress', c.members, `O Congresso de ${c.city} fracassa sem acordo sobre "${c.topic}".`, { congress: c.id }, 2);
       closeEvent(ctx, c, 'Nenhuma proposta reuniu maioria; cada potência volta livre, e o concerto sai enfraquecido.');
     }
+    // spec 0.5.0 bug-5: who called a peace or revision congress that ends without its settlement pays in prestige
+    // (the player too); a failed mediation waits before another try on the same war
+    if ((c.kind === 'war' || c.kind === 'settlement') && !c.refound && c.convokedBy !== c.subject && ctx.exists(c.convokedBy) && !best) {
+      const conv = ctx.s.states[c.convokedBy];
+      conv.prestige = Math.max(0, conv.prestige - ctx.bal.convene.failPrestige);
+      ctx.chronicle('congress', [c.convokedBy], `${conv.name} perde prestígio com o fracasso do Congresso de ${c.city}.`, { congress: c.id }, 1);
+      if (c.kind === 'war' && c.warId) ctx.s.worldFlags[`medfail:${c.warId}`] = ctx.turn;
+    }
     ctx.s.diplomacy.concert.active = ctx.s.diplomacy.concert.cohesion >= 30;
   }
-  settlementRequests(ctx);
-  mediation(ctx);
+  // the AI calls the congresses it wants: motive, hope, availability, personality (spec 0.5.0 bug-5)
+  aiConvene(ctx);
   if (ctx.date.month === 12) cohesionYearly(ctx);
-  if (ctx.date.month === 3) concertRevisions(ctx);
   ctx.s.diplomacy.congresses = ctx.s.diplomacy.congresses.slice(-30);
   infamyCongresses(ctx);
 }
@@ -624,39 +641,6 @@ export function revisionWait(ctx: Ctx, subject: StateId): number {
   return typeof t === 'number' ? Math.max(0, ctx.bal.congress.revisionCooldown - (ctx.turn - t)) : 0;
 }
 
-/** each spring, a great power of the area may bring to the concert a conquest nobody took up (post-Napoleonic order) */
-function concertRevisions(ctx: Ctx): void {
-  for (const subject of ctx.liveStates()) {
-    const acq = recentAcquisitions(ctx, subject).filter((a) => a.from !== subject);
-    if (!acq.length || ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.subject === subject)) continue;
-    const area = areaOfState(ctx, subject);
-    if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) continue;
-    const losers = new Set(acq.map((a) => a.from));
-    const caller = ctx.s.diplomacy.concert.members
-      .filter((g) => g !== subject && !losers.has(g) && ctx.exists(g) && !ctx.isPlayer(g) && areaOfState(ctx, g) === area && (ctx.relation(g, subject) < 40 || (ctx.s.states[g].strategy?.contain.includes(subject) ?? false)))
-      .sort((a, b) => ctx.relation(a, subject) - ctx.relation(b, subject) || (a < b ? -1 : 1))[0];
-    if (!caller || !ctx.rng(`concert-rev/${subject}/${ctx.date.year}`).chance(concertWill(ctx, area) * ctx.bal.congress.revisionChance)) continue;
-    requestCongress(ctx, caller, { subject });
-  }
-}
-
-/** after a peace that moved land, a great power that dislikes the winner may call a settlement congress */
-function settlementRequests(ctx: Ctx): void {
-  for (const k of Object.keys(ctx.s.worldFlags).sort()) {
-    if (!k.startsWith('settle:')) continue;
-    const winner = k.slice(7);
-    const t = Number(ctx.s.worldFlags[k]);
-    delete ctx.s.worldFlags[k];
-    if (ctx.turn - t > 6 || !ctx.exists(winner)) continue;
-    const area = areaOfState(ctx, winner);
-    if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) continue;
-    const losers = new Set(recentAcquisitions(ctx, winner).map((a) => a.from));
-    const caller = ctx.s.diplomacy.concert.members.filter((g) => g !== winner && !losers.has(g) && ctx.exists(g) && !ctx.isPlayer(g) && (ctx.relation(g, winner) < 35 || [...losers].some((l) => ctx.allies(g).includes(l)))).sort((a, b) => ctx.relation(a, winner) - ctx.relation(b, winner) || (a < b ? -1 : 1))[0];
-    if (!caller || !ctx.rng(`settle/${winner}/${t}`).chance(concertWill(ctx, area))) continue;
-    requestCongress(ctx, caller, { subject: winner });
-  }
-}
-
 // ------------------------------------------------------------------ guarantees
 function guarantee(ctx: Ctx, c: Congress): void {
   const bound = [...new Set([...(c.parties ?? []), ...(c.subject ? [c.subject] : [])])].sort();
@@ -808,7 +792,7 @@ function unionOutcome(ctx: Ctx, c: Congress, condemned: CongressProposal | undef
 
 // ------------------------------------------------------------------ the concert keeps the peace
 /** a war between sovereign states (not against rebels, insurgents or native lands) */
-function isStateWar(ctx: Ctx, w: War): boolean {
+export function isStateWar(ctx: Ctx, w: War): boolean {
   return [w.leaders[0], w.leaders[1]].every((x) => {
     const X = ctx.s.states[x];
     return X && X.tier !== 'insurgent' && !X.flags.rebel && X.flags.native === undefined;
@@ -828,32 +812,6 @@ export function concertWill(ctx: Ctx, area: string): number {
 export function concertDeterrence(ctx: Ctx, target: StateId, hasCb: boolean): number {
   const b = ctx.bal.congress;
   return Math.max(0, cohesionOf(ctx, areaOfState(ctx, target)) - 20) * (hasCb ? b.deterCb : b.deterNoCb);
-}
-
-/**
- * Monthly: a war between sovereign states draws a peace congress — a neutral power calls it a couple of months in,
- * and again every year the war lasts, with a chance that grows with the area's cohesion. Low cohesion: few try.
- */
-function mediation(ctx: Ctx): void {
-  const b = ctx.bal.congress;
-  for (const wid of sortedIds(ctx.s.wars)) {
-    const w = ctx.s.wars[wid];
-    if (w.civil || !isStateWar(ctx, w)) continue;
-    const age = ctx.turn - w.startTurn;
-    if (age !== b.mediateAfter && !(age >= 12 && age % 12 === 0)) continue;
-    if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.warId === wid)) continue;
-    const area = areaOfState(ctx, w.leaders[1]);
-    if (cohesionOf(ctx, area) < b.minCohesion) continue;
-    if (!ctx.rng(`mediate/${wid}/${age}`).chance(concertWill(ctx, area))) continue;
-    const parties = [...w.attackers, ...w.defenders];
-    // the mediator: a neutral great power (else a neutral secondary power of the area), the most prestigious
-    const neutral = (x: StateId) => ctx.exists(x) && !parties.includes(x) && !(ctx.isPlayer(x) && !ctx.s.meta.autopilot) && !ctx.s.states[x].flags.rebel;
-    const pool = ctx.s.diplomacy.concert.members.filter(neutral);
-    const mediator = (pool.length ? pool : congressMembers(ctx, area, []).filter(neutral)).sort((a, c) => ctx.s.states[c].prestige - ctx.s.states[a].prestige || (a < c ? -1 : 1))[0];
-    if (!mediator) continue;
-    const c = convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: parties, convokedBy: mediator, kind: 'war', warId: wid, parties, area });
-    if (c) ctx.s.stats.mediations = (ctx.s.stats.mediations ?? 0) + 1;
-  }
 }
 
 // ------------------------------------------------------------------ cohesion over the years

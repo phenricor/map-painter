@@ -991,3 +991,25 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 
 - Os modelos de proposta "Restituir X" (con-1: uma província por modelo, até 4) viraram "Restaurar as fronteiras de <vítima>", com todas as províncias que o detentor tomou dela nos últimos 10 anos (`recentAcquisitions`), uma proposta por par detentor e vítima. Com mais de uma vítima, há também "Restaurar as fronteiras anteriores". Como o jogador só pode pôr uma proposta na mesa por congresso, uma província por modelo deixava o agressor "no lucro".
 - O alívio de infâmia do detentor passa a ser 10 por província, até 30. É o mesmo teto da pergunta padrão de revisão por infâmia, que já devolvia tudo.
+
+## 2026-10-09 — A vontade de convocar (spec 0.5.0 bug-5)
+
+- **Antes:** a IA convocava por sorteio proporcional à coesão. Mediação: no 2º mês e depois uma vez por ano. Revisão: uma vez por ano, em março, e uma chance única logo após uma paz que mudou fronteiras. A vítima não podia convocar. O jogador convocava sem sorteio.
+- **Agora (desenhado com o jogador):** `systems/convene.ts`. Todo mês, cada Estado com assento (grandes potências, secundárias da área e as vítimas) pesa cada questão aberta, guerra entre Estados ou conquistas recentes, por Motivo × Esperança × Disponibilidade × Personalidade. A chance é 1 − e^(−0,25 × vontade). Não há limite por ano.
+  - **Esperança:** a previsão de votos do próprio motor (`forecastCongress` sobre um `draftCongress`, sem gravar nada), com o Estado como autor. Veto previsto: zero. O peso da fé no concerto é (coesão − 20) / 60.
+  - **Aposta:** só convoca se p × ganho × (1 + motivo) > (1 − p) × 5. Inimigos e vítimas aceitam apostas mais arriscadas.
+  - **Disponibilidade:** a estabilidade das IAs fica tipicamente entre −10 e 35 (mediana 10), por isso a faixa (estabilidade + 20) / 40. Em guerra por outra razão: × 0,3. Cansaço: × 0,6 por congresso convocado nos últimos 12 meses.
+  - **Fracasso:** quem convocou um congresso de paz ou de revisão que termina sem acordo perde 5 de prestígio, o jogador também. Uma mediação fracassada espera 6 meses.
+- **Removidos:** o sorteio de mediação, as revisões de março, os pedidos de revisão logo após a paz e a marca `settle:` gravada pela paz. O congresso por infâmia (invariante), os do Diretor, os de união e "Reunir o concerto" não mudam.
+- **Calibração** (3 seeds × 20 anos, jogador no piloto automático):
+
+  | Cenário | Antes | Depois |
+  |---|---|---|
+  | Coesão da Europa fixa em 35 | 32 congressos | 80 (2,5×) |
+  | Coesão natural | 39 congressos | 60 (1,5×) |
+
+  Com a base da mediação em 0,2, a mediação quase não subia (1,4×), por isso a base ficou em 0,3.
+- **Desempenho:** o teste de determinismo de 1000 meses foi de 145 s para mais de 180 s na primeira versão. Na versão final ficou em 153 s, com duas mudanças:
+  - as conquistas são agrupadas numa passada só;
+  - o sorteio é feito primeiro contra o teto da chance (esperança ≤ 1), e a previsão só roda quando ele cai abaixo do teto. O resultado é o mesmo, porque é o mesmo número sorteado.
+- **Para o jogador:** cada questão em aberto do Concerto mostra "Chance de aprovação hoje: N%" (ou "vetada hoje") e "se fracassar: prestígio −5".

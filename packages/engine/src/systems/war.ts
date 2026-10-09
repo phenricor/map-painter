@@ -1693,11 +1693,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         ? `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()} e anexa ${terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => ctx.stateName(t.state)).join(' e ')} por inteiro.`
         : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? (transferred.length ? ' e paga indenização' : `; ${ctx.stateName(ll)} paga indenização`) : ''}.`;
   ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide }, 3);
-  // land taken: the concert takes note (unjust gains erode it) and may call a settlement congress
-  if (transferred.length && !w.civil && winnerSide !== 'none') {
-    injustice(ctx, wl, unjust);
-    ctx.s.worldFlags[`settle:${wl}`] = ctx.turn;
-  }
+  // land taken: the concert takes note (unjust gains erode it); a revision congress is the powers' call (spec 0.5.0 bug-5)
+  if (transferred.length && !w.civil && winnerSide !== 'none') injustice(ctx, wl, unjust);
   if (all.includes(ctx.player)) {
     ctx.out.interrupts.push('Paz');
     ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: winnerSide === 'none' ? 'white' : winners.includes(ctx.player) ? 'won' : 'lost' });

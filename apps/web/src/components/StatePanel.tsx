@@ -2129,6 +2129,18 @@ function ConcertBox() {
                 {i.involvesMe && <span className="tag">envolve você</span>}
               </span>
               <span className="small">{i.detail}</span>
+              {!i.blocked && i.outlook && (
+                <span className="small">
+                  {i.outlook.veto ? (
+                    <span className="neg">Previsão: vetada hoje</span>
+                  ) : (
+                    <>
+                      Chance de aprovação hoje: <b className={i.outlook.chance >= 50 ? 'pos' : 'neg'}>{i.outlook.chance}%</b>
+                    </>
+                  )}
+                  <span className="quiet"> · se fracassar: prestígio −{i.outlook.failCost}</span>
+                </span>
+              )}
               {i.blocked ? (
                 <span className="small quiet">{i.blocked}</span>
               ) : (

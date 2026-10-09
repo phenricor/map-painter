@@ -581,8 +581,41 @@ export const DEFAULT_BALANCE = {
     /** the AI's cost of a war in an area, per point of cohesion above 20 (without and with a casus belli) */
     deterNoCb: 0.45,
     deterCb: 0.25,
-    /** months into a war when a neutral power may call a peace congress (then once a year) */
+    /** months into a war before a neutral power may call a peace congress; after a failed one, the wait */
     mediateAfter: 2,
+    mediationWait: 6,
+  },
+  /** spec 0.5.0 bug-5: the will to convene = motive × hope × availability × personality [AJUSTÁVEL] */
+  convene: {
+    /** monthly chance = 1 − e^(−rate × will) */
+    rate: 0.25,
+    /** below this motive × availability × personality the state does not even weigh it (and no forecast is run) */
+    minScore: 0.05,
+    maxCandidates: 3,
+    /** revision: rival declared, the victim itself, an ally of the victim, the guardian of order (cohesion > 50) */
+    rival: 0.5,
+    victim: 1,
+    victimAlly: 0.4,
+    guardianRevision: 0.5,
+    /** mediation: base, the guardian (cohesion > 40), great powers on both sides, a neighbour, stopping a hostile winner */
+    mediateBase: 0.3,
+    guardianWar: 1,
+    greatWar: 1.5,
+    neighbor: 0.4,
+    weakenEnemy: 0.8,
+    /** secondary powers (not victims) */
+    secondary: 0.6,
+    /** availability: at war over something else; each congress called in the last 12 months */
+    atWar: 0.3,
+    fatigue: 0.6,
+    /** hope: the forecast margin (yes − no over the total) to a chance of carrying */
+    forecastSlope: 6,
+    /** the convener's prestige when its peace or revision congress fails (the player too) */
+    failPrestige: 5,
+    /** the ruler's traits */
+    traitsMediate: { pacifist: 1.3, just: 1.2, honest: 1.15, warlike: 0.7 } as Record<string, number>,
+    traitsRevise: { ambitious: 1.2, proud: 1.15, stubborn: 1.2 } as Record<string, number>,
+    traitsAny: { shrewd: 1.15, charismatic: 1.1, cautious: 0.85 } as Record<string, number>,
   },
   /** spec 0.5.0 § 6, concert and peaceful paths [AJUSTÁVEL] */
   concertPaths: {
