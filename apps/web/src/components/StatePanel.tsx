@@ -1108,27 +1108,103 @@ function Colonies({ s }: { s: StateV }) {
 }
 
 /** How to rise without war: rank, the next tier, yearly prestige, nations and kin states within peaceful reach. */
+const POWER_COLOR: Record<string, string> = { prestígio: 'var(--gilt)', 'força militar': '#a8322d', indústria: '#6f7c8a', população: '#5d7a45' };
 function Rise() {
   const g = useGame();
   const r = useView((e) => e.progression(), []);
   if (!r) return <div className="pad quiet">Carregando…</div>;
   const yearly = Object.values(r.prestigeYearly).reduce((a, v) => a + v, 0);
+  const goalPower = r.power + r.tierGoal.gap;
+  const ringPct = r.tierGoal.gap > 0 ? Math.max(0.04, Math.min(1, r.power / Math.max(1, goalPower))) : 1;
+  const C = 2 * Math.PI * 23;
+  const me = g.views.top.player;
+  const go = (o?: { tab: string; target?: string }) => o && g.setPanel({ kind: 'state', id: me, tab: o.tab as StateTab, target: o.target });
+  const powerTotal = Math.max(1, Object.values(r.powerParts).reduce((a, v) => a + v, 0));
   return (
     <div className="rise">
-      <p>
-        <Icon name={r.tier} /> <b>{r.rank}º</b> em poder ({r.power}) — {TIER_PT_ONE[r.tier] ?? r.tier}.
-      </p>
-      <p className="small">{r.tierGoal.text}</p>
-      {r.tierGoal.gap > 0 && <p className="small quiet">Faltam {r.tierGoal.gap} pontos de poder{r.tierGoal.prestigeGap ? ` e ${r.tierGoal.prestigeGap} de prestígio` : ''}.</p>}
-      <div className="two">
-        <Breakdown title="Poder" rows={r.powerParts} signedRows={false} />
-        <Breakdown title={`Prestígio ${r.prestige} — por ano, sem guerra`} rows={r.prestigeYearly} total={yearly} />
+      <div className="rise-head">
+        <svg className="ring" viewBox="0 0 56 56" role="img" aria-label={`${r.rank}º em poder`}>
+          <circle className="bg" cx="28" cy="28" r="23" />
+          <circle className="fg" cx="28" cy="28" r="23" strokeDasharray={`${C * ringPct} ${C}`} transform="rotate(-90 28 28)" />
+          <text x="28" y="33" textAnchor="middle">
+            {r.rank}º
+          </text>
+        </svg>
+        <span>
+          <b>
+            <Icon name={r.tier} /> {TIER_PT_ONE[r.tier] ?? r.tier} · poder {r.power}
+          </b>
+          <span className="small">{r.tierGoal.text}</span>
+          {r.tierGoal.gap > 0 && (
+            <span className="small quiet">
+              Faltam {r.tierGoal.gap} de poder{r.tierGoal.prestigeGap ? ` e ${r.tierGoal.prestigeGap} de prestígio` : ''}.
+            </span>
+          )}
+        </span>
       </div>
+      <p className="ov-eyebrow">A escada</p>
+      <ul className="ladder">
+        {r.ladder.map((x, i) => {
+          const prev = r.ladder[i - 1];
+          return (
+            <Fragment key={x.rank}>
+              {prev && x.rank - prev.rank > 1 && <li className="ladder-gap">⋯ {x.rank - prev.rank - 1} entre eles · {prev.power - x.power} de poder ⋯</li>}
+              <li className={`${x.me ? 'me' : ''}${x.bar ? ' bar' : ''}`}>
+                <span className="num">{x.rank}º</span>
+                <StateFlag id={x.id} size={12} />
+                <span className="ladder-name">
+                  {x.name}
+                  {x.bar && !x.me && <span className="small quiet"> · a marca</span>}
+                </span>
+                <span className="mil-bar">
+                  <span style={{ width: `${Math.max(1, x.pct)}%` }} />
+                </span>
+                <span className="num">{x.power}</span>
+              </li>
+            </Fragment>
+          );
+        })}
+      </ul>
+      <p className="ov-eyebrow">De onde vem o seu poder</p>
+      <div className="flow" role="img" aria-label={Object.entries(r.powerParts).map(([k, v]) => `${k} ${v}`).join(', ')}>
+        {Object.entries(r.powerParts).map(([k, v]) => (v > 0 ? <span key={k} style={{ width: `${(v / powerTotal) * 100}%`, background: POWER_COLOR[k] ?? 'var(--ink-3)' }} /> : null))}
+      </div>
+      <div className="flow-legend">
+        {Object.entries(r.powerParts).map(([k, v]) => (
+          <span key={k}>
+            <i style={{ background: POWER_COLOR[k] ?? 'var(--ink-3)' }} />
+            {k} {v}
+          </span>
+        ))}
+      </div>
+      <Breakdown title={`Prestígio ${r.prestige} — por ano, sem guerra`} rows={r.prestigeYearly} total={yearly} />
+      <p className="ov-eyebrow">Caminhos sem guerra</p>
+      <ul className="rise-paths">
+        {r.paths.map((p) => (
+          <li key={p.key} className={p.ready ? 'ready' : ''}>
+            <button className="rise-path" disabled={!p.open || (p.open.tab === 'rise' && !p.open.target)} onClick={() => go(p.open)}>
+              <span className="ov-ico">
+                <Icon name={p.icon} />
+              </span>
+              <span className="rise-path-main">
+                {p.ready && <span className="rise-tag">pronto agora</span>}
+                <b>{p.title}</b>
+                <span className="gl-line small">
+                  <span className="g">ganha</span>
+                  <span>{p.gain}</span>
+                </span>
+                {p.next && <span className="small quiet">{p.next}</span>}
+              </span>
+              {p.open && p.open.tab !== 'rise' && <span className="chev">›</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
       {r.nations.length > 0 && (
         <>
-          <h4>
+          <p className="ov-eyebrow">
             <Icon name="nation" /> Nações ao alcance
-          </h4>
+          </p>
           <ul className="nations">
             {r.nations.map((n) => (
               <li key={n.id}>
@@ -1150,44 +1226,30 @@ function Rise() {
       )}
       {r.kin.length > 0 && (
         <>
-          <h4>
+          <p className="ov-eyebrow">
             <Icon name="people" /> Estados irmãos (união por plebiscito)
-          </h4>
+          </p>
           <p className="small quiet">Votam pela união quando o sentimento nacional passa de 50, as relações de 40 e há fronteira ou união aduaneira com você. Sua união aduaneira faz o sentimento nacional crescer todo ano.</p>
-          <table className="kin small">
-            <thead>
-              <tr>
-                <th>Estado</th>
-                <th>Nacional</th>
-                <th>Relações</th>
-                <th>União aduaneira</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.kin.map((k) => (
-                <tr key={k.id}>
-                  <td>
-                    <button className="link" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: k.id })}>
-                      {k.name}
-                    </button>
-                  </td>
-                  <td className={k.national >= 50 ? 'pos' : ''}>{k.national}</td>
-                  <td className={k.relation >= 40 ? 'pos' : 'neg'}>{signed(k.relation, 0)}</td>
-                  <td>{k.union ? 'sim' : '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ul className="kin-list">
+            {r.kin.map((k) => (
+              <li key={k.id}>
+                <button className="rise-path" onClick={() => g.setPanel({ kind: 'state', id: me, tab: 'diplomacy', target: k.id })}>
+                  <StateFlag id={k.id} size={12} />
+                  <span className="rise-path-main">
+                    <b>{k.name}</b>
+                    <span className="kin-meters small">
+                      <span className={k.national >= 50 ? 'pos' : ''}>nacional {k.national}/50</span>
+                      <span className={k.relation >= 40 ? 'pos' : 'neg'}>relações {signed(k.relation, 0)}/40</span>
+                      <span className={k.union ? 'pos' : 'quiet'}>{k.union ? 'na união' : 'fora da união'}</span>
+                    </span>
+                  </span>
+                  <span className="chev">›</span>
+                </button>
+              </li>
+            ))}
+          </ul>
         </>
       )}
-      <h4>
-        <Icon name="peace" /> Caminhos sem guerra
-      </h4>
-      <ul className="small">
-        {r.paths.map((p) => (
-          <li key={p}>{p}</li>
-        ))}
-      </ul>
     </div>
   );
 }

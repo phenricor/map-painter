@@ -1,5 +1,5 @@
 // The Military tab on a phone: own forces, the comparison on land and at sea, the levers with gain and cost, and
-// mobilizing from the tab. Usage: BASE_URL=… node e2e/military.mjs [outDir]
+// mobilizing from the tab; then Ascensão. Usage: BASE_URL=… node e2e/military.mjs [outDir]
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 const out = process.argv[2] ?? 'test-results';
@@ -31,6 +31,17 @@ r.sea = await page.$$eval('.mil-cmp li .num', (e) => e.map((x) => x.textContent)
 await page.click('.mil-lever .btn:has-text("Mobilizar")');
 await page.waitForSelector('.mil-lever .btn:has-text("Desmobilizar")', { timeout: 10000 });
 r.kpi = await page.$eval('.mil-kpi', (e) => e.textContent.replace(/\s+/g, ' '));
+// Ascensão: the ring, the ladder with distances, peaceful paths that open where to act
+await page.click('[role="tab"][aria-label="Ascensão"]');
+await page.waitForSelector('.rise .ladder li', { timeout: 10000 });
+r.ladder = await page.$$eval('.ladder li', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+r.paths = await page.$$eval('.rise-path-main b', (e) => e.map((x) => x.textContent.trim()));
+await page.screenshot({ path: `${out}/rise-1.png` });
+await page.evaluate(() => document.querySelector('.rise-paths')?.scrollIntoView());
+await page.screenshot({ path: `${out}/rise-2-paths.png` });
+await page.click('.rise-path:has-text("União aduaneira")');
+await page.waitForSelector('.diplo-target', { timeout: 10000 });
+r.unionOpens = await page.$eval('.diplo-target', (e) => e.textContent.slice(0, 60).replace(/\s+/g, ' '));
 const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
 if (w.doc > w.vw) errors.push(`horizontal overflow ${JSON.stringify(w)}`);
 console.log(JSON.stringify({ ...r, errors }, null, 1));

@@ -602,24 +602,49 @@ export function progressionView(s: GameState) {
       const union = s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.leader === id && t.members.includes(m));
       return { id: m, name: M.name, tier: M.tier, relation: Math.round(ctx.relation(id, m)), national, union };
     });
+  // the ladder: the top, the bar to clear, whoever is just above and below you, and you — with the real distances
+  const bar = st.tier === 'great_power' ? 8 : st.tier === 'secondary' ? 5 : SECONDARY_TOP;
+  const keep = [...new Set([1, bar, rank - 1, rank, rank + 1].filter((r) => r >= 1 && r <= ranking.length))].sort((a, b) => a - b);
+  const top = Math.max(1, score(ranking[0]));
+  const ladder = keep.map((r) => ({ rank: r, id: ranking[r - 1], name: s.states[ranking[r - 1]]?.shortName ?? s.states[ranking[r - 1]]?.name ?? '', power: score(ranking[r - 1]), pct: Math.round((score(ranking[r - 1]) / top) * 100), me: r === rank, bar: r === bar }));
+  // peaceful paths, each with what it gains and where to act; ready ones first
+  const yearly = prestigeSources(ctx, id);
+  const r1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
+  type Open = { tab: 'economy' | 'diplomacy' | 'colonies' | 'rise'; target?: StateId };
+  const paths: { key: string; icon: string; title: string; gain: string; next?: string; open?: Open; ready?: boolean }[] = [];
+  const growth = (yearly['indústria'] ?? 0) + (yearly['educação'] ?? 0) + (yearly['ferrovias'] ?? 0);
+  const offers = (st.offers ?? []).filter((o) => !offerBlocked(ctx, id, o));
+  paths.push({ key: 'industry', icon: 'industry', title: 'Indústria, escolas e ferrovias', gain: `prestígio todo ano (hoje +${r1(growth)}) e poder industrial (${parts.indústria})`, next: offers.length ? `${offers.length} proposta${offers.length > 1 ? 's' : ''} de investimento ao seu alcance` : 'invista nas províncias mais ricas', open: { tab: 'economy' }, ready: offers.length > 0 });
+  const leads = s.diplomacy.treaties.find((t) => t.type === 'customs_union' && t.leader === id);
+  if (leads) paths.push({ key: 'union', icon: 'customs_union', title: 'Sua união aduaneira', gain: `prestígio diplomático (hoje +${r1(yearly['diplomacia'] ?? 0)}); cada membro novo soma`, next: `${leads.members.length - 1} membro${leads.members.length > 2 ? 's' : ''}`, open: { tab: 'diplomacy' } });
+  else {
+    const cands = ctx
+      .neighbors(id)
+      .filter((x) => ctx.exists(x) && !s.states[x].flags.native && s.states[x].tier !== 'great_power' && !ctx.atWarWith(id, x))
+      .map((x) => ({ x, a: acceptance(ctx, id, x, 'customs_union') }))
+      .filter((c) => !c.a.impossible)
+      .sort((p, q) => q.a.S - q.a.T - (p.a.S - p.a.T) || (p.x < q.x ? -1 : 1));
+    const c = cands[0];
+    if (c) paths.push({ key: 'union', icon: 'customs_union', title: `União aduaneira com ${s.states[c.x].shortName ?? s.states[c.x].name}`, gain: 'prestígio diplomático; Estados irmãos na união ganham sentimento nacional', next: c.a.S >= c.a.T ? 'aceitaria hoje' : `hoje: ${positionLabel(c.a.S, c.a.T)} (faltam ${c.a.T - c.a.S} pontos de ${c.a.T}); melhore as relações primeiro`, open: { tab: 'diplomacy', target: c.x }, ready: c.a.S >= c.a.T });
+  }
+  const kinReady = kin.filter((k) => k.national >= 50 && k.relation >= 40);
+  if (kin.length) paths.push({ key: 'kin', icon: 'people', title: 'União por plebiscito', gain: 'o Estado irmão inteiro, sem guerra', next: kinReady.length ? `prontos: ${kinReady.map((k) => k.name).join(', ')}` : `${kin.length} Estado${kin.length > 1 ? 's' : ''} irmão${kin.length > 1 ? 's' : ''}; nenhum pronto ainda`, open: { tab: 'rise' }, ready: kinReady.length > 0 });
+  paths.push({ key: 'buy', icon: 'treasury', title: 'Comprar províncias', gain: 'território e população, sem infâmia', next: 'em "Comprar província", na diplomacia de cada vizinho', open: { tab: 'diplomacy' } });
+  if (st.navy.ships > 0) paths.push({ key: 'colonies', icon: 'ship', title: 'Colônias', gain: `prestígio (hoje +${r1(yearly['colônias'] ?? 0)}) e poder`, next: 'terras nativas ao alcance da sua marinha', open: { tab: 'colonies' } });
+  paths.push({ key: 'congress', icon: 'congress', title: 'Congressos', gain: 'a proposta adotada dá prestígio a quem a apresentou', next: 'convoque pelo concerto da sua região' });
+  paths.sort((a, b) => Number(!!b.ready) - Number(!!a.ready));
   return {
     rank,
     tier: st.tier,
     prestige: Math.round(st.prestige),
-    prestigeYearly: prestigeSources(ctx, id),
+    prestigeYearly: yearly,
     power: score(id),
     powerParts: parts,
     tierGoal,
+    ladder,
     nations,
     kin,
-    paths: [
-      'Indústria, escolas e ferrovias rendem prestígio todo ano e pesam no poder.',
-      'Garantias, esferas e uma união aduaneira liderada por você contam como prestígio diplomático.',
-      'Na sua união aduaneira, Estados irmãos ganham sentimento nacional e podem votar pela união (plebiscito).',
-      'Províncias podem ser compradas: veja "Comprar província" na diplomacia de cada Estado.',
-      'Congressos: a proposta adotada dá prestígio a quem a apresentou.',
-      'Colônias (com marinha) e marcos de ambição também somam.',
-    ],
+    paths,
   };
 }
 
