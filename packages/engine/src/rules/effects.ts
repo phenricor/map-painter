@@ -13,6 +13,9 @@ import { addTreaty, breakTreaty, grantCb } from '../systems/diplomacy';
 import { declareWar } from '../systems/war';
 import { addCohesion, convokeCongress } from '../systems/congress';
 import { setGovernment } from '../systems/politics';
+import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
+import { regionOf } from '../systems/regions';
+import { homeArea } from '../systems/colonize';
 
 export interface EffectOptions {
   source: 'scripted' | 'director' | 'system' | 'fallback' | 'editor' | 'congress' | 'peace';
@@ -353,11 +356,32 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'character.role': {
       const c = s.characters[String(a[0])];
       if (c && !c.died) {
-        c.role = a[1] as never;
         const cs = s.states[c.state];
+        // a ruler leaves the throne only by succession (state.setRuler, death), never by a change of role
+        if (cs && cs.ruler === c.id) return;
+        c.role = a[1] as never;
         if (cs) {
-          if (a[1] === 'head_of_government') cs.headOfGovernment = c.id;
-          if (a[1] === 'foreign_minister') cs.foreignMinister = c.id;
+          // spec 0.5.0 evt-5: whoever loses an office leaves it, and the office is filled at once
+          if (cs.headOfGovernment === c.id && a[1] !== 'head_of_government') {
+            cs.headOfGovernment = undefined;
+            appointSubstitute(ctx, c.state, 'head_of_government', c.name);
+          }
+          if (cs.foreignMinister === c.id && a[1] !== 'foreign_minister') {
+            cs.foreignMinister = undefined;
+            appointSubstitute(ctx, c.state, 'foreign_minister', c.name);
+          }
+          if (cs.heir === c.id && a[1] !== 'heir') cs.heir = undefined;
+          if (a[1] !== 'general') cs.army.generals = cs.army.generals.filter((g) => g !== c.id);
+          if (a[1] === 'head_of_government') {
+            const old = cs.headOfGovernment ? s.characters[cs.headOfGovernment] : undefined;
+            if (old && old.id !== c.id && !old.died) old.role = 'minister';
+            cs.headOfGovernment = c.id;
+          }
+          if (a[1] === 'foreign_minister') {
+            const old = cs.foreignMinister ? s.characters[cs.foreignMinister] : undefined;
+            if (old && old.id !== c.id && !old.died) old.role = 'minister';
+            cs.foreignMinister = c.id;
+          }
           if (a[1] === 'general' && !cs.army.generals.includes(c.id)) cs.army.generals.push(c.id);
         }
       }
@@ -387,9 +411,35 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'diplo.convokeCrisis':
       if (a[0] === 'oriental_crisis') convokeCongress(ctx, { topic: String(a[1]), members: (a[2] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'oriental_crisis' });
       return;
-    case 'diplo.convokeCongress':
-      convokeCongress(ctx, { topic: String(a[0]), members: (a[1] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'generic' });
+    case 'diplo.convokeCongress': {
+      // spec 0.5.0 usr-1: a congress with substance (a live war, a treaty under revision); scripts may still gather
+      // the concert on a question of their own, whose only proposal is to reaffirm it
+      const topic = String(a[0]);
+      const members = (a[1] as string[]).map((m) => String(bind(m, b)));
+      const o = (a[2] ?? {}) as { war?: string; subject?: string };
+      const plan = congressPlan(ctx, topic, members, scope, { war: o.war, subject: o.subject ? String(bind(o.subject, b)) : undefined });
+      if ('kind' in plan) convokePlanned(ctx, plan, scope, members);
+      else if (opts.source === 'scripted') convokeCongress(ctx, { topic, members, convokedBy: scope, kind: 'generic' });
+      else ctx.chronicle('news', [scope], `As potências não se reúnem sobre "${topic}": ${plan.why}.`, { congress: 'none' }, 1, opts.source === 'fallback');
       return;
+    }
+    case 'diplo.mediate': {
+      const x = String(a[0]);
+      const y = String(a[1]);
+      if (!mediate(ctx, scope, x, y)) ctx.chronicle('news', [scope], `Não há mais o que mediar entre ${ctx.stateName(x)} e ${ctx.stateName(y)}.`, {}, 1, opts.source === 'fallback');
+      return;
+    }
+    case 'colony.release': {
+      const p = prov(0);
+      if (!p || p.owner !== scope) return;
+      const native = releaseTarget(ctx, p.id);
+      if (!native) return;
+      const from = p.owner;
+      transferProvince(ctx, p.id, native);
+      p.controller = native;
+      ctx.chronicle('colony', [from], `${ctx.stateName(from)} abandona ${p.name}, que volta aos povos da região.`, { province: p.id }, 2);
+      return;
+    }
     case 'diplo.cohesion':
       addCohesion(ctx, String(a[0]), num(1));
       return;
@@ -461,6 +511,30 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     default:
       return;
   }
+}
+
+/** the natives an overseas province goes back to when it is abandoned: the live native state of its region */
+export function releaseTarget(ctx: Ctx, pid: string): StateId | undefined {
+  const p = ctx.s.provinces[pid];
+  if (!p) return undefined;
+  const region = ctx.content.regions.find((r) => r.id === regionOf(ctx, pid));
+  const native = region?.native;
+  // only land outside the owner's home area is a colony that can be given up (colonize.ts overseasProvinces)
+  if (!region || (region.area ?? 'europe') === homeArea(ctx, p.owner)) return undefined;
+  if (!native || native === p.owner) return undefined;
+  const st = ctx.s.states[native];
+  return st && !st.dead && st.flags.native !== undefined ? native : undefined;
+}
+
+const OFFICE_PT: Record<string, string> = { head_of_government: 'a chefia do governo', foreign_minister: 'as relações exteriores' };
+/** fills an office emptied by a dismissal (spec 0.5.0 evt-5) */
+function appointSubstitute(ctx: Ctx, stateId: StateId, role: 'head_of_government' | 'foreign_minister', leaving: string): void {
+  const st = ctx.s.states[stateId];
+  if (!st || !ctx.exists(stateId)) return;
+  const n = generateCharacter(ctx, { state: stateId, role, culture: st.primaryCulture, religion: st.stateReligion, ideology: st.rulingIdeology, minAge: 40, maxAge: 66 });
+  if (role === 'head_of_government') st.headOfGovernment = n.id;
+  else st.foreignMinister = n.id;
+  ctx.chronicle('regime.change', [stateId], `${leaving} deixa o cargo em ${st.name}; ${n.name} assume ${OFFICE_PT[role]}.`, { id: n.id, cabinet: true }, 1);
 }
 
 export function reformName(r: ReformId): string {

@@ -44,7 +44,8 @@ const ARG_PT: Partial<Record<ArgKind, string>> = {
   law: 'Lei',
 };
 
-const sig = (name: string, args: ArgKind[]) => `["${name}"${args.map((a) => `, ${ARG_PT[a] ?? a}`).join('')}]`;
+/** optional trailing arguments are marked with "?" (spec 0.5.0: diplo.convokeCongress options) */
+const sig = (name: string, args: ArgKind[], optional = 0) => `["${name}"${args.map((a, i) => `, ${ARG_PT[a] ?? a}${i >= args.length - optional ? '?' : ''}`).join('')}]`;
 
 /** Effects with weight and cap, one per line. */
 export function effectsVocabulary(): string {
@@ -54,12 +55,13 @@ export function effectsVocabulary(): string {
     const weight = numeric ? `peso ${def.weight} por unidade de |n|` : `peso ${def.weight}`;
     const cap = def.cap !== undefined ? `; limite ±${def.cap}` : '';
     const forb = def.directorForbidden ? ' — PROIBIDO ao Diretor' : '';
-    lines.push(`- ${sig(name, def.args)} — ${def.description}; ${weight}${cap}${forb}`);
+    lines.push(`- ${sig(name, def.args, def.optional)} — ${def.description}; ${weight}${cap}${forb}`);
   }
   return [
     'Efeitos com prefixo `state.` aplicam-se ao Estado do jogador; para outro Estado use `["as", "RUS", ["state.armySize", 20]]`.',
     'Peso de um efeito numérico = peso × |n| (ex.: ["state.relations", "GBR", 5] pesa 0,2 × 5 = 1). O peso de uma proposta é o da sua escolha mais pesada; a soma das oportunidades não pode passar do orçamento.',
     '`state.treasury` é limitado a 1 ano de receita. `diplo.declareWar` nunca contra o jogador. Qualquer efeito fora desta lista é rejeitado.',
+    'Congresso e mediação precisam de substância: `diplo.convokeCongress` só com um tema ligado a uma guerra viva (o id da guerra em {war}, ou uma das partes, ou uma província de uma das partes no tema) ou a um Estado que tomou terras nos últimos dez anos ({subject}); `diplo.mediate` só entre dois Estados em disputa (guerra, exigência ou tratado em revisão). Sem isso, a proposta é rejeitada. Obras (`province.development`, `industry`, `infrastructure`, `literacy`) só em províncias do próprio Estado.',
     ...lines,
   ].join('\n');
 }

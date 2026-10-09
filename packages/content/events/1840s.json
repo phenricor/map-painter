@@ -370,6 +370,16 @@
         "aiWeight": 3,
         "effects": [
           [
+            "character.role",
+            "CHAR_GUIZOT",
+            "head_of_government"
+          ],
+          [
+            "character.role",
+            "CHAR_THIERS",
+            "none"
+          ],
+          [
             "state.prestige",
             -8
           ],
@@ -2105,6 +2115,16 @@
         "default": true,
         "aiWeight": 2,
         "effects": [
+          [
+            "character.role",
+            "CHAR_THIERS",
+            "head_of_government"
+          ],
+          [
+            "character.role",
+            "CHAR_GUIZOT",
+            "none"
+          ],
           [
             "movement.strength",
             "FRA.republicans",

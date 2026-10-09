@@ -81,6 +81,18 @@ export interface GeneratorTemplate {
   /** slot requirements: which anchors the generator must find */
   slots: string[];
   choices: { id: string; label: string; effects: unknown[]; default?: boolean }[];
+  /**
+   * Conditions per slot (spec 0.5.0 evt-1/evt-4), in the DSL with $THIS = the player and the slots filled so far
+   * bound: the generator takes, for each slot, the first candidate that satisfies its condition, and drops the
+   * template when none does. The key THIS holds a condition on the player alone (coast, colonies, at war…).
+   */
+  requires?: Record<string, unknown>;
+  /** the kinds of movement $MOVEMENT may be (spec 0.5.0 evt-3); any when absent */
+  movementKinds?: string[];
+  /** Director trigger families the template answers (spec 0.5.0 evt-13): defeat, war, revolution, succession, editor_borders, editor_regime, editor */
+  families?: string[];
+  /** only when the trigger asks for one of its families (the text presupposes the event: a coronation, a revolution) */
+  familyOnly?: boolean;
 }
 
 export interface ContentBundle {

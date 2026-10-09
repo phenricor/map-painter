@@ -59,7 +59,7 @@ export class DslError extends Error {
 }
 
 const CRISIS_KINDS = ['oriental_crisis'];
-const PLACEHOLDERS = new Set(['$THIS', '$PLAYER', '$FROM', '$TARGET', '$PROVINCE', '$ANTAGONIST', '$CHARACTER', '$MOVEMENT', '$ALLY', '$RIVAL']);
+const PLACEHOLDERS = new Set(['$THIS', '$PLAYER', '$FROM', '$TARGET', '$PROVINCE', '$ANTAGONIST', '$CHARACTER', '$MOVEMENT', '$ALLY', '$RIVAL', '$OWN_PROVINCE', '$TARGET_PROVINCE', '$COLONY_PROVINCE', '$RULER', '$HEIR', '$MINISTER']);
 const CB_TYPES = new Set([
   'core',
   'fabricated',
@@ -299,9 +299,17 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
     }
     return w;
   }
-  if (args.length !== def.args.length)
-    throw new DslError(`${name} expects ${def.args.length} arguments (${def.args.join(', ')}), got ${args.length}`, 'bad_arity');
-  def.args.forEach((k, i) => checkArg(k, args[i], idx, opts));
+  const minArgs = def.args.length - (def.optional ?? 0);
+  if (args.length < minArgs || args.length > def.args.length)
+    throw new DslError(`${name} expects ${minArgs === def.args.length ? def.args.length : `${minArgs}–${def.args.length}`} arguments (${def.args.join(', ')}), got ${args.length}`, 'bad_arity');
+  def.args.forEach((k, i) => i < args.length && checkArg(k, args[i], idx, opts));
+  if (name === 'diplo.convokeCongress' && args.length > 2) {
+    const o = args[2] as Record<string, unknown>;
+    for (const k of Object.keys(o)) if (k !== 'war' && k !== 'subject') throw new DslError(`diplo.convokeCongress options take only war and subject; got ${k}`, 'bad_arg');
+    if (o.war !== undefined && (typeof o.war !== 'string' || !o.war.startsWith('war_'))) throw new DslError('diplo.convokeCongress war must be a war id (war_…)', 'bad_arg');
+    if (o.subject !== undefined) checkId('State', o.subject, idx.states, opts, idx);
+  }
+  if (name === 'diplo.mediate' && args[0] === args[1]) throw new DslError('diplo.mediate needs two different states', 'bad_arg');
   if (name === 'diplo.declareWar' && opts.director && args[1] === '$PLAYER')
     throw new DslError('Director cannot declare war on the player', 'forbidden_effect');
   // magnitude for weight and caps: last numeric arg

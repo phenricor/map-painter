@@ -30,7 +30,7 @@ Regras:
 [VOCABULÁRIO DE EFEITOS — lista e limites de 04-director § 7.2, com o peso de cada um]
 [GRAMÁTICA DE CONDIÇÕES — 04-director § 7.1]
 [EXEMPLO DE PROPOSTA BOA — 04-director § 8.1, com comentário do porquê]
-[EXEMPLOS DE PROPOSTAS MÁS — genérica sem âncora; sem custo; anacrônica; fora do orçamento — com o motivo]
+[EXEMPLOS DE PROPOSTAS MÁS — genérica sem âncora; sem custo; anacrônica; fora do orçamento; efeito proibido; congresso sem substância — com o motivo]
 [FORMATO DE SAÍDA — descrição do schema DirectorProposal]
 ```
 
@@ -171,3 +171,4 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-09 | director.advisor | v4 | política interna completa no cardápio e 11 ações de política interna (lei, decreto, acordo, conversa, gabinete, eleições, candidatos oficiais, preferido, repressão, banimento, agenda), cada uma com ganhos e perdas calculados pelo motor |
 | 2026-10-09 | director.advisor | v5 | sugestão `debt` (pagar, tomar empréstimo, alongar o prazo, comissão de credores), com ganho e perda calculados pelo motor |
 | 2026-10-09 | director.intervene | v4 | operação `concert_cohesion {area, value}` |
+| 2026-10-09 | director.system | v3 | `diplo.convokeCongress(tema, membros, {war?, subject?})` só com substância (guerra viva ou tratado em revisão), `diplo.mediate(a, b)` só entre Estados em disputa, obras só em províncias próprias; exemplo mau 6 "congresso sem substância"; o briefing lista os ids das guerras em curso (spec 0.5.0 usr-1, evt-1, evt-2) |

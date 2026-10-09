@@ -44,6 +44,8 @@ export type ArgKind =
 export interface VocabEntry {
   args: ArgKind[];
   description: string;
+  /** how many of the last `args` may be left out (spec 0.5.0 usr-1: diplo.convokeCongress options) */
+  optional?: number;
 }
 
 export const CONDITIONS: Record<string, VocabEntry> = {
@@ -95,6 +97,20 @@ export const CONDITIONS: Record<string, VocabEntry> = {
   provinceCount: { args: ['state', 'number'], description: 'owned provinces >= n' },
   isPlayer: { args: ['state'], description: 'state is the player state' },
   random: { args: ['number'], description: 'chance 0..1 (scripted events only; forbidden in milestones)' },
+  // spec 0.5.0 (evt-1..evt-7): what generators and scripted events check before they speak
+  inDispute: { args: ['state', 'state'], description: 'a live dispute between the two: at war on opposite sides, an open demand between them, or land one took from the other in the last ten years' },
+  borders: { args: ['state', 'state'], description: 'the two states share a land border' },
+  provinceBorders: { args: ['province', 'state'], description: 'province (not of the state) touches land of the state' },
+  coastal: { args: ['state'], description: 'state owns a port' },
+  provincePort: { args: ['province'], description: 'province has a port' },
+  religiousMinority: { args: ['province', 'number'], description: 'share of the province population outside its majority religion >= n' },
+  sharesCulture: { args: ['province', 'state'], description: "province majority culture is the state's primary culture" },
+  characterHasTrait: { args: ['character', 'trait'], description: 'character alive with the trait' },
+  movementSupports: { args: ['movement', 'province'], description: 'the movement draws support from the province' },
+  movementClaims: { args: ['movement', 'state'], description: 'a movement with a culture that is the majority in some province of the state' },
+  lostWarRecently: { args: ['state', 'number'], description: 'state lost a war in the last n months' },
+  regionInterest: { args: ['state', 'province'], description: "the province's region is among the state's regions of interest" },
+  warScore: { args: ['state', 'state', 'number'], description: "at war on opposite sides and the war score from the first one's side >= n" },
 };
 
 export const VALUE_PATHS = {
@@ -166,7 +182,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'diplo.grantCb': { args: ['state', 'state', 'cbType', 'number'], description: 'grant casus belli from→to for n months', weight: 5 },
   'diplo.treaty': { args: ['state', 'state', 'treatyType', 'number'], description: 'create treaty for n months (0 = permanent)', weight: 6 },
   'diplo.breakTreaty': { args: ['state', 'state', 'treatyType'], description: 'break treaty between states', weight: 4 },
-  'diplo.convokeCongress': { args: ['string', 'states'], description: 'convoke a congress on topic', weight: 4 },
+  'diplo.convokeCongress': { args: ['string', 'states', 'object'], optional: 1, description: 'convoke a congress with substance: topic, members, optional {war?: war id, subject?: state}. A topic tied to a live war (the war id, a party or a province of a party named in the topic, or members on both sides) becomes a peace congress with the parties; a subject that took land in the last ten years, a revision congress. Without either it is rejected', weight: 4 },
   'diplo.cohesion': { args: ['string', 'number'], description: 'concert cohesion of an area (europe|americas|asia|africa) +/-n', weight: 1, cap: 10 },
   'diplo.convokeCrisis': { args: ['string', 'string', 'states'], description: 'convoke the congress of a known crisis (oriental_crisis) with its own proposals: kind, topic, members (scripted only)', weight: 4, directorForbidden: true },
   'diplo.declareWar': { args: ['state', 'state', 'warGoal'], description: 'AI→AI war, or player war only as explicit player choice', weight: 10 },
@@ -197,6 +213,9 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'party.dissolve': { args: ['party'], description: 'a party dissolves (merger, collapse)', weight: 6 },
   'state.flag': { args: ['state', 'string'], description: 'a new flag for a state that has no historical one: "layout:#c1,#c2[,#c3][:emblem]" (layouts tri_v tri_h bi_h bi_v cross nordic saltire canton border diagonal plain; emblems star crescent sun crown eagle cross wreath circle)', weight: 1 },
   'state.rename': { args: ['state', 'string', 'string'], description: 'rename a state: official name, short name ("" keeps it)', weight: 2 },
+  // spec 0.5.0 (evt-1, evt-4)
+  'diplo.mediate': { args: ['state', 'state'], description: 'mediate a live dispute between two states: a war becomes a peace congress, an open demand a mediated settlement, a recent annexation a revision congress; rejected when they have no dispute', weight: 4 },
+  'colony.release': { args: ['province'], description: "give up one of the target's overseas provinces to the natives of its region", weight: 8 },
 };
 
 export const TRAITS = [

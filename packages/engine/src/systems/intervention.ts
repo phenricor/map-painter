@@ -7,7 +7,7 @@ import type { EditorOp, GameState, MemoryNoteInput, StateId } from '@mp/shared';
 import { LAW_IDS, sortedIds } from '@mp/shared';
 import { lawLevel } from './factions';
 import { Ctx } from '../ctx';
-import { applyEditorOp } from './editor';
+import { applyEditorOp, EDITOR_OP_PT } from './editor';
 import { applyEffects } from '../rules/effects';
 import { compileEffects, DslError } from '../rules/compile';
 import { describeEffects } from '../rules/describe';
@@ -42,7 +42,7 @@ export interface InterventionPreview {
 }
 
 function opLabel(op: EditorOp): string {
-  return `${op.op}`;
+  return EDITOR_OP_PT[op.op] ?? 'operação';
 }
 
 /** Pure: what the bundle would do, item by item, computed on a copy of the state. */

@@ -9,7 +9,16 @@ import { onEventChosen } from './hooks';
 export const MIN_EXPIRY = 3; // INVARIANT docs/03 § 1.3
 
 export function bindingsFor(ctx: Ctx, target: StateId, extra: Bindings = {}): Bindings {
-  return { $THIS: target, $PLAYER: ctx.player, $TARGET: target, ...extra };
+  // spec 0.5.0 evt-5/evt-7: the target's ruler, heir and head of government by role (only the living)
+  const st = ctx.s.states[target];
+  const alive = (id: string | undefined) => (id && ctx.s.characters[id] && !ctx.s.characters[id].died ? id : undefined);
+  const roles: Bindings = {};
+  if (st) {
+    if (alive(st.ruler)) roles.$RULER = st.ruler;
+    if (alive(st.heir)) roles.$HEIR = st.heir;
+    if (alive(st.headOfGovernment)) roles.$MINISTER = st.headOfGovernment;
+  }
+  return { $THIS: target, $PLAYER: ctx.player, $TARGET: target, ...roles, ...extra };
 }
 
 /** Builds a concrete event for a target from a scripted definition. */

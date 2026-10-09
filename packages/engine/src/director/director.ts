@@ -5,7 +5,7 @@ import { addMemoryNotes } from '../systems/memory';
 import type { Ctx } from '../ctx';
 import { buildBriefing } from './briefing';
 import { directorBudget } from './budget';
-import { fallbackProposals } from './fallback';
+import { fallbackProposals, triggerFamily } from './fallback';
 import { materialize, validateProposal, findAnachronisms, type ValidationResult } from './validate';
 import { deliverEvent } from '../systems/events';
 import { hashString } from '../state/hash';
@@ -66,19 +66,20 @@ export function directorMonthly(ctx: Ctx): void {
     ctx.s.worldFlags.director_pending = `${id}@${ctx.turn}`;
     ctx.s.worldFlags.director_last_call = ctx.turn;
   } else {
-    runFallback(ctx, trigger?.kind ?? 'agenda');
+    // spec 0.5.0 evt-13: the trigger that asks for a family of templates (defeat, editor…) leads the call
+    const lead = triggers.find((t) => triggerFamily(t)) ?? trigger;
+    runFallback(ctx, lead?.kind ?? 'agenda', lead?.detail);
   }
 }
 
-function runFallback(ctx: Ctx, why: string): void {
+function runFallback(ctx: Ctx, why: string, detail?: string): void {
   const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
   if (!amb) return;
   const budget = directorBudget(ctx, amb);
-  const items = fallbackProposals(ctx, amb, budget);
+  const items = fallbackProposals(ctx, amb, budget, { kind: why, detail });
   const res: ValidationResult = { accepted: items.map((item) => ({ item, weight: 0, anachronisms: [] })), rejections: [], totals: { opportunities: 0, complications: 0 } };
   const evs = materialize(ctx, res.accepted, 'fallback');
   for (const ev of evs) deliverEvent(ctx, ev);
-  void why;
 }
 
 /** Host returns an LLM proposal (as a player-log action). Validated before anything is applied. */

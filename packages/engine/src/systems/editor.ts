@@ -12,10 +12,65 @@ import { addTreaty } from './diplomacy';
 import { concludePeace } from './war';
 import { AREA_PT, addCohesion, cohesionOf } from './congress';
 import { instantiate, deliverEvent } from './events';
-import { applyEffect } from '../rules/effects';
-import { GOVERNMENT_PT } from '../rules/describe';
+import { applyEffect, reformName, religionName } from '../rules/effects';
+import { GOVERNMENT_PT, IDEOLOGY_PT, MOVEMENT_KIND_PT, TECH_AREA_PT, TREATY_PT } from '../rules/describe';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
+/** spec 0.5.0 evt-14: the Chronicle never shows an internal id */
+const FIELD_PT: Record<string, string> = {
+  treasury: 'tesouro',
+  debt: 'dívida',
+  stability: 'estabilidade',
+  legitimacy: 'legitimidade',
+  prestige: 'prestígio',
+  infamy: 'infâmia',
+  armySize: 'exército (mil homens)',
+  armyQuality: 'qualidade do exército',
+  navyShips: 'navios',
+  techIndustry: 'tecnologia de indústria',
+  techMilitary: 'tecnologia militar',
+  techNaval: 'tecnologia naval',
+  techAdmin: 'tecnologia de administração',
+};
+/** the editor operations in words, for previews and refusals */
+export const EDITOR_OP_PT: Record<string, string> = {
+  transfer_province: 'transferir província',
+  state_religion: 'religião oficial',
+  province_religion: 'religião da província',
+  province_culture: 'cultura da província',
+  government: 'forma de governo',
+  ideology: 'orientação do governo',
+  set_ruler: 'novo governante',
+  create_state: 'criar Estado',
+  dissolve_state: 'dissolver Estado',
+  treaty_add: 'firmar tratado',
+  treaty_remove: 'desfazer tratado',
+  numbers: 'ajustar números',
+  kill_character: 'morte de personagem',
+  character_trait: 'temperamento de personagem',
+  force_peace: 'impor a paz',
+  concert_cohesion: 'coesão do concerto',
+  force_event: 'provocar evento',
+  advance_era: 'salto técnico',
+  reform: 'reforma',
+  movement_strength: 'força de movimento',
+  movement_create: 'criar movimento',
+  law: 'lei',
+  group_set: 'grupo de interesse',
+  group_create: 'criar grupo',
+  group_remove: 'extinguir grupo',
+  party_set: 'partido',
+  party_create: 'fundar partido',
+  party_remove: 'extinguir partido',
+  state_identity: 'nome e bandeira',
+  seats: 'cadeiras na câmara',
+  cabinet: 'gabinete',
+  election: 'eleições',
+  political_capital: 'capital político',
+  initiatives: 'iniciativas',
+  demand: 'exigência do governo',
+  pledge: 'compromisso',
+};
 const NUMBER_FIELDS = ['treasury', 'debt', 'stability', 'legitimacy', 'prestige', 'infamy', 'armySize', 'armyQuality', 'navyShips', 'techIndustry', 'techMilitary', 'techNaval', 'techAdmin'];
 const isOneOf = (v: unknown, list: readonly string[]) => typeof v === 'string' && list.includes(v);
 
@@ -42,7 +97,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!live(ctx, op.state)) return 'Estado inexistente';
       if (!ctx.content.religions.some((r) => r.id === op.religion)) return 'Religião inexistente';
       applyEffect(['state.religion', op.religion], ctx, op.state, { $THIS: op.state }, { source: 'editor' });
-      diff = `${ctx.stateName(op.state)} adotou a religião ${op.religion}`;
+      diff = `${ctx.stateName(op.state)} adotou a religião ${religionName(ctx, op.religion)}`;
       break;
     }
     case 'province_religion':
@@ -70,7 +125,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!live(ctx, op.state)) return 'Estado inexistente';
       if (!isOneOf(op.ideology, IDEOLOGIES)) return 'Ideologia inexistente';
       s.states[op.state].rulingIdeology = op.ideology;
-      diff = `${ctx.stateName(op.state)} passou a ser governado por ${op.ideology}s`;
+      diff = `${ctx.stateName(op.state)} passou a ter um governo de orientação ${IDEOLOGY_PT[op.ideology] ?? op.ideology}`;
       break;
     case 'set_ruler': {
       if (!live(ctx, op.state)) return 'Estado inexistente';
@@ -109,13 +164,13 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!isOneOf(op.type, TREATY_TYPES)) return 'Tipo de tratado inexistente';
       if (op.members.length < 2 || op.members.some((m) => !live(ctx, m))) return 'Tratado precisa de Estados existentes';
       addTreaty(ctx, op.type, op.members);
-      diff = `firmou-se ${op.type} entre ${op.members.map((m) => ctx.stateName(m)).join(', ')}`;
+      diff = `firmou-se um tratado de ${TREATY_PT[op.type] ?? op.type} entre${op.members.map((m) => ctx.stateName(m)).join(', ')}`;
       break;
     case 'treaty_remove': {
       const t = s.diplomacy.treaties.find((x) => x.id === op.id);
       if (!t) return 'Tratado inexistente';
       s.diplomacy.treaties = s.diplomacy.treaties.filter((x) => x.id !== op.id);
-      diff = `desfez-se o tratado ${t.name ?? t.type}`;
+      diff = t.name ? `desfez-se o tratado ${t.name}` : `desfez-se o tratado de ${TREATY_PT[t.type] ?? t.type}`;
       break;
     }
     case 'numbers': {
@@ -165,7 +220,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
           st.tech.admin = clamp(v, 0.5, 7);
           break;
       }
-      diff = `${ctx.stateName(op.state)}: ${op.field} ajustado para ${v}`;
+      diff = `${ctx.stateName(op.state)}: ${FIELD_PT[op.field] ?? op.field} passa a ${v}`;
       break;
     }
     case 'kill_character': {
@@ -213,7 +268,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (op.area !== undefined && !isOneOf(op.area, TECH_AREAS)) return 'Área inexistente';
       const areas = op.area ? [op.area] : TECH_AREAS;
       for (const id of ctx.liveStates()) for (const a of areas) s.states[id].tech[a] = Math.min(ERAS.length, s.states[id].tech[a] + 1);
-      diff = `o progresso técnico deu um salto (${op.area ?? 'todas as áreas'})`;
+      diff = `o progresso técnico deu um salto (${op.area ? TECH_AREA_PT[op.area] ?? op.area : 'todas as áreas'})`;
       break;
     }
     case 'reform': {
@@ -222,7 +277,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!isOneOf(op.reform, REFORM_IDS)) return 'Reforma inexistente';
       if (!Number.isFinite(op.level)) return 'Nível inválido';
       st.reforms[op.reform] = clamp(Math.round(op.level), 0, 3);
-      diff = `${st.name}: reforma ${op.reform} no nível ${st.reforms[op.reform]}`;
+      diff = `${st.name}: ${reformName(op.reform).toLowerCase()} no nível ${st.reforms[op.reform]}`;
       break;
     }
     case 'movement_strength': {
@@ -239,7 +294,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (op.culture !== undefined && !ctx.content.cultures.some((c) => c.id === op.culture)) return 'Cultura inexistente';
       if (!Number.isFinite(op.strength)) return 'Valor inválido';
       applyEffect(['movement.spawn', op.state, op.kind, op.culture ?? null, op.goal, op.strength], ctx, op.state, {}, { source: 'editor' });
-      diff = `surgiu um movimento ${op.kind} em ${ctx.stateName(op.state)}`;
+      diff = `surgiu um movimento ${MOVEMENT_KIND_PT[op.kind] ?? op.kind} em ${ctx.stateName(op.state)}`;
       break;
     }
     // ---------------------------------------------------------------- internal politics (docs/03 § 3.7.8)
@@ -340,6 +395,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     case 'state_identity': {
       const st = s.states[op.state];
       if (!st) return 'Estado inexistente';
+      const before = ctx.stateName(op.state);
       const parts: string[] = [];
       if (op.name?.trim()) {
         st.name = op.name.trim().slice(0, 60);
@@ -366,7 +422,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
         } else return 'Bandeira inválida: use uma chave do acervo ou "layout:#c1,#c2[:emblema]"';
       }
       if (!parts.length) return 'Nada a mudar';
-      diff = `${op.state}: ${parts.join('; ')}`;
+      diff = `${before}: ${parts.join('; ')}`;
       break;
     }
     case 'party_remove': {
@@ -452,7 +508,8 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
   integrityCheck(ctx);
   ctx.chronicle('editor.intervention', [ctx.player], diff.charAt(0).toUpperCase() + diff.slice(1) + '.', { op }, 2);
   // with the LLM on, the narrated retcon (director.retcon) is the Director's reaction; offline, the fallback reacts
-  if (s.worldFlags.llm_available === undefined) s.director.pendingTriggers.unshift({ kind: 'editor', turn: ctx.turn, detail: diff });
+  // the detail leads with the operation so the fallback can answer the kind of change (spec 0.5.0 evt-13)
+  if (s.worldFlags.llm_available === undefined) s.director.pendingTriggers.unshift({ kind: 'editor', turn: ctx.turn, detail: `${op.op}: ${diff}` });
   return null;
 }
 

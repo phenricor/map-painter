@@ -6,6 +6,7 @@ import type { Ctx } from '../ctx';
 import { compileCondition, compileEffects, DslError, type WorldIndex } from '../rules/compile';
 import { directorBudget } from './budget';
 import { describeEffects } from '../rules/describe';
+import { congressPlan, disputeBetween } from '../systems/mediation';
 
 export type RejectCode =
   | 'schema'
@@ -18,7 +19,8 @@ export type RejectCode =
   | 'anchors'
   | 'dedupe'
   | 'anachronism'
-  | 'expiry';
+  | 'expiry'
+  | 'no_substance';
 
 export interface ProposalChoice {
   id: string;
@@ -84,6 +86,32 @@ export function findAnachronisms(ctx: Ctx, text: string): string[] {
   return ctx.bal.anachronisms.filter((a) => year < a.from && low.includes(a.word)).map((a) => a.word);
 }
 
+const DEVELOPMENT = new Set(['province.development', 'province.industry', 'province.infrastructure', 'province.literacy']);
+/** why the effects of an item promise something that is not there (null: they do not) */
+export function substanceProblem(ctx: Ctx, item: ProposalItem): string | null {
+  const player = ctx.player;
+  const id = (v: unknown) => (v === '$THIS' || v === '$PLAYER' ? player : String(v));
+  for (const c of item.choices) {
+    for (const e of c.effects) {
+      if (!Array.isArray(e)) continue;
+      const [name, ...args] = e as [string, ...unknown[]];
+      if (name === 'diplo.convokeCongress') {
+        const o = (args[2] ?? {}) as { war?: string; subject?: string };
+        const members = Array.isArray(args[1]) ? (args[1] as unknown[]).map(id) : [];
+        const plan = congressPlan(ctx, String(args[0]), members, player, { war: o.war, subject: o.subject ? id(o.subject) : undefined });
+        if (!('kind' in plan)) return `congresso sem substância: ${plan.why}`;
+      }
+      if (name === 'diplo.mediate' && !disputeBetween(ctx, id(args[0]), id(args[1])))
+        return `mediação sem disputa entre ${ctx.stateName(id(args[0]))} e ${ctx.stateName(id(args[1]))}`;
+      if (DEVELOPMENT.has(name)) {
+        const p = ctx.s.provinces[ctx.resolveProvince(id(args[0]))];
+        if (p && p.owner !== player) return `${name} em província alheia (${p.name})`;
+      }
+    }
+  }
+  return null;
+}
+
 /** Validates one item; returns its effect weight or a rejection. */
 export function validateItem(ctx: Ctx, idx: WorldIndex, item: ProposalItem): { weight: number } | Rejection {
   // 1. schema-level checks
@@ -107,6 +135,10 @@ export function validateItem(ctx: Ctx, idx: WorldIndex, item: ProposalItem): { w
     const code: RejectCode = err.code === 'unknown_id' ? 'unknown_id' : err.code === 'cap_exceeded' ? 'cap_exceeded' : err.code === 'forbidden_effect' ? 'forbidden_effect' : 'dsl';
     return { code, reason: err.message, item: item.title };
   }
+  // 4b. substance (spec 0.5.0 usr-1, evt-1, evt-2): congresses about something live, mediations of a real dispute,
+  // development only in the player's own provinces
+  const sub = substanceProblem(ctx, item);
+  if (sub) return { code: 'no_substance', reason: sub, item: item.title };
   // 5. choice invariants (docs/04 § 6)
   if (item.kind === 'opportunity') {
     if (item.choices.length < 2) return { code: 'choice_invariant', reason: 'oportunidade precisa de ≥ 2 escolhas', item: item.title };

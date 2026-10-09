@@ -5,6 +5,8 @@ import type { Ctx } from '../ctx';
 import { nationCores } from '../systems/nations';
 import { prestigeRanking } from '../systems/rank';
 import { overseasProvinces } from '../systems/colonize';
+import { disputeBetween } from '../systems/mediation';
+import { interestsOf, regionOf } from '../systems/regions';
 import type { Rng } from '../rng';
 
 export interface Bindings {
@@ -18,6 +20,13 @@ export interface Bindings {
   $MOVEMENT?: string;
   $ALLY?: string;
   $RIVAL?: string;
+  // spec 0.5.0 evt-2/evt-5: slots by role and by owner
+  $OWN_PROVINCE?: string;
+  $TARGET_PROVINCE?: string;
+  $COLONY_PROVINCE?: string;
+  $RULER?: string;
+  $HEIR?: string;
+  $MINISTER?: string;
 }
 
 export function bind(v: unknown, b: Bindings): unknown {
@@ -286,6 +295,64 @@ export function evaluate(c: unknown, ctx: Ctx, b: Bindings = {}, rng?: Rng): boo
       return ctx.isPlayer(stArg(a[0], b));
     case 'random':
       return rng ? rng.chance(a[0] as number) : false;
+    // spec 0.5.0 (evt-1..evt-7)
+    case 'inDispute':
+      return !!disputeBetween(ctx, stArg(a[0], b), stArg(a[1], b));
+    case 'borders': {
+      const x = stArg(a[0], b);
+      return ctx.exists(x) && ctx.neighbors(x).includes(stArg(a[1], b));
+    }
+    case 'provinceBorders': {
+      const pid = ctx.resolveProvince(bind(a[0], b) as string);
+      const st = stArg(a[1], b);
+      return !!s.provinces[pid] && s.provinces[pid].owner !== st && ctx.adjacency(pid).some((n) => s.provinces[n]?.owner === st);
+    }
+    case 'coastal': {
+      const st = stArg(a[0], b);
+      return ctx.provincesOf(st).some((pid) => s.provinces[pid].port);
+    }
+    case 'provincePort':
+      return !!s.provinces[ctx.resolveProvince(bind(a[0], b) as string)]?.port;
+    case 'religiousMinority': {
+      const p = s.provinces[ctx.resolveProvince(bind(a[0], b) as string)];
+      return !!p && 1 - (p.religions[p.religion] ?? 0) >= (a[1] as number);
+    }
+    case 'sharesCulture': {
+      const p = s.provinces[ctx.resolveProvince(bind(a[0], b) as string)];
+      const st = s.states[stArg(a[1], b)];
+      return !!p && !!st && p.culture === st.primaryCulture;
+    }
+    case 'characterHasTrait': {
+      const ch = s.characters[bind(a[0], b) as string];
+      return !!ch && !ch.died && ch.traits.includes(a[1] as string);
+    }
+    case 'movementSupports': {
+      const m = s.movements[bind(a[0], b) as string];
+      return !!m && !m.dead && m.supportProvinces.includes(ctx.resolveProvince(bind(a[1], b) as string));
+    }
+    case 'movementClaims': {
+      const m = s.movements[bind(a[0], b) as string];
+      const st = stArg(a[1], b);
+      return !!m && !m.dead && !!m.culture && ctx.provincesOf(st).some((pid) => s.provinces[pid].culture === m.culture);
+    }
+    case 'lostWarRecently': {
+      const t = s.states[stArg(a[0], b)]?.flags.lost_war;
+      return typeof t === 'number' && s.meta.turn - t <= (a[1] as number);
+    }
+    case 'regionInterest': {
+      const pid = ctx.resolveProvince(bind(a[1], b) as string);
+      return !!s.provinces[pid] && interestsOf(ctx, stArg(a[0], b)).has(regionOf(ctx, pid));
+    }
+    case 'warScore': {
+      const x = stArg(a[0], b);
+      const y = stArg(a[1], b);
+      for (const wid of sortedIds(s.wars)) {
+        const w = s.wars[wid];
+        if (w.attackers.includes(x) && w.defenders.includes(y)) return w.warScore >= (a[2] as number);
+        if (w.defenders.includes(x) && w.attackers.includes(y)) return -w.warScore >= (a[2] as number);
+      }
+      return false;
+    }
     default:
       return false;
   }

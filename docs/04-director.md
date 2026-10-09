@@ -165,7 +165,10 @@ character.spawn(spec)        character.trait(id, add|remove, trait)  character.r
 character.kill(id)           [só se health < 30 ou scripted]
 character.opinion(id, state, +/-n)
 diplo.grantCb(from, to, type, months)   diplo.treaty(a, b, type, months)   diplo.breakTreaty(id)
-diplo.convokeCongress(topic, members)   diplo.declareWar(from, to, goal)   [só IA→IA, ou com escolha explícita do jogador]
+diplo.convokeCongress(topic, members, {war?, subject?})   [só com substância: guerra viva ou tratado em revisão — spec 0.5.0 usr-1]
+diplo.mediate(a, b)                   [só entre Estados em disputa: guerra, exigência ou tratado em revisão — spec 0.5.0 evt-1]
+diplo.declareWar(from, to, goal)   [só IA→IA, ou com escolha explícita do jogador]
+colony.release(province)              [devolve aos nativos da região uma província de ultramar do próprio Estado]
 exterior.colonyValue(id, +/-n)   exterior.power(id, attitude, +/-n)
 ambition.addMilestone(spec)      ambition.addAntagonist(spec)
 event.schedule(eventId, inMonths)   chronicle.note(text)

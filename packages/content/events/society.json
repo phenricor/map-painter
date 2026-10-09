@@ -1091,6 +1091,11 @@
         "aiWeight": 2,
         "effects": [
           [
+            "character.role",
+            "$MINISTER",
+            "none"
+          ],
+          [
             "state.stability",
             -3
           ],

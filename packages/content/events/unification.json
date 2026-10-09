@@ -347,7 +347,7 @@
       "THU"
     ],
     "title": "Uma união aduaneira com Viena",
-    "text": "Sem a Prússia para organizar o comércio alemão, o barão von Bruck, ministro do comércio em Viena, propõe o seu velho sonho: uma união aduaneira de setenta milhões, do Mar do Norte ao Adriático. Os industriais de Viena temem a concorrência; os produtores de trigo e de linho dos Estados alemães sonham com os mercados da Hungria e do Danúbio.",
+    "text": "Sem a Prússia para organizar o comércio alemão, o ministério do comércio em Viena propõe um velho sonho: uma união aduaneira de setenta milhões, do Mar do Norte ao Adriático. Os industriais de Viena temem a concorrência; os produtores de trigo e de linho dos Estados alemães sonham com os mercados da Hungria e do Danúbio.",
     "image": "port",
     "anchors": [
       "AUS"
@@ -810,7 +810,7 @@
     "kind": "crisis",
     "target": "AUS",
     "title": "Viena decide o dualismo alemão",
-    "text": "Viena, Ballhausplatz. Sem um Bismarck para forçar a questão, é a Áustria quem perde a paciência com a Prússia: Berlim bloqueia todas as reformas da Confederação e corteja os Estados médios com tarifas. Os generais de Francisco José lembram que o exército imperial venceu em 1849; o ministro das finanças lembra que o tesouro não venceu nada.",
+    "text": "Viena, Ballhausplatz. Sem um Bismarck para forçar a questão, é a Áustria quem perde a paciência com a Prússia: Berlim bloqueia todas as reformas da Confederação e corteja os Estados médios com tarifas. Os generais do imperador lembram que o exército imperial venceu em 1849; o ministro das finanças lembra que o tesouro não venceu nada.",
     "image": "court",
     "anchors": [
       "PRU",
@@ -1970,6 +1970,11 @@
         "$THIS",
         "socialist",
         20
+      ],
+      [
+        "lostWarRecently",
+        "$THIS",
+        12
       ]
     ],
     "meanTimeToHappenMonths": 12,

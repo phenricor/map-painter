@@ -64,12 +64,18 @@ export function anchorIds(ctx: Ctx, player: StateId): string {
     .map((m) => ctx.s.movements[m])
     .filter((m) => !m.dead && (m.state === player || m.strength > 40));
   const treaties = ctx.treatiesOf(player).map((t) => `${t.id} (${TREATY_PT[t.type]}: ${t.members.join(', ')})`);
+  // spec 0.5.0 usr-1: a congress needs a live war (or a treaty under revision); the ids let the Director name it
+  const wars = sortedIds(ctx.s.wars)
+    .map((w) => ctx.s.wars[w])
+    .filter((w) => !w.civil)
+    .map((w) => `${w.id} (${w.name}: ${w.attackers.join('/')} × ${w.defenders.join('/')})`);
   return [
     `Províncias de ${st.name}: ${mine.map((p) => `${p} (${ctx.provinceName(p)})`).join(', ')}`,
     `Províncias vizinhas: ${[...neighborProvs].sort().map((p) => `${p} (${ctx.provinceName(p)}, ${ctx.s.provinces[p].owner})`).join(', ')}`,
     `Personagens: ${chars.map((c) => `${c.id} (${c.name}, ${c.role}, ${c.state})`).join('; ')}`,
     `Movimentos: ${movs.map((m) => `${m.id} (${m.name}, ${m.state}, força ${Math.round(m.strength)})`).join('; ')}`,
     `Tratados: ${treaties.join('; ') || 'nenhum'}`,
+    `Guerras em curso (para diplo.convokeCongress {war} e diplo.mediate): ${wars.join('; ') || 'nenhuma'}`,
   ].join('\n');
 }
 

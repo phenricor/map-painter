@@ -205,8 +205,10 @@ function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
     // re-found the concert: consult before acting, respect the treaties (spec 0.4.2 § 3)
     add(c.convokedBy, 'Reafirmar o concerto: as potências voltam a se consultar antes de agir e a respeitar os tratados', [['chronicle.note', `Em ${c.city}, as potências reafirmam o concerto.`]], true, true);
   } else {
-    // a common line of the concert: prestige for who brokered it, cohesion for the area if it passes
-    add(c.convokedBy, `Declaração conjunta das potências sobre "${c.topic}": uma posição comum, sob garantia do concerto`, [['as', c.convokedBy, ['state.prestige', 5]], ['chronicle.note', `As potências reunidas em ${c.city} chegam a uma posição comum sobre "${c.topic}".`]], true, true);
+    // spec 0.5.0 usr-1: the generic proposal is only the re-founding of the concert. A congress with substance (a war,
+    // a treaty under revision) is convoked as such; a script that gathers the powers on a question of its own gets
+    // this one motion, which does what it says: the concert is reaffirmed (cohesion if it passes) and nothing else
+    add(c.convokedBy, `Reafirmar o concerto diante de "${c.topic}": as potências voltam a se consultar antes de agir e a respeitar os tratados`, [['chronicle.note', `Em ${c.city}, diante de "${c.topic}", as potências reafirmam o concerto.`]], true, true);
   }
   // resolve ids via aliases (oriental proposal uses key places)
   for (const p of props) {

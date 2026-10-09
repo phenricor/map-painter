@@ -4,6 +4,7 @@ import { bind, type Bindings } from './evaluate';
 import { reformName } from './effects';
 import type { LawId } from '@mp/shared';
 import { groupById, lawName, partyById } from '../systems/factions';
+import { congressPlan, mediationOutcome } from '../systems/mediation';
 
 const sign = (n: number) => (n > 0 ? `+${fmt(n)}` : `−${fmt(Math.abs(n))}`);
 function fmt(n: number): string {
@@ -45,6 +46,8 @@ export const TREATY_PT: Record<string, string> = {
 };
 
 const CONCERT_AREA_PT: Record<string, string> = { europe: 'Europa', americas: 'Américas', asia: 'Ásia', africa: 'África' };
+export const TECH_AREA_PT: Record<string, string> = { industry: 'indústria', military: 'militar', naval: 'naval', admin: 'administração' };
+export const MOVEMENT_KIND_PT: Record<string, string> = { liberal: 'liberal', nationalist: 'nacionalista', separatist: 'separatista', socialist: 'socialista', reactionary: 'reacionário', clerical: 'clerical', pan_national: 'pan-nacional' };
 
 export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings): string {
   if (!Array.isArray(e)) return '';
@@ -91,7 +94,7 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
     case 'state.rulingIdeology':
       return `Ideologia dominante: ${IDEOLOGY_PT[String(a[0])] ?? a[0]}`;
     case 'state.tech':
-      return `Tecnologia (${String(a[0])}) ${sign(n(1))}`;
+      return `Tecnologia (${TECH_AREA_PT[String(a[0])] ?? a[0]}) ${sign(n(1))}`;
     case 'state.armyQuality':
       return `Qualidade do exército ${sign(n(0))}`;
     case 'state.armySize':
@@ -169,8 +172,12 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `${(a[0] as { name?: string })?.name ?? 'Novo personagem'} entra em cena`;
     case 'character.trait':
       return `${ch(0)}: ${a[1] === 'add' ? '+' : '−'}${ctx.content.traits.find((t) => t.id === a[2])?.name ?? a[2]}`;
-    case 'character.role':
+    case 'character.role': {
+      const c = ctx.s.characters[String(a[0])];
+      const st = c ? ctx.s.states[c.state] : undefined;
+      if (a[1] === 'none' && st && (st.headOfGovernment === c!.id || st.foreignMinister === c!.id)) return `${ch(0)} deixa o cargo; um substituto é nomeado`;
       return `${ch(0)} muda de cargo`;
+    }
     case 'character.kill':
       return `Morte de ${ch(0)}`;
     case 'character.opinion':
@@ -183,8 +190,21 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `Rompe ${TREATY_PT[String(a[2])] ?? a[2]} entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}`;
     case 'diplo.convokeCrisis':
       return `Convoca congresso: ${a[1]}`;
-    case 'diplo.convokeCongress':
-      return `Convoca congresso: ${a[0]}`;
+    case 'diplo.convokeCongress': {
+      // spec 0.5.0 usr-1: say what the congress will be about, with whom
+      const o = (a[2] ?? {}) as { war?: string; subject?: string };
+      const members = Array.isArray(a[1]) ? (a[1] as unknown[]).map((m) => String(bind(m, b))) : [];
+      const plan = congressPlan(ctx, String(a[0]), members, scope, { war: o.war, subject: o.subject ? String(bind(o.subject, b)) : undefined });
+      if (!('kind' in plan)) return `Convoca congresso: ${a[0]}`;
+      const who = plan.parties.map((p) => ctx.stateName(p)).join(', ');
+      return plan.kind === 'war' ? `Congresso de paz (${ctx.s.wars[plan.warId!]?.name.toLowerCase() ?? a[0]}) com ${who}` : `Congresso de revisão do tratado imposto por ${ctx.stateName(plan.subject!)}`;
+    }
+    case 'diplo.mediate': {
+      const out = mediationOutcome(ctx, String(a[0]), String(a[1]));
+      return out ? `Mediação entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}: ${out}` : `Mediação entre ${ctx.stateName(String(a[0]))} e ${ctx.stateName(String(a[1]))}`;
+    }
+    case 'colony.release':
+      return `Perde a colônia de ${pn(0)}`;
     case 'diplo.cohesion':
       return `Coesão do concerto (${CONCERT_AREA_PT[String(a[0])] ?? a[0]}) ${sign(n(1))}`;
     case 'diplo.declareWar':

@@ -3,7 +3,7 @@ import { conditionGrammar, effectsVocabulary } from './vocab';
 import { MEMORY_OUTPUT, memoryInstruction } from './memory';
 import { EPHEMERAL, dateFromBriefing, type BriefingLike, type BuiltPrompt, type SystemBlock } from './types';
 
-export const PROMPT_VERSION = 'director.system/v2+director.turn/v1';
+export const PROMPT_VERSION = 'director.system/v3+director.turn/v1';
 
 const GOOD_EXAMPLE = `{
   "opportunities": [{
@@ -29,7 +29,8 @@ const BAD_EXAMPLES = `1. Genérica sem âncora — {"title": "Uma oportunidade d
 2. Sem custo — escolhas [{"id":"yes","label":"Aceitar","effects":[["state.stability",10],["province.industry","PROV_TURIN",2]]}, {"id":"no","label":"Recusar","effects":[]}]. Motivo: a escolha que avança a ambição não tem custo nem risco; o mundo nunca cede de graça.
 3. Anacrônica — "O ministro telefona a Viena e os tanques avançam" em 1848. Motivo: telefone (1876) e tanque (1916) não existem; textos são lidos como despachos da época.
 4. Fora do orçamento — três oportunidades com ["state.stability", 15] (6), ["province.addCore", "PROV_MILAN", "SAR"] (8) e ["state.reform", "constitution", 1] (4): soma 18 com orçamento 12. Motivo: a proposta inteira é rejeitada pelo motor.
-5. Efeito proibido — ["province.transfer", "PROV_CRETE", "GRE"]. Motivo: transferências só por paz, congresso ou evento roteirizado; ["state.stability", 40] também é rejeitado (limite ±20).`;
+5. Efeito proibido — ["province.transfer", "PROV_CRETE", "GRE"]. Motivo: transferências só por paz, congresso ou evento roteirizado; ["state.stability", 40] também é rejeitado (limite ±20).
+6. Congresso sem substância — ["diplo.convokeCongress", "A harmonia da Europa", ["GBR", "FRA"]] sem guerra viva nem tratado em revisão ligados ao tema. Motivo: rejeitada (no_substance). Para uma guerra em curso, cite-a: ["diplo.convokeCongress", "Tânger e o Estreito", ["GBR", "FRA"], {"war": "war_1a"}] vira um congresso de paz com as partes; para mediar, ["diplo.mediate", "ESP", "MOR"] só entre Estados em disputa.`;
 
 const OUTPUT_FORMAT = `Saída (salvo instrução contrária no pedido): um objeto DirectorProposal, exclusivamente pelo formato estruturado fornecido:
 - opportunities: lista (pode ser vazia) de itens { kind:"opportunity", title (≤ 80 caracteres), text (≤ 180 palavras), anchors (ids do briefing), choices (2–4: { id em snake_case, label ≤ 60 caracteres, effects: lista de efeitos, requires?: condição }), expiresInTurns (3–24), theme, image (court|battle|port|parliament|church|factory|street|palace|ship|countryside) }

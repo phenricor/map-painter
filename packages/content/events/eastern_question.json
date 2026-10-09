@@ -547,7 +547,7 @@
       "BEL"
     ],
     "title": "Um lugar à mesa da paz por quinze mil homens",
-    "text": "As potências ocidentais combatem o tsar no Mar Negro e procuram aliados menores. O ministro Cavour fez as contas em Turim: quinze mil soldados na Crimeia valem uma cadeira no congresso de paz e a gratidão de Londres e Paris. A oposição pergunta o que o reino tem a ver com os Lugares Santos; os generais respondem que um exército sem guerra enferruja.",
+    "text": "As potências ocidentais combatem o tsar no Mar Negro e procuram aliados menores. Os ministros fizeram as contas na capital: quinze mil soldados na Crimeia valem uma cadeira no congresso de paz e a gratidão de Londres e Paris. A oposição pergunta o que o reino tem a ver com os Lugares Santos; os generais respondem que um exército sem guerra enferruja.",
     "image": "ship",
     "anchors": [
       "RUS",
@@ -888,6 +888,12 @@
         "OTT"
       ],
       [
+        "warScore",
+        "RUS",
+        "OTT",
+        25
+      ],
+      [
         "tier",
         "$THIS",
         "great_power"
@@ -1106,6 +1112,10 @@
       [
         "atPeace",
         "$THIS"
+      ],
+      [
+        "atWar",
+        "OTT"
       ]
     ],
     "meanTimeToHappenMonths": 24,
@@ -1270,7 +1280,7 @@
     "target": "$ANY",
     "candidates": "all",
     "title": "Um herdeiro assassinado na Bósnia",
-    "text": "Um jovem conspirador bósnio, armado com uma pistola Browning comprada em Belgrado, mata o herdeiro do trono durante uma visita oficial a Sarajevo. A polícia encontra bombas, cápsulas de cianeto e mapas desenhados por oficiais sérvios. Os generais pedem um ultimato; os diplomatas sabem que as alianças farão do ultimato uma guerra de continentes.",
+    "text": "Um jovem conspirador bósnio, armado com uma pistola comprada em Belgrado, mata o herdeiro do trono durante uma visita oficial a Sarajevo. A polícia encontra bombas, cápsulas de cianeto e mapas desenhados por oficiais sérvios. Os generais pedem um ultimato com prazo curto; os diplomatas sabem que as alianças podem fazer do ultimato uma guerra de continentes.",
     "image": "street",
     "anchors": [
       "SRB",
@@ -1311,6 +1321,10 @@
       [
         "atPeace",
         "$THIS"
+      ],
+      [
+        "characterAlive",
+        "$HEIR"
       ]
     ],
     "meanTimeToHappenMonths": 48,
@@ -1319,18 +1333,31 @@
     "choices": [
       {
         "id": "ultimatum",
-        "label": "Ultimato a Belgrado",
+        "label": "Um ultimato a Belgrado, com prazo",
         "aiWeight": 2,
         "effects": [
           [
-            "diplo.declareWar",
-            "$THIS",
+            "character.kill",
+            "$HEIR"
+          ],
+          [
+            "state.setFlag",
+            "sarajevo_ultimatum",
+            true
+          ],
+          [
+            "event.schedule",
+            "scripted.sarajevo_alt_reply",
+            2
+          ],
+          [
+            "state.relations",
             "SRB",
-            "humiliate"
+            -20
           ],
           [
             "state.prestige",
-            5
+            3
           ],
           [
             "state.stability",
@@ -1344,12 +1371,98 @@
         "default": true,
         "effects": [
           [
+            "character.kill",
+            "$HEIR"
+          ],
+          [
             "state.prestige",
             -8
           ],
           [
             "state.stability",
             -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.sarajevo_alt_reply",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Belgrado responde ao ultimato",
+    "text": "O prazo do ultimato venceu. Belgrado aceita quase tudo: dissolve as sociedades secretas, demite oficiais, promete um inquérito. Recusa apenas que policiais estrangeiros investiguem em solo sérvio. Os generais dizem que uma resposta pela metade é uma recusa; os diplomatas dizem que nenhuma potência da Europa entenderia uma guerra por uma vírgula.",
+    "image": "palace",
+    "anchors": [
+      "SRB",
+      "PROV_BELGRADE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "$THIS",
+        "sarajevo_ultimatum"
+      ],
+      [
+        "exists",
+        "SRB"
+      ],
+      [
+        "independent",
+        "SRB"
+      ],
+      [
+        "atPeace",
+        "$THIS"
+      ]
+    ],
+    "meanTimeToHappenMonths": 2,
+    "once": true,
+    "historical": false,
+    "expiresInTurns": 3,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "war",
+        "label": "Rejeitar a resposta: guerra à Sérvia",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.clearFlag",
+            "sarajevo_ultimatum"
+          ],
+          [
+            "diplo.declareWar",
+            "$THIS",
+            "SRB",
+            "humiliate"
+          ],
+          [
+            "state.prestige",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "accept",
+        "label": "Aceitar a resposta sérvia",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.clearFlag",
+            "sarajevo_ultimatum"
+          ],
+          [
+            "state.prestige",
+            2
+          ],
+          [
+            "state.relations",
+            "SRB",
+            5
           ]
         ]
       }
