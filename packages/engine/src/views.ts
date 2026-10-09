@@ -1577,12 +1577,12 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     laws,
     warBlocked: isPlayer ? (warBlocked(ctx, id) ?? undefined) : undefined,
     voteShares: isPlayer ? Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, Math.round(v * 100)])) : undefined,
-    desk: isPlayer ? deskView(s, id) : undefined,
   };
 }
 
-/** the player's politics desk (docs/03 § 3.7.9): agenda, decisions with gains and losses, affiliation, forecasts */
-function deskView(s: GameState, id: StateId) {
+/** the player's politics desk (docs/03 § 3.7.9): agenda, decisions with gains and losses, affiliation, forecasts.
+ *  Fetched on its own, only while the politics tab is open (it simulates moves on copies of the state). */
+export function deskView(s: GameState, id: StateId) {
   const d = new Desk(s, id);
   const st = s.states[id];
   return {

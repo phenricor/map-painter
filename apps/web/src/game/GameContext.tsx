@@ -284,12 +284,24 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), action ? 9000 : tone === 'bad' ? 6000 : 4000);
   }, []);
 
+  const lastFull = useRef(props.initial.top.turn);
   const refresh = useCallback(async () => {
     const v = await fetchViews(engine);
+    lastFull.current = v.top.turn;
     setViews(v);
     setRev((r) => r + 1);
     return v;
   }, [engine]);
+  /** between months of a long advance: the top bar and the events only; panels keep their last views */
+  const refreshLight = useCallback(
+    async (prev: Views) => {
+      const [top, events] = await Promise.all([engine.topBar(), engine.events()]);
+      const v = { ...prev, top, events };
+      setViews(v);
+      return v;
+    },
+    [engine],
+  );
 
   const act = useCallback(
     async (a: PlayerAction, opts?: { quiet?: boolean }) => {
@@ -591,7 +603,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           if (stopRef.current) break;
           const r = await engine.advance(1, m === 'until');
           if (r.ticker.length) setTicker((t) => [...t, ...r.ticker].slice(-200));
-          last = await refresh();
+          // the map and the panels cost the most to rebuild (the map view is ~0.5 MB): between months of a long
+          // advance only the top bar and the events are fetched; everything is refreshed every 3 months and at the end
+          const light = max > 1 && i % 3 !== 2 && !r.interrupts.length;
+          last = light ? await refreshLight(last) : await refresh();
           if (r.llmRequests.length) handleLlm(r.llmRequests);
           if (stopRef.current || last.top.gameOver) break;
           if (m === 'until' && (r.interrupts.length || last.events.length || last.top.dateShort.month === 1)) break;
@@ -600,6 +615,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       } catch (e) {
         toast(`Erro no motor: ${(e as Error).message}`, 'bad');
       } finally {
+        if (last.top.turn !== lastFull.current) last = await refresh().catch(() => last);
         busyRef.current = false;
         setAdvancing(false);
         maybeAutosave(last.top.turn);
@@ -614,7 +630,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         openNextEvent(last);
       }
     },
-    [engine, refresh, maybeAutosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent],
+    [engine, refresh, refreshLight, maybeAutosave, handleLlm, awaitDue, views, toast, updateUsage, openNextEvent],
   );
 
   const stopAdvance = useCallback(() => {

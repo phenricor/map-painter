@@ -15,7 +15,7 @@ import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
-type DeskV = NonNullable<PolV['desk']>;
+type DeskV = NonNullable<Awaited<ReturnType<ReturnType<typeof useGame>['engine']['politicsDesk']>>>;
 type CardV = DeskV['cards'][number];
 type OptionV = CardV['options'][number];
 type Outcome = { gains: string[]; losses: string[] };
@@ -154,6 +154,7 @@ export function PoliticsPanel({ s }: { s: StateV }) {
   const [tab, setTab] = useState<Tab>('summary');
   const [sheet, setSheet] = useState<Sheet>(null);
   const [talk, setTalk] = useState<Talk>(null);
+  const desk = useView((e) => (s.isPlayer ? e.politicsDesk() : Promise.resolve(null)), [s.isPlayer, s.id]) ?? undefined;
   if (!v) return null;
   const me = s.isPlayer;
   const run = (o: OptionV) => {
@@ -169,12 +170,12 @@ export function PoliticsPanel({ s }: { s: StateV }) {
   };
   const angry = v.groups.filter((x) => !x.banned && x.approval <= -25).length;
   const tabs: { id: Tab; label: string; badge?: number }[] = [
-    { id: 'summary', label: 'Resumo', badge: me ? v.desk?.cards.length || undefined : undefined },
+    { id: 'summary', label: 'Resumo', badge: me ? desk?.cards.length || undefined : undefined },
     { id: 'groups', label: 'Grupos', badge: angry || undefined },
     { id: 'laws', label: 'Leis' },
     ...(v.parliament ? [{ id: 'chamber' as const, label: 'Câmara' }] : []),
   ];
-  const ctx: Ctx = { v, me, run, setSheet, setTalk, go };
+  const ctx: Ctx = { v, desk, me, run, setSheet, setTalk, go };
   return (
     <section className="politics">
       <div className="pol-tabs" role="tablist" aria-label="Política interna">
@@ -201,6 +202,7 @@ export function PoliticsPanel({ s }: { s: StateV }) {
 
 interface Ctx {
   v: PolV;
+  desk?: DeskV;
   me: boolean;
   run: (o: OptionV) => void;
   setSheet: (s: Sheet) => void;
@@ -212,7 +214,7 @@ interface Ctx {
 
 function Summary({ c }: { c: Ctx }) {
   const { v, me } = c;
-  const d = v.desk;
+  const d = c.desk;
   const p = v.parliament;
   const lead = p?.parties.find((x) => p.cabinetIds[0] === x.id);
   const ini = partyInitials(p?.parties ?? []);
@@ -351,7 +353,7 @@ function DecisionCard({ c, card }: { c: Ctx; card: CardV }) {
 
 function Groups({ c }: { c: Ctx }) {
   const { v } = c;
-  const aff = v.desk?.affiliation;
+  const aff = c.desk?.affiliation;
   const parties = v.parliament?.parties ?? [];
   const max = Math.max(1, ...v.groups.map((x) => x.clout));
   return (
@@ -528,7 +530,7 @@ function SheetHead({ back, backLabel, children }: { back: () => void; backLabel:
 function Laws({ c }: { c: Ctx }) {
   const g = useGame();
   const { v, me } = c;
-  const d = v.desk;
+  const d = c.desk;
   const [pick, setPick] = useState<LawId | null>(null);
   return (
     <>
@@ -630,7 +632,7 @@ function Laws({ c }: { c: Ctx }) {
 
 function LawSheet({ c, law, dir, back }: { c: Ctx; law: LawId; dir?: 1 | -1; back: () => void }) {
   const l = c.v.laws.find((x) => x.id === law);
-  const goal = c.v.desk?.agenda.find((x) => x.law === law);
+  const goal = c.desk?.agenda.find((x) => x.law === law);
   const want: 1 | -1 = dir ?? (goal && !goal.done ? goal.dir : l?.up ? 1 : -1);
   const [d, setD] = useState<1 | -1>(want);
   const step = useView((e) => (c.me ? e.politicsLaw(law, d) : Promise.resolve(null)), [law, d, c.me]);
@@ -722,10 +724,10 @@ function SideLine({ label, side, ini }: { label: string; side: { groups: { id: s
 function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
   const g = useGame();
   const { v, me } = c;
-  const aff = v.desk?.affiliation;
+  const aff = c.desk?.affiliation;
   const ini = partyInitials(p.parties);
   const others = p.options.filter((o) => !o.current);
-  const sf = v.desk?.suffrage ?? [];
+  const sf = c.desk?.suffrage ?? [];
   const act = (a: Parameters<typeof g.act>[0]) => void g.act(a);
   return (
     <>
@@ -823,12 +825,12 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
       {me && (
         <>
           <span className="eyebrow">Ações sobre a câmara</span>
-          {v.desk?.dissolve && (
+          {c.desk?.dissolve && (
             <div className="opt">
               <button className="btn small" disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
                 Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''} <small>· {v.costs?.dissolve}</small>
               </button>
-              <GainLoss o={v.desk.dissolve} />
+              <GainLoss o={c.desk.dissolve} />
             </div>
           )}
           {p.constitutional && !p.pending && others.length > 0 && (

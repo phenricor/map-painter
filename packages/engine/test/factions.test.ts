@@ -236,7 +236,7 @@ describe('internal politics', () => {
     const h = brazil('fac-desk');
     expect(h.act({ type: 'politics.agenda', law: 'serfdom_abolition', target: 3 }).ok).toBe(true);
     const before = h.hash();
-    const v = h.stateInfo('BRA')!.politics!.desk!;
+    const v = h.politicsDesk()!;
     h.politicsGroup('BRA.intelligentsia');
     h.politicsParty('BRA.conservative');
     const law = h.politicsLaw('serfdom_abolition', 1)!;

@@ -786,3 +786,9 @@ Substitui a parte de "propostas alternativas" da entrada anterior para os congre
 - **Lobby que segue o voto:** comprar uma delegação (subsídio ou favor) a empenha a votar como o jogador votou, nunca ao contrário. Quem já vota assim não é oferecido. O Estado cujo tratado está em jogo também faz lobby contra a revisão.
 - **O concerto convoca:** depois de uma paz que move terras, convoca a revisão uma grande potência que não é amiga do vencedor (relação abaixo de 35) ou que é aliada do perdedor (antes: relação abaixo de 10). Cada primavera, uma grande potência da área pode levar ao concerto uma conquista que ninguém levou (chance = vontade do concerto × `revisionChance` 0,5).
 - **Medição rápida** (15 anos, autopiloto, duas sementes): os congressos de revisão foram de 1 para 4, todos decididos, e a coesão terminou em 61–64 (antes, 46–48).
+
+## 2026-10-09 — Desempenho no celular (iPhone esquentando)
+
+- **Pulso das frentes de guerra:** com qualquer guerra visível, o mapa WebGL era redesenhado inteiro a cada quadro (60 a 120 por segundo no iPhone, em resolução 2×), mesmo parado. Agora o pulso redesenha cerca de 10 vezes por segundo, por temporizador, e para quando o app vai para segundo plano.
+- **Avanço de vários meses:** cada mês buscava todas as vistas (a do mapa tem ~0,5 MB) e fazia todos os painéis abertos se recalcularem. Agora, entre meses, só a barra do topo e os eventos; mapa e painéis se atualizam a cada 3 meses e no fim do avanço.
+- **Prévias da política interna:** a mesa de prévias (~12 ms por consulta) saiu da vista do Estado e só é calculada com a aba Política aberta (`politicsDesk`).

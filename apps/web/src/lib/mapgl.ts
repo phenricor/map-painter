@@ -371,11 +371,19 @@ export class MapRenderer {
     if (!this.raf) this.raf = requestAnimationFrame(this.frame);
   }
 
+  private pulseTimer = 0;
   private frame = (t: number) => {
     this.raf = 0;
     if (this.dirty || this.pulse) this.draw(t);
     this.dirty = false;
-    if (this.pulse) this.raf = requestAnimationFrame(this.frame);
+    // the war-front pulse redraws the whole map: about 10 times a second is enough (phones heat up at 60–120),
+    // and the timer, unlike requestAnimationFrame, does not wake the page every frame in between
+    if (this.pulse && !this.pulseTimer)
+      this.pulseTimer = window.setTimeout(() => {
+        this.pulseTimer = 0;
+        if (!this.raf && document.visibilityState === 'visible') this.raf = requestAnimationFrame(this.frame);
+        else if (!this.raf) this.invalidate();
+      }, 100);
   };
 
   /** resize the drawing buffer to the canvas' CSS size × devicePixelRatio */
@@ -515,6 +523,7 @@ export class MapRenderer {
 
   dispose(): void {
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.pulseTimer);
     this.raf = 0;
     this.gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
