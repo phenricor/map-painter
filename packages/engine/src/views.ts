@@ -10,7 +10,7 @@ import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sor
 import { Ctx } from './ctx';
 import { prestigeRanking, militaryStrength, powerScore, prestigeSources, SECONDARY_TOP } from './systems/rank';
 import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted } from './systems/diplomacy';
-import { reformChance, reformCooldown, repressCooldown } from './systems/politics';
+import { movementTargetParts, reformChance, reformCooldown, repressCooldown } from './systems/politics';
 import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { flagOf, type FlagRef } from './systems/identity';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
@@ -367,7 +367,16 @@ export function stateView(s: GameState, id: StateId) {
         provinces: m.supportProvinces.length,
         wait: isPlayer ? repressCooldown(ctx, m.id) : 0,
         fedBy: feeders.slice(0, 2).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law)).sort((a, b) => lawWeight(g, b) - lawWeight(g, a) || (a < b ? -1 : 1)).slice(0, 2).map((law) => lawLevelName(law, lawIdeal(g, law))) })),
-        repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
+        repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`, `tende a ${ctx.bal.politics.repressTargetShift} por ${ctx.bal.politics.repressTargetMonths} meses`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
+        // where it is heading and why: the parts sum to the target the engine uses
+        ...(() => {
+          const tp = movementTargetParts(ctx, id, m);
+          return { target: Math.round(tp.target), targetParts: tp.parts, targetClamped: tp.clamped, trend: tp.target > m.strength + 1 ? 'up' : tp.target < m.strength - 1 ? 'down' : 'flat' };
+        })(),
+        revoltAt: ctx.bal.politics.revoltStrength,
+        revoltAlways: ctx.bal.politics.revoltStrengthAbsolute,
+        dissolveBelow: ctx.bal.politics.movementDissolveBelow,
+        dissolveIn: m.strength < ctx.bal.politics.movementDissolveBelow ? Math.max(0, ctx.bal.politics.movementDissolveMonths - (m.lowMonths ?? 0)) : undefined,
       };
     });
   // no movement yet: the angry, strong groups close to forming one
@@ -1879,7 +1888,15 @@ export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; 
   if (wars.length) items.push({ key: 'war', tone: 'bad', icon: 'war', title: wars.length > 1 ? `${wars.length} guerras em curso` : wars[0].name, text: st.warExhaustion >= 40 ? `Exaustão de guerra ${Math.round(st.warExhaustion)}: o país cansa.` : 'Frentes, placar e paz na aba Militar.', tab: 'military' });
   if (st.infamy >= 40) items.push({ key: 'infamy', tone: st.infamy >= 75 ? 'bad' : 'warn', icon: 'infamy', title: 'Infâmia alta', value: `${Math.round(st.infamy)}`, text: 'Acima de 75, as potências convocam um congresso contra você.', tab: 'diplomacy' });
   const strong = st.movements.map((m) => s.movements[m]).filter((m) => m && !m.dead && m.strength >= 40);
-  if (strong.length) items.push({ key: 'movements', tone: 'warn', icon: 'movements', title: strong.length > 1 ? `${strong.length} movimentos fortes` : `${strong[0].name} ganha força`, text: strong.map((m) => `${m.name} ${Math.round(m.strength)}`).join(', '), tab: 'movements' });
+  if (strong.length) {
+    // the number and where it is heading ("Carlistas 47 ▲, tende a 52")
+    const arrow = (m: (typeof strong)[number]) => {
+      const t = movementTargetParts(ctx, id, m).target;
+      return t > m.strength + 1 ? '▲' : t < m.strength - 1 ? '▼' : '▬';
+    };
+    const top = strong.slice().sort((a, b) => b.strength - a.strength)[0];
+    items.push({ key: 'movements', tone: top.strength >= ctx.bal.politics.revoltStrength ? 'bad' : 'warn', icon: 'movements', title: strong.length > 1 ? `${strong.length} movimentos fortes` : `${top.name} ganha força`, value: `${Math.round(top.strength)} ${arrow(top)}`, text: strong.map((m) => `${m.name} ${Math.round(m.strength)} (tende a ${Math.round(movementTargetParts(ctx, id, m).target)})`).join(', '), tab: 'movements' });
+  }
   if ((st.offers ?? []).length) items.push({ key: 'offers', tone: 'gilt', icon: 'opportunity', title: st.offers!.length > 1 ? `${st.offers!.length} propostas de investimento` : `Proposta: ${st.offers![0].name}`, text: 'Capital oferece obras; veja o retorno e o prazo.', tab: 'economy' });
   const rank = { bad: 0, warn: 1, gilt: 2 };
   items.sort((a, b) => rank[a.tone] - rank[b.tone]);

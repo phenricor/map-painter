@@ -156,6 +156,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'province.transfer': { args: ['province', 'state'], description: 'transfer sovereignty (scripted/congress/peace only)', weight: 20, directorForbidden: true },
   'movement.strength': { args: ['movement', 'number'], description: 'movement strength +/-n', weight: 0.3, cap: 25 },
   'movement.radicalism': { args: ['movement', 'number'], description: 'movement radicalism +/-n', weight: 0.2, cap: 25 },
+  'movement.target': { args: ['movement', 'number', 'number'], description: 'strength the movement tends to +/-n for m months (a concession or a blow that lasts)', weight: 0.3, cap: 20 },
   'movement.spawn': { args: ['state', 'movementKind', 'cultureOrNull', 'goal', 'number'], description: 'create movement', weight: 6 },
   'character.spawn': { args: ['object'], description: 'create a character {id,name,state,role,traits,ideology,culture,religion,persona,age}', weight: 3 },
   'character.trait': { args: ['character', 'addRemove', 'trait'], description: 'add/remove trait', weight: 2 },

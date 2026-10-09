@@ -145,8 +145,18 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `${ctx.stateName(String(a[0]))} passa a se chamar ${String(a[1])}`;
     case 'party.dissolve':
       return `${partyById(ctx, String(a[0]))?.name ?? a[0]} se dissolve`;
-    case 'movement.strength':
-      return `${mv(0)} ${sign(n(1))}`;
+    case 'movement.strength': {
+      // before and after, with today's numbers ("Carlistas 35 → 20")
+      const m = ctx.s.movements[String(a[0])];
+      if (!m || m.dead) return `${mv(0)} ${sign(n(1))}`;
+      const to = Math.max(0, Math.min(100, m.strength + n(1)));
+      return `${m.name} ${Math.round(m.strength)} → ${Math.round(to)}`;
+    }
+    case 'movement.target': {
+      const months = n(2);
+      const span = months >= 24 && months % 12 === 0 ? `${months / 12} anos` : `${months} meses`;
+      return `${mv(0)}: tende a ${sign(n(1))} por ${span}`;
+    }
     case 'movement.radicalism':
       return `Radicalismo de ${mv(0)} ${sign(n(1))}`;
     case 'movement.spawn':

@@ -64,7 +64,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         {cur === 'overview' && <Overview s={s} onTab={setTab} />}
         {cur === 'rise' && <Rise />}
         {cur === 'research' && <ResearchTab />}
-        {cur === 'government' && <Government s={s} />}
+        {cur === 'government' && <Government s={s} onTab={setTab} />}
         {cur === 'movements' && <Movements s={s} onTab={setTab} />}
         {cur === 'economy' && <Economy s={s} />}
         {cur === 'military' && <Military s={s} />}
@@ -319,7 +319,7 @@ function voteTip(v: VoteV | undefined, chance: number | undefined, what: string)
   return `Votos previstos para ${what}: ${v.yes} a favor, ${v.no} contra (chance ${chance}%). A favor: ${side('yes') || 'ninguém'}. Contra: ${side('no') || 'ninguém'}.${side('split') ? ` Divididos: ${side('split')}.` : ''}`;
 }
 
-function Government({ s }: { s: StateV }) {
+function Government({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
   const g = useGame();
   return (
     <>
@@ -328,7 +328,7 @@ function Government({ s }: { s: StateV }) {
           {s.government[0].toUpperCase() + s.government.slice(1)}, ideologia {s.ideology}.
         </p>
       )}
-      {s.politics && <PoliticsPanel s={s} />}
+      {s.politics && <PoliticsPanel s={s} onMovements={() => onTab('movements')} />}
       {!s.politics && s.parliament && <Parliament p={s.parliament} isPlayer={s.isPlayer} />}
       {!s.politics && s.parliament && <h4>Reformas</h4>}
       {!s.politics && <ul className="reforms">
@@ -399,6 +399,7 @@ function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
     );
   return (
     <div className="mov">
+      <p className="small quiet">Movimentos são forças fora do parlamento: não votam, mas pressionam e podem se revoltar. Os grupos que os alimentam estão na política interna.</p>
       <ul className="mov-list">
         {s.movements.map((m) => (
           <li key={m.id}>
@@ -427,11 +428,35 @@ function Movements({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
             )}
             <div className="mov-meters">
               <span>força</span>
-              <Meter value={m.strength} tone={m.strength > 60 ? 'bad' : 'ink'} label="Força" />
+              <span className="mov-scale" role="img" aria-label={`Força ${m.strength}, tende a ${m.target}, revolta possível acima de ${m.revoltAt}`}>
+                <span style={{ width: `${m.strength}%` }} />
+                <i style={{ left: `${m.target}%` }} />
+                <i className="revolt" style={{ left: `${m.revoltAt}%` }} />
+              </span>
               <span className="num">{m.strength}</span>
               <span>radicalismo</span>
               <Meter value={m.radicalism} tone={m.radicalism > 60 ? 'bad' : 'ink'} label="Radicalismo" />
               <span className="num">{m.radicalism}</span>
+            </div>
+            <div className="mov-target">
+              <span className="small">
+                <b>
+                  Tende a {m.target} {m.trend === 'up' ? '▲' : m.trend === 'down' ? '▼' : '▬'}
+                </b>
+                <span className="quiet"> · ganha ou perde 2,5% da distância por mês</span>
+              </span>
+              <span className="mov-parts small">
+                {Object.entries(m.targetParts).map(([k, v]) => (
+                  <span key={k}>
+                    {k} <b className={v < 0 ? 'pos' : k === 'base' || k === 'condições do país' ? '' : 'neg'}>{v > 0 && k !== 'base' && k !== 'condições do país' ? '+' : ''}{String(v).replace('.', ',').replace('-', '−')}</b>
+                  </span>
+                ))}
+                {m.targetClamped && <span className="quiet">(limitado a 0–95)</span>}
+              </span>
+              <span className="small quiet">
+                Revolta possível acima de {m.revoltAt} com o país instável, e acima de {m.revoltAlways} mesmo com o país estável. Irrelevante abaixo de {m.dissolveBelow}: se dispersa após 12 meses seguidos assim, e só volta depois de 5 anos se as causas o empurrarem a 30 ou mais
+                {m.dissolveIn !== undefined ? ` (faltam ${m.dissolveIn} ${m.dissolveIn === 1 ? 'mês' : 'meses'})` : ''}.
+              </span>
             </div>
             {s.isPlayer && (
               <div className="mov-ways">

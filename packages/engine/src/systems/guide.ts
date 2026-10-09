@@ -35,6 +35,7 @@ export interface GuideLine {
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
+const MOVEMENT_KIND_PT: Record<string, string> = { liberal: 'liberal', nationalist: 'nacionalista', separatist: 'separatista', socialist: 'socialista', reactionary: 'reacionário', clerical: 'clerical', pan_national: 'pan-nacional' };
 
 export function conditionGuide(ctx: Ctx, cond: unknown, owner: StateId): GuideLine[] {
   const b: Bindings = { $THIS: owner, $PLAYER: ctx.player };
@@ -281,11 +282,17 @@ function leaf(ctx: Ctx, c: unknown[], b: Bindings, neg: boolean): GuideLine {
       const kind = String(a[1]);
       const n = Number(a[2]);
       let best = 0;
+      let name = '';
       for (const mid of ctx.s.states[s]?.movements ?? []) {
         const m = ctx.s.movements[mid];
-        if (m && !m.dead && m.kind === kind) best = Math.max(best, m.strength);
+        if (m && !m.dead && m.kind === kind && m.strength >= best) {
+          best = m.strength;
+          name = m.name;
+        }
       }
-      return line(`Movimento ${kind} em ${sName(ctx, s)} ${neg ? 'abaixo de' : 'com força ≥'} ${n}`, 'people', s === me ? [{ label: 'Ver movimentos', open: { kind: 'state', id: me, tab: 'movements' } }] : [], `agora: ${Math.round(best)}`);
+      // name the movement the player knows ("Carlistas (reacionário)"), not the raw kind
+      const who = name ? `${name} (${MOVEMENT_KIND_PT[kind] ?? kind})` : `Movimento ${MOVEMENT_KIND_PT[kind] ?? kind}`;
+      return line(`${who} em ${sName(ctx, s)} ${neg ? 'abaixo de' : 'com força ≥'} ${n}`, 'people', s === me ? [{ label: 'Ver movimentos', open: { kind: 'state', id: me, tab: 'movements' } }] : [], `agora: ${Math.round(best)}`);
     }
     case 'tier':
       return line(`${sName(ctx, st(a[0]))}: ${a[1] === 'great_power' ? 'grande potência' : a[1] === 'secondary' ? 'potência secundária' : String(a[1])}`, 'star', st(a[0]) === me ? [{ label: 'Ver Ascensão', open: { kind: 'state', id: me, tab: 'rise' } }] : []);

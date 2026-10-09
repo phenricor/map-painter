@@ -148,7 +148,7 @@ function Stack({ parts, dim, tall }: { parts: { w: number; color: string; key: s
   );
 }
 
-export function PoliticsPanel({ s }: { s: StateV }) {
+export function PoliticsPanel({ s, onMovements }: { s: StateV; onMovements?: () => void }) {
   const g = useGame();
   const v = s.politics;
   const [tab, setTab] = useState<Tab>('summary');
@@ -175,7 +175,7 @@ export function PoliticsPanel({ s }: { s: StateV }) {
     { id: 'laws', label: 'Leis' },
     ...(v.parliament ? [{ id: 'chamber' as const, label: 'Câmara' }] : []),
   ];
-  const ctx: Ctx = { v, desk, me, run, setSheet, setTalk, go };
+  const ctx: Ctx = { v, desk, me, run, setSheet, setTalk, go, movements: s.movements, onMovements };
   return (
     <section className="politics">
       <div className="pol-tabs" role="tablist" aria-label="Política interna">
@@ -208,9 +208,42 @@ interface Ctx {
   setSheet: (s: Sheet) => void;
   setTalk: (t: Talk) => void;
   go: (t: Tab) => void;
+  movements: StateV['movements'];
+  onMovements?: () => void;
 }
 
 // ---------------------------------------------------------------------------------------------- Resumo
+
+/** Movements live outside parliament: no vote, but pressure and revolt. Shown here with their number and heading,
+ *  since this is where the player looks for "who are the Carlists" (docs/specs/0.4.2 § 4). */
+function OutsidePolitics({ c }: { c: Ctx }) {
+  if (!c.movements.length) return null;
+  return (
+    <div className="pol-box">
+      <span className="eyebrow">Fora da política</span>
+      <span className="small quiet">Movimentos não votam nem têm cadeira, mas pressionam e podem se revoltar.</span>
+      {c.movements.map((m) => (
+        <button key={m.id} className="mov-row" onClick={() => c.onMovements?.()}>
+          <span className="mov-row-h">
+            <b>{m.name}</b>
+            <span className={`num ${m.strength >= m.revoltAt ? 'neg' : ''}`}>
+              força {m.strength} {m.trend === 'up' ? '▲' : m.trend === 'down' ? '▼' : '▬'}
+            </span>
+          </span>
+          <span className="mov-scale" aria-hidden>
+            <span style={{ width: `${m.strength}%` }} />
+            <i style={{ left: `${m.target}%` }} />
+            <i className="revolt" style={{ left: `${m.revoltAt}%` }} />
+          </span>
+          <span className="small quiet">
+            tende a {m.target} · revolta possível acima de {m.revoltAt}
+            {c.onMovements ? ' ›' : ''}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
 
 function Summary({ c }: { c: Ctx }) {
   const { v, me } = c;
@@ -327,6 +360,7 @@ function Summary({ c }: { c: Ctx }) {
         </>
       )}
       {me && v.warBlocked && <p className="small neg">Guerra: {v.warBlocked}</p>}
+      <OutsidePolitics c={c} />
     </>
   );
 }

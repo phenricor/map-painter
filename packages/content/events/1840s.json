@@ -900,6 +900,12 @@
             -15
           ],
           [
+            "movement.target",
+            "ESP.carlists",
+            -10,
+            60
+          ],
+          [
             "province.unrest",
             "PROV_NAVARRE",
             -10
@@ -937,6 +943,12 @@
             "movement.strength",
             "ESP.carlists",
             -10
+          ],
+          [
+            "movement.target",
+            "ESP.carlists",
+            -6,
+            36
           ],
           [
             "movement.radicalism",

@@ -713,6 +713,12 @@ export interface Movement {
   /** months since last revolt, to avoid spam */
   cooldown?: number;
   dead?: boolean;
+  /** temporary shifts of the strength it tends to (concessions, repression), so a blow is not undone next month */
+  mods?: { value: number; until: number; why: string }[];
+  /** consecutive months below the dissolution threshold */
+  lowMonths?: number;
+  /** turn it dispersed (dead by weakness, not by reaching its goal): it may come back if its causes return */
+  dissolvedAt?: number;
 }
 
 // ---------------------------------------------------------------------------

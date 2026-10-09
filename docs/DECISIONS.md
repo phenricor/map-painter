@@ -814,3 +814,12 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Conselheiro:** perguntas prontas que seguem o momento (déficit, estabilidade, guerra, marco atual) e sugestões como cartões de decisão.
 - **Tela inicial (celular):** regiões em fichas e Estados em cartões com bandeira, porte, dificuldade (1 a 5, pelo porte e por grandes potências vizinhas) e ambições. As ambições levam uma etiqueta de estilo pelos temas: "guerra provável" (expansão, hegemonia) ou "sem guerra" (industrialização, reforma, neutralidade).
 - **Bandeiras:** 76 de ~129 no repositório. O servidor de arquivos do Wikimedia nega (429) todo arquivo fora do cache a partir do ambiente de desenvolvimento. `node scripts/fetch-flags.mjs` em outra rede completa o acervo.
+
+## 2026-10-09 — Movimentos que se leem e se vencem (spec 0.4.2 § 4)
+
+- **"Tende a" com as parcelas:** o alvo de força de um movimento passou a vir de uma função só (`movementTargetParts`), usada pelo motor e pela tela. Assim, a decomposição mostrada é exatamente a soma que o motor usa.
+- **Dispersão e volta:** um movimento que fica 12 meses seguidos abaixo de 10 se dispersa. Movimentos só nascem no início da partida, por eventos, pelo Diretor ou por sucessão, então a dispersão vem com uma volta: depois de 5 anos, o movimento ressurge com força 10 se as causas o empurrarem a 30 ou mais. A dispersão por fraqueza fica marcada (`dissolvedAt`) e não se confunde com o fim por objetivo alcançado (independência, unificação), que não volta.
+- **Golpes que duram:** a repressão bem-sucedida baixa o alvo em 8 por 24 meses, e o efeito novo `movement.target` faz o mesmo nos eventos (no Diretor, o deslocamento tem teto de ±20 e o prazo de 1 a 120 meses). Antes, qualquer redução era desfeita aos poucos pela volta ao alvo.
+- **Fueros calibrados:** −10 no alvo por 5 anos, porque a IA faz a escolha histórica. Com −15 por 10 anos, os Carlistas sumiriam por uma década. Medido com a Espanha da IA: mínimo de cerca de 19 e de volta acima de 25 ao fim da década.
+- **Bases carlistas:** Navarra, Biscaia, Alto Aragão, Saragoça, Teruel, Lérida, Barcelona e Tarragona e Castelló, em vez de todas as províncias da Espanha. Saves antigos mantêm o apoio antigo.
+- **Visibilidade:** um bloco "Fora da política" no Resumo da política interna. O alerta mostra o número e a seta. O guia da ambição nomeia o movimento ("Carlistas (reacionário)"). As escolhas de evento mostram antes e depois ("Carlistas 35 → 20").

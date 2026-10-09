@@ -1,0 +1,35 @@
+// Movements on a phone (docs/specs/0.4.2 § 4): Spain's Carlists with their number, where they are heading and why,
+// shown in internal politics ("Fora da política") and in the Movements tab. Usage: BASE_URL=… node e2e/movements.mjs [outDir]
+import { chromium, devices } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+const out = process.argv[2] ?? 'test-results';
+const base = process.env.BASE_URL ?? 'http://localhost:8787/';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+const errors = [];
+const r = {};
+page.on('pageerror', (e) => errors.push(e.message));
+await page.goto(base + '?svg');
+await page.waitForSelector('.start-sheet', { timeout: 60000 });
+await page.selectOption('.state-pick select', 'ESP');
+await page.click('.start-actions .btn.primary');
+await page.waitForSelector('.country-strip', { timeout: 30000 });
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
+await page.click('.country-strip .cs-open');
+await page.waitForSelector('.sheet', { timeout: 10000 });
+await page.click('[role="tab"][aria-label^="Política interna"]');
+await page.waitForSelector('.mov-row', { timeout: 10000 });
+r.outside = await page.$$eval('.mov-row', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+await page.evaluate(() => document.querySelector('.mov-row')?.scrollIntoView({ block: 'center' }));
+await page.screenshot({ path: `${out}/mov-politics.png` });
+await page.click('.mov-row');
+await page.waitForSelector('.mov-target', { timeout: 10000 });
+r.card = await page.$eval('.mov-list > li', (e) => e.textContent.replace(/\s+/g, ' ').trim().slice(0, 600));
+if (!/Carlistas/.test(r.card) || !/Tende a \d+/.test(r.card)) errors.push('Carlists card without number or heading');
+await page.screenshot({ path: `${out}/mov-tab.png` });
+const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
+if (w.doc > w.vw) errors.push(`horizontal overflow ${JSON.stringify(w)}`);
+console.log(JSON.stringify({ ...r, errors }, null, 1));
+await browser.close();
+process.exit(errors.length ? 1 : 0);

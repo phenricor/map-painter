@@ -58,7 +58,8 @@
       "goal": "restoration",
       "strength": 35,
       "radicalism": 60,
-      "leader": "CHAR_CABRERA"
+      "leader": "CHAR_CABRERA",
+      "supportProvinces": ["PROV_NAVARRE", "PROV_BILBAO", "PROV_ALTO_ARAGAO", "PROV_SARAGOCA", "PROV_TERUEL", "PROV_LERIDA", "PROV_BARCELONA", "PROV_TARRAGONA_E_CASTELLO"]
     },
     {
       "id": "ESP.progressives",

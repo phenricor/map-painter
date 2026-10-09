@@ -306,7 +306,9 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
     throw new DslError('Director cannot declare war on the player', 'forbidden_effect');
   // magnitude for weight and caps: last numeric arg
   const numeric = args.filter((a) => typeof a === 'number') as number[];
-  const magnitude = numeric.length ? Math.abs(numeric[numeric.length - 1]) : 1;
+  // movement.target [movement, shift, months]: the cap bounds the shift; months have their own bound
+  const magnitude = name === 'movement.target' ? Math.abs(Number(args[1])) : numeric.length ? Math.abs(numeric[numeric.length - 1]) : 1;
+  if (name === 'movement.target' && !(Number(args[2]) >= 1 && Number(args[2]) <= (opts.director ? 120 : 240))) throw new DslError(`movement.target months must be 1..${opts.director ? 120 : 240}`, 'bad_arg');
   if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap + 1e-9)
     throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap}`, 'cap_exceeded');
   if (name === 'diplo.convokeCrisis' && !CRISIS_KINDS.includes(String(args[0]))) throw new DslError(`crisis kind must be one of ${CRISIS_KINDS.join(', ')}`, 'bad_enum');

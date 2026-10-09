@@ -276,6 +276,11 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (m && !m.dead) m.radicalism = clamp(m.radicalism + num(1), 0, 100);
       return;
     }
+    case 'movement.target': {
+      const m = s.movements[String(a[0])];
+      if (m && !m.dead) (m.mods ??= []).push({ value: num(1), until: ctx.turn + Math.round(num(2)), why: opts.label ?? 'evento' });
+      return;
+    }
     case 'movement.spawn': {
       const stateId = String(a[0]);
       const target = s.states[stateId];

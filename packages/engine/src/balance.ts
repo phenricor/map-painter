@@ -142,6 +142,15 @@ export const DEFAULT_BALANCE = {
     aiHorizonMonths: 240,
   },
   politics: {
+    /** a movement this weak for this many months in a row dissolves (docs/specs/0.4.2 § 4) [AJUSTÁVEL] */
+    movementDissolveBelow: 10,
+    movementDissolveMonths: 12,
+    /** a dispersed movement returns (at the threshold's strength) after this long, if what it tends to is this high */
+    movementReviveAfter: 60,
+    movementReviveTarget: 30,
+    /** a successful repression lowers what the movement tends to, for a while [AJUSTÁVEL] */
+    repressTargetShift: -8,
+    repressTargetMonths: 24,
     stabilityRecovery: 2,
     contagion: 15,
     revoltStrength: 60,

@@ -112,10 +112,39 @@ export function politicsMonthly(ctx: Ctx): void {
     // movements
     for (const mid of st.movements.slice()) {
       const m = ctx.s.movements[mid];
-      if (!m || m.dead) continue;
+      if (!m) continue;
+      if (m.dead) {
+        movementRevival(ctx, id, m);
+        continue;
+      }
       movementMonthly(ctx, id, m, rng);
     }
   }
+}
+
+/**
+ * The strength a movement tends to, with its named parts: the UI shows exactly the sum the engine uses
+ * (docs/specs/0.4.2 § 4). Parts are rounded to one decimal; `target` is their clamped sum.
+ */
+export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts: Record<string, number>; target: number; clamped: boolean } {
+  const st = ctx.s.states[id];
+  const parts: Record<string, number> = {};
+  if (m.kind === 'reactionary') {
+    const libReforms = LIBERAL_REFORMS.reduce((t, r) => t + (st.reforms[r] ?? 0), 0);
+    parts['base'] = 10;
+    parts['reformas liberais'] = 4 * libReforms;
+    if (st.government === 'absolute_monarchy') parts['monarquia absoluta'] = -8;
+    if (m.goal === 'restoration' && st.government === 'republic') parts['república'] = 15;
+  } else parts['condições do país'] = movementTarget(ctx, id, m);
+  const press = groupPressure(ctx, id, m.kind);
+  if (press) parts['grupos furiosos'] = press;
+  if (represented(st, m.kind, m.goal)) parts['representado no gabinete'] = -ctx.bal.parliament.representation;
+  const mods = (m.mods ?? []).filter((x) => x.until > ctx.turn).reduce((t, x) => t + x.value, 0);
+  if (mods) parts['concessões e golpes recentes'] = mods;
+  for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
+  const sum = Object.values(parts).reduce((a, b) => a + b, 0);
+  const target = clamp(sum, 0, 95);
+  return { parts, target, clamped: target !== sum };
 }
 
 function movementTarget(ctx: Ctx, id: StateId, m: Movement): number {
@@ -174,11 +203,25 @@ function movementTarget(ctx: Ctx, id: StateId, m: Movement): number {
   }
 }
 
+/** A dispersed movement comes back, weak, when its causes are strong again after a long quiet (docs/specs/0.4.2 § 4). */
+function movementRevival(ctx: Ctx, id: StateId, m: Movement): void {
+  const b = ctx.bal.politics;
+  if (m.dissolvedAt === undefined || ctx.turn - m.dissolvedAt < b.movementReviveAfter) return;
+  if (movementTargetParts(ctx, id, m).target < b.movementReviveTarget) return;
+  m.dead = false;
+  m.dissolvedAt = undefined;
+  m.lowMonths = 0;
+  m.strength = b.movementDissolveBelow;
+  ctx.chronicle('revolt', [id], `${m.name}: o movimento ressurge em ${ctx.s.states[id].name}.`, { movement: m.id }, 2);
+  if (ctx.isPlayer(id)) ctx.ticker(`${m.name}: o movimento ressurge.`, undefined, 2);
+}
+
 function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx['rng']>): void {
   const st = ctx.s.states[id];
   const b = ctx.bal.politics;
   // a movement whose party sits in the cabinet is channelled into politics (docs/03 § 3.6)
-  const target = clamp(movementTarget(ctx, id, m) + groupPressure(ctx, id, m.kind) - (represented(st, m.kind, m.goal) ? ctx.bal.parliament.representation : 0), 0, 95);
+  if (m.mods?.length) m.mods = m.mods.filter((x) => x.until > ctx.turn);
+  const target = movementTargetParts(ctx, id, m).target;
   const inCrisis = ctx.s.worldFlags.crisis_active !== undefined;
   const crisis = inCrisis && (m.kind === 'socialist' || m.kind === 'liberal' || m.kind === 'nationalist') ? 0.5 : 0;
   m.strength = clamp(m.strength + (target - m.strength) * 0.025 + rng.range(-b.movementDrift, b.movementDrift) + crisis, 0, 100);
@@ -186,6 +229,16 @@ function movementMonthly(ctx: Ctx, id: StateId, m: Movement, rng: ReturnType<Ctx
   m.radicalism = clamp(m.radicalism + (radTarget - m.radicalism) * 0.04, 0, 100);
   m.strength = Math.round(m.strength * 10) / 10;
   m.radicalism = Math.round(m.radicalism * 10) / 10;
+  // too weak for long enough, it disperses (a movement can be beaten, not only contained)
+  m.lowMonths = m.strength < b.movementDissolveBelow ? (m.lowMonths ?? 0) + 1 : 0;
+  if (m.lowMonths >= b.movementDissolveMonths) {
+    m.dead = true;
+    m.dissolvedAt = ctx.turn;
+    m.mods = [];
+    ctx.chronicle('revolt', [id], `${m.name}: o movimento se dispersa em ${st.name}.`, { movement: m.id }, 2);
+    if (ctx.isPlayer(id)) ctx.ticker(`${m.name}: o movimento se dispersa.`, undefined, 2);
+    return;
+  }
   if (m.cooldown && m.cooldown > 0) {
     m.cooldown--;
     return;
@@ -424,6 +477,7 @@ export function repressMovement(ctx: Ctx, mid: string): boolean {
   if (rng.chance(0.65 - m.radicalism / 300)) {
     m.strength = clamp(m.strength - 15, 0, 100);
     m.radicalism = clamp(m.radicalism + 10, 0, 100);
+    (m.mods ??= []).push({ value: ctx.bal.politics.repressTargetShift, until: ctx.turn + ctx.bal.politics.repressTargetMonths, why: 'repressão' });
     if (ctx.isPlayer(m.state)) ctx.ticker(`A repressão contra ${m.name.toLowerCase()} surte efeito.`, undefined, 1);
     return true;
   }
