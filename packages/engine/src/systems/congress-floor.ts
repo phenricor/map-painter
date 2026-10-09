@@ -129,7 +129,7 @@ export interface CongressTemplate {
 }
 
 /** con-1: the proposals the engine builds for this congress: white peace, the terms the other side would accept,
- * restoring a province, a joint declaration under the concert's guarantee. */
+ * restoring the borders taken from each victim, a joint declaration under the concert's guarantee. */
 export function congressTemplates(ctx: Ctx, c: Congress): CongressTemplate[] {
   const me = ctx.player;
   const out: CongressTemplate[] = [];
@@ -164,16 +164,31 @@ export function congressTemplates(ctx: Ctx, c: Congress): CongressTemplate[] {
   // restore a province: land taken recently from another party (the subject's, or a belligerent's in this war)
   const holders = c.subject ? [c.subject] : w ? [...w.attackers, ...w.defenders] : [];
   const restorable = holders.flatMap((h) => recentAcquisitions(ctx, h).map((a) => ({ ...a, holder: h }))).filter((a) => !w || sideOf(w, a.holder) !== sideOf(w, a.from));
-  for (const a of restorable.slice(0, 4)) {
-    out.push({
-      id: `restore:${a.pid}`,
-      label: `Restituir ${ctx.provinceName(a.pid)}`,
-      description: `${ctx.stateName(a.holder)} restitui ${ctx.provinceName(a.pid)} a ${ctx.stateName(a.from)}`,
-      effects: [['province.transfer', a.pid, a.from], ['as', a.holder, ['state.infamy', -10]]],
-      just: true,
-    });
+  // spec 0.5.0 bug-4: restore the borders, not a single province — every province the holder took from each victim
+  const pairs = new Map<string, { holder: StateId; from: StateId; pids: string[] }>();
+  for (const a of restorable) {
+    const k = `${a.holder}>${a.from}`;
+    if (!pairs.has(k)) pairs.set(k, { holder: a.holder, from: a.from, pids: [] });
+    pairs.get(k)!.pids.push(a.pid);
   }
-  if (!restorable.length) out.push({ id: 'restore', label: 'Restituir uma província', description: '', effects: [], just: true, blocked: 'Nenhuma terra tomada recentemente está em questão neste congresso.' });
+  const restore = (id: string, label: string, groups: { holder: StateId; from: StateId; pids: string[] }[]): CongressTemplate => {
+    const relief = new Map<StateId, number>();
+    for (const g of groups) relief.set(g.holder, (relief.get(g.holder) ?? 0) + g.pids.length);
+    return {
+      id,
+      label,
+      description: groups.map((g) => `${ctx.stateName(g.holder)} restitui ${g.pids.map((p) => ctx.provinceName(p)).join(', ')} a ${ctx.stateName(g.from)}`).join('; '),
+      effects: [
+        ...groups.flatMap((g) => g.pids.map((p) => ['province.transfer', p, g.from] as EffectExpr)),
+        ...[...relief].map(([h, n]) => ['as', h, ['state.infamy', -Math.min(30, 10 * n)]] as EffectExpr),
+      ],
+      just: true,
+    };
+  };
+  const groups = [...pairs.values()];
+  for (const g of groups) out.push(restore(`restore:${g.holder}:${g.from}`, `Restaurar as fronteiras de ${ctx.stateName(g.from)} (${g.pids.length} ${g.pids.length === 1 ? 'província' : 'províncias'})`, [g]));
+  if (groups.length > 1) out.push(restore('restore:all', `Restaurar as fronteiras anteriores (${restorable.length} províncias)`, groups));
+  if (!restorable.length) out.push({ id: 'restore', label: 'Restaurar as fronteiras', description: '', effects: [], just: true, blocked: 'Nenhuma terra tomada recentemente está em questão neste congresso.' });
   out.push(
     w
       ? { id: 'declaration', label: 'Declaração com garantia', description: '', effects: [], just: true, blocked: 'Num congresso de paz, a garantia vem com a própria paz.' }

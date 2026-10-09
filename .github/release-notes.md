@@ -14,6 +14,9 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.5.2
+- **Restaurar as fronteiras.** No congresso, a proposta de restituição devolve de uma vez tudo o que o agressor tomou de cada vítima nos últimos 10 anos ("Restaurar as fronteiras de…", ou "…anteriores" com todas as vítimas), em vez de uma província por proposta.
+
 ## Novidades da 0.5.1
 - **Decretos confiáveis.** Desfazer uma vassalagem pela Intervenção agora liberta o vassalo de fato; antes, o registro sumia e o Estado continuava "vassalo de". Novos decretos: independência (inclusive dos vassalos do início do jogo), relações entre dois Estados e saída de um Estado de uma união aduaneira sem desfazê-la. Cada decreto confere o próprio resultado: se não surtir efeito, é recusado com o motivo, em vez de passar pela metade. O Editor também deixou de mostrar códigos internos como "tr_a7".
 

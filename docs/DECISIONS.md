@@ -986,3 +986,8 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Operações novas:** `relations {a, b, value}` fixa o valor atual. Depois disso, a relação volta a seguir a deriva normal do jogo, porque o decreto muda o fato, não as causas. `treaty_leave {id, state}` tira um membro e passa a liderança como em `breakTreaty`, sem a penalidade de relações.
 - **Pós-condição:** `verifyOp` confere `treaty_add`/`treaty_remove`/`treaty_leave`/`independence`/`relations`/`transfer_province`/`government` no estado. Se o efeito não aparece, a operação devolve "Não teve efeito: …", e a prévia a marca como inválida. Como `applyIntervention` recusa o decreto inteiro quando há um item inválido, nada é aplicado pela metade.
 - **Ids:** o menu do Editor mostra o id do tratado só para as operações, junto com o tipo e os membros, e acrescenta suserania e relações. O prompt (v5) proíbe ids no texto para o jogador. Além disso, `humanizeIds` tira ids de tratado e troca ids de Estado, movimento, personagem e guerra pelo nome antes de mostrar a resposta.
+
+## 2026-10-09 — Restaurar as fronteiras, não uma província (spec 0.5.0 bug-4)
+
+- Os modelos de proposta "Restituir X" (con-1: uma província por modelo, até 4) viraram "Restaurar as fronteiras de <vítima>", com todas as províncias que o detentor tomou dela nos últimos 10 anos (`recentAcquisitions`), uma proposta por par detentor e vítima. Com mais de uma vítima, há também "Restaurar as fronteiras anteriores". Como o jogador só pode pôr uma proposta na mesa por congresso, uma província por modelo deixava o agressor "no lucro".
+- O alívio de infâmia do detentor passa a ser 10 por província, até 30. É o mesmo teto da pergunta padrão de revisão por infâmia, que já devolvia tudo.
