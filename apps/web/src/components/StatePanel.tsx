@@ -590,60 +590,177 @@ function RailNetwork({ r }: { r: NonNullable<StateV['railNetwork']> }) {
   );
 }
 
+/** Military: own forces, then you against who matters (enemies, the ambition's rivals, neighbors) on one scale, the
+ *  ambition's military steps, and the levers with what they gain and cost before the click. */
 function Military({ s }: { s: StateV }) {
   const g = useGame();
+  const v = useView((e) => e.military(s.id), [s.id]);
+  const preview = useView((e) => (s.isPlayer ? e.budgetPreview() : Promise.resolve(null)), [s.isPlayer]);
+  const [side, setSide] = useState<'land' | 'sea'>('land');
   const wars = g.views.wars.filter((w) => w.attackers.some((a) => a.id === s.id) || w.defenders.some((d) => d.id === s.id));
+  const pr = s.budgetPriorities;
+  const setPr = (k: 'army' | 'navy', lv: 0 | 1 | 2) => pr && g.act({ type: 'budget.set', priorities: { ...pr, [k]: lv } }, { quiet: true });
   return (
-    <>
-      <dl className="facts">
-        <div>
-          <dt>
-            <Icon name="army" /> Exército
-          </dt>
-          <dd>{n0(s.army.size)} mil</dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="quality" /> Qualidade
-          </dt>
-          <dd>{s.army.quality}</dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="doctrine" /> Doutrina
-          </dt>
-          <dd>{DOCTRINE_PT[s.army.doctrine] ?? s.army.doctrine}</dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="strength" /> Força efetiva
-          </dt>
-          <dd>{n0(s.army.strength)}</dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="navy" /> Marinha
-          </dt>
-          <dd>
-            {s.navy.ships} navios{s.navy.steam ? ', a vapor' : ''}
-          </dd>
-        </div>
-        <div>
-          <dt>
-            <Icon name="naval_quality" /> Qualidade naval
-          </dt>
-          <dd>{s.navy.quality}</dd>
-        </div>
-      </dl>
-      {s.isPlayer && (
-        <label className="toggle">
-          <input type="checkbox" checked={s.army.mobilized} onChange={(e) => g.act({ type: 'war.mobilize', mobilize: e.target.checked })} />
-          <span>Exército mobilizado</span>
-          <span className="small quiet"> — +50% de tropas, custo do exército ×1,6; fica mobilizado até você desmarcar</span>
-        </label>
+    <div className="mil">
+      <div className="mil-kpi">
+        <span>
+          <Icon name="army" />
+          <b>{n0(s.army.size)} mil</b>
+          <span className="k">exército{s.army.mobilized ? ' · mobilizado' : ''}</span>
+        </span>
+        <span>
+          <Icon name="navy" />
+          <b>{s.navy.ships}</b>
+          <span className="k">
+            navios{s.navy.steam ? ' a vapor' : ''} · qualidade {s.navy.quality}
+          </span>
+        </span>
+        <span>
+          <Icon name="quality" />
+          <b>{s.army.quality}</b>
+          <span className="k">qualidade · {(DOCTRINE_PT[s.army.doctrine] ?? s.army.doctrine).toLowerCase()}</span>
+        </span>
+      </div>
+      {wars.length > 0 && (
+        <>
+          <p className="ov-eyebrow">Em guerra</p>
+          {wars.map((w) => (
+            <WarCard key={w.id} war={w} interactive={s.isPlayer} />
+          ))}
+        </>
       )}
-      {wars.length === 0 ? <Empty>Em paz.</Empty> : wars.map((w) => <WarCard key={w.id} war={w} interactive={s.isPlayer} />)}
-    </>
+      {v && v.compare.length > 1 && (
+        <>
+          <div className="mil-head">
+            <p className="ov-eyebrow">{s.isPlayer ? 'Você' : s.shortName} e quem importa</p>
+            <span className="seg" role="radiogroup" aria-label="Comparar forças">
+              {(['land', 'sea'] as const).map((k) => (
+                <button key={k} role="radio" aria-checked={side === k} className={side === k ? 'on' : ''} onClick={() => setSide(k)}>
+                  <Icon name={k === 'land' ? 'army' : 'navy'} /> {k === 'land' ? 'Em terra' : 'No mar'}
+                </button>
+              ))}
+            </span>
+          </div>
+          <ul className="mil-cmp">
+            {v.compare.map((r) => {
+              const val = side === 'land' ? r.land : r.sea;
+              const pct = side === 'land' ? r.landPct : r.seaPct;
+              const over = side === 'land' ? r.landOver : r.seaOver;
+              return (
+                <li key={r.id} className={r.me ? 'me' : r.threat ? 'threat' : ''}>
+                  <StateFlag id={r.id} size={12} />
+                  <span className="mil-name">
+                    <b>{r.name}</b>
+                    {r.me ? null : r.attitude ? (
+                      <span className={`att ${toneOf(r.attitude)}`}>{r.why === 'vizinho' ? r.attitude : `${r.why} · ${r.attitude}`}</span>
+                    ) : (
+                      <span className="small quiet">{r.why}</span>
+                    )}
+                  </span>
+                  <span className="mil-bar" title={side === 'land' ? `${r.army} mil homens` : `${r.ships} navios`}>
+                    <span style={{ width: `${pct}%` }} />
+                    {over && <i aria-label="passa do fim da escala">›</i>}
+                  </span>
+                  <span className="num">{val}</span>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="small quiet">
+            {side === 'land' ? 'Em terra: homens × qualidade.' : 'No mar: navios × qualidade.'} Todos na mesma escala; › passa do fim.
+          </p>
+        </>
+      )}
+      {v && v.goals.length > 0 && (
+        <>
+          <p className="ov-eyebrow">Para a sua ambição</p>
+          <ul className="mil-goals">
+            {v.goals.map((x, i) => (
+              <li key={i} className={x.ok ? 'ok' : ''}>
+                <span className="mil-goal-h">
+                  <Icon name={x.icon} />
+                  <b>
+                    {x.label} ≥ {x.need}
+                    {x.unit}
+                  </b>
+                  <span className="small quiet">
+                    agora {x.have}
+                    {x.unit} · {x.pct}%
+                  </span>
+                </span>
+                <Meter value={x.pct} tone={x.ok ? 'good' : 'gilt'} label={x.label} />
+                <span className="small quiet">{x.milestone}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {s.isPlayer && v?.levers && pr && (
+        <>
+          <p className="ov-eyebrow">Alavancas</p>
+          <div className="mil-lever">
+            <button className={`btn${v.levers.mobilize.on ? '' : ' primary'}`} onClick={() => g.act({ type: 'war.mobilize', mobilize: !v.levers!.mobilize.on })}>
+              <Icon name="army" /> {v.levers.mobilize.on ? 'Desmobilizar o exército' : 'Mobilizar o exército'}
+            </button>
+            <GainLoss gains={v.levers.mobilize.gains} losses={v.levers.mobilize.losses} />
+          </div>
+          {(['army', 'navy'] as const).map((k) => {
+            const alt = pr[k] < 2 ? ((pr[k] + 1) as 0 | 1 | 2) : 1;
+            const o = preview?.[k]?.[alt];
+            const q = v.levers!.quality;
+            return (
+              <div key={k} className="mil-lever">
+                <span className="prio-name">
+                  <Icon name={k === 'army' ? 'army' : 'navy'} /> Prioridade {k === 'army' ? 'ao exército' : 'à marinha'}
+                </span>
+                <span className="seg" role="radiogroup" aria-label={BUDGET_PT[k]}>
+                  {([0, 1, 2] as const).map((lv) => (
+                    <button key={lv} role="radio" aria-checked={pr[k] === lv} className={pr[k] === lv ? 'on' : ''} onClick={() => setPr(k, lv)}>
+                      {['Mínima', 'Normal', 'Alta'][lv]}
+                    </button>
+                  ))}
+                </span>
+                {k === 'army' && (
+                  <span className="small quiet">
+                    Qualidade {q.now}, tende a {q.target}
+                    {pr.army < 2 ? ` (com Alta: ${q.targetHigh}${q.years ? `; a meta da ambição em ~${q.years} ano${q.years > 1 ? 's' : ''}` : ''})` : ''}.
+                  </span>
+                )}
+                {o && <GainLoss title={['Mínima', 'Normal', 'Alta'][alt]} gains={o.gains} losses={o.losses} />}
+              </div>
+            );
+          })}
+        </>
+      )}
+      {wars.length === 0 && (
+        <div className="empty-card">
+          <b>Em paz</b>
+          <span className="small">
+            {s.isPlayer ? 'Nenhuma guerra. Para declarar uma, abra o Estado na Diplomacia; frentes, placar e paz aparecem aqui.' : 'Nenhuma guerra em curso.'}
+          </span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function GainLoss({ title, gains, losses }: { title?: string; gains: string[]; losses: string[] }) {
+  return (
+    <span className="gl-pair small">
+      {title && <b className="gl-title">{title}:</b>}
+      {gains.length > 0 && (
+        <span className="gl-line">
+          <span className="g">ganha</span>
+          <span>{gains.join(' · ')}</span>
+        </span>
+      )}
+      {losses.length > 0 && (
+        <span className="gl-line">
+          <span className="l">perde</span>
+          <span>{losses.join(' · ')}</span>
+        </span>
+      )}
+    </span>
   );
 }
 

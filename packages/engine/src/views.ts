@@ -20,7 +20,7 @@ import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, 
 import { GROUP_TYPE_PT, approvalTarget, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
-import { evaluate } from './rules/evaluate';
+import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
 import { reformName } from './rules/effects';
 import { currentEraName, maxIndustryFor } from './systems/tech';
@@ -1651,6 +1651,108 @@ export function budgetPreview(s: GameState) {
     }
   }
   return out;
+}
+
+// ------------------------------------------------------------------ military (the tab: you against who matters)
+const MIL_GOAL_PT: Record<string, { label: string; unit: string; icon: string }> = {
+  'army.size': { label: 'Exército', unit: ' mil', icon: 'army' },
+  'army.quality': { label: 'Qualidade do exército', unit: '', icon: 'quality' },
+  'navy.ships': { label: 'Navios', unit: '', icon: 'navy' },
+  'navy.quality': { label: 'Qualidade naval', unit: '', icon: 'naval_quality' },
+};
+const n0 = (x: number) => String(Math.round(x));
+const dec1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
+
+/** The Military tab: own forces, a comparison with neighbors, rivals and enemies on one scale, the military steps of
+ *  the player's ambitions, and what mobilizing and the army's budget priority gain and cost. Reads only. */
+export function militaryView(s: GameState, id: StateId) {
+  const ctx = new Ctx(s);
+  const st = s.states[id];
+  if (!st) return null;
+  const player = s.meta.playerState;
+  const isPlayer = id === player;
+  const short = (x: StateId) => s.states[x]?.shortName ?? s.states[x]?.name ?? x;
+  // who matters: enemies first, then the ambition's rivals, then neighbors (strongest first)
+  const why = new Map<StateId, string>();
+  for (const w of Object.values(s.wars)) {
+    const side = w.attackers.includes(id) ? w.defenders : w.defenders.includes(id) ? w.attackers : [];
+    for (const x of side) if (ctx.exists(x) && !why.has(x)) why.set(x, 'em guerra');
+  }
+  if (isPlayer)
+    for (const a of s.ambitions.player)
+      if (a.status === 'active') for (const x of a.antagonists) if (x.state && ctx.exists(x.state) && x.state !== id && !why.has(x.state)) why.set(x.state, 'rival da ambição');
+  // real neighbors first: those whose capital lies in the same part of the world, then colonial borders
+  const home = areaOfState(ctx, id);
+  const neigh = ctx.neighbors(id).filter((x) => ctx.exists(x) && !why.has(x) && !s.states[x].flags.native);
+  const near = (x: StateId) => (areaOfState(ctx, x) === home ? 0 : 1);
+  neigh.sort((a, b) => near(a) - near(b) || militaryStrength(ctx, b) - militaryStrength(ctx, a) || (a < b ? -1 : 1));
+  for (const x of neigh.slice(0, Math.max(0, 7 - why.size))) why.set(x, near(x) ? 'fronteira colonial' : 'vizinho');
+  // land: men × quality (as the rank counts them); sea: the fleet as the naval contest counts it
+  const land = (x: StateId) => s.states[x].army.size * (s.states[x].army.quality / 50);
+  const sea = (x: StateId) => navalStrength(ctx, x);
+  const mine = land(id);
+  const rows = [id, ...why.keys()].slice(0, 9).map((x) => {
+    const att = x === id ? undefined : attitude(ctx, x, id).attitude;
+    const w = x === id ? 'você' : why.get(x)!;
+    return { id: x, name: short(x), why: w, attitude: att as string | undefined, land: Math.round(land(x)), sea: Math.round(sea(x)), army: Math.round(s.states[x].army.size), ships: s.states[x].navy.ships, threat: w === 'em guerra' || att === 'hostil' || att === 'dominador', me: x === id };
+  });
+  // one scale per column; a giant runs off the end rather than flattening everyone else
+  const scaleOf = (k: 'land' | 'sea') => Math.max(1, Math.min(Math.max(...rows.map((r) => r[k])), Math.max(rows[0][k], 1) * 2.5));
+  const sl = scaleOf('land');
+  const ss = scaleOf('sea');
+  const compare = rows.map((r) => ({ ...r, landPct: Math.min(100, Math.round((r.land / sl) * 100)), seaPct: Math.min(100, Math.round((r.sea / ss) * 100)), landOver: r.land > sl, seaOver: r.sea > ss }));
+  const stronger = rows.filter((r) => r.threat && r.land > mine).map((r) => r.name);
+
+  // the military steps of the player's active ambitions: comparisons on the own army or navy, with where it stands
+  const goals: { ambition: string; milestone: string; label: string; icon: string; have: number; need: number; unit: string; pct: number; ok: boolean }[] = [];
+  if (isPlayer) {
+    const b = { $THIS: id, $PLAYER: player };
+    const walk = (c: unknown, amb: string, ms: string) => {
+      if (!Array.isArray(c) || typeof c[0] !== 'string') return;
+      const [op, ...a] = c as [string, ...unknown[]];
+      if (op === 'and' || op === 'or') return a.forEach((x) => walk(x, amb, ms));
+      if ((op === 'gte' || op === 'gt') && Array.isArray(a[0]) && a[0][0] === 'get') {
+        const parts = String(a[0][1]).split('.');
+        const f = parts.slice(2).join('.');
+        const def = MIL_GOAL_PT[f];
+        if (parts[0] !== 'state' || !def || bind(parts[1], b) !== id) return;
+        const have = Number(resolveValue(a[0], ctx, b));
+        const need = Number(resolveValue(a[1], ctx, b));
+        if (!Number.isFinite(have) || !Number.isFinite(need) || need <= 0) return;
+        goals.push({ ambition: amb, milestone: ms, label: def.label, icon: def.icon, have: Math.round(have), need: Math.round(need), unit: def.unit, pct: Math.min(100, Math.round((have / need) * 100)), ok: have >= need });
+      }
+    };
+    for (const a of s.ambitions.player) if (a.status === 'active') for (const m of a.milestones) if (!m.achievedOn) walk(m.condition, a.title, m.title);
+  }
+
+  // levers (player): mobilization and the army's priority, each with gain and cost before the click
+  let levers: { mobilize: { on: boolean; gains: string[]; losses: string[] }; quality: { now: number; target: number; targetHigh: number; years?: number } } | undefined;
+  if (isPlayer) {
+    const bonus = ctx.bal.war.mobilizeBonus;
+    const upkeep = st.expenseBreakdown?.exercito ?? 0;
+    const factor = (1 + bonus) * 1.6; // more men, each paid ×1.6
+    const gains: string[] = [];
+    const losses: string[] = [];
+    if (!st.army.mobilized) {
+      gains.push(`+${Math.round(bonus * 100)}% de tropas: ${n0(st.army.size * (1 + bonus))} mil, força em terra ${n0(mine)} → ${n0(mine * (1 + bonus))}`);
+      if (stronger.length) gains.push(`diminui a vantagem de ${stronger.slice(0, 2).join(' e ')}`);
+      losses.push(`soldo ×${dec1(factor)}: +${dec1(upkeep * (factor - 1))}/mês`);
+      losses.push('fica mobilizado até você desmobilizar');
+    } else {
+      gains.push(`economiza ${dec1(upkeep * (1 - 1 / factor))}/mês de soldo`);
+      losses.push(`as tropas voltam a ${n0(st.army.size / (1 + bonus))} mil`);
+      if (ctx.atWar(id)) losses.push('em plena guerra: a frente perde força');
+    }
+    const qt = (p: number) => Math.max(20, Math.min(95, 25 + 18 * st.tech.military + 6 * p));
+    const target = qt(st.budgetPriorities.army);
+    const targetHigh = qt(2);
+    const need = goals.find((g) => g.label === 'Qualidade do exército' && !g.ok)?.need;
+    // quality closes 1% of the gap a month: months to reach a level = ln(gap0/gap1)/-ln(0.99)
+    let years: number | undefined;
+    if (need && targetHigh > need && st.army.quality < need) years = Math.ceil(Math.log((targetHigh - st.army.quality) / (targetHigh - need)) / -Math.log(0.99) / 12);
+    levers = { mobilize: { on: st.army.mobilized, gains, losses }, quality: { now: Math.round(st.army.quality), target: Math.round(target), targetHigh: Math.round(targetHigh), years } };
+  }
+  return { atWar: ctx.atWar(id), compare, goals, levers, priority: st.budgetPriorities.army, navyPriority: st.budgetPriorities.navy };
 }
 
 export interface AttentionItem {

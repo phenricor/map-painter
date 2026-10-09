@@ -191,6 +191,9 @@ export class GameHost {
   budgetPreview() {
     return V.budgetPreview(this.state);
   }
+  military(id: StateId) {
+    return V.militaryView(this.state, id);
+  }
   politicsDesk() {
     const id = this.state.meta.playerState;
     return this.state.states[id]?.politics ? V.deskView(this.state, id) : null;

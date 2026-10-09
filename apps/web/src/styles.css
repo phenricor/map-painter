@@ -5871,3 +5871,203 @@ input[type='radio'] {
   font-weight: 600;
   color: var(--ink-2);
 }
+/* military: own forces, you against who matters on one scale, the ambition's steps, levers with gain and cost */
+.mil {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mil p {
+  margin: 0;
+}
+.mil-kpi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.mil-kpi > span {
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.mil-kpi .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+.mil-kpi b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.mil-kpi .k {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.mil-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mil-head .seg button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+}
+.mil-head .seg .ico {
+  width: 12px;
+  height: 12px;
+}
+.mil-cmp {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.mil-cmp li {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1.1fr) minmax(0, 1fr) 34px;
+  gap: 8px;
+  align-items: center;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.mil-cmp li:last-child {
+  border-bottom: 0;
+}
+.mil-name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.mil-name b {
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mil-name .att {
+  align-self: flex-start;
+  font-size: 11px;
+  padding: 0 6px;
+}
+.mil-cmp li.me b {
+  font-weight: 700;
+}
+.mil-bar {
+  position: relative;
+  height: 9px;
+  border-radius: 4px;
+  background: var(--paper-2);
+}
+.mil-bar > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: var(--ink-3);
+}
+.mil-cmp li.me .mil-bar > span {
+  background: var(--good);
+}
+.mil-cmp li.threat .mil-bar > span {
+  background: var(--war);
+}
+.mil-bar > i {
+  position: absolute;
+  right: -2px;
+  top: -6px;
+  font: 600 14px var(--sans);
+  color: var(--ink-2);
+  font-style: normal;
+}
+.mil-cmp .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mil-goals {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.mil-goals li {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 7px 9px;
+  border-radius: 8px;
+  background: var(--paper-2);
+}
+.mil-goal-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mil-goal-h b {
+  font-weight: 500;
+  flex: 1;
+}
+.mil-lever {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.mil-lever:last-of-type {
+  border-bottom: 0;
+}
+.mil-lever .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+}
+.gl-pair {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--ink-2);
+}
+.gl-title {
+  font-weight: 600;
+}
+.gl-line {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr);
+  gap: 6px;
+}
+.gl-line .g,
+.gl-line .l {
+  font-size: 10.5px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding-top: 2px;
+}
+.gl-line .g {
+  color: var(--good);
+}
+.gl-line .l {
+  color: var(--war);
+}
+.empty-card {
+  border: 1px dashed var(--rule-2);
+  border-radius: 12px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.empty-card b {
+  font: 500 17px var(--serif);
+}
