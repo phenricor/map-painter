@@ -614,7 +614,8 @@ export interface State {
   /** derived stability delta breakdown */
   stabilityBreakdown?: Record<string, number>;
   /** player-chosen allocation per front id (0..1) and posture */
-  frontOrders?: Record<string, { share: number; posture: FrontPosture }>;
+  /** share: the weight the player set for this front; absent = the automatic weight (spec 0.5.0 war-1) */
+  frontOrders?: Record<string, { share?: number; posture: FrontPosture }>;
   // ---- docs/11 §§ 5 and 7: interests, spheres, dependencies
   /** declared regions of interest (beyond its own and land-adjacent regions) */
   interests?: string[];
@@ -655,6 +656,10 @@ export interface DiploPlay {
   status: 'open' | 'backed_down' | 'conceded' | 'compromise' | 'war';
   /** the war it became, if any */
   warId?: WarId;
+  /** spec 0.5.0 war-3: the player's demand reached its deadline and waits for "Ir à guerra" / "Recuar" */
+  awaiting?: boolean;
+  /** the player answered that event (an expired one is "decidido por omissão") */
+  answered?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -944,6 +949,17 @@ export interface War {
   civil?: { movement: MovementId; rebel?: StateId };
   exhaustionPeaceOffered?: boolean;
   cb?: CasusBelliType | 'none';
+  /** spec 0.5.0 war-6: great powers that will join the defenders unless peace is made by `deadline` (a turn) */
+  ultimatums?: WarUltimatum[];
+  /** spec 0.5.0 war-7: the terms of a pending capitulation or exhaustion peace offered to the player */
+  pendingTerms?: { kind: 'capitulation' | 'exhaustion'; terms: PeaceTerm[]; winner: 'att' | 'def' | 'none'; turn: number };
+}
+export interface WarUltimatum {
+  by: StateId;
+  /** the side it would join */
+  side: 'att' | 'def';
+  deadline: number;
+  issued: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1240,7 +1256,15 @@ export type PlayerAction =
   | { type: 'memory.forget'; id: string }
   | { type: 'llm.timeout'; requestId: string }
   | { type: 'llm.available'; on: boolean }
-  | { type: 'noop' };
+  | { type: 'noop' }
+  /** spec 0.5.0 war-4 / dip-11: the target of a demand yields now (`partial`: offers an indemnity instead) */
+  | { type: 'play.concede'; playId: string; partial?: boolean }
+  /** spec 0.5.0 war-6: enter someone else's war where the player has an interest (in a civil war, 'att' backs the rising) */
+  | { type: 'war.intervene'; war: WarId; side: 'att' | 'def' }
+  /** spec 0.5.0 usr-2: the loser offers concessions (its own provinces, indemnity, humiliation, the enemy's debt) */
+  | { type: 'peace.offer'; warId: WarId; terms: PeaceTerm[]; mode?: 'coalition' | 'separate' }
+  /** spec 0.5.0 war-5: the government negotiates with the rebels */
+  | { type: 'civil.talks'; warId: WarId; option: 'concede' | 'amnesty' | 'independence' };
 
 export type PeaceTerm =
   | { kind: 'province'; province: ProvinceId; to: StateId }

@@ -97,6 +97,9 @@ export interface PeaceDraft {
   pick: Record<string, PeaceTerm>;
   to: Record<string, string>;
   mode: 'coalition' | 'separate';
+  /** spec 0.5.0 usr-2: demand (Exigir) or offer (Oferecer), and the terms offered */
+  dir?: 'demand' | 'offer';
+  offer?: Record<string, PeaceTerm>;
 }
 export const EMPTY_DRAFT: PeaceDraft = { pick: {}, to: {}, mode: 'coalition' };
 

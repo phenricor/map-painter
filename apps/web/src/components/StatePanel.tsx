@@ -7,6 +7,7 @@ import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { Flag, StateFlag } from './Flag';
 import { WarCard } from './WarCard';
+import { ForecastCost, PlayFlow } from './WarFlows';
 import { Opportunities } from './Opportunities';
 import { Parliament } from './Parliament';
 import { PoliticsPanel } from './Politics';
@@ -1040,6 +1041,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [movement, setMovement] = useState('');
   const [confirmWar, setConfirmWar] = useState(false);
   const [ransom, setRansom] = useState(0);
+  const [chosen, setChosen] = useState<string[]>([]);
   const plays = useView((e) => e.plays(), []);
   const openPlay = plays?.find((p) => p.open && ((p.by === g.views.top.player && p.target === target) || (p.target === g.views.top.player && p.by === target)));
   const me = g.views.top.player;
@@ -1128,7 +1130,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           </p>
         ) : (
           <>
-            <DemandPreview target={target} goal={goal} me={me} outside={outside} />
+            <DemandPreview target={target} goal={goal} me={me} outside={outside} onChosen={setChosen} />
           </>
         )}
         {!confirmWar ? (
@@ -1141,7 +1143,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
               className="btn small danger"
               onClick={async () => {
                 setConfirmWar(false);
-                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target } });
+                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}) } });
               }}
             >
               Confirmar guerra
@@ -1597,7 +1599,7 @@ const RATIO = (r: number) => (r >= 1 ? `${n1(r)}×` : r > 0 ? `1 : ${n1(1 / r)}`
 
 /** "Exigir o quê?": what the demand asks before it is made, the provinces to ask for (up to 3), and what each answer
  *  brings (docs/specs/0.4.2). The text shown is the one the target and the powers will read. */
-function DemandPreview({ target, goal, me, outside }: { target: string; goal: WarGoalKind; me: string; outside: boolean }) {
+function DemandPreview({ target, goal, me, outside, onChosen }: { target: string; goal: WarGoalKind; me: string; outside: boolean; onChosen?: (ids: string[]) => void }) {
   const g = useGame();
   const [picks, setPicks] = useState<string[] | null>(null);
   useEffect(() => setPicks(null), [target, goal]);
@@ -1607,6 +1609,8 @@ function DemandPreview({ target, goal, me, outside }: { target: string; goal: Wa
   useEffect(() => {
     if (p && goal === 'conquer' && picks === null && p.candidates.length && !p.candidates.some((c) => c.selected)) setPicks([p.candidates[0].id]);
   }, [p, goal, picks]);
+  const chosenKey = p ? p.candidates.filter((c) => c.selected).map((c) => c.id).join(',') : '';
+  useEffect(() => onChosen?.(chosenKey ? chosenKey.split(',') : []), [chosenKey]);
   if (!p) return null;
   const chosen = p.candidates.filter((c) => c.selected).map((c) => c.id);
   const toggle = (id: string) => {
@@ -1691,9 +1695,9 @@ function WarForecastBox({ target }: { target: string }) {
       </div>
       <p className="small">
         Fronteira: {f.fronts.land ? `${f.fronts.provinces} ${f.fronts.provinces === 1 ? 'província' : 'províncias'} do outro lado, terreno ×${n1(f.fronts.terrain)} para quem defende${f.fronts.fort ? `, fortalezas até nível ${f.fronts.fort}` : ''}` : f.fronts.navalOk ? 'só por desembarque' : 'nenhuma'}.{' '}
-        {f.cb.has ? `Motivo de guerra: sim${f.cb.type ? ` (${f.cb.type})` : ''}.` : 'Sem motivo de guerra'}
-        {f.cb.infamy > 0 ? ` · infâmia +${f.cb.infamy}${f.cb.truce ? ' (rompe trégua)' : ''}.` : ''}
+        {f.cb.has ? `Motivo de guerra: sim${f.cb.type ? ` (${f.cb.type})` : ''}.` : 'Sem motivo de guerra.'}
       </p>
+      <ForecastCost cost={f.cost} has={f.cb.has} />
       {f.notes.map((n, i) => (
         <p key={i} className="small quiet">
           {n}
@@ -1787,7 +1791,8 @@ function PlaysBox() {
               </span>
             )}
             {p.protector && <span className="quiet"> Protetor ({p.protector.name}): {p.protector.choice}.</span>}
-            {p.ratio !== undefined && p.mine && <span className="quiet"> Forças {p.ratio}:1.</span>}
+            {p.ratio !== undefined && p.mine && !p.iAmTarget && !p.canWithdraw && <span className="quiet"> Forças {p.ratio}:1.</span>}
+            {p.mine && <PlayFlow p={p} />}
             {p.canWithdraw && (
               <button className="btn tiny ghost" onClick={() => void g.act({ type: 'play.withdraw', playId: p.id })}>
                 Recuar

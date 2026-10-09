@@ -601,7 +601,7 @@ export function guaranteesAgainst(ctx: Ctx, attacker: StateId, target: StateId):
 }
 
 /** chance an AI guarantor honours the guarantee: the concert's cohesion, warmed or cooled by relations */
-function honourChance(ctx: Ctx, g: CongressGuarantee, guarantor: StateId, attacker: StateId, target: StateId): number {
+export function honourChance(ctx: Ctx, g: CongressGuarantee, guarantor: StateId, attacker: StateId, target: StateId): number {
   return clamp(cohesionOf(ctx, g.area) / 100 + (ctx.relation(guarantor, target) - ctx.relation(guarantor, attacker)) / 300, 0.05, 0.95);
 }
 

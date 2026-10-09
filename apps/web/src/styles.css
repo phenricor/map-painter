@@ -6982,3 +6982,37 @@ input[type='radio'] {
 .vk-power { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 4px 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--rule); }
 .vk-power .vk-bar { grid-column: 2 / 4; height: 6px; }
 .vk-power.me { background: color-mix(in srgb, var(--gilt) 10%, transparent); border-radius: 3px; padding-inline: 4px; }
+
+/* ---- 0.5.0 Guerra e paz (war-1 … war-12, usr-2) */
+.war-card .vk-box { margin-top: 10px; }
+.war-card .sides .vk-flags { vertical-align: -2px; margin-right: 3px; }
+.wf-exh .vk-sec { margin: 0; }
+.wf-exh .vk-gauge + .vk-gauge { margin-top: 2px; }
+.wf-mob { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--rule-2); border-radius: 3px; }
+.wf-mob.hot { border-color: color-mix(in srgb, var(--war) 55%, transparent); background: color-mix(in srgb, var(--war) 5%, transparent); }
+.wf-mob-on { margin-top: 8px; }
+.wf-share { display: block; margin-top: 4px; }
+.wf-postures { margin-top: 8px; }
+.wf-postures ul { margin: 6px 0 0; display: flex; flex-direction: column; gap: 3px; }
+.wf-civil-rules ul { margin: 0; display: flex; flex-direction: column; gap: 3px; }
+.wf-civil { margin-top: 10px; }
+.wf-intervene { margin-top: 8px; }
+.wf-dir { margin: 2px 0 8px; align-self: flex-start; }
+.wf-ask { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; }
+.wf-white { margin-top: 6px; }
+.wf-white .pos { color: var(--good); }
+.wf-white .neg { color: var(--war); }
+.wf-goal-tag { margin-left: 6px; font-size: 10.5px; }
+.term-cost s { margin-right: 3px; font-weight: 400; }
+.wf-letter { display: flex; flex-direction: column; gap: 6px; }
+.wf-letter .gl-pair { margin-left: 36px; }
+.wf-letter .row { margin-left: 36px; }
+.wf-play { margin-top: 6px; }
+.wf-play .vk-bar.has-labels { margin-bottom: 15px; }
+.wf-cost { margin-top: 8px; }
+.wf-cost .vk-sec { margin: 0; }
+.wf-kv { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 10px; align-items: baseline; }
+.wf-kv .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.wf-kv .wf-sub { display: contents; }
+.wf-kv .wf-sub > span:first-child { padding-left: 8px; }
+.wf-ultimatum .vk-row .grow { min-width: 0; flex: 1; }

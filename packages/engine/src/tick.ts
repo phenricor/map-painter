@@ -8,6 +8,7 @@ import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
+import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { computeEconomy, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
@@ -31,7 +32,7 @@ import { applyEditorOp } from './systems/editor';
 import { chronicleYearly } from './systems/chronicle';
 import { addMemoryNotes, forgetMemory } from './systems/memory';
 import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
-import { playsMonthly, startPlay, backDown } from './systems/plays';
+import { playsMonthly, startPlay, backDown, playerConcede } from './systems/plays';
 import { declareInterest, hasInterestIn, interestsYearly, containmentYearly, regionName, withdrawInterest } from './systems/regions';
 
 export interface ActionResult {
@@ -132,6 +133,17 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'noop':
       return ok(a.type, '');
     case 'event.choose': {
+      // spec 0.5.0 war-3: the deadline of the player's demand — "Ir à guerra" checks the vetoes again; an answer given
+      // is told apart from one decided by omission
+      const pe = s.pendingEvents.find((x) => x.uid === a.uid);
+      if (pe?.event.id === 'system.play_deadline') {
+        const play = s.diplomacy.plays?.find((p) => p.id === pe.event.anchors[0] && p.status === 'open');
+        if (a.choiceId === 'war') {
+          const blocked = warBlocked(ctx, me);
+          if (blocked) return fail(a.type, blocked);
+        }
+        if (play) play.answered = true;
+      }
       const err = chooseEvent(ctx, a.uid, a.choiceId);
       return err ? fail(a.type, err) : ok(a.type, 'Decisão tomada.');
     }
@@ -196,8 +208,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
         s.diplomacy.incoming = s.diplomacy.incoming.filter((m) => m.id !== a.messageId);
         const w = s.wars[String(msg.params?.war)];
         if (!w) return fail(a.type, 'A guerra já terminou.');
-        if (!a.accept) return ok(a.type, 'Proposta de paz recusada.');
-        const side = sideOf(w, msg.from);
+        // spec 0.5.0 war-7: refusing while losing badly has a price
+        if (!a.accept) return ok(a.type, `Proposta de paz recusada.${refusePeaceLetter(ctx, w, me)}`);
+        // the letter says who gains: the AI winner's demands, or the AI loser's offer (spec 0.5.0 usr-2)
+        const side = (msg.params?.winner as 'att' | 'def' | undefined) ?? sideOf(w, msg.from);
         concludePeace(ctx, w, msg.params?.terms as never, side ?? 'none');
         return ok(a.type, 'Paz assinada.');
       }
@@ -207,13 +221,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const blocked = warBlocked(ctx, me);
       if (blocked) return fail(a.type, blocked);
       // attacking without a demand first, or outside our regions of interest, costs more infamy (docs/11 §§ 5.1, 5.3)
-      const T = s.states[a.target];
-      const outside = !!T && T.tier !== 'insurgent' && !hasInterestIn(ctx, me, a.target);
-      const sovereign = !!T && T.tier !== 'insurgent' && !T.flags.rebel;
-      const w = declareWar(ctx, me, a.target, a.goal);
+      // charged before the war starts, so the interventions see it — the same parts the forecast shows (spec 0.5.0 war-2)
+      const extra = declarationInfamy(ctx, me, a.target, true).parts.filter((x) => x.label === 'ataque surpresa' || x.label === 'fora das suas regiões de interesse').reduce((t, x) => t + x.value, 0);
+      const w = declareWar(ctx, me, a.target, a.goal, undefined, extra);
       if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
-      const extra = (sovereign ? ctx.bal.plays.surpriseInfamy : 0) + (outside ? ctx.bal.diplomacy.infamyNoCb : 0);
-      if (extra) st.infamy = Math.min(100, st.infamy + extra);
       const foes = w.defenders.slice(1).map((x) => ctx.stateName(x));
       const friends = w.attackers.slice(1).map((x) => ctx.stateName(x));
       return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}`);
@@ -298,7 +309,8 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       if (!w || !f) return fail(a.type, 'Frente inexistente.');
       st.frontOrders = st.frontOrders ?? {};
       const key = `${a.warId}/${a.frontId}`;
-      const cur = st.frontOrders[key] ?? { share: 1, posture: f.attacker === me ? f.attackerPosture : f.defenderPosture };
+      // a posture alone keeps the automatic weight (spec 0.5.0 war-1)
+      const cur = st.frontOrders[key] ?? { posture: f.attacker === me ? f.attackerPosture : f.defenderPosture };
       if (a.share !== undefined) cur.share = Math.max(0, Math.min(1, a.share));
       if (a.posture) {
         cur.posture = a.posture;
@@ -443,6 +455,33 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       const pending = s.worldFlags.director_pending as string | undefined;
       if (pending?.startsWith(a.requestId)) s.worldFlags.director_pending = `${a.requestId}@-99`;
       return ok(a.type, 'Diretor indisponível: usando eventos de reserva.');
+    }
+    // ---- spec 0.5.0 § 1: war and peace flows
+    case 'play.concede': {
+      const r = playerConcede(ctx, me, a.playId, !!a.partial);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'war.intervene': {
+      const iw = s.wars[a.war];
+      const why = iw ? interveneCheck(ctx, me, iw, a.side).blocked : 'Guerra inexistente.';
+      if (why) return fail(a.type, why);
+      const blocked = warBlocked(ctx, me);
+      if (blocked) return fail(a.type, blocked);
+      const r = playerIntervene(ctx, me, a.war, a.side);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'peace.offer': {
+      const w = s.wars[a.warId];
+      if (!w) return fail(a.type, 'Guerra inexistente.');
+      const r = evaluateOffer(ctx, w, me, a.terms);
+      if (!r.accept) return fail(a.type, r.reason);
+      return ok(a.type, applyOffer(ctx, w, me, a.terms));
+    }
+    case 'civil.talks': {
+      const w = s.wars[a.warId];
+      if (!w) return fail(a.type, 'Guerra inexistente.');
+      const r = civilTalks(ctx, w, me, a.option);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     default:
       return fail((a as PlayerAction).type, 'Ação desconhecida.');

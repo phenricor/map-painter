@@ -5,6 +5,8 @@ import type { FrontV, WarV } from '../game/types';
 import { POSTURE_PT, n0 } from '../lib/format';
 import { Breakdown, Tip } from './ui';
 import { Icon } from './icons';
+import { FlagStack } from './visual';
+import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, OfferTable, PostureHelp, UltimatumBanner } from './WarFlows';
 
 export function WarCard({ war, interactive }: { war: WarV; interactive: boolean }) {
   const g = useGame();
@@ -19,9 +21,13 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
           Desde {war.started} ({war.months} meses){war.civil ? ' · guerra civil' : ''}
         </p>
         <p className="sides">
-          <span>{war.attackers.map((a) => a.name).join(', ')}</span>
+          <span>
+            <FlagStack ids={war.attackers.map((a) => a.id)} /> {war.attackers.map((a) => a.name).join(', ')}
+          </span>
           <span className="vs">contra</span>
-          <span>{war.defenders.map((a) => a.name).join(', ')}</span>
+          <span>
+            <FlagStack ids={war.defenders.map((a) => a.id)} /> {war.defenders.map((a) => a.name).join(', ')}
+          </span>
         </p>
         {war.join && (
           <div className="war-join">
@@ -37,12 +43,14 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
             )}
           </div>
         )}
+        {!war.playerSide && <InterveneBox war={war} />}
       </header>
+      <UltimatumBanner flow={war.flow} />
       <Tip
         tip={
           <span className="bd">
             Placar de guerra do {war.playerSide ? 'seu lado' : 'atacante'}: {score > 0 ? '+' : ''}
-            {score}. Exaustão: {Object.entries(war.exhaustion).map(([k, v]) => `${k} ${v}`).join(', ')}
+            {score}. Exaustão: {war.flow.exhaustionList.map((x) => `${x.name} ${x.value}`).join(', ')}
           </span>
         }
       >
@@ -57,12 +65,16 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
           </span>
         </div>
       </Tip>
+      {war.playerSide && <ExhaustionBox flow={war.flow} />}
+      {mine && <MobilizeLever flow={war.flow} />}
+      {mine && <CivilTalksBox war={war} />}
       <div className="fronts">
         {war.fronts.map((f) => (
           <FrontCard key={f.id} war={war} f={f} interactive={mine && f.mine} />
         ))}
         {war.fronts.length === 0 && <p className="quiet small">Sem frentes terrestres ativas.</p>}
       </div>
+      {mine && war.fronts.some((f) => f.mine) && <PostureHelp />}
       {mine && <PeaceBox war={war} />}
     </article>
   );
@@ -70,8 +82,9 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
 
 function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive: boolean }) {
   const g = useGame();
-  const [share, setShare] = useState(f.share ?? 1);
-  useEffect(() => setShare(f.share ?? 1), [f.share]);
+  const fl = war.flow.fronts[f.id];
+  const [share, setShare] = useState(fl?.weight ?? 1);
+  useEffect(() => setShare(fl?.weight ?? 1), [fl?.weight]);
   const r = f.last;
   const iAmAtt = war.playerSide === 'att';
   const myF = r ? (iAmAtt ? r.attackerForce : r.defenderForce) : 0;
@@ -115,14 +128,14 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
             <span className="small">Postura</span>
             <select value={f.posture} onChange={(e) => g.act({ type: 'war.front', warId: war.id, frontId: f.id, posture: e.target.value as FrontPosture })}>
               {(['attack', 'hold', 'siege', 'raid'] as const).map((p) => (
-                <option key={p} value={p}>
+                <option key={p} value={p} title={POSTURE_HELP_SHORT[p]}>
                   {POSTURE_PT[p]}
                 </option>
               ))}
             </select>
           </label>
           <label className="grow">
-            <span className="small">Tropas alocadas: {Math.round(share * 100)}%</span>
+            <span className="small">Peso desta frente{fl && !fl.ordered ? ' (automático)' : ''}</span>
             <input
               type="range"
               min={0}
@@ -138,9 +151,17 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
       ) : (
         <p className="small">Postura: {POSTURE_PT[f.posture] ?? f.posture}</p>
       )}
+      {interactive && fl && (
+        <span className="small wf-share">
+          Recebe <b>{fl.pct}% do exército</b> (≈ {n0(fl.troops)} mil). {POSTURE_PT[f.posture] ?? f.posture}: {fl.postureFx}.
+        </span>
+      )}
+      {fl?.stalled && f.mine && <span className="small neg">Frente parada: os dois lados estão em Manter, e ninguém avança.</span>}
     </div>
   );
 }
+
+const POSTURE_HELP_SHORT: Record<string, string> = { attack: 'força ×1,0', hold: 'defende ×1,15, ataca ×0,8', siege: 'força ×0,9; cercos 2× mais rápidos', raid: 'força ×0,65; baixas do inimigo +30%' };
 
 type Pick = Record<string, PeaceTerm>;
 export const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind);
@@ -159,7 +180,7 @@ export function usePeaceTable(war: WarV | undefined) {
   const { pick, to, mode } = d;
   const setPick = (f: (p: Pick) => Pick) => g.setPeaceDraft(wid, (x) => ({ ...x, pick: f(x.pick) }));
   const setTo = (f: (t: Record<string, string>) => Record<string, string>) => g.setPeaceDraft(wid, (x) => ({ ...x, to: f(x.to) }));
-  const setMode = (m: 'coalition' | 'separate') => g.setPeaceDraft(wid, () => ({ pick: {}, to: {}, mode: m }));
+  const setMode = (m: 'coalition' | 'separate') => g.setPeaceDraft(wid, (x) => ({ ...x, pick: {}, to: {}, mode: m }));
   const [sending, setSending] = useState(false);
   const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string } } | null>(null);
   const pickKey = Object.keys(pick).sort().join(',') + JSON.stringify(to) + mode;
@@ -221,24 +242,55 @@ function PeaceBox({ war }: { war: WarV }) {
   const P = usePeaceTable(war);
   const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, useSuggestion, clear, send, sending, verdict, defTo } = P;
   const [showAll, setShowAll] = useState(false);
+  const dir = g.peaceDrafts[war.id]?.dir ?? 'demand';
+  const setDir = (d: 'demand' | 'offer') => g.setPeaceDraft(war.id, (x) => ({ ...x, dir: d }));
+  // war-9: the terms that fulfil the declared goal come pre-marked (once, on a fresh table)
+  useEffect(() => {
+    const goal = war.peace?.goal;
+    if (!goal?.terms.length || g.peaceDrafts[war.id]) return;
+    g.setPeaceDraft(war.id, (x) => ({ ...x, pick: Object.fromEntries(goal.terms.map((t) => [keyOf(t), t])) }));
+  }, [war.id, war.peace?.goal?.terms.length]);
   if (!opt) return null;
+  const wp = war.flow.whitePeace;
   const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
   const hidden = opt.provinces.length - provs.length;
-  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean) => (
+  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean, base?: number) => (
     <li key={keyOf(t)}>
       <label className={`term ${has(t) ? 'on' : ''} ${disabled ? 'off' : ''}`}>
         <input type="checkbox" checked={has(t)} disabled={disabled} onChange={() => toggle(t)} />
         <span className="term-label">
           <Icon name={t.kind} /> {label}
           {note && <span className="small quiet"> · {note}</span>}
+          {base !== undefined && <span className="tag wf-goal-tag">objetivo −{Math.round((1 - (opt.goal?.discount ?? 0.75)) * 100)}%</span>}
         </span>
-        <span className="term-cost">{cost}</span>
+        <span className="term-cost">
+          {base !== undefined && base !== cost && <s className="quiet">{base}</s>} {cost}
+        </span>
       </label>
     </li>
   );
   return (
     <div className="peace">
       <h4>Mesa de paz</h4>
+      {war.flow.offer && (
+        <div className="seg wf-dir" role="tablist">
+          <button className={dir === 'demand' ? 'on' : ''} onClick={() => setDir('demand')}>
+            Exigir
+          </button>
+          <button className={dir === 'offer' ? 'on' : ''} onClick={() => setDir('offer')}>
+            Oferecer
+          </button>
+        </div>
+      )}
+      {dir === 'offer' ? (
+        <OfferTable war={war} />
+      ) : (
+        <>
+      {opt.goal && (
+        <p className="small">
+          Seu objetivo: <b>{opt.goal.label}</b>. Termos do objetivo custam {Math.round((1 - opt.goal.discount) * 100)}% menos.
+        </p>
+      )}
       {opt.provinces.length > 0 && (
         <button className="btn small peace-map-btn" onClick={() => g.setPeaceMap(war.id)}>
           <Icon name="map" /> Escolher as províncias no mapa
@@ -307,8 +359,8 @@ function PeaceBox({ war }: { war: WarV }) {
               separate ? Math.round(opt.debtTransfer.cost * opt.share) : opt.debtTransfer.cost,
               separate ? `o inimigo assume ≈ ${n0(opt.debtTransfer.amount * opt.share)} da sua dívida` : `o inimigo assume ≈ ${n0(opt.debtTransfer.amount)} da dívida ${opt.isLeader ? 'sua' : `de ${opt.leader.name}`}`,
             )}
-          {opt.humiliate && !separate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`)}
-          {opt.vassalize && !separate && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa')}
+          {opt.humiliate && !separate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`, false, opt.humiliate.goal ? opt.humiliate.base : undefined)}
+          {opt.vassalize && !separate && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa', false, opt.vassalize.goal ? opt.vassalize.base : undefined)}
         </ul>
         {opt.provinces.length > 0 && (
           <>
@@ -333,6 +385,7 @@ function PeaceBox({ war }: { war: WarV }) {
                   p.cost,
                   [p.occupied ? 'ocupada' : 'não ocupada', p.capital ? 'capital' : '', p.claim ? 'reivindicada' : '', p.border && !p.occupied ? 'fronteira' : '', !p.holdable && !opt.isLeader ? 'longe demais para você manter' : ''].filter(Boolean).join(', '),
                   separate && !p.holdable,
+                  p.goal ? p.base : undefined,
                 ),
               )}
             </ul>
@@ -383,6 +436,13 @@ function PeaceBox({ war }: { war: WarV }) {
           </button>
         )}
       </div>
+      {wp && !separate && (
+        <p className="small quiet wf-white">
+          Paz branca: <span className={wp.enemy.accept && (!wp.leader || wp.leader.ok) ? 'pos' : 'neg'}>{wp.enemy.accept && (!wp.leader || wp.leader.ok) ? 'aceita' : 'recusada'}</span>. {wp.enemy.reason}.{wp.leader && !wp.leader.ok ? ` ${wp.leader.reason}.` : ''}
+        </p>
+      )}
+        </>
+      )}
     </div>
   );
 }

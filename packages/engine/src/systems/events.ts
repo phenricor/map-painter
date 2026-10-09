@@ -103,13 +103,17 @@ export interface SystemEventSpec {
   title: string;
   text: string;
   image?: GameEvent['image'];
-  choices: { id: string; label: string; effects: unknown[]; default?: boolean; aiWeight?: number; requires?: unknown }[];
+  /** fx: what the choice does beyond its DSL effects (engine hooks), shown with them before the click */
+  choices: { id: string; label: string; effects: unknown[]; default?: boolean; aiWeight?: number; requires?: unknown; fx?: string }[];
   expiresInTurns?: number;
   anchors?: string[];
 }
 
 export function pushSystemEvent(ctx: Ctx, target: StateId, spec: SystemEventSpec, b?: Bindings): void {
   const ev = instantiate(ctx, { ...spec, target, anchors: spec.anchors ?? [], expiresInTurns: spec.expiresInTurns ?? 6, choices: spec.choices as never } as never, target, 'system', b);
+  spec.choices.forEach((c, i) => {
+    if (c.fx && ev.choices[i]) ev.choices[i].tooltipEffects = [ev.choices[i].tooltipEffects, c.fx].filter(Boolean).join(' · ');
+  });
   deliverEvent(ctx, ev, b);
 }
 

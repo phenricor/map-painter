@@ -24,7 +24,7 @@ import { attitude } from './systems/diplomacy';
 import { positionLabel } from './systems/audience';
 import { DIPLO_ACTION_PT } from './views';
 import { memoryBlock, scopeLabel } from './systems/memory';
-import { evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, warForecast } from './systems/war';
+import { evaluateOffer, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, warForecast } from './systems/war';
 import { interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
 
@@ -276,6 +276,11 @@ export class GameHost {
     if (!w) return null;
     if (mode === 'separate') return { mode, enemy: evaluateSeparatePeace(ctx, w, me, terms), leader: null };
     return { mode, enemy: evaluatePeaceProposal(ctx, w, me, terms), leader: leaderConsent(ctx, w, me, terms) };
+  }
+  /** spec 0.5.0 usr-2: what the enemy says to the player's offer (Oferecer), before it is sent. Pure. */
+  offerPreview(warId: string, terms: PeaceTerm[]) {
+    const w = this.state.wars[warId];
+    return w ? evaluateOffer(new Ctx(this.state), w, this.state.meta.playerState, terms) : null;
   }
   warForecast(target: StateId, mobilize = false) {
     return warForecast(new Ctx(this.state), this.state.meta.playerState, target, { mobilize });

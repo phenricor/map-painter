@@ -7,7 +7,8 @@ import { addPressure } from './tech';
 import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
 import { addMonths } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { declareWar, joinWar, canHold, isRebel } from './war';
+import { declareWar, declarationInfamy, joinWar, canHold, isRebel } from './war';
+import { warBlocked } from './factions';
 import { addTreaty } from './diplomacy';
 import { transferProvince } from './territory';
 import { pushSystemEvent } from './events';
@@ -98,10 +99,87 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
     candidates,
     max: 3,
     yields,
-    resists: `em ${ctx.bal.plays.months} meses, o lado mais fraco recua; num impasse, é a guerra, com os lados já formados.`,
+    resists: `em ${ctx.bal.plays.months} meses: ${T?.name ?? target} cede se as suas forças passarem de ${ratioPt(ctx.bal.plays.yieldRatio)} : 1; abaixo de ${ratioPt(ctx.bal.plays.backDownRatio)} : 1 você recua; entre os dois, você decide no prazo: recuar ou ir à guerra, com os lados já formados.`,
     note,
     targetName: T?.name ?? target,
   };
+}
+
+const ratioPt = (r: number) => String(Math.round(r * 100) / 100).replace('.', ',');
+
+/** What yielding to a demand costs its target, in words (spec 0.5.0 war-4: shown before "Ceder agora"). */
+export function concedeLosses(ctx: Ctx, play: DiploPlay): string[] {
+  const out: string[] = [];
+  switch (play.goal.kind) {
+    case 'conquer': {
+      const ps = demandedProvinces(ctx, play.by, play.target, play.goal);
+      out.push(ps.length ? ps.map((p) => ctx.provinceName(p)).join(', ') : `indenização de ${indemnityAmount(ctx, play.target, 8)}`);
+      break;
+    }
+    case 'vassalize':
+      out.push(`vira protetorado de ${ctx.stateName(play.by)}`);
+      break;
+    default:
+      out.push(`indenização de ${indemnityAmount(ctx, play.target, 6)}`, 'desculpas públicas');
+  }
+  out.push(`prestígio −${ctx.bal.plays.yieldPrestige}`);
+  return out;
+}
+
+/** The meio-termo the target can offer: an indemnity of four months of income (spec 0.5.0 war-4). */
+export function compromiseOffer(ctx: Ctx, play: DiploPlay): { amount: number; ok: boolean; ratio: number; threshold: number; reason: string | null } {
+  const amount = indemnityAmount(ctx, play.target, 4);
+  const ratio = sidePower(ctx, play).ratio;
+  const threshold = ctx.bal.warFlow.compromiseRatio;
+  const name = ctx.stateName(play.by);
+  const reason = amount <= 0 ? 'Sem dinheiro no tesouro para oferecer.' : ratio >= threshold ? `${name} só aceita um meio-termo com forças abaixo de ${ratioPt(threshold)} : 1 (hoje ${ratioPt(ratio)} : 1).` : null;
+  return { amount, ok: !reason, ratio: Math.round(ratio * 100) / 100, threshold, reason };
+}
+
+/** The player, target of a demand, yields now or offers the indemnity instead — even after resisting. */
+export function playerConcede(ctx: Ctx, me: StateId, playId: string, partial: boolean): { ok: boolean; text: string } {
+  const play = openPlays(ctx).find((p) => p.id === playId && p.target === me);
+  if (!play) return { ok: false, text: 'Exigência inexistente.' };
+  if (partial) {
+    const o = compromiseOffer(ctx, play);
+    if (!o.ok) return { ok: false, text: o.reason! };
+  }
+  ctx.s.pendingEvents = ctx.s.pendingEvents.filter((pe) => !(pe.event.id === 'system.play_demand' && pe.event.anchors[0] === play.id));
+  concedePlay(ctx, play, partial);
+  return { ok: true, text: partial ? `${ctx.stateName(play.by)} aceita a indenização; não haverá guerra.` : `Cedemos a ${ctx.stateName(play.by)}; não haverá guerra.` };
+}
+
+/** spec 0.5.0 war-3: the player's demand reaches its deadline without an answer: the player decides. */
+function askPlayer(ctx: Ctx, play: DiploPlay, ratio: number): void {
+  play.awaiting = true;
+  const T = ctx.stateName(play.target);
+  const foes = play.def.filter((x) => ctx.exists(x));
+  const cost = declarationInfamy(ctx, play.by, play.target, false);
+  pushSystemEvent(ctx, play.by, {
+    id: 'system.play_deadline',
+    kind: 'crisis',
+    title: `O prazo a ${T} vence`,
+    text: `${T} não cedeu: ${play.demand}. Nossas forças estão ${ratioPt(ratio)} vez${ratio >= 2 ? 'es' : ''} as deles${foes.length > 1 ? `, e ${foes.slice(1).map((x) => ctx.stateName(x)).join(', ')} ${foes.length > 2 ? 'estão' : 'está'} do lado deles` : ''}. Ir à guerra ou recuar: se não decidirmos, recuamos.`,
+    image: 'palace',
+    choices: [
+      { id: 'war', label: 'Ir à guerra', effects: [], fx: `guerra contra ${foes.map((x) => ctx.stateName(x)).join(', ')}${cost.before ? ` · infâmia +${cost.before}` : ''}` },
+      { id: 'back', label: 'Recuar', effects: [], default: true, fx: `prestígio −${ctx.bal.plays.backDownPrestige} · se o prazo vencer, esta é a escolha` },
+    ],
+    anchors: [play.id, play.target],
+    expiresInTurns: 3,
+  });
+}
+
+/** The answer to the deadline event (or its default when it expired). */
+export function resolvePlayDecision(ctx: Ctx, play: DiploPlay, choice: string): void {
+  if (play.status !== 'open') return;
+  play.awaiting = false;
+  if (choice === 'war') {
+    const blocked = warBlocked(ctx, play.by);
+    if (blocked) return backDown(ctx, play, `a exigência cai: ${blocked}`);
+    return toWar(ctx, play);
+  }
+  backDown(ctx, play, play.answered ? undefined : 'decidido por omissão');
 }
 
 function demandText(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string {
@@ -335,13 +413,14 @@ function endPlay(ctx: Ctx, play: DiploPlay, status: DiploPlay['status']): void {
   ctx.s.states[play.by].flags.last_play_turn = ctx.turn;
 }
 
-export function backDown(ctx: Ctx, play: DiploPlay): void {
+export function backDown(ctx: Ctx, play: DiploPlay, note?: string): void {
   if (play.status !== 'open') return;
   const A = ctx.s.states[play.by];
   A.prestige = Math.max(0, A.prestige - ctx.bal.plays.backDownPrestige);
   ctx.s.states[play.target].prestige += 3;
+  play.awaiting = undefined;
   endPlay(ctx, play, 'backed_down');
-  ctx.chronicle('news', [play.by, play.target], `${A.name} recua da exigência a ${ctx.stateName(play.target)}.`, { play: play.id }, 2);
+  ctx.chronicle('news', [play.by, play.target], `${A.name} recua da exigência a ${ctx.stateName(play.target)}${note ? ` (${note})` : ''}.`, { play: play.id }, 2);
 }
 
 /** the target gives what was asked */
@@ -390,7 +469,14 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
 }
 
 function toWar(ctx: Ctx, play: DiploPlay): void {
-  const w = declareWar(ctx, play.by, play.target, play.goal);
+  // spec 0.5.0 war-3: a veto or a neutrality law that came up during the deadline stops the war
+  if (ctx.isPlayer(play.by) && !ctx.s.meta.observer) {
+    const blocked = warBlocked(ctx, play.by);
+    if (blocked) return backDown(ctx, play, `a exigência cai: ${blocked}`);
+  }
+  // the provinces demanded become the war goal (they weigh at the peace table, spec 0.5.0 war-9)
+  const goal = play.goal.kind === 'conquer' && !play.goal.provinces?.length ? { ...play.goal, provinces: demandedProvinces(ctx, play.by, play.target, play.goal) } : play.goal;
+  const w = declareWar(ctx, play.by, play.target, goal);
   if (!w) {
     endPlay(ctx, play, 'backed_down');
     return;
@@ -412,14 +498,21 @@ export function playsMonthly(ctx: Ctx): void {
       continue;
     }
     if (ctx.turn < play.deadlineTurn) continue;
+    // the player's demand waits for its deadline event (spec 0.5.0 war-3)
+    if (play.awaiting) {
+      if (!ctx.s.pendingEvents.some((pe) => pe.event.id === 'system.play_deadline' && pe.event.anchors[0] === play.id)) resolvePlayDecision(ctx, play, 'back');
+      continue;
+    }
     // undecided player choices count as their default (the events expired)
     if (play.protector?.choice === 'pending') applyProtectorChoice(ctx, play, 'abandon');
     const { ratio } = sidePower(ctx, play);
     const aiBy = !ctx.isPlayer(play.by) || ctx.s.meta.observer;
     const aiTarget = !ctx.isPlayer(play.target) || ctx.s.meta.observer;
-    if (aiBy && ratio < ctx.bal.plays.backDownRatio) backDown(ctx, play);
+    if (ratio < ctx.bal.plays.backDownRatio) backDown(ctx, play);
     else if (aiTarget && ratio > ctx.bal.plays.yieldRatio) concedePlay(ctx, play);
-    else if (play.protector?.choice === 'mediate' && aiBy && ratio < 1.8) concedePlay(ctx, play, true);
+    // a protector's mediation settles it whoever demands, the player included (spec 0.5.0 war-3)
+    else if (play.protector?.choice === 'mediate' && ratio < 1.8) concedePlay(ctx, play, true);
+    else if (!aiBy) askPlayer(ctx, play, ratio);
     else toWar(ctx, play);
   }
   ctx.s.diplomacy.plays = plays.filter((p) => p.status === 'open' || ctx.turn - p.deadlineTurn < 24);

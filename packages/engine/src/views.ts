@@ -31,6 +31,7 @@ import { conditionGuide } from './systems/guide';
 import { interestQuota, interestsOf, regionName, regionOf, regionsHeld } from './systems/regions';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereCapacity, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
+import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
 
 export interface MapData {
   turn: number;
@@ -515,6 +516,7 @@ export function playsView(s: GameState) {
         mine,
         canWithdraw: p.status === 'open' && p.by === player,
         warId: p.warId,
+        ...playFlowView(ctx, p, player),
       };
     })
     .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.mine) - Number(a.mine) || (a.id < b.id ? 1 : -1));
@@ -816,6 +818,7 @@ export function warsView(s: GameState) {
         const t = desiredTerms(ctx, w, side, Math.max(0, myScore));
         return { terms: t, text: describeTerms(ctx, t), cost: t.reduce((a, x) => a + proposalTermCost(ctx, w, side, x), 0) };
       })() : undefined,
+      ...warFlowView(ctx, w, player),
     };
   });
 }
@@ -1004,7 +1007,8 @@ export function concertView(s: GameState) {
 }
 
 export function incomingView(s: GameState) {
-  return s.diplomacy.incoming.filter((m) => m.to === s.meta.playerState).map((m) => ({ id: m.id, from: m.from, fromName: s.states[m.from]?.name ?? m.from, action: m.action, text: m.text, expiresIn: m.expiresTurn - s.meta.turn }));
+  const ctx = new Ctx(s);
+  return s.diplomacy.incoming.filter((m) => m.to === s.meta.playerState).map((m) => ({ id: m.id, from: m.from, fromName: s.states[m.from]?.name ?? m.from, action: m.action, text: m.text, expiresIn: m.expiresTurn - s.meta.turn, peace: m.action === 'propose_peace' ? peaceLetterView(ctx, m, s.meta.playerState) : undefined }));
 }
 
 export function reformOptions(s: GameState): { id: ReformId; name: string }[] {
@@ -1888,7 +1892,8 @@ export function militaryView(s: GameState, id: StateId) {
       gains.push(`+${Math.round(bonus * 100)}% de tropas: ${n0(st.army.size * (1 + bonus))} mil, força em terra ${n0(mine)} → ${n0(mine * (1 + bonus))}`);
       if (stronger.length) gains.push(`diminui a vantagem de ${stronger.slice(0, 2).join(' e ')}`);
       losses.push(`soldo ×${dec1(factor)}: +${dec1(upkeep * (factor - 1))}/mês`);
-      losses.push('fica mobilizado até você desmobilizar');
+      losses.push('exaustão de guerra +0,3/mês enquanto mobilizado');
+      losses.push('desmobiliza sozinho na paz');
     } else {
       gains.push(`economiza ${dec1(upkeep * (1 - 1 / factor))}/mês de soldo`);
       losses.push(`as tropas voltam a ${n0(st.army.size / (1 + bonus))} mil`);
@@ -1952,6 +1957,7 @@ export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; 
     items.push({ key: 'movements', tone: top.strength >= ctx.bal.politics.revoltStrength ? 'bad' : 'warn', icon: 'movements', title: strong.length > 1 ? `${strong.length} movimentos fortes` : `${top.name} ganha força`, value: `${Math.round(top.strength)} ${arrow(top)}`, text: strong.map((m) => `${m.name} ${Math.round(m.strength)} (tende a ${Math.round(movementTargetParts(ctx, id, m).target)})`).join(', '), tab: 'movements' });
   }
   if ((st.offers ?? []).length) items.push({ key: 'offers', tone: 'gilt', icon: 'opportunity', title: st.offers!.length > 1 ? `${st.offers!.length} propostas de investimento` : `Proposta: ${st.offers![0].name}`, text: 'Capital oferece obras; veja o retorno e o prazo.', tab: 'economy' });
+  items.push(...warAttention(ctx, id));
   const rank = { bad: 0, warn: 1, gilt: 2 };
   items.sort((a, b) => rank[a.tone] - rank[b.tone]);
   const byTab: Record<string, number> = {};

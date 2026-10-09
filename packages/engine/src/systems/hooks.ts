@@ -1,7 +1,7 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
 import { addCohesion, honourGuarantee, playerWithdraw } from './congress';
 import { abandonCapitalMove } from './capital';
-import { applyProtectorChoice, concedePlay, takeSide } from './plays';
+import { applyProtectorChoice, concedePlay, resolvePlayDecision, takeSide } from './plays';
 import type { Choice, GameEvent, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -62,7 +62,26 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
     case 'system.exhaustion_peace': {
       const w = ctx.s.wars[ev.anchors[0]];
       if (!w) return;
-      if (choice.id === 'accept') concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+      // spec 0.5.0 war-7: the peace follows the score (terms kept on the war when the event was sent)
+      const pt = w.pendingTerms?.kind === 'exhaustion' ? w.pendingTerms : undefined;
+      if (choice.id === 'accept') concludePeace(ctx, w, pt?.terms ?? [{ kind: 'white_peace' }], pt?.winner ?? 'none');
+      else delete w.pendingTerms;
+      return;
+    }
+    // spec 0.5.0 war-7: capitulation (the default, on expiry, is to sign)
+    case 'system.capitulation': {
+      const w = ctx.s.wars[ev.anchors[0]];
+      const pt = w?.pendingTerms?.kind === 'capitulation' ? w.pendingTerms : undefined;
+      if (!w || !pt) return;
+      if (choice.id === 'sign') concludePeace(ctx, w, pt.terms, pt.winner);
+      // "fight to the end": new, harsher terms two months from now
+      else pt.turn = ctx.turn - 3;
+      return;
+    }
+    // spec 0.5.0 war-3: the player's demand at its deadline
+    case 'system.play_deadline': {
+      const play = (ctx.s.diplomacy.plays ?? []).find((p) => p.id === ev.anchors[0] && p.status === 'open');
+      if (play) resolvePlayDecision(ctx, play, choice.id);
       return;
     }
     case 'system.restructuring':

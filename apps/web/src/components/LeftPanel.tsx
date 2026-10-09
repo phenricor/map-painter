@@ -8,6 +8,7 @@ import { ambitionFromContent } from '../lib/content';
 import { n0, plural, toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
 import { StateFlag } from './Flag';
+import { PeaceLetterAlert } from './WarFlows';
 
 export function LeftPanel() {
   const g = useGame();
@@ -268,6 +269,11 @@ function useAlerts() {
     );
   }
   for (const m of v.incoming) {
+    // a peace letter: what accepting and refusing bring, and the way to the table (spec 0.5.0 war-7)
+    if (m.peace) {
+      items.push(<PeaceLetterAlert key={`m${m.id}`} m={m} />);
+      continue;
+    }
     items.push(
       <li key={`m${m.id}`} className="alert msg">
         <span>

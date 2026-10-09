@@ -1,9 +1,9 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
-import { injustice, onAggression } from './congress';
+import { guaranteesAgainst, honourChance, injustice, onAggression } from './congress';
 import { addPressure } from './tech';
 import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
 import { techBonus } from './research';
-import { interestsOf, regionOf, regionShare } from './regions';
+import { hasInterestIn, interestsOf, regionOf, regionShare } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -11,7 +11,7 @@ import { transferProvince, createStateFromProvinces } from './territory';
 import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
 import { militaryStrength } from './rank';
-import { revolutionSucceeds, revolutionFails } from './politics';
+import { applyReformChange, civilWarAftermath, goalMet, revolutionSucceeds, revolutionFails, setGovernment } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
 import { cultureName } from '../rules/effects';
@@ -42,10 +42,33 @@ function participantAlive(ctx: Ctx, id: StateId): boolean {
   return ctx.exists(id);
 }
 
-/** Declaration with casus belli handling (docs/03 § 5.3). */
-export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cbHint?: string): War | undefined {
+/**
+ * What a declaration costs, part by part (spec 0.5.0 war-2): the same numbers the declaration charges, so the forecast
+ * and the engine agree. `surprise`: "Atacar sem aviso" (no demand first). Infamy before the war starts (it decides who
+ * intervenes) and the congress guarantees broken, charged right after.
+ */
+export function declarationInfamy(ctx: Ctx, attacker: StateId, defender: StateId, surprise: boolean): { parts: { label: string; value: number }[]; before: number; total: number; prestige: number; guarantees: { city: string; guarantors: StateId[] }[] } {
+  const parts: { label: string; value: number }[] = [];
+  const T = ctx.s.states[defender];
+  const cb = findCb(ctx, attacker, defender);
+  if (!cb) parts.push({ label: 'sem casus belli', value: ctx.bal.diplomacy.infamyNoCb });
+  if (ctx.hasTreaty(attacker, defender, 'truce')) parts.push({ label: 'rompe a trégua', value: 10 });
+  if (surprise && T && T.tier !== 'insurgent') {
+    if (!T.flags.rebel) parts.push({ label: 'ataque surpresa', value: ctx.bal.plays.surpriseInfamy });
+    if (!hasInterestIn(ctx, attacker, defender)) parts.push({ label: 'fora das suas regiões de interesse', value: ctx.bal.diplomacy.infamyNoCb });
+  }
+  const before = parts.reduce((t, p) => t + p.value, 0);
+  const gs = guaranteesAgainst(ctx, attacker, defender);
+  for (const g of gs) parts.push({ label: `rompe a garantia do Congresso de ${g.city}`, value: 15 });
+  return { parts, before, total: parts.reduce((t, p) => t + p.value, 0), prestige: cb ? 0 : 5, guarantees: gs.map((g) => ({ city: g.city, guarantors: g.guarantors })) };
+}
+
+/** Declaration with casus belli handling (docs/03 § 5.3). `extraInfamy`: what the attack itself adds (surprise,
+ *  outside the regions of interest), charged before the war starts so the interventions see it. */
+export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cbHint?: string, extraInfamy = 0): War | undefined {
   if (!ctx.exists(attacker) || !ctx.exists(defender) || attacker === defender || ctx.atWarWith(attacker, defender)) return undefined;
   if (ctx.s.states[defender].flags.native !== undefined || ctx.s.states[attacker].flags.native !== undefined) return undefined;
+  if (extraInfamy) ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + extraInfamy, 0, 100);
   if (ctx.hasTreaty(attacker, defender, 'truce') && cbHint !== 'director') {
     // breaking a truce: heavy infamy
     ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + 10, 0, 100);
@@ -208,15 +231,18 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): Joined[] {
   const enemies = side === 'att' ? w.defenders : w.attackers;
   for (const c of allyCandidates(ctx, leader, enemy, side, [...list, ...enemies])) {
     if (c.player) {
+      // spec 0.5.0 war-8: refusing ends the alliance, and the deadline counts as a refusal — said before the click
+      const breaks = ctx.s.diplomacy.treaties.some((t) => t.members.includes(c.id) && t.members.includes(leader) && (t.type === 'alliance' || t.type === 'defensive_pact'));
+      const pact = !ctx.hasTreaty(c.id, leader, 'alliance');
       pushSystemEvent(ctx, c.id, {
         id: `system.call_to_arms`,
         kind: 'crisis',
         title: `Chamado às armas: ${ctx.stateName(leader)}`,
-        text: `${ctx.stateName(leader)} invoca ${c.why} e pede que ${ctx.stateName(c.id)} entre na ${w.name.toLowerCase()} contra ${ctx.stateName(enemy)}. Recusar será lembrado.`,
+        text: `${ctx.stateName(leader)} invoca ${c.why} e pede que ${ctx.stateName(c.id)} entre na ${w.name.toLowerCase()} contra ${ctx.stateName(enemy)}. Recusar será lembrado${breaks ? ` e desfaz ${pact ? 'o pacto' : 'a aliança'}` : ''}. Se o prazo vencer sem resposta, conta como recusa.`,
         image: 'battle',
         choices: [
-          { id: 'honor', label: 'Honrar o compromisso', effects: [['state.prestige', 3]] },
-          { id: 'decline', label: 'Recusar', effects: [['state.relations', leader, -30], ['state.prestige', -10]], default: true },
+          { id: 'honor', label: 'Honrar o compromisso', effects: [['state.prestige', 3]], fx: `entra na guerra ao lado de ${ctx.stateName(leader)}` },
+          { id: 'decline', label: breaks ? `Recusar (${pact ? 'o pacto' : 'a aliança'} com ${ctx.stateName(leader)} se desfaz)` : 'Recusar', effects: [['state.relations', leader, -30], ['state.prestige', -10]], default: true, fx: breaks ? `${pact ? 'pacto defensivo encerrado' : 'aliança e pacto defensivo encerrados'} · se o prazo vencer, conta como recusa` : 'se o prazo vencer, conta como recusa' },
         ],
         anchors: [w.id, leader],
       }, { $THIS: c.id, $FROM: leader, $TARGET: w.id } as never);
@@ -225,12 +251,76 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): Joined[] {
     let willing = c.chance >= 1;
     if (c.why === 'intervenção') willing = c.chance > 0 && ctx.rng(`intervene/${w.id}/${c.id}`).chance(c.chance);
     if (!willing) continue;
+    // spec 0.5.0 war-6: a great power drawn in by interest first sends an ultimatum; it joins only if no peace comes
+    if (c.why === 'intervenção' && !w.civil) {
+      issueUltimatum(ctx, w, c.id, side);
+      continue;
+    }
     list.push(c.id);
     ctx.warsChanged();
     w.exhaustion[c.id] = 0;
     joined.push({ id: c.id, why: c.why, side });
   }
   return joined;
+}
+
+/** A great power warns the side it would fight: make peace within `ultimatumMonths`, or it joins the war. */
+function issueUltimatum(ctx: Ctx, w: War, gp: StateId, side: 'att' | 'def'): void {
+  const months = ctx.bal.warFlow.ultimatumMonths;
+  (w.ultimatums ??= []).push({ by: gp, side, deadline: ctx.turn + months, issued: ctx.turn });
+  const foes = side === 'def' ? w.attackers : w.defenders;
+  const foe = foes[0];
+  ctx.chronicle('news', [gp, ...w.leaders], `${ctx.stateName(gp)} exige de ${ctx.stateName(foe)} o fim da ${w.name.toLowerCase()} em ${months} meses, ou entrará na guerra ao lado de ${ctx.stateName(side === 'def' ? w.defenders[0] : w.attackers[0])}.`, { war: w.id, ultimatum: gp }, 2);
+  if (ctx.s.meta.observer) return;
+  const me = ctx.player;
+  if (foes.includes(me)) {
+    const their = militaryStrength(ctx, gp);
+    const mine = militaryStrength(ctx, me);
+    pushSystemEvent(ctx, me, {
+      id: 'system.war_ultimatum',
+      kind: 'crisis',
+      title: `${ctx.stateName(gp)} exige o fim da guerra`,
+      text: `O embaixador de ${ctx.stateName(gp)} entrega o ultimato: ${ctx.stateName(gp)} exige a paz com ${ctx.stateName(side === 'def' ? w.defenders[0] : w.attackers[0])}. Se não houver paz em ${months} meses, ${ctx.stateName(gp)} entra na guerra contra nós.`,
+      image: 'palace',
+      choices: [
+        { id: 'seek', label: 'Buscar a paz no prazo', effects: [['state.relations', gp, 10]], fx: `a mesa de paz está no cartão da guerra · se o prazo vencer sem paz: ${ctx.stateName(gp)} entra` },
+        { id: 'ignore', label: `Ignorar ${ctx.stateName(gp)}`, effects: [['state.relations', gp, -10]], default: true, fx: `em ${months} meses ${ctx.stateName(gp)} entra contra você · força ${Math.round(their)} × ${Math.round(mine)} · se o prazo vencer, esta é a escolha` },
+      ],
+      anchors: [w.id, gp],
+      expiresInTurns: months,
+    }, { $THIS: me, $FROM: gp, $TARGET: w.id } as never);
+  } else if (sideOf(w, me)) ctx.ticker(`${ctx.stateName(gp)} dá um ultimato a ${ctx.stateName(foe)}: paz em ${months} meses, ou entra na guerra do nosso lado.`, { kind: 'war', id: w.id }, 2, true);
+}
+
+/** Monthly: ultimatums that ran out. An AI aggressor weighs the newcomer and makes peace if it would be outmatched;
+ *  otherwise (and always against the player) the great power joins. Returns true if the war ended. */
+function ultimatumsDue(ctx: Ctx, w: War): boolean {
+  if (!w.ultimatums?.length) return false;
+  const due = w.ultimatums.filter((u) => ctx.turn >= u.deadline);
+  if (!due.length) return false;
+  w.ultimatums = w.ultimatums.filter((u) => ctx.turn < u.deadline);
+  if (!w.ultimatums.length) delete w.ultimatums;
+  for (const u of due) {
+    if (!ctx.exists(u.by) || sideOf(w, u.by) || ctx.atWar(u.by)) continue;
+    const foes = u.side === 'def' ? w.attackers : w.defenders;
+    const foeLeader = u.side === 'def' ? w.leaders[0] : w.leaders[1];
+    if (!foes.includes(ctx.player) || ctx.s.meta.observer) {
+      // the AI aggressor weighs it (spec 0.5.0 war-6): peace now if the newcomer would tip the balance
+      const mineP = foes.reduce((t, x) => t + militaryStrength(ctx, x), 0);
+      const theirs = (u.side === 'def' ? w.defenders : w.attackers).reduce((t, x) => t + militaryStrength(ctx, x), 0) + militaryStrength(ctx, u.by);
+      if (mineP < theirs * 1.1) {
+        const fs = u.side === 'def' ? 'att' : 'def';
+        const score = fs === 'att' ? w.warScore : -w.warScore;
+        ctx.chronicle('news', [foeLeader, u.by], `${ctx.stateName(foeLeader)} cede ao ultimato de ${ctx.stateName(u.by)} e busca a paz.`, { war: w.id }, 2);
+        if (score >= 25) concludePeace(ctx, w, desiredTerms(ctx, w, fs, score), fs);
+        else concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+        return true;
+      }
+    }
+    joinWar(ctx, w.id, u.by, u.side, 'ultimato');
+    ctx.chronicle('war.declared', [u.by, foeLeader], `O prazo do ultimato vence: ${ctx.stateName(u.by)} entra na ${w.name.toLowerCase()} contra ${ctx.stateName(foeLeader)}.`, { war: w.id }, 3);
+  }
+  return false;
 }
 
 /** Great powers with a stake in the defender (docs/03 § 6.5): alignment, containment of the attacker, red lines. */
@@ -567,9 +657,10 @@ export function allocationsForTest(ctx: Ctx): Map<StateId, Map<string, number>> 
   return allocations(ctx);
 }
 
-function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
-  const out = new Map<StateId, Map<string, number>>();
-  const frontsOf = new Map<StateId, { warId: string; front: Front; enemy: StateId }[]>();
+type FrontRef = { warId: string; front: Front; enemy: StateId };
+
+function frontsByState(ctx: Ctx): Map<StateId, FrontRef[]> {
+  const frontsOf = new Map<StateId, FrontRef[]>();
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];
     for (const f of w.fronts) {
@@ -581,34 +672,61 @@ function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
       push(f.defender, f.attacker);
     }
   }
-  for (const [s, list] of [...frontsOf.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    const st = ctx.s.states[s];
+  return frontsOf;
+}
+
+/** One state's split of its army over its fronts: the weight of each (the player's own or the automatic one), the
+ *  automatic weight, and the troops (thousands) it gets. Fronts the player gave no weight keep the automatic one
+ *  (spec 0.5.0 war-1): touching one front never starves the others. */
+function allocateState(ctx: Ctx, s: StateId, list: FrontRef[]): Map<string, { weight: number; auto: number; troops: number; ordered: boolean }> {
+  const st = ctx.s.states[s];
+  const orders = st.frontOrders ?? {};
+  const manual = ctx.isPlayer(s) && !ctx.s.settings.autoWar;
+  const autoRaw = list.map((x) => {
+    const e = ctx.s.states[x.enemy];
+    const landing = x.front.naval && x.front.attacker === s;
+    // the player chooses whether its armies join allies' expeditions overseas (Settings); in its own war
+    // (it leads its side) the landing is the war it chose, and the AI always may
+    if (landing && ctx.isPlayer(s) && !ctx.s.settings.overseasExpeditions) {
+      const w = ctx.s.wars[x.warId];
+      const side = w ? sideOf(w, s) : undefined;
+      if (w && side && sideLeader(w, side) !== s) return 0;
+    }
+    return Math.max(1, (e?.army.size ?? 1) * (e?.army.quality ?? 30)) * (landing ? 0.3 : 1);
+  });
+  // the automatic weight on the slider's scale: the front that needs most is 1
+  const top = Math.max(0, ...autoRaw);
+  const auto = autoRaw.map((a) => (top > 0 ? Math.round((a / top) * 100) / 100 : 0));
+  const weights = list.map((x, i) => {
+    const o = manual ? orders[`${x.warId}/${x.front.id}`] : undefined;
+    return o?.share !== undefined ? o.share : manual ? auto[i] : autoRaw[i];
+  });
+  const tot = weights.reduce((a, b) => a + b, 0) || 1;
+  const out = new Map<string, { weight: number; auto: number; troops: number; ordered: boolean }>();
+  list.forEach((x, i) => {
+    const share = weights[i] / tot;
+    // a landing is limited by the share of the army that can go and by what the fleet can carry (docs/11 § 6.1)
+    const cap = x.front.naval && x.front.attacker === s ? Math.min(0.35, transportCapacity(ctx, s) / Math.max(1, st.army.size)) : 1;
+    const key = `${x.warId}/${x.front.id}`;
+    out.set(key, { weight: manual ? weights[i] : auto[i], auto: auto[i], troops: st.army.size * Math.min(cap, share), ordered: manual && orders[key]?.share !== undefined });
+  });
+  return out;
+}
+
+function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
+  const out = new Map<StateId, Map<string, number>>();
+  for (const [s, list] of [...frontsByState(ctx).entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
     const m = new Map<string, number>();
-    const orders = st.frontOrders ?? {};
-    const useOrders = ctx.isPlayer(s) && !ctx.s.settings.autoWar && list.some((x) => orders[`${x.warId}/${x.front.id}`] !== undefined);
-    const weights = list.map((x) => {
-      if (useOrders) return orders[`${x.warId}/${x.front.id}`]?.share ?? 0;
-      const e = ctx.s.states[x.enemy];
-      const landing = x.front.naval && x.front.attacker === s;
-      // the player chooses whether its armies join allies' expeditions overseas (Settings); in its own war
-      // (it leads its side) the landing is the war it chose, and the AI always may
-      if (landing && ctx.isPlayer(s) && !ctx.s.settings.overseasExpeditions) {
-        const w = ctx.s.wars[x.warId];
-        const side = w ? sideOf(w, s) : undefined;
-        if (w && side && sideLeader(w, side) !== s) return 0;
-      }
-      return Math.max(1, (e?.army.size ?? 1) * (e?.army.quality ?? 30)) * (landing ? 0.3 : 1);
-    });
-    const tot = weights.reduce((a, b) => a + b, 0) || 1;
-    list.forEach((x, i) => {
-      const share = weights[i] / tot;
-      // a landing is limited by the share of the army that can go and by what the fleet can carry (docs/11 § 6.1)
-      const cap = x.front.naval && x.front.attacker === s ? Math.min(0.35, transportCapacity(ctx, s) / Math.max(1, st.army.size)) : 1;
-      m.set(`${x.warId}/${x.front.id}`, st.army.size * Math.min(cap, share));
-    });
+    for (const [k, v] of allocateState(ctx, s, list)) m.set(k, v.troops);
     out.set(s, m);
   }
   return out;
+}
+
+/** Pure (views): how a state splits its army over its fronts this month, by `war/front` key. */
+export function frontAllocation(ctx: Ctx, s: StateId): Map<string, { weight: number; auto: number; troops: number; ordered: boolean }> {
+  const list = frontsByState(ctx).get(s);
+  return list ? allocateState(ctx, s, list) : new Map();
 }
 
 function bestGeneral(ctx: Ctx, id: StateId): { name: string; mil: number } {
@@ -908,6 +1026,7 @@ export function warsMonthly(ctx: Ctx): void {
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];
     if (!w) continue;
+    if (ultimatumsDue(ctx, w)) continue;
     const months = ctx.turn - w.startTurn;
     if (months >= ctx.bal.war.maxMonths && !w.exhaustionPeaceOffered) {
       exhaustionPeace(ctx, w);
@@ -917,27 +1036,43 @@ export function warsMonthly(ctx: Ctx): void {
   }
 }
 
+/** The terms of the exhaustion peace: with a clear score (spec 0.5.0 war-7), the winner gets what the score buys. */
+export function exhaustionTerms(ctx: Ctx, w: War): { terms: PeaceTerm[]; winner: 'att' | 'def' | 'none' } {
+  if (w.civil || Math.abs(w.warScore) <= ctx.bal.warFlow.exhaustionTermsScore) return { terms: [{ kind: 'white_peace' }], winner: 'none' };
+  const winner = w.warScore > 0 ? 'att' : 'def';
+  const terms = desiredTerms(ctx, w, winner, Math.abs(w.warScore));
+  return terms.every((t) => t.kind === 'white_peace') ? { terms: [{ kind: 'white_peace' }], winner: 'none' } : { terms, winner };
+}
+
 /** INVARIANT: no war lasts more than 72 months without the exhaustion-peace event. */
 function exhaustionPeace(ctx: Ctx, w: War): void {
   w.exhaustionPeaceOffered = true;
   const playerSide = sideOf(w, ctx.player);
+  const { terms, winner } = exhaustionTerms(ctx, w);
+  const white = winner === 'none';
   if (playerSide && !ctx.s.meta.observer) {
+    w.pendingTerms = { kind: 'exhaustion', terms, winner, turn: ctx.turn };
+    const iWin = winner === playerSide;
+    const wl = winner === 'att' ? w.leaders[0] : w.leaders[1];
+    const mine = playerSide === 'att' ? w.warScore : -w.warScore;
     pushSystemEvent(ctx, ctx.player, {
       id: 'system.exhaustion_peace',
       kind: 'crisis',
-      title: 'Paz branca por exaustão',
-      text: `Seis anos de ${w.name.toLowerCase()} esgotaram homens, cofres e paciência. Diplomatas neutros propõem restaurar as fronteiras de antes da guerra. Recusar agora será visto como obstinação.`,
+      title: white ? 'Paz branca por exaustão' : 'Paz por exaustão, conforme o placar',
+      text: white
+        ? `Seis anos de ${w.name.toLowerCase()} esgotaram homens, cofres e paciência. Diplomatas neutros propõem restaurar as fronteiras de antes da guerra. Recusar agora será visto como obstinação.`
+        : `Seis anos de ${w.name.toLowerCase()} esgotaram homens, cofres e paciência. Diplomatas neutros propõem a paz conforme o placar (${mine > 0 ? '+' : ''}${mine} para nós): ${describeTerms(ctx, terms)}, a favor de ${ctx.stateName(wl)}. Recusar agora será visto como obstinação.`,
       image: 'battle',
       choices: [
-        { id: 'accept', label: 'Aceitar a paz branca', effects: [['state.stability', 5]], default: true },
+        { id: 'accept', label: white ? 'Aceitar a paz branca' : 'Aceitar a paz', effects: [['state.stability', 5]], default: true, fx: white ? 'fronteiras de antes da guerra' : `${iWin ? 'ganhamos' : 'cedemos'}: ${describeTerms(ctx, terms)}` },
         { id: 'refuse', label: 'Lutar até o fim', effects: [['state.stability', -15], ['state.warExhaustion', 20], ['state.prestige', -5]] },
       ],
       anchors: [w.id],
     }, { $THIS: ctx.player, $TARGET: w.id } as never);
-    ctx.chronicle('war.peace', [...w.attackers, ...w.defenders], `Seis anos depois, a pressão por uma paz branca na ${w.name.toLowerCase()} se torna irresistível.`, { war: w.id }, 2);
+    ctx.chronicle('war.peace', [...w.attackers, ...w.defenders], `Seis anos depois, a pressão por ${white ? 'uma paz branca' : 'uma paz conforme o placar'} na ${w.name.toLowerCase()} se torna irresistível.`, { war: w.id }, 2);
     return;
   }
-  concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+  concludePeace(ctx, w, terms, winner);
 }
 
 export function termCost(ctx: Ctx, t: PeaceTerm): number {
@@ -1245,7 +1380,7 @@ function aiPeace(ctx: Ctx, w: War): void {
     const reb = w.civil.rebel ?? w.attackers.find((a) => isRebel(ctx, a)) ?? '';
     // the rising is gone (no land held, or its state vanished): the backers' war ends with it
     if (!reb || !w.attackers.includes(reb)) return concludeCivil(ctx, w, false);
-    if (w.warScore >= 60 || (w.warScore >= 25 && dEx > 60)) return concludeCivil(ctx, w, true);
+    if (w.warScore >= 60 || (w.warScore >= 25 && dEx > wb.aiPeaceExhaustion)) return concludeCivil(ctx, w, true);
     // a national rising that still holds its homeland after years of war wins its independence
     // (Greece 1830, Belgium 1831): faster when a great power backs it
     const cm = ctx.s.movements[w.civil.movement];
@@ -1265,21 +1400,28 @@ function aiPeace(ctx: Ctx, w: War): void {
   const rng = ctx.rng(`peace/${w.id}`);
   if (score >= 25 && !playerA) {
     const terms = desiredTerms(ctx, w, 'att', score);
-    if (playerD) return offerPeaceToPlayer(ctx, w, al, terms);
+    if (playerD) return capitulationDue(ctx, w, 'att', terms) ? capitulate(ctx, w, 'att', terms) : offerPeaceToPlayer(ctx, w, al, terms, 'att');
     if (score >= 40 || dEx > wb.aiPeaceExhaustion || rng.chance(0.25)) return concludePeace(ctx, w, terms, 'att');
   }
   if (score <= -25 && !playerD) {
     const terms = desiredTerms(ctx, w, 'def', -score);
-    if (playerA) return offerPeaceToPlayer(ctx, w, dl, terms);
+    if (playerA) return capitulationDue(ctx, w, 'def', terms) ? capitulate(ctx, w, 'def', terms) : offerPeaceToPlayer(ctx, w, dl, terms, 'def');
     if (score <= -40 || aEx > wb.aiPeaceExhaustion || rng.chance(0.25)) return concludePeace(ctx, w, terms, 'def');
   }
-  // stalemate: white peace when both tired
-  if (Math.abs(score) < 25 && months > 18 && aEx > 50 && dEx > 50 && !playerA && !playerD && rng.chance(0.15)) concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
+  // spec 0.5.0 usr-2: an AI losing to the player offers concessions (a letter with terms), not only accepts
+  if (score >= 25 && playerA) return offerPeaceToPlayer(ctx, w, dl, desiredTerms(ctx, w, 'att', Math.round(score * ctx.bal.warFlow.offerShare)), 'att');
+  if (score <= -25 && playerD) return offerPeaceToPlayer(ctx, w, al, desiredTerms(ctx, w, 'def', Math.round(-score * ctx.bal.warFlow.offerShare)), 'def');
+  // stalemate: white peace when both tired (one exhaustion threshold in the engine, spec 0.5.0 war-10)
+  if (Math.abs(score) < 25 && months > 18 && aEx > wb.aiPeaceExhaustion && dEx > wb.aiPeaceExhaustion && !playerA && !playerD && rng.chance(0.15)) concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
 }
 
-function offerPeaceToPlayer(ctx: Ctx, w: War, from: StateId, terms: PeaceTerm[]): void {
+/** A letter to the player: the AI winner's demands, or, when the AI is losing, its offer. `winner`: who gains. */
+function offerPeaceToPlayer(ctx: Ctx, w: War, from: StateId, terms: PeaceTerm[], winner: 'att' | 'def'): void {
+  if (ctx.s.meta.observer) return;
   if (ctx.s.diplomacy.incoming.some((m) => m.action === 'propose_peace' && m.params?.war === w.id)) return;
   if ((ctx.s.worldFlags[`peaceoffer:${w.id}`] as number | undefined) !== undefined && ctx.turn - (ctx.s.worldFlags[`peaceoffer:${w.id}`] as number) < 4) return;
+  const offer = sideOf(w, from) !== winner;
+  if (offer && terms.every((t) => t.kind === 'white_peace')) return;
   ctx.s.worldFlags[`peaceoffer:${w.id}`] = ctx.turn;
   ctx.s.diplomacy.incoming.push({
     id: ctx.uid('msg'),
@@ -1288,10 +1430,66 @@ function offerPeaceToPlayer(ctx: Ctx, w: War, from: StateId, terms: PeaceTerm[])
     action: 'propose_peace',
     turn: ctx.turn,
     expiresTurn: ctx.turn + 3,
-    text: `${ctx.stateName(from)} propõe a paz: ${describeTerms(ctx, terms)}.`,
-    params: { war: w.id, terms },
+    text: offer ? `${ctx.stateName(from)} oferece a paz e cede: ${describeTerms(ctx, terms)}.` : `${ctx.stateName(from)} propõe a paz: ${describeTerms(ctx, terms)}.`,
+    params: { war: w.id, terms, winner },
   });
   ctx.out.interrupts.push('Proposta de paz');
+}
+
+/** spec 0.5.0 war-7: losing by `capitulationScore` with the capital occupied, the player is asked to capitulate
+ *  (and again two months after "fight to the end"). */
+function capitulationDue(ctx: Ctx, w: War, winner: 'att' | 'def', terms: PeaceTerm[]): boolean {
+  if (ctx.s.meta.observer || terms.every((t) => t.kind === 'white_peace')) return false;
+  const loserLeader = winner === 'att' ? w.leaders[1] : w.leaders[0];
+  if (!ctx.isPlayer(loserLeader)) return false;
+  const score = winner === 'att' ? w.warScore : -w.warScore;
+  if (score < ctx.bal.warFlow.capitulationScore) return false;
+  const L = ctx.s.states[loserLeader];
+  const cap = L ? ctx.s.provinces[L.capital] : undefined;
+  if (!cap || !(winner === 'att' ? w.attackers : w.defenders).includes(cap.controller)) return false;
+  if (ctx.s.pendingEvents.some((p) => p.event.id === 'system.capitulation' && p.event.anchors[0] === w.id)) return false;
+  const last = w.pendingTerms?.kind === 'capitulation' ? w.pendingTerms.turn : undefined;
+  // the event lasts its minimum; "fight to the end" brings new terms two months after it is answered
+  return last === undefined || ctx.turn - last >= 3 + 2;
+}
+
+function capitulate(ctx: Ctx, w: War, winner: 'att' | 'def', terms: PeaceTerm[]): void {
+  const me = ctx.player;
+  const wl = winner === 'att' ? w.leaders[0] : w.leaders[1];
+  const L = ctx.s.states[me];
+  w.pendingTerms = { kind: 'capitulation', terms, winner, turn: ctx.turn };
+  const f = ctx.bal.warFlow;
+  const lost = terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province' && ctx.s.provinces[t.province]?.owner === me).map((t) => ctx.provinceName(t.province));
+  const money = terms.some((t) => t.kind === 'indemnity') ? Math.round(Math.max(5, L.income * 12)) : 0;
+  const rest = terms.filter((t) => t.kind !== 'province' && t.kind !== 'indemnity');
+  const fx = [lost.length ? `perde ${lost.join(', ')}` : '', money ? `tesouro −${money}` : '', rest.length ? describeTerms(ctx, rest) : '', 'prestígio −5', 'a guerra acaba'].filter(Boolean).join(' · ');
+  pushSystemEvent(ctx, me, {
+    id: 'system.capitulation',
+    kind: 'crisis',
+    title: `${ctx.provinceName(L.capital)} ocupada`,
+    text: `As tropas de ${ctx.stateName(wl)} ocupam ${ctx.provinceName(L.capital)}. O governo, refugiado longe da capital, recebe as condições: ${describeTerms(ctx, terms)}.`,
+    image: 'battle',
+    choices: [
+      { id: 'sign', label: 'Assinar as condições', effects: [], default: true, fx: `${fx} · se o prazo vencer, esta é a escolha` },
+      { id: 'fight', label: 'Lutar até o fim', effects: [['state.stability', -f.fightStability], ['state.legitimacy', -f.fightLegitimacy]], fx: 'em 2 meses vêm condições maiores' },
+    ],
+    anchors: [w.id, wl],
+    expiresInTurns: 3,
+  }, { $THIS: me, $FROM: wl, $TARGET: w.id } as never);
+}
+
+/** spec 0.5.0 war-7: refusing a letter while losing badly costs stability and war exhaustion. Returns what it cost. */
+export function refusePeaceLetter(ctx: Ctx, w: War, me: StateId): string {
+  const side = sideOf(w, me);
+  if (!side) return '';
+  const score = side === 'att' ? w.warScore : -w.warScore;
+  const f = ctx.bal.warFlow;
+  if (score > -f.refuseScore) return '';
+  const st = ctx.s.states[me];
+  st.stability = clamp(st.stability - f.refuseStability, -100, 100);
+  st.warExhaustion = clamp(st.warExhaustion + f.refuseExhaustion, 0, 100);
+  w.exhaustion[me] = clamp((w.exhaustion[me] ?? 0) + f.refuseExhaustion, 0, 100);
+  return ` Recusar perdendo por ${-score} custa estabilidade −${f.refuseStability} e exaustão +${f.refuseExhaustion}.`;
 }
 
 export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
@@ -1493,7 +1691,7 @@ export function markLiberators(ctx: Ctx, freed: StateId, liberators: StateId[]):
   ctx.chronicle('nation.released', [freed, ...liberators], `${st.name} deve a liberdade a ${liberators.map((l) => ctx.stateName(l)).join(' e ')}.`, { liberators }, 1);
 }
 
-function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
+function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean, settle?: (m: Movement, owner: StateId) => void): void {
   // the insurgent is never a foreign backer, even when it has left the attackers' list
   const rebel = w.civil?.rebel ?? w.attackers.find((a) => isRebel(ctx, a)) ?? '';
   const owner = w.defenders[0] ?? w.leaders[1];
@@ -1532,7 +1730,8 @@ function concludeCivil(ctx: Ctx, w: War, rebelsWin: boolean): void {
       if (newState && newState !== owner) markLiberators(ctx, newState, w.attackers.filter((a) => a !== rebel && !isRebel(ctx, a) && a !== newState));
       if (ctx.exists(owner)) revolutionSucceeds(ctx, owner, m, newState);
       else ctx.s.stats.revolutions++;
-    } else revolutionFails(ctx, owner, m);
+    } else if (settle) settle(m, owner);
+    else revolutionFails(ctx, owner, m);
   }
   const rs = rebel ? ctx.s.states[rebel] : undefined;
   if (rs && isRebel(ctx, rebel)) rs.dead = true;
@@ -1568,12 +1767,14 @@ export interface PeaceOptions {
   score: number;
   enemies: { id: StateId; name: string }[];
   /** holdable: the proposer can keep it (border, core or coast); otherwise only the side leader may take it */
-  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; holdable: boolean; cost: number }[];
+  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; holdable: boolean; cost: number; goal?: boolean; base?: number }[];
+  /** spec 0.5.0 war-9: the declared goal and the terms that fulfil it (pre-marked, cheaper) */
+  goal?: { kind: string; label: string; terms: PeaceTerm[]; discount: number };
   indemnity?: { cost: number; amount: number };
   /** the loser takes over part of the winner's debt (spec 0.4.2 § 2) */
   debtTransfer?: { cost: number; amount: number };
-  humiliate?: { cost: number; prestige: number };
-  vassalize?: { cost: number };
+  humiliate?: { cost: number; prestige: number; goal?: boolean; base?: number };
+  vassalize?: { cost: number; goal?: boolean; base?: number };
   liberate: { nation: string; name: string; cost: number; provinces: number }[];
   reforms: { reform: ReformId; name: string; cost: number }[];
   /** total annexation candidates (only when the setting is on); `blocked` says what is missing */
@@ -1591,14 +1792,41 @@ function enemySide(w: War, side: 'att' | 'def'): StateId[] {
   return side === 'att' ? w.defenders : w.attackers;
 }
 
-/** Cost of one term when the proposer chooses it: unoccupied land is dearer (×1.5), a capital doubly so. */
+/** The war goal declared by someone on this side (spec 0.5.0 war-9). */
+export function sideGoal(w: War, side: 'att' | 'def'): WarGoal | undefined {
+  const members = side === 'att' ? w.attackers : w.defenders;
+  return w.goals.find((g) => members.includes(g.by));
+}
+
+/** Does this term fulfil the side's declared goal (its provinces, the humiliation, the vassalage, the liberation)? */
+export function isGoalTerm(w: War, side: 'att' | 'def', t: PeaceTerm): boolean {
+  const g = sideGoal(w, side);
+  if (!g) return false;
+  switch (t.kind) {
+    case 'province':
+      return g.kind === 'conquer' && !!g.provinces?.includes(t.province);
+    case 'humiliate':
+      return g.kind === 'humiliate';
+    case 'vassalize':
+      return g.kind === 'vassalize';
+    case 'liberate':
+      return g.kind === 'liberate' && g.nation === t.nation;
+    default:
+      return false;
+  }
+}
+
+/** Cost of one term when the proposer chooses it: unoccupied land is dearer (×1.5), a capital doubly so; what the
+ *  declared goal asked for costs less (×goalDiscount, spec 0.5.0 war-9). */
 export function proposalTermCost(ctx: Ctx, w: War, side: 'att' | 'def', t: PeaceTerm): number {
   const base = termCost(ctx, t);
-  if (t.kind !== 'province') return base;
+  const goal = isGoalTerm(w, side, t) ? ctx.bal.warFlow.goalDiscount : 1;
+  if (t.kind !== 'province') return goal === 1 ? base : Math.round(base * goal);
   const p = ctx.s.provinces[t.province];
   if (!p) return base;
   const mine = new Set(side === 'att' ? w.attackers : w.defenders);
-  return Math.round(base * (mine.has(p.controller) ? 1 : 1.5) * (p.capitalOf === p.owner ? 2 : 1));
+  const full = Math.round(base * (mine.has(p.controller) ? 1 : 1.5) * (p.capitalOf === p.owner ? 2 : 1));
+  return goal === 1 ? full : Math.round(full * goal);
 }
 
 /** The first province in a proposal its recipient could not hold (no land link through the treaty, no sea reach). */
@@ -1668,10 +1896,12 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
         border: ctx.adjacency(pid).some((n) => ctx.s.provinces[n]?.owner === proposer),
         holdable: canHold(ctx, pid, proposer),
         cost: proposalTermCost(ctx, w, side, t),
+        goal: isGoalTerm(w, side, t) || undefined,
+        base: isGoalTerm(w, side, t) ? Math.round(termCost(ctx, t) * (mine.has(p.controller) ? 1 : 1.5) * (p.capitalOf === p.owner ? 2 : 1)) : undefined,
       });
     }
   }
-  const rank = (x: PeaceOptions['provinces'][number]) => (x.occupied ? 4 : 0) + (x.claim ? 2 : 0) + (x.border ? 1 : 0);
+  const rank = (x: PeaceOptions['provinces'][number]) => (x.goal ? 8 : 0) + (x.occupied ? 4 : 0) + (x.claim ? 2 : 0) + (x.border ? 1 : 0);
   provinces.sort((a, b) => rank(b) - rank(a) || a.cost - b.cost || (a.id < b.id ? -1 : 1));
   const L = ctx.s.states[other];
   const liberate: PeaceOptions['liberate'] = [];
@@ -1679,7 +1909,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
     if (!isReleasable(n) || ctx.exists(n.newStateId) || n.formableBy.some((x) => enemies.includes(x))) continue;
     const provs = nationCores(ctx, n.id).filter((p) => enemies.includes(ctx.s.provinces[p].owner));
     if (provs.length && provs.length < enemies.reduce((t, e) => t + ctx.provincesOf(e).length, 0))
-      liberate.push({ nation: n.id, name: n.name, cost: termCost(ctx, { kind: 'liberate', nation: n.id }), provinces: provs.length });
+      liberate.push({ nation: n.id, name: n.name, cost: proposalTermCost(ctx, w, side, { kind: 'liberate', nation: n.id }), provinces: provs.length });
   }
   const reforms = (['constitution', 'press_freedom', 'religious_tolerance', 'serfdom_abolition'] as ReformId[])
     .filter((r) => (L?.reforms[r] ?? 0) < 3)
@@ -1698,8 +1928,9 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
     provinces,
     indemnity: L ? { cost: termCost(ctx, { kind: 'indemnity' }), amount: Math.round(Math.max(5, L.income * 12)) } : undefined,
     debtTransfer: L && debtTransferAmount(ctx, myLeader, enemies[0]) > 0 ? { cost: termCost(ctx, { kind: 'debt_transfer' }), amount: Math.round(debtTransferAmount(ctx, myLeader, enemies[0])) } : undefined,
-    humiliate: L ? { cost: termCost(ctx, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, L.prestige * 0.2)) } : undefined,
-    vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: termCost(ctx, { kind: 'vassalize' }) },
+    humiliate: L ? { cost: proposalTermCost(ctx, w, side, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, L.prestige * 0.2)), goal: isGoalTerm(w, side, { kind: 'humiliate' }) || undefined, base: termCost(ctx, { kind: 'humiliate' }) } : undefined,
+    vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: proposalTermCost(ctx, w, side, { kind: 'vassalize' }), goal: isGoalTerm(w, side, { kind: 'vassalize' }) || undefined, base: termCost(ctx, { kind: 'vassalize' }) },
+    goal: goalOf(ctx, w, side, proposer),
     liberate,
     reforms,
     annex: ctx.s.settings.totalAnnexation
@@ -1714,6 +1945,22 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
   };
 }
 
+const GOAL_PT: Record<string, string> = { conquer: 'Conquistar', humiliate: 'Humilhar', vassalize: 'Vassalizar', liberate: 'Libertar' };
+
+/** The side's goal as terms the proposer can put on the table now (spec 0.5.0 war-9). */
+function goalOf(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId): PeaceOptions['goal'] {
+  const g = sideGoal(w, side);
+  if (!g || !GOAL_PT[g.kind]) return undefined;
+  const enemies = enemySide(w, side);
+  const terms: PeaceTerm[] = [];
+  if (g.kind === 'conquer') for (const pid of g.provinces ?? []) if (enemies.includes(ctx.s.provinces[pid]?.owner) && !ctx.s.states[ctx.s.provinces[pid].owner]?.flags.rebel) terms.push({ kind: 'province', province: pid, to: proposer });
+  if (g.kind === 'humiliate') terms.push({ kind: 'humiliate' });
+  if (g.kind === 'vassalize' && !termInvalid(ctx, w, side, proposer, { kind: 'vassalize' })) terms.push({ kind: 'vassalize' });
+  if (g.kind === 'liberate' && g.nation && !termInvalid(ctx, w, side, proposer, { kind: 'liberate', nation: g.nation })) terms.push({ kind: 'liberate', nation: g.nation });
+  const what = g.kind === 'conquer' ? (g.provinces?.length ? g.provinces.map((x) => ctx.provinceName(x)).join(' e ') : 'províncias') : g.kind === 'liberate' && g.nation ? nationDef(ctx, g.nation)?.name ?? g.nation : ctx.stateName(g.target);
+  return { kind: g.kind, label: `${GOAL_PT[g.kind]} ${what}`, terms, discount: ctx.bal.warFlow.goalDiscount };
+}
+
 export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; cost: number } {
   const side = sideOf(w, proposer);
   if (!side) return { accept: false, reason: 'Não participa da guerra', cost: 0 };
@@ -1723,8 +1970,12 @@ export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms
   const otherEx = w.exhaustion[other] ?? 0;
   const white = terms.every((t) => t.kind === 'white_peace');
   if (white) {
-    const ok = myScore >= -10 || otherEx > 60;
-    return { accept: ok, reason: ok ? 'Aceita a paz branca' : 'O inimigo acredita estar vencendo', cost: 0 };
+    // one exhaustion threshold (spec 0.5.0 war-10), and the reason with its numbers, before and after the click
+    const lim = ctx.bal.war.aiPeaceExhaustion;
+    const name = ctx.stateName(other);
+    const ok = myScore >= -10 || otherEx > lim;
+    const reason = myScore >= -10 ? `${name} aceita a paz branca` : ok ? `${name} aceita a paz branca: está exausto (${Math.round(otherEx)})` : `${name} recusa a paz branca: vence por ${-myScore} e só aceita sem ganhos com o placar dele até 10, ou exausto acima de ${lim} (hoje ${Math.round(otherEx)})`;
+    return { accept: ok, reason, cost: 0 };
   }
   const seen = new Set<string>();
   for (const t of terms) {
@@ -1829,6 +2080,32 @@ export function evaluateSeparatePeace(ctx: Ctx, w: War, proposer: StateId, terms
   return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o seu peso na coalizão sustenta ${budget}`, cost, budget };
 }
 
+/** A member leaves a war alone: control back between it and the enemies, truce, demobilization; the leader it
+ *  abandoned resents it, the other allies a little. */
+function leaveWar(ctx: Ctx, w: War, me: StateId): void {
+  const side = sideOf(w, me)!;
+  const enemies = [...enemySide(w, side)];
+  const mates = (side === 'att' ? w.attackers : w.defenders).filter((m) => m !== me);
+  const L = sideLeader(w, side);
+  if (side === 'att') w.attackers = w.attackers.filter((m) => m !== me);
+  else w.defenders = w.defenders.filter((m) => m !== me);
+  ctx.warsChanged();
+  for (const pid of ctx.provinceIds()) {
+    const p = ctx.s.provinces[pid];
+    if ((p.owner === me && enemies.includes(p.controller)) || (enemies.includes(p.owner) && p.controller === me)) {
+      p.controller = p.owner;
+      p.occupiedSince = undefined;
+    }
+  }
+  delete w.exhaustion[me];
+  for (const e of enemies) if (ctx.exists(e)) addTreaty(ctx, 'truce', [me, e], addMonths(ctx.date, ctx.bal.diplomacy.truceMonths));
+  if (!ctx.warsOf(me).some((x) => x.id !== w.id)) mobilize(ctx, me, false);
+  delete ctx.s.states[me].flags.blockaded;
+  const r = ctx.bal.war.separateResentment;
+  for (const m of mates) ctx.addRelation(m, me, m === L ? -r : -r / 2);
+  rebuildFronts(ctx, w);
+}
+
 /** The proposer leaves the war alone; the rest keep fighting, and the leader it abandoned resents it. */
 export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[]): string {
   const side = sideOf(w, me)!;
@@ -1862,25 +2139,7 @@ export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[])
       got.push(`indenização de ${amount}`);
     }
   }
-  // leave the war: control back to owners between the parties that made peace
-  if (side === 'att') w.attackers = w.attackers.filter((m) => m !== me);
-  else w.defenders = w.defenders.filter((m) => m !== me);
-  ctx.warsChanged();
-  for (const pid of ctx.provinceIds()) {
-    const p = ctx.s.provinces[pid];
-    if ((p.owner === me && enemies.includes(p.controller)) || (enemies.includes(p.owner) && p.controller === me)) {
-      p.controller = p.owner;
-      p.occupiedSince = undefined;
-    }
-  }
-  delete w.exhaustion[me];
-  for (const e of enemies) if (ctx.exists(e)) addTreaty(ctx, 'truce', [me, e], addMonths(ctx.date, ctx.bal.diplomacy.truceMonths));
-  if (!ctx.warsOf(me).some((x) => x.id !== w.id)) mobilize(ctx, me, false);
-  delete ctx.s.states[me].flags.blockaded;
-  // abandoned: the leader resents it, the other allies a little
-  const r = ctx.bal.war.separateResentment;
-  for (const m of mates) ctx.addRelation(m, me, m === L ? -r : -r / 2);
-  rebuildFronts(ctx, w);
+  leaveWar(ctx, w, me);
   const text = `${ctx.stateName(me)} faz paz separada na ${w.name.toLowerCase()}${got.length ? ` e obtém ${got.join(', ')}` : ''}; ${ctx.stateName(L)} segue em guerra e não esquece o abandono.`;
   ctx.chronicle('war.peace', [me, ...enemies, L], text, { war: w.id, terms, separate: me }, 3);
   if (me === ctx.player) {
@@ -1888,6 +2147,384 @@ export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[])
     ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: got.length ? 'won' : 'white' });
   }
   return text;
+}
+
+// ------------------------------------------------------------------ the loser's offer (spec 0.5.0 usr-2)
+const OFFERABLE = new Set<PeaceTerm['kind']>(['province', 'indemnity', 'humiliate', 'debt_transfer']);
+
+export interface OfferOptions {
+  enemy: { id: StateId; name: string };
+  /** the enemy's war score (positive: it is winning) */
+  enemyScore: number;
+  exhausted: boolean;
+  /** share of its score the enemy wants in value (offerShare, less when exhausted) */
+  share: number;
+  /** value the offer must reach */
+  need: number;
+  /** a member that does not lead its side only leaves alone (a separate peace) */
+  separate: boolean;
+  weight: number;
+  provinces: { id: string; name: string; occupied: boolean; holdable: boolean; value: number; to: StateId; toName: string }[];
+  capital: { id: string; name: string };
+  indemnity?: { value: number; amount: number };
+  humiliate?: { value: number; prestige: number };
+  debtTransfer?: { value: number; amount: number };
+  /** "Perguntar o que ele aceitaria": the enemy's own demands, put as an offer */
+  ask: { terms: PeaceTerm[]; text: string; value: number };
+}
+
+function offerBasics(ctx: Ctx, w: War, me: StateId) {
+  const side = sideOf(w, me);
+  if (!side || w.civil) return undefined;
+  const es: 'att' | 'def' = side === 'att' ? 'def' : 'att';
+  const enemy = sideLeader(w, es);
+  const enemyScore = es === 'att' ? w.warScore : -w.warScore;
+  const exhausted = (w.exhaustion[enemy] ?? 0) >= ctx.bal.war.aiPeaceExhaustion;
+  const f = ctx.bal.warFlow;
+  const share = exhausted ? f.offerShareExhausted : f.offerShare;
+  const separate = sideLeader(w, side) !== me;
+  const weight = separate ? coalitionShare(ctx, w, me) : 1;
+  const need = Math.max(0, Math.round(share * Math.max(0, enemyScore) * weight));
+  return { side, es, enemy, enemyScore, exhausted, share, separate, weight, need };
+}
+
+/** What a term the player gives is worth to the enemy, by the same ruler as demands (no goal discount). */
+function offerValue(ctx: Ctx, w: War, es: 'att' | 'def', t: PeaceTerm): number {
+  const base = termCost(ctx, t);
+  if (t.kind !== 'province') return base;
+  const p = ctx.s.provinces[t.province];
+  if (!p) return base;
+  const theirs = new Set(es === 'att' ? w.attackers : w.defenders);
+  return Math.round(base * (theirs.has(p.controller) ? 1 : 1.5));
+}
+
+/** Who on the enemy side takes a province the player gives: its occupier if it can hold it, else the leader. */
+function offerRecipient(ctx: Ctx, w: War, es: 'att' | 'def', pid: string): StateId {
+  const leader = sideLeader(w, es);
+  const c = ctx.s.provinces[pid]?.controller;
+  const theirs = es === 'att' ? w.attackers : w.defenders;
+  if (c && c !== leader && theirs.includes(c) && canHold(ctx, pid, c)) return c;
+  return leader;
+}
+
+const sameTerm = (a: PeaceTerm, b: PeaceTerm) => a.kind === b.kind && (a.kind !== 'province' || (b.kind === 'province' && a.province === b.province));
+
+/** "Perguntar o que ele aceitaria" (spec 0.5.0 usr-2): what the enemy would demand, in the terms the player can give,
+ *  topped up (money, prestige, land it occupies) to the value it wants. Sending it unchanged is accepted. */
+export function offerAsk(ctx: Ctx, w: War, me: StateId): PeaceTerm[] {
+  const b = offerBasics(ctx, w, me);
+  if (!b) return [];
+  const capital = ctx.s.states[me]?.capital;
+  const out: PeaceTerm[] = [];
+  let value = 0;
+  const add = (t: PeaceTerm) => {
+    if (out.some((x) => sameTerm(x, t))) return;
+    out.push(t);
+    value += offerValue(ctx, w, b.es, t);
+  };
+  const debtOk = debtTransferAmount(ctx, b.enemy, me) > 0;
+  const fits = (pid: string) => ctx.s.provinces[pid]?.owner === me && pid !== capital && canHold(ctx, pid, offerRecipient(ctx, w, b.es, pid));
+  for (const t of desiredTerms(ctx, w, b.es, Math.max(0, b.enemyScore))) {
+    if (t.kind === 'province') {
+      if (fits(t.province)) add({ kind: 'province', province: t.province, to: offerRecipient(ctx, w, b.es, t.province) });
+    } else if (t.kind === 'indemnity' || t.kind === 'humiliate' || (t.kind === 'debt_transfer' && debtOk)) add(t);
+  }
+  const extra: PeaceTerm[] = [{ kind: 'indemnity' }, { kind: 'humiliate' }, ...(debtOk ? [{ kind: 'debt_transfer' } as PeaceTerm] : [])];
+  const theirs = new Set(b.es === 'att' ? w.attackers : w.defenders);
+  const land = ctx
+    .provincesOf(me)
+    .filter((pid) => fits(pid))
+    .sort((x, y) => Number(theirs.has(ctx.s.provinces[y].controller)) - Number(theirs.has(ctx.s.provinces[x].controller)) || ctx.s.provinces[x].development - ctx.s.provinces[y].development || (x < y ? -1 : 1));
+  for (const pid of land) extra.push({ kind: 'province', province: pid, to: offerRecipient(ctx, w, b.es, pid) });
+  for (const t of extra) {
+    if (value >= b.need) break;
+    add(t);
+  }
+  return out;
+}
+
+export function offerOptions(ctx: Ctx, w: War, me: StateId): OfferOptions | undefined {
+  const b = offerBasics(ctx, w, me);
+  if (!b) return undefined;
+  const M = ctx.s.states[me];
+  const E = ctx.s.states[b.enemy];
+  const theirs = new Set(b.es === 'att' ? w.attackers : w.defenders);
+  const provinces = ctx
+    .provincesOf(me)
+    .filter((pid) => pid !== M.capital)
+    .map((pid) => {
+      const to = offerRecipient(ctx, w, b.es, pid);
+      return { id: pid, name: ctx.provinceName(pid), occupied: theirs.has(ctx.s.provinces[pid].controller), holdable: canHold(ctx, pid, to), value: offerValue(ctx, w, b.es, { kind: 'province', province: pid, to }), to, toName: ctx.stateName(to) };
+    })
+    .sort((x, y) => Number(y.occupied) - Number(x.occupied) || Number(y.holdable) - Number(x.holdable) || x.value - y.value || (x.id < y.id ? -1 : 1));
+  const ask = offerAsk(ctx, w, me);
+  const debt = debtTransferAmount(ctx, b.enemy, me);
+  return {
+    enemy: { id: b.enemy, name: ctx.stateName(b.enemy) },
+    enemyScore: b.enemyScore,
+    exhausted: b.exhausted,
+    share: b.share,
+    need: b.need,
+    separate: b.separate,
+    weight: Math.round(b.weight * 100) / 100,
+    provinces,
+    capital: { id: M.capital, name: ctx.provinceName(M.capital) },
+    indemnity: { value: termCost(ctx, { kind: 'indemnity' }), amount: Math.round(Math.max(5, M.income * 12)) },
+    humiliate: { value: termCost(ctx, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, M.prestige * 0.2)) },
+    debtTransfer: E && debt > 0 ? { value: termCost(ctx, { kind: 'debt_transfer' }), amount: Math.round(debt) } : undefined,
+    ask: { terms: ask, text: describeTerms(ctx, ask), value: ask.reduce((t, x) => t + offerValue(ctx, w, b.es, x), 0) },
+  };
+}
+
+/** Pure: does the enemy take the player's offer? By value against its score, or because it is what it asked for. */
+export function evaluateOffer(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; value: number; need: number } {
+  const b = offerBasics(ctx, w, me);
+  if (!b) return { accept: false, reason: w.civil ? 'Numa guerra civil, negocie com os rebeldes' : 'Não participa da guerra', value: 0, need: 0 };
+  const no = (reason: string) => ({ accept: false, reason, value: 0, need: b.need });
+  if (!terms.length) return no('Escolha ao menos um termo');
+  const theirs = b.es === 'att' ? w.attackers : w.defenders;
+  const seen = new Set<string>();
+  for (const t of terms) {
+    const key = t.kind === 'province' ? `p:${t.province}` : t.kind;
+    if (seen.has(key)) return no('Termo repetido');
+    seen.add(key);
+    if (!OFFERABLE.has(t.kind)) return no('Só se oferecem províncias suas, indenização, humilhação ou assumir dívida');
+    if (t.kind === 'province') {
+      const p = ctx.s.provinces[t.province];
+      if (!p || p.owner !== me) return no(`${ctx.provinceName(t.province)} não é sua`);
+      if (p.capitalOf === me) return no('A capital não se oferece');
+      if (!theirs.includes(t.to)) return no(`${ctx.stateName(t.to)} não está do outro lado`);
+    }
+    if (t.kind === 'debt_transfer' && debtTransferAmount(ctx, b.enemy, me) <= 0) return no(`${ctx.stateName(b.enemy)} não tem dívida a passar`);
+  }
+  const items = terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province').map((t) => ({ pid: t.province, to: t.to }));
+  const res = resolveCessions(ctx, items);
+  const bad = items.find((x) => !res.get(x.pid));
+  if (bad) return no(`${ctx.provinceName(bad.pid)} ficaria isolada de ${ctx.stateName(bad.to)}: sem ligação por terra e fora do alcance dos seus portos`);
+  const value = terms.reduce((t, x) => t + offerValue(ctx, w, b.es, x), 0);
+  const ask = offerAsk(ctx, w, me);
+  const asked = ask.length > 0 && ask.every((a) => terms.some((t) => sameTerm(a, t)));
+  const name = ctx.stateName(b.enemy);
+  const accept = b.enemyScore <= 0 || value >= b.need || asked;
+  const reason = accept
+    ? asked && value < b.need
+      ? `${name} aceita: é o que ele pediu`
+      : `${name} aceita a oferta (vale ${value}; ele queria ${b.need})`
+    : `${name} recusa: a oferta vale ${value} e ele quer ao menos ${b.need} (falta ${b.need - value})`;
+  return { accept, reason, value, need: b.need };
+}
+
+/** The offer accepted: the enemy wins the war on these terms (a leader signs for its side), or the member pays and
+ *  leaves alone. */
+export function applyOffer(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[]): string {
+  const b = offerBasics(ctx, w, me)!;
+  if (!b.separate) {
+    concludePeace(ctx, w, terms, b.es);
+    return `Paz assinada: ${ctx.stateName(b.enemy)} aceita ${describeTerms(ctx, terms)}.`;
+  }
+  const M = ctx.s.states[me];
+  const E = ctx.s.states[b.enemy];
+  const items = terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province').map((t) => ({ pid: t.province, to: t.to }));
+  const cessions = resolveCessions(ctx, items, b.enemy);
+  const given: string[] = [];
+  for (const t of terms) {
+    if (t.kind === 'province') {
+      const to = cessions.get(t.province);
+      if (to && ctx.s.provinces[t.province]?.owner === me) {
+        given.push(ctx.provinceName(t.province));
+        transferProvince(ctx, t.province, to);
+      }
+    } else if (t.kind === 'indemnity') {
+      const amount = Math.max(5, M.income * 12);
+      M.treasury -= amount;
+      if (M.treasury < 0) {
+        M.debt += -M.treasury;
+        M.treasury = 0;
+      }
+      E.treasury += amount;
+      given.push(`indenização de ${Math.round(amount)}`);
+    } else if (t.kind === 'humiliate') {
+      const gain = Math.min(20, M.prestige * 0.2);
+      M.prestige = Math.max(0, M.prestige - gain);
+      E.prestige += gain;
+      given.push('humilhação');
+    } else if (t.kind === 'debt_transfer') {
+      const amount = debtTransferAmount(ctx, b.enemy, me);
+      E.debt -= amount;
+      M.debt += amount;
+      given.push(`assume ${Math.round(amount)} da dívida`);
+    }
+  }
+  M.flags.lost_war = ctx.turn;
+  leaveWar(ctx, w, me);
+  const text = `${ctx.stateName(me)} sai da ${w.name.toLowerCase()} com uma paz separada e cede a ${ctx.stateName(b.enemy)}: ${given.join(', ') || 'nada'}.`;
+  ctx.chronicle('war.peace', [me, b.enemy], text, { war: w.id, terms, separate: me }, 3);
+  if (me === ctx.player) {
+    ctx.out.interrupts.push('Paz separada');
+    ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: 'lost' });
+  }
+  return text;
+}
+
+// ------------------------------------------------------------------ talks with the rebels (spec 0.5.0 war-5)
+const REFORM_GOAL_LAWS: Record<string, ReformId[]> = { reform: ['constitution', 'press_freedom', 'suffrage'], autonomy: ['regional_autonomy'] };
+const GOV_GOAL: Record<string, 'absolute_monarchy' | 'republic'> = { restoration: 'absolute_monarchy', republic: 'republic' };
+const MOVEMENT_GOAL_PT: Record<string, string> = { reform: 'reformas liberais', autonomy: 'autonomia', restoration: 'restauração', republic: 'república', independence: 'independência', unification: 'unificação' };
+
+/** What conceding the movement's goal changes, by law (or regime), or why it cannot be conceded. */
+function concedePlan(ctx: Ctx, me: StateId, m: Movement): { label: string; changes: string[]; laws: ReformId[]; gov?: 'absolute_monarchy' | 'republic' } | { blocked: string } {
+  const st = ctx.s.states[me];
+  const laws = REFORM_GOAL_LAWS[m.goal];
+  if (laws) {
+    const need = laws.filter((l) => (st.reforms[l] ?? 0) < 2);
+    return { label: m.goal === 'autonomy' ? 'Conceder a autonomia' : 'Conceder as reformas', laws: need, changes: need.map((l) => `${reformName(l).toLowerCase()} sobe a nível 2`) };
+  }
+  const gov = GOV_GOAL[m.goal];
+  if (gov) return { label: gov === 'republic' ? 'Proclamar a república' : 'Conceder a restauração', laws: [], gov, changes: [gov === 'republic' ? 'o regime vira república' : 'o regime vira monarquia absoluta'] };
+  return { blocked: isSeparatist(m, st) ? 'Eles querem a independência: só resta reconhecê-la.' : 'O que eles querem não se concede por lei.' };
+}
+
+export function civilTalksView(ctx: Ctx, w: War, me: StateId) {
+  if (!w.civil) return undefined;
+  const gov = w.defenders[0] ?? w.leaders[1];
+  if (gov !== me) return undefined;
+  const m = ctx.s.movements[w.civil.movement];
+  const st = ctx.s.states[me];
+  if (!m || !st) return undefined;
+  const f = ctx.bal.warFlow;
+  const score = w.warScore;
+  const months = ctx.turn - w.startTurn;
+  const sep = isSeparatist(m, st);
+  const plan = concedePlan(ctx, me, m);
+  const blocked = score > f.civilTalkScore ? `Os rebeldes estão vencendo (${score > 0 ? '+' : ''}${score}): só negociam com o placar deles até +${f.civilTalkScore}.` : null;
+  const rebel = w.civil.rebel ?? w.attackers.find((a) => isRebel(ctx, a));
+  const held = rebel ? ctx.provinceIds().filter((p) => ctx.s.provinces[p].controller === rebel) : [];
+  const indep = sep ? independenceProvinces(ctx, w, m, me) : [];
+  const backed = w.attackers.length > 1;
+  const rules = [
+    `Se o placar dos rebeldes chegar a +60 (ou a +25 com a sua exaustão acima de ${ctx.bal.war.aiPeaceExhaustion}), eles vencem.`,
+    months <= 30 ? `Depois de 30 meses, com o placar deles abaixo de +10, a revolta se desfaz: faltam ${31 - months} meses.` : 'Já passaram 30 meses: com o placar deles abaixo de +10, a revolta se desfaz.',
+    sep ? `Separatistas: se aos 36 meses ainda tiverem terra e placar acima de −5, ficam independentes${months <= 36 ? ` (faltam ${37 - months} meses)` : ''}${backed ? '; com apoio estrangeiro, já aos 18 meses com placar acima de −15' : ''}.` : '',
+    'Com o placar deles a −45, ou sem nenhuma terra, a revolta é esmagada.',
+  ].filter(Boolean);
+  return {
+    movement: { id: m.id, name: m.name, goal: m.goal, goalText: MOVEMENT_GOAL_PT[m.goal] ?? m.goal, strength: Math.round(m.strength), separatist: sep },
+    score,
+    limit: f.civilTalkScore,
+    blocked,
+    months,
+    collapseIn: Math.max(0, 31 - months),
+    rules,
+    held: held.length,
+    concede: 'blocked' in plan
+      ? { label: 'Conceder', blocked: plan.blocked, gains: [] as string[], losses: [] as string[] }
+      : { label: plan.label, blocked: null as string | null, gains: ['a guerra acaba', `${m.name}: força −${f.concedeStrength}, em trégua`], losses: plan.changes },
+    amnesty: { gains: ['a guerra acaba', `${m.name}: força −${f.amnestyStrength}`], losses: [`legitimidade −${f.amnestyLegitimacy}`, 'o movimento continua'] },
+    independence: sep
+      ? { blocked: null as string | null, provinces: indep.map((p) => ctx.provinceName(p)), gains: ['a guerra acaba'], losses: [`${indep.length} ${indep.length === 1 ? 'província vira' : 'províncias viram'} um Estado independente`] }
+      : { blocked: 'Só para movimentos separatistas.' as string | null, provinces: [] as string[], gains: [] as string[], losses: [] as string[] },
+  };
+}
+
+/** The lands a recognized independence takes: those the rising holds, and the movement's own lands of its culture. */
+function independenceProvinces(ctx: Ctx, w: War, m: Movement, owner: StateId): string[] {
+  const rebel = w.civil?.rebel ?? w.attackers.find((a) => isRebel(ctx, a));
+  const out = new Set<string>();
+  for (const pid of ctx.provinceIds()) if (rebel && ctx.s.provinces[pid].controller === rebel && ctx.s.provinces[pid].owner === owner) out.add(pid);
+  for (const pid of m.supportProvinces) {
+    const p = ctx.s.provinces[pid];
+    if (!p || p.owner !== owner || p.capitalOf === owner) continue;
+    if (m.culture && (p.cultures[m.culture] ?? 0) < 0.25) continue;
+    out.add(pid);
+  }
+  return [...out].sort();
+}
+
+/** The government's three ways out of a civil war: concede the goal, amnesty, or recognize the independence. */
+export function civilTalks(ctx: Ctx, w: War, me: StateId, option: 'concede' | 'amnesty' | 'independence'): { ok: boolean; text: string } {
+  const v = civilTalksView(ctx, w, me);
+  if (!v) return { ok: false, text: 'Só o governo negocia com os rebeldes desta guerra.' };
+  if (v.blocked) return { ok: false, text: v.blocked };
+  const m = ctx.s.movements[w.civil!.movement];
+  const st = ctx.s.states[me];
+  const f = ctx.bal.warFlow;
+  const name = m.name;
+  if (option === 'independence') {
+    if (v.independence.blocked) return { ok: false, text: v.independence.blocked };
+    const rebel = w.civil!.rebel ?? w.attackers.find((a) => isRebel(ctx, a));
+    const provs = independenceProvinces(ctx, w, m, me);
+    if (!rebel || !provs.length) return { ok: false, text: 'Os rebeldes não têm terras para um Estado.' };
+    for (const pid of provs) ctx.s.provinces[pid].controller = rebel;
+    ctx.chronicle('revolt', [me], `${st.name} reconhece a independência pedida por ${name.toLowerCase()}.`, { movement: m.id }, 3);
+    concludeCivil(ctx, w, true);
+    return { ok: true, text: `Independência reconhecida: ${provs.length} ${provs.length === 1 ? 'província deixa' : 'províncias deixam'} ${st.name}.` };
+  }
+  if (option === 'concede') {
+    const plan = concedePlan(ctx, me, m);
+    if ('blocked' in plan) return { ok: false, text: plan.blocked };
+    for (const law of plan.laws) while ((st.reforms[law] ?? 0) < 2) {
+      const before = st.reforms[law] ?? 0;
+      applyReformChange(ctx, me, law, 1, 'concessão aos rebeldes');
+      if ((st.reforms[law] ?? 0) === before) break;
+    }
+    if (plan.gov && st.government !== plan.gov) setGovernment(ctx, me, plan.gov, 'concessão aos rebeldes');
+    if (!goalMet(st, m)) return { ok: true, text: `${plan.label}: feito, mas não basta para ${name.toLowerCase()}; a guerra continua.` };
+    concludeCivil(ctx, w, false, (mv, owner) => {
+      civilWarAftermath(ctx, owner);
+      mv.strength = Math.max(0, mv.strength - f.concedeStrength);
+      mv.radicalism = Math.max(0, mv.radicalism - 10);
+      mv.cooldown = ctx.bal.politics.movementCooldownMonths;
+      ctx.chronicle('revolt', [owner], `${ctx.stateName(owner)} cede a ${mv.name.toLowerCase()} (${plan.changes.join(', ')}), e a revolta depõe as armas.`, { movement: mv.id }, 3);
+    });
+    return { ok: true, text: `${plan.label}: a revolta termina e ${name.toLowerCase()} ficam em trégua.` };
+  }
+  concludeCivil(ctx, w, false, (mv, owner) => {
+    civilWarAftermath(ctx, owner);
+    mv.strength = Math.max(0, mv.strength - f.amnestyStrength);
+    mv.cooldown = ctx.bal.politics.movementCooldownMonths;
+    const O = ctx.s.states[owner];
+    O.legitimacy = clamp(O.legitimacy - f.amnestyLegitimacy, 0, 100);
+    ctx.chronicle('revolt', [owner], `Anistia em ${O.name}: os rebeldes de ${mv.name.toLowerCase()} depõem as armas sem punição.`, { movement: mv.id }, 3);
+  });
+  return { ok: true, text: `Anistia: a revolta termina; ${name.toLowerCase()} perdem força, e a legitimidade cai ${f.amnestyLegitimacy}.` };
+}
+
+// ------------------------------------------------------------------ the player intervenes (spec 0.5.0 war-6)
+/** Why the player cannot enter someone else's war on `side` by interest (null: it can). In a civil war, 'att' backs
+ *  the rising. */
+export function interveneCheck(ctx: Ctx, me: StateId, w: War, side: 'att' | 'def'): { blocked: string | null; leader: StateId; others: StateId[] } {
+  const friends = side === 'att' ? w.attackers : w.defenders;
+  const enemies = side === 'att' ? w.defenders : w.attackers;
+  const leader = w.civil && side === 'att' ? (w.civil.rebel ?? friends[0]) : sideLeader(w, side);
+  const others = enemies.filter((e) => !isRebel(ctx, e));
+  const r = (blocked: string | null) => ({ blocked, leader, others });
+  if (sideOf(w, me)) return r('Você já está nesta guerra.');
+  if (w.civil && side === 'def') return r('Para socorrer o governo contra os rebeldes, é preciso um tratado com ele.');
+  if (ctx.s.states[me]?.overlord) return r('Um vassalo não entra em guerras por conta própria.');
+  if (enemies.some((e) => ctx.allies(me).includes(e) || ctx.s.states[e]?.overlord === me)) return r('Você é aliado de quem está do outro lado.');
+  const truce = enemies.find((e) => ctx.hasTreaty(me, e, 'truce'));
+  if (truce) return r(`Há trégua com ${ctx.stateName(truce)}.`);
+  const target = w.civil ? (w.defenders[0] ?? w.leaders[1]) : sideLeader(w, side === 'att' ? 'def' : 'att');
+  if (ctx.s.states[target]?.flags.native !== undefined) return r('Guerra colonial: fica fora do alcance da diplomacia europeia.');
+  const regional = [w.leaders[0], w.leaders[1]].some((x) => !isRebel(ctx, x) && ctx.exists(x) && hasInterestIn(ctx, me, x));
+  if (!regional && !ctx.neighbors(me).includes(target) && !ctx.reachable(me, target)) return r(`Sem interesse na região: ${ctx.stateName(target)} fica fora das suas regiões de interesse, sem fronteira e fora do seu alcance.`);
+  return r(null);
+}
+
+export function playerIntervene(ctx: Ctx, me: StateId, warId: string, side: 'att' | 'def'): { ok: boolean; text: string } {
+  const w = ctx.s.wars[warId];
+  if (!w) return { ok: false, text: 'Guerra inexistente.' };
+  const chk = interveneCheck(ctx, me, w, side);
+  if (chk.blocked) return { ok: false, text: chk.blocked };
+  const f = ctx.bal.warFlow;
+  const st = ctx.s.states[me];
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.members.includes(me) && chk.others.some((e) => t.members.includes(e)) && ['non_aggression', 'military_access', 'guarantee', 'defensive_pact'].includes(t.type)));
+  joinWar(ctx, warId, me, side, w.civil ? 'apoio à revolta' : 'intervenção');
+  st.infamy = clamp(st.infamy + f.interveneInfamy, 0, 100);
+  for (const e of chk.others) if (ctx.exists(e)) ctx.addRelation(me, e, -f.interveneRelations);
+  const what = w.civil ? `em apoio à revolta em ${ctx.stateName(w.defenders[0] ?? w.leaders[1])}` : `ao lado de ${ctx.stateName(chk.leader)}`;
+  ctx.chronicle('war.declared', [me, ...w.leaders], `${st.name} intervém na ${w.name.toLowerCase()} ${what}.`, { war: warId }, 3);
+  return { ok: true, text: `Você entra na ${w.name.toLowerCase()} ${what}: infâmia +${f.interveneInfamy}, relações −${f.interveneRelations} com ${chk.others.map((e) => ctx.stateName(e)).join(', ')}.` };
 }
 
 // ------------------------------------------------------------------ war forecast (player, before declaring)
@@ -1915,6 +2552,17 @@ export interface WarForecast {
   label: string;
   fronts: { land: boolean; naval: boolean; navalOk: boolean; terrain: number; fort: number; provinces: number };
   cb: { has: boolean; type?: string; infamy: number; truce: boolean };
+  /** spec 0.5.0 war-2: what each way in costs, part by part (the same numbers the engine charges) */
+  cost: {
+    /** "Atacar sem aviso" */
+    surprise: { total: number; parts: { label: string; value: number }[] };
+    /** "Exigir": infamy now, and if the demand becomes a war */
+    demand: { now: number; war: number; parts: { label: string; value: number }[] };
+    /** prestige lost declaring without a casus belli */
+    prestige: number;
+    infamyNow: number;
+    infamyAfter: number;
+  };
   notes: string[];
 }
 
@@ -1938,11 +2586,47 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
     ships: ctx.s.states[id].navy.ships,
     player: player || ctx.isPlayer(id) || undefined,
   });
-  // same order as the real declaration: the defender calls first
-  const defC = allyCandidates(ctx, target, me, 'def', [me]);
-  const defender = [member(target, 'alvo', 1), ...defC.map((c) => member(c.id, c.why, c.player ? 1 : c.chance, c.player))];
-  const certainDef = new Set(defender.filter((d) => d.chance >= 1).map((d) => d.id));
-  const attC = allyCandidates(ctx, me, target, 'att', [target, ...certainDef]);
+  // spec 0.5.0 war-2: who comes is decided with the infamy *after* the declaration (casus belli, truce, surprise,
+  // outside the regions of interest), as the real declaration charges it before calling the allies
+  const surprise = declarationInfamy(ctx, me, target, true);
+  const plain = declarationInfamy(ctx, me, target, false);
+  const meSt = ctx.s.states[me];
+  const infamyNow = meSt.infamy;
+  const before = new Set(allyCandidates(ctx, target, me, 'def', [me]).map((c) => c.id));
+  let defC: AllyCandidate[];
+  let attC: AllyCandidate[];
+  const months = ctx.bal.warFlow.ultimatumMonths;
+  const defender: ForecastMember[] = [member(target, 'alvo', 1)];
+  try {
+    meSt.infamy = clamp(infamyNow + surprise.before, 0, 100);
+    // same order as the real declaration: the defender calls first
+    defC = allyCandidates(ctx, target, me, 'def', [me]);
+    for (const c of defC) {
+      let why = c.why;
+      if (c.why === 'intervenção') {
+        why = `intervenção, depois de um ultimato de ${months} meses`;
+        if (!before.has(c.id)) why += ` · entra porque sua infâmia passaria de ${ctx.bal.war.balanceInfamy}: ficaria em ${Math.round(meSt.infamy)}`;
+      }
+      defender.push(member(c.id, why, c.player ? 1 : c.chance, c.player));
+    }
+    // congress guarantors are summoned too (docs/DECISIONS "Congressos")
+    for (const g of guaranteesAgainst(ctx, me, target))
+      for (const x of g.guarantors.slice().sort()) {
+        if (x === me || !ctx.exists(x) || ctx.allies(x).includes(me) || ctx.s.states[x].tier === 'insurgent') continue;
+        const why = `garante as fronteiras de ${ctx.stateName(target)} pelo Congresso de ${g.city}`;
+        const chance = ctx.isPlayer(x) ? 1 : honourChance(ctx, g, x, me, target);
+        const known = defender.find((d) => d.id === x);
+        if (known) {
+          // already coming for another reason: the guarantee is the first one, and the likelier chance counts
+          known.why = `${why}; ${known.why}`;
+          known.chance = Math.max(known.chance, Math.round(chance * 100) / 100);
+        } else defender.push(member(x, why, chance));
+      }
+    const certainDef = new Set(defender.filter((d) => d.chance >= 1).map((d) => d.id));
+    attC = allyCandidates(ctx, me, target, 'att', [target, ...certainDef]);
+  } finally {
+    meSt.infamy = infamyNow;
+  }
   const attacker = [member(me, 'você', 1, true), ...attC.map((c) => member(c.id, c.why, c.chance))];
   const sum = (xs: ForecastMember[], f: (x: ForecastMember) => number) => Math.round(xs.reduce((t, x) => t + f(x), 0));
   const mine = { certain: sum(attacker, (x) => (x.chance >= 1 ? x.strength : 0)), expected: sum(attacker, (x) => x.strength * x.chance) };
@@ -1995,6 +2679,21 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
     label,
     fronts: { land: bp.length > 0, naval: !bp.length, navalOk, terrain: Math.round(terrain * 100) / 100, fort, provinces: bp.length },
     cb: { has: !!cb, type: cb?.type, infamy, truce },
+    cost: {
+      surprise: { total: surprise.total, parts: surprise.parts },
+      demand: {
+        now: (hasInterestIn(ctx, me, target) ? 0 : ctx.bal.diplomacy.infamyNoCb / 2) + plain.guarantees.length * 15,
+        war: plain.before,
+        parts: [
+          ...(hasInterestIn(ctx, me, target) ? [] : [{ label: 'fora das suas regiões de interesse (metade)', value: ctx.bal.diplomacy.infamyNoCb / 2 }]),
+          ...plain.parts.filter((x) => x.label.startsWith('rompe a garantia')),
+          ...plain.parts.filter((x) => !x.label.startsWith('rompe a garantia')).map((x) => ({ label: `se virar guerra: ${x.label}`, value: x.value })),
+        ],
+      },
+      prestige: surprise.prestige,
+      infamyNow: Math.round(infamyNow),
+      infamyAfter: Math.round(clamp(infamyNow + surprise.total, 0, 100)),
+    },
     notes,
   };
 }

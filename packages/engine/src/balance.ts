@@ -262,6 +262,38 @@ export const DEFAULT_BALANCE = {
     casualtyLoser: 0.035,
     casualtyWinner: 0.015,
   },
+  /** spec 0.5.0 § 1 (war and peace flows) [AJUSTÁVEL] */
+  warFlow: {
+    /** war-4: an AI demander accepts an indemnity instead below this odds ratio */
+    compromiseRatio: 1.5,
+    /** war-5: rebels negotiate while their war score is at most this */
+    civilTalkScore: 10,
+    /** war-5: amnesty: movement strength and legitimacy lost */
+    amnestyStrength: 15,
+    amnestyLegitimacy: 5,
+    /** war-5: conceding the movement's goal deflates it this much */
+    concedeStrength: 25,
+    /** war-6: months a great power waits after its ultimatum before it joins */
+    ultimatumMonths: 3,
+    /** war-6: the player intervening in someone else's war */
+    interveneInfamy: 8,
+    interveneRelations: 40,
+    /** war-7: refusing a peace letter while losing by this much (or more) */
+    refuseScore: 40,
+    refuseStability: 3,
+    refuseExhaustion: 4,
+    /** war-7: capitulation when losing by this much with the capital occupied; "fight to the end" costs */
+    capitulationScore: 60,
+    fightStability: 10,
+    fightLegitimacy: 8,
+    /** war-7: the exhaustion peace follows the score above this */
+    exhaustionTermsScore: 20,
+    /** war-9: terms that fulfil the declared war goal cost this much of their price */
+    goalDiscount: 0.75,
+    /** usr-2: an offer is accepted when worth this share of the enemy's score (less when it is exhausted) */
+    offerShare: 0.8,
+    offerShareExhausted: 0.6,
+  },
   tech: { frontierPerYear: 0.078, diffusion: 0.07, ownGrowth: 0.05 },
   /** docs/11 § 8.1: points/month = (literate millions × literate + industry × industry + universities × university + base)
    * × education × government, × scale; cost by era (base techs first), military branch cheaper (it holds army and navy) */
