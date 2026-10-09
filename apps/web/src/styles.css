@@ -7701,3 +7701,7 @@ button.vk-power:hover { background: var(--paper-2); }
 .cg-st-bar > .pos { background: var(--good); }
 .cg-st-bar > .neg { background: var(--war); }
 .cg-standings .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+/* ---- blocs with a name of their own */
+.bloc-rename { margin-top: 8px; }
+.bloc-rename input { flex: 1; min-width: 0; }

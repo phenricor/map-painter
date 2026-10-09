@@ -6,7 +6,7 @@ import type { GameState, PlayerAction, Ambition } from '@mp/shared';
 import { addMonths, sortedIds } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
-import { diplomacyMonthly, playerDiplomacy, replyToMessage } from './systems/diplomacy';
+import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { cancelInvestment, computeEconomy, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
@@ -455,6 +455,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'congress.template': {
       const r = proposeTemplate(ctx, a.congressId, a.template);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bloc.rename': {
+      const r = renameBloc(ctx, me, a.treatyId, a.name);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'congress.unpropose': {

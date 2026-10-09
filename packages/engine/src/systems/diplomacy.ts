@@ -1054,3 +1054,18 @@ export function replyToMessage(ctx: Ctx, messageId: string, accept: boolean, pri
   ctx.s.diplomacy.incoming = ctx.s.diplomacy.incoming.filter((x) => x.id !== messageId);
   return tryExecute(ctx, m.from, m.to, m.action, params);
 }
+
+/** The leader names the bloc it leads (a customs union, a confederation): the name shows on every bloc screen */
+export function renameBloc(ctx: Ctx, by: StateId, treatyId: string, name: string): { ok: boolean; text: string } {
+  const t = ctx.s.diplomacy.treaties.find((x) => x.id === treatyId);
+  if (!t || (t.type !== 'customs_union' && t.type !== 'confederation')) return { ok: false, text: 'Bloco inexistente.' };
+  const live = t.members.filter((m) => ctx.exists(m));
+  const leader = t.leader && live.includes(t.leader) ? t.leader : undefined;
+  if (leader !== by) return { ok: false, text: 'Só quem lidera o bloco pode dar nome a ele.' };
+  const n = String(name ?? '').trim().replace(/\s+/g, ' ').slice(0, 60);
+  if (!n) return { ok: false, text: 'Dê um nome ao bloco.' };
+  const before = t.name;
+  t.name = n;
+  ctx.chronicle('treaty', live, before ? `"${before}" passa a se chamar "${n}".` : `O bloco liderado por ${ctx.stateName(by)} passa a se chamar "${n}".`, { treaty: t.id }, 1);
+  return { ok: true, text: `O bloco agora se chama "${n}".` };
+}

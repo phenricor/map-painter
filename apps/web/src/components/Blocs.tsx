@@ -182,7 +182,45 @@ function AllBlocs({ v }: { v: BlocsV }) {
         </span>
       </div>
       <p className="small quiet">A barra é a força do bloco: o poder do líder, com os vassalos, e o dos membros.</p>
+      {v.all
+        .filter((b) => b.renamable)
+        .map((b) => (
+          <RenameBloc key={b.id} id={b.id} name={b.name} />
+        ))}
     </>
+  );
+}
+
+/** the bloc the player leads can carry a name of its own */
+function RenameBloc({ id, name }: { id: string; name: string }) {
+  const g = useGame();
+  const [editing, setEditing] = useState(false);
+  const [text, setText] = useState(name);
+  if (!editing)
+    return (
+      <p className="small bloc-rename">
+        Você lidera <b>{name}</b>.{' '}
+        <button className="link small" onClick={() => (setText(name), setEditing(true))}>
+          Dar outro nome
+        </button>
+      </p>
+    );
+  return (
+    <form
+      className="bloc-rename row gap"
+      onSubmit={(e) => {
+        e.preventDefault();
+        void g.act({ type: 'bloc.rename', treatyId: id, name: text }).then(() => setEditing(false));
+      }}
+    >
+      <input value={text} maxLength={60} onChange={(e) => setText(e.target.value)} aria-label="Nome do bloco" autoFocus />
+      <button className="btn small primary" type="submit" disabled={!text.trim()}>
+        Salvar
+      </button>
+      <button className="link small" type="button" onClick={() => setEditing(false)}>
+        Cancelar
+      </button>
+    </form>
   );
 }
 

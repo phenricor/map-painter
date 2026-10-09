@@ -174,6 +174,8 @@ export interface BlocRow {
   strength: number;
   share: number;
   mine: boolean;
+  /** the player leads it and may name it */
+  renamable?: boolean;
 }
 
 function blocName(ctx: Ctx, kind: BlocRow['kind'], leader: StateId, t?: Treaty): string {
@@ -198,7 +200,7 @@ export function allBlocs(ctx: Ctx): BlocRow[] {
     if (live.length < 2) continue;
     const leader = t.leader && live.includes(t.leader) ? t.leader : live.slice().sort((a, b) => powerScore(ctx, b) - powerScore(ctx, a) || (a < b ? -1 : 1))[0];
     const members = live.filter((m) => m !== leader);
-    rows.push({ id: t.id, kind: t.type, name: blocName(ctx, t.type, leader, t), leader, leaderName: ctx.stateName(leader), members, strength: strength(leader, members), mine: live.includes(me) });
+    rows.push({ id: t.id, kind: t.type, name: blocName(ctx, t.type, leader, t), leader, leaderName: ctx.stateName(leader), members, strength: strength(leader, members), mine: live.includes(me), renamable: t.leader === me && live.includes(me) });
   }
   rows.sort((a, b) => b.strength - a.strength || (a.id < b.id ? -1 : 1));
   const top = Math.max(1, ...rows.map((r) => r.strength));

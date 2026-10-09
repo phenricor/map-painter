@@ -1028,3 +1028,4 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 
 - O campo `Treaty.name` já existia, mas nem a Intervenção nem o jogo o preenchiam. `treaty_add` ganhou `name?` (até 60 caracteres), e a nova operação `treaty_rename {id, name}` dá ou troca o nome. As duas conferem o resultado (bug-3). Os blocos mostram o nome no lugar de "União aduaneira de X".
 - Corrigido o texto "entreReino": faltava espaço.
+- **No jogo (complemento):** a nova ação `bloc.rename {treatyId, name}` permite ao líder de uma união aduaneira ou confederação dar nome ao bloco (até 60 caracteres, registrado na crônica). Na aba Blocos → Todos os blocos aparece "Você lidera X · Dar outro nome". Um membro que não lidera não pode renomear.
