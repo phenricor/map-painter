@@ -364,7 +364,8 @@ export function stateView(s: GameState, id: StateId) {
     government: GOVERNMENT_PT[st.government],
     governmentId: st.government,
     ideology: IDEOLOGY_PT[st.rulingIdeology],
-    ruler: ruler ? { id: ruler.id, name: ruler.name, age: ageAt(ruler.born, s.meta.date), traits: ruler.traits.map((t) => ctx.content.traits.find((x) => x.id === t)?.name ?? t) } : undefined,
+    ruler: ruler ? { id: ruler.id, name: ruler.name, age: ageAt(ruler.born, s.meta.date), traits: ruler.traits.map((t) => ctx.content.traits.find((x) => x.id === t)?.name ?? t), role: ruler.role } : undefined,
+    attention: isPlayer ? attentionView(ctx, id) : undefined,
     capital: s.provinces[st.capital]?.name,
     provinces: ctx.provincesOf(id).length,
     population: Math.round(ctx.population(id)),
@@ -1578,6 +1579,51 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     warBlocked: isPlayer ? (warBlocked(ctx, id) ?? undefined) : undefined,
     voteShares: isPlayer ? Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, Math.round(v * 100)])) : undefined,
   };
+}
+
+export interface AttentionItem {
+  key: string;
+  tone: 'bad' | 'warn' | 'gilt';
+  icon: string;
+  title: string;
+  value?: string;
+  text: string;
+  tab: 'overview' | 'government' | 'economy' | 'military' | 'diplomacy' | 'movements' | 'research';
+}
+/** What asks for the player now, gathered from every tab (docs/11 "Visão geral"), most urgent first. */
+export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; byTab: Record<string, number> } {
+  const s = ctx.s;
+  const st = s.states[id];
+  const items: AttentionItem[] = [];
+  const net = st.income - st.expenses;
+  if (net < 0) {
+    const months = net < 0 && st.treasury > 0 ? Math.floor(st.treasury / -net) : 0;
+    items.push({ key: 'treasury', tone: months < 24 ? 'bad' : 'warn', icon: 'treasury', title: st.treasury > 0 ? 'O tesouro está encolhendo' : 'Tesouro no vermelho', value: `−${String(Math.round(-net * 10) / 10).replace('.', ',')}/mês`, text: st.treasury > 0 ? `Com ${Math.round(st.treasury)} em caixa, zera em ~${months} meses. Veja onde cortar ou de onde tirar.` : 'Cada mês aumenta a dívida e os juros.', tab: 'economy' });
+  }
+  if (st.stability < 0) {
+    const worst = Object.entries(st.stabilityBreakdown ?? {}).filter(([, v]) => v < 0).sort((a, b) => a[1] - b[1])[0];
+    items.push({ key: 'stability', tone: st.stability < -25 ? 'bad' : 'warn', icon: 'stability', title: 'Estabilidade negativa', value: `${Math.round(st.stability)}`, text: `Revoltas ficam mais prováveis${worst ? `; o que mais pesa: ${worst[0]} (${Math.round(worst[1])})` : ''}.`, tab: 'government' });
+  }
+  const P = st.politics;
+  if (st.parliament?.pending) items.push({ key: 'cabinet', tone: 'bad', icon: 'government', title: 'Escolha quem forma o governo', text: 'Nenhum partido tem maioria.', tab: 'government' });
+  if (P?.demand) {
+    const who = partyById(ctx, P.demand.by)?.short ?? groupById(ctx, P.demand.by)?.name ?? '';
+    items.push({ key: 'demand', tone: 'gilt', icon: 'government', title: `${who} exigem ${lawName(P.demand.law).toLowerCase()} → ${lawLevelName(P.demand.law, lawLevel(ctx, id, P.demand.law) + P.demand.dir)}`, value: `${Math.max(0, P.demand.until - s.meta.turn)} m`, text: 'Atender rende confiança; ignorar custa no prazo.', tab: 'government' });
+  }
+  for (const pr of P?.promises ?? []) if (pr.until - s.meta.turn <= 6) items.push({ key: `promise:${pr.law}`, tone: 'warn', icon: 'government', title: `Promessa vencendo: ${lawName(pr.law).toLowerCase()}`, value: `${Math.max(0, pr.until - s.meta.turn)} m`, text: `Prometida a ${partyById(ctx, pr.to)?.short ?? groupById(ctx, pr.to)?.name ?? pr.to}; quebrar custa confiança.`, tab: 'government' });
+  const angry = (P?.groups ?? []).filter((g) => !g.banned && g.approval <= -25 && g.clout >= 5);
+  if (angry.length) items.push({ key: 'angry', tone: 'warn', icon: 'movements', title: angry.length > 1 ? `${angry.length} grupos furiosos` : `${angry[0].name} estão furiosos`, text: angry.map((g) => g.name).slice(0, 3).join(', '), tab: 'government' });
+  const wars = Object.values(s.wars).filter((w) => w.attackers.includes(id) || w.defenders.includes(id));
+  if (wars.length) items.push({ key: 'war', tone: 'bad', icon: 'war', title: wars.length > 1 ? `${wars.length} guerras em curso` : wars[0].name, text: st.warExhaustion >= 40 ? `Exaustão de guerra ${Math.round(st.warExhaustion)}: o país cansa.` : 'Frentes, placar e paz na aba Militar.', tab: 'military' });
+  if (st.infamy >= 40) items.push({ key: 'infamy', tone: st.infamy >= 75 ? 'bad' : 'warn', icon: 'infamy', title: 'Infâmia alta', value: `${Math.round(st.infamy)}`, text: 'Acima de 75, as potências convocam um congresso contra você.', tab: 'diplomacy' });
+  const strong = st.movements.map((m) => s.movements[m]).filter((m) => m && !m.dead && m.strength >= 40);
+  if (strong.length) items.push({ key: 'movements', tone: 'warn', icon: 'movements', title: strong.length > 1 ? `${strong.length} movimentos fortes` : `${strong[0].name} ganha força`, text: strong.map((m) => `${m.name} ${Math.round(m.strength)}`).join(', '), tab: 'movements' });
+  if ((st.offers ?? []).length) items.push({ key: 'offers', tone: 'gilt', icon: 'opportunity', title: st.offers!.length > 1 ? `${st.offers!.length} propostas de investimento` : `Proposta: ${st.offers![0].name}`, text: 'Capital oferece obras; veja o retorno e o prazo.', tab: 'economy' });
+  const rank = { bad: 0, warn: 1, gilt: 2 };
+  items.sort((a, b) => rank[a.tone] - rank[b.tone]);
+  const byTab: Record<string, number> = {};
+  for (const x of items) byTab[x.tab] = (byTab[x.tab] ?? 0) + 1;
+  return { items, byTab };
 }
 
 /** the player's politics desk (docs/03 § 3.7.9): agenda, decisions with gains and losses, affiliation, forecasts.

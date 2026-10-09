@@ -25,6 +25,8 @@ const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean
   { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
 ];
 
+const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', government: 'Política', diplomacy: 'Diplomacia', characters: 'Corte', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', colonies: 'Colônias', rise: 'Ascensão' };
+
 export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
   const g = useGame();
   const s = useView((e) => e.stateInfo(props.id), [props.id]);
@@ -57,9 +59,9 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         )}
         {!s.isPlayer && s.visibility < 3 && <p className="small quiet">{s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Informação parcial; relações acima de 50 abrem tudo.'}</p>}
       </header>
-      <Tabs compact tabs={tabs.map((t) => ({ id: t.id, label: t.label, icon: t.icon, badge: t.id === 'economy' && s.isPlayer ? g.views.top.offers.length : undefined }))} value={cur} onChange={setTab} />
+      <Tabs compact stacked tabs={tabs.map((t) => ({ id: t.id, label: t.label, short: TAB_SHORT[t.id], icon: t.icon, badge: s.attention?.byTab[t.id] || undefined }))} value={cur} onChange={setTab} />
       <div className="tab-body">
-        {cur === 'overview' && <Overview s={s} />}
+        {cur === 'overview' && <Overview s={s} onTab={setTab} />}
         {cur === 'rise' && <Rise />}
         {cur === 'research' && <ResearchTab />}
         {cur === 'government' && <Government s={s} />}
@@ -86,7 +88,102 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
   );
 }
 
-function Overview({ s }: { s: StateV }) {
+function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
+  const g = useGame();
+  const t = g.views.top;
+  const att = s.attention;
+  const net = (s.income ?? 0) - (s.expenses ?? 0);
+  const why = (parts: Record<string, number> | undefined, n = 2) =>
+    Object.entries(parts ?? {})
+      .filter(([, v]) => Math.round(v) !== 0)
+      .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
+      .slice(0, n)
+      .map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${Math.round(v)}`)
+      .join(' · ');
+  if (s.isPlayer)
+    return (
+      <div className="overview">
+        {s.ruler && (
+          <div className="ov-ruler">
+            <span className="medal" style={{ ['--c' as string]: s.color }} aria-hidden>
+              {s.ruler.name.slice(0, 1)}
+              <span className="role">
+                <Icon name="crown" />
+              </span>
+            </span>
+            <span>
+              <b>{s.ruler.name}</b>
+              <span className="small">
+                {s.ruler.age} anos{s.ruler.traits.length ? ` · ${s.ruler.traits.join(', ')}` : ''}
+              </span>
+            </span>
+          </div>
+        )}
+        <p className="small quiet">
+          {s.government[0].toUpperCase() + s.government.slice(1)} · ideologia {s.ideology} · capital {s.capital ?? '—'} · {s.provinces} províncias · {pop(s.population)} de habitantes
+        </p>
+        {att && (
+          <>
+            <h4 className="ov-eyebrow">Pede atenção</h4>
+            {att.items.length === 0 ? (
+              <p className="small quiet">Nada urgente agora. A ambição e a agenda do Estado dizem o próximo passo.</p>
+            ) : (
+              <ul className="ov-attention">
+                {att.items.map((x) => (
+                  <li key={x.key}>
+                    <button className={`ov-alert ${x.tone}`} onClick={() => onTab(x.tab as StateTab)}>
+                      <span className={`ov-ico ${x.tone}`}>
+                        <Icon name={x.icon} />
+                      </span>
+                      <span className="ov-alert-main">
+                        <b>{x.title}</b>
+                        <span className="small">{x.text} ›</span>
+                      </span>
+                      {x.value && <span className={`ov-val num ${x.tone}`}>{x.value}</span>}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </>
+        )}
+        <h4 className="ov-eyebrow">Saúde do Estado</h4>
+        <div className="ov-health">
+          <Gauge icon="stability" label="Estabilidade" v={s.stability} min={-100} max={100} why={why(t.stabilityBreakdown) || 'sem pressões fortes'} />
+          <Gauge icon="legitimacy" label="Legitimidade" v={s.legitimacy} why="decretos e banimentos a gastam; reformas bem-vindas e vitórias a repõem" />
+          <Gauge icon="prestige" label="Prestígio" v={s.prestige} max={Math.max(100, s.prestige)} why={`${t.prestigeRank}º do mundo${why(t.prestigeYearly) ? ` · por ano: ${why(t.prestigeYearly, 3)}` : ''}`} />
+          <Gauge icon="infamy" label="Infâmia" v={s.infamy} bad why="conquistas sem direito a sobem; acima de 75 o concerto reage" />
+          {s.atWar && <Gauge icon="exhaustion" label="Exaustão de guerra" v={s.warExhaustion} bad why="cresce com a guerra; acima de 50 o país exige paz" />}
+        </div>
+        {s.treasury !== undefined && (
+          <>
+            <h4 className="ov-eyebrow">Tesouro</h4>
+            <div className="three">
+              <span className="big-stat">
+                <span className="v">{n0(s.treasury)}</span>
+                <span className="k">em caixa</span>
+              </span>
+              <span className="big-stat">
+                <span className={`v ${net < 0 ? 'neg' : 'pos'}`}>{signed(net)}</span>
+                <span className="k">por mês</span>
+              </span>
+              <span className="big-stat">
+                <span className="v">{n0(s.debt)}</span>
+                <span className="k">dívida</span>
+              </span>
+            </div>
+            <p className="small quiet">
+              Receita {n1(s.income)} − despesa {n1(s.expenses)} por mês.{' '}
+              {net < 0 && (s.treasury ?? 0) > 0 ? `No ritmo de hoje, o caixa zera em ~${Math.floor((s.treasury ?? 0) / -net)} meses. ` : ''}
+              <button className="link small" onClick={() => onTab('economy')}>
+                Abrir a economia ›
+              </button>
+            </p>
+          </>
+        )}
+        <OverviewRest s={s} />
+      </div>
+    );
   return (
     <>
       {s.ruler && (
@@ -147,6 +244,15 @@ function Overview({ s }: { s: StateV }) {
         <Row label="Infâmia" v={s.infamy} bad />
         {s.atWar && <Row label="Exaustão de guerra" v={s.warExhaustion} bad />}
       </div>
+      <OverviewRest s={s} />
+    </>
+  );
+}
+
+/** treaties, vassals, casus belli and (for others) their ambition */
+function OverviewRest({ s }: { s: StateV }) {
+  return (
+    <>
       {s.treaties.length > 0 && (
         <>
           <h4>Tratados</h4>
@@ -171,6 +277,25 @@ function Overview({ s }: { s: StateV }) {
         </div>
       )}
     </>
+  );
+}
+
+function Gauge({ icon, label, v, min = 0, max = 100, bad, why }: { icon: string; label: string; v: number; min?: number; max?: number; bad?: boolean; why: string }) {
+  const tone = bad ? (v >= 50 ? 'bad' : v >= 25 ? 'warn' : '') : v < 0 ? 'bad' : '';
+  return (
+    <div className="ov-gauge">
+      <span className={`ov-ico ${tone}`}>
+        <Icon name={icon} />
+      </span>
+      <span className="ov-g-main">
+        <span className="ov-g-head">
+          <b>{label}</b>
+          <span className={`num ${tone}`}>{v}</span>
+        </span>
+        <Meter value={v - min} max={max - min} tone={tone === 'bad' ? 'bad' : bad ? 'ink' : 'gilt'} marker={min < 0 ? -min : undefined} label={label} />
+        <span className="small quiet">{why}</span>
+      </span>
+    </div>
   );
 }
 

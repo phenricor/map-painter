@@ -5591,3 +5591,186 @@ input[type='radio'] {
   object-fit: contain;
   background: var(--paper-2);
 }
+/* state tabs: icon over a short name, with a counter when something asks for the player */
+.tabs-wrap.stacked .tabs button {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 46px;
+  min-width: 52px;
+  padding: 4px 6px;
+  position: relative;
+}
+.tabs-wrap.stacked .tab-label {
+  font: 500 10.5px/1.1 var(--sans);
+  color: var(--ink-3);
+}
+.tabs-wrap.stacked .tabs button.on .tab-label {
+  color: var(--ink);
+  font-weight: 600;
+}
+.tabs-wrap.stacked .tab-badge {
+  position: absolute;
+  top: 3px;
+  right: 6px;
+}
+/* overview (docs/11 "Visão geral"): who rules, what asks for you, the health of the state */
+.overview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.overview p {
+  margin: 0;
+}
+.ov-eyebrow {
+  font: 600 10.5px/1.2 var(--sans) !important;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3) !important;
+  margin: 8px 0 0 !important;
+}
+.ov-ruler {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.ov-ruler > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+.ov-ruler b {
+  font: 500 19px var(--serif);
+}
+.medal {
+  --c: #3d5a8a;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font: 600 18px var(--serif);
+  color: #fff;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--c) 65%, #fff), var(--c));
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--gilt);
+  flex: none;
+  position: relative;
+}
+.medal .role {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  border: 1px solid var(--rule-2);
+  display: grid;
+  place-items: center;
+  color: var(--ink-2);
+}
+.medal .role .ico {
+  width: 12px;
+  height: 12px;
+}
+.ov-attention {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ov-alert {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.ov-alert-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.ov-alert-main b {
+  font-weight: 500;
+}
+.ov-ico {
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--ink-3) 18%, transparent);
+  color: var(--ink-2);
+  flex: none;
+}
+.ov-ico .ico {
+  width: 16px;
+  height: 16px;
+}
+.ov-ico.bad {
+  background: color-mix(in srgb, var(--war) 18%, transparent);
+  color: var(--war);
+}
+.ov-ico.warn {
+  background: color-mix(in srgb, #a8641c 18%, transparent);
+  color: #a8641c;
+}
+.ov-ico.gilt {
+  background: color-mix(in srgb, var(--gilt) 20%, transparent);
+  color: var(--gilt);
+}
+.ov-val {
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.ov-val.bad,
+.ov-g-head .bad {
+  color: var(--war);
+}
+.ov-val.warn,
+.ov-g-head .warn {
+  color: #a8641c;
+}
+.ov-health {
+  display: flex;
+  flex-direction: column;
+  background: var(--paper-2);
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  padding: 4px 10px;
+}
+.ov-gauge {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.ov-gauge:last-child {
+  border-bottom: 0;
+}
+.ov-g-main {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.ov-g-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ov-g-head b {
+  font-weight: 500;
+}
