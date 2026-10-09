@@ -1023,3 +1023,8 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - nova ação `congress.unpropose`, que retira uma proposta que o jogador apresentou (ids `_q`). As propostas padrão não podem ser retiradas;
   - "superada hoje por <autor>: <proposta>" no lugar de "o tratado é mantido" quando outra proposta lidera.
 - Saves com uma alternativa já na mesa se resolvem com "Retirar minha proposta".
+
+## 2026-10-09 — Tratados e blocos com nome próprio (pedido do jogador)
+
+- O campo `Treaty.name` já existia, mas nem a Intervenção nem o jogo o preenchiam. `treaty_add` ganhou `name?` (até 60 caracteres), e a nova operação `treaty_rename {id, name}` dá ou troca o nome. As duas conferem o resultado (bug-3). Os blocos mostram o nome no lugar de "União aduaneira de X".
+- Corrigido o texto "entreReino": faltava espaço.

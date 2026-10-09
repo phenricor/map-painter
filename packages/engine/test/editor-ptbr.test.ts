@@ -38,6 +38,7 @@ describe('evt-14 — the Intervention writes the Chronicle in pt-BR', () => {
       { op: 'treaty_add', type: 'alliance', members: ['PRU', 'AUS'] },
       { op: 'treaty_remove', id: treaty.id },
       { op: 'treaty_leave', id: cu.id, state: 'POR' },
+      { op: 'treaty_rename', id: cu.id, name: 'Liga Ibérica' },
       { op: 'independence', state: 'LUX' },
       { op: 'relations', a: 'ESP', b: 'POR', value: -40 },
       { op: 'numbers', state: P, field: 'treasury', value: 500 },

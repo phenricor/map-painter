@@ -1406,7 +1406,9 @@ export type EditorOp =
   | { op: 'set_ruler'; state: StateId; character?: CharacterId; name?: string; traits?: TraitId[] }
   | { op: 'create_state'; id: StateId; name: string; color: string; provinces: ProvinceId[]; culture: CultureId; religion: ReligionId; government: Government; rulerName: string }
   | { op: 'dissolve_state'; state: StateId; to: StateId }
-  | { op: 'treaty_add'; type: TreatyType; members: StateId[] }
+  | { op: 'treaty_add'; type: TreatyType; members: StateId[]; name?: string }
+  /** name (or rename) a treaty or bloc */
+  | { op: 'treaty_rename'; id: string; name: string }
   | { op: 'treaty_remove'; id: string }
   /** spec 0.5.0 bug-3: a member leaves a multilateral treaty; the overlord bond ends; relations set */
   | { op: 'treaty_leave'; id: string; state: StateId }

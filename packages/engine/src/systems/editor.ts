@@ -46,6 +46,7 @@ export const EDITOR_OP_PT: Record<string, string> = {
   treaty_add: 'firmar tratado',
   treaty_remove: 'desfazer tratado',
   treaty_leave: 'sair de um tratado',
+  treaty_rename: 'nome de tratado',
   independence: 'independência',
   relations: 'relações',
   numbers: 'ajustar números',
@@ -166,9 +167,24 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
     case 'treaty_add':
       if (!isOneOf(op.type, TREATY_TYPES)) return 'Tipo de tratado inexistente';
       if (op.members.length < 2 || op.members.some((m) => !live(ctx, m))) return 'Tratado precisa de Estados existentes';
-      addTreaty(ctx, op.type, op.members);
-      diff = `firmou-se um tratado de ${TREATY_PT[op.type] ?? op.type} entre${op.members.map((m) => ctx.stateName(m)).join(', ')}`;
+      {
+        const name = typeof op.name === 'string' && op.name.trim() ? op.name.trim().slice(0, 60) : undefined;
+        const t = addTreaty(ctx, op.type, op.members, undefined, name);
+        // a multilateral treaty joined (not created) keeps its members; the name still applies
+        if (t && name) t.name = name;
+        diff = `firmou-se ${name ? `o tratado "${name}", de ${TREATY_PT[op.type] ?? op.type},` : `um tratado de ${TREATY_PT[op.type] ?? op.type}`} entre ${op.members.map((m) => ctx.stateName(m)).join(', ')}`;
+      }
       break;
+    case 'treaty_rename': {
+      const t = s.diplomacy.treaties.find((x) => x.id === op.id);
+      if (!t) return 'Tratado inexistente';
+      const name = typeof op.name === 'string' ? op.name.trim().slice(0, 60) : '';
+      if (!name) return 'Nome vazio';
+      const before = treatyWords(ctx, t);
+      t.name = name;
+      diff = `${before.charAt(0).toLowerCase() + before.slice(1)} passa a se chamar "${name}"`;
+      break;
+    }
     case 'treaty_remove': {
       const t = s.diplomacy.treaties.find((x) => x.id === op.id);
       if (!t) return 'Tratado inexistente';
@@ -578,6 +594,8 @@ function verifyOp(ctx: Ctx, op: EditorOp): string | null {
     }
     case 'treaty_remove':
       return s.diplomacy.treaties.some((t) => t.id === op.id) ? 'o tratado ainda consta' : null;
+    case 'treaty_rename':
+      return s.diplomacy.treaties.find((t) => t.id === op.id)?.name !== op.name.trim().slice(0, 60) ? 'o nome não mudou' : null;
     case 'treaty_leave':
       return s.diplomacy.treaties.some((t) => t.id === op.id && t.members.includes(op.state)) ? `${ctx.stateName(op.state)} ainda é membro` : null;
     case 'independence':
