@@ -28,7 +28,7 @@ import { recalcTiers, prestigeYearly } from './systems/rank';
 import { applyIntervention } from './systems/intervention';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
-import { proposeTemplate } from './systems/congress-floor';
+import { proposeTemplate, withdrawProposal } from './systems/congress-floor';
 import { applyAudience, promisesMonthly, remember } from './systems/audience';
 import { applyEditorOp } from './systems/editor';
 import { chronicleYearly } from './systems/chronicle';
@@ -455,6 +455,10 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'congress.template': {
       const r = proposeTemplate(ctx, a.congressId, a.template);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'congress.unpropose': {
+      const r = withdrawProposal(ctx, a.congressId, a.proposalId);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'congress.vote':

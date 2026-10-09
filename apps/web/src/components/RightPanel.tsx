@@ -94,8 +94,9 @@ export function CongressCard({ c }: { c: CongressV }) {
         </p>
       )}
       {c.pledge && open && <p className="small warn">{c.pledge.text}</p>}
-      <h4>{c.proposals.length === 1 && c.proposals[0].motion ? 'A pergunta ao congresso' : 'Propostas na mesa (alternativas: apoie uma)'}</h4>
+      <h4>{c.proposals.length === 1 && c.proposals[0].motion ? 'A pergunta ao congresso' : 'Propostas na mesa: alternativas'}</h4>
       {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
+      {open && c.proposals.length > 1 && <Standings c={c} />}
       <ul className="proposals">
         {c.proposals.map((p) => (
           <li key={p.id}>
@@ -114,6 +115,11 @@ export function CongressCard({ c }: { c: CongressV }) {
               <p className="small quiet">
                 {p.yes} a favor × {p.no} contra (ponderado)
               </p>
+            )}
+            {p.withdrawable && (
+              <button className="link small" onClick={() => g.act({ type: 'congress.unpropose', congressId: c.id, proposalId: p.id })}>
+                Retirar minha proposta
+              </button>
             )}
             {p.myVote && <p className="small quiet">Seu voto: {p.myVote === 'yes' ? p.yesLabel.toLowerCase() : p.myVote === 'no' ? p.noLabel.toLowerCase() : 'abstenção'}</p>}
             {open && c.member && (
@@ -150,6 +156,36 @@ export function CongressCard({ c }: { c: CongressV }) {
         </button>
       )}
     </article>
+  );
+}
+
+/** spec 0.5.0 bug-6: with alternatives on the table, only one passes — the widest margin without a veto; who leads now */
+function Standings({ c }: { c: CongressV }) {
+  const rows = c.proposals
+    .map((p) => ({ p, margin: p.forecast ? p.forecast.yes - p.forecast.no : 0, veto: !!p.forecast?.vetoBy.length }))
+    .sort((a, b) => Number(a.veto) - Number(b.veto) || b.margin - a.margin);
+  const max = Math.max(1, ...rows.map((r) => Math.abs(r.margin)));
+  return (
+    <div className="cg-standings">
+      <p className="small">
+        <b>Só uma passa:</b> a de maior margem (a favor menos contra) sem veto. Cada delegação apoia no máximo uma, então propostas parecidas dividem os votos.
+      </p>
+      <ol className="plain">
+        {rows.map(({ p, margin, veto }) => (
+          <li key={p.id} className={p.forecast?.passes ? 'lead' : ''}>
+            <span className="cg-st-name" title={p.description}>
+              {p.forecast?.passes ? '▶ ' : ''}
+              {p.by}
+              {p.mine ? ' (você)' : ''}: <span className="quiet">{p.description}</span>
+            </span>
+            <span className="cg-st-bar" aria-hidden>
+              <span className={margin >= 0 && !veto ? 'pos' : 'neg'} style={{ width: `${(Math.abs(margin) / max) * 100}%` }} />
+            </span>
+            <span className="num small">{veto ? 'veto' : `${margin > 0 ? '+' : margin < 0 ? '−' : ''}${Math.abs(margin)}`}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

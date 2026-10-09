@@ -1013,3 +1013,13 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - as conquistas são agrupadas numa passada só;
   - o sorteio é feito primeiro contra o teto da chance (esperança ≤ 1), e a previsão só roda quando ele cai abaixo do teto. O resultado é o mesmo, porque é o mesmo número sorteado.
 - **Para o jogador:** cada questão em aberto do Concerto mostra "Chance de aprovação hoje: N%" (ou "vetada hoje") e "se fracassar: prestígio −5".
+
+## 2026-10-09 — Propostas concorrentes às claras (spec 0.5.0 bug-6)
+
+- **Antes:** com mais de uma proposta, o congresso escolhe entre alternativas. Cada delegação apoia uma, e vence a de maior margem sem veto. Num congresso de revisão, o jogador podia apresentar uma restituição menor, que dividia os votos da revisão completa e a superava. A tela dizia "rejeitada hoje: o tratado é mantido" para uma revisão com 491 × 320 que só estava atrás da alternativa do próprio jogador.
+- **Agora (combinado com o jogador):**
+  - um congresso de pergunta única (revisão, condenação, reafirmar o concerto) não aceita modelos de proposta;
+  - alternativas só onde fazem sentido, como no congresso de paz, com o aviso "Só uma passa" e as margens lado a lado;
+  - nova ação `congress.unpropose`, que retira uma proposta que o jogador apresentou (ids `_q`). As propostas padrão não podem ser retiradas;
+  - "superada hoje por <autor>: <proposta>" no lugar de "o tratado é mantido" quando outra proposta lidera.
+- Saves com uma alternativa já na mesa se resolvem com "Retirar minha proposta".

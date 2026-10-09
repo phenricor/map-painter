@@ -1055,12 +1055,25 @@ export function congressesView(s: GameState) {
           const motionKeeps = p.motion && (c.kind === 'settlement' || c.kind === 'infamy');
           return {
             mine: p.by === player,
+            /** spec 0.5.0 bug-6: a proposal the player tabled can be taken back */
+            withdrawable: open && p.by === player && /_q\d+$/.test(p.id),
             forecast: f
               ? {
                   yes: f.yes,
                   no: f.no,
                   passes: f.passes,
-                  label: f.passes ? 'aprovada hoje' : motionKeeps ? (f.vetoBy.length && f.yes > f.no ? 'vetada hoje: o tratado é mantido' : 'rejeitada hoje: o tratado é mantido') : f.vetoBy.length && f.yes > f.no ? 'vetada hoje' : 'rejeitada hoje',
+                  label: f.passes
+                    ? 'aprovada hoje'
+                    : // bug-6: beaten by another proposal is not "the treaty stands"
+                      fc!.winner && fc!.winner !== p.id
+                      ? `superada hoje por ${s.states[c.proposals.find((x) => x.id === fc!.winner)?.by ?? '']?.name ?? 'outra proposta'}: ${c.proposals.find((x) => x.id === fc!.winner)?.description ?? ''}`
+                      : motionKeeps || (c.kind === 'settlement' || c.kind === 'infamy')
+                        ? f.vetoBy.length && f.yes > f.no
+                          ? 'vetada hoje: o tratado é mantido'
+                          : 'rejeitada hoje: o tratado é mantido'
+                        : f.vetoBy.length && f.yes > f.no
+                          ? 'vetada hoje'
+                          : 'rejeitada hoje',
                   /** bug-2: in a revision, the sides are named */
                   sides: motionKeeps ? { yes: 'pela revisão', no: 'pelo tratado' } : { yes: 'a favor', no: 'contra' },
                   vetoBy: f.vetoBy.map((m) => ({ id: m, name: ctx.stateName(m), rel: vetoRel(m) ?? 0 })),

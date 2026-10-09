@@ -15,6 +15,7 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
 ## Novidades da 0.5.2
+- **Congressos sem pegadinha.** Um congresso de revisão decide uma pergunta só: não dá mais para pôr ao lado dela uma proposta que divida os votos. Onde há alternativas (congresso de paz), o painel avisa que só uma passa e mostra quem está na frente e por quanto. Uma proposta sua pode ser retirada ("Retirar minha proposta"), e a tela não diz mais "o tratado é mantido" quando a revisão só está atrás de outra proposta.
 - **A IA convoca congressos por interesse.** Cada país pesa a relação com o alvo (um inimigo vale um congresso para enfraquecê-lo; um amigo, quase nunca), a chance de aprovação (a mesma previsão de votos que você vê; com veto à vista, ninguém convoca), a estabilidade interna (um país em crise olha para dentro) e o temperamento do governante. A vítima de uma conquista agora pode pedir a revisão, e potências secundárias também convocam. Quem convoca e fracassa perde prestígio, você também; cada questão em aberto do Concerto mostra a chance de aprovação e o custo antes de convocar.
 - **Restaurar as fronteiras.** No congresso, a proposta de restituição devolve de uma vez tudo o que o agressor tomou de cada vítima nos últimos 10 anos ("Restaurar as fronteiras de…", ou "…anteriores" com todas as vítimas), em vez de uma província por proposta.
 

@@ -34,12 +34,12 @@ describe('bug-4: restore the borders', () => {
     const t = congressTemplates(ctx, c).find((x) => x.id === 'restore:RUS:OTT')!;
     expect(t.label).toMatch(/Restaurar as fronteiras de .*\(10 províncias\)/);
     expect(t.effects.filter((e) => e[0] === 'province.transfer').length).toBe(10);
-    expect(proposeTemplate(ctx, c.id, t.id).ok).toBe(true);
-    const mine = c.proposals[c.proposals.length - 1];
+    // in a revision congress the question already returns them all, so the template is not tabled there (bug-6)
+    expect(t.blocked).toMatch(/pergunta só/);
+    expect(proposeTemplate(ctx, c.id, t.id).ok).toBe(false);
     for (const m of c.members) {
-      mine.votes[m] = 'yes';
-      motion.votes[m] = 'no';
-      (c.pledged ??= {})[`${m}/${mine.id}`] = 'GBR';
+      motion.votes[m] = 'yes';
+      (c.pledged ??= {})[`${m}/${motion.id}`] = 'GBR';
     }
     s.meta.turn = Math.max(1, s.meta.turn);
     for (let i = 0; i < 6 && c.status === 'open'; i++) congressMonthly(ctx);

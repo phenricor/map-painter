@@ -1372,6 +1372,8 @@ export type PlayerAction =
   | { type: 'ambition.milestone'; ambition: AmbitionId; milestone: string; op: 'skip' | 'rewrite' }
   /** con-1: put an engine-built proposal template on the congress table */
   | { type: 'congress.template'; congressId: string; template: string }
+  /** spec 0.5.0 bug-6: take back a proposal the player tabled */
+  | { type: 'congress.unpropose'; congressId: string; proposalId: string }
   /** spec 0.5.0 con-11: a garrison on a colony beyond the map (monthly cost, unrest falls), or its sale to a power */
   | { type: 'colony.garrison'; colony: ColonyId; on: boolean }
   | { type: 'colony.sell'; colony: ColonyId; to: StateId }

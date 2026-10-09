@@ -202,12 +202,30 @@ export function congressTemplates(ctx: Ctx, c: Congress): CongressTemplate[] {
   );
   // what blocks every template
   const general = c.status !== 'open' ? 'O congresso já se encerrou.' : !c.members.includes(me) ? 'Sem assento no congresso.' : c.proposals.some((p) => p.by === me && /_q\d+$/.test(p.id)) ? 'Você já tem uma proposta na mesa.' : undefined;
+  // spec 0.5.0 bug-6: a congress on one question (a revision, a condemnation, re-founding the concert) stays one
+  // question — a second proposal would turn it into alternatives and split the votes of the first
+  const motion = c.proposals.some((p) => p.motion);
+  const single = motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Este congresso decide uma pergunta só: a revisão na mesa já devolve o que foi tomado. Vote nela.' : 'Este congresso decide uma pergunta só: vote nela.') : undefined;
   for (const t of out) {
     if (t.blocked) continue;
     if (general) t.blocked = general;
+    else if (single) t.blocked = single;
     else if (c.proposals.some((p) => p.description === t.description)) t.blocked = 'Já está na mesa.';
   }
   return out;
+}
+
+/** spec 0.5.0 bug-6: the player takes back a proposal it tabled (the defaults of the congress stay) */
+export function withdrawProposal(ctx: Ctx, congressId: string, proposalId: string): { ok: boolean; text: string } {
+  const me = ctx.player;
+  const c = ctx.s.diplomacy.congresses.find((x) => x.id === congressId);
+  if (!c || c.status !== 'open') return { ok: false, text: 'O congresso já se encerrou.' };
+  const p = c.proposals.find((x) => x.id === proposalId);
+  if (!p || p.by !== me || !/_q\d+$/.test(p.id)) return { ok: false, text: 'Só uma proposta que você apresentou pode ser retirada.' };
+  c.proposals = c.proposals.filter((x) => x.id !== proposalId);
+  if (c.pledged) for (const k of Object.keys(c.pledged)) if (k.endsWith(`/${proposalId}`)) delete c.pledged[k];
+  ctx.chronicle('congress', [me], `${ctx.stateName(me)} retira a sua proposta do Congresso de ${c.city}: ${p.description}.`, { congress: c.id }, 1);
+  return { ok: true, text: c.proposals.length === 1 && c.proposals[0].motion ? 'Proposta retirada: o congresso volta a decidir uma pergunta só.' : 'Proposta retirada.' };
 }
 
 /** con-1: the player tables an engine template; its effects are compiled (validated) before it reaches the table */
