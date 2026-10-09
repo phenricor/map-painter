@@ -14,12 +14,31 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.3.0
+- **Política interna viva.** Grupos de interesse em todo país (elite rural, clero, militares, capital, indústria, profissionais, povo do campo, operários) com nomes locais, influência vinda da economia e humor vindo das leis.
+- **Partidos com vida própria.** Os partidos históricos estão lá (Saquaremas e Luzias, Tories e Whigs…), o sufrágio decide quem vota, partidos nascem de grupos sem voz e somem sem eleitores. Você pode banir partidos e grupos, a um custo.
+- **Agenda do governo.** Quem governa exige leis e veta outras, inclusive guerras. O veto pesa conforme o regime: no parlamentarismo ele bloqueia, na monarquia constitucional você decreta pagando caro, no absolutismo o decreto é barato mas as elites conspiram.
+- **Capital político e iniciativas.** São de 2 a 5 por ano. Leis novas: política externa (a neutralidade proíbe guerras), recrutamento e tarifa.
+- **Audiência com líderes de partido e de grupo.** A IA interpreta o líder e propõe acordos; o motor decide se fecham, e promessas quebradas custam caro.
+- **O Diretor transforma as elites com o tempo.** A Intervenção ganha controle total sobre leis, grupos, partidos, cadeiras, gabinete e eleições.
+- **Paz no mapa.** Toque nas províncias para exigi-las, com o placar e a resposta do inimigo ao vivo.
+- **Interface:**
+  - no celular, o seu país abre por uma faixa no rodapé;
+  - ranking de potências por continente;
+  - pesquisa em árvore por era;
+  - concerto com a coesão de cada continente;
+  - zoom maior, e os nomes das províncias aparecem a partir de 12×.
+- **Congressos seguram a paz.** A coesão cai com guerras e sobe com paz e congressos justos; potências neutras mediam as guerras.
+- **Era pré-industrial na pesquisa**, para que os países atrasados tenham o que pesquisar.
+- **Mapa.** Os nomes de província não se repetem mais, e as fronteiras internas fora da Europa ficaram menos retas.
+- **Saves antigos** abrem na versão nova.
+
 ## O que tem
-- 52 Estados jogáveis, ambições com guia "Como avançar", ascensão pacífica (indústria, reformas, união aduaneira, compra de províncias, independência negociada, congressos).
+- O mundo inteiro: 101 Estados jogáveis, colonização de terras nativas, ambições com guia "Como avançar", ascensão pacífica (indústria, reformas, união aduaneira, compra de províncias, independência negociada, congressos).
 - Diretor Narrativo, audiências que fecham acordos (inclusive integração entre Estados e pauta livre), Conselheiro com ações de um clique, Intervenção por conversa ou formulário.
 - Modelo de IA por função (Configurações ou dentro da conversa), com opção de trocar por um mais rápido quando demora.
 - Saves em SQLite (`~/.map-painter/map-painter.db`), autosave por partida e lista de partidas na tela inicial.
-- Rede ferroviária (províncias ligadas à capital rendem mais, abastecem a frente e se acalmam; modo de mapa "Ferrovias") e parlamento com eleições, coalizões e reformas por voto (ou "Política automática").
+- Rede ferroviária (províncias ligadas à capital rendem mais, abastecem a frente e se acalmam; modo de mapa "Ferrovias") e política interna com grupos de interesse, partidos, câmara em hemiciclo, eleições, coalizões e leis por voto (ou "Política automática").
 - Fronteiras sem retalhos (só se toma o que se alcança por terra ou pelo litoral), conquistadores infames atraem as grandes potências, nações libertadas ficam amigas do libertador; guerras civis sempre terminam.
 - Propostas de investimento: capital local, nacional e estrangeiro oferece ferrovias, fábricas e portos do tamanho do seu bolso, com retorno, contrapartida e prazo à vista (aba Economia).
 - Paz pela coalizão (com aval do líder) e paz separada; espólios só para quem pode mantê-los.
