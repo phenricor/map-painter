@@ -7,7 +7,7 @@ import type { Ctx } from '../ctx';
 import { prestigeRanking } from '../systems/rank';
 import { attitude } from '../systems/diplomacy';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
-import { directorBudget } from './budget';
+import { quarterBudget } from './budget';
 import { memoryBlock } from '../systems/memory';
 import { cabinetName, cabinetSeats } from '../systems/parliament';
 import { governors, lawName, partyLabel, politicsSignals } from '../systems/factions';
@@ -39,7 +39,7 @@ export function worldSummary(ctx: Ctx): string {
 }
 
 function ambitionBlock(ctx: Ctx, a: Ambition | undefined): string {
-  if (!a) return 'Sem ambição declarada.';
+  if (!a) return 'Sem ambição ativa: modo reconstrução. Proponha oportunidades de recuperação (estabilidade, finanças, alianças, reformas) e poucas complicações; nada que dependa de marcos.';
   const ms = a.milestones.map((m) => `- [${m.achievedOn ? 'x' : ' '}] ${m.id}: ${m.title} — condição ${JSON.stringify(m.condition)}${m.hint ? ` (dica: ${m.hint})` : ''}`).join('\n');
   const ants = a.antagonists.map((x) => `${x.state ?? x.movement ?? x.character}: ${x.why}`).join('; ');
   return `Ambição "${a.title}" (${a.text}). Plausibilidade ${a.plausibility}. Progresso ${Math.round(a.progress * 100)}%${a.deadline ? `, prazo ${formatDatePt(a.deadline)}` : ''}.\nMarcos:\n${ms}\nAntagonistas: ${ants || 'nenhum'}.`;
@@ -149,8 +149,9 @@ function campaignMemory(ctx: Ctx, amb: Ambition | undefined): string {
 
 export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
   const player = ctx.player;
-  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
-  const budget = directorBudget(ctx, amb);
+  const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+  const budget = quarterBudget(ctx, amb);
+  const impossible = amb?.milestones.filter((m) => m.impossible && !m.achievedOn) ?? [];
   return {
     stable: worldSummary(ctx),
     dynamic: [
@@ -160,9 +161,12 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
       `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
       deltaSince(ctx, sinceTurn, player),
       `Ids disponíveis para âncoras:\n${anchorIds(ctx, player)}`,
-      `Orçamento de oportunidades: ${budget.opportunities}. Orçamento de complicações: ${budget.complications}. Resistência do mundo: ${ctx.s.settings.resistance}/100.`,
-    ].join('\n\n'),
-    budget,
+      impossible.length ? `Marcos impossíveis como estão (o jogador pode pular ou pedir reescrita): ${impossible.map((m) => `${m.id} — ${m.impossible}`).join('; ')}.` : '',
+      `Orçamento de oportunidades restante no trimestre: ${budget.opportunities} (de ${budget.full.opportunities}). Orçamento de complicações: ${budget.complications} (de ${budget.full.complications}). Resistência do mundo: ${ctx.s.settings.resistance}/100.`,
+    ]
+      .filter(Boolean)
+      .join('\n\n'),
+    budget: { opportunities: budget.opportunities, complications: budget.complications, deficit: budget.deficit },
     resistance: ctx.s.settings.resistance,
   };
 }

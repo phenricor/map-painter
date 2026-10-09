@@ -13,6 +13,7 @@ import { resolveDisloyal } from './loyalty';
 import { resolveConcession } from './politics';
 import { resolveSuccessionCrisis } from './statecraft';
 import { spawnPretenderMovement } from './characters';
+import { answerFailedAmbition } from './ambitions';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -113,6 +114,9 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       }
       return;
     }
+    case 'system.ambition_failed':
+      answerFailedAmbition(ctx, ev.anchors[0], choice.id);
+      return;
     case 'system.ultimatum': {
       const from = ev.anchors[0];
       if (choice.id === 'defy') ctx.s.worldFlags[`ultimatum_defied:${from}:${target}`] = ctx.turn;

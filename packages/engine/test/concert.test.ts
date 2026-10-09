@@ -94,6 +94,8 @@ describe('concert cohesion (spec 0.4.2 § 3)', () => {
       for (const g of ['FRA', 'RUS', 'AUS', 'PRU']) ctx.addRelation(g, 'GBR', -200);
       h.state.diplomacy.concert.cohesion = 2;
       expect(h.act({ type: 'concert.convene', area: 'europe' }).ok).toBe(true);
+      // the author's own vote counts (spec 0.5.0 con-2): the convener has to be at odds with the whole table
+      for (const m of h.state.diplomacy.congresses.find((x) => x.refound)!.members) if (m !== 'GBR') ctx.addRelation(m, 'GBR', -200);
       if (runCongress(h) === 'succeeded') adopted++;
     }
     expect(adopted).toBe(0);

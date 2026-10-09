@@ -15,6 +15,7 @@ import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel 
 import { Empty } from './ui';
 import { Sheet } from './Sheet';
 import { useIsMobile } from '../lib/mobile';
+import { Forecast, LobbyRow, ProposeBox, Stakes } from './CongressParts';
 
 export function RightPanel() {
   const g = useGame();
@@ -81,59 +82,66 @@ export function CongressCard({ c }: { c: CongressV }) {
       </p>
       <p className="small">Delegações (peso do voto = prestígio): {c.members.map((m) => `${m.name} ${m.weight}`).join(', ')}</p>
       {c.guaranteed && <p className="small">O acordo adotado ficará garantido por dez anos para {c.parties.join(', ')}: quem o romper enfrenta o concerto.</p>}
+      {c.subjectName && c.members.some((m) => m.vetoes) && (
+        <p className="small">
+          Podem vetar (grandes potências com relação acima de 60 com {c.subjectName}):{' '}
+          {c.members
+            .filter((m) => m.vetoes)
+            .map((m) => `${m.name} (${m.vetoes})`)
+            .join(', ')}
+          .
+        </p>
+      )}
       <h4>{c.proposals.length === 1 && c.proposals[0].motion ? 'A pergunta ao congresso' : 'Propostas na mesa (alternativas: apoie uma)'}</h4>
       {c.proposals.length === 0 && <Empty>Nenhuma proposta ainda.</Empty>}
       <ul className="proposals">
         {c.proposals.map((p) => (
           <li key={p.id}>
             <p>
-              <b>{p.by}:</b> {p.description}
+              <b>
+                {p.by}
+                {p.mine ? ' (você)' : ''}:
+              </b>{' '}
+              {p.description}
             </p>
-            <p className="small quiet">
-              {p.yes} a favor × {p.no} contra (ponderado){p.outcome ? ` — ${p.outcome}` : ''}
-              {p.myVote ? `; seu voto: ${p.myVote === 'yes' ? p.yesLabel.toLowerCase() : p.myVote === 'no' ? p.noLabel.toLowerCase() : 'abstenção'}` : ''}
-            </p>
+            <Stakes title="Se aprovada" s={p.ifPass} />
+            {p.ifFail && <Stakes title={p.ifFail.title} s={p.ifFail.stakes} />}
+            {open ? (
+              <Forecast p={p} />
+            ) : (
+              <p className="small quiet">
+                {p.yes} a favor × {p.no} contra (ponderado)
+              </p>
+            )}
+            {p.myVote && <p className="small quiet">Seu voto: {p.myVote === 'yes' ? p.yesLabel.toLowerCase() : p.myVote === 'no' ? p.noLabel.toLowerCase() : 'abstenção'}</p>}
             {open && c.member && (
               <span className="seg">
                 {(['yes', 'no', 'abstain'] as const).map((v) => (
-                  <button key={v} className={p.myVote === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
+                  <button key={v} className={(p.myVote ?? (p.mine ? 'yes' : undefined)) === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
                     {v === 'yes' ? p.yesLabel : v === 'no' ? p.noLabel : 'Abster-se'}
                   </button>
                 ))}
               </span>
             )}
             {open && c.member && (
-              <button className="link small" onClick={() => setLobby(lobby === p.id ? null : p.id)}>
-                {lobby === p.id ? 'Fechar os corredores' : 'Negociar votos nos corredores'}
-              </button>
-            )}
-            {lobby === p.id && (
-              <ul className="plain small lobby">
-                {p.votes
-                  .filter((v) => v.id !== g.views.top.player)
-                  .map((v) => (
-                    <li key={v.id}>
-                      {v.state}: {v.vote === 'yes' ? 'a favor' : v.vote === 'no' ? 'contra' : 'indeciso'}
-                      {v.pledged ? <span className="quiet"> (voto empenhado com {v.pledged})</span> : null}
-                      {!v.pledged && v.vote !== v.side && (v.refuses ? <span className="quiet"> — não se deixa comprar nesta questão</span> : (
-                        <span className="row gap">
-                          {' '}
-                          <span className="quiet">pedir voto: {v.side === 'yes' ? p.yesLabel.toLowerCase() : p.noLabel.toLowerCase()}</span>
-                          <button className="btn tiny" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'subsidy', vote: v.side })}>
-                            Subsídio {v.subsidy}
-                          </button>
-                          <button className="btn tiny ghost" onClick={() => void g.act({ type: 'congress.lobby', congressId: c.id, proposalId: p.id, target: v.id, offer: 'favor', vote: v.side })}>
-                            Dever um favor
-                          </button>
-                        </span>
-                      ))}
-                    </li>
-                  ))}
-              </ul>
+              <details className="cg-lobby" open={lobby === p.id} onToggle={(e) => setLobby((e.currentTarget as HTMLDetailsElement).open ? p.id : lobby === p.id ? null : lobby)}>
+                <summary className="small">
+                  <b>Negociar votos nos corredores</b>
+                </summary>
+                <ul className="plain cg-lobby-list">
+                  {p.votes
+                    .filter((v) => v.id !== g.views.top.player)
+                    .map((v) => (
+                      <LobbyRow key={v.id} c={c} p={p} v={v} />
+                    ))}
+                </ul>
+              </details>
             )}
           </li>
         ))}
       </ul>
+      {c.ifNone && c.proposals.length > 0 && <Stakes title={c.ifNone.title} s={c.ifNone.stakes} />}
+      {open && c.member && <ProposeBox c={c} />}
       {open && c.member && (
         <button className="btn small ghost" onClick={() => g.act({ type: 'congress.withdraw', congressId: c.id })}>
           Retirar a delegação

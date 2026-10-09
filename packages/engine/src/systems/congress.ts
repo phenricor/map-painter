@@ -6,6 +6,7 @@ import { applyEffects } from '../rules/effects';
 import { concludePeace, desiredTerms, describeTerms, joinWar, sideOf } from './war';
 import { regionOf } from './regions';
 import { pushSystemEvent } from './events';
+import { congressTemplates, proposeTemplate } from './congress-floor';
 
 // ------------------------------------------------------------------ concert areas and cohesion
 /** concert area of a region (regions.json `area`; Europe and the Near East form the European concert) */
@@ -230,7 +231,7 @@ function backOnly(c: Congress, member: StateId, p: CongressProposal): void {
 /** AI votes: interests by relations with subject/proposer and ambition containment. The proposals on the table are
  * alternatives, so a delegation backs at most one: its favourite (or the one it pledged), and abstains or votes
  * against the rest. */
-function aiVotes(ctx: Ctx, c: Congress, member: StateId): void {
+export function aiVotes(ctx: Ctx, c: Congress, member: StateId): void {
   const pledged = c.proposals.find((p) => c.pledged?.[`${member}/${p.id}`] && p.votes[member] === 'yes');
   const scored = c.proposals.map((p) => ({ p, u: voteUtility(ctx, c, member, p) }));
   const fav = pledged ?? scored.filter((x) => x.u > 5).sort((a, b) => b.u - a.u || (a.p.id < b.p.id ? -1 : 1))[0]?.p;
@@ -287,6 +288,48 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
   return u;
 }
 
+/** con-2: the prestige-weighted count of one proposal, the same for the final tally and the forecast. The author's
+ * vote counts (yes, unless it said otherwise); a great power voting no while close to the subject (relation > 60)
+ * vetoes it. */
+export function tallyProposal(ctx: Ctx, c: Congress, p: CongressProposal): { yes: number; no: number; margin: number; veto: boolean; vetoBy: StateId[] } {
+  let yes = 0;
+  let no = 0;
+  const vetoBy: StateId[] = [];
+  for (const m of c.members) {
+    if (!ctx.exists(m)) continue;
+    // vassals' weight goes to their overlord (spec 0.5.0 vas-3)
+    const w = delegationWeight(ctx, m, c);
+    const v = p.votes[m] ?? (m === p.by ? 'yes' : 'abstain');
+    if (v === 'yes') yes += w;
+    if (v === 'no') {
+      no += w;
+      if (ctx.s.states[m].tier === 'great_power' && c.subject && ctx.relation(m, c.subject) > 60) vetoBy.push(m);
+    }
+  }
+  return { yes, no, margin: yes - no, veto: vetoBy.length > 0, vetoBy };
+}
+
+/** con-2: what the congress decides with the votes as they stand: a single question passes on a majority without
+ * veto; among alternatives, the widest margin without veto wins. */
+export function congressOutcome(ctx: Ctx, c: Congress): { best?: CongressProposal; motion?: CongressProposal } {
+  const motion = c.proposals.length === 1 && c.proposals[0].motion ? c.proposals[0] : undefined;
+  let best: CongressProposal | undefined;
+  if (motion) {
+    const t = tallyProposal(ctx, c, motion);
+    if (t.margin > 0 && !t.veto) best = motion;
+  } else {
+    let bestMargin = 0;
+    for (const p of c.proposals) {
+      const t = tallyProposal(ctx, c, p);
+      if (!t.veto && t.margin > bestMargin) {
+        best = p;
+        bestMargin = t.margin;
+      }
+    }
+  }
+  return { best, motion };
+}
+
 export function congressMonthly(ctx: Ctx): void {
   for (const c of ctx.s.diplomacy.congresses) {
     if (c.status !== 'open') continue;
@@ -298,39 +341,9 @@ export function congressMonthly(ctx: Ctx): void {
       c.round++;
       continue;
     }
-    // final tally: prestige-weighted majority without protector veto
-    const weighed = (p: CongressProposal) => {
-      let yes = 0;
-      let no = 0;
-      let veto = false;
-      for (const m of c.members) {
-        if (!ctx.exists(m)) continue;
-        const w = delegationWeight(ctx, m, c);
-        const v = p.votes[m] ?? 'abstain';
-        if (v === 'yes') yes += w;
-        if (v === 'no') {
-          no += w;
-          if (ctx.s.states[m].tier === 'great_power' && c.subject && ctx.relation(m, c.subject) > 60) veto = true;
-        }
-      }
-      return { margin: yes - no, veto };
-    };
+    // final tally: prestige-weighted majority without protector veto (the same count the forecast shows, con-2)
     const b = ctx.bal.congress;
-    const motion = c.proposals.length === 1 && c.proposals[0].motion ? c.proposals[0] : undefined;
-    let best: CongressProposal | undefined;
-    if (motion) {
-      const t = weighed(motion);
-      if (t.margin > 0 && !t.veto) best = motion;
-    } else {
-      let bestMargin = 0;
-      for (const p of c.proposals) {
-        const t = weighed(p);
-        if (!t.veto && t.margin > bestMargin) {
-          best = p;
-          bestMargin = t.margin;
-        }
-      }
-    }
+    const { best, motion } = congressOutcome(ctx, c);
     if (best) {
       c.status = 'succeeded';
       ctx.s.stats.congressesSucceeded++;
@@ -340,7 +353,9 @@ export function congressMonthly(ctx: Ctx): void {
       if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
         const w = ctx.s.wars[c.warId];
         const terms = (best as CongressProposal & { terms?: unknown }).terms as never;
-        if (terms) concludePeace(ctx, w, terms, w.warScore >= 0 ? 'att' : 'def');
+        // a player's template names who receives the terms (con-1); the default ones go to the side ahead
+        const side = (best as CongressProposal & { termsSide?: 'att' | 'def' }).termsSide ?? (w.warScore >= 0 ? 'att' : 'def');
+        if (terms) concludePeace(ctx, w, terms, side);
         else concludePeace(ctx, w, [{ kind: 'white_peace' }], 'none');
         ctx.s.stats.congressPeace = (ctx.s.stats.congressPeace ?? 0) + 1;
       }
@@ -433,10 +448,14 @@ export function playerVote(ctx: Ctx, congressId: string, proposalId: string, vot
   p.votes[ctx.player] = vote;
 }
 
-export function playerPropose(ctx: Ctx, congressId: string, description: string, effects: EffectExpr[]): void {
+/** con-1: a free-form proposal is accepted only when it is one of the engine's templates for this congress (the
+ * effects are the engine's, validated); "Apresentar proposta" sends the template id (congress.template). */
+export function playerPropose(ctx: Ctx, congressId: string, description: string, effects: EffectExpr[]): { ok: boolean; text: string } {
   const c = ctx.s.diplomacy.congresses.find((x) => x.id === congressId);
-  if (!c || c.status !== 'open' || !c.members.includes(ctx.player)) return;
-  c.proposals.push({ id: `${c.id}_p${c.proposals.length + 1}`, by: ctx.player, description, effects, votes: { [ctx.player]: 'yes' } });
+  if (!c || c.status !== 'open' || !c.members.includes(ctx.player)) return { ok: false, text: 'Congresso inexistente, encerrado ou sem assento.' };
+  const t = congressTemplates(ctx, c).find((x) => x.description === description && JSON.stringify(x.effects) === JSON.stringify(effects));
+  if (!t) return { ok: false, text: 'Proposta inválida: use um dos modelos do motor (Apresentar proposta).' };
+  return proposeTemplate(ctx, congressId, t.id);
 }
 
 export function playerWithdraw(ctx: Ctx, congressId: string): void {
@@ -490,6 +509,26 @@ function aiLobbying(ctx: Ctx, c: Congress): void {
   }
 }
 
+/** con-3: would this delegation take this offer today? The same formula lobbyVote applies (so "aceitaria" accepts). */
+export function lobbyOffer(ctx: Ctx, c: Congress, target: StateId, p: CongressProposal, side: 'yes' | 'no', offer: 'favor' | 'subsidy'): { accepts: boolean; price: number; reason?: string; hard?: boolean } {
+  const me = ctx.player;
+  const price = lobbyPrice(ctx, c, target, p, side);
+  const rel = ctx.relation(me, target);
+  const bonus = offer === 'subsidy' ? 25 : rel > -10 ? 15 : 0;
+  const accepts = !price.refuses && price.utility + bonus + rel / 5 > 5;
+  if (accepts && offer === 'subsidy' && (ctx.s.states[me]?.treasury ?? 0) < price.subsidy) return { accepts: false, price: price.subsidy, reason: `Tesouro insuficiente (${price.subsidy}).` };
+  if (accepts) return { accepts, price: price.subsidy };
+  let reason: string;
+  if (target === c.subject) reason = 'É a parte julgada: não muda de lado.';
+  else if (target === p.by) reason = 'É o autor da proposta.';
+  else {
+    const harms = p.effects.some((e) => e[0] === 'province.transfer') || p.description.includes('restitui');
+    const protects = c.subject && harms && side === 'yes' && ctx.relation(target, c.subject) > 40;
+    reason = protects ? `Não muda de lado: a proposta prejudica ${ctx.stateName(c.subject!)}, que ele protege.` : price.refuses ? 'Não muda de lado: votar assim fere os seus interesses.' : `Recusaria ${offer === 'subsidy' ? 'o subsídio' : 'o favor'}: não basta para mudar o voto.`;
+  }
+  return { accepts: false, price: price.subsidy, reason, hard: price.refuses };
+}
+
 /** the price a delegation asks for its vote: money now, or a favour owed */
 export function lobbyPrice(ctx: Ctx, c: Congress, member: StateId, p: CongressProposal, side: 'yes' | 'no' = 'yes'): { subsidy: number; refuses: boolean; utility: number } {
   const u = voteUtility(ctx, c, member, p) * (side === 'yes' ? 1 : -1);
@@ -510,9 +549,7 @@ export function lobbyVote(ctx: Ctx, congressId: string, proposalId: string, targ
   const price = lobbyPrice(ctx, c, target, p, side);
   const st = ctx.s.states[me];
   if (offer === 'subsidy' && st.treasury < price.subsidy) return { ok: false, text: `Tesouro insuficiente (${price.subsidy}).` };
-  const rel = ctx.relation(me, target);
-  const bonus = offer === 'subsidy' ? 25 : rel > -10 ? 15 : 0;
-  if (price.refuses || price.utility + bonus + rel / 5 <= 5) {
+  if (!lobbyOffer(ctx, c, target, p, side, offer).accepts) {
     ctx.addRelation(me, target, -2);
     return { ok: false, text: `${ctx.stateName(target)} recusa: votar assim fere os seus interesses.` };
   }

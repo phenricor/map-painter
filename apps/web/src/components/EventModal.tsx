@@ -2,6 +2,7 @@ import { useGame } from '../game/GameContext';
 import { plural } from '../lib/format';
 import { Vignette } from './Vignettes';
 import { Icon } from './icons';
+import { Ring } from './visual';
 
 export function EventModal() {
   const g = useGame();
@@ -9,6 +10,7 @@ export function EventModal() {
   if (!ev) return null;
   const idx = g.views.events.indexOf(ev);
   const badge = ev.source === 'director' || ev.source === 'fallback' ? (ev.kind === 'complication' ? 'complicação' : ev.kind === 'opportunity' ? 'oportunidade' : null) : null;
+  const left = Math.max(0, ev.expiresIn);
   return (
     <div className="modal-back event-back">
       <div className="modal event" role="dialog" aria-modal="true" aria-labelledby="ev-title">
@@ -23,11 +25,18 @@ export function EventModal() {
               </span>
             )}
             {!badge && <Icon name={ev.kind} className="ev-kind" />}
+            {ev.choices.length > 1 && <Ring value={ev.total - left} total={ev.total} label={`Prazo: ${plural(left, 'mês', 'meses')}`} sub={left === 1 ? 'mês' : 'meses'} left />}
             <span className="small quiet">
-              {g.views.events.length > 1 ? `${idx + 1} de ${g.views.events.length} · ` : ''}decida em {plural(Math.max(0, ev.expiresIn), 'mês', 'meses')}
+              {g.views.events.length > 1 ? `${idx + 1} de ${g.views.events.length} · ` : ''}decida em {plural(left, 'mês', 'meses')}
             </span>
+            {ev.generatedWithoutAi && (
+              <span className="vk-chip ev-noai" title="Evento montado pelo Diretor de reserva, com modelos do motor (sem IA)">
+                gerado sem IA
+              </span>
+            )}
           </div>
           <h2 id="ev-title">{ev.title}</h2>
+          {ev.why && <p className="small quiet ev-why">Por que agora: {ev.why}</p>}
           <div className="ev-text serif">
             {ev.text.split(/\n+/).map((p, i) => (
               <p key={i}>{p}</p>
@@ -36,9 +45,11 @@ export function EventModal() {
           <ul className="choices">
             {ev.choices.map((c) => (
               <li key={c.id}>
-                <button className="choice" onClick={() => g.act({ type: 'event.choose', uid: ev.uid, choiceId: c.id })}>
+                <button className={`choice${c.default && ev.choices.length > 1 ? ' is-default' : ''}`} disabled={!!c.blocked} aria-disabled={!!c.blocked} onClick={() => g.act({ type: 'event.choose', uid: ev.uid, choiceId: c.id })}>
                   <span className="c-label">{c.label}</span>
                   {c.tooltipEffects && <span className="c-fx">{c.tooltipEffects}</span>}
+                  {c.blocked && <span className="small neg c-blocked">{c.blocked}</span>}
+                  {c.default && ev.choices.length > 1 && !c.blocked && <span className="small c-default">se o prazo vencer, esta é a escolha</span>}
                 </button>
               </li>
             ))}

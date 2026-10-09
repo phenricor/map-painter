@@ -4,7 +4,7 @@ import type { GameEvent, ProposalRecord, StateId, Theme } from '@mp/shared';
 import { THEMES, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { compileCondition, compileEffects, DslError, type WorldIndex } from '../rules/compile';
-import { directorBudget } from './budget';
+import { quarterBudget, spendBudget } from './budget';
 import { describeEffects } from '../rules/describe';
 import { congressPlan, disputeBetween } from '../systems/mediation';
 
@@ -181,8 +181,10 @@ export function validateProposal(ctx: Ctx, raw: unknown): ValidationResult {
     return res;
   }
   const idx = worldIndex(ctx);
-  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
-  const budget = directorBudget(ctx, amb);
+  // the most recent active ambition (ui-1); none → reconstruction mode, base budget. The budget is the quarter's,
+  // minus what the Director already spent in it (evt-12)
+  const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+  const budget = quarterBudget(ctx, amb);
   const lists: [ProposalItem[] | undefined, 'opportunity' | 'complication' | 'twist'][] = [
     [p.opportunities, 'opportunity'],
     [p.complications, 'complication'],
@@ -209,7 +211,7 @@ export function validateProposal(ctx: Ctx, raw: unknown): ValidationResult {
     }
   }
   if (res.totals.opportunities > budget.opportunities + 1e-6) {
-    res.rejections.push({ code: 'budget', reason: `soma de pesos ${res.totals.opportunities.toFixed(1)} acima do orçamento ${budget.opportunities}` });
+    res.rejections.push({ code: 'budget', reason: `soma de pesos ${res.totals.opportunities.toFixed(1)} acima do orçamento ${budget.opportunities} (restante no trimestre)` });
     return res;
   }
   if (res.totals.complications > Math.max(budget.complications * 1.5, budget.complications + 6) + 1e-6) {
@@ -229,8 +231,9 @@ export function validateProposal(ctx: Ctx, raw: unknown): ValidationResult {
 export function materialize(ctx: Ctx, accepted: ValidationResult['accepted'], source: 'director' | 'fallback', bindings: Record<string, string> = {}): GameEvent[] {
   const player = ctx.player;
   const out: GameEvent[] = [];
-  for (const { item, anachronisms } of accepted) {
+  for (const { item, anachronisms, weight } of accepted) {
     const id = `${source}.${ctx.uid('d')}`;
+    spendBudget(ctx, item.kind, weight);
     const binds = { $THIS: player, $PLAYER: player, ...bindings };
     const choices = item.choices.map((c, i) => ({
       id: c.id,
@@ -256,6 +259,7 @@ export function materialize(ctx: Ctx, accepted: ValidationResult['accepted'], so
       expiresInTurns: item.kind === 'twist' ? 3 : Math.max(3, item.expiresInTurns ?? 4),
       theme: item.theme,
     };
+    if (ctx.s.director.lastWhy) ev.why = ctx.s.director.lastWhy;
     const rec: ProposalRecord = { id, turn: ctx.turn, kind: item.kind, title: item.title, anchors: item.anchors, theme: item.theme, signature: (item as ProposalItem & { _sig?: string })._sig ?? signature(item), source };
     ctx.s.director.proposals.push(rec);
     if (item.theme) ctx.s.director.themeCounts[item.theme] = (ctx.s.director.themeCounts[item.theme] ?? 0) + 1;

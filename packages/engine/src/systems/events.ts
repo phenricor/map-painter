@@ -1,10 +1,12 @@
 // Events (docs/04 § 9): scripted events with condition + MTTH, system events, pending events and choices.
 import type { Choice, GameEvent, PendingEvent, ScriptedEventDef, StateId } from '@mp/shared';
+import { MONTHS_PT } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { evaluate, type Bindings } from '../rules/evaluate';
 import { applyEffects } from '../rules/effects';
 import { describeEffects } from '../rules/describe';
 import { onEventChosen } from './hooks';
+import { conditionGuide } from './guide';
 
 export const MIN_EXPIRY = 3; // INVARIANT docs/03 § 1.3
 
@@ -53,6 +55,7 @@ export function instantiate(ctx: Ctx, def: Omit<ScriptedEventDef, 'trigger' | 'm
 export function deliverEvent(ctx: Ctx, ev: GameEvent, b?: Bindings): void {
   const target = ev.target;
   if (ctx.isPlayer(target)) {
+    conservativeDefault(ctx, ev, b ?? bindingsFor(ctx, target));
     const expires = ctx.turn + Math.max(MIN_EXPIRY, ev.expiresInTurns);
     const pe: PendingEvent = { uid: ctx.uid('ev'), event: ev, firedTurn: ctx.turn, expiresTurn: expires };
     ctx.s.pendingEvents.push(pe);
@@ -74,7 +77,7 @@ export function deliverEvent(ctx: Ctx, ev: GameEvent, b?: Bindings): void {
   onEventChosen(ctx, ev, choice, target);
 }
 
-export function chooseEvent(ctx: Ctx, uid: string, choiceId: string): string | null {
+export function chooseEvent(ctx: Ctx, uid: string, choiceId: string, byDefault = false): string | null {
   const idx = ctx.s.pendingEvents.findIndex((p) => p.uid === uid);
   if (idx < 0) return 'Evento não encontrado';
   const pe = ctx.s.pendingEvents[idx];
@@ -85,13 +88,17 @@ export function chooseEvent(ctx: Ctx, uid: string, choiceId: string): string | n
   if (choice.requires && !evaluate(choice.requires, ctx, binds)) return 'Requisito não atendido';
   ctx.s.pendingEvents.splice(idx, 1);
   applyEffects(choice.effects, ctx, ev.target, binds, { source: ev.source === 'director' ? 'director' : ev.source === 'fallback' ? 'fallback' : 'scripted', label: ev.title });
+  // evt-8: a choice the deadline made is told as such, in the chronicle and in the ticker
+  const omitted = byDefault ? ' (decidido por omissão)' : '';
+  const data = byDefault ? { event: ev.id, choice: choice.id, byDefault: true } : { event: ev.id, choice: choice.id };
   if (ev.source === 'director' || ev.source === 'fallback') {
     const rec = ctx.s.director.proposals.find((p) => p.id === ev.id);
     if (rec) rec.choice = choice.id;
-    ctx.chronicle('director.choice', [ev.target], `${ev.title}: ${choice.label}.`, { event: ev.id, choice: choice.id }, 1, ev.source === 'fallback');
-  } else if (ev.kind !== 'news') {
-    ctx.chronicle('news', [ev.target], `${ev.title} — ${choice.label}.`, { event: ev.id, choice: choice.id }, 1);
+    ctx.chronicle('director.choice', [ev.target], `${ev.title}: ${choice.label}${omitted}.`, data, 1, ev.source === 'fallback');
+  } else if (ev.kind !== 'news' || (byDefault && ev.choices.length > 1)) {
+    ctx.chronicle('news', [ev.target], `${ev.title} — ${choice.label}${omitted}.`, data, 1);
   }
+  if (byDefault && ev.choices.length > 1) ctx.ticker(`Decidido por omissão: “${ev.title}”, ${lowerFirst(choice.label)}${choice.tooltipEffects ? ` (${choice.tooltipEffects})` : ''}.`, undefined, 2);
   onEventChosen(ctx, ev, choice, ev.target);
   return null;
 }
@@ -99,11 +106,77 @@ export function chooseEvent(ctx: Ctx, uid: string, choiceId: string): string | n
 export function expirePending(ctx: Ctx): void {
   for (const pe of ctx.s.pendingEvents.slice()) {
     if (ctx.turn >= pe.expiresTurn) {
-      const def = pe.event.choices.find((c) => c.default) ?? pe.event.choices[0];
-      if (def) chooseEvent(ctx, pe.uid, def.id);
-      else ctx.s.pendingEvents = ctx.s.pendingEvents.filter((x) => x !== pe);
+      // the marked default; if its requirement is not met, the first choice that is (never a stuck event)
+      const binds = (pe.bindings as Bindings | undefined) ?? bindingsFor(ctx, pe.event.target);
+      const usable = (c: Choice) => !c.requires || evaluate(c.requires, ctx, binds);
+      const def = [pe.event.choices.find((c) => c.default), ...pe.event.choices].find((c) => c && usable(c));
+      if (!def || chooseEvent(ctx, pe.uid, def.id, true)) ctx.s.pendingEvents = ctx.s.pendingEvents.filter((x) => x !== pe);
     }
   }
+}
+
+function lowerFirst(t: string): string {
+  return t && t[0] !== t[0].toLowerCase() && t[1] !== t[1]?.toUpperCase() ? t[0].toLowerCase() + t.slice(1) : t;
+}
+
+/** effects that end the target state or change its regime (evt-8): such a choice is never the silent default */
+export function drasticFor(ctx: Ctx, effects: unknown, target: StateId, binds: Bindings, scope: StateId = target): string | null {
+  if (!Array.isArray(effects)) return null;
+  for (const e of effects as unknown[]) {
+    if (!Array.isArray(e) || typeof e[0] !== 'string') continue;
+    const arg = (i: number) => {
+      const v = e[i];
+      return typeof v === 'string' && v.startsWith('$') ? String((binds as Record<string, unknown>)[v] ?? v) : String(v);
+    };
+    if (e[0] === 'as') {
+      const r = drasticFor(ctx, e.slice(2), target, binds, arg(1));
+      if (r) return r;
+    } else if (e[0] === 'state.annex' && arg(1) === target) return 'ends';
+    else if (e[0] === 'state.government' && scope === target && ctx.s.states[target] && ctx.s.states[target].government !== arg(1)) return 'regime';
+  }
+  return null;
+}
+
+/** evt-8: for the player, the default of an event never ends the state or changes the regime when a conservative
+ * choice exists: the first choice without such effects (and whose requirement is met) becomes the default. */
+export function conservativeDefault(ctx: Ctx, ev: GameEvent, binds: Bindings): void {
+  const def = ev.choices.find((c) => c.default);
+  if (!def || !drasticFor(ctx, def.effects, ev.target, binds)) return;
+  const safe = ev.choices.find((c) => c !== def && !drasticFor(ctx, c.effects, ev.target, binds) && (!c.requires || evaluate(c.requires, ctx, binds)));
+  if (!safe) return;
+  for (const c of ev.choices) c.default = c === safe;
+}
+
+/** ui-2: why a choice cannot be taken now, in one pt-BR line (undefined when it can) */
+export function choiceBlocked(ctx: Ctx, c: Choice, binds: Bindings): string | undefined {
+  if (!c.requires || evaluate(c.requires, ctx, binds)) return undefined;
+  // dates first: "Disponível a partir de 1854" (or of a month)
+  const dates: string[] = [];
+  const walk = (x: unknown) => {
+    if (!Array.isArray(x)) return;
+    if (x[0] === 'dateAfter' && typeof x[1] === 'string') dates.push(x[1]);
+    else if (x[0] === 'and') x.slice(1).forEach(walk);
+  };
+  walk(c.requires);
+  for (const d of dates) {
+    const [y, m] = d.split('-').map(Number);
+    if (ctx.date.year < y || (ctx.date.year === y && ctx.date.month < (m || 1))) return `Disponível a partir de ${(m || 1) === 1 ? y : `${MONTHS_PT[(m || 1) - 1]} de ${y}`}.`;
+  }
+  const own = String(binds.$THIS ?? ctx.player);
+  const miss = conditionGuide(ctx, c.requires, own).filter((l) => !l.ok && l.icon !== 'dot');
+  if (!miss.length) return 'Requisito não atendido.';
+  return `Exige: ${miss
+    .slice(0, 2)
+    .map((l) => `${l.text}${l.progress ? ` (${l.progress})` : ''}`)
+    .join('; ')}.`;
+}
+
+/** evt-12: "Por que agora" for a scripted event: the parts of its trigger that hold now, in words */
+export function scriptedWhy(ctx: Ctx, def: ScriptedEventDef, target: StateId): string | undefined {
+  const lines = conditionGuide(ctx, def.trigger, target).filter((l) => l.ok && l.icon !== 'dot' && !l.any);
+  const parts = lines.slice(0, 3).map((l) => l.text);
+  const head = def.historical ? `acontecimento histórico de ${ctx.date.year}` : 'as condições do evento se cumpriram';
+  return parts.length ? `${head}: ${parts.join(' · ')}.` : `${head}.`;
 }
 
 export interface SystemEventSpec {
@@ -116,6 +189,7 @@ export interface SystemEventSpec {
   choices: { id: string; label: string; effects: unknown[]; default?: boolean; aiWeight?: number; requires?: unknown; fx?: string }[];
   expiresInTurns?: number;
   anchors?: string[];
+  why?: string;
 }
 
 export function pushSystemEvent(ctx: Ctx, target: StateId, spec: SystemEventSpec, b?: Bindings): void {
@@ -123,6 +197,7 @@ export function pushSystemEvent(ctx: Ctx, target: StateId, spec: SystemEventSpec
   spec.choices.forEach((c, i) => {
     if (c.fx && ev.choices[i]) ev.choices[i].tooltipEffects = [ev.choices[i].tooltipEffects, c.fx].filter(Boolean).join(' · ');
   });
+  if (spec.why) ev.why = spec.why;
   deliverEvent(ctx, ev, b);
 }
 
@@ -186,6 +261,7 @@ export function scriptedEventsMonthly(ctx: Ctx): void {
       }
       ctx.s.firedEvents[def.id] = ctx.turn;
       const ev = instantiate(ctx, def, target, 'scripted', binds);
+      if (ctx.isPlayer(target)) ev.why = scriptedWhy(ctx, def, target);
       deliverEvent(ctx, ev, binds);
       if (def.once) break;
     }

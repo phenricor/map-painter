@@ -1071,6 +1071,12 @@ export interface Milestone {
   requires: string[];
   hint: string;
   achievedOn?: GameDate;
+  /** evt-11: why the map made it impossible as written (checked monthly; cleared if it becomes possible again) */
+  impossible?: string;
+  /** passed over by the player at a prestige cost (counts as reached for the milestones after it) */
+  skipped?: boolean;
+  /** rewritten by the Director's template after it became impossible: what changed */
+  rewritten?: string;
 }
 export interface AmbitionAntagonist {
   state?: StateId;
@@ -1094,6 +1100,8 @@ export interface Ambition {
   historical?: boolean;
   strategy?: StrategyWeights;
   redLines?: { description: string; condition: ConditionExpr; against?: StateId[] }[];
+  /** when it stopped being active (achieved, failed or abandoned) */
+  endedOn?: GameDate;
 }
 
 // ---------------------------------------------------------------------------
@@ -1130,6 +1138,8 @@ export interface GameEvent {
   choices: Choice[];
   expiresInTurns: number;
   theme?: Theme;
+  /** evt-12: "Por que agora" — the milestone or trigger behind it, in pt-BR */
+  why?: string;
 }
 export interface ScriptedEvent extends Omit<GameEvent, 'target' | 'source'> {
   /** who receives the event: a fixed state id, or a role resolved at fire time */
@@ -1182,6 +1192,8 @@ export interface DirectorState {
   budgetSpent: { opportunities: number; complications: number; quarter: string };
   nudgesThisQuarter: number;
   lastTwistYear?: number;
+  /** evt-12: why the last call happened (milestone / trigger), stamped on the events it produces */
+  lastWhy?: string;
 }
 
 export type ChronicleKind =
@@ -1343,7 +1355,11 @@ export type PlayerAction =
   | { type: 'court.heir'; character: CharacterId }
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
-  | { type: 'politics.unrepress'; group: string };
+  | { type: 'politics.unrepress'; group: string }
+  /** evt-11: an impossible milestone — skip it (prestige cost) or have the Director's template rewrite it */
+  | { type: 'ambition.milestone'; ambition: AmbitionId; milestone: string; op: 'skip' | 'rewrite' }
+  /** con-1: put an engine-built proposal template on the congress table */
+  | { type: 'congress.template'; congressId: string; template: string };
 
 /** spec 0.5.0 pol-2 */
 export type RegimeDecision = 'proclaim_republic' | 'self_coup' | 'restore_constitution';

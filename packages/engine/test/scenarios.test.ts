@@ -573,8 +573,10 @@ describe('ambition with an expired deadline', () => {
     host.advance(1);
     const a = host.state.ambitions.player.find((x) => x.id === amb.id)!;
     expect(a.status).toBe('failed');
-    const ev = host.state.pendingEvents.find((p) => p.event.id === `ambition.failed.${amb.id}`);
+    const ev = host.state.pendingEvents.find((p) => p.event.id === 'system.ambition_failed' && p.event.anchors[0] === amb.id);
     expect(ev).toBeDefined();
+    // spec 0.5.0 evt-10: insist, revenge or a new ambition (the default)
+    expect(ev!.event.choices.map((c) => c.id)).toEqual(['extend', 'revenge', 'declare']);
     expect(host.state.chronicle.some((c) => (c.data as { failed?: boolean }).failed === true)).toBe(true);
     for (let i = 0; i < 12; i++) host.advance(1);
     expect(host.state.meta.turn).toBe(13);

@@ -9,6 +9,7 @@ import { n0, plural, toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
 import { StateFlag } from './Flag';
 import { useIncomingAlerts } from './IncomingCard';
+import { AmbitionHistory, DirectorBox, ImpossibleBox, ReconstructionNote, SwitchAbandon } from './AmbitionParts';
 
 export function LeftPanel() {
   const g = useGame();
@@ -69,10 +70,9 @@ export function LeftPanel() {
 function AmbitionSection() {
   const g = useGame();
   const active = g.views.ambitions.find((a) => a.status === 'active');
-  const achieved = g.views.ambitions.filter((a) => a.status === 'achieved');
   const [choosing, setChoosing] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
-  if (!active || choosing) return <DeclareAmbition onDone={() => setChoosing(false)} canCancel={!!active} />;
+  if (!active || choosing) return <DeclareAmbition onDone={() => setChoosing(false)} canCancel={!!active} replacing={choosing ? active?.title : undefined} />;
   const a = active;
   const behind = a.progress < a.expected - 0.1;
   return (
@@ -109,6 +109,8 @@ function AmbitionSection() {
                 </button>
               )}
               {m.achieved && <span className="ms-date"> — {m.achieved}</span>}
+              {m.impossible && <ImpossibleBox a={a} m={m} />}
+              {m.skipped && <span className="small quiet"> (pulado)</span>}
               {(m.current || open === m.id) && !m.achieved && (
                 <>
                   <p className="ms-desc">{m.description}</p>
@@ -137,20 +139,14 @@ function AmbitionSection() {
           ))}
         </div>
       )}
-      <div className="row gap">
-        <button className="btn small" onClick={() => g.setPanel({ kind: 'advisor' })}>
-          Falar com o Conselheiro
-        </button>
-        <button className="btn small ghost" onClick={() => setChoosing(true)}>
-          Trocar ambição
-        </button>
-      </div>
-      {achieved.length > 0 && <p className="quiet small">Alcançada: {achieved.map((x) => x.title).join('; ')}</p>}
+      {a.director && <DirectorBox d={a.director} />}
+      <SwitchAbandon a={a} onSwitch={() => setChoosing(true)} />
+      <AmbitionHistory list={g.views.ambitions} />
     </section>
   );
 }
 
-function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
+function DeclareAmbition(props: { onDone: () => void; canCancel: boolean; replacing?: string }) {
   const g = useGame();
   const me = g.playable.find((p) => p.id === g.views.top.player);
   const [text, setText] = useState('');
@@ -196,6 +192,8 @@ function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
     <section className="ambition declare">
       <h3>Ambição</h3>
       <p className="lede">Toda partida precisa de um roteiro. Declare o que {me?.name ?? 'seu Estado'} quer ser — o mundo vai reagir.</p>
+      {props.replacing && <p className="small quiet">Ao declarar a nova, “{props.replacing}” será abandonada.</p>}
+      {!props.canCancel && <ReconstructionNote list={g.views.ambitions} />}
       <ul className="amb-choices">
         {(me?.ambitions ?? []).map((a) => (
           <li key={a.id}>
@@ -224,6 +222,7 @@ function DeclareAmbition(props: { onDone: () => void; canCancel: boolean }) {
           Manter a ambição atual
         </button>
       )}
+      <AmbitionHistory list={g.views.ambitions} />
     </section>
   );
 }

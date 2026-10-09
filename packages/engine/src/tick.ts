@@ -21,13 +21,14 @@ import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony } from './systems/exterior';
 import { abandonColony, colonizeMonthly, startColony } from './systems/colonize';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
-import { ambitionsMonthly } from './systems/ambitions';
+import { abandonActive, ambitionsMonthly, resolveImpossible } from './systems/ambitions';
 import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
 import { worldSummary } from './director/briefing';
 import { recalcTiers, prestigeYearly } from './systems/rank';
 import { applyIntervention } from './systems/intervention';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
+import { proposeTemplate } from './systems/congress-floor';
 import { applyAudience, promisesMonthly, remember } from './systems/audience';
 import { applyEditorOp } from './systems/editor';
 import { chronicleYearly } from './systems/chronicle';
@@ -375,11 +376,8 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, 'Nação proclamada!');
     }
     case 'ambition.set': {
-      const active = s.ambitions.player.filter((x) => x.status === 'active');
-      if (active.length >= 2) {
-        active[0].status = 'abandoned';
-        ctx.chronicle('milestone', [me], `${st.name} abandona a ambição "${active[0].title}".`, {}, 2);
-      }
+      // ui-1 / evt-9: one ambition at a time — declaring a new one abandons the current one (noted in the chronicle)
+      abandonActive(ctx, me);
       const amb: Ambition = { ...a.ambition, owner: me, status: 'active', progress: 0, createdOn: { ...s.meta.date } };
       s.ambitions.player.push(amb);
       ctx.chronicle('milestone', [me], `${st.name} declara uma ambição: ${amb.title}.`, { ambition: amb.id }, 3);
@@ -387,11 +385,12 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, 'Ambição declarada.');
     }
     case 'ambition.abandon': {
-      const amb = s.ambitions.player.find((x) => x.id === a.id && x.status === 'active');
-      if (!amb) return fail(a.type, 'Ambição não encontrada.');
-      amb.status = 'abandoned';
-      ctx.chronicle('milestone', [me], `${st.name} abandona a ambição "${amb.title}".`, {}, 2);
-      return ok(a.type, 'Ambição abandonada.');
+      if (!abandonActive(ctx, me, a.id)) return fail(a.type, 'Ambição não encontrada.');
+      return ok(a.type, 'Ambição abandonada. Sem ambição, o Diretor trabalha em modo reconstrução.');
+    }
+    case 'ambition.milestone': {
+      const r = resolveImpossible(ctx, a.ambition, a.milestone, a.op);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'politics.decree': {
       const r = decree(ctx, me, a.law, a.direction);
@@ -449,9 +448,14 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'audience.apply':
       return applyAudience(ctx, a);
-    case 'congress.propose':
-      playerPropose(ctx, a.congressId, a.proposal.description, a.proposal.effects);
-      return ok(a.type, 'Proposta apresentada ao congresso.');
+    case 'congress.propose': {
+      const r = playerPropose(ctx, a.congressId, a.proposal.description, a.proposal.effects);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'congress.template': {
+      const r = proposeTemplate(ctx, a.congressId, a.template);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'congress.vote':
       playerVote(ctx, a.congressId, a.proposalId, a.vote);
       return ok(a.type, 'Voto registrado.');

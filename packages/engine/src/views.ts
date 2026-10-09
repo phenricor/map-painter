@@ -29,7 +29,10 @@ import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
 import { reformName } from './rules/effects';
 import { currentEraName, maxIndustryFor } from './systems/tech';
-import { expectedProgress, directorBudget } from './director/budget';
+import { expectedProgress, quarterBudget } from './director/budget';
+import { choiceBlocked, bindingsFor } from './systems/events';
+import { congressTemplates, failureStakes, forecastCongress, proposalStakes } from './systems/congress-floor';
+import { lobbyOffer } from './systems/congress';
 import { conditionGuide } from './systems/guide';
 
 import { interestQuota, interestsOf, regionName, regionOf, regionsHeld } from './systems/regions';
@@ -889,9 +892,43 @@ export function warsView(s: GameState) {
   });
 }
 
+/** evt-12: the Director's dosage in plain words — behind or ahead of the expected pace, how hard the world pushes
+ * back, and how much of the quarter's budget is already spent */
+function directorWords(ctx: Ctx, a: GameState['ambitions']['player'][number] | undefined) {
+  const s = ctx.s;
+  const qb = quarterBudget(ctx, a);
+  const exp = a ? expectedProgress(ctx, a) : 0;
+  const gap = a ? exp - a.progress : 0;
+  const pace = !a
+    ? 'Sem ambição ativa, o Diretor trabalha em modo reconstrução: oportunidades para se reerguer, sem marcos a seguir.'
+    : gap > 0.1
+      ? `Você está atrás do esperado para ${s.meta.date.year}: vêm mais oportunidades.`
+      : gap < -0.1
+        ? `Você está à frente do esperado para ${s.meta.date.year}: o Diretor não precisa acelerar.`
+        : `Você está em dia com o esperado para ${s.meta.date.year}: oportunidades no ritmo normal.`;
+  const r = s.settings.resistance;
+  const level = r < 35 ? 'baixa' : r <= 65 ? 'moderada' : 'alta';
+  const resist = `A resistência ao seu plano está ${level}: ${r < 35 ? 'complicações raras' : r <= 65 ? 'complicações de vez em quando' : 'complicações frequentes'}.`;
+  return {
+    pace,
+    behind: gap > 0.1,
+    resistance: resist,
+    resistanceLevel: level,
+    budget: qb.full.opportunities,
+    spent: qb.spent.opportunities,
+    left: qb.opportunities,
+    complications: { budget: qb.full.complications, spent: qb.spent.complications },
+    reconstruction: !a,
+  };
+}
+
 export function ambitionView(s: GameState) {
   const ctx = new Ctx(s);
-  const amb = s.ambitions.player.filter((a) => a.status === 'active' || a.status === 'achieved').slice(-2);
+  // ui-1: the most recent active ambition is the one the screen and the Director follow; the achieved, failed and
+  // abandoned ones come along for the history (evt-10)
+  const active = s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+  const ended = s.ambitions.player.filter((a) => a.status !== 'active').slice(-6);
+  const amb = [...ended, ...(active ? [active] : [])];
   return amb.map((a) => {
     const next = a.milestones.find((m) => !m.achievedOn && m.requires.every((r) => a.milestones.find((x) => x.id === r)?.achievedOn));
     return {
@@ -914,15 +951,33 @@ export function ambitionView(s: GameState) {
         requires: m.requires.map((r) => a.milestones.find((x) => x.id === r)?.title ?? r).filter((_, i) => !a.milestones.find((x) => x.id === m.requires[i])?.achievedOn),
         // "Como avançar": the condition as a checklist with one-click actions (only while it is still open)
         guide: m.achievedOn || a.status !== 'active' ? [] : conditionGuide(ctx, m.condition, s.meta.playerState),
+        // evt-11: impossible as written, with the two ways out
+        impossible: a.status === 'active' && !m.achievedOn ? m.impossible : undefined,
+        final: a.milestones[a.milestones.length - 1]?.id === m.id,
+        skipped: !!m.skipped,
+        rewritten: m.rewritten,
       })),
+      ended: a.endedOn ? formatDatePt(a.endedOn) : undefined,
+      endedYear: a.endedOn?.year,
+      skipCost: ctx.bal.ambitionFlow.skipPrestige,
       antagonists: a.antagonists.map((x) => ({ ...x, name: x.state ? s.states[x.state]?.name : x.movement ? s.movements[x.movement]?.name : x.character ? s.characters[x.character]?.name : '', attitude: x.state && ctx.exists(x.state) ? attitude(ctx, x.state, s.meta.playerState).attitude : undefined })),
-      budget: directorBudget(ctx, a),
+      budget: quarterBudget(ctx, a),
+      director: a.status === 'active' ? directorWords(ctx, a) : undefined,
     };
   });
 }
 
 export function eventsView(s: GameState) {
-  return s.pendingEvents.map((pe) => ({ uid: pe.uid, expiresIn: pe.expiresTurn - s.meta.turn, ...pe.event }));
+  const ctx = new Ctx(s);
+  return s.pendingEvents.map((pe) => {
+    // ui-2: each choice says whether it can be taken now, and why not
+    const binds = (pe.bindings as Record<string, string> | undefined) ?? bindingsFor(ctx, pe.event.target);
+    const blocked = pe.event.choices.map((c) => choiceBlocked(ctx, c, binds));
+    // the choice the deadline will make: the marked default, or the first one that can be taken (expirePending)
+    const pick = [pe.event.choices.findIndex((c) => c.default), ...pe.event.choices.map((_, i) => i)].find((i) => i >= 0 && !blocked[i]);
+    const choices = pe.event.choices.map((c, i) => ({ ...c, default: i === pick, blocked: blocked[i] }));
+    return { uid: pe.uid, expiresIn: pe.expiresTurn - s.meta.turn, total: Math.max(1, pe.expiresTurn - pe.firedTurn), ...pe.event, choices, generatedWithoutAi: pe.event.source === 'fallback' };
+  });
 }
 
 export function chronicleView(s: GameState, opts: { kind?: string; state?: string; minImportance?: number; limit?: number } = {}) {
@@ -942,6 +997,10 @@ export function congressesView(s: GameState) {
       const open = c.status === 'open';
       const member = c.members.includes(player);
       const weight = (m: string) => Math.round(delegationWeight(ctx, m, c));
+      // con-2: the forecast is the engine's own count on the votes the delegations would cast now (from round 1)
+      const fc = open ? forecastCongress(ctx, c) : undefined;
+      const vetoRel = (m: string) => (c.subject && s.states[m]?.tier === 'great_power' && m !== c.subject ? Math.round(ctx.relation(m, c.subject)) : undefined);
+      const fail = failureStakes(ctx, c);
       return {
         id: c.id,
         topic: c.topic,
@@ -954,16 +1013,34 @@ export function congressesView(s: GameState) {
         cohesion: Math.round(cohesionOf(ctx, c.area ?? 'europe')),
         guaranteed: !!c.parties?.length,
         parties: (c.parties ?? []).map((m) => s.states[m]?.name ?? m),
-        members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player })),
+        members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player, vetoes: (vetoRel(m) ?? 0) > 60 ? vetoRel(m) : undefined })),
+        subjectName: c.subject ? ctx.stateName(c.subject) : undefined,
+        ifNone: c.proposals.length === 1 && c.proposals[0].motion ? undefined : fail,
+        templates: open && member ? congressTemplates(ctx, c).map((t) => ({ id: t.id, label: t.label, description: t.description, blocked: t.blocked })) : [],
         proposals: c.proposals.map((p) => {
           let yes = 0;
           let no = 0;
           for (const m of c.members) {
-            const v = p.votes[m];
+            const v = p.votes[m] ?? (m === p.by ? 'yes' : undefined);
             if (v === 'yes') yes += weight(m);
             if (v === 'no') no += weight(m);
           }
+          const f = fc?.byProposal[p.id];
+          const motionKeeps = p.motion && (c.kind === 'settlement' || c.kind === 'infamy');
           return {
+            mine: p.by === player,
+            forecast: f
+              ? {
+                  yes: f.yes,
+                  no: f.no,
+                  passes: f.passes,
+                  label: f.passes ? 'aprovada hoje' : motionKeeps ? 'rejeitada hoje: o tratado é mantido' : 'rejeitada hoje',
+                  vetoBy: f.vetoBy.map((m) => ({ id: m, name: ctx.stateName(m), rel: vetoRel(m) ?? 0 })),
+                  votes: c.members.map((m) => ({ id: m, vote: fc!.votes[p.id]?.[m] ?? (m === p.by ? 'yes' : 'abstain') })),
+                }
+              : undefined,
+            ifPass: proposalStakes(ctx, c, p),
+            ifFail: p.motion && c.proposals.length === 1 ? fail : undefined,
             id: p.id,
             by: s.states[p.by]?.name ?? p.by,
             description: p.description,
@@ -974,14 +1051,30 @@ export function congressesView(s: GameState) {
               // the corridors ask a delegation to vote as the player does
               const side: 'yes' | 'no' = p.votes[player] === 'no' ? 'no' : 'yes';
               const price = open && member && m !== player && !pledgedBy && p.votes[m] !== side ? lobbyPrice(ctx, c, m, p, side) : undefined;
-              return { id: m, state: s.states[m]?.name ?? m, vote: p.votes[m] ?? 'abstain', pledged: pledgedBy ? s.states[pledgedBy]?.name ?? pledgedBy : undefined, subsidy: price && !price.refuses ? price.subsidy : undefined, refuses: price?.refuses, side };
+              // con-3: each offer says before the click whether it would be taken (the engine's own formula)
+              const subsidy = price ? lobbyOffer(ctx, c, m, p, side, 'subsidy') : undefined;
+              const favor = price ? lobbyOffer(ctx, c, m, p, side, 'favor') : undefined;
+              const hard = !!(subsidy?.hard || favor?.hard);
+              return {
+                id: m,
+                state: s.states[m]?.name ?? m,
+                vote: p.votes[m] ?? (m === p.by ? 'yes' : 'abstain'),
+                predicted: fc?.votes[p.id]?.[m],
+                weight: weight(m),
+                pledged: pledgedBy ? s.states[pledgedBy]?.name ?? pledgedBy : undefined,
+                subsidy: price && !price.refuses ? price.subsidy : undefined,
+                refuses: price?.refuses,
+                side,
+                offers: price ? { subsidy: { accepts: !!subsidy?.accepts, price: price.subsidy, reason: subsidy?.reason }, favor: { accepts: !!favor?.accepts, reason: favor?.reason } } : undefined,
+                hardNo: hard ? subsidy?.reason ?? favor?.reason : undefined,
+              };
             }),
             myVote: p.votes[player],
             motion: !!p.motion,
             /** a single question: what yes and no mean here */
             yesLabel: p.motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Rever o tratado' : 'Apoiar') : 'Apoiar',
             noLabel: p.motion ? (c.kind === 'settlement' || c.kind === 'infamy' ? 'Respeitar o tratado' : 'Rejeitar') : 'Rejeitar',
-            outcome: p.motion ? (yes > no ? 'se votassem hoje: aprovada' : c.kind === 'settlement' || c.kind === 'infamy' ? 'se votassem hoje: o tratado é mantido' : 'se votassem hoje: rejeitada') : undefined,
+            outcome: f ? `se votassem hoje: ${f.passes ? 'aprovada' : motionKeeps ? 'o tratado é mantido' : 'rejeitada'}` : undefined,
           };
         }),
       };

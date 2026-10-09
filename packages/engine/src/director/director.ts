@@ -4,9 +4,9 @@ import { quarterKey } from '@mp/shared';
 import { addMemoryNotes } from '../systems/memory';
 import type { Ctx } from '../ctx';
 import { buildBriefing } from './briefing';
-import { directorBudget } from './budget';
+import { quarterBudget } from './budget';
 import { fallbackProposals, triggerFamily } from './fallback';
-import { materialize, validateProposal, findAnachronisms, type ValidationResult } from './validate';
+import { materialize, validateProposal, validateItem, worldIndex, findAnachronisms, type ValidationResult } from './validate';
 import { deliverEvent } from '../systems/events';
 import { hashString } from '../state/hash';
 
@@ -34,7 +34,7 @@ export function directorMonthly(ctx: Ctx): void {
     d.budgetSpent = { opportunities: 0, complications: 0, quarter: q };
     d.nudgesThisQuarter = 0;
   }
-  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
+  const amb = playerAmbition(ctx);
   // pending LLM request timed out (2 turns) → fallback (docs/01 § 3)
   const pending = ctx.s.worldFlags.director_pending as string | undefined;
   if (pending) {
@@ -57,7 +57,10 @@ export function directorMonthly(ctx: Ctx): void {
   if (!scheduled) ctx.s.worldFlags.director_last_trigger_call = ctx.turn;
   // a call (scheduled or triggered) restarts the clock of the scheduled one
   d.nextScheduledTurn = ctx.turn + (PACE[ctx.s.settings.directorPace] ?? 3);
-  if (!amb) return; // the Director serves an ambition; scripted events still run without one
+  // evt-10: without an active ambition the Director keeps working in "reconstruction" mode once the player has had
+  // one (failed, abandoned, achieved, or lost with the state); before the first is declared it waits
+  if (!amb && !ctx.s.ambitions.player.length) return;
+  ctx.s.director.lastWhy = whyNow(ctx, amb, triggers.map((t) => t.kind));
   if (llmEnabled(ctx)) {
     const since = Number(ctx.s.worldFlags.director_last_call ?? 0);
     const briefing = buildBriefing(ctx, since);
@@ -72,12 +75,57 @@ export function directorMonthly(ctx: Ctx): void {
   }
 }
 
+/** the ambition the Director serves: the most recent active one (ui-1) */
+function playerAmbition(ctx: Ctx) {
+  return ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+}
+
+const TRIGGER_PT: Record<string, string> = {
+  ambition_set: 'ambição declarada',
+  ambition_failed: 'ambição fracassada',
+  milestone: 'marco alcançado',
+  milestone_impossible: 'marco tornado impossível',
+  milestone_rewritten: 'marco reescrito',
+  congress: 'congresso aberto',
+  election: 'eleições',
+  nation_formed: 'nação formada',
+  peace: 'paz assinada',
+  player_lost_state: 'perda do Estado',
+  politics_shift: 'virada política',
+  regime_change: 'mudança de regime',
+  revolution: 'revolução',
+  revolution_won: 'revolução vitoriosa',
+  revolution_crushed: 'revolução esmagada',
+  ruler_died: 'morte do soberano',
+  succession_crisis: 'crise de sucessão',
+  war_declared: 'guerra declarada',
+  timeout: 'IA sem resposta',
+  rejected: 'proposta da IA recusada',
+};
+
+/** evt-12: "Por que agora" — the milestone the Director works on and the triggers behind this call, in words */
+export function whyNow(ctx: Ctx, amb: ReturnType<typeof playerAmbition>, triggers: string[]): string {
+  const parts: string[] = [];
+  const next = amb?.milestones.find((m) => !m.achievedOn && m.requires.every((r) => amb.milestones.find((x) => x.id === r)?.achievedOn));
+  if (amb && next) parts.push(`marco “${next.title}” (${amb.title})`);
+  else if (!amb) parts.push('sem ambição ativa, o Diretor reconstrói');
+  const kinds = [...new Set(triggers)].map((k) => TRIGGER_PT[k] ?? k.replace(/_/g, ' '));
+  parts.push(kinds.length ? `gatilho: ${kinds.join(', ')}` : 'agenda do trimestre');
+  return `${parts.join(' · ')}.`;
+}
+
 function runFallback(ctx: Ctx, why: string, detail?: string): void {
-  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
-  if (!amb) return;
-  const budget = directorBudget(ctx, amb);
+  const amb = playerAmbition(ctx);
+  if (!amb && !ctx.s.ambitions.player.length) return;
+  const budget = quarterBudget(ctx, amb);
   const items = fallbackProposals(ctx, amb, budget, { kind: why, detail });
-  const res: ValidationResult = { accepted: items.map((item) => ({ item, weight: 0, anachronisms: [] })), rejections: [], totals: { opportunities: 0, complications: 0 } };
+  // the weight of what is delivered counts against the quarter (evt-12)
+  const idx = worldIndex(ctx);
+  const weightOf = (item: (typeof items)[number]) => {
+    const v = validateItem(ctx, idx, item);
+    return 'weight' in v ? v.weight : 0;
+  };
+  const res: ValidationResult = { accepted: items.map((item) => ({ item, weight: weightOf(item), anachronisms: [] })), rejections: [], totals: { opportunities: 0, complications: 0 } };
   const evs = materialize(ctx, res.accepted, 'fallback');
   for (const ev of evs) deliverEvent(ctx, ev);
 }

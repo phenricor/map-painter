@@ -602,6 +602,8 @@ export const DEFAULT_BALANCE = {
     { word: 'cinema', from: 1895 },
     { word: 'eletricidade pública', from: 1880 },
   ],
+  /** spec 0.5.0 § 5 (evt-10, evt-11): a failed ambition's choices and the cost of skipping an impossible milestone [AJUSTÁVEL] */
+  ambitionFlow: { extendYears: 5, extendPrestige: 10, skipPrestige: 10, revengeYears: 10, failStability: 2 },
 };
 
 export type Balance = typeof DEFAULT_BALANCE;
