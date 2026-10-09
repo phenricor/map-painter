@@ -402,9 +402,41 @@ function Movements({ s }: { s: StateV }) {
   );
 }
 
+const BUDGET_ICON: Record<string, string> = { army: 'army', navy: 'navy', education: 'school', infrastructure: 'railway', industry: 'industry' };
+const INCOME_PT: Record<string, string> = { impostos: 'impostos', tarifas: 'alfândega', colonias: 'colônias', tributos: 'tributos' };
+const INCOME_COLOR: Record<string, string> = { impostos: '#5d7a45', tarifas: '#d6ad3c', colonias: '#86602c', tributos: '#7b5ea7' };
+const EXPENSE_PT: Record<string, string> = { exercito: 'exército', marinha: 'marinha', administracao: 'administração', juros: 'juros', social: 'social', garantias: 'garantias', remessas: 'remessas' };
+const EXPENSE_COLOR: Record<string, string> = { exercito: '#a8322d', marinha: '#3d5a8a', administracao: '#3f8fa8', juros: '#6b4a4a', social: '#8f9a3a', garantias: '#6f7c8a', remessas: '#c8693a' };
+
+function MoneyFlow({ label, total, parts, colors, names }: { label: string; total: number; parts: Record<string, number>; colors: Record<string, string>; names: Record<string, string> }) {
+  const items = Object.entries(parts ?? {}).filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1]);
+  const sum = items.reduce((t, [, v]) => t + v, 0) || 1;
+  return (
+    <div className="flow-box">
+      <span className="small">
+        {label} <b className="num">{n1(total)}</b>/mês
+      </span>
+      <span className="flow" role="img" aria-label={`${label}: ${items.map(([k, v]) => `${names[k] ?? k} ${n1(v)}`).join(', ')}`}>
+        {items.map(([k, v]) => (
+          <span key={k} style={{ width: `${(v / sum) * 100}%`, background: colors[k] ?? '#888' }} />
+        ))}
+      </span>
+      <span className="flow-legend">
+        {items.map(([k, v]) => (
+          <span key={k}>
+            <i style={{ background: colors[k] ?? '#888' }} />
+            {names[k] ?? k} {n1(v)}
+          </span>
+        ))}
+      </span>
+    </div>
+  );
+}
+
 function Economy({ s }: { s: StateV }) {
   const g = useGame();
   const t = g.views.top;
+  const preview = useView((e) => (s.isPlayer ? e.budgetPreview() : Promise.resolve(null)), [s.isPlayer]);
   if (!s.isPlayer)
     return (
       <dl className="facts">
@@ -439,6 +471,9 @@ function Economy({ s }: { s: StateV }) {
   return (
     <>
       <Opportunities />
+      <h4>Para onde vai o dinheiro</h4>
+      <MoneyFlow label="Receita" total={t.income} parts={t.incomeBreakdown} colors={INCOME_COLOR} names={INCOME_PT} />
+      <MoneyFlow label="Despesa" total={t.expenses} parts={t.expenseBreakdown} colors={EXPENSE_COLOR} names={EXPENSE_PT} />
       <h4>Orçamento</h4>
       <div className="three">
         <span className="big-stat">
@@ -456,18 +491,32 @@ function Economy({ s }: { s: StateV }) {
       </div>
       <h4>Prioridades do orçamento</h4>
       <ul className="prios">
-        {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => (
-          <li key={k}>
-            <span>{BUDGET_PT[k]}</span>
-            <span className="seg" role="radiogroup" aria-label={BUDGET_PT[k]}>
-              {([0, 1, 2] as const).map((v) => (
-                <button key={v} role="radio" aria-checked={pr[k] === v} className={pr[k] === v ? 'on' : ''} onClick={() => setPr(k, v)}>
-                  {['Mínima', 'Normal', 'Alta'][v]}
-                </button>
-              ))}
-            </span>
-          </li>
-        ))}
+        {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => {
+          // the alternative worth showing: one step up (or down, at the top)
+          const alt = pr[k] < 2 ? ((pr[k] + 1) as 0 | 1 | 2) : 1;
+          const o = preview?.[k]?.[alt];
+          return (
+            <li key={k} className="prio-row">
+              <span className="prio-name">
+                <Icon name={BUDGET_ICON[k]} /> {BUDGET_PT[k]}
+              </span>
+              <span className="seg" role="radiogroup" aria-label={BUDGET_PT[k]}>
+                {([0, 1, 2] as const).map((v) => (
+                  <button key={v} role="radio" aria-checked={pr[k] === v} className={pr[k] === v ? 'on' : ''} onClick={() => setPr(k, v)}>
+                    {['Mínima', 'Normal', 'Alta'][v]}
+                  </button>
+                ))}
+              </span>
+              {o && (
+                <span className="prio-gl small">
+                  <b>{['Mínima', 'Normal', 'Alta'][alt]}:</b> {o.gains.length > 0 && <span className="pos">ganha {o.gains.join(' · ')}</span>}
+                  {o.gains.length > 0 && o.losses.length > 0 && ' — '}
+                  {o.losses.length > 0 && <span className="neg">perde {o.losses.join(' · ')}</span>}
+                </span>
+              )}
+            </li>
+          );
+        })}
       </ul>
       <h4>Impostos e tarifas</h4>
       <ul className="prios">

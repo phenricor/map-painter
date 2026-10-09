@@ -5815,3 +5815,59 @@ input[type='radio'] {
   grid-area: sw;
   justify-self: start;
 }
+/* economy: where the money goes, and what each budget lever gains and loses */
+.flow-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+.flow {
+  display: flex;
+  height: 14px;
+  border-radius: 4px;
+  overflow: hidden;
+  gap: 1px;
+  background: var(--paper-2);
+}
+.flow span {
+  display: block;
+  height: 100%;
+}
+.flow-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  font-size: 12px;
+  color: var(--ink-2);
+}
+.flow-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.flow-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+.prios .prio-row {
+  flex-wrap: wrap;
+  row-gap: 3px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--rule);
+}
+.prio-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.prio-gl {
+  flex-basis: 100%;
+  color: var(--ink-3);
+}
+.prio-gl b {
+  font-weight: 600;
+  color: var(--ink-2);
+}

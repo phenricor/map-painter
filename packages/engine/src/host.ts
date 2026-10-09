@@ -188,6 +188,9 @@ export class GameHost {
   progression() {
     return V.progressionView(this.state);
   }
+  budgetPreview() {
+    return V.budgetPreview(this.state);
+  }
   politicsDesk() {
     const id = this.state.meta.playerState;
     return this.state.states[id]?.politics ? V.deskView(this.state, id) : null;

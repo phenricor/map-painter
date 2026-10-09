@@ -1602,6 +1602,57 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
   };
 }
 
+/** What each budget priority would gain and lose (docs/11 "Economia"): the army's upkeep, what grows faster, and
+ *  the groups' lasting humor (computed by the engine on a copy of the state). */
+export function budgetPreview(s: GameState) {
+  const id = s.meta.playerState;
+  const st = s.states[id];
+  if (!st) return null;
+  const d = new Desk(s, id);
+  const ctx = d.ctx;
+  const simple = s.settings.economyDetail === 'simple';
+  const keys: (keyof BudgetPriorities)[] = ['army', 'navy', 'education', 'infrastructure', 'industry'];
+  const effect: Record<keyof BudgetPriorities, [string, string]> = {
+    army: ['o exército cresce e melhora mais (meta de qualidade +6); tecnologias militares ~4 anos antes', 'o exército encolhe e para de melhorar'],
+    navy: ['a frota cresce e melhora mais; tecnologias navais ~4 anos antes', 'a frota encolhe; a manutenção cai com ela'],
+    education: ['alfabetização mais rápida; pesquisa +10%', 'alfabetização e pesquisa mais lentas'],
+    infrastructure: [simple ? 'ferrovias e portos primeiro nas obras automáticas' : 'ferrovias e portos primeiro nas obras automáticas (modo simples)', 'menos obras de infraestrutura'],
+    industry: [simple ? 'fomento industrial primeiro nas obras automáticas' : 'fomento industrial primeiro nas obras automáticas (modo simples)', 'menos fomento industrial'],
+  };
+  const groupsNow = new Map((st.politics?.groups ?? []).map((g) => [g.id, approvalTarget(ctx, id, g).value]));
+  const out: Record<string, Record<number, { gains: string[]; losses: string[] }>> = {};
+  for (const k of keys) {
+    out[k] = {};
+    for (const lvl of [0, 1, 2] as const) {
+      const cur = st.budgetPriorities[k];
+      if (lvl === cur) continue;
+      const up = lvl > cur;
+      const gains: string[] = [];
+      const losses: string[] = [];
+      (up ? gains : losses).push(effect[k][up ? 0 : 1]);
+      if (k === 'army') {
+        // upkeep scales with the priority: × (0.7 + 0.15 × level)
+        const army = st.expenseBreakdown?.exercito ?? 0;
+        const delta = Math.round(((army * 0.15 * (lvl - cur)) / (0.7 + 0.15 * cur)) * 10) / 10;
+        if (delta) (delta > 0 ? losses : gains).push(`${delta > 0 ? '+' : '−'}${String(Math.abs(delta)).replace('.', ',')}/mês de soldo`);
+      }
+      if (st.politics) {
+        const sh = d.shadow();
+        sh.states[id].budgetPriorities = { ...st.budgetPriorities, [k]: lvl };
+        const c1 = new Ctx(sh);
+        const byDelta = new Map<number, string[]>();
+        for (const g of sh.states[id].politics!.groups) {
+          const dd = Math.round(approvalTarget(c1, id, g).value - (groupsNow.get(g.id) ?? 0));
+          if (dd) byDelta.set(dd, [...(byDelta.get(dd) ?? []), groupShort(g.name)]);
+        }
+        for (const [dd, names] of [...byDelta.entries()].sort((a, b) => b[0] - a[0])) (dd > 0 ? gains : losses).push(`${names.join(', ')}: humor ${dd > 0 ? '+' : '−'}${Math.abs(dd)}`);
+      }
+      out[k][lvl] = { gains, losses };
+    }
+  }
+  return out;
+}
+
 export interface AttentionItem {
   key: string;
   tone: 'bad' | 'warn' | 'gilt';
