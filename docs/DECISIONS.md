@@ -1222,3 +1222,11 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Imigração e emigração são leis:** passam pelo parlamento como as outras (`LawId`), com níveis. Imigração: fechada, seletiva, aberta. Emigração: livre, restrita. Os grupos têm ideais sobre elas.
 - **Assimilação:** uma minoria imigrante assimila com o tempo, e as políticas de aceitação (escola, tolerância, cultura aceita) aceleram esse caminho. Não depende só de aceitar a cultura.
 - Protótipo: https://claude.ai/artifact/WEt52CqfipBbRU6UQTkd3S
+
+## 2026-10-10 — 0.8.0: decisões do jogador antes dos protótipos
+
+- **Gabinete fundido com a Corte:** uma aba "Corte e Gabinete", com o chefe de Estado, as pastas (Governo, Exterior, Fazenda, Guerra, Marinha) e os outros personagens.
+- **Retratos:** os personagens históricos têm retrato real de domínio público, com créditos, baixado com calma. A API do Wikimedia limita requisições a partir do servidor de desenvolvimento. Os personagens gerados têm um retrato ilustrado em estilo gravura, montado pelo jogo a partir de idade, cultura, cargo e época.
+- **Nomeação livre, com custo:** qualquer um em qualquer regime. O custo, em capital político, cresce com a distância: mesmo partido, coalizão, sem partido, oposição. Numa monarquia absoluta, o custo vai para a legitimidade.
+- **Partido e ministro:** o ministro dá peso e confiança ao seu partido enquanto está no cargo. O sucesso fortalece o partido, e o desastre o desgasta. Demitir tira o peso e irrita o partido, que pode sair da coalizão.
+- Protótipos: https://claude.ai/artifact/Teoc6HYeggmVb7wpHUXQpx
