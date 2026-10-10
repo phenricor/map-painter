@@ -573,6 +573,10 @@ function Economy({ s }: { s: StateV }) {
           <dt>Alfabetização</dt>
           <dd>{s.literacy}%</dd>
         </div>
+        <div>
+          <dt>Capacidade do Estado</dt>
+          <dd>{s.capacity.value}%</dd>
+        </div>
       </dl>
     );
   const pr = s.budgetPriorities!;
@@ -629,6 +633,7 @@ function Economy({ s }: { s: StateV }) {
         })}
       </ul>
       <EconomyModeNote />
+      <Capacity c={s.capacity} />
       <TaxTariff />
       {s.railNetwork && <RailNetwork r={s.railNetwork} />}
       <h4>Obras em andamento</h4>
@@ -639,6 +644,36 @@ function Economy({ s }: { s: StateV }) {
 }
 
 /** Rail network (docs/03 § 2.7): what is joined to the capital and where rails would pay most. */
+/** spec 0.7.0 chn-1: how much of its people and output the state reaches, and what raises it */
+function Capacity({ c }: { c: StateV['capacity'] }) {
+  return (
+    <>
+      <h4>Capacidade do Estado</h4>
+      <Meter value={c.value} label={`${c.value}%`} />
+      <span className="gl-pair small">
+        {c.parts.map((x) => (
+          <span key={x.text} className="gl-line">
+            <span className="g">+{x.value}</span>
+            <span>{x.text}</span>
+          </span>
+        ))}
+        {c.size && (
+          <span className="gl-line">
+            <span className="l">×{c.size.factor}%</span>
+            <span>{c.size.text}</span>
+          </span>
+        )}
+      </span>
+      <ul className="small quiet capacity-fx">
+        {c.effects.map((x) => (
+          <li key={x}>{x}</li>
+        ))}
+      </ul>
+      <p className="small quiet">Sobe com escolas, tecnologia administrativa e decisões de modernização; num país muito populoso, as ferrovias levam o Estado às províncias.{c.banners ? ' Modernizar o exército ou o arsenal encerra o declínio dos estandartes.' : ''}</p>
+    </>
+  );
+}
+
 function RailNetwork({ r }: { r: NonNullable<StateV['railNetwork']> }) {
   const g = useGame();
   return (

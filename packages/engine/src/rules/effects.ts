@@ -10,7 +10,7 @@ import { transferProvince, annexState } from '../systems/territory';
 import { killCharacter, generateCharacter } from '../systems/characters';
 import { formNation, releaseNation } from '../systems/nations';
 import { addTreaty, breakTreaty, grantCb } from '../systems/diplomacy';
-import { declareWar } from '../systems/war';
+import { declareWar, startCivilWar } from '../systems/war';
 import { addCohesion, convokeCongress } from '../systems/congress';
 import { setGovernment } from '../systems/politics';
 import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
@@ -293,6 +293,18 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (m && !m.dead) (m.mods ??= []).push({ value: num(1), until: ctx.turn + Math.round(num(2)), why: opts.label ?? 'evento' });
       return;
     }
+    case 'movement.rise': {
+      // spec 0.7.0 chn-3: a rising that history did not wait for (the Taiping in 1851)
+      const stateId = String(a[0]);
+      const st = s.states[stateId];
+      if (!st || !ctx.exists(stateId) || ctx.atWar(stateId)) return;
+      const m = st.movements
+        .map((x) => s.movements[x])
+        .filter((x) => x && !x.dead && x.kind === a[1])
+        .sort((x, y) => y.strength - x.strength || (x.id < y.id ? -1 : 1))[0];
+      if (m) startCivilWar(ctx, stateId, m.id);
+      return;
+    }
     case 'movement.spawn': {
       const stateId = String(a[0]);
       const target = s.states[stateId];
@@ -308,16 +320,17 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       s.movements[id] = {
         id,
         state: stateId,
-        name: movementName(kind, culture, ctx),
+        name: typeof a[5] === 'string' && a[5] ? a[5] : movementName(kind, culture, ctx),
         kind,
         culture,
         goal: a[3] as MovementGoal,
         strength: clamp(num(4), 0, 100),
         radicalism: 30,
-        supportProvinces: ctx
-          .provincesOf(stateId)
-          .filter((p) => !culture || (s.provinces[p].cultures[culture] ?? 0) > 0.2)
-          .slice(0, 12),
+        // spec 0.7.0 chn-3: a rising may name where it is strong (the Taiping in the south)
+        supportProvinces: (Array.isArray(a[6]) && (a[6] as string[]).some((p) => s.provinces[p]?.owner === stateId)
+          ? (a[6] as string[]).filter((p) => s.provinces[p]?.owner === stateId)
+          : ctx.provincesOf(stateId).filter((p) => !culture || (s.provinces[p].cultures[culture] ?? 0) > 0.2)
+        ).slice(0, 12),
       };
       target.movements.push(id);
       return;

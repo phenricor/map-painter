@@ -24,7 +24,7 @@ import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { flagOf, type FlagRef } from './systems/identity';
 import { borrowBlocked, debtView } from './systems/debt';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
-import { investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, worksGain } from './systems/economy';
+import { collectReach, investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, stateCapacityParts, worksGain } from './systems/economy';
 import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { provinceWorks, workItem } from './economyViews';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
@@ -443,6 +443,7 @@ export function stateView(s: GameState, id: StateId) {
     /** spec 0.5.0 eco-6: signed concessions */
     concessions: isPlayer ? (st.concessions ?? []).filter((c) => c.until > s.meta.turn).map((c) => ({ id: c.id, kind: c.kind, name: c.name, investor: c.investor, startsIn: Math.max(0, c.from - s.meta.turn), yearsLeft: c.until - s.meta.turn > 12 * 500 ? null : Math.ceil((c.until - s.meta.turn) / 12) })) : [],
     railNetwork: isPlayer ? railNetworkView(ctx, id) : undefined,
+    capacity: capacityView(ctx, id),
     parliament: st.parliament && visibility >= 2 ? parliamentView(ctx, id, isPlayer) : undefined,
     politics: visibility >= 2 ? politicsView(ctx, id, isPlayer) : undefined,
     stability: Math.round(st.stability),
@@ -2523,4 +2524,28 @@ export function worldFacts(s: GameState): WorldFacts {
   const gone: Record<string, string> = {};
   for (const id of sortedIds(s.states)) if (!live.includes(id)) gone[id] = s.states[id].name;
   return { date: formatDatePt(s.meta.date), states, provinces, gone };
+}
+
+/** spec 0.7.0 chn-1: the state's capacity with its parts, and what it changes */
+function capacityView(ctx: Ctx, id: StateId) {
+  const c = stateCapacityParts(ctx, id);
+  const b = ctx.bal.capacity;
+  const pct = (x: number) => Math.round(x * 100);
+  const st = ctx.s.states[id];
+  return {
+    value: pct(c.value),
+    parts: [
+      { text: 'base', value: pct(c.floor) },
+      { text: `alfabetização (cheia a ${pct(b.literacyFull)}%)`, value: pct(c.literacy) },
+      { text: 'tecnologia administrativa', value: pct(c.admin) },
+      ...(c.modern ? [{ text: 'decisões de modernização', value: pct(c.modern) }] : []),
+    ],
+    size: c.size < 1 ? { factor: pct(c.size), reach: pct(c.reach), text: `tamanho: ${Math.round(ctx.population(id) / 1000)} milhões de habitantes${c.reach > 0 ? `, ferrovias em ${pct(c.reach)}% das províncias` : ''}` } : null,
+    effects: [
+      `impostos e alfândegas: ${pct(collectReach(ctx, id))}% do que a economia renderia`,
+      `teto de recrutamento: ${pct(b.manpowerBase + (1 - b.manpowerBase) * c.value)}%`,
+      `qualidade do exército: ${pct(b.qualityBase + (1 - b.qualityBase) * c.value)}% do alvo${st?.flags.banner_decline !== undefined ? `, −${b.bannerDecline} pelo declínio dos estandartes` : ''}`,
+    ],
+    banners: st?.flags.banner_decline !== undefined,
+  };
 }

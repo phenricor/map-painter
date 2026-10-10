@@ -34,6 +34,35 @@ function adminEfficiency(ctx: Ctx, id: StateId): number {
   return Math.max(0.5, Math.min(1, v));
 }
 
+/** spec 0.7.0 chn-1: how much of its people and output a state can reach — schooled officials, administration, and
+ * the drag of sheer size on an agrarian empire. 0..1, with its parts for the screen. */
+export function stateCapacityParts(ctx: Ctx, id: StateId): { value: number; literacy: number; admin: number; modern: number; size: number; reach: number; floor: number } {
+  const st = ctx.s.states[id];
+  const c = ctx.bal.capacity;
+  if (!st) return { value: 1, literacy: 0, admin: 0, modern: 0, size: 1, reach: 0, floor: c.floor };
+  const literacy = c.literacy * Math.min(1, ctx.avgLiteracy(id) / c.literacyFull);
+  const admin = c.admin * Math.min(1, st.tech.admin / c.adminFull);
+  // modernizing decisions (arms, arsenal, missions...) build a state apparatus of the new kind
+  const modern = Math.min(c.modernMax, c.modernPerDecision * Object.keys(st.flags).filter((k) => k.startsWith('modernize_') && typeof st.flags[k] === 'number').length);
+  const provs = ctx.provincesOf(id).length;
+  // railways and the telegraph carry the state's reach across a vast country: they make up for its size
+  const reach = provs ? Math.min(1, ctx.railNet(id).size / provs) : 0;
+  const popM = ctx.population(id) / 1000;
+  const raw = popM > c.sizeFromM ? Math.max(c.sizeMin, 1 - c.sizePerDecade * Math.log10(popM / c.sizeFromM)) : 1;
+  // a network weighs only once it is dense (reach²): a few lines around the ports do not govern an empire
+  const size = raw + (1 - raw) * reach * reach * c.railReach;
+  const value = Math.max(0.05, Math.min(1, (c.floor + literacy + admin + modern) * size));
+  return { value, literacy, admin, modern, size, reach, floor: c.floor };
+}
+export function stateCapacity(ctx: Ctx, id: StateId): number {
+  return stateCapacityParts(ctx, id).value;
+}
+
+/** spec 0.7.0 chn-1: the share of taxes and customs a state actually collects */
+export function collectReach(ctx: Ctx, id: StateId): number {
+  return ctx.bal.capacity.taxBase + (1 - ctx.bal.capacity.taxBase) * stateCapacity(ctx, id);
+}
+
 export function wageFactor(ctx: Ctx, id: StateId): number {
   return Math.max(0.4, Math.min(1.6, ctx.avgDevelopment(id) / 7));
 }
@@ -63,8 +92,9 @@ export function revenueFactors(ctx: Ctx, id: StateId): { inland: number; port: n
   if (st.stability > 50) mult += 0.1;
   if (st.stability < -50) mult -= 0.15;
   if (ctx.s.worldFlags.crisis_active !== undefined) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
-  const tax = b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * scale * mult;
-  let tariff = b.tariffRate[st.tariffLevel] * scale * 2 * mult * (1 + concessionBonus(ctx, id, 'tariff'));
+  const reach = collectReach(ctx, id);
+  const tax = b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * reach * scale * mult;
+  let tariff = b.tariffRate[st.tariffLevel] * scale * 2 * reach * mult * (1 + concessionBonus(ctx, id, 'tariff'));
   if (st.flags.creditor_commission !== undefined) tariff *= 0.5;
   if (isBlockaded(ctx, id)) tariff *= 0.2;
   const provs = ctx.provincesOf(id);
@@ -222,11 +252,13 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
       prod += v;
       if (ctx.s.provinces[pid].port) portProd += v;
     }
-    const eff = adminEfficiency(ctx, id);
+    // spec 0.7.0 chn-1: what the state can collect, in taxes and at its customs houses
+    const reach = collectReach(ctx, id);
+    const eff = adminEfficiency(ctx, id) * reach;
     const scale = b.moneyScale / 12;
     let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax'));
     // a shipping company carries more trade through the ports (spec 0.5.0 eco-6)
-    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * (1 + concessionBonus(ctx, id, 'tariff'));
+    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * reach * (1 + concessionBonus(ctx, id, 'tariff'));
     if (st.flags.creditor_commission !== undefined) {
       if (ctx.turn > commissionUntil(ctx, id)!) delete st.flags.creditor_commission;
       else tariffs *= 0.5;

@@ -434,6 +434,32 @@ export const DEFAULT_BALANCE = {
     offerShare: 0.8,
     offerShareExhausted: 0.6,
   },
+  /** spec 0.7.0 chn-1: state capacity (0..1) — how much of its people and output a state can tax and levy */
+  capacity: {
+    floor: 0.35,
+    literacy: 0.3,
+    /** literacy at which the literate part is full */
+    literacyFull: 0.6,
+    admin: 0.35,
+    /** admin tech at which the admin part is full */
+    adminFull: 1,
+    /** above this population (millions) size costs capacity: × (1 − perDecade × log10(pop/from)), never under sizeMin */
+    sizeFromM: 100,
+    sizePerDecade: 1.1,
+    sizeMin: 0.2,
+    /** share of the size drag the rail network makes up when it reaches every province (by reach²) */
+    railReach: 0.7,
+    /** each modernizing decision taken (modernize_*), up to modernMax */
+    modernPerDecision: 0.05,
+    modernMax: 0.15,
+    /** tax takes capacity in part: × (taxBase + (1 − taxBase) × capacity) */
+    taxBase: 0.2,
+    /** manpower and army quality take capacity in part: × (base + (1 − base) × capacity) */
+    manpowerBase: 0.1,
+    qualityBase: 0.5,
+    /** chn-3: quality target lost while the banners decline (flag banner_decline) */
+    bannerDecline: 25,
+  },
   tech: { frontierPerYear: 0.078, diffusion: 0.07, ownGrowth: 0.05 },
   /** docs/11 § 8.1: points/month = (literate millions × literate + industry × industry + universities × university + base)
    * × education × government, × scale; cost by era (base techs first), military branch cheaper (it holds army and navy) */
@@ -443,7 +469,8 @@ export const DEFAULT_BALANCE = {
     scale: 3,
     /** raw points are compressed (raw^compress): the leaders' lead stays real without leaving the rest a century behind */
     compress: 0.8,
-    literate: 0.5,
+    /** spec 0.7.0 chn-2: literacy rate × √(population in millions) × literate */
+    literate: 2,
     industry: 0.3,
     university: 2,
     /** what any state musters with no schools and no industry (scribes, a few officers trained abroad) */

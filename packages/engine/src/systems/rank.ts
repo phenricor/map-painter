@@ -6,10 +6,14 @@ import type { Ctx } from '../ctx';
 
 const rankCache = new WeakMap<object, { turn: number; key: string; ranking: StateId[] }>();
 
+/** the fighting worth of a doctrine (one table for the ranking, the forecast, battles and the AI) */
+export const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
+
+/** spec 0.7.0 chn-4: the same army worth as the war forecast (troops × quality × doctrine), plus the navy */
 export function militaryStrength(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   if (!st) return 0;
-  return st.army.size * (st.army.quality / 50) * (st.army.mobilized ? 1 : 1) + st.navy.ships * st.navy.quality * 0.05;
+  return st.army.size * (st.army.quality / 50) * (DOCTRINE[st.army.doctrine] ?? 1) + st.navy.ships * st.navy.quality * 0.05;
 }
 
 /** A state's own power: prestige, army and navy, industry, population (no vassals). */

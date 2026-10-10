@@ -15,7 +15,7 @@ import type { Ctx } from '../ctx';
 import { transferProvince, createStateFromProvinces } from './territory';
 import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
-import { militaryStrength } from './rank';
+import { DOCTRINE, militaryStrength } from './rank';
 import { applyReformChange, civilWarAftermath, goalMet, revolutionSucceeds, revolutionFails, setGovernment } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
@@ -24,7 +24,6 @@ import { cultureName } from '../rules/effects';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const TERRAIN_DEF: Record<string, number> = { mountains: 1.35, hills: 1.2, forest: 1.15, marsh: 1.2, desert: 1.05, plains: 1, coast: 1.05 };
-const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
 
 export function sideOf(w: War, id: StateId): 'att' | 'def' | null {
   return w.attackers.includes(id) ? 'att' : w.defenders.includes(id) ? 'def' : null;

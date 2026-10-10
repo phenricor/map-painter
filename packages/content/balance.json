@@ -67,5 +67,25 @@
     "yieldRatio": 2.3,
     "cooldownMonths": 24,
     "counterweightShare": 0.35
+  },
+  "capacity": {
+    "floor": 0.35,
+    "literacy": 0.3,
+    "literacyFull": 0.6,
+    "admin": 0.35,
+    "adminFull": 1,
+    "sizeFromM": 100,
+    "sizePerDecade": 1.1,
+    "sizeMin": 0.2,
+    "railReach": 0.7,
+    "modernPerDecision": 0.05,
+    "modernMax": 0.15,
+    "taxBase": 0.2,
+    "manpowerBase": 0.1,
+    "qualityBase": 0.5,
+    "bannerDecline": 25
+  },
+  "research": {
+    "literate": 2
   }
 }

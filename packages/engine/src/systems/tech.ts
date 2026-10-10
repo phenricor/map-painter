@@ -184,6 +184,8 @@ export function takeDecision(ctx: Ctx, id: StateId, d: StateDecision): string | 
       st.legitimacy = Math.max(0, st.legitimacy - 3 * k);
       st.stability = clampS(st.stability - 5 * k);
       clericalRevolt(ctx, id, ctx.bal.concertPaths.clericalRise * k, doubled);
+      // spec 0.7.0 chn-3: self-strengthening ends the banners' decline
+      delete st.flags.banner_decline;
       if (d === 'modernize_arms') {
         st.army.quality = Math.min(100, st.army.quality + 12);
         st.navy.quality = Math.min(100, st.navy.quality + 10);

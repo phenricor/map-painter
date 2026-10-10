@@ -12,14 +12,14 @@ import { proposeReform, reformCooldown, repressMovement } from '../systems/polit
 import { decree, lawVeto, proposeLaw, vetoMode, warVeto } from '../systems/factions';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
-import { wageFactor } from '../systems/economy';
+import { stateCapacity, wageFactor } from '../systems/economy';
 import { nationCores, canFormNation } from '../systems/nations';
 import { hasInterestIn } from '../systems/regions';
 import { autonomyOf, influenceOf, protectorShield, sphereBlock } from '../systems/spheres';
 import { openPlays, startPlay } from '../systems/plays';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
-const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breech: 1.35, modern: 1.6 };
+import { DOCTRINE } from '../systems/rank';
 
 function hashIdx(id: string): number {
   let h = 0;
@@ -113,7 +113,9 @@ function military(ctx: Ctx, id: StateId): void {
   const wage = wageFactor(ctx, id);
   const perK = (ctx.bal.economy.armyCostPerK + ctx.bal.economy.armyCostPerQuality * st.army.quality) * wage;
   const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
-  const manpower = ctx.population(id) * 0.012 * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1);
+  const cap = stateCapacity(ctx, id);
+  const cb = ctx.bal.capacity;
+  const manpower = ctx.population(id) * 0.012 * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1);
   const target = Math.min(manpower, (income * share) / Math.max(0.005, perK));
   const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
   if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
@@ -124,7 +126,8 @@ function military(ctx: Ctx, id: StateId): void {
     st.army.size = Math.round(st.army.size / (1 + ctx.bal.war.mobilizeBonus));
   }
   // quality drifts toward a tech/budget target
-  const qTarget = clamp(25 + 18 * st.tech.military + 6 * st.budgetPriorities.army, 20, 95);
+  // spec 0.7.0 chn-1/chn-3: a state of little capacity drills fewer officers; declining banners lose more
+  const qTarget = clamp((25 + 18 * st.tech.military + 6 * st.budgetPriorities.army) * (cb.qualityBase + (1 - cb.qualityBase) * cap) - (st.flags.banner_decline !== undefined ? cb.bannerDecline : 0), 20, 95);
   st.army.quality = Math.round(clamp(st.army.quality + (qTarget - st.army.quality) * 0.01, 5, 100) * 10) / 10;
   // navy
   const hasCoast = ctx.provincesOf(id).some((p) => ctx.s.provinces[p].port);

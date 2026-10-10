@@ -1112,3 +1112,25 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Direitos na terceira pessoa:** os direitos dos degraus foram escritos para o soberano ("protegido por você"). No império de outro, leem-se como "protegido por X", "segue a política de X", "entra nas guerras de X".
 - **Lealdade na esfera:** um país da esfera não tem satisfação de súdito. A lealdade dele é a relação com o protetor (50 + relação ÷ 2).
 - **Entrar:** num pacto, só por convite (a página diz o que impede hoje). Numa liga, "Pedir adesão" é a ação `join_union` de sempre. Num império, não há pedido de entrada.
+
+## 2026-10-10 — Uma China do seu tempo (spec 0.7.0 § 3)
+
+- **Diagnóstico:** numa simulação sem jogador até 1870, a China chegava a 17.828 de força de campo (4.886 mil homens, qualidade 90, retrocarga), contra cerca de 10 mil da Europa e das Américas somadas. Três causas se somavam:
+  - a renda crescia com a população, e a eficiência só dependia da tecnologia;
+  - o teto de tropas era a renda, dez vezes maior que o da Europa;
+  - a pesquisa contava o número absoluto de alfabetizados.
+- **Capacidade do Estado** (`stateCapacityParts`):
+  - **Fórmula:** (0,35 + alfabetização até 0,3 + tecnologia administrativa até 0,35 + modernização até 0,15) × tamanho.
+  - **Tamanho:** acima de 100 milhões de habitantes, perde 1,1 por década de população, com piso 0,2. As ferrovias devolvem parte disso, pelo alcance da rede ao quadrado × 0,7.
+  - **Aplicação:** multiplica impostos e alfândegas (0,2 + 0,8 × capacidade), o teto de tropas (0,1 + 0,9 ×) e a qualidade-alvo (0,5 + 0,5 ×).
+  - **Por que o limiar de 100 milhões:** com 50 milhões, a Rússia perdia demais.
+- **Pesquisa:** a parte da alfabetização passou a ser taxa × √(milhões de habitantes) × 2. Em 1840, a Europa fica onde estava, e a China passa a pesquisar menos que o Reino Unido.
+- **Declínio dos estandartes:** a China perde 25 de qualidade-alvo até tomar uma decisão de modernização.
+- **Taiping:** um evento a partir de 1850, com estabilidade abaixo de 35, levanta o movimento no sul. O efeito novo `movement.rise` é só de conteúdo; o Diretor não o usa. `movement.spawn` passou a aceitar um nome e as províncias do movimento.
+- **Ópio:** o Reino Unido recebe o evento da Guerra do Ópio, que dá um motivo de guerra de humilhação por 60 meses.
+- **Uma força só:** `militaryStrength` passou a contar a doutrina. A tabela `DOCTRINE` ficou em `rank.ts`.
+- **Resultado** (4 sementes, 1870):
+  - a China fica entre 0,80× e 1,48× a maior potência europeia, com cerca de 19% da soma da Europa e das Américas;
+  - qualidade cerca de 38, contra cerca de 90 na Europa;
+  - continua com a segunda maior renda do mundo;
+  - a soma da Europa e das Américas não mudou fora da variação entre sementes.

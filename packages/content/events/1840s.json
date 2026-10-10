@@ -3295,5 +3295,241 @@
         ]
       }
     ]
+  },
+  {
+    "id": "scripted.taiping_rising",
+    "kind": "crisis",
+    "target": "CHN",
+    "title": "O Reino Celestial da Grande Paz",
+    "text": "Memorial de Guangxi. Em Jintian, um mestre-escola reprovado nos exames imperiais, Hong Xiuquan, diz-se irmão mais novo de Cristo e chama os hacás, os mineiros e os camponeses sem terra a derrubar os manchus. Os estandartes da guarnição fogem diante deles; as aldeias do vale do Xi abrem os celeiros aos rebeldes. O vice-rei pede ordens e prata. Em Pequim, os grandes conselheiros lembram que os estandartes já não são o que foram sob Qianlong.",
+    "image": "street",
+    "anchors": [
+      "CHN",
+      "PROV_GUANGXI_1_5",
+      "PROV_NANJING"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1850-06"
+      ],
+      [
+        "dateBefore",
+        "1858-01"
+      ],
+      [
+        "exists",
+        "CHN"
+      ],
+      [
+        "owns",
+        "CHN",
+        "PROV_NANJING"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "CHN",
+          "taiping"
+        ]
+      ],
+      [
+        "not",
+        [
+          "stability",
+          "CHN",
+          35
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 14,
+    "expiresInTurns": 4,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "banners",
+        "label": "Mandar os estandartes esmagar a seita",
+        "aiWeight": 5,
+        "default": true,
+        "effects": [
+          [
+            "movement.spawn",
+            "CHN",
+            "clerical",
+            null,
+            "republic",
+            60,
+            "Reino Celestial Taiping",
+            [
+              "PROV_GUANGXI_1_5",
+              "PROV_GUANGXI_4_5",
+              "PROV_GUANGXI_5_5",
+              "PROV_HUNAN_3_5",
+              "PROV_HUNAN_5_5",
+              "PROV_HUBEI_3_4",
+              "PROV_JIANGXI_2_4",
+              "PROV_JIANGXI_3_4",
+              "PROV_ANHUI_2_3",
+              "PROV_ANHUI_3_3",
+              "PROV_NANJING",
+              "PROV_JIANGSU_1_2"
+            ]
+          ],
+          [
+            "movement.rise",
+            "CHN",
+            "clerical"
+          ],
+          [
+            "state.setFlag",
+            "taiping",
+            true
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "provincial",
+        "label": "Armar os exércitos provinciais dos letrados (Hunan)",
+        "aiWeight": 3,
+        "effects": [
+          [
+            "movement.spawn",
+            "CHN",
+            "clerical",
+            null,
+            "republic",
+            45,
+            "Reino Celestial Taiping",
+            [
+              "PROV_GUANGXI_1_5",
+              "PROV_GUANGXI_4_5",
+              "PROV_GUANGXI_5_5",
+              "PROV_HUNAN_3_5",
+              "PROV_HUNAN_5_5",
+              "PROV_HUBEI_3_4",
+              "PROV_JIANGXI_2_4",
+              "PROV_JIANGXI_3_4",
+              "PROV_ANHUI_2_3",
+              "PROV_ANHUI_3_3",
+              "PROV_NANJING",
+              "PROV_JIANGSU_1_2"
+            ]
+          ],
+          [
+            "movement.rise",
+            "CHN",
+            "clerical"
+          ],
+          [
+            "state.setFlag",
+            "taiping",
+            true
+          ],
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            -10
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.opium_question_1840",
+    "kind": "opportunity",
+    "target": "GBR",
+    "title": "O ópio de Cantão",
+    "text": "Despacho de Macau. O comissário imperial Lin Zexu mandou destruir mais de mil toneladas de ópio britânico em Humen e expulsou os mercadores de Cantão. Os armadores de Londres pedem reparação e portos abertos; os jornais radicais chamam o comércio de vergonha nacional. O capitão Elliot aguarda a frota da Índia.",
+    "image": "ship",
+    "anchors": [
+      "CHN",
+      "PROV_CANTON"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateBefore",
+        "1842-01"
+      ],
+      [
+        "exists",
+        "CHN"
+      ],
+      [
+        "exists",
+        "GBR"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "GBR",
+          "opium_question"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 3,
+    "expiresInTurns": 6,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "expedition",
+        "label": "Mandar a expedição: reparação e portos abertos",
+        "aiWeight": 6,
+        "effects": [
+          [
+            "diplo.grantCb",
+            "GBR",
+            "CHN",
+            "humiliation",
+            60
+          ],
+          [
+            "state.setFlag",
+            "opium_question",
+            true
+          ],
+          [
+            "state.relations",
+            "CHN",
+            -20
+          ]
+        ]
+      },
+      {
+        "id": "no",
+        "label": "Deixar Cantão em paz",
+        "aiWeight": 1,
+        "default": true,
+        "effects": [
+          [
+            "state.setFlag",
+            "opium_question",
+            true
+          ],
+          [
+            "state.prestige",
+            -5
+          ]
+        ]
+      }
+    ]
   }
 ]
