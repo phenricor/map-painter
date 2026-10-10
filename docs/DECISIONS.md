@@ -1230,3 +1230,29 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Nomeação livre, com custo:** qualquer um em qualquer regime. O custo, em capital político, cresce com a distância: mesmo partido, coalizão, sem partido, oposição. Numa monarquia absoluta, o custo vai para a legitimidade.
 - **Partido e ministro:** o ministro dá peso e confiança ao seu partido enquanto está no cargo. O sucesso fortalece o partido, e o desastre o desgasta. Demitir tira o peso e irrita o partido, que pode sair da coalizão.
 - Protótipos: https://claude.ai/artifact/Teoc6HYeggmVb7wpHUXQpx
+
+## 2026-10-10 — 0.8.0: o gabinete do jogador e a densidade do bloco
+
+- **Quatro ministros:**
+  - Guerra;
+  - Estado, que cuida do interno: grupos, partidos, câmara e ordem pública;
+  - Marinha, que cuida da frota, das colônias e das esquadras na guerra;
+  - Finanças.
+
+  Não há ministro do Exterior: a diplomacia fica com o governante. Isso substitui as cinco pastas da decisão anterior.
+- **Pastas com autonomia:** cada ministro tem pastas, e cada pasta tem um nível.
+  - Autônomo: ele decide e executa.
+  - Com permissão: ele propõe, e o jogador aprova ou veta.
+  - Sem permissão: ele só recomenda, e o jogador escolhe entre as opções.
+
+  Declarar guerra e fazer a paz nunca são pasta de ninguém ([INVARIANTE] docs/03 § 5.3). Uma lei proposta por um ministro autônomo ainda passa pela câmara.
+- **O conselho se reúne a cada 3 ou 6 meses**, à escolha do jogador. Também há sessão extraordinária quando declaram guerra contra o jogador ou quando há bancarrota.
+  - No mês anterior, o motor monta a pauta: os fatos e as opções válidas de cada pasta, com os efeitos calculados.
+  - O LLM, em segundo plano, escolhe por cada ministro entre essas opções e redige a ata com a estratégia adotada.
+  - Na data, o motor revalida tudo. Se o LLM não respondeu, o motor decide pela regra (competência e convicção) e usa um texto padrão.
+  - As escolhas entram no registro como ações. O jogo nunca espera o LLM.
+- **Impasse:** quando duas propostas disputam o mesmo recurso, não cabem juntas e as convicções se chocam, não há decisão, e o jogador arbitra. Quem perde a arbitragem perde lealdade. Pendências não decididas até a próxima reunião caducam, e fica tudo como está.
+- **Densidade do bloco, como regra do kit (docs/08-ui.md § 10):**
+  - O bloco mostra só o essencial e um gancho.
+  - Textos dinâmicos e legendas depois de nomes saem do bloco: os curtos a médios vão para a dica, e os grandes e os detalhamentos vão para a modal.
+  - O pedido é do jogador, valendo para o jogo todo: as telas existentes que violam a regra entram na 0.8.0.
