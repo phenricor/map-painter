@@ -1309,3 +1309,11 @@ Autorun 1840–1870, 3 sementes, sem jogador (spec § 7). A primeira rodada most
   - o rodapé do painel de um Estado estrangeiro sangrava 2 px no celular.
 - **Correção:** `minmax(0, 1fr)` nas grades, `overflow-x: hidden` nas áreas de rolagem da página e o rodapé com o recuo do celular. A regra entrou no kit (docs/08-ui § 10), e a varredura `e2e/no-hscroll.mjs` cobre 49 telas.
 - **Ministro duplicado:** os dois "Ramón Cabrera" eram duas pessoas. O gerador sorteava nomes da cultura sem conferir os vivos. Agora um personagem gerado nunca repete o nome de um vivo. Um save antigo com repetição renomeia o gerado na carga, e o histórico fica com o nome. Homônimos históricos de verdade (os dois Guilherme I, os conselhos nativos) ficam como estão.
+
+## 2026-10-10 — 0.9.0: população histórica, compensada
+
+- **Base medida:** o modelo da 0.8.2 chega a 1914 com 2,30 bi no mundo (história: ~1,8 bi). A China fica com 794 mi (~430), a França com 74 mi (~40), os EUA com 36 mi (~99) e a Argentina com 1,4 mi (~8). O Velho Mundo cresce demais, e ninguém chega às Américas.
+- **Decisão do jogador:** a população vai para perto da história, e o motor compensa por pessoa.
+  - Produção e recrutas por habitante ganham fatores de escala calibrados para manter a produção mundial e a força das 5 maiores a ±10% da 0.8.2.
+  - O peso relativo muda na direção da história: as Américas sobem, e a China e a França pesam menos.
+  - Spec: `docs/specs/0.9.0-populacao.md` § 7.3.
