@@ -18,7 +18,7 @@ import { regionOf } from '../systems/regions';
 import { homeArea } from '../systems/colonize';
 
 export interface EffectOptions {
-  source: 'scripted' | 'director' | 'system' | 'fallback' | 'editor' | 'congress' | 'peace';
+  source: 'scripted' | 'director' | 'system' | 'fallback' | 'editor' | 'congress' | 'peace' | 'commitment';
   /** event title, for chronicle */
   label?: string;
 }

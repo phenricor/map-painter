@@ -9,6 +9,7 @@ import { addMonths } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { declareWar, declarationInfamy, joinWar, canHold, isRebel, provinceInfamy, termCost, vassalizeInfamy } from './war';
 import { addGrievance } from './grievance';
+import { commitmentAct } from './commitments';
 import { warBlocked } from './factions';
 import { addTreaty } from './diplomacy';
 import { transferProvince } from './territory';
@@ -228,6 +229,8 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
   }
   ctx.s.states[by].flags.last_play_turn = ctx.turn;
   ctx.chronicle('news', [by, target], `${ctx.stateName(by)} exige de ${T.name} ${play.demand}, com prazo de ${ctx.bal.plays.months} meses.`, { play: play.id }, 3);
+  // spec 0.7.0 cmp-2
+  commitmentAct(ctx, by, 'demand', target);
   ctx.ticker(`Jogada diplomática: ${ctx.stateName(by)} exige de ${T.name} ${play.demand}.`, { kind: 'state', id: target }, 2, ctx.isPlayer(by) || ctx.isPlayer(target));
   // a congress guarantee covers the target: the guarantors take its side (docs/DECISIONS "Congressos")
   onAggression(ctx, by, target, undefined, play);
@@ -453,6 +456,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
         A.infamy = Math.min(100, A.infamy + infamy * g.demandShare);
         addGrievance(ctx, play.target, play.by, griev * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: ${ps.map((p) => ctx.provinceName(p)).join(', ')}`, g.peaceMonths);
         for (const p of ps) transferProvince(ctx, p, play.by);
+        if (ps.length) commitmentAct(ctx, play.by, 'take_province', play.target);
         if (ps.length) what.push(`cede ${ps.map((p) => ctx.provinceName(p)).join(', ')}`);
         else indemnity(8);
         break;

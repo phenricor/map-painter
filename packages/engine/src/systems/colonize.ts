@@ -3,6 +3,7 @@
 // interest in the region and has the technology the terrain asks for: the coast needs ocean sailing, the tropical
 // interior quinine, equatorial land tropical medicine (its coast quinine). It costs treasury, takes 12 to 36 months
 // and the natives resist. The new colony starts poor and restless and becomes a core only after 25 years.
+import { commitmentAct } from './commitments';
 import type { Colonization, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { interestsOf, regionOf, regionName } from './regions';
@@ -121,6 +122,7 @@ export function startColony(ctx: Ctx, id: StateId, pid: string): string | null {
   st.treasury -= cost;
   colonizations(ctx).push({ state: id, province: pid, start: ctx.turn, until: ctx.turn + colonyMonths(ctx, id, pid), cost });
   ctx.chronicle('colony', [id], `${st.name} começa a estabelecer uma colônia em ${ctx.provinceName(pid)}.`, { province: pid }, 1);
+  commitmentAct(ctx, id, 'colonize', regionOf(ctx, pid));
   return null;
 }
 

@@ -1,6 +1,7 @@
 // Negotiated integration of two states (docs/DECISIONS.md "Integração negociada"): confederation, personal union
 // or consented annexation (the ruler abdicates for a title and an income, or agrees to a plebiscite).
 // Pure assessment feeds diplomacy.acceptance(); execution and the great powers' reaction run once agreed.
+import { commitmentAct } from './commitments';
 import type { NationDef, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { blocName, pactOf } from './blocs';
@@ -200,6 +201,7 @@ export function executeIntegration(ctx: Ctx, from: StateId, to: StateId, params:
         const cost = abdicationCost(ctx, to);
         A.treasury -= cost;
         const ruler = ctx.s.characters[B.ruler];
+        commitmentAct(ctx, from, 'annex', to);
         annexState(ctx, to, from);
         text = `${ruler?.name ?? 'O soberano'} abdica em troca de título e renda (${cost}); ${bName} integra-se a ${A.name}.`;
       } else {
@@ -208,6 +210,7 @@ export function executeIntegration(ctx: Ctx, from: StateId, to: StateId, params:
         const p = clamp(ctx.bal.integration.plebisciteBase + nationalism(ctx, to) / 100 + (union ? 0.1 : 0) + (conf ? 0.1 : 0) + (B.stability < 0 ? 0.1 : 0), 0.2, 0.95);
         const yes = ctx.rng(`plebiscite:${to}:${ctx.turn}`).chance(p);
         if (yes) {
+          commitmentAct(ctx, from, 'annex', to);
           annexState(ctx, to, from);
           text = `Plebiscito em ${bName}: a união com ${A.name} vence; ${bName} integra-se a ${A.name}.`;
         } else {

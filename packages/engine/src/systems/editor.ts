@@ -1,4 +1,5 @@
 // Editor — "Intervenção divina" (docs/06 § 2). Every op passes integrity validation; invalid ops are refused with a reason.
+import { makeCommitment } from './commitments';
 import { parseFlagSpec } from './identity';
 import type { EditorOp, StateId } from '@mp/shared';
 import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REFORM_IDS, MOVEMENT_KINDS, MOVEMENT_GOALS, TRAITS, LAW_IDS, GROUP_TYPES } from '@mp/shared';
@@ -86,6 +87,8 @@ export const EDITOR_OP_PT: Record<string, string> = {
   bloc_cohesion: 'coesão de bloco',
   bloc_agenda: 'agenda de bloco',
   release_dominion: 'conceder domínio',
+  commitment_add: 'compromisso entre Estados',
+  commitment_remove: 'desfazer compromisso',
 };
 const NUMBER_FIELDS = ['treasury', 'debt', 'stability', 'legitimacy', 'prestige', 'infamy', 'armySize', 'armyQuality', 'navyShips', 'techIndustry', 'techMilitary', 'techNaval', 'techAdmin'];
 const isOneOf = (v: unknown, list: readonly string[]) => typeof v === 'string' && list.includes(v);
@@ -590,6 +593,20 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if ('err' in r) return r.err;
       diff = r.diff;
       post = r.check;
+      break;
+    }
+    // spec 0.7.0 cmp-4: the Intervention binds a state to another, or releases it
+    case 'commitment_add': {
+      const r = makeCommitment(ctx, { bound: op.bound, party: op.party, text: op.text, clauses: op.clauses, months: op.months, source: { kind: 'intervention', title: `Intervenção, ${ctx.date.year}` } });
+      if (!r.commitment) return `Compromisso recusado: ${r.dropped.join('; ')}`;
+      diff = `${ctx.stateName(op.bound)} se compromete com ${ctx.stateName(op.party)}: ${r.commitment.text}${r.dropped.length ? ` (cláusulas recusadas: ${r.dropped.join('; ')})` : ''}`;
+      break;
+    }
+    case 'commitment_remove': {
+      const c = (ctx.s.diplomacy.commitments ?? []).find((x) => x.id === op.id && x.status === 'active');
+      if (!c) return 'Compromisso inexistente ou já encerrado';
+      c.status = 'kept';
+      diff = `Compromisso desfeito: ${c.text}`;
       break;
     }
     default:

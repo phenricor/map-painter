@@ -17,6 +17,7 @@ import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
 import { DOCTRINE, militaryStrength } from './rank';
 import { addGrievance } from './grievance';
+import { commitmentAct } from './commitments';
 import { applyReformChange, civilWarAftermath, goalMet, revolutionSucceeds, revolutionFails, setGovernment } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
@@ -134,6 +135,8 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
     if (!silent) notifyJoiners(ctx, w, joined);
     // the friends' resentment comes after they chose (the forecast shows the choice as it is made)
     for (const f of friends) ctx.addRelation(f, attacker, -g.allyRelation);
+    // spec 0.7.0 cmp-2: a promise not to attack is broken here
+    commitmentAct(ctx, attacker, 'war', defender);
   }
   for (const s of [...w.attackers, ...w.defenders]) {
     const st = ctx.s.states[s];
@@ -1716,7 +1719,10 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'white_peace':
         break;
       case 'annex':
-        if (ctx.exists(t.state) && losers.includes(t.state)) transferred.push(...applyAnnex(ctx, t.state, wl));
+        if (ctx.exists(t.state) && losers.includes(t.state)) {
+          commitmentAct(ctx, wl, 'annex', t.state);
+          transferred.push(...applyAnnex(ctx, t.state, wl));
+        }
         break;
       case 'restore': {
         // spec 0.6.3: a counter-revolution restores the regime the coup or revolution deposed
@@ -1740,6 +1746,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     }
   }
   for (const x of wrongs.values()) addGrievance(ctx, x.from, x.to, x.value, `Paz de ${ctx.date.year}: ${x.what.join(', ')}`, ctx.bal.grievance.peaceMonths);
+  // spec 0.7.0 cmp-2: what the peace took, checked against what was promised
+  for (const x of wrongs.values()) if (x.what.some((n) => transferred.includes(n))) commitmentAct(ctx, x.to, 'take_province', x.from);
   // an enforcement war the coalition did not win: the refuser keeps what it had (cgr-3)
   for (const g of w.goals) if (g.kind === 'enforce' && g.congress && !(winners.includes(g.by) && terms.some((t) => t.kind === 'enforce'))) upholdDefiance(ctx, g.congress);
   // restore control, demobilize, truce, flags

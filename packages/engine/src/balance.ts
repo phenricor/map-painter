@@ -430,6 +430,20 @@ export const DEFAULT_BALANCE = {
     offerShare: 0.8,
     offerShareExhausted: 0.6,
   },
+  /** spec 0.7.0 § 2: commitments */
+  commitments: {
+    maxClauses: 3,
+    maxPerPair: 4,
+    defaultMonths: 240,
+    maxMonths: 360,
+    /** a broken commitment: the other side remembers it */
+    breakGrievance: 10,
+    breakGrievanceMonths: 120,
+    /** a commitment kept to its end */
+    keptRelations: 10,
+    /** ended commitments kept in the record */
+    keepEnded: 40,
+  },
   /** spec 0.7.0 § 1: wrongs remembered in proportion to what was taken (rel-1..rel-8) */
   grievance: {
     /** the most all of a pair's grievances lower its baseline */

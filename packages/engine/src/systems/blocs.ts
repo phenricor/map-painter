@@ -3,6 +3,7 @@
 // state. The empire's members are read from overlord/autonomy/sphereOf and the league's from its treaty, so the rules
 // that already run them stay where they are; a Bloc record adds the name, cohesion and the agenda. Only the pact keeps
 // its own list of members.
+import { commitmentAct } from './commitments';
 import type { AutonomyLevel, Bloc, BlocAgenda, BlocKind, BlocRung, EditorOp, BlocStance, Government, PactIdentity, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
@@ -346,6 +347,7 @@ export function leaveBloc(ctx: Ctx, b: Bloc, x: StateId, how: 'leave' | 'expel' 
   } else b.members = (b.members ?? []).filter((m) => m !== x);
   if (how === 'leave') {
     ctx.addRelation(x, b.leader, -bal.leaveRelations);
+    commitmentAct(ctx, x, 'leave_bloc', b.leader);
     b.cohesion = clamp((b.cohesion ?? 50) - bal.leaveCohesion, 0, 100);
   } else if (how === 'expel') {
     ctx.addRelation(x, b.leader, -bal.leaveRelations);

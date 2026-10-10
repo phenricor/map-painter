@@ -1,5 +1,8 @@
 // Conversational diplomacy mechanics (docs/05): delta bands, repeated arguments, promises, memory.
 // INVARIANT: the LLM never decides acceptance; it only proposes a bounded delta that the engine clamps.
+import { makeCommitment } from './commitments';
+import { compileCondition } from '../rules/compile';
+import { worldIndex } from '../director/validate';
 import type { CharacterId, Concession, DiploActionKind, MemoryEntry, PeaceTerm, PlayerAction, StateId } from '@mp/shared';
 import { addMonths, compareDates, sortedIds } from '@mp/shared';
 import { addMemoryNotes } from './memory';
@@ -146,13 +149,22 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
       withState: ctx.player,
     });
     if (a.promise) {
+      // spec 0.7.0 cmp-1: the condition is validated like any DSL; one that does not compile is dropped (the promise fades)
+      let condition: unknown = a.promise.condition;
+      if (condition !== undefined) {
+        try {
+          compileCondition(condition, worldIndex(ctx), { director: true, allowPlaceholders: true, forbidRandom: true });
+        } catch {
+          condition = undefined;
+        }
+      }
       remember(ctx, ch.id, {
         date: { ...ctx.date },
         kind: 'promise',
         summary: a.promise.summary.slice(0, 200),
         sentiment: 1,
         withState: ctx.player,
-        condition: a.promise.condition as never,
+        condition: condition as never,
         deadline: addMonths(ctx.date, 24),
       });
     }
@@ -181,8 +193,16 @@ export function applyAudience(ctx: Ctx, a: Extract<PlayerAction, { type: 'audien
   }
   const given = (a.concessions ?? []).map((c) => applyConcession(ctx, target, c, a.characterId));
   const done = concludeTopic(ctx, target, a.topic, a.params ?? {});
+  // spec 0.7.0 cmp-4: what the deal promises, on either side, becomes a commitment the engine keeps
+  const made: string[] = [];
+  for (const c of (a.commitments ?? []).slice(0, 2)) {
+    const bound = c.bound === 'them' ? target : ctx.player;
+    const party = bound === target ? ctx.player : target;
+    const r = makeCommitment(ctx, { bound, party, text: c.text, clauses: c.clauses, months: c.months, source: { kind: 'audience', title: `${about}, ${ctx.date.year}` } });
+    if (r.commitment) made.push(`${bound === ctx.player ? 'você se compromete' : `${ctx.stateName(target)} se compromete`}: ${r.commitment.text}`);
+  }
   if (ch) remember(ctx, ch.id, { date: { ...ctx.date }, kind: 'audience', summary: `Fechou com ${ctx.stateName(ctx.player)}: ${done}`, sentiment: 1, withState: ctx.player });
-  return { action: a.type, ok: true, text: `${done}${given.length ? ` Em troca: ${given.join('; ')}.` : ''}` };
+  return { action: a.type, ok: true, text: `${done}${given.length ? ` Em troca: ${given.join('; ')}.` : ''}${made.length ? ` ${made.join('; ')}.` : ''}` };
 }
 
 /** Executes an audience topic once agreed. join_war needs the war machinery, the rest is ordinary diplomacy. */
@@ -371,15 +391,15 @@ export function promisesMonthly(ctx: Ctx): void {
     if (c.died) continue;
     for (const m of c.memory) {
       if (m.kind !== 'promise' || m.resolved || !m.deadline) continue;
-      const kept = m.condition ? evaluate(m.condition, ctx, { $THIS: m.withState, $PLAYER: ctx.player }) : false;
-      if (kept) {
-        m.resolved = true;
-        c.opinionOf[m.withState] = clamp((c.opinionOf[m.withState] ?? 0) + 10, -100, 100);
-        continue;
-      }
+      // spec 0.7.0 cmp-1: judged at the deadline, not the first month it happens to hold (a promise *not* to do
+      // something held from the start and was counted as kept at once)
       if (compareDates(ctx.date, m.deadline) < 0) continue;
       m.resolved = true;
       if (!m.condition) continue; // unverifiable promises just fade
+      if (evaluate(m.condition, ctx, { $THIS: m.withState, $PLAYER: ctx.player })) {
+        c.opinionOf[m.withState] = clamp((c.opinionOf[m.withState] ?? 0) + 10, -100, 100);
+        continue;
+      }
       ctx.addRelation(c.state, m.withState, -20);
       c.opinionOf[m.withState] = clamp((c.opinionOf[m.withState] ?? 0) - 30, -100, 100);
       remember(ctx, cid, { date: { ...ctx.date }, kind: 'betrayal', summary: `${ctx.stateName(m.withState)} não cumpriu: ${m.summary}`, sentiment: -2, withState: m.withState });

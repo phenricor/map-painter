@@ -1165,3 +1165,25 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - Diplomacia › o Estado tem "Por que a relação está assim". As partes do valor-base vêm de `baselineParts`, a mesma função que o motor usa.
   - A previsão de guerra mostra o custo em relações.
   - A tela de paz mostra o rancor que os termos deixam.
+
+## 2026-10-10 — Compromissos: acordos que o motor guarda e confere (spec 0.7.0 § 2)
+
+- **Modelo** (`diplomacy.commitments`, `systems/commitments.ts`):
+  - quem se compromete (`bound`) e com quem (`party`), texto, origem e prazo (padrão 20 anos, máximo 30);
+  - até 3 cláusulas, cada uma com: um ato do vocabulário fechado (`COMMITMENT_ACTS`) ou `deadline`, alvo (o outro lado, por padrão), condição e efeitos da DSL, o texto da consequência e `breaks`;
+  - até 4 compromissos ativos por par.
+- **Validação:** a mesma do Diretor (`compileCondition`/`compileEffects` com limites). `diplo.declareWar` é recusado em qualquer cláusula, mesmo dentro de `as` [INVARIANTE docs/03 § 5.3]. Uma cláusula inválida cai, com o motivo em pt-BR; um compromisso sem cláusula válida é recusado.
+- **Conferência no ato** (`commitmentAct`): nos pontos baixos, que valem para o jogador e para a IA:
+  - `startWar` e `concludePeace` (tomar províncias, anexar);
+  - `startPlay`, `concedePlay`, `demand_province`, `demand_tribute`;
+  - `setAutonomy` ao reduzir;
+  - aliança, esfera, insulto, apoio a movimento, romper tratado;
+  - anexação por integração, saída de bloco e colonização.
+- **Ao romper:** os efeitos se aplicam com `$THIS` = quem rompe e `$FROM` = o outro lado. O outro lado guarda um rancor de 10 por 10 anos. A crônica registra a quebra, e, se o outro lado for o jogador, ele recebe o evento `system.commitment_broken`.
+- **Confirmação** (`applyAction`): a ação do jogador que romperia um compromisso volta recusada, com `breaks` (compromisso, origem e consequência). Só passa reenviada com `confirmBreak`. A flag fica na ação gravada, então o replay passa pelo mesmo aviso e pela mesma confirmação. A checagem só lê o estado.
+- **Prazos:** as obrigações são julgadas no fim do prazo, e um compromisso cumprido rende +10 de relação. As promessas a personagens também passaram a ser julgadas no prazo: antes, uma promessa de "não fazer" era dada como cumprida no primeiro mês. A condição dessas promessas agora é validada; a que não compila cai, e a promessa só esmaece.
+- **Compromissos padrão, sem LLM:**
+  - entrada no império e domínio negociado: "Não reduzir a autonomia de X";
+  - pacto de não agressão: "Não atacar X", nos dois sentidos, por 10 anos. Antes, o pacto sumia sem custo na declaração de guerra.
+- **IA:** não considera uma guerra que romperia um compromisso seu.
+- **Intervenção:** as operações `commitment_add` e `commitment_remove`.

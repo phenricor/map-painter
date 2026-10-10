@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { wouldFire } from '../systems/commitments';
 import { agendaRivals } from '../systems/blocs';
 import { cohesionOf, areaOfState, concertDeterrence, guaranteeShield, guaranteesAgainst } from '../systems/congress';
 import { techBonus } from '../systems/research';
@@ -259,6 +260,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     if (myAllies.has(t) || T.overlord === id || st.overlord === t) continue;
     if (disloyal && (T.overlord === st.overlord || ctx.allies(st.overlord!).includes(t))) continue;
     if (ctx.hasTreaty(id, t, 'truce') || ctx.hasTreaty(id, t, 'non_aggression')) continue;
+    // spec 0.7.0 cmp-2: the AI keeps its word — no war that breaks a commitment of its own
+    if (wouldFire(ctx, id, 'war', t).some((f) => f.breaks)) continue;
     if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;
     // [INVARIANTE] docs/11 § 5.1: the AI only considers war inside its regions of interest
     if (!hasInterestIn(ctx, interestOf, t)) continue;

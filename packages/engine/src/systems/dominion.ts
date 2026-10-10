@@ -2,6 +2,7 @@
 // could have a state of its own (a releasable nation of the content: Philippines, Catalonia, Ireland…), and the
 // negotiation with its elite or movement that grants it — the new state is born inside the grantor's empire, on the
 // rung agreed, paying the tribute agreed. Also the AI's own grants when a people's unrest passes the line of revolt.
+import { defaultCommitment } from './commitments';
 import type { AutonomyLevel, Government, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { isReleasable, nationCores } from './nations';
@@ -150,6 +151,8 @@ export function grantDominion(ctx: Ctx, owner: StateId, nation: string, rung: Ru
   // the empire's record now, so the screens show it this month
   syncBlocs(ctx);
   ctx.chronicle('treaty', [owner, st.id], `${O.name} concede a ${def.name} um Estado próprio, como ${RUNG_PT[rung]} no seu império.`, { nation }, 3);
+  // spec 0.7.0 cmp-4: the rung granted is promised
+  defaultCommitment(ctx, 'rung', owner, st.id, { rung: RUNG_PT[rung], title: `Domínio negociado, ${ctx.date.year}` });
   return { ok: true, text: `${def.name} nasce como ${RUNG_PT[rung]} de ${O.name}.`, state: st.id };
 }
 

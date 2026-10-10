@@ -10,6 +10,7 @@ import { provinceProduction } from './economy';
 import { assessIntegration, executeIntegration } from './integration';
 import { packageAcceptance, executePackage } from './agenda';
 import { addGrievance, grievanceMonthly, grievanceTerm } from './grievance';
+import { commitmentAct, defaultCommitment } from './commitments';
 import { canHold, provinceInfamy, termCost } from './war';
 import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy, sphereBlock } from './spheres';
 import { hasInterestIn, interestsOf, regionOf } from './regions';
@@ -673,6 +674,9 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
     case 'alliance':
       addTreaty(ctx, 'alliance', [from, to]);
       ctx.addRelation(from, to, 15);
+      // spec 0.7.0 cmp-2: either side may have promised not to ally with the other
+      commitmentAct(ctx, from, 'ally', to);
+      commitmentAct(ctx, to, 'ally', from);
       return `${B.name} aceita a aliança.`;
     case 'defensive_pact':
       addTreaty(ctx, 'defensive_pact', [from, to]);
@@ -685,6 +689,9 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
     case 'non_aggression':
       addTreaty(ctx, 'non_aggression', [from, to], addMonths(ctx.date, 120));
       ctx.addRelation(from, to, 5);
+      // spec 0.7.0 cmp-4: the pact binds both: an attack breaks it, with its price
+      defaultCommitment(ctx, 'non_aggression', from, to, { months: 120, title: `Pacto de não agressão de ${ctx.date.year}` });
+      defaultCommitment(ctx, 'non_aggression', to, from, { months: 120, title: `Pacto de não agressão de ${ctx.date.year}` });
       return `Pacto de não agressão com ${B.name} por dez anos.`;
     case 'military_access':
       addTreaty(ctx, 'military_access', [from, to], addMonths(ctx.date, 60));
@@ -717,6 +724,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       return 'O casamento é celebrado.';
     case 'sphere':
       enterSphere(ctx, from, to);
+      commitmentAct(ctx, from, 'sphere', to);
       return `${B.name} entra na esfera de influência de ${A.name}.`;
     case 'mission':
       return mission(ctx, from, to);
@@ -730,6 +738,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       addGoodwill(ctx, from, to, -10);
       grantCb(ctx, to, from, 'humiliation', 24);
       A.prestige += 2;
+      commitmentAct(ctx, from, 'insult', to);
       ctx.chronicle('news', [from, to], `${A.name} insulta publicamente ${B.name}.`, {}, 1);
       return `${B.name} recebe o insulto com fúria.`;
     case 'subsidy': {
@@ -762,6 +771,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       m.funds = (m.funds ?? 0) + cost;
       ctx.addRelation(from, to, -15);
       if (ctx.isPlayer(to) && !ctx.isPlayer(from)) foreignAgents(ctx, from, to, mid, was, m.strength);
+      commitmentAct(ctx, from, 'support_movement', to);
       return `${m.name} recebe fundos e armas (${cost} do tesouro).`;
     }
     case 'recognize':
@@ -776,6 +786,8 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
         A.infamy = clamp(A.infamy + provinceInfamy(ctx, pr, from, B.primaryCulture, !interestsOf(ctx, from).has(regionOf(ctx, pid))) * g.demandShare, 0, 100);
         addGrievance(ctx, to, from, termCost(ctx, { kind: 'province', province: pid, to: from }) * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: ${pr.name}`, g.peaceMonths);
         transferProvince(ctx, pid, from);
+        commitmentAct(ctx, from, 'demand', to);
+        commitmentAct(ctx, from, 'take_province', to);
         ctx.chronicle('treaty', [from, to], `${B.name} cede ${ctx.provinceName(pid)} a ${A.name} sob ameaça.`, {}, 2);
         return `${B.name} cede ${ctx.provinceName(pid)}.`;
       }
@@ -788,6 +800,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       // spec 0.7.0 rel-5: six months of income, remembered like an indemnity
       const g = ctx.bal.grievance;
       addGrievance(ctx, to, from, ctx.bal.war.peaceCost.indemnity * g.peacePerCost * g.demandShare, `Tributo exigido em ${ctx.date.year}`, g.peaceMonths);
+      commitmentAct(ctx, from, 'demand', to);
       return `${B.name} paga tributo.`;
     }
     case 'buy_province': {
@@ -834,6 +847,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       const type = params.type as TreatyType;
       const b = ctx.bal.bonds;
       breakTreaty(ctx, from, to, type);
+      commitmentAct(ctx, from, 'break_treaty', to);
       if (type === 'alliance' || type === 'guarantee') A.prestige = Math.max(0, A.prestige - b.breakPrestige);
       if (type === 'non_aggression') A.infamy = clamp(A.infamy + b.breakNonAggressionInfamy, 0, 100);
       if (type === 'customs_union') return `${A.name} deixa a união aduaneira.`;
@@ -851,11 +865,14 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       V.autonomy = rung;
       V.satisfaction = 65;
       V.tribute = subjectionTribute(ctx, params);
+      // spec 0.7.0 cmp-4: the rung agreed is promised
+      defaultCommitment(ctx, 'rung', from, to, { rung: AUTONOMY_PT[rung], title: `Entrada no império, ${ctx.date.year}` });
       ctx.chronicle('treaty', [from, to], `${V.name} aceita entrar no império de ${A.name}, como ${AUTONOMY_PT[rung]}.`, { autonomy: rung }, 3);
       return `${V.name} entra no seu império como ${AUTONOMY_PT[rung]}.`;
     }
     case 'request_sphere':
       enterSphere(ctx, to, from);
+      commitmentAct(ctx, to, 'sphere', from);
       return `${A.name} entra na esfera de influência de ${B.name}.`;
     case 'request_autonomy': {
       const cur = autonomyOf(ctx, from);

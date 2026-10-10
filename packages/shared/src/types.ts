@@ -908,6 +908,57 @@ export interface CongressProposal {
   motion?: boolean;
 }
 
+/** spec 0.7.0 cmp-1: the acts a commitment watches (a closed vocabulary) */
+export type CommitmentAct =
+  | 'autonomy_down'
+  | 'annex'
+  | 'war'
+  | 'demand'
+  | 'take_province'
+  | 'break_treaty'
+  | 'ally'
+  | 'support_movement'
+  | 'insult'
+  | 'sphere'
+  | 'leave_bloc'
+  | 'colonize';
+export const COMMITMENT_ACTS: CommitmentAct[] = ['autonomy_down', 'annex', 'war', 'demand', 'take_province', 'break_treaty', 'ally', 'support_movement', 'insult', 'sphere', 'leave_bloc', 'colonize'];
+
+/** spec 0.7.0 cmp-1: one guarded rule of a commitment */
+export interface CommitmentClause {
+  /** the act it watches, or "deadline": an obligation checked by the end of the commitment */
+  on: CommitmentAct | 'deadline';
+  /** the state the act is done to (default: the other party); for colonize, a region id */
+  target?: string;
+  /** DSL condition read at the act ($THIS = the bound state, $FROM = the other party, $TARGET = the act's target);
+   * for a deadline, what must hold by the end */
+  if?: unknown;
+  /** DSL effects applied when it fires ($THIS = the bound state, $FROM = the other party) */
+  then: unknown[];
+  /** the consequence in pt-BR: "relações −40; o Canadá ganha motivo de guerra por 24 meses" */
+  text: string;
+  /** false: an encouragement that does not break the commitment (it may fire again) */
+  breaks?: boolean;
+}
+
+/** spec 0.7.0 cmp-1: an agreement the engine keeps and checks */
+export interface Commitment {
+  id: string;
+  /** who is bound by it */
+  bound: StateId;
+  /** the other side, who cares */
+  party: StateId;
+  /** pt-BR: "Não reduzir a autonomia do Canadá" */
+  text: string;
+  source: { kind: 'audience' | 'event' | 'intervention' | 'peace' | 'engine'; title: string };
+  made: number;
+  until: number;
+  clauses: CommitmentClause[];
+  status: 'active' | 'kept' | 'broken';
+  /** when it was broken, and by which clause */
+  broken?: { turn: number; clause: number };
+}
+
 /** spec 0.7.0 rel-1: a wrong `from` remembers against `to` */
 export interface Grievance {
   from: StateId;
@@ -936,6 +987,8 @@ export interface DiplomacyState {
   /** lasting goodwill (or grudge) between a pair, key pairKey(a, b): shifts the baseline relations drift toward
    * it, so sustained diplomacy is not undone by the monthly drift; fades 2 points a year */
   goodwill?: Record<string, number>;
+  /** spec 0.7.0 cmp-1: agreements the engine keeps and checks */
+  commitments?: Commitment[];
   /** spec 0.7.0 rel-1: wrongs remembered — each lowers the pair's baseline by its value, fading to nothing by its end */
   grievances?: Grievance[];
   /** spec 0.7.0 rel-7: infamy already spread to the others' relations */
@@ -1394,6 +1447,9 @@ export type PlayerAction =
       conclude?: boolean;
       /** what the player gives in exchange (the interlocutor's asks); applied only if the deal is concluded */
       concessions?: Concession[];
+      /** spec 0.7.0 cmp-4: the commitments the deal carries (written by the LLM, validated by the engine), made only if
+       * the deal is concluded; `bound` says who promises: the player ("player") or the other side ("them") */
+      commitments?: { bound: 'player' | 'them'; text: string; clauses: CommitmentClause[]; months?: number }[];
     }
   | { type: 'congress.propose'; congressId: string; proposal: { description: string; effects: EffectExpr[] } }
   | { type: 'congress.vote'; congressId: string; proposalId: string; vote: 'yes' | 'no' | 'abstain' }
@@ -1515,6 +1571,9 @@ export type EditorOp =
   | { op: 'relations'; a: StateId; b: StateId; value: number }
   /** spec 0.6.0 blk-13: every move of the bloc system ("bloc" is the bloc id, the treaty id behind it, or its name) */
   | { op: 'bloc_create'; kind: BlocKind; identity?: PactIdentity; leader: StateId; members: StateId[]; name: string }
+  // spec 0.7.0 cmp-4: commitments by the Intervention
+  | { op: 'commitment_add'; bound: StateId; party: StateId; text: string; clauses: CommitmentClause[]; months?: number }
+  | { op: 'commitment_remove'; id: string }
   | { op: 'bloc_dissolve'; bloc: string }
   | { op: 'bloc_join'; bloc: string; state: StateId; rung?: BlocRung }
   | { op: 'bloc_leave'; bloc: string; state: StateId }

@@ -1,11 +1,13 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
 import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
-import type { GameState, PlayerAction, Ambition } from '@mp/shared';
+import type { CommitmentAct, GameState, PlayerAction, Ambition } from '@mp/shared';
+import { regionOf } from './systems/regions';
 import { addMonths, sortedIds } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
@@ -45,6 +47,8 @@ export interface ActionResult {
   action: PlayerAction['type'];
   ok: boolean;
   text: string;
+  /** spec 0.7.0 cmp-3: the action would break commitments; send it again with confirmBreak to go ahead */
+  breaks?: { commitment: string; with: string; source: string; consequence: string }[];
 }
 export interface StepResult {
   state: GameState;
@@ -73,6 +77,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   }
   aiMonthly(ctx);
   diplomacyMonthly(ctx);
+  commitmentsMonthly(ctx);
   spheresMonthly(ctx);
   blocsMonthly(ctx);
   playsMonthly(ctx);
@@ -135,9 +140,83 @@ function fail(action: PlayerAction['type'], text: string): ActionResult {
 
 /** a player action; the bloc records follow at once, so a union or pact just made shows this month (spec 0.6.0) */
 export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
+  // spec 0.7.0 cmp-3: an action that would break a commitment is shown its price first and needs a confirmation
+  if (!(a as { confirmBreak?: boolean }).confirmBreak && !ctx.s.meta.observer) {
+    const breaks = breaksOf(ctx, a);
+    if (breaks.length) return { action: a.type, ok: false, text: `Isso rompe ${breaks.length === 1 ? 'um compromisso' : `${breaks.length} compromissos`}: ${breaks.map((b) => `${b.commitment} (com ${b.with}) — ${b.consequence}`).join('; ')}.`, breaks };
+  }
   const r = applyActionInner(ctx, a);
   if (r.ok) syncBlocs(ctx);
   return r;
+}
+
+/** spec 0.7.0 cmp-3: the acts a player action would do, and the commitments they would break */
+export function actsOf(ctx: Ctx, a: PlayerAction): [CommitmentAct, string][] {
+  const me = ctx.player;
+  switch (a.type) {
+    case 'war.declare':
+      return [['war', a.target]];
+    case 'play.start':
+      return [['demand', a.target]];
+    case 'dependency.autonomy': {
+      const order = ['vassal', 'protectorate', 'protected', 'company', 'dominion'];
+      const cur = ctx.s.states[a.subject]?.autonomy ?? 'protectorate';
+      return order.indexOf(a.level) < order.indexOf(cur) ? [['autonomy_down', a.subject]] : [];
+    }
+    case 'diplo': {
+      const t = a.target;
+      switch (a.action) {
+        case 'alliance':
+          return [['ally', t]];
+        case 'insult':
+          return [['insult', t]];
+        case 'support_movement':
+          return [['support_movement', t]];
+        case 'break_treaty':
+          return [['break_treaty', t]];
+        case 'demand_province':
+          return [
+            ['demand', t],
+            ['take_province', t],
+          ];
+        case 'demand_tribute':
+          return [['demand', t]];
+        case 'sphere':
+          return [['sphere', t]];
+        case 'integrate':
+          return a.params?.level === 'annex' ? [['annex', t]] : [];
+        default:
+          return [];
+      }
+    }
+    case 'peace.propose':
+    case 'peace.offer': {
+      const out: [CommitmentAct, string][] = [];
+      for (const t of a.terms) {
+        if (t.kind === 'province') {
+          const owner = ctx.s.provinces[t.province]?.owner;
+          if (owner && owner !== me && !out.some((x) => x[0] === 'take_province' && x[1] === owner)) out.push(['take_province', owner]);
+        } else if (t.kind === 'annex') out.push(['annex', t.state]);
+      }
+      return out;
+    }
+    case 'bloc.leave': {
+      const b = (ctx.s.diplomacy.blocs ?? []).find((x) => x.id === a.bloc);
+      return b ? [['leave_bloc', b.leader]] : [];
+    }
+    case 'colony.establish':
+      return [['colonize', regionOf(ctx, a.province)]];
+    default:
+      return [];
+  }
+}
+
+export function breaksOf(ctx: Ctx, a: PlayerAction): { commitment: string; with: string; source: string; consequence: string }[] {
+  const out: { commitment: string; with: string; source: string; consequence: string }[] = [];
+  for (const [act, target] of actsOf(ctx, a))
+    for (const f of wouldFire(ctx, ctx.player, act, target))
+      if (f.breaks && !out.some((x) => x.commitment === f.commitment.text)) out.push({ commitment: f.commitment.text, with: ctx.stateName(f.commitment.party), source: f.commitment.source.title, consequence: f.clause.text });
+  return out;
 }
 
 function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {

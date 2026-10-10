@@ -11,6 +11,7 @@ import { pushSystemEvent } from './events';
 import { acceptance, executeAction } from './diplomacy';
 import { declareWar } from './war';
 import { addGrievance } from './grievance';
+import { commitmentAct } from './commitments';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -142,6 +143,7 @@ export function setAutonomy(ctx: Ctx, overlord: StateId, subject: StateId, level
     const steps = Math.max(1, ORDER.indexOf(cur) - ORDER.indexOf(level));
     ctx.addRelation(overlord, subject, -g.autonomyRelation * steps);
     addGrievance(ctx, subject, overlord, g.autonomyPerStep * steps, `autonomia reduzida em ${ctx.date.year}: de ${AUTONOMY_PT[cur]} a ${AUTONOMY_PT[level]}`, g.autonomyMonths);
+    commitmentAct(ctx, overlord, 'autonomy_down', subject);
     // the other dependencies of the same overlord fear they are next
     for (const v of ctx.s.states[overlord].vassals) {
       if (v === subject) continue;
