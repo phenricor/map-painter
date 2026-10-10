@@ -634,10 +634,18 @@ function Economy({ s }: { s: StateV }) {
                         <Info
                           label={`Com ${['Mínima', 'Normal', 'Alta'][alt]}`}
                           tip={
-                            <span className="bd">
-                              <b>{['Mínima', 'Normal', 'Alta'][alt]}:</b> {o.gains.length > 0 && <span className="pos">ganha {o.gains.join(' · ')}</span>}
-                              {o.gains.length > 0 && o.losses.length > 0 && ' — '}
-                              {o.losses.length > 0 && <span className="neg">perde {o.losses.join(' · ')}</span>}
+                            <span className="tip-gl">
+                              <b>Com {['Mínima', 'Normal', 'Alta'][alt].toLowerCase()}</b>
+                              {o.gains.map((x) => (
+                                <span key={`g${x}`} className="pos">
+                                  ▲ {x}
+                                </span>
+                              ))}
+                              {o.losses.map((x) => (
+                                <span key={`l${x}`} className="neg">
+                                  ▼ {x}
+                                </span>
+                              ))}
                             </span>
                           }
                         />

@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.8.2
+- **Dicas legíveis no tema escuro.** A dica (ⓘ) tinha fundo claro no tema escuro, com o verde e o vermelho de ganhos e perdas quase invisíveis. Agora ela usa o papel do tema, com borda, e as cores certas para cada tema (contraste medido: 6:1 e 4:1).
+- **Prioridades do orçamento:** a dica mostra cada ganho (▲) e cada perda (▼) numa linha.
+
 ## Novidades da 0.8.1
 - **Nenhuma tela rola de lado.** No celular, o Gabinete, a ficha do ministro e outras telas rolavam de lado, ou mostravam uma barra horizontal que não movia nada. Agora só rolam de lado a faixa de abas, as fileiras de chips e as tabelas largas. Um teste percorre 49 telas a 390 px (abas, subabas, sanfonas abertas, modais, província, Estado estrangeiro e guerra).
 - **Audiência e Diplomacia no topo.** No painel de outro Estado, "Audiência" e "Ações diplomáticas" ficam no cabeçalho, e não mais no fim da rolagem. Na província de outro país, "Ver o Estado" e "Diplomacia" também.

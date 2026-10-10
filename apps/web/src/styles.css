@@ -316,10 +316,11 @@ kbd {
   transform: translateX(-50%);
   max-width: 340px;
   width: max-content;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper-2, var(--paper));
+  color: var(--ink);
+  border: 1px solid var(--rule-2);
   padding: 8px 10px;
-  border-radius: 3px;
+  border-radius: 6px;
   font: 12.5px/1.4 var(--sans);
   pointer-events: none;
   box-shadow: var(--shadow);
@@ -349,13 +350,13 @@ kbd {
   font-variant-numeric: tabular-nums;
 }
 .tip-pop .pos {
-  color: #a8c88f;
+  color: var(--good);
 }
 .tip-pop .neg {
-  color: #f0a08f;
+  color: var(--war);
 }
 .bd-total {
-  border-top: 1px solid rgba(255, 255, 255, 0.25);
+  border-top: 1px solid var(--rule-2);
   margin-top: 3px;
   padding-top: 2px;
   font-weight: 600;
@@ -7959,3 +7960,7 @@ div.bk-slot { cursor: default; }
 /* the panel footer bleeds to the edges of its scroller: on the phone sheet the padding is 16px, not 18px */
 .sheet-body .panel-foot { margin-inline: -16px; padding-inline: 16px; flex-wrap: wrap; }
 .ph-actions { margin-top: 8px; }
+
+/* 0.8.1: a tooltip's gains and losses, one per line */
+.tip-gl { display: grid; gap: 2px; }
+.tip-gl > b { margin-bottom: 2px; }
