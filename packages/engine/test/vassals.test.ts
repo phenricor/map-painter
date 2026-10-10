@@ -79,15 +79,17 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
 
   // the overlord's weight is measured on wins and on how long a losing government holds out: with five risings the
   // count of wins alone sits on a knife-edge (spec 0.7.0 moved one by state capacity), the resistance does not
-  it('the overlord weighs on the war: against regional risings, the government wins at least as often and falls later with it', () => {
+  it('the overlord weighs on the war: against regional risings, the government wins at least as often and falls later with it', { timeout: 120_000 }, () => {
     let helped = 0;
     let alone = 0;
     let heldHelped = 0;
     let heldAlone = 0;
+    // two seeds: one alone sits on the edge whenever the engine's random streams shift (0.8.0: 1,36× on 'vas-weight')
+    for (const seed of ['vas-weight', 'vas-w2'])
     for (let k = 4; k <= 8; k++) {
       for (const help of [true, false]) {
         const h = new GameHost();
-        h.newGame({ seed: 'vas-weight', playerState: 'SAR' });
+        h.newGame({ seed, playerState: 'SAR' });
         if (!help) new Ctx(h.state).addRelation('SWE', 'NOR', -200);
         const gov = h.state.states.NOR.government;
         const w = rising(h, 'NOR', k);

@@ -58,6 +58,8 @@ describe('aut-2 the government balances the budget', () => {
     const { h, s, ctx } = game();
     h.act({ type: 'settings.set', settings: { autoEconomy: true } as never });
     const st = s.states.ESP;
+    // spec 0.8.0 gab-4: with a cabinet the Finance minister does this at the council; here, the government without one
+    delete st.cabinet;
     st.taxLevel = 'medium';
     st.stability = 10;
     st.income = 50;

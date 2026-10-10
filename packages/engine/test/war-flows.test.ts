@@ -416,6 +416,8 @@ describe('war-7 losing has consequences', () => {
     for (const p of ctx.provincesOf('DEN')) h.state.provinces[p].controller = 'PRU';
     let seen = false;
     for (let i = 0; i < 8 && h.state.wars[w.id]; i++) {
+      // no mediation congress on this war: the capitulation is what is under test (seeds shift with each version)
+      h.state.diplomacy.congresses = h.state.diplomacy.congresses.filter((c) => c.warId !== w.id);
       run(h.state, 1);
       if (h.state.pendingEvents.some((p) => p.event.id === 'system.capitulation')) seen = true;
     }

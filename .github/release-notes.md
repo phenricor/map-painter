@@ -32,7 +32,7 @@ Spec em `docs/specs/0.8.0-gabinete-e-kit.md`.
   - A guerra virou uma página com Resumo · Frentes · Paz · Lados; as frentes em sanfona e "Propor" e "Paz branca" fixos no rodapé. Em Militar, cada guerra é uma linha.
   - Subabas em Economia (Orçamento · Dívida · Investimentos), na Diplomacia de um Estado (Relação · Ações · Guerra) e na Província (Resumo · Investir).
   - Em Política, o que pede decisão vem primeiro; na Câmara, as ações vêm sob o hemiciclo e os partidos em sanfona; os movimentos em sanfona.
-- **Equilíbrio.** Autorun de 30 anos, 3 sementes, 0.8.0 contra 0.7.0: força das 5 maiores potências +0,4%, guerras iguais, reformas da IA +5%, agitação média +0,8, dívida média das grandes potências −14%, exércitos +5%. A IA segue o caminho só entre as leis que já escolhia (o alistamento ficou de fora: com ele, os exércitos cresciam 12%), e o quartel rende metade do recrutamento previsto.
+- **Equilíbrio.** Autorun de 30 anos, 3 sementes, 0.8.0 contra 0.7.0: força das 5 maiores potências +2,4%, guerras −2%, reformas da IA +2%, agitação média +0,4, dívida média das grandes potências −1%, exércitos +8%. Conspirações e vetos da IA continuam acontecendo como antes: o caminho da ambição só reordena as leis que a IA já buscaria naquele ano, e o quartel rende metade do recrutamento previsto.
 - Saves da 0.7.0 carregam e ganham o gabinete na carga.
 
 ## Novidades da 0.7.0
