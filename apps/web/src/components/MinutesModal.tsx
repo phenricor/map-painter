@@ -1,8 +1,8 @@
 // Spec 0.8.0 gab-9: the minutes of the council, as an event of the month — the strategy, what the autonomous
 // portfolios did, what asks leave, what the ministers recommend, the disputes to arbitrate and the directives.
 // Empty sections do not show; what is not decided by the end of the month lapses.
-import type { ReactNode } from 'react';
-import { useGame } from '../game/GameContext';
+import { useState, type ReactNode } from 'react';
+import { useGame, useView } from '../game/GameContext';
 import type { CabinetV, MinutesV } from '../game/types';
 import { Badge, Info, Modal } from './ui';
 import { Portrait } from './Portrait';
@@ -171,4 +171,14 @@ export function MinutesModal({ minutes: m, directives, onClose }: { minutes: Min
       )}
     </Modal>
   );
+}
+
+/** gab-9: an open minutes shows once, as the month's event, after the event cards; the Ata button reopens it */
+export function MinutesWatcher() {
+  const g = useGame();
+  const m = useView((e) => e.openMinutes(), []);
+  const c = useView((e) => (m ? e.cabinet() : Promise.resolve(null)), [m?.id]);
+  const [seen, setSeen] = useState<string | null>(null);
+  if (!m || seen === m.id || g.eventOpen || g.overlay) return null;
+  return <MinutesModal minutes={m} directives={c?.directives} onClose={() => setSeen(m.id)} />;
 }

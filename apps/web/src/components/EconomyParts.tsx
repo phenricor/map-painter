@@ -7,7 +7,7 @@ import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
 import { INVEST_PT, n0, n1 } from '../lib/format';
 import { Icon } from './icons';
-import { Empty } from './ui';
+import { Empty, Info } from './ui';
 import { Chip, Ring } from './visual';
 
 export function GainLoss({ title, gains, losses }: { title?: string; gains: string[]; losses: string[] }) {
@@ -308,9 +308,15 @@ export function ProvinceWorks({ province, items }: { province: string; items: Wo
           return (
             <li key={i.kind} className={i.blocked && !money ? 'eco-off' : ''}>
               <span className="small">
-                <b>{name(i.kind)}</b>
-                {what && !(i.blocked && !money) ? ` · ${what}` : ''}
+                <Icon name={i.kind === 'schools' ? 'school' : i.kind} /> <b>{name(i.kind)}</b>
+                {i.gain !== undefined && what && !(i.blocked && !money) ? ` · ${what}` : ''}
                 {i.months ? <span className="quiet"> · {i.months} meses</span> : null}
+                {i.gain === undefined && what ? (
+                  <>
+                    {' '}
+                    <Info tip={what} label={`O que faz: ${name(i.kind)}`} />
+                  </>
+                ) : null}
               </span>
               {i.blocked && !money ? (
                 <span className="small quiet">{i.blocked}</span>

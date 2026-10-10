@@ -12,6 +12,7 @@ import { Icon } from './icons';
 import { InternalAudience } from './InternalAudience';
 import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
 import { ConspiracyLine, FallChance, LegitimacyBox, OfficialCandidates, RegimeTab, RepressionBox } from './Politics050';
+import { LawLevelsModal } from './LawLevels';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
@@ -573,8 +574,23 @@ function Laws({ c }: { c: Ctx }) {
   const { v, me } = c;
   const d = c.desk;
   const [pick, setPick] = useState<LawId | null>(null);
+  const [levels, setLevels] = useState<LawId | null>(null);
   return (
     <>
+      {levels && (
+        <LawLevelsModal
+          law={levels}
+          onClose={() => setLevels(null)}
+          onPropose={
+            me
+              ? (dir) => {
+                  setLevels(null);
+                  c.setSheet({ kind: 'law', law: levels, dir });
+                }
+              : undefined
+          }
+        />
+      )}
       {me && (
         <p className="small quiet">
           Propor custa 1 ação e {v.costs?.law} de capital; uma lei por ano.{' '}
@@ -595,7 +611,7 @@ function Laws({ c }: { c: Ctx }) {
             return (
               <div key={lid} className="law">
                 <div className="law-h">
-                  <button className="link law-name" onClick={() => c.setSheet({ kind: 'law', law: lid })}>
+                  <button className="link law-name" onClick={() => (me ? setLevels(lid) : c.setSheet({ kind: 'law', law: lid }))}>
                     <b>{l.name}</b>
                   </button>
                   {me && (
@@ -677,6 +693,7 @@ function LawSheet({ c, law, dir, back }: { c: Ctx; law: LawId; dir?: 1 | -1; bac
   const want: 1 | -1 = dir ?? (goal && !goal.done ? goal.dir : l?.up ? 1 : -1);
   const [d, setD] = useState<1 | -1>(want);
   const step = useView((e) => (c.me ? e.politicsLaw(law, d) : Promise.resolve(null)), [law, d, c.me]);
+  const [levels, setLevels] = useState(false);
   if (!l) return null;
   const parties = c.v.parliament?.parties ?? [];
   const ini = partyInitials(parties);
@@ -685,7 +702,22 @@ function LawSheet({ c, law, dir, back }: { c: Ctx; law: LawId; dir?: 1 | -1; bac
     <>
       <SheetHead back={back} backLabel="Voltar">
         <h3>{l.name}</h3>
+        {c.me && (
+          <button className="link small" onClick={() => setLevels(true)}>
+            todos os níveis ›
+          </button>
+        )}
       </SheetHead>
+      {levels && (
+        <LawLevelsModal
+          law={law}
+          onClose={() => setLevels(false)}
+          onPropose={(x) => {
+            setLevels(false);
+            setD(x);
+          }}
+        />
+      )}
       <div className="pol-box">
         <span className="steps-row" role="img" aria-label={`${l.name}: ${l.levels[l.level]}${goal ? `; meta ${goal.targetName}` : ''}`}>
           {l.levels.map((name, i) => (

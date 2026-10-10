@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
-import { MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
+import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
 import { Icon } from './icons';
 import { ProvinceWorks } from './EconomyParts';
-import { Meter, ShareBar, Tip } from './ui';
+import { Meter, ShareBar, SubTabs, Tip } from './ui';
 
 export function ProvincePanel({ id }: { id: string }) {
   const g = useGame();
   const p = useView((e) => e.province(id), [id]);
+  const [tab, setTab] = useState<'summary' | 'invest'>('summary');
   if (!p) return <div className="pad quiet">Carregando província…</div>;
   const occupied = p.controller !== p.owner;
   return (
@@ -33,64 +34,86 @@ export function ProvincePanel({ id }: { id: string }) {
         {p.cores.length > 0 && p.cores.some((c) => c.id !== p.owner) && <p className="small quiet">Reivindicada por {p.cores.map((c) => c.name).join(', ')}</p>}
       </header>
 
-      <dl className="facts">
-        <div>
-          <dt>População</dt>
-          <dd>{pop(p.population)}</dd>
-        </div>
-        <div>
-          <dt>Produção</dt>
-          <dd>{n0(p.production)}</dd>
-        </div>
-        <div>
-          <dt>Terreno</dt>
-          <dd>{TERRAIN_PT[p.terrain] ?? p.terrain}</dd>
-        </div>
-        <div>
-          <dt>Porto</dt>
-          <dd>{p.port ? (p.seaZone ? `sim (${p.seaZone})` : 'sim') : 'não'}</dd>
-        </div>
-        <div>
-          <dt>Fortaleza</dt>
-          <dd>{p.fortLevel ? `nível ${p.fortLevel}` : 'nenhuma'}</dd>
-        </div>
-      </dl>
-
-      <h4>Cultura</h4>
-      <ShareBar items={p.cultures} />
-      <h4>Religião</h4>
-      <ShareBar items={p.religions} />
-
-      <h4>Economia e sociedade</h4>
-      <p className="small quiet rail-status">
-        <Icon name="railway" /> {p.rail.connected ? `Na rede ferroviária: +${p.rail.bonus}% de produção` : p.rail.hasRails ? 'Trilhos isolados: falta ligá-los à capital' : 'Fora da rede ferroviária'}
-      </p>
-      <div className="meters">
-        <MeterRow label="Desenvolvimento" value={p.development} max={20} />
-        <MeterRow label="Indústria" value={p.industry} max={10} hint={`Teto atual: ${p.maxIndustry} (tecnologia industrial)`} />
-        <MeterRow
-          label="Infraestrutura"
-          value={p.infrastructure}
-          max={5}
-          hint={`Ferrovias a partir do nível ${p.rail.level}. ${p.rail.connected ? `Na rede ferroviária de ${p.ownerName}: +${p.rail.bonus}% de produção, mais suprimento na guerra e menos agitação.` : p.rail.hasRails ? 'Tem trilhos, mas não está ligada à capital.' : 'Ainda sem ferrovia.'}`}
+      {p.isPlayer && (
+        <SubTabs
+          tabs={[
+            { id: 'summary', label: 'Resumo' },
+            { id: 'invest', label: 'Investir', count: p.investments.filter((i) => i.work).length || undefined },
+          ]}
+          value={tab}
+          onChange={setTab}
         />
-        <MeterRow label="Alfabetização" value={p.literacy} max={100} suffix="%" />
-        <MeterRow label="Agitação" value={p.unrest} max={100} tone={p.unrest > 40 ? 'bad' : 'ink'} />
-        {p.coreInYears !== undefined && <p className="small">Colônia recente: vira núcleo em {p.coreInYears} anos.</p>}
-      </div>
-      {p.movements.length > 0 && (
-        <ul className="plain small">
-          {p.movements.map((m) => (
-            <li key={m.id}>
-              {m.name} <span className="quiet">({MOVEMENT_KIND_PT[m.kind] ?? m.kind}, força {m.strength})</span>
-            </li>
-          ))}
-        </ul>
+      )}
+      {(!p.isPlayer || tab === 'summary') && (
+        <>
+        <dl className="facts">
+          <div>
+            <dt>População</dt>
+            <dd>{pop(p.population)}</dd>
+          </div>
+          <div>
+            <dt>Produção</dt>
+            <dd>{n0(p.production)}</dd>
+          </div>
+          <div>
+            <dt>Terreno</dt>
+            <dd>{TERRAIN_PT[p.terrain] ?? p.terrain}</dd>
+          </div>
+          <div>
+            <dt>Porto</dt>
+            <dd>{p.port ? (p.seaZone ? `sim (${p.seaZone})` : 'sim') : 'não'}</dd>
+          </div>
+          <div>
+            <dt>Fortaleza</dt>
+            <dd>{p.fortLevel ? `nível ${p.fortLevel}` : 'nenhuma'}</dd>
+          </div>
+          {Object.entries(p.peaceWorks)
+            .filter(([, n]) => Number(n) > 0)
+            .map(([k, n]) => (
+              <div key={k}>
+                <dt>{INVEST_PT[k]}</dt>
+                <dd>{Number(n) > 1 ? `nível ${n}` : 'sim'}</dd>
+              </div>
+            ))}
+        </dl>
+
+        <h4>Cultura</h4>
+        <ShareBar items={p.cultures} />
+        <h4>Religião</h4>
+        <ShareBar items={p.religions} />
+
+        <h4>Economia e sociedade</h4>
+        <p className="small quiet rail-status">
+          <Icon name="railway" /> {p.rail.connected ? `Na rede ferroviária: +${p.rail.bonus}% de produção` : p.rail.hasRails ? 'Trilhos isolados: falta ligá-los à capital' : 'Fora da rede ferroviária'}
+        </p>
+        <div className="meters">
+          <MeterRow label="Desenvolvimento" value={p.development} max={20} />
+          <MeterRow label="Indústria" value={p.industry} max={10} hint={`Teto atual: ${p.maxIndustry} (tecnologia industrial)`} />
+          <MeterRow
+            label="Infraestrutura"
+            value={p.infrastructure}
+            max={5}
+            hint={`Ferrovias a partir do nível ${p.rail.level}. ${p.rail.connected ? `Na rede ferroviária de ${p.ownerName}: +${p.rail.bonus}% de produção, mais suprimento na guerra e menos agitação.` : p.rail.hasRails ? 'Tem trilhos, mas não está ligada à capital.' : 'Ainda sem ferrovia.'}`}
+          />
+          <MeterRow label="Alfabetização" value={p.literacy} max={100} suffix="%" />
+          <MeterRow label="Agitação" value={p.unrest} max={100} tone={p.unrest > 40 ? 'bad' : 'ink'} />
+          {p.coreInYears !== undefined && <p className="small">Colônia recente: vira núcleo em {p.coreInYears} anos.</p>}
+        </div>
+        {p.movements.length > 0 && (
+          <ul className="plain small">
+            {p.movements.map((m) => (
+              <li key={m.id}>
+                {m.name} <span className="quiet">({MOVEMENT_KIND_PT[m.kind] ?? m.kind}, força {m.strength})</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        </>
       )}
 
       {p.isPlayer ? (
-        <>
-          <h4>Investimentos</h4>
+        tab === 'invest' && (
+          <>
           <ProvinceWorks province={p.id} items={p.investments} />
           {p.capitalMove && (
             <div className="capital-move">
@@ -112,7 +135,8 @@ export function ProvincePanel({ id }: { id: string }) {
               )}
             </div>
           )}
-        </>
+          </>
+        )
       ) : p.colony ? (
         <div className="colony">
           {p.colony.by ? (

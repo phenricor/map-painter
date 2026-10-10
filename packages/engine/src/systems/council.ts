@@ -11,7 +11,7 @@ import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked } from './economy';
 import { lawLevel, lawMax, lawVote, LAW_PT } from './factions';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
-import { pathOf } from './path';
+import { pathOf } from './road';
 import { worksEffect } from '../economyViews';
 
 type Apply = (a: PlayerAction) => { ok: boolean; text: string };

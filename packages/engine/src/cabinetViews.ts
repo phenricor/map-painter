@@ -6,9 +6,9 @@ import { ageAt } from '@mp/shared';
 import { Ctx } from './ctx';
 import { appointBlocked, appointCost, AUTONOMY_PT, candidatesFor, CONVICTION_PT, convictionOf, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyOf, PORTFOLIO_PT, portfolioMinistry, tradeOf } from './systems/cabinet';
 import { directiveText, DIRECTIVE_PT, spendable } from './systems/council';
-import { lawLevel, lawLevelName, LAW_PT } from './systems/factions';
+import { GROUP_TYPE_PT, lawLevel, lawLevelName, LAW_PT } from './systems/factions';
 import { lawDetail } from './systems/laws';
-import { evaluatePath, pathOf } from './systems/path';
+import { evaluatePath, pathOf } from './systems/road';
 import { llmEnabled } from './director/director';
 
 const SKILL_PT = { admin: 'administração', diplo: 'política', mil: 'militar' } as const;
@@ -143,7 +143,8 @@ export function lawDetailView(s: GameState, law: LawId) {
   const id = ctx.player;
   if (!s.states[id]) return null;
   const parties = Object.fromEntries((s.states[id].politics?.parties ?? []).map((p) => [p.id, { name: p.name, short: p.short, color: p.color }]));
-  return { law, name: LAW_PT[law], levels: lawDetail(ctx, id, law), parties };
+  const levels = lawDetail(ctx, id, law).map((l) => ({ ...l, electorate: l.electorate?.map((e) => ({ ...e, label: GROUP_TYPE_PT[e.type] })) }));
+  return { law, name: LAW_PT[law], levels, parties };
 }
 
 /** amb-5: the road to the player's active ambition */

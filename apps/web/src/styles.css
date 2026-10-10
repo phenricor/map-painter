@@ -7914,3 +7914,29 @@ div.bk-slot { cursor: default; }
 .min-res { color: var(--good); margin: 2px 0 0; }
 .min-dispute { border: 1px solid var(--war); border-radius: 10px; padding: 4px 10px 10px; margin: 6px 0; }
 .min-dir { padding: 6px 0; border-bottom: 1px solid var(--rule); }
+
+/* 0.8.0 lei-2: the levels of a law */
+.law-levels .ld-sum { display: inline-flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+.law-levels .ld-body { display: flex; flex-direction: column; gap: 0.35rem; padding-block: 0.25rem 0.5rem; }
+.law-levels .ld-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.9rem; }
+.law-levels .ld-lines b { display: inline-block; width: 1em; text-align: center; }
+.law-levels .ld-gain b, .law-levels .ld-permit b { color: var(--good); }
+.law-levels .ld-loss b, .law-levels .ld-forbid b { color: var(--war); }
+.law-levels .ld-info { opacity: 0.7; }
+.ld-seats { display: flex; flex-direction: column; gap: 0.25rem; }
+.ld-bar { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: var(--rule); }
+.ld-bar i { display: block; height: 100%; }
+
+/* 0.8.0 amb-5: the road to the ambition */
+.road { list-style: none; margin: 0 0 0.75rem; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
+.road li { display: flex; align-items: center; gap: 0.5rem; padding: 0.35rem 0.5rem; border: 1px solid var(--rule); border-radius: 6px; }
+.road li.done { opacity: 0.6; }
+.road-mark { flex: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; display: grid; place-items: center; font-size: 0.8rem; border: 1px solid var(--gilt); color: var(--gilt); }
+.road li.done .road-mark { background: var(--good); border-color: var(--good); color: var(--paper); }
+.road-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+
+/* 0.8.0 kit-2: a war as one line in Militar; the sides tab */
+.war-row { display: flex; align-items: center; gap: 0.5rem; width: 100%; padding: 0.5rem 0.6rem; margin-bottom: 0.4rem; border: 1px solid var(--rule); border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.war-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.war-card .front-head { display: inline-flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
+.war-sides { display: grid; gap: 0.75rem; }

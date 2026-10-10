@@ -24,7 +24,7 @@ import { Desk, groupShort, type DeskOption } from './systems/desk';
 import { flagOf, type FlagRef } from './systems/identity';
 import { borrowBlocked, debtView } from './systems/debt';
 import { canFormNation, nationCores, nationDef, unionPartners } from './systems/nations';
-import { collectReach, investmentAllowed, investmentCost, investmentGain, provinceProduction, railBonus, stateCapacityParts, worksGain } from './systems/economy';
+import { collectReach, investmentAllowed, investmentCost, investmentGain, maneuversBlocked, peaceWorksOf, provinceProduction, railBonus, stateCapacityParts, worksGain } from './systems/economy';
 import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { provinceWorks, workItem } from './economyViews';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
@@ -288,6 +288,8 @@ export function provinceView(s: GameState, pid: string) {
     terrain: p.terrain,
     port: p.port,
     fortLevel: p.fortLevel,
+    // spec 0.8.0 paz-1: the peacetime works standing here
+    peaceWorks: { barracks: p.barracks ?? 0, arsenal: p.arsenal ?? 0, naval_base: p.navalBase ?? 0, police: p.police ?? 0 },
     seaZone: p.seaZone ? ctx.content.seaZones[p.seaZone]?.name : undefined,
     capitalOf: p.capitalOf,
     production: Math.round(provinceProduction(ctx, pid)),
@@ -2209,7 +2211,7 @@ export function militaryView(s: GameState, id: StateId) {
   }
 
   // levers (player): mobilization and the army's priority, each with gain and cost before the click
-  let levers: { mobilize: { on: boolean; gains: string[]; losses: string[] }; quality: { now: number; target: number; targetHigh: number; years?: number } } | undefined;
+  let levers: { maneuvers: { scope: 'general' | 'capital'; cost: number; quality: number; blocked?: string }[]; mobilize: { on: boolean; gains: string[]; losses: string[] }; quality: { now: number; target: number; targetHigh: number; years?: number } } | undefined;
   if (isPlayer) {
     const bonus = ctx.bal.war.mobilizeBonus;
     const upkeep = st.expenseBreakdown?.exercito ?? 0;
@@ -2227,14 +2229,23 @@ export function militaryView(s: GameState, id: StateId) {
       losses.push(`as tropas voltam a ${n0(st.army.size / (1 + bonus))} mil`);
       if (ctx.atWar(id)) losses.push('em plena guerra: a frente perde força');
     }
-    const qt = (p: number) => Math.max(20, Math.min(95, 25 + 18 * st.tech.military + 6 * p));
+    const arsenal = peaceWorksOf(ctx, id).arsenal ? ctx.bal.peaceWorks.arsenalQuality : 0;
+    const qt = (p: number) => Math.max(20, Math.min(95, 25 + 18 * st.tech.military + 6 * p + arsenal));
     const target = qt(st.budgetPriorities.army);
     const targetHigh = qt(2);
     const need = goals.find((g) => g.label === 'Qualidade do exército' && !g.ok)?.need;
     // quality closes 1% of the gap a month: months to reach a level = ln(gap0/gap1)/-ln(0.99)
     let years: number | undefined;
     if (need && targetHigh > need && st.army.quality < need) years = Math.ceil(Math.log((targetHigh - st.army.quality) / (targetHigh - need)) / -Math.log(0.99) / 12);
-    levers = { mobilize: { on: st.army.mobilized, gains, losses }, quality: { now: Math.round(st.army.quality), target: Math.round(target), targetHigh: Math.round(targetHigh), years } };
+    const b = ctx.bal.peaceWorks;
+    // spec 0.8.0 paz-2: the yearly manoeuvres, general or in the capital
+    const maneuvers = (['general', 'capital'] as const).map((scope) => ({
+      scope,
+      cost: scope === 'general' ? b.maneuversCost : b.maneuversCapitalCost,
+      quality: scope === 'general' ? b.maneuversQuality : b.maneuversCapitalQuality,
+      blocked: maneuversBlocked(ctx, id, scope) ?? undefined,
+    }));
+    levers = { maneuvers, mobilize: { on: st.army.mobilized, gains, losses }, quality: { now: Math.round(st.army.quality), target: Math.round(target), targetHigh: Math.round(targetHigh), years } };
   }
   return { atWar: ctx.atWar(id), compare, goals, levers, priority: st.budgetPriorities.army, navyPriority: st.budgetPriorities.navy };
 }

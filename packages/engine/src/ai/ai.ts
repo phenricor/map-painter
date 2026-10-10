@@ -13,7 +13,7 @@ import { proposeReform, reformCooldown, repressMovement } from '../systems/polit
 import { decree, lawVeto, proposeLaw, vetoMode, warVeto } from '../systems/factions';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
-import { pathOf } from '../systems/path';
+import { pathOf } from '../systems/road';
 import { barracksManpower, peaceWorksOf, stateCapacity, wageFactor } from '../systems/economy';
 import { nationCores, canFormNation } from '../systems/nations';
 import { hasInterestIn } from '../systems/regions';

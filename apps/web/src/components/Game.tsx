@@ -20,6 +20,7 @@ import { BottomBar, MoreSheet } from './BottomBar';
 import { AudiencesSheet, EndTurnConfirm } from './Audiences';
 import { BreakConfirm, EndScreen, ExitConfirm, LostState } from './Session';
 import { InternalAudience } from './InternalAudience';
+import { MinutesWatcher } from './MinutesModal';
 
 export function Game({ geo }: { geo: Geometry }) {
   const g = useGame();
@@ -141,6 +142,7 @@ export function Game({ geo }: { geo: Geometry }) {
       {g.audience && <Audience target={g.audience} />}
       {g.internal && <InternalAudience key={`${g.internal.with.party ?? ''}:${g.internal.with.group ?? ''}`} with={g.internal.with} initial={g.internal.initial} onClose={() => g.openInternal(null)} />}
       <EventModal />
+      <MinutesWatcher />
       <EndTurnConfirm />
       <ExitConfirm />
       <BreakConfirm />

@@ -16,7 +16,7 @@ import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from '.
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, MINISTRY_PT, setPortfolio } from './systems/cabinet';
-import { validatePath } from './systems/path';
+import { validatePath } from './systems/road';
 import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
 import { cancelInvestment, computeEconomy, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';

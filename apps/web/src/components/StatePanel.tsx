@@ -4,13 +4,12 @@ import { StateSearch } from './StateSearch';
 import { AudiencesLink } from './Audiences';
 import type { AutonomyLevel, BudgetPriorities, DiploActionKind, LawId, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
-import type { StateTab, StateV } from '../game/types';
-import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
-import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
+import type { AmbitionPathV, StateTab, StateV } from '../game/types';
+import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
+import { Badge, Breakdown, Empty, Info, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
-import { Sec } from './visual';
+import { FlagStack, Sec } from './visual';
 import { Flag, StateFlag } from './Flag';
-import { WarCard } from './WarCard';
 import { ForecastCost, PlayFlow } from './WarFlows';
 import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
 import { Opportunities } from './Opportunities';
@@ -20,16 +19,17 @@ import { PoliticsPanel } from './Politics';
 import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politics050';
 import { ColoniesTab } from './ColoniesTab';
 import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
+import { CabinetTab } from './CabinetTab';
 
-// spec 0.7.0 ui-3: the most used first — Geral, Diplomacia, Economia, Política, Militar — then the rest
+// spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: Corte e Gabinete second
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
+  { id: 'characters', label: 'Corte e Gabinete', min: 1, icon: 'characters' },
   { id: 'diplomacy', label: 'Diplomacia', min: 1, icon: 'diplomacy' },
   { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
   { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
   { id: 'military', label: 'Militar', min: 2, icon: 'military' },
   { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
-  { id: 'characters', label: 'Personagens', min: 1, icon: 'characters' },
   { id: 'research', label: 'Pesquisa', min: 3, playerOnly: true, icon: 'research' },
   { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
   { id: 'colonies', label: 'Colônias', min: 2, icon: 'colonies' },
@@ -65,7 +65,12 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
               <>
                 {' '}
                 — <span className={`att ${toneOf(s.attitude)}`}>{s.attitude}</span>
-                {s.attitudeWhy ? `: ${s.attitudeWhy}` : ''}
+                {s.attitudeWhy && (
+                  <>
+                    {' '}
+                    <Info tip={s.attitudeWhy} label="Por quê" />
+                  </>
+                )}
               </>
             )}
           </p>
@@ -95,10 +100,15 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         {cur === 'military' && <Military s={s} />}
         {cur === 'diplomacy' && (s.isPlayer ? <DiplomacyTab initialTarget={props.target} /> : <ForeignDiplomacy s={s} />)}
         {cur === 'characters' && (
-          <>
-            {s.isPlayer && <CourtActions />}
-            <Characters s={s} />
-          </>
+          <CabinetTab
+            s={s}
+            court={
+              <>
+                {s.isPlayer && <CourtActions />}
+                <Characters s={s} />
+              </>
+            }
+          />
         )}
         {cur === 'colonies' && <ColoniesTab s={s} />}
         {cur === 'nations' && <Nations s={s} />}
@@ -910,9 +920,25 @@ function Military({ s }: { s: StateV }) {
       {wars.length > 0 && (
         <>
           <p className="ov-eyebrow">Em guerra</p>
-          {wars.map((w) => (
-            <WarCard key={w.id} war={w} interactive={s.isPlayer} />
-          ))}
+          {/* spec 0.8.0 kit-2: one line per war; the fronts and the peace table live on the war's page */}
+          {wars.map((w) => {
+            const sc = Math.round(w.myScore);
+            return (
+              <button key={w.id} className="war-row" onClick={() => g.setPanel({ kind: 'war', id: w.id })}>
+                <FlagStack ids={w.attackers.map((a) => a.id)} />
+                <span className="war-row-name">
+                  <b>{w.name}</b>
+                  <span className="small quiet">{plural(w.fronts.length, 'frente', 'frentes')}</span>
+                </span>
+                {w.flow.ultimatums.length > 0 && <Badge tone="warn">ultimato</Badge>}
+                <span className={`num ${sc >= 0 ? 'pos' : 'neg'}`}>
+                  {sc > 0 ? '+' : ''}
+                  {sc}
+                </span>
+                <span className="chev">›</span>
+              </button>
+            );
+          })}
         </>
       )}
       {v && v.compare.length > 1 && (
@@ -990,6 +1016,23 @@ function Military({ s }: { s: StateV }) {
             </button>
             <GainLoss gains={v.levers.mobilize.gains} losses={v.levers.mobilize.losses} />
           </div>
+          {!v.atWar && (
+            <div className="mil-lever">
+              <span className="prio-name">
+                <Icon name="barracks" /> Manobras do ano{' '}
+                <Info tip="Uma vez por ano, só na paz. A qualidade sobe na hora e depois volta devagar para a meta do orçamento." />
+              </span>
+              <span className="row gap wrap">
+                {v.levers.maneuvers.map((m) => (
+                  <Tip key={m.scope} tip={<span className="bd">{m.blocked ?? `Custa ${n0(m.cost)}; qualidade +${String(m.quality).replace('.', ',')}.`}</span>}>
+                    <button className="btn small" disabled={!!m.blocked} onClick={() => g.act({ type: 'army.maneuvers', scope: m.scope })}>
+                      {m.scope === 'general' ? 'Grandes manobras' : 'Revista na capital'} ({n0(m.cost)})
+                    </button>
+                  </Tip>
+                ))}
+              </span>
+            </div>
+          )}
           {(['army', 'navy'] as const).map((k) => {
             const alt = pr[k] < 2 ? ((pr[k] + 1) as 0 | 1 | 2) : 1;
             const o = preview?.[k]?.[alt];
@@ -1501,6 +1544,41 @@ function Characters({ s }: { s: StateV }) {
 
 /** How to rise without war: rank, the next tier, yearly prestige, nations and kin states within peaceful reach. */
 const POWER_COLOR: Record<string, string> = { prestígio: 'var(--gilt)', 'força militar': '#a8322d', indústria: '#6f7c8a', população: '#5d7a45' };
+// spec 0.8.0 amb-5: the road to the active ambition, one line per step with today's number and the screen that solves it
+const ROAD_TAB: Record<AmbitionPathV['steps'][number]['screen'], StateTab> = { laws: 'government', groups: 'government', research: 'research', diplomacy: 'diplomacy', province: 'economy' };
+function AmbitionRoad({ go }: { go: (tab: StateTab) => void }) {
+  const a = useView((e) => e.ambitionPath(), []);
+  if (!a || !a.steps.length) return null;
+  const done = a.steps.filter((x) => x.done).length;
+  return (
+    <>
+      <p className="ov-eyebrow">
+        Para chegar lá · {done}/{a.steps.length}{' '}
+        <Info tip={`${a.title}. ${a.derived ? 'Caminho deduzido dos temas da ambição.' : 'Caminho escrito com a ambição.'} O gabinete e a IA seguem estes passos quando você não dá diretrizes.`} />
+      </p>
+      <ul className="road">
+        {a.steps.map((x, i) => (
+          <li key={i} className={x.done ? 'done' : ''}>
+            <span className="road-mark" aria-hidden>
+              {x.done ? '✓' : i + 1}
+            </span>
+            <span className="road-main">
+              <span>{x.label}</span>
+              <span className="small quiet num">{x.now}</span>
+            </span>
+            {x.against && !x.done && <Info tip={x.against} label="Quem se opõe" />}
+            {!x.done && (
+              <button className="btn small" onClick={() => go(ROAD_TAB[x.screen])} aria-label={`Resolver: ${x.label}`}>
+                ›
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
 function Rise() {
   const g = useGame();
   const r = useView((e) => e.progression(), []);
@@ -1534,6 +1612,7 @@ function Rise() {
           )}
         </span>
       </div>
+      <AmbitionRoad go={(tab) => go({ tab })} />
       <p className="ov-eyebrow">A escada</p>
       <ul className="ladder">
         {r.ladder.map((x, i) => {

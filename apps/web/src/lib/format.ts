@@ -153,6 +153,10 @@ export const INVEST_PT: Record<string, string> = {
   university: 'Universidade',
   fortress: 'Fortaleza',
   port: 'Porto',
+  barracks: 'Quartel',
+  arsenal: 'Arsenal',
+  naval_base: 'Base naval',
+  police: 'Guarda Civil',
 };
 export const POSTURE_PT: Record<string, string> = {
   attack: 'Atacar',
