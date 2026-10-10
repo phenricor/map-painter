@@ -1273,3 +1273,18 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
     - escolas e universidades, repressão, anistia e concessões → Estado;
     - ferrovias, indústria e portos → Finanças;
     - expedições e colônias → Marinha.
+
+## 2026-10-10 — 0.8.0: atas sem pauta, dívida só com permissão e a revisão da spec
+
+- **Ata sem pauta é normal, em paz ou em guerra.** A ata é produto de uma run do LLM, que pesa todas as variáveis (tesouro, reserva, guerras, movimentos, diretrizes, ambição) e pode não decidir nada quando não vale a pena. O motor só oferece opções válidas, valida a escolha e corta o que deixaria o tesouro abaixo da reserva (3 meses de despesa).
+  - Uma ata sem pedidos ao jogador não abre modal: vai para o Diário e o letreiro.
+- **Dívida só com permissão:** `settings.cabinetMayBorrow`, desligado por padrão. Sem ele, o gabinete nunca toma empréstimo nem passa da reserva.
+- **A revisão da spec, para não quebrar mecânicas:**
+  - os interruptores `autoWar`, `autoEconomy` e `autoPolitics` continuam no motor, comandados pelas pastas;
+  - gabinete só para o jogador e as grandes potências;
+  - a convicção não pesa na IA;
+  - o caminho da ambição só troca qual lei e qual tecnologia a IA escolhe, não quantas;
+  - a estação de carvão sai do escopo: toda costa própria já é base;
+  - as obras novas têm efeitos pequenos e peso baixo na IA;
+  - o ministro nunca reprime acima de radicalismo 70 sem ordem;
+  - as telas da auditoria se dividem em kit-3a (0.8.0) e kit-3b (0.8.1).
