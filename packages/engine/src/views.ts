@@ -2246,7 +2246,7 @@ export interface AttentionItem {
   title: string;
   value?: string;
   text: string;
-  tab: 'overview' | 'government' | 'economy' | 'military' | 'diplomacy' | 'movements' | 'research';
+  tab: 'overview' | 'government' | 'economy' | 'military' | 'diplomacy' | 'movements' | 'research' | 'characters';
 }
 /** What asks for the player now, gathered from every tab (docs/11 "Visão geral"), most urgent first. */
 export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; byTab: Record<string, number> } {
@@ -2286,6 +2286,12 @@ export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; 
   }
   if ((st.offers ?? []).length) items.push({ key: 'offers', tone: 'gilt', icon: 'opportunity', title: st.offers!.length > 1 ? `${st.offers!.length} propostas de investimento` : `Proposta: ${st.offers![0].name}`, text: 'Capital oferece obras; veja o retorno e o prazo.', tab: 'economy' });
   items.push(...warAttention(ctx, id));
+  // spec 0.8.0 gab-9: the council's minutes ask something this month
+  const min = st.cabinet?.minutes;
+  if (min?.status === 'open') {
+    const n = min.items.filter((i) => i.mode !== 'done' && !i.decided).length;
+    if (n) items.push({ key: 'minutes', tone: 'bad', icon: 'characters', title: `Ata do conselho: ${n} pauta${n > 1 ? 's' : ''}`, value: 'este mês', text: 'O que não for decidido até o fim do mês cai.', tab: 'characters' });
+  }
   const rank = { bad: 0, warn: 1, gilt: 2 };
   items.sort((a, b) => rank[a.tone] - rank[b.tone]);
   const byTab: Record<string, number> = {};

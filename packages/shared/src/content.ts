@@ -145,6 +145,8 @@ export const AmbitionDefSchema = z.object({
   antagonists: z.array(stateId).default([]),
   /** war targets the AI pursues: provinces it wants (used by heuristic AI for CB/war goals) */
   targets: z.array(provinceId).default([]),
+  /** spec 0.8.0 amb-2: the road to it (laws, groups, techs, ties, works); validated by the engine */
+  path: z.array(z.record(z.string(), z.unknown())).optional(),
 });
 export type AmbitionDef = z.infer<typeof AmbitionDefSchema>;
 

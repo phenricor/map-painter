@@ -1383,7 +1383,7 @@ export interface AmbitionAntagonist {
 }
 /** spec 0.8.0 amb-1: a step of the road to an ambition (laws, groups, techs, ties, works) */
 export type PathStep =
-  | { kind: 'law'; law: LawId; level: number }
+  | { kind: 'law'; law: LawId; level: number; atMost?: boolean }
   | { kind: 'group'; group: GroupType; clout: number }
   | { kind: 'tech'; tech: string }
   | { kind: 'tie'; anyOf: StateId[]; tie: 'alliance' | 'guarantee' | 'sphere' }

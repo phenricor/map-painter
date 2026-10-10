@@ -16,6 +16,7 @@ import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from '.
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, MINISTRY_PT, setPortfolio } from './systems/cabinet';
+import { validatePath } from './systems/path';
 import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
 import { cancelInvestment, computeEconomy, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
@@ -520,6 +521,13 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       // ui-1 / evt-9: one ambition at a time — declaring a new one abandons the current one (noted in the chronicle)
       abandonActive(ctx, me);
       const amb: Ambition = { ...a.ambition, owner: me, status: 'active', progress: 0, createdOn: { ...s.meta.date } };
+      // spec 0.8.0 amb-2: the road the LLM (or the content) gave, validated; invalid steps are dropped
+      if (a.ambition.path !== undefined) {
+        const v = validatePath(ctx, a.ambition.path);
+        if (v.path.length) amb.path = v.path;
+        else delete amb.path;
+        if (v.dropped.length) ctx.ticker(`Ambição: ${v.dropped.length} passo(s) do caminho descartado(s) por não existirem no jogo.`, undefined, 1);
+      }
       s.ambitions.player.push(amb);
       ctx.chronicle('milestone', [me], `${st.name} declara uma ambição: ${amb.title}.`, { ambition: amb.id }, 3);
       s.director.pendingTriggers.push({ kind: 'ambition_set', turn: s.meta.turn, detail: amb.id });

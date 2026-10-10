@@ -163,6 +163,35 @@
       "PROV_MASCARA",
       "PROV_SAVOY",
       "PROV_NICE"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "conscription",
+        "level": 2
+      },
+      {
+        "kind": "build",
+        "investment": "arsenal",
+        "count": 1
+      },
+      {
+        "kind": "build",
+        "investment": "naval_base",
+        "count": 1
+      },
+      {
+        "kind": "tech",
+        "tech": "minie_rifle"
+      },
+      {
+        "kind": "tie",
+        "anyOf": [
+          "GBR",
+          "RUS"
+        ],
+        "tie": "alliance"
+      }
     ]
   },
   {

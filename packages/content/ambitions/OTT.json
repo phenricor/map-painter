@@ -221,6 +221,35 @@
       "PROV_ACRE",
       "PROV_JERUSALEM",
       "PROV_CRETE"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "religious_tolerance",
+        "level": 2
+      },
+      {
+        "kind": "law",
+        "law": "conscription",
+        "level": 2
+      },
+      {
+        "kind": "build",
+        "investment": "arsenal",
+        "count": 1
+      },
+      {
+        "kind": "tech",
+        "tech": "modern_bureaucracy"
+      },
+      {
+        "kind": "tie",
+        "anyOf": [
+          "GBR",
+          "FRA"
+        ],
+        "tie": "guarantee"
+      }
     ]
   },
   {

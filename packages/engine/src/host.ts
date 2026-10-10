@@ -22,6 +22,7 @@ import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
 import { courtView } from './systems/statecraft';
+import { ambitionPathView, cabinetView, lawDetailView, minutesView } from './cabinetViews';
 import { TREATY_PT } from './rules/describe';
 import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
@@ -239,6 +240,24 @@ export class GameHost {
   }
   politicsParty(pid: string) {
     return V.politicsPartyView(this.state, pid);
+  }
+  /** spec 0.8.0 gab-12: the cabinet of a state (the player's, or a great power's to read) */
+  cabinet(id?: StateId) {
+    return cabinetView(this.state, id ?? this.state.meta.playerState);
+  }
+  /** spec 0.8.0 gab-9: the open minutes of the council (null when nothing is asked this month) */
+  openMinutes() {
+    const id = this.state.meta.playerState;
+    const m = this.state.states[id]?.cabinet?.minutes;
+    return m && m.status === 'open' ? minutesView(new Ctx(this.state), id, m) : null;
+  }
+  /** spec 0.8.0 lei-2: every level of a law, from the engine's rules */
+  lawDetail(law: LawId) {
+    return lawDetailView(this.state, law);
+  }
+  /** spec 0.8.0 amb-5: the road to the player's ambition */
+  ambitionPath() {
+    return ambitionPathView(this.state);
   }
   /** the court of the player's state: ruler, heir, head of government and the moves on them (spec 0.5.0 pol-9) */
   court() {

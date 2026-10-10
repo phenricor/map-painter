@@ -229,6 +229,32 @@
     "targets": [
       "PROV_CYPRUS",
       "PROV_ALEXANDRIA"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "tariff",
+        "level": 0,
+        "atMost": true
+      },
+      {
+        "kind": "build",
+        "investment": "naval_base",
+        "count": 2
+      },
+      {
+        "kind": "tech",
+        "tech": "screw_propeller"
+      },
+      {
+        "kind": "tech",
+        "tech": "ironclad"
+      },
+      {
+        "kind": "group",
+        "group": "industry",
+        "clout": 20
+      }
     ]
   },
   {

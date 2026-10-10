@@ -11,6 +11,7 @@ import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked } from './economy';
 import { lawLevel, lawMax, lawVote, LAW_PT } from './factions';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
+import { pathOf } from './path';
 import { worksEffect } from '../economyViews';
 
 type Apply = (a: PlayerAction) => { ok: boolean; text: string };
@@ -281,9 +282,10 @@ function directiveShift(ctx: Ctx, id: StateId, d: Directive, o: CouncilOption): 
 
 function pathShift(ctx: Ctx, o: CouncilOption): number {
   const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
-  if (!amb?.path?.length) return 0;
+  const path = pathOf(ctx, amb);
+  if (!path.length) return 0;
   const k = ctx.bal.cabinet.pathShift;
-  for (const step of amb.path) {
+  for (const step of path) {
     if (step.kind === 'law' && o.id === `interior.deals:${step.law}`) return k;
     if (step.kind === 'build' && o.action.type === 'invest' && o.action.kind === step.investment) return k;
   }
@@ -331,7 +333,8 @@ export function councilBriefing(ctx: Ctx, id: StateId, opts: CouncilOption[]): s
   if (cab.directives.length) L.push(`Diretrizes do governante: ${cab.directives.map((d) => directiveText(ctx, d)).join('; ')}.`);
   else {
     const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
-    if (amb) L.push(`Sem diretrizes: siga a ambição "${amb.title}"${amb.path?.length ? ` (caminho: ${amb.path.map((p) => pathStepText(p)).join('; ')})` : ''}.`);
+    const path = pathOf(ctx, amb);
+    if (amb) L.push(`Sem diretrizes: siga a ambição "${amb.title}"${path.length ? ` (caminho: ${path.map((p) => pathStepText(p)).join('; ')})` : ''}.`);
   }
   L.push('Opções (id: o que é · custo · efeitos · valor do motor 0–100):');
   for (const o of opts) L.push(`- ${o.id}: ${o.label} · ${o.cost ? `custa ${f1(o.cost)}` : o.monthly ? `${sign(o.monthly)}/mês` : 'sem custo em dinheiro'}${o.capital ? ` · ${o.capital} de capital` : ''} · ${o.effects.join('; ')} · valor ${o.value} · pasta ${PORTFOLIO_PT[o.portfolio]} (${cab.portfolios[o.portfolio]})`);

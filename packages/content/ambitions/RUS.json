@@ -211,6 +211,35 @@
       "PROV_CHECHNYA",
       "PROV_VARNA",
       "PROV_ERZURUM"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "serfdom_abolition",
+        "level": 1
+      },
+      {
+        "kind": "build",
+        "investment": "railway",
+        "count": 6
+      },
+      {
+        "kind": "build",
+        "investment": "arsenal",
+        "count": 1
+      },
+      {
+        "kind": "tech",
+        "tech": "railway_mobilization"
+      },
+      {
+        "kind": "tie",
+        "anyOf": [
+          "AUS",
+          "PRU"
+        ],
+        "tie": "alliance"
+      }
     ]
   },
   {

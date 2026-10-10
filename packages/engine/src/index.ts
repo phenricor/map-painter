@@ -58,3 +58,4 @@ export * from './economyViews';
 export * from './systems/concessions';
 export * from './systems/statecraft';
 export * from './systems/favors';
+export * from './cabinetViews';

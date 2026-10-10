@@ -180,6 +180,36 @@
       "PROV_NAPLES",
       "PROV_PALERMO",
       "PROV_ROME"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "constitution",
+        "level": 2
+      },
+      {
+        "kind": "law",
+        "law": "press_freedom",
+        "level": 2
+      },
+      {
+        "kind": "build",
+        "investment": "railway",
+        "count": 4
+      },
+      {
+        "kind": "build",
+        "investment": "arsenal",
+        "count": 1
+      },
+      {
+        "kind": "tie",
+        "anyOf": [
+          "FRA",
+          "GBR"
+        ],
+        "tie": "alliance"
+      }
     ]
   },
   {

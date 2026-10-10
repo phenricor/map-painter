@@ -52,3 +52,9 @@ export type Panel =
   | null;
 
 export type Overlay = 'diary' | 'settings' | null;
+// spec 0.8.0
+export type CabinetV = E.CabinetV;
+export type MinutesV = E.MinutesV;
+export type PersonV = E.PersonV;
+export type LawDetailV = NonNullable<ReturnType<typeof E.lawDetailView>>;
+export type AmbitionPathV = NonNullable<ReturnType<typeof E.ambitionPathView>>;

@@ -138,6 +138,8 @@ export const AmbitionDraftSchema = z
     deadline: GameDate.optional(),
     antagonists: z.array(AntagonistSchema).min(1).max(6),
     milestones: z.array(MilestoneSchema).min(3).max(7),
+    /** spec 0.8.0 amb-2: the road (validated and trimmed by the engine) */
+    path: z.array(z.record(z.string(), z.unknown())).max(8).optional(),
   })
   .refine((a) => a.milestones.every((m, i) => m.requires.every((r) => a.milestones.slice(0, i).some((p) => p.id === r))), {
     message: '`requires` só pode citar marcos anteriores',

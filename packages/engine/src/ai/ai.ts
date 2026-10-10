@@ -13,6 +13,7 @@ import { proposeReform, reformCooldown, repressMovement } from '../systems/polit
 import { decree, lawVeto, proposeLaw, vetoMode, warVeto } from '../systems/factions';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
+import { pathOf } from '../systems/path';
 import { barracksManpower, peaceWorksOf, stateCapacity, wageFactor } from '../systems/economy';
 import { nationCores, canFormNation } from '../systems/nations';
 import { hasInterestIn } from '../systems/regions';
@@ -173,9 +174,11 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
   const reformWill = strat.reform * 0.5 + libPressure / 150 + (['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) ? 0.2 : 0) - (st.rulingIdeology === 'reactionary' ? 0.25 : 0);
   if (rng.chance(clamp(reformWill, 0.02, 0.8))) {
     const order: ReformId[] = libPressure > 40 ? ['constitution', 'press_freedom', 'suffrage', 'association'] : ['public_education', 'serfdom_abolition', 'religious_tolerance', 'press_freedom', 'labor_laws', 'constitution'];
-    const r = order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && (st.reforms[x] ?? 0) < 2);
+    // spec 0.8.0 amb-3: the law the ambition's road still needs comes first (the same roll: only which law changes)
+    const road = pathOf(ctx, ctx.s.ambitions.ai[id]).find((p) => p.kind === 'law' && p.law !== 'tariff' && (p.atMost ? (st.reforms[p.law] ?? 0) > p.level : (st.reforms[p.law] ?? 0) < p.level)) as { law: ReformId; level: number; atMost?: boolean } | undefined;
+    const r = road?.law ?? order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && (st.reforms[x] ?? 0) < 2);
     // the government's veto binds the AI too, in every regime (docs/03 § 3.7.4, spec 0.5.0 pol-8)
-    if (r) aiLaw(ctx, id, r, 1, rng);
+    if (r) aiLaw(ctx, id, r, road?.atMost ? -1 : 1, rng);
   } else if (st.rulingIdeology === 'reactionary' && rng.chance(0.15)) {
     const r = (['press_freedom', 'association', 'suffrage'] as ReformId[]).find((x) => (st.reforms[x] ?? 0) > 0);
     if (r) aiLaw(ctx, id, r, -1, rng);

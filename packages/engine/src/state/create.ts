@@ -64,6 +64,7 @@ export function ambitionFromDef(def: AmbitionDef, owner: StateId): Ambition {
     historical: def.historical,
     strategy: { ...def.strategy },
     redLines: def.redLines.map((r) => ({ description: r.description, condition: r.condition as never, against: r.against })),
+    ...(def.path?.length ? { path: def.path as never } : {}),
   };
 }
 

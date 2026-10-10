@@ -124,6 +124,8 @@ export function draftToAmbition(d: AmbitionDraft, c: Pick<CompileContext, 'state
     status: 'active',
     progress: 0,
     createdOn: { year: c.dateShort.year, month: c.dateShort.month as Ambition['createdOn']['month'] },
+    // spec 0.8.0 amb-2: the road, raw; the engine validates it on ambition.set
+    ...(d.path?.length ? { path: d.path as unknown as Ambition['path'] } : {}),
   };
 }
 

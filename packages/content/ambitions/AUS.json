@@ -243,6 +243,31 @@
       "PROV_SARAJEVO",
       "PROV_MOSTAR",
       "PROV_KRAKOW"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "regional_autonomy",
+        "level": 1
+      },
+      {
+        "kind": "build",
+        "investment": "police",
+        "count": 3
+      },
+      {
+        "kind": "build",
+        "investment": "barracks",
+        "count": 3
+      },
+      {
+        "kind": "tie",
+        "anyOf": [
+          "RUS",
+          "PRU"
+        ],
+        "tie": "alliance"
+      }
     ]
   },
   {

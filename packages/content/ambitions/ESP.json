@@ -155,7 +155,34 @@
       }
     ],
     "antagonists": [],
-    "targets": []
+    "targets": [],
+    "path": [
+      {
+        "kind": "law",
+        "law": "constitution",
+        "level": 2
+      },
+      {
+        "kind": "law",
+        "law": "public_education",
+        "level": 1
+      },
+      {
+        "kind": "build",
+        "investment": "railway",
+        "count": 5
+      },
+      {
+        "kind": "build",
+        "investment": "police",
+        "count": 2
+      },
+      {
+        "kind": "build",
+        "investment": "naval_base",
+        "count": 1
+      }
+    ]
   },
   {
     "id": "ESP.alt.iberian_recovery",

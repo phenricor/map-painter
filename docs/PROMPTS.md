@@ -43,7 +43,7 @@ Se o jogador recusou propostas semelhantes recentemente, mude de abordagem.
 Se um marco está a poucos passos, prefira oportunidades que o concluam com custo real; se a ambição está atrasada em relação ao prazo, aumente o alcance das oportunidades sem ultrapassar o orçamento.
 ```
 
-### 1.2 Compilação de ambição (`director.compile`, v1)
+### 1.2 Compilação de ambição (`director.compile`, v2)
 
 ```
 O jogador, governando {state} em {date}, declarou a ambição abaixo. Compile-a.
@@ -51,8 +51,16 @@ O jogador, governando {state} em {date}, declarou a ambição abaixo. Compile-a.
 Ambição: "{text}"
 
 Produza: um título curto; `plausibility` de 0 a 100 (100 = aconteceu ou quase na história real; 0 = exigiria reescrever séculos); `themes`; de 2 a 5 antagonistas (Estados, movimentos ou pessoas do briefing) com `why` em 1 frase; de 3 a 7 marcos ordenados, cada um com `condition` na gramática de condições, `requires` (ids de marcos anteriores), `hint` (1 frase: como isso poderia acontecer de forma plausível). O último marco é a condição final da ambição. Os anteriores são etapas de um caminho histórico crível, não uma lista de requisitos.
+Inclua também `path`: até 8 passos concretos que levam à ambição, com ids do jogo (lei e nível, grupo e peso, tecnologia, aliança/garantia/esfera, obra e quantidade); passos com ids que não existem são descartados.
 Se o jogador deu um prazo, use-o em `deadline`. Nunca recuse a ambição; se ela é implausível, crie mais marcos intermediários e antagonistas mais fortes.
 Se o compilador do jogo devolver um erro de condição, corrija somente a condição apontada.
+```
+
+### 1.2b Ata do conselho de ministros (`cabinet.minutes`, v1)
+
+```
+O motor lista as opções de cada pasta (id, custo, efeitos, valor de 0 a 100). Pesando tesouro, reserva, dívida, guerras, movimentos, a competência e a convicção de cada ministro, e as diretrizes do governante (ou a ambição), escolha no máximo UMA opção por pasta, ou nenhuma. Não decidir é normal. Sem dívida permitida, a soma dos custos não passa do que está acima da reserva; o motor corta pela prioridade dada. Nunca guerra nem paz.
+Saída: { strategy, decisions: [{ option, priority, text }], disputes? }.
 ```
 
 ### 1.3 Conselheiro (`director.advisor`, v5)
@@ -172,3 +180,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-09 | director.advisor | v5 | sugestão `debt` (pagar, tomar empréstimo, alongar o prazo, comissão de credores), com ganho e perda calculados pelo motor |
 | 2026-10-09 | director.intervene | v4 | operação `concert_cohesion {area, value}` |
 | 2026-10-09 | director.system | v3 | `diplo.convokeCongress(tema, membros, {war?, subject?})` só com substância (guerra viva ou tratado em revisão), `diplo.mediate(a, b)` só entre Estados em disputa, obras só em províncias próprias; exemplo mau 6 "congresso sem substância"; o briefing lista os ids das guerras em curso (spec 0.5.0 usr-1, evt-1, evt-2) |
+| 2026-10-10 | director.compile | v2 | `path`: até 8 passos concretos (lei, grupo, tecnologia, laço, obra) com ids do jogo; o motor valida e descarta o passo inválido (spec 0.8.0 amb-2) |
+| 2026-10-10 | cabinet.minutes | v1 | ata do conselho de ministros: escolhe no máximo uma opção do motor por pasta, ou nenhuma; prioridade para o corte pela reserva; pautas disputadas; estratégia em 2 frases (spec 0.8.0 gab-8) |

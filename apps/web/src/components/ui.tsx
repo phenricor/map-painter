@@ -194,3 +194,96 @@ export function Tabs<T extends string>(props: { tabs: { id: T; label: string; di
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="empty">{children}</p>;
 }
+
+// ------------------------------------------------------------------------------------------------ kit 0.8.0
+// docs/08-ui.md § 10: the block shows the essentials and a hook; short text goes to the tip, long text and details
+// to a modal; nothing important below a list that grows (sub-tabs, accordions, sticky actions, capped lists).
+
+/** ⓘ: a button that shows a tip (short to medium text) */
+export function Info(props: { tip: ReactNode; label?: string }) {
+  return (
+    <Tip tip={props.tip} className="k-info-wrap">
+      {/* a span, not a button: the tip opens on tap (Tip ignores taps on real controls) */}
+      <span className="k-info" role="img" tabIndex={0} aria-label={props.label ?? 'Mais informações'}>
+        i
+      </span>
+    </Tip>
+  );
+}
+
+/** a badge: a number or a short state, with its tone; the tip says why */
+export function Badge(props: { children: ReactNode; tone?: 'neutral' | 'warn' | 'bad' | 'good'; tip?: ReactNode }) {
+  const b = <span className={`k-badge ${props.tone ?? 'neutral'}`}>{props.children}</span>;
+  return props.tip ? <Tip tip={props.tip}>{b}</Tip> : b;
+}
+
+/** a block the whole of which opens a modal with the details (the › hook) */
+export function Peek(props: { children: ReactNode; title: string; detail: () => ReactNode; className?: string; footer?: ReactNode; wide?: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={`k-peek ${props.className ?? ''}`} onClick={() => setOpen(true)}>
+        <span className="k-peek-body">{props.children}</span>
+        <span className="k-chev" aria-hidden>
+          ›
+        </span>
+      </button>
+      {open && (
+        <Modal title={props.title} onClose={() => setOpen(false)} footer={props.footer} wide={props.wide}>
+          {props.detail()}
+        </Modal>
+      )}
+    </>
+  );
+}
+
+/** sub-tabs: a segmented control that stays at the top of the scroll */
+export function SubTabs<T extends string>(props: { tabs: { id: T; label: string; count?: number; dot?: boolean; tip?: string }[]; value: T; onChange: (t: T) => void }) {
+  return (
+    <div className="k-subtabs" role="tablist">
+      {props.tabs.map((t) => (
+        <button key={t.id} type="button" role="tab" aria-selected={props.value === t.id} className={props.value === t.id ? 'on' : ''} title={t.tip} onClick={() => props.onChange(t.id)}>
+          {t.label}
+          {t.count !== undefined && <span className="k-count">{t.count}</span>}
+          {t.dot && <i className="k-dot" aria-label="algo a fazer" />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** an accordion item: one line closed, the details open */
+export function Accordion(props: { summary: ReactNode; children: ReactNode; open?: boolean; className?: string }) {
+  return (
+    <details className={`k-acc ${props.className ?? ''}`} open={props.open}>
+      <summary>{props.summary}</summary>
+      <div className="k-acc-body">{props.children}</div>
+    </details>
+  );
+}
+
+/** the main action of a section, pinned at the bottom of the scroll */
+export function StickyFooter({ children }: { children: ReactNode }) {
+  return <div className="k-sticky-foot">{children}</div>;
+}
+
+/** a list that grows: the first `n`, and "ver todos (M)" opens the rest in a modal */
+export function Capped<T>(props: { items: T[]; n: number; render: (x: T, i: number) => ReactNode; title: string }) {
+  const [open, setOpen] = useState(false);
+  const shown = props.items.slice(0, props.n);
+  return (
+    <>
+      {shown.map(props.render)}
+      {props.items.length > props.n && (
+        <button type="button" className="k-more" onClick={() => setOpen(true)}>
+          ver todos ({props.items.length})
+        </button>
+      )}
+      {open && (
+        <Modal title={props.title} onClose={() => setOpen(false)}>
+          {props.items.map(props.render)}
+        </Modal>
+      )}
+    </>
+  );
+}

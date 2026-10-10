@@ -188,6 +188,31 @@
       "PROV_FRANKFURT",
       "PROV_STRASBOURG",
       "PROV_METZ"
+    ],
+    "path": [
+      {
+        "kind": "law",
+        "law": "conscription",
+        "level": 3
+      },
+      {
+        "kind": "build",
+        "investment": "railway",
+        "count": 8
+      },
+      {
+        "kind": "tech",
+        "tech": "general_staff"
+      },
+      {
+        "kind": "tech",
+        "tech": "breech_loader"
+      },
+      {
+        "kind": "group",
+        "group": "military",
+        "clout": 22
+      }
     ]
   },
   {
