@@ -1256,3 +1256,20 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - O bloco mostra só o essencial e um gancho.
   - Textos dinâmicos e legendas depois de nomes saem do bloco: os curtos a médios vão para a dica, e os grandes e os detalhamentos vão para a modal.
   - O pedido é do jogador, valendo para o jogo todo: as telas existentes que violam a regra entram na 0.8.0.
+
+## 2026-10-10 — 0.8.0: a ata, as diretrizes e as pautas de paz
+
+- **A ata é um acontecimento**, aberto como evento. Tudo nela se decide no mesmo mês: o que ficar sem decisão até o fim do mês cai, e tudo fica como está. Isso substitui o prazo "até a próxima reunião".
+- **Pautas disputadas saem sem decisão**, e o jogador arbitra na própria ata.
+- **As frentes não entram na ata.** Exército e marinha na guerra são geridos todo mês, como hoje. A pasta "Condução das frentes" (Guerra) e a pasta "Esquadras na guerra" (Marinha) dizem se quem conduz é o ministro ou o jogador.
+- **A aba "Corte e Gabinete" fica em 2º lugar**, logo depois de Geral.
+- **Diretrizes:** o jogador diz ao gabinete para onde olhar, numa lista fechada que o motor entende: vencer um Estado, pacificar uma região, conter um movimento, equilibrar o orçamento, não aumentar impostos, expandir a frota, industrializar, reformar uma lei. Cada ata mostra as diretrizes, e o jogador mantém ou remove cada uma. Sem diretriz, o gabinete segue a ambição.
+- **Pautas de paz:** para que todo ministério tenha o que levar ao conselho sem guerra, entram construções novas. Custos e efeitos são [AJUSTÁVEL], em balance.json.
+  - **Guerra:** quartel (mobilização regional mais rápida, reserva local, agitação menor), arsenal (um por Estado; qualidade do exército) e manobras (anuais; qualidade).
+  - **Marinha:** base naval (reparo e projeção) e estação de carvão (alcance da esquadra).
+  - **Estado:** Guarda Civil (agitação menor; repressão mais barata na província).
+  - As pautas que já existem passam a ter dono:
+    - fortaleza → Guerra;
+    - escolas e universidades, repressão, anistia e concessões → Estado;
+    - ferrovias, indústria e portos → Finanças;
+    - expedições e colônias → Marinha.
