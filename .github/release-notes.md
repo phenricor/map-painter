@@ -14,6 +14,27 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.7.0
+Spec em `docs/specs/0.7.0-equilibrio-e-compromissos.md`.
+- **Uma China do seu tempo.** Cada Estado tem agora uma *capacidade*, que mede o quanto ele alcança do seu povo e da sua economia. Ela depende da alfabetização, da administração, da modernização e do tamanho, e as ferrovias compensam o tamanho. A capacidade pesa nos impostos, no recrutamento e na qualidade do exército. A China começa com os estandartes em declínio, enfrenta o Taiping a partir de 1850, e o Reino Unido tem a questão do ópio. Em 1870, a força chinesa fica perto da de uma grande potência europeia, e não mais acima da Europa e das Américas juntas. A capacidade aparece em Economia.
+- **Rancor proporcional.** As relações agora lembram o que foi tomado, na proporção do que foi.
+  - Cada termo de paz, exigência aceita, vassalagem imposta ou autonomia reduzida deixa um rancor, que dura anos.
+  - Terras irredentas pesam enquanto durarem.
+  - Declarar guerra sem motivo custa mais, e os aliados da vítima reagem.
+  - A infâmia pesa nas relações mesmo abaixo de 50.
+  - Em Diplomacia › o Estado, "Por que a relação está assim" mostra as partes. A previsão de guerra e a tela de paz mostram o rancor que fica.
+- **Compromissos que valem.** Acordos de audiência, eventos e Intervenção viram regras que o jogo confere a cada ato.
+  - Exemplo: "Não reduzir a autonomia do Canadá". Se você o fizer depois, paga o preço combinado, e o outro lado guarda rancor.
+  - Antes de uma ação que rompe um compromisso, aparece o aviso com o preço, e é preciso confirmar.
+  - A IA também é cobrada quando quebra a palavra.
+  - Sem IA, entrar no império, receber um domínio e assinar um pacto de não agressão já criam os seus compromissos.
+- **Ordens permanentes e orçamento automático.** Em Diplomacia › o Estado, você dá ordens que o governo cumpre sozinho: melhorar relações até uma meta, subsidiar ou ganhar influência. Em Economia, "Governo cuida do orçamento e do comércio" ajusta imposto, prioridades e tarifa, mostrando o porquê.
+- **Telas.**
+  - A aba Geral ficou mais enxuta: o tesouro cabe numa linha, e os tratados viraram "Laços", agrupados por tipo, com bandeiras.
+  - Abas na ordem Geral, Diplomacia, Economia, Política, Militar.
+  - A faixa de abas não rola mais para baixo.
+  - O toque longo não seleciona mais texto.
+
 ## Novidades da 0.6.4
 Spec em `docs/specs/0.6.4-pagina-do-bloco.md`.
 - **A página do bloco.** Em Diplomacia › Blocos › Todos os blocos, tocar num bloco abre a página dele:
