@@ -204,6 +204,14 @@ export const BlocsAgendaSchema = z.strictObject({
 });
 export type BlocsAgenda = z.infer<typeof BlocsAgendaSchema>;
 
+/** spec 0.8.0 gab-8: the council's minutes — options picked by id (the engine validates and cuts), or none */
+export const CabinetMinutesSchema = z.strictObject({
+  strategy: z.string().max(400).default(''),
+  decisions: z.array(z.strictObject({ option: z.string().min(1).max(80), priority: z.number().int().min(1).max(9), text: z.string().max(220).optional() })).max(12),
+  disputes: z.array(z.string().max(80)).max(2).optional(),
+});
+export type CabinetMinutes = z.infer<typeof CabinetMinutesSchema>;
+
 export const ChapterSchema = z.strictObject({
   title: z.string().min(1).max(120),
   prose: z.string().min(1).refine((t) => wordCount(t) <= 1100, { message: 'capítulo longo demais' }),
@@ -358,6 +366,7 @@ export const SCHEMAS = {
   'politics.audience': PoliticsReplySchema,
   'chronicle.chapter': ChapterSchema,
   'director.blocs': BlocsAgendaSchema,
+  'cabinet.minutes': CabinetMinutesSchema,
 } as const;
 export type LlmFn = keyof typeof SCHEMAS;
 export const LLM_FNS = Object.keys(SCHEMAS) as LlmFn[];

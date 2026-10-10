@@ -84,6 +84,8 @@ export function politicsMonthly(ctx: Ctx): void {
       if (st.reforms.serfdom_abolition === 0 && p.development < 7) target += 4;
       if (rail.has(pid)) target += ctx.bal.railways.unrest;
       if (peasants && p.development < 9) target += peasants;
+      // spec 0.8.0 paz-1: a garrison and the Guarda Civil keep order
+      target -= (p.barracks ?? 0) * ctx.bal.peaceWorks.barracksUnrest + (p.police ? ctx.bal.peaceWorks.policeUnrest : 0);
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
     // legitimacy (its parts: legitimacyBreakdown, spec 0.5.0 pol-3)
@@ -667,9 +669,13 @@ export function repressMovement(ctx: Ctx, mid: string): boolean {
   const st = ctx.s.states[m.state];
   st.flags[`repress_cd:${mid}`] = ctx.turn;
   const rng = ctx.rng(`repress/${mid}`);
+  // spec 0.8.0 paz-1: where the Guarda Civil holds most of the movement's support, repression costs less and works more
+  const pw = ctx.bal.peaceWorks;
+  const sp = m.supportProvinces.filter((p) => ctx.s.provinces[p]?.owner === m.state);
+  const policed = sp.length > 0 && sp.filter((p) => ctx.s.provinces[p].police).length / sp.length >= pw.policeShare;
   st.stability = clamp(st.stability - 5, -100, 100);
-  st.legitimacy = clamp(st.legitimacy - 3, 0, 100);
-  if (rng.chance(0.65 - m.radicalism / 300)) {
+  st.legitimacy = clamp(st.legitimacy - 3 * (policed ? pw.policeRepressLegitimacy : 1), 0, 100);
+  if (rng.chance(0.65 - m.radicalism / 300 + (policed ? pw.policeRepressChance : 0))) {
     m.strength = clamp(m.strength - 15, 0, 100);
     m.radicalism = clamp(m.radicalism + 10, 0, 100);
     (m.mods ??= []).push({ value: ctx.bal.politics.repressTargetShift, until: ctx.turn + ctx.bal.politics.repressTargetMonths, why: 'repressão' });

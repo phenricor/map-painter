@@ -1,0 +1,22 @@
+{
+  "_doc": "Wikimedia Commons file names to try, in order, for historical characters' real portraits (public domain). fetch-portraits.mjs downloads the 250px thumbnail of the first that exists.",
+  "CHAR_VICTORIA": ["Queen_Victoria_by_Bassano.jpg", "Franz_Xaver_Winterhalter_Queen_Victoria.jpg", "Queen_Victoria_1843.jpg"],
+  "CHAR_MELBOURNE": ["William_Lamb,_2nd_Viscount_Melbourne.jpg", "Lord_Melbourne_by_John_Partridge.jpg", "William_Lamb,_2nd_Viscount_Melbourne_by_John_Partridge.jpg"],
+  "CHAR_PALMERSTON": ["Lord_Palmerston_1855.jpg", "Henry_John_Temple,_3rd_Viscount_Palmerston.jpg", "Lord_Palmerston.jpg"],
+  "CHAR_PEEL": ["Sir_Robert_Peel,_2nd_Bt.jpg", "Robert_Peel.jpg", "Sir_Robert_Peel.jpg"],
+  "CHAR_WELLINGTON": ["Sir_Arthur_Wellesley,_1st_Duke_of_Wellington.png", "Arthur_Wellesley,_1st_Duke_of_Wellington_by_Robert_Home.jpg", "Duke_of_Wellington.jpg"],
+  "CHAR_LOUIS_PHILIPPE": ["Louis_Philippe_I.jpg", "Franz_Xaver_Winterhalter_-_King_Louis_Philippe.jpg", "Louis-Philippe_Ier.jpg"],
+  "CHAR_SOULT": ["Jean-de-Dieu_Soult.jpg", "Nicolas_Jean-de-Dieu_Soult.jpg", "Soult.jpg"],
+  "CHAR_THIERS": ["Adolphe_Thiers.jpg", "Adolphe_Thiers_Nadar.jpg", "Thiers.jpg"],
+  "CHAR_NICHOLAS_I": ["Nicholas_I_of_Russia.jpg", "Nicholas_I_by_F.Krüger_(1852,_Hermitage).jpg", "Emperor_Nicholas_I.jpg"],
+  "CHAR_ALEXANDER_II": ["Alexander_II_of_Russia_photo.jpg", "Tsar_Alexander_II_-4.jpg", "Alexander_II_of_Russia.jpg"],
+  "CHAR_NESSELRODE": ["Karl_Nesselrode.jpg", "Karl_Robert_Nesselrode.jpg", "Nesselrode.jpg"],
+  "CHAR_FREDERICK_WILLIAM_III": ["Friedrich_Wilhelm_III._von_Preußen.jpg", "Frederick_William_III_of_Prussia.jpg", "Friedrich_Wilhelm_III.jpg"],
+  "CHAR_FREDERICK_WILLIAM_IV": ["Friedrich_Wilhelm_IV._von_Preußen.jpg", "Frederick_William_IV_of_Prussia.jpg", "Friedrich_Wilhelm_IV.jpg"],
+  "CHAR_FERDINAND_I_AUSTRIA": ["Ferdinand_I_of_Austria.jpg", "Kaiser_Ferdinand_I._von_Österreich.jpg", "Ferdinand_I._von_Österreich.jpg"],
+  "CHAR_METTERNICH": ["Klemens_von_Metternich.jpg", "Prince_Metternich_by_Lawrence.jpeg", "Metternich_by_Lawrence.jpeg"],
+  "CHAR_RADETZKY": ["Joseph_Radetzky_von_Radetz.jpg", "Radetzky.jpg", "Josef_Wenzel_Radetzky_von_Radetz.jpg"],
+  "CHAR_ISABELLA_II": ["Isabel_II_de_España.jpg", "Isabella_II_of_Spain.jpg", "Isabel_II_de_Borbón.jpg"],
+  "CHAR_ESPARTERO": ["Baldomero_Espartero.jpg", "Espartero.jpg", "Baldomero_Espartero_(Museo_del_Prado).jpg"],
+  "CHAR_NARVAEZ": ["Ramón_María_Narváez.jpg", "Ramón_María_Narváez_y_Campos.jpg", "Narváez.jpg"]
+}

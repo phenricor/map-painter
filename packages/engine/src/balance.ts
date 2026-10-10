@@ -34,8 +34,8 @@ export const DEFAULT_BALANCE = {
     crisisMonths: 24,
     popGrowthBase: 0.006,
     popGrowthPerDev: 0.0004,
-    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45 },
-    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30 },
+    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45, barracks: 30, arsenal: 90, naval_base: 70, police: 20 },
+    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30, barracks: 15, arsenal: 30, naval_base: 24, police: 12 },
     autoInvestShare: 0.45,
     // ---- spec 0.5.0 § 3 (economy flows) [AJUSTÁVEL]
     /** the player's own amortization (setting autoRepay): above this many months of income, down to `autoRepayKeepMonths` */
@@ -431,6 +431,75 @@ export const DEFAULT_BALANCE = {
     offerShareExhausted: 0.6,
   },
   /** spec 0.7.0 § 5: standing orders and the automatic budget */
+  /** spec 0.8.0 § 4: the cabinet and the council [AJUSTÁVEL] */
+  cabinet: {
+    loyaltyStart: 6,
+    vetoLoyalty: 1,
+    arbitrateLoyalty: 2,
+    approveLoyalty: 0.5,
+    yearlyLoyalty: 1,
+    resignBelow: 2,
+    /** appointing, in political capital, by the distance from the head of government's party */
+    appointCost: { same: 10, coalition: 15, none: 15, opposition: 30 },
+    /** an opposition minister: trust lost by every cabinet party */
+    oppositionTrust: 10,
+    /** without a chamber the court reacts: legitimacy = capital cost / this */
+    courtLegitimacyDiv: 5,
+    /** the minister's party: trust while in office, per successful item, and lost on dismissal */
+    inOfficeTrust: 3,
+    successTrust: 1,
+    dismissTrust: 8,
+    /** spare candidates kept per cabinet */
+    spares: 3,
+    /** the reserve the cabinet never spends below without permission to borrow: months of expenses */
+    reserveMonths: 3,
+    /** the rule (no LLM): a portfolio acts only when the option's score reaches this */
+    ruleThreshold: 35,
+    /** misjudgement by competence 1..5: ± share of the value */
+    noise: [0.4, 0.3, 0.2, 0.12, 0.05],
+    maxDisputes: 1,
+    /** a cut wish becomes a dispute only when its score passes the bar by this much */
+    disputeMargin: 15,
+    maxDirectives: 3,
+    /** an autonomous minister never represses a movement this radical without an order */
+    repressMaxRadicalism: 70,
+    recordKeep: 40,
+    /** conviction and directives: score shifts */
+    convictionShift: 15,
+    directiveShift: 25,
+    pathShift: 15,
+  },
+  /** spec 0.8.0 paz-1/paz-2: the peacetime works and the manoeuvres [AJUSTÁVEL] */
+  peaceWorks: {
+    /** target unrest of the province per barracks level, and the state's manpower per barracks level (capped) */
+    barracksUnrest: 2,
+    barracksManpowerPer: 0.01,
+    barracksManpowerMax: 0.08,
+    barracksMax: 2,
+    /** the arsenal: one per state, in a province with industry ≥ arsenalIndustry; army quality target + */
+    arsenalIndustry: 3,
+    arsenalQuality: 4,
+    /** naval bases (at most navalBaseMax): navy quality target and transport capacity per base */
+    navalBaseMax: 2,
+    navalBaseQuality: 3,
+    navalBaseTransport: 0.15,
+    /** Guarda Civil: target unrest of the province; repression of a movement whose support is mostly policed */
+    policeUnrest: 3,
+    policeShare: 0.5,
+    policeRepressChance: 0.1,
+    policeRepressLegitimacy: 0.5,
+    /** the AI draws them in autoInvest with low weights: base + per priority level (army or navy) */
+    aiBarracks: [0.1, 0.15],
+    aiArsenal: [0.05, 0.1],
+    aiNavalBase: [0.05, 0.15],
+    aiPolice: 0.1,
+    aiPoliceUnrest: 20,
+    /** paz-2: yearly manoeuvres at peace (player only): cost and army quality */
+    maneuversCost: 12,
+    maneuversQuality: 1.5,
+    maneuversCapitalCost: 4,
+    maneuversCapitalQuality: 0.5,
+  },
   automation: {
     maxOrders: 6,
     /** a standing subsidy leaves at least this many months of expenses in the treasury */

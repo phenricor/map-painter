@@ -1,4 +1,5 @@
 // Builds the 1 January 1840 GameState from content (docs/07).
+import { ensureCabinets } from '../systems/cabinet';
 import { ensureResearch } from '../systems/tech';
 import type { Ambition, Character, GameState, Movement, Province, Settings, State, StateId, Treaty } from '@mp/shared';
 import { parseYearMonth, sortedIds, START_DATE, pairKey } from '@mp/shared';
@@ -395,6 +396,8 @@ export function createInitialState(opts: NewGameOptions): GameState {
   recalcTiersInitial(ctx);
   // spec 0.6.0: empires, leagues and confederations as blocs from the start
   syncBlocs(ctx);
+  // spec 0.8.0 gab-1: the cabinets of the player and the great powers
+  ensureCabinets(ctx);
   state.chronicle = [];
   // the Director's world summary is frozen per year (prompt cache); computed once here and each January
   worldSummary(ctx);

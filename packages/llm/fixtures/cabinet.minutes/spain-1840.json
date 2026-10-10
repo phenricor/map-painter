@@ -1,0 +1,24 @@
+{
+  "request": {
+    "id": "cab_3_ESP",
+    "fn": "cabinet.minutes",
+    "turn": 3,
+    "payload": {
+      "briefing": "Estado: Espanha [ESP], 4/1840. Tesouro 130; receita 84/mês; despesa 74/mês; saldo +10/mês. Opções: war.works:barracks, interior.schools:schools, finance.works:railway, navy.works:naval_base, interior.order:police."
+    }
+  },
+  "response": {
+    "strategy": "Paz para arrumar a casa: escolas e trilhos antes de quartéis, e nada que passe da reserva.",
+    "decisions": [
+      { "option": "finance.works:bundle", "priority": 1, "text": "O caminho de ferro paga-se a si mesmo; o resto pode esperar." },
+      { "option": "finance.works:railway", "priority": 1, "text": "O caminho de ferro paga-se a si mesmo." },
+      { "option": "interior.schools:schools", "priority": 2, "text": "Sem quem saiba ler, não há indústria nem eleitor." },
+      { "option": "interior.order:police", "priority": 3, "text": "A Guarda Civil acalma as províncias sem custar sangue." },
+      { "option": "war.works:barracks", "priority": 4, "text": "Um quartel onde a desordem cresce vale por um regimento." }
+    ],
+    "disputes": ["war.works:barracks"]
+  },
+  "model": "fake",
+  "recordedAt": "2026-10-10T00:00:00Z",
+  "note": "recorded by hand as a sample for MP_FAKE_LLM and tests; option ids are stable across games, the engine drops those that are not on the table"
+}

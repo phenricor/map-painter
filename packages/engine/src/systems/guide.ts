@@ -8,7 +8,7 @@ import { GOVERNMENT_PT, TREATY_PT } from '../rules/describe';
 import { reformName } from '../rules/effects';
 import { acceptance, cessionBlocked, provincePrice } from './diplomacy';
 import { reformChance } from './politics';
-import { investmentAllowed, investmentCost } from './economy';
+import { investmentAllowed, investmentCost, investmentName } from './economy';
 import { canFormNation, nationCores, nationDef } from './nations';
 import { prestigeRanking } from './rank';
 import { positionLabel } from './audience';
@@ -70,7 +70,7 @@ function bestInvest(ctx: Ctx, me: StateId, kind: InvestmentKind, onlyProvince?: 
   const p = cands[0];
   if (!p) return undefined;
   const cost = investmentCost(ctx, me, kind, p);
-  const name = { railway: 'Ferrovia', industry: 'Fomento industrial', schools: 'Escolas', fortress: 'Fortaleza', port: 'Porto', university: 'Universidade' }[kind];
+  const name = investmentName(kind).replace(/^./, (c) => c.toUpperCase());
   return { label: `${name} em ${ctx.s.provinces[p].name} (${cost})`, action: { type: 'invest', kind, province: p }, odds: cost > ctx.s.states[me].treasury ? 'tesouro insuficiente' : undefined };
 }
 

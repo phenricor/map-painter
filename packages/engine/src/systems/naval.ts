@@ -3,6 +3,7 @@
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { hasTech, techBonus } from './research';
+import { peaceWorksOf } from './economy';
 import { regionOf } from './regions';
 
 const R = 6371;
@@ -171,7 +172,8 @@ export function landingPossible(ctx: Ctx, attackers: StateId[], defenders: State
 export function transportCapacity(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   if (!st) return 0;
-  return st.navy.ships * ctx.bal.naval.transportPerShip * Math.max(1, techBonus(ctx, id, 'transport'));
+  // spec 0.8.0 paz-1: naval bases carry more troops
+  return st.navy.ships * ctx.bal.naval.transportPerShip * Math.max(1, techBonus(ctx, id, 'transport')) * (1 + peaceWorksOf(ctx, id).navalBases * ctx.bal.peaceWorks.navalBaseTransport);
 }
 
 /**

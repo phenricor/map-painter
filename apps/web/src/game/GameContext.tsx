@@ -636,6 +636,11 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const res = (j.result ?? j) as { agendas?: { why?: string }[] };
           reply = (res.agendas ?? []).map((a) => `· ${a.why ?? ''}`).join('\n');
           result = (await engine.act({ type: 'director.blocs', requestId: req.id, response: res })).text;
+        } else if (req.fn === 'cabinet.minutes') {
+          // spec 0.8.0 gab-8: the council's decisions, validated at the meeting (an empty answer is normal)
+          const res = (j.result ?? j) as { strategy?: string; decisions?: { option: string; priority: number; text?: string }[]; disputes?: string[] };
+          reply = [res.strategy ?? '', ...(res.decisions ?? []).map((d) => `· ${d.option}`)].join('\n');
+          result = (await engine.act({ type: 'cabinet.minutes', requestId: req.id, answer: { strategy: res.strategy ?? '', decisions: res.decisions ?? [], disputes: res.disputes } })).text;
         } else if (req.fn === 'chronicle.chapter') {
           const year = Number(payload.year ?? 0);
           const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');

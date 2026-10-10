@@ -135,7 +135,8 @@ const PRIO_PT: Record<keyof BudgetPriorities, string> = { army: 'exército', nav
 export function automationMonthly(ctx: Ctx): void {
   if (ctx.s.meta.observer || !ctx.s.states[ctx.player] || !ctx.exists(ctx.player)) return;
   ordersMonthly(ctx);
-  if (ctx.s.settings.autoEconomy && ctx.date.month % 3 === 1) economyQuarterly(ctx);
+  // spec 0.8.0 gab-4: with a cabinet, the Finance minister balances the budget at the council
+  if (ctx.s.settings.autoEconomy && !ctx.s.states[ctx.player].cabinet && ctx.date.month % 3 === 1) economyQuarterly(ctx);
 }
 
 /** the screen: the orders with where each stands, the kinds open toward a target, and the budget's log */

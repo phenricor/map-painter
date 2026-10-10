@@ -169,6 +169,10 @@ export type CharacterRole =
   | 'pretender'
   | 'head_of_government'
   | 'foreign_minister'
+  | 'minister_war'
+  | 'minister_interior'
+  | 'minister_navy'
+  | 'minister_finance'
   | 'none';
 export const CHARACTER_ROLES: CharacterRole[] = [
   'ruler',
@@ -183,6 +187,10 @@ export const CHARACTER_ROLES: CharacterRole[] = [
   'pretender',
   'head_of_government',
   'foreign_minister',
+  'minister_war',
+  'minister_interior',
+  'minister_navy',
+  'minister_finance',
   'none',
 ];
 
@@ -280,6 +288,10 @@ export interface Settings {
   autoRepay?: boolean;
   /** spec 0.7.0 aut-2: the government balances the budget, taxes and the tariff by itself */
   autoEconomy?: boolean;
+  /** spec 0.8.0 gab-6: the council of ministers meets every 3 or 6 months */
+  councilEvery?: 3 | 6;
+  /** spec 0.8.0 gab-11: the cabinet may take the state into debt (off: never below the reserve, never a loan) */
+  cabinetMayBorrow?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +320,11 @@ export interface Province {
   fortLevel: 0 | 1 | 2 | 3;
   /** universities built (docs/11 § 8.1: research points) */
   university?: number;
+  /** spec 0.8.0 paz-1: barracks levels (0..2), the state's arsenal, a naval base, a Guarda Civil post */
+  barracks?: number;
+  arsenal?: boolean;
+  navalBase?: boolean;
+  police?: boolean;
   seaZone?: SeaZoneId;
   area: number;
   centroid: [number, number];
@@ -346,7 +363,9 @@ export interface BudgetPriorities {
   infrastructure: 0 | 1 | 2;
   industry: 0 | 1 | 2;
 }
-export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port' | 'university';
+export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port' | 'university' | 'barracks' | 'arsenal' | 'naval_base' | 'police';
+/** spec 0.8.0 paz-1: the peacetime works (barracks, arsenal, naval base, Guarda Civil) */
+export const PEACE_WORKS: InvestmentKind[] = ['barracks', 'arsenal', 'naval_base', 'police'];
 export interface Investment {
   id: string;
   kind: InvestmentKind;
@@ -359,6 +378,108 @@ export interface Investment {
   months?: number;
   /** spec 0.5.0 eco-12: started by the government on its own (simple mode) */
   auto?: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// Cabinet and council (spec 0.8.0 § 4)
+// ---------------------------------------------------------------------------
+export type Ministry = 'war' | 'interior' | 'navy' | 'finance';
+export const MINISTRIES: Ministry[] = ['war', 'interior', 'navy', 'finance'];
+export type PortfolioId =
+  | 'war.fronts'
+  | 'war.army'
+  | 'war.works'
+  | 'navy.war'
+  | 'navy.fleet'
+  | 'navy.works'
+  | 'interior.order'
+  | 'interior.deals'
+  | 'interior.elections'
+  | 'interior.schools'
+  | 'finance.budget'
+  | 'finance.works'
+  | 'finance.tariff';
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff'];
+/** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
+export type Autonomy = 'auto' | 'ask' | 'advise';
+export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform';
+export interface Directive {
+  id: string;
+  kind: DirectiveKind;
+  /** a state (defeat), a region (pacify), a movement (contain), a law (reform) */
+  target?: string;
+  /** reform: the level wanted */
+  level?: number;
+  since: number;
+}
+/** One thing a minister may do at the council: an ordinary action with its cost and the engine's value of it. */
+export interface CouncilOption {
+  /** `${portfolio}:${kind}` — stable across games, so the LLM (and its fixtures) can name it */
+  id: string;
+  portfolio: PortfolioId;
+  label: string;
+  action: PlayerAction;
+  /** more actions done with it (a bundle of civil works) */
+  more?: PlayerAction[];
+  /** money spent now (works, manoeuvres) */
+  cost: number;
+  /** monthly change of the balance it brings (budget and tax steps; negative = spends) */
+  monthly?: number;
+  /** political capital spent */
+  capital?: number;
+  /** the engine's value of it, 0..100, before conviction and directives */
+  value: number;
+  effects: string[];
+}
+export type MinutesMode = 'done' | 'ask' | 'advise' | 'dispute';
+export interface MinutesItem {
+  id: string;
+  portfolio: PortfolioId;
+  ministry: Ministry;
+  minister: CharacterId;
+  mode: MinutesMode;
+  options: CouncilOption[];
+  /** the option the minister picked or recommends */
+  pick?: string;
+  /** dispute: the minister who refuses it (Finance) */
+  against?: CharacterId;
+  text?: string;
+  /** the ruler's decision: 'approve' | 'veto' | an option id | 'none' | 'minister' | 'opponent' */
+  decided?: string;
+  result?: string;
+  /** the minister picked it against the engine's best (competence) */
+  error?: boolean;
+}
+export interface CouncilMinutes {
+  id: string;
+  turn: number;
+  strategy: string;
+  /** the directive the strategy followed, or the ambition */
+  followed?: string;
+  items: MinutesItem[];
+  source: 'llm' | 'rule';
+  /** open: asks the ruler something this month; closed: decided or lapsed */
+  status: 'open' | 'closed';
+  extraordinary?: boolean;
+}
+/** The LLM's answer for a council (validated by the engine). */
+export interface CouncilLlmAnswer {
+  strategy: string;
+  decisions: { option: string; priority: number; text?: string }[];
+  disputes?: string[];
+}
+export interface Cabinet {
+  ministers: Record<Ministry, CharacterId>;
+  portfolios: Record<PortfolioId, Autonomy>;
+  /** turn of the next ordinary council */
+  nextCouncil: number;
+  directives: Directive[];
+  /** the options prepared the month before the council, and the LLM's answer once it lands */
+  agenda?: { id: string; turn: number; llm?: CouncilLlmAnswer; extraordinary?: boolean };
+  /** the latest minutes */
+  minutes?: CouncilMinutes;
+  /** what each minister did, newest first (the minister's file) */
+  record: { turn: number; ministry: Ministry; minister: CharacterId; text: string; error?: boolean }[];
 }
 
 /** Elected chamber (docs/03 § 3.6): 100 seats by party id (docs/03 § 3.7.3). */
@@ -631,6 +752,8 @@ export interface State {
   concessions?: InvestConcession[];
   /** strategy weights from the AI ambition */
   strategy?: StrategyWeights;
+  /** spec 0.8.0 § 4: the cabinet (the player and the great powers) */
+  cabinet?: Cabinet;
   /** months since the state lost a hard peace (revanchism) */
   defaulted?: boolean;
   /** bookkeeping: last month the state took a diplomatic action */
@@ -728,6 +851,10 @@ export interface Character {
   opinionOf: Record<StateId, number>;
   historical: boolean;
   title?: string;
+  /** spec 0.8.0 gab-1: the party a minister belongs to, the sex (default 'm'), loyalty to the ruler (0..10) */
+  party?: string;
+  sex?: 'm' | 'f';
+  loyalty?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1254,6 +1381,13 @@ export interface AmbitionAntagonist {
   character?: CharacterId;
   why: string;
 }
+/** spec 0.8.0 amb-1: a step of the road to an ambition (laws, groups, techs, ties, works) */
+export type PathStep =
+  | { kind: 'law'; law: LawId; level: number }
+  | { kind: 'group'; group: GroupType; clout: number }
+  | { kind: 'tech'; tech: string }
+  | { kind: 'tie'; anyOf: StateId[]; tie: 'alliance' | 'guarantee' | 'sphere' }
+  | { kind: 'build'; investment: InvestmentKind; count: number };
 export interface Ambition {
   id: AmbitionId;
   owner: StateId | MovementId;
@@ -1272,6 +1406,8 @@ export interface Ambition {
   redLines?: { description: string; condition: ConditionExpr; against?: StateId[] }[];
   /** when it stopped being active (achieved, failed or abandoned) */
   endedOn?: GameDate;
+  /** spec 0.8.0 amb-1: what leads to it */
+  path?: PathStep[];
 }
 
 // ---------------------------------------------------------------------------
@@ -1419,6 +1555,13 @@ export type PlayerAction =
   | { type: 'order.remove'; id: string }
   /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
+  | { type: 'army.maneuvers'; scope: 'general' | 'capital' }
+  | { type: 'cabinet.appoint'; ministry: Ministry; character: CharacterId }
+  | { type: 'cabinet.portfolio'; portfolio: PortfolioId; autonomy: Autonomy }
+  | { type: 'cabinet.directive.add'; kind: DirectiveKind; target?: string; level?: number }
+  | { type: 'cabinet.directive.remove'; id: string }
+  | { type: 'cabinet.minutes'; requestId: string; answer: CouncilLlmAnswer }
+  | { type: 'cabinet.decide'; item: string; choice: string }
   | { type: 'parliament.dissolve' }
   | { type: 'parliament.cabinet'; parties: string[] }
   | { type: 'parliament.back'; party: string }
@@ -1654,7 +1797,7 @@ export type EditorNumberField =
 // LLM requests emitted by the engine ---------------------------------------
 export interface LlmRequest {
   id: string;
-  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText';
+  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText';
   turn: number;
   payload: Record<string, unknown>;
 }

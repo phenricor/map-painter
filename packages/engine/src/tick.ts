@@ -15,7 +15,9 @@ import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
-import { cancelInvestment, computeEconomy, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
+import { appointMinister, cabinetMonthly, MINISTRY_PT, setPortfolio } from './systems/cabinet';
+import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
+import { cancelInvestment, computeEconomy, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
@@ -91,6 +93,9 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   economyCycles(ctx);
   computeEconomy(ctx);
   automationMonthly(ctx);
+  // spec 0.8.0 § 4: the cabinets, then the player's council (after the economy, so its numbers are this month's)
+  cabinetMonthly(ctx);
+  councilMonthly(ctx, (x) => applyAction(ctx, x));
   opportunitiesMonthly(ctx);
   factionsMonthly(ctx);
   politicsMonthly(ctx);
@@ -285,6 +290,32 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       }
       const err = startInvestment(ctx, me, a.kind, a.province);
       return err ? fail(a.type, err) : ok(a.type, `Investimento iniciado.${loan}`);
+    }
+    case 'army.maneuvers': {
+      const err = holdManeuvers(ctx, me, a.scope);
+      return err ? fail(a.type, err) : ok(a.type, a.scope === 'general' ? 'Manobras gerais: o exército treina.' : 'A guarnição da capital faz manobras.');
+    }
+    case 'cabinet.appoint': {
+      const err = appointMinister(ctx, me, a.ministry, a.character);
+      return err ? fail(a.type, err) : ok(a.type, `${s.characters[a.character]?.name ?? 'O novo ministro'} assume a pasta de ${MINISTRY_PT[a.ministry]}.`);
+    }
+    case 'cabinet.portfolio': {
+      const err = setPortfolio(ctx, a.portfolio, a.autonomy);
+      return err ? fail(a.type, err) : ok(a.type, 'Autonomia da pasta ajustada.');
+    }
+    case 'cabinet.directive.add': {
+      const err = addDirective(ctx, a.kind, a.target, a.level);
+      return err ? fail(a.type, err) : ok(a.type, 'Diretriz dada ao gabinete.');
+    }
+    case 'cabinet.directive.remove': {
+      const err = removeDirective(ctx, a.id);
+      return err ? fail(a.type, err) : ok(a.type, 'Diretriz retirada.');
+    }
+    case 'cabinet.minutes':
+      return ok(a.type, intakeMinutes(ctx, a.requestId, a.answer));
+    case 'cabinet.decide': {
+      const r = decideItem(ctx, a.item, a.choice, (x) => applyAction(ctx, x));
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'invest.cancel': {
       const r = cancelInvestment(ctx, me, a.id);

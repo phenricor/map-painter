@@ -356,7 +356,8 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     progressInvestments(ctx, id);
     progressContracts(ctx, id);
     if (st.concessions?.length) st.concessions = st.concessions.filter((c) => c.until > ctx.turn);
-    if (ctx.s.settings.economyDetail === 'simple' || !ctx.isPlayer(id)) autoInvest(ctx, id, net);
+    // spec 0.8.0 gab-4: with a cabinet, the player's works are the ministers' (at the council, above the reserve)
+    if (!ctx.isPlayer(id) || (ctx.s.settings.economyDetail === 'simple' && (!ctx.s.states[id].cabinet || ctx.s.meta.autopilot))) autoInvest(ctx, id, net);
   }
   if (!dryRun && ctx.date.month === 1) populationYearly(ctx);
 }
@@ -474,7 +475,65 @@ export function investmentAllowed(ctx: Ctx, id: StateId, kind: InvestmentKind, p
       if (!knownTechs(ctx, id).has('research_universities')) return 'Exige a tecnologia Universidades de pesquisa';
       if ((p.university ?? 0) >= 2) return 'Já há duas universidades';
       return p.literacy < 0.3 ? 'Exige alfabetização de 30%' : null;
+    // spec 0.8.0 paz-1: the peacetime works
+    case 'barracks':
+      return (p.barracks ?? 0) >= ctx.bal.peaceWorks.barracksMax ? `Já há ${ctx.bal.peaceWorks.barracksMax} quartéis` : null;
+    case 'arsenal': {
+      if (ctx.provincesOf(id).some((q) => ctx.s.provinces[q].arsenal) || st.investments.some((i) => i.kind === 'arsenal')) return 'Só um arsenal por Estado';
+      return p.industry < ctx.bal.peaceWorks.arsenalIndustry ? `Exige indústria ${ctx.bal.peaceWorks.arsenalIndustry}` : null;
+    }
+    case 'naval_base': {
+      if (!p.port) return 'Só em províncias costeiras';
+      if (p.navalBase) return 'Já há base naval';
+      const n = ctx.provincesOf(id).filter((q) => ctx.s.provinces[q].navalBase).length + st.investments.filter((i) => i.kind === 'naval_base').length;
+      return n >= ctx.bal.peaceWorks.navalBaseMax ? `No máximo ${ctx.bal.peaceWorks.navalBaseMax} bases navais` : null;
+    }
+    case 'police':
+      return p.police ? 'Já há Guarda Civil' : null;
   }
+}
+
+/** spec 0.8.0 paz-1: a state's peacetime works — barracks levels, arsenal, naval bases, policed provinces. */
+export function peaceWorksOf(ctx: Ctx, id: StateId): { barracks: number; arsenal: boolean; navalBases: number; police: number } {
+  let barracks = 0;
+  let arsenal = false;
+  let navalBases = 0;
+  let police = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    const p = ctx.s.provinces[pid];
+    barracks += p.barracks ?? 0;
+    if (p.arsenal) arsenal = true;
+    if (p.navalBase) navalBases++;
+    if (p.police) police++;
+  }
+  return { barracks, arsenal, navalBases: Math.min(navalBases, ctx.bal.peaceWorks.navalBaseMax), police };
+}
+
+/** spec 0.8.0 paz-2: why the yearly manoeuvres cannot be held now, or null */
+export function maneuversBlocked(ctx: Ctx, id: StateId, scope: 'general' | 'capital'): string | null {
+  const st = ctx.s.states[id];
+  if (ctx.atWar(id)) return 'Em guerra, o exército não faz manobras.';
+  if (st.flags.maneuvers_year === ctx.date.year) return 'O exército já fez manobras este ano.';
+  const cost = scope === 'general' ? ctx.bal.peaceWorks.maneuversCost : ctx.bal.peaceWorks.maneuversCapitalCost;
+  return st.treasury < cost ? `Faltam ${Math.ceil(cost - st.treasury)} no tesouro.` : null;
+}
+
+/** spec 0.8.0 paz-2: the army drills — paid now, a little quality that the drift toward the target slowly takes back */
+export function holdManeuvers(ctx: Ctx, id: StateId, scope: 'general' | 'capital'): string | null {
+  const why = maneuversBlocked(ctx, id, scope);
+  if (why) return why;
+  const b = ctx.bal.peaceWorks;
+  const st = ctx.s.states[id];
+  st.treasury -= scope === 'general' ? b.maneuversCost : b.maneuversCapitalCost;
+  st.army.quality = Math.round(Math.min(100, st.army.quality + (scope === 'general' ? b.maneuversQuality : b.maneuversCapitalQuality)) * 10) / 10;
+  st.flags.maneuvers_year = ctx.date.year;
+  return null;
+}
+
+/** spec 0.8.0 paz-1: the manpower share the barracks add (+1% a level, capped) */
+export function barracksManpower(ctx: Ctx, id: StateId): number {
+  const b = ctx.bal.peaceWorks;
+  return Math.min(b.barracksManpowerMax, peaceWorksOf(ctx, id).barracks * b.barracksManpowerPer);
 }
 
 export function investmentCost(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: string): number {
@@ -589,6 +648,18 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
         case 'university':
           p.university = Math.min(2, (p.university ?? 0) + 1);
           break;
+        case 'barracks':
+          p.barracks = Math.min(ctx.bal.peaceWorks.barracksMax, (p.barracks ?? 0) + 1);
+          break;
+        case 'arsenal':
+          p.arsenal = true;
+          break;
+        case 'naval_base':
+          p.navalBase = true;
+          break;
+        case 'police':
+          p.police = true;
+          break;
       }
       if (ctx.isPlayer(id)) ctx.ticker(`Concluído: ${investmentName(inv.kind)} em ${p.name}.`, { kind: 'province', id: p.id }, 1);
     }
@@ -597,7 +668,7 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
 }
 
 export function investmentName(k: InvestmentKind): string {
-  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro', university: 'universidade' }[k];
+  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro', university: 'universidade', barracks: 'quartel', arsenal: 'arsenal', naval_base: 'base naval', police: 'Guarda Civil' }[k];
 }
 
 /** Simple mode / AI: spend part of surplus on investments by budget priorities (docs/03 § 2.2). */
@@ -609,6 +680,7 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
   if (st.treasury < reserve || net < -st.income * 0.1) return;
   if (ctx.atWar(id) && st.treasury < reserve * 2) return;
   const pr = st.budgetPriorities;
+  const pw = ctx.bal.peaceWorks;
   const options: { kind: InvestmentKind; w: number }[] = [
     { kind: 'railway', w: 1 + pr.infrastructure * 1.5 },
     { kind: 'industry', w: 1 + pr.industry * 1.5 },
@@ -616,6 +688,11 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
     { kind: 'fortress', w: 0.15 + pr.army * 0.25 },
     { kind: 'port', w: 0.2 + pr.navy * 0.6 },
     { kind: 'university', w: 0.15 + pr.education * 0.4 },
+    // spec 0.8.0 paz-1: the peacetime works, drawn with low weights from the same money
+    { kind: 'barracks', w: pw.aiBarracks[0] + pw.aiBarracks[1] * pr.army },
+    { kind: 'arsenal', w: pw.aiArsenal[0] + pw.aiArsenal[1] * pr.army },
+    { kind: 'naval_base', w: pw.aiNavalBase[0] + pw.aiNavalBase[1] * pr.navy },
+    { kind: 'police', w: avgUnrestOf(ctx, id) > pw.aiPoliceUnrest ? pw.aiPolice : 0 },
   ];
   const rng = ctx.rng(`invest/${id}`);
   const kind = rng.weighted(options, (o) => o.w)?.kind;
@@ -631,6 +708,8 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
     });
   if (!cands.length) return;
   let pid = cands[Math.min(cands.length - 1, rng.int(Math.min(3, cands.length)))];
+  // the Guarda Civil goes where the unrest is
+  if (kind === 'police') pid = cands.slice().sort((a, b) => ctx.s.provinces[b].unrest - ctx.s.provinces[a].unrest || (a < b ? -1 : 1))[0];
   if (kind === 'railway') {
     // railways: grow the network — the capital first, then the busy provinces it can reach (best return per cost)
     const net = ctx.railNet(id);
@@ -642,6 +721,11 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
   if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare) && !startInvestment(ctx, id, kind, pid, true) && ctx.isPlayer(id))
     // simple mode: the government spends the player's treasury, and says so (spec 0.5.0 eco-12)
     ctx.ticker(`O governo iniciou: ${investmentName(kind)} em ${ctx.provinceName(pid)} (custo ${Math.round(cost)}).`, { kind: 'province', id: pid }, 1);
+}
+
+function avgUnrestOf(ctx: Ctx, id: StateId): number {
+  const ps = ctx.provincesOf(id);
+  return ps.reduce((t, pid) => t + ctx.s.provinces[pid].unrest, 0) / Math.max(1, ps.length);
 }
 
 const meansCache = new WeakMap<Ctx, Map<StateId, number>>();

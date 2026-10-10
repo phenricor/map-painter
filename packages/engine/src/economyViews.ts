@@ -34,6 +34,12 @@ export function worksEffect(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: st
     const d = researchPoints(new Ctx(s2), id) - researchPoints(ctx, id);
     return `+${f1(Math.max(0, d))} de pesquisa por mês`;
   }
+  // spec 0.8.0 paz-1: the peacetime works, in the engine's numbers
+  const b = ctx.bal.peaceWorks;
+  if (kind === 'barracks') return `nível ${p.barracks ?? 0} → ${(p.barracks ?? 0) + 1}: agitação da província −${b.barracksUnrest} · recrutamento do país +${Math.round(b.barracksManpowerPer * 100)}% (até +${Math.round(b.barracksManpowerMax * 100)}%)`;
+  if (kind === 'arsenal') return `meta de qualidade do exército +${b.arsenalQuality} (um por Estado)`;
+  if (kind === 'naval_base') return `meta de qualidade da marinha +${b.navalBaseQuality} · transporte de tropas +${Math.round(b.navalBaseTransport * 100)}% (até ${b.navalBaseMax} bases)`;
+  if (kind === 'police') return `agitação da província −${b.policeUnrest} · reprimir um movimento com a maioria das províncias guarnecidas custa metade da legitimidade`;
   if (kind === 'fortress') {
     // a siege takes level + 1 months (half with siege artillery); the front's defence gains 12% a level
     const l = p.fortLevel;
@@ -50,7 +56,7 @@ export function provinceWorks(ctx: Ctx, player: StateId, pid: string) {
   const mine = p.owner === player;
   const st = s.states[player];
   const owner = s.states[p.owner];
-  return (['railway', 'industry', 'schools', 'university', 'fortress', 'port'] as const).map((k) => {
+  return (['railway', 'industry', 'schools', 'university', 'fortress', 'port', 'barracks', 'arsenal', 'naval_base', 'police'] as const).map((k) => {
     const inv = owner?.investments.find((i) => i.province === pid && i.kind === k);
     const cost = mine ? investmentCost(ctx, player, k, pid) : 0;
     const blocked = mine ? investmentBlocked(ctx, player, k, pid) : 'Província não é sua';

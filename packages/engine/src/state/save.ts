@@ -1,4 +1,5 @@
 // Save format, migrations and replay (docs/01 § 3, § 5). Saves are plain JSON { state }.
+import { ensureCabinets } from '../systems/cabinet';
 import { syncBlocs } from '../systems/blocs';
 import type { GameState } from '@mp/shared';
 import { createInitialState, SAVE_VERSION } from './create';
@@ -224,6 +225,8 @@ export function deserialize(file: unknown): GameState {
   // spec 0.6.0 blk-1: a 0.5.x save opens with its empires, leagues and confederations as blocs
   const g = s as unknown as GameState;
   if (!g.diplomacy.blocs) syncBlocs(new Ctx(g));
+  // spec 0.8.0 gab-1: a 0.7.x save opens with its cabinets, the portfolios set from the switches it had
+  if (!g.meta.observer && g.states[g.meta.playerState] && !g.states[g.meta.playerState].cabinet) ensureCabinets(new Ctx(g));
   return g;
 }
 
