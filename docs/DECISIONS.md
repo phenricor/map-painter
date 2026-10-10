@@ -1300,3 +1300,12 @@ Autorun 1840–1870, 3 sementes, sem jogador (spec § 7). A primeira rodada most
 - **Testes que dependiam de uma semente:** o pol-8 passa a exigir conspirações da IA (o golpe é um sorteio por conspiração e tem teste determinístico próprio); o teste do suserano soma duas sementes; o war-7 tira o congresso de mediação do cenário da capitulação.
 - **Replay:** um save da 0.7.0 carrega e ganha o gabinete na carga, mas `verifyReplay` só vale para partidas começadas na 0.8.0.
 - **Retratos reais:** o Commons limitou os downloads (429). A 0.8.0 sai com as gravuras geradas; os retratos reais entram em lotes lentos depois. As rainhas e princesas históricas ganharam `sex: "f"` no conteúdo.
+
+## 2026-10-10 — 0.8.1: nenhuma tela rola de lado, e um nome por pessoa
+
+- **Rolagem horizontal:** as telas rolavam de lado no celular, e uma barra aparecia mesmo sem nada para mover. Havia três causas:
+  - grades de uma coluna (corpo da sanfona do kit e o Gabinete) cresciam até o filho mais largo;
+  - as áreas de rolagem da página tinham só `overflow-y: auto`, e o navegador rolava os dois eixos;
+  - o rodapé do painel de um Estado estrangeiro sangrava 2 px no celular.
+- **Correção:** `minmax(0, 1fr)` nas grades, `overflow-x: hidden` nas áreas de rolagem da página e o rodapé com o recuo do celular. A regra entrou no kit (docs/08-ui § 10), e a varredura `e2e/no-hscroll.mjs` cobre 49 telas.
+- **Ministro duplicado:** os dois "Ramón Cabrera" eram duas pessoas. O gerador sorteava nomes da cultura sem conferir os vivos. Agora um personagem gerado nunca repete o nome de um vivo. Um save antigo com repetição renomeia o gerado na carga, e o histórico fica com o nome. Homônimos históricos de verdade (os dois Guilherme I, os conselhos nativos) ficam como estão.

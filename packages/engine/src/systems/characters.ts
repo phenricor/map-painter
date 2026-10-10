@@ -35,7 +35,10 @@ export function generateCharacter(ctx: Ctx, spec: CharSpec): Character {
   const id = spec.id ?? ctx.uid('CHAR_GEN').toUpperCase();
   const rng = new Rng(`${ctx.s.meta.seed}/char/${id}`);
   const pool = namePool(spec.culture);
-  const name = spec.name ?? `${rng.pick(pool.first)} ${rng.pick(pool.last)}`;
+  // 0.8.1: never a living person's name (two "Ramón Cabrera" in one cabinet read as one man in two posts)
+  const taken = new Set(Object.values(ctx.s.characters).filter((c) => !c.died).map((c) => c.name));
+  let name = spec.name ?? `${rng.pick(pool.first)} ${rng.pick(pool.last)}`;
+  for (let k = 0; !spec.name && taken.has(name) && k < 12; k++) name = `${rng.pick(pool.first)} ${rng.pick(pool.last)}`;
   const age = Math.round(rng.range(spec.minAge, spec.maxAge));
   const born = { year: ctx.date.year - age, month: (1 + rng.int(12)) as Character['born']['month'] };
   const traits = spec.traits ?? [rng.pick(IDEO_TRAITS[spec.ideology]), rng.pick(TRAITS as unknown as string[])].filter((t, i, a) => a.indexOf(t) === i && t !== 'offended');
@@ -301,4 +304,30 @@ function rotateGovernments(ctx: Ctx): void {
       if (ctx.isPlayer(id) || st.tier === 'great_power') ctx.chronicle('regime.change', [id], `Novo gabinete em ${st.name}: ${n.name} assume a chefia do governo.`, { id: n.id, cabinet: true }, 1);
     }
   }
+}
+
+/** 0.8.1: a save from before the fix may hold two living people with one name — the historical one keeps it, a
+ *  generated one gets a new name (deterministic: drawn from its own id). Returns how many were renamed. */
+export function dedupeNames(ctx: Ctx): number {
+  const living = sortedIds(ctx.s.characters)
+    .map((id) => ctx.s.characters[id])
+    .filter((c) => !c.died)
+    .sort((a, b) => Number(!!b.historical) - Number(!!a.historical));
+  const taken = new Set<string>();
+  let n = 0;
+  for (const c of living) {
+    if (!taken.has(c.name) || c.historical) {
+      taken.add(c.name);
+      continue;
+    }
+    const pool = namePool(c.culture);
+    const rng = new Rng(`${ctx.s.meta.seed}/rename/${c.id}`);
+    let name = c.name;
+    for (let k = 0; taken.has(name) && k < 24; k++) name = `${rng.pick(pool.first)} ${rng.pick(pool.last)}`;
+    if (taken.has(name)) continue;
+    c.name = name;
+    taken.add(name);
+    n++;
+  }
+  return n;
 }

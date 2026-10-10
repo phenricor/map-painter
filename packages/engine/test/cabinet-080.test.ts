@@ -5,6 +5,7 @@ import { Ctx, GameHost, verifyReplay } from '../src/index';
 import { appointCost, candidatesFor, convictionOf } from '../src/systems/cabinet';
 import { councilOptions, holdCouncil, spendable } from '../src/systems/council';
 import { applyAction } from '../src/tick';
+import { deserialize, serialize } from '../src/state/save';
 import { peaceWorksOf } from '../src/systems/economy';
 
 function game(player = 'ESP', seed = 'g080') {
@@ -166,5 +167,26 @@ describe('paz-1/paz-2 peacetime works', () => {
     expect(h.act({ type: 'army.maneuvers', scope: 'general' }).ok).toBe(true);
     expect(h.state.states.ESP.army.quality).toBeGreaterThan(q);
     expect(h.act({ type: 'army.maneuvers', scope: 'general' }).ok).toBe(false);
+  });
+});
+
+describe('0.8.1 one name, one person', () => {
+  it('a generated character never takes a living person\'s name; a save with a duplicate is fixed on load', () => {
+    const { h, s } = game('ESP', 'names081');
+    h.advance(24);
+    // historical namesakes are real (two Guilherme I, the native councils); a generated person never repeats a name
+    const living = Object.values(h.state.characters).filter((c) => !c.died);
+    const count = (n: string) => living.filter((c) => c.name === n).length;
+    expect(living.filter((c) => !c.historical && count(c.name) > 1).map((c) => c.name)).toEqual([]);
+    // an old save: a generated minister carries the historical Cabrera's name
+    const cab = h.state.states.ESP.cabinet!;
+    const gen = h.state.characters[cab.ministers.interior];
+    const hist = Object.values(h.state.characters).find((c) => c.historical && !c.died && c.state === 'ESP')!;
+    gen.name = hist.name;
+    expect(gen.historical).toBeFalsy();
+    const loaded = deserialize(serialize(h.state));
+    expect(loaded.characters[hist.id].name).toBe(hist.name);
+    expect(loaded.characters[gen.id].name).not.toBe(hist.name);
+    void s;
   });
 });

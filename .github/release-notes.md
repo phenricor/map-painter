@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.8.1
+- **Nenhuma tela rola de lado.** No celular, o Gabinete, a ficha do ministro e outras telas rolavam de lado, ou mostravam uma barra horizontal que não movia nada. Agora só rolam de lado a faixa de abas, as fileiras de chips e as tabelas largas. Um teste percorre 49 telas a 390 px (abas, subabas, sanfonas abertas, modais, província, Estado estrangeiro e guerra).
+- **Audiência e Diplomacia no topo.** No painel de outro Estado, "Audiência" e "Ações diplomáticas" ficam no cabeçalho, e não mais no fim da rolagem. Na província de outro país, "Ver o Estado" e "Diplomacia" também.
+- **Um nome por pessoa.** Um ministro gerado podia nascer com o nome de alguém vivo e parecer o mesmo homem em duas pastas. Agora isso não acontece, e um save antigo com nomes repetidos é corrigido ao carregar.
+
 ## Novidades da 0.8.0
 Spec em `docs/specs/0.8.0-gabinete-e-kit.md`.
 - **Corte e Gabinete.** A aba de personagens virou "Corte e Gabinete" e está em 2º lugar.

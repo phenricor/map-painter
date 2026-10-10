@@ -75,6 +75,17 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
             )}
           </p>
         )}
+        {/* 0.8.1: talking to a state and acting on it come first, in the header (they were at the end of the scroll) */}
+        {!s.isPlayer && !s.native && (
+          <div className="row gap wrap ph-actions">
+            <button className="btn small primary" onClick={() => g.openAudience(s.id)}>
+              <Icon name="audience" /> Audiência
+            </button>
+            <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: s.id })}>
+              <Icon name="diplomacy" /> Ações diplomáticas
+            </button>
+          </div>
+        )}
         {!s.isPlayer && s.visibility < 3 && (
           <Badge tip={s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Relações acima de 50 abrem tudo.'}>{s.visibility === 1 ? 'pouco se sabe' : 'informação parcial'}</Badge>
         )}
@@ -116,16 +127,6 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         {cur === 'nations' && <Nations s={s} />}
       </div>
       {s.native && <p className="small panel-foot">Terras sem Estado: não há com quem negociar. Abra uma província para estabelecer uma colônia.</p>}
-      {!s.isPlayer && !s.native && (
-        <footer className="panel-foot row gap">
-          <button className="btn small" onClick={() => g.openAudience(s.id)}>
-            Audiência
-          </button>
-          <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: s.id })}>
-            Ações diplomáticas
-          </button>
-        </footer>
-      )}
     </div>
   );
 }

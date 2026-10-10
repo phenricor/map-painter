@@ -32,6 +32,17 @@ export function ProvincePanel({ id }: { id: string }) {
           )}
         </p>
         {p.cores.length > 0 && p.cores.some((c) => c.id !== p.owner) && <p className="small quiet">Reivindicada por {p.cores.map((c) => c.name).join(', ')}</p>}
+        {/* 0.8.1: acting on the owner comes first, in the header */}
+        {!p.isPlayer && !p.colony && (
+          <div className="row gap wrap ph-actions">
+            <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: p.owner })}>
+              Ver {p.ownerName}
+            </button>
+            <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: p.owner })}>
+              <Icon name="diplomacy" /> Diplomacia
+            </button>
+          </div>
+        )}
       </header>
 
       {p.isPlayer && (
@@ -165,16 +176,7 @@ export function ProvincePanel({ id }: { id: string }) {
             )
           )}
         </div>
-      ) : (
-        <div className="row gap wrap">
-          <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: p.owner })}>
-            Ver {p.ownerName}
-          </button>
-          <button className="btn small" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'diplomacy', target: p.owner })}>
-            Diplomacia
-          </button>
-        </div>
-      )}
+      ) : null}
     </div>
   );
 }

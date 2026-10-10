@@ -7859,7 +7859,7 @@ div.bk-slot { cursor: default; }
 .k-acc > summary::-webkit-details-marker { display: none; }
 .k-acc > summary::after { content: '▾'; color: var(--ink-3); margin-left: auto; }
 .k-acc[open] > summary::after { content: '▴'; }
-.k-acc-body { padding: 0 0 10px; display: grid; gap: 6px; }
+.k-acc-body { padding: 0 0 10px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .k-sticky-foot { position: sticky; bottom: 0; z-index: 2; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; background: var(--paper); border-top: 1px solid var(--rule-2); padding: 10px 0; margin-top: 10px; }
 .k-more { font: 500 12.5px var(--sans); color: var(--ink-2); background: none; border: 0; padding: 6px 0; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; min-height: 0; }
 .k-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -7870,7 +7870,7 @@ div.bk-slot { cursor: default; }
 .portrait.real img { filter: sepia(0.25) contrast(1.05); object-position: 50% 15%; }
 .portrait-initial { display: grid; place-items: center; width: 100%; height: 100%; font: 600 20px var(--serif); color: var(--ink-2); }
 /* spec 0.8.0 gab-12: Corte e Gabinete */
-.cabinet { display: grid; gap: 2px; }
+.cabinet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
 .cab-head { display: flex; align-items: center; gap: 12px; padding: 6px 0 10px; border-bottom: 1px solid var(--rule); }
 .cab-card-body { display: grid; gap: 3px; min-width: 0; flex: 1; }
 .cab-who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
@@ -7944,3 +7944,18 @@ div.bk-slot { cursor: default; }
 .ov-att-row { display: flex; align-items: center; gap: 0.35rem; }
 .ov-att-row > .ov-alert { flex: 1; min-width: 0; }
 .k-chip { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px/1 var(--sans); color: var(--ink); border: 1px solid var(--rule); border-radius: 11px; padding: 3px 8px; white-space: nowrap; }
+/* 0.8.1: nothing in a kit block may push the sheet sideways (grid columns never grow past the screen) */
+.k-acc { min-width: 0; }
+.court { max-width: 100%; min-width: 0; }
+.court-row { max-width: 100%; }
+
+/* 0.8.1 kit: no screen scrolls sideways. A vertical scroller with overflow-x unset scrolls sideways too (CSS turns
+   it into auto): the page-level scrollers say hidden. Only containers made for it (tab strips, chip rows, wide tables,
+   the tech tree) scroll sideways; e2e/no-hscroll.mjs fails on any other overflow, clipped ones included. */
+.left, .panel-scroll, .terms-scroll, .ticker ol, .modal, .msgs, .state-list, .start-detail, .sheet-body, .is-mobile .modal,
+.modal.event, .modal-body, .start-sheet, .peace-dock, .internal-audience .ia-chat, .ia-opts, .seat-cards, .ss-hits {
+  overflow-x: hidden;
+}
+/* the panel footer bleeds to the edges of its scroller: on the phone sheet the padding is 16px, not 18px */
+.sheet-body .panel-foot { margin-inline: -16px; padding-inline: 16px; flex-wrap: wrap; }
+.ph-actions { margin-top: 8px; }

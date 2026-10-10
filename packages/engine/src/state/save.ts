@@ -1,5 +1,6 @@
 // Save format, migrations and replay (docs/01 § 3, § 5). Saves are plain JSON { state }.
 import { ensureCabinets } from '../systems/cabinet';
+import { dedupeNames } from '../systems/characters';
 import { syncBlocs } from '../systems/blocs';
 import type { GameState } from '@mp/shared';
 import { createInitialState, SAVE_VERSION } from './create';
@@ -232,6 +233,8 @@ export function deserialize(file: unknown): GameState {
     // spec 0.8.0 ret-1: the historical women, for their portraits
     for (const d of ctx.content.characters) if (d.sex && g.characters[d.id] && !g.characters[d.id].sex) g.characters[d.id].sex = d.sex;
   }
+  // 0.8.1: two living people with one name (a generated name equal to another's) — the generated one is renamed
+  dedupeNames(new Ctx(g));
   return g;
 }
 

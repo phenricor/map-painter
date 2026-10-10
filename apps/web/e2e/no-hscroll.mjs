@@ -1,0 +1,177 @@
+// Kit rule (docs/08-ui.md § 10, 0.8.1): no screen scrolls sideways. On a phone, every tab of the country, each of its
+// sub-tabs with every accordion open, the modals (minister, directives, law levels), the province, a foreign state and
+// the war page: no scroller may be wider than itself (hidden overflow counts: it clips) and nothing may pass the screen,
+// except inside containers made to scroll sideways.
+// Usage: BASE_URL=… node e2e/no-hscroll.mjs [outDir]
+import { chromium, devices } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+
+const out = process.argv[2] ?? 'test-results';
+const base = process.env.BASE_URL ?? 'http://localhost:8787/';
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const page = await (await browser.newContext({ ...devices['iPhone 13'] })).newPage();
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+let checked = 0;
+
+// the containers made to scroll sideways
+const ALLOWED = ['tabs', 'hscroll', 'diplo-filter', 'tech-tree', 'region-chips', 'cs-stats', 'tb-stats', 'sbar-scroll', 'pd-chips', 'ailog', 'matrix', 'k-subtabs', 'tr-tree'];
+
+async function check(where) {
+  await page.waitForTimeout(250);
+  const bad = await page.evaluate((ALLOWED) => {
+    const vw = window.innerWidth;
+    const inAllowed = (e) => {
+      for (let x = e; x; x = x.parentElement) if (ALLOWED.some((c) => x.classList?.contains(c))) return true;
+      return false;
+    };
+    const out = [];
+    if (document.documentElement.scrollWidth > vw + 1) out.push(`document ${document.documentElement.scrollWidth} > ${vw}`);
+    for (const e of document.querySelectorAll('.sheet *, .modal *, .modal, .panel *')) {
+      if (inAllowed(e) || e.closest('svg')) continue;
+      const cs = getComputedStyle(e);
+      if (/(auto|scroll|hidden)/.test(cs.overflowX) && e.scrollWidth > e.clientWidth + 1 && e.clientWidth >= 40 && !/ellipsis/.test(cs.textOverflow)) out.push(`scroller ${e.tagName}.${String(e.className).slice(0, 40)} ${e.scrollWidth}>${e.clientWidth}`);
+      const r = e.getBoundingClientRect();
+      if (r.width > 0 && r.right > vw + 1 && cs.position !== 'fixed') out.push(`past the screen ${e.tagName}.${String(e.className).slice(0, 40)} right ${Math.round(r.right)}`);
+    }
+    return [...new Set(out)].slice(0, 6);
+  }, ALLOWED);
+  checked++;
+  if (bad.length) {
+    errors.push(`${where}: ${bad.join(' | ')}`);
+    await page.screenshot({ path: `${out}/hscroll-${checked}.png` });
+  }
+}
+const openAll = () => page.$$eval('.sheet details, .modal details', (ds) => ds.forEach((d) => (d.open = true)));
+const closeModals = async () => {
+  for (let k = 0; k < 4 && (await page.$('.modal')); k++) {
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
+  }
+};
+const sheet = async () => {
+  if (!(await page.$('.sheet .tabs [role="tab"]'))) {
+    await closeModals();
+    await page.click('.country-strip .cs-open');
+    await page.waitForSelector('.sheet .tabs [role="tab"]', { timeout: 10000 });
+  }
+};
+const tab = async (label) => {
+  await closeModals();
+  await sheet();
+  await page.click(`.sheet .tabs [role="tab"][aria-label^="${label}"]`);
+  await page.waitForTimeout(200);
+};
+// a page and each of its sub-tab sets (kit SubTabs and the politics tabs)
+async function sweep(where) {
+  await openAll();
+  await check(where);
+  for (const set of ['.k-subtabs', '.pol-tabs']) {
+    const n = (await page.$$(`.sheet ${set} button`)).length;
+    for (let i = 0; i < n; i++) {
+      const b = (await page.$$(`.sheet ${set} button`))[i];
+      if (!b) break;
+      const label = ((await b.textContent()) ?? '').trim();
+      await b.click().catch(() => {});
+      await openAll();
+      await check(`${where} › ${label}`);
+    }
+  }
+}
+
+try {
+await page.goto(base + '?svg');
+await page.waitForSelector('.start-sheet', { timeout: 60000 });
+await page.selectOption('.state-pick select', 'ESP');
+await page.click('.start-actions .btn.primary');
+await page.waitForSelector('.country-strip', { timeout: 30000 });
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
+await sheet();
+
+const tabs = await page.$$eval('.sheet .tabs [role="tab"]', (xs) => xs.map((x) => x.getAttribute('aria-label') || x.textContent));
+for (const t of tabs) {
+  await sheet();
+  await page.click(`.sheet .tabs [role="tab"][aria-label="${t}"]`).catch(() => page.click(`.sheet .tabs [role="tab"]:has-text("${t}")`));
+  await sweep(`Espanha › ${t}`);
+}
+
+// the modals of the Corte tab
+for (let i = 0; i < 4; i++) {
+  if (!(await page.$('.cabinet .cab-card'))) await tab('Corte');
+  await page.click(`.cabinet .cab-card >> nth=${i}`);
+  await page.waitForSelector('.modal');
+  await openAll();
+  await check(`ficha do ministro ${i + 1}`);
+  await closeModals();
+}
+if (!(await page.$('.cabinet'))) await tab('Corte');
+await page.click('.cabinet .cab-dirs-row');
+await page.waitForSelector('.modal');
+await check('diretrizes');
+await closeModals();
+
+// the law levels
+await tab('Política');
+await page.click('.pol-tabs button:has-text("Leis")');
+await page.click('.law-name >> nth=0');
+await page.waitForSelector('.modal.law-levels');
+await openAll();
+await check('níveis da lei');
+await closeModals();
+
+// a foreign state: its page and its diplomacy page with the sub-tabs
+await tab('Diplomacia');
+await page.click('.diplo-view button:has-text("Estados")').catch(() => {});
+await page.click('.diplo-filter button:has-text("Todos")').catch(() => {});
+await page.click('.diplo-list .diplo-row:has-text("França")');
+await page.waitForSelector('.diplo-target');
+await sweep('Diplomacia › França');
+await page.click('.diplo-target button:has-text("Ver Estado")');
+await page.waitForTimeout(400);
+const ftabs = await page.$$eval('.sheet .tabs [role="tab"]', (xs) => xs.map((x) => x.getAttribute('aria-label') || x.textContent));
+for (const t of ftabs) {
+  await page.click(`.sheet .tabs [role="tab"][aria-label="${t}"]`).catch(() => {});
+  await sweep(`França › ${t}`);
+}
+
+// the province (Madrid)
+const box = await page.evaluate(() => {
+  const el = document.getElementById('p-PROV_MADRID');
+  if (!el) return null;
+  const r = el.getBoundingClientRect();
+  return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+});
+if (box) {
+  await page.keyboard.press('Escape').catch(() => {});
+  await page.evaluate(() => document.getElementById('p-PROV_MADRID')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
+  await page.waitForSelector('.province', { timeout: 5000 }).then(() => sweep('Província de Madri'), () => errors.push('province: the panel did not open'));
+}
+
+// the war page: declare on Portugal, a month, then each sub-tab
+await tab('Diplomacia');
+await page.click('.diplo-view button:has-text("Estados")').catch(() => {});
+await page.click('.diplo-filter button:has-text("Todos")').catch(() => {});
+await page.click('.diplo-list .diplo-row:has-text("Portugal")');
+await page.click('.diplo-target .k-subtabs button:has-text("Guerra")');
+await page.click('.declare-war .btn.danger');
+await page.click('.declare-war .btn.danger:has-text("Confirmar")');
+await page.waitForTimeout(500);
+await closeModals();
+for (let k = 0; k < 6 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0').catch(() => {});
+await page.click('.bb-turn').catch(() => {});
+await page.waitForTimeout(2500);
+for (let k = 0; k < 6 && (await page.$('.modal.event')); k++) await page.click('.modal.event .choice >> nth=0').catch(() => {});
+await closeModals();
+await tab('Militar');
+await page.click('.war-row >> nth=0');
+await page.waitForSelector('.war-card');
+await sweep('Guerra com Portugal');
+
+} catch (e) {
+  errors.push(`aborted: ${String(e.message).split('\n')[0]}`);
+  await page.screenshot({ path: `${out}/hscroll-abort.png` });
+}
+console.log(JSON.stringify({ checked, errors }, null, 1));
+await browser.close();
+if (errors.length) process.exit(1);
