@@ -815,7 +815,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
           <span className="eyebrow">Ações sobre a câmara</span>
           {c.desk?.dissolve && (
             <div className="opt">
-              <button className="btn small" disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
+              <button className="btn small" data-primary disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
                 Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''} <small>· {v.costs?.dissolve}</small>
               </button>
               <GainLoss o={c.desk.dissolve} />

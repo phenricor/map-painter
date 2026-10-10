@@ -288,7 +288,7 @@ function CouncilRow({ c }: { c: CabinetV }) {
       <Peek title="Diretrizes do gabinete" detail={() => (c.directiveMenu ? <DirectivesBody c={c} /> : null)} className="cab-dirs-row">
         <b>Diretrizes</b>
         <Badge>{c.directives.length}</Badge>
-        <span className="small quiet">{c.directives.length ? c.directives.map((d) => d.text).join(' · ') : 'nenhuma: o gabinete segue a ambição'}</span>
+        {!c.directives.length && <span className="small quiet">o gabinete segue a ambição</span>}
       </Peek>
       {open && c.minutes && <MinutesModal minutes={c.minutes} directives={c.directives} onClose={() => setOpen(false)} />}
     </>

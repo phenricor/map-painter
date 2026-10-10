@@ -214,6 +214,7 @@ export function enterWaiting(ctx: Ctx, def: WaitingCharacterDef): void {
     competence: def.competence,
     health: def.health,
     persona: def.persona,
+    ...(def.sex ? { sex: def.sex } : {}),
     memory: [],
     opinionOf: {},
     historical: true,

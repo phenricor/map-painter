@@ -174,8 +174,10 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
   const reformWill = strat.reform * 0.5 + libPressure / 150 + (['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) ? 0.2 : 0) - (st.rulingIdeology === 'reactionary' ? 0.25 : 0);
   if (rng.chance(clamp(reformWill, 0.02, 0.8))) {
     const order: ReformId[] = libPressure > 40 ? ['constitution', 'press_freedom', 'suffrage', 'association'] : ['public_education', 'serfdom_abolition', 'religious_tolerance', 'press_freedom', 'labor_laws', 'constitution'];
-    // spec 0.8.0 amb-3: the law the ambition's road still needs comes first (the same roll: only which law changes)
-    const road = pathOf(ctx, ctx.s.ambitions.ai[id]).find((p) => p.kind === 'law' && p.law !== 'tariff' && (p.atMost ? (st.reforms[p.law] ?? 0) > p.level : (st.reforms[p.law] ?? 0) < p.level)) as { law: ReformId; level: number; atMost?: boolean } | undefined;
+    // spec 0.8.0 amb-3: the law the ambition's road still needs comes first (the same roll: only which law changes).
+    // Only among the laws this roll could already pick: conscription and foreign policy stay out, or the AI's armies
+    // and upkeep grow (autorun 0.8.0 vs 0.7.0: +12% great-power armies, +45% debt with them in)
+    const road = pathOf(ctx, ctx.s.ambitions.ai[id]).find((p) => p.kind === 'law' && p.law !== 'tariff' && p.law !== 'conscription' && p.law !== 'foreign_policy' && (p.atMost ? (st.reforms[p.law] ?? 0) > p.level : (st.reforms[p.law] ?? 0) < p.level)) as { law: ReformId; level: number; atMost?: boolean } | undefined;
     const r = road?.law ?? order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && (st.reforms[x] ?? 0) < 2);
     // the government's veto binds the AI too, in every regime (docs/03 § 3.7.4, spec 0.5.0 pol-8)
     if (r) aiLaw(ctx, id, r, road?.atMost ? -1 : 1, rng);

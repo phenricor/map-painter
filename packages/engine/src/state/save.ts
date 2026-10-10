@@ -226,7 +226,12 @@ export function deserialize(file: unknown): GameState {
   const g = s as unknown as GameState;
   if (!g.diplomacy.blocs) syncBlocs(new Ctx(g));
   // spec 0.8.0 gab-1: a 0.7.x save opens with its cabinets, the portfolios set from the switches it had
-  if (!g.meta.observer && g.states[g.meta.playerState] && !g.states[g.meta.playerState].cabinet) ensureCabinets(new Ctx(g));
+  if (!g.meta.observer && g.states[g.meta.playerState] && !g.states[g.meta.playerState].cabinet) {
+    const ctx = new Ctx(g);
+    ensureCabinets(ctx);
+    // spec 0.8.0 ret-1: the historical women, for their portraits
+    for (const d of ctx.content.characters) if (d.sex && g.characters[d.id] && !g.characters[d.id].sex) g.characters[d.id].sex = d.sex;
+  }
   return g;
 }
 

@@ -235,6 +235,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
       competence: { ...d.competence },
       health: d.health,
       persona: d.persona,
+      ...(d.sex ? { sex: d.sex } : {}),
       memory: [],
       opinionOf: {},
       historical: true,

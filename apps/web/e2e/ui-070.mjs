@@ -28,7 +28,8 @@ const text = async (sel) => ((await page.textContent(sel)) ?? '').replace(/\s+/g
 
 // tabs: the most used first, a strip that only scrolls sideways
 const tabs = await page.$$eval('.sheet [role="tab"]', (xs) => xs.map((x) => x.getAttribute('aria-label') || x.textContent));
-expect('tab order', /Geral|Visão/.test(tabs[0]) && /Diplomacia/.test(tabs[1]) && /Economia/.test(tabs[2]) && /Política/.test(tabs[3]) && /Militar/.test(tabs[4]), tabs.join(' | '));
+// spec 0.8.0 gab-12: Corte e Gabinete second
+expect('tab order', /Geral|Visão/.test(tabs[0]) && /Corte/.test(tabs[1]) && /Diplomacia/.test(tabs[2]) && /Economia/.test(tabs[3]) && /Política/.test(tabs[4]) && /Militar/.test(tabs[5]), tabs.join(' | '));
 const strip = await page.$eval('.sheet .tabs-wrap .tabs', (e) => ({ sh: e.scrollHeight, ch: e.clientHeight, oy: getComputedStyle(e).overflowY }));
 expect('tab strip does not scroll vertically', strip.oy === 'hidden' && strip.sh <= strip.ch + 1, JSON.stringify(strip));
 // no selection on a long press
@@ -48,6 +49,8 @@ await page.click('[role="tab"][aria-label^="Diplomacia"]');
 await page.click('.diplo-view button:has-text("Estados")').catch(() => {});
 await page.click('.diplo-filter button:has-text("Todos")').catch(() => {});
 await page.click('.diplo-list .diplo-row:has-text("Portugal")');
+// spec 0.8.0 kit-3a: the reasons and the orders are in the Relação sub-tab
+await page.click('.diplo-target .k-subtabs button:has-text("Relação")');
 await page.waitForSelector('.rel-why', { timeout: 10000 });
 await page.click('.rel-why summary');
 const why = await text('.rel-why');

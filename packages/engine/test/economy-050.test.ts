@@ -385,7 +385,10 @@ describe('eco-12 — priorities with cost and effect', () => {
   });
 
   it('simple mode: starting works on its own, the government warns', { timeout: 60_000 }, () => {
+    // spec 0.8.0 gab-5: with a cabinet the works are the Finance minister's, in the council; without one (autopilot),
+    // the government starts them as before and says so
     const h = host('eco12-simple', 'SAR', { economyDetail: 'simple' });
+    h.state.meta.autopilot = true;
     const st = h.state.states.SAR;
     let warned = false;
     for (let m = 0; m < 24 && !warned; m++) {
@@ -395,6 +398,19 @@ describe('eco-12 — priorities with cost and effect', () => {
     }
     expect(warned).toBe(true);
     expect(st.investments.some((i) => i.auto)).toBe(true);
+  });
+
+  it('simple mode with a cabinet: the council starts the works, never the old autoInvest too', { timeout: 60_000 }, () => {
+    const h = host('eco12-cabinet', 'SAR', { economyDetail: 'simple' });
+    const st = h.state.states.SAR;
+    const seen = new Set<string>();
+    for (let m = 0; m < 12; m++) {
+      st.treasury = Math.max(st.treasury, st.income * 30);
+      const r = h.advance(1);
+      expect(r.ticker.some((t) => /^O governo iniciou/.test(t.text))).toBe(false);
+      for (const i of st.investments) seen.add(i.id);
+    }
+    expect(seen.size).toBeGreaterThan(0);
   });
 });
 

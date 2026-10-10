@@ -98,6 +98,8 @@ export const CharacterDefSchema = z.object({
   }),
   health: z.number().min(0).max(100),
   persona: z.string().min(20),
+  /** spec 0.8.0 ret-1: for the portrait (absent = 'm') */
+  sex: z.enum(['m', 'f']).optional(),
   /** for historical deaths: year-month after which the character dies with high probability */
   diesAround: yearMonth.optional(),
 });

@@ -618,7 +618,7 @@ function Economy({ s }: { s: StateV }) {
             </span>
           </div>
           <h4>Prioridades do orçamento</h4>
-          <ul className="prios">
+          <ul className="prios" data-primary>
             {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => {
               // the alternative worth showing: one step up (or down, at the top)
               const alt = pr[k] < 2 ? ((pr[k] + 1) as 0 | 1 | 2) : 1;

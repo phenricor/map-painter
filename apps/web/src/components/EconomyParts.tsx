@@ -322,7 +322,7 @@ export function ProvinceWorks({ province, items }: { province: string; items: Wo
                 <span className="small quiet">{i.blocked}</span>
               ) : (
                 <>
-                  <button className="btn small" disabled={!!i.blocked} onClick={() => g.act({ type: 'invest', kind: i.kind, province })}>
+                  <button className="btn small" data-primary disabled={!!i.blocked} onClick={() => g.act({ type: 'invest', kind: i.kind, province })}>
                     Investir {n0(i.cost)}
                   </button>
                   {money && <span className="small neg">{i.blocked}</span>}

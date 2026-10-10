@@ -1288,3 +1288,13 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - as obras novas têm efeitos pequenos e peso baixo na IA;
   - o ministro nunca reprime acima de radicalismo 70 sem ordem;
   - as telas da auditoria se dividem em kit-3a (0.8.0) e kit-3b (0.8.1).
+
+## 2026-10-10 — 0.8.0: calibragem contra a 0.7.0
+
+Autorun 1840–1870, 3 sementes, sem jogador (spec § 7). A primeira rodada mostrou exércitos das grandes potências +12% e dívida média +45%.
+- **Causa:** o caminho da ambição levava a IA ao alistamento (`conscription`), que o sorteio de reformas da 0.7.0 nunca escolhia. Com ele, mais recrutas e mais soldo.
+- **Decisão:** a IA segue o caminho só entre as leis que o sorteio já podia escolher. O alistamento e a política externa ficam de fora para a IA; para o jogador, o caminho continua mostrando esses passos.
+- **Quartel [AJUSTÁVEL]:** recrutamento +0,5% por nível, até 4% (era 1% e 8%), e peso na IA 0,05 + 0,1 × prioridade (era 0,1 + 0,15). Em `balance.json`, bloco `peaceWorks`.
+- **Resultado final:** força das 5 maiores +0,4%, guerras iguais, reformas da IA +5%, agitação média +0,8, dívida das grandes potências −14%, exércitos +5%.
+- **Replay:** um save da 0.7.0 carrega e ganha o gabinete na carga, mas `verifyReplay` só vale para partidas começadas na 0.8.0.
+- **Retratos reais:** o Commons limitou os downloads (429). A 0.8.0 sai com as gravuras geradas; os retratos reais entram em lotes lentos depois. As rainhas e princesas históricas ganharam `sex: "f"` no conteúdo.

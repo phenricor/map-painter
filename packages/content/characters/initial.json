@@ -1,6 +1,7 @@
 [
   {
     "id": "CHAR_VICTORIA",
+    "sex": "f",
     "name": "Vitória",
     "title": "Rainha do Reino Unido",
     "born": "1819-05",
@@ -683,6 +684,7 @@
   },
   {
     "id": "CHAR_ARCHDUCHESS_SOPHIE",
+    "sex": "f",
     "name": "Arquiduquesa Sofia",
     "title": "Arquiduquesa, mãe de Francisco José",
     "born": "1805-01",
@@ -1696,6 +1698,7 @@
   },
   {
     "id": "CHAR_ISABELLA_II",
+    "sex": "f",
     "name": "Isabel II",
     "title": "Rainha da Espanha",
     "born": "1830-10",
@@ -1740,6 +1743,7 @@
   },
   {
     "id": "CHAR_MARIA_CRISTINA",
+    "sex": "f",
     "name": "Maria Cristina de Bourbon",
     "title": "Rainha-regente",
     "born": "1806-04",
@@ -2528,6 +2532,7 @@
   },
   {
     "id": "CHAR_MARIA_II",
+    "sex": "f",
     "name": "Maria II",
     "title": "Rainha de Portugal",
     "born": "1819-04",
@@ -3808,6 +3813,7 @@
   },
   {
     "id": "CHAR_MARIE_LOUISE",
+    "sex": "f",
     "name": "Maria Luísa",
     "title": "Duquesa de Parma, Placência e Guastalla",
     "born": "1791-12",

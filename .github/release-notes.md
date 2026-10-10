@@ -14,6 +14,27 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.8.0
+Spec em `docs/specs/0.8.0-gabinete-e-kit.md`.
+- **Corte e Gabinete.** A aba de personagens virou "Corte e Gabinete" e está em 2º lugar.
+  - Quatro ministros: Guerra, Estado, Marinha e Finanças. Cada um tem retrato, partido, competência, lealdade e convicção. Troque um ministro pela ficha; quem sai leva a confiança do partido junto.
+  - Cada pasta tem autonomia: o ministro decide, pede permissão ou só recomenda. As pastas comandam a gestão automática que já existia (frentes, orçamento, política).
+  - O conselho de ministros se reúne a cada 3 ou 6 meses. A ata chega como acontecimento do mês: o que foi feito, o que pede permissão, o que é recomendado e as disputas para você arbitrar. O que ficar sem decisão até o fim do mês cai.
+  - Com IA, a ata é escrita pelo LLM, que pesa tesouro, reserva, guerras e diretrizes e pode não decidir nada quando não vale a pena. Sem IA, os ministros decidem pela competência e pela convicção. O motor confere cada decisão.
+  - Os ministros não endividam o Estado: só gastam acima da reserva (3 meses de despesa) se você ligar "O gabinete pode endividar o Estado".
+  - Diretrizes: diga ao gabinete para onde olhar (vencer um Estado, pacificar uma província, conter um movimento, equilibrar o orçamento, expandir a frota, industrializar, reformar uma lei). Sem diretriz, ele segue a ambição.
+  - Nenhum ministro declara guerra nem assina a paz.
+- **Obras de paz.** Quartel (menos agitação, mais recrutas), arsenal (qualidade do exército), base naval (qualidade da frota e transporte), Guarda Civil (menos agitação, repressão mais barata) e as manobras anuais do exército, em Militar.
+- **Leis explicadas.** Em Política › Leis, tocar numa lei abre todos os níveis: o que cada um ganha e perde em relação ao de hoje, quem vota e a câmara (no sufrágio), o humor dos grupos e a votação. Tudo sai das regras do motor.
+- **Ambição com caminho.** A Ascensão mostra "Para chegar lá": cada passo (leis, grupos, tecnologias, alianças, obras) com o número de hoje e o botão para a tela que resolve. As 8 grandes potências de 1840 têm caminho escrito; as outras ambições derivam o seu. A IA segue o caminho só na escolha de qual lei e qual tecnologia, sem mudar o ritmo.
+- **Retratos.** Ministros e chefes de Estado ganham retratos em gravura, escolhidos por cultura, sexo e cargo.
+- **Telas mais leves (o kit).** O bloco mostra o essencial; o texto vai para o ⓘ e o detalhe para a modal.
+  - A guerra virou uma página com Resumo · Frentes · Paz · Lados; as frentes em sanfona e "Propor" e "Paz branca" fixos no rodapé. Em Militar, cada guerra é uma linha.
+  - Subabas em Economia (Orçamento · Dívida · Investimentos), na Diplomacia de um Estado (Relação · Ações · Guerra) e na Província (Resumo · Investir).
+  - Em Política, o que pede decisão vem primeiro; na Câmara, as ações vêm sob o hemiciclo e os partidos em sanfona; os movimentos em sanfona.
+- **Equilíbrio.** Autorun de 30 anos, 3 sementes, 0.8.0 contra 0.7.0: força das 5 maiores potências +0,4%, guerras iguais, reformas da IA +5%, agitação média +0,8, dívida média das grandes potências −14%, exércitos +5%. A IA segue o caminho só entre as leis que já escolhia (o alistamento ficou de fora: com ele, os exércitos cresciam 12%), e o quartel rende metade do recrutamento previsto.
+- Saves da 0.7.0 carregam e ganham o gabinete na carga.
+
 ## Novidades da 0.7.0
 Spec em `docs/specs/0.7.0-equilibrio-e-compromissos.md`.
 - **Uma China do seu tempo.** Cada Estado tem agora uma *capacidade*, que mede o quanto ele alcança do seu povo e da sua economia. Ela depende da alfabetização, da administração, da modernização e do tamanho, e as ferrovias compensam o tamanho. A capacidade pesa nos impostos, no recrutamento e na qualidade do exército. A China começa com os estandartes em declínio, enfrenta o Taiping a partir de 1850, e o Reino Unido tem a questão do ópio. Em 1870, a força chinesa fica perto da de uma grande potência europeia, e não mais acima da Europa e das Américas juntas. A capacidade aparece em Economia.
