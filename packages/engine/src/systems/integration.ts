@@ -220,7 +220,7 @@ export function executeIntegration(ctx: Ctx, from: StateId, to: StateId, params:
       }
       if (happened) {
         A.prestige += 5;
-        A.infamy += 2;
+        A.infamy = Math.min(100, A.infamy + 2);
         ctx.s.stats.unifications++;
         ctx.chronicle('nation.formed', [from, to], `${bName} une-se a ${A.name} por acordo${terms === 'plebiscite' ? ' e plebiscito' : ''}.`, { by: from, joined: to, terms }, 3);
       }

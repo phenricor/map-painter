@@ -404,7 +404,7 @@ export function PlayFlow({ p }: { p: PlayV }) {
 }
 
 /** war-2: what each way in costs, part by part. */
-export function ForecastCost({ cost, has }: { cost: { surprise: { total: number; parts: { label: string; value: number }[] }; demand: { now: number; war: number; parts: { label: string; value: number }[] }; prestige: number; infamyNow: number; infamyAfter: number }; has: boolean }) {
+export function ForecastCost({ cost, has }: { cost: { surprise: { total: number; parts: { label: string; value: number }[] }; demand: { now: number; war: number; parts: { label: string; value: number }[] }; prestige: number; infamyNow: number; infamyAfter: number; relations?: { target: number; grievance: number; years: number; friends: string[]; friendsValue: number } }; has: boolean }) {
   return (
     <div className="vk-box wf-cost">
       <Sec icon="infamy">Quanto custa</Sec>
@@ -434,6 +434,12 @@ export function ForecastCost({ cost, has }: { cost: { surprise: { total: number;
         infâmia {cost.infamyNow} → {cost.infamyAfter}
       </Chip>
       {!has && cost.prestige > 0 && <span className="small quiet">Sem casus belli, ainda: prestígio −{cost.prestige}.</span>}
+      {cost.relations && (
+        <span className="small quiet">
+          Na guerra: relações −{cost.relations.target} com o alvo, que guarda rancor de {cost.relations.grievance} por {cost.relations.years} anos
+          {cost.relations.friends.length > 0 && `; −${cost.relations.friendsValue} com ${cost.relations.friends.join(', ')}`}. A paz deixa mais rancor quanto mais tomar.
+        </span>
+      )}
     </div>
   );
 }

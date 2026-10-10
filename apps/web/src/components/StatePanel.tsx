@@ -644,6 +644,39 @@ function Economy({ s }: { s: StateV }) {
 }
 
 /** Rail network (docs/03 § 2.7): what is joined to the capital and where rails would pay most. */
+/** spec 0.7.0 rel-10: where the relation drifts and why, with the wrongs each side remembers */
+function RelationWhy({ target }: { target: string }) {
+  const r = useView((e) => e.relationWhy(target), [target]);
+  if (!r) return null;
+  return (
+    <details className="rel-why small">
+      <summary>
+        Por que a relação está assim · tende a {signed(r.drifts, 0)} ({r.direction})
+      </summary>
+      <span className="gl-pair">
+        {r.parts.map((x) => (
+          <span key={x.text} className="gl-line">
+            <span className={x.value >= 0 ? 'g' : 'l'}>{signed(x.value, 0)}</span>
+            <span>{x.text}</span>
+          </span>
+        ))}
+      </span>
+      {r.grievances.length > 0 && (
+        <>
+          <b>Rancores</b>
+          <ul className="rel-griev">
+            {r.grievances.map((g, i) => (
+              <li key={i}>
+                <span className="neg">−{g.value}</span> {g.why} <span className="quiet">· de {g.side} · {g.left}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </details>
+  );
+}
+
 /** spec 0.7.0 chn-1: how much of its people and output the state reaches, and what raises it */
 function Capacity({ c }: { c: StateV['capacity'] }) {
   return (
@@ -1065,6 +1098,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           Ver Estado
         </button>
       </div>
+      <RelationWhy target={target} />
       <TreatiesWithBox target={target} name={info?.name ?? target} />
       <ul className="diplo-opts">
         {(opts ?? []).map((o) => (

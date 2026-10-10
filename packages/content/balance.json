@@ -82,10 +82,10 @@
     "modernMax": 0.15,
     "taxBase": 0.2,
     "manpowerBase": 0.1,
-    "qualityBase": 0.5,
+    "qualityBase": 0.4,
     "bannerDecline": 25
   },
   "research": {
-    "literate": 2
+    "literateFullM": 30
   }
 }

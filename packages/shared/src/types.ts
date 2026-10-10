@@ -908,6 +908,17 @@ export interface CongressProposal {
   motion?: boolean;
 }
 
+/** spec 0.7.0 rel-1: a wrong `from` remembers against `to` */
+export interface Grievance {
+  from: StateId;
+  to: StateId;
+  value: number;
+  /** pt-BR, shown as is: "Paz de 1852: perdeu Alsácia, Lorena" */
+  why: string;
+  turn: number;
+  months: number;
+}
+
 export interface DiplomacyState {
   relations: Record<string, number>;
   treaties: Treaty[];
@@ -925,6 +936,10 @@ export interface DiplomacyState {
   /** lasting goodwill (or grudge) between a pair, key pairKey(a, b): shifts the baseline relations drift toward
    * it, so sustained diplomacy is not undone by the monthly drift; fades 2 points a year */
   goodwill?: Record<string, number>;
+  /** spec 0.7.0 rel-1: wrongs remembered — each lowers the pair's baseline by its value, fading to nothing by its end */
+  grievances?: Grievance[];
+  /** spec 0.7.0 rel-7: infamy already spread to the others' relations */
+  infamySeen?: Record<StateId, number>;
   /** repeat limits for one-shot gestures, key "action:from:to[:extra]" → turn until which it cannot be repeated */
   cooldowns?: Record<string, number>;
   /** diplomatic plays, open and recently resolved (docs/11 § 5.3) */

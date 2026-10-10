@@ -7781,3 +7781,10 @@ div.bk-slot { cursor: default; }
 .bk-ways li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font-size: 13px; }
 .bk-ways li.off b { text-decoration: line-through; color: var(--ink-3); }
 .ruling-box { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+
+/* spec 0.7.0 rel-10: why a relation is what it is */
+.rel-why { margin: 6px 0; }
+.rel-why summary { cursor: pointer; color: var(--ink-2); }
+.rel-why .gl-pair { margin: 6px 0; }
+.rel-griev { margin: 4px 0 0; padding-left: 18px; }
+.rel-griev li { margin: 2px 0; }

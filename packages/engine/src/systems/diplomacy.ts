@@ -9,9 +9,10 @@ import { transferProvince } from './territory';
 import { provinceProduction } from './economy';
 import { assessIntegration, executeIntegration } from './integration';
 import { packageAcceptance, executePackage } from './agenda';
-import { canHold } from './war';
+import { addGrievance, grievanceMonthly, grievanceTerm } from './grievance';
+import { canHold, provinceInfamy, termCost } from './war';
 import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy, sphereBlock } from './spheres';
-import { hasInterestIn } from './regions';
+import { hasInterestIn, interestsOf, regionOf } from './regions';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
@@ -769,9 +770,12 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
     case 'demand_province': {
       const pid = params.province as string;
       if (pid && ctx.s.provinces[pid]?.owner === to) {
+        // spec 0.7.0 rel-5: priced like the province itself, as a conceded demand
+        const g = ctx.bal.grievance;
+        const pr = ctx.s.provinces[pid];
+        A.infamy = clamp(A.infamy + provinceInfamy(ctx, pr, from, B.primaryCulture, !interestsOf(ctx, from).has(regionOf(ctx, pid))) * g.demandShare, 0, 100);
+        addGrievance(ctx, to, from, termCost(ctx, { kind: 'province', province: pid, to: from }) * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: ${pr.name}`, g.peaceMonths);
         transferProvince(ctx, pid, from);
-        A.infamy = clamp(A.infamy + 8, 0, 100);
-        ctx.addRelation(from, to, -40);
         ctx.chronicle('treaty', [from, to], `${B.name} cede ${ctx.provinceName(pid)} a ${A.name} sob ameaça.`, {}, 2);
         return `${B.name} cede ${ctx.provinceName(pid)}.`;
       }
@@ -781,7 +785,9 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       const amount = Math.max(5, B.income * 6);
       B.treasury -= amount;
       A.treasury += amount;
-      ctx.addRelation(from, to, -30);
+      // spec 0.7.0 rel-5: six months of income, remembered like an indemnity
+      const g = ctx.bal.grievance;
+      addGrievance(ctx, to, from, ctx.bal.war.peaceCost.indemnity * g.peacePerCost * g.demandShare, `Tributo exigido em ${ctx.date.year}`, g.peaceMonths);
       return `${B.name} paga tributo.`;
     }
     case 'buy_province': {
@@ -992,30 +998,42 @@ export function playerDiplomacy(ctx: Ctx, to: StateId, action: DiploActionKind, 
 }
 
 // ------------------------------------------------------------------ monthly
-function baseline(ctx: Ctx, a: StateId, b: StateId): number {
+/** spec 0.7.0 rel-10: the baseline a pair's relation drifts to, in named parts (the screen shows exactly these) */
+export function baselineParts(ctx: Ctx, a: StateId, b: StateId): { parts: { text: string; value: number }[]; total: number } {
   const A = ctx.s.states[a];
   const B = ctx.s.states[b];
-  let v = 0;
-  if (A.stateReligion === B.stateReligion) v += 8;
-  if (A.primaryCulture === B.primaryCulture) v += 8;
+  const parts: { text: string; value: number }[] = [];
+  const add = (text: string, value: number) => {
+    if (Math.abs(value) >= 0.5) parts.push({ text, value: Math.round(value) });
+  };
+  if (A.stateReligion === B.stateReligion) add('mesma religião', 8);
+  if (A.primaryCulture === B.primaryCulture) add('mesma cultura', 8);
   const libA = ['liberal', 'radical', 'socialist'].includes(A.rulingIdeology);
   const libB = ['liberal', 'radical', 'socialist'].includes(B.rulingIdeology);
-  v += libA === libB ? 6 : -6;
-  if (A.strategy?.align.includes(b) || B.strategy?.align.includes(a)) v += 15;
-  if (A.strategy?.contain.includes(b)) v -= 20;
-  if (B.strategy?.contain.includes(a)) v -= 20;
-  if (ctx.allies(a).includes(b)) v += 30;
-  if (A.overlord === b || B.overlord === a) v += 20;
+  add(libA === libB ? 'governos afins' : 'governos opostos', libA === libB ? 6 : -6);
+  if (A.strategy?.align.includes(b) || B.strategy?.align.includes(a)) add('interesses alinhados', 15);
+  if (A.strategy?.contain.includes(b)) add(`${A.name} quer conter ${B.name}`, -20);
+  if (B.strategy?.contain.includes(a)) add(`${B.name} quer conter ${A.name}`, -20);
+  if (ctx.allies(a).includes(b)) add('aliança', 30);
+  if (A.overlord === b || B.overlord === a) add('suserania', 20);
   // gratitude of a freed nation: strong at first, fading over two generations to a lasting warmth
   const freed = A.flags[`liberated_by:${b}`] ?? B.flags[`liberated_by:${a}`];
-  if (typeof freed === 'number') v += Math.max(ctx.bal.diplomacy.liberatorFloor, ctx.bal.diplomacy.liberatorBaseline * (1 - (ctx.turn - freed) / 720));
-  if (A.infamy > 50) v -= (A.infamy - 50) / 2;
-  if (B.infamy > 50) v -= (B.infamy - 50) / 2;
-  v += goodwill(ctx, a, b);
-  return clamp(v, -60, 70);
+  if (typeof freed === 'number') add('gratidão pela libertação', Math.max(ctx.bal.diplomacy.liberatorFloor, ctx.bal.diplomacy.liberatorBaseline * (1 - (ctx.turn - freed) / 720)));
+  if (A.infamy > 50) add(`infâmia de ${A.name}`, -(A.infamy - 50) / 2);
+  if (B.infamy > 50) add(`infâmia de ${B.name}`, -(B.infamy - 50) / 2);
+  add('boa vontade', goodwill(ctx, a, b));
+  // spec 0.7.0 rel-1/rel-2: the wrongs the pair remembers
+  add('rancores', -grievanceTerm(ctx, a, b));
+  const raw = parts.reduce((t, p) => t + p.value, 0);
+  return { parts, total: clamp(raw, -60, 70) };
+}
+
+function baseline(ctx: Ctx, a: StateId, b: StateId): number {
+  return baselineParts(ctx, a, b).total;
 }
 
 export function diplomacyMonthly(ctx: Ctx): void {
+  grievanceMonthly(ctx);
   const live = ctx.liveStates().filter((id) => !ctx.s.states[id].flags.rebel);
   const liveSet = new Set(live);
   // relations drift toward baseline (affinity, rivalry, treaties) between states in contact (docs/11 § 4.2);

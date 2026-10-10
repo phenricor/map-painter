@@ -7,13 +7,14 @@ import { addPressure } from './tech';
 import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
 import { addMonths } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { declareWar, declarationInfamy, joinWar, canHold, isRebel } from './war';
+import { declareWar, declarationInfamy, joinWar, canHold, isRebel, provinceInfamy, termCost, vassalizeInfamy } from './war';
+import { addGrievance } from './grievance';
 import { warBlocked } from './factions';
 import { addTreaty } from './diplomacy';
 import { transferProvince } from './territory';
 import { pushSystemEvent } from './events';
 import { defensiveCoalition, offensiveCoalition, power } from '../ai/ai';
-import { hasInterestIn, regionOf, regionShare } from './regions';
+import { hasInterestIn, interestsOf, regionOf, regionShare } from './regions';
 import { credibilityOf, leaveSphere, protectorShield } from './spheres';
 import { nationCores } from './nations';
 
@@ -440,6 +441,17 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
     switch (play.goal.kind) {
       case 'conquer': {
         const ps = demandedProvinces(ctx, play.by, play.target, play.goal);
+        // spec 0.7.0 rel-5: land yielded to a threat costs the demander as the peace would, by a share
+        const g = ctx.bal.grievance;
+        let infamy = 0;
+        let griev = 0;
+        for (const p of ps) {
+          const pr = ctx.s.provinces[p];
+          infamy += provinceInfamy(ctx, pr, play.by, T.primaryCulture, !interestsOf(ctx, play.by).has(regionOf(ctx, p)));
+          griev += termCost(ctx, { kind: 'province', province: p, to: play.by });
+        }
+        A.infamy = Math.min(100, A.infamy + infamy * g.demandShare);
+        addGrievance(ctx, play.target, play.by, griev * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: ${ps.map((p) => ctx.provinceName(p)).join(', ')}`, g.peaceMonths);
         for (const p of ps) transferProvince(ctx, p, play.by);
         if (ps.length) what.push(`cede ${ps.map((p) => ctx.provinceName(p)).join(', ')}`);
         else indemnity(8);
@@ -447,6 +459,11 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
       }
       case 'vassalize':
         if (ctx.exists(play.target) && !T.overlord) {
+          // spec 0.7.0 rel-4/rel-5: a protectorate yielded to a threat: infamy by its size, a grievance, a coerced subject
+          const g = ctx.bal.grievance;
+          A.infamy = Math.min(100, A.infamy + vassalizeInfamy(ctx, play.target) * g.demandShare);
+          addGrievance(ctx, play.target, play.by, termCost(ctx, { kind: 'vassalize' }) * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: protetorado imposto`, g.peaceMonths);
+          T.flags.coerced = ctx.turn;
           T.overlord = play.by;
           T.autonomy = 'protectorate';
           if (!A.vassals.includes(play.target)) A.vassals.push(play.target);

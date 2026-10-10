@@ -10,6 +10,7 @@ import { hasInterestIn } from './regions';
 import { pushSystemEvent } from './events';
 import { acceptance, executeAction } from './diplomacy';
 import { declareWar } from './war';
+import { addGrievance } from './grievance';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -74,7 +75,7 @@ export function leaveSphere(ctx: Ctx, target: StateId, why: 'unhappy' | 'abandon
   ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.type === 'sphere' && t.members.includes(gp) && t.members.includes(target)));
   ctx.treatiesChanged();
   if (why === 'unhappy') {
-    ctx.addRelation(gp, target, -20);
+    ctx.addRelation(gp, target, -ctx.bal.bonds.leaveSphereRelations);
     ctx.chronicle('treaty', [gp, target], `${T.name} deixa a esfera de influência de ${ctx.stateName(gp)}.`, {}, 2);
   } else if (why === 'abandoned') ctx.chronicle('treaty', [gp, target], `Abandonado por ${ctx.stateName(gp)}, ${T.name} sai da sua esfera.`, {}, 2);
 }
@@ -136,6 +137,11 @@ export function setAutonomy(ctx: Ctx, overlord: StateId, subject: StateId, level
   S.autonomy = level;
   S.satisfaction = clamp((S.satisfaction ?? 60) + (up ? 15 : -20), 0, 100);
   if (!up) {
+    // spec 0.7.0 rel-8: the subject remembers each step taken from it
+    const g = ctx.bal.grievance;
+    const steps = Math.max(1, ORDER.indexOf(cur) - ORDER.indexOf(level));
+    ctx.addRelation(overlord, subject, -g.autonomyRelation * steps);
+    addGrievance(ctx, subject, overlord, g.autonomyPerStep * steps, `autonomia reduzida em ${ctx.date.year}: de ${AUTONOMY_PT[cur]} a ${AUTONOMY_PT[level]}`, g.autonomyMonths);
     // the other dependencies of the same overlord fear they are next
     for (const v of ctx.s.states[overlord].vassals) {
       if (v === subject) continue;
@@ -194,8 +200,12 @@ export function spheresMonthly(ctx: Ctx): void {
     if (O.stateReligion === T.stateReligion) target += 5;
     target += clamp(T.stability / 5, -10, 10);
     target += clamp(ctx.relation(t, T.overlord) / 10, -10, 10);
-    const lapse = O.flags.lapse_annexed as number | undefined;
-    if (lapse !== undefined && ctx.turn - lapse < 60) target -= 20;
+    // spec 0.7.0 rel-8: a tribute above the usual weighs; a subject made by force does not forget it
+    const g = ctx.bal.grievance;
+    const usual = ctx.bal.spheres.tributeByAutonomy[level] ?? 0;
+    if (typeof T.tribute === 'number' && T.tribute > usual) target -= (T.tribute - usual) * 100 * g.tributeSatisfaction;
+    const coerced = T.flags.coerced as number | undefined;
+    if (coerced !== undefined && ctx.turn - coerced < g.coercedMonths) target -= g.coercedSatisfaction;
     const cur = T.satisfaction ?? target;
     T.satisfaction = Math.round(clamp(cur + Math.sign(target - cur) * Math.min(1, Math.abs(target - cur)), 0, 100) * 10) / 10;
   }

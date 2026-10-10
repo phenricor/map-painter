@@ -283,10 +283,6 @@ export const DEFAULT_BALANCE = {
     historicalDeathFactor: 8,
   },
   diplomacy: {
-    relationDecay: 1,
-    affinityPerMonth: 1,
-    affinityCap: 30,
-    rivalryPerMonth: 2,
     infamyDecay: 1,
     infamyNoCb: 15,
     infamyHostile: 50,
@@ -434,6 +430,47 @@ export const DEFAULT_BALANCE = {
     offerShare: 0.8,
     offerShareExhausted: 0.6,
   },
+  /** spec 0.7.0 § 1: wrongs remembered in proportion to what was taken (rel-1..rel-8) */
+  grievance: {
+    /** the most all of a pair's grievances lower its baseline */
+    cap: 60,
+    /** a peace term leaves this share of its war-score cost, for peaceMonths */
+    peacePerCost: 0.6,
+    peaceMonths: 360,
+    /** a declaration: without casus belli, with one */
+    warNoCb: 15,
+    warNoCbMonths: 240,
+    warCb: 5,
+    warCbMonths: 120,
+    /** the relation a declaration costs with the attacked, without and with a casus belli */
+    warRelationNoCb: 50,
+    warRelationCb: 30,
+    /** the victim's allies and guarantors toward the attacker */
+    allyRelation: 15,
+    /** a conceded demand costs this share of the equivalent peace (infamy and grievance) */
+    demandShare: 0.75,
+    /** lowering a subject's autonomy, per step */
+    autonomyPerStep: 10,
+    autonomyMonths: 180,
+    autonomyRelation: 10,
+    /** cores held by another: a lasting grievance while they are held */
+    irredentaBase: 5,
+    irredentaPerProvince: 2,
+    irredentaCap: 25,
+    /** each point of infamy gained lowers relations with the states that see it: others, great powers */
+    infamySpill: 0.5,
+    infamySpillGreat: 1,
+    /** vassalizing costs infamy by the vassal's development */
+    vassalizeInfamyPerDev: 0.3,
+    vassalizeInfamyMin: 5,
+    /** total annexation: base + per development point without the annexer's cores */
+    annexInfamyBase: 20,
+    annexInfamyPerDev: 0.6,
+    /** a subject's satisfaction target: per point of tribute above the usual; a subject made by force */
+    tributeSatisfaction: 0.5,
+    coercedSatisfaction: 10,
+    coercedMonths: 240,
+  },
   /** spec 0.7.0 chn-1: state capacity (0..1) — how much of its people and output a state can tax and levy */
   capacity: {
     floor: 0.35,
@@ -456,7 +493,7 @@ export const DEFAULT_BALANCE = {
     taxBase: 0.2,
     /** manpower and army quality take capacity in part: × (base + (1 − base) × capacity) */
     manpowerBase: 0.1,
-    qualityBase: 0.5,
+    qualityBase: 0.4,
     /** chn-3: quality target lost while the banners decline (flag banner_decline) */
     bannerDecline: 25,
   },
@@ -469,8 +506,9 @@ export const DEFAULT_BALANCE = {
     scale: 3,
     /** raw points are compressed (raw^compress): the leaders' lead stays real without leaving the rest a century behind */
     compress: 0.8,
-    /** spec 0.7.0 chn-2: literacy rate × √(population in millions) × literate */
-    literate: 2,
+    literate: 0.5,
+    /** spec 0.7.0 chn-2: people (millions) counted in full; above, by the square root */
+    literateFullM: 30,
     industry: 0.3,
     university: 2,
     /** what any state musters with no schools and no industry (scribes, a few officers trained abroad) */

@@ -119,10 +119,12 @@ export function researchPoints(ctx: Ctx, id: StateId): number {
   const b = ctx.bal.research;
   let unis = 0;
   for (const pid of ctx.provincesOf(id)) unis += ctx.s.provinces[pid].university ?? 0;
-  // spec 0.7.0 chn-2: the literacy rate times the square root of the people — a schooled nation counts, a vast
-  // illiterate mass does not make up for it by its numbers
+  // the literate count weighted by the literacy rate: a schooled nation, not a thin elite over a vast illiterate mass;
+  // spec 0.7.0 chn-2: above literateFullM millions, more people count only by their square root
   const rate = ctx.avgLiteracy(id);
-  const raw = rate * Math.sqrt(ctx.population(id) / 1000) * b.literate + ctx.industryTotal(id) * b.industry + unis * b.university + b.base;
+  const popM = ctx.population(id) / 1000;
+  const people = popM <= b.literateFullM ? popM : b.literateFullM * Math.sqrt(popM / b.literateFullM);
+  const raw = people * rate * rate * b.literate + ctx.industryTotal(id) * b.industry + unis * b.university + b.base;
   const edu = 1 + 0.1 * st.budgetPriorities.education;
   const gov = 1 + 0.04 * ((st.reforms.press_freedom ?? 0) + (st.reforms.public_education ?? 0)) + techBonus(ctx, id, 'research');
   const missions = typeof st.flags.modernize_missions === 'number' && ctx.turn - (st.flags.modernize_missions as number) < 60 ? 1.4 : 1;

@@ -1122,15 +1122,46 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
 - **Capacidade do Estado** (`stateCapacityParts`):
   - **Fórmula:** (0,35 + alfabetização até 0,3 + tecnologia administrativa até 0,35 + modernização até 0,15) × tamanho.
   - **Tamanho:** acima de 100 milhões de habitantes, perde 1,1 por década de população, com piso 0,2. As ferrovias devolvem parte disso, pelo alcance da rede ao quadrado × 0,7.
-  - **Aplicação:** multiplica impostos e alfândegas (0,2 + 0,8 × capacidade), o teto de tropas (0,1 + 0,9 ×) e a qualidade-alvo (0,5 + 0,5 ×).
+  - **Aplicação:** multiplica impostos e alfândegas (0,2 + 0,8 × capacidade), o teto de tropas (0,1 + 0,9 ×) e a qualidade-alvo (0,4 + 0,6 ×).
   - **Por que o limiar de 100 milhões:** com 50 milhões, a Rússia perdia demais.
-- **Pesquisa:** a parte da alfabetização passou a ser taxa × √(milhões de habitantes) × 2. Em 1840, a Europa fica onde estava, e a China passa a pesquisar menos que o Reino Unido.
-- **Declínio dos estandartes:** a China perde 25 de qualidade-alvo até tomar uma decisão de modernização.
+- **Pesquisa:** a população conta inteira até 30 milhões e, acima disso, pela raiz quadrada (`literateFullM`). A primeira versão, taxa × √população para todos, acelerava demais os Estados pequenos: um país de 1 milhão pesquisava 8× mais. A China passa a pesquisar menos que o Reino Unido.
+- **Declínio dos estandartes:** a China perde 25 de qualidade-alvo até tomar uma decisão de modernização. A IA a toma em 3 de 4 sementes, como no autofortalecimento.
+- **Teste de vassalos** ("o suserano pesa na guerra"): o teste contava vitórias em 5 levantes e empatou em 2 a 2, porque a capacidade de 0,93 da Suécia e da Noruega mudou um caso-limite. Ele passou a medir também quanto tempo o governo resiste quando perde: com a Suécia, resiste em média o dobro.
 - **Taiping:** um evento a partir de 1850, com estabilidade abaixo de 35, levanta o movimento no sul. O efeito novo `movement.rise` é só de conteúdo; o Diretor não o usa. `movement.spawn` passou a aceitar um nome e as províncias do movimento.
 - **Ópio:** o Reino Unido recebe o evento da Guerra do Ópio, que dá um motivo de guerra de humilhação por 60 meses.
 - **Uma força só:** `militaryStrength` passou a contar a doutrina. A tabela `DOCTRINE` ficou em `rank.ts`.
 - **Resultado** (4 sementes, 1870):
-  - a China fica entre 0,80× e 1,48× a maior potência europeia, com cerca de 19% da soma da Europa e das Américas;
-  - qualidade cerca de 38, contra cerca de 90 na Europa;
+  - a China fica entre 0,68× e 1,40× a maior potência europeia em paz, e 1,79× na semente em que está em guerra e mobilizada;
+  - entre 13% e 28% da soma da Europa e das Américas;
+  - qualidade de 27 a 51, conforme tenha modernizado, contra cerca de 90 na Europa;
   - continua com a segunda maior renda do mundo;
   - a soma da Europa e das Américas não mudou fora da variação entre sementes.
+
+## 2026-10-10 — Rancor proporcional (spec 0.7.0 § 1)
+
+- **Rancores** (`systems/grievance.ts`, `diplomacy.grievances`): cada agravo tem causa, valor, data e prazo. Ele baixa a relação na hora e entra no valor-base como termo negativo, que diminui em linha reta até o fim do prazo. A soma por par tem teto de 60.
+  - Agravos de mesma causa no mesmo mês se somam.
+  - Valem só entre Estados soberanos; insurgentes não guardam rancor.
+- **Terras irredentas:** contadas uma vez por mês a partir dos núcleos nas mãos de outro. Nenhum par começa 1840 com elas.
+- **Paz:** cada termo deixa rancor de custo × 0,6 por 30 anos, agrupado por perdedor e vencedor numa linha só ("Paz de 1852: Bursa, Adrianópolis").
+  - Vassalizar custa infâmia de 0,3 × o desenvolvimento do vassalo e marca o súdito como coagido.
+  - A anexação total passou a custar 20 + 0,6 × o desenvolvimento sem núcleo. As constantes de infâmia saíram de `ANNEX` e foram para o balanço.
+- **Infâmia por província:** a função única `provinceInfamy` serve à paz geral, à paz separada (que antes ignorava o coração da nação e as regiões de interesse) e às exigências aceitas.
+- **Exigências aceitas** (jogada, `demand_province`, `demand_tribute`): custam 0,75 da paz equivalente em infâmia e rancor, para o jogador e para a IA.
+- **Declaração de guerra:** −30 de relação com motivo, −50 sem, já contando o rancor (5 por 10 anos ou 15 por 20 anos).
+  - Aliados e garantidores da vítima perdem 15 com o agressor.
+  - Essa queda vem *depois* de eles decidirem se entram, para que a previsão de guerra continue igual à declaração.
+- **Infâmia abaixo de 50:** o aumento mensal de infâmia de um Estado baixa a relação de quem o tem no horizonte: ×1 as grandes potências, ×0,5 os outros. A spec previa ×1,5 para a cultura da vítima. Ficou de fora, porque a infâmia não guarda a vítima; a contagem mensal pega todas as fontes de infâmia por um caminho só.
+- **Súditos:**
+  - reduzir autonomia custa −10 de relação por degrau e um rancor de 10 por degrau, por 15 anos;
+  - tributo acima do usual baixa a satisfação esperada em 0,5 por ponto;
+  - um súdito coagido tem −10 de satisfação esperada por 20 anos.
+- **Arrumação:**
+  - `leaveSphere` passou a ler `bonds.leaveSphereRelations`;
+  - a infâmia da integração ganhou limite;
+  - saíram as chaves sem uso `relationDecay`, `affinityPerMonth`, `affinityCap` e `rivalryPerMonth`;
+  - saiu o `lapse_annexed`, que ninguém gravava.
+- **Na tela:**
+  - Diplomacia › o Estado tem "Por que a relação está assim". As partes do valor-base vêm de `baselineParts`, a mesma função que o motor usa.
+  - A previsão de guerra mostra o custo em relações.
+  - A tela de paz mostra o rancor que os termos deixam.

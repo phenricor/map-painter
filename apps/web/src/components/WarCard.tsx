@@ -331,6 +331,11 @@ function PeaceBox({ war }: { war: WarV }) {
         Exigências: {total} de {budget}
         {!fits && ' — será recusado'}
       </p>
+      {total > 0 && opt.grievancePerCost > 0 && (
+        <p className="small quiet">
+          Deixa rancor de {Math.round(total * opt.grievancePerCost)} em {opt.enemies.map((e) => e.name).join(', ')} por {opt.grievanceYears} anos: a relação cai agora e demora a voltar.
+        </p>
+      )}
       {verdict && (
         <p className="small peace-verdict">
           {verdict.leader?.reason && (

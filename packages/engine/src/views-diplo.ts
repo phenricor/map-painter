@@ -3,7 +3,8 @@
 // receives with their effects, and foreign agents. Pure: nothing here changes the state.
 import type { DiploActionKind, DiploMessage, GameState, StateId, Treaty } from '@mp/shared';
 import { Ctx } from './ctx';
-import { acceptance, diploBlocked, provincePrice, unionLedBy, unionOf } from './systems/diplomacy';
+import { acceptance, baselineParts, diploBlocked, provincePrice, unionLedBy, unionOf } from './systems/diplomacy';
+import { grievancesBetween } from './systems/grievance';
 import { ownPowerScore, powerScore } from './systems/rank';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereMembers, tributeShare } from './systems/spheres';
 import { provinceProduction } from './systems/economy';
@@ -387,4 +388,25 @@ export function agentsView(s: GameState) {
         blocked: blocked ?? undefined,
       };
     });
+}
+
+/** spec 0.7.0 rel-10: "Por que a relação está assim" — the relation now, where it drifts and why, and the grievances */
+export function relationWhy(s: GameState, target: StateId) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  if (!ctx.exists(target) || target === me || !s.states[me]) return null;
+  const base = baselineParts(ctx, me, target);
+  const now = Math.round(ctx.relation(me, target));
+  return {
+    now,
+    drifts: base.total,
+    // the relation moves about one point a month toward the baseline, only between states in contact
+    direction: Math.abs(now - base.total) < 1 ? 'estável' : now < base.total ? 'melhora devagar' : 'piora devagar',
+    parts: base.parts,
+    grievances: grievancesBetween(ctx, me, target).map((g) => ({
+      ...g,
+      side: g.from === me ? 'você' : ctx.stateName(g.from),
+      left: g.monthsLeft !== undefined ? (g.monthsLeft >= 24 ? `${Math.round(g.monthsLeft / 12)} anos` : `${g.monthsLeft} meses`) : 'enquanto durar',
+    })),
+  };
 }

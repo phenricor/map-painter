@@ -11,7 +11,7 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
-import { agentsView, blocsView, treatiesWith, unilateralEffect } from './views-diplo';
+import { agentsView, blocsView, relationWhy, treatiesWith, unilateralEffect } from './views-diplo';
 import { blocDetail, blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
 import { enforceOption } from './systems/rulings';
@@ -307,6 +307,10 @@ export class GameHost {
   }
   enforceOption(target: StateId) {
     return enforceOption(new Ctx(this.state), this.state.meta.playerState, target);
+  }
+  /** spec 0.7.0 rel-10 */
+  relationWhy(target: StateId) {
+    return relationWhy(this.state, target);
   }
   treatiesWith(target: StateId) {
     return treatiesWith(this.state, target);

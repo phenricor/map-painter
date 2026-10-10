@@ -16,6 +16,7 @@ import { transferProvince, createStateFromProvinces } from './territory';
 import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
 import { DOCTRINE, militaryStrength } from './rank';
+import { addGrievance } from './grievance';
 import { applyReformChange, civilWarAftermath, goalMet, revolutionSucceeds, revolutionFails, setGovernment } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
@@ -116,14 +117,23 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
   ctx.s.wars[id] = w;
   ctx.warsChanged();
   for (const s0 of [attacker, defender]) if (ctx.s.states[s0]) ctx.s.states[s0].flags.last_war_turn = ctx.turn;
+  // spec 0.7.0 rel-6: the victim's allies and guarantors resent the attack (not in a civil war)
+  const friends = civil ? [] : [...new Set([...ctx.allies(defender), ...ctx.s.diplomacy.treaties.filter((t) => t.type === 'guarantee' && t.members[1] === defender).map((t) => t.members[0])])].filter((x) => x !== attacker && ctx.exists(x));
   // break peaceful treaties between belligerents
   ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter(
     (t) => !(t.members.includes(attacker) && t.members.includes(defender) && ['alliance', 'defensive_pact', 'non_aggression', 'truce', 'military_access', 'guarantee'].includes(t.type)),
   );
-  ctx.addRelation(attacker, defender, -50);
+  // spec 0.7.0 rel-6: a declaration with a cause costs less than one without; the attacked remembers it
+  // (the grievance takes its own value from the relation at once: the total is warRelation*)
+  const g = ctx.bal.grievance;
+  const griev = civil ? 0 : cb === 'none' ? g.warNoCb : g.warCb;
+  ctx.addRelation(attacker, defender, -((cb === 'none' ? g.warRelationNoCb : g.warRelationCb) - griev));
+  if (!civil) addGrievance(ctx, defender, attacker, griev, `${cb === 'none' ? 'guerra sem motivo' : 'guerra declarada'} em ${ctx.date.year}`, cb === 'none' ? g.warNoCbMonths : g.warCbMonths);
   if (!civil) {
     const joined = [...callAllies(ctx, w, 'def'), ...callAllies(ctx, w, 'att')];
     if (!silent) notifyJoiners(ctx, w, joined);
+    // the friends' resentment comes after they chose (the forecast shows the choice as it is made)
+    for (const f of friends) ctx.addRelation(f, attacker, -g.allyRelation);
   }
   for (const s of [...w.attackers, ...w.defenders]) {
     const st = ctx.s.states[s];
@@ -1158,8 +1168,23 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
   }
 }
 
+/** The infamy of taking a province: by its development, dearer in a nation's heartland and outside one's regions of
+ * interest; none for one's own cores (docs/11 § 5.1). The general peace, a separate peace and a conceded demand use it. */
+export function provinceInfamy(ctx: Ctx, p: { development: number; culture: string; cores: StateId[] }, to: StateId, fromCulture: string | undefined, outside: boolean): number {
+  if (p.cores.includes(to)) return 0;
+  const heart = fromCulture === p.culture && ctx.s.states[to]?.primaryCulture !== p.culture ? ctx.bal.war.heartlandCost : 1;
+  return p.development * 0.6 * heart * (outside ? 2 : 1);
+}
+
+/** spec 0.7.0 rel-4: the infamy of making a vassal by force, by the vassal's development */
+export function vassalizeInfamy(ctx: Ctx, target: StateId): number {
+  const g = ctx.bal.grievance;
+  const dev = ctx.provincesOf(target).reduce((t, p) => t + ctx.s.provinces[p].development, 0);
+  return Math.round(Math.max(g.vassalizeInfamyMin, dev * g.vassalizeInfamyPerDev) * 10) / 10;
+}
+
 /** Total annexation (settings.totalAnnexation): conditions and price (docs/DECISIONS.md). */
-export const ANNEX = { cost: 90, minOccupied: 0.75, infamyBase: 40, infamyPerDev: 0.25, gpRelation: -25, rebelStrength: 45 } as const;
+export const ANNEX = { cost: 90, minOccupied: 0.75, gpRelation: -25, rebelStrength: 45 } as const;
 
 /** Share of a state's development held by `side`, and whether its capital is held. */
 function occupation(ctx: Ctx, target: StateId, side: Set<StateId>): { share: number; capital: boolean } {
@@ -1192,7 +1217,8 @@ function annexBlocked(ctx: Ctx, w: War, side: 'att' | 'def', target: StateId): s
 function annexInfamy(ctx: Ctx, target: StateId, by: StateId): number {
   let dev = 0;
   for (const pid of ctx.provincesOf(target)) if (!ctx.s.provinces[pid].cores.includes(by)) dev += ctx.s.provinces[pid].development;
-  return Math.round(ANNEX.infamyBase + dev * ANNEX.infamyPerDev);
+  // spec 0.7.0 rel-4: priced like the land it swallows, taken province by province
+  return Math.round(ctx.bal.grievance.annexInfamyBase + dev * ctx.bal.grievance.annexInfamyPerDev);
 }
 
 function applyAnnex(ctx: Ctx, target: StateId, by: StateId): string[] {
@@ -1603,6 +1629,16 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province' && losers.includes(ctx.s.provinces[t.province]?.owner)).map((t) => ({ pid: t.province, to: winners.includes(t.to) ? t.to : wl })),
     wl,
   );
+  // spec 0.7.0 rel-3: what each term takes, remembered by the one who lost it against the one who took it
+  const wrongs = new Map<string, { from: StateId; to: StateId; value: number; what: string[] }>();
+  const wrong = (from: StateId, to: StateId, t: PeaceTerm, what: string) => {
+    if (w.civil || !from || !to || from === to) return;
+    const k = `${from}|${to}`;
+    const x = wrongs.get(k) ?? { from, to, value: 0, what: [] };
+    x.value += termCost(ctx, t) * ctx.bal.grievance.peacePerCost;
+    x.what.push(what);
+    wrongs.set(k, x);
+  };
   for (const t of terms) {
     cost += termCost(ctx, t);
     switch (t.kind) {
@@ -1610,6 +1646,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         const p = ctx.s.provinces[t.province];
         const to = cessions.get(t.province);
         if (p && losers.includes(p.owner) && to) {
+          wrong(p.owner, to, t, p.name);
           const fromCulture = ctx.s.states[p.owner]?.primaryCulture;
           // outside the regions of interest: counted (W-A2) and the infamy is doubled (docs/11 § 5.1)
           const outside = !interestsOf(ctx, to).has(regionOf(ctx, t.province)) && ctx.s.states[p.owner]?.tier !== 'insurgent';
@@ -1617,10 +1654,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
           transferProvince(ctx, t.province, to);
           transferred.push(p.name);
           if (!p.cores.includes(to)) unjust++;
-          if (!p.cores.includes(to)) {
-            const heart = fromCulture === p.culture && ctx.s.states[to].primaryCulture !== p.culture ? ctx.bal.war.heartlandCost : 1;
-            ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + p.development * 0.6 * heart * (outside ? 2 : 1), 0, 100);
-          }
+          ctx.s.states[to].infamy = clamp(ctx.s.states[to].infamy + provinceInfamy(ctx, p, to, fromCulture, outside), 0, 100);
         }
         break;
       }
@@ -1635,13 +1669,18 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'vassalize': {
         const ls = ctx.s.states[ll];
         if (ls && ctx.exists(ll) && !ls.overlord) {
+          // spec 0.7.0 rel-4: a vassal taken by force costs infamy by its size, and it remembers
+          ctx.s.states[wl].infamy = clamp(ctx.s.states[wl].infamy + vassalizeInfamy(ctx, ll), 0, 100);
+          wrong(ll, wl, t, 'vassalagem imposta');
           ls.overlord = wl;
           ctx.s.states[wl].vassals.push(ll);
           addTreaty(ctx, 'vassalage', [wl, ll]);
+          ls.flags.coerced = ctx.turn;
         }
         break;
       }
       case 'humiliate': {
+        wrong(ll, wl, t, 'humilhação');
         const lp = ctx.s.states[ll];
         const gain = Math.min(20, lp.prestige * 0.2);
         lp.prestige = Math.max(0, lp.prestige - gain);
@@ -1649,12 +1688,14 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         break;
       }
       case 'debt_transfer': {
+        wrong(ll, wl, t, 'dívida imposta');
         const amount = debtTransferAmount(ctx, wl, ll);
         ctx.s.states[wl].debt -= amount;
         ctx.s.states[ll].debt += amount;
         break;
       }
       case 'indemnity': {
+        wrong(ll, wl, t, 'indenização');
         const lp = ctx.s.states[ll];
         const amount = Math.max(5, lp.income * 12);
         lp.treasury -= amount;
@@ -1666,6 +1707,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         break;
       }
       case 'reform': {
+        wrong(ll, wl, t, 'reforma imposta');
         // imposed reform: the loser's institutions move one level (Polish constitution, Ottoman Tanzimat)
         const lp = ctx.s.states[ll];
         if (lp && ctx.exists(ll)) lp.reforms[t.reform] = Math.min(3, (lp.reforms[t.reform] ?? 0) + 1);
@@ -1679,6 +1721,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'restore': {
         // spec 0.6.3: a counter-revolution restores the regime the coup or revolution deposed
         if (losers.includes(t.state)) {
+          wrong(t.state, wl, t, 'regime restaurado à força');
           const done = restoreRegime(ctx, t.state, wl);
           if (done) transferred.push(done);
         }
@@ -1688,6 +1731,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         // spec 0.6.2 cgr-3: the coalition imposes the congress ruling as adopted
         const enforce = w.goals.find((g) => g.kind === 'enforce' && g.congress === t.congress);
         if (enforce && winners.includes(enforce.by)) {
+          wrong(ll, wl, t, 'decisão do congresso imposta');
           const done = enforceRuling(ctx, t.congress);
           if (done) transferred.push(done);
         }
@@ -1695,6 +1739,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       }
     }
   }
+  for (const x of wrongs.values()) addGrievance(ctx, x.from, x.to, x.value, `Paz de ${ctx.date.year}: ${x.what.join(', ')}`, ctx.bal.grievance.peaceMonths);
   // an enforcement war the coalition did not win: the refuser keeps what it had (cgr-3)
   for (const g of w.goals) if (g.kind === 'enforce' && g.congress && !(winners.includes(g.by) && terms.some((t) => t.kind === 'enforce'))) upholdDefiance(ctx, g.congress);
   // restore control, demobilize, truce, flags
@@ -1842,6 +1887,9 @@ export function debtTransferAmount(ctx: Ctx, winner: StateId, loser: StateId | u
 
 /** What the proposer's side may demand and what each term costs (player term picker, docs/03 § 6.6). */
 export interface PeaceOptions {
+  /** spec 0.7.0 rel-3 */
+  grievancePerCost: number;
+  grievanceYears: number;
   /** spec 0.6.3: enemies whose deposed regime the peace can restore */
   restore: { state: StateId; name: string; cost: number; years: number; government: string }[];
   /** score the other side will honour: war score + slack when it is exhausted */
@@ -1999,6 +2047,9 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
   const myLeader = sideLeader(w, side);
   const sh = coalitionShare(ctx, w, proposer);
   return {
+    // spec 0.7.0 rel-3: each point of cost leaves this much grievance in the loser, for peaceMonths
+    grievancePerCost: ctx.bal.grievance.peacePerCost,
+    grievanceYears: Math.round(ctx.bal.grievance.peaceMonths / 12),
     isLeader: myLeader === proposer,
     leader: { id: myLeader, name: ctx.stateName(myLeader) },
     side: [...mine].map((m) => ({ id: m, name: ctx.stateName(m) })),
@@ -2205,8 +2256,13 @@ export function separatePeace(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[])
     if (t.kind === 'province') {
       const p = ctx.s.provinces[t.province];
       if (!p || !enemies.includes(p.owner)) continue;
+      // spec 0.7.0 rel-9: a separate peace prices the land as the general peace does
+      const fromCulture = ctx.s.states[p.owner]?.primaryCulture;
+      const outside = !interestsOf(ctx, me).has(regionOf(ctx, t.province)) && ctx.s.states[p.owner]?.tier !== 'insurgent';
+      const from = p.owner;
+      ctx.s.states[me].infamy = clamp(ctx.s.states[me].infamy + provinceInfamy(ctx, p, me, fromCulture, outside), 0, 100);
       transferProvince(ctx, t.province, me);
-      if (!p.cores.includes(me)) ctx.s.states[me].infamy = clamp(ctx.s.states[me].infamy + p.development * 0.6, 0, 100);
+      addGrievance(ctx, from, me, termCost(ctx, t) * ctx.bal.grievance.peacePerCost, `Paz separada de ${ctx.date.year}: ${p.name}`, ctx.bal.grievance.peaceMonths);
       got.push(p.name);
     } else if (t.kind === 'debt_transfer') {
       const amount = Math.round(debtTransferAmount(ctx, me, other) * share);
@@ -2648,6 +2704,7 @@ export interface WarForecast {
     prestige: number;
     infamyNow: number;
     infamyAfter: number;
+    relations?: { target: number; grievance: number; years: number; friends: string[]; friendsValue: number };
   };
   notes: string[];
 }
@@ -2779,6 +2836,18 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
       prestige: surprise.prestige,
       infamyNow: Math.round(infamyNow),
       infamyAfter: Math.round(clamp(infamyNow + surprise.total, 0, 100)),
+      // spec 0.7.0 rel-6/rel-10: what the war costs in relations, and what it leaves remembered
+      relations: (() => {
+        const g = ctx.bal.grievance;
+        const friends = [...new Set([...ctx.allies(target), ...ctx.s.diplomacy.treaties.filter((t) => t.type === 'guarantee' && t.members[1] === target).map((t) => t.members[0])])].filter((x) => x !== me && ctx.exists(x));
+        return {
+          target: cb ? g.warRelationCb : g.warRelationNoCb,
+          grievance: cb ? g.warCb : g.warNoCb,
+          years: Math.round((cb ? g.warCbMonths : g.warNoCbMonths) / 12),
+          friends: friends.map((x) => ctx.stateName(x)),
+          friendsValue: g.allyRelation,
+        };
+      })(),
     },
     notes,
   };
