@@ -67,12 +67,31 @@ export const MemoryNoteSchema = z.strictObject({
 });
 const MemoryList = z.array(MemoryNoteSchema).max(3);
 
+/** spec 0.7.0 cmp-4: a commitment the deal carries — guarded clauses the engine checks at every act */
+export const COMMITMENT_ACT_NAMES = ['autonomy_down', 'annex', 'war', 'demand', 'take_province', 'break_treaty', 'ally', 'support_movement', 'insult', 'sphere', 'leave_bloc', 'colonize', 'deadline'] as const;
+export const CommitmentClauseSchema = z.strictObject({
+  on: z.enum(COMMITMENT_ACT_NAMES),
+  target: z.string().optional(),
+  if: DslExpr.optional(),
+  then: z.array(DslExpr).min(1).max(5),
+  text: z.string().min(1).max(200),
+  breaks: z.boolean().optional(),
+});
+export const CommitmentSchema = z.strictObject({
+  bound: z.enum(['player', 'them']),
+  text: z.string().min(1).max(200),
+  clauses: z.array(CommitmentClauseSchema).min(1).max(3),
+  months: z.number().int().min(6).max(360).optional(),
+});
+export type CommitmentOut = z.infer<typeof CommitmentSchema>;
 // ---------------------------------------------------------------- Director proposal (docs/04 § 8.1)
 export const ProposalChoiceSchema = z.strictObject({
   id: z.string().min(1).max(40),
   label: z.string().min(1).max(60),
   effects: z.array(EffectExpr),
   requires: DslExpr.optional(),
+  /** spec 0.7.0 cmp-4: choosing it binds a state ($PLAYER, $THIS or an id) toward another */
+  commitment: z.strictObject({ bound: z.string(), party: z.string(), text: z.string().min(1).max(200), clauses: z.array(CommitmentClauseSchema).min(1).max(3), months: z.number().int().min(6).max(360).optional() }).optional(),
 });
 
 export const ProposalItemSchema = z.strictObject({
@@ -170,6 +189,8 @@ export const AudienceReplySchema = z.strictObject({
   featureRequest: FeatureRequestSchema.optional(),
   /** a different deal the interlocutor would rather sign (not something asked in exchange): the player may switch to it */
   counterOffer: AgendaAskSchema.optional(),
+  /** spec 0.7.0 cmp-4: what each side promises if the deal is closed, as rules the engine keeps */
+  commitments: z.array(CommitmentSchema).max(2).optional(),
 });
 export type AudienceReply = z.infer<typeof AudienceReplySchema>;
 
@@ -267,6 +288,8 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('bloc_rung'), bloc: z.string(), state: z.string(), rung: RungEnum }),
   z.strictObject({ op: z.literal('bloc_cohesion'), bloc: z.string(), value: z.number().min(0).max(100) }),
   z.strictObject({ op: z.literal('bloc_agenda'), bloc: z.string(), stance: StanceEnum, targets: z.array(z.string()).max(4).optional(), rivals: z.array(z.string()).max(3).optional(), why: z.string().min(1).max(240) }),
+  z.strictObject({ op: z.literal('commitment_add'), bound: z.string(), party: z.string(), text: z.string().min(1).max(200), clauses: z.array(CommitmentClauseSchema).min(1).max(3), months: z.number().int().min(6).max(360).optional() }),
+  z.strictObject({ op: z.literal('commitment_remove'), id: z.string() }),
   z.strictObject({ op: z.literal('release_dominion'), nation: z.string(), from: z.string(), rung: RungEnum, tribute: z.number().min(0).max(0.5).optional() }),
   z.strictObject({ op: z.literal('numbers'), state: z.string(), field: z.enum(NUMBER_FIELDS), value: z.number() }),
   z.strictObject({ op: z.literal('kill_character'), character: z.string() }),

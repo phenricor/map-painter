@@ -1,6 +1,6 @@
 // Proposal validation (docs/04 § 8). The LLM proposes; the engine validates and applies — or rejects.
 // INVARIANT: no path lets LLM output change state without passing through validateProposal.
-import type { GameEvent, ProposalRecord, StateId, Theme } from '@mp/shared';
+import type { CommitmentClause, GameEvent, ProposalRecord, StateId, Theme } from '@mp/shared';
 import { THEMES, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { compileCondition, compileEffects, DslError, type WorldIndex } from '../rules/compile';
@@ -27,6 +27,8 @@ export interface ProposalChoice {
   label: string;
   effects: unknown[];
   requires?: unknown;
+  /** spec 0.7.0 cmp-4 */
+  commitment?: { bound: string; party: string; text: string; clauses: CommitmentClause[]; months?: number };
 }
 export interface ProposalItem {
   kind: 'opportunity' | 'complication' | 'twist';
@@ -129,6 +131,12 @@ export function validateItem(ctx: Ctx, idx: WorldIndex, item: ProposalItem): { w
       const w = compileEffects(c.effects, idx, { director: true, enforceCaps: true, allowPlaceholders: true });
       weight = Math.max(weight, w);
       if (c.requires !== undefined) compileCondition(c.requires, idx, { allowPlaceholders: true });
+      // spec 0.7.0 cmp-4: a commitment's clauses compile like any effect; war is never one of them
+      for (const cl of c.commitment?.clauses ?? []) {
+        if (cl.if !== undefined) compileCondition(cl.if, idx, { allowPlaceholders: true, forbidRandom: true });
+        if (JSON.stringify(cl.then ?? []).includes('"diplo.declareWar"')) throw new DslError('diplo.declareWar is forbidden in a commitment', 'forbidden_effect');
+        compileEffects(cl.then ?? [], idx, { director: true, enforceCaps: true, allowPlaceholders: true });
+      }
     }
   } catch (e) {
     const err = e as DslError;
@@ -240,8 +248,9 @@ export function materialize(ctx: Ctx, accepted: ValidationResult['accepted'], so
       label: c.label,
       effects: c.effects as never,
       requires: c.requires as never,
-      tooltipEffects: describeEffects(c.effects, ctx, player, binds),
+      tooltipEffects: [describeEffects(c.effects, ctx, player, binds), c.commitment ? `compromisso: ${c.commitment.text}` : ''].filter(Boolean).join(' · '),
       default: i === item.choices.length - 1 || item.choices.length === 1,
+      ...(c.commitment ? { commitment: c.commitment } : {}),
     }));
     // the default is the most neutral: the decline/empty choice when present
     const neutral = choices.findIndex((c) => (c.effects as unknown[]).length === 0);

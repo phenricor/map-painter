@@ -5,7 +5,7 @@ import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 import type { WorldFacts } from '@mp/shared';
 import { WORLD_TOOLS_RULE } from '../world-tools';
 
-export const PROMPT_VERSION = 'audience.system/v8';
+export const PROMPT_VERSION = 'audience.system/v9';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -75,6 +75,14 @@ Você não decide o resultado da negociação; apenas sua inclinação.
 Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } | { kind: "province", id } | { kind: "support_in_congress", congressId?, topic } | { kind: "marriage" } | { kind: "reform", id, level } | { kind: "treaty", type: "non_aggression" | "military_access" | "guarantee" | "defensive_pact" | "alliance" | "customs_union", months } | { kind: "break_treaty", withState } | { kind: "colony", id } | { kind: "military_access" }. Use somente ids de província listados no contexto. Nunca peça o que já existe entre os dois Estados (veja "Laços atuais").
 \`asks\` é só o que você quer RECEBER do enviado em troca de aceitar a pauta. Se, em vez da pauta, você estiver disposto a assinar OUTRO acordo (ex.: recusa a aliança mas aceitaria um pacto de não agressão), não o coloque em \`asks\`: preencha \`counterOffer\` com esse acordo — { action: "alliance" | "defensive_pact" | "non_aggression" | "military_access" | "customs_union" | "dynastic_marriage" | "guarantee" | "join_war" | "buy_province" | "request_independence" | "integrate", province?, price?, level?, terms? } — e diga-o na fala. Só ofereça o que você de fato aceitaria agora.
 \`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
+\`commitments\` (opcional, até 2): quando a conversa chegar a um acordo que traz uma promessa com consequência — "não reduziremos a sua autonomia", "não apoiaremos os rebeldes da Polônia", "não nos aliaremos à Áustria", "pagaremos até 1850" —, escreva-a como compromisso que o jogo guarda e confere. Cada um: { bound: "player" (o Estado do enviado se compromete) | "them" (o seu Estado se compromete), text (a promessa em pt-BR, curta, no infinitivo: "Não reduzir a autonomia do Canadá"), months? (6 a 360; padrão 240), clauses: 1 a 3 de { on, target?, if?, then, text, breaks? } }.
+- \`on\`: o ato vigiado — "autonomy_down" | "annex" | "war" | "demand" | "take_province" | "break_treaty" | "ally" | "support_movement" | "insult" | "sphere" | "leave_bloc" | "colonize" — ou "deadline" (obrigação: \`if\` é o que deve valer até o fim).
+- \`target\`: o Estado a quem o ato é feito (padrão: o outro lado do acordo); em "colonize", uma região.
+- \`if\`: condição opcional na gramática de condições ($THIS = quem se compromete, $FROM = o outro lado, $TARGET = o alvo do ato).
+- \`then\`: efeitos na gramática de efeitos, aplicados a quem rompe ($THIS) — ex.: ["state.relations", "$FROM", -20], ["diplo.grantCb", "$FROM", "$THIS", "treaty_violation", 36], ["state.prestige", -10], ["state.infamy", 5], ["as", "$FROM", ["state.stability", 5]]. Proporcionais ao que foi prometido. Nunca guerra: "diplo.declareWar" é recusado.
+- \`text\`: a consequência em pt-BR, como o jogador a lerá ("relações −20; o Canadá ganha motivo de guerra por 36 meses").
+- \`breaks\`: false só para um incentivo que não rompe o acordo (efeito bom que se repete).
+Só escreva compromissos que ambos tenham dito na conversa; nada de inventar promessas.
 Nunca mencione jogo, jogador, sistema, "delta" ou números na fala; a fala é só o que o personagem diria.
 
 ${memoryInstruction('"character:<id do seu personagem>", "state:<seu Estado>", "state:<Estado do enviado>" ou "thread"')}

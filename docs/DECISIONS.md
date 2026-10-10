@@ -1187,3 +1187,18 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - pacto de não agressão: "Não atacar X", nos dois sentidos, por 10 anos. Antes, o pacto sumia sem custo na declaração de guerra.
 - **IA:** não considera uma guerra que romperia um compromisso seu.
 - **Intervenção:** as operações `commitment_add` e `commitment_remove`.
+
+## 2026-10-10 — Telas da 0.7.0 e compromissos na interface
+
+- **Laços** (`tiesView`): os tratados, as guerras, a suserania, a esfera e os motivos de guerra viram grupos por tipo, com bandeiras. A lista "Tratados" saiu da aba Geral e da Diplomacia de outro Estado.
+- **Aba Geral:** o tesouro numa linha só. A explicação de cada indicador aparece só quando ele está em apuros; nos outros, fica no `title`.
+- **Abas:** a ordem nova é Geral, Diplomacia, Economia, Política, Militar e o resto. A faixa tem `overflow-y: hidden` e `touch-action: pan-x`.
+- **Seleção de texto:** `user-select: none` e `-webkit-touch-callout: none` no `body`; `input`, `textarea` e `contenteditable` continuam selecionáveis.
+- **Compromissos na tela:**
+  - um modal "Romper o compromisso?" mostra o compromisso, com quem, a origem e o preço antes de reenviar a ação com `confirmBreak`;
+  - Diplomacia › o Estado lista os compromissos nos dois sentidos, com as cláusulas;
+  - a audiência mostra o compromisso que o acordo deixa antes de fechar e o envia na ação.
+- **LLM:**
+  - audiência v9: `commitments`, até 2, de cada lado;
+  - Diretor v5: uma escolha de evento pode trazer `commitment`, validado como os efeitos e sem guerra;
+  - Intervenção v8: `commitment_add` e `commitment_remove`, com os compromissos em vigor no contexto.

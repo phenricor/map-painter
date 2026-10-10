@@ -5,6 +5,7 @@ import type { DiploActionKind, DiploMessage, GameState, StateId, Treaty } from '
 import { Ctx } from './ctx';
 import { acceptance, baselineParts, diploBlocked, provincePrice, unionLedBy, unionOf } from './systems/diplomacy';
 import { grievancesBetween } from './systems/grievance';
+import { clauseLine, commitmentsBetween, yearOf } from './systems/commitments';
 import { ownPowerScore, powerScore } from './systems/rank';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereMembers, tributeShare } from './systems/spheres';
 import { provinceProduction } from './systems/economy';
@@ -409,4 +410,23 @@ export function relationWhy(s: GameState, target: StateId) {
       left: g.monthsLeft !== undefined ? (g.monthsLeft >= 24 ? `${Math.round(g.monthsLeft / 12)} anos` : `${g.monthsLeft} meses`) : 'enquanto durar',
     })),
   };
+}
+
+/** spec 0.7.0 cmp-5: the commitments between the player and a state — the player's and theirs — with the clauses */
+export function commitmentsWith(s: GameState, target: StateId) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  if (!ctx.exists(target) || !s.states[me]) return null;
+  const all = commitmentsBetween(ctx, me, target)
+    .filter((c) => c.status === 'active' || (c.broken && ctx.turn - c.broken.turn < 60))
+    .map((c) => ({
+      id: c.id,
+      mine: c.bound === me,
+      text: c.text,
+      source: c.source.title,
+      status: c.status,
+      until: yearOf(ctx, c.until),
+      lines: c.clauses.map((cl) => clauseLine(ctx, c, cl, me)),
+    }));
+  return { mine: all.filter((c) => c.mine), theirs: all.filter((c) => !c.mine) };
 }

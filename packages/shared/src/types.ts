@@ -1273,6 +1273,8 @@ export interface Choice {
   aiWeight?: number;
   requires?: ConditionExpr;
   default?: boolean;
+  /** spec 0.7.0 cmp-4: choosing it binds `bound` toward `party` (state ids or placeholders: $THIS, $PLAYER, $FROM…) */
+  commitment?: { bound: string; party: string; text: string; clauses: CommitmentClause[]; months?: number };
 }
 export interface GameEvent {
   id: string;

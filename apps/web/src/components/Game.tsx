@@ -18,7 +18,7 @@ import { useIsMobile } from '../lib/mobile';
 import { AlertsSheet, UrgentStrip } from './AlertsSheet';
 import { BottomBar, MoreSheet } from './BottomBar';
 import { AudiencesSheet, EndTurnConfirm } from './Audiences';
-import { EndScreen, ExitConfirm, LostState } from './Session';
+import { BreakConfirm, EndScreen, ExitConfirm, LostState } from './Session';
 import { InternalAudience } from './InternalAudience';
 
 export function Game({ geo }: { geo: Geometry }) {
@@ -143,6 +143,7 @@ export function Game({ geo }: { geo: Geometry }) {
       <EventModal />
       <EndTurnConfirm />
       <ExitConfirm />
+      <BreakConfirm />
       {g.endOpen && <EndScreen />}
       <Tutorial />
     </div>
@@ -165,7 +166,7 @@ function useKeyboard(closeMenu: () => void, menuOpen: boolean) {
         return;
       }
       if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
-      const modalOpen = !!(g.eventOpen || g.overlay || g.audience || g.internal || g.confirmAdvance || g.endOpen);
+      const modalOpen = !!(g.eventOpen || g.overlay || g.audience || g.internal || g.confirmAdvance || g.endOpen || g.pendingBreak);
       if (e.key === ' ' || e.code === 'Space') {
         if (t.tagName === 'BUTTON') return; // let buttons handle space natively
         e.preventDefault();

@@ -1,8 +1,9 @@
 // Events (docs/04 § 9): scripted events with condition + MTTH, system events, pending events and choices.
+import { makeCommitment } from './commitments';
 import type { Choice, GameEvent, PendingEvent, ScriptedEventDef, StateId } from '@mp/shared';
 import { MONTHS_PT } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { evaluate, type Bindings } from '../rules/evaluate';
+import { bind, evaluate, type Bindings } from '../rules/evaluate';
 import { applyEffects } from '../rules/effects';
 import { describeEffects } from '../rules/describe';
 import { onEventChosen } from './hooks';
@@ -99,6 +100,11 @@ export function chooseEvent(ctx: Ctx, uid: string, choiceId: string, byDefault =
     ctx.chronicle('news', [ev.target], `${ev.title} — ${choice.label}${omitted}.`, data, 1);
   }
   if (byDefault && ev.choices.length > 1) ctx.ticker(`Decidido por omissão: “${ev.title}”, ${lowerFirst(choice.label)}${choice.tooltipEffects ? ` (${choice.tooltipEffects})` : ''}.`, undefined, 2);
+  // spec 0.7.0 cmp-4: a choice may bind its chooser (or another) to a commitment, which the engine then keeps
+  if (choice.commitment) {
+    const c = choice.commitment;
+    makeCommitment(ctx, { bound: String(bind(c.bound, binds)), party: String(bind(c.party, binds)), text: c.text, clauses: c.clauses, months: c.months, source: { kind: 'event', title: ev.title } });
+  }
   onEventChosen(ctx, ev, choice, ev.target);
   return null;
 }

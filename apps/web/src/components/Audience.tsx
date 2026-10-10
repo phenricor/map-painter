@@ -102,7 +102,26 @@ interface Reply {
   memory?: { scope: string; text: string }[];
   featureRequest?: FeatureRequestV;
   counterOffer?: { action: string; province?: string; price?: number; level?: string; terms?: string };
+  /** spec 0.7.0 cmp-4: what each side promises if the deal is closed */
+  commitments?: CommitmentV[];
 }
+type CommitmentV = { bound: 'player' | 'them'; text: string; months?: number; clauses: { on: string; target?: string; if?: unknown; then: unknown[]; text: string; breaks?: boolean }[] };
+/** the watched act in words, for the commitments of a deal */
+const ACT_WORDS: Record<string, string> = {
+  autonomy_down: 'reduzir a autonomia',
+  annex: 'anexar',
+  war: 'declarar guerra',
+  demand: 'fazer exigências',
+  take_province: 'tomar províncias',
+  break_treaty: 'romper um tratado',
+  ally: 'aliar-se',
+  support_movement: 'apoiar movimentos',
+  insult: 'insultar',
+  sphere: 'pôr na esfera',
+  leave_bloc: 'sair do bloco',
+  colonize: 'colonizar',
+  deadline: 'não cumprir até o prazo',
+};
 
 interface CounterView {
   topic: DiploActionKind;
@@ -172,6 +191,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
   const [mood, setMood] = useConvField(cv, 'mood', 'neutral');
   const [reason, setReason] = useConvField(cv, 'reason', '');
   const [promise, setPromise] = useConvField<Reply['promiseDetected']>(cv, 'promise', undefined);
+  const [cmts, setCmts] = useConvField<CommitmentV[]>(cv, 'commitments', []);
   const [notes, setNotes] = useConvField<NonNullable<Reply['memory']>>(cv, 'notes', []);
   const [text, setText] = useState('');
   const [sending, setSending] = useConvField(cv, 'sending', false);
@@ -385,6 +405,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       setMood(rep.mood);
       setReason(cl.repeated ? 'Ele já ouviu esse argumento.' : rep.reason);
       if (rep.promiseDetected) setPromise(rep.promiseDetected);
+      if (rep.commitments?.length) setCmts(rep.commitments.slice(0, 2));
       if (rep.asks?.length) {
         setAsks(rep.asks.filter((a) => !(rep.counterOffer && a.kind === 'treaty' && a.type === rep.counterOffer.action)).slice(0, 4));
         setChosen([]);
@@ -429,6 +450,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
       params,
       conclude: conclude || undefined,
       concessions: conclude && concessions.length ? concessions : undefined,
+      commitments: conclude && cmts.length ? (cmts as never) : undefined,
     });
   const applyNow = (conclude: boolean) => g.act(applyAction(conclude));
   // what the month's end does with this conversation if the player never closes it ("Encerrar o mês")
@@ -662,6 +684,25 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
             )}
             {reason && <p className="small quiet">{reason}</p>}
             {promise && <p className="small">Promessa registrada: {promise.summary}</p>}
+            {cmts.length > 0 && (
+              <div className="aud-cmts small">
+                <b>Se fecharem o acordo, fica o compromisso:</b>
+                {cmts.map((c, i) => (
+                  <div key={i} className="aud-cmt">
+                    <span>
+                      <Icon name="treaty" /> {c.bound === 'player' ? 'Você' : props.name}: {c.text}
+                    </span>
+                    <ul>
+                      {c.clauses.map((cl, j) => (
+                        <li key={j} className="quiet">
+                          se {c.bound === 'player' ? 'você' : props.name} {ACT_WORDS[cl.on] ?? cl.on}: {cl.text}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
             <Consult target={target} name={props.name} base={base} total={base ? base.S + session + offer.value : 0} asks={asks.map((a) => askLabel(a, names))} onOpen={() => (leave(), g.setPanel({ kind: 'state', id: target }))} />
           </div>
           </details>

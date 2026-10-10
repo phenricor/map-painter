@@ -479,6 +479,7 @@ export function stateView(s: GameState, id: StateId) {
     interlocutors: isPlayer ? [] : interlocutors(ctx, id).map((c) => ({ id: c, name: s.characters[c]?.name, role: s.characters[c]?.role })),
     casusBelli: s.diplomacy.casusBelli.filter((c) => c.from === player && c.to === id).map((c) => ({ type: c.type, expires: formatDatePt(c.expires) })),
     sphere: sphereInfo(ctx, id),
+    ties: tiesView(ctx, id),
   };
 }
 
@@ -2548,4 +2549,68 @@ function capacityView(ctx: Ctx, id: StateId) {
     ],
     banners: st?.flags.banner_decline !== undefined,
   };
+}
+
+/** spec 0.7.0 ui-1: a state's ties grouped by kind — who it is at war with, its allies, guarantees, unions, subjects —
+ * each group a row of flags (the screen shows the flags, the names on touch) */
+function tiesView(ctx: Ctx, id: StateId) {
+  const s = ctx.s;
+  const groups: { key: string; label: string; icon: string; tone?: 'bad' | 'good'; ids: StateId[] }[] = [];
+  const add = (key: string, label: string, icon: string, ids: StateId[], tone?: 'bad' | 'good') => {
+    const live = [...new Set(ids)].filter((x) => x !== id && ctx.exists(x)).sort((a, b) => (ctx.stateName(a) < ctx.stateName(b) ? -1 : 1));
+    if (!live.length) return;
+    const g = groups.find((x) => x.key === key);
+    if (g) g.ids = [...new Set([...g.ids, ...live])];
+    else groups.push({ key, label, icon, ids: live, ...(tone ? { tone } : {}) });
+  };
+  for (const w of ctx.warsOf(id)) add('war', 'Em guerra com', 'war', w.attackers.includes(id) ? w.defenders : w.attackers, 'bad');
+  const ts = s.diplomacy.treaties.filter((t) => t.members.includes(id));
+  const others = (t: (typeof ts)[number]) => t.members.filter((m) => m !== id);
+  for (const t of ts) {
+    switch (t.type) {
+      case 'alliance':
+        add('alliance', 'Aliados', 'alliance', others(t), 'good');
+        break;
+      case 'defensive_pact':
+        add('defensive_pact', 'Pactos defensivos', 'defensive_pact', others(t), 'good');
+        break;
+      case 'guarantee':
+        if (t.members[0] === id) add('guarantees', 'Garante', 'guarantee', [t.members[1]]);
+        else add('guaranteed', 'Garantido por', 'guarantee', [t.members[0]], 'good');
+        break;
+      case 'neutrality_guarantee':
+        add('neutrality', 'Garantia de neutralidade', 'neutrality_guarantee', others(t));
+        break;
+      case 'non_aggression':
+        add('non_aggression', 'Não agressão', 'non_aggression', others(t));
+        break;
+      case 'truce':
+        add('truce', 'Trégua', 'truce', others(t));
+        break;
+      case 'military_access':
+        if (t.members[0] === id) add('access_given', 'Dá passagem a', 'military_access', [t.members[1]]);
+        else add('access_got', 'Tem passagem por', 'military_access', [t.members[0]]);
+        break;
+      case 'customs_union':
+        add('customs_union', t.name ?? 'União aduaneira', 'customs_union', others(t));
+        break;
+      case 'personal_union':
+        add('personal_union', 'União pessoal', 'personal_union', others(t));
+        break;
+      case 'confederation':
+        add('confederation', t.name ?? 'Confederação', 'confederation', others(t));
+        break;
+      case 'vassalage':
+      case 'sphere':
+        break;
+    }
+  }
+  const st = s.states[id];
+  if (st.overlord) add('overlord', 'Suserano', 'vassalage', [st.overlord]);
+  add('subjects', 'Súditos', 'vassalage', st.vassals.filter((v) => s.states[v]?.overlord === id));
+  if (st.sphereOf) add('protector', 'Na esfera de', 'sphere', [st.sphereOf]);
+  add('sphere', 'Na sua esfera', 'sphere', ctx.liveStates().filter((x) => s.states[x].sphereOf === id));
+  add('cb_out', 'Tem motivo de guerra contra', 'target', s.diplomacy.casusBelli.filter((c) => c.from === id).map((c) => c.to));
+  add('cb_in', 'Têm motivo de guerra contra ele', 'target', s.diplomacy.casusBelli.filter((c) => c.to === id).map((c) => c.from), 'bad');
+  return groups;
 }

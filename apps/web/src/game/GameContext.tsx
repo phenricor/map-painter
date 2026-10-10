@@ -155,6 +155,9 @@ interface GameCtx {
   openDiary: (tab?: string) => void;
   confirmExit: boolean;
   setConfirmExit: (b: boolean) => void;
+  /** spec 0.7.0 cmp-3: an action that would break commitments, waiting for "Romper o compromisso" */
+  pendingBreak: { action: PlayerAction; breaks: NonNullable<ActionResult['breaks']> } | null;
+  resolveBreak: (go: boolean) => void;
 }
 
 export interface PeaceDraft {
@@ -366,6 +369,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const dismiss = useCallback((key: string) => setDismissed((d) => new Set([...d, key])), []);
   const [diaryTab, setDiaryTab] = useState<string | null>(null);
   const [confirmExit, setConfirmExit] = useState(false);
+  const [pendingBreak, setPendingBreak] = useState<{ action: PlayerAction; breaks: NonNullable<ActionResult['breaks']> } | null>(null);
   const openAudienceT = useCallback(
     (t: string | null) => {
       if (t) touchState(t);
@@ -501,10 +505,23 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         res = { action: a.type, ok: false, text: (e as Error).message };
       }
       await refresh();
+      // spec 0.7.0 cmp-3: the price of breaking a commitment is shown first; the action waits for the confirmation
+      if (!res.ok && res.breaks?.length && !(a as { confirmBreak?: boolean }).confirmBreak) {
+        setPendingBreak({ action: a, breaks: res.breaks });
+        return res;
+      }
       if (!opts?.quiet) toast(res.text, res.ok ? 'good' : 'bad');
       return res;
     },
     [engine, refresh, toast],
+  );
+  const resolveBreak = useCallback(
+    (go: boolean) => {
+      const p = pendingBreak;
+      setPendingBreak(null);
+      if (go && p) void act({ ...p.action, confirmBreak: true } as unknown as PlayerAction);
+    },
+    [pendingBreak, act],
   );
 
   // ------------------------------------------------------------- LLM server (optional)
@@ -1084,8 +1101,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       },
       confirmExit,
       setConfirmExit,
+      pendingBreak,
+      resolveBreak,
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, internal, conv, convRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, internal, conv, convRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

@@ -118,6 +118,37 @@ export function SaveLine() {
   );
 }
 
+/** spec 0.7.0 cmp-3: "Romper o compromisso?" — what the action breaks, with whom, and what it costs */
+export function BreakConfirm() {
+  const g = useGame();
+  const p = g.pendingBreak;
+  if (!p) return null;
+  return (
+    <Modal title={p.breaks.length > 1 ? 'Romper os compromissos?' : 'Romper o compromisso?'} onClose={() => g.resolveBreak(false)} className="cmt-confirm">
+      <div className="box warn">
+        <ul className="small">
+          {p.breaks.map((b, i) => (
+            <li key={i}>
+              <b>{b.commitment}</b> <span className="quiet">· com {b.with} · {b.source}</span>
+              <br />
+              <span className="neg">{b.consequence}</span>
+            </li>
+          ))}
+        </ul>
+        <p className="small quiet">O outro lado guarda rancor de quem rompe a palavra.</p>
+        <div className="row gap">
+          <button className="btn small danger" onClick={() => g.resolveBreak(true)}>
+            Romper o compromisso
+          </button>
+          <button className="link small" onClick={() => g.resolveBreak(false)}>
+            Voltar
+          </button>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
 /** "Voltar ao menu?" (ui-10) */
 export function ExitConfirm() {
   const g = useGame();

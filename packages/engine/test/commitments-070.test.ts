@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, applyEffect, executeAction, hashState, verifyReplay } from '../src/index';
 import { commitmentsMonthly, defaultCommitment, makeCommitment, validateCommitment, wouldFire } from '../src/systems/commitments';
 import { breaksOf } from '../src/tick';
+import { validateItem, worldIndex } from '../src/director/validate';
+import { chooseEvent } from '../src/systems/events';
 import { grievancesBetween } from '../src/systems/grievance';
 
 function game(player = 'GBR', seed = 'c070') {
@@ -126,5 +128,51 @@ describe('cmp-1 [INVARIANTE] no war in a commitment', () => {
     expect(r.commitment).toBeNull();
     expect(r.dropped.join(' ')).not.toMatch(/diplo\.|forbidden/);
     expect(r.dropped.length).toBeGreaterThan(0);
+  });
+});
+
+describe('cmp-4 who writes them', () => {
+  it('an audience closed with commitments on both sides makes both, validated', () => {
+    const { h, s } = game('FRA', 'c070-aud');
+    const ctx = new Ctx(s);
+    ctx.setRelation('FRA', 'BAD', 100);
+    s.states.BAD.treasury = -20;
+    s.audiences.sOffsets['FRA:BAD:offer_subjection'] = 200;
+    const r = h.act({
+      type: 'audience.apply',
+      target: 'BAD',
+      topic: 'offer_subjection',
+      delta: 0,
+      argumentTags: [],
+      params: { rung: 'protectorate' },
+      conclude: true,
+      commitments: [
+        { bound: 'player', text: 'Não cobrar tributo acima do usual', clauses: [{ on: 'demand', then: [['state.relations', '$FROM', -15]], text: 'relações −15' }] },
+        { bound: 'them', text: 'Não se aliar à Prússia', clauses: [{ on: 'ally', target: 'PRU', then: [['state.relations', '$FROM', -20]], text: 'relações −20 com a França' }] },
+      ],
+    });
+    expect(r.ok).toBe(true);
+    const mine = h.state.diplomacy.commitments!.filter((c) => c.source.kind === 'audience');
+    expect(mine.map((c) => `${c.bound}>${c.party}`).sort()).toEqual(['BAD>FRA', 'FRA>BAD']);
+  });
+
+  it('a Director event choice carries a commitment; one that declares war is refused at validation', () => {
+    const { s, ctx } = game();
+    const item = {
+      kind: 'opportunity' as const,
+      title: 'O enviado russo',
+      text: 'Petersburgo oferece garantias.',
+      anchors: ['RUS'],
+      choices: [
+        { id: 'sign', label: 'Aceitar a palavra russa', effects: [['state.prestige', 2]], commitment: { bound: 'RUS', party: '$PLAYER', text: 'Não apoiar agitadores na Grã-Bretanha', clauses: [{ on: 'support_movement' as const, then: [['diplo.grantCb', '$FROM', '$THIS', 'treaty_violation', 24]], text: 'motivo de guerra para a Grã-Bretanha' }] } },
+        { id: 'no', label: 'Recusar', effects: [] },
+      ],
+    };
+    expect('code' in validateItem(ctx, worldIndex(ctx), item)).toBe(false);
+    const bad = { ...item, choices: [{ ...item.choices[0], commitment: { ...item.choices[0].commitment, clauses: [{ on: 'war' as const, then: [['diplo.declareWar', 'RUS', 'GBR', 'conquer']], text: 'guerra' }] } }, item.choices[1]] };
+    expect(validateItem(ctx, worldIndex(ctx), bad as never)).toMatchObject({ code: 'forbidden_effect' });
+    s.pendingEvents.push({ uid: 'ev-test', event: { id: 'director.test', source: 'director', kind: 'opportunity', title: item.title, text: item.text, target: 'GBR', anchors: ['RUS'], choices: item.choices as never } as never, turn: s.meta.turn } as never);
+    expect(chooseEvent(ctx, 'ev-test', 'sign')).toBeNull();
+    expect(s.diplomacy.commitments!.some((c) => c.bound === 'RUS' && c.party === 'GBR' && c.source.kind === 'event')).toBe(true);
   });
 });

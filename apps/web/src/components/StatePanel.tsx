@@ -8,6 +8,7 @@ import type { StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, pop, signed, toneOf } from '../lib/format';
 import { Breakdown, Empty, Meter, STBar, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
+import { Sec } from './visual';
 import { Flag, StateFlag } from './Flag';
 import { WarCard } from './WarCard';
 import { ForecastCost, PlayFlow } from './WarFlows';
@@ -20,16 +21,17 @@ import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politic
 import { ColoniesTab } from './ColoniesTab';
 import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 
+// spec 0.7.0 ui-3: the most used first — Geral, Diplomacia, Economia, Política, Militar — then the rest
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
-  { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
-  { id: 'research', label: 'Pesquisa', min: 3, playerOnly: true, icon: 'research' },
-  { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
-  { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
-  { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
-  { id: 'military', label: 'Militar', min: 2, icon: 'military' },
   { id: 'diplomacy', label: 'Diplomacia', min: 1, icon: 'diplomacy' },
+  { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
+  { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
+  { id: 'military', label: 'Militar', min: 2, icon: 'military' },
+  { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
   { id: 'characters', label: 'Personagens', min: 1, icon: 'characters' },
+  { id: 'research', label: 'Pesquisa', min: 3, playerOnly: true, icon: 'research' },
+  { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
   { id: 'colonies', label: 'Colônias', min: 2, icon: 'colonies' },
   { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
 ];
@@ -184,30 +186,14 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
           {s.atWar && <Gauge icon="exhaustion" label="Exaustão de guerra" v={s.warExhaustion} bad why="cresce com a guerra; acima de 50 o país exige paz" />}
         </div>
         {s.treasury !== undefined && (
-          <>
-            <h4 className="ov-eyebrow">Tesouro</h4>
-            <div className="three">
-              <span className="big-stat">
-                <span className="v">{n0(s.treasury)}</span>
-                <span className="k">em caixa</span>
-              </span>
-              <span className="big-stat">
-                <span className={`v ${net < 0 ? 'neg' : 'pos'}`}>{signed(net)}</span>
-                <span className="k">por mês</span>
-              </span>
-              <span className="big-stat">
-                <span className="v">{n0(s.debt)}</span>
-                <span className="k">dívida</span>
-              </span>
-            </div>
-            <p className="small quiet">
-              Receita {n1(s.income)} − despesa {n1(s.expenses)} por mês.{' '}
-              {net < 0 && (s.treasury ?? 0) > 0 ? `No ritmo de hoje, o caixa zera em ~${Math.floor((s.treasury ?? 0) / -net)} meses. ` : ''}
-              <button className="link small" onClick={() => onTab('economy')}>
-                Abrir a economia ›
-              </button>
-            </p>
-          </>
+          // spec 0.7.0 ui-1: the treasury in one line; the detail is in Economia
+          <button className="ov-money" onClick={() => onTab('economy')}>
+            <Icon name="treasury" /> <b className="num">{n0(s.treasury)}</b>
+            <span className={`num ${net < 0 ? 'neg' : 'pos'}`}>{signed(net)}/mês</span>
+            {(s.debt ?? 0) > 0 && <span className="num quiet">dívida {n0(s.debt)}</span>}
+            {net < 0 && (s.treasury ?? 0) > 0 && <span className="small neg">zera em ~{Math.floor((s.treasury ?? 0) / -net)} meses</span>}
+            <span className="small quiet">›</span>
+          </button>
         )}
         <OverviewRest s={s} />
       </div>
@@ -221,32 +207,9 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
           {s.ruler.traits.length > 0 && <p className="small quiet">{s.ruler.traits.join(', ')}</p>}
         </div>
       )}
-      <dl className="facts">
-        <div>
-          <dt>Ideologia no poder</dt>
-          <dd>{s.ideology}</dd>
-        </div>
-        <div>
-          <dt>Capital</dt>
-          <dd>{s.capital ?? '—'}</dd>
-        </div>
-        <div>
-          <dt>Províncias</dt>
-          <dd>{s.provinces}</dd>
-        </div>
-        <div>
-          <dt>População</dt>
-          <dd>{pop(s.population)}</dd>
-        </div>
-        <div>
-          <dt>Cultura</dt>
-          <dd>{s.culture}</dd>
-        </div>
-        <div>
-          <dt>Religião</dt>
-          <dd>{s.religion}</dd>
-        </div>
-      </dl>
+      <p className="small quiet">
+        {s.government[0].toUpperCase() + s.government.slice(1)} · {s.ideology} · capital {s.capital ?? '—'} · {s.provinces} províncias · {pop(s.population)} · {s.culture}, {s.religion}
+      </p>
       {s.treasury !== undefined && (
         <div className="three">
           <Tip tip={<span className="bd">Receita {n1(s.income)} − despesa {n1(s.expenses)} por mês</span>}>
@@ -277,25 +240,11 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
   );
 }
 
-/** treaties, vassals, casus belli and (for others) their ambition */
+/** spec 0.7.0 ui-1: the state's ties by kind, each a row of flags (a tap opens the state); then, for others, their ambition */
 function OverviewRest({ s }: { s: StateV }) {
   return (
     <>
-      {s.treaties.length > 0 && (
-        <>
-          <h4>Tratados</h4>
-          <ul className="plain small">
-            {s.treaties.map((t) => (
-              <li key={t.id}>
-                <Icon name={t.type in TREATY_ICON ? TREATY_ICON[t.type] : 'treaty'} /> <b>{t.name || t.typeName}</b> — {t.members.join(', ')}
-                {t.expires ? <span className="quiet"> (até {t.expires})</span> : null}
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      {s.vassals.length > 0 && <p className="small">Vassalos: {s.vassals.join(', ')}</p>}
-      {s.casusBelli.length > 0 && <p className="small">Casus belli contra este Estado: {s.casusBelli.map((c) => `${c.type} (até ${c.expires})`).join('; ')}</p>}
+      <Ties s={s} />
       {s.ambition && !s.isPlayer && (
         <div className="their-amb">
           <span className="label">Ambição</span>
@@ -308,10 +257,41 @@ function OverviewRest({ s }: { s: StateV }) {
   );
 }
 
+function Ties({ s }: { s: StateV }) {
+  const g = useGame();
+  const [open, setOpen] = useState<string | null>(null);
+  if (!s.ties.length) return null;
+  const name = (id: string) => g.views.map.states[id]?.name ?? id;
+  return (
+    <>
+      <h4 className="ov-eyebrow">Laços</h4>
+      <div className="ties">
+        {s.ties.map((t) => (
+          <div key={t.key} className={`tie ${t.tone ?? ''}`}>
+            <span className="tie-head small">
+              <Icon name={t.icon} /> {t.label} <span className="quiet num">· {t.ids.length}</span>
+            </span>
+            <span className="tie-flags">
+              {t.ids.map((id) => (
+                <button key={id} className="tie-flag" aria-label={name(id)} title={name(id)} onClick={() => g.setPanel({ kind: 'state', id })} onFocus={() => setOpen(`${t.key}:${id}`)}>
+                  <StateFlag id={id} size={22} />
+                </button>
+              ))}
+            </span>
+            {t.ids.length <= 3 && <span className="tie-names small quiet">{t.ids.map(name).join(', ')}</span>}
+            {open?.startsWith(`${t.key}:`) && t.ids.length > 3 && <span className="tie-names small quiet">{t.ids.map(name).join(', ')}</span>}
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
 function Gauge({ icon, label, v, min = 0, max = 100, bad, why }: { icon: string; label: string; v: number; min?: number; max?: number; bad?: boolean; why: string }) {
   const tone = bad ? (v >= 50 ? 'bad' : v >= 25 ? 'warn' : '') : v < 0 ? 'bad' : '';
+  // spec 0.7.0 ui-1: the reason shows when the gauge is in trouble; otherwise it is a touch away
   return (
-    <div className="ov-gauge">
+    <div className="ov-gauge" title={why}>
       <span className={`ov-ico ${tone}`}>
         <Icon name={icon} />
       </span>
@@ -321,7 +301,7 @@ function Gauge({ icon, label, v, min = 0, max = 100, bad, why }: { icon: string;
           <span className={`num ${tone}`}>{v}</span>
         </span>
         <Meter value={v - min} max={max - min} tone={tone === 'bad' ? 'bad' : bad ? 'ink' : 'gilt'} marker={min < 0 ? -min : undefined} label={label} />
-        <span className="small quiet">{why}</span>
+        {tone && <span className="small quiet">{why}</span>}
       </span>
     </div>
   );
@@ -644,6 +624,46 @@ function Economy({ s }: { s: StateV }) {
 }
 
 /** Rail network (docs/03 § 2.7): what is joined to the capital and where rails would pay most. */
+/** spec 0.7.0 cmp-5: what each side promised, and what breaking it costs */
+function CommitmentsBox({ target, name }: { target: string; name: string }) {
+  const c = useView((e) => e.commitmentsWith(target), [target]);
+  if (!c || (!c.mine.length && !c.theirs.length)) return null;
+  const list = (xs: typeof c.mine) =>
+    xs.map((x) => (
+      <div key={x.id} className={`cmt-row ${x.status}`}>
+        <span className="small">
+          <Icon name="treaty" /> <b>{x.text}</b>{' '}
+          <span className="quiet">
+            · {x.source} · {x.status === 'active' ? `até ${x.until}` : x.status === 'broken' ? 'rompido' : 'cumprido'}
+          </span>
+        </span>
+        {x.status === 'active' && (
+          <ul className="small quiet">
+            {x.lines.map((l, i) => (
+              <li key={i}>{l}</li>
+            ))}
+          </ul>
+        )}
+      </div>
+    ));
+  return (
+    <div className="vk-box cmt-box">
+      {c.mine.length > 0 && (
+        <>
+          <Sec icon="treaty">Seus compromissos com {name}</Sec>
+          {list(c.mine)}
+        </>
+      )}
+      {c.theirs.length > 0 && (
+        <>
+          <Sec icon="treaty">Compromissos de {name} com você</Sec>
+          {list(c.theirs)}
+        </>
+      )}
+    </div>
+  );
+}
+
 /** spec 0.7.0 rel-10: where the relation drifts and why, with the wrongs each side remembers */
 function RelationWhy({ target }: { target: string }) {
   const r = useView((e) => e.relationWhy(target), [target]);
@@ -920,7 +940,6 @@ function GainLoss({ title, gains, losses }: { title?: string; gains: string[]; l
   );
 }
 
-const TREATY_ICON: Record<string, string> = { alliance: 'alliance', defensive_pact: 'defensive_pact', non_aggression: 'non_aggression', guarantee: 'guarantee', military_access: 'military_access', customs_union: 'customs_union', sphere: 'sphere', truce: 'truce', vassalage: 'vassalage', personal_union: 'personal_union', confederation: 'confederation', neutrality_guarantee: 'neutrality_guarantee' };
 
 const GOALS: { id: WarGoalKind; label: string }[] = [
   { id: 'conquer', label: 'Conquistar províncias' },
@@ -1099,6 +1118,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
         </button>
       </div>
       <RelationWhy target={target} />
+      <CommitmentsBox target={target} name={info?.name ?? target} />
       <TreatiesWithBox target={target} name={info?.name ?? target} />
       <ul className="diplo-opts">
         {(opts ?? []).map((o) => (
@@ -1226,18 +1246,7 @@ function ForeignDiplomacy({ s }: { s: StateV }) {
       </p>
       {s.attitudeWhy && <p className="small quiet">{s.attitudeWhy}</p>}
       <SphereBox s={s} />
-      <h4>Tratados</h4>
-      {s.treaties.length ? (
-        <ul className="plain small">
-          {s.treaties.map((t) => (
-            <li key={t.id}>
-              <Icon name={t.type in TREATY_ICON ? TREATY_ICON[t.type] : 'treaty'} /> {t.name || t.typeName} — {t.members.join(', ')}
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <Empty>Sem tratados conhecidos.</Empty>
-      )}
+      {s.ties.length ? <Ties s={s} /> : <Empty>Sem tratados conhecidos.</Empty>}
     </>
   );
 }

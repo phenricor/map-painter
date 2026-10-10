@@ -220,6 +220,9 @@ export function interventionMenu(s: GameState, text: string): string {
     );
   const peoples = [...mentioned].filter((id) => ctx.exists(id)).slice(0, 8).flatMap((id) => peoplesIn(ctx, id).map((p) => `${p.nation} (${p.name}) em ${id}, ${p.provinces.length} províncias${p.movement ? `, movimento ${p.movement.strength}` : ''}`));
   if (peoples.length) lines.push(`Povos com Estado possível (release_dominion): ${peoples.slice(0, 20).join('; ')}.`);
+  // spec 0.7.0 cmp-4: the commitments in force, for commitment_remove and to know what is promised
+  const cmts = (s.diplomacy.commitments ?? []).filter((c) => c.status === 'active').slice(0, 30);
+  if (cmts.length) lines.push(`[COMPROMISSOS] ${cmts.map((c) => `${c.id} = ${c.bound} com ${c.party}: "${c.text}"`).join('; ')}.`);
   const ment = [...mentioned].filter((id) => ctx.exists(id)).slice(0, 8);
   const rels: string[] = [];
   for (let i = 0; i < ment.length; i++) for (let j = i + 1; j < ment.length; j++) rels.push(`${ment[i]}–${ment[j]} ${Math.round(ctx.relation(ment[i], ment[j]))}`);
