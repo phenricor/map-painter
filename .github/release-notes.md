@@ -14,6 +14,16 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.6.4
+Spec em `docs/specs/0.6.4-pagina-do-bloco.md`.
+- **A página do bloco.** Em Diplomacia › Blocos › Todos os blocos, tocar num bloco abre a página dele:
+  - a força, a posição entre os blocos e de onde ela vem;
+  - a coesão com as suas partes e a agenda com o porquê;
+  - os membros com força e lealdade (num império, agrupados por degrau, com os direitos de cada um);
+  - o que o bloco faz e as guerras dos membros;
+  - como você entra: "Gerir" no seu próprio bloco, o convite num pacto, "Pedir adesão" numa liga.
+- Tocar no líder ou num membro abre o painel do Estado.
+
 ## Novidades da 0.6.3
 Spec em `docs/specs/0.6.3-diretor-e-guerra.md`.
 - **Restaurar um governo deposto.** Depois de um golpe ou de uma revolução, você pode ir à guerra para restaurar o governo derrubado ("Restaurar o governo deposto" ao declarar guerra; o motivo é a contra-revolução). Vencendo, a paz traz de volta a forma de governo e a linha deposta, e quem deu o golpe perde o poder. A IA também faz isso.
