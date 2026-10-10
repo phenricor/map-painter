@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
 import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
@@ -89,6 +90,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   ctx.invalidate();
   economyCycles(ctx);
   computeEconomy(ctx);
+  automationMonthly(ctx);
   opportunitiesMonthly(ctx);
   factionsMonthly(ctx);
   politicsMonthly(ctx);
@@ -240,6 +242,15 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       }
       const err = chooseEvent(ctx, a.uid, a.choiceId);
       return err ? fail(a.type, err) : ok(a.type, 'Decisão tomada.');
+    }
+    // spec 0.7.0 aut-1: standing orders
+    case 'order.set': {
+      const err = setOrder(ctx, a.kind, a.target, a.goal, a.amount);
+      return err ? fail(a.type, err) : ok(a.type, `Ordem permanente: ${ORDER_PT[a.kind].toLowerCase()} — ${ctx.stateName(a.target)}, até ${a.goal}.`);
+    }
+    case 'order.remove': {
+      const err = removeOrder(ctx, a.id);
+      return err ? fail(a.type, err) : ok(a.type, 'Ordem cancelada.');
     }
     case 'budget.set':
       st.budgetPriorities = { ...a.priorities };

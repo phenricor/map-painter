@@ -1,5 +1,6 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
+import { automationView } from './systems/automation';
 import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
@@ -307,6 +308,10 @@ export class GameHost {
   }
   enforceOption(target: StateId) {
     return enforceOption(new Ctx(this.state), this.state.meta.playerState, target);
+  }
+  /** spec 0.7.0 aut-1/aut-2 */
+  automation(target?: StateId) {
+    return automationView(new Ctx(this.state), target);
   }
   /** spec 0.7.0 cmp-5 */
   commitmentsWith(target: StateId) {

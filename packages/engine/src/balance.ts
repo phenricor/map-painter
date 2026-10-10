@@ -430,6 +430,21 @@ export const DEFAULT_BALANCE = {
     offerShare: 0.8,
     offerShareExhausted: 0.6,
   },
+  /** spec 0.7.0 § 5: standing orders and the automatic budget */
+  automation: {
+    maxOrders: 6,
+    /** a standing subsidy leaves at least this many months of expenses in the treasury */
+    reserveMonths: 3,
+    /** a deficit acts when the treasury lasts fewer months than this */
+    deficitMonths: 6,
+    /** the tax rises only above this stability; falls for relief below reliefStability */
+    taxStability: -20,
+    reliefStability: 30,
+    /** a surplus above this share of income, with this many months of income saved */
+    surplusShare: 0.15,
+    surplusMonths: 12,
+    economyLog: 5,
+  },
   /** spec 0.7.0 § 2: commitments */
   commitments: {
     maxClauses: 3,

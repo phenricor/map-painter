@@ -613,6 +613,7 @@ function Economy({ s }: { s: StateV }) {
         })}
       </ul>
       <EconomyModeNote />
+      <AutoEconomy />
       <Capacity c={s.capacity} />
       <TaxTariff />
       {s.railNetwork && <RailNetwork r={s.railNetwork} />}
@@ -624,6 +625,115 @@ function Economy({ s }: { s: StateV }) {
 }
 
 /** Rail network (docs/03 § 2.7): what is joined to the capital and where rails would pay most. */
+/** spec 0.7.0 aut-1: the standing orders, all of them, with where each stands */
+function OrdersBox() {
+  const g = useGame();
+  const a = useView((e) => e.automation(), []);
+  if (!a?.orders.length) return null;
+  return (
+    <div className="vk-box orders-box">
+      <Sec icon="handshake">Ordens permanentes</Sec>
+      {a.orders.map((o) => (
+        <div key={o.id} className="order-row">
+          <StateFlag id={o.target} size={18} />
+          <span className="grow small">
+            <b>{o.label}</b> — {o.name} <span className="quiet num">({o.now} → {o.goal})</span>
+            {o.last && <span className="quiet"> · {o.last}</span>}
+          </span>
+          <button className="link small" onClick={() => void g.act({ type: 'order.remove', id: o.id })}>
+            Cancelar
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const ORDER_GOALS = [25, 50, 75, 100];
+/** spec 0.7.0 aut-1: a standing order toward this state */
+function StandingOrder({ target, name }: { target: string; name: string }) {
+  const g = useGame();
+  const a = useView((e) => e.automation(target), [target]);
+  const [kind, setKind] = useState<'improve' | 'subsidy' | 'influence'>('improve');
+  const [goal, setGoal] = useState(50);
+  const [amount, setAmount] = useState<number | null>(null);
+  if (!a) return null;
+  const mine = a.orders.filter((o) => o.target === target);
+  const k = a.kinds.find((x) => x.kind === kind);
+  return (
+    <details className="vk-box order-box small">
+      <summary>
+        <Icon name="handshake" /> Ordem permanente{mine.length ? `: ${mine.map((o) => `${o.label.toLowerCase()} até ${o.goal}`).join('; ')}` : ''}
+      </summary>
+      {mine.map((o) => (
+        <div key={o.id} className="order-row">
+          <span className="grow">
+            <b>{o.label}</b> <span className="quiet num">({o.now} → {o.goal})</span>
+            {o.last && <span className="quiet"> · {o.last}</span>}
+          </span>
+          <button className="link small" onClick={() => void g.act({ type: 'order.remove', id: o.id })}>
+            Cancelar
+          </button>
+        </div>
+      ))}
+      <div className="seg" role="radiogroup" aria-label="Tipo de ordem">
+        {a.kinds.map((x) => (
+          <button key={x.kind} role="radio" aria-checked={kind === x.kind} className={kind === x.kind ? 'on' : ''} onClick={() => setKind(x.kind)}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <div className="row gap wrap">
+        <span>até</span>
+        <span className="seg" role="radiogroup" aria-label="Meta">
+          {ORDER_GOALS.map((v) => (
+            <button key={v} role="radio" aria-checked={goal === v} className={goal === v ? 'on' : ''} onClick={() => setGoal(v)}>
+              {v}
+            </button>
+          ))}
+        </span>
+        {kind === 'subsidy' && (
+          <label className="row gap">
+            de
+            <input type="number" min={1} className="num" style={{ width: 70 }} value={amount ?? a.suggestedSubsidy} onChange={(e) => setAmount(Number(e.target.value))} aria-label="Quantia de cada subsídio" />
+            por ano
+          </label>
+        )}
+      </div>
+      <p className="quiet">
+        {kind === 'influence' ? 'Influência' : 'Relação'} hoje: {k?.now ?? '—'}. O governo {kind === 'improve' ? 'faz gestões a cada 6 meses' : kind === 'subsidy' ? 'paga o subsídio a cada 12 meses, sem baixar o tesouro de 3 meses de despesa,' : 'manda uma missão sempre que puder'} até {name} chegar a {goal}, com as regras e o custo de sempre.
+      </p>
+      <button className="btn small" onClick={() => void g.act({ type: 'order.set', kind, target, goal, ...(kind === 'subsidy' ? { amount: amount ?? a.suggestedSubsidy } : {}) })}>
+        Dar a ordem
+      </button>
+    </details>
+  );
+}
+
+/** spec 0.7.0 aut-2: the government balances the budget, taxes and the tariff by itself */
+function AutoEconomy() {
+  const g = useGame();
+  const a = useView((e) => e.automation(), []);
+  if (!a) return null;
+  return (
+    <div className="vk-box auto-eco small">
+      <label className="row gap">
+        <input type="checkbox" checked={a.autoEconomy} onChange={(e) => void g.act({ type: 'settings.set', settings: { autoEconomy: e.target.checked } as never })} /> <b>Governo cuida do orçamento e do comércio</b>
+      </label>
+      <span className="quiet">A cada 3 meses: imposto e prioridades contra o déficit ou a sobra; uma vez por ano, a tarifa (livre comércio se a sua indústria lidera).</span>
+      {a.economyLog.length > 0 && (
+        <ul className="quiet">
+          {a.economyLog.map((x, i) => (
+            <li key={i}>
+              {x.monthsAgo === 0 ? 'este mês' : `há ${x.monthsAgo} ${x.monthsAgo === 1 ? 'mês' : 'meses'}`}: {x.text}
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** spec 0.7.0 cmp-5: what each side promised, and what breaking it costs */
 function CommitmentsBox({ target, name }: { target: string; name: string }) {
   const c = useView((e) => e.commitmentsWith(target), [target]);
@@ -701,7 +811,7 @@ function RelationWhy({ target }: { target: string }) {
 function Capacity({ c }: { c: StateV['capacity'] }) {
   return (
     <>
-      <h4>Capacidade do Estado</h4>
+      <h4>Capacidade do Estado · {c.value}%</h4>
       <Meter value={c.value} label={`${c.value}%`} />
       <span className="gl-pair small">
         {c.parts.map((x) => (
@@ -986,6 +1096,7 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   return (
     <>
       {viewSeg}
+      <OrdersBox />
       <ConcertBox />
       <PlaysBox />
       <InterestsBox />
@@ -1119,6 +1230,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       </div>
       <RelationWhy target={target} />
       <CommitmentsBox target={target} name={info?.name ?? target} />
+      <StandingOrder target={target} name={info?.name ?? target} />
       <TreatiesWithBox target={target} name={info?.name ?? target} />
       <ul className="diplo-opts">
         {(opts ?? []).map((o) => (

@@ -278,6 +278,8 @@ export interface Settings {
   totalAnnexation?: boolean;
   /** spec 0.5.0 eco-1: pay the debt down by itself when the treasury passes 12 months of income (off by default; the AI always does) */
   autoRepay?: boolean;
+  /** spec 0.7.0 aut-2: the government balances the budget, taxes and the tariff by itself */
+  autoEconomy?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -908,6 +910,26 @@ export interface CongressProposal {
   motion?: boolean;
 }
 
+/** spec 0.7.0 aut-1: a standing order the government carries out month after month */
+export type StandingOrderKind = 'improve' | 'subsidy' | 'influence';
+export interface StandingOrder {
+  id: string;
+  kind: StandingOrderKind;
+  target: StateId;
+  /** the relation (improve, subsidy) or the influence (influence) to reach */
+  goal: number;
+  /** subsidy: the amount of each payment */
+  amount?: number;
+  since: number;
+  /** what it did last, or why it waits */
+  last?: { turn: number; text: string };
+}
+export interface Automation {
+  orders: StandingOrder[];
+  /** spec 0.7.0 aut-2: the government's last budget decisions */
+  economyLog: { turn: number; text: string }[];
+}
+
 /** spec 0.7.0 cmp-1: the acts a commitment watches (a closed vocabulary) */
 export type CommitmentAct =
   | 'autonomy_down'
@@ -1392,6 +1414,9 @@ export type PlayerAction =
   | { type: 'budget.set'; priorities: BudgetPriorities }
   | { type: 'tax.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
+  // spec 0.7.0 aut-1: standing orders
+  | { type: 'order.set'; kind: StandingOrderKind; target: StateId; goal: number; amount?: number }
+  | { type: 'order.remove'; id: string }
   /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
   | { type: 'parliament.dissolve' }
@@ -1727,6 +1752,8 @@ export interface GameState {
   states: Record<StateId, State>;
   characters: Record<CharacterId, Character>;
   movements: Record<MovementId, Movement>;
+  /** spec 0.7.0 aut-1/aut-2: the player's standing orders and the automatic budget's log */
+  automation?: Automation;
   diplomacy: DiplomacyState;
   wars: Record<WarId, War>;
   exterior: ExteriorState;

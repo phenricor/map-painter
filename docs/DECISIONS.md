@@ -1202,3 +1202,17 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - audiência v9: `commitments`, até 2, de cada lado;
   - Diretor v5: uma escolha de evento pode trazer `commitment`, validado como os efeitos e sem guerra;
   - Intervenção v8: `commitment_add` e `commitment_remove`, com os compromissos em vigor no contexto.
+
+## 2026-10-10 — Gestão automática de diplomacia e economia (spec 0.7.0 § 5)
+
+- **Ordens permanentes** (`GameState.automation.orders`, `systems/automation.ts`):
+  - tipos: melhorar relações, subsidiar e ganhar influência, até 6 ordens;
+  - cada uma usa `playerDiplomacy` com as regras e o custo de sempre, e mostra o que fez por último ou por que espera;
+  - o subsídio só sai se o tesouro ficar com 3 meses de despesa;
+  - ações `order.set` e `order.remove`.
+- **Orçamento automático** (`settings.autoEconomy`), a cada 3 meses, depois de `computeEconomy`:
+  - com déficit e caixa para menos de 6 meses: sobe o imposto, se a estabilidade passar de −20; senão, corta uma prioridade na ordem marinha, exército (nunca em guerra), infraestrutura, indústria, educação;
+  - com sobra acima de 15% e um ano de receita guardado: baixa o imposto, se a estabilidade estiver abaixo de 30; senão, sobe educação ou indústria;
+  - a tarifa muda uma vez por ano: baixa com a indústria entre as 3 maiores, alta em crise, média nos outros casos. Com política interna, ela vai à câmara como lei.
+  - As 5 últimas decisões ficam em `economyLog`.
+- **Alcance:** só o jogador, nunca o observador. A IA segue as suas próprias regras.

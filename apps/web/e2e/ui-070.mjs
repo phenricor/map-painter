@@ -56,6 +56,25 @@ await page.screenshot({ path: `${out}/relacao.png` });
 const ow = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));
 expect('no horizontal overflow', ow.doc <= ow.vw, JSON.stringify(ow));
 
+// spec 0.7.0 aut-1: a standing order from the state's page, listed in Diplomacia
+await page.click('.order-box summary');
+await page.click('.order-box button:has-text("Dar a ordem")');
+await page.waitForTimeout(500);
+expect('order given and shown', /melhorar relações até 50/i.test(await text('.order-box summary')), await text('.order-box summary'));
+await page.$eval('.order-box', (e) => e.scrollIntoView({ block: 'center' }));
+await page.screenshot({ path: `${out}/ordem.png` });
+await page.click('.diplo-target > button.link');
+await page.waitForSelector('.orders-box', { timeout: 10000 });
+expect('orders listed in Diplomacia', /Portugal/.test(await text('.orders-box')), await text('.orders-box'));
+// spec 0.7.0 aut-2: the automatic budget in Economia
+await page.click('[role="tab"][aria-label^="Economia"]');
+await page.waitForSelector('.auto-eco', { timeout: 10000 });
+await page.click('.auto-eco input[type="checkbox"]');
+await page.waitForTimeout(400);
+expect('automatic budget switch', await page.$eval('.auto-eco input[type="checkbox"]', (e) => e.checked));
+await page.$eval('.auto-eco', (e) => e.scrollIntoView({ block: 'center' }));
+await page.screenshot({ path: `${out}/orcamento.png` });
+
 console.log(JSON.stringify({ ...r, errors }, null, 1));
 await browser.close();
 if (errors.length) process.exit(1);
