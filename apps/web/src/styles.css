@@ -7943,3 +7943,4 @@ div.bk-slot { cursor: default; }
 .pcard-sum { display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
 .ov-att-row { display: flex; align-items: center; gap: 0.35rem; }
 .ov-att-row > .ov-alert { flex: 1; min-width: 0; }
+.k-chip { display: inline-flex; align-items: center; gap: 4px; font: 500 11.5px/1 var(--sans); color: var(--ink); border: 1px solid var(--rule); border-radius: 11px; padding: 3px 8px; white-space: nowrap; }
