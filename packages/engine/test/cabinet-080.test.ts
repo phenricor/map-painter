@@ -8,6 +8,7 @@ import { applyAction } from '../src/tick';
 import { deserialize, serialize } from '../src/state/save';
 import { peaceWorksOf } from '../src/systems/economy';
 
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 function game(player = 'ESP', seed = 'g080') {
   const h = new GameHost();
   h.newGame({ seed: `${seed}-${player}`, playerState: player });
@@ -84,11 +85,12 @@ describe('gab-6..gab-9 the council', () => {
     for (const o of a) expect(['war.declare', 'peace.propose', 'peace.offer', 'peace.accept']).not.toContain(o.action.type);
   });
 
-  it('over a year, no option of any cabinet declares war or makes peace [INVARIANTE]', () => {
+  it('over a year, no option of any cabinet declares war or makes peace [INVARIANTE]', async () => {
     const { h } = game('PRU', 'inv080');
     const banned = ['war.declare', 'war.join', 'peace.propose', 'peace.offer', 'peace.accept', 'peace.reject'];
     for (let m = 0; m < 12; m++) {
       h.advance(1);
+      await yieldToRunner();
       const ctx = new Ctx(h.state);
       for (const id of ctx.liveStates().filter((x) => h.state.states[x].cabinet)) for (const o of councilOptions(ctx, id)) expect(banned, `${id} ${o.id}`).not.toContain(o.action.type);
     }

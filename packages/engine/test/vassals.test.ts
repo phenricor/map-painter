@@ -5,6 +5,7 @@ import { Ctx, GameHost, applyEffect, sideOf, startCivilWar, verifyReplay, warsVi
 import type { War } from '@mp/shared';
 
 /** a rising in `state`: a strong liberal movement holding `k` provinces (default half the country), then its civil war */
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 function rising(h: GameHost, state: string, k?: number): War {
   const ctx = new Ctx(h.state);
   applyEffect(['movement.spawn', state, 'liberal', null, 'republic', 70], ctx, state, { $THIS: state }, { source: 'event' } as never);
@@ -79,7 +80,7 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
 
   // the overlord's weight is measured on wins and on how long a losing government holds out: with five risings the
   // count of wins alone sits on a knife-edge (spec 0.7.0 moved one by state capacity), the resistance does not
-  it('the overlord weighs on the war: against regional risings, the government wins at least as often and falls later with it', { timeout: 120_000 }, () => {
+  it('the overlord weighs on the war: against regional risings, the government wins at least as often and falls later with it', { timeout: 120_000 }, async () => {
     let helped = 0;
     let alone = 0;
     let heldHelped = 0;
@@ -95,6 +96,8 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
         const w = rising(h, 'NOR', k);
         let m = 0;
         for (; m < 36 && h.state.wars[w.id]; m++) h.advance(1);
+        // a long synchronous test starves the runner's RPC on CI ("Timeout calling onTaskUpdate")
+        await yieldToRunner();
         const govWon = !h.state.wars[w.id] && h.state.states.NOR.government === gov;
         if (govWon) help ? helped++ : alone++;
         else if (help) heldHelped += m;

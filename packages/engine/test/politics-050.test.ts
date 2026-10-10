@@ -30,6 +30,7 @@ import {
   verifyReplay,
 } from '../src/index';
 
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 const game = (player: string, seed = `pol050-${player}`) => {
   const h = new GameHost();
   h.newGame({ seed, playerState: player });
@@ -313,7 +314,7 @@ describe('pol-7 conspiracies with warning', () => {
 describe('pol-8 the AI plays the same politics', () => {
   // a coup is a draw on each conspiracy (a few in 20 years): the test checks the AIs veto and conspire; that a
   // conspiracy can end in a coup is the deterministic test above (coupChance 1)
-  it('in 240 months, with a fixed seed, at least one veto and one conspiracy among the AIs', { timeout: 240_000 }, () => {
+  it('in 240 months, with a fixed seed, at least one veto and one conspiracy among the AIs', { timeout: 240_000 }, async () => {
     const h = new GameHost();
     h.newGame({ seed: 'pol050-ai', playerState: 'SWI' });
     let conspired = 0;
@@ -321,6 +322,7 @@ describe('pol-8 the AI plays the same politics', () => {
       for (const pe of h.state.pendingEvents.slice()) h.act({ type: 'event.choose', uid: pe.uid, choiceId: pe.event.choices[0].id });
       const before = new Set(Object.values(h.state.states).filter((x) => (x.flags.conspiracy_cd as number) > h.state.meta.turn).map((x) => x.id));
       h.advance(1);
+      if (i % 12 === 11) await yieldToRunner();
       conspired += Object.values(h.state.states).filter((x) => x.id !== 'SWI' && (x.flags.conspiracy_cd as number) > h.state.meta.turn && !before.has(x.id)).length;
     }
     expect(h.state.stats.aiVetoes ?? 0).toBeGreaterThan(0);
