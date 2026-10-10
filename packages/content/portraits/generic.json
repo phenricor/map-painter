@@ -1,0 +1,359 @@
+{
+ "note": "Generic engraved portraits for generated characters (and historical ones without a free portrait). Supplied by the project author, 2026-10-10. Picked by culture, then sex, then dress for the role.",
+ "portraits": [
+  {
+   "id": "latam-1",
+   "file": "latam-1.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-2",
+   "file": "latam-2.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-3",
+   "file": "latam-3.jpg",
+   "sex": "m",
+   "dress": "rural",
+   "cultures": [
+    "mexican",
+    "central_american"
+   ]
+  },
+  {
+   "id": "latam-4",
+   "file": "latam-4.jpg",
+   "sex": "m",
+   "dress": "traditional",
+   "cultures": [
+    "mesoamerican",
+    "quechua",
+    "guarani",
+    "mapuche",
+    "amazonian",
+    "patagonian"
+   ]
+  },
+  {
+   "id": "latam-5",
+   "file": "latam-5.jpg",
+   "sex": "m",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "african-1",
+   "file": "african-1.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "amhara",
+    "oromo",
+    "somali",
+    "hausa",
+    "fulani",
+    "kanuri",
+    "yoruba",
+    "igbo",
+    "akan",
+    "fon",
+    "mande",
+    "wolof",
+    "mossi",
+    "zulu",
+    "xhosa",
+    "sotho",
+    "tswana",
+    "shona",
+    "ndebele",
+    "swahili",
+    "east_bantu",
+    "kongo",
+    "central_bantu",
+    "nilotic",
+    "nubian"
+   ]
+  },
+  {
+   "id": "african-2",
+   "file": "african-2.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "amhara",
+    "oromo",
+    "somali",
+    "hausa",
+    "fulani",
+    "kanuri",
+    "yoruba",
+    "igbo",
+    "akan",
+    "fon",
+    "mande",
+    "wolof",
+    "mossi",
+    "zulu",
+    "xhosa",
+    "sotho",
+    "tswana",
+    "shona",
+    "ndebele",
+    "swahili",
+    "east_bantu",
+    "kongo",
+    "central_bantu",
+    "nilotic",
+    "nubian"
+   ]
+  },
+  {
+   "id": "african-3",
+   "file": "african-3.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "amhara",
+    "oromo",
+    "somali",
+    "hausa",
+    "fulani",
+    "kanuri",
+    "yoruba",
+    "igbo",
+    "akan",
+    "fon",
+    "mande",
+    "wolof",
+    "mossi",
+    "zulu",
+    "xhosa",
+    "sotho",
+    "tswana",
+    "shona",
+    "ndebele",
+    "swahili",
+    "east_bantu",
+    "kongo",
+    "central_bantu",
+    "nilotic",
+    "nubian",
+    "afro_american",
+    "afro_brazilian",
+    "afro_caribbean",
+    "haitian"
+   ]
+  },
+  {
+   "id": "african-4",
+   "file": "african-4.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "amhara",
+    "oromo",
+    "somali",
+    "hausa",
+    "fulani",
+    "kanuri",
+    "yoruba",
+    "igbo",
+    "akan",
+    "fon",
+    "mande",
+    "wolof",
+    "mossi",
+    "zulu",
+    "xhosa",
+    "sotho",
+    "tswana",
+    "shona",
+    "ndebele",
+    "swahili",
+    "east_bantu",
+    "kongo",
+    "central_bantu",
+    "nilotic",
+    "nubian"
+   ]
+  },
+  {
+   "id": "african-5",
+   "file": "african-5.jpg",
+   "sex": "m",
+   "dress": "warrior",
+   "cultures": [
+    "amhara",
+    "oromo",
+    "somali",
+    "hausa",
+    "fulani",
+    "kanuri",
+    "yoruba",
+    "igbo",
+    "akan",
+    "fon",
+    "mande",
+    "wolof",
+    "mossi",
+    "zulu",
+    "xhosa",
+    "sotho",
+    "tswana",
+    "shona",
+    "ndebele",
+    "swahili",
+    "east_bantu",
+    "kongo",
+    "central_bantu",
+    "nilotic",
+    "nubian"
+   ]
+  },
+  {
+   "id": "native-1",
+   "file": "native-1.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "comanche",
+    "lakota",
+    "north_american_native"
+   ]
+  },
+  {
+   "id": "native-2",
+   "file": "native-2.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "comanche",
+    "lakota",
+    "north_american_native"
+   ]
+  },
+  {
+   "id": "native-3",
+   "file": "native-3.jpg",
+   "sex": "m",
+   "dress": "warrior",
+   "cultures": [
+    "comanche",
+    "lakota",
+    "north_american_native"
+   ]
+  },
+  {
+   "id": "native-4",
+   "file": "native-4.jpg",
+   "sex": "m",
+   "dress": "traditional",
+   "cultures": [
+    "comanche",
+    "lakota",
+    "north_american_native"
+   ]
+  },
+  {
+   "id": "native-5",
+   "file": "native-5.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "comanche",
+    "lakota",
+    "north_american_native"
+   ]
+  },
+  {
+   "id": "asian-1",
+   "file": "asian-1.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "han",
+    "manchu"
+   ]
+  },
+  {
+   "id": "asian-2",
+   "file": "asian-2.jpg",
+   "sex": "f",
+   "dress": "court",
+   "cultures": [
+    "japanese"
+   ]
+  },
+  {
+   "id": "asian-3",
+   "file": "asian-3.jpg",
+   "sex": "m",
+   "dress": "civil",
+   "cultures": [
+    "han",
+    "manchu",
+    "korean",
+    "vietnamese"
+   ]
+  },
+  {
+   "id": "asian-4",
+   "file": "asian-4.jpg",
+   "sex": "m",
+   "dress": "traditional",
+   "cultures": [
+    "khmer",
+    "lao",
+    "thai",
+    "burmese",
+    "malay",
+    "javanese",
+    "balinese",
+    "filipino",
+    "moro",
+    "dayak"
+   ]
+  },
+  {
+   "id": "asian-5",
+   "file": "asian-5.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "japanese"
+   ]
+  }
+ ]
+}
