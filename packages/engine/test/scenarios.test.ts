@@ -494,8 +494,13 @@ describe('broken promise', () => {
     const ch = s.states.FRA.ruler;
     applyAudience(ctx, { type: 'audience.apply', target: 'FRA', topic: 'alliance', delta: 0, argumentTags: ['t1'], characterId: ch, promise: { summary: 'Sardenha manterá a paz', condition: ['atPeace', '$THIS'] } });
     const rel0 = ctx.relation('SAR', 'FRA');
+    // spec 0.7.0 cmp-1: a promise is judged at its deadline (a promise not to do something held from the start)
+    const promise = s.characters[ch].memory.find((m) => m.kind === 'promise')!;
     promisesMonthly(ctx);
-    expect(s.characters[ch].memory.find((m) => m.kind === 'promise')!.resolved).toBe(true);
+    expect(promise.resolved).toBeFalsy();
+    s.meta.date = { ...promise.deadline! };
+    promisesMonthly(ctx);
+    expect(promise.resolved).toBe(true);
     expect(ctx.relation('SAR', 'FRA')).toBe(rel0);
     expect(s.characters[ch].memory.some((m) => m.kind === 'betrayal')).toBe(false);
   });

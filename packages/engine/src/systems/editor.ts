@@ -603,7 +603,8 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       break;
     }
     case 'commitment_remove': {
-      const c = (ctx.s.diplomacy.commitments ?? []).find((x) => x.id === op.id && x.status === 'active');
+      // by its id, or by its text (as a bloc by its name)
+      const c = (ctx.s.diplomacy.commitments ?? []).find((x) => (x.id === op.id || x.text === op.id) && x.status === 'active');
       if (!c) return 'Compromisso inexistente ou já encerrado';
       c.status = 'kept';
       diff = `Compromisso desfeito: ${c.text}`;

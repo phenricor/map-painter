@@ -79,6 +79,8 @@ describe('evt-14 — the Intervention writes the Chronicle in pt-BR', () => {
       { op: 'bloc_join', bloc: 'emp:GBR', state: 'HAW', rung: 'protected' },
       { op: 'bloc_rung', bloc: 'emp:GBR', state: 'HAW', rung: 'dominion' },
       { op: 'release_dominion', nation: 'philippines', from: 'ESP', rung: 'dominion' },
+      { op: 'commitment_add', bound: 'ESP', party: 'POR', text: 'Não atacar Portugal', clauses: [{ on: 'war', then: [['state.infamy', 10]], text: 'infâmia +10' }] },
+      { op: 'commitment_remove', id: 'Não atacar Portugal' },
       { op: 'group_remove', state: P, group: group2 },
       { op: 'party_remove', state: P, party: pol.parties[pol.parties.length - 1].id },
     ];
