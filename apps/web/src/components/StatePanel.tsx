@@ -6,7 +6,7 @@ import type { AutonomyLevel, BudgetPriorities, DiploActionKind, LawId, ReformId,
 import { useGame, useView } from '../game/GameContext';
 import type { AmbitionPathV, StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
-import { Badge, Breakdown, Empty, Info, Meter, STBar, Swatch, Tabs, Tip } from './ui';
+import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { FlagStack, Sec } from './visual';
 import { Flag, StateFlag } from './Flag';
@@ -75,7 +75,9 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
             )}
           </p>
         )}
-        {!s.isPlayer && s.visibility < 3 && <p className="small quiet">{s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Informação parcial; relações acima de 50 abrem tudo.'}</p>}
+        {!s.isPlayer && s.visibility < 3 && (
+          <Badge tip={s.visibility === 1 ? 'Relações ruins: só o essencial é conhecido.' : 'Relações acima de 50 abrem tudo.'}>{s.visibility === 1 ? 'pouco se sabe' : 'informação parcial'}</Badge>
+        )}
       </header>
       <Tabs compact stacked tabs={tabs.map((t) => ({ id: t.id, label: t.label, short: TAB_SHORT[t.id], icon: t.icon, badge: s.attention?.byTab[t.id] || undefined }))} value={cur} onChange={setTab} />
       <div className="tab-body">
@@ -152,15 +154,13 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
               </span>
             </span>
             <span>
-              <b>{s.ruler.name}</b>
-              <span className="small">
-                {s.ruler.age} anos{s.ruler.traits.length ? ` · ${s.ruler.traits.join(', ')}` : ''}
-              </span>
+              <b>{s.ruler.name}</b> <Info tip={`${s.ruler.age} anos${s.ruler.traits.length ? ` · ${s.ruler.traits.join(', ')}` : ''}`} label="Sobre o governante" />
             </span>
           </div>
         )}
         <p className="small quiet">
-          {s.government[0].toUpperCase() + s.government.slice(1)} · ideologia {s.ideology} · capital {s.capital ?? '—'} · {s.provinces} províncias · {pop(s.population)} de habitantes
+          <span className="k-chip">{s.government[0].toUpperCase() + s.government.slice(1)}</span> <span className="k-chip">{pop(s.population)}</span>{' '}
+          <Info tip={`Ideologia ${s.ideology} · capital ${s.capital ?? '—'} · ${s.provinces} províncias · ${pop(s.population)} de habitantes`} />
         </p>
         {att && (
           <>
@@ -170,17 +170,18 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
             ) : (
               <ul className="ov-attention">
                 {att.items.map((x) => (
-                  <li key={x.key}>
+                  <li key={x.key} className="ov-att-row">
                     <button className={`ov-alert ${x.tone}`} onClick={() => onTab(x.tab as StateTab)}>
                       <span className={`ov-ico ${x.tone}`}>
                         <Icon name={x.icon} />
                       </span>
                       <span className="ov-alert-main">
                         <b>{x.title}</b>
-                        <span className="small">{x.text} ›</span>
                       </span>
                       {x.value && <span className={`ov-val num ${x.tone}`}>{x.value}</span>}
+                      <span className="small quiet">›</span>
                     </button>
+                    {x.text && <Info tip={x.text} label={`Sobre: ${x.title}`} />}
                   </li>
                 ))}
               </ul>
@@ -201,7 +202,11 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
             <Icon name="treasury" /> <b className="num">{n0(s.treasury)}</b>
             <span className={`num ${net < 0 ? 'neg' : 'pos'}`}>{signed(net)}/mês</span>
             {(s.debt ?? 0) > 0 && <span className="num quiet">dívida {n0(s.debt)}</span>}
-            {net < 0 && (s.treasury ?? 0) > 0 && <span className="small neg">zera em ~{Math.floor((s.treasury ?? 0) / -net)} meses</span>}
+            {net < 0 && (s.treasury ?? 0) > 0 && (
+              <Badge tone="bad" tip="No ritmo de hoje, o tesouro acaba neste prazo.">
+                ~{Math.floor((s.treasury ?? 0) / -net)} meses
+              </Badge>
+            )}
             <span className="small quiet">›</span>
           </button>
         )}
@@ -213,12 +218,12 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
       {s.ruler && (
         <div className="ruler">
           <span className="label">Governante</span>
-          <b>{s.ruler.name}</b>, {s.ruler.age} anos
-          {s.ruler.traits.length > 0 && <p className="small quiet">{s.ruler.traits.join(', ')}</p>}
+          <b>{s.ruler.name}</b> <Info tip={`${s.ruler.age} anos${s.ruler.traits.length ? ` · ${s.ruler.traits.join(', ')}` : ''}`} label="Sobre o governante" />
         </div>
       )}
       <p className="small quiet">
-        {s.government[0].toUpperCase() + s.government.slice(1)} · {s.ideology} · capital {s.capital ?? '—'} · {s.provinces} províncias · {pop(s.population)} · {s.culture}, {s.religion}
+        <span className="k-chip">{s.government[0].toUpperCase() + s.government.slice(1)}</span> <span className="k-chip">{pop(s.population)}</span>{' '}
+        <Info tip={`${s.ideology} · capital ${s.capital ?? '—'} · ${s.provinces} províncias · ${s.culture}, ${s.religion}`} />
       </p>
       {s.treasury !== undefined && (
         <div className="three">
@@ -417,17 +422,26 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
     );
   return (
     <div className="mov">
-      <p className="small quiet">Movimentos são forças fora do parlamento: não votam, mas pressionam e podem se revoltar. Os grupos que os alimentam estão na política interna.</p>
+      <p className="small quiet">
+        Forças fora do parlamento <Info tip="Movimentos não votam, mas pressionam e podem se revoltar. Os grupos que os alimentam estão na política interna." />
+      </p>
+      {/* spec 0.8.0 kit-3a: one accordion per movement, the strongest open */}
       <ul className="mov-list">
-        {s.movements.map((m) => (
+        {[...s.movements].sort((a, b) => b.strength - a.strength).map((m, mi) => (
           <li key={m.id}>
-            <span className="mov-h">
-              <span className={`ov-ico${m.strength > 60 ? ' bad' : m.strength > 30 ? ' warn' : ''}`}>
-                <Icon name={MOVEMENT_ICON[m.kind] ?? 'movements'} />
-              </span>
-              <b>{m.name}</b>
-              <span className="small quiet">{MOVEMENT_KIND_PT[m.kind] ?? m.kind}</span>
-            </span>
+            <Accordion
+              open={mi === 0}
+              summary={
+                <span className="mov-h">
+                  <span className={`ov-ico${m.strength > 60 ? ' bad' : m.strength > 30 ? ' warn' : ''}`}>
+                    <Icon name={MOVEMENT_ICON[m.kind] ?? 'movements'} />
+                  </span>
+                  <b>{m.name}</b>
+                  <span className="small quiet">{MOVEMENT_KIND_PT[m.kind] ?? m.kind}</span>
+                  <Badge tone={m.strength >= m.revolt.at ? 'bad' : m.strength > 30 ? 'warn' : 'neutral'}>{m.strength}</Badge>
+                </span>
+              }
+            >
             <span className="small">
               Quer: <b>{MOVEMENT_GOAL_PT[m.goal] ?? m.goal}</b> · {m.provinces} província{m.provinces === 1 ? '' : 's'}
               {m.leader ? ` · liderado por ${m.leader}` : ''}
@@ -457,7 +471,8 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
                 <b>
                   Tende a {m.target} {m.trend === 'up' ? '▲' : m.trend === 'down' ? '▼' : '▬'}
                 </b>
-                <span className="quiet"> · ganha ou perde 2,5% da distância por mês</span>
+                {' '}
+                <Info tip="A força ganha ou perde 2,5% da distância até a tendência por mês." />
               </span>
               <span className="mov-parts small">
                 {Object.entries(m.targetParts).map(([k, v]) => (
@@ -469,8 +484,8 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
               </span>
               <RevoltRule m={m} />
               <span className="small quiet">
-                Irrelevante abaixo de {m.dissolveBelow}: se dispersa após 12 meses seguidos assim, e só volta depois de 5 anos se as causas o empurrarem a 30 ou mais
-                {m.dissolveIn !== undefined ? ` (faltam ${m.dissolveIn} ${m.dissolveIn === 1 ? 'mês' : 'meses'})` : ''}.
+                {m.dissolveIn !== undefined ? `Dispersa em ${m.dissolveIn} ${m.dissolveIn === 1 ? 'mês' : 'meses'}` : `Irrelevante abaixo de ${m.dissolveBelow}`}{' '}
+                <Info tip={`Abaixo de ${m.dissolveBelow}, o movimento se dispersa após 12 meses seguidos assim, e só volta depois de 5 anos se as causas o empurrarem a 30 ou mais.`} />
               </span>
             </div>
             {s.isPlayer && (
@@ -481,7 +496,7 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
                     <button className="btn small" onClick={() => onTab('government')}>
                       <Icon name="government" /> Resolver na raiz
                     </button>
-                    <span className="small quiet">Atender {m.fedBy[0].name.toLowerCase()} pela lei, na política interna: acalma o grupo e esvazia o movimento.</span>
+                    <Info tip={`Atender ${m.fedBy[0].name.toLowerCase()} pela lei, na política interna: acalma o grupo e esvazia o movimento.`} />
                   </div>
                 )}
                 {m.repress && (
@@ -494,6 +509,7 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
                 )}
               </div>
             )}
+            </Accordion>
           </li>
         ))}
       </ul>
@@ -536,6 +552,7 @@ function Economy({ s }: { s: StateV }) {
   const g = useGame();
   const t = g.views.top;
   const preview = useView((e) => (s.isPlayer ? e.budgetPreview() : Promise.resolve(null)), [s.isPlayer]);
+  const [ecoTab, setEcoTab] = useState<'budget' | 'debt' | 'invest'>('budget');
   if (!s.isPlayer)
     return (
       <dl className="facts">
@@ -571,65 +588,109 @@ function Economy({ s }: { s: StateV }) {
     );
   const pr = s.budgetPriorities!;
   const setPr = (k: keyof BudgetPriorities, v: 0 | 1 | 2) => g.act({ type: 'budget.set', priorities: { ...pr, [k]: v } }, { quiet: true });
+  const works = s.investments.length;
+  // spec 0.8.0 kit-3a: Orçamento · Dívida · Investimentos
   return (
     <>
-      <Opportunities />
-      <h4>Para onde vai o dinheiro</h4>
-      <MoneyFlow label="Receita" total={t.income} parts={t.incomeBreakdown} colors={INCOME_COLOR} names={INCOME_PT} />
-      <MoneyFlow label="Despesa" total={t.expenses} parts={t.expenseBreakdown} colors={EXPENSE_COLOR} names={EXPENSE_PT} />
-      <h4>Orçamento</h4>
-      <div className="three">
-        <span className="big-stat">
-          <span className="v">{n1(t.income)}</span>
-          <span className="k">receita/mês</span>
-        </span>
-        <span className="big-stat">
-          <span className="v">{n1(t.expenses)}</span>
-          <span className="k">despesa/mês</span>
-        </span>
-        <span className="big-stat">
-          <span className="v">{n0(t.debt)}</span>
-          <span className="k">dívida</span>
-        </span>
-      </div>
-      <DebtBox />
-      <h4>Prioridades do orçamento</h4>
-      <ul className="prios">
-        {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => {
-          // the alternative worth showing: one step up (or down, at the top)
-          const alt = pr[k] < 2 ? ((pr[k] + 1) as 0 | 1 | 2) : 1;
-          const o = preview?.[k]?.[alt];
-          return (
-            <li key={k} className="prio-row">
-              <span className="prio-name">
-                <Icon name={BUDGET_ICON[k]} /> {BUDGET_PT[k]}
-              </span>
-              <span className="seg" role="radiogroup" aria-label={BUDGET_PT[k]}>
-                {([0, 1, 2] as const).map((v) => (
-                  <button key={v} role="radio" aria-checked={pr[k] === v} className={pr[k] === v ? 'on' : ''} onClick={() => setPr(k, v)}>
-                    {['Mínima', 'Normal', 'Alta'][v]}
-                  </button>
-                ))}
-              </span>
-              {o && (
-                <span className="prio-gl small">
-                  <b>{['Mínima', 'Normal', 'Alta'][alt]}:</b> {o.gains.length > 0 && <span className="pos">ganha {o.gains.join(' · ')}</span>}
-                  {o.gains.length > 0 && o.losses.length > 0 && ' — '}
-                  {o.losses.length > 0 && <span className="neg">perde {o.losses.join(' · ')}</span>}
-                </span>
-              )}
-            </li>
-          );
-        })}
-      </ul>
-      <EconomyModeNote />
-      <AutoEconomy />
-      <Capacity c={s.capacity} />
-      <TaxTariff />
-      {s.railNetwork && <RailNetwork r={s.railNetwork} />}
-      <h4>Obras em andamento</h4>
-      <WorksInProgress items={s.investments} />
-      <ConcessionsList items={s.concessions} />
+      <SubTabs
+        tabs={[
+          { id: 'budget', label: 'Orçamento' },
+          { id: 'debt', label: 'Dívida', dot: t.debt > 0 && t.income < t.expenses },
+          { id: 'invest', label: 'Investimentos', count: works || undefined },
+        ]}
+        value={ecoTab}
+        onChange={setEcoTab}
+      />
+      {ecoTab === 'budget' && (
+        <>
+          <div className="three">
+            <span className="big-stat">
+              <span className="v">{n1(t.income)}</span>
+              <span className="k">receita/mês</span>
+            </span>
+            <span className="big-stat">
+              <span className="v">{n1(t.expenses)}</span>
+              <span className="k">despesa/mês</span>
+            </span>
+            <span className="big-stat">
+              <span className="v">{n0(t.treasury)}</span>
+              <span className="k">tesouro</span>
+            </span>
+          </div>
+          <h4>Prioridades do orçamento</h4>
+          <ul className="prios">
+            {(Object.keys(BUDGET_PT) as (keyof BudgetPriorities)[]).map((k) => {
+              // the alternative worth showing: one step up (or down, at the top)
+              const alt = pr[k] < 2 ? ((pr[k] + 1) as 0 | 1 | 2) : 1;
+              const o = preview?.[k]?.[alt];
+              return (
+                <li key={k} className="prio-row">
+                  <span className="prio-name">
+                    <Icon name={BUDGET_ICON[k]} /> {BUDGET_PT[k]}
+                    {o && (o.gains.length > 0 || o.losses.length > 0) && (
+                      <>
+                        {' '}
+                        <Info
+                          label={`Com ${['Mínima', 'Normal', 'Alta'][alt]}`}
+                          tip={
+                            <span className="bd">
+                              <b>{['Mínima', 'Normal', 'Alta'][alt]}:</b> {o.gains.length > 0 && <span className="pos">ganha {o.gains.join(' · ')}</span>}
+                              {o.gains.length > 0 && o.losses.length > 0 && ' — '}
+                              {o.losses.length > 0 && <span className="neg">perde {o.losses.join(' · ')}</span>}
+                            </span>
+                          }
+                        />
+                      </>
+                    )}
+                  </span>
+                  <span className="seg" role="radiogroup" aria-label={BUDGET_PT[k]}>
+                    {([0, 1, 2] as const).map((v) => (
+                      <button key={v} role="radio" aria-checked={pr[k] === v} className={pr[k] === v ? 'on' : ''} onClick={() => setPr(k, v)}>
+                        {['Mínima', 'Normal', 'Alta'][v]}
+                      </button>
+                    ))}
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+          <EconomyModeNote />
+          <AutoEconomy />
+          <h4>Para onde vai o dinheiro</h4>
+          <MoneyFlow label="Receita" total={t.income} parts={t.incomeBreakdown} colors={INCOME_COLOR} names={INCOME_PT} />
+          <MoneyFlow label="Despesa" total={t.expenses} parts={t.expenseBreakdown} colors={EXPENSE_COLOR} names={EXPENSE_PT} />
+          <TaxTariff />
+          <Capacity c={s.capacity} />
+        </>
+      )}
+      {ecoTab === 'debt' && (
+        <>
+          <div className="three">
+            <span className="big-stat">
+              <span className="v">{n0(t.debt)}</span>
+              <span className="k">dívida</span>
+            </span>
+            <span className="big-stat">
+              <span className="v">{n0(t.treasury)}</span>
+              <span className="k">tesouro</span>
+            </span>
+            <span className="big-stat">
+              <span className="v">{n1(t.income - t.expenses)}</span>
+              <span className="k">saldo/mês</span>
+            </span>
+          </div>
+          <DebtBox />
+        </>
+      )}
+      {ecoTab === 'invest' && (
+        <>
+          <Opportunities />
+          {s.railNetwork && <RailNetwork r={s.railNetwork} />}
+          <h4>Obras em andamento{works ? ` (${works})` : ''}</h4>
+          <WorksInProgress items={s.investments} />
+          <ConcessionsList items={s.concessions} />
+        </>
+      )}
     </>
   );
 }
@@ -1229,6 +1290,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [ransom, setRansom] = useState(0);
   const [subsidy, setSubsidy] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  // spec 0.8.0 kit-3a: Relação · Ações · Guerra
+  const [dtab, setDtab] = useState<'rel' | 'act' | 'war'>('act');
+  useEffect(() => setDtab('act'), [target]);
   const plays = useView((e) => e.plays(), []);
   const enforce = useView((e) => e.enforceOption(target), [target]);
   const restore = useView((e) => e.restoreOption(target), [target]);
@@ -1260,7 +1324,12 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
         <p className="small">
           Relações {signed(info.relation, 0)}
           {info.attitude ? `, ${info.attitude}` : ''}
-          {info.attitudeWhy ? `: ${info.attitudeWhy}` : ''}
+          {info.attitudeWhy && (
+            <>
+              {' '}
+              <Info tip={info.attitudeWhy} label="Por quê" />
+            </>
+          )}
         </p>
       )}
       <div className="row gap">
@@ -1271,10 +1340,25 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           Ver Estado
         </button>
       </div>
-      <RelationWhy target={target} />
-      <CommitmentsBox target={target} name={info?.name ?? target} />
-      <StandingOrder target={target} name={info?.name ?? target} />
-      <TreatiesWithBox target={target} name={info?.name ?? target} />
+      <SubTabs
+        tabs={[
+          { id: 'rel', label: 'Relação' },
+          { id: 'act', label: 'Ações', count: (opts ?? []).filter((o) => !o.reason).length || undefined },
+          { id: 'war', label: 'Guerra', dot: !!openPlay },
+        ]}
+        value={dtab}
+        onChange={setDtab}
+      />
+      {dtab === 'rel' && (
+        <>
+          <RelationWhy target={target} />
+          <CommitmentsBox target={target} name={info?.name ?? target} />
+          <StandingOrder target={target} name={info?.name ?? target} />
+          <TreatiesWithBox target={target} name={info?.name ?? target} />
+        </>
+      )}
+      {dtab === 'act' && (
+        <>
       <ul className="diplo-opts">
         {(opts ?? []).map((o) => (
           <li key={o.action} className={o.effect ? 'has-effect' : ''}>
@@ -1288,7 +1372,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
             ) : (
               <STBar S={o.S ?? 0} T={o.T ?? 100} label={o.position} parts={o.parts} />
             )}
-            <button className="btn tiny" onClick={() => run(o.action as DiploActionKind)} disabled={!!o.reason || (!o.unilateral && (o.T ?? 0) >= 999)}>
+            <button className="btn tiny" data-primary onClick={() => run(o.action as DiploActionKind)} disabled={!!o.reason || (!o.unilateral && (o.T ?? 0) >= 999)}>
               Executar
             </button>
             {!o.unilateral && o.effect && <span className="o-extra small quiet">{o.effect}</span>}
@@ -1328,6 +1412,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       </ul>
       <Cessions target={target} />
       <SubjectionOffer target={target} />
+        </>
+      )}
+      {dtab === 'war' && (
       <div className="declare-war">
         <h4>
           <Icon name="war" /> Exigir ou declarar guerra
@@ -1388,6 +1475,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           </span>
         )}
       </div>
+      )}
     </div>
   );
 }

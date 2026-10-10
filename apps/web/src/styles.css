@@ -7940,3 +7940,6 @@ div.bk-slot { cursor: default; }
 .war-row-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .war-card .front-head { display: inline-flex; gap: 0.4rem; align-items: center; flex-wrap: wrap; }
 .war-sides { display: grid; gap: 0.75rem; }
+.pcard-sum { display: inline-flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
+.ov-att-row { display: flex; align-items: center; gap: 0.35rem; }
+.ov-att-row > .ov-alert { flex: 1; min-width: 0; }

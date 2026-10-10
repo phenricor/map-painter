@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import type { GroupType, LawId } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
-import { Tip } from './ui';
+import { Accordion, Info, Tip } from './ui';
 import { Icon } from './icons';
 import { InternalAudience } from './InternalAudience';
 import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
@@ -257,6 +257,15 @@ function Summary({ c }: { c: Ctx }) {
   const ini = partyInitials(p?.parties ?? []);
   return (
     <>
+      {/* spec 0.8.0 kit-3a: what asks for a decision comes first */}
+      {me && d && d.cards.length > 0 && (
+        <>
+          <span className="eyebrow">Pedem decisão</span>
+          {d.cards.map((card) => (
+            <DecisionCard key={card.id} c={c} card={card} />
+          ))}
+        </>
+      )}
       {me && <LegitimacyBox s={c.s} />}
       {me && d && (
         <div className="pol-box">
@@ -355,14 +364,6 @@ function Summary({ c }: { c: Ctx }) {
             <span className="small quiet">de 100</span>
           </div>
         </div>
-      )}
-      {me && d && d.cards.length > 0 && (
-        <>
-          <span className="eyebrow">Pedem decisão</span>
-          {d.cards.map((card) => (
-            <DecisionCard key={card.id} c={c} card={card} />
-          ))}
-        </>
       )}
       {me && v.warBlocked && <p className="small neg">Guerra: {v.warBlocked}</p>}
       <OutsidePolitics c={c} />
@@ -810,13 +811,66 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
       </p>
       {me && p.pending && <p className="small neg">Nenhum partido tem maioria: escolha o governo no Resumo.</p>}
       {me && (
+        <>
+          <span className="eyebrow">Ações sobre a câmara</span>
+          {c.desk?.dissolve && (
+            <div className="opt">
+              <button className="btn small" disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
+                Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''} <small>· {v.costs?.dissolve}</small>
+              </button>
+              <GainLoss o={c.desk.dissolve} />
+            </div>
+          )}
+          {p.constitutional && !p.pending && others.length > 0 && (
+            <select
+              className="small"
+              value=""
+              disabled={!!p.dismissWait}
+              onChange={(e) => {
+                const o = others.find((x) => x.name === e.target.value);
+                if (o) act({ type: 'parliament.cabinet', parties: o.parties });
+              }}
+              aria-label="Trocar o gabinete"
+            >
+              <option value="">{p.dismissWait ? `Trocar gabinete (em ${p.dismissWait} m)` : `Trocar gabinete (${v.costs?.cabinet})…`}</option>
+              {others.map((o) => (
+                <option key={o.name} value={o.name}>
+                  {o.name} ({o.seats}
+                  {o.majority ? '' : ', minoria'})
+                  {c.desk?.cabinetLegitimacy[o.parties.join('+')] !== undefined ? ` · legitimidade tende a ${c.desk.cabinetLegitimacy[o.parties.join('+')]}` : ''}
+                </option>
+              ))}
+            </select>
+          )}
+          <OfficialCandidates back={c.desk?.back ?? []} backed={p.backed} cost={p.backCost !== undefined ? Math.round(p.backCost) : undefined} />
+          <label className="check small">
+            <input type="checkbox" checked={p.auto} onChange={(e) => g.act({ type: 'settings.set', settings: { autoPolitics: e.target.checked } }, { quiet: true })} /> Política automática: o gabinete se forma sozinho depois de eleições e quedas
+          </label>
+          <details className="forecast-votes">
+            <summary className="small">Se a eleição fosse hoje</summary>
+            <ul className="plain small">
+              {p.parties
+                .filter((x) => !x.banned)
+                .map((x) => (
+                  <li key={x.id}>
+                    <b>{x.name}</b> ~{x.forecast}% dos votos{x.why?.length ? `: ${x.why.join('; ')}` : ''}
+                  </li>
+                ))}
+            </ul>
+            <p className="small quiet">Só votam os grupos que o sufrágio admite. Com voto distrital, os partidos grandes ganham mais cadeiras do que votos.</p>
+          </details>
+        </>
+      )}
+      {me && (
         <p className="small quiet p050-pref">
           {v.preferred ? (
             <>
-              Preferido: <b>{v.preferred}</b>.{' '}
+              Preferido: <b>{v.preferred}</b>{' '}
             </>
-          ) : null}
-          O partido preferido é a escolha padrão quando o gabinete cai (se puder governar com maioria), ganha confiança +1 por ano, e o Diretor considera a preferência.
+          ) : (
+            <>Sem partido preferido </>
+          )}
+          <Info tip="O partido preferido é a escolha padrão quando o gabinete cai (se puder governar com maioria), ganha confiança +1 por ano, e o Diretor considera a preferência." label="Partido preferido" />
         </p>
       )}
       <div>
@@ -825,7 +879,18 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
           const voiceless = aff?.voiceless[x.id] ?? [];
           const better = sf.filter((f) => !f.current && (f.seats[x.id] ?? 0) > x.seats);
           return (
-            <div key={x.id} className={`pcard${x.banned ? ' banned' : ''}`}>
+            <Accordion
+              key={x.id}
+              className={`pcard${x.banned ? ' banned' : ''}`}
+              summary={
+                <span className="pcard-sum">
+                  <PartyBadge name={x.name} color={x.color} initials={ini[x.id]} />
+                  <b>{x.name}</b>
+                  <span className="num">{x.seats}</span>
+                  <span className="small quiet">{x.banned ? 'banido' : x.inCabinet ? 'governo' : 'oposição'}</span>
+                </span>
+              }
+            >
               <button className="pcard-h" onClick={() => c.setSheet({ kind: 'party', id: x.id })}>
                 <PartyBadge name={x.name} color={x.color} size="lg" initials={ini[x.id]} />
                 <span className="pcard-name">
@@ -882,7 +947,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
                   {me && <span className="small quiet">confiança {x.trust}</span>}
                 </div>
               )}
-            </div>
+            </Accordion>
           );
         })}
       </div>
@@ -903,57 +968,6 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
             </div>
           </div>
           {aff.parties.length > 4 && <span className="small quiet">← arraste a tabela; a coluna dos grupos fica fixa</span>}
-        </>
-      )}
-      {me && (
-        <>
-          <span className="eyebrow">Ações sobre a câmara</span>
-          {c.desk?.dissolve && (
-            <div className="opt">
-              <button className="btn small" disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
-                Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''} <small>· {v.costs?.dissolve}</small>
-              </button>
-              <GainLoss o={c.desk.dissolve} />
-            </div>
-          )}
-          {p.constitutional && !p.pending && others.length > 0 && (
-            <select
-              className="small"
-              value=""
-              disabled={!!p.dismissWait}
-              onChange={(e) => {
-                const o = others.find((x) => x.name === e.target.value);
-                if (o) act({ type: 'parliament.cabinet', parties: o.parties });
-              }}
-              aria-label="Trocar o gabinete"
-            >
-              <option value="">{p.dismissWait ? `Trocar gabinete (em ${p.dismissWait} m)` : `Trocar gabinete (${v.costs?.cabinet})…`}</option>
-              {others.map((o) => (
-                <option key={o.name} value={o.name}>
-                  {o.name} ({o.seats}
-                  {o.majority ? '' : ', minoria'})
-                  {c.desk?.cabinetLegitimacy[o.parties.join('+')] !== undefined ? ` · legitimidade tende a ${c.desk.cabinetLegitimacy[o.parties.join('+')]}` : ''}
-                </option>
-              ))}
-            </select>
-          )}
-          <OfficialCandidates back={c.desk?.back ?? []} backed={p.backed} cost={p.backCost !== undefined ? Math.round(p.backCost) : undefined} />
-          <label className="check small">
-            <input type="checkbox" checked={p.auto} onChange={(e) => g.act({ type: 'settings.set', settings: { autoPolitics: e.target.checked } }, { quiet: true })} /> Política automática: o gabinete se forma sozinho depois de eleições e quedas
-          </label>
-          <details className="forecast-votes">
-            <summary className="small">Se a eleição fosse hoje</summary>
-            <ul className="plain small">
-              {p.parties
-                .filter((x) => !x.banned)
-                .map((x) => (
-                  <li key={x.id}>
-                    <b>{x.name}</b> ~{x.forecast}% dos votos{x.why?.length ? `: ${x.why.join('; ')}` : ''}
-                  </li>
-                ))}
-            </ul>
-            <p className="small quiet">Só votam os grupos que o sufrágio admite. Com voto distrital, os partidos grandes ganham mais cadeiras do que votos.</p>
-          </details>
         </>
       )}
     </>
