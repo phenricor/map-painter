@@ -1216,3 +1216,9 @@ Implementa as propostas aprovadas pelo jogador ("Telas modernizadas"): cada tela
   - a tarifa muda uma vez por ano: baixa com a indústria entre as 3 maiores, alta em crise, média nos outros casos. Com política interna, ela vai à câmara como lei.
   - As 5 últimas decisões ficam em `economyLog`.
 - **Alcance:** só o jogador, nunca o observador. A IA segue as suas próprias regras.
+
+## 2026-10-10 — População: as duas decisões do jogador (para a versão seguinte)
+
+- **Imigração e emigração são leis:** passam pelo parlamento como as outras (`LawId`), com níveis. Imigração: fechada, seletiva, aberta. Emigração: livre, restrita. Os grupos têm ideais sobre elas.
+- **Assimilação:** uma minoria imigrante assimila com o tempo, e as políticas de aceitação (escola, tolerância, cultura aceita) aceleram esse caminho. Não depende só de aceitar a cultura.
+- Protótipo: https://claude.ai/artifact/WEt52CqfipBbRU6UQTkd3S
