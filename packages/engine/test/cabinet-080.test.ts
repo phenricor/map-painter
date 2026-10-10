@@ -83,6 +83,16 @@ describe('gab-6..gab-9 the council', () => {
     for (const o of a) expect(['war.declare', 'peace.propose', 'peace.offer', 'peace.accept']).not.toContain(o.action.type);
   });
 
+  it('over a year, no option of any cabinet declares war or makes peace [INVARIANTE]', () => {
+    const { h } = game('PRU', 'inv080');
+    const banned = ['war.declare', 'war.join', 'peace.propose', 'peace.offer', 'peace.accept', 'peace.reject'];
+    for (let m = 0; m < 12; m++) {
+      h.advance(1);
+      const ctx = new Ctx(h.state);
+      for (const id of ctx.liveStates().filter((x) => h.state.states[x].cabinet)) for (const o of councilOptions(ctx, id)) expect(banned, `${id} ${o.id}`).not.toContain(o.action.type);
+    }
+  });
+
   it('meets every 3 months; an LLM answer is validated; what passes the reserve is cut', () => {
     const { h, s, ctx } = game();
     const cab = s.states.ESP.cabinet!;

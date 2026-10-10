@@ -12,6 +12,10 @@ import { memoryBlock } from '../systems/memory';
 import { cabinetName, cabinetSeats } from '../systems/parliament';
 import { governors, lawName, partyLabel, politicsSignals } from '../systems/factions';
 import type { Parliament } from '@mp/shared';
+import { LAW_IDS } from '@mp/shared';
+import { evaluatePath, pathOf } from '../systems/road';
+import { LAW_PERMITS } from '../systems/laws';
+import { lawLevel, LAW_PT } from '../systems/factions';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
 export function worldSummary(ctx: Ctx): string {
@@ -42,7 +46,17 @@ function ambitionBlock(ctx: Ctx, a: Ambition | undefined): string {
   if (!a) return 'Sem ambição ativa: modo reconstrução. Proponha oportunidades de recuperação (estabilidade, finanças, alianças, reformas) e poucas complicações; nada que dependa de marcos.';
   const ms = a.milestones.map((m) => `- [${m.achievedOn ? 'x' : ' '}] ${m.id}: ${m.title} — condição ${JSON.stringify(m.condition)}${m.hint ? ` (dica: ${m.hint})` : ''}`).join('\n');
   const ants = a.antagonists.map((x) => `${x.state ?? x.movement ?? x.character}: ${x.why}`).join('; ');
-  return `Ambição "${a.title}" (${a.text}). Plausibilidade ${a.plausibility}. Progresso ${Math.round(a.progress * 100)}%${a.deadline ? `, prazo ${formatDatePt(a.deadline)}` : ''}.\nMarcos:\n${ms}\nAntagonistas: ${ants || 'nenhum'}.`;
+  // spec 0.8.0 amb-4: the road and what is missing
+  const road = evaluatePath(ctx, a.owner, pathOf(ctx, a));
+  const roadText = road.length ? `\nCaminho (o gabinete e a IA seguem): ${road.map((r) => `[${r.done ? 'x' : ' '}] ${r.label} (${r.now})${r.against && !r.done ? `; contra: ${r.against}` : ''}`).join('; ')}.` : '';
+  return `Ambição "${a.title}" (${a.text}). Plausibilidade ${a.plausibility}. Progresso ${Math.round(a.progress * 100)}%${a.deadline ? `, prazo ${formatDatePt(a.deadline)}` : ''}.\nMarcos:\n${ms}\nAntagonistas: ${ants || 'nenhum'}.${roadText}`;
+}
+
+/** spec 0.8.0 lei-3: what the player's laws allow and forbid today, from the same table the actions check */
+function permissionsBlock(ctx: Ctx, id: StateId): string {
+  const lines: string[] = [];
+  for (const law of LAW_IDS) for (const l of LAW_PERMITS[law]?.(lawLevel(ctx, id, law)) ?? []) lines.push(`${LAW_PT[law]}: ${l.kind === 'permit' ? 'permite' : 'proíbe'} ${l.text}`);
+  return lines.length ? `Leis do jogador, o que permitem e proíbem hoje: ${lines.join('; ')}.` : '';
 }
 
 export function recentProposals(ctx: Ctx): string {
@@ -157,6 +171,7 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
     dynamic: [
       `Data: ${formatDatePt(ctx.date)}. Estado do jogador: ${ctx.stateName(player)} [${player}].`,
       ambitionBlock(ctx, amb),
+      permissionsBlock(ctx, player),
       campaignMemory(ctx, amb),
       `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
       deltaSince(ctx, sinceTurn, player),
