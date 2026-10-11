@@ -1445,3 +1445,8 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Portão da 0.12.0:** sem rodada nova do autorun. A IA dos Estados não dá ordens nem lança programas, e sem ordens nada muda no motor: o hash do jogo depois de 120 meses é igual ao da 0.11.0 (sementes `cmp120`, Japão e Grã-Bretanha). Valem os números do portão da 0.11.0.
 - **Guarnição na tela:** aparece no painel do dependente (linha de Dependência) e na lista de dependências da Diplomacia do suserano; a aba Militar fica como está.
 - **A Sessão é o `director.advisor`:** a função, a rota e a escolha de modelo continuam com o nome antigo (`advisor`), para não quebrar saves, configurações e o registro de IA; o jogador só vê "Sessão de governo".
+
+## 2026-10-11 — 0.12.1: frentes aliadas e teto por frente
+- **Valores:** `frontPerProvince` 50 mil por província na linha (numa partida só de IAs, a mediana das frentes era 19 mil por província, o percentil 75 era 61 mil e o 90 era 110 mil; os extremos eram a Rússia e a China com 1,5 milhão numa linha de 2 províncias), `frontRailBonus` 0,5, `allySupportWeight` 0,6, `allySeaLift` 4 (o porto é amigo: a frota leva 4× o que desembarcaria numa costa inimiga).
+- **Travessia como terra:** onde o mapa liga províncias por um estreito (Tsushima–Busan), o aliado entra por terra, sem o limite do transporte.
+- **Sem portão do autorun:** a pedido do jogador, a 0.12.1 saiu sem a rodada de 6 sementes; passaram o typecheck, o lint e os testes de guerra (frentes, fluxos, paz). As guerras entre IAs mudam: impérios com exército grande e frente curta lutam com menos gente, e aliados entram nas frentes uns dos outros. Rodar o portão na próxima versão.
