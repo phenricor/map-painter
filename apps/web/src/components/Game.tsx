@@ -64,9 +64,12 @@ export function Game({ geo }: { geo: Geometry }) {
       live = false;
     };
   }, [focusState, stateMode, g.rev, !!pm]);
+  // spec 0.10.2 map-5: the culture (religion) picked in the legend, for the province it was picked on
+  const [focusKey, setFocusKey] = useState<{ province: string; mode: string; key: string } | null>(null);
+  const key = focusKey && focusKey.province === focusProv && focusKey.mode === g.mode ? focusKey.key : null;
   const focus = useMemo(
-    () => (pm || !FOCUS_MODES.includes(g.mode) || !focusProv ? undefined : { province: focusProv, state: focusData && focusData.id === focusState ? focusData : null }),
-    [pm, g.mode, focusProv, focusState, focusData],
+    () => (pm || !FOCUS_MODES.includes(g.mode) || !focusProv ? undefined : { province: focusProv, state: focusData && focusData.id === focusState ? focusData : null, key }),
+    [pm, g.mode, focusProv, focusState, focusData, key],
   );
   const menuOwner = menu ? g.views.map.owner[menu.id] : '';
   return (
@@ -90,6 +93,7 @@ export function Game({ geo }: { geo: Geometry }) {
           }
           provincesOnly={!!pm}
           focus={focus}
+          onFocusKey={(k) => focusProv && setFocusKey({ province: focusProv, mode: g.mode, key: k })}
           onProvince={onProvince}
           onState={(id) => {
             setMenu(null);

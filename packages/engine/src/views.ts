@@ -63,6 +63,9 @@ export interface MapData {
   railLevel: number;
   cultureShare: Record<string, number>;
   religionShare: Record<string, number>;
+  /** spec 0.10.2 map-5: every culture (religion) of a province from 5%, at most 4, largest first */
+  cultureMix: Record<string, [string, number][]>;
+  religionMix: Record<string, [string, number][]>;
   states: Record<string, { name: string; short: string; flag: FlagRef; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean }>;
   /** strategic region of each province, and the player's interests (docs/11 § 5.1) */
   region: Record<string, string>;
@@ -90,7 +93,7 @@ export interface MapData {
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, cultureMix: {}, religionMix: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
   const gdpOn = !!ctx.bal.features.gdp;
   const world = gdpOn ? Math.max(1e-9, worldPerHead(ctx)) : 1;
   for (const pid of sortedIds(s.provinces)) {
@@ -105,6 +108,14 @@ export function mapData(s: GameState): MapData {
     if (ctx.railNet(p.owner).has(pid)) md.railNet[pid] = 1;
     md.cultureShare[pid] = Math.round((p.cultures[p.culture] ?? 1) * 100) / 100;
     md.religionShare[pid] = Math.round((p.religions[p.religion] ?? 1) * 100) / 100;
+    const mix = (r: Record<string, number>): [string, number][] =>
+      Object.entries(r)
+        .filter(([, v]) => v >= 0.05)
+        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+        .slice(0, 4)
+        .map(([k, v]) => [k, Math.round(v * 100) / 100]);
+    md.cultureMix[pid] = mix(p.cultures);
+    md.religionMix[pid] = mix(p.religions);
     md.region[pid] = regionOf(ctx, pid);
     if (gdpOn) md.gdpHead[pid] = Math.round((provinceWages(ctx, pid).perHead / world) * 100) / 100;
     const tags = resourceTags(ctx, pid);

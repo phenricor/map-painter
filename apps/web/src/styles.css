@@ -8344,7 +8344,7 @@ div.bk-slot { cursor: default; }
 .legend-stack { position: absolute; left: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
 .is-mobile .legend-stack { top: calc(100% + 6px); bottom: auto; }
 .legend-stack .legend { position: static !important; }
-.legend-stack .legend.legend-focus { font-weight: 600; white-space: normal; max-width: calc(100vw - 110px); }
+.legend-stack .legend.legend-focus { font-weight: 600; white-space: normal; width: max-content; max-width: calc(100vw - 110px); }
 
 /* spec 0.10.1 pib-16 and rec-1..rec-4 */
 .kpis-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 0.5rem; }
@@ -8359,3 +8359,8 @@ div.bk-slot { cursor: default; }
 .good-head { align-items: center; }
 .prov-goods { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.4rem; }
 .prov-good { cursor: pointer; border: 0; font: inherit; }
+
+/* spec 0.10.2 map-5: the cultures of the tapped province */
+.legend-stack .legend.legend-pick { flex-wrap: wrap; white-space: normal; width: max-content; max-width: calc(100vw - 110px); gap: 4px; }
+.legend-pick button { font: inherit; border: 1px solid var(--rule-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
+.legend-pick button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }

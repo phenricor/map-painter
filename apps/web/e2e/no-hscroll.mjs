@@ -243,6 +243,20 @@ for (const [key, name] of [['2', 'Cultura'], ['6', 'Diplomacia']]) {
   if (name === 'Diplomacia' && !/Fran/.test((await page.$eval('.legend-focus', (e) => e.textContent).catch(() => '')) ?? '')) errors.push('map Diplomacia: the legend does not say whose map it is');
   if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-mapa-${name}.png` });
 }
+// spec 0.10.2 map-5: a minority shows, lighter — Basque is 60% in Bilbao, 30% in Navarre, absent in Madrid
+await page.keyboard.press('2');
+await tap('p-PROV_BILBAO');
+const mf = await fills();
+const [bil, nav, mad] = [mf['p-PROV_BILBAO'], mf['p-PROV_NAVARRE'], mf['p-PROV_MADRID']];
+if (!bil || nav === mad || nav === bil) errors.push(`map Cultura: the Basque minority of Navarre does not show (${bil} / ${nav} / ${mad})`);
+const pick = await page.$('.legend-pick button:not(.on)');
+if (!pick) errors.push('map Cultura: no culture to pick in the legend');
+else {
+  await pick.click();
+  await page.waitForTimeout(500);
+  if ((await fills())['p-PROV_MADRID'] === mad) errors.push('map Cultura: picking another culture in the legend did not recolour');
+}
+if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-mapa-minoria.png` });
 await page.keyboard.press('1');
 
 // the war page: declare on Portugal, a month, then each sub-tab

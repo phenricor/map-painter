@@ -24,6 +24,8 @@ interface Props {
   provincesOnly?: boolean;
   /** spec 0.10.1 map-1: the province and state the map is seen from */
   focus?: Focus;
+  /** spec 0.10.2 map-5: pick the culture (religion) the map follows */
+  onFocusKey?: (k: string) => void;
   onProvince: (id: string) => void;
   onState: (id: string) => void;
   onContext: (id: string, x: number, y: number) => void;
@@ -147,6 +149,21 @@ const AUTONOMY_LIGHT: Record<string, number> = { vassal: 0.15, protectorate: 0.2
 export interface Focus {
   province?: string | null;
   state?: MapFocus | null;
+  /** spec 0.10.2 map-5: the culture (religion) picked in the legend; by default the tapped province's largest */
+  key?: string | null;
+}
+
+/** spec 0.10.2 map-5: the culture (religion) in focus and its share in a province (0 where it does not live) */
+export function focusKey(mode: MapMode, d: MapData, f?: Focus): string | undefined {
+  if (!f?.province || (mode !== 'culture' && mode !== 'religion')) return undefined;
+  return f.key ?? (mode === 'culture' ? d.culture[f.province] : d.religion[f.province]);
+}
+export function shareOf(mode: MapMode, d: MapData, id: string, key: string): number {
+  const mix = (mode === 'culture' ? d.cultureMix : d.religionMix)?.[id];
+  const hit = mix?.find(([k]) => k === key);
+  if (hit) return hit[1];
+  const main = mode === 'culture' ? d.culture[id] : d.religion[id];
+  return main === key ? ((mode === 'culture' ? d.cultureShare[id] : d.religionShare[id]) ?? 1) : 0;
 }
 /** the modes that answer a tap */
 export const FOCUS_MODES: MapMode[] = ['culture', 'religion', 'diplomatic', 'interests', 'rivals', 'reach'];
@@ -221,6 +238,12 @@ export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): strin
     const rn = c.bundle.regions.find((x) => x.id === r)?.name ?? r;
     return `${name}, ${owner}${ctl} — ${rn}${d.interests.includes(r) ? ' (interesse nosso)' : ''}`;
   }
+  const fk = focusKey(mode, d, f);
+  if (fk) {
+    const nm = (mode === 'culture' ? c.culture.get(fk)?.name : c.religion.get(fk)?.name) ?? fk;
+    const sh = shareOf(mode, d, id, fk);
+    return `${name}, ${owner}${ctl} — ${sh >= 0.05 ? `${nm.toLowerCase()} ${Math.round(sh * 100)}% aqui` : `sem ${nm.toLowerCase()}`}`;
+  }
   const cul = c.culture.get(d.culture[id])?.name ?? d.culture[id];
   const rel = c.religion.get(d.religion[id])?.name ?? d.religion[id];
   return `${name}, ${owner}${ctl} — ${cul.toLowerCase()}, ${rel.toLowerCase()}`;
@@ -247,9 +270,15 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
     case 'culture':
     case 'religion': {
       const key = mode === 'culture' ? d.culture[id] : d.religion[id];
-      // map-2: with a province tapped, its culture (religion) in colour and the rest faded
-      const fk = f?.province ? (mode === 'culture' ? d.culture[f.province] : d.religion[f.province]) : undefined;
-      if (fk && key !== fk) return P.tint(mix(P.land, P.paper, 0.55));
+      // map-2/map-5: with a province tapped, its culture (religion) wherever it lives — full where it is the
+      // majority, lighter where it is a minority (from 5%) — and the rest faded
+      const fk = focusKey(mode, d, f);
+      if (fk) {
+        const sh = shareOf(mode, d, id, fk);
+        if (sh < 0.05) return P.tint(mix(P.land, P.paper, 0.55));
+        const fbase = (mode === 'culture' ? c.culture.get(fk)?.color : c.religion.get(fk)?.color) ?? '#999999';
+        return P.tint(mix(fbase, P.paper, Math.max(0, Math.min(0.75, (1 - sh) * 0.8))));
+      }
       const share = mode === 'culture' ? d.cultureShare[id] ?? 1 : d.religionShare[id] ?? 1;
       const base = (mode === 'culture' ? c.culture.get(key)?.color : c.religion.get(key)?.color) ?? '#999999';
       return P.tint(mix(desaturate(base, Math.max(0, Math.min(0.8, (1 - share) * 1.3))), P.land, Math.max(0, (0.9 - share) * 0.5)));
@@ -858,7 +887,7 @@ export function MapView(props: Props) {
             </button>
           ))
         )}
-        <MapLegend mode={mode} P={P} d={data} f={props.focus} />
+        <MapLegend mode={mode} P={P} d={data} f={props.focus} onKey={props.onFocusKey} />
       </div>
       <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button
@@ -893,10 +922,16 @@ function focusNote(mode: MapMode, d?: MapData, f?: Focus): string | null {
   if (!d || !f) return null;
   const c = content();
   if ((mode === 'culture' || mode === 'religion') && f.province) {
-    const key = mode === 'culture' ? d.culture[f.province] : d.religion[f.province];
+    const key = focusKey(mode, d, f)!;
     const name = (mode === 'culture' ? c.culture.get(key)?.name : c.religion.get(key)?.name) ?? key;
-    const n = Object.keys(mode === 'culture' ? d.culture : d.religion).filter((p) => (mode === 'culture' ? d.culture[p] : d.religion[p]) === key).length;
-    return `${name}: ${n} províncias · feche o painel para ver todas`;
+    const main = mode === 'culture' ? d.culture : d.religion;
+    let maj = 0;
+    let min = 0;
+    for (const p of Object.keys(main)) {
+      if (main[p] === key) maj++;
+      else if (shareOf(mode, d, p, key) >= 0.05) min++;
+    }
+    return `${name}: maioria em ${maj} províncias, minoria em ${min}`;
   }
   if (f.state && STATE_FOCUS_MODES.includes(mode) && f.state.id !== d.player) {
     const what = mode === 'diplomatic' ? 'Relações' : mode === 'interests' ? 'Interesses' : mode === 'rivals' ? 'Rivalidades' : 'Alcance naval';
@@ -905,13 +940,26 @@ function focusNote(mode: MapMode, d?: MapData, f?: Focus): string | null {
   return null;
 }
 
-export function MapLegend({ mode, P, d, f }: { mode: MapMode; P: MapPalette; d?: MapData; f?: Focus }) {
+export function MapLegend({ mode, P, d, f, onKey }: { mode: MapMode; P: MapPalette; d?: MapData; f?: Focus; onKey?: (k: string) => void }) {
   const note = focusNote(mode, d, f);
   const body = legendBody(mode, P, d, f);
   if (!note) return body;
+  // map-5: the cultures (religions) of the tapped province, to pick which one the map follows
+  const fk = d ? focusKey(mode, d, f) : undefined;
+  const c = content();
+  const mix = d && f?.province && (mode === 'culture' || mode === 'religion') ? ((mode === 'culture' ? d.cultureMix : d.religionMix)?.[f.province] ?? []) : [];
   return (
     <div className="legend-stack">
       <div className="legend legend-focus">{note}</div>
+      {mix.length > 1 && onKey && (
+        <div className="legend legend-pick" role="group" aria-label={mode === 'culture' ? 'Culturas da província' : 'Religiões da província'}>
+          {mix.map(([k, v]) => (
+            <button key={k} type="button" className={k === fk ? 'on' : ''} aria-pressed={k === fk} onClick={() => onKey(k)}>
+              {((mode === 'culture' ? c.culture.get(k)?.name : c.religion.get(k)?.name) ?? k).toLowerCase()} {Math.round(v * 100)}%
+            </button>
+          ))}
+        </div>
+      )}
       {body}
     </div>
   );

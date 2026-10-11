@@ -31,6 +31,8 @@ interface Props {
   provincesOnly?: boolean;
   /** spec 0.10.1 map-1: the province and state the map is seen from */
   focus?: Focus;
+  /** spec 0.10.2 map-5: pick the culture (religion) the map follows */
+  onFocusKey?: (k: string) => void;
 }
 
 const MIN_Z = 1;
@@ -832,7 +834,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
             </button>
           ))
         )}
-        <MapLegend mode={mode} P={P2} d={data} f={props.focus} />
+        <MapLegend mode={mode} P={P2} d={data} f={props.focus} onKey={props.onFocusKey} />
       </div>
       <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button
