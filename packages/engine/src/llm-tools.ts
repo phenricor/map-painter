@@ -189,6 +189,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   rivals: 'relacoes',
   crises: 'jogadas',
   treaties: 'relacoes',
+  gdp: 'economia',
   opinion: 'politica',
   links: 'relacoes',
   regions: 'regiao',

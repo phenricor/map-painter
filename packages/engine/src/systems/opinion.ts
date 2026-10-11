@@ -9,7 +9,18 @@ import { rivalledBy } from './rivals';
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
 /** opi-1: how much the opinion counts, 0.2 .. 1 (halved under censorship) */
+const weightCache = new WeakMap<Ctx, Map<StateId, number>>();
 export function opinionWeight(ctx: Ctx, id: StateId): number {
+  let m = weightCache.get(ctx);
+  if (!m) weightCache.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit !== undefined) return hit;
+  const v = weightOf(ctx, id);
+  m.set(id, v);
+  return v;
+}
+
+function weightOf(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   if (!st) return 0.2;
   const press = lawLevel(ctx, id, 'press_freedom') / 3;
@@ -98,11 +109,13 @@ export function setCensorship(ctx: Ctx, id: StateId, on: boolean): string | null
   if (!st) return 'Estado inválido.';
   if (!on) {
     st.censorship = false;
+    weightCache.get(ctx)?.delete(id);
     return null;
   }
   const why = censorBlock(ctx, id);
   if (why) return why;
   st.censorship = true;
+  weightCache.get(ctx)?.delete(id);
   for (const pid of ctx.provincesOf(id)) ctx.s.provinces[pid].unrest = clamp(ctx.s.provinces[pid].unrest + ctx.bal.opinion.censorUnrest, 0, 100);
   return null;
 }

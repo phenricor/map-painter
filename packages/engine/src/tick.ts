@@ -49,7 +49,7 @@ import { addMemoryNotes, forgetMemory } from './systems/memory';
 import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
 import { playsMonthly, startPlay, backDown, playerConcede } from './systems/plays';
 import { actAlone, warBond } from './systems/loyalty';
-import { declareInterest, hasInterestIn, interestsYearly, containmentYearly, regionName, withdrawInterest } from './systems/regions';
+import { declareInterest, hasInterestIn, interestsYearly, containmentYearly, refreshInterests, regionName, withdrawInterest } from './systems/regions';
 
 export interface ActionResult {
   action: PlayerAction['type'];
@@ -78,6 +78,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
     s.log.push({ turn: s.meta.turn, kind: 'player', action: a });
     results.push(applyAction(ctx, a));
   }
+  // spec 0.10.0 con-1: the interest levels of the year and of this map
+  refreshInterests(ctx);
   // 2–13 systems
   if (s.meta.date.month === 1) {
     interestsYearly(ctx);

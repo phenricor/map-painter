@@ -235,15 +235,32 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
 
 /** land a state took from other states in the last ten years and does not yet hold as a core (a colony founded on
  * native land is not a conquest: nobody can ask for it back) */
+const acqCache = new WeakMap<Ctx, { n: number; by: Map<StateId, { pid: string; from: StateId; turn: number }[]> }>();
+/** the acquisition records by taker, once per Ctx (rebuilt when the flags change in number) */
+function acquisitionIndex(ctx: Ctx): Map<StateId, { pid: string; from: StateId; turn: number }[]> {
+  const keys = Object.keys(ctx.s.worldFlags);
+  const hit = acqCache.get(ctx);
+  if (hit && hit.n === keys.length) return hit.by;
+  const by = new Map<StateId, { pid: string; from: StateId; turn: number }[]>();
+  for (const k of keys.sort()) {
+    if (!k.startsWith('acq:')) continue;
+    const [turnS, from, to] = String(ctx.s.worldFlags[k]).split(':');
+    let arr = by.get(to);
+    if (!arr) by.set(to, (arr = []));
+    arr.push({ pid: k.slice(4), from, turn: Number(turnS) });
+  }
+  acqCache.set(ctx, { n: keys.length, by });
+  return by;
+}
+
 export function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; from: StateId }[] {
   const out: { pid: string; from: StateId }[] = [];
-  for (const k of Object.keys(ctx.s.worldFlags).sort()) {
-    if (!k.startsWith('acq:')) continue;
-    const pid = k.slice(4);
-    const [turnS, from, to] = String(ctx.s.worldFlags[k]).split(':');
-    if (to !== subject || ctx.turn - Number(turnS) > 120) continue;
-    const p = ctx.s.provinces[pid];
-    if (p && p.owner === subject && !p.cores.includes(subject) && ctx.exists(from) && from !== subject && ctx.s.states[from].flags.native === undefined) out.push({ pid, from });
+  for (const a of acquisitionIndex(ctx).get(subject) ?? []) {
+    if (ctx.turn - a.turn > 120) continue;
+    // the record may have been overwritten since the index was built
+    if (String(ctx.s.worldFlags[`acq:${a.pid}`]) !== `${a.turn}:${a.from}:${subject}`) continue;
+    const p = ctx.s.provinces[a.pid];
+    if (p && p.owner === subject && !p.cores.includes(subject) && ctx.exists(a.from) && a.from !== subject && ctx.s.states[a.from].flags.native === undefined) out.push({ pid: a.pid, from: a.from });
   }
   return out;
 }

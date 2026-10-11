@@ -794,6 +794,9 @@ export interface State {
   strategy?: StrategyWeights;
   /** spec 0.10.0 riv-1: declared rivals (up to 3 by tier), with the turn each was declared */
   rivals?: StateId[];
+  /** spec 0.10.0 pib-3..pib-8: the economy of the GDP — the inputs industry found last month (0..1), the yearly record,
+   *  the private fund and what it built this year */
+  economy?: { inputs?: number; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[] };
   /** spec 0.10.0 opi-1: public opinion, −100 (pacifist) .. +100 (belligerent), and what moved it in the last year */
   opinion?: number;
   opinionLog?: { turn: number; text: string; value: number }[];
@@ -1944,6 +1947,8 @@ export interface Stats {
   mediations?: number;
   bankruptcies: number;
   provincesChangedOwner: string[]; // province ids that changed owner at least once
+  /** every change of owner (spec 0.10.0: the interest levels follow the map) */
+  transfers?: number;
   revolutionsByYear: Record<string, StateId[]>;
   /** revolt outbreaks per year (successful or not) — revolutionary waves */
   revoltsByYear?: Record<string, StateId[]>;
@@ -1993,6 +1998,8 @@ export interface MemoryNoteInput {
 
 export interface GameState {
   meta: GameMeta;
+  /** spec 0.10.0 con-1: the interest levels, computed in January and when the map changes (epoch: year and transfers) */
+  interestCache?: { epoch: string; levels: Record<StateId, Record<string, { points: number; parts: Record<string, number> }>>; dirty?: StateId[] };
   /** campaign memory (save v2+) */
   memory: { notes: MemoryNote[]; seq: number };
   settings: Settings;

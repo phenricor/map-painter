@@ -1,7 +1,7 @@
 // Spec 0.10.0 dip-1..dip-5: an action of rapprochement needs a real reason between the two states — a link — and the
 // distance between them weighs on the answer, less as the century shrinks the world. Without a link only the gestures
 // of contact remain. The AI goes through the same rules (acceptance).
-import type { DiploActionKind, StateId } from '@mp/shared';
+import type { Bloc, DiploActionKind, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { interestMap, levelRank } from './regions';
 import { blocMembers } from './blocs';
@@ -57,13 +57,10 @@ export function linksBetween(ctx: Ctx, a: StateId, b: StateId): { kind: LinkKind
       break;
     }
   }
-  for (const bl of ctx.s.diplomacy.blocs ?? []) {
-    const m = blocMembers(ctx, bl);
-    if (m.includes(a) && m.includes(b)) {
-      out.push({ kind: 'bloc', label: `${LINK_PT.bloc}: ${bl.name ?? ''}`.replace(/: $/, '') });
-      break;
-    }
-  }
+  const ba = blocIndex(ctx).get(a);
+  const bb = blocIndex(ctx).get(b);
+  const shared = ba && bb ? [...ba].find((x) => bb.has(x)) : undefined;
+  if (shared) out.push({ kind: 'bloc', label: `${LINK_PT.bloc}: ${shared.name ?? ''}`.replace(/: $/, '') });
   if (ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(a) && t.members.includes(b))) out.push({ kind: 'bloc', label: 'União aduaneira' });
   const d = ctx.s.worldFlags[dynKey(a, b)];
   if (typeof d === 'number' && ctx.turn - d < ctx.bal.links.dynastyYears * 12) out.push({ kind: 'dynasty', label: LINK_PT.dynasty });
@@ -73,6 +70,25 @@ export function linksBetween(ctx: Ctx, a: StateId, b: StateId): { kind: LinkKind
 }
 
 /** the same answer as `linksBetween(...).length > 0`, cheapest checks first (the AI asks this often) */
+const blocCache = new WeakMap<Ctx, Map<StateId, Set<Bloc>>>();
+/** the blocs each state belongs to (leader or member), once per Ctx */
+function blocIndex(ctx: Ctx): Map<StateId, Set<Bloc>> {
+  const hit = blocCache.get(ctx);
+  if (hit) return hit;
+  const m = new Map<StateId, Set<Bloc>>();
+  const add = (x: StateId, bl: Bloc) => {
+    let set = m.get(x);
+    if (!set) m.set(x, (set = new Set()));
+    set.add(bl);
+  };
+  for (const bl of ctx.s.diplomacy.blocs ?? []) {
+    add(bl.leader, bl);
+    for (const x of blocMembers(ctx, bl)) add(x, bl);
+  }
+  blocCache.set(ctx, m);
+  return m;
+}
+
 export function hasLink(ctx: Ctx, a: StateId, b: StateId): boolean {
   const A = ctx.s.states[a];
   const B = ctx.s.states[b];

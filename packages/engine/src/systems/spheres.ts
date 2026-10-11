@@ -175,7 +175,9 @@ export function spheresMonthly(ctx: Ctx): void {
       const contact = contactOf.get(g)!.has(t);
       let gain = 0;
       if (contact && hasInterestAt(ctx, g, t, 'medium') && !ctx.atWarWith(g, t)) {
-        gain += (Math.max(0, ctx.relation(g, t)) / 50) * b.influenceFromRelations;
+        // spec 0.10.0 § 9.7: only a medium stake or more grows influence, and a higher stake grows it faster
+        const stake = hasInterestAt(ctx, g, t, 'high') ? b.highStakeGain : b.mediumStakeGain;
+        gain += (Math.max(0, ctx.relation(g, t)) / 50) * b.influenceFromRelations * stake;
         if (ctx.hasTreaty(g, t, 'alliance') || ctx.hasTreaty(g, t, 'guarantee') || ctx.hasTreaty(g, t, 'defensive_pact') || ctx.hasTreaty(g, t, 'customs_union')) gain += b.influenceFromTreaty;
         gain += (T.contracts ?? []).filter((c) => c.investorState === g).length * b.influenceFromContract;
         const G = ctx.s.states[g];

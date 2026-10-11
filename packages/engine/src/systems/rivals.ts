@@ -167,9 +167,10 @@ export function rivalsMonthly(ctx: Ctx): void {
         aiReview(ctx, id);
       }
     }
-    if (st.tier === 'great_power' && st.rivals?.length) {
+    // the year's prestige from rivals of one's size, counted in January
+    if (ctx.date.month === 1 && st.tier === 'great_power' && st.rivals?.length) {
       const n = st.rivals.filter((x) => comparable(ctx, id, x)).length;
-      if (n) st.prestige += R.gpPrestige * n;
+      if (n) st.prestige += R.gpPrestige * 12 * n;
     }
   }
 }

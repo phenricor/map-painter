@@ -118,6 +118,8 @@ export interface ContentBundle {
   fronts: Record<string, string>;
   generators: GeneratorTemplate[];
   regions: RegionDef[];
+  /** spec 0.10.0 pib-5: resource tags by province */
+  resources: { tags: Record<string, string[]> };
   politics: PoliticsContent;
   flags: FlagsContent;
 }
@@ -208,6 +210,7 @@ export function loadContent(): ContentBundle {
     fronts: (gen.frontsData as Record<string, string>) ?? {},
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
     regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
+    resources: (gen.resourcesData as { tags: Record<string, string[]> } | undefined) ?? { tags: {} },
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
     flags: { keys: gen.flagKeys, variants: {}, names: {}, ...((gen.flagsData as Partial<FlagsContent> | undefined) ?? {}) },
   };

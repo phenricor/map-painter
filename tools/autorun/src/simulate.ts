@@ -82,6 +82,9 @@ export interface RunResult {
   /** spec 0.9.0 § 7.1: population (millions) at the end, by area (of the 1840 owner; * natives) and by 1840 state, and the
    *  cumulative emigration from Europe to the Americas and Oceania */
   population: { world: number; areas: Record<string, number>; states: Record<string, number>; europeToNewWorld: number };
+  /** spec 0.10.0 § 9.2: the gate measures (alliances in 1880 and 1914, world prestige and income in 1914, blocs, states
+   *  deep in debt for more than 5 years, colonies and spheres) */
+  gate: { alliances1880: number; alliances1914: number; prestigeWorld: number; incomeWorld: number; blocs: number; longDebt: number; colonies: number; spheres1880: number };
 }
 
 /** spec 0.9.0 § 7.1: the 1840 states the targets name */
@@ -207,6 +210,10 @@ export function simulate(opts: RunOptions): RunResult {
   let europeWars = 0;
   let parity: { states: StateId[]; closed: StateId[] } = { states: [], closed: [] };
   const initialSteam = new Set(TECH_GPS.filter((g) => s.states[g]?.navy.steam));
+  const gate = { alliances1880: 0, alliances1914: 0, prestigeWorld: 0, incomeWorld: 0, blocs: 0, longDebt: 0, colonies: 0, spheres1880: 0 };
+  const debtMonths: Record<string, number> = {};
+  const longDebt = new Set<string>();
+  const alliances = () => s.diplomacy.treaties.filter((t) => t.type === 'alliance').length;
   while (s.meta.date.year < opts.until || (s.meta.date.year === opts.until && s.meta.date.month < 12)) {
     const actions = opts.player ? heuristicPlayerActions(s, opts.player, false) : [];
     const t0 = performance.now();
@@ -233,7 +240,16 @@ export function simulate(opts: RunOptions): RunResult {
       durations.push(s.meta.turn - warStart[id]);
       delete warStart[id];
     }
+    for (const st of Object.values(s.states)) {
+      if (st.dead) continue;
+      debtMonths[st.id] = st.debt > 10 * Math.max(1, st.income) ? (debtMonths[st.id] ?? 0) + 1 : 0;
+      if (debtMonths[st.id] > 60) longDebt.add(st.id);
+    }
     if (s.meta.date.month === 1) {
+      if (s.meta.date.year === 1880) {
+        gate.alliances1880 = alliances();
+        gate.spheres1880 = Object.values(s.states).filter((x) => !x.dead && x.sphereOf).length;
+      }
       maxYear = Math.max(maxYear, yearMs);
       yearMs = 0;
       const l = largest(s);
@@ -250,6 +266,13 @@ export function simulate(opts: RunOptions): RunResult {
     }
     if (opts.player && ambitionAchievedYear === undefined && s.ambitions.player.some((a) => a.status === 'achieved')) ambitionAchievedYear = s.meta.date.year;
   }
+  const live = Object.values(s.states).filter((x) => !x.dead);
+  gate.alliances1914 = alliances();
+  gate.prestigeWorld = Math.round(live.reduce((t, x) => t + x.prestige, 0));
+  gate.incomeWorld = Math.round(live.reduce((t, x) => t + x.income, 0));
+  gate.blocs = ((s.diplomacy as { blocs?: unknown[] }).blocs ?? []).length;
+  gate.longDebt = longDebt.size;
+  gate.colonies = Object.values(s.exterior?.colonies ?? {}).length + Object.values(s.provinces).filter((p) => s.states[p.owner]?.flags.colonial !== undefined).length;
   const changed = s.stats.provincesChangedOwner.length / Object.keys(s.provinces).length;
   const identical = Object.values(s.provinces).every((p) => initialOwners[p.id] === p.owner);
   const amb = s.ambitions.player[0];
@@ -299,5 +322,6 @@ export function simulate(opts: RunOptions): RunResult {
     techParity: parity,
     population: populationMetrics(s, owner1840),
     unchecked: s.meta.date.year >= 1900 ? unchecked(s, startHoldings) : [],
+    gate,
   };
 }

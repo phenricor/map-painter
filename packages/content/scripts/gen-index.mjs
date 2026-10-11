@@ -37,6 +37,7 @@ const singles = {
   fronts: 'fronts.json',
   generators: 'generators.json',
   regions: 'regions.json',
+  resources: 'resources.json',
   techs: 'techs.json',
   politics: 'politics.json',
   flags: 'flags/flags.json',

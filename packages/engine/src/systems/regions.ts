@@ -273,6 +273,12 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
   if (hit) return hit;
   const out = new Map<string, InterestInfo>();
   byState.set(id, out);
+  // the levels the tick stored for this year and this map (refreshInterests), when still valid
+  const stored = ctx.s.interestCache;
+  if (stored && stored.epoch === interestEpoch(ctx) && !stored.dirty?.includes(id)) {
+    for (const [r, v] of Object.entries(stored.levels[id] ?? {})) out.set(r, { points: v.points, level: levelOfPoints(ctx, v.points), parts: v.parts });
+    return out;
+  }
   const parts = new Map([...baseParts(ctx, id)].map(([r, p]) => [r, { ...p }]));
   // spec 0.10.0 con-1/riv-1: a declared rival with a high stake in a region draws you there too (from the rival's own
   // stake, without rivals, so two rivals never feed each other)
@@ -292,6 +298,46 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
     out.set(r, { points, level: levelOfPoints(ctx, points), parts: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v)])) });
   }
   return out;
+}
+
+const interestEpoch = (ctx: Ctx) => String(ctx.date.year);
+
+/** a change of owner: the two owners and their neighbours are recomputed at the next refresh */
+export function markInterestDirty(ctx: Ctx, pid: string, from: StateId, to: StateId): void {
+  const c = ctx.s.interestCache;
+  if (!c) return;
+  const d = new Set(c.dirty ?? []);
+  d.add(from);
+  d.add(to);
+  for (const n of ctx.adjacency(pid)) {
+    const o = ctx.s.provinces[n]?.owner;
+    if (o) d.add(o);
+  }
+  c.dirty = [...d].sort();
+}
+
+/** con-1 "calculado todo ano e quando o território muda": the tick stores every state's levels at those moments (so the
+ *  views and the AI read the same numbers, and a save carries them) */
+export function refreshInterests(ctx: Ctx): void {
+  if (!ctx.bal.features.congressInterest) return;
+  const epoch = interestEpoch(ctx);
+  const prev = ctx.s.interestCache;
+  if (prev?.epoch === epoch && !prev.dirty?.length) return;
+  // the same year with a few states touched by the map: only those; a new year: everyone
+  const only = prev?.epoch === epoch ? new Set(prev.dirty) : null;
+  delete ctx.s.interestCache;
+  levelCache.delete(ctx);
+  baseCache.delete(ctx);
+  worldCache.delete(ctx);
+  atLeastCache.delete(ctx);
+  const levels: Record<StateId, Record<string, { points: number; parts: Record<string, number> }>> = only ? { ...prev!.levels } : {};
+  for (const id of ctx.liveStates()) {
+    if (only && !only.has(id) && levels[id]) continue;
+    const m: Record<string, { points: number; parts: Record<string, number> }> = {};
+    for (const [r, i] of interestMap(ctx, id)) m[r] = { points: i.points, parts: i.parts };
+    levels[id] = m;
+  }
+  ctx.s.interestCache = { epoch, levels };
 }
 
 /** one pass over the world per Ctx: lost cores, spheres, vassals and guarantees by the state that holds them */

@@ -56,14 +56,44 @@ export const DEFAULT_BALANCE = {
     retreatLegitimacy: [0, 5, 10],
     retreatRival: 1.5,
     /** cri-6: the AI's odds (its side's share of the power) */
-    backBelow: 0.42,
-    raiseAbove: 0.6,
-    yieldAbove: 0.7,
+    backBelow: 0.4,
+    raiseAbove: 0.55,
+    yieldAbove: 0.75,
     /** above this weight the target yields only to an overwhelming balance */
     heavyWeight: 0.5,
     heavyYield: 0.85,
     annexYield: 0.95,
     compromiseHalf: 0.5,
+  },
+  /** spec 0.10.0 pib-1..pib-4: sectors, productivity and the GDP [AJUSTÁVEL] */
+  gdp: {
+    activity: 0.42,
+    /** share of the workers in industry: perLevel × level^exp (the content's levels run 0..10, Britain averaging 2) */
+    industryPerLevel: 0.19,
+    industryExp: 0.7,
+    industryCap: 0.45,
+    devExp: 1.5,
+    extractionPerTag: { coal: 0.05, iron: 0.04, saltpeter: 0.04, rubber: 0.03 } as Record<string, number>,
+    servicesBase: 0.06,
+    servicesPerDev: 0.012,
+    agriFloor: 0.15,
+    /** value added per worker-year, by sector (money of the game) */
+    prod: { agri: 1, ext: 2.2, ind: 3, serv: 2.4 } as Record<string, number>,
+    agriPerDev: 0.04,
+    landExp: 0.12,
+    landMin: 0.7,
+    landMax: 1.6,
+    cropBonus: 1.15,
+    tech: {
+      agri: { crop_rotation: 0.15, fertilizers: 0.2, mechanized_farming: 0.25 },
+      ext: { steam_engine: 0.2, dynamite: 0.2, electricity: 0.2 },
+      ind: { steam_engine: 0.25, bessemer: 0.3, electricity: 0.35, assembly_line: 0.3 },
+      serv: {},
+    } as Record<string, Record<string, number>>,
+    subsistenceBase: 0.45,
+    subsistenceSerfdom: 0.15,
+    subsistencePerInfra: 0.06,
+    subsistencePerDev: 0.015,
   },
   /** spec 0.10.0 tra-1..tra-3: treaties with a term and clauses [AJUSTÁVEL] */
   treaties: {
@@ -430,6 +460,9 @@ export const DEFAULT_BALANCE = {
   },
   /** docs/11 §§ 5 and 7: interests, influence, spheres as protectorates, dependencies, diplomatic plays */
   spheres: {
+    /** spec 0.10.0 § 9.7: the influence from relations, by the stake in the region (medium, high or critical) */
+    mediumStakeGain: 1.2,
+    highStakeGain: 1.4,
     interestPrestige: 5,
     interestMatureMonths: 6,
     /** influence: monthly gain from relations (per 50 points), treaties, trade, navy; monthly decay share */
