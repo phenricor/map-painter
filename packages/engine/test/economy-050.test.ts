@@ -332,8 +332,9 @@ describe('eco-7 — taxes and tariff with a preview', () => {
     st.tariffLevel = 'low';
     const pv = taxPreview(h.state)!;
     expect(pv.tariff[2].blocked).toMatch(/Um nível por vez/);
-    expect(pv.tariff[1].label).toBe('Propor: média');
-    expect(pv.tariff[1].chamber).toMatch(/câmara|governo decide|veta/);
+    // spec 0.11.0: the step opens a bill (at court for an absolute monarchy)
+    expect(pv.tariff[1].label).toBe('Abrir pauta: média');
+    expect(pv.tariff[1].chamber).toMatch(/pauta|veta/);
   });
 });
 

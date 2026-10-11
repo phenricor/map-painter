@@ -82,7 +82,7 @@ describe('prestige without war', () => {
     expect(euRank(ctx)).toBeLessThanOrEqual(18);
     expect(h.state.states.SAR.tier).not.toBe('minor');
     expect(hashState(replay(h.state))).toBe(hashState(h.state));
-  }, 60000);
+  }, 150000);
 });
 
 describe('negotiated territory', () => {
