@@ -98,9 +98,11 @@ export const DEFAULT_BALANCE = {
     landMax: 2,
     cropBonus: 1.15,
     tech: {
-      agri: { crop_rotation: 0.15, fertilizers: 0.2, mechanized_farming: 0.25 },
-      ext: { steam_engine: 0.2, dynamite: 0.2, electricity: 0.2 },
-      ind: { steam_engine: 0.25, bessemer: 0.3, electricity: 0.35, assembly_line: 0.3 },
+      // spec 0.10.2 pib-17: ids of the tree (fertilizers = the chemical industry, mechanization = the combustion engine)
+      // the later lifts at 0.4 of the first draft's: with them at full, world income ran +27% over 0.9.2 [AJUSTÁVEL]
+      agri: { crop_rotation: 0.15, chemical_industry: 0.08, internal_combustion: 0.1 },
+      ext: { stationary_steam: 0.2, dynamite: 0.08, electric_power: 0.08 },
+      ind: { stationary_steam: 0.25, bessemer_steel: 0.12, electric_power: 0.14, assembly_line: 0.12 },
       serv: {},
     } as Record<string, Record<string, number>>,
     laborShare: 0.6,

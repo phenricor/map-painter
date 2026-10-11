@@ -8364,3 +8364,9 @@ div.bk-slot { cursor: default; }
 .legend-stack .legend.legend-pick { flex-wrap: wrap; white-space: normal; width: max-content; max-width: calc(100vw - 110px); gap: 4px; }
 .legend-pick button { font: inherit; border: 1px solid var(--rule-2); background: transparent; color: var(--ink-2); border-radius: 999px; padding: 1px 8px; cursor: pointer; }
 .legend-pick button.on { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+/* spec 0.10.2 pes-1/pes-2: the tech in the player's numbers */
+.tech-impact { display: flex; flex-direction: column; gap: 4px; }
+.tech-impact .chip.pos { color: var(--good, inherit); }
+.tech-impact .chip.neg { color: var(--war, inherit); }
+.tech-why { margin: 0; padding-left: 1.1rem; display: grid; gap: 2px; }

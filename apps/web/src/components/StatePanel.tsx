@@ -2379,6 +2379,7 @@ function ResearchTab() {
                 <div className="rs-next">
                   <span className="small">
                     <span className="rise-tag">a seguir</span> <b>{b.next.name}</b> · {b.next.why} · {n0(b.next.cost)} pts
+                    <NextHeadline id={b.next.id} />
                   </span>
                   <GainLoss gains={b.next.gains.slice(0, 3)} losses={b.next.delays ? [b.next.delays] : []} />
                   {b.next.automatic && !b.next.queued ? (
@@ -2471,6 +2472,7 @@ function ResearchTab() {
               ))}
             </span>
           )}
+          {sel.status !== 'known' && <TechImpact id={sel.id} />}
           {sel.status === 'known' ? (
             <span className="small">Conhecida.</span>
           ) : sel.status === 'current' ? (
@@ -2494,6 +2496,56 @@ function ResearchTab() {
       <Modernization r={r} />
     </div>
   );
+}
+
+type ImpactV = NonNullable<Awaited<ReturnType<import('../engineClient').Engine['techImpact']>>>;
+
+/** spec 0.10.2 pes-1/pes-2: what the tech changes in your country (computed by the engine on a copy), and why now */
+function TechImpact({ id }: { id: string }) {
+  const g = useGame();
+  const v = useView((e) => e.techImpact(id), [id, g.rev]) as ImpactV | null | undefined;
+  if (!v) return <span className="small quiet">Calculando o efeito no seu país…</span>;
+  return (
+    <span className="tech-impact">
+      <span className="ov-eyebrow">No seu país</span>
+      {v.changes.length ? (
+        <span className="tech-effects">
+          {v.changes.map((c) => (
+            <span key={c.label} className={`chip ${c.good ? 'pos' : 'neg'}`}>
+              {c.label} {c.text}
+            </span>
+          ))}
+        </span>
+      ) : (
+        <span className="small">Nada muda de imediato.</span>
+      )}
+      {v.level && (
+        <span className="small quiet">
+          Soma ao nível de {v.level.area}: {String(v.level.from).replace('.', ',')} → {String(v.level.to).replace('.', ',')}
+          {v.level.nextGives ? `; no nível ${v.level.next}, ${v.level.nextGives} (faltam ${String(v.level.toNext).replace('.', ',')})` : ''}.
+        </span>
+      )}
+      {v.opens.length > 0 && <span className="small quiet">Abre: {v.opens.slice(0, 3).join(', ').toLowerCase()}.</span>}
+      {v.why.length > 0 && (
+        <>
+          <span className="ov-eyebrow">Por que importa agora</span>
+          <ul className="tech-why small">
+            {v.why.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        </>
+      )}
+    </span>
+  );
+}
+
+/** pes-3: the biggest gain of the recommended tech, in numbers */
+function NextHeadline({ id }: { id: string }) {
+  const g = useGame();
+  const v = useView((e) => e.techImpact(id), [id, g.rev]) as ImpactV | null | undefined;
+  if (!v?.headline) return null;
+  return <span className="pos"> · {v.headline}</span>;
 }
 
 function TechEffects({ list }: { list: string[] }) {

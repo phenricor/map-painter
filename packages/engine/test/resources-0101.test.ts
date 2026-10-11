@@ -92,3 +92,12 @@ describe('pib-16 the GDP compared', () => {
     expect(gp.series.map((x) => x.id).slice(1)).toEqual(v.groups.great.slice(0, 3).map((x) => x.id));
   });
 });
+
+describe('pib-17 the GDP techs exist', () => {
+  it('every tech the GDP lifts is in the tree', () => {
+    const h = game();
+    const ctx = new Ctx(h.state);
+    const ids = new Set(ctx.content.techs.map((t) => t.id));
+    for (const [sector, table] of Object.entries(ctx.bal.gdp.tech)) for (const t of Object.keys(table)) expect(ids.has(t), `${sector}: ${t}`).toBe(true);
+  });
+});

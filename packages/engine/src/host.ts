@@ -18,6 +18,7 @@ import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
 import * as R from './views-resources';
+import * as T from './views-research';
 import { gdpDetailView, gdpLineView, placeView, powerWhy, rankingsView } from './views-econ';
 import { colonialView, conductView, limitsView, provinceRuinView } from './views-punitive';
 import { agentsView, blocsView, commitmentsWith, relationWhy, treatiesWith, unilateralEffect } from './views-diplo';
@@ -186,6 +187,10 @@ export class GameHost {
   }
   gdpCompare(compare?: StateId[]) {
     return R.gdpCompareView(this.state, compare);
+  }
+  /** spec 0.10.2 pes-1..pes-3: what a tech does in the player's country */
+  techImpact(techId: string) {
+    return T.techImpactView(this.state, techId);
   }
   province(id: string) {
     return V.provinceView(this.state, id);

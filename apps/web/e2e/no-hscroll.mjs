@@ -180,6 +180,15 @@ if (!(await page.$('.modal.good-modal .good-provs li'))) errors.push("good: none
 if (process.env.SHOTS) await page.locator('.modal.good-modal').screenshot({ path: `${out}/shot-bem.png` }).catch(() => {});
 await closeModals();
 
+// spec 0.10.2 pes-1: a tech says what it changes in your country
+await tab('Pesquisa');
+await page.click('.tech-tree .tt-node.available >> nth=0').catch(() => errors.push('research: no available tech to tap'));
+await page.waitForSelector('.tech-card .tech-impact .ov-eyebrow', { timeout: 15000 }).catch(() => errors.push('research: the impact did not show'));
+const imp = await page.$$eval('.tech-card .tech-impact .chip, .tech-card .tech-impact .small', (xs) => xs.length).catch(() => 0);
+if (!imp) errors.push('research: the impact is empty');
+await check('Pesquisa › tecnologia');
+if (process.env.SHOTS) await page.locator('.tech-card').screenshot({ path: `${out}/shot-tecnologia.png` }).catch(() => {});
+
 // spec 0.10.0 riv-5: the Rivals view, with the declare picker open
 await tab('Diplomacia');
 await page.click('.diplo-view button:has-text("Rivais")').catch(() => {});
