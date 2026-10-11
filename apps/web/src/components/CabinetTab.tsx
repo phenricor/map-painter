@@ -257,7 +257,7 @@ function DirectivesBody({ c }: { c: CabinetV }) {
 function CouncilRow({ c }: { c: CabinetV }) {
   const g = useGame();
   const [open, setOpen] = useState(false);
-  const pending = c.minutes?.status === 'open' ? c.minutes.items.filter((i) => i.mode !== 'done' && !i.decided).length : 0;
+  const pending = c.minutes?.status === 'open' ? c.minutes.items.filter((i) => i.mode !== 'done' && i.mode !== 'deferred' && !i.decided).length : 0;
   return (
     <>
       <div className="cab-council">

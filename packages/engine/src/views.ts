@@ -2431,7 +2431,8 @@ export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; 
   // spec 0.8.0 gab-9: the council's minutes ask something this month
   const min = st.cabinet?.minutes;
   if (min?.status === 'open') {
-    const n = min.items.filter((i) => i.mode !== 'done' && !i.decided).length;
+    // spec 0.10.2 gab-14: a cut can be approved but does not ask anything
+    const n = min.items.filter((i) => i.mode !== 'done' && i.mode !== 'deferred' && !i.decided).length;
     if (n) items.push({ key: 'minutes', tone: 'bad', icon: 'characters', title: `Ata do conselho: ${n} pauta${n > 1 ? 's' : ''}`, value: 'este mês', text: 'O que não for decidido até o fim do mês cai.', tab: 'characters' });
   }
   const rank = { bad: 0, warn: 1, gilt: 2 };

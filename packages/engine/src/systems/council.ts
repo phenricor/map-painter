@@ -623,11 +623,29 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
     item.against = cab.ministers.finance;
     minutes.items.push(item);
   }
-  for (const p of cut.filter((x) => !disputes.includes(x))) record(ctx, id, portfolioMinistry(p.option.portfolio), `Ficou para depois: ${p.option.label} (o tesouro não cobria sem passar da reserva).`);
+  // spec 0.10.2 gab-14: what the reserve cut is in the minutes, with its cost and why, and can be approved anyway
+  const above = Math.max(0, spendable(ctx, id));
+  for (const p of cut.filter((x) => !disputes.includes(x))) {
+    record(ctx, id, portfolioMinistry(p.option.portfolio), `Ficou para depois: ${p.option.label} (o tesouro não cobria sem passar da reserva).`);
+    const o = p.option;
+    const why = o.capital && (st.politics?.capital ?? 0) < o.capital ? `pede ${o.capital} de capital político; há ${Math.round(st.politics?.capital ?? 0)}` : o.cost > 0 ? `custa ${f1(o.cost)}; acima da reserva, o tesouro tem ${f1(above)}` : 'o saldo do mês ficaria negativo';
+    minutes.items.push(newItem(ctx, id, o, 'deferred', [o], p.text ?? why));
+  }
+  // spec 0.10.2 gab-13: every minister has a line — a minister with no item gives his word on why
+  const withItem = new Set(minutes.items.map((i) => i.ministry));
+  minutes.positions = MINISTRIES.filter((m) => !withItem.has(m) && cab.ministers[m]).map((m) => {
+    const mine = opts.filter((o) => portfolioMinistry(o.portfolio) === m).map((o) => ({ o, v: scoreOption(ctx, id, o) }));
+    mine.sort((a, c) => c.v - a.v || (a.o.id < c.o.id ? -1 : 1));
+    const best = mine[0];
+    const text = !best ? 'Nada pede ação na pasta neste trimestre.' : `Nada compensa agora: ${best.o.label.charAt(0).toLowerCase()}${best.o.label.slice(1)} fica abaixo do que vale a pena (nota ${Math.round(best.v)} de ${b.ruleThreshold}).`;
+    return { ministry: m, minister: cab.ministers[m], text };
+  });
   const dirs = cab.directives.map((d) => directiveText(ctx, d));
   minutes.followed = dirs[0] ?? (ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1)?.title ? `a ambição` : undefined);
   minutes.strategy = llm?.strategy || ruleStrategy(ctx, id, minutes, cut.length > 0);
   minutes.status = minutes.items.some((i) => i.mode !== 'done') ? 'open' : 'closed';
+  // the ministers' lines follow the cabinet's order
+  minutes.items.sort((a, c) => MINISTRIES.indexOf(a.ministry) - MINISTRIES.indexOf(c.ministry));
   cab.minutes = minutes;
   delete cab.agenda;
   // 5. resignations: a minister whose loyalty fell below the bar leaves now
@@ -643,10 +661,10 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
       ensureCabinet(ctx, id);
     }
   }
-  const asks = minutes.items.filter((i) => i.mode !== 'done').length;
+  const asks = minutes.items.filter((i) => i.mode === 'ask' || i.mode === 'advise' || i.mode === 'dispute').length;
   const done = minutes.items.filter((i) => i.mode === 'done').length;
   if (!minutes.items.length) ctx.ticker('O conselho de ministros se reuniu: nada a decidir.', { kind: 'state', id }, 1);
-  else if (!asks) ctx.ticker(`O conselho de ministros decidiu ${done} pauta${done > 1 ? 's' : ''}: veja a ata.`, { kind: 'state', id }, 1);
+  else if (!asks) ctx.ticker(done ? `O conselho de ministros decidiu ${done} pauta${done > 1 ? 's' : ''}: veja a ata.` : 'O conselho de ministros se reuniu: veja a ata.', { kind: 'state', id }, 1);
   else ctx.ticker(`Ata do conselho: ${asks} pauta${asks > 1 ? 's' : ''} pede${asks > 1 ? 'm' : ''} a sua decisão até o fim do mês.`, { kind: 'state', id }, 2);
   return minutes;
 }
@@ -700,6 +718,10 @@ export function decideItem(ctx: Ctx, itemId: string, choice: string, apply: Appl
       r = { ok: true, text: 'Vetado.' };
       changeLoyalty(ctx, item.minister, -b.vetoLoyalty);
     }
+  } else if (item.mode === 'deferred') {
+    // gab-14: approved anyway, below the reserve (the treasury must still cover it, unless the cabinet may borrow)
+    if (choice !== 'approve') return { ok: false, text: 'Escolha inexistente.' };
+    r = run(pick ?? item.options[0]);
   } else if (item.mode === 'advise') {
     const o = item.options.find((x) => x.id === choice);
     if (choice !== 'none' && !o) return { ok: false, text: 'Opção inexistente.' };
@@ -718,7 +740,13 @@ export function decideItem(ctx: Ctx, itemId: string, choice: string, apply: Appl
   item.decided = choice;
   item.result = r.text;
   const label = pick?.label ?? item.options[0]?.label ?? '';
-  record(ctx, id, item.ministry, `${label}: ${choice === 'veto' ? 'vetado pelo governante' : choice === 'none' ? 'o governante não fez nada' : choice === 'opponent' ? 'o governante deu razão às Finanças' : r.ok ? 'feito' : `não deu (${r.text})`}.`);
+  record(ctx, id, item.ministry, `${label}: ${choice === 'veto' ? 'vetado pelo governante' : choice === 'none' ? 'o governante não fez nada' : choice === 'opponent' ? 'o governante deu razão às Finanças' : item.mode === 'deferred' && r.ok ? 'aprovado pelo governante abaixo da reserva' : r.ok ? 'feito' : `não deu (${r.text})`}.`);
+  if (!r.ok && item.mode === 'deferred') {
+    // a cut that still cannot be paid stays open for another try this month
+    delete item.decided;
+    delete item.result;
+    return r;
+  }
   if (min.items.every((i) => i.mode === 'done' || i.decided)) min.status = 'closed';
   return r;
 }
@@ -764,7 +792,7 @@ export function councilMonthly(ctx: Ctx, apply: Apply): void {
     const left = cab.minutes.items.filter((i) => i.mode !== 'done' && !i.decided);
     for (const i of left) {
       i.decided = 'lapsed';
-      record(ctx, id, i.ministry, `${i.options.find((o) => o.id === i.pick)?.label ?? 'Pauta'}: caiu sem decisão.`);
+      if (i.mode !== 'deferred') record(ctx, id, i.ministry, `${i.options.find((o) => o.id === i.pick)?.label ?? 'Pauta'}: caiu sem decisão.`);
     }
     cab.minutes.status = 'closed';
   }

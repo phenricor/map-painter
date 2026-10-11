@@ -55,12 +55,13 @@ export function MinutesModal({ minutes: m, directives, onClose }: { minutes: Min
   const ask = m.items.filter((i) => i.mode === 'ask');
   const advise = m.items.filter((i) => i.mode === 'advise');
   const dispute = m.items.filter((i) => i.mode === 'dispute');
-  const faces = m.items.map((i) => i.minister).filter((x, k, a) => x && a.findIndex((y) => y?.id === x.id) === k);
+  const deferred = m.items.filter((i) => i.mode === 'deferred');
+  const faces = [...m.items.map((i) => i.minister), ...m.positions.map((p) => p.minister)].filter((x, k, a) => x && a.findIndex((y) => y?.id === x.id) === k);
   return (
     <Modal title="Conselho de ministros" onClose={onClose} className="minutes">
       <div className="min-head">
         <span className="tag">ACONTECIMENTO{m.extraordinary ? ' · SESSÃO EXTRAORDINÁRIA' : ''}</span>
-        {open && (
+        {open && m.needsDecision && (
           <Badge tone="warn" tip="A ata vale para este mês. O que ficar sem decisão até o fim do mês cai, e tudo fica como está.">
             decida até o fim do mês
           </Badge>
@@ -79,7 +80,7 @@ export function MinutesModal({ minutes: m, directives, onClose }: { minutes: Min
           <blockquote className="min-strategy">{m.strategy}</blockquote>
         </>
       )}
-      {!m.items.length && <p className="quiet">Nada a decidir neste conselho.</p>}
+      {!m.items.length && !m.positions.length && <p className="quiet">Nada a decidir neste conselho.</p>}
       {done.length > 0 && (
         <>
           <Sec>Decidido</Sec>
@@ -151,6 +152,40 @@ export function MinutesModal({ minutes: m, directives, onClose }: { minutes: Min
                   </button>
                 </span>
               )}
+            </div>
+          ))}
+        </>
+      )}
+      {deferred.length > 0 && (
+        <>
+          <Sec>
+            Ficou para depois{' '}
+            <Info tip="O gabinete não gasta abaixo da reserva do tesouro (3 meses de despesa) sem a sua licença. Aprovar mesmo assim gasta a reserva; ninguém perde lealdade." label="Por que ficou para depois" />
+          </Sec>
+          {deferred.map((i) => (
+            <Row key={i.id} i={i}>
+              {open && !i.decided && (
+                <span className="min-opts">
+                  <button className="btn small" onClick={() => decide(i.id, 'approve')}>
+                    Aprovar mesmo assim
+                  </button>
+                </span>
+              )}
+            </Row>
+          ))}
+        </>
+      )}
+      {m.positions.length > 0 && (
+        <>
+          <Sec>Os demais ministros</Sec>
+          {m.positions.map((p) => (
+            <div key={p.ministry} className="min-item min-pos">
+              {p.minister && <Portrait person={p.minister} size={32} />}
+              <div className="min-body">
+                <span>
+                  <b>{p.ministryLabel}.</b> <span className="quiet">{p.text}</span>
+                </span>
+              </div>
             </div>
           ))}
         </>

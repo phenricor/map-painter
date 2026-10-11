@@ -41,6 +41,13 @@ export function minutesView(ctx: Ctx, id: StateId, m: CouncilMinutes) {
     source: m.source,
     status: m.status,
     extraordinary: !!m.extraordinary,
+    /** spec 0.10.2: something asks the ruler to decide (a cut can be approved but does not ask) */
+    needsDecision: m.status === 'open' && m.items.some((i) => (i.mode === 'ask' || i.mode === 'advise' || i.mode === 'dispute') && !i.decided),
+    /** gab-13: the word of each minister with no item */
+    positions: (m.positions ?? []).map((p) => {
+      const c = ctx.s.characters[p.minister];
+      return { ministry: p.ministry, ministryLabel: MINISTRY_PT[p.ministry], minister: c ? personView(ctx, c) : undefined, text: p.text };
+    }),
     items: m.items.map((i) => {
       const c = ctx.s.characters[i.minister];
       const against = i.against ? ctx.s.characters[i.against] : undefined;

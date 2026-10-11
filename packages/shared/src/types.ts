@@ -497,7 +497,8 @@ export interface CouncilOption {
   value: number;
   effects: string[];
 }
-export type MinutesMode = 'done' | 'ask' | 'advise' | 'dispute';
+/** spec 0.10.2 gab-14: 'deferred' — what the reserve cut, shown with "Aprovar mesmo assim" */
+export type MinutesMode = 'done' | 'ask' | 'advise' | 'dispute' | 'deferred';
 export interface MinutesItem {
   id: string;
   portfolio: PortfolioId;
@@ -523,6 +524,8 @@ export interface CouncilMinutes {
   /** the directive the strategy followed, or the ambition */
   followed?: string;
   items: MinutesItem[];
+  /** spec 0.10.2 gab-13: the word of each minister with no item, so every minister has a line */
+  positions?: { ministry: Ministry; minister: CharacterId; text: string }[];
   source: 'llm' | 'rule';
   /** open: asks the ruler something this month; closed: decided or lapsed */
   status: 'open' | 'closed';
