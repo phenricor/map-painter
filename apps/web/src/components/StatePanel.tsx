@@ -22,10 +22,10 @@ import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 import { CabinetTab } from './CabinetTab';
 import { PopulationTab } from './PopulationTab';
 
-// spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: Corte e Gabinete second
+// spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: the court and cabinet second (spec 0.10.0 adm-1: Administração)
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
-  { id: 'characters', label: 'Corte e Gabinete', min: 1, icon: 'characters' },
+  { id: 'characters', label: 'Administração', min: 1, icon: 'characters' },
   { id: 'diplomacy', label: 'Diplomacia', min: 1, icon: 'diplomacy' },
   { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
   { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
@@ -39,7 +39,7 @@ const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean
   { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
 ];
 
-const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', government: 'Política', diplomacy: 'Diplomacia', characters: 'Corte', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', population: 'População', colonies: 'Colônias', rise: 'Ascensão' };
+const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', government: 'Política', diplomacy: 'Diplomacia', characters: 'Administração', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', population: 'População', colonies: 'Colônias', rise: 'Ascensão' };
 
 export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
   const g = useGame();

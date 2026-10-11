@@ -16,7 +16,7 @@ function game(player = 'ESP', seed = 'g080') {
 }
 
 describe('gab-1 cabinets', () => {
-  it('the player and every great power have four living ministers; the others have none', () => {
+  it('the player and every great power have five living ministers (spec 0.10.0 min-1: Foreign); the others have none', () => {
     const { s, ctx } = game();
     for (const id of ['ESP', ...ctx.liveStates().filter((x) => s.states[x].tier === 'great_power')]) {
       const cab = s.states[id].cabinet!;
@@ -25,7 +25,7 @@ describe('gab-1 cabinets', () => {
         const c = s.characters[cab.ministers[m]];
         expect(c && !c.died && c.state === id, `${id} ${m}`).toBe(true);
       }
-      expect(new Set(Object.values(cab.ministers)).size).toBe(4);
+      expect(new Set(Object.values(cab.ministers)).size).toBe(MINISTRIES.length);
     }
     expect(s.states.POR.cabinet).toBeUndefined();
   });

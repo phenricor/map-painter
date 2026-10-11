@@ -279,11 +279,6 @@ function CouncilRow({ c }: { c: CabinetV }) {
             </button>
           )}
         </div>
-        <label className="check small">
-          <input type="checkbox" checked={c.council.mayBorrow} onChange={(e) => void g.act({ type: 'settings.set', settings: { cabinetMayBorrow: e.target.checked } }, { quiet: true })} />
-          O gabinete pode endividar o Estado{' '}
-          <Info tip={`Desligado, os ministros nunca tomam empréstimo nem gastam abaixo da reserva (3 meses de despesa). Hoje podem gastar até ${c.council.spendable}.`} />
-        </label>
       </div>
       <Peek title="Diretrizes do gabinete" detail={() => (c.directiveMenu ? <DirectivesBody c={c} /> : null)} className="cab-dirs-row">
         <b>Diretrizes</b>
@@ -291,6 +286,59 @@ function CouncilRow({ c }: { c: CabinetV }) {
         {!c.directives.length && <span className="small quiet">o gabinete segue a ambição</span>}
       </Peek>
       {open && c.minutes && <MinutesModal minutes={c.minutes} directives={c.directives} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** spec 0.10.0 adm-1: the ruler's automation, out of the settings: each switch is now a minister's portfolio */
+const AUTO_ROWS: { p: PortfolioId; label: string; tip: string }[] = [
+  { p: 'war.fronts', label: 'Condução das frentes', tip: 'Autônoma: o ministro da Guerra aloca as frentes todo mês (antes, "guerra automática"). Declarar guerra e fazer a paz são sempre seus.' },
+  { p: 'interior.elections', label: 'Eleições e coalizão', tip: 'Autônoma: depois de eleições e quedas de gabinete, o governo se forma sozinho (antes, "política interna automática").' },
+  { p: 'finance.budget', label: 'Orçamento e impostos', tip: 'Autônoma: o ministro de Finanças equilibra o orçamento no conselho (antes, "governo cuida do orçamento").' },
+  { p: 'foreign.relations', label: 'Manter as relações', tip: 'Autônoma: o ministro do Exterior cuida todo mês dos aliados e garantidos cuja relação cai, depois das suas ordens permanentes.' },
+];
+const AUTONOMY_LABEL: Record<Autonomy, string> = { auto: 'Autônoma', ask: 'Com permissão', advise: 'Sem permissão' };
+
+function AutomationSection({ c }: { c: CabinetV }) {
+  const g = useGame();
+  const st = useView((e) => e.settings(), [g.rev]);
+  const minister = (p: PortfolioId) => c.ministers.find((m) => m.portfolios.some((x) => x.id === p));
+  return (
+    <>
+      <Sec>Automação e regras do governo</Sec>
+      <div className="adm-rows">
+        {AUTO_ROWS.map(({ p, label, tip }) => {
+          const m = minister(p);
+          const cur = m?.portfolios.find((x) => x.id === p)?.autonomy as Autonomy | undefined;
+          return (
+            <label key={p} className="field-row adm-row">
+              <span>
+                {label} <Info tip={tip} />
+                {m && <span className="small quiet"> · {m.label}</span>}
+              </span>
+              <select value={cur ?? 'ask'} onChange={(e) => void g.act({ type: 'cabinet.portfolio', portfolio: p, autonomy: e.target.value as Autonomy }, { quiet: true })}>
+                {(['auto', 'ask', 'advise'] as const).map((a) => (
+                  <option key={a} value={a}>
+                    {AUTONOMY_LABEL[a]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+        <label className="check small">
+          <input type="checkbox" checked={!!st?.overseasExpeditions} onChange={(e) => void g.act({ type: 'settings.set', settings: { overseasExpeditions: e.target.checked } }, { quiet: true })} />
+          Expedições ultramarinas com aliados <Info tip="Guerra: nas guerras de um aliado, suas tropas podem desembarcar além-mar (até 35% do exército); nas suas guerras, sempre podem." />
+        </label>
+        <label className="check small">
+          <input type="checkbox" checked={!!st?.autoRepay} onChange={(e) => void g.act({ type: 'settings.set', settings: { autoRepay: e.target.checked } }, { quiet: true })} />
+          Amortizar a dívida sozinho <Info tip="Finanças: paga parte da dívida quando o tesouro passa da reserva." />
+        </label>
+        <label className="check small">
+          <input type="checkbox" checked={c.council.mayBorrow} onChange={(e) => void g.act({ type: 'settings.set', settings: { cabinetMayBorrow: e.target.checked } }, { quiet: true })} />
+          O gabinete pode endividar o Estado <Info tip={`Desligado, os ministros nunca tomam empréstimo nem gastam abaixo da reserva (3 meses de despesa). Hoje podem gastar até ${c.council.spendable}.`} />
+        </label>
+      </div>
     </>
   );
 }
@@ -324,6 +372,7 @@ export function CabinetTab({ s, court }: { s: StateV; court: ReactNode }) {
           {c.ministers.map((m) => (
             <MinisterCard key={m.ministry} m={m} editable={c.isPlayer} taken={taken} />
           ))}
+          {c.isPlayer && <AutomationSection c={c} />}
         </>
       )}
       <Accordion summary={<b>Corte</b>} open={!c}>

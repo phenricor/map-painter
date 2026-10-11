@@ -6,6 +6,7 @@ import type { Ctx } from '../ctx';
 import { diploBlocked, playerDiplomacy } from './diplomacy';
 import { influenceOf } from './spheres';
 import { lawLevel, proposeLaw } from './factions';
+import { record } from './cabinet';
 
 export const ORDER_PT: Record<StandingOrderKind, string> = { improve: 'Melhorar relações', subsidy: 'Subsidiar', influence: 'Ganhar influência' };
 
@@ -132,9 +133,47 @@ function economyQuarterly(ctx: Ctx): void {
 
 const PRIO_PT: Record<keyof BudgetPriorities, string> = { army: 'exército', navy: 'marinha', education: 'educação', infrastructure: 'infraestrutura', industry: 'indústria' };
 
+/** spec 0.10.0 min-5: who the Foreign minister looks after, in order: allies and protégés whose standing slips, then
+ * (with the links of dip-1 and the rivals of riv-3) the rest. A standing order of the player comes first and is
+ * not repeated here; declared rivals never get a diplomat. */
+export function relationsPriorities(ctx: Ctx, me: StateId): { id: StateId; why: string }[] {
+  const orders = new Set((ctx.s.automation?.orders ?? []).filter((o) => o.kind === 'improve').map((o) => o.target));
+  const keep = ctx.bal.cabinet.allyKeepAbove;
+  const out: { id: StateId; why: string; v: number }[] = [];
+  const seen = new Set<StateId>();
+  for (const t of ctx.treatiesOf(me)) {
+    if (!['alliance', 'defensive_pact', 'guarantee'].includes(t.type)) continue;
+    for (const x of t.members) {
+      if (x === me || seen.has(x) || orders.has(x) || !ctx.exists(x)) continue;
+      const rel = ctx.relation(me, x);
+      if (rel >= keep) continue;
+      seen.add(x);
+      out.push({ id: x, why: `${t.type === 'guarantee' ? 'garantido' : 'aliado'} com relação ${Math.round(rel)}`, v: keep - rel });
+    }
+  }
+  return out.sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1)).map(({ id, why }) => ({ id, why }));
+}
+
+/** min-5: with the portfolio autonomous, the minister makes his gestures every month (the ordinary action) */
+function foreignRelationsMonthly(ctx: Ctx): void {
+  const me = ctx.player;
+  const cab = ctx.s.states[me]?.cabinet;
+  if (!ctx.bal.features.relationsUpkeep || !cab || cab.portfolios['foreign.relations'] !== 'auto' || ctx.s.meta.autopilot) return;
+  let n = 0;
+  for (const t of relationsPriorities(ctx, me)) {
+    if (n >= ctx.bal.cabinet.foreignSlots) break;
+    if (diploBlocked(ctx, me, t.id, 'improve_relations', {})) continue;
+    const r = playerDiplomacy(ctx, t.id, 'improve_relations', {});
+    if (!r.ok) continue;
+    n++;
+    record(ctx, me, 'foreign', `Melhorou relações com ${ctx.stateName(t.id)} (${t.why}).`);
+  }
+}
+
 export function automationMonthly(ctx: Ctx): void {
   if (ctx.s.meta.observer || !ctx.s.states[ctx.player] || !ctx.exists(ctx.player)) return;
   ordersMonthly(ctx);
+  foreignRelationsMonthly(ctx);
   // spec 0.8.0 gab-4: with a cabinet, the Finance minister balances the budget at the council
   if (ctx.s.settings.autoEconomy && !ctx.s.states[ctx.player].cabinet && ctx.date.month % 3 === 1) economyQuarterly(ctx);
 }

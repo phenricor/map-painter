@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import type { Settings } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import { Modal } from './ui';
+import { Sec } from './visual';
 import { MODELS } from './ModelPicker';
 import { FeatureRequestForm } from './FeatureRequest';
 import { AiLine, SaveLine } from './Session';
+import { summarize } from '../lib/aiLog';
 
 export const PRESETS: { id: string; label: string; r: number; f: number; v: number; note: string }[] = [
   { id: 'aventura', label: 'Aventura', r: 25, f: 40, v: 60, note: 'O mundo cede mais e muda depressa.' },
@@ -31,6 +33,8 @@ export function SettingsModal() {
   const setModelOf = (fn: keyof Settings['models'], v: string) => setS({ ...s, models: { ...s.models, [fn]: v as never } });
   return (
     <Modal title="Configurações da partida" onClose={() => g.setOverlay(null)} className="settings">
+      {/* spec 0.10.0 adm-2: rules of the game, AI and appearance; the ruler's automation lives in Administração */}
+      <Sec>Partida</Sec>
       <div className="presets row gap wrap">
         {PRESETS.map((p) => (
           <button key={p.id} className={`preset ${s.resistance === p.r && s.historicalFidelity === p.f && s.volatility === p.v ? 'on' : ''}`} onClick={() => setS({ ...s, resistance: p.r, historicalFidelity: p.f, volatility: p.v })} title={p.note}>
@@ -73,6 +77,12 @@ export function SettingsModal() {
           ? 'Completo: você escolhe cada obra. As prioridades de Infraestrutura e Indústria viram verba: em Alta custam 2/mês e deixam as obras do tipo 25% mais rápidas e 15% mais baratas; em Mínima economizam e atrasam.'
           : 'Simples: o governo inicia obras sozinho com o tesouro, guiado pelas prioridades do orçamento, e avisa a cada obra iniciada. Você ainda pode investir à mão.'}
       </p>
+      <label className="toggle">
+        <input type="checkbox" checked={!!s.totalAnnexation} onChange={(e) => set('totalAnnexation', e.target.checked)} />
+        <span>Permitir anexação total</span>
+        <span className="small quiet"> — com a capital e 75% do território inimigo ocupados e placar alto, a mesa de paz oferece engolir o Estado inteiro, a um custo enorme de infâmia</span>
+      </label>
+      <Sec>IA</Sec>
       {g.llm.online && (
         <fieldset className="models">
           <legend>Modelos de IA</legend>
@@ -101,26 +111,6 @@ export function SettingsModal() {
         </fieldset>
       )}
       <label className="toggle">
-        <input type="checkbox" checked={s.autoWar} onChange={(e) => set('autoWar', e.target.checked)} />
-        <span>Guerra automática</span>
-        <span className="small quiet"> — a IA aloca as frentes; você só decide a paz</span>
-      </label>
-      <label className="toggle">
-        <input type="checkbox" checked={!!s.autoPolitics} onChange={(e) => set('autoPolitics', e.target.checked)} />
-        <span>Política interna automática</span>
-        <span className="small quiet"> — depois de eleições e quedas de gabinete, o governo se forma sozinho; você ainda propõe reformas e pode convocar eleições</span>
-      </label>
-      <label className="toggle">
-        <input type="checkbox" checked={!!s.overseasExpeditions} onChange={(e) => set('overseasExpeditions', e.target.checked)} />
-        <span>Expedições ultramarinas com aliados</span>
-        <span className="small quiet"> — nas guerras de um aliado, suas tropas podem desembarcar além-mar (até 35% do exército); nas suas guerras, sempre podem</span>
-      </label>
-      <label className="toggle">
-        <input type="checkbox" checked={!!s.totalAnnexation} onChange={(e) => set('totalAnnexation', e.target.checked)} />
-        <span>Permitir anexação total</span>
-        <span className="small quiet"> — com a capital e 75% do território inimigo ocupados e placar alto, a mesa de paz oferece engolir o Estado inteiro, a um custo enorme de infâmia</span>
-      </label>
-      <label className="toggle">
         <input type="checkbox" checked={s.showAiAmbitions} onChange={(e) => set('showAiAmbitions', e.target.checked)} />
         <span>Mostrar ambições das IAs</span>
       </label>
@@ -128,6 +118,8 @@ export function SettingsModal() {
         <input type="checkbox" checked={s.showAiCost} onChange={(e) => set('showAiCost', e.target.checked)} />
         <span>Mostrar custo de IA</span>
       </label>
+      {s.showAiCost && <AiCostLine />}
+      <Sec>Aparência e sessão</Sec>
       <div className="field-row">
         <span>Tema</span>
         <span className="seg">
@@ -146,6 +138,7 @@ export function SettingsModal() {
       </div>
       <AiLine />
       <SaveLine />
+      <p className="small quiet">Guerra, política e economia automáticas e as expedições com aliados ficam em Administração, no painel do seu Estado.</p>
       <FeatureRequestForm />
       <footer className="row gap between">
         <span className="row gap">
@@ -166,6 +159,22 @@ export function SettingsModal() {
         </span>
       </footer>
     </Modal>
+  );
+}
+
+/** spec 0.10.0 adm-2 / llm-1: what the AI cost and how long it took in this game (from the AI log) */
+function AiCostLine() {
+  const g = useGame();
+  const sum = summarize(g.aiLog());
+  const calls = sum.reduce((a, x) => a + x.calls, 0);
+  if (!calls) return <p className="small quiet">Nenhuma chamada de IA nesta partida ainda.</p>;
+  const usd = sum.reduce((a, x) => a + (x.usd || x.usdEstimate), 0);
+  const times = g.aiLog().filter((e) => e.outcome === 'ok' && e.ms !== undefined).map((e) => e.ms!).sort((a, b) => a - b);
+  const med = times.length ? times[Math.floor(times.length / 2)] : 0;
+  return (
+    <p className="small quiet">
+      Nesta partida: {calls} chamadas · mediana {med < 1000 ? `${med} ms` : `${(med / 1000).toFixed(1)} s`} · US$ {usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}. Detalhes no Diário, em Registro da IA.
+    </p>
   );
 }
 

@@ -61,12 +61,12 @@ if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });
 
-// gab-12: Corte e Gabinete second, four ministers, the file opens in a modal
+// gab-12 and spec 0.10.0 min-1: Administração second, five ministers, the file opens in a modal
 const tabs = await page.$$eval('.sheet [role="tab"]', (xs) => xs.map((x) => x.getAttribute('aria-label') || x.textContent));
-expect('tab order: Corte second', /Geral|Visão/.test(tabs[0]) && /Corte/.test(tabs[1]), tabs.join(' | '));
-await openTab('Corte');
+expect('tab order: Administração second', /Geral|Visão/.test(tabs[0]) && /Administração/.test(tabs[1]), tabs.join(' | '));
+await openTab('Administração');
 await page.waitForSelector('.cabinet .cab-card', { timeout: 10000 });
-expect('four ministers', (await page.$$('.cabinet .cab-card')).length === 4, String((await page.$$('.cabinet .cab-card')).length));
+expect('five ministers', (await page.$$('.cabinet .cab-card')).length === 5, String((await page.$$('.cabinet .cab-card')).length));
 expect('portraits drawn', (await page.$$('.cabinet .portrait img')).length >= 4, '');
 await shot('corte');
 await page.click('.cabinet .cab-card >> nth=0');
@@ -86,7 +86,7 @@ if (minutes) {
   await shot('ata');
   await page.click('.modal.minutes .modal-head button').catch(() => page.keyboard.press('Escape'));
 } else {
-  await openTab('Corte');
+  await openTab('Administração');
   expect('minutes: the Ata button after a council', !!(await page.$('.cab-council button:has-text("Ata")')), 'no minutes and no Ata button');
 }
 

@@ -12,6 +12,8 @@ import { computeEconomy, investmentAllowed, investmentCost, investmentGain, inve
 import { lawLevel, lawMax, lawVote, LAW_PT } from './factions';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
 import { pathOf } from './road';
+import { relationsPriorities } from './automation';
+import { diploBlocked } from './diplomacy';
 import { worksEffect } from '../economyViews';
 
 type Apply = (a: PlayerAction) => { ok: boolean; text: string };
@@ -103,6 +105,14 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     if (apid) add(works(ctx, id, 'war.works', 'arsenal', apid, pr.army >= 1 ? 42 : 28));
     if (!maneuversBlocked(ctx, id, 'general'))
       out.push({ id: 'war.works:maneuvers', portfolio: 'war.works', label: 'Manobras gerais do exército', action: { type: 'army.maneuvers', scope: 'general' }, cost: ctx.bal.peaceWorks.maneuversCost, value: ctx.date.month >= 8 && ctx.date.month <= 10 ? 34 : 24, effects: [`custa ${ctx.bal.peaceWorks.maneuversCost}`, `qualidade do exército +${f1(ctx.bal.peaceWorks.maneuversQuality)}`] });
+  }
+
+  // ---- Foreign (spec 0.10.0 min-5): autonomous, the minister acts every month; otherwise his gestures come here
+  if (st.cabinet && st.cabinet.portfolios['foreign.relations'] !== 'auto') {
+    for (const t of relationsPriorities(ctx, id).slice(0, ctx.bal.cabinet.foreignSlots)) {
+      if (diploBlocked(ctx, id, t.id, 'improve_relations', {})) continue;
+      out.push({ id: `foreign.relations:improve_${t.id}`, portfolio: 'foreign.relations', label: `Melhorar relações com ${ctx.stateName(t.id)}`, action: { type: 'diplo', action: 'improve_relations', target: t.id }, cost: 0, value: 40, effects: ['relação +8', t.why] });
+    }
   }
 
   // ---- Navy

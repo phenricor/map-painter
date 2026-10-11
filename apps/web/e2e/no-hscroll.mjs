@@ -96,9 +96,9 @@ for (const t of tabs) {
   await sweep(`Espanha › ${t}`);
 }
 
-// the modals of the Corte tab
+// the modals of the Administração tab (spec 0.10.0 adm-1)
 for (let i = 0; i < 4; i++) {
-  if (!(await page.$('.cabinet .cab-card'))) await tab('Corte');
+  if (!(await page.$('.cabinet .cab-card'))) await tab('Administração');
   await page.click(`.cabinet .cab-card >> nth=${i}`);
   await page.waitForSelector('.modal');
   await openAll();
@@ -113,7 +113,7 @@ for (let i = 0; i < 4; i++) {
   if (!top.head || !top.foot) errors.push(`ficha do ministro ${i + 1}: something covers the modal ${JSON.stringify(top)}`);
   await closeModals();
 }
-if (!(await page.$('.cabinet'))) await tab('Corte');
+if (!(await page.$('.cabinet'))) await tab('Administração');
 await page.click('.cabinet .cab-dirs-row');
 await page.waitForSelector('.modal');
 await check('diretrizes');

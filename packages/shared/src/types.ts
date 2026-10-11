@@ -177,6 +177,7 @@ export type CharacterRole =
   | 'foreign_minister'
   | 'minister_war'
   | 'minister_interior'
+  | 'minister_foreign'
   | 'minister_navy'
   | 'minister_finance'
   | 'none';
@@ -195,6 +196,7 @@ export const CHARACTER_ROLES: CharacterRole[] = [
   'foreign_minister',
   'minister_war',
   'minister_interior',
+  'minister_foreign',
   'minister_navy',
   'minister_finance',
   'none',
@@ -415,8 +417,9 @@ export interface Investment {
 // ---------------------------------------------------------------------------
 // Cabinet and council (spec 0.8.0 § 4)
 // ---------------------------------------------------------------------------
-export type Ministry = 'war' | 'interior' | 'navy' | 'finance';
-export const MINISTRIES: Ministry[] = ['war', 'interior', 'navy', 'finance'];
+/** spec 0.10.0 min-1: a fifth ministry, Foreign; `interior` is shown as Interior */
+export type Ministry = 'war' | 'interior' | 'navy' | 'finance' | 'foreign';
+export const MINISTRIES: Ministry[] = ['war', 'interior', 'navy', 'finance', 'foreign'];
 export type PortfolioId =
   | 'war.fronts'
   | 'war.army'
@@ -430,8 +433,9 @@ export type PortfolioId =
   | 'interior.schools'
   | 'finance.budget'
   | 'finance.works'
-  | 'finance.tariff';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff'];
+  | 'finance.tariff'
+  | 'foreign.relations';
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform';

@@ -3,6 +3,22 @@
 import { loadContent } from '@mp/content';
 
 export const DEFAULT_BALANCE = {
+  /** spec 0.10.0 § 9.1: one switch per new system, to measure each one alone (ablation in the autorun). In the game
+   * they are all on; turning one off brings back the 0.9.2 behaviour of what it replaced. */
+  features: {
+    relationsUpkeep: true,
+    links: true,
+    congressInterest: true,
+    rivals: true,
+    opinion: true,
+    crises: true,
+    treaties: true,
+    gdp: true,
+    power: true,
+    markets: true,
+    colonies: true,
+    punitive: true,
+  },
   economy: {
     moneyScale: 0.25,
     taxRate: { low: 0.08, medium: 0.12, high: 0.16 },
@@ -435,6 +451,9 @@ export const DEFAULT_BALANCE = {
   /** spec 0.7.0 § 5: standing orders and the automatic budget */
   /** spec 0.8.0 § 4: the cabinet and the council [AJUSTÁVEL] */
   cabinet: {
+    /** spec 0.10.0 min-5: the Foreign minister's gestures per month, and the margin over a treaty's threshold he keeps */
+    foreignSlots: 2,
+    allyKeepAbove: 65,
     loyaltyStart: 6,
     vetoLoyalty: 1,
     arbitrateLoyalty: 2,

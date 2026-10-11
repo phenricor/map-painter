@@ -7,10 +7,10 @@ import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { generateCharacter } from './characters';
 
-export const MINISTRY_PT: Record<Ministry, string> = { war: 'Guerra', interior: 'Estado', navy: 'Marinha', finance: 'Finanças' };
-export const MINISTRY_ROLE: Record<Ministry, CharacterRole> = { war: 'minister_war', interior: 'minister_interior', navy: 'minister_navy', finance: 'minister_finance' };
+export const MINISTRY_PT: Record<Ministry, string> = { war: 'Guerra', interior: 'Interior', navy: 'Marinha', finance: 'Finanças', foreign: 'Exterior' };
+export const MINISTRY_ROLE: Record<Ministry, CharacterRole> = { war: 'minister_war', interior: 'minister_interior', navy: 'minister_navy', finance: 'minister_finance', foreign: 'minister_foreign' };
 /** the competence a portfolio reads (the scale is 1..5) */
-export const MINISTRY_SKILL: Record<Ministry, 'admin' | 'diplo' | 'mil'> = { war: 'mil', interior: 'diplo', navy: 'mil', finance: 'admin' };
+export const MINISTRY_SKILL: Record<Ministry, 'admin' | 'diplo' | 'mil'> = { war: 'mil', interior: 'admin', navy: 'mil', finance: 'admin', foreign: 'diplo' };
 export const PORTFOLIO_PT: Record<PortfolioId, string> = {
   'war.fronts': 'Condução das frentes (todo mês)',
   'war.army': 'Exército: prioridade e recrutamento',
@@ -25,6 +25,7 @@ export const PORTFOLIO_PT: Record<PortfolioId, string> = {
   'finance.budget': 'Impostos e orçamento civil',
   'finance.works': 'Obras civis (ferrovias, indústria, portos)',
   'finance.tariff': 'Tarifa (lei: vai à câmara)',
+  'foreign.relations': 'Relações: manter aliados e aproximar (todo mês)',
 };
 export const AUTONOMY_PT: Record<Autonomy, string> = { auto: 'Autônoma', ask: 'Com permissão', advise: 'Sem permissão' };
 export function portfolioMinistry(p: PortfolioId): Ministry {
@@ -69,6 +70,10 @@ export function convictionOf(c: Character, m: Ministry): Conviction {
       if (has(c, 'reformer', 'liberal') || ideo(c, 'liberal', 'radical', 'socialist')) return 'reformer';
       if (has(c, 'authoritarian', 'reactionary') || ideo(c, 'reactionary', 'conservative', 'clerical', 'nationalist')) return 'order';
       return coin ? 'reformer' : 'order';
+    case 'foreign':
+      if (has(c, 'warlike', 'proud', 'ambitious') || ideo(c, 'nationalist')) return 'hawk';
+      if (has(c, 'cautious', 'pragmatic', 'cosmopolitan', 'honest')) return 'dove';
+      return coin ? 'hawk' : 'dove';
     case 'finance':
       if (has(c, 'cautious', 'pragmatic', 'pious', 'honest') || ideo(c, 'conservative', 'clerical')) return 'austere';
       if (has(c, 'ambitious', 'charismatic') || ideo(c, 'radical', 'socialist', 'nationalist')) return 'spender';
@@ -107,6 +112,7 @@ export function defaultPortfolios(ctx: Ctx, id: StateId): Record<PortfolioId, Au
   out['finance.budget'] = st.autoEconomy ? 'auto' : 'ask';
   out['finance.works'] = 'auto';
   out['finance.tariff'] = 'ask';
+  out['foreign.relations'] = 'auto';
   return out;
 }
 
@@ -137,7 +143,7 @@ export function partyOf(ctx: Ctx, id: StateId, c: Character): string | undefined
   return (same.find((p) => cab.includes(p.id)) ?? same[0])?.id;
 }
 
-const CANDIDATE_ROLES: CharacterRole[] = ['minister', 'minister_war', 'minister_interior', 'minister_navy', 'minister_finance', 'diplomat', 'industrialist', 'general', 'admiral', 'none'];
+const CANDIDATE_ROLES: CharacterRole[] = ['minister', 'minister_war', 'minister_interior', 'minister_navy', 'minister_finance', 'minister_foreign', 'diplomat', 'industrialist', 'general', 'admiral', 'none'];
 /** gab-5: the best candidates for a ministry among the state's people (not the ruler, heir, head of government or another minister) */
 export function candidatesFor(ctx: Ctx, id: StateId, m: Ministry, n = 3): Character[] {
   const st = ctx.s.states[id];
@@ -148,7 +154,7 @@ export function candidatesFor(ctx: Ctx, id: StateId, m: Ministry, n = 3): Charac
     if (c.role === 'general') return m === 'war';
     if (c.role === 'admiral') return m === 'navy' || m === 'war';
     if (c.role === 'industrialist') return m === 'finance';
-    if (c.role === 'diplomat') return m === 'interior';
+    if (c.role === 'diplomat') return m === 'foreign';
     return true;
   };
   return Object.values(ctx.s.characters)
@@ -192,6 +198,7 @@ function fillMinistry(ctx: Ctx, id: StateId, m: Ministry): Character {
   const st = ctx.s.states[id];
   const c = candidatesFor(ctx, id, m, 1)[0] ?? newMinister(ctx, id, m);
   st.cabinet!.ministers[m] = c.id;
+  if (m === 'foreign') st.foreignMinister = c.id;
   c.party ??= partyOf(ctx, id, c);
   c.loyalty = ctx.bal.cabinet.loyaltyStart;
   return c;
@@ -201,6 +208,9 @@ export function ensureCabinet(ctx: Ctx, id: StateId): void {
   if (!hasCabinet(ctx, id)) return;
   const st = ctx.s.states[id];
   st.cabinet ??= freshCabinet(ctx, id);
+  // a save from before a portfolio existed (0.10.0 min-1: the Foreign ministry) gets its default
+  const defaults = defaultPortfolios(ctx, id);
+  for (const p of PORTFOLIO_IDS) st.cabinet.portfolios[p] ??= defaults[p];
   const filled: string[] = [];
   for (const m of MINISTRIES) {
     if (alive(ctx, st.cabinet.ministers[m], id)) continue;

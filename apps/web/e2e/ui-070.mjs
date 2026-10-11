@@ -28,8 +28,8 @@ const text = async (sel) => ((await page.textContent(sel)) ?? '').replace(/\s+/g
 
 // tabs: the most used first, a strip that only scrolls sideways
 const tabs = await page.$$eval('.sheet [role="tab"]', (xs) => xs.map((x) => x.getAttribute('aria-label') || x.textContent));
-// spec 0.8.0 gab-12: Corte e Gabinete second
-expect('tab order', /Geral|Visão/.test(tabs[0]) && /Corte/.test(tabs[1]) && /Diplomacia/.test(tabs[2]) && /Economia/.test(tabs[3]) && /Política/.test(tabs[4]) && /Militar/.test(tabs[5]), tabs.join(' | '));
+// spec 0.8.0 gab-12: the cabinet second (spec 0.10.0 adm-1: Administração)
+expect('tab order', /Geral|Visão/.test(tabs[0]) && /Administração/.test(tabs[1]) && /Diplomacia/.test(tabs[2]) && /Economia/.test(tabs[3]) && /Política/.test(tabs[4]) && /Militar/.test(tabs[5]), tabs.join(' | '));
 const strip = await page.$eval('.sheet .tabs-wrap .tabs', (e) => ({ sh: e.scrollHeight, ch: e.clientHeight, oy: getComputedStyle(e).overflowY }));
 expect('tab strip does not scroll vertically', strip.oy === 'hidden' && strip.sh <= strip.ch + 1, JSON.stringify(strip));
 // no selection on a long press
