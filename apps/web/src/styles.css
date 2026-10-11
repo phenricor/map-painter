@@ -8633,6 +8633,21 @@ div.bk-slot { cursor: default; }
   gap: 2px;
   min-width: 0;
 }
+/* spec 0.14.0 imi-6: the list of preferred countries, tappable to the modal */
+.pop-prefer-row.as-button {
+  width: 100%;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 6px;
+  min-width: 0;
+}
 .pop-focus li {
   display: flex;
   align-items: center;

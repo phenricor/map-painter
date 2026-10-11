@@ -11,6 +11,7 @@ import { Icon } from './icons';
 import { StateFlag } from './Flag';
 import { GainLoss } from './EconomyParts';
 import { LawLevelsModal } from './LawLevels';
+import type * as E from '@mp/engine';
 
 type Sub = 'summary' | 'migration' | 'people' | 'policies';
 const pm = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${String(Math.abs(n)).replace('.', ',')}‰`;
@@ -61,6 +62,7 @@ export function PopulationTab({ s }: { s: StateV }) {
   const v = useView((e) => e.population(s.id), [s.id]);
   const [sub, setSub] = useState<Sub>('summary');
   const [poorList, setPoorList] = useState(false);
+  const [prefOpen, setPrefOpen] = useState(false);
   const [law, setLaw] = useState<LawId | null>(null);
   const [all, setAll] = useState<'goes' | 'comes' | null>(null);
   if (!v) return <p className="quiet">Carregando…</p>;
@@ -252,47 +254,39 @@ export function PopulationTab({ s }: { s: StateV }) {
             <span className="small quiet">{n1(v.policies.relief.cost)}/mês</span>
             <GainLoss gains={v.policies.relief.on ? v.policies.relief.losses.map((x) => x.replace('despesa de', 'economiza')) : v.policies.relief.gains} losses={v.policies.relief.on ? v.policies.relief.gains : v.policies.relief.losses} />
           </div>
-          {/* spec 0.13.0 imi-1/imi-2: whom the country prefers among immigrants, and where it settles them */}
+          {/* spec 0.14.0 imi-6..imi-8: the countries it prefers, the regions it settles, its immigration treaties */}
           <p className="ov-eyebrow">
-            Preferência de imigração <Info tip="Quem a política de imigração prefere. Os países de colonização europeia das Américas e da Oceania começam com a europeia." />
+            Preferência de imigração <Info tip={v.policies.preference.text} />
           </p>
-          <ul className="plain pop-prefer">
-            {v.policies.preference.options.map((o) => {
-              const on = o.id === v.policies.preference.value;
-              return (
-                <li key={o.id} className={`pop-prefer-row${on ? ' on' : ''}`}>
-                  <span className="pop-prefer-text">
-                    <b>{o.name}</b>
-                    <span className="small quiet">{o.text}</span>
-                  </span>
-                  {on ? (
-                    <Badge tone="good">em vigor</Badge>
-                  ) : v.isPlayer ? (
-                    <button className="btn tiny" disabled={v.policies.preference.waitLeft > 0} title={v.policies.preference.waitLeft > 0 ? `Espere ${v.policies.preference.waitLeft} meses` : undefined} onClick={() => void g.act({ type: 'immigration.prefer', prefer: o.id })}>
-                      Adotar
-                    </button>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-          {v.isPlayer && v.policies.preference.waitLeft > 0 && <p className="small quiet">A preferência mudou há pouco: nova mudança em {v.policies.preference.waitLeft} meses.</p>}
+          <button className="pop-prefer-row as-button" onClick={() => setPrefOpen(true)}>
+            <span className="pop-prefer-text">
+              <b>{v.policies.preference.mode === 'open' ? 'Aberta a todos' : 'Lista de países'}</b>
+              {v.policies.preference.list.length > 0 && (
+                <span className="pop-chips">
+                  {v.policies.preference.list.map((c) => (
+                    <span key={c.id} className="chip">
+                      <StateFlag id={c.id} size={12} /> {c.name}
+                    </span>
+                  ))}
+                </span>
+              )}
+            </span>
+            <span className="chev">›</span>
+          </button>
           <p className="ov-eyebrow">
-            Focos de imigração: {v.policies.focus.list.length} de {v.policies.focus.max}{' '}
-            <Info tip={`Quem chega ao país vai antes para os focos (peso ×${v.policies.focus.arrival}), e o país atrai um pouco mais (passagens e lotes). Cada foco custa ${n1(v.policies.focus.costEach)}/mês. Marque no painel da província.`} />
+            Regiões-foco: {v.policies.focus.list.length} de {v.policies.focus.max}{' '}
+            <Info tip={`Quem chega vai antes para as províncias das regiões-foco (peso ×${v.policies.focus.arrival}), e o país atrai um pouco mais. Cada região custa ${n1(v.policies.focus.costEach)}/mês. Marque no painel de uma província da região.`} />
           </p>
           {v.policies.focus.list.length === 0 ? (
-            <p className="small quiet">Nenhum foco. Abra uma província sua e toque em "Tornar foco de imigração".</p>
+            <p className="small quiet">Nenhuma. Abra uma província sua e toque em "Tornar a região foco de imigração".</p>
           ) : (
             <ul className="plain pop-focus">
               {v.policies.focus.list.map((f) => (
                 <li key={f.id}>
-                  <button className="link" onClick={() => g.setPanel({ kind: 'province', id: f.id })}>
-                    {f.name}
-                  </button>
+                  <b>{f.name}</b>
                   <span className="small quiet">{f.immigrants}% de imigrantes</span>
                   {v.isPlayer && (
-                    <button className="btn tiny ghost" onClick={() => void g.act({ type: 'immigration.focus', province: f.id, on: false })}>
+                    <button className="btn tiny ghost" onClick={() => void g.act({ type: 'immigration.focus', region: f.id, on: false })}>
                       Tirar
                     </button>
                   )}
@@ -300,6 +294,26 @@ export function PopulationTab({ s }: { s: StateV }) {
               ))}
             </ul>
           )}
+          <p className="ov-eyebrow">
+            Tratados de imigração <Info tip="O país de destino paga um subsídio por mês; os emigrantes do outro país têm passagem para uma região, e os mais pobres partem mais. Proponha na Diplomacia de um país (Ações › Tratado de imigração)." />
+          </p>
+          {v.policies.treaties.length === 0 ? (
+            <p className="small quiet">Nenhum.</p>
+          ) : (
+            <ul className="plain pop-focus">
+              {v.policies.treaties.map((t) => (
+                <li key={t.id}>
+                  <button className="link" onClick={() => g.setPanel({ kind: 'state', id: t.other })}>
+                    <StateFlag id={t.other} size={12} /> {t.otherName}
+                  </button>
+                  <span className="small">{t.dest ? `→ ${t.region}` : `seus emigrantes → ${t.region}`}</span>
+                  <span className="small quiet">{pop(t.arrived)} chegaram</span>
+                  <Info tip={`${t.dest ? 'Você paga' : 'Você recebe'} ${n1(t.subsidy)}/mês${t.expires ? ` até ${t.expires}` : ''}.`} />
+                </li>
+              ))}
+            </ul>
+          )}
+          {prefOpen && <PreferenceModal pref={v.policies.preference} isPlayer={v.isPlayer} onClose={() => setPrefOpen(false)} />}
           <p className="ov-eyebrow">Leis</p>
           {(['immigration', 'emigration'] as const).map((k) => {
             const l = v.policies[k];
@@ -360,5 +374,83 @@ export function PopulationTab({ s }: { s: StateV }) {
         />
       )}
     </div>
+  );
+}
+
+type PrefV = NonNullable<ReturnType<E.GameHost['population']>>['policies']['preference'];
+/** spec 0.14.0 imi-6: the list of preferred countries, edited in a modal (the action in the fixed footer) */
+function PreferenceModal({ pref, isPlayer, onClose }: { pref: PrefV; isPlayer: boolean; onClose: () => void }) {
+  const g = useGame();
+  const [list, setList] = useState<string[]>(pref.list.map((x) => x.id));
+  const [pick, setPick] = useState('');
+  const name = (id: string) => pref.candidates.find((c) => c.id === id)?.name ?? pref.suggested.find((c) => c.id === id)?.name ?? pref.list.find((c) => c.id === id)?.name ?? id;
+  const wait = pref.waitLeft > 0;
+  const apply = (prefer: 'open' | 'list') => void g.act({ type: 'immigration.prefer', prefer, ...(prefer === 'list' ? { from: list } : {}) }).then(onClose);
+  return (
+    <Modal
+      title="Preferência de imigração"
+      onClose={onClose}
+      footer={
+        isPlayer ? (
+          <>
+            <button className="btn ghost" disabled={wait || pref.mode === 'open'} onClick={() => apply('open')}>
+              Abrir a todos
+            </button>
+            <button className="btn primary" data-primary disabled={wait || !list.length} onClick={() => apply('list')}>
+              Adotar a lista
+            </button>
+          </>
+        ) : undefined
+      }
+    >
+      <p className="small">{pref.text}</p>
+      {wait && <p className="small neg">A preferência mudou há pouco: nova mudança em {pref.waitLeft} meses.</p>}
+      <p className="ov-eyebrow">
+        Países preferidos: {list.length} de {pref.max}
+      </p>
+      {list.length === 0 ? (
+        <p className="small quiet">Nenhum: a imigração fica aberta a todos.</p>
+      ) : (
+        <ul className="plain pop-focus">
+          {list.map((id) => (
+            <li key={id}>
+              <StateFlag id={id} size={14} /> <b>{name(id)}</b>
+              {isPlayer && (
+                <button className="btn tiny ghost" onClick={() => setList(list.filter((x) => x !== id))} aria-label={`Tirar ${name(id)}`}>
+                  Tirar
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {isPlayer && (
+        <div className="field-row">
+          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="País a acrescentar" disabled={list.length >= pref.max}>
+            <option value="">acrescentar um país…</option>
+            {pref.candidates
+              .filter((c) => !list.includes(c.id))
+              .map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name}
+                </option>
+              ))}
+          </select>
+          <button className="btn small" disabled={!pick || list.length >= pref.max} onClick={() => (setList([...list, pick]), setPick(''))}>
+            Acrescentar
+          </button>
+        </div>
+      )}
+      {pref.suggested.length > 0 && (
+        <p className="small">
+          Pelos laços (língua, fé, antiga metrópole): {pref.suggested.map((c) => c.name).join(', ')}.{' '}
+          {isPlayer && (
+            <button className="link small" onClick={() => setList(pref.suggested.map((c) => c.id))}>
+              Usar esta
+            </button>
+          )}
+        </p>
+      )}
+    </Modal>
   );
 }

@@ -65,6 +65,14 @@ export function ProvincePanel({ id }: { id: string }) {
             <dt>População</dt>
             <dd>{pop(p.population)}</dd>
           </div>
+          {pp && (
+            <div>
+              <dt>Região</dt>
+              <dd>
+                {pp.region.name} · {pp.region.continent}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>Produção</dt>
             <dd>{n0(p.production)}</dd>
@@ -128,13 +136,13 @@ export function ProvincePanel({ id }: { id: string }) {
                 )}
               </p>
             )}
-            {/* spec 0.13.0 imi-2: the focus of immigration, on the province itself */}
+            {/* spec 0.14.0 imi-7: the focus of immigration is the province's region */}
             {pp.mine && (
               <p className="small prov-focus">
-                {pp.focus ? <Badge tone="good">foco de imigração</Badge> : null}{' '}
-                <Tip tip={pp.focus ? 'Deixa de receber as chegadas primeiro; a despesa do foco acaba.' : pp.canFocus ?? 'Quem chega ao país vem antes para cá, e o país atrai um pouco mais; custa 1% da receita por mês.'}>
-                  <button className="btn tiny" disabled={!pp.focus && !!pp.canFocus} onClick={() => void g.act({ type: 'immigration.focus', province: id, on: !pp.focus })}>
-                    {pp.focus ? 'Tirar o foco de imigração' : 'Tornar foco de imigração'}
+                {pp.focus ? <Badge tone="good">região-foco de imigração</Badge> : null}{' '}
+                <Tip tip={pp.focus ? `${pp.region.name} deixa de receber as chegadas primeiro; a despesa do foco acaba.` : pp.canFocus ?? `Quem chega ao país vem antes para as províncias de ${pp.region.name}, e o país atrai um pouco mais; custa 1% da receita por mês.`}>
+                  <button className="btn tiny" disabled={!pp.focus && !!pp.canFocus} onClick={() => void g.act({ type: 'immigration.focus', region: pp.region.id, on: !pp.focus })}>
+                    {pp.focus ? 'Tirar o foco da região' : 'Tornar a região foco de imigração'}
                   </button>
                 </Tip>
               </p>

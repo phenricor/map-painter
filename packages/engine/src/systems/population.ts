@@ -4,13 +4,13 @@
 // noise kept from the old growth rule. Every weight lives in balance.population [AJUSTÁVEL].
 import { cornLaws, opiumLoad } from './markets';
 import { provinceWages, stateWageGap, wageIndex, worldPerHead } from './gdp';
-import type { CultureId, DemographyYear, ImmigrationPrefer, Province, ReligionId, StateId } from '@mp/shared';
+import type { CultureId, DemographyYear, Province, ReligionId, StateId, Treaty } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { techBonus } from './research';
 import { interestParts } from './economy';
 import { homeArea, provinceDef, regionDef } from './colonize';
-import { regionOf } from './regions';
+import { isSubregion, regionOf, subregionName, subregionOf, subregionProvinces } from './regions';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -161,6 +161,8 @@ export function emigrationRate(ctx: Ctx, pid: string): Parts {
   // spec 0.13.0 imi-5: letters from those who left and cheap passages — a literate people learns where the work is
   const info = clamp((p.literacy - b.policy.networkLiteracyFrom) / (1 - b.policy.networkLiteracyFrom), 0, 1);
   if (info > 0) parts['rede e passagens'] = b.policy.networkEmigration * info;
+  // spec 0.14.0 imi-8: an immigration treaty pays the passages of the poor
+  if (st && (p.poverty ?? 0) > b.policy.treatyPovertyFrom && treatyIndex(ctx).origins.has(p.owner)) parts['tratado de imigração'] = b.policy.treatyEmigration;
   let value = Object.values(parts).reduce((t, v) => t + v, 0);
   const [e0, eYear] = b.emigrationEra;
   value *= clamp(e0 + ((1 - e0) * (ctx.date.year - 1840)) / Math.max(1, eYear - 1840), e0, 1);
@@ -236,32 +238,94 @@ function groupOf(ctx: Ctx, c: CultureId): string | undefined {
   return m.get(c);
 }
 
-/** spec 0.13.0 imi-1: the preference of a state — chosen, or by default European for the settler states of the
- *  Americas and Oceania whose people are Germanic, Latin or Yankee */
-export function immigrationPrefer(ctx: Ctx, id: StateId): ImmigrationPrefer {
+/** spec 0.14.0 imi-6: open, or a list of preferred countries of origin. No rule names a country, a people or a
+ *  continent: a state that never chose has the list its ties give it (defaultPreferList) where its law of immigration
+ *  starts open, and no list elsewhere. */
+export function immigrationPrefer(ctx: Ctx, id: StateId): 'open' | 'list' {
+  return preferList(ctx, id).length ? 'list' : 'open';
+}
+const listCache = new WeakMap<Ctx, Map<StateId, StateId[]>>();
+/** the preferred countries of origin of a state, live ones only (empty: open) */
+export function preferList(ctx: Ctx, id: StateId): StateId[] {
+  let m = listCache.get(ctx);
+  if (!m) listCache.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit) return hit;
   const st = ctx.s.states[id];
-  if (!st) return 'open';
-  if (st.immigrationPolicy) return st.immigrationPolicy.prefer;
-  const area = homeArea(ctx, id);
-  return NEW_WORLD.has(area) && EUROPEAN_GROUPS.has(groupOf(ctx, st.primaryCulture) ?? '') ? 'european' : 'open';
+  const pol = st?.immigrationPolicy;
+  let out: StateId[];
+  if (!st) out = [];
+  else if (pol?.prefer === 'open') out = [];
+  else if (pol?.prefer === 'list') out = (pol.from ?? []).filter((x) => x !== id && ctx.exists(x));
+  // a 0.13.0 save ('european', 'kin') and a state that never chose: by its ties, where immigration is open
+  else out = pol || (st.reforms.immigration ?? 1) >= 2 ? defaultPreferList(ctx, id) : [];
+  m.set(id, out);
+  return out;
 }
-const EUROPEAN_GROUPS = new Set(['germanic', 'latin', 'slavic']);
-/** an emigrant people counted as European: from a European state, or of a Germanic, Latin or Slavic people */
-export function europeanOrigin(ctx: Ctx, src: StateId): boolean {
-  const S = ctx.s.states[src];
-  return !!S && (homeArea(ctx, src) === 'europe' || EUROPEAN_GROUPS.has(groupOf(ctx, S.primaryCulture) ?? ''));
-}
-/** imi-1: the factor of a destination's preference on the people of a source */
-export function preferFactor(ctx: Ctx, dest: StateId, src: StateId): number {
-  const pr = immigrationPrefer(ctx, dest);
-  if (pr === 'open') return 1;
+/** imi-6: the countries a state is tied to — the same language group, the same faith, the old metropole — weighted by the
+ *  square root of their people, the first preferMax with at least one tie */
+export function defaultPreferList(ctx: Ctx, id: StateId): StateId[] {
   const b = ctx.bal.population.policy;
-  const ok = pr === 'european' ? europeanOrigin(ctx, src) : groupOf(ctx, ctx.s.states[src]?.primaryCulture ?? '') === groupOf(ctx, ctx.s.states[dest]?.primaryCulture ?? '');
-  return ok ? b.preferBonus : b.preferOthers;
+  const D = ctx.s.states[id];
+  if (!D) return [];
+  const g = groupOf(ctx, D.primaryCulture);
+  const scored: { x: StateId; v: number }[] = [];
+  for (const x of ctx.liveStates()) {
+    const S = ctx.s.states[x];
+    if (x === id || S.flags.native !== undefined || S.tier === 'insurgent' || S.flags.rebel) continue;
+    let tie = 1;
+    if (g && groupOf(ctx, S.primaryCulture) === g) tie *= b.tieGroup;
+    if (S.stateReligion === D.stateReligion) tie *= b.tieReligion;
+    if (D.flags.metropole === x || D.overlord === x) tie *= b.tieMetropole;
+    if (tie <= 1) continue;
+    scored.push({ x, v: Math.sqrt(Math.max(0, ctx.population(x))) * tie });
+  }
+  return scored.sort((a, c) => c.v - a.v || (a.x < c.x ? -1 : 1)).slice(0, b.preferMax).map((e) => e.x);
 }
-/** imi-2: the focus provinces a state still owns */
+/** imi-6/imi-8: the factor of a destination's preference on the people of a source (an immigration treaty counts as
+ *  preferred, and pulls more) */
+export function preferFactor(ctx: Ctx, dest: StateId, src: StateId): number {
+  const b = ctx.bal.population.policy;
+  if (immigrationTreaty(ctx, dest, src)) return b.preferBonus * b.treatyPull;
+  const list = preferList(ctx, dest);
+  if (!list.length) return 1;
+  return list.includes(src) ? b.preferBonus : b.preferOthers;
+}
+
+const treatyCache = new WeakMap<Ctx, { pair: Map<string, Treaty>; origins: Set<StateId> }>();
+function treatyIndex(ctx: Ctx) {
+  let x = treatyCache.get(ctx);
+  if (!x) {
+    x = { pair: new Map(), origins: new Set() };
+    for (const t of ctx.s.diplomacy.treaties)
+      if (t.type === 'immigration' && t.immigration && ctx.exists(t.members[0]) && ctx.exists(t.members[1])) {
+        x.pair.set(`${t.members[0]}>${t.members[1]}`, t);
+        x.origins.add(t.members[1]);
+      }
+    treatyCache.set(ctx, x);
+  }
+  return x;
+}
+/** imi-8: the immigration treaty by which `dest` receives the people of `src` */
+export function immigrationTreaty(ctx: Ctx, dest: StateId, src: StateId): Treaty | undefined {
+  return treatyIndex(ctx).pair.get(`${dest}>${src}`);
+}
+
+/** imi-7: the provinces a state holds in its focus regions (a 0.13.0 save's focus provinces count as their regions) */
 export function immigrationFocus(ctx: Ctx, id: StateId): Set<string> {
-  return new Set((ctx.s.states[id]?.immigrationPolicy?.focus ?? []).filter((p) => ctx.s.provinces[p]?.owner === id));
+  const out = new Set<string>();
+  for (const r of focusRegions(ctx, id)) for (const pid of subregionProvinces(ctx, r)) if (ctx.s.provinces[pid]?.owner === id) out.add(pid);
+  return out;
+}
+/** imi-7: the focus regions of a state where it still holds land */
+export function focusRegions(ctx: Ctx, id: StateId): string[] {
+  const mine = new Set(ctx.provincesOf(id).map((p) => subregionOf(ctx, p)));
+  const out: string[] = [];
+  for (const f of ctx.s.states[id]?.immigrationPolicy?.focus ?? []) {
+    const r = ctx.s.provinces[f] ? subregionOf(ctx, f) : f;
+    if (mine.has(r) && !out.includes(r)) out.push(r);
+  }
+  return out;
 }
 /** imi-4: the share of a province's people who came from abroad */
 export function immigrantShare(p: Province): number {
@@ -366,7 +430,12 @@ export function topDestinations(ctx: Ctx, src: StateId, dests: Destination[] = d
     const r = pull(ctx, src, d.agg, d.overseas ? d.id : undefined, withParts);
     if (r.value > 0) cands.push({ id: d.id, a: r.value, provs: d.provs, overseas: d.overseas, parts: r.parts });
   }
-  return cands.sort((x, y) => y.a - x.a || (x.id < y.id ? -1 : x.id > y.id ? 1 : x.provs[0] < y.provs[0] ? -1 : 1)).slice(0, ctx.bal.population.destinations);
+  cands.sort((x, y) => y.a - x.a || (x.id < y.id ? -1 : x.id > y.id ? 1 : x.provs[0] < y.provs[0] ? -1 : 1));
+  const top = cands.slice(0, ctx.bal.population.destinations);
+  // spec 0.14.0 imi-8: a destination bound by an immigration treaty is always among them
+  if (treatyIndex(ctx).origins.has(src))
+    for (const c of cands.slice(top.length)) if (!c.overseas && immigrationTreaty(ctx, c.id, src)) top.push(c);
+  return top;
 }
 
 // ---------------------------------------------------------------------------------------------- moving people
@@ -527,9 +596,12 @@ export function populationYearly(ctx: Ctx): void {
     L(src).emig += total;
     for (const t of top) {
       const k = t.a / sum;
-      const key = `${t.id}:${t.provs[0]}`;
+      // spec 0.14.0 imi-8: the people of a treaty go to its region, all of its provinces the destination holds
+      const treaty = t.id !== src && !t.overseas ? immigrationTreaty(ctx, t.id, src) : undefined;
+      const key = treaty ? `${t.id}:treaty:${treaty.id}` : `${t.id}:${t.provs[0]}`;
       let arrivals = arrivalCache.get(key);
-      if (!arrivals) arrivalCache.set(key, (arrivals = arrivalProvinces(ctx, t.id, t.provs)));
+      if (!arrivals) arrivalCache.set(key, (arrivals = treaty ? treatyArrivals(ctx, t.id, treaty) ?? arrivalProvinces(ctx, t.id, t.provs) : arrivalProvinces(ctx, t.id, t.provs)));
+      if (treaty?.immigration) treaty.immigration.arrived = Math.round((treaty.immigration.arrived + total * k) * 1000) / 1000;
       const wsum = arrivals.reduce((s2, x) => s2 + x.w, 0);
       for (const ar of arrivals) {
         // gathered, then added once per province after every state has sent its people (all leave at the same time)
@@ -650,6 +722,15 @@ function arrivalProvinces(ctx: Ctx, id: StateId, provs: string[]): { pid: string
     .map((pid) => ({ pid, w: arrivalWeight(ctx, pid, focus) }))
     .sort((a, c) => c.w - a.w || (a.pid < c.pid ? -1 : 1))
     .slice(0, b.arrivalProvinces);
+}
+
+/** imi-8: the provinces of a treaty's region the destination holds, weighted as focus provinces (null: none left) */
+function treatyArrivals(ctx: Ctx, id: StateId, t: Treaty): { pid: string; w: number }[] | null {
+  const all = new Set([...immigrationFocus(ctx, id), ...subregionProvinces(ctx, t.immigration!.region)]);
+  const list = subregionProvinces(ctx, t.immigration!.region)
+    .filter((pid) => ctx.s.provinces[pid]?.owner === id)
+    .map((pid) => ({ pid, w: arrivalWeight(ctx, pid, all) }));
+  return list.length ? list : null;
 }
 
 export type Pending = Record<string, { cult: Mix; rel: Mix; imm: Mix | null }>;
@@ -776,7 +857,7 @@ export function defaultPopulationLaws(ctx: Ctx): void {
     if (!st || st.dead) continue;
     const area = homeArea(ctx, id);
     st.reforms.immigration ??= NEW_WORLD.has(area) ? 2 : 1;
-    st.reforms.emigration ??= ['RUS', 'OTT', 'CHN', 'JAP', 'KOR'].includes(id) ? 0 : 1;
+    st.reforms.emigration ??= ctx.bal.population.closedEmigration.includes(id) ? 0 : 1;
   }
 }
 
@@ -824,37 +905,51 @@ export function settlePeople(ctx: Ctx, from: StateId, to: string, thousands: num
 
 // ---------------------------------------------------------------------------------------------- spec 0.13.0 imi-1/imi-2
 
-export const PREFER_PT: Record<ImmigrationPrefer, string> = { open: 'Aberta', european: 'Europeia', kin: 'Do mesmo povo' };
+export const PREFER_PT: Record<'open' | 'list', string> = { open: 'Aberta', list: 'Lista de países' };
 
-/** imi-1: a new preference, at most once every preferWaitMonths */
-export function setImmigrationPrefer(ctx: Ctx, id: StateId, prefer: ImmigrationPrefer): { ok: boolean; text: string } {
+/** imi-6: a new preference (open, or up to preferMax countries), at most once every preferWaitMonths */
+export function setImmigrationPrefer(ctx: Ctx, id: StateId, prefer: 'open' | 'list', from: StateId[] = []): { ok: boolean; text: string } {
   const st = ctx.s.states[id];
+  const b = ctx.bal.population.policy;
   if (!st || !PREFER_PT[prefer]) return { ok: false, text: 'Preferência inválida.' };
-  const cur = immigrationPrefer(ctx, id);
-  if (cur === prefer) return { ok: false, text: 'Essa já é a preferência.' };
+  const list = prefer === 'list' ? [...new Set(from)] : [];
+  if (prefer === 'list') {
+    if (!list.length) return { ok: false, text: 'Escolha ao menos um país.' };
+    if (list.length > b.preferMax) return { ok: false, text: `No máximo ${b.preferMax} países.` };
+    const bad = list.find((x) => x === id || !ctx.exists(x));
+    if (bad) return { ok: false, text: bad === id ? 'O próprio país não entra na lista.' : 'País inexistente na lista.' };
+  }
+  const cur = preferList(ctx, id);
+  if (immigrationPrefer(ctx, id) === prefer && cur.length === list.length && cur.every((x) => list.includes(x))) return { ok: false, text: 'Essa já é a preferência.' };
   const wait = preferWaitLeft(ctx, id);
   if (wait > 0) return { ok: false, text: `A preferência mudou há pouco: espere ${wait} ${wait === 1 ? 'mês' : 'meses'}.` };
-  st.immigrationPolicy = { prefer, focus: st.immigrationPolicy?.focus ?? [], changed: ctx.turn };
-  ctx.chronicle('reform', [id], `${st.name} passa a ter uma política de imigração ${PREFER_PT[prefer].toLowerCase()}.`, { prefer }, 1);
-  return { ok: true, text: `Política de imigração: ${PREFER_PT[prefer].toLowerCase()}. Vale a partir dos fluxos de janeiro.` };
+  st.immigrationPolicy = { prefer, ...(prefer === 'list' ? { from: list } : {}), focus: focusRegions(ctx, id), changed: ctx.turn };
+  listCache.get(ctx)?.delete(id);
+  const names = list.map((x) => ctx.stateName(x)).join(', ');
+  ctx.chronicle('reform', [id], prefer === 'list' ? `${st.name} passa a preferir imigrantes de ${names}.` : `${st.name} abre a imigração a todos os povos.`, { prefer }, 1);
+  return { ok: true, text: prefer === 'list' ? `Preferência: ${names}. Vale a partir dos fluxos de janeiro.` : 'Imigração aberta a todos. Vale a partir dos fluxos de janeiro.' };
 }
 export function preferWaitLeft(ctx: Ctx, id: StateId): number {
   const changed = ctx.s.states[id]?.immigrationPolicy?.changed;
   return changed === undefined ? 0 : Math.max(0, changed + ctx.bal.population.policy.preferWaitMonths - ctx.turn);
 }
 
-/** imi-2: a focus province on or off (at most maxFocus, the state's own) */
-export function setImmigrationFocus(ctx: Ctx, id: StateId, pid: string, on: boolean): { ok: boolean; text: string } {
+/** imi-7: a focus region on or off (a province stands for its region; at most maxFocus, where the state holds land) */
+export function setImmigrationFocus(ctx: Ctx, id: StateId, target: string, on: boolean): { ok: boolean; text: string } {
   const st = ctx.s.states[id];
-  const p = ctx.s.provinces[pid];
-  if (!st || !p) return { ok: false, text: 'Província inexistente.' };
-  const focus = [...immigrationFocus(ctx, id)];
+  if (!st) return { ok: false, text: 'Estado inválido.' };
+  const region = ctx.s.provinces[target] ? subregionOf(ctx, target) : target;
+  if (!isSubregion(ctx, region)) return { ok: false, text: 'Região inexistente.' };
+  const name = subregionName(ctx, region);
+  const focus = focusRegions(ctx, id);
+  const max = ctx.bal.population.policy.maxFocus;
   if (on) {
-    if (p.owner !== id) return { ok: false, text: 'Só províncias suas podem ser foco de imigração.' };
-    if (focus.includes(pid)) return { ok: false, text: 'Já é foco de imigração.' };
-    if (focus.length >= ctx.bal.population.policy.maxFocus) return { ok: false, text: `No máximo ${ctx.bal.population.policy.maxFocus} focos: tire um antes.` };
-    focus.push(pid);
-  } else if (!focus.includes(pid)) return { ok: false, text: 'Não é foco de imigração.' };
-  st.immigrationPolicy = { prefer: immigrationPrefer(ctx, id), focus: on ? focus : focus.filter((x) => x !== pid), ...(st.immigrationPolicy?.changed !== undefined ? { changed: st.immigrationPolicy.changed } : {}) };
-  return { ok: true, text: on ? `${p.name} é agora foco de imigração.` : `${p.name} deixa de ser foco de imigração.` };
+    if (!subregionProvinces(ctx, region).some((p) => ctx.s.provinces[p]?.owner === id)) return { ok: false, text: `Você não tem terra em ${name}.` };
+    if (focus.includes(region)) return { ok: false, text: `${name} já é foco de imigração.` };
+    if (focus.length >= max) return { ok: false, text: `No máximo ${max} regiões-foco: tire uma antes.` };
+    focus.push(region);
+  } else if (!focus.includes(region)) return { ok: false, text: `${name} não é foco de imigração.` };
+  const pol = st.immigrationPolicy;
+  st.immigrationPolicy = { ...(pol?.prefer ? { prefer: pol.prefer } : {}), ...(pol?.from ? { from: pol.from } : {}), focus: on ? focus : focus.filter((x) => x !== region), ...(pol?.changed !== undefined ? { changed: pol.changed } : {}) };
+  return { ok: true, text: on ? `${name} é agora foco de imigração.` : `${name} deixa de ser foco de imigração.` };
 }

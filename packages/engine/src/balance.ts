@@ -1049,11 +1049,19 @@ export const DEFAULT_BALANCE = {
     minDestination: 300,
     arrivalProvinces: 5,
     /** spec 0.13.0: the immigration preference, the focus provinces, the spread of arrivals and the tension [AJUSTÁVEL] */
+    /** pop-6: the states whose law starts with emigration closed (content data, kept here since 0.9.0) */
+    closedEmigration: ['RUS', 'OTT', 'CHN', 'JAP', 'KOR'] as string[],
     policy: {
       preferBonus: 1.5,
       preferOthers: 0.1,
       preferWaitMonths: 24,
-      maxFocus: 3,
+      /** imi-6: at most this many countries in the list; the default list weighs language and faith (and the old metropole) */
+      preferMax: 5,
+      tieGroup: 4,
+      tieReligion: 2,
+      tieMetropole: 4,
+      /** imi-7: focus regions */
+      maxFocus: 2,
       focusArrival: 4,
       focusPull: 1.15,
       /** each focus costs this share of the month's income */
@@ -1066,6 +1074,13 @@ export const DEFAULT_BALANCE = {
       /** imi-5: emigration of the literate (letters home, cheap passages), from this literacy up, at most this a year */
       networkLiteracyFrom: 0.1,
       networkEmigration: 0.005,
+      /** imi-8: the immigration treaty — its term, the monthly subsidy (share of the destination's income), the pull, and
+       *  the extra emigration of the origin's provinces poorer than treatyPovertyFrom */
+      treatyYears: 10,
+      treatySubsidy: 0.02,
+      treatyPull: 2,
+      treatyEmigration: 0.002,
+      treatyPovertyFrom: 25,
     },
     /** assimilation of the immigrant share, per year */
     assimilateBase: 0.015,

@@ -18,7 +18,7 @@ import { CONTINENTS, CONTINENT_PT, LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths
 import { Ctx } from './ctx';
 import { rulingFor, rulingOutlook } from './systems/rulings';
 import { prestigeRanking, militaryStrength, ownPowerScore, powerScore, prestigeSources, vassalPower, SECONDARY_TOP } from './systems/rank';
-import { attitude, acceptance, cessionBlocked, diploBlocked, provincePrice, provinceWanted, UNILATERAL, unionLedBy, unionOf } from './systems/diplomacy';
+import { attitude, acceptance, cessionBlocked, diploBlocked, immigrationRegions, immigrationSubsidy, provincePrice, provinceWanted, UNILATERAL, unionLedBy, unionOf } from './systems/diplomacy';
 import { disloyaltyCost, treatyBond } from './systems/loyalty';
 import { proposalDetails, unilateralEffect } from './views-diplo';
 import { legitimacyBreakdown, movementTargetParts, reformChance, reformCooldown, repressCooldown } from './systems/politics';
@@ -702,6 +702,7 @@ export const DIPLO_ACTION_PT: Record<string, string> = {
   grant_independence: 'Conceder independência',
   break_treaty: 'Romper tratado',
   propose_peace: 'Paz',
+  immigration_treaty: 'Tratado de imigração',
 };
 
 /** Provinces of `target` the player could negotiate to buy (docs/DECISIONS.md "Ascensão sem guerra"). */
@@ -840,6 +841,7 @@ const TREATY_EFFECT: Partial<Record<DiploActionKind, string>> = {
   military_access: 'eles concedem: seus exércitos atravessam as terras deles para abrir frentes por terra contra os vizinhos deles, e as águas deles contam como suas bases',
   request_guarantee: 'se você for atacado, eles são chamados a defendê-lo',
   request_sphere: 'a força deles dissuade quem atacar você; em troca, nada de alianças com os rivais deles',
+  immigration_treaty: 'você paga um subsídio por mês; os emigrantes deles têm passagem para a região escolhida, e os mais pobres partem mais',
 };
 
 export function diplomacyOptions(s: GameState, target: StateId) {
@@ -866,6 +868,9 @@ export function diplomacyOptions(s: GameState, target: StateId) {
   if (!gp && T?.tier === 'great_power') list.push({ action: 'request_guarantee' }, { action: 'request_sphere' });
   if (P?.overlord === target) list.push({ action: 'request_independence' }, { action: 'request_autonomy' });
   if ((s.diplomacy.agents ?? []).some((r) => r.by === target && r.target === player && !r.protest && s.meta.turn - r.turn <= 12)) list.push({ action: 'protest' });
+  // spec 0.14.0 imi-8: the region that would receive them, the emptiest first (the player picks another in the tab)
+  const immRegions = immigrationRegions(ctx, player);
+  if (immRegions.length) list.push({ action: 'immigration_treaty', params: { region: immRegions[0].id, years: ctx.bal.population.policy.treatyYears } });
   const bondCost = disloyaltyCost(ctx, player)?.lines;
   return list.map(({ action: a, label, params = {} }) => {
     const unilateral = UNILATERAL.includes(a);
@@ -894,8 +899,9 @@ export function diplomacyOptions(s: GameState, target: StateId) {
       position: acc ? positionLabel(acc.S, acc.T) : undefined,
       reason: acc?.impossible ? acc.reason : blocked ?? undefined,
       /** cost and effect of an action taken alone (dip-5); what a treaty does (dip-7, dip-9) */
-      effect: unilateral ? unilateralEffect(ctx, player, target, a, params) : TREATY_EFFECT[a],
+      effect: unilateral ? unilateralEffect(ctx, player, target, a, params) : a === 'immigration_treaty' ? `${TREATY_EFFECT[a]} (${immigrationSubsidy(ctx, player)}/mês por ${params.years} anos)` : TREATY_EFFECT[a],
       defy,
+      ...(a === 'immigration_treaty' ? { regions: immRegions.map((r) => ({ id: r.id, name: r.name })) } : {}),
     };
   });
 }

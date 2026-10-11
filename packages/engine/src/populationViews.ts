@@ -1,8 +1,10 @@
 // Spec 0.9.0 pop-10: the view behind the População tab — the people, where the change comes from, poverty with its parts
 // and effects, where they go and come from (and why), the rural exodus, who the people are, and the policies.
-import type { GameState, StateId } from '@mp/shared';
+import type { Continent, GameState, StateId } from '@mp/shared';
+import { CONTINENT_PT, formatDatePt } from '@mp/shared';
 import { Ctx } from './ctx';
-import { attractionParts, destinations, emigrationRate, immigrantShare, immigrationFocus, immigrationPrefer, povertyExcess, povertyTarget, PREFER_PT, preferWaitLeft, vitalRates } from './systems/population';
+import { attractionParts, defaultPreferList, destinations, emigrationRate, focusRegions, immigrantShare, immigrationPrefer, povertyExcess, povertyTarget, preferList, preferWaitLeft, vitalRates } from './systems/population';
+import { regionOf, subregionName, subregionOf, subregionProvinces } from './systems/regions';
 import { poorReliefCost } from './systems/economy';
 import { lawLevelName, lawMax } from './systems/factions';
 import { cultureName, religionName } from './rules/effects';
@@ -141,28 +143,31 @@ export function populationView(s: GameState, id: StateId) {
     policies: {
       immigration: { level: st.reforms.immigration ?? 1, name: lawLevelName('immigration', st.reforms.immigration ?? 1), max: lawMax('immigration') },
       emigration: { level: st.reforms.emigration ?? 1, name: lawLevelName('emigration', st.reforms.emigration ?? 1), max: lawMax('emigration') },
-      // spec 0.13.0 imi-1/imi-2: whom the state prefers, and its focus provinces
-      preference: {
-        value: immigrationPrefer(ctx, id),
-        name: PREFER_PT[immigrationPrefer(ctx, id)],
-        waitLeft: preferWaitLeft(ctx, id),
-        options: (['open', 'european', 'kin'] as const).map((k) => ({
-          id: k,
-          name: PREFER_PT[k],
-          text:
-            k === 'open'
-              ? 'Todos os imigrantes são bem-vindos, de onde vierem.'
-              : k === 'european'
-                ? `Imigrantes europeus atraídos ×${String(ctx.bal.population.policy.preferBonus).replace('.', ',')}; os demais ×${String(ctx.bal.population.policy.preferOthers).replace('.', ',')} (o branqueamento latino, a exclusão dos chineses).`
-                : `Imigrantes do mesmo grupo de povos atraídos ×${String(ctx.bal.population.policy.preferBonus).replace('.', ',')}; os demais ×${String(ctx.bal.population.policy.preferOthers).replace('.', ',')}.`,
-        })),
-      },
+      // spec 0.14.0 imi-6..imi-8: the countries the state prefers, its focus regions, its immigration treaties
+      preference: preferenceView(ctx, id),
       focus: {
         max: ctx.bal.population.policy.maxFocus,
         costEach: Math.round(Math.max(0, st.income) * ctx.bal.population.policy.focusCost * 10) / 10,
-        list: [...immigrationFocus(ctx, id)].map((pid) => ({ id: pid, name: ctx.provinceName(pid), immigrants: Math.round(immigrantShare(s.provinces[pid]) * 100) })),
+        list: focusRegions(ctx, id).map((r) => {
+          const mine = subregionProvinces(ctx, r).filter((pid) => s.provinces[pid]?.owner === id);
+          const pop = mine.reduce((t, pid) => t + s.provinces[pid].population, 0);
+          const imm = mine.reduce((t, pid) => t + s.provinces[pid].population * immigrantShare(s.provinces[pid]), 0);
+          return { id: r, name: subregionName(ctx, r), provinces: mine.length, immigrants: pop > 0 ? Math.round((imm / pop) * 100) : 0 };
+        }),
         arrival: ctx.bal.population.policy.focusArrival,
       },
+      treaties: s.diplomacy.treaties
+        .filter((t) => t.type === 'immigration' && t.immigration && t.members.includes(id))
+        .map((t) => ({
+          id: t.id,
+          dest: t.members[0] === id,
+          other: t.members[0] === id ? t.members[1] : t.members[0],
+          otherName: ctx.stateName(t.members[0] === id ? t.members[1] : t.members[0]),
+          region: subregionName(ctx, t.immigration!.region),
+          subsidy: t.immigration!.subsidy,
+          arrived: Math.round(t.immigration!.arrived),
+          expires: t.expires ? formatDatePt(t.expires) : undefined,
+        })),
       relief: {
         on: !!st.poorRelief,
         cost: relief,
@@ -193,8 +198,38 @@ export function provincePopulation(s: GameState, pid: string) {
       immigrantShare(p) > ctx.bal.population.policy.tensionFrom
         ? { unrest: Math.round((immigrantShare(p) - ctx.bal.population.policy.tensionFrom) * ctx.bal.population.policy.tensionUnrest), enclave: immigrantShare(p) > 0.5 }
         : null,
-    focus: immigrationFocus(ctx, p.owner).has(pid),
-    canFocus: p.owner === s.meta.playerState ? (immigrationFocus(ctx, p.owner).has(pid) ? null : immigrationFocus(ctx, p.owner).size >= ctx.bal.population.policy.maxFocus ? `No máximo ${ctx.bal.population.policy.maxFocus} focos.` : null) : 'Só províncias suas.',
+    // spec 0.14.0 geo-1/imi-7: its region and continent, and whether the region is a focus of immigration
+    region: { id: subregionOf(ctx, pid), name: subregionName(ctx, subregionOf(ctx, pid)), continent: CONTINENT_PT[regionOf(ctx, pid) as Continent] ?? regionOf(ctx, pid) },
+    focus: focusRegions(ctx, p.owner).includes(subregionOf(ctx, pid)),
+    canFocus:
+      p.owner !== s.meta.playerState
+        ? 'Só regiões onde você tem terra.'
+        : focusRegions(ctx, p.owner).includes(subregionOf(ctx, pid)) || focusRegions(ctx, p.owner).length < ctx.bal.population.policy.maxFocus
+          ? null
+          : `No máximo ${ctx.bal.population.policy.maxFocus} regiões-foco.`,
     mine: p.owner === s.meta.playerState,
+  };
+}
+
+/** spec 0.14.0 imi-6: the preference as the tab shows it — the list, the suggestion from the ties, the countries to pick */
+function preferenceView(ctx: Ctx, id: StateId) {
+  const b = ctx.bal.population.policy;
+  const list = preferList(ctx, id);
+  const fmt = (n: number) => String(n).replace('.', ',');
+  return {
+    mode: immigrationPrefer(ctx, id),
+    list: list.map((x) => ({ id: x, name: ctx.stateName(x) })),
+    chosen: !!ctx.s.states[id]?.immigrationPolicy?.prefer,
+    suggested: defaultPreferList(ctx, id).map((x) => ({ id: x, name: ctx.stateName(x) })),
+    max: b.preferMax,
+    waitLeft: preferWaitLeft(ctx, id),
+    text: list.length
+      ? `Os países da lista atraem ×${fmt(b.preferBonus)}; os demais, ×${fmt(b.preferOthers)}. Um tratado de imigração conta como preferido e atrai ×${fmt(b.treatyPull)} a mais.`
+      : 'Todos os imigrantes são bem-vindos, de onde vierem.',
+    candidates: ctx
+      .liveStates()
+      .filter((x) => x !== id && ctx.s.states[x].flags.native === undefined && ctx.s.states[x].tier !== 'insurgent' && !ctx.s.states[x].flags.rebel)
+      .map((x) => ({ id: x, name: ctx.stateName(x) }))
+      .sort((a, c) => a.name.localeCompare(c.name, 'pt-BR')),
   };
 }

@@ -120,7 +120,9 @@ export type TreatyType =
   /** spec 0.10.0 gue-4: a peace that limits the loser (members[0] the limited state, the rest its guarantors) */
   | 'limitation'
   /** spec 0.10.0 col-1: an unequal treaty (members[0] the power that imposed it, members[1] the state that suffers it) */
-  | 'unequal';
+  | 'unequal'
+  /** spec 0.14.0 imi-8: members[0] the destination, members[1] the country of origin; `immigration` holds the region */
+  | 'immigration';
 export const TREATY_TYPES: TreatyType[] = [
   'alliance',
   'defensive_pact',
@@ -958,7 +960,9 @@ export interface State {
   /** spec 0.12.0 dsl-3: the overlord's troops stationed here (thousands) */
   garrison?: { by: StateId; size: number };
   /** spec 0.13.0 imi-1/imi-2: whom the state prefers among immigrants, and its focus provinces */
-  immigrationPolicy?: { prefer: ImmigrationPrefer; focus: ProvinceId[]; changed?: number };
+  /** spec 0.13.0/0.14.0 imi-6/imi-7: the preferred countries of origin (`from`, with prefer 'list') and the focus
+   *  regions (a 0.13.0 save may hold province ids: read as their regions) */
+  immigrationPolicy?: { prefer?: ImmigrationPrefer; from?: StateId[]; focus: string[]; changed?: number };
   /** spec 0.12.0 prg-1: the government's programs in course (the Session) */
   programs?: Program[];
   /** spec 0.12.0 ord-3: actions ordered this month */
@@ -971,7 +975,8 @@ export interface State {
 
 /** docs/11 § 7.7 */
 /** spec 0.13.0 imi-1: open to all, European immigrants preferred (the Latin "branqueamento"), or the same people */
-export type ImmigrationPrefer = 'open' | 'european' | 'kin';
+/** spec 0.14.0 imi-6: open, or a list of preferred countries of origin ('european' and 'kin' are 0.13.0 saves) */
+export type ImmigrationPrefer = 'open' | 'list' | 'european' | 'kin';
 
 /** spec 0.12.0 ia-5: why a reserve event came without AI */
 export type LlmFallbackReason = 'timeout' | 'rejected' | 'offline' | 'skipped' | 'off' | 'error';
@@ -1180,6 +1185,8 @@ export interface Treaty {
   limits?: { army?: number; navy?: number; demilitarized?: ProvinceId[]; reparations?: number; discovered?: boolean };
   /** spec 0.10.0 col-1 (unequal): the treaty ports, extraterritoriality, the tariff cap, the indemnity left */
   unequal?: { ports: ProvinceId[]; extraterritoriality?: boolean; tariffCap?: boolean; indemnity?: { perMonth: number; until: number } };
+  /** spec 0.14.0 imi-8: the destination region, the monthly subsidy the destination pays, the thousands who came by it */
+  immigration?: { region: string; subsidy: number; arrived: number };
 }
 
 /** spec 0.10.0 tra-2/tra-3: an extra clause; `by` is the signatory that benefits (or pays the subsidy) */
@@ -1487,6 +1494,8 @@ export type DiploActionKind =
   | 'open_agenda'
   /** diplomatic mission: spends treasury for influence (docs/11 § 7.1) */
   | 'mission'
+  /** spec 0.14.0 imi-8: an immigration treaty (params.region of the proposer, params.years) */
+  | 'immigration_treaty'
   /** spec 0.5.0 § 2: ask to join the union `to` leads (dip-8) */
   | 'join_union'
   /** a smaller state asks a great power for a guarantee / for its protection (dip-9) */
@@ -1907,8 +1916,9 @@ export type PlayerAction =
   | { type: 'program.pause'; program: string; pause: boolean }
   | { type: 'program.end'; program: string }
   /** spec 0.13.0 imi-1/imi-2: the immigration preference, and a focus province on or off */
-  | { type: 'immigration.prefer'; prefer: ImmigrationPrefer }
-  | { type: 'immigration.focus'; province: ProvinceId; on: boolean }
+  | { type: 'immigration.prefer'; prefer: 'open' | 'list'; from?: StateId[] }
+  /** a focus region (or the region of a province) */
+  | { type: 'immigration.focus'; region?: string; province?: ProvinceId; on: boolean }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
   | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }

@@ -659,11 +659,11 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'immigration.prefer': {
-      const r = setImmigrationPrefer(ctx, me, a.prefer);
+      const r = setImmigrationPrefer(ctx, me, a.prefer, a.from ?? []);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'immigration.focus': {
-      const r = setImmigrationFocus(ctx, me, a.province, a.on);
+      const r = setImmigrationFocus(ctx, me, a.region ?? a.province ?? '', a.on);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'politics.decree': {

@@ -10,7 +10,7 @@ import { addMonths, formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
-import { populationYearly } from './population';
+import { focusRegions, populationYearly } from './population';
 import { EXTRACTION_TAGS, provinceGdp, provinceTaxable, resourceTags, stateGdp, taxableWithRail, wageIndex, type ResourceTag } from './gdp';
 import { opiumRevenue } from './markets';
 
@@ -372,7 +372,15 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     tariffs *= mult;
     // spec 0.10.0 pib-14: the opium landed in China
     const opium = opiumRevenue(ctx, id);
-    const income = tax + tariffs + colonies + tribute + opium;
+    // spec 0.14.0 imi-8: the subsidies of the immigration treaties (the destination pays the country of origin)
+    let treatyPaid = 0;
+    let treatyGot = 0;
+    for (const t of ctx.s.diplomacy.treaties)
+      if (t.type === 'immigration' && t.immigration) {
+        if (t.members[0] === id) treatyPaid += t.immigration.subsidy;
+        else if (t.members[1] === id) treatyGot += t.immigration.subsidy;
+      }
+    const income = tax + tariffs + colonies + tribute + opium + treatyGot;
 
     // expenses
     const wage = wageFactor(ctx, id);
@@ -402,13 +410,14 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
       if (g?.by === id) garrisons += g.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * ctx.bal.orders.garrisonUpkeep;
     }
     // spec 0.13.0 imi-2: the passages and lots a state pays to settle immigrants in its focus provinces
-    const focusN = (st.immigrationPolicy?.focus ?? []).filter((p) => ctx.s.provinces[p]?.owner === id).length;
-    const immigration = focusN * Math.max(0, income) * ctx.bal.population.policy.focusCost;
+    // spec 0.14.0 imi-7/imi-8: each focus region, and the subsidies of the immigration treaties it signed as destination
+    const immigration = focusRegions(ctx, id).length * Math.max(0, income - treatyGot) * ctx.bal.population.policy.focusCost + treatyPaid;
     const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons + immigration;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     if (opium) st.incomeBreakdown.opio = round2(opium);
+    if (treatyGot) st.incomeBreakdown.imigracao = round2(treatyGot);
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (relief) st.expenseBreakdown.socorro = round2(relief);
     if (garrisons) st.expenseBreakdown.guarnicoes = round2(garrisons);

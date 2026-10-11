@@ -3,6 +3,7 @@ import type { Ctx } from '../ctx';
 import { bind, type Bindings } from './evaluate';
 import { reformName } from './effects';
 import type { LawId } from '@mp/shared';
+import { CONTINENT_PT } from '@mp/shared';
 import { groupById, lawName, partyById } from '../systems/factions';
 import { congressPlan, mediationOutcome } from '../systems/mediation';
 
@@ -45,9 +46,10 @@ export const TREATY_PT: Record<string, string> = {
   neutrality_guarantee: 'garantia de neutralidade',
   limitation: 'limitação',
   unequal: 'tratado desigual',
+  immigration: 'tratado de imigração',
 };
 
-const CONCERT_AREA_PT: Record<string, string> = { europe: 'Europa', americas: 'Américas', asia: 'Ásia', africa: 'África' };
+const CONCERT_AREA_PT: Record<string, string> = { ...CONTINENT_PT, americas: 'Américas' };
 export const TECH_AREA_PT: Record<string, string> = { industry: 'indústria', military: 'militar', naval: 'naval', admin: 'administração' };
 export const MOVEMENT_KIND_PT: Record<string, string> = { liberal: 'liberal', nationalist: 'nacionalista', separatist: 'separatista', socialist: 'socialista', reactionary: 'reacionário', clerical: 'clerical', pan_national: 'pan-nacional' };
 

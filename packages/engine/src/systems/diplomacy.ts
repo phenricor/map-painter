@@ -15,7 +15,8 @@ import { addGrievance, grievanceMonthly, grievanceTerm } from './grievance';
 import { commitmentAct, defaultCommitment } from './commitments';
 import { canHold, provinceInfamy, termCost } from './war';
 import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy, sphereBlock } from './spheres';
-import { hasInterestIn, interestsOf, regionOf } from './regions';
+import { hasInterestIn, interestsOf, isSubregion, regionOf, subregionName, subregionProvinces, subregionsOf } from './regions';
+import { preferList } from './population';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
@@ -121,7 +122,7 @@ export const DIPLO_COOLDOWN: Partial<Record<DiploActionKind, number>> = {
 };
 
 /** what cannot be signed with a state at war against us (spec 0.5.0 dip-13) */
-const WAR_BLOCKED: DiploActionKind[] = ['alliance', 'defensive_pact', 'non_aggression', 'military_access', 'guarantee', 'sphere', 'customs_union', 'join_union', 'dynastic_marriage', 'request_guarantee', 'request_sphere', 'join_war', 'integrate', 'mission', 'request_autonomy'];
+const WAR_BLOCKED: DiploActionKind[] = ['immigration_treaty', 'alliance', 'defensive_pact', 'non_aggression', 'military_access', 'guarantee', 'sphere', 'customs_union', 'join_union', 'dynastic_marriage', 'request_guarantee', 'request_sphere', 'join_war', 'integrate', 'mission', 'request_autonomy'];
 
 /** the customs union a state leads, or the one it belongs to */
 export function unionOf(ctx: Ctx, id: StateId): Treaty | undefined {
@@ -189,6 +190,10 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
   if (t && ctx.hasTreaty(from, to, t)) return `Já existe ${TREATY_PT[t] ?? t} com ${B.name}.`;
   if (action === 'sphere') {
     const why = sphereBlock(ctx, from, to);
+    if (why) return why;
+  }
+  if (action === 'immigration_treaty') {
+    const why = immigrationTreatyBlock(ctx, from, to, params);
     if (why) return why;
   }
   if (action === 'mission') {
@@ -349,6 +354,7 @@ const THRESHOLD: Partial<Record<DiploActionKind, number>> = {
   request_autonomy: 25,
   protest: 20,
   offer_subjection: 50,
+  immigration_treaty: 15,
 };
 
 /** the war in which `a` and `b` fight on opposite sides */
@@ -664,6 +670,16 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       if (A.primaryCulture === B.primaryCulture) interest -= 10;
       break;
     }
+    case 'immigration_treaty': {
+      // spec 0.14.0 imi-8: the subsidy, against the origin's income; and how much the origin has people to spare
+      const subsidy = immigrationSubsidy(ctx, from);
+      parts.subsidio = clamp(Math.round(5 + (subsidy / Math.max(1, B.income)) * 400), 0, 30);
+      const provs = ctx.provincesOf(to);
+      const pop = provs.reduce((t, p) => t + ctx.s.provinces[p].population, 0);
+      const pov = pop > 0 ? provs.reduce((t, p) => t + (ctx.s.provinces[p].poverty ?? 0) * ctx.s.provinces[p].population, 0) / pop : 0;
+      parts.excedente = clamp(Math.round(pov - ctx.bal.population.policy.treatyPovertyFrom), -15, 25);
+      break;
+    }
     default:
       break;
   }
@@ -759,6 +775,16 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       ctx.chronicle('news', [from, to], `${A.name} insulta publicamente ${B.name}.`, {}, 1);
       moveOpinion(ctx, to, ctx.bal.opinion.insulted, `insulto de ${A.name}`);
       return `${B.name} recebe o insulto com fúria.`;
+    case 'immigration_treaty': {
+      const region = String(params.region ?? '');
+      const years = clamp(Math.round(Number(params.years ?? ctx.bal.population.policy.treatyYears)), 5, 20);
+      const t = addTreaty(ctx, 'immigration', [from, to], addMonths(ctx.date, years * 12));
+      if (!t) return 'O tratado não pôde ser firmado.';
+      t.years = years;
+      t.immigration = { region, subsidy: immigrationSubsidy(ctx, from), arrived: 0 };
+      addGoodwill(ctx, from, to, 2);
+      return `${B.name} firma o tratado de imigração: por ${years} anos, ${A.name} paga ${t.immigration.subsidy} por mês, e os emigrantes de ${B.name} vão para ${subregionName(ctx, region)}.`;
+    }
     case 'subsidy': {
       const amount = Math.round(Number(params.amount ?? Math.max(5, A.income * 2)));
       if (!(amount > 0)) return 'Valor inválido.';
@@ -1073,6 +1099,8 @@ function baseline(ctx: Ctx, a: StateId, b: StateId): number {
 
 export function diplomacyMonthly(ctx: Ctx): void {
   grievanceMonthly(ctx);
+  // spec 0.14.0 imi-8: the AI's immigration treaties, in January
+  if (ctx.date.month === 1) immigrationTreatiesYearly(ctx);
   const live = ctx.liveStates().filter((id) => !ctx.s.states[id].flags.rebel);
   const liveSet = new Set(live);
   // relations drift toward baseline (affinity, rivalry, treaties) between states in contact (docs/11 § 4.2);
@@ -1211,4 +1239,73 @@ export function renameBloc(ctx: Ctx, by: StateId, treatyId: string, name: string
   t.name = n;
   ctx.chronicle('treaty', live, before ? `"${before}" passa a se chamar "${n}".` : `O bloco liderado por ${ctx.stateName(by)} passa a se chamar "${n}".`, { treaty: t.id }, 1);
   return { ok: true, text: `O bloco agora se chama "${n}".` };
+}
+
+// ------------------------------------------------------------------ spec 0.14.0 imi-8: immigration treaties
+
+/** the monthly subsidy the destination pays the country of origin */
+export function immigrationSubsidy(ctx: Ctx, dest: StateId): number {
+  return Math.round(Math.max(0, ctx.s.states[dest]?.income ?? 0) * ctx.bal.population.policy.treatySubsidy * 100) / 100;
+}
+
+/** the regions a state could open to immigrants, the most room first (its own provinces there, the emptier the better) */
+export function immigrationRegions(ctx: Ctx, id: StateId): { id: string; name: string; room: number }[] {
+  return subregionsOf(ctx, id)
+    .map((r) => {
+      const mine = subregionProvinces(ctx, r.id).filter((p) => ctx.s.provinces[p]?.owner === id);
+      const room = mine.reduce((t, p) => t + Math.max(0, 1 - ctx.s.provinces[p].population / Math.max(1, ctx.s.provinces[p].area) / 0.03), 0);
+      return { id: r.id, name: r.name, room: Math.round(room * 10) / 10 };
+    })
+    .sort((a, b) => b.room - a.room || (a.id < b.id ? -1 : 1));
+}
+
+/** why `dest` cannot propose an immigration treaty to `origin` for that region, or null */
+export function immigrationTreatyBlock(ctx: Ctx, dest: StateId, origin: StateId, params: Record<string, unknown>): string | null {
+  const B = ctx.s.states[origin];
+  if (!B) return 'Alvo inválido.';
+  const region = String(params.region ?? '');
+  if (!isSubregion(ctx, region)) return 'Escolha a região que receberá os imigrantes.';
+  if (!subregionProvinces(ctx, region).some((p) => ctx.s.provinces[p]?.owner === dest)) return `Você não tem terra em ${subregionName(ctx, region)}.`;
+  if (ctx.hasTreaty(dest, origin, 'immigration')) return `Já há um tratado de imigração com ${B.name}.`;
+  if ((B.reforms.emigration ?? 1) === 0) return `${B.name} não deixa o seu povo emigrar.`;
+  if (B.flags.native !== undefined || B.tier === 'insurgent') return `${B.name} não firma tratados assim.`;
+  return null;
+}
+
+/** spec 0.14.0 imi-8 (AI): in January, a state with open immigration and room to fill offers a treaty to one of the
+ *  countries it prefers — to the AI it is signed if accepted; to the player it comes as a proposal */
+export function immigrationTreatiesYearly(ctx: Ctx): void {
+  const rng = ctx.rng('immigration-treaty');
+  for (const dest of ctx.liveStates()) {
+    const D = ctx.s.states[dest];
+    if ((ctx.isPlayer(dest) && !ctx.s.meta.autopilot) || (D.reforms.immigration ?? 1) < 2 || D.tier === 'insurgent' || D.flags.native !== undefined || D.flags.rebel) continue;
+    if (D.treasury <= 0 || D.income <= 0 || ctx.atWar(dest)) continue;
+    if (ctx.s.diplomacy.treaties.filter((t) => t.type === 'immigration' && t.members[0] === dest).length >= 2) continue;
+    if (rng.next() > 0.35) continue;
+    const best = immigrationRegions(ctx, dest).find((r) => r.room > 1);
+    if (!best) continue;
+    const params = { region: best.id, years: ctx.bal.population.policy.treatyYears };
+    for (const origin of preferList(ctx, dest)) {
+      if (immigrationTreatyBlock(ctx, dest, origin, params) || ctx.atWarWith(dest, origin)) continue;
+      if (ctx.isPlayer(origin) && !ctx.s.meta.autopilot) {
+        if (ctx.s.diplomacy.incoming.some((m) => m.action === 'immigration_treaty' && m.from === dest)) break;
+        ctx.s.diplomacy.incoming.push({
+          id: ctx.uid('msg'),
+          from: dest,
+          to: origin,
+          action: 'immigration_treaty',
+          turn: ctx.turn,
+          expiresTurn: ctx.turn + 3,
+          text: `${D.name} propõe um tratado de imigração: paga ${immigrationSubsidy(ctx, dest)} por mês por ${params.years} anos, e os seus emigrantes mais pobres terão passagem para ${subregionName(ctx, best.id)}.`,
+          params,
+        });
+        break;
+      }
+      const acc = acceptance(ctx, dest, origin, 'immigration_treaty', params);
+      if (!acc.impossible && acc.S >= acc.T) {
+        executeAction(ctx, dest, origin, 'immigration_treaty', params);
+        break;
+      }
+    }
+  }
 }

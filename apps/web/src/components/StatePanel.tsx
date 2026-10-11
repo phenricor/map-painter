@@ -1359,6 +1359,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [chosen, setChosen] = useState<string[]>([]);
   const [terms, setTerms] = useState<(Terms & { action: string }) | null>(null);
   useEffect(() => setTerms(null), [target]);
+  const [immRegion, setImmRegion] = useState('');
   // spec 0.8.0 kit-3a: Relação · Ações · Guerra
   const [dtab, setDtab] = useState<'rel' | 'act' | 'war'>('act');
   useEffect(() => setDtab('act'), [target]);
@@ -1376,6 +1377,12 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       params.movement = movement;
     }
     if (action === 'request_independence') params.price = ransom;
+    // spec 0.14.0 imi-8: the region that receives them (the emptiest by default)
+    if (action === 'immigration_treaty') {
+      const o = (opts ?? []).find((x) => x.action === 'immigration_treaty');
+      Object.assign(params, o?.params ?? {});
+      if (immRegion) params.region = immRegion;
+    }
     if (action === 'subsidy' && subsidy !== null) params.amount = subsidy;
     // spec 0.10.0 tra-1/tra-2: the term and the clauses chosen for this treaty
     if (terms && terms.action === action) {
@@ -1480,6 +1487,15 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
                 indenização{' '}
                 <input type="number" min={0} step={5} value={ransom} onChange={(e) => setRansom(Math.max(0, Number(e.target.value) || 0))} style={{ width: '5em' }} />
               </label>
+            )}
+            {o.action === 'immigration_treaty' && o.regions && (
+              <select className="o-extra" value={immRegion || String(o.params?.region ?? '')} onChange={(e) => setImmRegion(e.target.value)} aria-label="Região que recebe os imigrantes">
+                {o.regions.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    para {r.name}
+                  </option>
+                ))}
+              </select>
             )}
             {o.action === 'support_movement' && (
               <select className="o-extra" value={movement} onChange={(e) => setMovement(e.target.value)} aria-label="Movimento a apoiar">
