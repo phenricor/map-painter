@@ -3,7 +3,8 @@ import type { Geometry } from '../lib/geometry';
 import { edgeKey } from '../lib/geometry';
 import { content } from '../lib/content';
 import { DARK, LIGHT, desaturate, mix, ramp, type MapPalette } from '../lib/color';
-import type { MapData, MapMode } from '../game/types';
+import type { MapData, MapFocus, MapMode } from '../game/types';
+import { techScale, techShare } from '../lib/techScale';
 import { useIsMobile } from '../lib/mobile';
 import { MAP_MODES } from '../game/types';
 
@@ -20,6 +21,8 @@ interface Props {
   focusIds?: { key: string; ids: string[]; pad?: { right?: number; bottom?: number } };
   /** country names are not buttons (a tap always picks the province under it) */
   provincesOnly?: boolean;
+  /** spec 0.10.1 map-1: the province and state the map is seen from */
+  focus?: Focus;
   onProvince: (id: string) => void;
   onState: (id: string) => void;
   onContext: (id: string, x: number, y: number) => void;
@@ -138,8 +141,21 @@ const RESOURCE_COLOR = (P: MapPalette): Record<string, string> => ({
 /** how much lighter a dependency is drawn than its overlord: the more autonomous, the lighter (docs/11 § 7.7) */
 const AUTONOMY_LIGHT: Record<string, number> = { vassal: 0.15, protectorate: 0.28, protected: 0.4, company: 0.5, dominion: 0.62 };
 
+/** spec 0.10.1 map-1: what the map is seen from — the tapped province (culture, religion) and its state (diplomacy,
+ *  interests, rivalries, naval reach). Without it, the modes show the player as before. */
+export interface Focus {
+  province?: string | null;
+  state?: MapFocus | null;
+}
+/** the modes that answer a tap */
+export const FOCUS_MODES: MapMode[] = ['culture', 'religion', 'diplomatic', 'interests', 'rivals', 'reach'];
+/** the modes that need the engine's view of the focused state */
+export const STATE_FOCUS_MODES: MapMode[] = ['diplomatic', 'interests', 'rivals', 'reach'];
+
+const INTEREST_LEVEL_PT = ['', 'pouco', 'médio', 'alto', 'vital'];
+
 /** hover text of a province; the Spheres and Interests modes say who protects it and in which region it lies */
-export function tipText(id: string, d: MapData, mode: MapMode): string {
+export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): string {
   const c = content();
   const st = d.states[d.owner[id]];
   const owner = st?.name ?? d.owner[id];
@@ -149,7 +165,38 @@ export function tipText(id: string, d: MapData, mode: MapMode): string {
     const of = st.overlord ? `${st.autonomy ?? 'dependência'} de ${d.states[st.overlord]?.name ?? st.overlord}` : st.sphereOf ? `na esfera de ${d.states[st.sphereOf]?.name ?? st.sphereOf}` : st.tier === 'great_power' ? 'grande potência' : st.lead ? 'suserano' : 'fora de esferas';
     return `${name}, ${owner}${ctl} — ${of}${st.contested ? ', influência disputada' : ''}`;
   }
-  if (mode === 'tech' && st) return `${name}, ${owner} — nível tecnológico ${d.techLevel[d.owner[id]]?.toFixed(1) ?? '?'}`;
+  if (mode === 'tech' && st) {
+    const lv = d.techLevel[d.owner[id]];
+    const t = techScale(d);
+    const pct = lv !== undefined && t.max > 0 ? Math.round((lv / t.max) * 100) : undefined;
+    const lead = d.states[t.leader]?.name ?? t.leader;
+    return `${name}, ${owner} — nível ${lv?.toFixed(1).replace('.', ',') ?? '?'}${pct !== undefined ? d.owner[id] === t.leader ? ' · o mais avançado do mundo' : ` · ${pct}% do líder, ${lead}` : ''}`;
+  }
+  const fs = f?.state;
+  if (fs && st && STATE_FOCUS_MODES.includes(mode)) {
+    const o = d.owner[id];
+    const who = fs.name;
+    if (o === fs.id) return `${name}, ${owner}${ctl}`;
+    if (mode === 'diplomatic') {
+      const tag = fs.atWar.includes(o) ? 'em guerra' : fs.allies.includes(o) ? 'aliado' : `relação ${fs.relations[o] ?? 0}`;
+      return `${name}, ${owner}${ctl} — com ${who}: ${tag}`;
+    }
+    if (mode === 'interests') {
+      const r = d.region[id];
+      const rn = c.bundle.regions.find((x) => x.id === r)?.name ?? r;
+      const lv = fs.interests[r];
+      return `${name}, ${owner}${ctl} — ${rn}${lv ? `: interesse ${INTEREST_LEVEL_PT[lv]} de ${who}` : fs.pendingInterests.includes(r) ? `: ${who} declara interesse` : ''}`;
+    }
+    if (mode === 'rivals') {
+      const tag = fs.rivals.includes(o) ? ` — rival de ${who}` : fs.rivalledBy.includes(o) ? ` — rivaliza com ${who}` : fs.rivalsOfRivals.includes(o) ? ` — rival dos rivais de ${who}` : '';
+      return `${name}, ${owner}${ctl}${tag}`;
+    }
+    if (mode === 'reach') {
+      const z = c.seaZone.get(id);
+      const tag = fs.navalThreats.includes(o) ? ` — a frota deles alcança as costas de ${who}` : z && fs.reachZones.includes(z) ? ` — ao alcance da frota de ${who}` : '';
+      return `${name}, ${owner}${ctl}${tag}`;
+    }
+  }
   if (mode === 'reach' && st) {
     const z = c.seaZone.get(id);
     const tag = d.owner[id] === d.player ? '' : d.navalThreats.includes(d.owner[id]) ? ' — a frota deles alcança nossas costas' : z && d.reachZones.includes(z) ? ' — ao alcance da nossa frota' : '';
@@ -186,7 +233,7 @@ export function hatched(id: string, d: MapData, mode: MapMode): boolean {
   return !!st && (!!st.contested || st.autonomy === 'protectorate' || st.autonomy === 'vassal');
 }
 
-export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette): string {
+export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette, f?: Focus): string {
   const c = content();
   const owner = d.owner[id];
   const st = d.states[owner];
@@ -199,6 +246,9 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
     case 'culture':
     case 'religion': {
       const key = mode === 'culture' ? d.culture[id] : d.religion[id];
+      // map-2: with a province tapped, its culture (religion) in colour and the rest faded
+      const fk = f?.province ? (mode === 'culture' ? d.culture[f.province] : d.religion[f.province]) : undefined;
+      if (fk && key !== fk) return P.tint(mix(P.land, P.paper, 0.55));
       const share = mode === 'culture' ? d.cultureShare[id] ?? 1 : d.religionShare[id] ?? 1;
       const base = (mode === 'culture' ? c.culture.get(key)?.color : c.religion.get(key)?.color) ?? '#999999';
       return P.tint(mix(desaturate(base, Math.max(0, Math.min(0.8, (1 - share) * 1.3))), P.land, Math.max(0, (0.9 - share) * 0.5)));
@@ -208,6 +258,14 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
     case 'unrest':
       return P.tint(ramp(P.seqUnrest, Math.pow((d.unrest[id] ?? 0) / 100, 0.7)));
     case 'diplomatic': {
+      const fs = f?.state;
+      if (fs) {
+        if (owner === fs.id) return P.tint(P.gilt);
+        if (!st || st.native) return P.tint(P.land);
+        if (fs.atWar.includes(owner)) return P.tint(P.war);
+        if (fs.allies.includes(owner)) return P.tint(P.good);
+        return P.tint(ramp(P.diverging, ((fs.relations[owner] ?? 0) + 100) / 200));
+      }
       if (owner === d.player) return P.tint(P.gilt);
       if (st?.atWarWithPlayer) return P.tint(P.war);
       const rel = st?.relation ?? 0;
@@ -229,6 +287,15 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       return P.tint(mix(P.land, '#ffffff', 0.25));
     }
     case 'interests': {
+      const fs = f?.state;
+      if (fs) {
+        if (owner === fs.id) return P.tint(P.gilt);
+        const r = d.region[id];
+        const lv = fs.interests[r] ?? 0;
+        if (lv) return P.tint(mix(P.gilt, P.land, [0.85, 0.82, 0.62, 0.4, 0.15][lv]));
+        if (fs.pendingInterests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.88));
+        return P.tint(P.land);
+      }
       if (owner === d.player) return P.tint(P.gilt);
       const r = d.region[id];
       if (d.pendingInterests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.8));
@@ -236,23 +303,27 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       return P.tint(P.land);
     }
     case 'tech': {
-      // relative level: 1 (1840) .. 6 (everything of 1914)
-      const lv = d.techLevel[owner];
-      return lv === undefined ? P.tint(P.land) : P.tint(ramp(P.seqDev, Math.max(0, Math.min(1, (lv - 0.5) / 5.5))));
+      // spec 0.10.1 map-4: relative to the world of the day — the leader in the strongest colour, the laggard lightest
+      const t = techShare(d, owner);
+      return t === undefined ? P.tint(P.land) : P.tint(ramp(P.seqDev, t));
     }
     case 'reach': {
-      if (owner === d.player) return P.tint(P.gilt);
-      if (d.navalThreats.includes(owner)) return P.tint(mix(P.war, P.land, 0.35));
+      const fs = f?.state;
+      const me = fs?.id ?? d.player;
+      if (owner === me) return P.tint(P.gilt);
+      if ((fs?.navalThreats ?? d.navalThreats).includes(owner)) return P.tint(mix(P.war, P.land, 0.35));
       const z = c.seaZone.get(id);
-      if (z && d.reachZones.includes(z)) return P.tint(mix(P.gilt, P.land, 0.55));
+      if (z && (fs?.reachZones ?? d.reachZones).includes(z)) return P.tint(mix(P.gilt, P.land, 0.55));
       return P.tint(P.land);
     }
     case 'rivals': {
-      // spec 0.10.0 riv-5: your rivals in red, their rivals (your potential friends) in green, who rivals you in orange
-      if (owner === d.player) return P.tint(P.gilt);
-      if (d.rivals.includes(owner)) return P.tint(mix(P.war, P.land, 0.25));
-      if (d.rivalledBy.includes(owner)) return P.tint(mix(P.war, P.gilt, 0.5));
-      if (d.rivalsOfRivals.includes(owner)) return P.tint(mix(P.good, P.land, 0.35));
+      // spec 0.10.0 riv-5: your rivals in red, their rivals (your potential friends) in green, who rivals you in orange;
+      // spec 0.10.1 map-3: the same for the state tapped
+      const fs = f?.state;
+      if (owner === (fs?.id ?? d.player)) return P.tint(P.gilt);
+      if ((fs?.rivals ?? d.rivals).includes(owner)) return P.tint(mix(P.war, P.land, 0.25));
+      if ((fs?.rivalledBy ?? d.rivalledBy).includes(owner)) return P.tint(mix(P.war, P.gilt, 0.5));
+      if ((fs?.rivalsOfRivals ?? d.rivalsOfRivals).includes(owner)) return P.tint(mix(P.good, P.land, 0.35));
       return P.tint(P.land);
     }
     case 'gdp': {
@@ -610,6 +681,8 @@ export function MapView(props: Props) {
   dataRef.current = data;
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const focusRef = useRef(props.focus);
+  focusRef.current = props.focus;
   const updateHover = (e: React.PointerEvent) => {
     const t = e.target as Element;
     const id = t instanceof SVGPathElement ? t.getAttribute('data-id') : null;
@@ -622,7 +695,7 @@ export function MapView(props: Props) {
     if (hovered.current !== id) {
       hovered.current = id;
       hoverRef.current?.setAttribute('d', geo.paths[id] ?? '');
-      tip.textContent = tipText(id, dataRef.current, modeRef.current);
+      tip.textContent = tipText(id, dataRef.current, modeRef.current, focusRef.current);
       tip.style.display = 'block';
     }
     const x = e.clientX - r.left;
@@ -657,15 +730,15 @@ export function MapView(props: Props) {
     if (!g) return;
     if (pathEls.current.size === 0) g.querySelectorAll<SVGPathElement>('path[data-id]').forEach((p) => pathEls.current.set(p.getAttribute('data-id')!, p));
     for (const [id, el] of pathEls.current) {
-      el.setAttribute('fill', props.fillOverride?.(id) ?? provinceFill(id, data, mode, P));
-      if (mode === 'diplomatic') {
+      el.setAttribute('fill', props.fillOverride?.(id) ?? provinceFill(id, data, mode, P, props.focus));
+      if (mode === 'diplomatic' && !props.focus?.state) {
         const st = data.states[data.owner[id]];
         if (st?.ally) el.setAttribute('class', 'ally');
         else if (st?.rival) el.setAttribute('class', 'rival');
         else el.removeAttribute('class');
       } else if (el.hasAttribute('class')) el.removeAttribute('class');
     }
-  }, [data, mode, P]);
+  }, [data, mode, P, props.focus]);
 
   // ---------------------------------------------------------------- derived layers (memoised by owner signature)
   const ownerSig = useMemo(() => geo.ids.map((id) => data.owner[id]).join(','), [geo, data.owner]);
@@ -784,7 +857,7 @@ export function MapView(props: Props) {
             </button>
           ))
         )}
-        <MapLegend mode={mode} P={P} />
+        <MapLegend mode={mode} P={P} d={data} f={props.focus} />
       </div>
       <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button
@@ -814,7 +887,36 @@ export function MapView(props: Props) {
   );
 }
 
-export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
+/** spec 0.10.1 map-1: whose map this is, and how to go back to yours */
+function focusNote(mode: MapMode, d?: MapData, f?: Focus): string | null {
+  if (!d || !f) return null;
+  const c = content();
+  if ((mode === 'culture' || mode === 'religion') && f.province) {
+    const key = mode === 'culture' ? d.culture[f.province] : d.religion[f.province];
+    const name = (mode === 'culture' ? c.culture.get(key)?.name : c.religion.get(key)?.name) ?? key;
+    const n = Object.keys(mode === 'culture' ? d.culture : d.religion).filter((p) => (mode === 'culture' ? d.culture[p] : d.religion[p]) === key).length;
+    return `${name}: ${n} províncias · feche o painel para ver todas`;
+  }
+  if (f.state && STATE_FOCUS_MODES.includes(mode) && f.state.id !== d.player) {
+    const what = mode === 'diplomatic' ? 'Relações' : mode === 'interests' ? 'Interesses' : mode === 'rivals' ? 'Rivalidades' : 'Alcance naval';
+    return `${what} de ${f.state.name} · feche o painel para ver as suas`;
+  }
+  return null;
+}
+
+export function MapLegend({ mode, P, d, f }: { mode: MapMode; P: MapPalette; d?: MapData; f?: Focus }) {
+  const note = focusNote(mode, d, f);
+  const body = legendBody(mode, P, d, f);
+  if (!note) return body;
+  return (
+    <>
+      <div className="legend legend-focus">{note}</div>
+      {body}
+    </>
+  );
+}
+
+function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
   const grad = (stops: string[]) => ({ background: `linear-gradient(90deg, ${stops.map((s) => P.tint(s)).join(',')})` });
   switch (mode) {
     case 'development':
@@ -859,32 +961,34 @@ export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
           <span>hachura: protetorado ou influência disputada</span>
         </div>
       );
-    case 'tech':
+    case 'tech': {
+      const lead = d ? d.states[techScale(d).leader]?.name : undefined;
       return (
         <div className="legend">
-          <span>atrasado</span>
+          <span>mais atrasado</span>
           <i style={grad(P.seqDev)} />
-          <span>avançado</span>
+          <span>{lead ? `o mais avançado: ${lead}` : 'o mais avançado'}</span>
         </div>
       );
+    }
     case 'reach':
       return (
         <div className="legend">
           <b style={{ background: P.tint(mix(P.gilt, P.land, 0.55)) }} />
-          <span>costas que alcançamos</span>
+          <span>{f?.state ? `costas que ${f.state.name} alcança` : 'costas que alcançamos'}</span>
           <b style={{ background: P.tint(mix(P.war, P.land, 0.35)) }} />
-          <span>frotas que nos alcançam</span>
+          <span>{f?.state ? `frotas que alcançam ${f.state.name}` : 'frotas que nos alcançam'}</span>
         </div>
       );
     case 'rivals':
       return (
         <div className="legend">
           <b style={{ background: P.tint(mix(P.war, P.land, 0.25)) }} />
-          <span>seus rivais</span>
+          <span>{f?.state ? `rivais de ${f.state.name}` : 'seus rivais'}</span>
           <b style={{ background: P.tint(mix(P.good, P.land, 0.35)) }} />
           <span>rivais deles</span>
           <b style={{ background: P.tint(mix(P.war, P.gilt, 0.5)) }} />
-          <span>rivalizam com você</span>
+          <span>{f?.state ? `rivalizam com ${f.state.name}` : 'rivalizam com você'}</span>
         </div>
       );
     case 'gdp':
@@ -907,6 +1011,17 @@ export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
         </div>
       );
     case 'interests':
+      if (f?.state)
+        return (
+          <div className="legend">
+            {[1, 2, 3, 4].map((lv) => (
+              <Fragment key={lv}>
+                <b style={{ background: P.tint(mix(P.gilt, P.land, [0.85, 0.82, 0.62, 0.4, 0.15][lv])) }} />
+                <span>{INTEREST_LEVEL_PT[lv]}</span>
+              </Fragment>
+            ))}
+          </div>
+        );
       return (
         <div className="legend">
           <b style={{ background: P.tint(mix(P.gilt, P.land, 0.55)) }} />

@@ -44,7 +44,7 @@ import { congressTemplates, failureStakes, forecastCongress, proposalStakes } fr
 import { absenceCost, lobbyOffer } from './systems/congress';
 import { conditionGuide } from './systems/guide';
 
-import { INTEREST_PT, interestIn, interestQuota, interestsOf, levelRank, regionName, regionOf, regionsHeld } from './systems/regions';
+import { INTEREST_PT, interestIn, interestMap, interestQuota, interestsOf, levelRank, regionName, regionOf, regionsHeld } from './systems/regions';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
 import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
@@ -165,6 +165,59 @@ export function mapData(s: GameState): MapData {
     md.antagonists = amb.antagonists.map((a) => a.state).filter((x): x is string => !!x);
   }
   return md;
+}
+
+/** Spec 0.10.1 map-3: the map seen from one state (the one tapped): its relations, its interests by region, its
+ *  rivalries and its naval reach. Computed when the focus changes, not every month. */
+export interface MapFocus {
+  id: string;
+  name: string;
+  /** its relation with each living state, −100..100 */
+  relations: Record<string, number>;
+  atWar: string[];
+  allies: string[];
+  /** its interest level by region (1 low … 4 vital) and the declarations under way */
+  interests: Record<string, number>;
+  pendingInterests: string[];
+  rivals: string[];
+  rivalledBy: string[];
+  rivalsOfRivals: string[];
+  reachZones: string[];
+  navalThreats: string[];
+}
+
+export function mapFocus(s: GameState, id: StateId): MapFocus | undefined {
+  const ctx = new Ctx(s);
+  const st = s.states[id];
+  if (!st || !ctx.exists(id)) return undefined;
+  const relations: Record<string, number> = {};
+  const atWar: string[] = [];
+  for (const x of ctx.liveStates()) {
+    if (x === id) continue;
+    relations[x] = Math.round(ctx.relation(id, x));
+    if (ctx.atWarWith(id, x)) atWar.push(x);
+  }
+  const interests: Record<string, number> = {};
+  for (const [r, i] of interestMap(ctx, id)) if (levelRank(i.level) > 0) interests[r] = levelRank(i.level);
+  const mine = ctx.seaZonesOf(id);
+  const allies = ctx.allies(id);
+  return {
+    id,
+    name: st.name,
+    relations,
+    atWar: atWar.sort(),
+    allies: [...allies].sort(),
+    interests,
+    pendingInterests: (st.pendingInterests ?? []).map((p) => p.region),
+    rivals: rivalsOf(ctx, id),
+    rivalledBy: rivalledBy(ctx, id),
+    rivalsOfRivals: rivalsOfRivals(ctx, id).map((r) => r.id),
+    reachZones: [...reachZones(ctx, id).keys()].sort(),
+    navalThreats: ctx
+      .liveStates()
+      .filter((x) => x !== id && !allies.includes(x) && navalStrength(ctx, x) >= 10 && [...mine].some((z) => reachZones(ctx, x).has(z)))
+      .sort(),
+  };
 }
 
 export interface TopBarView {

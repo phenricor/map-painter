@@ -9,7 +9,7 @@ import { DARK, LIGHT, mix } from '../lib/color';
 import type { MapData, MapMode } from '../game/types';
 import { MAP_MODES } from '../game/types';
 import { useIsMobile } from '../lib/mobile';
-import { computeLabels, hatched, MapLegend, MapView, provinceFill, tipText, type Label } from './MapView';
+import { computeLabels, hatched, MapLegend, MapView, provinceFill, tipText, type Focus, type Label } from './MapView';
 import { FLAG, LineBuilder, loadMesh, MapRenderer, parsePath, supportsWebGL2 } from '../lib/mapgl';
 
 interface Props {
@@ -29,6 +29,8 @@ interface Props {
   focusIds?: { key: string; ids: string[]; pad?: { right?: number; bottom?: number } };
   /** country names are not buttons (a tap always picks the province under it) */
   provincesOnly?: boolean;
+  /** spec 0.10.1 map-1: the province and state the map is seen from */
+  focus?: Focus;
 }
 
 const MIN_Z = 1;
@@ -88,6 +90,8 @@ export function MapGL(props: Props & { onFail: () => void }) {
   dataRef.current = data;
   const modeRef = useRef(mode);
   modeRef.current = mode;
+  const focusRef = useRef(props.focus);
+  focusRef.current = props.focus;
   const propsRef = useRef(props);
   propsRef.current = props;
 
@@ -671,7 +675,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
       setFlag(p, FLAG.hover, true);
       rRef.current?.uploadFlags();
       outlineLayer('hover', id);
-      tip.textContent = tipText(id!, dataRef.current, modeRef.current);
+      tip.textContent = tipText(id!, dataRef.current, modeRef.current, focusRef.current);
       tip.style.display = 'block';
     }
     const x = e.clientX - r.left;
@@ -733,13 +737,13 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const r = rRef.current;
     if (!r) return;
     const t0 = performance.now();
-    r.setColors((p) => props.fillOverride?.(geo.ids[p]) ?? provinceFill(geo.ids[p], data, mode, P));
+    r.setColors((p) => props.fillOverride?.(geo.ids[p]) ?? provinceFill(geo.ids[p], data, mode, P, props.focus));
     const pick = new Set(props.highlight ?? []);
     geo.ids.forEach((id, p) => {
       let f = r.flags[p] & FLAG.hover;
       if (hatched(id, data, mode)) f |= FLAG.occupied;
       if (pick.has(id)) f |= FLAG.pick;
-      if (mode === 'diplomatic') {
+      if (mode === 'diplomatic' && !props.focus?.state) {
         const st = data.states[data.owner[id]];
         if (st?.ally) f |= FLAG.ally;
         else if (st?.rival) f |= FLAG.rival;
@@ -750,7 +754,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     // the overlay reads data (capitals, labels) and the theme
     drawOverlay();
     r.stats.recolor = performance.now() - t0;
-  }, [ready, data, mode, P, geo, props.highlight, props.fillOverride, drawOverlay]);
+  }, [ready, data, mode, P, geo, props.highlight, props.fillOverride, props.focus, drawOverlay]);
 
   // state borders
   useLayoutEffect(() => {
@@ -828,7 +832,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
             </button>
           ))
         )}
-        <MapLegend mode={mode} P={P2} />
+        <MapLegend mode={mode} P={P2} d={data} f={props.focus} />
       </div>
       <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
         <button

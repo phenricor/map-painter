@@ -173,6 +173,9 @@ export class GameHost {
   mapData() {
     return V.mapData(this.state);
   }
+  mapFocus(id: StateId) {
+    return V.mapFocus(this.state, id);
+  }
   province(id: string) {
     return V.provinceView(this.state, id);
   }

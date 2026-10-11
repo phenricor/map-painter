@@ -3,6 +3,7 @@ import type * as E from '@mp/engine';
 
 export type TopBarView = E.TopBarView;
 export type MapData = E.MapData;
+export type MapFocus = E.MapFocus;
 export type ProvinceV = NonNullable<ReturnType<typeof E.provinceView>>;
 export type StateV = NonNullable<ReturnType<typeof E.stateView>>;
 export type EventV = ReturnType<typeof E.eventsView>[number];

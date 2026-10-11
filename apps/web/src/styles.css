@@ -8340,3 +8340,5 @@ div.bk-slot { cursor: default; }
   width: 100%;
   margin-bottom: 8px;
 }
+/* spec 0.10.1 map-1: whose map this is */
+.legend.legend-focus { font-weight: 600; }

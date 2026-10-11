@@ -1,9 +1,10 @@
 import { CrisisStrip } from './Crisis';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
-import { MAP_MODES } from '../game/types';
+import { MAP_MODES, type MapFocus } from '../game/types';
 import { MapAny } from './MapGL';
+import { FOCUS_MODES, STATE_FOCUS_MODES } from './MapView';
 import { TopBar } from './TopBar';
 import { LeftPanel } from './LeftPanel';
 import { RightPanel } from './RightPanel';
@@ -50,6 +51,23 @@ export function Game({ geo }: { geo: Geometry }) {
     setMenu({ id, x, y });
   };
   const sel = pm ? pm.focus : g.panel?.kind === 'province' ? g.panel.id : null;
+  // spec 0.10.1 map-1: the map is seen from the province or state open in the panel (its capital for a state)
+  const focusProv = g.panel?.kind === 'province' ? g.panel.id : g.panel?.kind === 'state' ? (g.views.map.states[g.panel.id]?.capital ?? null) : null;
+  const focusState = g.panel?.kind === 'province' ? g.views.map.owner[g.panel.id] : g.panel?.kind === 'state' ? g.panel.id : null;
+  const stateMode = STATE_FOCUS_MODES.includes(g.mode);
+  const [focusData, setFocusData] = useState<MapFocus | null>(null);
+  useEffect(() => {
+    if (pm || !stateMode || !focusState) return setFocusData(null);
+    let live = true;
+    void g.engine.mapFocus(focusState).then((v) => live && setFocusData(v ?? null));
+    return () => {
+      live = false;
+    };
+  }, [focusState, stateMode, g.rev, !!pm]);
+  const focus = useMemo(
+    () => (pm || !FOCUS_MODES.includes(g.mode) || !focusProv ? undefined : { province: focusProv, state: focusData && focusData.id === focusState ? focusData : null }),
+    [pm, g.mode, focusProv, focusState, focusData],
+  );
   const menuOwner = menu ? g.views.map.owner[menu.id] : '';
   return (
     <div className={`game ${g.dark ? 'is-dark' : ''} ${mobile ? 'is-mobile' : ''}`}>
@@ -71,6 +89,7 @@ export function Game({ geo }: { geo: Geometry }) {
                 : undefined
           }
           provincesOnly={!!pm}
+          focus={focus}
           onProvince={onProvince}
           onState={(id) => {
             setMenu(null);
