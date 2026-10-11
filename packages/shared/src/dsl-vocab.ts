@@ -153,6 +153,8 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'state.treasury': { args: ['number'], description: 'target treasury +/-n (capped at 1 year of income)', weight: 0.02 },
   'state.infamy': { args: ['number'], description: 'target infamy +/-n', weight: 0.3, cap: 30 },
   'state.warExhaustion': { args: ['number'], description: 'target war exhaustion +/-n', weight: 0.2, cap: 30 },
+  /** spec 0.10.0 opi-4: the press pushes public opinion (positive: belligerent, negative: pacifist) */
+  'state.opinion': { args: ['number'], description: 'public opinion +/-n (positive is belligerent)', weight: 0.3, cap: 20 },
   'state.relations': { args: ['state', 'number'], description: 'relations between target and state +/-n', weight: 0.2, cap: 20 },
   'state.setFlag': { args: ['string', 'any'], description: 'set target flag', weight: 0.5 },
   'state.clearFlag': { args: ['string'], description: 'clear target flag', weight: 0.5 },
@@ -194,7 +196,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'diplo.breakTreaty': { args: ['state', 'state', 'treatyType'], description: 'break treaty between states', weight: 4 },
   'diplo.convokeCongress': { args: ['string', 'states', 'object'], optional: 1, description: 'convoke a congress with substance: topic, members, optional {war?: war id, subject?: state}. A topic tied to a live war (the war id, a party or a province of a party named in the topic, or members on both sides) becomes a peace congress with the parties; a subject that took land in the last ten years, a revision congress. Without either it is rejected', weight: 4 },
   'diplo.cohesion': { args: ['string', 'number'], description: 'concert cohesion of an area (europe|americas|asia|africa) +/-n', weight: 1, cap: 10 },
-  'diplo.convokeCrisis': { args: ['string', 'string', 'states'], description: 'open a crisis (spec 0.10.0 cri-7): kind (oriental_crisis, border_incident, succession, colonial_clash), topic, members — the first two are challenger and target; oriental_crisis also convokes its congress (scripted only)', weight: 4, directorForbidden: true },
+  'diplo.convokeCrisis': { args: ['string', 'string', 'states'], description: 'open a crisis (spec 0.10.0 cri-7): kind (oriental_crisis, border_incident, succession, colonial_clash, opium, unequal_treaty), topic, members — the first two are challenger and target; oriental_crisis also convokes its congress (scripted only)', weight: 4, directorForbidden: true },
   'diplo.declareWar': { args: ['state', 'state', 'warGoal'], description: 'AI→AI war, or player war only as explicit player choice', weight: 10 },
   'exterior.colonyValue': { args: ['colony', 'number'], description: 'colony value +/-n', weight: 1, cap: 5 },
   'exterior.power': { args: ['externalPower', 'state', 'number'], description: 'external power attitude toward state +/-n', weight: 0.2, cap: 20 },

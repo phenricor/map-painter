@@ -8,6 +8,7 @@ import { applyEffects } from '../rules/effects';
 import { describeEffects } from '../rules/describe';
 import { onEventChosen } from './hooks';
 import { conditionGuide } from './guide';
+import { rivalsOf } from './rivals';
 
 export const MIN_EXPIRY = 3; // INVARIANT docs/03 § 1.3
 
@@ -22,6 +23,17 @@ export function bindingsFor(ctx: Ctx, target: StateId, extra: Bindings = {}): Bi
     if (alive(st.headOfGovernment)) roles.$MINISTER = st.headOfGovernment;
   }
   return { $THIS: target, $PLAYER: ctx.player, $TARGET: target, ...roles, ...extra };
+}
+
+const rivalUse = new WeakMap<object, boolean>();
+function usesRival(def: object): boolean {
+  let v = rivalUse.get(def);
+  if (v === undefined) rivalUse.set(def, (v = JSON.stringify(def).includes('$RIVAL')));
+  return v;
+}
+function rivalBinding(ctx: Ctx, target: StateId): Bindings {
+  const r = rivalsOf(ctx, target).find((x) => ctx.exists(x));
+  return r ? { $RIVAL: r } : {};
 }
 
 /** Builds a concrete event for a target from a scripted definition. */
@@ -247,7 +259,8 @@ export function scriptedEventsMonthly(ctx: Ctx): void {
       const schedKey = `sched:${def.id}:${target}`;
       const sched = ctx.s.worldFlags[schedKey];
       if (shut && typeof sched !== 'number') continue;
-      const binds = bindingsFor(ctx, target);
+      // spec 0.10.0 opi-4/riv-6: $RIVAL, the target's first declared rival, only for the events that name it
+      const binds = bindingsFor(ctx, target, usesRival(def) ? rivalBinding(ctx, target) : {});
       let fire = false;
       if (typeof sched === 'number') {
         if (ctx.turn < sched) continue;

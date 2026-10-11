@@ -82,7 +82,7 @@ export const DEFAULT_BALANCE = {
     industryCap: 0.45,
     devExp: 1.3,
     /** institutions: (base + (1 − base) × literacy)^litExp × capacity^capExp */
-    tfpBase: 0.55,
+    tfpBase: 0.9,
     tfpLitExp: 1,
     tfpCapExp: 0.15,
     extractionPerTag: { coal: 0.06, iron: 0.04, saltpeter: 0.04, rubber: 0.03 } as Record<string, number>,
@@ -321,11 +321,15 @@ export const DEFAULT_BALANCE = {
   /** spec 0.10.0 rnk-1..rnk-3: the rankings [AJUSTÁVEL] */
   rankings: {
     /** rnk-2: the weights of the hard grades in Power (a weighted geometric mean) */
-    power: { gdp: 0.25, industry: 0.2, army: 0.2, navy: 0.15, influence: 0.1, stability: 0.1 } as Record<string, number>,
+    power: { gdp: 0.2, industry: 0.2, army: 0.2, navy: 0.15, influence: 0.15, stability: 0.1 } as Record<string, number>,
     /** rnk-3: the weights of the grades in the Score (population counts through the GDP and the army) */
     score: { gdp: 0.15, wealth: 0.15, industry: 0.1, army: 0.1, navy: 0.05, influence: 0.15, stability: 0.1, liberty: 0.1, education: 0.1 } as Record<string, number>,
     /** the army's reserve: the men a state could raise, as a share of the field army's worth */
     reserveWeight: 0.1,
+    /** rnk-2: the lowest grade the geometric mean of Power counts, by category */
+    noteFloor: { industry: 15 } as Record<string, number>,
+    /** rnk-2: what the subjects add to an overlord's Power, at most this share of its own */
+    subjectCap: 0.3,
     /** subjects add their Power by rung (blocs.rungWeight) × this share: the grades already compress the gaps, so a
      *  string of small vassals must not outweigh a great power's own */
     subjectShare: 0.25,

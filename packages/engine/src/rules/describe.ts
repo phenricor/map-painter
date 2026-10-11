@@ -86,6 +86,8 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `Infâmia ${sign(n(0))}`;
     case 'state.warExhaustion':
       return `Exaustão de guerra ${sign(n(0))}`;
+    case 'state.opinion':
+      return `Opinião pública ${n(0) >= 0 ? 'mais belicosa' : 'mais pacífica'} (${sign(n(0))})`;
     case 'state.relations':
       return `Relações com ${ctx.stateName(String(a[0]))} ${sign(n(1))}`;
     case 'state.setFlag':

@@ -495,6 +495,7 @@ export function colonialYearly(ctx: Ctx): void {
       const r = ruleOf(ctx, id, region);
       if (r.extraction === 'harsh' && ctx.date.year >= C.scandalFrom && rng.chance(C.scandalChance)) {
         st.prestige = Math.max(0, st.prestige - C.scandalPrestige);
+        st.flags.colonial_scandal = ctx.date.year;
         for (const x of ctx.liveStates()) if (x !== id && ctx.s.states[x].tier === 'great_power') ctx.addRelation(x, id, -3);
         ctx.chronicle('colony', [id], `Escândalo humanitário: os relatos sobre a extração em ${regionName(ctx, region)} chocam a Europa. ${st.name} perde ${C.scandalPrestige} de prestígio.`, { region }, 3);
       }

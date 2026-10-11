@@ -3640,6 +3640,15 @@
             "state.relations",
             "CHN",
             -20
+          ],
+          [
+            "diplo.convokeCrisis",
+            "opium",
+            "O ópio de Cantão",
+            [
+              "GBR",
+              "CHN"
+            ]
           ]
         ]
       },

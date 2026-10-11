@@ -123,18 +123,25 @@ export const SECONDARY_TOP = 30;
 /** January recalculation of tiers by rank (top 5 GPs, then secondaries up to SECONDARY_TOP). */
 export function recalcTiers(ctx: Ctx): void {
   if (ctx.date.year <= 1840) return;
-  const ranking = ctx.bal.features.power ? computeRanks(ctx).power : prestigeRanking(ctx);
+  const full = ctx.bal.features.power ? computeRanks(ctx).power : prestigeRanking(ctx);
+  // spec 0.10.0 rnk-2: a subject (a vassal, a company) or a country closed to the world takes no great-power seat;
+  // it is ranked after the others
+  const seated = (id: StateId) => !ctx.bal.features.power || (!ctx.s.states[id].overlord && ctx.s.states[id].flags.isolated === undefined);
+  const seats = full.filter(seated);
+  const ranking = full;
   ranking.forEach((id, i) => {
     const st = ctx.s.states[id];
+    // the great-power seats count only the seated states; the secondary line is the place itself
+    const seat = seated(id) ? seats.indexOf(id) : Infinity;
     // last year's place, for the rises and falls of the powers panel
     st.flags.rank_prev = Number(st.flags.rank_now ?? i + 1);
     st.flags.rank_now = i + 1;
     // spec 0.10.0 rnk-2: the place in Power and nothing else decides (prestige counts through Influence)
     const rk = ctx.bal.rankings;
     const power = !!ctx.bal.features.power;
-    let tier: Tier = i < (power ? rk.gpTop : 5) && (power || st.prestige >= 50) ? 'great_power' : i < (power ? rk.secondaryTop : SECONDARY_TOP) ? 'secondary' : 'minor';
+    let tier: Tier = (power ? seat < rk.gpTop : i < 5 && st.prestige >= 50) ? 'great_power' : i < (power ? rk.secondaryTop : SECONDARY_TOP) ? 'secondary' : 'minor';
     // hysteresis: GPs keep their status while in the top 8
-    if (st.tier === 'great_power' && i < (power ? rk.gpKeep : 8)) tier = 'great_power';
+    if (st.tier === 'great_power' && (power ? seat < rk.gpKeep : i < 8)) tier = 'great_power';
     // promotion needs two consecutive years in the top 5
     if (tier === 'great_power' && st.tier !== 'great_power') {
       const k = `gp_candidate`;

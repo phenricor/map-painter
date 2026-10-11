@@ -250,6 +250,7 @@ import f247 from '../events/eastern_question.json';
 import f248 from '../events/late_century.json';
 import f249 from '../events/society.json';
 import f250 from '../events/unification.json';
+import f251 from '../events/world_0100.json';
 import provincesJson from '../map/provinces.json';
 import adjacencyJson from '../map/adjacency.json';
 import aliasesJson from '../map/aliases.json';
@@ -529,6 +530,7 @@ export const eventsFiles: Record<string, unknown> = {
   "late_century.json": f248,
   "society.json": f249,
   "unification.json": f250,
+  "world_0100.json": f251,
 };
 export const provincesData: unknown = provincesJson;
 export const adjacencyData: unknown = adjacencyJson;

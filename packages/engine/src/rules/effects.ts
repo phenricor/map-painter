@@ -1,4 +1,5 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { moveOpinion } from '../systems/opinion';
 import { openScriptedCrisis } from '../systems/crises';
 import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
@@ -86,6 +87,9 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       return;
     case 'state.warExhaustion':
       if (st) st.warExhaustion = clamp(st.warExhaustion + num(0), 0, 100);
+      return;
+    case 'state.opinion':
+      if (st) moveOpinion(ctx, scope, num(0), opts.source === 'scripted' ? 'a imprensa' : 'um acontecimento');
       return;
     case 'state.relations': {
       const other = a[0] as StateId;

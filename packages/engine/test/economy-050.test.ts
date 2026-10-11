@@ -90,7 +90,7 @@ describe('eco-2 — restructuring with the effects in view', () => {
   it('both choices list the real effects, and they match what resolveRestructuring applies', () => {
     const h = host('eco2');
     const pe = forceRestructuring(h);
-    expect(pe.event.text).toMatch(/acima de 5 anos de receita \([\d.]+\)/);
+    expect(pe.event.text).toMatch(/acima do que os banqueiros emprestam \([\d.]+\)/);
     const com = pe.event.choices.find((c) => c.id === 'commission')!;
     const rep = pe.event.choices.find((c) => c.id === 'repudiate')!;
     expect(com.tooltipEffects).toMatch(/alfândegas rendem metade por 10 anos/);

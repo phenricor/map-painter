@@ -2,7 +2,7 @@
 import { colonialIncomeAdj } from './colonial';
 import { rebuildFactor } from './punitive';
 import { knownTechs, techBonus } from './research';
-import { rateCut } from './debt';
+import { debtLimit, rateCut } from './debt';
 import { bankCut, concessionBonus, mineFactor } from './concessions';
 import { tributeShare } from './spheres';
 import type { BudgetPriorities, Investment, InvestmentKind, Province, StateId } from '@mp/shared';
@@ -437,7 +437,9 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     st.interestRate = interestParts(ctx, id).total;
     // debt limit → restructuring (docs/03 § 2.3)
     const lastRestr = st.flags.restructuring as number | undefined;
-    if (st.debt > Math.max(5, income * 12 * b.debtLimitYears) && (lastRestr === undefined || ctx.turn - lastRestr > 60)) {
+    // spec 0.10.0 pib-15: with the GDP, the line is the same limit the bankers lend up to (debtLimit)
+    const line = ctx.bal.features.gdp ? debtLimit(ctx, id) : Math.max(5, income * 12 * b.debtLimitYears);
+    if (st.debt > line && (lastRestr === undefined || ctx.turn - lastRestr > 60)) {
       if (income < 1.5 && !ctx.isPlayer(id)) {
         // micro-states: creditors quietly write off the excess
         st.debt = income * 12 * 2;
@@ -472,12 +474,12 @@ function restructuring(ctx: Ctx, id: StateId): void {
   st.interestRate = ctx.bal.economy.interestMin;
   if (ctx.isPlayer(id)) {
     const fx = restructuringEffects(ctx, id);
-    const limit = Math.max(5, Math.max(0, st.income) * 12 * ctx.bal.economy.debtLimitYears);
+    const limit = ctx.bal.features.gdp ? debtLimit(ctx, id) : Math.max(5, Math.max(0, st.income) * 12 * ctx.bal.economy.debtLimitYears);
     pushSystemEvent(ctx, id, {
       id: 'system.restructuring',
       kind: 'crisis',
       title: 'Os credores batem à porta',
-      text: `A dívida de ${st.name} chegou a ${fmt0(st.debt)}, acima de ${ctx.bal.economy.debtLimitYears} anos de receita (${fmt0(limit)}): mais do que os banqueiros de Londres e Paris aceitam financiar. Uma comissão de credores propõe administrar as alfândegas; os radicais pedem o repúdio puro e simples.`,
+      text: `A dívida de ${st.name} chegou a ${fmt0(st.debt)}, acima do que os banqueiros emprestam (${fmt0(limit)}): mais do que os banqueiros de Londres e Paris aceitam financiar. Uma comissão de credores propõe administrar as alfândegas; os radicais pedem o repúdio puro e simples.`,
       image: 'palace',
       choices: [
         { id: 'commission', label: 'Aceitar a comissão de credores', effects: [['state.prestige', -15], ['state.setFlag', 'creditor_commission', ctx.turn], ['state.stability', -5]], default: true },

@@ -1,0 +1,992 @@
+[
+  {
+    "id": "scripted.press_consul",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O jornal exige vingança pelo cônsul morto",
+    "text": "Um cônsul nosso foi espancado até a morte num porto de $RIVAL, e a notícia chegou pelo telégrafo antes do relatório oficial. Os jornais de maior tiragem publicam o desenho do caixão na primeira página e perguntam se o governo tem sangue nas veias. Nos cafés, os estudantes cantam o hino; na Bolsa, os papéis caem. O ministro do Exterior pede tempo para apurar; o editor do diário mais lido pede guerra.",
+    "image": "street",
+    "anchors": [
+      "$RIVAL"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-01"
+      ],
+      [
+        "avgLiteracy",
+        "$THIS",
+        0.5
+      ],
+      [
+        "exists",
+        "$RIVAL"
+      ],
+      [
+        "not",
+        [
+          "atWarWith",
+          "$THIS",
+          "$RIVAL"
+        ]
+      ],
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 300,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "demand",
+        "label": "Exigir reparação, com prazo",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.opinion",
+            10
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -10
+          ],
+          [
+            "diplo.convokeCrisis",
+            "border_incident",
+            "O cônsul morto",
+            [
+              "$THIS",
+              "$RIVAL"
+            ]
+          ]
+        ]
+      },
+      {
+        "id": "inquiry",
+        "label": "Mandar uma comissão de inquérito",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.opinion",
+            4
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "calm",
+        "label": "Pedir calma aos jornais",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.opinion",
+            -6
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.press_telegram",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Um telegrama encurtado",
+    "text": "O despacho do rei sobre a audiência com o embaixador de $RIVAL chegou à chancelaria. Foi uma conversa cortês, mas, se cortadas algumas linhas, a recusa soa como um tapa. Publicado assim, o telegrama faria o que nenhum discurso faz: poria as duas nações em pé de guerra, e o outro lado pareceria o agressor. Foi assim em Ems.",
+    "image": "palace",
+    "anchors": [
+      "$RIVAL"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1860-01"
+      ],
+      [
+        "avgLiteracy",
+        "$THIS",
+        0.55
+      ],
+      [
+        "exists",
+        "$RIVAL"
+      ],
+      [
+        "tier",
+        "$THIS",
+        "great_power"
+      ],
+      [
+        "not",
+        [
+          "atWar",
+          "$THIS"
+        ]
+      ],
+      [
+        "random",
+        0.5
+      ]
+    ],
+    "meanTimeToHappenMonths": 480,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "publish",
+        "label": "Publicar a versão encurtada",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.opinion",
+            15
+          ],
+          [
+            "state.relations",
+            "$RIVAL",
+            -20
+          ],
+          [
+            "diplo.grantCb",
+            "$THIS",
+            "$RIVAL",
+            "humiliation",
+            24
+          ],
+          [
+            "state.infamy",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "archive",
+        "label": "Arquivar o telegrama como veio",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.prestige",
+            -1
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.suez_concession",
+    "kind": "opportunity",
+    "target": "EGY",
+    "title": "Ferdinand de Lesseps pede a concessão do istmo",
+    "text": "O antigo cônsul francês Ferdinand de Lesseps, amigo de infância do paxá, chega ao Cairo com o projeto de um canal entre o Mediterrâneo e o mar Vermelho. A Companhia Universal ficaria com a concessão por 99 anos; o Egito daria a terra, a água e os braços de dezenas de milhares de felás, e entraria com ações. Londres vê no canal uma ameaça à rota da Índia; Paris o vê como a glória do século.",
+    "image": "port",
+    "anchors": [
+      "FRA",
+      "GBR",
+      "PROV_CAIRO"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1854-01"
+      ],
+      [
+        "dateBefore",
+        "1870-01"
+      ],
+      [
+        "exists",
+        "FRA"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "EGY",
+          "suez_works"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 4,
+    "once": true,
+    "historical": true,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "grant",
+        "label": "Conceder o istmo e entrar com ações",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.setFlag",
+            "suez_works",
+            true
+          ],
+          [
+            "state.debt",
+            60
+          ],
+          [
+            "state.relations",
+            "FRA",
+            15
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "event.schedule",
+            "scripted.suez_opening",
+            120
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar: o istmo é do Egito",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.relations",
+            "FRA",
+            -10
+          ],
+          [
+            "state.prestige",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.suez_opening",
+    "kind": "opportunity",
+    "target": "EGY",
+    "title": "A Imperatriz Eugénia inaugura o canal",
+    "text": "Port Said, novembro. O iate imperial L'Aigle abre a procissão de navios pelo canal; Verdi não terminou a ópera encomendada, mas o quediva gastou como se tivesse. A rota da Índia encurta em semanas. O Egito ganha o mundo à sua porta, e uma dívida que os banqueiros de Paris e Londres já contam.",
+    "image": "ship",
+    "anchors": [
+      "FRA",
+      "GBR"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "EGY",
+        "suez_works"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "EGY",
+          "suez_canal"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 0,
+    "expiresInTurns": 3,
+    "once": true,
+    "historical": true,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "celebrate",
+        "label": "Festas no Cairo para os reis da Europa",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "suez_canal",
+            true
+          ],
+          [
+            "state.prestige",
+            10
+          ],
+          [
+            "state.debt",
+            40
+          ],
+          [
+            "province.development",
+            "PROV_ALEXANDRIA",
+            1
+          ]
+        ]
+      },
+      {
+        "id": "modest",
+        "label": "Uma inauguração sem luxo",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "suez_canal",
+            true
+          ],
+          [
+            "state.prestige",
+            4
+          ],
+          [
+            "province.development",
+            "PROV_ALEXANDRIA",
+            1
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.suez_shares",
+    "kind": "opportunity",
+    "target": "GBR",
+    "title": "As ações do quediva estão à venda",
+    "text": "O quediva, afundado em dívidas, põe à venda as suas ações da Companhia do Canal. Disraeli não espera o Parlamento: pede o dinheiro aos Rothschild numa tarde. Com as ações, a Grã-Bretanha passa a ter voz no canal que encurta a rota da Índia.",
+    "image": "parliament",
+    "anchors": [
+      "EGY",
+      "FRA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "EGY",
+        "suez_canal"
+      ],
+      [
+        "dateAfter",
+        "1872-01"
+      ],
+      [
+        "exists",
+        "EGY"
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "once": true,
+    "historical": true,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "buy",
+        "label": "Comprar as ações com o empréstimo dos Rothschild",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.relations",
+            "EGY",
+            10
+          ],
+          [
+            "state.relations",
+            "FRA",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "pass",
+        "label": "Deixar a compra para os franceses",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.indian_rebellion_1857",
+    "kind": "crisis",
+    "target": "EIC",
+    "title": "Meerut: os cipaios se recusam a morder os cartuchos",
+    "text": "Corre nos quartéis que os cartuchos do novo fuzil Enfield são untados com gordura de vaca e de porco. Em Meerut, oitenta e cinco cipaios que se recusaram a usá-los são acorrentados diante do regimento; no dia seguinte, os companheiros matam os oficiais e marcham para Délhi, onde proclamam o velho imperador mogol. Em semanas, o norte da Índia está em chamas.",
+    "image": "battle",
+    "anchors": [
+      "GBR",
+      "PROV_DELHI"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1855-01"
+      ],
+      [
+        "dateBefore",
+        "1862-01"
+      ],
+      [
+        "exists",
+        "EIC"
+      ],
+      [
+        "owns",
+        "EIC",
+        "PROV_DELHI"
+      ]
+    ],
+    "meanTimeToHappenMonths": 30,
+    "expiresInTurns": 3,
+    "once": true,
+    "historical": true,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "crush",
+        "label": "Esmagar a revolta, cidade por cidade",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "province.unrest",
+            "PROV_DELHI",
+            30
+          ],
+          [
+            "province.development",
+            "PROV_DELHI",
+            -1
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.armySize",
+            -8
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.infamy",
+            4
+          ],
+          [
+            "state.setFlag",
+            "sepoy_rising",
+            true
+          ]
+        ]
+      },
+      {
+        "id": "concede",
+        "label": "Retirar os cartuchos e anistiar os regimentos",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "province.unrest",
+            "PROV_DELHI",
+            15
+          ],
+          [
+            "state.stability",
+            -6
+          ],
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.setFlag",
+            "sepoy_rising",
+            true
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.government_of_india",
+    "kind": "opportunity",
+    "target": "GBR",
+    "title": "O fim da Companhia: a Coroa e a Índia",
+    "text": "Depois do motim, o Parlamento já não aceita que uma companhia de comércio governe duzentos milhões de pessoas. O projeto do governo passa a administração à Coroa, com um vice-rei e um secretário de Estado para a Índia; a rainha promete respeitar os príncipes e as religiões. Os acionistas da Companhia protestam; a imprensa aplaude.",
+    "image": "parliament",
+    "anchors": [
+      "EIC"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "EIC",
+        "sepoy_rising"
+      ],
+      [
+        "exists",
+        "EIC"
+      ]
+    ],
+    "meanTimeToHappenMonths": 12,
+    "expiresInTurns": 3,
+    "once": true,
+    "historical": true,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "crown",
+        "label": "A Coroa assume: vice-rei, exército reformado, tolerância",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.prestige",
+            5
+          ],
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "state.relations",
+            "EIC",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "company",
+        "label": "Manter a Companhia, com mais tropas britânicas",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -20
+          ],
+          [
+            "state.armySize",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.congo_report",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O relatório do cônsul: as mãos cortadas",
+    "text": "Um cônsul estrangeiro percorreu as nossas concessões de borracha e voltou com fotografias: aldeias queimadas, reféns, mãos decepadas para provar que as balas não foram gastas em caça. A Associação para a Reforma faz comícios em Londres; os missionários escrevem aos jornais de toda a Europa. O ministro das Colônias diz que as cotas da borracha pagam metade do orçamento colonial.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1890-01"
+      ],
+      [
+        "flag",
+        "$THIS",
+        "colonial_scandal"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "colonial_report"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "reform",
+        "label": "Abrir inquérito e suspender as cotas",
+        "default": true,
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "colonial_report",
+            true
+          ],
+          [
+            "state.prestige",
+            3
+          ],
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "deny",
+        "label": "Negar e acusar a imprensa estrangeira",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "colonial_report",
+            true
+          ],
+          [
+            "state.prestige",
+            -8
+          ],
+          [
+            "state.relations",
+            "GBR",
+            -10
+          ],
+          [
+            "state.opinion",
+            5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.us_secession",
+    "kind": "crisis",
+    "target": "USA",
+    "title": "Fort Sumter: o Sul deixa a União",
+    "text": "Eleito o candidato que promete conter a escravidão nos territórios, a Carolina do Sul vota a secessão; o Mississippi, a Flórida, o Alabama, a Geórgia e a Luisiana a seguem. Em Montgomery, os delegados formam uma Confederação e elegem um presidente. Em Charleston, as baterias apontam para o forte federal no meio do porto. O presidente pode deixar o Sul partir em paz, ou chamar setenta e cinco mil voluntários.",
+    "image": "battle",
+    "anchors": [
+      "PROV_CHARLESTON"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1856-01"
+      ],
+      [
+        "dateBefore",
+        "1866-01"
+      ],
+      [
+        "owns",
+        "USA",
+        "PROV_CHARLESTON"
+      ],
+      [
+        "not",
+        [
+          "atWar",
+          "USA"
+        ]
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "USA",
+          "union_crisis"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "once": true,
+    "historical": true,
+    "theme": "unification",
+    "choices": [
+      {
+        "id": "union",
+        "label": "Pela União: chamar os voluntários",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.setFlag",
+            "union_crisis",
+            true
+          ],
+          [
+            "movement.spawn",
+            "USA",
+            "separatist",
+            null,
+            "independence",
+            70,
+            "Estados Confederados",
+            [
+              "PROV_ALABAMA_1_3",
+              "PROV_ALABAMA_2_3",
+              "PROV_ALABAMA_3_3",
+              "PROV_ARKANSAS_1_3",
+              "PROV_ARKANSAS_2_3",
+              "PROV_ARKANSAS_3_3",
+              "PROV_FLORIDA_1_4",
+              "PROV_FLORIDA_2_4",
+              "PROV_FLORIDA_3_4",
+              "PROV_FLORIDA_4_4",
+              "PROV_GEORGIA_1_4",
+              "PROV_GEORGIA_2_4",
+              "PROV_GEORGIA_3_4",
+              "PROV_GEORGIA_4_4",
+              "PROV_LOUISIANA_1_3",
+              "PROV_LOUISIANA_2_3",
+              "PROV_MISSISSIPPI_1_3",
+              "PROV_MISSISSIPPI_2_3",
+              "PROV_MISSISSIPPI_3_3",
+              "PROV_NORTH_CAROLINA_1_3",
+              "PROV_NORTH_CAROLINA_2_3",
+              "PROV_NORTH_CAROLINA_3_3",
+              "PROV_SOUTH_CAROLINA_1_2",
+              "PROV_CHARLESTON",
+              "PROV_TENNESSEE_1_3",
+              "PROV_TENNESSEE_2_3",
+              "PROV_TENNESSEE_3_3",
+              "PROV_VIRGINIA_2_3",
+              "PROV_VIRGINIA_3_3"
+            ]
+          ],
+          [
+            "movement.rise",
+            "USA",
+            "separatist"
+          ],
+          [
+            "state.opinion",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "compromise",
+        "label": "Um último compromisso no Congresso",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "union_crisis",
+            true
+          ],
+          [
+            "state.stability",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "movement.spawn",
+            "USA",
+            "separatist",
+            null,
+            "independence",
+            45,
+            "Estados Confederados",
+            [
+              "PROV_ALABAMA_1_3",
+              "PROV_ALABAMA_2_3",
+              "PROV_ALABAMA_3_3",
+              "PROV_ARKANSAS_1_3",
+              "PROV_ARKANSAS_2_3",
+              "PROV_ARKANSAS_3_3",
+              "PROV_FLORIDA_1_4",
+              "PROV_FLORIDA_2_4",
+              "PROV_FLORIDA_3_4",
+              "PROV_FLORIDA_4_4",
+              "PROV_GEORGIA_1_4",
+              "PROV_GEORGIA_2_4",
+              "PROV_GEORGIA_3_4",
+              "PROV_GEORGIA_4_4",
+              "PROV_LOUISIANA_1_3",
+              "PROV_LOUISIANA_2_3",
+              "PROV_MISSISSIPPI_1_3",
+              "PROV_MISSISSIPPI_2_3",
+              "PROV_MISSISSIPPI_3_3",
+              "PROV_NORTH_CAROLINA_1_3",
+              "PROV_NORTH_CAROLINA_2_3",
+              "PROV_NORTH_CAROLINA_3_3",
+              "PROV_SOUTH_CAROLINA_1_2",
+              "PROV_CHARLESTON",
+              "PROV_TENNESSEE_1_3",
+              "PROV_TENNESSEE_2_3",
+              "PROV_TENNESSEE_3_3",
+              "PROV_VIRGINIA_2_3",
+              "PROV_VIRGINIA_3_3"
+            ]
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.cotton_famine",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": [
+      "GBR",
+      "FRA"
+    ],
+    "title": "A fome do algodão",
+    "text": "O bloqueio dos portos do Sul americano secou os armazéns de algodão. As fiações param uma a uma; meio milhão de operários dependem da caridade paroquial. Os donos das fábricas pedem que se reconheça a Confederação e se rompa o bloqueio; os operários, mesmo com fome, fazem comícios pela União. O algodão do Egito e da Índia chega, mas caro e curto.",
+    "image": "factory",
+    "anchors": [
+      "USA"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "USA",
+        "union_crisis"
+      ],
+      [
+        "atWar",
+        "USA"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "$THIS",
+          "cotton_famine"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 6,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": true,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "relief",
+        "label": "Socorro às cidades e algodão do Egito e da Índia",
+        "default": true,
+        "aiWeight": 3,
+        "effects": [
+          [
+            "state.setFlag",
+            "cotton_famine",
+            true
+          ],
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.relations",
+            "EGY",
+            10
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "recognize",
+        "label": "Reconhecer a Confederação e romper o bloqueio",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cotton_famine",
+            true
+          ],
+          [
+            "state.relations",
+            "USA",
+            -35
+          ],
+          [
+            "state.infamy",
+            3
+          ],
+          [
+            "diplo.grantCb",
+            "USA",
+            "$THIS",
+            "humiliation",
+            36
+          ]
+        ]
+      },
+      {
+        "id": "endure",
+        "label": "Esperar o fim da guerra",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "cotton_famine",
+            true
+          ],
+          [
+            "state.stability",
+            -6
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  }
+]

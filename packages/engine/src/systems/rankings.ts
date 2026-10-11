@@ -142,13 +142,15 @@ export function rankedStates(ctx: Ctx): StateId[] {
 /** rnk-2: the weighted geometric mean of the hard grades (a grade under 1 counts as 1) */
 export function powerOf(ctx: Ctx, notes: Record<RankCat, number>): number {
   const w = ctx.bal.rankings.power as Partial<Record<RankCat, number>>;
+  // an industry grade near zero (Russia's of 1840, measured by depth) weighs, but does not sink the whole Power
+  const floors = ctx.bal.rankings.noteFloor as Partial<Record<RankCat, number>>;
   let tw = 0;
   let acc = 0;
   for (const c of RANK_CATS) {
     const k = w[c] ?? 0;
     if (!k) continue;
     tw += k;
-    acc += k * Math.log(Math.max(1, notes[c]));
+    acc += k * Math.log(Math.max(1, floors[c] ?? 1, notes[c]));
   }
   return tw ? Math.exp(acc / tw) : 0;
 }
@@ -201,7 +203,9 @@ export function computeRanks(ctx: Ctx): WorldRanks {
   }
   // vassals add a share of their Power to their overlord's (as vassalPower did)
   const own = (x: StateId) => ranks.get(x)?.power ?? 0;
-  const withSubjects = new Map(ids.map((id) => [id, own(id) + subjectsPower(ctx, id, own)]));
+  // the subjects add at most a share of the overlord's own Power (a crowd of small vassals is not a great army)
+  const cap = ctx.bal.rankings.subjectCap;
+  const withSubjects = new Map(ids.map((id) => [id, own(id) + Math.min(own(id) * cap, subjectsPower(ctx, id, own))]));
   const order = (f: (id: StateId) => number) => ids.slice().sort((a, b) => f(b) - f(a) || (a < b ? -1 : 1));
   const power = order((id) => withSubjects.get(id)!);
   power.forEach((id, i) => (ranks.get(id)!.pos.power = i + 1));
