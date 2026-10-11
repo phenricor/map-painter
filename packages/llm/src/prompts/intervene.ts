@@ -5,7 +5,7 @@ import { directorStableBlocks } from './director';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.intervene/v9';
+export const PROMPT_VERSION = 'director.intervene/v10';
 
 export type InterventionTurn = { who: 'player' | 'director'; text: string };
 
@@ -36,8 +36,9 @@ ${FEATURE_REQUEST_INSTRUCTION}`;
 }
 
 /** spec 0.10.0 llm-4: with engine tools, the [IDS] menu goes in short and the rest comes on demand */
-const MENU_WITH_TOOLS = 4000;
-const TOOLS_NOTE = `Ferramentas: o [IDS] acima vem resumido. Para achar o id de um Estado, província ou personagem que não está nele, use \`estado\`, \`provincia\` ou \`personagens\`. Antes de responder, confira os efeitos com \`validar_efeitos\` e corrija o que o motor recusar. Use no máximo 4 consultas.`;
+// spec 0.12.3 nom-3: at 4000 the list of states alone filled the window, and no province reached the model
+const MENU_WITH_TOOLS = 16000;
+const TOOLS_NOTE = `Ferramentas: o [IDS] acima vem resumido. Para achar o id de um Estado, província ou personagem que não está nele, use \`estado\`, \`provincia\` ou \`personagens\`; para ver todas as províncias de um Estado (dividir, ceder, criar Estados), use \`provincias\`, por cultura ou região. Antes de responder, confira os efeitos com \`validar_efeitos\` e corrija o que o motor recusar. Use no máximo 4 consultas.`;
 
 export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[]; tools?: boolean }): BuiltPrompt {
   const b = input.briefing;

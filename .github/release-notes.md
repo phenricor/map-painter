@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.12.3: A IA enxerga as províncias
+- **"China" é o Império Qing.** A Intervenção, a Sessão e as ferramentas da IA reconhecem os nomes comuns dos países (China, Inglaterra, Turquia, Coreia, Holanda…), não só o nome oficial.
+- **As províncias chegam à IA.** O pedido à Intervenção leva primeiro os países citados e as províncias deles; antes, a lista era cortada antes de chegar a elas.
+- **Nova ferramenta `provincias`.** A IA pode listar todas as províncias de um país, por cultura ou região, para dividir um império, redigir uma paz ou criar países novos.
+
 ## Novidades da 0.12.2: Ordens mais robustas
 - **Menos "efeito malformado".** O motor corrige os deslizes comuns da IA numa ordem da Sessão antes de conferir: um efeito de província ou de grupo escrito dentro de `as`, uma lista de efeitos aninhada, número escrito como texto, efeito escrito como objeto.
 - **A recusa diz por quê.** Quando uma ordem ainda é recusada, a mensagem aponta qual efeito falhou ("no 2º efeito (agitação em …)") e o motivo.

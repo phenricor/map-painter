@@ -92,7 +92,7 @@ function SessionChat({ onClose }: { onClose: () => void }) {
         body: { briefing, question: context + q, model: useModelId, menu },
         signal,
         prompt: q,
-        tools: ['estado', 'provincia', 'relacoes', 'guerras', 'economia', 'politica', 'personagens', 'congressos', 'jogadas', 'potencias', 'rankings', 'acoes_possiveis'],
+        tools: ['estado', 'provincia', 'provincias', 'relacoes', 'guerras', 'economia', 'politica', 'personagens', 'congressos', 'jogadas', 'potencias', 'rankings', 'acoes_possiveis'],
       });
       // the engine validates every counsel; every order is previewed by its card
       const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];

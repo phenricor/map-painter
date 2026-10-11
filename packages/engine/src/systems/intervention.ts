@@ -20,6 +20,7 @@ import { worldIndex, validateItem, materialize, findAnachronisms, type ProposalI
 import { deAnachronize } from '../director/director';
 import { deliverEvent } from './events';
 import { addMemoryNotes } from './memory';
+import { COMMON_NAMES } from '../stateNames';
 
 export type InterventionMode = 'decree' | 'nudge';
 export const INTERVENTION_LIMITS = { ops: 10, effects: 8, consequences: 2, narration: 1200, request: 400 };
@@ -174,16 +175,29 @@ export function interventionMenu(s: GameState, text: string): string {
   const mentioned = new Set<StateId>([player]);
   for (const id of states) {
     const st = s.states[id];
-    if (hit(st.name) || hit(st.adjective ?? '') || said.has(norm(id).slice(0, 5))) mentioned.add(id);
+    // spec 0.12.3 nom-1: the common names too ("China" for the Qing empire)
+    if (hit(st.name) || hit(st.adjective ?? '') || hit(st.shortName ?? '') || (COMMON_NAMES[id] ?? []).some(hit) || said.has(norm(id).slice(0, 5))) mentioned.add(id);
   }
   const provs = new Set<string>();
   for (const pid of sortedIds(s.provinces)) if (hit(s.provinces[pid].name)) provs.add(pid);
   for (const nat of ctx.content.nations) if (hit(nat.name)) for (const p of ctx.content.provinces.filter((x) => nat.cultures.includes(x.culture)).map((x) => x.id)) provs.add(p);
   for (const pid of [...provs]) mentioned.add(s.provinces[pid].owner);
-  for (const id of mentioned) for (const pid of ctx.provincesOf(id)) if (provs.size < 160) provs.add(pid);
+  // spec 0.12.3 nom-3: the other states named come before the player's own (the request is about them), and a state
+  // that does not fit says so, with the tool to list it
+  const cap = 260;
+  const order = [...[...mentioned].filter((id) => id !== player), player];
+  const cut: string[] = [];
+  for (const id of order) {
+    const own = ctx.provincesOf(id);
+    for (const pid of own) if (provs.size < cap) provs.add(pid);
+    if (own.some((pid) => !provs.has(pid))) cut.push(`${id} (${s.states[id].name}) tem ${own.length} províncias`);
+  }
   const lines: string[] = [];
-  lines.push(`Estados: ${states.map((id) => `${id} (${s.states[id].name})`).join('; ')}.`);
-  lines.push(`Províncias relevantes: ${[...provs].slice(0, 160).map((p) => `${p} (${s.provinces[p].name}, ${s.provinces[p].owner})`).join('; ')}.`);
+  // what the request is about first (a window cut short keeps it): the states named, then their provinces, then all
+  lines.push(`Estados citados: ${[...mentioned].map((id) => `${id} (${s.states[id].name}, ${ctx.provincesOf(id).length} províncias)`).join('; ')}.`);
+  lines.push(`Províncias relevantes: ${[...provs].slice(0, cap).map((p) => `${p} (${s.provinces[p].name}, ${s.provinces[p].owner}, ${s.provinces[p].culture})`).join('; ')}.`);
+  if (cut.length) lines.push(`Lista incompleta: ${cut.join('; ')}. Use a ferramenta \`provincias\` (por cultura ou região) para ver todas antes de dividir, ceder ou criar Estados.`);
+  lines.push(`Estados: ${states.map((id) => `${id} (${s.states[id].name}${COMMON_NAMES[id]?.length ? `, também ${COMMON_NAMES[id].join('/')}` : ''})`).join('; ')}.`);
   const chars = sortedIds(s.characters)
     .map((c) => s.characters[c])
     .filter((c) => !c.died && mentioned.has(c.state) && c.role !== 'none')

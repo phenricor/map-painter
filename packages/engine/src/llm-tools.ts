@@ -19,6 +19,7 @@ import { interestsOf, regionOf } from './systems/regions';
 import { prestigeRanking, powerScore } from './systems/rank';
 import { computeRanks, RANK_CATS } from './systems/rankings';
 import { countBill, projectBill } from './systems/bills';
+import { COMMON_NAMES } from './stateNames';
 import { programLines } from './systems/orders';
 
 const RANK_KEY_PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
@@ -99,6 +100,13 @@ export const LLM_TOOLS: LlmToolDef[] = [
     kind: 'read',
     description: 'O gabinete de um Estado: ministros, pastas com a autonomia, diretrizes e o último conselho.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
+  },
+  {
+    name: 'provincias',
+    kind: 'read',
+    description:
+      'Todas as províncias de um Estado (id, nome, cultura, região, população em mil), com a contagem por cultura e por região. Filtre com `cultura` ou `regiao`; com muitas, peça a `pagina` seguinte. Use para dividir um Estado, redigir uma paz com províncias, criar um Estado novo.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código'), cultura: str('id da cultura, ex.: "manchu", "han"'), regiao: str('id da região'), pagina: { type: 'number' } }, required: ['estado'] },
   },
   {
     name: 'regiao',
@@ -277,8 +285,11 @@ function findState(s: GameState, q: unknown): StateId | undefined {
   if (s.states[raw.toUpperCase()]) return raw.toUpperCase();
   const n = norm(raw);
   const ids = sortedIds(s.states);
+  // spec 0.12.3 nom-1: the names the player uses ("China" for the Qing empire)
+  const common = (id: StateId) => (COMMON_NAMES[id] ?? []).map(norm);
   return (
     ids.find((id) => norm(s.states[id].name) === n || norm(s.states[id].shortName ?? '') === n) ??
+    ids.find((id) => !s.states[id].dead && common(id).includes(n)) ??
     ids.find((id) => !s.states[id].dead && (norm(s.states[id].name).includes(n) || norm(s.states[id].shortName ?? '').includes(n)))
   );
 }
@@ -491,6 +502,29 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
       const cab = s.states[id].cabinet;
       if (!cab) return { id, gabinete: 'sem gabinete' };
       return { id, ministros: cab.ministers, pastas: cab.portfolios, diretrizes: cab.directives };
+    }
+    case 'provincias': {
+      // spec 0.12.3 nom-2: a state's provinces, to divide it, write a peace or create a state
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const all = ctx.provincesOf(id);
+      const byCulture: Record<string, number> = {};
+      const byRegion: Record<string, number> = {};
+      for (const pid of all) {
+        byCulture[s.provinces[pid].culture] = (byCulture[s.provinces[pid].culture] ?? 0) + 1;
+        const r = regionOf(ctx, pid);
+        byRegion[r] = (byRegion[r] ?? 0) + 1;
+      }
+      const cult = a.cultura ? String(a.cultura) : '';
+      const reg = a.regiao ? String(a.regiao) : '';
+      const list = all.filter((pid) => (!cult || s.provinces[pid].culture === cult) && (!reg || regionOf(ctx, pid) === reg));
+      const per = 90;
+      const page = Math.max(1, Math.floor(Number(a.pagina) || 1));
+      const rows = list.slice((page - 1) * per, page * per).map((pid) => {
+        const p = s.provinces[pid];
+        return `${pid} ${p.name} · ${p.culture} · ${regionOf(ctx, pid)} · ${r0(p.population)}${p.controller !== p.owner ? ` · ocupada por ${p.controller}` : ''}`;
+      });
+      return { id, nome: s.states[id].name, total: all.length, filtradas: list.length, pagina: page, paginas: Math.max(1, Math.ceil(list.length / per)), por_cultura: byCulture, por_regiao: byRegion, provincias: rows };
     }
     case 'regiao': {
       const rid = String(a.regiao ?? '');
