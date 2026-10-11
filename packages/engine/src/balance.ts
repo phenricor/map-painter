@@ -19,6 +19,17 @@ export const DEFAULT_BALANCE = {
     colonies: true,
     punitive: true,
   },
+  /** spec 0.10.0 dip-1..dip-5: links, distance and the marriage of crowns [AJUSTÁVEL] */
+  links: {
+    penaltyMax: 20,
+    reachKm: 8000,
+    eraFloor: 0.4,
+    eraFullYear: 1900,
+    telegraph: 0.15,
+    dynastyYears: 30,
+    asianMarriageFrom: 1880,
+    asianMarriagePenalty: 20,
+  },
   /** spec 0.10.0 con-1: interest per region in four levels [AJUSTÁVEL] */
   interests: {
     levels: { low: 10, medium: 30, high: 55, critical: 85 },

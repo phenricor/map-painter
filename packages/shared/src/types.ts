@@ -789,6 +789,9 @@ export interface State {
   concessions?: InvestConcession[];
   /** strategy weights from the AI ambition */
   strategy?: StrategyWeights;
+  /** spec 0.10.0 riv-1: declared rivals (up to 3 by tier), with the turn each was declared */
+  rivals?: StateId[];
+  rivalsSince?: Record<StateId, number>;
   /** spec 0.8.0 § 4: the cabinet (the player and the great powers) */
   cabinet?: Cabinet;
   /** spec 0.9.0 pop-6: the poor relief programme (monthly cost by population) */

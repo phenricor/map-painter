@@ -17,6 +17,7 @@ import { hasInterestIn, interestsOf, regionOf } from './regions';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
+import { linkRules, recordMarriage } from './links';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -482,6 +483,10 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   };
   const blocked = diploBlocked(ctx, from, to, action, params);
   if (blocked) no(blocked);
+  // spec 0.10.0 dip-1..dip-5: a link between them, the distance, isolation, the marriage of crowns, geography
+  const lr = linkRules(ctx, from, to, action);
+  if (lr.block) no(lr.block);
+  Object.assign(parts, lr.parts);
   switch (action) {
     case 'alliance':
     case 'defensive_pact':
@@ -720,6 +725,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       ctx.addRelation(from, to, 20);
       addGoodwill(ctx, from, to, 10);
       A.legitimacy = clamp(A.legitimacy + 3, 0, 100);
+      recordMarriage(ctx, from, to);
       ctx.chronicle('treaty', [from, to], `Casamento dinástico une as casas reinantes de ${A.name} e ${B.name}.`, {}, 1);
       return 'O casamento é celebrado.';
     case 'sphere':
