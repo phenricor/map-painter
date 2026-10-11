@@ -8,7 +8,7 @@ import { movementName } from '../rules/effects';
 import { renameState, createStateFromProvinces, transferProvince, annexState } from './territory';
 import { pushSystemEvent } from './events';
 import { grantCb } from './diplomacy';
-import { powerScore, prestigeRanking } from './rank';
+import { powerScore, prestigeRanking, strengthRatio } from './rank';
 
 const coreCache = new Map<string, string[]>();
 
@@ -236,8 +236,8 @@ export function unionConditions(ctx: Ctx, x: StateId, m: StateId): UnionCheck {
   add({ key: 'link', of: 'kin', label: 'fronteira, união aduaneira ou alcance (desde 1855)', have: border ? 'fronteira' : inUnion ? 'união aduaneira' : reach ? 'alcance' : 'nenhuma', ok: border || inUnion || reach });
   const rel = ctx.relation(x, m);
   add({ key: 'relation', of: 'kin', label: 'relações', have: String(Math.round(rel)), need: '40', ok: rel >= 40 });
-  const ratio = powerScore(ctx, x) / Math.max(0.01, powerScore(ctx, m));
-  add({ key: 'power', of: 'kin', label: 'seu poder, em vezes o dela', have: `${r1(ratio)}×`, need: '2×', ok: powerScore(ctx, x) >= powerScore(ctx, m) * 2 });
+  const ratio = strengthRatio(ctx, x, m);
+  add({ key: 'power', of: 'kin', label: 'seu poder, em vezes o dela', have: `${r1(ratio)}×`, need: '2×', ok: ratio >= 2 });
   let national = 0;
   for (const mid of M.movements) {
     const mv = ctx.s.movements[mid];

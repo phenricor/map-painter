@@ -166,9 +166,9 @@ export const DEFAULT_BALANCE = {
     /** pib-14: opium. The exporter with a port in China keeps this share of the trade as revenue; in China the
      *  imports (per head, against 1840's) make the poor poorer and the ports restless; under the ban, each January
      *  the chance the main exporter forces the question */
-    opiumRevenue: 0.3,
+    opiumRevenue: 0.025,
     /** the opium bill, as a share of China's GDP, at which its harm is full */
-    opiumShareFull: 0.002,
+    opiumShareFull: 0.024,
     opiumPoverty: 4,
     opiumUnrest: 0.3,
     opiumCrisisChance: 0.08,
@@ -229,6 +229,8 @@ export const DEFAULT_BALANCE = {
     /** subjects add their Power by rung (blocs.rungWeight) × this share: the grades already compress the gaps, so a
      *  string of small vassals must not outweigh a great power's own */
     subjectShare: 0.25,
+    /** strengthRatio: the Power ratio raised to this, on the scale of the old power score */
+    ratioExp: 1.6,
     steamWeight: 1.5,
     influence: { sphere: 4, vassal: 4, alliance: 2, guarantee: 2, bloc: 6, region: 2 },
     strongMovement: 50,

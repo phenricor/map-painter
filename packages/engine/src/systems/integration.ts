@@ -5,7 +5,7 @@ import { commitmentAct } from './commitments';
 import type { NationDef, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { blocName, pactOf } from './blocs';
-import { powerScore } from './rank';
+import { powerScore, strengthRatio } from './rank';
 import { annexState } from './territory';
 import { addTreaty, grantCb } from './diplomacy';
 import { convokeCongress } from './congress';
@@ -146,7 +146,7 @@ export function assessIntegration(ctx: Ctx, from: StateId, to: StateId, params: 
       if (B.government === 'theocracy') blockers.push('O soberano pontífice não abdica do poder temporal.');
       const small = B.tier === 'minor' || (B.tier === 'secondary' && ctx.provincesOf(to).length * 2 <= ctx.provincesOf(from).length);
       if (!small) blockers.push(`${B.name} é grande demais para aceitar ser absorvido.`);
-      if (powerScore(ctx, from) < powerScore(ctx, to) * 1.5) blockers.push(`${B.name} não vê em ${A.name} força para protegê-lo.`);
+      if (strengthRatio(ctx, from, to) < 1.5) blockers.push(`${B.name} não vê em ${A.name} força para protegê-lo.`);
       // the ladder: a customs union or a confederation first, unless the nation already feels real
       if (!union && !sameConf && nat < ctx.bal.integration.annexNationalism) blockers.push(`Falta um laço prévio: união aduaneira, confederação ou um movimento nacional forte (${ctx.bal.integration.annexNationalism}+) em ${B.name}.`);
       const terms = termsOf(params);

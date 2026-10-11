@@ -113,8 +113,11 @@ function stateK(ctx: Ctx, id: StateId): StateK {
   if (!m) stateKCache.set(ctx, (m = new Map()));
   let k = m.get(id);
   const st = ctx.s.states[id];
-  // kept for the Ctx while the network, the inputs and serfdom stay as they were (the tick and the views change them)
-  if (!k || k.net !== ctx.railNet(id) || k.inputs !== (st?.economy?.inputs ?? 1) || k.serfs !== ((st?.reforms.serfdom_abolition ?? 3) === 0)) {
+  // kept for the Ctx while the network and serfdom stay as they were (the tick and the views change them); the month's
+  // inputs (set by the markets) are updated in place: the province memo checks them on their own
+  const inputs = st?.economy?.inputs ?? 1;
+  if (k && k.inputs !== inputs && k.net === ctx.railNet(id) && k.serfs === ((st?.reforms.serfdom_abolition ?? 3) === 0)) k.inputs = inputs;
+  if (!k || k.net !== ctx.railNet(id) || k.serfs !== ((st?.reforms.serfdom_abolition ?? 3) === 0)) {
     const net = ctx.railNet(id);
     const l = lifts(ctx, id);
     // the productivity of institutions: schooled workers and a state that reaches its people (0.7.0 capacity)
@@ -145,6 +148,7 @@ interface ProvEntry {
   unit: Unit;
   /** the state's factors object it was last checked against (one per Ctx while they hold), and the whole result */
   K: StateK;
+  inputs: number;
   population: number;
   full: ProvinceGdp;
 }
@@ -201,14 +205,14 @@ function provinceGdpMemo(ctx: Ctx, pid: ProvinceId, p: Province): ProvinceGdp {
   const late = ctx.date.year >= 1880;
   const e = memo.get(p);
   // the same month and the same state factors: only the province's own numbers can have moved
-  if (e && e.K === K && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.mine === mine && e.late === late) return e.full;
+  if (e && e.K === K && e.inputs === K.inputs && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.mine === mine && e.late === late) return e.full;
   let unit: Unit;
   if (e && e.bal === ctx.bal && e.owner === p.owner && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.late === late && e.rail === rail && e.mine === mine && e.kAgri === K.agri && e.kExt === K.ext && e.kInd === K.ind && e.kSerfs === K.serfs && e.kTfp === K.tfp) unit = e.unit;
   else {
     unit = unitGdp(ctx, pid, p, {});
   }
   const full = fromUnit(ctx, pid, p, unit, K.inputs);
-  memo.set(p, { bal: ctx.bal, owner: p.owner, development: p.development, industry: p.industry, infrastructure: p.infrastructure, late, rail, mine, kAgri: K.agri, kExt: K.ext, kInd: K.ind, kSerfs: K.serfs, kTfp: K.tfp, unit, K, population: p.population, full });
+  memo.set(p, { bal: ctx.bal, owner: p.owner, development: p.development, industry: p.industry, infrastructure: p.infrastructure, late, rail, mine, kAgri: K.agri, kExt: K.ext, kInd: K.ind, kSerfs: K.serfs, kTfp: K.tfp, unit, K, inputs: K.inputs, population: p.population, full });
   return full;
 }
 
@@ -301,6 +305,8 @@ export interface StateGdp {
   perHead: number;
   sectors: Record<Sector, number>;
   taxable: number;
+  /** the part of `taxable` in ports (the customs of 0.9.2 read it) */
+  portTaxable: number;
   /** workers by sector, thousands */
   employment: Record<Sector, number>;
 }
@@ -313,13 +319,15 @@ export function stateGdp(ctx: Ctx, id: StateId): StateGdp {
   const rail = ctx.railEpoch(id);
   const hit = m.get(id);
   if (hit && hit.rail === rail) return hit.g;
-  const out: StateGdp = { total: 0, perHead: 0, sectors: { agri: 0, ext: 0, ind: 0, serv: 0 }, taxable: 0, employment: { agri: 0, ext: 0, ind: 0, serv: 0 } };
+  const out: StateGdp = { total: 0, perHead: 0, sectors: { agri: 0, ext: 0, ind: 0, serv: 0 }, taxable: 0, portTaxable: 0, employment: { agri: 0, ext: 0, ind: 0, serv: 0 } };
   let pop = 0;
   for (const pid of ctx.provincesOf(id)) {
     const g = provinceGdpBase(ctx, pid);
     const d = dragOf(ctx, ctx.s.provinces[pid]);
     out.total += g.total * d;
-    out.taxable += (g.total - g.subsistence) * d;
+    const tx = (g.total - g.subsistence) * d;
+    out.taxable += tx;
+    if (ctx.s.provinces[pid].port) out.portTaxable += tx;
     out.sectors.agri += g.va.agri * d;
     out.sectors.ext += g.va.ext * d;
     out.sectors.ind += g.va.ind * d;

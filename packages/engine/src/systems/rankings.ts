@@ -29,19 +29,31 @@ const ROOT: ReadonlySet<RankCat> = new Set<RankCat>(['gdp', 'population', 'army'
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 
-const sphereMemo = new WeakMap<Ctx, Map<StateId, number>>();
-/** how many states are in each power's sphere (one pass per Ctx) */
-function sphereCounts(ctx: Ctx): Map<StateId, number> {
-  let m = sphereMemo.get(ctx);
-  if (!m) {
-    m = new Map();
+interface InfluenceIndex {
+  spheres: Map<StateId, number>;
+  alliances: Map<StateId, number>;
+  guarantees: Map<StateId, number>;
+  blocs: Map<StateId, number>;
+}
+const sphereMemo = new WeakMap<Ctx, InfluenceIndex>();
+/** what each state's influence counts: its sphere, alliances, guarantees given and blocs led (one pass per Ctx) */
+function influenceIndex(ctx: Ctx): InfluenceIndex {
+  let ix = sphereMemo.get(ctx);
+  if (!ix) {
+    ix = { spheres: new Map(), alliances: new Map(), guarantees: new Map(), blocs: new Map() };
+    const inc = (m: Map<StateId, number>, k: StateId) => m.set(k, (m.get(k) ?? 0) + 1);
     for (const x of ctx.liveStates()) {
       const o = ctx.s.states[x].sphereOf;
-      if (o) m.set(o, (m.get(o) ?? 0) + 1);
+      if (o) inc(ix.spheres, o);
     }
-    sphereMemo.set(ctx, m);
+    for (const t of ctx.s.diplomacy.treaties) {
+      if (t.type === 'alliance') for (const m of t.members) inc(ix.alliances, m);
+      else if (t.type === 'guarantee' && t.members[0]) inc(ix.guarantees, t.members[0]);
+    }
+    for (const b of blocList(ctx)) inc(ix.blocs, b.leader);
+    sphereMemo.set(ctx, ix);
   }
-  return m;
+  return ix;
 }
 
 /** rnk-1: a category's value with its parts (for the tooltip) */
@@ -75,15 +87,12 @@ export function categoryParts(ctx: Ctx, id: StateId, cat: RankCat): Record<strin
       return { 'navios × qualidade': r1(st.navy.ships * (st.navy.quality / 50) * (st.navy.steam ? ctx.bal.rankings.steamWeight : 1) * (1 + 0.1 * st.tech.naval)) };
     case 'influence': {
       const w = ctx.bal.rankings.influence;
-      const spheres = sphereCounts(ctx).get(id) ?? 0;
-      let alliances = 0;
-      let guarantees = 0;
+      const ix = influenceIndex(ctx);
+      const spheres = ix.spheres.get(id) ?? 0;
+      const alliances = ix.alliances.get(id) ?? 0;
+      const guarantees = ix.guarantees.get(id) ?? 0;
       const vassals = st.vassals.filter((v) => ctx.s.states[v]?.overlord === id && ctx.exists(v)).length;
-      for (const t of ctx.s.diplomacy.treaties) {
-        if (t.type === 'alliance' && t.members.includes(id)) alliances++;
-        else if (t.type === 'guarantee' && t.members[0] === id) guarantees++;
-      }
-      const blocs = blocList(ctx).filter((b) => b.leader === id).length;
+      const blocs = ix.blocs.get(id) ?? 0;
       const regions = interestsAtLeast(ctx, id, 'high').size;
       const out: Record<string, number> = {
         prestígio: r1(st.prestige),
@@ -214,9 +223,30 @@ export function subjectsPower(ctx: Ctx, id: StateId, own: (x: StateId) => number
   return v * ctx.bal.rankings.subjectShare;
 }
 
-/** a state's ranks: those kept in January, or (a new game, a new state) the world's computed now */
+const loneMemo = new WeakMap<Ctx, Map<StateId, StateRanks>>();
+/** a state's ranks: those kept in January; a state born during the year is graded alone against January's largest
+ *  values (no places yet); a new game, the world's computed now */
 export function ranksOf(ctx: Ctx, id: StateId): StateRanks | undefined {
-  return ctx.s.states[id]?.ranks ?? computeRanks(ctx).ranks.get(id);
+  const st = ctx.s.states[id];
+  if (!st) return undefined;
+  if (st.ranks) return st.ranks;
+  const tops = ctx.s.rankTops;
+  if (!tops) return computeRanks(ctx).ranks.get(id);
+  let m = loneMemo.get(ctx);
+  if (!m) loneMemo.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit) return hit;
+  const value = {} as Record<RankCat, number>;
+  const note = {} as Record<RankCat, number>;
+  for (const c of RANK_CATS) {
+    const v = categoryValue(ctx, id, c);
+    const top = Math.max(v, tops[c] ?? 0);
+    value[c] = Math.round(v * 1000) / 1000;
+    note[c] = top <= 0 ? 0 : Math.round((ROOT.has(c) ? (100 * Math.sqrt(v)) / Math.sqrt(top) : (100 * v) / top) * 10) / 10;
+  }
+  const r: StateRanks = { year: ctx.date.year, value, note, pos: {}, power: Math.round(powerOf(ctx, note) * 100) / 100, score: Math.round(scoreOf(ctx, note)) };
+  m.set(id, r);
+  return r;
 }
 
 /** rnk-1/rnk-3: January (and the first turn of an old save) — keep the ranks and the year's line of history */
@@ -225,6 +255,10 @@ export function rankingsYearly(ctx: Ctx): void {
   sphereMemo.delete(ctx);
   const w = computeRanks(ctx);
   ctx.s.worldFlags.ranks = ctx.date.year;
+  // the year's largest values, against which a state born during the year is graded
+  const tops: Record<string, number> = {};
+  for (const id of w.ids) for (const c of RANK_CATS) tops[c] = Math.max(tops[c] ?? 0, w.ranks.get(id)!.value[c]);
+  ctx.s.rankTops = tops;
   const keepNotes = ctx.bal.rankings.historyNotesTop;
   for (const id of w.ids) {
     const st = ctx.s.states[id];

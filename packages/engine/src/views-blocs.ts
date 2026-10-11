@@ -3,7 +3,7 @@
 // running a pact, and who comes to a war. Read-only views over the state.
 import type { Bloc, BlocKind, BlocStance, GameState, PactIdentity, StateId } from '@mp/shared';
 import { Ctx } from './ctx';
-import { ownPowerScore, powerScore, prestigeRanking } from './systems/rank';
+import { ownPowerScore, powerScore, prestigeRanking, strengthRatio } from './systems/rank';
 import { autonomyOf } from './systems/spheres';
 import { allyCandidates } from './systems/war';
 import { SUBJECTION_RUNGS, acceptance, diploBlocked, subjectionRung, subjectionTribute } from './systems/diplomacy';
@@ -299,7 +299,7 @@ const SUBJECTION_PT: Record<string, (v: number, ctx: Ctx, me: StateId, target: S
   relacoes: (v) => `relações (${v >= 0 ? '+' : ''}${Math.round(v * 2)})`,
   interesse: () => 'interesses em comum',
   vizinho_perigoso: () => 'vizinho perigoso',
-  sua_forca: (_v, ctx, me, t) => `sua força: ${Math.round((powerScore(ctx, me) / Math.max(1, powerScore(ctx, t))) * 10) / 10}× a deles`,
+  sua_forca: (_v, ctx, me, t) => `sua força: ${Math.round(strengthRatio(ctx, me, t) * 10) / 10}× a deles`,
   crise_financeira: () => 'tesouro em crise',
   mesma_cultura: () => 'mesma cultura',
   mesma_religiao: () => 'mesma religião',

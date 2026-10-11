@@ -1,5 +1,5 @@
 // One headless simulation 1840→until with no player (observer) or a heuristic player.
-import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs } from '@mp/engine';
+import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs, gdpMoney } from '@mp/engine';
 import type { GameState, Settings, StateId } from '@mp/shared';
 import { heuristicPlayerActions, type HeuristicSpec } from './heuristic-player';
 import { injectSyntheticWorld } from './synthetic-world';
@@ -85,6 +85,16 @@ export interface RunResult {
   /** spec 0.10.0 § 9.2: the gate measures (alliances in 1880 and 1914, world prestige and income in 1914, blocs, states
    *  deep in debt for more than 5 years, colonies and spheres) */
   gate: { alliances1880: number; alliances1914: number; prestigeWorld: number; incomeWorld: number; blocs: number; longDebt: number; colonies: number; spheres1880: number };
+  /** spec 0.10.0 § 9.3 (gates B and C): GDP and GDP per head against Britain's in 1870 and 1913, the overtakes, coal
+   *  and rubber prices in 1880 and 1910, trade against GDP of the European great powers in 1880, the Power top 8 */
+  econ?: {
+    gdp: Record<string, Record<string, number>>;
+    perHead: Record<string, Record<string, number>>;
+    overtake: { gerOverGbr?: number; usaFirst?: number };
+    prices: Record<string, Record<string, number>>;
+    trade1880: number;
+    powerTop8: string[];
+  };
 }
 
 /** spec 0.9.0 § 7.1: the 1840 states the targets name */
@@ -214,6 +224,33 @@ export function simulate(opts: RunOptions): RunResult {
   const debtMonths: Record<string, number> = {};
   const longDebt = new Set<string>();
   const alliances = () => s.diplomacy.treaties.filter((t) => t.type === 'alliance').length;
+  // § 9.3: the Maddison groups (Germany: the German empire, or Prussia and the north; Italy: Italy, or Sardinia)
+  const GROUPS: Record<string, string[]> = { GBR: ['GBR'], USA: ['USA'], FRA: ['FRA'], GER: ['DEU', 'NGC', 'PRU'], RUS: ['RUS'], ITA: ['ITA', 'SAR'], JAP: ['JAP'], CHN: ['CHN'] };
+  const econ: NonNullable<RunResult['econ']> = { gdp: {}, perHead: {}, overtake: {}, prices: {}, trade1880: 0, powerTop8: [] };
+  const groupGdp = (ctx: Ctx, g: string) => {
+    const ids = GROUPS[g].filter((x) => ctx.exists(x));
+    const pick = g === 'GER' || g === 'ITA' ? ids.slice(0, ids.includes('DEU') || ids.includes('ITA') ? 1 : ids.length) : ids;
+    let gdp = 0;
+    let pop = 0;
+    for (const x of pick) {
+      gdp += gdpMoney(ctx, x);
+      pop += ctx.population(x);
+    }
+    return { gdp, pop };
+  };
+  const econYear = (label: string) => {
+    const ctx = new Ctx(s);
+    const uk = groupGdp(ctx, 'GBR');
+    const gd: Record<string, number> = {};
+    const ph: Record<string, number> = {};
+    for (const g of Object.keys(GROUPS)) {
+      const v = groupGdp(ctx, g);
+      gd[g] = Math.round((v.gdp / Math.max(1e-9, uk.gdp)) * 100) / 100;
+      ph[g] = Math.round((v.gdp / Math.max(1, v.pop) / Math.max(1e-9, uk.gdp / Math.max(1, uk.pop))) * 100) / 100;
+    }
+    econ.gdp[label] = gd;
+    econ.perHead[label] = ph;
+  };
   while (s.meta.date.year < opts.until || (s.meta.date.year === opts.until && s.meta.date.month < 12)) {
     const actions = opts.player ? heuristicPlayerActions(s, opts.player, false) : [];
     const t0 = performance.now();
@@ -246,6 +283,30 @@ export function simulate(opts: RunOptions): RunResult {
       if (debtMonths[st.id] > 60) longDebt.add(st.id);
     }
     if (s.meta.date.month === 1) {
+      const y = s.meta.date.year;
+      if (y === 1870) econYear('1870');
+      if (y === 1913) econYear('1913');
+      if (y === 1880 || y === 1910) {
+        const p = s.markets?.prices ?? {};
+        econ.prices[String(y)] = { coal: Number(p.coal ?? 1), rubber: Number(p.rubber ?? 1), cotton: Number(p.cotton ?? 1), grain: Number(p.grain ?? 1) };
+      }
+      if (y === 1880) {
+        const ctx = new Ctx(s);
+        const eu = ['GBR', 'FRA', 'PRU', 'DEU', 'AUS', 'RUS'].filter((x) => ctx.exists(x));
+        const shares = eu.map((x) => {
+          const st = s.states[x];
+          const tr = st.economy?.trade;
+          const monthly = (st.economy?.perHead ?? 0) * ctx.population(x);
+          return tr && monthly > 0 ? (tr.exports + tr.imports) / monthly : 0;
+        });
+        econ.trade1880 = Math.round((shares.reduce((t, v) => t + v, 0) / Math.max(1, shares.length)) * 1000) / 1000;
+      }
+      if (y >= 1850 && (econ.overtake.gerOverGbr === undefined || econ.overtake.usaFirst === undefined)) {
+        const ctx = new Ctx(s);
+        const all = Object.fromEntries(Object.keys(GROUPS).map((g) => [g, groupGdp(ctx, g).gdp]));
+        if (econ.overtake.gerOverGbr === undefined && all.GER > all.GBR) econ.overtake.gerOverGbr = y;
+        if (econ.overtake.usaFirst === undefined && Object.entries(all).every(([g, v]) => g === 'USA' || all.USA > v)) econ.overtake.usaFirst = y;
+      }
       if (s.meta.date.year === 1880) {
         gate.alliances1880 = alliances();
         gate.spheres1880 = Object.values(s.states).filter((x) => !x.dead && x.sphereOf).length;
@@ -268,6 +329,11 @@ export function simulate(opts: RunOptions): RunResult {
   }
   const live = Object.values(s.states).filter((x) => !x.dead);
   gate.alliances1914 = alliances();
+  econ.powerTop8 = Object.values(s.states)
+    .filter((x) => !x.dead && x.ranks?.pos.power !== undefined)
+    .sort((a, b) => a.ranks!.pos.power - b.ranks!.pos.power)
+    .slice(0, 8)
+    .map((x) => x.id);
   gate.prestigeWorld = Math.round(live.reduce((t, x) => t + x.prestige, 0));
   gate.incomeWorld = Math.round(live.reduce((t, x) => t + x.income, 0));
   gate.blocs = ((s.diplomacy as { blocs?: unknown[] }).blocs ?? []).length;
@@ -323,5 +389,6 @@ export function simulate(opts: RunOptions): RunResult {
     population: populationMetrics(s, owner1840),
     unchecked: s.meta.date.year >= 1900 ? unchecked(s, startHoldings) : [],
     gate,
+    econ,
   };
 }

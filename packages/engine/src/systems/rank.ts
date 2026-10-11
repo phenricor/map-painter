@@ -41,6 +41,14 @@ export function vassalPower(ctx: Ctx, id: StateId): number {
   return ctx.bal.features.power ? v * ctx.bal.rankings.subjectShare : v;
 }
 
+/** how many times stronger `a` is than `b`. Spec 0.10.0 rnk-2: the grades compress the gaps (a great power is about
+ *  6× a minor state in Power, 20× in the old score), so the ratio is raised to `rankings.ratioExp` to keep the old
+ *  thresholds (2× a kin state, "your strength" in subjection, 1,5× to protect) meaning what they meant */
+export function strengthRatio(ctx: Ctx, a: StateId, b: StateId): number {
+  const r = powerScore(ctx, a) / Math.max(0.01, powerScore(ctx, b));
+  return ctx.bal.features.power ? Math.pow(r, ctx.bal.rankings.ratioExp) : r;
+}
+
 export function powerScore(ctx: Ctx, id: StateId): number {
   return ownPowerScore(ctx, id) + vassalPower(ctx, id);
 }

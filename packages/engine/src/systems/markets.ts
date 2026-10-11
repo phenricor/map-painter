@@ -60,7 +60,8 @@ export function stateSupply(ctx: Ctx, id: StateId): Book {
   for (const pid of ctx.provincesOf(id)) {
     const { base, drag } = provinceVa(ctx, pid);
     const sp = splitOf(ctx, pid);
-    const f = drag / 12;
+    // the month's value added (the GDP's unit): trade, GDP and prices share one scale
+    const f = drag;
     const agri = base.va.agri * f;
     const cropPart = sp.crops.length ? m.cropShare : 0;
     out.grain += agri * (1 - cropPart);
@@ -185,6 +186,12 @@ export function computeMarkets(ctx: Ctx): { rows: Map<StateId, TradeRow>; prices
   // month's prices (a blockaded country's cotton is not on sale; opium crosses a closed country)
   const sur0 = zero();
   const def0 = zero();
+  const sPow0 = zero();
+  const dPow0 = zero();
+  for (const g of GOODS) {
+    sPow0[g] = Math.pow(prices[g], m.supplyElasticity);
+    dPow0[g] = Math.pow(prices[g], -m.demandElasticity);
+  }
   for (const ids of markets.values()) {
     const open = ids.every((x) => !closedMarket(ctx, x));
     const smuggled = !open && ids.every((x) => ctx.s.states[x].flags.blockaded === undefined);
@@ -192,7 +199,7 @@ export function computeMarkets(ctx: Ctx): { rows: Map<StateId, TradeRow>; prices
     for (const g of GOODS) {
       if (!open && !(smuggled && g === 'opium')) continue;
       let net = 0;
-      for (const x of ids) net += sup.get(x)![g] * Math.pow(prices[g], m.supplyElasticity) - dem.get(x)![g] * Math.pow(prices[g], -m.demandElasticity);
+      for (const x of ids) net += sup.get(x)![g] * sPow0[g] - dem.get(x)![g] * dPow0[g];
       if (net > 0) sur0[g] += net;
       else def0[g] += -net * (INDUSTRIAL.has(g) ? protect : 1);
     }
@@ -203,14 +210,18 @@ export function computeMarkets(ctx: Ctx): { rows: Map<StateId, TradeRow>; prices
     prices[g] = Math.max(m.priceMin, Math.min(m.priceMax, p0 * Math.pow(atP, m.priceExp)));
   }
   // the quantities at this month's prices
-  const dP = (g: Good) => Math.pow(prices[g], -m.demandElasticity);
-  const sP = (g: Good) => Math.pow(prices[g], m.supplyElasticity);
+  const sP = zero();
+  const dP = zero();
+  for (const g of GOODS) {
+    sP[g] = Math.pow(prices[g], m.supplyElasticity);
+    dP[g] = Math.pow(prices[g], -m.demandElasticity);
+  }
   for (const id of states) {
     const sb = sup.get(id)!;
     const db = dem.get(id)!;
     for (const g of GOODS) {
-      sb[g] *= sP(g);
-      db[g] *= dP(g);
+      sb[g] *= sP[g];
+      db[g] *= dP[g];
     }
   }
   // the open markets' surpluses and deficits meet on the world market
@@ -328,40 +339,64 @@ export function grainPrice(ctx: Ctx, id: StateId): number {
 }
 
 
-/** pib-10: what the economy does to a group's approval (prices, wages, trade, the tariff), with its parts */
+const moodMemo = new WeakMap<Ctx, Map<string, Record<string, number>>>();
+/** pib-10: what the economy does to a group's approval (prices, wages, trade, the tariff), with its parts; once per
+ *  Ctx, state and group type */
 export function economicMood(ctx: Ctx, id: StateId, type: GroupType): Record<string, number> {
+  let m = moodMemo.get(ctx);
+  if (!m) moodMemo.set(ctx, (m = new Map()));
+  const key = `${id}|${type}`;
+  const hit = m.get(key);
+  if (hit) return hit;
+  const v = moodOf(ctx, id, type);
+  m.set(key, v);
+  return v;
+}
+
+/** what every group of a state reads: the grain price, the tariff, trade against the GDP, wages, inputs */
+const baseMemo = new WeakMap<Ctx, Map<StateId, { grain: number; tariff: number; tradeShare: number; wage: number; inputs: number; corn: boolean }>>();
+function moodBase(ctx: Ctx, id: StateId) {
+  let m = baseMemo.get(ctx);
+  if (!m) baseMemo.set(ctx, (m = new Map()));
+  let b = m.get(id);
+  if (!b) {
+    const st = ctx.s.states[id];
+    const trade = st.economy?.trade;
+    const gdp = Math.max(1e-6, st.economy?.perHead !== undefined ? st.economy.perHead * ctx.population(id) : stateGdp(ctx, id).total);
+    b = { grain: grainPrice(ctx, id) - 1, tariff: TARIFF_LEVEL[st.tariffLevel] ?? 1, tradeShare: trade ? (trade.exports + trade.imports) / gdp : 0, wage: wageIndex(ctx, id), inputs: st.economy?.inputs ?? 1, corn: cornLaws(ctx, id) };
+    m.set(id, b);
+  }
+  return b;
+}
+
+function put(out: Record<string, number>, k: string, v: number): void {
+  if (Math.abs(v) >= 0.5) out[k] = Math.round(v * 10) / 10;
+}
+
+function moodOf(ctx: Ctx, id: StateId, type: GroupType): Record<string, number> {
   const out: Record<string, number> = {};
-  const st = ctx.s.states[id];
-  if (!marketsOn(ctx) || !st) return out;
-  const grain = grainPrice(ctx, id) - 1;
-  const tariff = TARIFF_LEVEL[st.tariffLevel] ?? 1;
-  const trade = st.economy?.trade;
-  const gdp = Math.max(1e-6, st.economy?.perHead !== undefined ? st.economy.perHead * ctx.population(id) : stateGdp(ctx, id).total);
-  const tradeShare = trade ? (trade.exports + trade.imports) / gdp : 0;
-  const r1 = (v: number) => Math.round(v * 10) / 10;
-  const put = (k: string, v: number) => {
-    if (Math.abs(v) >= 0.5) out[k] = r1(v);
-  };
+  if (!marketsOn(ctx) || !ctx.s.states[id]) return out;
+  const b = moodBase(ctx, id);
   switch (type) {
     case 'landed':
-      put('preço dos grãos', grain * 20);
-      if (cornLaws(ctx, id)) put('Leis do Trigo', 8);
+      put(out, 'preço dos grãos', b.grain * 20);
+      if (b.corn) put(out, 'Leis do Trigo', 8);
       break;
     case 'capital':
-      put('comércio', Math.min(8, tradeShare * 40));
-      put('tarifa', (1 - tariff) * 4);
+      put(out, 'comércio', Math.min(8, b.tradeShare * 40));
+      put(out, 'tarifa', (1 - b.tariff) * 4);
       break;
     case 'industry':
-      put('insumos', ((st.economy?.inputs ?? 1) - 0.85) * 30);
-      put('tarifa', (tariff - 1) * 4);
+      put(out, 'insumos', (b.inputs - 0.85) * 30);
+      put(out, 'tarifa', (b.tariff - 1) * 4);
       break;
     case 'workers':
-      put('salário', Math.max(-8, Math.min(8, (wageIndex(ctx, id) - 1) * 8)));
-      put('preço do pão', -grain * 20);
-      if (cornLaws(ctx, id)) put('Leis do Trigo', -6);
+      put(out, 'salário', Math.max(-8, Math.min(8, (b.wage - 1) * 8)));
+      put(out, 'preço do pão', -b.grain * 20);
+      if (b.corn) put(out, 'Leis do Trigo', -6);
       break;
     case 'peasantry':
-      put('preço dos grãos', Math.max(-6, Math.min(6, grain * 15)));
+      put(out, 'preço dos grãos', Math.max(-6, Math.min(6, b.grain * 15)));
       break;
   }
   return out;

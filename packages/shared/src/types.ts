@@ -2032,6 +2032,9 @@ export interface GameState {
   /** spec 0.10.0 pib-7: the world market — prices, the 1840 normalization of demand, the yearly prices */
   markets?: { prices: Record<string, number>; norm?: Record<string, number>; worldPerHead?: number; history?: { year: number; prices: Record<string, number> }[] };
   /** spec 0.10.0 con-1: the interest levels, computed in January and when the map changes (epoch: year and transfers) */
+  /** spec 0.10.0 rnk-1: January's largest value of each ranking category (a state born during the year is graded
+   *  against them) */
+  rankTops?: Record<string, number>;
   interestCache?: { epoch: string; levels: Record<StateId, Record<string, { points: number; parts: Record<string, number> }>>; dirty?: StateId[] };
   /** campaign memory (save v2+) */
   memory: { notes: MemoryNote[]; seq: number };

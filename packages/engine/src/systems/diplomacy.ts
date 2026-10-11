@@ -5,7 +5,7 @@ import { moveOpinion } from './opinion';
 import type { AutonomyLevel, CasusBelli, CasusBelliType, DiploActionKind, GameDate, PeaceTerm, StateId, Treaty, TreatyType, War } from '@mp/shared';
 import { addMonths, compareDates, pairKey, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { militaryStrength, powerScore } from './rank';
+import { militaryStrength, powerScore, strengthRatio } from './rank';
 import { TREATY_PT } from '../rules/describe';
 import { transferProvince } from './territory';
 import { provinceProduction } from './economy';
@@ -441,7 +441,7 @@ export function subjectionParts(ctx: Ctx, from: StateId, to: StateId, params: Re
   let danger = 0;
   for (const n of ctx.neighbors(to)) if (n !== from && ctx.exists(n) && militaryStrength(ctx, n) > sb * 2 && ctx.relation(n, to) < 0) danger += b.dangerousNeighbour;
   if (danger) parts.vizinho_perigoso = Math.min(b.dangerMax, danger);
-  parts.sua_forca = Math.round(clamp((powerScore(ctx, from) / Math.max(1, powerScore(ctx, to)) - b.strengthPar) * b.strengthStep, -b.strengthMax, b.strengthMax));
+  parts.sua_forca = Math.round(clamp((strengthRatio(ctx, from, to) - b.strengthPar) * b.strengthStep, -b.strengthMax, b.strengthMax));
   if (B.treasury < 0 || B.debt > Math.max(1, B.income) * b.debtMonths) parts.crise_financeira = b.crisis;
   if (A.primaryCulture === B.primaryCulture) parts.mesma_cultura = b.sameCulture;
   if (A.stateReligion === B.stateReligion) parts.mesma_religiao = b.sameReligion;

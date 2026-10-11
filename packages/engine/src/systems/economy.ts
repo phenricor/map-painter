@@ -9,7 +9,7 @@ import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
 import { populationYearly } from './population';
-import { provinceGdp, provinceTaxable, taxableWithRail, wageIndex } from './gdp';
+import { provinceGdp, provinceTaxable, stateGdp, taxableWithRail, wageIndex } from './gdp';
 import { opiumRevenue } from './markets';
 
 type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest' | 'poverty'>;
@@ -102,8 +102,19 @@ export function stateCapacityParts(ctx: Ctx, id: StateId): { value: number; lite
   const value = Math.max(0.05, Math.min(1, (c.floor + literacy + admin + modern) * size));
   return { value, literacy, admin, modern, size, reach, floor: c.floor };
 }
+const capacityMemo = new WeakMap<Ctx, Map<StateId, { v: number; rail: number; provs: number; admin: number }>>();
+/** the capacity, once per Ctx while the rail network, the provinces and the administration hold */
 export function stateCapacity(ctx: Ctx, id: StateId): number {
-  return stateCapacityParts(ctx, id).value;
+  let m = capacityMemo.get(ctx);
+  if (!m) capacityMemo.set(ctx, (m = new Map()));
+  const rail = ctx.railEpoch(id);
+  const provs = ctx.provincesOf(id).length;
+  const admin = ctx.s.states[id]?.tech.admin ?? 0;
+  const hit = m.get(id);
+  if (hit && hit.rail === rail && hit.provs === provs && hit.admin === admin) return hit.v;
+  const v = stateCapacityParts(ctx, id).value;
+  m.set(id, { v, rail, provs, admin });
+  return v;
 }
 
 /** spec 0.7.0 chn-1: the share of taxes and customs a state actually collects */
@@ -301,11 +312,18 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     const provs = ctx.provincesOf(id);
     let prod = 0;
     let portProd = 0;
-    for (const pid of provs) {
-      const v = provinceProduction(ctx, pid);
-      prod += v;
-      if (ctx.s.provinces[pid].port) portProd += v;
-    }
+    if (ctx.bal.features.gdp) {
+      // spec 0.10.0 pib-4: the month's taxable value added, summed once with the GDP, at the state's rate
+      const g = stateGdp(ctx, id);
+      const f = fiscalOf(ctx, id);
+      prod = g.taxable * f;
+      portProd = g.portTaxable * f;
+    } else
+      for (const pid of provs) {
+        const v = provinceProduction(ctx, pid);
+        prod += v;
+        if (ctx.s.provinces[pid].port) portProd += v;
+      }
     // spec 0.7.0 chn-1: what the state can collect, in taxes and at its customs houses
     const reach = collectReach(ctx, id);
     const eff = adminEfficiency(ctx, id) * reach;
