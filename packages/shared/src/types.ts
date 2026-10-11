@@ -466,7 +466,7 @@ export type PortfolioId =
 export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling', 'war.devastation', 'foreign.limitations', 'navy.colonies'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
-export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform' | 'free_trade' | 'protect_industry';
+export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform' | 'free_trade' | 'protect_industry' | 'avoid_war' | 'never_yield' | 'open_markets';
 export interface Directive {
   id: string;
   kind: DirectiveKind;
@@ -1728,6 +1728,8 @@ export type PlayerAction =
   | { type: 'colony.revolt'; region: string; answer: 'troops' | 'negotiate' }
   /** col-2: ask for the revision of an unequal treaty the state suffers (opens a crisis) */
   | { type: 'unequal.revise'; treaty: string }
+  /** col-1/min-3: demand an unequal treaty of a state not westernized (opens a crisis) */
+  | { type: 'unequal.demand'; target: StateId }
   /** spec 0.10.0 pib-11: enact or repeal the Corn Laws */
   | { type: 'cornLaws.set'; on: boolean }
   /** spec 0.10.0 pib-8/min-2: the state's incentives to the private fund */

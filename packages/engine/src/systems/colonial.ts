@@ -182,12 +182,16 @@ export function unequalYearly(ctx: Ctx): void {
   const C = ctx.bal.colonial;
   ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => t.type !== 'unequal' || (ctx.exists(t.members[0]) && ctx.exists(t.members[1])));
   const rng = ctx.rng(`unequal:${ctx.date.year}`);
+  // one unequal-treaty or revision crisis per target every few years
+  const cdKey = (x: StateId) => `unequal_cd:${x}`;
+  const cooled = (x: StateId) => ctx.date.year >= Number(ctx.s.worldFlags[cdKey(x)] ?? 0);
+  const cool = (x: StateId) => (ctx.s.worldFlags[cdKey(x)] = ctx.date.year + C.cooldownYears);
   const busy = (x: StateId) => (ctx.s.diplomacy.plays ?? []).some((p) => p.status === 'open' && (p.by === x || p.target === x)) || ctx.atWar(x);
   // col-2: revision, once due, when the target is no weaker than the power
   for (const t of ctx.s.diplomacy.treaties.filter((x) => x.type === 'unequal')) {
     const [by, target] = t.members;
-    if (ctx.isPlayer(target) || busy(target) || !revisionDue(ctx, t)) continue;
-    if (strengthRatio(ctx, target, by) >= 0.6 && rng.chance(0.3)) openScriptedCrisis(ctx, 'treaty_revision', target, by);
+    if (ctx.isPlayer(target) || busy(target) || !revisionDue(ctx, t) || !cooled(target)) continue;
+    if (strengthRatio(ctx, target, by) >= C.revisionStrength && rng.chance(C.revisionChance) && openScriptedCrisis(ctx, 'treaty_revision', target, by)) cool(target);
   }
   // col-6: the AI forces a treaty where it has a stake in the region and a fleet
   for (const gp of ctx.liveStates()) {
@@ -199,13 +203,30 @@ export function unequalYearly(ctx: Ctx): void {
       const T = ctx.s.states[target];
       if (T.overlord || !stake.has(regionOf(ctx, T.capital)) || strengthRatio(ctx, gp, target) < 1.5) continue;
       // most favoured nation: a target that already gave in once gives in again more easily
-      const p = C.aiChance * (unequalAgainst(ctx, target).length ? 2 : 1);
-      if (rng.chance(p)) {
-        openScriptedCrisis(ctx, 'unequal_treaty', gp, target);
+      if (!cooled(target)) continue;
+      const p = C.aiChance * (unequalAgainst(ctx, target).length ? C.mfnFactor : 1);
+      if (rng.chance(p) && openScriptedCrisis(ctx, 'unequal_treaty', gp, target)) {
+        cool(target);
         break;
       }
     }
   }
+}
+
+/** min-3 "abrir mercados" and the player's demand: the states `id` may ask an unequal treaty of now (a great power
+ *  with a fleet and a stake in the region, against a weaker state not westernized and not yet bound to it) */
+export function openMarketsTargets(ctx: Ctx, id: StateId): StateId[] {
+  const C = ctx.bal.colonial;
+  const G = ctx.s.states[id];
+  if (!coloniesOn(ctx) || !G || G.tier !== 'great_power' || G.overlord || G.navy.ships < C.aiShips || unequalEligible(ctx, id)) return [];
+  const stake = interestsOf(ctx, id);
+  return C.unequalTargets.filter((t) => unequalEligible(ctx, t) && !unequalBetween(ctx, id, t) && !ctx.s.states[t].overlord && stake.has(regionOf(ctx, ctx.s.states[t].capital)) && strengthRatio(ctx, id, t) >= 1.5);
+}
+
+export function demandUnequal(ctx: Ctx, id: StateId, target: StateId): string | null {
+  if (!openMarketsTargets(ctx, id).includes(target)) return `${ctx.stateName(target)} não é alvo de um tratado desigual seu agora (grande potência com frota de ${ctx.bal.colonial.aiShips} navios, interesse na região e força 1,5× maior).`;
+  if ((ctx.s.diplomacy.plays ?? []).some((p) => p.status === 'open' && ((p.by === id && p.target === target) || (p.by === target && p.target === id)))) return 'Já há uma crise aberta com esse Estado.';
+  return openScriptedCrisis(ctx, 'unequal_treaty', id, target) ? null : 'Não foi possível abrir a crise agora.';
 }
 
 /** spec col-1: the legitimacy the target loses while foreigners are above its law */

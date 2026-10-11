@@ -446,6 +446,8 @@ function opiumMonthly(ctx: Ctx): void {
     // the company's opium is its overlord's quarrel
     const by = top && ctx.s.states[top].overlord && ctx.exists(ctx.s.states[top].overlord!) ? ctx.s.states[top].overlord! : top;
     if (!by || by === id || ctx.s.diplomacy.plays?.some((p) => p.status === 'open' && ((p.by === by && p.target === id) || (p.by === id && p.target === by)))) continue;
+    // spec 0.10.0 col-1: once the treaty ports are open to it, the exporter has nothing left to fight for
+    if (ctx.s.diplomacy.treaties.some((t) => t.type === 'unequal' && t.members[0] === by && t.members[1] === id)) continue;
     if (ctx.rng(`opium:${ctx.date.year}:${id}`).chance(b.opiumCrisisChance)) {
       const play = openScriptedCrisis(ctx, 'opium', by, id);
       if (play) ctx.chronicle('news', [by, id], `${ctx.stateName(id)} queima o ópio contrabandeado; ${ctx.stateName(by)} exige reparação.`, {}, 2);

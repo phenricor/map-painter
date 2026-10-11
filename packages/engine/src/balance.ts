@@ -35,6 +35,8 @@ export const DEFAULT_BALANCE = {
     /** pib-15: the means to sustain a war (yearly GDP × collectReach) weigh in the balance, as this many army points
      *  per unit (Britain of 1840: about 30% of its army) */
     warChest: 0.00025,
+    /** min-3 "não ceder": the minister backs down only below this chance (%) */
+    neverYieldBelow: 20,
     noCrisisInfamy: 1.5,
     noCrisisOpinion: -10,
     expireMonths: 12,
@@ -171,7 +173,7 @@ export const DEFAULT_BALANCE = {
     opiumShareFull: 0.024,
     opiumPoverty: 4,
     opiumUnrest: 0.3,
-    opiumCrisisChance: 0.08,
+    opiumCrisisChance: 0.05,
   },
   /** spec 0.10.0 tra-1..tra-3: treaties with a term and clauses [AJUSTÁVEL] */
   treaties: {
@@ -282,8 +284,18 @@ export const DEFAULT_BALANCE = {
     revisionYears: 30,
     revisionTechs: ['meiji_reforms', 'modern_army'] as string[],
     /** col-6: the AI's yearly chance to force a treaty, with region interest and a fleet at least this many ships */
-    aiChance: 0.15,
+    aiChance: 0.06,
     aiShips: 20,
+    /** a target that already gave in once gives in again more easily (most favoured nation) */
+    mfnFactor: 1.5,
+    /** cri: the target's yield line in an unequal-treaty or opium crisis, as a share of the usual one (and with MFN) */
+    unequalYield: 0.75,
+    mfnYield: 0.5,
+    /** years between two unequal-treaty or revision crises against the same state */
+    cooldownYears: 8,
+    /** col-2: the target asks for revision when at least this strong against the power, with this yearly chance */
+    revisionStrength: 0.8,
+    revisionChance: 0.12,
     /** col-3/col-4: income multipliers, and shifts of the provinces' unrest target (points; the spec's ±1 a month,
      *  on the map's target-seeking unrest). Direct rule and normal extraction are the baseline. */
     indirectIncome: 0.7,

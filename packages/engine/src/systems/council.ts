@@ -12,7 +12,7 @@ import { cornLaws } from './markets';
 import { incentiveCost } from './fund';
 import { regionName, regionOf } from './regions';
 import { devastationPreview, limitationOf, punitiveOn, rearmRisk, revanchismOf } from './punitive';
-import { colonialHoldings, coloniesOn, holdingUnrest, ruleOf, troopsCost } from './colonial';
+import { colonialHoldings, coloniesOn, holdingUnrest, openMarketsTargets, ruleOf, troopsCost } from './colonial';
 import { llmEnabled } from '../director/director';
 import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
@@ -333,6 +333,9 @@ function colonialOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     if (u > 40 && r.extraction !== 'mild')
       out.push({ id: 'navy.colonies:mild', portfolio: 'navy.colonies', label: `Extração branda em ${name}`, action: { type: 'colony.extraction', region, level: 'mild' }, cost: 0, value: u > C.revoltAbove ? 45 : 25, effects: [`impostos da colônia −${Math.round((1 - C.extraction.mild.income) * 100)}%`, `agitação ${C.extraction.mild.unrest} no alvo`] });
   }
+  // min-3 "abrir mercados": a state not westernized, in a region of interest, that the fleet can reach and outweighs
+  for (const t of openMarketsTargets(ctx, id).slice(0, 1))
+    out.push({ id: 'navy.colonies:open_markets', portfolio: 'navy.colonies', label: `Exigir de ${ctx.stateName(t)} um tratado desigual`, action: { type: 'unequal.demand', target: t }, cost: 0, value: 15, effects: ['abre uma crise: portos de tratado, tarifa mínima, extraterritorialidade', 'o alvo cede com facilidade diante de uma frota maior'] });
   return out;
 }
 
@@ -400,6 +403,11 @@ function directiveShift(ctx: Ctx, id: StateId, d: Directive, o: CouncilOption): 
       return o.id === 'finance.trade:repeal_corn' || (o.action.type === 'tariff.set' && o.action.level === 'low') ? k : o.action.type === 'tariff.set' && o.action.level === 'high' ? -k * 2 : 0;
     case 'protect_industry':
       return o.id === 'finance.industry:incentive_on' || (o.action.type === 'tariff.set' && o.action.level !== 'low') ? k : o.action.type === 'tariff.set' && o.action.level === 'low' ? -k * 2 : 0;
+    // min-3: the Navy forces unequal treaties where it has a stake and a fleet
+    case 'open_markets':
+      return o.id === 'navy.colonies:open_markets' ? k * 2 : 0;
+    default:
+      return 0;
   }
   return 0;
 }
@@ -492,6 +500,9 @@ export const DIRECTIVE_PT: Record<DirectiveKind, string> = {
   reform: 'Reformar',
   free_trade: 'Livre-comércio',
   protect_industry: 'Proteger a indústria',
+  avoid_war: 'Evitar a guerra',
+  never_yield: 'Não ceder',
+  open_markets: 'Abrir mercados',
 };
 export function directiveText(ctx: Ctx, d: Directive): string {
   const t = d.target;

@@ -184,7 +184,12 @@ export function targetMove(ctx: Ctx, play: DiploPlay): CrisisChoice {
   const C = ctx.bal.crises;
   const p = oddsOf(ctx, play);
   const w = play.weight ?? 0.05;
-  const need = w >= 1 ? C.annexYield : w > C.heavyWeight ? C.heavyYield : C.yieldAbove;
+  let need = w >= 1 ? C.annexYield : w > C.heavyWeight ? C.heavyYield : C.yieldAbove;
+  // spec 0.10.0 col-1: an unequal treaty is yielded more easily (the gunboat), and again more easily by a state that
+  // already gave one (most favoured nation: a shorter crisis, a high acceptance)
+  const colonial = play.origin === 'unequal_treaty' || play.origin === 'opium';
+  if (colonial) need *= ctx.s.diplomacy.treaties.some((t) => t.type === 'unequal' && t.members[1] === play.target) ? ctx.bal.colonial.mfnYield : ctx.bal.colonial.unequalYield;
+  if (colonial && p > need) return 'concede';
   if (play.goal.annex) {
     const T = ctx.s.states[play.target];
     const small = T.tier === 'minor' && (!!T.overlord || ctx.allies(play.target).length === 0);
@@ -275,8 +280,13 @@ export const CHOICE_PT: Record<CrisisChoice, string> = { raise: 'Subir', hold: '
 export function ministerAdvice(ctx: Ctx, play: DiploPlay): { choice: CrisisChoice; text: string } {
   const me = ctx.player;
   const challenger = play.by === me;
-  const choice = challenger ? challengerMove(ctx, play) : targetMove(ctx, play);
+  let choice = challenger ? challengerMove(ctx, play) : targetMove(ctx, play);
   const p = Math.round((challenger ? oddsOf(ctx, play) : 1 - oddsOf(ctx, play)) * 100);
+  // spec 0.10.0 min-3: the ruler's standing orders to the Foreign minister
+  const dirs = ctx.s.states[me]?.cabinet?.directives ?? [];
+  const step = play.step ?? 1;
+  if (dirs.some((d) => d.kind === 'avoid_war') && choice === 'raise' && step >= 2) choice = (play.refused ?? []).includes(me) ? (challenger ? 'back' : 'concede') : 'compromise';
+  if (dirs.some((d) => d.kind === 'never_yield') && (choice === 'back' || choice === 'concede' || choice === 'compromise') && p >= ctx.bal.crises.neverYieldBelow) choice = 'hold';
   const why = choice === 'raise' ? `temos ${p}% da força: podemos subir` : choice === 'back' ? `só ${p}% da força: melhor recuar agora` : choice === 'concede' ? `só ${p}% da força: ceder sai mais barato que a guerra` : choice === 'compromise' ? `com ${p}% da força, um meio-termo salva a face` : `${p}% da força: manter e esperar`;
   return { choice, text: `${CHOICE_PT[choice]}: ${why}.` };
 }

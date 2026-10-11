@@ -107,6 +107,9 @@ export function cabinetView(s: GameState, id: StateId) {
     { kind: 'reform', label: DIRECTIVE_PT.reform, needs: 'law' },
     { kind: 'free_trade', label: DIRECTIVE_PT.free_trade },
     { kind: 'protect_industry', label: DIRECTIVE_PT.protect_industry },
+    { kind: 'avoid_war', label: DIRECTIVE_PT.avoid_war },
+    { kind: 'never_yield', label: DIRECTIVE_PT.never_yield },
+    { kind: 'open_markets', label: DIRECTIVE_PT.open_markets },
   ];
   const enemies = Object.values(s.wars)
     .flatMap((w) => (w.attackers.includes(id) ? w.defenders : w.defenders.includes(id) ? w.attackers : []))

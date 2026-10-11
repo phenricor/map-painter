@@ -35,7 +35,7 @@ import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
-import { answerRevolt, askRevision, colonialMonthly, colonialYearly, EXTRACTION_PT, REGIME_PT, setColonyExtraction, setColonyRegime, unequalAgainst, unequalMonthly, unequalYearly } from './systems/colonial';
+import { answerRevolt, askRevision, demandUnequal, colonialMonthly, colonialYearly, EXTRACTION_PT, REGIME_PT, setColonyExtraction, setColonyRegime, unequalAgainst, unequalMonthly, unequalYearly } from './systems/colonial';
 import { devastationMonthly, limitsYearly, peaksYearly, revanchismYearly, setDevastation, setSecretRearm } from './systems/punitive';
 import { abandonColony, colonizeMonthly, startColony } from './systems/colonize';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
@@ -796,6 +796,10 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'colony.revolt': {
       const why = answerRevolt(ctx, me, a.region, a.answer);
       return why ? fail(a.type, why) : ok(a.type, a.answer === 'troops' ? 'Tropas enviadas.' : 'Acordo com os chefes locais.');
+    }
+    case 'unequal.demand': {
+      const why = demandUnequal(ctx, me, a.target);
+      return why ? fail(a.type, why) : ok(a.type, `Exigimos de ${ctx.stateName(a.target)} um tratado desigual: abre-se uma crise.`);
     }
     case 'unequal.revise': {
       const why = askRevision(ctx, me, a.treaty);
