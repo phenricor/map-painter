@@ -45,7 +45,7 @@ import { congressTemplates, failureStakes, forecastCongress, proposalStakes } fr
 import { absenceCost, lobbyOffer } from './systems/congress';
 import { conditionGuide } from './systems/guide';
 
-import { INTEREST_PT, interestIn, interestMap, interestQuota, interestsOf, levelRank, regionName, regionOf, regionsHeld } from './systems/regions';
+import { INTEREST_PT, interestIn, interestMap, interestQuota, interestsOf, levelRank, regionName, regionOf, regionsHeld, subregionName, subregionOf } from './systems/regions';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
 import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
@@ -71,6 +71,9 @@ export interface MapData {
   states: Record<string, { name: string; short: string; flag: FlagRef; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean }>;
   /** strategic region of each province, and the player's interests (docs/11 § 5.1) */
   region: Record<string, string>;
+  /** spec 0.14.0 geo-1: the region (inside a country) of each province, and the names */
+  subregion: Record<string, string>;
+  subregionNames: Record<string, string>;
   interests: string[];
   pendingInterests: string[];
   /** average tech level per state (Tecnologia mode) and the player's naval reach (Alcance naval mode, docs/11 § 10.2) */
@@ -95,7 +98,7 @@ export interface MapData {
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, cultureMix: {}, religionMix: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, cultureMix: {}, religionMix: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, subregion: {}, subregionNames: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
   const gdpOn = !!ctx.bal.features.gdp;
   const world = gdpOn ? Math.max(1e-9, worldPerHead(ctx)) : 1;
   for (const pid of sortedIds(s.provinces)) {
@@ -119,6 +122,8 @@ export function mapData(s: GameState): MapData {
     md.cultureMix[pid] = mix(p.cultures);
     md.religionMix[pid] = mix(p.religions);
     md.region[pid] = regionOf(ctx, pid);
+    md.subregion[pid] = subregionOf(ctx, pid);
+    md.subregionNames[md.subregion[pid]] ??= subregionName(ctx, md.subregion[pid]);
     if (gdpOn) md.gdpHead[pid] = Math.round((provinceWages(ctx, pid).perHead / world) * 100) / 100;
     const tags = resourceTags(ctx, pid);
     if (tags.length) md.resources[pid] = tags;

@@ -16,6 +16,7 @@ import { AUTONOMY_PT, autonomyOf } from './spheres';
 import { stateCapacity } from './economy';
 import { groupById, ideologyBase, partyById } from './factions';
 import { MINISTRY_PT, record } from './cabinet';
+import { subregionProvinces } from './regions';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -185,6 +186,39 @@ export function normalizeOrderEffects(raw: unknown[]): unknown[] {
   return out;
 }
 
+/**
+ * spec 0.14.0 geo-2: a province argument written "region:<id>" stands for the provinces of that region the orderer holds,
+ * or its dependents hold (at most geography.regionEffectMax). With none in reach, the effect stays as written and the
+ * check refuses it with its reason.
+ */
+export function expandRegionEffects(ctx: Ctx, by: StateId, effects: unknown[]): unknown[] {
+  const out: unknown[] = [];
+  const reach = (pid: string) => {
+    const o = ctx.s.provinces[pid]?.owner;
+    return !!o && (o === by || ctx.s.states[o]?.overlord === by);
+  };
+  for (const e of effects) {
+    if (Array.isArray(e) && e[0] === 'as') {
+      out.push(['as', e[1], ...expandRegionEffects(ctx, by, e.slice(2))]);
+      continue;
+    }
+    const i = Array.isArray(e) && typeof e[0] === 'string' ? (EFFECTS[e[0]]?.args ?? []).indexOf('province') : -1;
+    const v = i >= 0 ? (e as unknown[])[i + 1] : undefined;
+    if (typeof v !== 'string' || !v.startsWith('region:')) {
+      out.push(e);
+      continue;
+    }
+    const pids = subregionProvinces(ctx, v.slice('region:'.length)).filter(reach).slice(0, ctx.bal.geography.regionEffectMax);
+    if (!pids.length) out.push(e);
+    for (const p of pids) {
+      const c = [...(e as unknown[])];
+      c[i + 1] = p;
+      out.push(c);
+    }
+  }
+  return out;
+}
+
 const fail = (kind: 'action' | 'program', text: string): OrderPreview => ({ ok: false, text, kind, efficacy: 0, cost: 0, weight: 0, effects: [], reactions: [], lines: [], reactionLines: [], subjects: [], consequences: [] });
 
 /** effects a program may repeat: those with a number to scale (a regime, a bill or a character is a one-off action) */
@@ -200,9 +234,11 @@ export function checkOrder(ctx: Ctx, player: StateId, draft: OrderDraft, opts: {
   const ob = ctx.bal.orders;
   if (!st || !ctx.exists(player)) return fail(kind, 'Estado inexistente.');
   if (typeof draft?.title !== 'string' || !draft.title.trim()) return fail(kind, 'A ordem precisa de um título.');
-  const effects = normalizeOrderEffects(Array.isArray(draft.effects) ? draft.effects : []);
-  if (!effects.length) return fail(kind, 'A ordem não tem efeitos.');
-  if (effects.length > 10) return fail(kind, 'No máximo 10 efeitos por ordem.');
+  const written = normalizeOrderEffects(Array.isArray(draft.effects) ? draft.effects : []);
+  if (!written.length) return fail(kind, 'A ordem não tem efeitos.');
+  if (written.length > 10) return fail(kind, 'No máximo 10 efeitos por ordem.');
+  // spec 0.14.0 geo-2: an effect on a region stands for its provinces in reach
+  const effects = expandRegionEffects(ctx, player, written);
   if (kind === 'program') {
     const m = Number(draft.months);
     if (!opts.month && !(m >= ob.programMonths.min && m <= ob.programMonths.max)) return fail(kind, `Um programa dura de ${ob.programMonths.min} a ${ob.programMonths.max} meses.`);
@@ -461,7 +497,7 @@ export function issueOrder(ctx: Ctx, player: StateId, draft: OrderDraft): { ok: 
   const ministry = draft.ministry && MINISTRY_PT[draft.ministry] ? draft.ministry : undefined;
   if (pv.kind === 'program') {
     const id = `prg_${ctx.turn}_${(st.programs ?? []).length + 1}_${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}`;
-    const pr: Program = { id, title, ...(ministry ? { ministry } : {}), effects: normalizeOrderEffects(structuredClone(draft.effects)), months: Math.round(Number(draft.months)), done: 0, started: ctx.turn, spent: 0, tracks: tracksOf(ctx, player, normalizeOrderEffects(draft.effects)), history: [], ...(draft.why ? { why: String(draft.why).slice(0, 200) } : {}) };
+    const pr: Program = { id, title, ...(ministry ? { ministry } : {}), effects: expandRegionEffects(ctx, player, normalizeOrderEffects(structuredClone(draft.effects))), months: Math.round(Number(draft.months)), done: 0, started: ctx.turn, spent: 0, tracks: tracksOf(ctx, player, expandRegionEffects(ctx, player, normalizeOrderEffects(draft.effects))), history: [], ...(draft.why ? { why: String(draft.why).slice(0, 200) } : {}) };
     (st.programs ??= []).push(pr);
     ctx.chronicle('news', [player], `${st.name} lança um programa: ${title} (${pr.months} meses).`, { program: id }, 2);
     if (ministry) record(ctx, player, ministry, `Programa lançado: ${title}.`);

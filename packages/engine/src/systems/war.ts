@@ -11,7 +11,7 @@ import { guaranteesAgainst, honourChance, injustice, onAggression } from './cong
 import { addPressure } from './tech';
 import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
 import { techBonus } from './research';
-import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf } from './regions';
+import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf, subregionName, subregionOf } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -2091,7 +2091,9 @@ export interface PeaceOptions {
   score: number;
   enemies: { id: StateId; name: string }[];
   /** holdable: the proposer can keep it (border, core or coast); otherwise only the side leader may take it */
-  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; holdable: boolean; cost: number; goal?: boolean; base?: number }[];
+  provinces: { id: string; name: string; owner: StateId; ownerName: string; occupied: boolean; capital: boolean; claim: boolean; border: boolean; holdable: boolean; cost: number; goal?: boolean; base?: number; region: string }[];
+  /** spec 0.14.0 geo-2: the enemy's provinces by region (two or more), to ask for a region whole */
+  regions: { id: string; name: string; provinces: string[]; cost: number; occupied: number }[];
   /** spec 0.5.0 war-9: the declared goal and the terms that fulfil it (pre-marked, cheaper) */
   goal?: { kind: string; label: string; terms: PeaceTerm[]; discount: number };
   indemnity?: { cost: number; amount: number };
@@ -2264,11 +2266,18 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
         cost: proposalTermCost(ctx, w, side, t),
         goal: isGoalTerm(w, side, t) || undefined,
         base: isGoalTerm(w, side, t) ? Math.round(termCost(ctx, t) * (mine.has(p.controller) ? 1 : 1.5) * (p.capitalOf === p.owner ? 2 : 1)) : undefined,
+        region: subregionOf(ctx, pid),
       });
     }
   }
   const rank = (x: PeaceOptions['provinces'][number]) => (x.goal ? 8 : 0) + (x.occupied ? 4 : 0) + (x.claim ? 2 : 0) + (x.border ? 1 : 0);
   provinces.sort((a, b) => rank(b) - rank(a) || a.cost - b.cost || (a.id < b.id ? -1 : 1));
+  const byRegion = new Map<string, PeaceOptions['provinces']>();
+  for (const p of provinces) byRegion.set(p.region, [...(byRegion.get(p.region) ?? []), p]);
+  const regions: PeaceOptions['regions'] = [...byRegion.entries()]
+    .filter(([, ps]) => ps.length >= 2)
+    .map(([r, ps]) => ({ id: r, name: subregionName(ctx, r), provinces: ps.map((p) => p.id), cost: ps.reduce((t, p) => t + p.cost, 0), occupied: ps.filter((p) => p.occupied).length }))
+    .sort((a, b) => b.occupied / b.provinces.length - a.occupied / a.provinces.length || a.cost - b.cost || (a.id < b.id ? -1 : 1));
   const L = ctx.s.states[other];
   const liberate: PeaceOptions['liberate'] = [];
   for (const n of ctx.content.nations) {
@@ -2295,6 +2304,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
     score,
     enemies: enemies.map((e) => ({ id: e, name: ctx.stateName(e) })),
     provinces,
+    regions,
     indemnity: L ? { cost: termCost(ctx, { kind: 'indemnity' }), amount: Math.round(Math.max(5, L.income * 12)) } : undefined,
     debtTransfer: L && debtTransferAmount(ctx, myLeader, enemies[0]) > 0 ? { cost: termCost(ctx, { kind: 'debt_transfer' }), amount: Math.round(debtTransferAmount(ctx, myLeader, enemies[0])) } : undefined,
     humiliate: L ? { cost: proposalTermCost(ctx, w, side, { kind: 'humiliate' }), prestige: Math.round(Math.min(20, L.prestige * 0.2)), goal: isGoalTerm(w, side, { kind: 'humiliate' }) || undefined, base: termCost(ctx, { kind: 'humiliate' }) } : undefined,

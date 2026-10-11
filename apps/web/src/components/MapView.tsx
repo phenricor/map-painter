@@ -183,6 +183,8 @@ export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): strin
     const of = st.overlord ? `${st.autonomy ?? 'dependência'} de ${d.states[st.overlord]?.name ?? st.overlord}` : st.sphereOf ? `na esfera de ${d.states[st.sphereOf]?.name ?? st.sphereOf}` : st.tier === 'great_power' ? 'grande potência' : st.lead ? 'suserano' : 'fora de esferas';
     return `${name}, ${owner}${ctl} — ${of}${st.contested ? ', influência disputada' : ''}`;
   }
+  // spec 0.14.0 geo-1: the region and its continent
+  if (mode === 'regions') return `${name}, ${owner}${ctl} — ${d.subregionNames[d.subregion[id]] ?? ''}`;
   if (mode === 'tech' && st) {
     const lv = d.techLevel[d.owner[id]];
     const t = techScale(d);
@@ -362,6 +364,14 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       if (v === undefined) return P.tint(P.land);
       return P.tint(ramp(P.seqDev, Math.max(0, Math.min(1, (Math.log2(Math.max(0.01, v)) + 2) / 4))));
     }
+    case 'regions': {
+      // spec 0.14.0 geo-1: each region its own shade, steady from turn to turn (by its id)
+      const r = d.subregion[id];
+      if (!r) return P.tint(P.land);
+      let h = 0;
+      for (let i = 0; i < r.length; i++) h = (h * 31 + r.charCodeAt(i)) % 9973;
+      return P.tint(mix(REGION_HUES[h % REGION_HUES.length], P.land, 0.35 + ((h >> 3) % 4) * 0.08));
+    }
     case 'resources': {
       const t = d.resources[id]?.[0];
       if (!t) return P.tint(mix(P.land, '#ffffff', 0.2));
@@ -375,6 +385,9 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
     }
   }
 }
+
+/** spec 0.14.0: the shades of the region lens (cool and warm, mixed with the land so names stay legible) */
+const REGION_HUES = ['#4e79a7', '#f28e2b', '#59a14f', '#b07aa1', '#edc948', '#76b7b2', '#e15759', '#9c755f', '#ff9da7', '#bab0ac'];
 
 export function MapView(props: Props) {
   const mobile = useIsMobile();
@@ -1046,6 +1059,12 @@ function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
           <span>¼ da média</span>
           <i style={grad(P.seqDev)} />
           <span>4× a média</span>
+        </div>
+      );
+    case 'regions':
+      return (
+        <div className="legend">
+          <span>cada cor, uma região (Andaluzia, Sul do Brasil…); toque numa província para ver a sua</span>
         </div>
       );
     case 'resources':

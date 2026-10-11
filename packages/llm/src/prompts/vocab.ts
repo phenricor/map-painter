@@ -80,6 +80,7 @@ export function ordersVocabulary(): string {
   return [
     'Efeitos `state.*` sem Estado no argumento valem para o seu Estado; para um dependente use `["as", "<id>", ["state.stability", 5]]` (também `["as", "<id>", ["bill.open", {…}]]` para abrir uma pauta lá).',
     'Qualquer efeito fora desta lista é recusado: guerra, paz, tratados, fronteiras, mortalidade, tesouro, prestígio, infâmia, leis diretas.',
+    'Uma região inteira (Andaluzia, Sul do Brasil…) vale no lugar de uma província: `["province.unrest", "region:bra_south", -5]` age em cada província sua (ou do dependente) da região, até 12. Os ids das regiões vêm da ferramenta `regioes`.',
     ...lines,
   ].join('\n');
 }

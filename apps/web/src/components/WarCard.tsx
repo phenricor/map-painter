@@ -298,6 +298,20 @@ export function usePeaceTable(war: WarV | undefined) {
       return n;
     });
   const has = (t: PeaceTerm) => !!pick[keyOf(t)];
+  /** spec 0.14.0 geo-2: a region whole — every province of it the enemy has; in a separate peace, only those you can hold */
+  const regionPids = (rid: string) => (opt?.regions.find((r) => r.id === rid)?.provinces ?? []).filter((pid) => !(separate && !opt?.provinces.find((p) => p.id === pid)?.holdable));
+  const hasRegion = (rid: string) => regionPids(rid).length > 0 && regionPids(rid).every((pid) => !!pick[`p:${pid}`]);
+  const toggleRegion = (rid: string) =>
+    setPick((p) => {
+      const n = { ...p };
+      const all = regionPids(rid);
+      const on = all.every((pid) => n[`p:${pid}`]);
+      for (const pid of all) {
+        if (on) delete n[`p:${pid}`];
+        else n[`p:${pid}`] = { kind: 'province', province: pid, to: me };
+      }
+      return n;
+    });
   /** the term picked under this key (the length, share or depth the player set), else `t` */
   const picked = <T extends PeaceTerm>(t: T): T => (pick[keyOf(t)] as T | undefined) ?? t;
   const setTerm = (t: PeaceTerm) => setPick((p) => (p[keyOf(t)] ? { ...p, [keyOf(t)]: t } : p));
@@ -317,14 +331,14 @@ export function usePeaceTable(war: WarV | undefined) {
       setSending(false);
     }
   };
-  return { opt, sug, me, pick, setPick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, useSuggestion, clear, send, sending, verdict, defTo, costOf };
+  return { opt, sug, me, pick, setPick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, useSuggestion, clear, send, sending, verdict, defTo, costOf, hasRegion, toggleRegion, regionPids };
 }
 
 /** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
 function PeaceBox({ war }: { war: WarV }) {
   const g = useGame();
   const P = usePeaceTable(war);
-  const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, costOf, useSuggestion, clear, send, sending, verdict, defTo } = P;
+  const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, costOf, useSuggestion, clear, send, sending, verdict, defTo, hasRegion, toggleRegion, regionPids } = P;
   const [showAll, setShowAll] = useState(false);
   const dir = g.peaceDrafts[war.id]?.dir ?? 'demand';
   const setDir = (d: 'demand' | 'offer') => g.setPeaceDraft(war.id, (x) => ({ ...x, dir: d }));
@@ -481,6 +495,32 @@ function PeaceBox({ war }: { war: WarV }) {
           {!separate && (opt.restore ?? []).map((r) => row({ kind: 'restore', state: r.state }, `Restaurar o governo de ${r.name}`, r.cost, `${r.government} de volta, deposto há ${r.years} ano(s)`))}
         </ul>
         </Accordion>
+        {opt.regions.length > 0 && (
+          <Accordion open={opt.regions.some((r) => hasRegion(r.id))} summary={<b>Regiões inteiras ({opt.regions.length})</b>}>
+            <ul className="terms">
+              {opt.regions.map((r) => {
+                const n = regionPids(r.id).length;
+                const left = r.provinces.length - n;
+                return (
+                  <li key={r.id}>
+                    <label className={`term ${hasRegion(r.id) ? 'on' : ''} ${n === 0 ? 'off' : ''}`}>
+                      <input type="checkbox" checked={hasRegion(r.id)} disabled={n === 0} onChange={() => toggleRegion(r.id)} />
+                      <span className="term-label">
+                        <Icon name="province" /> {r.name}
+                        <span className="small quiet">
+                          {' '}
+                          · {n} de {r.provinces.length} províncias{r.occupied ? `, ${r.occupied} ocupadas` : ''}
+                          {left > 0 ? ` · ${left} longe demais para você manter` : ''}
+                        </span>
+                      </span>
+                      <span className="term-cost">{regionPids(r.id).reduce((t, pid) => t + (opt.provinces.find((p) => p.id === pid)?.cost ?? 0), 0)}</span>
+                    </label>
+                  </li>
+                );
+              })}
+            </ul>
+          </Accordion>
+        )}
         {opt.provinces.length > 0 && (
           <Accordion open={provs.some((p) => has({ kind: 'province', province: p.id, to: me }))} summary={<b>Províncias ({opt.provinces.length})</b>}>
             <ul className="terms">

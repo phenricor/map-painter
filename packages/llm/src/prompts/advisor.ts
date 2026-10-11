@@ -6,7 +6,7 @@ import { ordersVocabulary } from './vocab';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v9';
+export const PROMPT_VERSION = 'director.advisor/v10';
 
 const EPHEMERAL = { type: 'ephemeral' as const };
 

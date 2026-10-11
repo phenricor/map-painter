@@ -7,6 +7,8 @@ import { CONTINENTS } from '@mp/shared';
 import { loadContent } from '@mp/content';
 import { Ctx, deserialize, serialize } from '../src/index';
 import { congressMembers } from '../src/systems/congress';
+import { peaceOptions, startWar } from '../src/systems/war';
+import { checkOrder, expandRegionEffects } from '../src/systems/orders';
 import { neighbourhoodShare, regionOf, subregionName, subregionOf, subregionProvinces } from '../src/systems/regions';
 import { provinceDef } from '../src/systems/colonize';
 import { fresh } from './helpers';
@@ -116,5 +118,31 @@ describe('con-1 — the continent is the region of interest', () => {
     expect(g.states.GBR.pendingInterests).toEqual([{ region: 'south_america', turn: s.meta.turn + 6 }]);
     expect(Object.keys(g.states.GBR.colonialRule!)).toEqual(['africa']);
     expect(g.diplomacy.concert.areas).toEqual({ asia: 40, north_america: 55, south_america: 55 });
+  });
+});
+
+describe('geo-2 — the region as a scope', () => {
+  it('a peace asks for a region whole: every province of it the enemy holds', () => {
+    const ctx = new Ctx(fresh('geo2-peace', 'ARG'));
+    const w = startWar(ctx, 'ARG', 'BRA', { kind: 'conquest' } as never, 'none', true);
+    const opt = peaceOptions(ctx, w, 'ARG')!;
+    const south = opt.regions.find((r) => r.id === 'bra_south')!;
+    expect(south).toBeDefined();
+    const held = subregionProvinces(ctx, 'bra_south').filter((p) => ctx.s.provinces[p].owner === 'BRA');
+    expect([...south.provinces].sort()).toEqual([...held].sort());
+    expect(south.name).toBe('Sul do Brasil');
+    for (const pid of south.provinces) expect(opt.provinces.find((p) => p.id === pid)?.region).toBe('bra_south');
+  });
+
+  it('an order on "region:<id>" acts on each province of the region in reach, up to the limit', () => {
+    const ctx = new Ctx(fresh('geo2-dsl', 'BRA'));
+    const mine = subregionProvinces(ctx, 'bra_south').filter((p) => ctx.s.provinces[p].owner === 'BRA');
+    const out = expandRegionEffects(ctx, 'BRA', [['province.unrest', 'region:bra_south', -5]]);
+    expect(out).toEqual(mine.slice(0, ctx.bal.geography.regionEffectMax).map((p) => ['province.unrest', p, -5]));
+    // a region of another country is out of reach: the effect stays as written and the order is refused
+    expect(expandRegionEffects(ctx, 'BRA', [['province.unrest', 'region:esp_andalusia', -5]])).toEqual([['province.unrest', 'region:esp_andalusia', -5]]);
+    const pv = checkOrder(ctx, 'BRA', { kind: 'action', title: 'Acalmar o Sul', effects: [['province.unrest', 'region:bra_south', -5]] } as never);
+    expect(pv.ok, pv.text).toBe(true);
+    expect(pv.effects.length).toBe(Math.min(mine.length, ctx.bal.geography.regionEffectMax));
   });
 });

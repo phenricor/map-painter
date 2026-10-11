@@ -24,7 +24,7 @@ export type AdvanceResult = E.AdvanceResult;
 export type TickerItem = E.TickerItem;
 export type ActionResult = E.ActionResult;
 
-export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail' | 'spheres' | 'interests' | 'tech' | 'reach' | 'rivals' | 'gdp' | 'resources';
+export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail' | 'spheres' | 'interests' | 'tech' | 'reach' | 'rivals' | 'gdp' | 'resources' | 'regions';
 export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'political', label: 'Político', key: '1' },
   { id: 'culture', label: 'Cultura', key: '2' },
@@ -41,6 +41,7 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'rivals', label: 'Rivalidades', key: 'r' },
   { id: 'gdp', label: 'PIB por habitante', key: 'p' },
   { id: 'resources', label: 'Recursos', key: 'k' },
+  { id: 'regions', label: 'Regiões', key: 'g' },
 ];
 
 export type StateTab = 'overview' | 'rise' | 'research' | 'government' | 'movements' | 'economy' | 'military' | 'population' | 'diplomacy' | 'characters' | 'colonies' | 'nations';

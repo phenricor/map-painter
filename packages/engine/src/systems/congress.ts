@@ -5,7 +5,7 @@ import type { Ctx } from '../ctx';
 import { openRuling, pendingCongress, rulingFor, rulingsMonthly } from './rulings';
 import { applyEffects } from '../rules/effects';
 import { concludePeace, desiredTerms, describeTerms, joinWar, sideOf } from './war';
-import { interestIn, levelRank, regionOf } from './regions';
+import { interestIn, levelRank, regionOf, regionsHeld } from './regions';
 import { pushSystemEvent } from './events';
 import { congressTemplates, proposeTemplate } from './congress-floor';
 import { grantCb } from './diplomacy';
@@ -94,7 +94,9 @@ export function hasSeatInterest(ctx: Ctx, x: StateId, area: string, region: stri
   if (st.tier !== 'great_power' && st.tier !== 'secondary') return false;
   if (area === 'europe' && st.tier === 'great_power' && areaOfState(ctx, x) === 'europe') return true;
   const lv = levelRank(interestIn(ctx, x, region).level);
-  return st.tier === 'great_power' ? lv >= 2 : lv >= 3;
+  // spec 0.14.0 con-1: a continent is wide — a great power sits where it holds land or has a high stake, not where a
+  // squadron and an ally add up to a medium one (Japan at a Balkan congress)
+  return st.tier === 'great_power' ? lv >= 3 || (lv >= 2 && regionsHeld(ctx, x).has(region)) : lv >= 3;
 }
 
 /** seats: the parties themselves (a vassal through its overlord) and the powers with interest in the region of the
