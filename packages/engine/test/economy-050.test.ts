@@ -21,6 +21,7 @@ import {
   taxPreview,
   verifyReplay,
 } from '../src/index';
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 const host = (seed: string, player = 'SAR', settings: Record<string, unknown> = {}) => {
   const h = new GameHost();
@@ -215,11 +216,12 @@ describe('eco-6 — investing without money; offers worth having', () => {
     expect(st.investments.some((x) => x.province === pv0.id && x.kind === 'railway')).toBe(true);
   });
 
-  it('in 120 simulated months of a state with a good climate, an offer of a new kind comes; signing applies its effect', { timeout: 120_000 }, () => {
+  it('in 120 simulated months of a state with a good climate, an offer of a new kind comes; signing applies its effect', { timeout: 120_000 }, async () => {
     const h = host('eco6-climate');
     const st = h.state.states.SAR;
     let found: InvestOffer | undefined;
     for (let m = 0; m < 120 && !found; m++) {
+      if (m % 12 === 0) await yieldToRunner();
       st.stability = 80;
       st.debt = Math.max(st.debt, 50);
       st.treasury = Math.max(st.treasury, st.income * 8);

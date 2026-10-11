@@ -2,6 +2,7 @@
 // after on event choices, the movement named in the ambition guide, dissolution after a long low, regional Carlists.
 import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, conditionGuide, describeEffect, movementTargetParts, stateView } from '../src/index';
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 const carlists = (h: GameHost) => h.state.movements['ESP.carlists'];
 const month = (h: GameHost, chooser?: (id: string) => string | undefined) => {
@@ -52,13 +53,14 @@ describe('movements (spec 0.4.2 § 4)', () => {
     expect(carlists(h).supportProvinces).not.toContain('PROV_SEVILLE');
   });
 
-  it('a player can beat them: fueros, two successful repressions, no new liberal reforms → dispersed within 10 years', () => {
+  it('a player can beat them: fueros, two successful repressions, no new liberal reforms → dispersed within 10 years', async () => {
     const h = new GameHost();
     h.newGame({ seed: 'mv-beat', playerState: 'ESP' });
     const libBefore = JSON.stringify(h.state.states.ESP.reforms);
     let repressions = 0;
     let deadAt = 0;
     for (let i = 0; i < 120 && !deadAt; i++) {
+      if (i % 12 === 0) await yieldToRunner();
       month(h, (id) => (id === 'scripted.carlist_war_end' ? 'fueros' : undefined));
       const m = carlists(h);
       // a successful repression each time it is allowed, until two have landed
@@ -74,11 +76,12 @@ describe('movements (spec 0.4.2 § 4)', () => {
     expect(h.state.chronicle.some((e) => e.text.includes('Carlistas: o movimento se dispersa'))).toBe(true);
   });
 
-  it('left alone (AI Spain), they live on through the first decade', () => {
+  it('left alone (AI Spain), they live on through the first decade', async () => {
     const h = new GameHost();
     h.newGame({ seed: 'mv-alone', playerState: 'FRA' });
     let min = 100;
     for (let i = 0; i < 120; i++) {
+      if (i % 12 === 0) await yieldToRunner();
       month(h);
       min = Math.min(min, carlists(h).strength);
     }

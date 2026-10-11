@@ -20,6 +20,7 @@ import {
   transportCapacity,
 } from '../src/index';
 import { fresh } from './helpers';
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 describe('research', () => {
   it('the 1840 knowledge matches the content levels; the levels are derived from it', () => {
@@ -63,7 +64,7 @@ describe('research', () => {
     expect(diffused).toBeLessThan(onTime);
   });
 
-  it('the player chooses the next tech of a branch; the choice is a logged action that replays', () => {
+  it('the player chooses the next tech of a branch; the choice is a logged action that replays', async () => {
     const host = new GameHost();
     host.newGame({ seed: 'research-choice', playerState: 'SAR' });
     const opt = availableTechs(new Ctx(host.state), 'SAR', 'society')[1] ?? availableTechs(new Ctx(host.state), 'SAR', 'society')[0];
@@ -71,7 +72,10 @@ describe('research', () => {
     expect(r.ok).toBe(true);
     expect(host.act({ type: 'research.choose', branch: 'society', tech: 'dreadnought' }).ok).toBe(false);
     expect(host.state.states.SAR.research!.current.society?.id).toBe(opt.id);
-    for (let i = 0; i < 120 && !host.state.states.SAR.research!.known.includes(opt.id); i++) stepInPlace(host.state);
+    for (let i = 0; i < 120 && !host.state.states.SAR.research!.known.includes(opt.id); i++) {
+      if (i % 12 === 0) await yieldToRunner();
+      stepInPlace(host.state);
+    }
     expect(host.state.states.SAR.research!.known).toContain(opt.id);
     expect(hashState(replay(host.state))).toBe(hashState(host.state));
   });

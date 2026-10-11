@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, capitalMoveBlocked, createStateFromProvinces, stepInPlace, transferProvince } from '../src/index';
 import { fresh, run } from './helpers';
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 describe('capitals', () => {
   it('losing the capital moves the government to the best remaining province, at a cost', () => {
@@ -27,9 +28,12 @@ describe('capitals', () => {
     }
   });
 
-  it('[INVARIANTE] after decades of play every live state owns its capital', () => {
+  it('[INVARIANTE] after decades of play every live state owns its capital', async () => {
     const s = fresh('capital-invariant', 'PRU');
-    run(s, 240);
+    for (let y = 0; y < 20; y++) {
+      run(s, 12);
+      await yieldToRunner();
+    }
     const ctx = new Ctx(s);
     for (const id of ctx.liveStates()) expect(s.provinces[s.states[id].capital]?.owner, id).toBe(id);
   });

@@ -182,7 +182,7 @@ describe('RNG forks', () => {
 });
 
 describe('ordered iteration: insertion order of Records does not matter', () => {
-  it('reversed and shuffled key order of the initial state → identical hash after 100 turns', { timeout: 90_000 }, () => {
+  it('reversed and shuffled key order of the initial state → identical hash after 100 turns', { timeout: 90_000 }, async () => {
     const normal = fresh('order-test');
     const rev = reorderDeep(structuredClone(normal), reversed);
     const shuf = reorderDeep(structuredClone(normal), shuffledBy('order-shuffle'));
@@ -191,9 +191,11 @@ describe('ordered iteration: insertion order of Records does not matter', () => 
     expect(Object.keys(rev.states)).not.toEqual(Object.keys(normal.states));
     expect(Object.keys(shuf.states)).not.toEqual(Object.keys(normal.states));
     expect(hashState(rev)).toBe(hashState(normal));
-    run(normal, 100);
-    run(rev, 100);
-    run(shuf, 100);
+    for (const x of [normal, rev, shuf])
+      for (let k = 0; k < 10; k++) {
+        run(x, 10);
+        await yieldToRunner();
+      }
     expect(hashState(rev)).toBe(hashState(normal));
     expect(hashState(shuf)).toBe(hashState(normal));
   });
