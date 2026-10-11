@@ -128,6 +128,42 @@ await openAll();
 await check('níveis da lei');
 await closeModals();
 
+// spec 0.11.0 ui-pau-1: open a bill from the law levels, then the Pautas tab, the campaign and the detail
+await tab('Política');
+await page.click('.pol-tabs button:has-text("Leis")');
+await page.click('.law-name >> nth=0');
+await page.waitForSelector('.modal.law-levels');
+await openAll();
+const openBillBtn = await page.$('.modal.law-levels button:has-text("Abrir pauta")');
+if (openBillBtn) {
+  await openBillBtn.click();
+  await page.waitForTimeout(400);
+} else errors.push('bills: no "Abrir pauta" in the law levels');
+await closeModals();
+await tab('Política');
+const pautas = await page.$('.pol-tabs button:has-text("Pautas")');
+if (!pautas) errors.push('bills: no Pautas tab');
+else {
+  await pautas.click();
+  await page.waitForSelector('.bills .bill-block', { timeout: 10000 }).catch(() => errors.push('bills: no bill block'));
+  await check('Pautas');
+  const tally = await page.$eval('.bill-block .bill-tally', (x) => x.getAttribute('aria-label')).catch(() => '');
+  if (!/sim/.test(tally ?? '')) errors.push(`bills: the count is missing (${tally})`);
+  const camp = await page.$('.bill-actions button:has-text("Campanha")');
+  if (camp && !(await camp.isDisabled())) {
+    await camp.click();
+    await page.waitForSelector('.modal .bill-camps', { timeout: 10000 });
+    await page.waitForSelector('.modal .bill-prev', { timeout: 10000 }).catch(() => errors.push('bills: the campaign preview did not show'));
+    await check('campanha da pauta');
+    await closeModals();
+  } else errors.push('bills: no campaign button');
+  await page.click('.bill-block .bill-head');
+  await page.waitForSelector('.modal .bill-voters', { timeout: 10000 });
+  await openAll();
+  await check('detalhe da pauta');
+  await closeModals();
+}
+
 // spec 0.10.0 pib-15 and rnk-5: the GDP line and "Seu lugar" open their modals from the summary
 await tab('Visão geral');
 if (await page.$('.ov-gdp')) {

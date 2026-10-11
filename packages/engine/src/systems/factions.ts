@@ -1,7 +1,7 @@
 // Interest groups, parties and the agenda (docs/03 § 3.7). Every state has interest groups (eight types, local
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
-// player is the State: political capital and a few initiatives a year, deals with leaders, bans and decrees.
+// player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
 import { economicMood } from './markets';
 import { effectiveOpinion } from './opinion';
 import type { Government, GroupType, Ideology, InterestGroup, LawId, MovementKind, Party, PoliticalPledge, PoliticsState, ReformId, StateId } from '@mp/shared';
@@ -491,6 +491,7 @@ export function setLaw(ctx: Ctx, id: StateId, law: LawId, level: number, how?: s
 
 /** After a law moved: every group reacts at once; demands, promises and pledges on it are settled. */
 export function lawMoved(ctx: Ctx, id: StateId, law: LawId, from: number, to: number): void {
+  if (from !== to) ctx.s.stats.lawChanges = (ctx.s.stats.lawChanges ?? 0) + 1;
   const P = ctx.s.states[id]?.politics;
   if (!P || from === to) return;
   for (const g of P.groups) g.approval = clamp(r1(g.approval + (lawScore(g, law, to) - lawScore(g, law, from)) * ctx.bal.factions.lawJolt), -100, 100);

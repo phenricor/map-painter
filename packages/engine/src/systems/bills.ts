@@ -500,6 +500,9 @@ export function campaignBill(ctx: Ctx, id: StateId, bid: string, kind: 'speeches
     st.legitimacy = clamp(st.legitimacy + cc.crownLegitimacy, 0, 100);
     for (const v of voters) if (v.inGov) fx[v.id] = sign * cc.crown;
   }
+  // a brilliant ruler or head of government makes the campaigns land harder (what used to be an extra initiative)
+  const brilliant = [st.ruler, st.headOfGovernment].some((c) => c && ctx.s.characters[c] && !ctx.s.characters[c].died && ctx.s.characters[c].traits.includes('brilliant'));
+  if (brilliant) for (const k of Object.keys(fx)) fx[k] = r1(fx[k] * ctx.bal.politics.bills.brilliantCampaign);
   const label = kind === 'patronage' ? `${opt.label}: ${voters.find((x) => x.id === target)!.name}` : opt.label;
   b.campaigns.push({ kind, by: 'gov', label, turn: ctx.turn, fx });
   return { ok: true, text: `Campanha: ${label}.` };

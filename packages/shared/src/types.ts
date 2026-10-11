@@ -2136,6 +2136,8 @@ export interface Stats {
   /** spec 0.11.0: bills opened and bills that became law */
   billsOpened?: number;
   billsPassed?: number;
+  /** every law that moved a level, by any road (the autorun's measure of reform) */
+  lawChanges?: number;
   partiesBanned?: number;
   /** spec 0.5.0 § 4 (pol-8): vetoes the AI met on its own bills, its decrees, and coups born of conspiracies */
   aiVetoes?: number;

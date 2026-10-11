@@ -14,6 +14,20 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.11.0: Pautas debatidas e o fim do capital político
+Spec em `docs/specs/0.11.0-pautas-e-fim-do-capital.md` (e `docs/specs/0.10.2-ata-tecnologia-e-pib.md`).
+- **Leis passam por pauta.** Propor uma lei abre uma pauta na câmara (ou na corte, nas monarquias absolutas): o debate dura de 3 a 9 meses, e os votos mudam mês a mês com o humor dos grupos, os movimentos e as campanhas. No fim, você sanciona ou veta; se cair, aceita ou impõe por decreto (fora dos regimes parlamentares). No máximo duas pautas ao mesmo tempo. Nova subaba **Política › Pautas**, com o placar, o que mudou no mês, quem vota como e por quê.
+- **Campanha.** Discursos e imprensa oficial, cargos e favores para um partido, pressão da Coroa, ou apoiar um movimento. Cada uma mostra antes para onde o placar vai. Os grupos fazem campanha sozinhos.
+- **Pautas novas pela IA.** Peça à Intervenção ou ao Conselheiro o que as leis não cobrem ("abolir os daimiôs", "reforma agrária"): a IA escreve a pauta com os efeitos e a posição de cada grupo, e o motor confere os limites. Emendas (como indenizar os proprietários) mudam votos. O Diretor também traz pautas da oposição.
+- **Sem capital político.** As iniciativas por ano e o capital acabaram. Cada ação custa algo concreto (legitimidade, estabilidade, humor, confiança) e tem espera própria. Saves antigos carregam normalmente.
+- **Apoiar um movimento.** Novo botão em Movimentos: o governo financia um movimento do país (força e tendência sobem, radicalismo cai), com o efeito na legitimidade e nos grupos opostos; também conta como campanha nas pautas que ele quer.
+- **A ata inteira.** Toda ata do conselho tem uma linha para cada ministro, com o parecer de quem não tem pauta. O que a reserva do tesouro cortou aparece em "Ficou para depois", com "Aprovar mesmo assim".
+- **Tecnologia que se entende.** Tocar numa tecnologia mostra o que ela muda no seu país hoje (PIB, receita, exército, frota, estabilidade, teto de indústria, custo das obras…) e por que importa agora. "A seguir" mostra o maior ganho de cada ramo.
+- **Tecnologias do PIB corrigidas.** Os ganhos de produtividade da agricultura, da extração e da indústria agora vêm de tecnologias que existem na árvore.
+- **Mapa de cultura e religião com minorias.** A cultura em foco aparece também onde é minoria, em cor mais clara; a dica diz a parcela, e a legenda lista as culturas da província tocada.
+- **Rankings com histórico para a IA.** O Conselheiro, a audiência e a Intervenção consultam os rankings ano a ano; o Diretor vê a tendência de dez anos.
+- **Sem ids internos no texto.** O Conselheiro e a caixa "Fora do jogo" não mostram mais ids de movimento (como "JAP.liberal_55_1067").
+
 ## Novidades da 0.10.1: Recursos, mapas que respondem e IA que não cai
 Spec em `docs/specs/0.10.1-recursos-mapas-e-ia.md`.
 - **A IA não morre quando você troca de app.** Antes, mudar de app no celular cortava a conversa ("A conversa falhou") e a resposta se perdia. Agora o servidor guarda a resposta, e o jogo a busca quando você volta ("Retomando a resposta da IA…"). Isso também não acende mais "A IA caiu".

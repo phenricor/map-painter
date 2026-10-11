@@ -659,7 +659,7 @@ const TRAIT_EFFECT: Record<string, [string, number]> = {
   proud: ['acordos −5', -1],
   pragmatic: ['acordos +5', 1],
   pious: ['correligionários +5', 1],
-  brilliant: ['+1 iniciativa/ano', 1],
+  brilliant: ['campanhas +20%', 1],
   offended: ['fecha audiências', -1],
 };
 function roleOrder(r: string): number {

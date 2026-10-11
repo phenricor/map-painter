@@ -69,6 +69,10 @@ export interface RunResult {
   congressPeace: number;
   /** internal politics (docs/03 § 3.7) */
   partiesFounded: number;
+  /** spec 0.11.0: laws moved (any road) and bills opened / made law */
+  lawChanges: number;
+  billsOpened: number;
+  billsPassed: number;
   partiesDissolved: number;
   coups: number;
   /** wars between sovereign states that started in Europe (the old continent's peace under the concert) */
@@ -398,6 +402,9 @@ export function simulate(opts: RunOptions): RunResult {
     mediations: s.stats.mediations ?? 0,
     congressPeace: s.stats.congressPeace ?? 0,
     partiesFounded: s.stats.partiesFounded ?? 0,
+    lawChanges: s.stats.lawChanges ?? 0,
+    billsOpened: s.stats.billsOpened ?? 0,
+    billsPassed: s.stats.billsPassed ?? 0,
     partiesDissolved: s.stats.partiesDissolved ?? 0,
     coups: s.stats.coups ?? 0,
     europeWars,

@@ -153,7 +153,7 @@ Estados com câmara: monarquia constitucional, monarquia parlamentar, república
   - Um partido com maioria própria governa sozinho.
   - Sem maioria, o jogador escolhe quem forma o governo, num evento ou no painel; o evento expira em 4 meses com a primeira opção.
   - Com **"Política automática"** (`settings.autoPolitics`), o gabinete se forma sozinho. A IA é sempre automática.
-- **Reformas:** num Estado com câmara, as reformas precisam de votos (`reformVote`). Cada partido tem uma posição sobre cada reforma: por exemplo, os liberais têm reservas com o sufrágio e com as leis trabalhistas, e os clericais são contra a educação pública e a tolerância religiosa. Os partidos do gabinete seguem o governo, salvo se forem fortemente contra. A chance de aprovar sai da margem de votos.
+- **Reformas:** num Estado com câmara, as reformas passam por pauta (§ 3.7.5) e precisam de votos. Cada partido tem uma posição sobre cada reforma: por exemplo, os liberais têm reservas com o sufrágio e com as leis trabalhistas, e os clericais são contra a educação pública e a tolerância religiosa. Os partidos do gabinete seguem o governo, salvo se forem fortemente contra. A chance de aprovar sai da margem de votos.
 - **Quedas:** um gabinete de minoria cai com 4% de chance por mês, e mais 4% se a estabilidade estiver abaixo de −40. Na queda, forma-se novo governo.
 - **Estabilidade:** um gabinete com 60 cadeiras ou mais dá +3; com maioria simples, +1; em minoria ou em formação, −4.
 - **Movimentos representados:** um movimento cujo partido está no gabinete tem o alvo de força reduzido em 8.
@@ -223,7 +223,7 @@ Todo Estado tem grupos de oito **tipos**, em qualquer regime:
   - elite rural e militares → reacionário;
   - povo do campo → inquietação nas províncias.
 - **Conspiração:** nos regimes sem câmara, militares ou elite rural com aprovação < −50 e influência ≥ 20 conspiram (1% ao mês [AJUSTÁVEL]).
-  - **Jogador:** recebe um evento com três escolhas: **ceder** (a lei que mais querem avança um nível, capital político −10), **expurgar** (influência −30%, aprovação −30, estabilidade −10, qualidade do exército −10 se forem os militares) ou **ignorar** (40% de golpe: estabilidade −20, legitimidade −15; militares instalam ditadura).
+  - **Jogador:** recebe um evento com três escolhas: **ceder** (a lei que mais querem avança um nível, legitimidade −4), **expurgar** (influência −30%, aprovação −30, estabilidade −10, qualidade do exército −10 se forem os militares) ou **ignorar** (40% de golpe: estabilidade −20, legitimidade −15; militares instalam ditadura).
   - **IA:** cede.
 - **Transformações:** os gatilhos ficam com o **Diretor** (§ 3.7.8). O motor só registra sinais e os põe no briefing:
   - a influência de um tipo mudou ≥ 8 pontos em 10 anos;
@@ -273,32 +273,22 @@ Só nos Estados com câmara (§ 3.6).
 - **Veto:** uma mudança de lei que vale ≤ −1,2 para algum partido do gabinete (ou para o círculo) é vetada, salvo compromisso (§ 3.7.6). A **guerra ofensiva** é vetada quando o ideal de política externa do governo é ≤ 0,5.
 - **Força do veto** depende do regime [INVARIANTE]:
   - **Parlamentar, república, confederação:** o veto bloqueia. O jogador precisa trocar o governo (eleição, queda) ou negociar.
-  - **Monarquia constitucional:** o jogador pode **decretar**: capital político −25, legitimidade −6, confiança do partido −20, base −10.
-  - **Absolutismo, ditadura, teocracia:** o decreto custa capital político −10 e a aprovação do círculo cai 15. Grupos furiosos conspiram (§ 3.7.2).
+  - **Monarquia constitucional:** a pauta vetada abre mesmo assim, e o governante pode **impô-la** no fim (§ 3.7.5): legitimidade −10, confiança −20 de quem votou não.
+  - **Absolutismo, ditadura, teocracia:** idem, na corte: legitimidade −6 e humor −20 de quem votou não. Grupos furiosos conspiram (§ 3.7.2).
 - **IA:** respeita os vetos de lei nos regimes com câmara. A guerra ofensiva só é proibida pela lei de neutralidade; o veto de guerra apenas reduz pela metade a vontade de declará-la.
 
-#### 3.7.5 Capital político e iniciativas (jogador)
+#### 3.7.5 Pautas (spec 0.11.0)
 
-- **Capital político (0–100):** começa em 40 e rende por mês 0,8 + legitimidade/100, mais 0,25 com estabilidade > 25 [AJUSTÁVEL].
-- **Iniciativas por ano:** 2; +1 com legitimidade ≥ 70; +1 com chefe de governo ou ministro brilhante; +1 em guerra. **No máximo 5** [INVARIANTE].
-
-| Ação (gasta 1 iniciativa) | Capital político |
-|---|---|
-| propor lei (incluída a tarifa) | 10 |
-| decretar | 25 constitucional / 10 absolutista |
-| trocar o gabinete | 15 |
-| dissolver a câmara | 15 |
-| banir | 20 |
-| reprimir um grupo | 15 |
-| audiência com líder (acordo) | 5 |
-
-Escolher o gabinete quando a câmara pede não gasta iniciativa.
-- **Votação de lei com câmara:** é determinística. Votam sim:
-  - os partidos do gabinete;
-  - os partidos que ganham com a mudança;
-  - os partidos com compromisso.
-
-  Passa com mais de 50 cadeiras. Sem câmara, passa se não houver veto.
+Não há capital político nem iniciativas por ano. Leis passam por **pauta** (`systems/bills.ts`, valores em `politics.bills`):
+- **O que é:** uma proposta em debate. Pauta de lei: mover uma lei um nível. Pauta livre: efeitos na DSL do Diretor, com a posição de cada grupo (−2 a +2) e até 2 emendas.
+- **Onde:** na câmara (os partidos votam pelas cadeiras) ou na corte (os grupos com influência ≥ 5 votam pelo peso; o círculo do poder pesa o dobro; povo do campo e urbano ficam fora).
+- **No máximo 2 pautas abertas por Estado** [INVARIANTE]. Prazo: 3 meses (lei), 6 (leis de regime: constituição, sufrágio, servidão, autonomia), 3/6/9 (pauta livre pequena/média/grande). Prorrogar: uma vez, +3 meses, legitimidade −2.
+- **Votos mês a mês:** cada votante tem uma inclinação (−100 a 100) que anda 30% por mês até um alvo: a plataforma (valor da mudança × 60) ou as posições (× 35), a disciplina do governo (+45 na pauta do governo, salvo quem começa no veto), compromissos (+50), o humor da base (÷ 4), os movimentos da família (força ÷ 5), as campanhas e um sorteio de ±6. Sim ≥ +15, não ≤ −15, indeciso entre; na votação final, vale o sinal.
+- **Campanhas** (uma de cada tipo por pauta): discursos e imprensa (½ mês de receita: +10, +15 nos indecisos); cargos e favores (1 mês de receita: +25 num votante, −5 nos demais); pressão da Coroa (só monarquias e corte; legitimidade −3: +15 no governo); apoiar um movimento (1 mês de receita; +10 nos partidos da família). Os grupos com posição forte fazem campanha sozinhos (±8). O Diretor move votos com `bill.sway`.
+- **O fim:** a câmara vota; o governante decide no mês seguinte. Passou: sancionar, ou vetar (legitimidade −4; nos regimes parlamentares, com 60% ou mais, a câmara derruba o veto). Não passou: aceitar (estabilidade −2 se era do governo), ou impor por decreto (na corte: legitimidade −6 e humor −20 de quem votou não; na monarquia constitucional: legitimidade −10 e confiança −20; nos regimes parlamentares, não). Sem decisão, sanciona o que passou e aceita o que caiu.
+- **Pautas livres:** vêm do Diretor (`bill.open`, da oposição), do Conselheiro e da Intervenção (`bill_open`). O motor limita os efeitos pelo tamanho (tetos do Diretor × 0,5/1/1,5), recusa guerra, tratados, fronteiras, regime e leis, e um grupo que a pauta enfraquece nunca começa a favor.
+- **IA:** abre pautas pela mesma regra, faz campanha quando falta pouco e impõe na corte com o círculo satisfeito.
+- **Outras ações** custam algo concreto e têm espera própria: acordo com o mesmo líder (6 meses); banir ou legalizar (12 meses; legalizar custa legitimidade −2); trocar o gabinete (legitimidade −4); dissolver a câmara (legitimidade −3); nomear chefe de governo (legitimidade −2, 12 meses); herdeiro (legitimidade −5, 10 anos); ideologia (legitimidade −4); decidir o regime (legitimidade −5, estabilidade −5); ministro (legitimidade = custo ÷ 5); a guerra vetada decretada (legitimidade −6, humor do círculo −15).
 
 #### 3.7.6 Acordos (audiência interna)
 
@@ -341,14 +331,14 @@ O jogador conversa com o líder de um partido ou de um grupo. O LLM interpreta o
   - legitimidade −10.
   - Banir o clero da religião de Estado também custa tolerância −10 e é um gatilho para o Diretor.
 - **Reprimir um grupo** (temporário): aprovação −25, movimentos ligados −15, estabilidade −4, legitimidade −3; a influência fica ×0,85 por 3 anos.
-- **Legalizar de novo:** capital político −5.
+- **Legalizar de novo:** legitimidade −2 (e 12 meses de espera entre banir e legalizar).
 
 #### 3.7.8 Diretor e Intervenção
 
 - **Efeitos do Diretor** (DSL, com tetos): `group.transform`, `group.split`, `group.clout`, `group.approval`, `party.found`, `party.rename`, `party.trust`, `party.dissolve`.
   - `group.transform` e `group.split` trocam a identidade de um grupo. Por exemplo: os barões do Vale entram em declínio e surgem os fazendeiros do Oeste paulista, com outros ideais; ou o clero católico dá lugar ao de outra religião.
   - Os sinais de § 3.7.2 entram no briefing como "pressões de transformação". O Diretor decide se e quando.
-- **Intervenção (poder total):** operações de editor para leis, grupos (criar, mudar, remover, banir), partidos (criar, mudar, remover, banir), cadeiras, gabinete, eleição imediata, capital político, iniciativas, exigência e compromissos.
+- **Intervenção (poder total):** operações de editor para leis, grupos (criar, mudar, remover, banir), partidos (criar, mudar, remover, banir), cadeiras, gabinete, eleição imediata, pautas (abrir, mexer votos, encerrar), exigência e compromissos.
   - O cardápio de ids da Intervenção lista os grupos e partidos do Estado mencionado.
   - O LLM consulta o estado político pela ferramenta `politics` da consulta ao mundo.
 
