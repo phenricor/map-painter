@@ -8,7 +8,7 @@ import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { llmEnabled } from '../director/director';
 import { Desk } from './desk';
-import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked } from './economy';
+import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
 import { lawLevel, lawMax, lawVote, LAW_PT } from './factions';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
 import { pathOf } from './road';
@@ -120,6 +120,16 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     .map((m) => ctx.s.movements[m])
     .filter((m) => m && !m.dead)
     .sort((a, b) => b.strength * b.radicalism - a.strength * a.radicalism || (a.id < b.id ? -1 : 1))[0];
+  // spec 0.9.0 pop-6: poor relief, when the poor are many (the money check is the reserve's, like any monthly cost)
+  if (!st.poorRelief) {
+    const provs = ctx.provincesOf(id);
+    const pop = provs.reduce((t, p) => t + ctx.s.provinces[p].population, 0);
+    const pov = pop ? provs.reduce((t, p) => t + (ctx.s.provinces[p].poverty ?? 0) * ctx.s.provinces[p].population, 0) / pop : 0;
+    if (pov > ctx.bal.population.povertyReliefFrom + 5) {
+      const c = poorReliefCost(ctx, id);
+      out.push({ id: 'interior.order:relief', portfolio: 'interior.order', label: 'Socorro aos pobres', action: { type: 'poorRelief.set', on: true }, cost: 0, monthly: -c, value: Math.round(15 + pov * 0.5), effects: [`${sign(-c)}/mês`, `pobreza −${ctx.bal.population.povertyRelief} onde passa de ${ctx.bal.population.povertyReliefFrom}`, `legitimidade +${ctx.bal.population.reliefLegitimacy}`] });
+    }
+  }
   if (worst && worst.strength > 30) {
     const ppid = bestProvince(ctx, id, 'police', (pid) => (worst.supportProvinces.includes(pid) ? 100 : 0) + ctx.s.provinces[pid].unrest);
     if (ppid && worst.supportProvinces.includes(ppid)) add(works(ctx, id, 'interior.order', 'police', ppid, 22 + worst.strength * 0.4));

@@ -47,6 +47,8 @@ const REFORM_PT: Record<string, string> = {
   labor_laws: 'Leis trabalhistas',
   regional_autonomy: 'Autonomia regional',
   constitution: 'Constituição',
+  immigration: 'Imigração',
+  emigration: 'Emigração',
 };
 
 /** Intervention panel: a conversation with the Director (default when the LLM is on) or the manual form. */

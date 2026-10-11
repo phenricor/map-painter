@@ -65,6 +65,7 @@ Roda 10 briefings reais (5 ambições × 2 momentos) e imprime as propostas para
 | Prévia política (03 § 3.7.9) | a prévia não muda o estado (hash igual antes e depois); o que a prévia mostra é o que a ação aplica; a agenda tem no máximo 3 leis (`factions.test.ts`) |
 | Conselheiro na política (03 § 3.7.9) | o cardápio traz leis, grupos e partidos com ids; propostas vetadas são recusadas com o motivo; acordos que não fecham abrem a conversa (`factions.test.ts`) |
 | Rede ferroviária (03 § 2.7) | rede parte da capital; ocupação corta; portos ligam ilhas; ganho projetado = o que a economia lança (`railways.test.ts`) |
+| População (spec 0.9.0) | natalidade e mortalidade = soma das partes; tecnologias de saúde reduzem a mortalidade no valor mostrado; alvo de pobreza = soma das partes; destino fechado ≤ 10% do aberto; assimilação mais rápida com escola, tolerância e cultura aceita, em ordem; minoria histórica estável; êxodo rural conserva a população do Estado; registro anual bate com a variação; save antigo ganha as leis e a pobreza; replay atravessa janeiro (`population-090.test.ts`) |
 | Proposta de investimento (03 § 2.6) | parte ≤ tesouro + saldo projetado × 12; prazo = parte ÷ saldo, entre 3 e 12 meses; contrapartida ≤ 35% do saldo; paga-se em ≤ 25 anos; saldo negativo → nenhuma proposta (`opportunities.test.ts`) |
 
 ## 5. Autorun
@@ -72,6 +73,8 @@ Roda 10 briefings reais (5 ambições × 2 momentos) e imprime as propostas para
 `pnpm autorun --runs 20 --seed-base 1000 --until 1914 --llm off|recorded --player none|heuristic:<STATE>:<ambition-fixture> --resistance 50`
 
 Produz `reports/autorun-<data>.json` e um resumo em markdown com: guerras (contagem, duração média, participantes), ondas revolucionárias, unificações/dissoluções, mudanças de regime, maior Estado (% províncias) por década, províncias que trocaram de dono, distribuição de prestígio, falências, congressos (convocados/bem-sucedidos), custo estimado de tokens (com `recorded`), tempo de execução (A9).
+
+Desde a 0.9.0, o resumo traz também a população de 1914 por área e pelos Estados de 1840, e a emigração acumulada da Europa para as Américas e a Oceania, contra as metas da spec 0.9.0 § 7.1.
 
 `pnpm autorun:check` falha se A2, A3, A4, A9 ou A10 não valem. Rodar após toda mudança em `balance.json` ou em `systems/`. O relatório mais recente fica commitado em `reports/latest.md` para que a calibração seja rastreável.
 

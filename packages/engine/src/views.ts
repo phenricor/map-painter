@@ -2517,6 +2517,9 @@ export function researchView(s: GameState) {
 export function worldFacts(s: GameState): WorldFacts {
   const ctx = new Ctx(s);
   const live = ctx.liveStates();
+  // spec 0.9.0 pop-9: where the player's emigrants went (the host may say "many of yours live here")
+  const fromPlayer: Record<string, number> = {};
+  for (const r of (s.states[s.meta.playerState]?.demography ?? []).slice(-20)) for (const [x, v] of r.dest) fromPlayer[x] = (fromPlayer[x] ?? 0) + v;
   const states: WorldFactsState[] = live.map((id) => {
     const st = s.states[id];
     return {
@@ -2533,11 +2536,13 @@ export function worldFacts(s: GameState): WorldFacts {
       allies: ctx.allies(id),
       atWarWith: ctx.warsOf(id).flatMap((w) => (w.attackers.includes(id) ? w.defenders : w.attackers)).filter((x, i, a) => a.indexOf(x) === i),
       formedNation: st.formedNation,
+      population: Math.round(ctx.population(id)),
+      fromPlayer: fromPlayer[id] ? Math.round(fromPlayer[id]) : undefined,
     };
   });
   const provinces = sortedIds(s.provinces).map((pid) => {
     const p = s.provinces[pid];
-    return [pid, p.name, p.modernName, p.owner, p.controller !== p.owner ? p.controller : '', p.culture] as WorldFacts['provinces'][number];
+    return [pid, p.name, p.modernName, p.owner, p.controller !== p.owner ? p.controller : '', p.culture, Math.round(p.population), Math.round(p.poverty ?? 0)] as WorldFacts['provinces'][number];
   });
   const gone: Record<string, string> = {};
   for (const id of sortedIds(s.states)) if (!live.includes(id)) gone[id] = s.states[id].name;

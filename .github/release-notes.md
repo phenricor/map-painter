@@ -14,6 +14,24 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.9.0: População
+Spec em `docs/specs/0.9.0-populacao.md`.
+- **A população segue a história.** Antes, todo país crescia por uma regra fixa e o mundo chegava a 1914 com 2,3 bilhões, a China com 785 milhões e os EUA com 35. Agora:
+  - nascimentos e mortes, com partes à vista: a escola e a indústria baixam a natalidade; o desenvolvimento e as quatro tecnologias de saúde baixam a mortalidade; guerra, ocupação e pobreza a sobem;
+  - a terra tem limite: onde já vive gente demais para o desenvolvimento, a pobreza sobe e a população para;
+  - nas sementes de teste, o mundo chega a 1914 com 1,8 bilhão, a China com ~480 milhões, a França com 40, os EUA com 86, o Brasil com 23 e a Argentina com 9.
+- **Pobreza (0 a 100, por província).** Sobe com o campo sem terra, impostos altos, guerra, ocupação e dívida pesada; desce com indústria, ferrovia, leis trabalhistas e socorro aos pobres. Acima de 40, mata mais, expulsa gente, agita a província, fortalece os socialistas e rende menos.
+- **Emigração e imigração.** Todo ano, os pobres, os agitados e as minorias perseguidas partem para os destinos que mais atraem: salário, terra livre, clima, língua, fé, laços de império, distância (que encolhe com o vapor) e a lei de imigração de lá. Uns 35 milhões de europeus cruzam para as Américas e a Oceania até 1914.
+  - Quem chega fica como parcela da sua cultura e assimila com o tempo (mais rápido com escola, tolerância e cultura aceita). As minorias históricas não mudam.
+  - Dentro do país, o campo pobre vai para as cidades industriais (êxodo rural).
+- **Leis novas:** Imigração (fechada, seletiva, aberta) e Emigração (restrita, livre), com níveis, votos e ideais dos grupos. A emigração restrita segura braços e recrutas, mas a pobreza que fica vira agitação.
+- **Socorro aos pobres:** um programa com custo mensal mostrado antes do clique; tira 8 da pobreza onde ela passa de 30 e dá legitimidade. O ministro de Estado pode propô-lo no conselho.
+- **Choques de época:** a cólera (1848, 1854, 1866, 1892), a Grande Fome irlandesa, a devastação do Yangtzé depois dos Taiping, as revoltas muçulmanas na China, a Grande Fome do Norte (1876) e as corridas do ouro da Califórnia e de Vitória.
+- **A aba População** (depois de Militar): população, crescimento e posição no mundo, gráfico de 30 anos com os choques, de onde vem a mudança, pobreza com as partes e a lista por província, para onde vão e de onde vêm (com o porquê), quem é o povo e as políticas. A província mostra a sua pobreza e as minorias imigrantes.
+- **Diretor e audiência:** o Diretor vê o crescimento, a pobreza e os fluxos do jogador; a consulta do mapa da audiência mostra população e pobreza, e quantos emigrantes seus um país recebeu.
+- **Equilíbrio:** produção e recrutas por habitante foram recalibrados. Contra a 0.8.2: receita mundial +4%, exércitos das 5 maiores −3%, agitação igual, partida 5% mais lenta.
+- Saves da 0.8.x abrem com as leis novas e a pobreza no alvo; o histórico demográfico começa no primeiro janeiro.
+
 ## Novidades da 0.8.2
 - **Dicas legíveis no tema escuro.** A dica (ⓘ) tinha fundo claro no tema escuro, com o verde e o vermelho de ganhos e perdas quase invisíveis. Agora ela usa o papel do tema, com borda, e as cores certas para cada tema (contraste medido: 6:1 e 4:1).
 - **Prioridades do orçamento:** a dica mostra cada ganho (▲) e cada perda (▼) numa linha.

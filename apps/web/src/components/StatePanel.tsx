@@ -20,6 +20,7 @@ import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politic
 import { ColoniesTab } from './ColoniesTab';
 import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 import { CabinetTab } from './CabinetTab';
+import { PopulationTab } from './PopulationTab';
 
 // spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: Corte e Gabinete second
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
@@ -29,6 +30,8 @@ const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean
   { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
   { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
   { id: 'military', label: 'Militar', min: 2, icon: 'military' },
+  // spec 0.9.0 pop-10: after Militar
+  { id: 'population', label: 'População', min: 2, icon: 'population' },
   { id: 'movements', label: 'Movimentos', min: 2, icon: 'movements' },
   { id: 'research', label: 'Pesquisa', min: 3, playerOnly: true, icon: 'research' },
   { id: 'rise', label: 'Ascensão', min: 3, playerOnly: true, icon: 'rise' },
@@ -36,7 +39,7 @@ const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean
   { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
 ];
 
-const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', government: 'Política', diplomacy: 'Diplomacia', characters: 'Corte', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', colonies: 'Colônias', rise: 'Ascensão' };
+const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', government: 'Política', diplomacy: 'Diplomacia', characters: 'Corte', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', population: 'População', colonies: 'Colônias', rise: 'Ascensão' };
 
 export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
   const g = useGame();
@@ -111,6 +114,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
         )}
         {cur === 'economy' && <Economy s={s} />}
         {cur === 'military' && <Military s={s} />}
+        {cur === 'population' && <PopulationTab s={s} />}
         {cur === 'diplomacy' && (s.isPlayer ? <DiplomacyTab initialTarget={props.target} /> : <ForeignDiplomacy s={s} />)}
         {cur === 'characters' && (
           <CabinetTab

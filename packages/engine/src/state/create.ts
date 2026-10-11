@@ -1,4 +1,5 @@
 // Builds the 1 January 1840 GameState from content (docs/07).
+import { defaultPopulationLaws, seedPoverty } from '../systems/population';
 import { ensureCabinets } from '../systems/cabinet';
 import { ensureResearch } from '../systems/tech';
 import type { Ambition, Character, GameState, Movement, Province, Settings, State, StateId, Treaty } from '@mp/shared';
@@ -376,10 +377,14 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // treasury and debt in months of income (docs/07 § 5)
   // technologies known in 1840, from the content's levels per area (docs/11 § 8.2)
   for (const id of sortedIds(states)) ensureResearch(ctx, id);
+  // spec 0.9.0 pop-6: the immigration and emigration laws by region
+  defaultPopulationLaws(ctx);
   initAllPolitics(ctx);
   for (const id of sortedIds(states)) states[id].shortName ??= shortNameOf(ctx, id, states[id].name);
   initParliaments(ctx);
   ensureLeaders(ctx, ctx.player);
+  // spec 0.9.0 pop-2: each province starts at its poverty target
+  seedPoverty(ctx);
   computeEconomy(ctx, true);
   for (const d of c.states) {
     const st = states[d.id];

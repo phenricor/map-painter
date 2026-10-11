@@ -20,7 +20,7 @@ Política interna (quando [AÇÕES POSSÍVEIS] tiver a seção POLÍTICA INTERNA
 - {"kind":"deal","party"|"group":<id>,"ask":<pedido>,"offers":[<até 4>],"why":…} — acordo pronto; {"kind":"politics_audience","party"|"group":<id>,"ask"?,"offers"?,"why":…} — abrir a conversa com o líder
 - {"kind":"cabinet","parties":[<ids>],"why":…} · {"kind":"dissolve","why":…} · {"kind":"back","party":<id>,"why":…} (candidatos oficiais) · {"kind":"prefer","party":<id>,"why":…}
 - {"kind":"repress","group":<id>,"why":…} · {"kind":"ban","party"|"group":<id>,"ban":true ou false,"why":…}
-- {"kind":"agenda","law":<id>,"goal":<nível 0–3, ou null para tirar>,"why":…} — pôr uma meta na agenda do Estado
+- {"kind":"agenda","law":<id>,"goal":<nível 0–3 (tariff e immigration 0–2, emigration 0–1), ou null para tirar>,"why":…} — pôr uma meta na agenda do Estado
 Nunca sugira declarar guerra por "actions"; se a guerra for o conselho, diga no texto.
 
 ${FEATURE_REQUEST_INSTRUCTION}`;

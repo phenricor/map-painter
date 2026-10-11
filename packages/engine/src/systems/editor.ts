@@ -347,7 +347,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!st || !live(ctx, op.state)) return 'Estado inexistente';
       if (!isOneOf(op.reform, REFORM_IDS)) return 'Reforma inexistente';
       if (!Number.isFinite(op.level)) return 'Nível inválido';
-      st.reforms[op.reform] = clamp(Math.round(op.level), 0, 3);
+      st.reforms[op.reform] = clamp(Math.round(op.level), 0, lawMax(op.reform));
       diff = `${st.name}: ${reformName(op.reform).toLowerCase()} no nível ${st.reforms[op.reform]}`;
       break;
     }

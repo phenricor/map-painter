@@ -53,6 +53,18 @@ function ambitionBlock(ctx: Ctx, a: Ambition | undefined): string {
 }
 
 /** spec 0.8.0 lei-3: what the player's laws allow and forbid today, from the same table the actions check */
+/** spec 0.9.0 pop-9: the player's people in one line — growth, poverty, who leaves and where to, who arrives and from where */
+function populationLine(ctx: Ctx, id: StateId): string {
+  const h = ctx.s.states[id]?.demography ?? [];
+  const r = h.at(-1);
+  if (!r) return '';
+  const net = r.births - r.deaths - r.emig + r.immig;
+  const g = r.pop > net ? (net / (r.pop - net)) * 100 : 0;
+  const k = (x: number) => (x >= 1000 ? `${(x / 1000).toFixed(1)} mi` : `${Math.round(x)} mil`);
+  const top = (l: [StateId, number][]) => l.slice(0, 3).map(([x, v]) => `${ctx.stateName(x)} ${k(v)}`).join(', ');
+  return `População do jogador (${r.year}): ${k(r.pop)}, ${g >= 0 ? '+' : ''}${g.toFixed(1)}%/ano; pobreza média ${r.poverty}/100; emigrantes ${k(r.emig)}${r.dest.length ? ` (para ${top(r.dest)})` : ''}; imigrantes ${k(r.immig)}${r.orig.length ? ` (de ${top(r.orig)})` : ''}${r.shock ? `; ${k(r.shock)} mortos por epidemia ou fome` : ''}. Pobreza alta pede eventos de fome, emigração e greve; você pode usar province.mortality e province.poverty dentro do orçamento de complicações.`;
+}
+
 function permissionsBlock(ctx: Ctx, id: StateId): string {
   const lines: string[] = [];
   for (const law of LAW_IDS) for (const l of LAW_PERMITS[law]?.(lawLevel(ctx, id, law)) ?? []) lines.push(`${LAW_PT[law]}: ${l.kind === 'permit' ? 'permite' : 'proíbe'} ${l.text}`);
@@ -172,6 +184,7 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
       `Data: ${formatDatePt(ctx.date)}. Estado do jogador: ${ctx.stateName(player)} [${player}].`,
       ambitionBlock(ctx, amb),
       permissionsBlock(ctx, player),
+      populationLine(ctx, player),
       campaignMemory(ctx, amb),
       `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
       deltaSince(ctx, sinceTurn, player),

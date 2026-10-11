@@ -104,6 +104,7 @@ export const ICONS = {
   movements: Megaphone,
   economy: Coins,
   military: Swords,
+  population: Users,
   diplomacy: Handshake,
   characters: UserRound,
   colonies: Ship,

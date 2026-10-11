@@ -100,6 +100,10 @@ const full = until >= 1914;
 const WA5 = !full || results.every((r) => (r.unchecked ?? []).length === 0);
 const WA6 = !full || (results.filter((r) => r.techParity.states.length > 0).length >= results.length * 0.5 && results.every((r) => r.techParity.closed.length === 0));
 const WA7 = !full || results.filter((r) => r.equatorialColonized.y1870 < 0.2 && r.equatorialColonized.y1900 > 0.5).length >= results.length * 0.8;
+// spec 0.9.0 § 7.1: the 1914 population targets (millions, the 1840 states' provinces) and their tolerance
+const POP_TARGETS: [string, number, number][] = [['CHN', 430, 0.15], ['FRA', 40, 0.15], ['USA', 99, 0.15], ['BRA', 24, 0.2], ['ARG', 8, 0.25]];
+const popAvg = (f: (r: RunResult) => number) => Math.round((results.reduce((t, r) => t + f(r), 0) / Math.max(1, results.length)) * 10) / 10;
+const POP = !full || (Math.abs(popAvg((r) => r.population.world) / 1800 - 1) <= 0.1 && POP_TARGETS.every(([id, t, tol]) => Math.abs(popAvg((r) => r.population.states[id] ?? 0) / t - 1) <= tol));
 const ambitionRate = player ? results.filter((r) => r.ambitionAchieved).length / results.length : undefined;
 const avg = (f: (r: RunResult) => number) => Math.round((results.reduce((t, r) => t + f(r), 0) / Math.max(1, results.length)) * 10) / 10;
 const date = new Date().toISOString().slice(0, 10);
@@ -121,6 +125,7 @@ const md = [
   `| W-A6 um não europeu na era das potências até 1900 em ≥50%, nunca fechado | ${!full ? '— (até 1914)' : WA6 ? 'OK' : 'FALHA'} (${results.map((r) => r.techParity.states.join('+') || '—').join(', ')}) |`,
   `| W-A7 África equatorial <20% colonizada em 1870 e >50% em 1900 em ≥80% | ${!full ? '— (até 1914)' : WA7 ? 'OK' : 'FALHA'} (${results.map((r) => `${Math.round(r.equatorialColonized.y1870 * 100)}→${Math.round(r.equatorialColonized.y1900 * 100)}%`).join(', ')}) |`,
   `| W4 doutrina e vapor nas datas (±5 anos: raiada 1851, retrocarga 1866, moderna 1886, vapor 1855) | ${W4 ? 'OK' : 'FALHA'} (${Object.entries(techAvg).map(([k, v]) => `${k} ${v}`).join(', ')}) |`,
+  `| 0.9.0 população em 1914 (mundo 1,8 bi ±10%; China, França, EUA ±15%; Brasil ±20%; Argentina ±25%) | ${!full ? '— (até 1914)' : POP ? 'OK' : 'FALHA'} (mundo ${String(popAvg((r) => r.population.world / 1000)).replace('.', ',')} bi; ${POP_TARGETS.map(([id]) => `${id} ${popAvg((r) => r.population.states[id] ?? 0)}`).join(', ')}; Europa→Novo Mundo ${popAvg((r) => r.population.europeToNewWorld)} mi) |`,
   ambitionRate !== undefined ? `| Ambição do jogador-heurístico atingida | ${(ambitionRate * 100).toFixed(0)}% |` : '',
   '',
   '## Médias',

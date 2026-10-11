@@ -7964,3 +7964,156 @@ div.bk-slot { cursor: default; }
 /* 0.8.1: a tooltip's gains and losses, one per line */
 .tip-gl { display: grid; gap: 2px; }
 .tip-gl > b { margin-bottom: 2px; }
+
+/* ---- spec 0.9.0 pop-10: the População tab and the province's poverty ---- */
+.pop-tab {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.pop-kpi {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.pop-kpi > span {
+  border: 1px solid var(--rule-2);
+  border-radius: 10px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+.pop-kpi .ico {
+  width: 16px;
+  height: 16px;
+  color: var(--ink-3);
+}
+.pop-kpi b {
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+}
+.pop-kpi .k {
+  font-size: 11.5px;
+  color: var(--ink-3);
+}
+.pop-kpi .pos,
+.pop-change .pos {
+  color: var(--good);
+}
+.pop-kpi .neg,
+.pop-change .neg {
+  color: var(--war);
+}
+.pop-trend {
+  margin: 0;
+  color: var(--ink-2);
+}
+.pop-trend svg {
+  display: block;
+  width: 100%;
+  height: 56px;
+}
+.pop-trend .pop-shock {
+  fill: var(--war);
+}
+.pop-change,
+.pop-flows,
+.pop-poor-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.pop-change li {
+  display: grid;
+  grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: center;
+}
+.pop-change-k {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+.pop-bar {
+  height: 8px;
+  background: var(--paper-3, var(--rule));
+  border-radius: 4px;
+  overflow: hidden;
+}
+.pop-bar > span {
+  display: block;
+  height: 100%;
+}
+.pop-bar.up > span {
+  background: var(--good);
+}
+.pop-bar.down > span {
+  background: var(--war);
+}
+.pop-net {
+  border-top: 1px solid var(--rule-2);
+  padding-top: 4px;
+}
+.pop-poverty,
+.prov-poverty {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  background: none;
+  border: 0;
+  padding: 4px 0;
+  color: inherit;
+  text-align: left;
+}
+.prov-poverty {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pop-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+}
+.pop-flows li,
+.pop-poor-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+}
+.pop-poor-list li {
+  grid-template-columns: minmax(0, 8em) minmax(0, 1fr) auto auto;
+}
+.pop-flow-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pop-relief {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.pop-law {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule-2);
+  background: none;
+  color: inherit;
+  text-align: left;
+}

@@ -261,6 +261,9 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'budget.set':
       st.budgetPriorities = { ...a.priorities };
       return ok(a.type, 'Prioridades de orçamento atualizadas.');
+    case 'poorRelief.set':
+      st.poorRelief = a.on || undefined;
+      return ok(a.type, a.on ? 'Socorro aos pobres criado.' : 'Socorro aos pobres encerrado.');
     case 'tax.set':
       st.taxLevel = a.level;
       return ok(a.type, 'Impostos ajustados.');

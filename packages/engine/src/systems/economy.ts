@@ -8,11 +8,15 @@ import { addMonths, formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
+import { populationYearly } from './population';
 
-type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest'>;
-function baseProduction(p: ProdInputs): number {
+type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest' | 'poverty'>;
+function baseProduction(ctx: Ctx, p: ProdInputs): number {
   const occupied = p.controller !== p.owner ? 0.4 : 1;
-  return p.population * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * occupied * (1 - p.unrest / 250);
+  // spec 0.9.0: poverty above povertyEffectFrom costs production; perHead keeps world output while population is historical
+  const b = ctx.bal.population;
+  const poor = 1 - b.productionPerPoverty * Math.max(0, (p.poverty ?? 0) - b.povertyEffectFrom);
+  return p.population * ctx.bal.economy.productionPerHead * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * occupied * (1 - p.unrest / 250) * poor;
 }
 
 /** Production bonus of a province on a rail network of `size` provinces (docs/03 § 2.7). */
@@ -24,7 +28,7 @@ export function railBonus(ctx: Ctx, size: number): number {
 export function provinceProduction(ctx: Ctx, pid: string): number {
   const p = ctx.s.provinces[pid];
   const net = ctx.railNet(p.owner);
-  return baseProduction(p) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
+  return baseProduction(ctx, p) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
 }
 
 function adminEfficiency(ctx: Ctx, id: StateId): number {
@@ -114,7 +118,7 @@ export function productionAfter(ctx: Ctx, pid: string, kind: InvestmentKind): nu
   else if (kind === 'industry') q.industry = Math.min(10, p.industry + 1);
   else if (kind === 'port') q.development = Math.min(20, p.development + 1);
   const net = ctx.railNet(p.owner);
-  return baseProduction(q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
+  return baseProduction(ctx, q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
 }
 
 /**
@@ -132,7 +136,7 @@ export function worksGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pids: str
   let gain = 0;
   for (const q of ctx.provincesOf(id)) {
     const p = ctx.s.provinces[q];
-    const after = baseProduction(boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p) * (net.has(q) ? 1 + bonus : 1) * mineFactor(ctx, q);
+    const after = baseProduction(ctx, boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p) * (net.has(q) ? 1 + bonus : 1) * mineFactor(ctx, q);
     const d = after - provinceProduction(ctx, q);
     if (Math.abs(d) > 1e-9) gain += rev(q, d);
   }
@@ -298,16 +302,19 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     const admin = (tax + tariffs) * adminShare;
     const interest = (st.debt * st.interestRate) / 12;
     const social = (tax + tariffs) * (0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0));
+    // spec 0.9.0 pop-6: poor relief, by the people (millions) and the wages of the country
+    const relief = st.poorRelief ? poorReliefCost(ctx, id) : 0;
     const contracts = contractPayments(ctx, id);
     // a vassal's tribute is an expense like any other (spec 0.5.0 eco-8): the shown net is what the treasury gets
     const tributePaid = st.overlord && ctx.exists(st.overlord) ? Math.max(0, income) * tributeShare(ctx, id) : 0;
     // full mode: what the infrastructure and industry priorities cost or save (spec 0.5.0 eco-12)
     const allot = prioAllotment(ctx, id);
-    const expenses = armyCost + navyCost + admin + interest + social + contracts.guarantee + contracts.remit + tributePaid + allot;
+    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
+    if (relief) st.expenseBreakdown.socorro = round2(relief);
     if (contracts.guarantee) st.expenseBreakdown.garantias = round2(contracts.guarantee);
     if (contracts.remit) st.expenseBreakdown.remessas = round2(contracts.remit);
     if (tributePaid) st.expenseBreakdown.tributo = round2(tributePaid);
@@ -359,7 +366,11 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     // spec 0.8.0 gab-4: with a cabinet, the player's works are the ministers' (at the council, above the reserve)
     if (!ctx.isPlayer(id) || (ctx.s.settings.economyDetail === 'simple' && (!ctx.s.states[id].cabinet || ctx.s.meta.autopilot))) autoInvest(ctx, id, net);
   }
-  if (!dryRun && ctx.date.month === 1) populationYearly(ctx);
+  if (!dryRun && ctx.date.month === 1) {
+    // spec 0.9.0: the demographic year (births, deaths, poverty, migration), then development and literacy
+    populationYearly(ctx);
+    developmentYearly(ctx);
+  }
 }
 
 function restructuring(ctx: Ctx, id: StateId): void {
@@ -742,19 +753,28 @@ function schoolMeans(ctx: Ctx, id: StateId): number {
   return v;
 }
 
-function populationYearly(ctx: Ctx): void {
-  const b = ctx.bal.economy;
-  const rng = ctx.rng('population');
+/** spec 0.9.0 pop-6: the monthly cost of poor relief (shown before the click): a share of the revenue, more where the
+ *  poor are more (a cost per head at the country's own wages; per head in money it broke the poor empires) */
+export function poorReliefCost(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const b = ctx.bal.population;
+  let pop = 0;
+  let pov = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    const p = ctx.s.provinces[pid];
+    pop += p.population;
+    pov += (p.poverty ?? 0) * p.population;
+  }
+  const poor = pop ? pov / pop : 0;
+  const revenue = (st.incomeBreakdown?.impostos ?? 0) + (st.incomeBreakdown?.tarifas ?? 0);
+  return round2(Math.max(0, revenue) * b.reliefShare * Math.max(0.5, Math.min(1.5, poor / 40)));
+}
+
+function developmentYearly(ctx: Ctx): void {
+  const rng = ctx.rng('development');
   for (const pid of ctx.provinceIds()) {
     const p = ctx.s.provinces[pid];
     const st = ctx.s.states[p.owner];
-    let g = b.popGrowthBase + b.popGrowthPerDev * p.development;
-    if (st && ctx.atWar(p.owner)) g -= 0.004;
-    if (p.controller !== p.owner) g -= 0.006;
-    if (p.unrest > 40) g -= 0.004; // emigration
-    if (st?.taxLevel === 'low') g += 0.001;
-    g *= rng.noise(0.3);
-    p.population = Math.round(p.population * (1 + g) * 10) / 10;
     // slow development drift with industry/infrastructure
     if (p.industry + p.infrastructure > p.development / 2 && p.development < 20 && rng.chance(0.08)) p.development++;
     // literacy diffusion with public education, as far as the treasury pays teachers per inhabitant

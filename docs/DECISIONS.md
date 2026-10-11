@@ -1317,3 +1317,18 @@ Autorun 1840–1870, 3 sementes, sem jogador (spec § 7). A primeira rodada most
   - Produção e recrutas por habitante ganham fatores de escala calibrados para manter a produção mundial e a força das 5 maiores a ±10% da 0.8.2.
   - O peso relativo muda na direção da história: as Américas sobem, e a China e a França pesam menos.
   - Spec: `docs/specs/0.9.0-populacao.md` § 7.3.
+
+## 2026-10-11 — 0.9.0: o modelo de população e a calibragem
+
+Autorun 1840→1914, 3 sementes, sem jogador, contra a 0.8.2 medida lado a lado (spec § 7.4).
+- **Capacidade da terra [AJUSTÁVEL]:** a pobreza de "campo sem terra" compara a densidade com a maior de duas capacidades: 0,008 × desenvolvimento, ou 65% da densidade de 1840 da província (do conteúdo). Só pelo desenvolvimento, Bengala (densidade 0,18 com desenvolvimento 5) e o Yangtzé morriam de fome no primeiro ano; só pela de 1840, a China crescia sem freio até 770 mi.
+- **Malthus:** a mortalidade sobe 0,06 × (pobreza − 20)/80. A China fica perto do equilíbrio em 1840, cai com os choques até ~360 mi em 1870 e volta a ~475 mi em 1914, como na história.
+- **Piso de mortalidade 1,3% [AJUSTÁVEL]:** províncias com desenvolvimento 20 e as tecnologias de saúde chegavam a 0,5% de mortes ao ano.
+- **Natalidade de fronteira:** só em regiões das Américas e da Oceania, e pela metade nos trópicos. Com ela em toda terra vazia, a África nativa triplicava.
+- **Meta trocada do pop-1:** o critério "mundo em 1840 a ±0,1 ponto da 0.8.2" contradiz a decisão "histórico". O teste agora pede a Europa crescendo entre 0,2% e 1,2% em 1840 e o mundo entre −0,5% e 0,8%.
+- **Atração dos destinos:** salário = desenvolvimento × indústria × (0,5 + alfabetização); tamanho = milhões^0,3; terra livre ÷ aperto; clima (de terra temperada para terra tropical × 0,2, pela latitude da província); língua (ianques contam como germânicos para quem sai). Os domínios de além-mar de um império são destinos à parte da metrópole: sem isso, a Grã-Bretanha recebia 40 mi porque o Canadá é vazio.
+- **Choques de conteúdo:** a devastação do Yangtzé (25% em 17 províncias, depois dos Taiping), as revoltas muçulmanas (20% no Noroeste, 10% em Yunnan), a Grande Fome do Norte (7% a 10% em 21 províncias), a cólera (0,3% a 1% do Estado por onda) e a Grande Fome irlandesa (10% a 12%). Os efeitos novos são `province.mortality`, `state.mortality`, `province.poverty` e `province.attract` (este, só para o conteúdo).
+- **Socorro aos pobres:** custa 6% da receita de impostos e tarifas × pobreza média/40 (de 0,5 a 1,5). Por cabeça em dinheiro, como pedia a spec, custava 64% da receita da China e 3% da britânica.
+- **Compensação por pessoa:** produção ×1,1 e recrutas 0,0145 por habitante (eram 1 e 0,012). Resultado: receita mundial +3,8%, exércitos das 5 maiores −2,6%, força das 5 maiores −3,4%.
+- **Desempenho:** a primeira versão deixou a partida 29% mais lenta. Cortes: chegadas somadas por província e aplicadas uma vez por ano, províncias de chegada em cache por destino, fatores do destino em cache, sem closures nem conjuntos temporários no caminho quente, e parcelas abaixo de 0,2% de cultura ou religião descartadas (a migração espalhava dezenas de migalhas por porto, e todo laço mensal sobre culturas ficava mais caro). Resultado: +4,9%, dentro da guarda.
+- **A IA não sorteia as leis de imigração e emigração:** o sorteio anual de reformas as exclui, como a política externa e o alistamento.

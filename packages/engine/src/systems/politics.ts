@@ -11,6 +11,7 @@ import { GOVERNMENT_PT, IDEOLOGY_PT } from '../rules/describe';
 import { parliamentStability, reformVote, represented } from './parliament';
 import { PRESSES, groupPressure, lawLevelName, lawMoved, lawName, peasantPressure, setLaw } from './factions';
 import { deliverEvent, instantiate } from './events';
+import { povertyExcess } from './population';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const LIBERAL_REFORMS: ReformId[] = ['suffrage', 'press_freedom', 'association', 'constitution', 'religious_tolerance', 'serfdom_abolition'];
@@ -86,6 +87,9 @@ export function politicsMonthly(ctx: Ctx): void {
       if (peasants && p.development < 9) target += peasants;
       // spec 0.8.0 paz-1: a garrison and the Guarda Civil keep order
       target -= (p.barracks ?? 0) * ctx.bal.peaceWorks.barracksUnrest + (p.police ? ctx.bal.peaceWorks.policeUnrest : 0);
+      // spec 0.9.0 pop-2: misery above the threshold; restricted emigration bottles it up
+      target += povertyExcess(ctx, p) * ctx.bal.population.unrestPerPoverty;
+      if (st.reforms.emigration === 0 && (p.poverty ?? 0) > ctx.bal.population.emigrationPovertyFrom) target += ctx.bal.population.restrictedUnrest * Math.min(1, ((p.poverty ?? 0) - ctx.bal.population.emigrationPovertyFrom) / ctx.bal.population.emigrationPovertySpan);
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
     // legitimacy (its parts: legitimacyBreakdown, spec 0.5.0 pol-3)
@@ -160,6 +164,8 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   // spec 0.6.0 blk-5: an ideological pact lends its members legitimacy
   const ip = ideologicalPact(ctx, id);
   if (ip) parts[`pacto ideológico (${blocName(ctx, ip)})`] = ctx.bal.blocs.ideologicalLegitimacy;
+  // spec 0.9.0 pop-6
+  if (st.poorRelief) parts['socorro aos pobres'] = ctx.bal.population.reliefLegitimacy;
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
   return { parts, target: clamp(Object.values(parts).reduce((a, v) => a + v, 0), 0, 100) };
 }
@@ -224,6 +230,25 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
   const sum = Object.values(parts).reduce((a, b) => a + b, 0);
   const target = clamp(sum, 0, 95);
   return { parts, target, clamped: target !== sum };
+}
+
+const excessCache = new WeakMap<object, { turn: number; by: Map<StateId, number> }>();
+/** the population-weighted poverty above the threshold (it moves once a year; cached per turn) */
+function averageExcess(ctx: Ctx, id: StateId): number {
+  let c = excessCache.get(ctx.s);
+  if (!c || c.turn !== ctx.turn) excessCache.set(ctx.s, (c = { turn: ctx.turn, by: new Map() }));
+  const hit = c.by.get(id);
+  if (hit !== undefined) return hit;
+  let pop = 0;
+  let ex = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    const pr = ctx.s.provinces[pid];
+    pop += pr.population;
+    ex += povertyExcess(ctx, pr) * pr.population;
+  }
+  const v = pop ? ex / pop : 0;
+  c.by.set(id, v);
+  return v;
 }
 
 /** The country's conditions behind a movement, decomposed into named parts that sum to what the engine uses
@@ -311,6 +336,11 @@ export function movementConditionParts(ctx: Ctx, id: StateId, m: Movement): Reco
       p[litPt] = 25 * lit;
       if (st.reforms.labor_laws) p['leis trabalhistas'] = -9 * (st.reforms.labor_laws ?? 0);
       if (year > 1880) p['era industrial'] = 8;
+      {
+        // spec 0.9.0 pop-2: the poor, weighted by population
+        const v = averageExcess(ctx, id) * ctx.bal.population.socialistPerPoverty;
+        if (v >= 0.5) p['pobreza'] = Math.round(v * 10) / 10;
+      }
       return p;
     case 'reactionary':
       p['base'] = 10;

@@ -2,7 +2,7 @@
 import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
 import type { CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
-import { dissolveParty, groupById, lawLevel, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
+import { dissolveParty, groupById, lawLevel, lawMax, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
 import { addMonths, normalizeCbType, normalizeWarGoal, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { bind, type Bindings } from './evaluate';
@@ -16,6 +16,7 @@ import { setGovernment } from '../systems/politics';
 import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
 import { regionOf } from '../systems/regions';
 import { homeArea } from '../systems/colonize';
+import { killShare } from '../systems/population';
 
 export interface EffectOptions {
   source: 'scripted' | 'director' | 'system' | 'fallback' | 'editor' | 'congress' | 'peace' | 'commitment';
@@ -101,7 +102,7 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       const r = a[0] as ReformId;
       const before = st.reforms[r] ?? 0;
       // through the law system (spec 0.5.0 pol-5): groups react, demands and promises settle, the regime may change
-      setLaw(ctx, scope, r, clamp(before + Math.sign(num(1)), 0, 3), opts.label ? `efeito de ${opts.label}` : undefined);
+      setLaw(ctx, scope, r, clamp(before + Math.sign(num(1)), 0, lawMax(r)), opts.label ? `efeito de ${opts.label}` : undefined);
       return;
     }
     case 'state.government':
@@ -155,6 +156,23 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (p) p.unrest = clamp(p.unrest + num(1), 0, 100);
       return;
     }
+    case 'province.mortality':
+    case 'province.poverty':
+    case 'province.attract': {
+      // spec 0.9.0 pop-7: shocks of the era, on a list of provinces
+      const ids = (Array.isArray(a[0]) ? a[0] : [a[0]]).map((x) => ctx.resolveProvince(String(x)));
+      for (const pid of ids) {
+        const p = s.provinces[pid];
+        if (!p) continue;
+        if (name === 'province.mortality') killShare(ctx, pid, clamp(num(1), 0, 0.5));
+        else if (name === 'province.poverty') p.poverty = clamp((p.poverty ?? 0) + num(1), 0, 100);
+        else p.attract = { mult: Math.max(1, num(1)), until: ctx.date.year + Math.max(0, Math.round(num(2))) };
+      }
+      return;
+    }
+    case 'state.mortality':
+      if (st) for (const pid of ctx.provincesOf(scope)) killShare(ctx, pid, clamp(num(0), 0, 0.5));
+      return;
     case 'province.convert':
     case 'province.culture': {
       const p = prov(0);
@@ -563,6 +581,8 @@ export function reformName(r: ReformId): string {
     conscription: 'Recrutamento',
     regional_autonomy: 'Autonomia regional',
     constitution: 'Constituição',
+    immigration: 'Imigração',
+    emigration: 'Emigração',
   }[r];
 }
 

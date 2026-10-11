@@ -117,7 +117,7 @@ function military(ctx: Ctx, id: StateId): void {
   const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
   const cap = stateCapacity(ctx, id);
   const cb = ctx.bal.capacity;
-  const manpower = ctx.population(id) * 0.012 * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id));
+  const manpower = ctx.population(id) * ctx.bal.economy.manpowerPerHead * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id));
   const target = Math.min(manpower, (income * share) / Math.max(0.005, perK));
   const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
   if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
@@ -178,7 +178,7 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
     // Only among the laws this year's list already holds: a road law from outside it changed whom the AI angers
     // (autorun vs 0.7.0: with conscription, +12% armies and +45% debt; with any road law, conspiracies −95%, vetoes −55%)
     const road = pathOf(ctx, ctx.s.ambitions.ai[id]).find((p) => p.kind === 'law' && order.includes(p.law as ReformId) && (p.atMost ? (st.reforms[p.law as ReformId] ?? 0) > p.level : (st.reforms[p.law as ReformId] ?? 0) < p.level)) as { law: ReformId; level: number; atMost?: boolean } | undefined;
-    const r = road?.law ?? order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && (st.reforms[x] ?? 0) < 2);
+    const r = road?.law ?? order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && x !== 'immigration' && x !== 'emigration' && (st.reforms[x] ?? 0) < 2);
     // the government's veto binds the AI too, in every regime (docs/03 § 3.7.4, spec 0.5.0 pol-8)
     if (r) aiLaw(ctx, id, r, road?.atMost ? -1 : 1, rng);
   } else if (st.rulingIdeology === 'reactionary' && rng.chance(0.15)) {

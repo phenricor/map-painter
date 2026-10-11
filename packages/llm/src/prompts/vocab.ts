@@ -78,7 +78,7 @@ export function conditionGrammar(): string {
     'Enumerações:',
     `- Governo: ${GOVERNMENTS.join(', ')}`,
     `- Ideologia: ${IDEOLOGIES.join(', ')}`,
-    `- Reforma: ${REFORM_IDS.join(', ')} (níveis 0–3); Lei: as reformas e "tariff" (0–2)`,
+    `- Reforma: ${REFORM_IDS.join(', ')} (níveis 0–3; immigration 0–2: fechada, seletiva, aberta; emigration 0–1: restrita, livre); Lei: as reformas e "tariff" (0–2)`,
     `- TipoGrupo: ${GROUP_TYPES.join(', ')}. Grupo = id "<ESTADO>.<tipo>" (ou "<ESTADO>.<tipo>_<n>"); Partido = id "<ESTADO>.<slug>" (veja o briefing)`,
     `- TipoTratado: ${TREATY_TYPES.join(', ')}`,
     `- Nível: ${TIERS.join(', ')}`,

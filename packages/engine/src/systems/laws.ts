@@ -121,6 +121,22 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
         if (d) add(up, `eficiência da administração ${sgn(2 * d)}%`);
         if (d) add(up, `confiança dos investidores ${sgn(10 * d)}%`);
         break;
+      case 'immigration': {
+        // population.ts attraction × immigrationLaw[level]; selective admits only the same religion
+        const f = ctx.bal.population.immigrationLaw[level] ?? 1;
+        add(level >= cur, `atração de imigrantes ×${String(f).replace('.', ',')}${level === 1 ? ', só da mesma religião' : ''}`);
+        if (level !== cur) add(up, up ? 'mais braços: a população cresce com quem chega' : 'menos estrangeiros: menos minorias a assimilar');
+        break;
+      }
+      case 'emigration': {
+        // population.ts emigration × emigrationRestricted; politics.ts restricted unrest
+        const pb = ctx.bal.population;
+        if (level === 0) {
+          lines.push({ kind: cur === 0 ? 'info' : 'gain', text: `emigração ×${String(pb.emigrationRestricted).replace('.', ',')}: ficam braços e recrutas` });
+          lines.push({ kind: cur === 0 ? 'info' : 'loss', text: `a pobreza que fica pesa até +${pb.restrictedUnrest} na agitação` });
+        } else add(true, 'quem quer sai: a pobreza tem uma válvula');
+        break;
+      }
       case 'suffrage': {
         // factions.ts electorateShare, weighted by the groups' clout
         const lit = ctx.avgLiteracy(id);

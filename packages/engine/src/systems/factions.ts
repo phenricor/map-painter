@@ -38,6 +38,8 @@ export const LAW_PT: Record<LawId, string> = {
   constitution: 'Constituição',
   foreign_policy: 'Política externa',
   conscription: 'Recrutamento',
+  immigration: 'Imigração',
+  emigration: 'Emigração',
   tariff: 'Tarifa',
 };
 /** level names of the laws that are not a plain 0–3 scale */
@@ -54,6 +56,8 @@ export const LAW_LEVELS_PT: Partial<Record<LawId, string[]>> = {
   foreign_policy: ['neutralidade', 'equilíbrio', 'intervenção', 'expansão'],
   conscription: ['voluntários', 'recrutamento seletivo', 'serviço obrigatório', 'conscrição universal'],
   tariff: ['livre comércio', 'moderada', 'protecionista'],
+  immigration: ['fechada', 'seletiva', 'aberta'],
+  emigration: ['restrita', 'livre'],
 };
 export function lawLevelName(law: LawId, level: number): string {
   return LAW_LEVELS_PT[law]?.[level] ?? `nível ${level}`;
@@ -61,14 +65,14 @@ export function lawLevelName(law: LawId, level: number): string {
 
 /** what each type wants: [ideal level, weight] per law [AJUSTÁVEL] */
 const IDEALS: Record<GroupType, Record<LawId, [number, number]>> = {
-  landed: { suffrage: [0, 1], press_freedom: [1, 0.4], association: [0, 0.4], serfdom_abolition: [0, 2.5], religious_tolerance: [0, 0.4], public_education: [0, 0.4], labor_laws: [0, 0.5], regional_autonomy: [2, 0.6], constitution: [1, 0.5], foreign_policy: [1, 0.4], conscription: [1, 0.6], tariff: [0, 1.2] },
-  clergy: { suffrage: [0, 0.4], press_freedom: [0, 1.2], association: [1, 0.4], serfdom_abolition: [1, 0.3], religious_tolerance: [0, 2.5], public_education: [0, 1.5], labor_laws: [1, 0.4], regional_autonomy: [1, 0.2], constitution: [1, 0.3], foreign_policy: [0, 0.3], conscription: [0, 0.4], tariff: [1, 0] },
-  military: { suffrage: [0, 0.3], press_freedom: [0, 0.6], association: [0, 0.5], serfdom_abolition: [1, 0.2], religious_tolerance: [1, 0], public_education: [2, 0.3], labor_laws: [0, 0.2], regional_autonomy: [0, 1.2], constitution: [0, 0.6], foreign_policy: [2, 1.6], conscription: [3, 1.6], tariff: [1, 0.3] },
-  capital: { suffrage: [1, 0.6], press_freedom: [2, 0.6], association: [1, 0.3], serfdom_abolition: [2, 0.4], religious_tolerance: [2, 0.6], public_education: [2, 0.4], labor_laws: [0, 1.2], regional_autonomy: [0, 0.6], constitution: [2, 0.8], foreign_policy: [1, 1], conscription: [0, 0.6], tariff: [0, 1.6] },
-  industry: { suffrage: [1, 0.5], press_freedom: [2, 0.4], association: [1, 0.4], serfdom_abolition: [3, 0.8], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [0, 1.6], regional_autonomy: [0, 0.4], constitution: [2, 0.6], foreign_policy: [1, 0.4], conscription: [1, 0.3], tariff: [2, 2] },
-  intelligentsia: { suffrage: [2, 1.4], press_freedom: [3, 2], association: [3, 1], serfdom_abolition: [3, 1], religious_tolerance: [3, 1], public_education: [3, 1.2], labor_laws: [1, 0.4], regional_autonomy: [2, 0.6], constitution: [3, 1.5], foreign_policy: [1, 0.4], conscription: [1, 0.4], tariff: [1, 0.2] },
-  peasantry: { suffrage: [3, 0.8], press_freedom: [1, 0.2], association: [2, 0.4], serfdom_abolition: [3, 2], religious_tolerance: [0, 0.4], public_education: [2, 0.5], labor_laws: [1, 0.3], regional_autonomy: [2, 0.6], constitution: [1, 0.3], foreign_policy: [0, 1.2], conscription: [0, 1.6], tariff: [1, 0.3] },
-  workers: { suffrage: [3, 1.6], press_freedom: [3, 0.8], association: [3, 1.6], serfdom_abolition: [3, 0.6], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [3, 2.2], regional_autonomy: [1, 0.2], constitution: [3, 0.8], foreign_policy: [0, 0.8], conscription: [0, 0.8], tariff: [2, 0.8] },
+  landed: { suffrage: [0, 1], press_freedom: [1, 0.4], association: [0, 0.4], serfdom_abolition: [0, 2.5], religious_tolerance: [0, 0.4], public_education: [0, 0.4], labor_laws: [0, 0.5], regional_autonomy: [2, 0.6], constitution: [1, 0.5], foreign_policy: [1, 0.4], conscription: [1, 0.6], tariff: [0, 1.2], immigration: [1, 0.4], emigration: [0, 0.8] },
+  clergy: { suffrage: [0, 0.4], press_freedom: [0, 1.2], association: [1, 0.4], serfdom_abolition: [1, 0.3], religious_tolerance: [0, 2.5], public_education: [0, 1.5], labor_laws: [1, 0.4], regional_autonomy: [1, 0.2], constitution: [1, 0.3], foreign_policy: [0, 0.3], conscription: [0, 0.4], tariff: [1, 0], immigration: [1, 0.6], emigration: [1, 0.2] },
+  military: { suffrage: [0, 0.3], press_freedom: [0, 0.6], association: [0, 0.5], serfdom_abolition: [1, 0.2], religious_tolerance: [1, 0], public_education: [2, 0.3], labor_laws: [0, 0.2], regional_autonomy: [0, 1.2], constitution: [0, 0.6], foreign_policy: [2, 1.6], conscription: [3, 1.6], tariff: [1, 0.3], immigration: [1, 0.2], emigration: [0, 0.6] },
+  capital: { suffrage: [1, 0.6], press_freedom: [2, 0.6], association: [1, 0.3], serfdom_abolition: [2, 0.4], religious_tolerance: [2, 0.6], public_education: [2, 0.4], labor_laws: [0, 1.2], regional_autonomy: [0, 0.6], constitution: [2, 0.8], foreign_policy: [1, 1], conscription: [0, 0.6], tariff: [0, 1.6], immigration: [2, 1], emigration: [1, 0.2] },
+  industry: { suffrage: [1, 0.5], press_freedom: [2, 0.4], association: [1, 0.4], serfdom_abolition: [3, 0.8], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [0, 1.6], regional_autonomy: [0, 0.4], constitution: [2, 0.6], foreign_policy: [1, 0.4], conscription: [1, 0.3], tariff: [2, 2], immigration: [2, 1], emigration: [1, 0.2] },
+  intelligentsia: { suffrage: [2, 1.4], press_freedom: [3, 2], association: [3, 1], serfdom_abolition: [3, 1], religious_tolerance: [3, 1], public_education: [3, 1.2], labor_laws: [1, 0.4], regional_autonomy: [2, 0.6], constitution: [3, 1.5], foreign_policy: [1, 0.4], conscription: [1, 0.4], tariff: [1, 0.2], immigration: [2, 0.6], emigration: [1, 0.6] },
+  peasantry: { suffrage: [3, 0.8], press_freedom: [1, 0.2], association: [2, 0.4], serfdom_abolition: [3, 2], religious_tolerance: [0, 0.4], public_education: [2, 0.5], labor_laws: [1, 0.3], regional_autonomy: [2, 0.6], constitution: [1, 0.3], foreign_policy: [0, 1.2], conscription: [0, 1.6], tariff: [1, 0.3], immigration: [0, 0.6], emigration: [1, 0.8] },
+  workers: { suffrage: [3, 1.6], press_freedom: [3, 0.8], association: [3, 1.6], serfdom_abolition: [3, 0.6], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [3, 2.2], regional_autonomy: [1, 0.2], constitution: [3, 0.8], foreign_policy: [0, 0.8], conscription: [0, 0.8], tariff: [2, 0.8], immigration: [0, 1], emigration: [1, 0.4] },
 };
 
 /** share of each type that can vote, by suffrage level (docs/03 § 3.7.3) [AJUSTÁVEL] */
@@ -118,7 +122,7 @@ const GENERIC_PT: Record<GroupType, string> = {
 // ---------------------------------------------------------------------------------------------- basics
 
 export function lawMax(law: LawId): number {
-  return law === 'tariff' ? 2 : 3;
+  return law === 'tariff' || law === 'immigration' ? 2 : law === 'emigration' ? 1 : 3;
 }
 export function lawLevel(ctx: Ctx, id: StateId, law: LawId): number {
   const st = ctx.s.states[id];

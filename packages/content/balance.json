@@ -96,5 +96,36 @@
       0.05,
       0.1
     ]
+  },
+  "economy": {
+    "_comment090": "0.9.0 § 7.3: autorun 1840-1914, 3 seeds vs 0.8.2: world income +3.8%, top-5 armies -2.6%, top-5 power -3.4%",
+    "productionPerHead": 1.1,
+    "manpowerPerHead": 0.0145
+  },
+  "population": {
+    "_comment": "0.9.0 § 7.1: autorun 1840-1914, 3 seeds (pop-1..3), no player: world 1.80 bi, China 478, France 40, USA 85, Brazil 23, Argentina 9 (millions), Europe to the New World 35 M",
+    "birthLiteracy": 0.006,
+    "birthFrontier": 0.016,
+    "frontierDensity": 0.03,
+    "frontierTropical": 0.5,
+    "deathBase": 0.036,
+    "deathPerDev": 0.0014,
+    "deathPoverty": 0.06,
+    "deathOccupied": 0.02,
+    "deathFloor": 0.013,
+    "healthTech": 1,
+    "birthCulture": {
+      "french": -0.012
+    },
+    "densityPerDev": 0.008,
+    "capacityAt1840": 0.65,
+    "povertyLandless": 40,
+    "emigrationMax": 0.0037,
+    "emigrationPersecuted": 0.004,
+    "emigrationUnrest": 0.002,
+    "destSizeExp": 0.3,
+    "tropicalPull": 0.2,
+    "sameGroup": 2,
+    "sameReligion": 1.15
   }
 }

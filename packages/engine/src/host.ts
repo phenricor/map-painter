@@ -1,5 +1,6 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
+import { populationView, provincePopulation } from './populationViews';
 import { automationView } from './systems/automation';
 import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
@@ -227,6 +228,13 @@ export class GameHost {
   }
   military(id: StateId) {
     return V.militaryView(this.state, id);
+  }
+  /** spec 0.9.0 pop-10 */
+  population(id: StateId) {
+    return populationView(this.state, id);
+  }
+  provincePopulation(pid: string) {
+    return provincePopulation(this.state, pid);
   }
   politicsDesk() {
     const id = this.state.meta.playerState;

@@ -1,4 +1,5 @@
 // Save format, migrations and replay (docs/01 § 3, § 5). Saves are plain JSON { state }.
+import { defaultPopulationLaws, seedPoverty } from '../systems/population';
 import { ensureCabinets } from '../systems/cabinet';
 import { dedupeNames } from '../systems/characters';
 import { syncBlocs } from '../systems/blocs';
@@ -235,6 +236,12 @@ export function deserialize(file: unknown): GameState {
   }
   // 0.8.1: two living people with one name (a generated name equal to another's) — the generated one is renamed
   dedupeNames(new Ctx(g));
+  // spec 0.9.0: a 0.8.x save opens with the population laws and each province's poverty
+  if (Object.values(g.states).some((x) => !x.dead && x.reforms.immigration === undefined) || Object.values(g.provinces).some((p) => p.poverty === undefined)) {
+    const ctx = new Ctx(g);
+    defaultPopulationLaws(ctx);
+    seedPoverty(ctx);
+  }
   return g;
 }
 

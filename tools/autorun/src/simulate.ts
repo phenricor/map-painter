@@ -79,6 +79,32 @@ export interface RunResult {
   techParity: { states: StateId[]; closed: StateId[] };
   /** W-A5: non-European states holding > 25% of their region without a great power protecting or rivalling them */
   unchecked: StateId[];
+  /** spec 0.9.0 § 7.1: population (millions) at the end, by area (of the 1840 owner; * natives) and by 1840 state, and the
+   *  cumulative emigration from Europe to the Americas and Oceania */
+  population: { world: number; areas: Record<string, number>; states: Record<string, number>; europeToNewWorld: number };
+}
+
+/** spec 0.9.0 § 7.1: the 1840 states the targets name */
+const POP_STATES = ['CHN', 'FRA', 'USA', 'BRA', 'ARG', 'GBR', 'PRU', 'AUS', 'RUS', 'ESP', 'OTT', 'EIC', 'JAP'];
+function populationMetrics(s: GameState, owner1840: Record<string, StateId>): RunResult['population'] {
+  const ctx = new Ctx(s);
+  const m = (k: number) => Math.round(k / 100) / 10;
+  const areas: Record<string, number> = {};
+  const states: Record<string, number> = {};
+  let world = 0;
+  for (const [pid, p] of Object.entries(s.provinces)) {
+    const o = owner1840[pid];
+    const k = homeArea(ctx, o) + (s.states[o]?.flags.native !== undefined ? '*' : '');
+    areas[k] = (areas[k] ?? 0) + p.population;
+    if (POP_STATES.includes(o)) states[o] = (states[o] ?? 0) + p.population;
+    world += p.population;
+  }
+  const newWorld = new Set(Object.keys(s.states).filter((id) => ['americas', 'oceania'].includes(homeArea(ctx, id))));
+  let flow = 0;
+  for (const st of Object.values(s.states)) if (homeArea(ctx, st.id) === 'europe') for (const r of st.demography ?? []) for (const [x, v] of r.dest) if (newWorld.has(x)) flow += v;
+  for (const k of Object.keys(areas)) areas[k] = m(areas[k]);
+  for (const k of Object.keys(states)) states[k] = m(states[k]);
+  return { world: m(world), areas, states, europeToNewWorld: m(flow) };
 }
 
 /** share of the provinces in equatorial regions held by states from outside Africa */
@@ -162,6 +188,7 @@ export function simulate(opts: RunOptions): RunResult {
   const playerState = opts.player?.state ?? 'LUX';
   const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } }, observer: !opts.player });
   const startHoldings = holdings(s);
+  const owner1840: Record<string, StateId> = Object.fromEntries(Object.entries(s.provinces).map(([pid, p]) => [pid, p.owner]));
   const initialOwners = Object.fromEntries(Object.values(s.provinces).map((p) => [p.id, p.owner]));
   const decades: DecadeSnapshot[] = [];
   const warStart: Record<string, number> = {};
@@ -270,6 +297,7 @@ export function simulate(opts: RunOptions): RunResult {
     europeWars,
     equatorialColonized: equatorial,
     techParity: parity,
+    population: populationMetrics(s, owner1840),
     unchecked: s.meta.date.year >= 1900 ? unchecked(s, startHoldings) : [],
   };
 }

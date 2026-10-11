@@ -60,6 +60,11 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
   const a = raw.map((x) => bind(x, b));
   const n = (i: number) => Number(a[i]);
   const pn = (i: number) => ctx.provinceName(ctx.resolveProvince(String(a[i])));
+  const pns = (i: number) => {
+    const ids = (Array.isArray(a[i]) ? a[i] : [a[i]]) as unknown[];
+    return ids.length > 3 ? `${ids.length} províncias` : ids.map((x) => ctx.provinceName(ctx.resolveProvince(String(x)))).join(', ');
+  };
+  const pct = (x: number) => `${String(Math.round(x * 1000) / 10).replace('.', ',')}%`;
   const mv = (i: number) => ctx.s.movements[String(a[i])]?.name ?? 'Movimento';
   const ch = (i: number) => ctx.s.characters[String(a[i])]?.name ?? String(a[i]);
   switch (name) {
@@ -113,6 +118,14 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `${pn(0)}: +${Math.round(n(2) * 100)}% cultura ${ctx.content.cultures.find((r) => r.id === a[1])?.name.toLowerCase() ?? a[1]}`;
     case 'province.development':
       return `Desenvolvimento em ${pn(0)} ${sign(n(1))}`;
+    case 'province.mortality':
+      return `Morrem ${pct(n(1))} da população em ${pns(0)}`;
+    case 'state.mortality':
+      return `Morrem ${pct(n(0))} da população`;
+    case 'province.poverty':
+      return `Pobreza em ${pns(0)} ${sign(n(1))}`;
+    case 'province.attract':
+      return `${pns(0)} atraem imigrantes ×${n(1)} por ${n(2)} anos`;
     case 'province.industry':
       return `Indústria em ${pn(0)} ${sign(n(1))}`;
     case 'province.infrastructure':

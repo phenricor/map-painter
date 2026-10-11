@@ -54,7 +54,10 @@ describe('rail network', () => {
     s.provinces[cap].infrastructure = level;
     ctx.railChanged(P);
     const p = s.provinces[cap];
-    const base = p.population * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * (1 - p.unrest / 250);
+    // spec 0.9.0: production per head and the poverty factor
+    const pb = ctx.bal.population;
+    const poor = 1 - pb.productionPerPoverty * Math.max(0, (p.poverty ?? 0) - pb.povertyEffectFrom);
+    const base = p.population * ctx.bal.economy.productionPerHead * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * (1 - p.unrest / 250) * poor;
     expect(provinceProduction(ctx, cap)).toBeCloseTo(base * (1 + railBonus(ctx, 1)), 6);
     expect(provinceProduction(ctx, cap)).toBeGreaterThan(before);
     expect(railBonus(ctx, 1)).toBeLessThan(railBonus(ctx, 5));

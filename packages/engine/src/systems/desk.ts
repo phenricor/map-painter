@@ -685,6 +685,10 @@ function lawEffects(law: LawId, from: number, to: number): { good: boolean; text
       return [{ good: up, text: up ? 'menos agitação das minorias religiosas' : 'mais agitação das minorias religiosas' }];
     case 'serfdom_abolition':
       return from === 0 ? [{ good: true, text: 'menos agitação no campo pobre' }] : to === 0 ? [{ good: false, text: 'mais agitação no campo pobre' }] : [];
+    case 'immigration':
+      return [{ good: up, text: up ? 'mais imigrantes chegam' : 'menos imigrantes chegam' }];
+    case 'emigration':
+      return up ? [{ good: true, text: 'a pobreza tem uma válvula: menos agitação' }, { good: false, text: 'mais gente sai do país' }] : [{ good: true, text: 'menos gente sai do país' }, { good: false, text: 'a pobreza que fica vira agitação' }];
     case 'suffrage':
       return [{ good: true, text: up ? 'mais gente vota: muda quem ganha as eleições' : 'menos gente vota: muda quem ganha as eleições' }];
     default:

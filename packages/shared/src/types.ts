@@ -26,7 +26,11 @@ export type ReformId =
   /** 0 neutrality, 1 balance, 2 intervention, 3 expansion (docs/03 § 3.7.1) */
   | 'foreign_policy'
   /** 0 volunteers, 1 selective levy, 2 compulsory service, 3 universal conscription */
-  | 'conscription';
+  | 'conscription'
+  /** spec 0.9.0 pop-6: 0 closed, 1 selective (same faith), 2 open */
+  | 'immigration'
+  /** spec 0.9.0 pop-6: 0 restricted, 1 free */
+  | 'emigration';
 export const REFORM_IDS: ReformId[] = [
   'suffrage',
   'press_freedom',
@@ -39,6 +43,8 @@ export const REFORM_IDS: ReformId[] = [
   'constitution',
   'foreign_policy',
   'conscription',
+  'immigration',
+  'emigration',
 ];
 /** Laws parties fight over (docs/03 § 3.7.1): the reforms plus the tariff (0 free trade, 1 moderate, 2 protection). */
 export type LawId = ReformId | 'tariff';
@@ -297,6 +303,26 @@ export interface Settings {
 // ---------------------------------------------------------------------------
 // Map / provinces (docs/02-map.md § 3)
 // ---------------------------------------------------------------------------
+/** spec 0.9.0 pop-8: one year of a state's demography */
+export interface DemographyYear {
+  year: number;
+  /** thousands */
+  pop: number;
+  births: number;
+  deaths: number;
+  emig: number;
+  immig: number;
+  /** moved between its own provinces (rural exodus) */
+  internal: number;
+  /** population-weighted average poverty */
+  poverty: number;
+  /** main destinations and origins: [state, thousands] */
+  dest: [StateId, number][];
+  orig: [StateId, number][];
+  /** of the deaths, those from shocks (epidemics, famines) */
+  shock?: number;
+}
+
 export interface Province {
   id: ProvinceId;
   name: string;
@@ -325,6 +351,12 @@ export interface Province {
   arsenal?: boolean;
   navalBase?: boolean;
   police?: boolean;
+  /** spec 0.9.0 pop-2: poverty 0..100, drifting toward a target with visible parts */
+  poverty?: number;
+  /** spec 0.9.0 pop-4: share of the province's people who came from abroad, by culture (only these assimilate) */
+  immigrant?: Record<CultureId, number>;
+  /** spec 0.9.0 pop-7: a time-boxed pull on immigrants (gold rush): multiplier, until the end of that year */
+  attract?: { mult: number; until: number };
   seaZone?: SeaZoneId;
   area: number;
   centroid: [number, number];
@@ -754,6 +786,12 @@ export interface State {
   strategy?: StrategyWeights;
   /** spec 0.8.0 § 4: the cabinet (the player and the great powers) */
   cabinet?: Cabinet;
+  /** spec 0.9.0 pop-6: the poor relief programme (monthly cost by population) */
+  poorRelief?: boolean;
+  /** spec 0.9.0 pop-8: the yearly record, newest last, at most 80 years */
+  demography?: DemographyYear[];
+  /** spec 0.9.0 pop-7: deaths from shocks since January, counted in the next yearly record */
+  shockDeaths?: number;
   /** months since the state lost a hard peace (revanchism) */
   defaulted?: boolean;
   /** bookkeeping: last month the state took a diplomatic action */
@@ -1556,6 +1594,8 @@ export type PlayerAction =
   /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
   | { type: 'army.maneuvers'; scope: 'general' | 'capital' }
+  /** spec 0.9.0 pop-6: the poor relief programme on or off */
+  | { type: 'poorRelief.set'; on: boolean }
   | { type: 'cabinet.appoint'; ministry: Ministry; character: CharacterId }
   | { type: 'cabinet.portfolio'; portfolio: PortfolioId; autonomy: Autonomy }
   | { type: 'cabinet.directive.add'; kind: DirectiveKind; target?: string; level?: number }
@@ -1937,12 +1977,15 @@ export interface WorldFactsState {
   allies: StateId[];
   atWarWith: StateId[];
   formedNation?: string;
+  /** spec 0.9.0 pop-9: thousands; the player's emigrants it took in over the last 20 years (thousands) */
+  population?: number;
+  fromPlayer?: number;
 }
 export interface WorldFacts {
   date: string;
   states: WorldFactsState[];
-  /** [id, name, modern name, owner, controller (if occupied), culture] */
-  provinces: [string, string, string, StateId, StateId | '', string][];
+  /** [id, name, modern name, owner, controller (if occupied), culture, population (thousands), poverty 0..100] */
+  provinces: [string, string, string, StateId, StateId | '', string, number?, number?][];
   /** states that no longer exist: id → name */
   gone: Record<StateId, string>;
 }

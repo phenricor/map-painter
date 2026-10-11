@@ -26,6 +26,7 @@ type Talk = { with: { party?: string; group?: string }; initial?: { ask?: string
 
 const THEMES: { name: string; laws: LawId[] }[] = [
   { name: 'Economia e trabalho', laws: ['tariff', 'serfdom_abolition', 'labor_laws'] },
+  { name: 'População', laws: ['immigration', 'emigration'] },
   { name: 'Direitos e voto', laws: ['suffrage', 'press_freedom', 'association', 'religious_tolerance'] },
   { name: 'Estado', laws: ['constitution', 'regional_autonomy', 'public_education'] },
   { name: 'Guerra e exterior', laws: ['foreign_policy', 'conscription'] },

@@ -1233,6 +1233,32 @@
         "aiWeight": 3,
         "effects": [
           [
+            "province.mortality",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            0.1
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            30
+          ],
+          [
             "state.clearFlag",
             "corn_laws"
           ],
@@ -1282,6 +1308,32 @@
         "aiWeight": 2,
         "effects": [
           [
+            "province.mortality",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            0.1
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            30
+          ],
+          [
             "state.setFlag",
             "great_famine",
             true
@@ -1327,6 +1379,32 @@
         "default": true,
         "aiWeight": 1,
         "effects": [
+          [
+            "province.mortality",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            0.12
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            30
+          ],
           [
             "state.setFlag",
             "great_famine",
@@ -1482,6 +1560,32 @@
         "aiWeight": 2,
         "effects": [
           [
+            "province.mortality",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            0.1
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            30
+          ],
+          [
             "state.treasury",
             -40
           ],
@@ -1506,6 +1610,32 @@
         "label": "Manter o comércio aberto",
         "default": true,
         "effects": [
+          [
+            "province.mortality",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            0.12
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_BELFAST",
+              "PROV_CONNACHT",
+              "PROV_CORK",
+              "PROV_DONEGAL",
+              "PROV_DUBLIN",
+              "PROV_MEATH",
+              "PROV_MUNSTER_2"
+            ],
+            30
+          ],
           [
             "state.stability",
             -8
@@ -3527,6 +3657,556 @@
           [
             "state.prestige",
             -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.yangtze_devastation",
+    "kind": "news",
+    "target": "CHN",
+    "title": "O vale do Yangtzé despovoado",
+    "text": "Relatório do governador de Jiangnan. Onde passaram os Taiping e os exércitos que os perseguiram, as aldeias estão vazias; os diques romperam, os campos de arroz viraram juncal, e a fome e a peste terminaram o que as espadas começaram. Os registros de Suzhou contam menos da metade das famílias de antes da guerra. Os mandarins pedem colonos de Hubei e Henan para lavrar a terra abandonada.",
+    "image": "countryside",
+    "anchors": [
+      "CHN",
+      "PROV_NANJING"
+    ],
+    "trigger": [
+      "and",
+      [
+        "flag",
+        "CHN",
+        "taiping"
+      ],
+      [
+        "dateAfter",
+        "1856-01"
+      ],
+      [
+        "dateBefore",
+        "1872-01"
+      ],
+      [
+        "exists",
+        "CHN"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "CHN",
+          "yangtze_devastation"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 36,
+    "expiresInTurns": 3,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "Repovoar as terras abandonadas",
+        "default": true,
+        "effects": [
+          [
+            "state.setFlag",
+            "yangtze_devastation",
+            true
+          ],
+          [
+            "province.mortality",
+            [
+              "PROV_GUANGXI_1_5",
+              "PROV_GUANGXI_4_5",
+              "PROV_GUANGXI_5_5",
+              "PROV_HUNAN_3_5",
+              "PROV_HUNAN_5_5",
+              "PROV_HUBEI_3_4",
+              "PROV_JIANGXI_2_4",
+              "PROV_JIANGXI_3_4",
+              "PROV_ANHUI_2_3",
+              "PROV_ANHUI_3_3",
+              "PROV_NANJING",
+              "PROV_JIANGSU_1_2",
+              "PROV_ZHEJIANG_2_3",
+              "PROV_ZHEJIANG_3_3",
+              "PROV_ANHUI_1_3",
+              "PROV_JIANGXI_1_4",
+              "PROV_JIANGXI_4_4"
+            ],
+            0.25
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_GUANGXI_1_5",
+              "PROV_GUANGXI_4_5",
+              "PROV_GUANGXI_5_5",
+              "PROV_HUNAN_3_5",
+              "PROV_HUNAN_5_5",
+              "PROV_HUBEI_3_4",
+              "PROV_JIANGXI_2_4",
+              "PROV_JIANGXI_3_4",
+              "PROV_ANHUI_2_3",
+              "PROV_ANHUI_3_3",
+              "PROV_NANJING",
+              "PROV_JIANGSU_1_2",
+              "PROV_ZHEJIANG_2_3",
+              "PROV_ZHEJIANG_3_3",
+              "PROV_ANHUI_1_3",
+              "PROV_JIANGXI_1_4",
+              "PROV_JIANGXI_4_4"
+            ],
+            20
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "chronicle.note",
+            "A guerra dos Taiping e a fome que a seguiu despovoaram o vale do Yangtzé: dezenas de milhões de mortos."
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.north_china_famine",
+    "kind": "crisis",
+    "target": "CHN",
+    "title": "A Grande Fome do Norte",
+    "text": "Memorial de Taiyuan, primavera de 1877. Três anos sem chuva em Shanxi e Henan. Comeram as sementes, depois as cascas das árvores, depois a terra branca das colinas. Os missionários de Tianjin falam em milhões de mortos; os comerciantes de Xangai sobem o preço do arroz. O trono pode abrir os celeiros imperiais e taxar o sal para comprar grãos do sul, ou confiar na caridade das guildas.",
+    "image": "countryside",
+    "anchors": [
+      "CHN",
+      "PROV_SHANXI_2_4",
+      "PROV_HENAN_2_4"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1876-03"
+      ],
+      [
+        "dateBefore",
+        "1880-01"
+      ],
+      [
+        "exists",
+        "CHN"
+      ],
+      [
+        "owns",
+        "CHN",
+        "PROV_SHANXI_2_4"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "CHN",
+          "north_china_famine"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 10,
+    "expiresInTurns": 4,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "granaries",
+        "label": "Abrir os celeiros e comprar grão do sul",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.setFlag",
+            "north_china_famine",
+            true
+          ],
+          [
+            "province.mortality",
+            [
+              "PROV_HEBEI_1_4",
+              "PROV_HEBEI_2_4",
+              "PROV_HEBEI_3_4",
+              "PROV_HEBEI_4_4",
+              "PROV_HENAN_1_4",
+              "PROV_HENAN_2_4",
+              "PROV_HENAN_3_4",
+              "PROV_HENAN_4_4",
+              "PROV_SHAANXI_1_5",
+              "PROV_SHAANXI_2_5",
+              "PROV_SHAANXI_3_5",
+              "PROV_SHAANXI_4_5",
+              "PROV_SHAANXI_5_5",
+              "PROV_SHANDONG_1_4",
+              "PROV_SHANDONG_2_4",
+              "PROV_SHANDONG_3_4",
+              "PROV_SHANDONG_4_4",
+              "PROV_SHANXI_1_4",
+              "PROV_SHANXI_2_4",
+              "PROV_SHANXI_3_4",
+              "PROV_SHANXI_4_4"
+            ],
+            0.07
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_HEBEI_1_4",
+              "PROV_HEBEI_2_4",
+              "PROV_HEBEI_3_4",
+              "PROV_HEBEI_4_4",
+              "PROV_HENAN_1_4",
+              "PROV_HENAN_2_4",
+              "PROV_HENAN_3_4",
+              "PROV_HENAN_4_4",
+              "PROV_SHAANXI_1_5",
+              "PROV_SHAANXI_2_5",
+              "PROV_SHAANXI_3_5",
+              "PROV_SHAANXI_4_5",
+              "PROV_SHAANXI_5_5",
+              "PROV_SHANDONG_1_4",
+              "PROV_SHANDONG_2_4",
+              "PROV_SHANDONG_3_4",
+              "PROV_SHANDONG_4_4",
+              "PROV_SHANXI_1_4",
+              "PROV_SHANXI_2_4",
+              "PROV_SHANXI_3_4",
+              "PROV_SHANXI_4_4"
+            ],
+            20
+          ],
+          [
+            "state.treasury",
+            -80
+          ],
+          [
+            "state.legitimacy",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "guilds",
+        "label": "Deixar a ajuda às guildas e aos missionários",
+        "default": true,
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.setFlag",
+            "north_china_famine",
+            true
+          ],
+          [
+            "province.mortality",
+            [
+              "PROV_HEBEI_1_4",
+              "PROV_HEBEI_2_4",
+              "PROV_HEBEI_3_4",
+              "PROV_HEBEI_4_4",
+              "PROV_HENAN_1_4",
+              "PROV_HENAN_2_4",
+              "PROV_HENAN_3_4",
+              "PROV_HENAN_4_4",
+              "PROV_SHAANXI_1_5",
+              "PROV_SHAANXI_2_5",
+              "PROV_SHAANXI_3_5",
+              "PROV_SHAANXI_4_5",
+              "PROV_SHAANXI_5_5",
+              "PROV_SHANDONG_1_4",
+              "PROV_SHANDONG_2_4",
+              "PROV_SHANDONG_3_4",
+              "PROV_SHANDONG_4_4",
+              "PROV_SHANXI_1_4",
+              "PROV_SHANXI_2_4",
+              "PROV_SHANXI_3_4",
+              "PROV_SHANXI_4_4"
+            ],
+            0.1
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_HEBEI_1_4",
+              "PROV_HEBEI_2_4",
+              "PROV_HEBEI_3_4",
+              "PROV_HEBEI_4_4",
+              "PROV_HENAN_1_4",
+              "PROV_HENAN_2_4",
+              "PROV_HENAN_3_4",
+              "PROV_HENAN_4_4",
+              "PROV_SHAANXI_1_5",
+              "PROV_SHAANXI_2_5",
+              "PROV_SHAANXI_3_5",
+              "PROV_SHAANXI_4_5",
+              "PROV_SHAANXI_5_5",
+              "PROV_SHANDONG_1_4",
+              "PROV_SHANDONG_2_4",
+              "PROV_SHANDONG_3_4",
+              "PROV_SHANDONG_4_4",
+              "PROV_SHANXI_1_4",
+              "PROV_SHANXI_2_4",
+              "PROV_SHANXI_3_4",
+              "PROV_SHANXI_4_4"
+            ],
+            25
+          ],
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "state.stability",
+            -5
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.gold_rush_california",
+    "kind": "news",
+    "target": "USA",
+    "title": "Ouro em Sutter's Mill",
+    "text": "São Francisco, 1849. Um carpinteiro achou pepitas no canal de um moinho no rio American, e a notícia correu o mundo em meses. Os navios ancorados na baía apodrecem sem tripulação; marinheiros, escravos fugidos, chilenos, chineses de Cantão e lavradores do Missouri sobem a serra com bateias. A vila de mil almas virou cidade de tendas com vinte mil.",
+    "image": "port",
+    "anchors": [
+      "USA",
+      "PROV_SAN_FRANCISCO"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1848-06"
+      ],
+      [
+        "dateBefore",
+        "1853-01"
+      ],
+      [
+        "owns",
+        "USA",
+        "PROV_SAN_FRANCISCO"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "USA",
+          "gold_rush_california"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 3,
+    "theme": "expansion",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "Que venham",
+        "default": true,
+        "effects": [
+          [
+            "state.setFlag",
+            "gold_rush_california",
+            true
+          ],
+          [
+            "province.attract",
+            [
+              "PROV_SAN_FRANCISCO",
+              "PROV_CALIFORNIA_1_3",
+              "PROV_CALIFORNIA_3_3"
+            ],
+            3,
+            6
+          ],
+          [
+            "state.treasury",
+            40
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.gold_rush_victoria",
+    "kind": "news",
+    "target": "GBR",
+    "title": "Ouro em Ballarat",
+    "text": "Melbourne, 1851. Meses depois da corrida da Califórnia, garimpeiros acham ouro em Ballarat e Bendigo. Os pastores abandonam os rebanhos, os navios trazem irlandeses, escoceses, alemães e chineses às dezenas de milhares; a colônia de Victoria dobra de tamanho em dois anos, e os garimpeiros já reclamam da licença cara e da polícia montada.",
+    "image": "port",
+    "anchors": [
+      "GBR",
+      "PROV_MELBOURNE"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1851-01"
+      ],
+      [
+        "dateBefore",
+        "1855-01"
+      ],
+      [
+        "owns",
+        "GBR",
+        "PROV_MELBOURNE"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "GBR",
+          "gold_rush_victoria"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 4,
+    "expiresInTurns": 3,
+    "theme": "expansion",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "Que venham",
+        "default": true,
+        "effects": [
+          [
+            "state.setFlag",
+            "gold_rush_victoria",
+            true
+          ],
+          [
+            "province.attract",
+            [
+              "PROV_MELBOURNE",
+              "PROV_VICTORIA"
+            ],
+            3,
+            7
+          ],
+          [
+            "state.treasury",
+            30
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.muslim_revolts_china",
+    "kind": "news",
+    "target": "CHN",
+    "title": "As revoltas muçulmanas do Noroeste e de Yunnan",
+    "text": "Memorial de Xi'an. Uma briga sobre o preço de varas de bambu virou massacre entre hans e huis no vale do Wei; em semanas, as cidades muçulmanas de Shaanxi e Gansu se levantaram. No sudoeste, Du Wenxiu proclamou um sultanato em Dali. O trono, ainda ocupado com os Taiping, manda Zuo Zongtang com ordens de não deixar pedra sobre pedra; os viajantes falam de vales inteiros sem uma aldeia de pé.",
+    "image": "countryside",
+    "anchors": [
+      "CHN",
+      "PROV_SHAANXI_3_5",
+      "PROV_YUNNAN_5_9"
+    ],
+    "trigger": [
+      "and",
+      [
+        "dateAfter",
+        "1862-06"
+      ],
+      [
+        "dateBefore",
+        "1874-01"
+      ],
+      [
+        "exists",
+        "CHN"
+      ],
+      [
+        "owns",
+        "CHN",
+        "PROV_SHAANXI_3_5"
+      ],
+      [
+        "not",
+        [
+          "flag",
+          "CHN",
+          "muslim_revolts_china"
+        ]
+      ]
+    ],
+    "meanTimeToHappenMonths": 24,
+    "expiresInTurns": 3,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "ok",
+        "label": "Mandar Zuo Zongtang",
+        "default": true,
+        "effects": [
+          [
+            "state.setFlag",
+            "muslim_revolts_china",
+            true
+          ],
+          [
+            "province.mortality",
+            [
+              "PROV_GANSU_1_3",
+              "PROV_GANSU_2_3",
+              "PROV_GANSU_3_3",
+              "PROV_NINGXIA",
+              "PROV_SHAANXI_1_5",
+              "PROV_SHAANXI_2_5",
+              "PROV_SHAANXI_3_5",
+              "PROV_SHAANXI_4_5",
+              "PROV_SHAANXI_5_5"
+            ],
+            0.2
+          ],
+          [
+            "province.mortality",
+            [
+              "PROV_YUNNAN_1_9",
+              "PROV_YUNNAN_2_9",
+              "PROV_YUNNAN_3_9",
+              "PROV_YUNNAN_4_9",
+              "PROV_YUNNAN_5_9",
+              "PROV_YUNNAN_6_9",
+              "PROV_YUNNAN_7_9",
+              "PROV_YUNNAN_8_9",
+              "PROV_YUNNAN_9_9"
+            ],
+            0.1
+          ],
+          [
+            "province.poverty",
+            [
+              "PROV_GANSU_1_3",
+              "PROV_GANSU_2_3",
+              "PROV_GANSU_3_3",
+              "PROV_NINGXIA",
+              "PROV_SHAANXI_1_5",
+              "PROV_SHAANXI_2_5",
+              "PROV_SHAANXI_3_5",
+              "PROV_SHAANXI_4_5",
+              "PROV_SHAANXI_5_5"
+            ],
+            15
+          ],
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "chronicle.note",
+            "As revoltas dos huis no Noroeste e o sultanato de Dali terminam em massacre: milhões de mortos em Shaanxi, Gansu e Yunnan."
           ]
         ]
       }

@@ -3,11 +3,12 @@ import { useGame, useView } from '../game/GameContext';
 import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
 import { Icon } from './icons';
 import { ProvinceWorks } from './EconomyParts';
-import { Meter, ShareBar, SubTabs, Tip } from './ui';
+import { Info, Meter, ShareBar, SubTabs, Tip } from './ui';
 
 export function ProvincePanel({ id }: { id: string }) {
   const g = useGame();
   const p = useView((e) => e.province(id), [id]);
+  const pp = useView((e) => e.provincePopulation(id), [id]);
   const [tab, setTab] = useState<'summary' | 'invest'>('summary');
   if (!p) return <div className="pad quiet">Carregando província…</div>;
   const occupied = p.controller !== p.owner;
@@ -88,6 +89,35 @@ export function ProvincePanel({ id }: { id: string }) {
             ))}
         </dl>
 
+        {pp && (
+          <>
+            {/* spec 0.9.0 pop-10: poverty and the immigrant minorities */}
+            <h4>
+              Pobreza{' '}
+              <Info
+                tip={
+                  <span className="bd">
+                    {Object.entries(pp.parts).map(([k, v]) => (
+                      <span key={k} className="bd-row">
+                        <span>{k}</span>
+                        <b className={v < 0 ? 'pos' : 'neg'}>{`${v > 0 ? '+' : '−'}${String(Math.abs(v)).replace('.', ',')}`}</b>
+                      </span>
+                    ))}
+                    <span className="small">Anda devagar até {pp.target}.</span>
+                  </span>
+                }
+                label="Partes da pobreza"
+              />
+            </h4>
+            <div className="prov-poverty">
+              <Meter value={pp.poverty} tone={pp.poverty >= 40 ? 'bad' : 'gilt'} marker={50} label="Pobreza" />
+              <b className="num">{pp.poverty}</b>
+            </div>
+            {pp.immigrants.length > 0 && (
+              <p className="small">Imigrantes: {pp.immigrants.slice(0, 3).map((x) => `${x.name} ${Math.round(x.share * 100)}%`).join(' · ')}</p>
+            )}
+          </>
+        )}
         <h4>Cultura</h4>
         <ShareBar items={p.cultures} />
         <h4>Religião</h4>

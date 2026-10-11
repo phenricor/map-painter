@@ -39,7 +39,7 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'reach', label: 'Alcance naval', key: '=' },
 ];
 
-export type StateTab = 'overview' | 'rise' | 'research' | 'government' | 'movements' | 'economy' | 'military' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
+export type StateTab = 'overview' | 'rise' | 'research' | 'government' | 'movements' | 'economy' | 'military' | 'population' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
 
 export type Panel =
   | { kind: 'province'; id: string }

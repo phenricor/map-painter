@@ -19,7 +19,7 @@ export const WORLD_TOOLS: ToolDef[] = [
   },
   {
     name: 'consultar_provincia',
-    description: 'Quem é dono hoje de uma província ou cidade, se está ocupada por outro, e a cultura local. Aceita o nome histórico ou o moderno (ex.: "Dublin", "Lombardia", "Milão").',
+    description: 'Quem é dono hoje de uma província ou cidade, se está ocupada por outro, a cultura local, a população e a pobreza (0 a 100). Aceita o nome histórico ou o moderno (ex.: "Dublin", "Lombardia", "Milão").',
     input_schema: { type: 'object', properties: { provincia: { type: 'string', description: 'nome da província ou cidade' } }, required: ['provincia'] },
   },
 ];
@@ -44,6 +44,11 @@ function findState(w: WorldFacts, q: string): WorldFactsState | { gone: string; 
   return undefined;
 }
 
+/** thousands → "1,2 milhão" / "350 mil" */
+function fmtPop(k: number): string {
+  return k >= 1000 ? `${String(Math.round(k / 100) / 10).replace('.', ',')} ${k >= 2000 ? 'milhões' : 'milhão'}` : `${Math.round(k)} mil`;
+}
+
 function nameOf(w: WorldFacts, id: string): string {
   return w.states.find((s) => s.id === id)?.name ?? w.gone[id] ?? id;
 }
@@ -65,7 +70,8 @@ export function runWorldTool(w: WorldFacts | undefined, name: string, input: Rec
       s.overlord ? `Não é soberano: é ${s.autonomy ?? 'dependência'} de ${nameOf(w, s.overlord)}.` : 'É independente (soberano).',
       s.sphereOf ? `Está na esfera de influência de ${nameOf(w, s.sphereOf)}.` : '',
       s.formedNation ? `Formou a nação "${s.formedNation}".` : '',
-      `Capital: ${s.capital ?? 'nenhuma (perdida)'}. Províncias: ${s.provinces}.`,
+      `Capital: ${s.capital ?? 'nenhuma (perdida)'}. Províncias: ${s.provinces}.${s.population ? ` População: ${fmtPop(s.population)}.` : ''}`,
+      s.fromPlayer ? `Recebeu cerca de ${fmtPop(s.fromPlayer)} emigrantes do Estado do jogador nos últimos 20 anos.` : '',
       s.allies.length ? `Aliados: ${s.allies.map((x) => nameOf(w, x)).join(', ')}.` : 'Sem aliados.',
       s.atWarWith.length ? `Em guerra com: ${s.atWarWith.map((x) => nameOf(w, x)).join(', ')}.` : 'Em paz.',
     ];
@@ -79,7 +85,7 @@ export function runWorldTool(w: WorldFacts | undefined, name: string, input: Rec
     const q = String(input.provincia ?? '');
     const m = provinceMatches(w, q).slice(0, 5);
     if (!m.length) return `Nenhuma província com o nome "${q}" no mapa.`;
-    return m.map((p) => `${p[1]} (${p[2]}): pertence a ${nameOf(w, p[3])} [${p[3]}]${p[4] ? `, ocupada por ${nameOf(w, p[4])}` : ''}; cultura ${p[5]}.`).join('\n');
+    return m.map((p) => `${p[1]} (${p[2]}): pertence a ${nameOf(w, p[3])} [${p[3]}]${p[4] ? `, ocupada por ${nameOf(w, p[4])}` : ''}; cultura ${p[5]}${p[6] !== undefined ? `; população ${fmtPop(p[6])}` : ''}${p[7] !== undefined ? `; pobreza ${p[7]}/100` : ''}.`).join('\n');
   }
   return `Ferramenta desconhecida: ${name}.`;
 }

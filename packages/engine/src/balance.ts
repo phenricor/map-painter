@@ -32,8 +32,10 @@ export const DEFAULT_BALANCE = {
     crisisJitterYears: 3,
     crisisIncomePenalty: 0.2,
     crisisMonths: 24,
-    popGrowthBase: 0.006,
-    popGrowthPerDev: 0.0004,
+    /** spec 0.9.0 § 7.3: production per inhabitant, calibrated so world output stays near 0.8.2's with historical population */
+    productionPerHead: 1.1,
+    /** recruits per inhabitant (ai.ts military), same purpose */
+    manpowerPerHead: 0.0145,
     investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45, barracks: 30, arsenal: 90, naval_base: 70, police: 20 },
     investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30, barracks: 15, arsenal: 30, naval_base: 24, police: 12 },
     autoInvestShare: 0.45,
@@ -468,6 +470,105 @@ export const DEFAULT_BALANCE = {
     convictionShift: 15,
     directiveShift: 25,
     pathShift: 15,
+  },
+  /** spec 0.9.0: population — births and deaths, poverty, migration, assimilation [AJUSTÁVEL], calibrated by autorun to the
+   *  1914 targets of docs/specs/0.9.0-populacao.md § 7.1 */
+  population: {
+    /** yearly rates: natality falls with literacy and industry; low density (a frontier) raises it */
+    birthBase: 0.038,
+    birthLiteracy: 0.006,
+    birthIndustry: 0.0012,
+    birthFrontier: 0.016,
+    frontierDensity: 0.03,
+    /** the tropical frontier (plantation, fever) keeps this share of the bonus */
+    frontierTropical: 0.5,
+    birthLowTax: 0.001,
+    /** mortality falls with development (up to devCap) and the health techs; war, occupation and poverty raise it */
+    deathBase: 0.036,
+    deathPerDev: 0.0014,
+    deathDevCap: 15,
+    deathWar: 0.004,
+    deathOccupied: 0.02,
+    /** × (poverty − 20) / 80 */
+    deathPoverty: 0.06,
+    /** × the health techs' unlocks.population */
+    healthTech: 1,
+    deathFloor: 0.013,
+    /** per-culture natality offsets (France's early fertility decline) */
+    birthCulture: { french: -0.012 } as Record<string, number>,
+    noise: 0.25,
+    /** poverty target parts */
+    povertyBase: 18,
+    /** people per area a development level supports before the countryside runs out of land */
+    densityPerDev: 0.008,
+    /** the land feeds at least this × its 1840 density */
+    capacityAt1840: 0.65,
+    povertyLandless: 40,
+    povertyLandlessCap: 2,
+    povertyTax: { low: -3, medium: 2, high: 8 } as Record<string, number>,
+    povertyWar: 6,
+    povertyOccupied: 12,
+    /** interest above debtShare of revenue */
+    povertyDebt: 5,
+    povertyDebtShare: 0.2,
+    povertyIndustry: 3,
+    povertyIndustryCap: 15,
+    povertyRail: 6,
+    povertyLabor: 3,
+    povertyRelief: 8,
+    povertyReliefFrom: 30,
+    /** yearly move toward the target */
+    povertyDrift: 0.25,
+    /** effects above povertyEffectFrom */
+    povertyEffectFrom: 40,
+    productionPerPoverty: 0.002,
+    unrestPerPoverty: 0.15,
+    socialistPerPoverty: 0.2,
+    /** emigration: max yearly share from poverty, the unrest term, persecuted minorities */
+    emigrationMax: 0.0037,
+    emigrationPovertyFrom: 25,
+    emigrationPovertySpan: 60,
+    emigrationUnrest: 0.002,
+    emigrationPersecuted: 0.004,
+    emigrationRestricted: 0.5,
+    /** the share of emigration in 1840 and the year it reaches 1 (steam and railways) */
+    emigrationEra: [0.5, 1880] as [number, number],
+    destinations: 5,
+    /** distance at which the pull halves: from..to over 1840..1880 */
+    distance: [3000, 12000] as [number, number],
+    immigrationLaw: [0.1, 0.5, 1],
+    /** the pull of a destination: wage^wageExp × (1 + landWeight × free land) × size (millions^destSizeExp, ≤ cap) */
+    wageExp: 1,
+    landWeight: 4,
+    /** a crowded destination (Belgium) pulls less: ÷ (1 + density / crowdDensity) */
+    crowdDensity: 0.05,
+    /** cultural groups that share a language for the emigrant (the Yankee speaks English) */
+    groupAlias: { american: 'germanic' } as Record<string, string>,
+    destSizeExp: 0.3,
+    destSizeCap: 6,
+    /** emigrants from outside the tropics pull × tropicalPull toward tropical lands; the map's equator and tropic (y) */
+    tropicalPull: 0.2,
+    equatorY: 9900,
+    tropicY: 2820,
+    sameGroup: 2,
+    sameReligion: 1.15,
+    sameRealm: 1.5,
+    minDestination: 300,
+    arrivalProvinces: 3,
+    /** assimilation of the immigrant share, per year */
+    assimilateBase: 0.015,
+    assimilateEducation: 0.03,
+    assimilateTolerance: 0.02,
+    assimilateAccepted: 0.03,
+    /** rural exodus: max yearly share from poor agrarian provinces to industrial ones */
+    internalMax: 0.005,
+    internalPovertyFrom: 40,
+    internalIndustry: 2,
+    /** poor relief: monthly cost as a share of tax and tariff revenue (× average poverty / 40, 0.5..1.5); legitimacy */
+    reliefShare: 0.06,
+    reliefLegitimacy: 2,
+    restrictedUnrest: 5,
+    historyYears: 80,
   },
   /** spec 0.8.0 paz-1/paz-2: the peacetime works and the manoeuvres [AJUSTÁVEL] */
   peaceWorks: {
