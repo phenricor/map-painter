@@ -13,7 +13,7 @@ import { claimReqs, colonyBuyers, colonyPrice, garrisonCost } from './systems/ex
 import { colonyCandidates, colonyRisk } from './systems/colonize';
 import { unionConditions } from './systems/nations';
 import { pledgeIn, type FavorAsk } from './systems/favors';
-import type { BudgetPriorities, Congress, CongressProposal, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
+import type { BillDraft, BudgetPriorities, Congress, CongressProposal, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { rulingFor, rulingOutlook } from './systems/rulings';
@@ -30,8 +30,9 @@ import { canFormNation, nationCores, nationDef, unionPartners } from './systems/
 import { collectReach, investmentAllowed, investmentCost, investmentGain, maneuversBlocked, peaceWorksOf, provinceProduction, railBonus, stateCapacityParts, worksGain } from './systems/economy';
 import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { provinceWorks, workItem } from './economyViews';
+import { billBlocked, billById, billsView, campaignOptions, checkDraft, openBills, previewLawBill, supportPreview } from './systems/bills';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
-import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById, initiativesLeft, initiativesMax, lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
+import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
@@ -473,6 +474,8 @@ export function stateView(s: GameState, id: StateId) {
         wait: isPlayer ? repressCooldown(ctx, m.id) : 0,
         fedBy: feeders.slice(0, 2).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law)).sort((a, b) => lawWeight(g, b) - lawWeight(g, a) || (a < b ? -1 : 1)).slice(0, 2).map((law) => lawLevelName(law, lawIdeal(g, law))) })),
         repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`, `tende a ${String(ctx.bal.politics.repressTargetShift).replace("-", "−")} por ${ctx.bal.politics.repressTargetMonths} meses`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
+        // spec 0.11.0 mov-1: the government supports the movement (not a separatist one)
+        support: isPlayer ? supportPreview(ctx, id, m.id) : undefined,
         // where it is heading and why: the parts sum to the target the engine uses
         ...(() => {
           const tp = movementTargetParts(ctx, id, m);
@@ -1549,6 +1552,11 @@ export interface AdvisorSuggestion {
   debt?: string;
   /** internal politics (docs/03 § 3.7.9) */
   law?: string;
+  /** spec 0.11.0: a free bill drafted by the advisor, a campaign on a bill in debate, a movement to support */
+  draft?: BillDraft;
+  bill?: string;
+  campaign?: string;
+  movement?: string;
   party?: string;
   group?: string;
   ask?: string;
@@ -1603,14 +1611,14 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
         continue;
       }
       const to = lawLevel(ctx, me, law) + dir;
-      const label = `Propor: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`;
+      const label = `Abrir pauta: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`;
       const veto = lawVeto(ctx, me, law, dir);
-      if (veto) {
-        bad(label, `vetado por ${veto.name}: negocie${vetoMode(st.government) === 'hard' ? '' : ' ou decrete'}`);
+      if (veto && vetoMode(st.government) === 'hard') {
+        bad(label, `vetado por ${veto.name}: negocie ou troque o governo`);
         continue;
       }
-      const vote = lawVote(ctx, me, law, dir);
-      politic(label, { type: 'reform.propose', reform: law, direction: dir }, vote ? `${vote.passes ? 'passa' : 'perde'} ${vote.yes}–${vote.no}` : undefined);
+      const pv = previewLawBill(ctx, me, law, dir);
+      politic(label, { type: 'reform.propose', reform: law, direction: dir }, pv ? `tende a ${pv.settle.passes ? 'passar' : 'cair'} ${pv.settle.yesFinal}–${100 - pv.settle.yesFinal}${veto ? `; vetado por ${veto.name}, imposta no fim` : ''}` : undefined);
       continue;
     }
     if (desk && a.kind === 'tariff' && a.level) {
@@ -1619,12 +1627,48 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
     }
     switch (a.kind) {
       case 'decree': {
+        // spec 0.11.0 pau-6: a law is not decreed on its own any more; it is a bill, imposed at the end if it falls
         if (!law || !LAW_IDS.includes(law)) {
           bad('Decreto', 'lei desconhecida');
           break;
         }
         const to = lawLevel(ctx, me, law) + dir;
-        politic(`Decretar: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`, { type: 'politics.decree', law, direction: dir });
+        politic(`Abrir pauta: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`, { type: 'reform.propose', reform: law, direction: dir }, 'se cair, imponha no fim');
+        break;
+      }
+      case 'bill': {
+        // spec 0.11.0 pau-7: a free bill the advisor drafted; the engine checks it and runs it on a copy
+        if (!a.draft) {
+          bad('Pauta', 'pauta sem conteúdo');
+          break;
+        }
+        const draft = structuredClone(a.draft);
+        const why2 = desk ? checkDraft(ctx, me, draft) : 'este Estado não tem vida política organizada';
+        if (why2) {
+          bad(`Abrir pauta: ${draft.title ?? '?'}`, why2);
+          break;
+        }
+        politic(`Abrir pauta: ${draft.title}`, { type: 'bill.open', draft, origin: 'advisor' });
+        break;
+      }
+      case 'campaign': {
+        const b = a.bill ? billById(ctx, me, a.bill) : openBills(ctx, me)[0];
+        const k = (a.campaign ?? 'speeches') as 'speeches' | 'patronage' | 'crown';
+        if (!b) {
+          bad('Campanha', 'nenhuma pauta em debate');
+          break;
+        }
+        const label = campaignOptions(ctx, me, b).find((o) => o.kind === k)?.label ?? 'Campanha';
+        politic(`${label}: ${b.title}`, { type: 'bill.campaign', bill: b.id, kind: k, target: a.party ?? a.group });
+        break;
+      }
+      case 'movement_support': {
+        const m = a.movement ? s.movements[a.movement] : undefined;
+        if (!m) {
+          bad('Apoiar movimento', 'movimento desconhecido');
+          break;
+        }
+        politic(`Apoiar: ${m.name}`, { type: 'movement.support', movement: m.id });
         break;
       }
       case 'deal':
@@ -1905,7 +1949,9 @@ export function advisorPoliticsMenu(s: GameState, me: StateId): string {
     return `  · ${o.label}${o.badge ? ` (${o.badge.replace(/^· /, 'custa ')})` : ''}${o.blocked ? ` [impossível: ${o.blocked}]` : ''}${o.path ? ` [${o.path}]` : ''}${how ? ` {${how}}` : ''}${gl(o.outcome)}${o.note ? ` · ${o.note}` : ''}`;
   };
   const out: string[] = ['POLÍTICA INTERNA (use estes ids nas "actions")'];
-  out.push(`Regime: ${v.government}; veto ${v.mode === 'hard' ? 'duro (sem decreto: só negociando ou trocando o governo)' : v.mode === 'decree' ? 'contornável por decreto' : 'da corte (decreto barato)'}. Governa: ${v.governors.names.join(' + ') || '—'}. Capital político ${v.capital}/100; ações ${v.initiatives?.left}/${v.initiatives?.max} este ano. Custos: ${Object.entries(v.costs ?? {}).map(([k, n]) => `${k} ${n}`).join(', ')}.`);
+  out.push(`Regime: ${v.government}; veto ${v.mode === 'hard' ? 'duro (a lei vetada não vai a pauta: só negociando ou trocando o governo)' : v.mode === 'decree' ? 'da Coroa (a pauta vetada abre mesmo assim e pode ser imposta no fim)' : 'da corte (a pauta abre e pode ser imposta no fim)'}. Governa: ${v.governors.names.join(' + ') || '—'}. Leis passam por pauta (no máximo ${v.bills?.max ?? 2} em debate, votos mês a mês); não há capital político.`);
+  for (const b of v.bills?.list ?? [])
+    out.push(`Pauta em debate ${b.id} "${b.title}" (${b.origin}): ${b.count.yes} sim, ${b.count.undecided} indecisos, ${b.count.no} não; votação em ${b.monthsLeft} meses; tende a ${b.settle.passes ? 'passar' : 'cair'} (${b.settle.yesFinal}). Campanhas possíveis: ${b.campaignOptions.filter((o) => !o.blocked).map((o) => `${o.kind} (${o.cost})`).join(', ') || 'nenhuma'}.`);
   const ag = d.agenda();
   out.push(ag.length ? 'Agenda do Estado (metas do jogador):' : 'Agenda do Estado: vazia (sugira uma com kind "agenda" se fizer sentido).');
   for (const g of ag) {
@@ -1920,7 +1966,7 @@ export function advisorPoliticsMenu(s: GameState, me: StateId): string {
   }
   out.push('Leis (id nível/máx "nome": próximo passo ↑ e ↓):');
   for (const l of v.laws) {
-    const step = (a: (typeof l)['up'], arrow: string) => (a ? `${arrow} ${a.to}: ${a.veto ? `vetado por ${a.veto}${a.canDecree ? ` (decreto ${a.decreeCost})` : ''}` : a.vote ? `${a.vote.passes ? 'passa' : 'perde'} ${a.vote.yes}–${a.vote.no}` : 'sem veto'}` : '');
+    const step = (a: (typeof l)['up'], arrow: string) => (a ? `${arrow} ${a.to}: ${a.veto ? `vetado por ${a.veto}${a.canForce ? ' (a pauta abre mesmo assim; imposta no fim)' : ''}` : ''}${a.bill ? ` pauta tende a ${a.bill.passes ? 'passar' : 'cair'} ${a.bill.settle}–${100 - a.bill.settle}${a.bill.blocked ? ` [${a.bill.blocked}]` : ''}` : ''}` : '');
     const cd = d.cooldown(l.id as LawId);
     out.push(`- ${l.id} ${l.level}/${l.max} "${l.levels[l.level]}": ${[step(l.up, '↑'), step(l.down, '↓')].filter(Boolean).join(' | ')}${cd ? ` (proposta este ano; de novo em ${cd} meses)` : ''}`);
   }
@@ -2149,12 +2195,15 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     if (to < 0 || to > lawMax(law)) return undefined;
     const veto = lawVeto(ctx, id, law, dir);
     const vote = st.parliament ? lawVote(ctx, id, law, dir) : null;
+    // spec 0.11.0 pau-6: the step opens a bill; where its count would settle today, and why it cannot open
+    const pv = previewLawBill(ctx, id, law, dir);
     return {
       to: lawLevelName(law, to),
       level: to,
       veto: veto ? veto.name : undefined,
-      canDecree: !!veto && mode !== 'hard',
-      decreeCost: mode === 'decree' ? fb.cost.decree : fb.cost.courtDecree,
+      /** outside the parliamentary regimes a vetoed step still opens a bill (to be imposed at the end) */
+      canForce: !!veto && mode !== 'hard',
+      bill: pv ? { start: pv.start.yesFinal, settle: pv.settle.yesFinal, passes: pv.settle.passes, blocked: billBlocked(ctx, id, { law, dir }) ?? undefined } : undefined,
       vote: vote ? { yes: vote.yes, no: vote.no, passes: vote.passes, parties: vote.parties.map((x) => ({ name: x.name, seats: x.seats, vote: x.vote, why: x.why })) } : undefined,
     };
   };
@@ -2180,9 +2229,7 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     mode,
     persona: PERSONA_PT[mode],
     embodied: mode === 'hard' && st.headOfGovernment ? s.characters[st.headOfGovernment]?.name : s.characters[st.ruler]?.name,
-    capital: isPlayer ? Math.floor(P.capital) : undefined,
-    initiatives: isPlayer ? { left: initiativesLeft(ctx, id), max: initiativesMax(ctx, id) } : undefined,
-    costs: isPlayer ? fb.cost : undefined,
+    bills: isPlayer ? billsView(ctx, id) : undefined,
     governors: gov.kind === 'cabinet' ? { kind: 'cabinet' as const, names: gov.parties.map((x) => x.short) } : { kind: 'court' as const, names: gov.groups.map((x) => x.name) },
     groups,
     parliament: st.parliament ? parliamentView(ctx, id, isPlayer) : undefined,
@@ -2411,6 +2458,8 @@ export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; 
     items.push({ key: 'demand', tone: 'gilt', icon: 'government', title: `${who} exigem ${lawName(P.demand.law).toLowerCase()} → ${lawLevelName(P.demand.law, lawLevel(ctx, id, P.demand.law) + P.demand.dir)}`, value: `${Math.max(0, P.demand.until - s.meta.turn)} m`, text: 'Atender rende confiança; ignorar custa no prazo.', tab: 'government' });
   }
   for (const pr of P?.promises ?? []) if (pr.until - s.meta.turn <= 6) items.push({ key: `promise:${pr.law}`, tone: 'warn', icon: 'government', title: `Promessa vencendo: ${lawName(pr.law).toLowerCase()}`, value: `${Math.max(0, pr.until - s.meta.turn)} m`, text: `Prometida a ${partyById(ctx, pr.to)?.short ?? groupById(ctx, pr.to)?.name ?? pr.to}; quebrar custa confiança.`, tab: 'government' });
+  // spec 0.11.0 ui-pau-2: a voted bill waits for the ruler this month
+  for (const b of P?.bills ?? []) if (b.result) items.push({ key: `bill:${b.id}`, tone: 'gilt', icon: 'government', title: `${b.result.passed ? 'Aprovada' : 'Rejeitada'}: ${b.title}`, value: `${b.result.yes}–${b.result.no}`, text: b.result.passed ? 'Sancione ou vete até o fim do mês; sem decisão, ela vira lei.' : 'Aceite ou imponha por decreto até o fim do mês; sem decisão, ela cai.', tab: 'government' });
   const angry = (P?.groups ?? []).filter((g) => !g.banned && g.approval <= -25 && g.clout >= 5);
   if (angry.length) items.push({ key: 'angry', tone: 'warn', icon: 'movements', title: angry.length > 1 ? `${angry.length} grupos furiosos` : `${angry[0].name} estão furiosos`, text: angry.map((g) => g.name).slice(0, 3).join(', '), tab: 'government' });
   const wars = Object.values(s.wars).filter((w) => w.attackers.includes(id) || w.defenders.includes(id));

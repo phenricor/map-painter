@@ -242,6 +242,14 @@ export function deserialize(file: unknown): GameState {
     defaultPopulationLaws(ctx);
     seedPoverty(ctx);
   }
+  // spec 0.11.0 cap-1: political capital and the yearly initiatives are gone; a 0.10.x save drops them
+  for (const st of Object.values(g.states)) {
+    const P = st.politics as (typeof st.politics & { capital?: unknown; initiatives?: unknown }) | undefined;
+    if (P) {
+      delete P.capital;
+      delete P.initiatives;
+    }
+  }
   return g;
 }
 

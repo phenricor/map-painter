@@ -511,6 +511,14 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
                     <Info tip={`Atender ${m.fedBy[0].name.toLowerCase()} pela lei, na política interna: acalma o grupo e esvazia o movimento.`} />
                   </div>
                 )}
+                {m.support && (
+                  <div className="mov-way">
+                    <button className="btn small" disabled={!!m.support.blocked} onClick={() => g.act({ type: 'movement.support', movement: m.id })}>
+                      Apoiar
+                    </button>
+                    {m.support.blocked ? <span className="small quiet">{m.support.blocked}</span> : <GainLoss gains={m.support.gains} losses={m.support.losses} />}
+                  </div>
+                )}
                 {m.repress && (
                   <div className="mov-way">
                     <button className="btn small danger" disabled={m.wait > 0} onClick={() => g.act({ type: 'movement.repress', movement: m.id })}>

@@ -48,6 +48,8 @@ export interface CompileOptions {
   extraMovements?: Set<string>;
   /** enforce effect caps (director) */
   enforceCaps?: boolean;
+  /** spec 0.11.0 pau-9: a free bill's caps scale with its size */
+  capScale?: number;
 }
 
 export class DslError extends Error {
@@ -305,8 +307,8 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
   // movement.target [movement, shift, months]: the cap bounds the shift; months have their own bound
   const magnitude = name === 'movement.target' ? Math.abs(Number(args[1])) : numeric.length ? Math.abs(numeric[numeric.length - 1]) : 1;
   if (name === 'movement.target' && !(Number(args[2]) >= 1 && Number(args[2]) <= (opts.director ? 120 : 240))) throw new DslError(`movement.target months must be 1..${opts.director ? 120 : 240}`, 'bad_arg');
-  if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap + 1e-9)
-    throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap}`, 'cap_exceeded');
+  if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap * (opts.capScale ?? 1) + 1e-9)
+    throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap * (opts.capScale ?? 1)}`, 'cap_exceeded');
   if (name === 'state.loan' && !(Number(args[0]) > 0)) throw new DslError('state.loan takes a positive amount (to repay or forgive, use state.debt)', 'bad_arg');
   if (name === 'diplo.cohesion' && !['europe', 'americas', 'asia', 'africa'].includes(String(args[0]))) throw new DslError('diplo.cohesion area must be one of europe, americas, asia, africa', 'bad_enum');
   if (name === 'diplo.convokeCrisis' && !CRISIS_KINDS.includes(String(args[0]))) throw new DslError(`crisis kind must be one of ${CRISIS_KINDS.join(', ')}`, 'bad_enum');
@@ -324,6 +326,17 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
         if (typeof lv !== 'number' || lv < 0 || lv > (k === 'tariff' ? 2 : 3)) throw new DslError(`ideal for ${k} out of range`, 'bad_arg');
       }
     }
+  }
+  if (name === 'bill.open') {
+    // spec 0.11.0 pau-9: a bill's own effects compile with the caps scaled by its size; wars, borders, regimes and laws are not bills
+    const spec = args[0] as { title?: unknown; size?: unknown; effects?: unknown; clauses?: { effects?: unknown }[] };
+    if (!spec || typeof spec !== 'object' || typeof spec.title !== 'string' || !spec.title.trim()) throw new DslError('bill.open needs a draft with a title', 'bad_arg');
+    const scale = { small: 0.5, medium: 1, large: 1.5 }[String(spec.size)];
+    if (!scale) throw new DslError('bill.open size must be small, medium or large', 'bad_enum');
+    if (!Array.isArray(spec.effects) || !spec.effects.length) throw new DslError('bill.open needs effects', 'bad_arg');
+    const inner = [...spec.effects, ...(spec.clauses ?? []).flatMap((c) => (Array.isArray(c.effects) ? c.effects : []))];
+    for (const e of inner) if (Array.isArray(e) && FORBIDDEN_IN_BILL.test(String(e[0]))) throw new DslError(`${String(e[0])} is forbidden in a bill`, 'forbidden_effect');
+    compileEffects(inner, idx, { ...opts, capScale: scale });
   }
   if (name === 'party.found') {
     const spec = args[1] as Record<string, unknown>;
@@ -348,6 +361,9 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
   const usesMagnitude = numeric.length > 0 && !['diplo.grantCb', 'diplo.treaty', 'event.schedule', 'movement.spawn'].includes(name);
   return usesMagnitude ? def.weight * magnitude * (flat ? 1 : 1) : def.weight;
 }
+
+/** spec 0.11.0 pau-9: what a free bill may not do (wars, treaties, borders, regimes, laws: those have their own roads) */
+export const FORBIDDEN_IN_BILL = /^(diplo\.|state\.(annex|release|government|reform|law|rulingIdeology|religion|setRuler|rename|flag|declare)|nation\.|character\.kill|event\.|ambition\.|colony\.|exterior\.|province\.(transfer|addCore|removeCore)|bill\.)/;
 
 export function compileEffects(effects: unknown[], idx: WorldIndex, opts: CompileOptions = {}): number {
   let w = 0;

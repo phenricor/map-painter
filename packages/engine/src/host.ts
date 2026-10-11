@@ -6,7 +6,7 @@ import { clampTalksShift, describeTerms, sideOf } from './systems/war';
 import { interlocutors } from './systems/audience';
 import { populationView, provincePopulation } from './populationViews';
 import { automationView } from './systems/automation';
-import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
+import type { Ambition, BillDraft, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
 import { taxPreview } from './economyViews';
@@ -48,6 +48,7 @@ import { evaluateOffer, evaluatePeaceProposal, evaluateSeparatePeace, leaderCons
 import { humanizeIds, interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
 import { llmToolDefs, runLlmTool } from './llm-tools';
+import { campaignPreview, draftPreview, movementSupportPreview } from './views-bills';
 
 export interface AdvanceResult {
   months: number;
@@ -244,6 +245,18 @@ export class GameHost {
     const ctx = new Ctx(this.state);
     const me = this.state.meta.playerState;
     return V.politicsView(ctx, id ?? me, (id ?? me) === me);
+  }
+  /** spec 0.11.0 pau-4: what a campaign does to a bill's count, on a copy */
+  campaignPreview(bill: string, kind: 'speeches' | 'patronage' | 'crown', target?: string) {
+    return campaignPreview(this.state, bill, kind, target);
+  }
+  /** spec 0.11.0 pau-9: a free bill the AI drafted, checked and counted on a copy */
+  draftPreview(draft: BillDraft) {
+    return draftPreview(this.state, draft);
+  }
+  /** spec 0.11.0 mov-1 */
+  movementSupportPreview(movement: string) {
+    return movementSupportPreview(this.state, movement);
   }
   /** what can be asked of and offered to a party or group leader, and whether a deal closes */
   /** `mood`: the leader's validated mood in this audience (spec 0.5.0 pol-11) */

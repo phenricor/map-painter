@@ -5,7 +5,8 @@ import type { GameState, InterestGroup, LawId, PlayerAction, StateId } from '@mp
 import { LAW_IDS, addMonths, formatDatePt } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { applyAction } from '../tick';
-import { approvalTarget, changeValue, dealMenu, electorateShare, governors, groupSympathy, initiativesLeft, lawIdeal, lawLevel, lawLevelName, lawMax, lawName, lawVeto, lawVote, lawWeight, legalParties, partyVotes, vetoMode } from './factions';
+import { billBlocked, previewLawBill } from './bills';
+import { approvalTarget, changeValue, dealMenu, electorateShare, governors, groupSympathy, waitLeft, lawIdeal, lawLevel, lawLevelName, lawMax, lawName, lawVeto, lawVote, lawWeight, legalParties, partyVotes, vetoMode } from './factions';
 import { coalitionOptions, cabinetName, formCabinet, toSeats } from './parliament';
 import { legitimacyBreakdown } from './politics';
 
@@ -126,11 +127,8 @@ export class Desk {
     const B = b.politics!;
     const gains: string[] = [];
     const losses: string[] = [];
-    // costs first
-    const cap = Math.round(A.capital - B.capital);
-    const ini = initiativesLeft(c0, id) - initiativesLeft(c1, id);
-    const cost = [ini > 0 ? `${ini} ${ini > 1 ? 'ações' : 'ação'}` : '', cap > 0 ? `${cap} de capital` : ''].filter(Boolean).join(', ');
-    if (cost) losses.push(cost);
+    // spec 0.11.0: a bill opened is the first thing it does (the law moves only if it passes)
+    for (const bl of B.bills ?? []) if (!(A.bills ?? []).some((x) => x.id === bl.id)) gains.push(`pauta aberta ${a.parliament ? 'na câmara' : 'na corte'}: ${bl.title} (votação em ${bl.ends - c1.turn} meses)`);
     const effects: { good: boolean; text: string }[] = [];
     for (const law of LAW_IDS) {
       const x = lawLevel(c0, id, law);
@@ -274,18 +272,21 @@ export class Desk {
     const mode = vetoMode(this.st.government);
     const options: DeskOption[] = [];
     const k = `${law}:${dir}`;
+    // spec 0.11.0 pau-6: the step is a bill; the badge says where the count tends to settle
+    const pv = previewLawBill(ctx, id, law, dir);
+    const blocked = billBlocked(ctx, id, { law, dir });
+    const tend = pv ? `tende a ${pv.settle.passes ? 'passar' : 'cair'} ${pv.settle.yesFinal}–${100 - pv.settle.yesFinal}` : 'sem votação';
     if (!veto) {
       const o = this.outcome({ type: 'reform.propose', reform: law, direction: dir });
-      const badge = vote ? `${vote.passes ? 'passa' : 'perde'} ${vote.yes}–${vote.no}` : 'sem veto';
-      options.push({ key: `propose:${k}`, label: `Propor: ${toName}`, badge, tone: vote && !vote.passes ? 'normal' : 'primary', action: { type: 'reform.propose', reform: law, direction: dir }, outcome: o, blocked: Desk.refused(o) ? o.text : undefined, path: vote && !vote.passes ? 'dead' : 'best' });
-      if (vote && !vote.passes) {
+      options.push({ key: `propose:${k}`, label: `Abrir pauta: ${toName}`, badge: tend, tone: pv && !pv.settle.passes ? 'normal' : 'primary', action: { type: 'reform.propose', reform: law, direction: dir }, outcome: o, blocked: blocked ?? (Desk.refused(o) ? o.text : undefined), path: pv && !pv.settle.passes ? 'dead' : 'best' });
+      if (vote && pv && !pv.settle.passes) {
         // the largest party voting no whose seats would carry it
         const need = 51 - vote.yes;
         const flip = vote.parties.filter((p) => p.vote === 'no' && p.seats >= need).sort((a, b) => a.seats - b.seats)[0];
         if (flip) {
           const opt = this.dealOption(`vote:${k}`, { party: flip.id }, `vote:${law}:${dir}`, law, dir, `Negociar o voto de ${flip.name} (${flip.seats} cadeiras)`);
           if (opt) options.push(opt);
-        } else options.push({ key: `short:${k}`, label: 'Nenhum partido sozinho vira o voto', tone: 'ghost', path: 'dead', note: `Faltam ${need} votos; é preciso mais de um acordo, ou outra câmara.` });
+        } else options.push({ key: `short:${k}`, label: 'Nenhum partido sozinho vira o voto', tone: 'ghost', path: 'dead', note: `Faltam ${need} votos; é preciso campanha, mais de um acordo, ou outra câmara.` });
       }
     } else {
       const w = this.P.parties.some((p) => p.id === veto.by) ? { party: veto.by } : { group: veto.by };
@@ -294,8 +295,9 @@ export class Desk {
       const opt = this.dealOption(`unveto:${k}`, w, `unveto:${law}:${dir}`, law, dir, `Negociar com ${leader ? `${leader} (${veto.name})` : veto.name}`);
       if (opt) options.push(opt);
       if (mode !== 'hard') {
-        const o = this.outcome({ type: 'politics.decree', law, direction: dir });
-        options.push({ key: `decree:${k}`, label: 'Decretar', badge: `· ${mode === 'decree' ? ctx.bal.factions.cost.decree : ctx.bal.factions.cost.courtDecree}`, tone: 'danger', action: { type: 'politics.decree', law, direction: dir }, outcome: o, blocked: Desk.refused(o) ? o.text : undefined, path: 'fast' });
+        // outside the parliamentary regimes the bill opens against the veto, and can be imposed at the end
+        const o = this.outcome({ type: 'reform.propose', reform: law, direction: dir });
+        options.push({ key: `force:${k}`, label: 'Abrir pauta mesmo assim', badge: `${tend}; imposta no fim, a um preço`, tone: 'danger', action: { type: 'reform.propose', reform: law, direction: dir }, outcome: o, blocked: blocked ?? (Desk.refused(o) ? o.text : undefined), path: 'fast' });
       }
       const p = this.st.parliament;
       if (p && mode === 'decree' && !p.pending) {
@@ -314,7 +316,7 @@ export class Desk {
           options.push({
             key: `cabinet:${k}:${c.parties.join('+')}`,
             label: `Trocar o gabinete: ${name}`,
-            badge: `· ${ctx.bal.factions.cost.cabinet}`,
+            badge: `· legitimidade ${sign(ctx.bal.factions.cabinetLegitimacy)}`,
             tone: 'normal',
             action: { type: 'parliament.cabinet', parties: c.parties },
             outcome: { ok: r.ok, text: r.text, ...this.diff(r.after) },
@@ -587,10 +589,10 @@ export class Desk {
       fixes: this.fixes(g),
       sympathy: aff ? { votes: aff.votes, shares: aff.shares } : undefined,
       // a repressed group cannot be repressed again; it shows until when, and the repression can be lifted (pol-12)
-      repress: g.banned || this.repressed(g) ? undefined : { cost: b.cost.repress, outcome: this.outcome({ type: 'politics.repress', group: g.id }) },
-      unrepress: this.repressed(g) ? { cost: this.ctx.bal.internal.unrepressCapital, until: this.date(g.repressedUntil!), months: g.repressedUntil! - this.s.meta.turn, outcome: this.outcome({ type: 'politics.unrepress', group: g.id }) } : undefined,
-      ban: { cost: g.banned ? b.cost.unban : b.cost.ban, unban: !!g.banned, outcome: this.outcome({ type: 'politics.ban', group: g.id, ban: !g.banned }) },
-      talk: g.banned ? undefined : { cost: b.cost.deal },
+      repress: g.banned || this.repressed(g) ? undefined : { outcome: this.outcome({ type: 'politics.repress', group: g.id }) },
+      unrepress: this.repressed(g) ? { until: this.date(g.repressedUntil!), months: g.repressedUntil! - this.s.meta.turn, outcome: this.outcome({ type: 'politics.unrepress', group: g.id }) } : undefined,
+      ban: { unban: !!g.banned, outcome: this.outcome({ type: 'politics.ban', group: g.id, ban: !g.banned }) },
+      talk: g.banned ? undefined : { wait: waitLeft(this.ctx, this.id, `deal:${g.id}`, b.waits.deal) },
     };
   }
 
@@ -641,8 +643,8 @@ export class Desk {
       voiceless: aff.voiceless[p.id] ?? [],
       wants: changes.filter((c) => c.v >= 0.3).sort((a, b2) => b2.v - a.v).slice(0, 3).map(label),
       hates: changes.filter((c) => c.v <= -0.3).sort((a, b2) => a.v - b2.v).slice(0, 3).map(label),
-      ban: { cost: p.banned ? b.cost.unban : b.cost.ban, unban: !!p.banned, outcome: this.outcome({ type: 'politics.ban', party: p.id, ban: !p.banned }) },
-      talk: p.banned ? undefined : { cost: b.cost.deal },
+      ban: { unban: !!p.banned, outcome: this.outcome({ type: 'politics.ban', party: p.id, ban: !p.banned }) },
+      talk: p.banned ? undefined : { wait: waitLeft(ctx, this.id, `deal:${p.id}`, b.waits.deal) },
       inCabinet: !!pm?.cabinet.includes(p.id),
     };
   }
@@ -657,7 +659,7 @@ export class Desk {
       .filter((p) => forecast[p.id])
       .map((p) => `${p.short} ~${forecast[p.id]}`)
       .join(' · ');
-    return { ok: true, text: '', gains: [line ? `câmara nova (previsão): ${line}` : 'câmara nova'], losses: [`1 ação, ${b.factions.cost.dissolve} de capital`, `estabilidade ${sign(b.parliament.dissolveStability)}`], forecast };
+    return { ok: true, text: '', gains: [line ? `câmara nova (previsão): ${line}` : 'câmara nova'], losses: [`legitimidade ${sign(b.factions.dissolveLegitimacy)}`, `estabilidade ${sign(b.parliament.dissolveStability)}`], forecast };
   }
 }
 

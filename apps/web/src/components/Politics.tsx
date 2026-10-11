@@ -1,4 +1,4 @@
-// Internal politics (docs/03 § 3.7, § 3.7.9): four tabs — Resumo (the State's agenda, who governs, the means, what
+// Internal politics (docs/03 § 3.7, § 3.7.9): the bills in debate (spec 0.11.0), then Resumo (the State's agenda, who governs, the means, what
 // asks for a decision), Grupos, Leis (by theme) and Câmara (who votes for whom) — and detail sheets for a group, a
 // party or a law. Every option shows what it gains and loses; the numbers come from the engine, which runs the move
 // on a copy of the state. Deals are struck in the internal audience (InternalAudience.tsx).
@@ -14,6 +14,7 @@ import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
 import { ConspiracyLine, FallChance, LegitimacyBox, OfficialCandidates, RegimeTab, RepressionBox } from './Politics050';
 import { LawLevelsModal } from './LawLevels';
 import { OpinionBox } from './OpinionBox';
+import { BillsTab } from './Bills';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
@@ -21,7 +22,7 @@ type DeskV = NonNullable<Awaited<ReturnType<ReturnType<typeof useGame>['engine']
 type CardV = DeskV['cards'][number];
 type OptionV = CardV['options'][number];
 type Outcome = { gains: string[]; losses: string[] };
-type Tab = 'summary' | 'groups' | 'laws' | 'chamber' | 'regime';
+type Tab = 'bills' | 'summary' | 'groups' | 'laws' | 'chamber' | 'regime';
 type Sheet = { kind: 'group'; id: string } | { kind: 'party'; id: string } | { kind: 'law'; law: LawId; dir?: 1 | -1 } | null;
 type Talk = { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null;
 
@@ -35,8 +36,7 @@ const THEMES: { name: string; laws: LawId[] }[] = [
 
 const HELP = {
   agenda: 'Até três leis que você quer alcançar. O painel mostra o caminho mais barato até cada uma; não custa nada pôr ou tirar.',
-  actions: 'Ações políticas grandes deste ano: propor uma lei, decretar, negociar, trocar o gabinete, reprimir. Duas por ano, mais uma com legitimidade alta, um governante brilhante ou em guerra; no máximo cinco. Voltam em janeiro.',
-  capital: 'Capital político: rende todo mês (mais com legitimidade e estabilidade) e paga leis, decretos, gabinetes, acordos e banimentos.',
+  bills: 'Leis passam por pauta: a câmara (ou a corte) debate por meses, os votos mudam com o humor, os movimentos e as campanhas, e no fim você sanciona ou veta. No máximo duas ao mesmo tempo. Não há capital político.',
   clout: 'Força: o peso do grupo no país, vindo da economia. As forças somam 100.',
   mood: 'Humor: o que o grupo acha das leis e do governo, de −100 a 100. Furiosos alimentam movimentos e conspirações.',
   sympathy: 'Simpatia: para que partido iriam os votos do grupo. Só conta a parte que o sufrágio deixa votar.',
@@ -154,7 +154,8 @@ function Stack({ parts, dim, tall }: { parts: { w: number; color: string; key: s
 export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMovements?: () => void; openLaw?: LawId }) {
   const g = useGame();
   const v = s.politics;
-  const [tab, setTab] = useState<Tab>('summary');
+  // spec 0.11.0 ui-pau-1: the bills come first when there is one in debate
+  const [tab, setTab] = useState<Tab>(s.politics?.bills?.list.length ? 'bills' : 'summary');
   const [sheet, setSheet] = useState<Sheet>(openLaw ? { kind: 'law', law: openLaw } : null);
   const [talk, setTalk] = useState<Talk>(null);
   const desk = useView((e) => (s.isPlayer ? e.politicsDesk() : Promise.resolve(null)), [s.isPlayer, s.id]) ?? undefined;
@@ -172,8 +173,11 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
     setTab(t);
   };
   const angry = v.groups.filter((x) => !x.banned && x.approval <= -25).length;
+  const voted = v.bills?.list.filter((b) => b.result).length ?? 0;
   const tabs: { id: Tab; label: string; badge?: number }[] = [
+    ...(me && v.bills?.list.length ? [{ id: 'bills' as const, label: 'Pautas', badge: voted || undefined }] : []),
     { id: 'summary', label: 'Resumo', badge: me ? desk?.cards.length || undefined : undefined },
+    ...(me && v.bills && !v.bills.list.length ? [{ id: 'bills' as const, label: 'Pautas' }] : []),
     { id: 'groups', label: 'Grupos', badge: angry || undefined },
     { id: 'laws', label: 'Leis' },
     ...(v.parliament ? [{ id: 'chamber' as const, label: 'Câmara' }] : []),
@@ -194,6 +198,7 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
         {sheet?.kind === 'group' && <GroupSheet c={ctx} id={sheet.id} back={() => setSheet(null)} />}
         {sheet?.kind === 'party' && <PartySheet c={ctx} id={sheet.id} back={() => setSheet(null)} />}
         {sheet?.kind === 'law' && <LawSheet c={ctx} law={sheet.law} dir={sheet.dir} back={() => setSheet(null)} />}
+        {!sheet && tab === 'bills' && me && <BillsTab v={v} onLaws={() => go('laws')} />}
         {!sheet && tab === 'summary' && <Summary c={ctx} />}
         {!sheet && tab === 'groups' && <Groups c={ctx} />}
         {!sheet && tab === 'laws' && <Laws c={ctx} />}
@@ -346,26 +351,17 @@ function Summary({ c }: { c: Ctx }) {
           {v.embodied ? ` · ${v.embodied}` : ''}. {me ? v.persona : ''}
         </span>
       </div>
-      {me && (
+      {me && v.bills && (
         <div className="means">
-          <div className="mean">
+          <button className="mean" onClick={() => c.go('bills')}>
             <span className="small">
-              Ações este ano <Help tip={HELP.actions} />
+              Pautas em debate <Help tip={HELP.bills} />
             </span>
-            <span className="pol-pips" aria-label={`${v.initiatives?.left} de ${v.initiatives?.max}`}>
-              {Array.from({ length: v.initiatives?.max ?? 0 }, (_, i) => (
-                <i key={i} className={i < (v.initiatives?.left ?? 0) ? '' : 'off'} />
-              ))}
-            </span>
-            <span className="small quiet">voltam em janeiro</span>
-          </div>
-          <div className="mean">
-            <span className="small">
-              Capital político <Help tip={HELP.capital} />
-            </span>
-            <b className="num">{v.capital}</b>
-            <span className="small quiet">de 100</span>
-          </div>
+            <b className="num">
+              {v.bills.list.length} de {v.bills.max}
+            </b>
+            <span className="small quiet">{v.bills.list.find((x) => x.result) ? 'uma votação pede decisão' : v.bills.list[0] ? v.bills.list[0].hook : 'abra pelas leis'}</span>
+          </button>
         </div>
       )}
       {me && v.warBlocked && <p className="small neg">Guerra: {v.warBlocked}</p>}
@@ -535,7 +531,7 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           {sh.talk && (
             <div className="opt">
               <button className="btn small primary" onClick={() => c.setTalk({ with: { group: id } })}>
-                <Icon name="audience" /> Conversar com o líder <small>· 1 ação + {sh.talk.cost}</small>
+                <Icon name="audience" /> Conversar com o líder{sh.talk.wait ? <small> · acordo de novo em {sh.talk.wait} m</small> : null}
               </button>
             </div>
           )}
@@ -543,14 +539,14 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           {sh.repress && (
             <div className="opt">
               <button className="btn small" onClick={() => void g.act({ type: 'politics.repress', group: id })}>
-                Reprimir <small>· {sh.repress.cost}</small>
+                Reprimir
               </button>
               <GainLoss o={sh.repress.outcome} />
             </div>
           )}
           <div className="opt">
             <button className={`btn small ${sh.ban.unban ? '' : 'danger'}`} onClick={() => void g.act({ type: 'politics.ban', group: id, ban: !sh.ban.unban })}>
-              {sh.ban.unban ? 'Legalizar' : 'Banir'} <small>· {sh.ban.cost}</small>
+              {sh.ban.unban ? 'Legalizar' : 'Banir'}
             </button>
             <GainLoss o={sh.ban.outcome} />
           </div>
@@ -597,8 +593,8 @@ function Laws({ c }: { c: Ctx }) {
       )}
       {me && (
         <p className="small quiet">
-          Propor custa 1 ação e {v.costs?.law} de capital; uma lei por ano.{' '}
-          {v.mode === 'hard' ? 'Um veto do governo só cai negociando ou com outro governo.' : 'Um veto do governo cai negociando ou por decreto.'}
+          Cada passo de lei vira uma pauta, votada mês a mês; no máximo {v.bills?.max ?? 2} em debate.{' '}
+          {v.mode === 'hard' ? 'Uma lei vetada pelo governo só vai a pauta negociando ou com outro governo.' : 'Uma lei vetada abre pauta mesmo assim e pode ser imposta no fim, a um preço.'}
         </p>
       )}
       {THEMES.map((t) => (
@@ -819,7 +815,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
           {c.desk?.dissolve && (
             <div className="opt">
               <button className="btn small" data-primary disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
-                Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''} <small>· {v.costs?.dissolve}</small>
+                Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''}
               </button>
               <GainLoss o={c.desk.dissolve} />
             </div>
@@ -835,7 +831,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
               }}
               aria-label="Trocar o gabinete"
             >
-              <option value="">{p.dismissWait ? `Trocar gabinete (em ${p.dismissWait} m)` : `Trocar gabinete (${v.costs?.cabinet})…`}</option>
+              <option value="">{p.dismissWait ? `Trocar gabinete (em ${p.dismissWait} m)` : 'Trocar gabinete (legitimidade −4)…'}</option>
               {others.map((o) => (
                 <option key={o.name} value={o.name}>
                   {o.name} ({o.seats}
@@ -938,7 +934,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
               {me && !x.banned && (
                 <div className="acts">
                   <button className="btn small" onClick={() => c.setTalk({ with: { party: x.id } })}>
-                    <Icon name="audience" /> Conversar <small>· 1 ação + {v.costs?.deal}</small>
+                    <Icon name="audience" /> Conversar
                   </button>
                   {!x.preferred ? (
                     <button className="btn small ghost" onClick={() => act({ type: 'politics.prefer', party: x.id })}>
@@ -1060,14 +1056,14 @@ function PartySheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           {sh.talk && (
             <div className="opt">
               <button className="btn small primary" onClick={() => c.setTalk({ with: { party: id } })}>
-                <Icon name="audience" /> Conversar com {x.leader ?? 'o líder'} <small>· 1 ação + {sh.talk.cost}</small>
+                <Icon name="audience" /> Conversar com {x.leader ?? 'o líder'}{sh.talk.wait ? <small> · acordo de novo em {sh.talk.wait} m</small> : null}
               </button>
               <span className="small quiet">Na conversa: votos, retirar vetos, entrar no gabinete, acalmar a base.</span>
             </div>
           )}
           <div className="opt">
             <button className={`btn small ${sh.ban.unban ? '' : 'danger'}`} onClick={() => void g.act({ type: 'politics.ban', party: id, ban: !sh.ban.unban })}>
-              {sh.ban.unban ? 'Legalizar' : 'Banir'} <small>· {sh.ban.cost}</small>
+              {sh.ban.unban ? 'Legalizar' : 'Banir'}
             </button>
             <GainLoss o={sh.ban.outcome} />
           </div>

@@ -491,8 +491,8 @@ export interface CouncilOption {
   cost: number;
   /** monthly change of the balance it brings (budget and tax steps; negative = spends) */
   monthly?: number;
-  /** political capital spent */
-  capital?: number;
+  /** spec 0.11.0: it opens a bill (and needs a free slot: at most 2 in debate) */
+  bill?: boolean;
   /** the engine's value of it, 0..100, before conviction and directives */
   value: number;
   effects: string[];
@@ -636,14 +636,69 @@ export interface PoliticalPromise extends LawChange {
   until: number;
 }
 
-/** Internal politics of a state (docs/03 § 3.7). Capital and initiatives matter for the player only. */
+/** spec 0.11.0 pau-1: a bill in debate, in the chamber (parties vote by seats) or at court (groups vote by clout). */
+export type BillSize = 'small' | 'medium' | 'large';
+/** what the AI writes for a free bill (spec 0.11.0 pau-8); the engine checks it (pau-9) */
+export interface BillDraft {
+  title: string;
+  summary?: string;
+  size: BillSize;
+  effects: unknown[];
+  stances: { group: string; stance: number; why: string }[];
+  clauses?: { id: string; label: string; effects: unknown[]; stanceShift?: { group: string; delta: number }[] }[];
+  months?: number;
+}
+export type BillOrigin = 'player' | 'cabinet' | 'ai' | 'director' | 'advisor' | 'intervention';
+export type BillCampaignKind = 'speeches' | 'patronage' | 'crown' | 'movement' | 'group' | 'director';
+/** a campaign moves the voters' target lean until the vote: voter id → points (+ toward yes) */
+export interface BillCampaign {
+  kind: BillCampaignKind;
+  /** 'gov', a group id, a movement id or 'director' */
+  by: string;
+  label: string;
+  turn: number;
+  fx: Record<string, number>;
+}
+/** an amendment the player turns on or off until the vote (spec 0.11.0 pau-9) */
+export interface BillClause {
+  id: string;
+  label: string;
+  effects: unknown[];
+  stanceShift: { group: string; delta: number }[];
+  on: boolean;
+}
+export interface Bill {
+  id: string;
+  title: string;
+  summary?: string;
+  /** a law bill moves one law a level */
+  law?: LawId;
+  dir?: 1 | -1;
+  /** a free bill: effects in the Director's DSL, and each group's stance (−2..2) */
+  size?: BillSize;
+  effects?: unknown[];
+  stances?: { group: string; stance: number; why: string }[];
+  clauses?: BillClause[];
+  origin: BillOrigin;
+  /** the government's bill: it may be extended, and the government's parties (or the circle) are disciplined for it */
+  government: boolean;
+  opened: number;
+  /** the vote is held on this turn */
+  ends: number;
+  extended?: boolean;
+  /** voter id (party or group) → lean −100..100 */
+  leans: Record<string, number>;
+  campaigns: BillCampaign[];
+  /** the count at the end of each month */
+  tally: { turn: number; yes: number; no: number; undecided: number }[];
+  /** the vote; the ruler then decides (sanction/veto when it passed, accept/impose when it failed) */
+  result?: { yes: number; no: number; passed: boolean; turn: number };
+}
+
+/** Internal politics of a state (docs/03 § 3.7). Laws pass by bills (spec 0.11.0); there is no political capital. */
 export interface PoliticsState {
   groups: InterestGroup[];
   parties: Party[];
-  /** political capital, 0..100 */
-  capital: number;
-  /** initiatives used in `year` */
-  initiatives: { year: number; used: number };
   demand?: PoliticalDemand;
   /** no new demand before this turn */
   demandAfter?: number;
@@ -663,6 +718,8 @@ export interface PoliticsState {
   agenda?: { law: LawId; target: number }[];
   /** a group that seized power in a coup sits in the circle of power until `until` (spec 0.5.0 pol-7) */
   coup?: { group: string; until: number };
+  /** spec 0.11.0 pau-1: the bills in debate (at most 2), and those voted that wait for the ruler */
+  bills?: Bill[];
 }
 
 /** Who brings the capital (docs/03 § 2.6). */
@@ -1776,6 +1833,15 @@ export type PlayerAction =
   | { type: 'offer.accept'; id: string }
   | { type: 'offer.decline'; id: string }
   | { type: 'reform.propose'; reform: LawId; direction: 1 | -1 }
+  /** spec 0.11.0 pau-4/pau-5/pau-9: work a bill in debate */
+  | { type: 'bill.campaign'; bill: string; kind: 'speeches' | 'patronage' | 'crown'; target?: string }
+  | { type: 'bill.extend'; bill: string }
+  | { type: 'bill.clause'; bill: string; clause: string; on: boolean }
+  | { type: 'bill.decide'; bill: string; choice: 'sanction' | 'veto' | 'accept' | 'impose' }
+  /** spec 0.11.0 pau-7: open a free bill drafted by the AI (Intervention or advisor), after the engine checked it */
+  | { type: 'bill.open'; draft: BillDraft; origin?: 'player' | 'advisor' | 'intervention' }
+  /** spec 0.11.0 mov-1: the government supports one of its movements */
+  | { type: 'movement.support'; movement: MovementId }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
   | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }
@@ -1981,8 +2047,10 @@ export type EditorOp =
   | { op: 'seats'; state: StateId; seats: Record<string, number> }
   | { op: 'cabinet'; state: StateId; parties: string[] }
   | { op: 'election'; state: StateId }
-  | { op: 'political_capital'; value: number }
-  | { op: 'initiatives'; used: number }
+  /** spec 0.11.0: open a bill (a law step or a free bill), move a voter's target, or end a debate (dropped, or voted now) */
+  | { op: 'bill_open'; state: StateId; law?: LawId; dir?: 1 | -1; draft?: BillDraft; government?: boolean }
+  | { op: 'bill_sway'; state: StateId; bill: string; voter: string; value: number }
+  | { op: 'bill_close'; state: StateId; bill: string; vote?: boolean }
   | { op: 'demand'; state: StateId; by?: string; law?: LawId; dir?: 1 | -1; months?: number }
   | { op: 'pledge'; state: StateId; by: string; law: LawId | 'war'; dir: 1 | -1; months: number };
 export type EditorNumberField =
@@ -2065,6 +2133,9 @@ export interface Stats {
   partiesDissolved?: number;
   coups?: number;
   decrees?: number;
+  /** spec 0.11.0: bills opened and bills that became law */
+  billsOpened?: number;
+  billsPassed?: number;
   partiesBanned?: number;
   /** spec 0.5.0 § 4 (pol-8): vetoes the AI met on its own bills, its decrees, and coups born of conspiracies */
   aiVetoes?: number;

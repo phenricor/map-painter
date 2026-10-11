@@ -16,7 +16,8 @@ import { colonialHoldings, coloniesOn, holdingUnrest, openMarketsTargets, ruleOf
 import { llmEnabled } from '../director/director';
 import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
-import { lawLevel, lawMax, lawVote, LAW_PT } from './factions';
+import { lawLevel, lawMax, LAW_PT } from './factions';
+import { billBlocked, openBills, previewLawBill } from './bills';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
 import { pathOf } from './road';
 import { relationsPriorities } from './automation';
@@ -176,9 +177,9 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
       const cur = lawLevel(ctx, id, ag.law);
       if (cur === ag.target || ag.law === 'tariff') continue;
       const dir = (ag.target > cur ? 1 : -1) as 1 | -1;
-      const v = lawVote(ctx, id, ag.law, dir);
-      if (!v?.passes) continue;
-      out.push({ id: `interior.deals:${ag.law}`, portfolio: 'interior.deals', label: `Levar à câmara: ${LAW_PT[ag.law]}`, action: { type: 'reform.propose', reform: ag.law, direction: dir }, cost: 0, capital: ctx.bal.factions.cost.law, value: 50, effects: [`passa hoje por ${v.yes} a ${v.no}`, `custa ${ctx.bal.factions.cost.law} de capital político`] });
+      const v = previewLawBill(ctx, id, ag.law, dir);
+      if (!v?.settle.passes || billBlocked(ctx, id, { law: ag.law, dir })) continue;
+      out.push({ id: `interior.deals:${ag.law}`, portfolio: 'interior.deals', label: `Abrir pauta: ${LAW_PT[ag.law]}`, action: { type: 'reform.propose', reform: ag.law, direction: dir }, cost: 0, bill: true, value: 50, effects: [`abre pauta ${v.venue === 'chamber' ? 'na câmara' : 'na corte'}`, `tende a passar por ${v.settle.yesFinal} a ${100 - v.settle.yesFinal}`] });
       break;
     }
   }
@@ -254,16 +255,16 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     const cur = lawLevel(ctx, id, 'tariff');
     if (want !== cur) {
       const to = cur + (want > cur ? 1 : -1);
-      const v = lawVote(ctx, id, 'tariff', want > cur ? 1 : -1);
-      if (!v || v.passes)
-        out.push({ id: 'finance.tariff:step', portfolio: 'finance.tariff', label: `Tarifa para ${['Baixa', 'Média', 'Alta'][to]}`, action: { type: 'tariff.set', level: (['low', 'medium', 'high'] as const)[to] }, cost: 0, capital: ctx.bal.factions.cost.law, value: 40, effects: [want === 0 ? 'livre comércio' : want === 2 ? 'proteção ao tesouro em crise' : 'tarifa média', v ? `passa hoje por ${v.yes} a ${v.no}` : 'decreto da coroa'] });
+      const v = previewLawBill(ctx, id, 'tariff', want > cur ? 1 : -1);
+      if (!st.politics || (v?.settle.passes && !billBlocked(ctx, id, { law: 'tariff', dir: want > cur ? 1 : -1 })))
+        out.push({ id: 'finance.tariff:step', portfolio: 'finance.tariff', label: `Tarifa para ${['Baixa', 'Média', 'Alta'][to]}`, action: { type: 'tariff.set', level: (['low', 'medium', 'high'] as const)[to] }, cost: 0, bill: !!st.politics, value: 40, effects: [want === 0 ? 'livre comércio' : want === 2 ? 'proteção ao tesouro em crise' : 'tarifa média', v ? `abre pauta; tende a passar por ${v.settle.yesFinal} a ${100 - v.settle.yesFinal}` : 'decreto da coroa'] });
     }
   }
   // spec 0.10.0 min-2 finance.trade: the Corn Laws, when bread is scarce or the towns suffer
   if (cornLaws(ctx, id)) {
     const scarce = st.economy?.trade?.scarce?.includes('grain');
     const workers = st.politics?.groups.find((g) => g.type === 'workers');
-    if (scarce || (workers && workers.approval < -20)) out.push({ id: 'finance.trade:repeal_corn', portfolio: 'finance.trade', label: 'Revogar as Leis do Trigo', action: { type: 'cornLaws.set', on: false }, cost: 0, capital: ctx.bal.factions.cost.law, value: scarce ? 55 : 35, effects: ['pão mais barato nas cidades', 'proprietários de terra descontentes', 'operários satisfeitos'] });
+    if (scarce || (workers && workers.approval < -20)) out.push({ id: 'finance.trade:repeal_corn', portfolio: 'finance.trade', label: 'Revogar as Leis do Trigo', action: { type: 'cornLaws.set', on: false }, cost: 0, bill: !!st.politics, value: scarce ? 55 : 35, effects: ['pão mais barato nas cidades', 'proprietários de terra descontentes', 'operários satisfeitos'] });
   }
   // min-2 finance.industry: incentives to the private fund, when the treasury can carry them
   if (ctx.bal.features.gdp && st.economy?.fund !== undefined) {
@@ -455,7 +456,7 @@ export function councilBriefing(ctx: Ctx, id: StateId, opts: CouncilOption[]): s
   L.push(`Tesouro ${f1(st.treasury)}; receita ${f1(st.income)}/mês; despesa ${f1(st.expenses)}/mês; saldo ${sign(st.income - st.expenses)}/mês; dívida ${f1(st.debt)}.`);
   L.push(`Reserva: o gabinete não gasta abaixo de ${f1(Math.max(0, st.expenses) * ctx.bal.cabinet.reserveMonths)} (${ctx.bal.cabinet.reserveMonths} meses de despesa); pode gastar agora até ${f1(Math.max(0, spendable(ctx, id)))}. Dívida ${ctx.s.settings.cabinetMayBorrow ? 'PERMITIDA pelo governante' : 'NÃO permitida'}.`);
   if (ctx.bal.features.gdp) L.push(gdpLine(ctx, id));
-  L.push(`Estabilidade ${Math.round(st.stability)}; legitimidade ${Math.round(st.legitimacy)}; capital político ${Math.round(st.politics?.capital ?? 0)}; em guerra: ${ctx.atWar(id) ? 'sim' : 'não'}.`);
+  L.push(`Estabilidade ${Math.round(st.stability)}; legitimidade ${Math.round(st.legitimacy)}; pautas em debate ${openBills(ctx, id).length}/${ctx.bal.politics.bills.max}; em guerra: ${ctx.atWar(id) ? 'sim' : 'não'}.`);
   const movs = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead);
   if (movs.length) L.push(`Movimentos: ${movs.map((m) => `${m.name} (força ${Math.round(m.strength)}, radicalismo ${Math.round(m.radicalism)})`).join('; ')}.`);
   L.push('Ministros:');
@@ -470,7 +471,7 @@ export function councilBriefing(ctx: Ctx, id: StateId, opts: CouncilOption[]): s
     if (amb) L.push(`Sem diretrizes: siga a ambição "${amb.title}"${path.length ? ` (caminho: ${path.map((p) => pathStepText(p)).join('; ')})` : ''}.`);
   }
   L.push('Opções (id: o que é · custo · efeitos · valor do motor 0–100):');
-  for (const o of opts) L.push(`- ${o.id}: ${o.label} · ${o.cost ? `custa ${f1(o.cost)}` : o.monthly ? `${sign(o.monthly)}/mês` : 'sem custo em dinheiro'}${o.capital ? ` · ${o.capital} de capital` : ''} · ${o.effects.join('; ')} · valor ${o.value} · pasta ${PORTFOLIO_PT[o.portfolio]} (${cab.portfolios[o.portfolio]})`);
+  for (const o of opts) L.push(`- ${o.id}: ${o.label} · ${o.cost ? `custa ${f1(o.cost)}` : o.monthly ? `${sign(o.monthly)}/mês` : 'sem custo em dinheiro'}${o.bill ? ' · abre pauta' : ''} · ${o.effects.join('; ')} · valor ${o.value} · pasta ${PORTFOLIO_PT[o.portfolio]} (${cab.portfolios[o.portfolio]})`);
   return L.join('\n');
 }
 
@@ -579,15 +580,18 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
   const borrow = !!ctx.s.settings.cabinetMayBorrow;
   let room = borrow ? st.treasury : spendable(ctx, id);
   let net = st.income - st.expenses;
+  let slots = ctx.bal.politics.bills.max - openBills(ctx, id).length;
   const kept: typeof picks = [];
   const cut: typeof picks = [];
   for (const p of picks) {
     const o = p.option;
     const money = o.cost;
     const monthlyOk = (o.monthly ?? 0) >= 0 || borrow || net + (o.monthly ?? 0) >= 0 || spendable(ctx, id) > -(net + (o.monthly ?? 0)) * 12;
-    const capOk = !o.capital || (st.politics?.capital ?? 0) >= o.capital;
-    if (money <= Math.max(0, room) && monthlyOk && capOk) {
+    // spec 0.11.0: a bill needs a free slot (at most 2 in debate)
+    const billOk = !o.bill || slots > 0;
+    if (money <= Math.max(0, room) && monthlyOk && billOk) {
       kept.push(p);
+      if (o.bill) slots--;
       room -= money;
       net += o.monthly ?? 0;
     } else cut.push(p);
@@ -596,7 +600,7 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
   const fin = ctx.s.characters[cab.ministers.finance];
   const austere = fin && convictionOf(fin, 'finance') === 'austere';
   // only what the minister wants hard enough (score well above the bar), and only when the treasury could pay it at all
-  const disputable = cut.filter((p) => portfolioMinistry(p.option.portfolio) !== 'finance' && SPENDING(p.option) && scoreOption(ctx, id, p.option) >= b.ruleThreshold + b.disputeMargin && p.option.cost <= st.treasury && (p.option.capital === undefined || (st.politics?.capital ?? 0) >= p.option.capital));
+  const disputable = cut.filter((p) => portfolioMinistry(p.option.portfolio) !== 'finance' && SPENDING(p.option) && scoreOption(ctx, id, p.option) >= b.ruleThreshold + b.disputeMargin && p.option.cost <= st.treasury && !p.option.bill);
   const disputes = (llm ? disputable.filter((p) => llm.disputes?.includes(p.option.id)) : austere ? disputable : []).slice(0, b.maxDisputes);
   // 4. the minutes
   const minutes: CouncilMinutes = { id: `min_${ctx.turn}_${id}`, turn: ctx.turn, strategy: '', items: [], source: llm ? 'llm' : 'rule', status: 'closed', ...(cab.agenda?.extraordinary ? { extraordinary: true } : {}) };
@@ -628,7 +632,7 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
   for (const p of cut.filter((x) => !disputes.includes(x))) {
     record(ctx, id, portfolioMinistry(p.option.portfolio), `Ficou para depois: ${p.option.label} (o tesouro não cobria sem passar da reserva).`);
     const o = p.option;
-    const why = o.capital && (st.politics?.capital ?? 0) < o.capital ? `pede ${o.capital} de capital político; há ${Math.round(st.politics?.capital ?? 0)}` : o.cost > 0 ? `custa ${f1(o.cost)}; acima da reserva, o tesouro tem ${f1(above)}` : 'o saldo do mês ficaria negativo';
+    const why = o.bill && o.cost <= 0 ? `já há ${ctx.bal.politics.bills.max} pautas em debate` : o.cost > 0 ? `custa ${f1(o.cost)}; acima da reserva, o tesouro tem ${f1(above)}` : 'o saldo do mês ficaria negativo';
     minutes.items.push(newItem(ctx, id, o, 'deferred', [o], p.text ?? why));
   }
   // spec 0.10.2 gab-13: every minister has a line — a minister with no item gives his word on why

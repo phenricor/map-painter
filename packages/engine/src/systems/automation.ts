@@ -6,7 +6,8 @@ import type { Automation, BudgetPriorities, StandingOrder, StandingOrderKind, St
 import type { Ctx } from '../ctx';
 import { diploBlocked, playerDiplomacy } from './diplomacy';
 import { influenceOf } from './spheres';
-import { lawLevel, proposeLaw } from './factions';
+import { lawLevel } from './factions';
+import { proposeLaw } from './bills';
 import { record } from './cabinet';
 
 export const ORDER_PT: Record<StandingOrderKind, string> = { improve: 'Melhorar relações', subsidy: 'Subsidiar', influence: 'Ganhar influência' };

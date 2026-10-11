@@ -18,6 +18,7 @@ import { GOVERNMENT_PT, TREATY_PT } from './rules/describe';
 import { interestsOf, regionOf } from './systems/regions';
 import { prestigeRanking, powerScore } from './systems/rank';
 import { computeRanks, RANK_CATS } from './systems/rankings';
+import { countBill, projectBill } from './systems/bills';
 
 const RANK_KEY_PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
 const RANK_PT_KEY: Record<string, string> = Object.fromEntries(Object.entries(RANK_KEY_PT).map(([k, v]) => [v, k]));
@@ -83,7 +84,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'politica',
     kind: 'read',
-    description: 'Política interna de um Estado: ideologia no poder, leis (reformas e níveis), grupos de interesse, partidos e cadeiras, movimentos e agitação.',
+    description: 'Política interna de um Estado: ideologia no poder, leis (reformas e níveis), grupos de interesse, partidos e cadeiras, movimentos (com id e força) e as pautas em debate (placar, para onde tende, votação em quantos meses). Leis passam por pauta; não há capital político.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
   },
   {
@@ -237,6 +238,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   population: 'provincia',
   rank: 'potencias',
   rankings: 'rankings',
+  bills: 'politica',
   punitive: 'guerras',
   colonial: 'relacoes',
   rivals: 'relacoes',
@@ -459,7 +461,13 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         leis: st.reforms,
         grupos: pol ? Object.values(pol.groups ?? {}).map((g) => ({ id: g.id, tipo: g.type, peso: r0(g.clout ?? 0), aprovacao: r0(g.approval ?? 0) })) : undefined,
         partidos: pol ? Object.values(pol.parties ?? {}).map((p) => ({ id: p.id, nome: p.name, cadeiras: st.parliament?.seats?.[p.id] })) : undefined,
-        movimentos: st.movements.map((m) => s.movements?.[m]?.name ?? m),
+        movimentos: st.movements.filter((m) => s.movements?.[m] && !s.movements[m].dead).map((m) => ({ id: m, nome: s.movements[m].name, tipo: s.movements[m].kind, forca: r0(s.movements[m].strength) })),
+        // spec 0.11.0: the bills in debate, with the count and where it tends to settle
+        pautas: pol?.bills?.map((b) => {
+          const c = countBill(ctx, id, b);
+          return { id: b.id, titulo: b.title, lei: b.law, votacao_em_meses: Math.max(0, b.ends - s.meta.turn), sim: c.yes, indecisos: c.undecided, nao: c.no, tende_a: projectBill(ctx, id, b).yesFinal, votada: b.result ? `${b.result.passed ? 'aprovada' : 'rejeitada'} ${b.result.yes}–${b.result.no}` : undefined };
+        }),
+        local_de_votacao: st.parliament ? 'câmara' : 'corte',
         opiniao_publica: r0(opinionOf(ctx, id)),
         peso_da_opiniao: opinionWeight(ctx, id),
       };

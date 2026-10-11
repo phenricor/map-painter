@@ -188,7 +188,7 @@ export function TaxTariff() {
               </button>
             ))}
           </span>
-          {tarAlt && !tarAlt.current && <GainLoss title={tarAlt.label.replace(/^Propor: /, '').replace(/^./, (c) => c.toUpperCase())} gains={tarAlt.gains} losses={tarAlt.losses} />}
+          {tarAlt && !tarAlt.current && <GainLoss title={tarAlt.label.replace(/^Abrir pauta: /, '').replace(/^./, (c) => c.toUpperCase())} gains={tarAlt.gains} losses={tarAlt.losses} />}
           {tarAlt && 'chamber' in tarAlt && tarAlt.chamber && <span className="small quiet">{tarAlt.chamber}</span>}
         </li>
       </ul>

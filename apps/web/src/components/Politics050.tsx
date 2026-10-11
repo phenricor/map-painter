@@ -105,7 +105,7 @@ export function RegimeTab({ v, s }: { v: PolV; s: StateV }) {
         <>
           <h4 className="p050-h">Ideologia do governo</h4>
           <p className="small quiet">
-            Na corte, a linha do governo é escolha sua: custa {court.ideology.cost} de capital, uma vez a cada dois anos. Uma linha coerente com o regime sustenta a legitimidade.
+            Na corte, a linha do governo é escolha sua: custa {String(court.ideology.legitimacy).replace('-', '−')} de legitimidade, uma vez a cada dois anos. Uma linha coerente com o regime sustenta a legitimidade.
           </p>
           <ul className="debt-opts p050-ideo">
             {court.ideology.options.map((o) => (
@@ -120,7 +120,7 @@ export function RegimeTab({ v, s }: { v: PolV; s: StateV }) {
                   <span className="small quiet">atual</span>
                 ) : (
                   <button className="btn small ghost" disabled={!!court.ideology!.blocked} onClick={() => void g.act({ type: 'court.ideology', ideology: o.id as Ideology })}>
-                    Adotar · {court.ideology!.cost}
+                    Adotar · legitimidade {String(court.ideology!.legitimacy).replace('-', '−')}
                   </button>
                 )}
               </li>
@@ -146,7 +146,7 @@ export function ConspiracyLine({ x }: { x: GroupV }) {
   );
 }
 
-type Sheet = { unrepress?: { cost: number; until: string; months: number; outcome: { gains: string[]; losses: string[] } } };
+type Sheet = { unrepress?: { until: string; months: number; outcome: { gains: string[]; losses: string[] } } };
 export function RepressionBox({ id, sheet }: { id: string; sheet: Sheet }) {
   const g = useGame();
   const u = sheet.unrepress;
@@ -160,7 +160,7 @@ export function RepressionBox({ id, sheet }: { id: string; sheet: Sheet }) {
         <button className="btn small" onClick={() => void g.act({ type: 'politics.unrepress', group: id })}>
           Suspender a repressão
         </button>
-        <span className="small quiet">humor +10 · {u.cost} de capital</span>
+        <span className="small quiet">humor +10, sem custo</span>
       </div>
       <GlPair gains={u.outcome.gains} losses={u.outcome.losses} />
     </div>
@@ -347,7 +347,7 @@ export function CourtActions() {
               ))}
             </select>
             <button className="btn small" disabled={!!c.appoint.blocked} onClick={() => void g.act({ type: 'court.appoint', character: hog || undefined })}>
-              Nomear · {c.appoint.cost} de capital
+              Nomear · legitimidade {String(c.appoint.legitimacy).replace('-', '−')}
             </button>
           </div>
           <span className="small quiet">A competência do chefe de governo pesa na legitimidade.</span>
@@ -374,7 +374,7 @@ export function CourtActions() {
             </button>
           </div>
           <Chips>
-            <Chip icon="government">{c.heirChoice.cost} de capital</Chip>
+            <Chip icon="government">depois, 10 anos sem mudar</Chip>
             <Chip icon="legitimacy" tone="bad">
               legitimidade {num(c.heirChoice.legitimacy)}
             </Chip>

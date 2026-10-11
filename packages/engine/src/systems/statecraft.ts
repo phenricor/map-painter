@@ -7,7 +7,7 @@ import { ageAt, sortedIds } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { generateCharacter } from './characters';
 import { deliverEvent, instantiate } from './events';
-import { initiativesLeft, lawLevelName, spend } from './factions';
+import { lawLevelName, markWait, waitLeft, waitText } from './factions';
 import { holdElection } from './parliament';
 import { coherence, legitimacyBreakdown, movementTargetParts, revoltRule, setGovernment } from './politics';
 import { cultureName } from '../rules/effects';
@@ -52,9 +52,6 @@ export function acceptBlocked(ctx: Ctx, id: StateId, culture: CultureId): string
   if (!st) return 'Estado inválido.';
   if (culture === st.primaryCulture || st.acceptedCultures.includes(culture)) return 'Essa cultura já é aceita.';
   if (!acceptableCultures(ctx, id).includes(culture)) return 'Essa cultura não vive nas suas províncias.';
-  const P = st.politics;
-  const cost = ctx.bal.internal.acceptCapital;
-  if (P && P.capital < cost) return `Faltam ${Math.ceil(cost - P.capital)} de capital político (tem ${Math.floor(P.capital)}).`;
   return null;
 }
 
@@ -65,10 +62,6 @@ export function acceptCulture(ctx: Ctx, id: StateId, culture: CultureId): Result
   if (why) return no(why);
   const st = ctx.s.states[id];
   const b = ctx.bal.internal;
-  if (st.politics) {
-    const err = spend(ctx, id, b.acceptCapital, false);
-    if (err) return no(err);
-  }
   st.acceptedCultures.push(culture);
   st.legitimacy = clamp(st.legitimacy + b.acceptLegitimacy, 0, 100);
   jolt(ctx, id, ['landed', 'clergy'], b.acceptHumor);
@@ -118,16 +111,11 @@ function liberalPowers(ctx: Ctx, id: StateId): StateId[] {
   return ctx.liveStates().filter((x) => x !== id && ctx.s.states[x].tier === 'great_power' && ['parliamentary_monarchy', 'republic'].includes(ctx.s.states[x].government));
 }
 
-/** the common checks: capital, an action this year, the time since the last change */
+/** the common check: the time since the last change (spec 0.11.0 cap-1: no political capital, no yearly count) */
 function commonChecks(ctx: Ctx, id: StateId): RegimeCheck[] {
   const st = ctx.s.states[id];
   const b = ctx.bal.internal;
   const out: RegimeCheck[] = [];
-  const P = st.politics;
-  if (P) {
-    out.push({ label: 'Capital político', have: String(Math.floor(P.capital)), need: String(b.regimeCapital), ok: P.capital >= b.regimeCapital });
-    out.push({ label: 'Uma ação política este ano', have: String(initiativesLeft(ctx, id)), need: '1', ok: initiativesLeft(ctx, id) >= 1 });
-  }
   const last = st.flags.regime_cd as number | undefined;
   const wait = last === undefined ? 0 : Math.max(0, b.regimeCooldown - (ctx.turn - last));
   if (wait > 0) out.push({ label: `Mudou de regime há pouco (de novo em ${wait} meses)`, ok: false });
@@ -141,7 +129,7 @@ export function regimeOptions(ctx: Ctx, id: StateId): RegimeOption[] {
   const b = ctx.bal.internal;
   const out: RegimeOption[] = [];
   const mil = militaryMood(ctx, id);
-  const cost = `${b.regimeCapital} de capital, 1 ação`;
+  const cost = `legitimidade ${String(b.regimeLegitimacy).replace('-', '−')}, estabilidade ${String(b.regimeStability).replace('-', '−')}`;
   if (MONARCHIES.includes(st.government)) {
     const con = st.reforms.constitution ?? 0;
     const rep = republicanStrength(ctx, id);
@@ -204,8 +192,8 @@ export function decideRegime(ctx: Ctx, id: StateId, decision: RegimeDecision, ta
   if (!opt) return no('Essa decisão não cabe neste regime.');
   if (opt.blocked) return no(opt.blocked);
   const b = ctx.bal.internal;
-  const err = spend(ctx, id, b.regimeCapital);
-  if (err) return no(err);
+  st.legitimacy = clamp(st.legitimacy + b.regimeLegitimacy, 0, 100);
+  st.stability = clamp(st.stability + b.regimeStability, -100, 100);
   st.flags.regime_cd = ctx.turn;
   if (decision === 'proclaim_republic') {
     const king = alive(ctx, st.ruler);
@@ -269,7 +257,6 @@ export function ideologyBlocked(ctx: Ctx, id: StateId, ideology?: Ideology): str
   const last = st.flags.ideology_cd as number | undefined;
   const wait = last === undefined ? 0 : Math.max(0, b.ideologyCooldown - (ctx.turn - last));
   if (wait > 0) return `A corte mudou de rumo há pouco: de novo em ${wait} meses.`;
-  if (P.capital < b.ideologyCapital) return `Faltam ${Math.ceil(b.ideologyCapital - P.capital)} de capital político (tem ${Math.floor(P.capital)}).`;
   return null;
 }
 
@@ -277,8 +264,7 @@ export function changeIdeology(ctx: Ctx, id: StateId, ideology: Ideology): Resul
   const why = ideologyBlocked(ctx, id, ideology);
   if (why) return no(why);
   const st = ctx.s.states[id];
-  const err = spend(ctx, id, ctx.bal.internal.ideologyCapital, false);
-  if (err) return no(err);
+  st.legitimacy = clamp(st.legitimacy + ctx.bal.internal.ideologyLegitimacy, 0, 100);
   st.flags.ideology_cd = ctx.turn;
   st.rulingIdeology = ideology;
   ctx.chronicle('regime.change', [id], `${st.name}: a corte adota uma linha ${IDEOLOGY_PT[ideology]}.`, { ideology }, 2);
@@ -308,8 +294,8 @@ export function appointBlocked(ctx: Ctx, id: StateId): string | null {
   const st = ctx.s.states[id];
   if (!st?.politics) return 'Sem vida política organizada.';
   if (st.parliament) return 'Com uma câmara, o chefe de governo vem do gabinete.';
-  const cost = ctx.bal.internal.appointCapital;
-  if (st.politics.capital < cost) return `Faltam ${Math.ceil(cost - st.politics.capital)} de capital político (tem ${Math.floor(st.politics.capital)}).`;
+  const wait = waitLeft(ctx, id, 'appoint', ctx.bal.internal.appointWait);
+  if (wait > 0) return `A coroa trocou de chefe de governo há pouco; ${waitText(wait)}.`;
   return null;
 }
 
@@ -323,8 +309,8 @@ export function appointHeadOfGovernment(ctx: Ctx, id: StateId, character?: strin
     c = courtCandidates(ctx, id, 'hog').find((x) => x.id === character);
     if (!c) return no('Essa pessoa não pode chefiar o governo.');
   }
-  const err = spend(ctx, id, ctx.bal.internal.appointCapital, false);
-  if (err) return no(err);
+  st.legitimacy = clamp(st.legitimacy + ctx.bal.internal.appointLegitimacy, 0, 100);
+  markWait(ctx, id, 'appoint');
   c ??= generateCharacter(ctx, { state: id, role: 'head_of_government', culture: st.primaryCulture, religion: st.stateReligion, ideology: st.rulingIdeology, minAge: 40, maxAge: 66 });
   const old = alive(ctx, st.headOfGovernment);
   if (old && old.id !== c.id) old.role = 'minister';
@@ -339,12 +325,12 @@ export function heirBlocked(ctx: Ctx, id: StateId): string | null {
   const st = ctx.s.states[id];
   if (!st) return 'Estado inválido.';
   if (!MONARCHIES.includes(st.government)) return 'Só uma monarquia tem herdeiro.';
-  const cost = ctx.bal.internal.heirCapital;
-  if (st.politics && st.politics.capital < cost) return `Faltam ${Math.ceil(cost - st.politics.capital)} de capital político (tem ${Math.floor(st.politics.capital)}).`;
+  const wait = waitLeft(ctx, id, 'heir', ctx.bal.internal.heirWait);
+  if (wait > 0) return `A coroa já mudou a sucessão há pouco; ${waitText(wait)}.`;
   return null;
 }
 
-/** Designate another heir (pol-9): bypassing the line costs capital and legitimacy. */
+/** Designate another heir (pol-9): bypassing the line costs legitimacy, and the succession waits years to change again. */
 export function designateHeir(ctx: Ctx, id: StateId, character: string): Result {
   const why = heirBlocked(ctx, id);
   if (why) return no(why);
@@ -352,10 +338,7 @@ export function designateHeir(ctx: Ctx, id: StateId, character: string): Result 
   const c = courtCandidates(ctx, id, 'heir').find((x) => x.id === character);
   if (!c) return no('Essa pessoa não pode ser herdeira.');
   const b = ctx.bal.internal;
-  if (st.politics) {
-    const err = spend(ctx, id, b.heirCapital, false);
-    if (err) return no(err);
-  }
+  markWait(ctx, id, 'heir');
   const old = alive(ctx, st.heir);
   if (old) old.role = 'none';
   if (st.headOfGovernment === c.id) st.headOfGovernment = undefined;
@@ -515,7 +498,7 @@ export function movementExtras(ctx: Ctx, id: StateId, m: Movement, isPlayer: boo
       unrest,
       provinces: homes.length,
       gains: [`tende a ${sign(Math.round(after - now))} (${Math.round(now)} → ${Math.round(after)})`, ...(unrest ? [`agitação ${sign(-unrest)} a prazo em ${homes.length} província${homes.length > 1 ? 's' : ''}`] : [])],
-      losses: [`capital político ${b.acceptCapital}`, `legitimidade ${sign(b.acceptLegitimacy)}`, `grandes proprietários e clero: humor ${sign(b.acceptHumor)}`],
+      losses: [`legitimidade ${sign(b.acceptLegitimacy)}`, `grandes proprietários e clero: humor ${sign(b.acceptHumor)}`],
     },
   };
 }
@@ -537,9 +520,9 @@ export function courtView(ctx: Ctx, id: StateId) {
     heir: person(alive(ctx, st.heir)),
     headOfGovernment: person(alive(ctx, st.headOfGovernment)),
     regencyLeft: Math.max(0, Number(st.flags.regency_until ?? 0) - ctx.turn),
-    appoint: { cost: b.appointCapital, blocked: appointBlocked(ctx, id) ?? undefined, candidates: courtCandidates(ctx, id, 'hog').map((c) => person(c)!) },
-    heirChoice: monarchy ? { cost: b.heirCapital, legitimacy: b.heirLegitimacy, blocked: heirBlocked(ctx, id) ?? undefined, candidates: courtCandidates(ctx, id, 'heir').map((c) => person(c)!) } : undefined,
+    appoint: { legitimacy: b.appointLegitimacy, blocked: appointBlocked(ctx, id) ?? undefined, candidates: courtCandidates(ctx, id, 'hog').map((c) => person(c)!) },
+    heirChoice: monarchy ? { legitimacy: b.heirLegitimacy, blocked: heirBlocked(ctx, id) ?? undefined, candidates: courtCandidates(ctx, id, 'heir').map((c) => person(c)!) } : undefined,
     abdicate: monarchy ? { blocked: abdicateBlocked(ctx, id) ?? undefined, preview: abdicationPreview(ctx, id) ?? undefined, stability: b.abdicateStability } : undefined,
-    ideology: ideologies.length ? { cost: b.ideologyCapital, blocked: ideologyBlocked(ctx, id) ?? undefined, options: ideologies } : undefined,
+    ideology: ideologies.length ? { legitimacy: b.ideologyLegitimacy, blocked: ideologyBlocked(ctx, id) ?? undefined, options: ideologies } : undefined,
   };
 }

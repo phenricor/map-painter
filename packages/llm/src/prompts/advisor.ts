@@ -3,7 +3,7 @@ import type { SystemBlock } from './types';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v6';
+export const PROMPT_VERSION = 'director.advisor/v7';
 
 const EPHEMERAL = { type: 'ephemeral' as const };
 
@@ -32,7 +32,11 @@ Quando o conselho for algo que o jogador pode fazer agora, inclua até 3 itens e
 - {"kind":"tax"|"tariff","level":<low|medium|high>,"why":…} · {"kind":"budget","focus":<army|navy|education|infrastructure|industry>,"why":…}
 - {"kind":"debt","debt":<repay|borrow|extend|commission>,"price"?:<valor, para repay/borrow>,"why":…} — pagar parte da dívida, tomar empréstimo até o teto, alongar o prazo (juros menores, custa prestígio) ou aceitar uma comissão de credores (abate 25%, alfândegas pela metade)
 Política interna (quando [AÇÕES POSSÍVEIS] tiver a seção POLÍTICA INTERNA; o jogador é o Estado). Use os ids e os caminhos dessa seção, que já trazem o que cada saída ganha e perde; prefira o caminho marcado [best] e explique o custo. Respeite a agenda do Estado (as metas do jogador) e as exigências com prazo:
-- {"kind":"law","law":<id>,"direction":1 ou -1,"why":…} — propor (inclui a tarifa) · {"kind":"decree","law":<id>,"direction":1 ou -1,"why":…} — passar por cima de um veto
+Leis passam por PAUTA (não há capital político): a câmara, ou a corte, debate por meses; os votos mudam com o humor dos grupos, os movimentos e as campanhas; no fim o governante sanciona ou veta (ou aceita a derrota ou impõe por decreto, fora dos regimes parlamentares). No máximo 2 pautas em debate.
+- {"kind":"law","law":<id>,"direction":1 ou -1,"why":…} — abrir pauta de uma lei (inclui a tarifa)
+- {"kind":"bill","draft":{"title","summary","size":"small"|"medium"|"large","effects":[DSL do Diretor],"stances":[{"group":<tipo ou id de grupo>,"stance":−2..2,"why"}],"clauses"?:[{"id","label","effects","stanceShift"?:[{"group","delta":−1..1}]}],"months"?},"why":…} — abrir uma PAUTA NOVA para o que as leis não cobrem (abolir privilégios, reforma agrária, código civil). Os efeitos seguem os tetos do Diretor (×0,5 pequena, ×1 média, ×1,5 grande); proibidos: guerra, tratados, fronteiras, regime e leis. A posição de cada grupo vem de quem ganha e quem perde; uma emenda (ex.: indenização) muda posições.
+- {"kind":"campaign","bill":<id ou título da pauta>,"campaign":"speeches"|"patronage"|"crown","party"|"group"?:<id, para patronage>,"why":…} — fazer campanha numa pauta em debate
+- {"kind":"movement_support","movement":<id>,"why":…} — o governo apoia (financia) um movimento do próprio país
 - {"kind":"deal","party"|"group":<id>,"ask":<pedido>,"offers":[<até 4>],"why":…} — acordo pronto; {"kind":"politics_audience","party"|"group":<id>,"ask"?,"offers"?,"why":…} — abrir a conversa com o líder
 - {"kind":"cabinet","parties":[<ids>],"why":…} · {"kind":"dissolve","why":…} · {"kind":"back","party":<id>,"why":…} (candidatos oficiais) · {"kind":"prefer","party":<id>,"why":…}
 - {"kind":"repress","group":<id>,"why":…} · {"kind":"ban","party"|"group":<id>,"ban":true ou false,"why":…}

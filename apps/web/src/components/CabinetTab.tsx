@@ -136,7 +136,7 @@ function MinisterFile({ m, editable }: { m: MinisterV; editable: boolean }) {
               </span>
               <Tip tip={`${c.conviction}. ${c.cost.tier === 'opposition' ? `Da oposição: os partidos do gabinete perdem ${c.cost.trustLoss} de confiança.` : c.cost.tier === 'same' ? 'Do partido do governo.' : c.cost.tier === 'coalition' ? 'De um partido da coalizão.' : 'Sem partido.'}${c.blocked ? ` ${c.blocked}` : ''}`}>
                 <button className="btn small" disabled={!!c.blocked} onClick={() => void g.act({ type: 'cabinet.appoint', ministry: m.ministry as Ministry, character: c.person.id })}>
-                  {c.cost.capital !== undefined ? `${c.cost.capital} de capital` : `${c.cost.legitimacy} de legitimidade`}
+                  {`${c.cost.legitimacy} de legitimidade`}
                 </button>
               </Tip>
             </div>

@@ -11,7 +11,7 @@ import { provinceVa, resourceTags, stateGdp, wageIndex, type ResourceTag } from 
 import { regionOf } from './regions';
 import { fiscalOf } from './economy';
 import { openScriptedCrisis } from './crises';
-import { spend } from './factions';
+import { openBill } from './bills';
 
 export type Good = 'grain' | 'cotton' | 'colonial' | 'opium' | 'coal' | 'iron' | 'saltpeter' | 'rubber' | 'textiles' | 'manufactures' | 'arms';
 export const GOODS: Good[] = ['grain', 'cotton', 'colonial', 'opium', 'coal', 'iron', 'saltpeter', 'rubber', 'textiles', 'manufactures', 'arms'];
@@ -466,14 +466,31 @@ function opiumMonthly(ctx: Ctx): void {
   }
 }
 
-/** pib-11: enact or repeal the Corn Laws (a law's political capital; the landowners and the workers take note) */
+/** pib-11: enact or repeal the Corn Laws. With organized politics it is a bill (spec 0.11.0 pau-6): the landowners
+ * fight for it, the workers and the industry against it. */
 export function setCornLaws(ctx: Ctx, id: StateId, on: boolean): string | null {
   const st = ctx.s.states[id];
   if (!marketsOn(ctx) || !st) return 'Os mercados não existem nesta partida.';
   if (cornLaws(ctx, id) === on) return on ? 'As Leis do Trigo já vigoram.' : 'Não há Leis do Trigo a revogar.';
   if (st.politics) {
-    const err = spend(ctx, id, ctx.bal.factions.cost.law);
-    if (err) return err;
+    const k = on ? 1 : -1;
+    const r = openBill(ctx, id, {
+      origin: ctx.isPlayer(id) ? 'player' : 'ai',
+      government: true,
+      draft: {
+        title: on ? 'Leis do Trigo' : 'Revogação das Leis do Trigo',
+        summary: on ? 'Tarifa sobre o trigo importado: renda para os proprietários, pão mais caro.' : 'Fim da tarifa sobre o trigo: pão mais barato, proprietários furiosos.',
+        size: 'small',
+        effects: on ? [['state.setFlag', 'corn_laws', ctx.turn]] : [['state.clearFlag', 'corn_laws']],
+        stances: [
+          { group: 'landed', stance: 2 * k, why: on ? 'a renda da terra sobe' : 'perde a proteção do trigo' },
+          { group: 'workers', stance: -2 * k, why: on ? 'o pão encarece' : 'o pão barateia' },
+          { group: 'industry', stance: -1 * k, why: on ? 'salários mais altos para pagar o pão' : 'salários mais baixos' },
+          { group: 'capital', stance: -1 * k, why: on ? 'menos comércio' : 'mais comércio' },
+        ],
+      },
+    });
+    return r.ok ? null : r.text;
   }
   if (on) st.flags.corn_laws = ctx.turn;
   else delete st.flags.corn_laws;

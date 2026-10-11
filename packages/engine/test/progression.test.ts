@@ -63,12 +63,12 @@ describe('prestige without war', () => {
       for (const m of [...h.state.diplomacy.incoming]) h.act({ type: 'diplo.reply', messageId: m.id, accept: m.action !== 'buy_province' && m.action !== 'sphere' });
       const ctx = new Ctx(h.state);
       for (const t of ['PAR', 'MOD', 'TUS']) if (ctx.exists(t)) h.act({ type: 'diplo', action: ctx.relation('SAR', t) < 45 ? 'improve_relations' : 'customs_union', target: t });
-      // two initiatives a year (docs/03 § 3.7.5): a reform the court vetoes is decreed (cheap in an absolute monarchy)
-      for (const r of ['constitution', 'press_freedom', 'public_education'] as const) {
-        const res = h.act({ type: 'reform.propose', reform: r, direction: 1 });
-        if (!res.ok && /veta/.test(res.text)) h.act({ type: 'politics.decree', law: r, direction: 1 });
+      // spec 0.11.0: reforms go through bills (at most 2 at once); one the court rejects is imposed (an absolute monarchy can)
+      for (const r of ['constitution', 'press_freedom', 'public_education'] as const) h.act({ type: 'reform.propose', reform: r, direction: 1 });
+      for (let m = 0; m < 12; m++) {
+        h.advance(1);
+        for (const b of h.state.states.SAR.politics?.bills ?? []) if (b.result) h.act({ type: 'bill.decide', bill: b.id, choice: b.result.passed ? 'sanction' : 'impose' });
       }
-      h.advance(12);
     }
     const ctx = new Ctx(h.state);
     expect(Object.values(h.state.wars).some((w) => w.attackers[0] === 'SAR')).toBe(false);

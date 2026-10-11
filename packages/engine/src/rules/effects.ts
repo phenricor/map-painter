@@ -3,7 +3,7 @@ import { moveOpinion } from '../systems/opinion';
 import { openScriptedCrisis } from '../systems/crises';
 import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
-import type { CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
+import type { BillDraft, CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
 import { dissolveParty, groupById, lawLevel, lawMax, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
 import { addMonths, normalizeCbType, normalizeWarGoal, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -19,6 +19,7 @@ import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
 import { regionOf } from '../systems/regions';
 import { homeArea } from '../systems/colonize';
 import { killShare } from '../systems/population';
+import { checkDraft, openBill, swayBill } from '../systems/bills';
 
 export interface EffectOptions {
   source: 'scripted' | 'director' | 'system' | 'fallback' | 'editor' | 'congress' | 'peace' | 'commitment';
@@ -528,6 +529,16 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     }
     case 'chronicle.note':
       ctx.chronicle('news', [scope], String(a[0]), {}, 1, opts.source === 'fallback');
+      return;
+    case 'bill.open': {
+      // spec 0.11.0 pau-7: an opposition bill (or the Intervention's) — checked like any other, then debated
+      const d = structuredClone(a[0]) as BillDraft;
+      if (!st?.politics || checkDraft(ctx, scope, d)) return;
+      openBill(ctx, scope, { draft: d, origin: opts.source === 'editor' ? 'intervention' : 'director', government: opts.source === 'editor' });
+      return;
+    }
+    case 'bill.sway':
+      swayBill(ctx, scope, String(a[0]), String(a[1]), num(2), opts.label ?? 'Acontecimento');
       return;
     case 'nation.form': {
       const who = String(a[1]);

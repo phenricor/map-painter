@@ -7,7 +7,7 @@ import type { Ctx } from '../ctx';
 import type { Rng } from '../rng';
 import { pushSystemEvent } from './events';
 import { generateCharacter } from './characters';
-import { afterElection, initPolitics, lawVote, legalParties, newParty, partyById, partyFamily, partyLabel, partyVotes, spend } from './factions';
+import { afterElection, initPolitics, lawVote, legalParties, newParty, partyById, partyFamily, partyLabel, partyVotes } from './factions';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -304,7 +304,7 @@ export function parliamentMonthly(ctx: Ctx): void {
   }
 }
 
-/** Player: early elections (docs/03 § 3.7.5: one initiative and political capital). */
+/** Player: early elections (spec 0.11.0 cap-1: stability and legitimacy, no political capital). */
 export function dissolveParliament(ctx: Ctx, id: StateId): string | null {
   const st = ctx.s.states[id];
   const p = st.parliament;
@@ -312,8 +312,7 @@ export function dissolveParliament(ctx: Ctx, id: StateId): string | null {
   const wait = ctx.bal.parliament.dissolveAfterMonths - (ctx.turn - p.lastElection);
   if (wait > 0) return `A câmara foi eleita há pouco: espere mais ${wait} mês(es).`;
   if (p.pending) return 'Escolha primeiro quem forma o governo.';
-  const err = spend(ctx, id, ctx.bal.factions.cost.dissolve);
-  if (err) return err;
+  st.legitimacy = clamp(st.legitimacy + ctx.bal.factions.dissolveLegitimacy, 0, 100);
   st.stability = clamp(st.stability + ctx.bal.parliament.dissolveStability, -100, 100);
   holdElection(ctx, id, 'eleições antecipadas', ctx.rng(`parliament-dissolve/${id}`));
   return null;
@@ -332,13 +331,12 @@ export function chooseCabinet(ctx: Ctx, id: StateId, parties: string[]): string 
     if (p.cabinet.join('+') === key) return 'Esse já é o gabinete.';
     const wait = ctx.bal.parliament.dismissCooldownMonths - (ctx.turn - (p.lastDismissal ?? -999));
     if (wait > 0) return `A coroa trocou de gabinete há pouco: espere mais ${wait} mês(es).`;
-    const err = spend(ctx, id, ctx.bal.factions.cost.cabinet);
-    if (err) return err;
+    st.legitimacy = clamp(st.legitimacy + ctx.bal.factions.cabinetLegitimacy, 0, 100);
     p.lastDismissal = ctx.turn;
     st.stability = clamp(st.stability + ctx.bal.parliament.dismissStability, -100, 100);
     for (const old of p.cabinet) {
       const party = partyById(ctx, old);
-      if (party && !opt.parties.includes(old)) party.trust = clamp(party.trust - 10, 0, 100);
+      if (party && !opt.parties.includes(old)) party.trust = clamp(party.trust + ctx.bal.factions.cabinetLeavingTrust, 0, 100);
     }
   }
   clearFormationEvent(ctx, id);

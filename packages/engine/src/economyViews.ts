@@ -205,19 +205,19 @@ export function taxPreview(s: GameState) {
       const opt = d.lawOptions('tariff', dir);
       const propose = opt?.options.find((o) => o.key.startsWith('propose:'));
       if (propose?.outcome) {
-        // the costs of the bill (initiative, political capital); humor and revenue are already above
+        // the bill itself (spec 0.11.0: it opens a debate); humor and revenue are already above
         const extra = (x: string) => !/humor|alfândega|^Tarifa/i.test(x);
         for (const g of propose.outcome.gains) if (!gains.includes(g) && extra(g)) gains.push(g);
         for (const l of propose.outcome.losses) if (!losses.includes(l) && extra(l)) losses.push(l);
       }
-      if (opt?.veto) {
-        chamber = `${opt.veto} veta a mudança: negocie ou decrete na Política interna.`;
+      const force = opt?.options.find((o) => o.key.startsWith('force:'));
+      if (opt?.veto && !force) {
+        chamber = `${opt.veto} veta a mudança: negocie ou troque o governo, na Política interna.`;
         blocked = chamber;
-      } else if (opt?.vote) chamber = `Vai à câmara: ${opt.vote.passes ? 'aprovação provável' : 'rejeição provável'} (${opt.vote.yes} a ${opt.vote.no}). Ninguém veta. Um nível por vez.`;
-      else chamber = 'Sem câmara: o governo decide, se ninguém da corte vetar. Um nível por vez.';
+      } else chamber = `Abre uma pauta ${st.parliament ? 'na câmara' : 'na corte'}: ${propose?.badge ?? force?.badge ?? 'votação mês a mês'}${opt?.veto ? `; ${opt.veto} veta, e no fim você pode impor` : ''}. Um nível por vez.`;
       if (!blocked && propose?.blocked) blocked = propose.blocked;
     }
-    return { level: lv, label: st.politics ? `Propor: ${LEVEL_NAME.tariff[lv].toLowerCase()}` : LEVEL_NAME.tariff[lv], current: false, net: r1(after.net), gains, losses, chamber, blocked };
+    return { level: lv, label: st.politics ? `Abrir pauta: ${LEVEL_NAME.tariff[lv].toLowerCase()}` : LEVEL_NAME.tariff[lv], current: false, net: r1(after.net), gains, losses, chamber, blocked };
   });
   return { tax, tariff, taxLevel: st.taxLevel, tariffLevel: st.tariffLevel, net: r1(base.net) };
 }

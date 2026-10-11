@@ -95,10 +95,10 @@ describe('parliament', () => {
       expect(ev).toBeTruthy();
       expect(ev.event.choices.length).toBeGreaterThan(1);
       const pick = coalitionOptions(new Ctx(s), 'SAR')[0];
-      const cap = s.states.SAR.politics!.capital;
+      const leg = s.states.SAR.legitimacy;
       expect(h.act({ type: 'parliament.cabinet', parties: pick.parties }).ok).toBe(true);
-      // answering the chamber's call costs no initiative nor capital
-      expect(s.states.SAR.politics!.capital).toBe(cap);
+      // answering the chamber's call costs nothing
+      expect(s.states.SAR.legitimacy).toBe(leg);
       expect(p.pending).toBeFalsy();
       expect(s.states.SAR.rulingIdeology).toBe(partyFamily(new Ctx(s), pick.parties[0]));
       expect(s.pendingEvents.some((e) => e.event.id === 'system.cabinet')).toBe(false);
@@ -112,14 +112,14 @@ describe('parliament', () => {
     expect(s.states.SAR.parliament!.cabinet.length).toBeGreaterThan(0);
   });
 
-  it('early elections wait a year; the crown may change a constitutional cabinet (capital and an initiative), a parliamentary regime may not', () => {
+  it('early elections wait a year; the crown may change a constitutional cabinet (legitimacy), a parliamentary regime may not', () => {
     const h = new GameHost();
     h.newGame({ seed: 'parl-dissolve', playerState: 'BEL' });
     const s = h.state;
     const st = s.states.BEL;
     withParties(s, 'BEL', ['conservative', 'liberal', 'radical', 'socialist', 'clerical']);
     st.government = 'constitutional_monarchy';
-    st.politics!.capital = 100;
+    st.legitimacy = 80;
     st.parliament = chamber('BEL', { conservative: 30, liberal: 40, radical: 12, socialist: 8, clerical: 10 }, ['liberal', 'radical']);
     st.parliament.lastElection = s.meta.turn;
     expect(h.act({ type: 'parliament.dissolve' }).ok).toBe(false);
@@ -128,7 +128,7 @@ describe('parliament', () => {
     expect(h.act({ type: 'parliament.dissolve' }).ok).toBe(true);
     expect(st.parliament!.lastElection).toBe(s.meta.turn);
     expect(st.stability).toBeLessThan(stab + 0.01);
-    expect(st.politics!.capital).toBe(85);
+    expect(st.legitimacy).toBeLessThan(80);
     st.parliament = chamber('BEL', { conservative: 30, liberal: 40, radical: 12, socialist: 8, clerical: 10 }, ['liberal', 'radical']);
     const other = coalitionOptions(new Ctx(s), 'BEL').find((o) => o.parties.join() !== 'BEL.liberal,BEL.radical')!;
     expect(h.act({ type: 'parliament.cabinet', parties: other.parties }).ok).toBe(true);

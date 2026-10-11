@@ -251,16 +251,17 @@ export function ensureCabinets(ctx: Ctx): void {
   for (const id of ctx.liveStates()) if (ctx.s.states[id].cabinet && !hasCabinet(ctx, id)) delete ctx.s.states[id].cabinet;
 }
 
-/** gab-5: what appointing `c` costs: political capital by distance, or legitimacy at a court without a chamber */
-export function appointCost(ctx: Ctx, id: StateId, c: Character): { capital?: number; legitimacy?: number; tier: 'same' | 'coalition' | 'none' | 'opposition'; trustLoss?: number } {
+/** gab-5: what appointing `c` costs: legitimacy by distance from the cabinet (spec 0.11.0 cap-1: no political capital) */
+export function appointCost(ctx: Ctx, id: StateId, c: Character): { legitimacy: number; tier: 'same' | 'coalition' | 'none' | 'opposition'; trustLoss?: number } {
   const b = ctx.bal.cabinet;
   const st = ctx.s.states[id];
   const cab = st.parliament?.cabinet ?? [];
   const party = partyOf(ctx, id, c);
   const tier: 'same' | 'coalition' | 'none' | 'opposition' = !party ? 'none' : party === cab[0] ? 'same' : cab.includes(party) ? 'coalition' : cab.length ? 'opposition' : 'same';
   const cost = b.appointCost[tier];
-  if (!st.politics || !st.parliament) return { legitimacy: Math.round((cost / b.courtLegitimacyDiv) * 10) / 10, tier };
-  return { capital: cost, tier, trustLoss: tier === 'opposition' ? b.oppositionTrust : undefined };
+  const legitimacy = Math.round((cost / b.courtLegitimacyDiv) * 10) / 10;
+  if (!st.politics || !st.parliament) return { legitimacy, tier };
+  return { legitimacy, tier, trustLoss: tier === 'opposition' ? b.oppositionTrust : undefined };
 }
 
 function trust(ctx: Ctx, id: StateId, party: string | undefined, d: number): void {
@@ -277,8 +278,7 @@ export function appointBlocked(ctx: Ctx, id: StateId, m: Ministry, cid: Characte
   if (Object.values(st.cabinet.ministers).includes(cid)) return `${c.name} já tem outra pasta.`;
   if ([st.ruler, st.heir, st.headOfGovernment].includes(cid)) return `${c.name} não pode ser ministro.`;
   const cost = appointCost(ctx, id, c);
-  if (cost.capital !== undefined && (st.politics?.capital ?? 0) < cost.capital) return `Faltam ${Math.ceil(cost.capital - (st.politics?.capital ?? 0))} de capital político.`;
-  if (cost.legitimacy !== undefined && st.legitimacy < cost.legitimacy) return 'Legitimidade insuficiente.';
+  if (st.legitimacy < cost.legitimacy) return 'Legitimidade insuficiente.';
   return null;
 }
 
@@ -291,8 +291,7 @@ export function appointMinister(ctx: Ctx, id: StateId, m: Ministry, cid: Charact
   const cab = st.cabinet!;
   const c = ctx.s.characters[cid];
   const cost = appointCost(ctx, id, c);
-  if (cost.capital !== undefined) st.politics!.capital = Math.max(0, st.politics!.capital - cost.capital);
-  if (cost.legitimacy !== undefined) st.legitimacy = Math.max(0, st.legitimacy - cost.legitimacy);
+  st.legitimacy = Math.max(0, st.legitimacy - cost.legitimacy);
   if (cost.trustLoss) for (const p of st.parliament?.cabinet ?? []) trust(ctx, id, p, -cost.trustLoss);
   const old = ctx.s.characters[cab.ministers[m]];
   if (old && !old.died) {

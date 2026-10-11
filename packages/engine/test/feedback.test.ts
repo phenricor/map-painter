@@ -118,13 +118,13 @@ describe('no repeated gestures (bug: marrying the same country again and again)'
     expect(opt.reason).toMatch(/casamento/);
   });
 
-  it('a reform can be proposed once a year; a movement repressed once every 6 months', () => {
+  it('a law in debate cannot be proposed again (spec 0.11.0); a movement repressed once every 6 months', () => {
     const h = host('SAR');
     expect(h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 }).action).toBe('reform.propose');
     const lvl = h.state.states.SAR.reforms.press_freedom ?? 0;
     const again = h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 });
     expect(again.ok).toBe(false);
-    expect(again.text).toMatch(/este ano/);
+    expect(again.text).toMatch(/em debate/);
     expect(h.state.states.SAR.reforms.press_freedom ?? 0).toBe(lvl);
     const mid = h.state.states.SAR.movements.find((m) => !h.state.movements[m].dead)!;
     h.act({ type: 'movement.repress', movement: mid });
@@ -134,6 +134,6 @@ describe('no repeated gestures (bug: marrying the same country again and again)'
     // the next year (advance stops at interrupts: crises and treaties ask the player more often since 0.10.0)
     const year = h.state.meta.date.year;
     for (let i = 0; i < 24 && h.state.meta.date.year === year; i++) h.advance(1);
-    expect(h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 }).text).not.toMatch(/este ano/);
+    expect(h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 }).text).not.toMatch(/em debate/);
   });
 });

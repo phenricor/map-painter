@@ -4935,7 +4935,8 @@ input[type='radio'] {
 .politics .mean b {
   font-size: 18px;
 }
-.politics .pill {
+.politics .pill,
+.bill-voters .pill {
   display: inline-block;
   font-size: 11.5px;
   padding: 1px 8px;
@@ -4943,11 +4944,13 @@ input[type='radio'] {
   border: 1px solid var(--rule-2);
   white-space: nowrap;
 }
-.politics .pill.pos {
+.politics .pill.pos,
+.bill-voters .pill.pos {
   color: var(--good);
   border-color: var(--good);
 }
-.politics .pill.neg {
+.politics .pill.neg,
+.bill-voters .pill.neg {
   color: var(--war);
   border-color: var(--war);
 }
@@ -8370,3 +8373,159 @@ div.bk-slot { cursor: default; }
 .tech-impact .chip.pos { color: var(--good, inherit); }
 .tech-impact .chip.neg { color: var(--war, inherit); }
 .tech-why { margin: 0; padding-left: 1.1rem; display: grid; gap: 2px; }
+
+/* ---------------------------------------------------------------- spec 0.11.0: bills (Pautas) */
+.bills {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.bill-block {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  border: 1px solid var(--rule-2);
+  border-radius: 3px;
+  padding: 8px 12px;
+}
+.bill-block.voted {
+  border-color: var(--gilt);
+}
+.bill-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  min-width: 0;
+}
+.bill-title {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bill-head .chev {
+  color: var(--ink-3);
+  font-size: 18px;
+  line-height: 1;
+}
+.bill-tally {
+  position: relative;
+  display: flex;
+  height: 10px;
+  border-radius: 3px;
+  overflow: hidden;
+  gap: 1px;
+  background: var(--rule);
+  width: 100%;
+}
+.bill-tally .y {
+  background: var(--good);
+}
+.bill-tally .u {
+  background: var(--ink-3);
+  opacity: 0.45;
+}
+.bill-tally .n {
+  background: var(--war);
+}
+.bill-tally .half {
+  position: absolute;
+  left: 50%;
+  top: -2px;
+  bottom: -2px;
+  width: 2px;
+  background: var(--gilt);
+}
+.bill-line,
+.bill-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.bill-actions {
+  justify-content: flex-start;
+}
+.bill-empty {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.bill-camps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 8px 0;
+}
+.bill-camp.off {
+  opacity: 0.6;
+}
+.bill-voters,
+.bill-camps-list,
+.bill-stances {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+}
+.bill-voters li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+.bill-voter {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.bill-voter .dot {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.bill-camps-list li.gilt {
+  color: var(--gilt);
+}
+.bill-clause {
+  margin: 4px 0;
+}
+.bill-history {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.bill-hrow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 8px;
+}
+.bill-dec-opts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 12px;
+}
+.bill-decision h3 {
+  margin: 4px 0 8px;
+  text-wrap: balance;
+}
+.politics .means button.mean {
+  text-align: left;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}

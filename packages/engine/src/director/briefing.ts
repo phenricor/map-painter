@@ -17,6 +17,7 @@ import { quarterBudget } from './budget';
 import { memoryBlock } from '../systems/memory';
 import { cabinetName, cabinetSeats } from '../systems/parliament';
 import { governors, lawName, partyLabel, politicsSignals } from '../systems/factions';
+import { countBill, projectBill } from '../systems/bills';
 import type { Parliament } from '@mp/shared';
 import { LAW_IDS } from '@mp/shared';
 import { evaluatePath, pathOf } from '../systems/road';
@@ -179,6 +180,11 @@ export function politicsLines(ctx: Ctx, id: StateId): string[] {
   const pref = P.preferred ? P.parties.find((p) => p.id === P.preferred) : undefined;
   if (pref) out.push(`Partido preferido do jogador: ${pref.id} "${pref.name}" (confiança ${Math.round(pref.trust)}); é a escolha padrão quando o gabinete cai.`);
   if (P.demand) out.push(`Exigência do governo: ${lawName(P.demand.law)} ${P.demand.dir > 0 ? 'avançar' : 'recuar'} (prazo em ${P.demand.until - ctx.turn} meses).`);
+  // spec 0.11.0: the bills in debate (ids for bill.sway), with the count and where it tends to settle
+  for (const b of P.bills ?? []) {
+    const c = countBill(ctx, id, b);
+    out.push(`Pauta em debate ${b.id} "${b.title}" (${b.government ? 'do governo' : 'da oposição'}): ${c.yes} sim, ${c.undecided} indecisos, ${c.no} não; tende a ${projectBill(ctx, id, b).yesFinal}% de sim; ${b.result ? `votada, ${b.result.passed ? 'aprovada' : 'rejeitada'}` : `votação em ${Math.max(0, b.ends - ctx.turn)} meses`}.`);
+  }
   const sig = politicsSignals(ctx, id);
   if (sig.length) out.push(`Pressões de transformação dos grupos (você decide se e quando viram group.transform/group.split ou um partido novo): ${sig.join('; ')}.`);
   return out;

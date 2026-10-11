@@ -6,6 +6,7 @@ import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REF
 import { dissolveParty, groupById, lawLevelName, lawMax, lawName, newParty, partyById, partyLabel, setBanned, setLaw, shiftClout, splitGroup, transformGroup } from './factions';
 import { cabinetName, formCabinet, holdElection } from './parliament';
 import type { Ctx } from '../ctx';
+import { checkDraft, findBill, openBill, swayBill } from './bills';
 import { transferProvince, createStateFromProvinces, annexState } from './territory';
 import { dissolveMovement, setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
@@ -73,8 +74,9 @@ export const EDITOR_OP_PT: Record<string, string> = {
   seats: 'cadeiras na câmara',
   cabinet: 'gabinete',
   election: 'eleições',
-  political_capital: 'capital político',
-  initiatives: 'iniciativas',
+  bill_open: 'abrir pauta',
+  bill_sway: 'mexer votos numa pauta',
+  bill_close: 'encerrar pauta',
   demand: 'exigência do governo',
   pledge: 'compromisso',
   bloc_create: 'criar bloco',
@@ -535,20 +537,37 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       diff = `${st.name}: eleições`;
       break;
     }
-    case 'political_capital': {
-      const P = s.states[ctx.player]?.politics;
-      if (!P) return 'Sem vida política';
-      if (!Number.isFinite(op.value)) return 'Valor inválido';
-      P.capital = clamp(op.value, 0, 100);
-      diff = `capital político em ${Math.round(P.capital)}`;
+    case 'bill_open': {
+      // spec 0.11.0: the Intervention opens a bill — a law step, or a free bill the engine checks like any other
+      const st = s.states[op.state];
+      if (!st?.politics) return 'Sem vida política';
+      if (op.draft) {
+        const why = checkDraft(ctx, op.state, op.draft);
+        if (why) return why;
+      } else if (!op.law || (op.dir !== 1 && op.dir !== -1)) return 'Falta a lei e o sentido, ou a pauta';
+      const r = openBill(ctx, op.state, { law: op.law, dir: op.dir, draft: op.draft, origin: 'intervention', government: op.government ?? true });
+      if (!r.ok) return r.text;
+      diff = `${st.name}: pauta aberta — ${r.bill!.title}`;
       break;
     }
-    case 'initiatives': {
-      const P = s.states[ctx.player]?.politics;
-      if (!P) return 'Sem vida política';
-      if (!Number.isFinite(op.used)) return 'Valor inválido';
-      P.initiatives = { year: ctx.date.year, used: clamp(Math.round(op.used), 0, 5) };
-      diff = `iniciativas usadas no ano: ${P.initiatives.used}`;
+    case 'bill_sway': {
+      const st = s.states[op.state];
+      if (!Number.isFinite(op.value)) return 'Valor inválido';
+      if (!swayBill(ctx, op.state, op.bill, op.voter, op.value, 'Intervenção')) return 'Pauta ou votante desconhecido';
+      diff = `${st?.name}: votos mexidos na pauta`;
+      break;
+    }
+    case 'bill_close': {
+      const st = s.states[op.state];
+      const b = findBill(ctx, op.state, op.bill);
+      if (!st?.politics || !b) return 'Pauta desconhecida';
+      if (op.vote) {
+        b.ends = ctx.turn;
+        diff = `${st.name}: "${b.title}" vai a votação no fim do mês`;
+      } else {
+        st.politics.bills = (st.politics.bills ?? []).filter((x) => x.id !== b.id);
+        diff = `${st.name}: "${b.title}" sai de pauta`;
+      }
       break;
     }
     case 'demand': {

@@ -215,10 +215,15 @@ describe('min-2/min-3 — the new portfolios and directives', () => {
     const { GameHost } = await import('../src/index');
     const h = new GameHost();
     h.newGame({ seed: 'min-2', playerState: 'GBR' });
-    h.state.states.GBR.politics!.capital = 100;
-    expect(h.act({ type: 'cornLaws.set', on: false }).ok).toBe(true);
-    expect(h.state.states.GBR.flags.corn_laws).toBeUndefined();
+    // spec 0.11.0: with a chamber, repealing them is a bill; it becomes law when sanctioned
+    const r = h.act({ type: 'cornLaws.set', on: false });
+    expect(r.ok, r.text).toBe(true);
+    const bill = h.state.states.GBR.politics!.bills![0];
+    expect(bill.title).toMatch(/Leis do Trigo/);
     expect(h.act({ type: 'cornLaws.set', on: false }).ok).toBe(false);
+    bill.result = { yes: 60, no: 40, passed: true, turn: h.state.meta.turn };
+    expect(h.act({ type: 'bill.decide', bill: bill.id, choice: 'sanction' }).ok).toBe(true);
+    expect(h.state.states.GBR.flags.corn_laws).toBeUndefined();
     expect(h.act({ type: 'fund.incentive', on: true }).ok).toBe(true);
     expect(h.state.states.GBR.economy?.incentive).toBe(true);
   });

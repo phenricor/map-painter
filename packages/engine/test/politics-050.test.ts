@@ -40,12 +40,11 @@ const sum = (o: Record<string, number>) => Object.values(o).reduce((a, b) => a +
 const act = (h: GameHost, a: PlayerAction) => h.act(a);
 
 describe('pol-1 national movements with a way out', () => {
-  it('recognizing the culture lowers the movement target at once, and costs capital, legitimacy and the humor of the landed and the clergy', () => {
+  it('recognizing the culture lowers the movement target at once, and costs legitimacy and the humor of the landed and the clergy (no political capital since 0.11.0)', () => {
     const h = game('AUS');
     const m = () => h.state.movements['AUS.hungarian_nationalists'];
     const before = movementTargetParts(new Ctx(h.state), 'AUS', m()).target;
     const st = () => h.state.states.AUS;
-    const cap = st().politics!.capital;
     const leg = st().legitimacy;
     const landed = st().politics!.groups.find((g) => g.type === 'landed')!.approval;
     const v = stateView(h.state, 'AUS')!.movements.find((x) => x.id === 'AUS.hungarian_nationalists')!;
@@ -56,8 +55,7 @@ describe('pol-1 national movements with a way out', () => {
     expect(after).toBeLessThan(before);
     expect(Math.round(after)).toBe(v.accept!.targetAfter);
     expect(st().acceptedCultures).toContain('hungarian');
-    expect(st().politics!.capital).toBeCloseTo(cap - 20, 5);
-    expect(st().legitimacy).toBeCloseTo(leg - 4, 5);
+    expect(st().legitimacy).toBeCloseTo(leg - 7, 5);
     expect(st().politics!.groups.find((g) => g.type === 'landed')!.approval).toBeCloseTo(landed - 6, 5);
     // the same month: the strength moves toward the lower target
     const s0 = m().strength;
@@ -104,14 +102,13 @@ describe('pol-2 regime decisions', () => {
     expect(act(h, { type: 'regime.decide', decision: 'self_coup' }).ok).toBe(true);
     expect(st().government).toBe('dictatorship');
     expect(st().parliament).toBeUndefined();
-    expect(st().legitimacy).toBeCloseTo(Math.max(0, leg - 20), 5);
+    // the self-coup (−20) and the regime decision itself (−5, spec 0.11.0 cap-1)
+    expect(st().legitimacy).toBeCloseTo(Math.max(0, leg - 25), 5);
     expect(governors(new Ctx(h.state), 'FRA').kind).toBe('court');
     // restore the constitution: back to a constitutional monarchy, with a chamber elected at once
     st().flags.regime_cd = h.state.meta.turn - 999;
-    st().politics!.capital = 60;
     const restore = regimeOptions(new Ctx(h.state), 'FRA').filter((o) => o.decision === 'restore_constitution');
     expect(restore.map((o) => o.target).sort()).toEqual(['constitutional_monarchy', 'republic']);
-    h.state.states.FRA.politics!.initiatives = { year: h.state.meta.date.year, used: 0 };
     expect(act(h, { type: 'regime.decide', decision: 'restore_constitution', target: 'constitutional_monarchy' }).ok).toBe(true);
     expect(st().government).toBe('constitutional_monarchy');
     expect(st().parliament).toBeDefined();
@@ -173,14 +170,12 @@ describe('pol-3 legitimacy with a visible target', () => {
     expect(Math.round(legitimacyBreakdown(new Ctx(h.state), 'FRA').target)).toBe(forecast);
   });
 
-  it('at court the ruling ideology can be changed for capital; each option shows where legitimacy would go', () => {
+  it('at court the ruling ideology can be changed for legitimacy; each option shows where legitimacy would go', () => {
     const h = game('RUS', 'pol050-ideo');
     const cv = courtView(new Ctx(h.state), 'RUS')!;
     const lib = cv.ideology!.options.find((o) => o.id === 'liberal')!;
-    const cap = h.state.states.RUS.politics!.capital;
     expect(act(h, { type: 'court.ideology', ideology: 'liberal' }).ok).toBe(true);
     expect(h.state.states.RUS.rulingIdeology).toBe('liberal');
-    expect(h.state.states.RUS.politics!.capital).toBeCloseTo(cap - 15, 5);
     expect(Math.round(legitimacyBreakdown(new Ctx(h.state), 'RUS').target)).toBe(lib.legitimacy);
     expect(act(h, { type: 'court.ideology', ideology: 'conservative' }).ok).toBe(false);
   });
@@ -338,10 +333,12 @@ describe('pol-9 the court', () => {
     const st = () => h.state.states.RUS;
     const cv = courtView(new Ctx(h.state), 'RUS')!;
     const cand = cv.appoint.candidates[0];
-    const cap = st().politics!.capital;
+    const leg0 = st().legitimacy;
     expect(act(h, { type: 'court.appoint', character: cand.id }).ok).toBe(true);
     expect(st().headOfGovernment).toBe(cand.id);
-    expect(st().politics!.capital).toBeCloseTo(cap - 10, 5);
+    expect(st().legitimacy).toBeLessThan(leg0);
+    // a second appointment waits a year
+    expect(courtView(new Ctx(h.state), 'RUS')!.appoint.blocked).toMatch(/de novo em 12 meses/);
     const heir = courtView(new Ctx(h.state), 'RUS')!.heirChoice!.candidates.find((c) => c.id !== cand.id)!;
     const leg = st().legitimacy;
     expect(act(h, { type: 'court.heir', character: heir.id }).ok).toBe(true);
@@ -383,17 +380,13 @@ describe('pol-10 / pol-11 deals', () => {
     return { h, party, menu, ask };
   };
 
-  it('with an offer that does not close, no initiative and no capital are spent', () => {
+  it('with an offer that does not close, nothing is spent and the wait does not start', () => {
     const { h, party, ask } = setup();
-    const P = h.state.states.FRA.politics!;
-    const used = P.initiatives.used;
-    const cap = P.capital;
     const trust = party.trust;
     const r = act(h, { type: 'politics.deal', party: party.id, ask: ask.id, offers: [] });
     expect(r.ok).toBe(false);
     expect(r.text).toContain('Faltam');
-    expect(P.initiatives.used).toBe(used);
-    expect(P.capital).toBe(cap);
+    expect(h.state.states.FRA.flags[`wait:deal:${party.id}`]).toBeUndefined();
     expect(party.trust).toBe(trust);
   });
 
@@ -416,7 +409,7 @@ describe('pol-10 / pol-11 deals', () => {
 });
 
 describe('pol-12 repression with a deadline', () => {
-  it('no second repression; lifting it ends the repression, humor +10, 5 of capital', () => {
+  it('no second repression; lifting it ends the repression, humor +10, for free', () => {
     const h = game('RUS', 'pol050-repress');
     const P = h.state.states.RUS.politics!;
     const g = P.groups.find((x) => x.type === 'intelligentsia')!;
@@ -426,11 +419,9 @@ describe('pol-12 repression with a deadline', () => {
     expect(sheet.repress).toBeUndefined();
     expect(sheet.unrepress?.until).toBeTruthy();
     const a0 = g.approval;
-    const cap = P.capital;
     expect(act(h, { type: 'politics.unrepress', group: g.id }).ok).toBe(true);
     expect(g.repressedUntil).toBeUndefined();
     expect(g.approval).toBeCloseTo(Math.min(100, a0 + 10), 5);
-    expect(P.capital).toBeCloseTo(cap - 5, 5);
     expect((P.mods ?? []).some((m) => m.group === g.id && m.why === 'repressão')).toBe(false);
   });
 });

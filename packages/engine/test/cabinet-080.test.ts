@@ -51,17 +51,17 @@ describe('gab-2/gab-5 conviction, appointment', () => {
     expect(convictionOf({ ...c, traits: [], ideology: 'reactionary' }, 'interior')).toBe('order');
   });
 
-  it('appointing costs political capital and the old minister\'s party loses trust', () => {
+  it('appointing costs legitimacy (spec 0.11.0 cap-1) and the old minister\'s party loses trust', () => {
     const { h, s, ctx } = game();
     const cand = candidatesFor(ctx, 'ESP', 'war')[0];
     expect(cand).toBeDefined();
-    s.states.ESP.politics!.capital = 80;
+    s.states.ESP.legitimacy = 80;
     const cost = appointCost(ctx, 'ESP', cand);
-    const before = s.states.ESP.politics!.capital;
+    const before = s.states.ESP.legitimacy;
     const r = h.act({ type: 'cabinet.appoint', ministry: 'war', character: cand.id });
     expect(r.ok, r.text).toBe(true);
     expect(h.state.states.ESP.cabinet!.ministers.war).toBe(cand.id);
-    if (cost.capital !== undefined) expect(h.state.states.ESP.politics!.capital).toBeCloseTo(before - cost.capital, 5);
+    expect(h.state.states.ESP.legitimacy).toBeCloseTo(before - cost.legitimacy, 5);
   });
 });
 

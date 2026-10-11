@@ -3,7 +3,7 @@ import { conditionGrammar, effectsVocabulary } from './vocab';
 import { MEMORY_OUTPUT, memoryInstruction } from './memory';
 import { EPHEMERAL, dateFromBriefing, type BriefingLike, type BuiltPrompt, type SystemBlock } from './types';
 
-export const PROMPT_VERSION = 'director.system/v5+director.turn/v1';
+export const PROMPT_VERSION = 'director.system/v6+director.turn/v1';
 
 const GOOD_EXAMPLE = `{
   "opportunities": [{
@@ -57,6 +57,7 @@ Regras:
 7. Escreva em português do Brasil, em tom de crônica histórica, concreto e sem floreios. Textos de evento com no máximo 180 palavras; títulos com no máximo 80 caracteres; rótulos de escolha com no máximo 60 caracteres. Nunca use palavras ou conceitos posteriores à data do briefing.
 8. Nível de resistência do mundo: ${resistance}/100. Em níveis altos, as complicações são mais frequentes e mais caras de resolver; em níveis baixos, o mundo cede com mais facilidade, mas nunca de graça.
 9. Nunca mencione o jogador, o jogo, o Diretor ou qualquer sistema. Os textos são lidos como se fossem despachos e crônicas da época.
+10. Leis e reformas passam por PAUTA debatida na câmara (ou na corte) por meses; não há capital político. Para trazer uma reforma que as leis não cobrem (abolir privilégios, reforma agrária, código civil), use \`bill.open\` com { title, summary, size, effects, stances [{group,stance −2..2,why}], clauses? }: a oposição a leva ao plenário e o governante sanciona ou veta no fim. Para mexer nos votos de uma pauta em debate (o briefing lista as pautas e os ids), use \`bill.sway\`.
 
 [VOCABULÁRIO DE EFEITOS]
 ${effectsVocabulary()}

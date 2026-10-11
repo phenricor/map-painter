@@ -204,6 +204,10 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'ambition.addAntagonist': { args: ['object'], description: 'add antagonist to the active ambition', weight: 2 },
   'event.schedule': { args: ['eventId', 'number'], description: 'schedule scripted event in n months', weight: 1 },
   'chronicle.note': { args: ['string'], description: 'chronicle note', weight: 0 },
+  /** spec 0.11.0 pau-7: the chamber (or the court) takes up a bill nobody in government opened — the player sanctions or vetoes at the end */
+  'bill.open': { args: ['any'], description: 'open a free bill in the target state: {title,summary,size small|medium|large,effects,stances [{group,stance -2..2,why}],clauses?}', weight: 1 },
+  /** spec 0.11.0 pau-4: an event moves a voter's target lean on a bill ("*" = every bill in debate) */
+  'bill.sway': { args: ['string', 'string', 'number'], description: 'bill id or "*", voter (party or group id), +/-n toward yes', weight: 0.2, cap: 20 },
   // Extensions (DECISIONS.md 2026-10-07 "Extensões da DSL")
   as: { args: ['state', 'any'], description: 'apply the nested state.* effects to another state: ["as","RUS",["state.armySize",20]]', weight: 0 },
   'nation.form': { args: ['nation', 'state'], description: 'state forms nation (scripted only)', weight: 30, directorForbidden: true },

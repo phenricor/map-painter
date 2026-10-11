@@ -28,7 +28,8 @@ import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirectiv
 import { cancelInvestment, computeEconomy, ensureFiscal, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
-import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
+import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
+import { billsMonthly, campaignBill, checkDraft, decideBill, extendBill, openBill, proposeLaw, supportMovement, toggleClause } from './systems/bills';
 import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decideRegime, designateHeir } from './systems/statecraft';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
@@ -126,6 +127,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   councilMonthly(ctx, (x) => applyAction(ctx, x));
   opportunitiesMonthly(ctx);
   factionsMonthly(ctx);
+  // spec 0.11.0 pau-3/pau-5: the bills in debate walk, and those that end are voted
+  for (const id of ctx.liveStates()) billsMonthly(ctx, id);
   politicsMonthly(ctx);
   parliamentMonthly(ctx);
   charactersMonthly(ctx);
@@ -336,7 +339,8 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'cornLaws.set': {
       const why = setCornLaws(ctx, me, a.on);
-      return why ? fail(a.type, why) : ok(a.type, a.on ? 'Leis do Trigo em vigor.' : 'Leis do Trigo revogadas.');
+      if (why) return fail(a.type, why);
+      return ok(a.type, st.politics ? `Pauta aberta: ${a.on ? 'Leis do Trigo' : 'revogação das Leis do Trigo'}.` : a.on ? 'Leis do Trigo em vigor.' : 'Leis do Trigo revogadas.');
     }
     case 'fund.incentive': {
       const why = setFundIncentive(ctx, me, a.on);
@@ -608,6 +612,32 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'ambition.milestone': {
       const r = resolveImpossible(ctx, a.ambition, a.milestone, a.op);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bill.campaign': {
+      const r = campaignBill(ctx, me, a.bill, a.kind, a.target);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bill.extend': {
+      const r = extendBill(ctx, me, a.bill);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bill.clause': {
+      const r = toggleClause(ctx, me, a.bill, a.clause, a.on);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bill.decide': {
+      const r = decideBill(ctx, me, a.bill, a.choice);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'bill.open': {
+      const why = checkDraft(ctx, me, a.draft);
+      if (why) return fail(a.type, why);
+      const r = openBill(ctx, me, { draft: a.draft, origin: a.origin ?? 'player', government: true });
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'movement.support': {
+      const r = supportMovement(ctx, me, a.movement);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'politics.decree': {

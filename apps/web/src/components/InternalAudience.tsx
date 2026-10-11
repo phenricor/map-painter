@@ -92,7 +92,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
     <Modal title={`Audiência: ${menu.who.leader ?? menu.who.name}`} onClose={props.onClose} wide className="internal-audience">
       <p className="small quiet">
         {menu.who.name} · confiança {menu.who.trust}
-        {mood !== 'neutral' ? ` · humor ${MOOD_PT[mood] ?? mood}` : ''}. Um acordo custa 5 de capital político e uma iniciativa, só quando fecha.
+        {mood !== 'neutral' ? ` · humor ${MOOD_PT[mood] ?? mood}` : ''}. Um acordo com o mesmo líder só se repete depois de 6 meses; recusar não custa nada.
       </p>
       {g.llm.online ? (
         <div className="ia-chat" ref={scroll}>
@@ -161,7 +161,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
         <button className="btn primary" disabled={!ask || closing || !check || !check.ok} onClick={() => void close()}>
           {check && !check.ok && !check.invalid ? `Faltam ${check.needed - check.offered} para fechar` : 'Propor o acordo'}
         </button>
-        <span className="small quiet">Uma iniciativa só é gasta quando o acordo fecha.</span>
+        <span className="small quiet">Só o acordo fechado conta para a espera de 6 meses.</span>
       </div>
     </Modal>
   );

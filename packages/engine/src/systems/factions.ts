@@ -373,7 +373,7 @@ function idealForeign(ctx: Ctx, id: StateId, who: Party | InterestGroup[]): numb
   return wsum ? tot / wsum : 1;
 }
 
-function pledged(P: PoliticsState, by: string, law: LawId | 'war', dir: 1 | -1, turn: number): boolean {
+export function pledged(P: PoliticsState, by: string, law: LawId | 'war', dir: 1 | -1, turn: number): boolean {
   return P.pledges.some((x) => x.by === by && x.law === law && x.dir === dir && x.until > turn);
 }
 
@@ -424,35 +424,21 @@ export function warBlocked(ctx: Ctx, id: StateId): string | null {
 
 // ---------------------------------------------------------------------------------------------- the player's means
 
-export function initiativesMax(ctx: Ctx, id: StateId): number {
+/**
+ * spec 0.11.0 cap-1: there is no political capital and no yearly count of initiatives. Laws pass by bills; every
+ * other gesture costs something concrete (legitimacy, stability, mood, trust) and has its own wait, so it cannot be
+ * repeated at once. Returns the months left, 0 when it can be done.
+ */
+export function waitLeft(ctx: Ctx, id: StateId, key: string, months: number): number {
+  const last = ctx.s.states[id]?.flags[`wait:${key}`] as number | undefined;
+  return last === undefined ? 0 : Math.max(0, months - (ctx.turn - last));
+}
+export function markWait(ctx: Ctx, id: StateId, key: string): void {
   const st = ctx.s.states[id];
-  let n = ctx.bal.factions.initiatives;
-  if (st.legitimacy >= 70) n++;
-  const hog = st.headOfGovernment ? ctx.s.characters[st.headOfGovernment] : undefined;
-  const ruler = ctx.s.characters[st.ruler];
-  if ([hog, ruler].some((c) => c && !c.died && c.traits.includes('brilliant'))) n++;
-  if (ctx.atWar(id)) n++;
-  return Math.min(5, n);
+  if (st) st.flags[`wait:${key}`] = ctx.turn;
 }
-export function initiativesLeft(ctx: Ctx, id: StateId): number {
-  const P = ctx.s.states[id]?.politics;
-  if (!P) return 0;
-  const used = P.initiatives.year === ctx.date.year ? P.initiatives.used : 0;
-  return Math.max(0, initiativesMax(ctx, id) - used);
-}
-/** Spend political capital and one initiative (player only); returns why not, if it cannot. */
-export function spend(ctx: Ctx, id: StateId, capital: number, initiative = true): string | null {
-  const P = ctx.s.states[id]?.politics;
-  if (!P) return 'Este Estado não tem vida política organizada.';
-  if (!ctx.isPlayer(id)) return null;
-  if (initiative && initiativesLeft(ctx, id) <= 0) return `As iniciativas deste ano acabaram (${initiativesMax(ctx, id)}); espere janeiro.`;
-  if (P.capital < capital) return `Faltam ${Math.ceil(capital - P.capital)} de capital político (tem ${Math.floor(P.capital)}).`;
-  P.capital = r1(P.capital - capital);
-  if (initiative) {
-    if (P.initiatives.year !== ctx.date.year) P.initiatives = { year: ctx.date.year, used: 0 };
-    P.initiatives.used++;
-  }
-  return null;
+export function waitText(n: number): string {
+  return `de novo em ${n} ${n === 1 ? 'mês' : 'meses'}`;
 }
 
 // ---------------------------------------------------------------------------------------------- laws
@@ -526,40 +512,11 @@ export function lawMoved(ctx: Ctx, id: StateId, law: LawId, from: number, to: nu
 }
 
 /** the groups a party or a group id stands for */
-function baseGroups(ctx: Ctx, id: StateId, who: string): InterestGroup[] {
+export function baseGroups(ctx: Ctx, id: StateId, who: string): InterestGroup[] {
   const P = ctx.s.states[id].politics!;
   const party = P.parties.find((p) => p.id === who);
   if (party) return P.groups.filter((g) => (party.base[g.type] ?? 0) >= 0.4);
   return P.groups.filter((g) => g.id === who);
-}
-
-/** Player: propose a law change (one initiative and political capital). With a chamber it is voted; at court it passes unless vetoed. */
-export function proposeLaw(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): { ok: boolean; text: string } {
-  const st = ctx.s.states[id];
-  if (!st?.politics) return { ok: false, text: 'Sem vida política organizada.' };
-  const from = lawLevel(ctx, id, law);
-  const to = from + dir;
-  if (to < 0 || to > lawMax(law)) return { ok: false, text: 'A lei já está no limite.' };
-  // one bill per law a year (docs/DECISIONS "Sem gestos repetidos")
-  const last = st.flags[`reform_cd:${law}`] as number | undefined;
-  const wait = last === undefined ? 0 : Math.max(0, 12 - (ctx.turn - last));
-  if (wait > 0) return { ok: false, text: `Essa lei já foi proposta este ano; de novo em ${wait} mês(es).` };
-  const veto = lawVeto(ctx, id, law, dir);
-  if (veto) return { ok: false, text: `${veto.name} veta: ${lawName(law).toLowerCase()} → ${lawLevelName(law, to)}. ${vetoMode(st.government) === 'hard' ? 'Troque o governo ou negocie.' : 'Decrete ou negocie.'}` };
-  const err = spend(ctx, id, ctx.bal.factions.cost.law);
-  if (err) return { ok: false, text: err };
-  st.flags[`reform_cd:${law}`] = ctx.turn;
-  const vote = lawVote(ctx, id, law, dir);
-  if (vote && !vote.passes) {
-    st.stability = clamp(st.stability - 2, -100, 100);
-    for (const p of st.parliament!.cabinet) {
-      const party = partyById(ctx, p);
-      if (party) party.trust = clamp(party.trust - 5, 0, 100);
-    }
-    return { ok: false, text: `A câmara rejeita (${vote.yes} a ${vote.no}).` };
-  }
-  setLaw(ctx, id, law, to, vote ? `aprovada por ${vote.yes} a ${vote.no}` : 'por ato do governo');
-  return { ok: true, text: `${lawName(law)}: ${lawLevelName(law, to)}${vote ? ` (${vote.yes} a ${vote.no})` : ''}.` };
 }
 
 /** Player: force a vetoed law change or an offensive war, at the regime's price (docs/03 § 3.7.4). */
@@ -569,18 +526,18 @@ export function decree(ctx: Ctx, id: StateId, law: LawId | 'war', dir: 1 | -1): 
   if (!P) return { ok: false, text: 'Sem vida política organizada.' };
   const mode = vetoMode(st.government);
   if (mode === 'hard') return { ok: false, text: 'Num regime parlamentar o Estado não decreta contra o governo: troque o governo pelas urnas ou negocie.' };
+  // spec 0.11.0 pau-6: a law is imposed at the end of its bill; only the vetoed war is decreed on its own
+  if (law !== 'war' && ctx.isPlayer(id)) return { ok: false, text: 'Uma lei passa por pauta: abra a pauta e, se ela cair, imponha-a por decreto no fim.' };
   const veto = law === 'war' ? warVeto(ctx, id) : lawVeto(ctx, id, law, dir);
   if (!veto) return { ok: false, text: 'Não há veto a contornar: proponha normalmente.' };
-  const b = ctx.bal.factions;
-  const err = spend(ctx, id, mode === 'decree' ? b.cost.decree : b.cost.courtDecree);
-  if (err) return { ok: false, text: err };
   const party = partyById(ctx, veto.by);
+  const fb = ctx.bal.factions;
+  st.legitimacy = clamp(st.legitimacy + fb.warDecreeLegitimacy, 0, 100);
   if (mode === 'decree') {
-    st.legitimacy = clamp(st.legitimacy - 6, 0, 100);
     if (party) party.trust = clamp(party.trust - 20, 0, 100);
     for (const g of baseGroups(ctx, id, veto.by)) g.approval = clamp(g.approval - 10, -100, 100);
   } else {
-    for (const g of governors(ctx, id).kind === 'court' ? (governors(ctx, id) as { groups: InterestGroup[] }).groups : []) g.approval = clamp(g.approval - 15, -100, 100);
+    for (const g of governors(ctx, id).kind === 'court' ? (governors(ctx, id) as { groups: InterestGroup[] }).groups : []) g.approval = clamp(g.approval + fb.warDecreeMood, -100, 100);
   }
   ctx.s.stats.decrees = (ctx.s.stats.decrees ?? 0) + 1;
   if (law === 'war') {
@@ -739,10 +696,12 @@ export function applyDeal(ctx: Ctx, id: StateId, a: { party?: string; group?: st
   const group = a.group ? P.groups.find((g) => g.id === a.group) : undefined;
   const who = (party ?? group)!;
   const name = party ? party.short : group!.name;
-  // a certain refusal costs nothing: no initiative, no capital
+  // a certain refusal costs nothing and does not start the wait
   if (!chk.ok) return { ok: false, text: `${name} recusa: ofereceu ${chk.offered}, pediam ${chk.needed}. Faltam ${chk.needed - chk.offered}.` };
-  const err = spend(ctx, id, ctx.bal.factions.cost.deal);
-  if (err) return { ok: false, text: err };
+  // spec 0.11.0 cap-1: one deal with the same leader every few months
+  const wait = waitLeft(ctx, id, `deal:${who.id}`, ctx.bal.factions.waits.deal);
+  if (wait > 0 && ctx.isPlayer(id)) return { ok: false, text: `Já houve acordo com ${name} há pouco; ${waitText(wait)}.` };
+  markWait(ctx, id, `deal:${who.id}`);
   const until = ctx.turn + 24;
   const [kind, law, dirS] = a.ask.split(':');
   const dir = Number(dirS) === -1 ? -1 : 1;
@@ -851,10 +810,12 @@ export function setBanned(ctx: Ctx, id: StateId, t: { party?: string; group?: st
   const target = party ?? group;
   if (!target) return { ok: false, text: 'Não encontrado.' };
   if (!!target.banned === ban) return { ok: false, text: ban ? 'Já está banido.' : 'Já está na legalidade.' };
-  const b = ctx.bal.factions;
   if (!free) {
-    const err = spend(ctx, id, ban ? b.cost.ban : b.cost.unban);
-    if (err) return { ok: false, text: err };
+    // spec 0.11.0 cap-1: no political capital; the same target waits a year between a ban and a pardon
+    const wait = waitLeft(ctx, id, `ban:${target.id}`, ctx.bal.factions.waits.ban);
+    if (wait > 0) return { ok: false, text: `A decisão sobre ${party ? party.short : group!.name} é recente; ${waitText(wait)}.` };
+    markWait(ctx, id, `ban:${target.id}`);
+    if (!ban) st.legitimacy = clamp(st.legitimacy + ctx.bal.factions.unbanLegitimacy, 0, 100);
   }
   target.banned = ban || undefined;
   const name = party ? party.name : group!.name;
@@ -894,7 +855,7 @@ export function setBanned(ctx: Ctx, id: StateId, t: { party?: string; group?: st
   if (ctx.isPlayer(id)) ctx.s.director.pendingTriggers.push({ kind: 'politics_shift', turn: ctx.turn, detail: `ban:${target.id}` });
   return { ok: true, text: `${name} está fora da lei.` };
 }
-const FAMILY_MOVEMENT: Record<Ideology, MovementKind> = { reactionary: 'reactionary', clerical: 'clerical', conservative: 'reactionary', nationalist: 'nationalist', liberal: 'liberal', radical: 'liberal', socialist: 'socialist' };
+export const FAMILY_MOVEMENT: Record<Ideology, MovementKind> = { reactionary: 'reactionary', clerical: 'clerical', conservative: 'reactionary', nationalist: 'nationalist', liberal: 'liberal', radical: 'liberal', socialist: 'socialist' };
 
 function redistribute(seats: Partial<Record<string, number>>, freed: number): void {
   const keys = Object.keys(seats).filter((k) => (seats[k] ?? 0) > 0).sort();
@@ -917,8 +878,6 @@ export function repressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolean;
   if (!g) return { ok: false, text: 'Grupo inexistente.' };
   // no second repression on top of the first (spec 0.5.0 pol-12)
   if (g.repressedUntil && g.repressedUntil > ctx.turn) return { ok: false, text: `${g.name} já estão reprimidos (faltam ${g.repressedUntil - ctx.turn} meses).` };
-  const err = spend(ctx, id, ctx.bal.factions.cost.repress);
-  if (err) return { ok: false, text: err };
   g.repressedUntil = ctx.turn + 36;
   addMod(ctx, id, g.id, -25, 36, 'repressão');
   g.approval = clamp(g.approval - 25, -100, 100);
@@ -940,8 +899,6 @@ export function unrepressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolea
   if (!P || !g) return { ok: false, text: 'Grupo inexistente.' };
   if (!g.repressedUntil || g.repressedUntil <= ctx.turn) return { ok: false, text: `${g.name} não estão reprimidos.` };
   const b = ctx.bal.internal;
-  const err = spend(ctx, id, b.unrepressCapital, false);
-  if (err) return { ok: false, text: err };
   g.repressedUntil = undefined;
   P.mods = (P.mods ?? []).filter((m) => !(m.group === g.id && m.why === 'repressão'));
   g.approval = clamp(r1(g.approval + b.unrepressHumor), -100, 100);
@@ -986,7 +943,7 @@ export function initPolitics(ctx: Ctx, id: StateId): void {
   if (!hasPolitics(ctx, id) || st.politics) return;
   st.reforms.foreign_policy ??= ctx.content.politics.laws[id]?.foreign_policy ?? (st.tier === 'great_power' ? 2 : 1);
   st.reforms.conscription ??= ctx.content.politics.laws[id]?.conscription ?? 1;
-  const P: PoliticsState = { groups: [], parties: [], capital: ctx.bal.factions.startCapital, initiatives: { year: ctx.date.year, used: 0 }, pledges: [], promises: [], religion: st.stateReligion };
+  const P: PoliticsState = { groups: [], parties: [], pledges: [], promises: [], religion: st.stateReligion };
   st.politics = P;
   for (const t of GROUP_TYPES) P.groups.push({ id: `${id}.${t}`, type: t, name: groupName(ctx, id, t), clout: 0, approval: 0, since: ctx.turn });
   updateClout(ctx, id, 1);
@@ -1215,8 +1172,6 @@ function newDemand(ctx: Ctx, id: StateId): void {
 function agendaMonthly(ctx: Ctx, id: StateId): void {
   const st = ctx.s.states[id];
   const P = st.politics!;
-  const b = ctx.bal.factions;
-  P.capital = r1(clamp(P.capital + b.capitalBase + st.legitimacy / 100 + (st.stability > 25 ? 0.25 : 0), 0, 100));
   // the demand: renewed when the governors change, due at its deadline
   if (P.demand) {
     const gov = governors(ctx, id);
@@ -1290,7 +1245,7 @@ export function conspiracyChoices(ctx: Ctx, id: StateId, g: InterestGroup): { id
   const c = conspiracyConcession(ctx, id, g);
   const pct = Math.round(ctx.bal.internal.coupChance * 100);
   return [
-    { id: 'concede', label: 'Ceder no que mais querem', fx: `${c ? `lei: ${lawName(c.law).toLowerCase()} → ${lawLevelName(c.law, c.to)} · ` : ''}capital político −10 · ${g.name.toLowerCase()}: humor +20 por 2 anos` },
+    { id: 'concede', label: 'Ceder no que mais querem', fx: `${c ? `lei: ${lawName(c.law).toLowerCase()} → ${lawLevelName(c.law, c.to)} · ` : ''}legitimidade −4 · ${g.name.toLowerCase()}: humor +20 por 2 anos` },
     { id: 'purge', label: 'Expurgar os conspiradores', fx: `estabilidade −10${g.type === 'military' ? ' · qualidade do exército −10' : ''} · ${g.name.toLowerCase()}: força −30%, humor −30 por 3 anos` },
     { id: 'ignore', label: 'Ignorar', fx: `${pct}% de golpe: ${coupText(g)}, estabilidade −20, legitimidade −15 · senão, nada` },
   ];
@@ -1350,7 +1305,7 @@ export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: st
   if (choice === 'concede') {
     const best = conspiracyConcession(ctx, id, g);
     if (best) setLaw(ctx, id, best.law, best.to, `concessão a ${g.name.toLowerCase()}`);
-    P.capital = clamp(P.capital - 10, 0, 100);
+    st.legitimacy = clamp(st.legitimacy + ctx.bal.factions.concedeLegitimacy, 0, 100);
     addMod(ctx, id, g.id, 20, 24, 'concessão');
     return;
   }
@@ -1491,9 +1446,6 @@ export function factionsMonthly(ctx: Ctx): void {
       // the preferred party warms to the Crown, slowly (spec 0.5.0 pol-4)
       const pref = yearly && P.preferred ? P.parties.find((p) => p.id === P.preferred && !p.banned) : undefined;
       if (pref) pref.trust = clamp(pref.trust + ctx.bal.internal.preferredTrust, 0, 100);
-    } else {
-      // the AI has a budget of political capital too, earned the same way (spec 0.5.0 pol-8)
-      P.capital = r1(clamp(P.capital + ctx.bal.factions.capitalBase + st.legitimacy / 100 + (st.stability > 25 ? 0.25 : 0), 0, 100));
     }
     if (P.coup && P.coup.until <= ctx.turn) P.coup = undefined;
     conspiracies(ctx, id);

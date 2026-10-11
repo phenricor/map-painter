@@ -155,7 +155,7 @@ export function LawLevelsModal({
               data-primary
               onClick={() => onPropose(l.level > cur ? 1 : -1)}
             >
-              Propor: {l.name}
+              Abrir pauta: {l.name}
             </button>
           )}
         </Accordion>

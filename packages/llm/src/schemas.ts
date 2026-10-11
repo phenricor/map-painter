@@ -221,9 +221,24 @@ export const ChapterSchema = z.strictObject({
 });
 export type Chapter = z.infer<typeof ChapterSchema>;
 
+/** spec 0.11.0 pau-8: a free bill the AI drafts (the engine checks it: caps by size, forbidden effects, stances) */
+export const BillDraftSchema = z.strictObject({
+  title: z.string().min(3).max(80),
+  summary: z.string().max(400).optional(),
+  size: z.enum(['small', 'medium', 'large']),
+  effects: z.array(EffectExpr).min(1).max(8),
+  stances: z.array(z.strictObject({ group: z.string(), stance: z.number().int().min(-2).max(2), why: z.string().max(160) })).max(8),
+  clauses: z
+    .array(z.strictObject({ id: z.string().min(1).max(30), label: z.string().min(1).max(80), effects: z.array(EffectExpr).max(4), stanceShift: z.array(z.strictObject({ group: z.string(), delta: z.number().int().min(-1).max(1) })).max(4).optional() }))
+    .max(2)
+    .optional(),
+  months: z.number().int().min(2).max(12).optional(),
+});
+export type BillDraftOut = z.infer<typeof BillDraftSchema>;
+
 /** A concrete move the Advisor suggests; the engine validates it and the player decides (one click). */
 export const AdvisorActionSchema = z.strictObject({
-  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget', 'law', 'decree', 'deal', 'politics_audience', 'cabinet', 'dissolve', 'back', 'prefer', 'repress', 'ban', 'agenda', 'debt']),
+  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget', 'law', 'decree', 'deal', 'politics_audience', 'cabinet', 'dissolve', 'back', 'prefer', 'repress', 'ban', 'agenda', 'debt', 'bill', 'campaign', 'movement_support']),
   why: z.string().min(1).max(200),
   target: z.string().optional(),
   action: z.string().optional(),
@@ -247,6 +262,11 @@ export const AdvisorActionSchema = z.strictObject({
   parties: z.array(z.string()).max(4).optional(),
   ban: z.boolean().optional(),
   goal: z.number().int().min(0).max(3).nullable().optional(),
+  // spec 0.11.0: a free bill, a campaign on a bill in debate, a movement to support
+  draft: BillDraftSchema.optional(),
+  bill: z.string().optional(),
+  campaign: z.enum(['speeches', 'patronage', 'crown']).optional(),
+  movement: z.string().optional(),
 });
 export type AdvisorAction = z.infer<typeof AdvisorActionSchema>;
 export const AdvisorSchema = z.strictObject({
@@ -323,8 +343,9 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('seats'), state: z.string(), seats: z.record(z.string(), z.number().int().min(0).max(100)) }),
   z.strictObject({ op: z.literal('cabinet'), state: z.string(), parties: z.array(z.string()).min(1).max(4) }),
   z.strictObject({ op: z.literal('election'), state: z.string() }),
-  z.strictObject({ op: z.literal('political_capital'), value: z.number().min(0).max(100) }),
-  z.strictObject({ op: z.literal('initiatives'), used: z.number().int().min(0).max(5) }),
+  z.strictObject({ op: z.literal('bill_open'), state: z.string(), law: LawEnum.optional(), dir: z.union([z.literal(1), z.literal(-1)]).optional(), draft: BillDraftSchema.optional(), government: z.boolean().optional() }),
+  z.strictObject({ op: z.literal('bill_sway'), state: z.string(), bill: z.string(), voter: z.string(), value: z.number().min(-20).max(20) }),
+  z.strictObject({ op: z.literal('bill_close'), state: z.string(), bill: z.string(), vote: z.boolean().optional() }),
   z.strictObject({ op: z.literal('demand'), state: z.string(), by: z.string().optional(), law: LawEnum.optional(), dir: z.union([z.literal(1), z.literal(-1)]).optional(), months: z.number().int().min(1).max(120).optional() }),
   z.strictObject({ op: z.literal('pledge'), state: z.string(), by: z.string(), law: z.union([LawEnum, z.literal('war')]), dir: z.union([z.literal(1), z.literal(-1)]), months: z.number().int().min(1).max(120) }),
 ]);

@@ -238,6 +238,10 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return 'Desdobramentos nos próximos meses';
     case 'chronicle.note':
       return '';
+    case 'bill.open':
+      return `Pauta em debate: ${String((a[0] as { title?: string })?.title ?? 'nova pauta')}`;
+    case 'bill.sway':
+      return `Votos se movem na pauta (${Number(a[2]) > 0 ? 'a favor' : 'contra'})`;
     case 'nation.form':
       return `Proclamação de ${ctx.content.nations.find((x) => x.id === a[0])?.name ?? a[0]}`;
     case 'state.release':

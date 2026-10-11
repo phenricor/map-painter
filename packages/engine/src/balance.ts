@@ -473,12 +473,18 @@ export const DEFAULT_BALANCE = {
     veto: -1.2,
     /** the government demands a law change worth more than this */
     demandMin: 0.35,
-    /** political capital: start, monthly base (+ legitimacy/100, +0.25 with stability > 25) */
-    startCapital: 40,
-    capitalBase: 0.8,
-    /** initiatives per year before bonuses (max 5) */
-    initiatives: 2,
-    cost: { law: 10, decree: 25, courtDecree: 10, cabinet: 15, dissolve: 15, ban: 20, unban: 5, repress: 15, deal: 5 },
+    /** spec 0.11.0 cap-1: no political capital; each gesture waits this many months on the same target */
+    waits: { deal: 6, ban: 12 },
+    unbanLegitimacy: -2,
+    /** the crown dismisses a cabinet / dissolves the chamber (on top of the stability they cost) */
+    cabinetLegitimacy: -4,
+    cabinetLeavingTrust: -10,
+    dissolveLegitimacy: -3,
+    /** the vetoed war decreed: legitimacy, and the circle's (or the vetoing party's) mood */
+    warDecreeLegitimacy: -6,
+    warDecreeMood: -15,
+    /** a conspiracy bought off by conceding the law it wants */
+    concedeLegitimacy: -4,
     /** a party under this vote share in two elections in a row dissolves */
     partySurvival: 0.04,
     /** a group type with this much clout and this approval or less, unrepresented, founds a party */
@@ -583,6 +589,48 @@ export const DEFAULT_BALANCE = {
     /** a successful repression lowers what the movement tends to, for a while [AJUSTÁVEL] */
     repressTargetShift: -8,
     repressTargetMonths: 24,
+    /** spec 0.11.0 pau-1..pau-5, mov-1: bills debated month by month [AJUSTÁVEL] */
+    bills: {
+      max: 2,
+      months: { law: 3, regime: 6, small: 3, medium: 6, large: 9 },
+      extendMonths: 3,
+      extendLegitimacy: -2,
+      /** lean −100..100: a law's value to the platform × this; a free bill's stance × stanceLean */
+      lawLean: 60,
+      stanceLean: 35,
+      /** the government's parties (or the circle) for its own bill, unless they start at or under the floor */
+      discipline: 45,
+      disciplineFloor: -72,
+      pledge: 50,
+      /** the base groups' approval of the government ÷ this */
+      approvalDiv: 4,
+      /** a movement of the party's family pushes it by its strength ÷ this */
+      movementDiv: 5,
+      /** the lean moves this share of the way to its target each month; the month's noise ±this */
+      drift: 0.3,
+      noise: 6,
+      /** shown as yes/no beyond ±this; undecided in between (the final vote goes by the sign) */
+      undecided: 15,
+      /** at court the circle of power weighs this much more */
+      circleWeight: 2,
+      courtMinClout: 5,
+      campaigns: { speeches: 10, speechesUndecided: 15, speechesCost: 0.5, patronage: 25, patronageCost: 1, patronageOthers: -5, crown: 15, crownLegitimacy: -3, movementFamily: 10, movementOpposite: -5 },
+      /** a group with stance ±2 (or ±1 and clout ≥ groupCampaignClout) campaigns with this chance a month, once a bill */
+      groupCampaignChance: 0.4,
+      groupCampaignClout: 15,
+      groupCampaign: 8,
+      groupCampaignBase: 0.4,
+      veto: { legitimacy: -4, trust: -10, override: 0.6, overrideLegitimacy: -4 },
+      impose: { courtLegitimacy: -6, courtApproval: -20, crownLegitimacy: -10, crownTrust: -20 },
+      failedGovStability: -2,
+      cooldown: 12,
+      /** a free bill's groups take ±this approval per point of stance when it becomes law */
+      stanceApproval: 6,
+      /** a free bill's effect caps × this, by size */
+      capScale: { small: 0.5, medium: 1, large: 1.5 },
+    },
+    /** spec 0.11.0 mov-1: the government supports a movement [AJUSTÁVEL] */
+    support: { costMonths: 1, strength: 5, target: 8, months: 24, radicalism: -10, legitimacyFit: 2, legitimacyMisfit: -3, opposedApproval: -5, cooldown: 12 },
     stabilityRecovery: 2,
     contagion: 15,
     revoltStrength: 60,
@@ -604,8 +652,7 @@ export const DEFAULT_BALANCE = {
     concedeChance: 0.6,
     concedeCooldown: 36,
     /** pol-1: recognizing a culture */
-    acceptCapital: 20,
-    acceptLegitimacy: -4,
+    acceptLegitimacy: -7,
     acceptHumor: -6,
     /** what a recognized minority culture takes off its movement's target (besides the +10 of not being accepted) */
     acceptedRelief: 10,
@@ -617,12 +664,13 @@ export const DEFAULT_BALANCE = {
     legitimacyHog: 1.5,
     legitimacyDefeat: -10,
     legitimacyRegency: -5,
-    ideologyCapital: 15,
+    ideologyLegitimacy: -4,
     ideologyCooldown: 24,
     /** pol-4: the preferred party's trust each January */
     preferredTrust: 1,
     /** pol-2: regime decisions */
-    regimeCapital: 25,
+    regimeLegitimacy: -5,
+    regimeStability: -5,
     regimeCooldown: 60,
     republicMovement: 50,
     republicMilitary: -25,
@@ -639,9 +687,10 @@ export const DEFAULT_BALANCE = {
     aiConspiracy: { concede: 0.5, purge: 0.2, ignore: 0.3 },
     aiDecreeChance: 0.5,
     /** pol-9: the court */
-    appointCapital: 10,
-    heirCapital: 15,
+    appointLegitimacy: -2,
+    appointWait: 12,
     heirLegitimacy: -5,
+    heirWait: 120,
     abdicateStability: -5,
     abdicateCooldown: 120,
     regencyAge: 18,
@@ -652,7 +701,6 @@ export const DEFAULT_BALANCE = {
     /** pol-11: the leader's mood (validated LLM output) moves the price of a deal, once per audience */
     moodPrice: { warm: -0.1, cordial: -0.05, neutral: 0, cold: 0.05, irritated: 0.1 },
     /** pol-12: lifting a repression */
-    unrepressCapital: 5,
     unrepressHumor: 10,
   },
   characters: {

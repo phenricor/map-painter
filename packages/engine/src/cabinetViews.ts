@@ -64,7 +64,7 @@ export function minutesView(ctx: Ctx, id: StateId, m: CouncilMinutes) {
         decided: i.decided,
         result: i.result,
         error: !!i.error,
-        options: i.options.map((o) => ({ id: o.id, label: o.label, effects: o.effects, cost: o.cost, monthly: o.monthly, capital: o.capital, recommended: o.id === i.pick })),
+        options: i.options.map((o) => ({ id: o.id, label: o.label, effects: o.effects, cost: o.cost, monthly: o.monthly, bill: o.bill, recommended: o.id === i.pick })),
       };
     }),
   };

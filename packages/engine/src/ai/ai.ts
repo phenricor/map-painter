@@ -11,7 +11,8 @@ import { armyCap, navyCap, revanchismOf } from '../systems/punitive';
 import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
 import { declareWar, interestedPowers } from '../systems/war';
 import { proposeReform, reformCooldown, repressMovement } from '../systems/politics';
-import { decree, lawVeto, proposeLaw, vetoMode, warVeto } from '../systems/factions';
+import { decree, lawVeto, vetoMode, warVeto } from '../systems/factions';
+import { proposeLaw } from '../systems/bills';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
 import { pathOf } from '../systems/road';
@@ -187,41 +188,34 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
     const road = pathOf(ctx, ctx.s.ambitions.ai[id]).find((p) => p.kind === 'law' && order.includes(p.law as ReformId) && (p.atMost ? (st.reforms[p.law as ReformId] ?? 0) > p.level : (st.reforms[p.law as ReformId] ?? 0) < p.level)) as { law: ReformId; level: number; atMost?: boolean } | undefined;
     const r = road?.law ?? order.find((x) => (st.reforms[x] ?? 0) < 3) ?? REFORM_IDS.find((x) => x !== 'foreign_policy' && x !== 'conscription' && x !== 'immigration' && x !== 'emigration' && (st.reforms[x] ?? 0) < 2);
     // the government's veto binds the AI too, in every regime (docs/03 § 3.7.4, spec 0.5.0 pol-8)
-    if (r) aiLaw(ctx, id, r, road?.atMost ? -1 : 1, rng);
+    if (r) aiLaw(ctx, id, r, road?.atMost ? -1 : 1);
   } else if (st.rulingIdeology === 'reactionary' && rng.chance(0.15)) {
     const r = (['press_freedom', 'association', 'suffrage'] as ReformId[]).find((x) => (st.reforms[x] ?? 0) > 0);
-    if (r) aiLaw(ctx, id, r, -1, rng);
+    if (r) aiLaw(ctx, id, r, -1);
   }
   // repression by authoritarian regimes
   if (worst && worst.strength > 50 && worst.radicalism > 50 && ['absolute_monarchy', 'dictatorship', 'theocracy'].includes(st.government) && rng.chance(0.5)) repressMovement(ctx, worst.id);
 }
 
 /**
- * The AI moves a law by the player's road (spec 0.5.0 pol-8): the bill goes through proposeLaw (the chamber votes;
- * at court it passes unless vetoed) and lawVeto binds in every regime. It pays political capital from a budget
- * earned monthly like the player's; past a veto at court or by the crown it may decree, when it has the capital and
- * the will. States without organized politics keep the old reform roll.
+ * The AI moves a law by the player's road (spec 0.5.0 pol-8, 0.11.0 pau-6): it opens a law bill, the chamber (or the
+ * court) debates it for months, and the AI campaigns, sanctions or imposes by the same rules (systems/bills). In the
+ * parliamentary regimes the cabinet's veto keeps the bill from the floor. States without organized politics keep the
+ * old reform roll.
  */
-export function aiLaw(ctx: Ctx, id: StateId, law: ReformId, dir: 1 | -1, rng: ReturnType<Ctx['rng']>): boolean {
+export function aiLaw(ctx: Ctx, id: StateId, law: ReformId, dir: 1 | -1): boolean {
   const st = ctx.s.states[id];
   const P = st.politics;
   if (!P) return proposeReform(ctx, id, law, dir).passed;
-  const fb = ctx.bal.factions;
-  const me = ctx.isPlayer(id); // autopilot: spend() charges the player's own way
-  if (reformCooldown(ctx, id, law) > 0 || P.capital < fb.cost.law) return false;
-  const veto = lawVeto(ctx, id, law, dir);
-  if (veto) {
+  if (reformCooldown(ctx, id, law) > 0) return false;
+  if (vetoMode(st.government) === 'hard' && lawVeto(ctx, id, law, dir)) {
     ctx.s.stats.aiVetoes = (ctx.s.stats.aiVetoes ?? 0) + 1;
     st.flags[`reform_cd:${law}`] = ctx.turn;
-    const mode = vetoMode(st.government);
-    const cost = mode === 'decree' ? fb.cost.decree : fb.cost.courtDecree;
-    if (mode === 'hard' || P.capital < cost || !rng.chance(ctx.bal.internal.aiDecreeChance)) return false;
-    if (!me) P.capital = Math.round((P.capital - cost) * 10) / 10;
-    ctx.s.stats.aiDecrees = (ctx.s.stats.aiDecrees ?? 0) + 1;
-    return decree(ctx, id, law, dir).ok;
+    return false;
   }
-  if (!me) P.capital = Math.round((P.capital - fb.cost.law) * 10) / 10;
-  return proposeLaw(ctx, id, law, dir).ok;
+  const r = proposeLaw(ctx, id, law, dir);
+  if (r.ok) st.flags[`reform_cd:${law}`] = ctx.turn;
+  return r.ok;
 }
 
 // ------------------------------------------------------------------ war decisions
