@@ -395,7 +395,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         prompt: message,
         target,
         topic,
-        tools: ['estado', 'provincia', 'relacoes', 'guerras', 'regiao', 'personagens', 'historia'],
+        tools: ['estado', 'provincia', 'relacoes', 'guerras', 'regiao', 'personagens', 'historia', 'rankings'],
       });
       const cl = await g.engine.clampAudienceReply(target, topic, rep.delta, rep.argumentTags ?? [], session);
       g.patchAi(logId, {

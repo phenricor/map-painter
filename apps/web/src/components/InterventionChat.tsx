@@ -91,7 +91,7 @@ export function InterventionChat({ onApplied }: { onApplied?: () => void }) {
         signal,
         prompt: q,
         topic: mode,
-        tools: ['estado', 'provincia', 'personagens', 'relacoes', 'guerras', 'regiao', 'vocabulario', 'validar_condicao', 'validar_efeitos'],
+        tools: ['estado', 'provincia', 'personagens', 'relacoes', 'guerras', 'regiao', 'rankings', 'vocabulario', 'validar_condicao', 'validar_efeitos'],
       });
       g.patchAi(logId, { reply: rep.reply, result: `${rep.ops.length} mudança(s), ${rep.effects.length} efeito(s), ${rep.consequences.length} consequência(s)${rep.question ? '; pergunta de volta' : ''}` });
       // spec 0.5.0 bug-3: never an internal id in what the player reads

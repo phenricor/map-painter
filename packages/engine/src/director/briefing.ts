@@ -65,7 +65,13 @@ function economyFacts(ctx: Ctx, id: StateId): string {
     out.push(`PIB ${Math.round(gdpMoney(ctx, id))}${gr !== undefined ? ` (${gr >= 0 ? '+' : ''}${String(gr).replace('.', ',')}% no ano)` : ''}, renda por mil habitantes ${String(Math.round(gdpPerHeadMoney(ctx, id) * 100) / 100).replace('.', ',')}`);
   }
   const r = ctx.bal.features.power ? ctx.s.states[id]?.ranks : undefined;
-  if (r) out.push(`${r.pos.power}º em Poder, ${r.pos.score}º em pontuação (${r.score})`);
+  if (r) {
+    // spec 0.11.0 rnk-5: the trend, from the January lines (ten years back, or the oldest)
+    const h = ctx.s.states[id]?.rankHistory ?? [];
+    const then = h.find((x) => x.year >= ctx.date.year - 10);
+    const trend = then && then.year < ctx.date.year ? ` (em ${then.year}: ${then.power}º em Poder, pontuação ${then.score})` : '';
+    out.push(`${r.pos.power}º em Poder, ${r.pos.score}º em pontuação (${r.score})${trend}`);
+  }
   // spec 0.10.0 gue-6/col-1: the limits it lives under, its revanchism, the unequal treaties it suffers
   const st = ctx.s.states[id];
   const lim = limitationOf(ctx, id);

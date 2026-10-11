@@ -18,6 +18,9 @@ import { GOVERNMENT_PT, TREATY_PT } from './rules/describe';
 import { interestsOf, regionOf } from './systems/regions';
 import { prestigeRanking, powerScore } from './systems/rank';
 import { computeRanks, RANK_CATS } from './systems/rankings';
+
+const RANK_KEY_PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
+const RANK_PT_KEY: Record<string, string> = Object.fromEntries(Object.entries(RANK_KEY_PT).map(([k, v]) => [v, k]));
 import { DIPLO_ACTION_PT, diplomacyOptions } from './views';
 
 export interface LlmToolDef {
@@ -111,8 +114,18 @@ export const LLM_TOOLS: LlmToolDef[] = [
     name: 'rankings',
     kind: 'read',
     description:
-      'Os rankings de janeiro (spec 0.10.0 rnk-1): uma categoria (poder, pontuacao, pib, riqueza, industria, populacao, exercito, marinha, influencia, estabilidade, liberdade, educacao) com posição, valor, nota 0–100 e variação do ano; com um Estado, as suas posições em todas.',
-    input_schema: { type: 'object', properties: { categoria: str('padrão: poder'), estado: str('opcional: as posições deste Estado'), quantos: { type: 'number', description: 'quantos (padrão 10)' } }, required: [] },
+      'Os rankings de janeiro (spec 0.10.0 rnk-1): uma categoria (poder, pontuacao, pib, riqueza, industria, populacao, exercito, marinha, influencia, estabilidade, liberdade, educacao) com posição, valor, nota 0–100 e variação do ano; com um Estado, as suas posições em todas. Com historico=true (spec 0.11.0 rnk-5): a série ano a ano desde "desde" — de um Estado, a posição no poder, a pontuação, as notas de cada categoria e o PIB; sem Estado, a nota (ou posição) dos primeiros na categoria pedida, ano a ano.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        categoria: str('padrão: poder'),
+        estado: str('opcional: as posições deste Estado'),
+        quantos: { type: 'number', description: 'quantos (padrão 10)' },
+        historico: { type: 'boolean', description: 'a série ano a ano em vez do retrato de janeiro' },
+        desde: { type: 'number', description: 'com historico: o primeiro ano (padrão: 20 anos atrás)' },
+      },
+      required: [],
+    },
   },
   {
     name: 'historia',
@@ -484,9 +497,10 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         .map((id, i) => ({ pos: i + 1, id, nome: s.states[id].name, categoria: s.states[id].tier, poder: r0(powerScore(ctx, id)) }));
     }
     case 'rankings': {
-      const PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
+      const PT = RANK_KEY_PT;
       const raw = String(a.categoria ?? 'poder').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
       const cat = PT[raw] ?? raw;
+      if (a.historico) return rankHistoryTool(s, cat, a);
       const w = computeRanks(ctx);
       const rk = (id: StateId) => s.states[id].ranks ?? w.ranks.get(id);
       const pos = (id: StateId) => rk(id)?.pos[cat] ?? 999;
@@ -592,4 +606,40 @@ function peaceTool(ctx: Ctx, name: string, a: Record<string, unknown>): unknown 
   if (why) return { recusado: why, minuta: draft, avaliacao: verdict(draft) };
   const next = [...draft, t];
   return { minuta: next, avaliacao: verdict(next) };
+}
+
+/** spec 0.11.0 rnk-5: the rankings year by year (the January lines every state keeps, and the GDP series) */
+function rankHistoryTool(s: GameState, cat: string, a: Record<string, unknown>) {
+  const from = Number(a.desde) || s.meta.date.year - 20;
+  const PT_OF = Object.fromEntries(RANK_CATS.map((c) => [c, RANK_PT_KEY[c]]));
+  const noteIx = (c: string) => (RANK_CATS as string[]).indexOf(c);
+  if (a.estado) {
+    const id = findState(s, a.estado);
+    if (!id) return notFound('Estado', a.estado);
+    const st = s.states[id];
+    const gdp = new Map((st.economy?.history ?? []).map((h) => [h.year, h]));
+    const lines = (st.rankHistory ?? []).filter((h) => h.year >= from);
+    if (!lines.length) return { id, nome: st.name, historico: 'sem anos registrados desde ' + from };
+    return {
+      id,
+      nome: st.name,
+      anos: lines.map((h) => ({
+        ano: h.year,
+        poder: h.power,
+        pontuacao: { valor: h.score, pos: h.scorePos },
+        ...(h.notes ? { notas: Object.fromEntries(RANK_CATS.map((c, i) => [PT_OF[c], h.notes![i]])) } : {}),
+        ...(gdp.get(h.year) ? { pib: Math.round(gdp.get(h.year)!.gdp), pibPorHabitante: Math.round(gdp.get(h.year)!.perHead * 100) / 100 } : {}),
+      })),
+    };
+  }
+  if (cat !== 'power' && cat !== 'score' && noteIx(cat) < 0) return { erro: `categoria desconhecida: ${a.categoria}` };
+  const n = Math.max(1, Math.min(20, Number(a.quantos) || 8));
+  const live = Object.values(s.states).filter((st) => !st.dead && st.rankHistory?.length);
+  const last = (st: (typeof live)[number]) => st.rankHistory![st.rankHistory!.length - 1];
+  const top = live.sort((x, y) => last(x).power - last(y).power || (x.id < y.id ? -1 : 1)).slice(0, n);
+  const pick = (h: NonNullable<(typeof live)[number]['rankHistory']>[number]) => (cat === 'power' ? h.power : cat === 'score' ? h.score : h.notes?.[noteIx(cat)]);
+  return {
+    categoria: cat === 'power' ? 'poder (posição)' : cat === 'score' ? 'pontuação' : `${PT_OF[cat]} (nota 0–100)`,
+    estados: top.map((st) => ({ id: st.id, nome: st.name, serie: st.rankHistory!.filter((h) => h.year >= from && pick(h) !== undefined).map((h) => [h.year, pick(h)]) })),
+  };
 }

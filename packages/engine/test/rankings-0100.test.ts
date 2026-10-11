@@ -84,6 +84,16 @@ describe('rnk-3/rnk-4 — history, the DSL and the tool', () => {
     expect(Object.keys(one.categorias)).toHaveLength(RANK_CATS.length);
   });
 
+  it('rnk-5: with historico, a state year by year and a category for the leaders', () => {
+    const one = JSON.parse(runLlmTool(s, 'rankings', { estado: 'GBR', historico: true, desde: 1840 })) as { anos: { ano: number; poder: number; notas?: Record<string, number> }[] };
+    expect(one.anos.map((x) => x.ano)).toEqual([1840, 1841]);
+    expect(one.anos[1].poder).toBe(s.states.GBR.rankHistory![1].power);
+    expect(Object.keys(one.anos[1].notas ?? {})).toContain('pib');
+    const cat = JSON.parse(runLlmTool(s, 'rankings', { categoria: 'pib', historico: true, quantos: 3 })) as { estados: { id: string; serie: [number, number][] }[] };
+    expect(cat.estados).toHaveLength(3);
+    expect(cat.estados[0].serie.length).toBe(2);
+  });
+
   it('the rankings cost little of a January turn', () => {
     const t = fresh('rnk-cost', 'SAR');
     for (let i = 0; i < 12; i++) stepInPlace(t, []);
