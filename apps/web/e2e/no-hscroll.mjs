@@ -103,6 +103,14 @@ for (let i = 0; i < 4; i++) {
   await page.waitForSelector('.modal');
   await openAll();
   await check(`ficha do ministro ${i + 1}`);
+  // 0.9.1: the modal is on top of everything (not under the country strip) and its end can be scrolled into view
+  const top = await page.evaluate(() => {
+    const b = document.querySelector('.modal-body');
+    b.scrollTop = b.scrollHeight;
+    const at = (y) => document.elementFromPoint(innerWidth / 2, y)?.closest('.modal') != null;
+    return { head: at(30), foot: at(innerHeight - 12) };
+  });
+  if (!top.head || !top.foot) errors.push(`ficha do ministro ${i + 1}: something covers the modal ${JSON.stringify(top)}`);
   await closeModals();
 }
 if (!(await page.$('.cabinet'))) await tab('Corte');

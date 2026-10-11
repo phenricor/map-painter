@@ -142,7 +142,10 @@ export function Modal(props: { title?: string; onClose: () => void; children: Re
     el?.querySelector<HTMLElement>('button, [href], input, select, textarea')?.focus({ preventScroll: true });
     return () => prev?.focus?.({ preventScroll: true });
   }, []);
-  return (
+  // rendered at the game's root (keeping its theme and phone classes): inside a sheet (z-index 30) the modal sat under
+  // the country strip and the bottom bar (z-index 40), and on a phone its last rows could not be scrolled into view
+  const host = (typeof document !== 'undefined' && (document.querySelector('.game') ?? document.body)) || null;
+  const node = (
     <div className="modal-back" onMouseDown={(e) => e.target === e.currentTarget && props.onClose()}>
       <div ref={ref} className={`modal ${props.wide ? 'wide' : ''} ${props.className ?? ''}`} role="dialog" aria-modal="true" aria-label={props.title}>
         {props.title && (
@@ -158,6 +161,7 @@ export function Modal(props: { title?: string; onClose: () => void; children: Re
       </div>
     </div>
   );
+  return host ? createPortal(node, host) : node;
 }
 
 /**

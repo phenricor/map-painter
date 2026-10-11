@@ -48,6 +48,7 @@ Bandeiras históricas do Wikimedia Commons, otimizadas (svgo) e com miniaturas P
 | ISR | [Flag of Israel.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Israel.svg) | * Israel Belkind and Fanny Abramovitch (original) | PD-Israel |
 | ITA | [Flag of Italy (1861–1946).svg](https://commons.wikimedia.org/wiki/File:Flag_of_Italy_(1861%E2%80%931946).svg) | unknown | PD-user |
 | ITA@republic | [Flag of Italy.svg](https://commons.wikimedia.org/wiki/File:Flag_of_Italy.svg) | See below. | PD-shape |
+| JAP | [JAP.svg (desenhado no projeto)](https://commons.wikimedia.org/wiki/File:Flag_of_Japan_(%E2%80%931870).svg) | map-painter (redesenho da forma: disco vermelho em campo branco) | PD-shape |
 | KBO | [Flag of the Bornu Empire.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Bornu_Empire.svg) | Germenfer | cc-zero |
 | KOK | [Flag of the Khanate of Kokand.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_Khanate_of_Kokand.svg) | Germenfer | cc-zero |
 | KOR | [Flag of the king of Joseon.svg](https://commons.wikimedia.org/wiki/File:Flag_of_the_king_of_Joseon.svg) | /permission= | PD-old-100 |

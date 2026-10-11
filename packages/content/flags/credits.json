@@ -722,5 +722,14 @@
    "PD-US-expired",
    "PD-old-assumed"
   ]
+ },
+ "JAP": {
+  "file": "JAP.svg (desenhado no projeto)",
+  "url": "https://commons.wikimedia.org/wiki/File:Flag_of_Japan_(%E2%80%931870).svg",
+  "author": "map-painter (redesenho da forma: disco vermelho em campo branco)",
+  "license": "PD-shape",
+  "all": [
+   "PD-shape"
+  ]
  }
 }
