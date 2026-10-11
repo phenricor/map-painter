@@ -15,6 +15,8 @@ import { hasInterestIn, interestsOf, regionOf, regionShare } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { addRevanchism, aiLimitTerms, applyLimitTerms, limitTermCost, mobilizationBlocked, peaceRevanchism } from './punitive';
+import { imposeUnequal, standardUnequal, unequalBetween, unequalEligible, unequalTermCost } from './colonial';
 import { transferProvince, createStateFromProvinces } from './territory';
 import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
@@ -429,6 +431,8 @@ export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'de
 export function mobilize(ctx: Ctx, id: StateId, on: boolean): void {
   const st = ctx.s.states[id];
   if (!st) return;
+  // spec 0.10.0 gue-4: no mobilization while an army limit lasts
+  if (on && mobilizationBlocked(ctx, id)) return;
   if (on && !st.army.mobilized) {
     st.army.mobilized = true;
     st.army.mobilizedMonths = 0;
@@ -1189,6 +1193,13 @@ export function termCost(ctx: Ctx, t: PeaceTerm): number {
       return Math.max(c.humiliate, rulingCost(ctx, t.congress));
     case 'restore':
       return c.humiliate;
+    case 'limit_army':
+    case 'limit_navy':
+    case 'demilitarize':
+    case 'reparations':
+      return limitTermCost(ctx, t);
+    case 'unequal':
+      return unequalTermCost(ctx, t);
   }
 }
 
@@ -1366,6 +1377,17 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   if (goal?.kind === 'vassalize' && budget >= termCost(ctx, { kind: 'vassalize' }) && loserSide.length === 1) {
     return [{ kind: 'vassalize' }];
   }
+  // spec 0.10.0 col-1: a great power that beats a state not westernized imposes an unequal treaty first
+  const lone = loserSide.length === 1 ? loserSide[0] : undefined;
+  if (lone && ctx.bal.features.colonies && ctx.s.states[winner]?.tier === 'great_power' && unequalEligible(ctx, lone) && !unequalEligible(ctx, winner) && !ctx.s.states[winner]?.overlord && !unequalBetween(ctx, winner, lone)) {
+    // the full terms, or as many as the victory pays for (a port and the tariff at least)
+    const full = standardUnequal(ctx, winner, lone);
+    const t = [full, { ...full, indemnity: false }, { kind: 'unequal', ports: 2, tariffCap: true } as PeaceTerm, { kind: 'unequal', ports: 1, tariffCap: true } as PeaceTerm, { kind: 'unequal', ports: 1 } as PeaceTerm].find((x) => spent + termCost(ctx, x) <= budget);
+    if (t) {
+      terms.push(t);
+      spent += termCost(ctx, t);
+    }
+  }
   // colonial/insurgent wars: the winner keeps everything it holds
   if (loserSide.every((l) => ctx.s.states[l]?.tier === 'insurgent')) {
     const held = ctx.provinceIds().filter((p) => loserSide.includes(ctx.s.provinces[p].owner) && winnerSet0(winners).has(ctx.s.provinces[p].controller));
@@ -1463,6 +1485,11 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       spent += cst;
       if (terms.length >= 2) break;
     }
+  }
+  // spec 0.10.0 gue-6: limits on a beaten rival or a neighbour that threatens its place
+  if (lone && !ctx.isPlayer(winner)) for (const t of aiLimitTerms(ctx, winner, lone, budget - spent)) {
+    terms.push(t);
+    spent += termCost(ctx, t);
   }
   // an indebted winner makes the loser take over part of its debt (spec 0.4.2 § 2)
   const W = ctx.s.states[winner];
@@ -1665,9 +1692,22 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     x.what.push(what);
     wrongs.set(k, x);
   };
+  // spec 0.10.0 gue-4: the loser's army and navy before the peace, the base of its limits
+  const armyBefore = ctx.s.states[ll]?.army.size ?? 0;
+  const navyBefore = ctx.s.states[ll]?.navy.ships ?? 0;
   for (const t of terms) {
     cost += termCost(ctx, t);
     switch (t.kind) {
+      case 'limit_army':
+      case 'limit_navy':
+      case 'demilitarize':
+      case 'reparations':
+        wrong(ll, wl, t, 'limites impostos');
+        break;
+      case 'unequal':
+        wrong(ll, wl, t, 'tratado desigual');
+        imposeUnequal(ctx, wl, ll, t);
+        break;
       case 'province': {
         const p = ctx.s.provinces[t.province];
         const to = cessions.get(t.province);
@@ -1768,6 +1808,12 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       }
     }
   }
+  // spec 0.10.0 gue-4/gue-5: the limits become a treaty guaranteed by the winners; the loser's revanchism
+  if (winnerSide !== 'none' && ll && wl && !w.civil) {
+    applyLimitTerms(ctx, terms, winners.filter((x) => ctx.exists(x)), ll, armyBefore, navyBefore);
+    const rv = peaceRevanchism(ctx, terms.filter((t) => t.kind !== 'limit_army' && t.kind !== 'limit_navy' && t.kind !== 'demilitarize' && t.kind !== 'reparations'), ll, cost);
+    if (rv) addRevanchism(ctx, ll, wl, rv);
+  }
   for (const x of wrongs.values()) addGrievance(ctx, x.from, x.to, x.value, `Paz de ${ctx.date.year}: ${x.what.join(', ')}`, ctx.bal.grievance.peaceMonths);
   // spec 0.7.0 cmp-2: what the peace took, checked against what was promised
   for (const x of wrongs.values()) if (x.what.some((n) => transferred.includes(n))) commitmentAct(ctx, x.to, 'take_province', x.from);
@@ -1810,7 +1856,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     for (const s of winners) if (ctx.exists(s)) rivalGained(ctx, s, 'vence uma guerra');
     if (cost >= ctx.bal.war.hardPeace) {
       for (const l of losers) {
-        grantCb(ctx, l, wl, 'revanche', ctx.bal.war.revancheYears * 12);
+        // spec 0.10.0 gue-5: the revanche lasts while the revanchism stays above its line (renewed each January)
+        grantCb(ctx, l, wl, 'revanche', ctx.bal.features.punitive ? 13 : ctx.bal.war.revancheYears * 12);
         const st = ctx.s.states[l];
         for (const mid of st?.movements ?? []) {
           const m = ctx.s.movements[mid];

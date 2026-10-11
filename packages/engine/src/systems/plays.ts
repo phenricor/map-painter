@@ -2,6 +2,7 @@
 // with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import { concedeColonial } from './colonial';
 import { moveOpinion, rivalGained } from './opinion';
 import { crisisMonth, openCrisis, openingCosts, supportLean } from './crises';
 import { supportersAgainst } from './treaties';
@@ -489,7 +490,9 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
   // spec 0.10.0 cri-5: a compromise over land gives half the provinces asked (the lesser half)
   const landHalf = crises && partial && play.goal.kind === 'conquer' ? demandedProvinces(ctx, play.by, play.target, play.goal) : [];
   const half = landHalf.length >= 2 ? landHalf.slice(Math.ceil(landHalf.length / 2)) : null;
-  if (partial && !half) indemnity(4);
+  // spec 0.10.0 col-1: a compromise in an unequal-treaty crisis opens one port
+  if (partial && !half && concedeColonial(ctx, play.origin, play.by, play.target, what, true)) void 0;
+  else if (partial && !half) indemnity(4);
   else
     switch (play.goal.kind) {
       case 'conquer': {
@@ -528,6 +531,8 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
         }
         break;
       default:
+        // spec 0.10.0 col-1/col-2: an unequal treaty, or its revision
+        if (concedeColonial(ctx, play.origin, play.by, play.target, what)) break;
         indemnity(6);
         what.push('desculpas públicas');
     }

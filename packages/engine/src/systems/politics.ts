@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
 import { blocName, ideologicalPact, religiousPact } from './blocs';
 import { renameForRegime } from './identity';
 import type { Government, Ideology, Movement, ReformId, StateId } from '@mp/shared';
@@ -90,6 +91,8 @@ export function politicsMonthly(ctx: Ctx): void {
       // spec 0.9.0 pop-2: misery above the threshold; restricted emigration bottles it up
       target += povertyExcess(ctx, p) * ctx.bal.population.unrestPerPoverty;
       if (st.reforms.emigration === 0 && (p.poverty ?? 0) > ctx.bal.population.emigrationPovertyFrom) target += ctx.bal.population.restrictedUnrest * Math.min(1, ((p.poverty ?? 0) - ctx.bal.population.emigrationPovertyFrom) / ctx.bal.population.emigrationPovertySpan);
+      // spec 0.10.0 col-3/col-4: the regime and the extraction of a colonial holding
+      if (st.colonialRule) target += colonialUnrestShift(ctx, id, pid);
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
     // legitimacy (its parts: legitimacyBreakdown, spec 0.5.0 pol-3)
@@ -166,6 +169,9 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   if (ip) parts[`pacto ideológico (${blocName(ctx, ip)})`] = ctx.bal.blocs.ideologicalLegitimacy;
   // spec 0.9.0 pop-6
   if (st.poorRelief) parts['socorro aos pobres'] = ctx.bal.population.reliefLegitimacy;
+  // spec 0.10.0 col-1: foreigners above the country's law
+  const ext = extraterritorialityPenalty(ctx, id);
+  if (ext) parts['extraterritorialidade'] = -ext;
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
   return { parts, target: clamp(Object.values(parts).reduce((a, v) => a + v, 0), 0, 100) };
 }

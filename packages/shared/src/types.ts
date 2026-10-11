@@ -116,7 +116,11 @@ export type TreatyType =
   | 'personal_union'
   | 'military_access'
   | 'confederation'
-  | 'neutrality_guarantee';
+  | 'neutrality_guarantee'
+  /** spec 0.10.0 gue-4: a peace that limits the loser (members[0] the limited state, the rest its guarantors) */
+  | 'limitation'
+  /** spec 0.10.0 col-1: an unequal treaty (members[0] the power that imposed it, members[1] the state that suffers it) */
+  | 'unequal';
 export const TREATY_TYPES: TreatyType[] = [
   'alliance',
   'defensive_pact',
@@ -130,6 +134,8 @@ export const TREATY_TYPES: TreatyType[] = [
   'military_access',
   'confederation',
   'neutrality_guarantee',
+  'limitation',
+  'unequal',
 ];
 
 export type MovementKind =
@@ -369,6 +375,12 @@ export interface Province {
   occupiedSince?: number;
   /** turn the province was colonized: the colonizer gets the core after coreYears (docs/11 § 9.2) */
   colonizedAt?: number;
+  /** spec 0.10.0 gue-3: the highest industry, infrastructure and development it has had (rebuilding up to it is cheaper) */
+  peak?: { industry: number; infrastructure: number; development: number };
+  /** gue-1: the devastation under way (the war, who devastates, months so far, development lost in this war) */
+  devastation?: { war: WarId; by: StateId; months: number; dev: number; since: number };
+  /** gue-1: the last turn it was devastated (mortality for a year; the screen) */
+  devastatedAt?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -783,6 +795,13 @@ export interface State {
   budgetPriorities: BudgetPriorities;
   stability: number; // -100..100
   legitimacy: number; // 0..100
+  /** spec 0.10.0 gue-5: the wish for revenge against each state, 0..100 */
+  revanchism?: Record<StateId, number>;
+  /** gue-4: rearming past a treaty's limits in secret */
+  secretRearm?: boolean;
+  /** spec 0.10.0 col-3..col-5: the rule of each colonial holding (the provinces of a region outside the home area
+   *  whose people are not of an accepted culture), by region; absent = direct rule, normal extraction */
+  colonialRule?: Record<string, ColonialRule>;
   /** spec 0.10.0 rnk-1..rnk-3: the ranks kept in January (values, grades, places, Power and Score) */
   ranks?: StateRanks;
   /** rnk-3: one line a year (Power place, Score and its place; the grades for the top of the Power ranking) */
@@ -912,7 +931,7 @@ export interface DiploPlay {
   /** cri-5: a compromise refused once is not offered again by the same side */
   refused?: StateId[];
   /** cri-7: what opened it, when not a demand */
-  origin?: 'border_incident' | 'succession' | 'colonial_clash' | 'oriental_crisis' | 'opium';
+  origin?: 'border_incident' | 'succession' | 'colonial_clash' | 'oriental_crisis' | 'opium' | 'treaty_violation' | 'unequal_treaty' | 'treaty_revision';
 }
 export type CrisisChoice = 'raise' | 'hold' | 'back' | 'compromise' | 'concede';
 
@@ -1037,6 +1056,10 @@ export interface Treaty {
   clauses?: TreatyClause[];
   /** tra-1: the expiry alert was given */
   warned?: boolean;
+  /** spec 0.10.0 gue-4 (limitation): the caps on the limited state; army in thousands, navy in ships */
+  limits?: { army?: number; navy?: number; demilitarized?: ProvinceId[]; reparations?: number; discovered?: boolean };
+  /** spec 0.10.0 col-1 (unequal): the treaty ports, extraterritoriality, the tariff cap, the indemnity left */
+  unequal?: { ports: ProvinceId[]; extraterritoriality?: boolean; tariffCap?: boolean; indemnity?: { perMonth: number; until: number } };
 }
 
 /** spec 0.10.0 tra-2/tra-3: an extra clause; `by` is the signatory that benefits (or pays the subsidy) */
@@ -1433,6 +1456,11 @@ export interface War {
   ultimatums?: WarUltimatum[];
   /** spec 0.5.0 war-7: the terms of a pending capitulation or exhaustion peace offered to the player */
   pendingTerms?: { kind: 'capitulation' | 'exhaustion'; terms: PeaceTerm[]; winner: 'att' | 'def' | 'none'; turn: number };
+  /** spec 0.10.0 gue-1: the devastation orders of each side's state (all its occupied land, or the provinces named) */
+  devastate?: Record<StateId, { all?: boolean; provinces?: ProvinceId[] }>;
+  /** gue-1/gue-2: the provinces each state devastated in this war (retaliation, revanchism) and the loot it took */
+  devastated?: Record<StateId, ProvinceId[]>;
+  loot?: Record<StateId, number>;
 }
 export interface WarUltimatum {
   by: StateId;
@@ -1457,6 +1485,17 @@ export interface Colony {
   garrison?: boolean;
   /** value and unrest at each new year, oldest first (last 8), for the trend on the Colonies tab */
   history?: { value: number[]; unrest: number[] };
+}
+/** spec 0.10.0 col-3..col-5 */
+export interface ColonialRule {
+  /** indirect (through local chiefs) or direct rule, and a change under way (until that turn) */
+  regime: 'indirect' | 'direct';
+  regimeChange?: number;
+  /** col-4: how hard the export crop is driven */
+  extraction: 'mild' | 'normal' | 'harsh';
+  /** col-5: months above the revolt line, and the revolt under way (since that turn) */
+  restless?: number;
+  revolt?: number;
 }
 export interface ExternalPower {
   id: string;
@@ -1675,6 +1714,16 @@ export type PlayerAction =
   | { type: 'budget.set'; priorities: BudgetPriorities }
   | { type: 'tax.set'; level: 'low' | 'medium' | 'high' }
   | { type: 'tariff.set'; level: 'low' | 'medium' | 'high' }
+  /** spec 0.10.0 gue-1: devastate the occupied land in a war (all of it, or the provinces named), or stop */
+  | { type: 'war.devastate'; warId: WarId; on: boolean; all?: boolean; provinces?: ProvinceId[] }
+  /** gue-4: rearm past a treaty's limits in secret, or stop */
+  | { type: 'limits.rearm'; on: boolean }
+  /** spec 0.10.0 col-3/col-4/col-5: a colony's regime, its extraction, and the answer to a revolt */
+  | { type: 'colony.regime'; region: string; regime: 'indirect' | 'direct' }
+  | { type: 'colony.extraction'; region: string; level: 'mild' | 'normal' | 'harsh' }
+  | { type: 'colony.revolt'; region: string; answer: 'troops' | 'negotiate' }
+  /** col-2: ask for the revision of an unequal treaty the state suffers (opens a crisis) */
+  | { type: 'unequal.revise'; treaty: string }
   /** spec 0.10.0 pib-11: enact or repeal the Corn Laws */
   | { type: 'cornLaws.set'; on: boolean }
   /** spec 0.10.0 pib-8/min-2: the state's incentives to the private fund */
@@ -1858,7 +1907,14 @@ export type PeaceTerm =
   /** spec 0.6.2 cgr-3: the congress ruling the loser refused, now imposed */
   | { kind: 'enforce'; congress: string }
   /** spec 0.6.3: the regime a coup or revolution deposed comes back (a counter-revolution war) */
-  | { kind: 'restore'; state: StateId };
+  | { kind: 'restore'; state: StateId }
+  /** spec 0.10.0 gue-4: terms that limit the loser for 10, 15 or 20 years */
+  | { kind: 'limit_army'; share: 0.25 | 0.5; years: 10 | 15 | 20 }
+  | { kind: 'limit_navy'; years: 10 | 15 | 20 }
+  | { kind: 'demilitarize'; years: 10 | 15 | 20 }
+  | { kind: 'reparations'; pct: number; years: 10 | 15 | 20 }
+  /** spec 0.10.0 col-1: an unequal treaty on a state not westernized */
+  | { kind: 'unequal'; ports: number; extraterritoriality?: boolean; tariffCap?: boolean; indemnity?: boolean };
 
 export type EditorOp =
   | { op: 'transfer_province'; province: ProvinceId; to: StateId; controller?: StateId }

@@ -1,4 +1,6 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { colonialIncomeAdj } from './colonial';
+import { rebuildFactor } from './punitive';
 import { knownTechs, techBonus } from './research';
 import { rateCut } from './debt';
 import { bankCut, concessionBonus, mineFactor } from './concessions';
@@ -290,8 +292,10 @@ export function prioAllotment(ctx: Ctx, id: StateId): number {
 }
 
 /** Construction months of works of `kind` started now (balance, priorities in full mode). */
-export function investmentMonths(ctx: Ctx, id: StateId, kind: InvestmentKind): number {
-  return Math.max(1, Math.round(ctx.bal.economy.investMonths[kind] * prioFactors(ctx, id, kind).time));
+export function investmentMonths(ctx: Ctx, id: StateId, kind: InvestmentKind, pid?: string): number {
+  // spec 0.10.0 gue-3: rebuilding up to the peak is faster
+  const rebuild = pid ? rebuildFactor(ctx, pid, kind).time : 1;
+  return Math.max(1, Math.round(ctx.bal.economy.investMonths[kind] * prioFactors(ctx, id, kind).time * rebuild));
 }
 
 /** `only`: compute one state (dry previews); the monthly tick computes them all. */
@@ -347,6 +351,8 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     let colonies = 0;
     for (const c of coloniesByOwner.get(id) ?? []) colonies += c.value * b.colonyIncomePerValue * (1 - c.unrest / 200);
     if (colonies) colonies *= 1 + techBonus(ctx, id, 'colonyIncome');
+    // spec 0.10.0 col-3..col-5: the regime and extraction of the colonial holdings move their share of the taxes
+    if (st.colonialRule) colonies += colonialIncomeAdj(ctx, id, tax);
     let tribute = 0;
     for (const v of st.vassals) {
       const vs = ctx.s.states[v];
@@ -632,7 +638,8 @@ export function investmentCost(ctx: Ctx, id: StateId, kind: InvestmentKind, pid:
   const base = ctx.bal.economy.investCost[kind] * prioFactors(ctx, id, kind).cost;
   const scale = Math.max(0.3, Math.sqrt(p.population / 600)) * wageFactor(ctx, id);
   const tech = techBonus(ctx, id, 'investCost') * (kind === 'railway' ? techBonus(ctx, id, 'railCost') : 1);
-  return Math.round(base * scale * tech * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : kind === 'university' ? 1 + (p.university ?? 0) * 0.5 : 1));
+  const rebuild = rebuildFactor(ctx, pid, kind).cost;
+  return Math.round(base * scale * tech * rebuild * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : kind === 'university' ? 1 + (p.university ?? 0) * 0.5 : 1));
 }
 
 /** Why works cannot start now (spec 0.5.0 eco-6: what is missing in the treasury), or null. */
@@ -650,7 +657,7 @@ export function startInvestment(ctx: Ctx, id: StateId, kind: InvestmentKind, pid
   if (why) return why;
   const cost = investmentCost(ctx, id, kind, pid);
   st.treasury -= cost;
-  const months = investmentMonths(ctx, id, kind);
+  const months = investmentMonths(ctx, id, kind, pid);
   const inv: Investment = { id: ctx.uid('inv'), kind, province: pid, monthsLeft: months, cost, months };
   if (auto) inv.auto = true;
   st.investments.push(inv);

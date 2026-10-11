@@ -35,6 +35,8 @@ import { charactersMonthly } from './systems/characters';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
+import { answerRevolt, askRevision, colonialMonthly, colonialYearly, EXTRACTION_PT, REGIME_PT, setColonyExtraction, setColonyRegime, unequalAgainst, unequalMonthly, unequalYearly } from './systems/colonial';
+import { devastationMonthly, limitsYearly, peaksYearly, revanchismYearly, setDevastation, setSecretRearm } from './systems/punitive';
 import { abandonColony, colonizeMonthly, startColony } from './systems/colonize';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
 import { abandonActive, ambitionsMonthly, resolveImpossible } from './systems/ambitions';
@@ -103,8 +105,13 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   capitalsMonthly(ctx);
   colonizeMonthly(ctx);
   exteriorMonthly(ctx);
+  // spec 0.10.0 col-1..col-5: unequal treaties and colonial rule
+  unequalMonthly(ctx);
+  colonialMonthly(ctx);
   congressMonthly(ctx);
   warsMonthly(ctx);
+  // gue-1: the devastation ordered in each war
+  devastationMonthly(ctx);
   ctx.invalidate();
   economyCycles(ctx);
   // spec 0.10.0 pib-4: each state's rate on its GDP, the first time; pib-7: the world market of the month
@@ -128,6 +135,12 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
     techYearly(ctx);
     exteriorYearly(ctx);
     nationsYearly(ctx);
+    // spec 0.10.0 gue-3..gue-5 and col-2..col-6
+    peaksYearly(ctx);
+    limitsYearly(ctx);
+    revanchismYearly(ctx);
+    unequalYearly(ctx);
+    colonialYearly(ctx);
   }
   scriptedEventsMonthly(ctx);
   ambitionsMonthly(ctx);
@@ -308,6 +321,8 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       st.taxLevel = a.level;
       return ok(a.type, 'Impostos ajustados.');
     case 'tariff.set': {
+      // spec 0.10.0 col-1: an unequal treaty caps the tariff at the lowest level
+      if (a.level !== 'low' && unequalAgainst(ctx, me).some((t) => t.unequal?.tariffCap)) return fail(a.type, 'Um tratado desigual fixa a tarifa no nível mais baixo.');
       // the tariff is a law (docs/03 § 3.7.1): one step at a time, through the chamber or the court
       const to = { low: 0, medium: 1, high: 2 }[a.level];
       const cur = lawLevel(ctx, me, 'tariff');
@@ -769,6 +784,30 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const why = setGarrison(ctx, me, a.colony, a.on);
       const name = s.exterior.colonies[a.colony]?.name ?? a.colony;
       return why ? fail(a.type, why) : ok(a.type, a.on ? `Guarnição enviada a ${name} (${garrisonCost(ctx, a.colony)} por mês).` : `A guarnição deixa ${name}.`);
+    }
+    case 'colony.regime': {
+      const why = setColonyRegime(ctx, me, a.region, a.regime);
+      return why ? fail(a.type, why) : ok(a.type, `${regionName(ctx, a.region)} passa ao ${REGIME_PT[a.regime]} em ${ctx.bal.colonial.changeMonths} meses.`);
+    }
+    case 'colony.extraction': {
+      const why = setColonyExtraction(ctx, me, a.region, a.level);
+      return why ? fail(a.type, why) : ok(a.type, `Extração ${EXTRACTION_PT[a.level]} em ${regionName(ctx, a.region)}.`);
+    }
+    case 'colony.revolt': {
+      const why = answerRevolt(ctx, me, a.region, a.answer);
+      return why ? fail(a.type, why) : ok(a.type, a.answer === 'troops' ? 'Tropas enviadas.' : 'Acordo com os chefes locais.');
+    }
+    case 'unequal.revise': {
+      const why = askRevision(ctx, me, a.treaty);
+      return why ? fail(a.type, why) : ok(a.type, 'Pedimos a revisão do tratado: abre-se uma crise.');
+    }
+    case 'war.devastate': {
+      const why = setDevastation(ctx, me, a.warId, a.on, a.all, a.provinces);
+      return why ? fail(a.type, why) : ok(a.type, a.on ? 'Ordem de devastar dada.' : 'A devastação para.');
+    }
+    case 'limits.rearm': {
+      const why = setSecretRearm(ctx, me, a.on);
+      return why ? fail(a.type, why) : ok(a.type, a.on ? 'Rearmamos em segredo.' : 'Voltamos aos limites do tratado.');
     }
     case 'colony.sell': {
       const name = s.exterior.colonies[a.colony]?.name ?? a.colony;

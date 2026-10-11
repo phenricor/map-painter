@@ -74,7 +74,7 @@ export function provinceWorks(ctx: Ctx, player: StateId, pid: string) {
       // what it adds to the treasury per month once finished (railways: with the network effect)
       gain: mine && (k === 'railway' || k === 'industry' || k === 'port') ? Math.round(investmentGain(ctx, player, k, pid) * 100) / 100 : undefined,
       effect: mine ? worksEffect(ctx, player, k, pid) : undefined,
-      months: mine ? investmentMonths(ctx, player, k) : undefined,
+      months: mine ? investmentMonths(ctx, player, k, pid) : undefined,
     };
   });
 }

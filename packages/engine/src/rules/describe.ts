@@ -43,6 +43,8 @@ export const TREATY_PT: Record<string, string> = {
   military_access: 'acesso militar',
   confederation: 'confederação',
   neutrality_guarantee: 'garantia de neutralidade',
+  limitation: 'limitação',
+  unequal: 'tratado desigual',
 };
 
 const CONCERT_AREA_PT: Record<string, string> = { europe: 'Europa', americas: 'Américas', asia: 'Ásia', africa: 'África' };

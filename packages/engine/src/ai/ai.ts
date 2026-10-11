@@ -7,6 +7,7 @@ import { techBonus } from '../systems/research';
 import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
 import { REFORM_IDS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { armyCap, navyCap, revanchismOf } from '../systems/punitive';
 import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
 import { declareWar, interestedPowers } from '../systems/war';
 import { proposeReform, reformCooldown, repressMovement } from '../systems/politics';
@@ -119,9 +120,12 @@ function military(ctx: Ctx, id: StateId): void {
   const cap = stateCapacity(ctx, id);
   const cb = ctx.bal.capacity;
   const manpower = ctx.population(id) * ctx.bal.economy.manpowerPerHead * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id));
-  const target = Math.min(manpower, (income * share) / Math.max(0.005, perK));
+  // spec 0.10.0 gue-4: a treaty's limit caps the army (a secret rearmament ignores it)
+  const limit = armyCap(ctx, id);
+  const target = Math.min(manpower, (income * share) / Math.max(0.005, perK), limit ?? Infinity);
   const broke = st.expenses > st.income && st.treasury < Math.max(1, st.income) * 2;
-  if (st.army.size < target && !broke) st.army.size = Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10;
+  if (st.army.size < target && !broke) st.army.size = Math.min(limit ?? Infinity, Math.round((st.army.size + Math.max(0.2, target * 0.02)) * 10) / 10);
+  else if (limit !== undefined && st.army.size > limit) st.army.size = limit;
   else if (st.army.size > target * (broke ? 1 : 1.25) && !ctx.atWar(id)) st.army.size = Math.round((st.army.size - (st.army.size - target) * (broke ? 0.06 : 0.03)) * 10) / 10;
   // AIs stand down at peace; the player's mobilization is the player's decision (costly: ×1.6 army upkeep)
   if (st.army.mobilized && !ctx.atWar(id) && (!ctx.isPlayer(id) || ctx.s.meta.autopilot)) {
@@ -138,8 +142,10 @@ function military(ctx: Ctx, id: StateId): void {
   if (hasCoast) {
     const navyShare = [0.03, 0.08, 0.16][st.budgetPriorities.navy];
     const perShip = ctx.bal.economy.navyCostPerShip * (0.5 + st.navy.quality / 100) * wage * (st.navy.steam ? 1.3 : 1);
-    const nTarget = (income * navyShare) / Math.max(0.01, perShip);
-    if (st.navy.ships < nTarget && ctx.date.month % 3 === 0) st.navy.ships = Math.round(st.navy.ships + Math.max(1, nTarget * 0.03));
+    const nCap = navyCap(ctx, id);
+    const nTarget = Math.min((income * navyShare) / Math.max(0.01, perShip), nCap ?? Infinity);
+    if (st.navy.ships < nTarget && ctx.date.month % 3 === 0) st.navy.ships = Math.min(nCap ?? Infinity, Math.round(st.navy.ships + Math.max(1, nTarget * 0.03)));
+    else if (nCap !== undefined && st.navy.ships > nCap) st.navy.ships = nCap;
     else if (st.navy.ships > nTarget * 1.3 && (ctx.date.month === 1 || broke)) st.navy.ships = Math.max(0, Math.round(st.navy.ships * 0.94) - (broke ? 1 : 0));
     const nq = clamp(25 + 18 * st.tech.naval + 6 * st.budgetPriorities.navy + works.navalBases * ctx.bal.peaceWorks.navalBaseQuality, 15, 95);
     st.navy.quality = Math.round(clamp(st.navy.quality + (nq - st.navy.quality) * 0.01, 5, 100) * 10) / 10;
@@ -296,7 +302,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     let ambitionV = wanted * 10 + cores * 12;
     // the rival that blocks our national unification must be fought (the German question)
     if (blockers.has(t)) ambitionV += 35;
-    if (cb?.type === 'revanche') ambitionV += 15;
+    // spec 0.10.0 gue-5: the revanche weighs by the revanchism (revanchism / 4), no longer a fixed +15
+    if (cb?.type === 'revanche') ambitionV += ctx.bal.features.punitive ? revanchismOf(ctx, id, t) / 4 : 15;
     const contain = (strat.contain.includes(t) ? 10 : 0) + (blocRivals.has(t) ? ctx.bal.blocs.agendaWar : 0);
     const infamyCost = cb ? 0 : 20 + st.infamy * 0.5;
     // conquest of another power's protected state is the last rung of the ladder (docs/11 § 5.2)

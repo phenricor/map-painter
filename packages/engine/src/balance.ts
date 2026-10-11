@@ -218,6 +218,94 @@ export const DEFAULT_BALANCE = {
     pressLiteracy: 0.5,
     pressEventChance: 0.3,
   },
+  /** spec 0.10.0 gue-1..gue-3: devastating occupied land, and rebuilding [AJUSTÁVEL] */
+  devastation: {
+    infraEvery: 6,
+    industryEvery: 4,
+    devEvery: 12,
+    devMaxPerWar: 3,
+    devFloor: 1,
+    poverty: 10,
+    /** extra yearly mortality while devastated, and for a year after */
+    mortality: 0.01,
+    /** loot: months of the taxes a destroyed level yielded, at most these months of one's own revenue per war */
+    lootMonths: 6,
+    lootCapMonths: 2,
+    infamy: { industry: 2, infrastructure: 1, development: 1.5 } as Record<string, number>,
+    justified: 0.3,
+    relationsPerLevel: 1,
+    targetOpinion: 5,
+    prestigePerLevel: 0.5,
+    railBelow: 2,
+    /** gue-3: below the peak, works cost this share and take this share of the time; development grows back */
+    rebuildCost: 0.5,
+    rebuildTime: 0.6,
+    devRegrowYears: 3,
+    /** gue-6: the AI devastates a declared rival within this many places in Power, with its own infamy below this */
+    aiRivalPlaces: 3,
+    aiInfamyMax: 30,
+  },
+  /** spec 0.10.0 gue-4/gue-5: peace that limits, and revanchism [AJUSTÁVEL] */
+  limits: {
+    /** gue-6: the war score the AI needs left to ask for limits */
+    aiMinScore: 40,
+    armyCost: 15,
+    armyPer5: 5,
+    armyHarsh: 1.5,
+    navyCost: 10,
+    navyPer5: 5,
+    demilCost: 10,
+    demilPerProvince: 3,
+    demilMax: 25,
+    reparationsCost: 10,
+    reparationsPerPct: 4,
+    reparationsPer5: 2,
+    /** the navy cap: this share of the fleet before the war */
+    navyShare: 0.4,
+    detectBase: 0.2,
+    detectPer10: 0.05,
+    violationInfamy: 10,
+    revanchism: { hardPeace: 30, perLimit: 10, perReparationPct: 5, perDevastated: 2, perCore: 5, decay: 2, decayFast: 3, cb: 30, aiRearm: 60, opinion: 0.05, nationalist: 0.1 },
+  },
+  /** spec 0.10.0 col-1..col-6: unequal treaties and colonial rule [AJUSTÁVEL] */
+  colonial: {
+    /** col-1: who can suffer an unequal treaty (not westernized) */
+    unequalTargets: ['CHN', 'JAP', 'SIA', 'KOR', 'PER', 'OTT'] as string[],
+    portCost: 6,
+    extraterritorialityCost: 8,
+    tariffCapCost: 8,
+    indemnityCost: 10,
+    /** the indemnity: months of the target's revenue, paid over 5 years */
+    indemnityMonths: 12,
+    extraterritorialityLegitimacy: 5,
+    /** col-2: revision after these years, or with a key technology */
+    revisionYears: 30,
+    revisionTechs: ['meiji_reforms', 'modern_army'] as string[],
+    /** col-6: the AI's yearly chance to force a treaty, with region interest and a fleet at least this many ships */
+    aiChance: 0.15,
+    aiShips: 20,
+    /** col-3/col-4: income multipliers, and shifts of the provinces' unrest target (points; the spec's ±1 a month,
+     *  on the map's target-seeking unrest). Direct rule and normal extraction are the baseline. */
+    indirectIncome: 0.7,
+    indirectUnrest: -10,
+    directUnrest: 0,
+    changeMonths: 12,
+    changeUnrest: 10,
+    extraction: { mild: { income: 0.7, unrest: -8 }, normal: { income: 1, unrest: 0 }, harsh: { income: 1.5, unrest: 12 } } as Record<string, { income: number; unrest: number }>,
+    scandalFrom: 1890,
+    scandalChance: 0.1,
+    scandalPrestige: 10,
+    /** col-5: the holding's mean unrest above this for so many months revolts; lost after revoltLostMonths */
+    revoltAbove: 70,
+    revoltMonths: 6,
+    revoltLostMonths: 24,
+    /** troops cost so many months of the holding's taxes (at least troopsMin); the garrison bleeds the army */
+    troopsMonths: 12,
+    troopsMin: 10,
+    revoltArmyDrain: 0.005,
+    troopsUnrest: -40,
+    negotiateUnrest: -25,
+  },
   /** spec 0.10.0 rnk-1..rnk-3: the rankings [AJUSTÁVEL] */
   rankings: {
     /** rnk-2: the weights of the hard grades in Power (a weighted geometric mean) */

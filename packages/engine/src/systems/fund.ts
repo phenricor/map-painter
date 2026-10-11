@@ -38,7 +38,7 @@ export function fundYearly(ctx: Ctx): void {
       const best = bestProject(ctx, id);
       if (!best || best.cost > (e.fund ?? 0)) break;
       e.fund = Math.round(((e.fund ?? 0) - best.cost) * 10) / 10;
-      st.investments.push({ id: ctx.uid('inv'), kind: best.kind, province: best.pid, monthsLeft: investmentMonths(ctx, id, best.kind), cost: best.cost, months: investmentMonths(ctx, id, best.kind), private: true });
+      st.investments.push({ id: ctx.uid('inv'), kind: best.kind, province: best.pid, monthsLeft: investmentMonths(ctx, id, best.kind, best.pid), cost: best.cost, months: investmentMonths(ctx, id, best.kind, best.pid), private: true });
       e.built.push(`${best.kind === 'industry' ? 'indústria' : 'ferrovia'} em ${ctx.provinceName(best.pid)}`);
     }
   }

@@ -112,6 +112,8 @@ export function vitalRates(ctx: Ctx, pid: string): { birth: Parts; death: Parts 
   if (health) dp['saúde pública'] = -health;
   if (st && ctx.atWar(p.owner)) dp['guerra'] = b.deathWar;
   if (p.controller !== p.owner) dp['ocupação'] = b.deathOccupied;
+  // spec 0.10.0 gue-1: a year of hunger and disease after the land is laid waste
+  if (p.devastatedAt !== undefined && ctx.turn - p.devastatedAt < 12) dp['devastação'] = ctx.bal.devastation.mortality;
   const pov = Math.max(0, (p.poverty ?? 0) - 20) / 80;
   if (pov > 0) dp['pobreza'] = b.deathPoverty * pov;
   const sum = (o: Record<string, number>) => Object.values(o).reduce((t, v) => t + v, 0);

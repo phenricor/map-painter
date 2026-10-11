@@ -1,5 +1,6 @@
 // Power projection (docs/11 § 6): naval reach over a graph of sea zones, sea control per zone, transport capacity
 // for landings and tropical attrition. `ctx.reachable` delegates here.
+import { treatyPortsOf } from './colonial';
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { hasTech, techBonus } from './research';
@@ -83,6 +84,11 @@ export function baseZones(ctx: Ctx, id: StateId): Set<string> {
   for (const t of ctx.treatiesOf(id)) if (t.type === 'military_access' || t.type === 'alliance') for (const m of t.members) if (m !== id) friends.add(m);
   if (st?.overlord) friends.add(st.overlord);
   for (const f of friends) for (const z of ctx.seaZonesOf(f)) out.add(z);
+  // spec 0.10.0 col-1: a treaty port is a coaling station
+  for (const pid of treatyPortsOf(ctx, id)) {
+    const z = ctx.s.provinces[pid]?.seaZone;
+    if (z) out.add(z);
+  }
   return out;
 }
 
