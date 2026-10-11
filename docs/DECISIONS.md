@@ -1347,3 +1347,7 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - metas de PIB pela série de Maddison;
   - um teste de sensibilidade;
   - um relatório final com 5 sementes.
+- **O PIB é detalhamento:** o jogador não precisa abri-lo. Ele pesa nas pontuações, nas decisões determinísticas e probabilísticas e nas análises do gabinete. Na tela, aparece em camadas: uma linha no Resumo, as partes na dica e o detalhamento na modal.
+- **Congressos com interesse:** o interesse por região tem quatro níveis (pouco, médio, alto, crítico), calculados de território, fronteira, colônias, aliados, comércio, frota e expansão declarada. Só é convidado quem tem interesse médio ou mais (grandes potências) ou alto ou mais (secundárias). Ir é uma escolha que depende das prioridades. A IA faz lobby para ganhar. Votar contra quem tem interesse alto, retirar a delegação ou não mandá-la custa relação.
+- **Tools para o LLM:** um registro único no motor reúne tools de leitura por domínio e tools de controle (`acoes_possiveis`, `validar`, `prever`, `propor`), que nunca aplicam nada. O laço roda no cliente, onde está o motor. Um teste de cobertura exige uma tool para cada sistema. Antes da mudança, a demora é medida.
+- **Administração:** a aba "Corte e Gabinete" passa a se chamar Administração. Guerra, política e economia automáticas e as expedições com aliados saem das configurações e vão para ela. Com gabinete, a Administração mostra as pastas dos ministros no lugar dos interruptores.
