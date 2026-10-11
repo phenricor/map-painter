@@ -8,6 +8,7 @@ import type { AmbitionPathV, StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
 import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
+import { LimitsCard } from './Punitive';
 import { Chip, Chips, FlagStack, Gauge as VGauge, Sec } from './visual';
 import { Rivals } from './Rivals';
 import { TERM_ACTIONS, TreatyTerms, type Terms } from './TreatyTerms';
@@ -1022,6 +1023,7 @@ function Military({ s }: { s: StateV }) {
           <span className="k">qualidade · {(DOCTRINE_PT[s.army.doctrine] ?? s.army.doctrine).toLowerCase()}</span>
         </span>
       </div>
+      <LimitsCard id={s.id} mine={!!s.isPlayer} />
       {wars.length > 0 && (
         <>
           <p className="ov-eyebrow">Em guerra</p>

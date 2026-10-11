@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format';
 import { Icon } from './icons';
+import { ProvinceRuin } from './Punitive';
 import { ProvinceWorks } from './EconomyParts';
 import { Info, Meter, ShareBar, SubTabs, Tip } from './ui';
 
@@ -140,6 +141,7 @@ export function ProvincePanel({ id }: { id: string }) {
           <MeterRow label="Agitação" value={p.unrest} max={100} tone={p.unrest > 40 ? 'bad' : 'ink'} />
           {p.coreInYears !== undefined && <p className="small">Colônia recente: vira núcleo em {p.coreInYears} anos.</p>}
         </div>
+        <ProvinceRuin pid={p.id} />
         {p.movements.length > 0 && (
           <ul className="plain small">
             {p.movements.map((m) => (

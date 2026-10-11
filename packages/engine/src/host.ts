@@ -1,5 +1,6 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
+import { peaceRevanchism } from './systems/punitive';
 import { populationView, provincePopulation } from './populationViews';
 import { automationView } from './systems/automation';
 import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
@@ -14,6 +15,7 @@ import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
 import { gdpDetailView, gdpLineView, placeView, powerWhy, rankingsView } from './views-econ';
+import { colonialView, conductView, limitsView, provinceRuinView } from './views-punitive';
 import { agentsView, blocsView, commitmentsWith, relationWhy, treatiesWith, unilateralEffect } from './views-diplo';
 import { blocDetail, blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
@@ -186,6 +188,19 @@ export class GameHost {
   /** spec 0.10.0 rnk-5 and pib-15 */
   rankings() {
     return rankingsView(this.state);
+  }
+  /** spec 0.10.0 gue-6 and col-7 */
+  limits(id?: StateId) {
+    return limitsView(this.state, id);
+  }
+  conduct(warId: string) {
+    return conductView(this.state, warId);
+  }
+  provinceRuin(pid: string) {
+    return provinceRuinView(this.state, pid);
+  }
+  colonial(id?: StateId) {
+    return colonialView(this.state, id);
   }
   powerWhy(id: StateId) {
     return powerWhy(this.state, id);
@@ -433,8 +448,12 @@ export class GameHost {
     const w = this.state.wars[warId];
     const me = this.state.meta.playerState;
     if (!w) return null;
-    if (mode === 'separate') return { mode, enemy: evaluateSeparatePeace(ctx, w, me, terms), leader: null };
-    return { mode, enemy: evaluatePeaceProposal(ctx, w, me, terms), leader: leaderConsent(ctx, w, me, terms) };
+    if (mode === 'separate') return { mode, enemy: evaluateSeparatePeace(ctx, w, me, terms), leader: null, revanchism: undefined };
+    const enemy = evaluatePeaceProposal(ctx, w, me, terms);
+    // spec 0.10.0 gue-6: the loser's revanchism these terms would leave ("Alemanha: revanchismo +45")
+    const loser = w.attackers.includes(me) ? w.leaders[1] : w.leaders[0];
+    const rv = ctx.bal.features.punitive ? peaceRevanchism(ctx, terms, loser, enemy.cost) : 0;
+    return { mode, enemy, leader: leaderConsent(ctx, w, me, terms), revanchism: rv ? { name: ctx.stateName(loser), value: rv } : undefined };
   }
   /** spec 0.5.0 usr-2: what the enemy says to the player's offer (Oferecer), before it is sent. Pure. */
   offerPreview(warId: string, terms: PeaceTerm[]) {

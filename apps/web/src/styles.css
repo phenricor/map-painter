@@ -8215,3 +8215,66 @@ div.bk-slot { cursor: default; }
 .vk-lines-axis { display: flex; justify-content: space-between; gap: 8px; margin-top: 2px; }
 .vk-lines-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
 .vk-lines-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+/* spec 0.10.0 gue-4/col-1: the length, share or depth of a limiting or unequal term */
+.term-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0 4px 6px 28px;
+}
+.term-opts select {
+  max-width: 100%;
+  font-size: 12px;
+}
+/* spec 0.10.0 gue-6: the limits card, the war's conduct, the province's ruin */
+.lim-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lim-line {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lim-rev {
+  margin: 4px 0 8px;
+}
+.lim-detail .place-list li {
+  grid-template-columns: minmax(0, 80px) minmax(40px, 1fr) auto auto;
+}
+.conduct {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.conduct-list summary {
+  cursor: pointer;
+  font-size: 13px;
+}
+.prov-ruin {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+/* col-7: colonial holdings */
+.col-hold.revolt {
+  border-color: var(--war);
+}
+.col-rule {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.col-revolt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.col-ports {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}

@@ -15,8 +15,9 @@ import { hasInterestIn, interestsOf, regionOf, regionShare } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { addRevanchism, aiLimitTerms, applyLimitTerms, limitTermCost, mobilizationBlocked, peaceRevanchism } from './punitive';
-import { imposeUnequal, standardUnequal, unequalBetween, unequalEligible, unequalTermCost } from './colonial';
+import { addRevanchism, aiLimitTerms, applyLimitTerms, limitationOf, limitTermCost, mobilizationBlocked, peaceRevanchism } from './punitive';
+import { gdpMoney } from './gdp';
+import { imposeUnequal, portCandidates, standardUnequal, unequalBetween, unequalEligible, unequalTermCost } from './colonial';
 import { transferProvince, createStateFromProvinces } from './territory';
 import { releaseNation, nationDef, nationCores, isReleasable } from './nations';
 import { reformName } from '../rules/effects';
@@ -1991,6 +1992,10 @@ export interface PeaceOptions {
   reforms: { reform: ReformId; name: string; cost: number }[];
   /** total annexation candidates (only when the setting is on); `blocked` says what is missing */
   annex: { state: StateId; name: string; cost: number; infamy: number; occupied: number; capital: boolean; blocked: string | null }[];
+  /** spec 0.10.0 gue-4: the limiting terms on the enemy leader, priced at each length */
+  limits: { kind: 'limit_army' | 'limit_navy' | 'demilitarize' | 'reparations'; label: string; note: string; costs: { years: 10 | 15 | 20; cost: number; harsh?: number }[]; perPct?: number }[];
+  /** col-1: an unequal treaty, when the enemy is a state not westernized */
+  unequal?: { ports: number; cost: number; full: number; candidates: string[] };
   /** coalition: who leads the proposer's side, and the allies a province can go to */
   isLeader: boolean;
   leader: { id: StateId; name: string };
@@ -2075,9 +2080,47 @@ function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t
       return 'termo indisponível';
     case 'annex':
       return annexBlocked(ctx, w, side, t.state);
+    case 'limit_army':
+    case 'limit_navy':
+    case 'demilitarize':
+    case 'reparations':
+      if (!ctx.bal.features.punitive) return 'a paz punitiva está desligada';
+      return limitationOf(ctx, leader) ? `${ctx.stateName(leader)} já vive sob limites de tratado` : null;
+    case 'unequal':
+      if (!ctx.bal.features.colonies || !unequalEligible(ctx, leader)) return `${ctx.stateName(leader)} não aceita um tratado desigual`;
+      return unequalEligible(ctx, proposer) ? 'um Estado não ocidentalizado não impõe tratados desiguais' : null;
     default:
       return null;
   }
+}
+
+/** spec 0.10.0 gue-4 and col-1: the limiting and unequal terms the proposer may put on the table */
+function punitiveOptions(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId): Pick<PeaceOptions, 'limits' | 'unequal'> {
+  const leader = side === 'att' ? w.leaders[1] : w.leaders[0];
+  const L = ctx.s.states[leader];
+  const out: Pick<PeaceOptions, 'limits' | 'unequal'> = { limits: [] };
+  if (!L) return out;
+  const yearsOf = [10, 15, 20] as const;
+  const price = (mk: (y: 10 | 15 | 20) => PeaceTerm) => yearsOf.map((y) => ({ years: y, cost: proposalTermCost(ctx, w, side, mk(y)) }));
+  if (!termInvalid(ctx, w, side, proposer, { kind: 'limit_army', share: 0.5, years: 10 })) {
+    const army = Math.round(L.army.size);
+    out.limits.push({ kind: 'limit_army', label: 'Limite de exército', note: `metade (${Math.round(army * 0.5)} mil) ou um quarto (${Math.round(army * 0.25)} mil) dos ${army} mil de hoje; sem mobilização`, costs: yearsOf.map((y) => ({ years: y, cost: proposalTermCost(ctx, w, side, { kind: 'limit_army', share: 0.5, years: y }), harsh: proposalTermCost(ctx, w, side, { kind: 'limit_army', share: 0.25, years: y }) })) });
+    out.limits.push({ kind: 'limit_navy', label: 'Limite de marinha', note: `até ${Math.max(1, Math.round(L.navy.ships * ctx.bal.limits.navyShare))} dos ${L.navy.ships} navios`, costs: price((y) => ({ kind: 'limit_navy', years: y })) });
+    out.limits.push({ kind: 'demilitarize', label: 'Desmilitarizar a fronteira', note: 'sem fortaleza, quartel nem tropas junto à sua fronteira', costs: price((y) => ({ kind: 'demilitarize', years: y })) });
+    out.limits.push({ kind: 'reparations', label: 'Reparações', note: `1% a 5% do PIB ao ano (1% ≈ ${Math.round(gdpMoney(ctx, leader) / 100)}); a falta vira dívida`, costs: price((y) => ({ kind: 'reparations', pct: 2, years: y })), perPct: ctx.bal.limits.reparationsPerPct });
+  }
+  if (!termInvalid(ctx, w, side, proposer, { kind: 'unequal', ports: 1 })) {
+    const cands = portCandidates(ctx, proposer, leader);
+    const ports = Math.min(2, cands.length);
+    if (ports)
+      out.unequal = {
+        ports,
+        cost: proposalTermCost(ctx, w, side, { kind: 'unequal', ports, tariffCap: true }),
+        full: proposalTermCost(ctx, w, side, { kind: 'unequal', ports, tariffCap: true, extraterritoriality: true, indemnity: true }),
+        candidates: cands.slice(0, ports).map((p) => ctx.provinceName(p)),
+      };
+  }
+  return out;
 }
 
 export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions | undefined {
@@ -2149,6 +2192,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
       .map((e) => ({ state: e, name: ctx.stateName(e), cost: proposalTermCost(ctx, w, side, { kind: 'restore', state: e }), years: deposedRegime(ctx, e)!.years, government: GOVERNMENT_PT[deposedRegime(ctx, e)!.government] })),
     vassalize: termInvalid(ctx, w, side, proposer, { kind: 'vassalize' }) ? undefined : { cost: proposalTermCost(ctx, w, side, { kind: 'vassalize' }), goal: isGoalTerm(w, side, { kind: 'vassalize' }) || undefined, base: termCost(ctx, { kind: 'vassalize' }) },
     goal: goalOf(ctx, w, side, proposer),
+    ...punitiveOptions(ctx, w, side, proposer),
     liberate,
     reforms,
     annex: ctx.s.settings.totalAnnexation

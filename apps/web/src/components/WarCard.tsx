@@ -6,9 +6,10 @@ import { POSTURE_PT, n0 } from '../lib/format';
 import { Accordion, Breakdown, Info, StickyFooter, SubTabs, Tip } from './ui';
 import { Icon } from './icons';
 import { FlagStack } from './visual';
+import { ConductBox } from './Punitive';
 import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, OfferTable, PostureHelp, UltimatumBanner } from './WarFlows';
 
-type WarTab = 'summary' | 'fronts' | 'peace' | 'sides';
+type WarTab = 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides';
 
 /** spec 0.8.0 kit-2: a war is a page with fixed sub-tabs — Resumo · Frentes · Paz · Lados; it opens on Paz when an
  *  ultimatum waits, and the peace actions stay in a sticky footer however many fronts the war grows */
@@ -23,6 +24,8 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
   const tabs: { id: WarTab; label: string; count?: number; dot?: boolean }[] = [
     { id: 'summary', label: 'Resumo' },
     { id: 'fronts', label: 'Frentes', count: war.fronts.length || undefined, dot: war.fronts.some((f) => f.mine && war.flow.fronts[f.id]?.stalled) },
+    // spec 0.10.0 gue-6: Conduta — the order to devastate
+    ...(mine && !war.civil ? [{ id: 'conduct' as const, label: 'Conduta' }] : []),
     ...(mine ? [{ id: 'peace' as const, label: 'Paz', dot: war.flow.ultimatums.length > 0 }] : []),
     { id: 'sides', label: 'Lados' },
   ];
@@ -104,6 +107,7 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
           {mine && war.fronts.some((f) => f.mine) && <PostureHelp />}
         </div>
       )}
+      {tab === 'conduct' && mine && <ConductBox warId={war.id} />}
       {tab === 'peace' && mine && (
         <>
           <UltimatumBanner flow={war.flow} />
@@ -215,6 +219,7 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
 const POSTURE_HELP_SHORT: Record<string, string> = { attack: 'força ×1,0', hold: 'defende ×1,15, ataca ×0,8', siege: 'força ×0,9; cercos 2× mais rápidos', raid: 'força ×0,65; baixas do inimigo +30%' };
 
 type Pick = Record<string, PeaceTerm>;
+const LIMIT_KINDS: string[] = ['limit_army', 'limit_navy', 'demilitarize', 'reparations'];
 export const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind === 'restore' ? `g:${t.state}` : t.kind);
 
 /**
@@ -233,7 +238,7 @@ export function usePeaceTable(war: WarV | undefined) {
   const setTo = (f: (t: Record<string, string>) => Record<string, string>) => g.setPeaceDraft(wid, (x) => ({ ...x, to: f(x.to) }));
   const setMode = (m: 'coalition' | 'separate') => g.setPeaceDraft(wid, (x) => ({ ...x, pick: {}, to: {}, mode: m }));
   const [sending, setSending] = useState(false);
-  const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string } } | null>(null);
+  const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string }; revanchism?: { name: string; value: number } } | null>(null);
   const pickKey = Object.keys(pick).sort().join(',') + JSON.stringify(to) + mode;
   // a member cannot keep land it cannot hold: by default such a province goes to the side leader
   const defTo = (pid: string) => (opt && !opt.isLeader && !opt.provinces.find((p) => p.id === pid)?.holdable ? opt.leader.id : me);
@@ -241,7 +246,7 @@ export function usePeaceTable(war: WarV | undefined) {
   const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? defTo(t.province)) } : t));
   useEffect(() => {
     if (!wid || !terms.length) return setVerdict(null);
-    g.engine.peacePreview(wid, terms, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy } : null));
+    g.engine.peacePreview(wid, terms, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy, revanchism: v.revanchism } : null));
   }, [wid, pickKey, g.rev]);
   const costOf = (t: PeaceTerm): number => {
     if (!opt) return 0;
@@ -254,6 +259,16 @@ export function usePeaceTable(war: WarV | undefined) {
     if (t.kind === 'reform') return opt.reforms.find((r) => r.reform === t.reform)?.cost ?? 0;
     if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
     if (t.kind === 'restore') return opt.restore?.find((r) => r.state === t.state)?.cost ?? 0;
+    // spec 0.10.0 gue-4/col-1: the limits by length (and share or percentage), the unequal treaty by its depth
+    if (t.kind === 'limit_army' || t.kind === 'limit_navy' || t.kind === 'demilitarize' || t.kind === 'reparations') {
+      const l = opt.limits?.find((x) => x.kind === t.kind);
+      const c = l?.costs.find((x) => x.years === t.years);
+      if (!l || !c) return 0;
+      if (t.kind === 'limit_army' && t.share === 0.25) return c.harsh ?? c.cost;
+      if (t.kind === 'reparations') return c.cost + (l.perPct ?? 0) * (t.pct - 2);
+      return c.cost;
+    }
+    if (t.kind === 'unequal') return t.extraterritoriality ? (opt.unequal?.full ?? 0) : (opt.unequal?.cost ?? 0);
     return 0;
   };
   // in a separate peace the indemnity is scaled by the member's weight, like its budget
@@ -269,6 +284,9 @@ export function usePeaceTable(war: WarV | undefined) {
       return n;
     });
   const has = (t: PeaceTerm) => !!pick[keyOf(t)];
+  /** the term picked under this key (the length, share or depth the player set), else `t` */
+  const picked = <T extends PeaceTerm>(t: T): T => (pick[keyOf(t)] as T | undefined) ?? t;
+  const setTerm = (t: PeaceTerm) => setPick((p) => (p[keyOf(t)] ? { ...p, [keyOf(t)]: t } : p));
   const useSuggestion = () => {
     const n: Pick = {};
     for (const t of (sug?.terms ?? []) as PeaceTerm[]) if (t.kind !== 'white_peace') n[keyOf(t.kind === 'province' ? { ...t, to: me } : t)] = t.kind === 'province' ? { ...t, to: me } : t;
@@ -285,14 +303,14 @@ export function usePeaceTable(war: WarV | undefined) {
       setSending(false);
     }
   };
-  return { opt, sug, me, pick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, useSuggestion, clear, send, sending, verdict, defTo, costOf };
+  return { opt, sug, me, pick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, useSuggestion, clear, send, sending, verdict, defTo, costOf };
 }
 
 /** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
 function PeaceBox({ war }: { war: WarV }) {
   const g = useGame();
   const P = usePeaceTable(war);
-  const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, useSuggestion, clear, send, sending, verdict, defTo } = P;
+  const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, costOf, useSuggestion, clear, send, sending, verdict, defTo } = P;
   const [showAll, setShowAll] = useState(false);
   const dir = g.peaceDrafts[war.id]?.dir ?? 'demand';
   const setDir = (d: 'demand' | 'offer') => g.setPeaceDraft(war.id, (x) => ({ ...x, dir: d }));
@@ -306,8 +324,8 @@ function PeaceBox({ war }: { war: WarV }) {
   const wp = war.flow.whitePeace;
   const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
   const hidden = opt.provinces.length - provs.length;
-  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean, base?: number) => (
-    <li key={keyOf(t)}>
+  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean, base?: number, extra?: ReactNode) => (
+    <li key={keyOf(t)} className={extra ? 'term-limit' : undefined}>
       <label className={`term ${has(t) ? 'on' : ''} ${disabled ? 'off' : ''}`}>
         <input type="checkbox" checked={has(t)} disabled={disabled} onChange={() => toggle(t)} />
         <span className="term-label">
@@ -319,6 +337,7 @@ function PeaceBox({ war }: { war: WarV }) {
           {base !== undefined && base !== cost && <s className="quiet">{base}</s>} {cost}
         </span>
       </label>
+      {extra && <span className="term-opts">{extra}</span>}
     </li>
   );
   return (
@@ -397,6 +416,13 @@ function PeaceBox({ war }: { war: WarV }) {
           <span className={verdict.enemy.accept ? 'pos' : 'neg'}>
             <Icon name={verdict.enemy.accept ? 'done' : 'break'} /> {verdict.enemy.reason}.
           </span>
+          {verdict.revanchism && (
+            <span className="neg">
+              {' '}
+              {verdict.revanchism.name}: revanchismo +{verdict.revanchism.value}{' '}
+              <Info tip="Paz dura, limites, reparações e núcleos perdidos alimentam a vontade de revanche contra você. Cai 2 por ano; acima de 60, o perdedor rearma em segredo." label="Sobre o revanchismo" />
+            </span>
+          )}
         </p>
       )}
       <div className="terms-scroll">
@@ -466,6 +492,58 @@ function PeaceBox({ war }: { war: WarV }) {
                   !!a.blocked,
                 ),
               )}
+            </ul>
+          </Accordion>
+        )}
+        {(opt.limits.length > 0 || opt.unequal) && !separate && (
+          <Accordion open={terms.some((t) => LIMIT_KINDS.includes(t.kind) || t.kind === 'unequal')} summary={<b>Limites e tratados</b>}>
+            <ul className="terms">
+              {opt.limits.map((l) => {
+                const base = { limit_army: { kind: 'limit_army', share: 0.5, years: 10 }, limit_navy: { kind: 'limit_navy', years: 10 }, demilitarize: { kind: 'demilitarize', years: 10 }, reparations: { kind: 'reparations', pct: 2, years: 10 } }[l.kind] as Extract<PeaceTerm, { years: number }>;
+                const t = picked(base);
+                return row(
+                  t,
+                  l.label,
+                  costOf(t),
+                  l.note,
+                  false,
+                  undefined,
+                  <>
+                      <select aria-label={`Duração: ${l.label}`} value={t.years} onChange={(e) => setTerm({ ...t, years: Number(e.target.value) as 10 | 15 | 20 })}>
+                        {l.costs.map((c) => (
+                          <option key={c.years} value={c.years}>
+                            {c.years} anos
+                          </option>
+                        ))}
+                      </select>
+                      {t.kind === 'limit_army' && (
+                        <select aria-label="Teto do exército" value={t.share} onChange={(e) => setTerm({ ...t, share: Number(e.target.value) as 0.25 | 0.5 })}>
+                          <option value={0.5}>metade</option>
+                          <option value={0.25}>um quarto</option>
+                        </select>
+                      )}
+                      {t.kind === 'reparations' && (
+                        <select aria-label="Reparações por ano" value={t.pct} onChange={(e) => setTerm({ ...t, pct: Number(e.target.value) })}>
+                          {[1, 2, 3, 4, 5].map((x) => (
+                            <option key={x} value={x}>
+                              {x}% do PIB
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                    </>,
+                );
+              })}
+              {opt.unequal &&
+                (() => {
+                  const t = picked<Extract<PeaceTerm, { kind: 'unequal' }>>({ kind: 'unequal', ports: opt.unequal.ports, tariffCap: true });
+                  return row(t, 'Tratado desigual', costOf(t), `portos de tratado em ${opt.unequal.candidates.join(' e ')}; a tarifa fica no mínimo`, false, undefined, <>
+                        <select aria-label="Termos do tratado desigual" value={t.extraterritoriality ? 'full' : 'ports'} onChange={(e) => setTerm(e.target.value === 'full' ? { ...t, extraterritoriality: true, indemnity: true } : { kind: 'unequal', ports: t.ports, tariffCap: true })}>
+                          <option value="ports">portos e tarifa</option>
+                          <option value="full">com extraterritorialidade e indenização</option>
+                        </select>
+                      </>);
+                })()}
             </ul>
           </Accordion>
         )}

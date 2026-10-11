@@ -214,6 +214,23 @@ await tab('Militar');
 await page.click('.war-row >> nth=0');
 await page.waitForSelector('.war-card');
 await sweep('Guerra com Portugal');
+// spec 0.10.0 gue-6: Conduta and the new peace terms (limits with their length) are there
+await page.click('.war-card .k-subtabs button:has-text("Conduta")').catch(() => errors.push('war: no Conduta sub-tab'));
+await page.waitForTimeout(300);
+if (!(await page.$('.war-card .conduct'))) errors.push('war: Conduta did not render');
+if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-conduta.png`, fullPage: false });
+await page.click('.war-card .k-subtabs button:has-text("Paz")').catch(() => {});
+await page.waitForTimeout(300);
+await openAll();
+if (!(await page.$('.peace .term-opts select'))) errors.push('peace: no limiting term with its length');
+await check('Paz › limites e tratados');
+if (process.env.SHOTS) await page.locator('.peace details:has-text("Limites e tratados")').screenshot({ path: `${out}/shot-paz-limites.png` }).catch(() => {});
+// col-7: Spain's colonial holdings on the Colonies tab
+await tab('Colônias');
+await page.waitForTimeout(300);
+if (!(await page.$('.col-hold'))) errors.push('colonies: no colonial holding listed for Spain');
+await check('Colônias › posses');
+if (process.env.SHOTS) await page.locator('.col-hold >> nth=0').screenshot({ path: `${out}/shot-colonias.png` }).catch(() => {});
 
 } catch (e) {
   errors.push(`aborted: ${String(e.message).split('\n')[0]}`);

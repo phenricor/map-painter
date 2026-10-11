@@ -40,6 +40,7 @@ export function PowersPanel() {
           <StateFlag id={r.id} size={13} color={r.color} />
           <span className="pr-name">
             {r.name} <small className="num">· {valueTxt(key, r.value[key])}</small>
+            {(key === 'army' || key === 'navy') && r.locked?.[key] && <Icon name="lock" label="Limitado por tratado" />}
             {key === 'power' && r.mark && <span className={`k-badge ${r.mark === 'rising' ? 'good' : 'warn'}`}>{r.mark === 'rising' ? 'em ascensão' : 'em declínio'}</span>}
           </span>
           <Meter value={grade(r)} max={100} tone="gilt" label={`${label} de ${r.name}`} />

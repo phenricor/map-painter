@@ -9,6 +9,7 @@ import type { StateV } from '../game/types';
 import { loadGeometry, type Geometry } from '../lib/geometry';
 import { n0, n1 } from '../lib/format';
 import { Icon } from './icons';
+import { ColonialSections } from './Colonial';
 import { Empty } from './ui';
 import { Chip, Chips, Gauge, MiniMap, Pips, Req, Ring, Sec, Spark, type MiniMark } from './visual';
 
@@ -124,6 +125,8 @@ export function ColoniesTab({ s }: { s: StateV }) {
         </>
       )}
 
+      <ColonialSections mine />
+
       <Sec icon="globe">Além do mapa</Sec>
       {!beyond && <p className="small quiet">{col.scramble ? 'Nenhuma colônia além do mapa está livre ou é sua.' : 'A partilha colonial ainda não começou: nada a reivindicar além do mapa por ora.'}</p>}
       {col.mine.map((c) => (
@@ -141,6 +144,7 @@ export function ColoniesTab({ s }: { s: StateV }) {
 function ForeignColonies({ s }: { s: StateV }) {
   return (
     <>
+      <ColonialSections id={s.id} mine={false} />
       <h4>Colônias</h4>
       {s.colonies.length === 0 ? (
         <Empty>Nenhuma.</Empty>

@@ -8,6 +8,7 @@ import { computeMarkets, cornLaws, GOOD_PT, GOODS, opiumRevenue, type Good } fro
 import { fundInflow, incentiveCost } from './systems/fund';
 import { rivalsOf } from './systems/rivals';
 import { continentOf } from './views';
+import { limitationOf } from './systems/punitive';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -39,7 +40,10 @@ export function rankingsView(s: GameState) {
       const p = pos.power;
       // rnk-2: a secondary in the top 5 waits a year to be recognized; a great power from 6th to 8th is in decline
       const mark = st.tier !== 'great_power' && p <= rk.gpTop ? 'rising' : st.tier === 'great_power' && p > rk.gpTop ? 'falling' : undefined;
-      return { id, name: st.name, color: st.color, tier: st.tier, continent: continentOf(ctx, id), mine: id === me, pos, value, note, delta, mark };
+      // gue-6: a lock beside the army and navy grades a treaty caps
+      const lim = limitationOf(ctx, id)?.limits;
+      const locked = lim ? { army: lim.army !== undefined || undefined, navy: lim.navy !== undefined || undefined } : undefined;
+      return { id, name: st.name, color: st.color, tier: st.tier, continent: continentOf(ctx, id), mine: id === me, pos, value, note, delta, mark, locked };
     });
   const top = (k: RankKey) => Math.max(1e-9, ...rows.map((x) => x.value[k] ?? 0));
   const tops = Object.fromEntries(RANK_KEYS.map((k) => [k.key, top(k.key)]));
