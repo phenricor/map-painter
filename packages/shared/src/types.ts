@@ -798,7 +798,7 @@ export interface State {
   rivals?: StateId[];
   /** spec 0.10.0 pib-3..pib-8: the economy of the GDP — the inputs industry found last month (0..1), the yearly record,
    *  the private fund and what it built this year */
-  economy?: { inputs?: number; fiscal?: number; tariffFiscal?: number; trade?: { exports: number; imports: number; scarce?: string[] }; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[] };
+  economy?: { inputs?: number; fiscal?: number; perHead?: number; tariffFiscal?: number; trade?: { exports: number; imports: number; scarce?: string[] }; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[] };
   /** spec 0.10.0 opi-1: public opinion, −100 (pacifist) .. +100 (belligerent), and what moved it in the last year */
   opinion?: number;
   opinionLog?: { turn: number; text: string; value: number }[];
@@ -2001,7 +2001,7 @@ export interface MemoryNoteInput {
 export interface GameState {
   meta: GameMeta;
   /** spec 0.10.0 pib-7: the world market — prices, the 1840 normalization of demand, the yearly prices */
-  markets?: { prices: Record<string, number>; norm?: Record<string, number>; history?: { year: number; prices: Record<string, number> }[] };
+  markets?: { prices: Record<string, number>; norm?: Record<string, number>; worldPerHead?: number; history?: { year: number; prices: Record<string, number> }[] };
   /** spec 0.10.0 con-1: the interest levels, computed in January and when the map changes (epoch: year and transfers) */
   interestCache?: { epoch: string; levels: Record<StateId, Record<string, { points: number; parts: Record<string, number> }>>; dirty?: StateId[] };
   /** campaign memory (save v2+) */

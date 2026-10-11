@@ -3,7 +3,7 @@
 // works of today, and the works run like the state's. Serfdom starves it; free association and a low tariff feed it.
 import type { InvestmentKind, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { investmentAllowed, investmentCost, investmentMonths, worksGain } from './economy';
+import { investmentAllowed, investmentCost, investmentMonths, productionAfter, provinceProduction } from './economy';
 import { stateGdp } from './gdp';
 
 /** the fund's yearly inflow, with the factor of the laws */
@@ -31,7 +31,7 @@ export function fundYearly(ctx: Ctx): void {
     const inflow = fundInflow(ctx, id).value;
     e.fund = Math.round(Math.min((e.fund ?? 0) + inflow, inflow * f.capYears) * 10) / 10;
     e.built = [];
-    for (let n = 0; n < f.maxPerYear && (e.fund ?? 0) > 0; n++) {
+    for (let n = 0; n < f.maxPerYear && (e.fund ?? 0) >= f.minFund; n++) {
       const best = bestProject(ctx, id);
       if (!best || best.cost > (e.fund ?? 0)) break;
       e.fund = Math.round(((e.fund ?? 0) - best.cost) * 10) / 10;
@@ -53,7 +53,8 @@ function bestProject(ctx: Ctx, id: StateId): { kind: InvestmentKind; pid: string
     for (const kind of ['industry', 'railway'] as InvestmentKind[]) {
       if (investmentAllowed(ctx, id, kind, pid)) continue;
       const cost = investmentCost(ctx, id, kind, pid);
-      const r = worksGain(ctx, id, kind, [pid]) / Math.max(1, cost);
+      // the gain in the province itself (the network effect of a railway is left to the state's planners)
+      const r = (productionAfter(ctx, pid, kind) - provinceProduction(ctx, pid)) / Math.max(1, cost);
       if (r > 0 && (!best || r > best.r)) best = { kind, pid, cost, r };
     }
   return best;

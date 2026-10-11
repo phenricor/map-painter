@@ -116,7 +116,9 @@ export const DEFAULT_BALANCE = {
     association: 1.3,
     lowTariff: 1.15,
     maxPerYear: 6,
-    candidates: 24,
+    candidates: 12,
+    /** below this the fund does not look for works */
+    minFund: 20,
     /** the fund keeps at most this many years of inflow; the rest goes abroad */
     capYears: 3,
   },

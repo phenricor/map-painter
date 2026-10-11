@@ -278,6 +278,20 @@ export function gdpChanged(ctx: Ctx): void {
 /** pib-3: the year's record (January), as the demographic record of 0.9.0; the views compute the month's GDP */
 export function gdpMonthly(ctx: Ctx): void {
   if (!ctx.bal.features.gdp) return;
+  // the month's GDP per head of each state and of the world: the yardstick of the wages (pib-9)
+  let tg = 0;
+  let tp = 0;
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    const g = stateGdp(ctx, id);
+    const e = (st.economy ??= {});
+    e.perHead = Math.round(g.perHead * 1e5) / 1e5;
+    if (st.tier !== 'insurgent' && st.flags.native === undefined) {
+      tg += g.total;
+      tp += ctx.population(id);
+    }
+  }
+  (ctx.s.markets ??= { prices: {} }).worldPerHead = tp > 0 ? Math.round((tg / tp) * 1e5) / 1e5 : 1;
   if (ctx.date.month !== 1) return;
   for (const id of ctx.liveStates()) {
     const st = ctx.s.states[id];
@@ -304,6 +318,8 @@ export function gdpGrowth(ctx: Ctx, id: StateId): number | undefined {
 const worldCache = new WeakMap<Ctx, number>();
 /** the world's GDP per head this month (per Ctx), the yardstick of the wages */
 export function worldPerHead(ctx: Ctx): number {
+  // the tick stores it each month (gdpMonthly); a state without it (a new game, a view before the first turn) computes it
+  if (ctx.s.markets?.worldPerHead !== undefined) return ctx.s.markets.worldPerHead;
   const hit = worldCache.get(ctx);
   if (hit !== undefined) return hit;
   let g = 0;
@@ -321,14 +337,23 @@ export function worldPerHead(ctx: Ctx): number {
 
 /** pib-9: a state's wage index against the world (1 = the world's average), from the value added per head */
 export function wageIndex(ctx: Ctx, id: StateId): number {
-  return stateGdp(ctx, id).perHead / Math.max(1e-9, worldPerHead(ctx));
+  const stored = ctx.s.states[id]?.economy?.perHead;
+  return (stored ?? stateGdp(ctx, id).perHead) / Math.max(1e-9, worldPerHead(ctx));
 }
 
 /** pib-9: a province's wages in industry and on the farm (value added per worker × the labour share) */
 export function provinceWages(ctx: Ctx, pid: ProvinceId): { ind: number; agri: number; perHead: number } {
-  const g = provinceGdp(ctx, pid);
+  const { base: g, drag } = provinceVa(ctx, pid);
   const ls = ctx.bal.gdp.laborShare;
-  const per = (s: Sector) => (g.workers * g.shares[s] > 0 ? (g.va[s] / (g.workers * g.shares[s])) * ls : 0);
+  const per = (s: Sector) => (g.workers * g.shares[s] > 0 ? ((g.va[s] * drag) / (g.workers * g.shares[s])) * ls : 0);
   const pop = ctx.s.provinces[pid].population;
-  return { ind: per('ind'), agri: per('agri'), perHead: pop > 0 ? g.total / pop : 0 };
+  return { ind: per('ind'), agri: per('agri'), perHead: pop > 0 ? (g.total * drag) / pop : 0 };
+}
+
+/** pib-9: a state's industry wage over its farm wage */
+export function stateWageGap(ctx: Ctx, id: StateId): number {
+  const g = stateGdp(ctx, id);
+  const ind = g.employment.ind > 0 ? g.sectors.ind / g.employment.ind : 0;
+  const agri = g.employment.agri > 0 ? g.sectors.agri / g.employment.agri : 0;
+  return agri > 0 && ind > 0 ? ind / agri : 1;
 }

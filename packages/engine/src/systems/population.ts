@@ -2,7 +2,7 @@
 // assimilation of the immigrant share (pop-4), the rural exodus (pop-5) and the yearly record (pop-8).
 // Yearly, in January, deterministic: flows are sums, not draws per person; the only noise is the per-province natality
 // noise kept from the old growth rule. Every weight lives in balance.population [AJUSTÁVEL].
-import { provinceWages, wageIndex, worldPerHead } from './gdp';
+import { provinceWages, stateWageGap, wageIndex, worldPerHead } from './gdp';
 import type { CultureId, DemographyYear, Province, ReligionId, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -526,17 +526,7 @@ export function populationYearly(ctx: Ctx): void {
  *  population does not change); returns how many moved */
 /** pib-9: the industry wage over the farm wage in a state, as a factor on the exodus (1 at a ratio of 2) */
 function wageGap(ctx: Ctx, id: StateId): number {
-  let ind = 0;
-  let agri = 0;
-  let ni = 0;
-  let na = 0;
-  for (const pid of ctx.provincesOf(id)) {
-    const w = provinceWages(ctx, pid);
-    if (w.ind > 0) (ind += w.ind), ni++;
-    if (w.agri > 0) (agri += w.agri), na++;
-  }
-  if (!ni || !na || agri <= 0) return 1;
-  return clamp(ind / ni / (agri / na) / 2, 0.5, 1.5);
+  return clamp(stateWageGap(ctx, id) / 2, 0.5, 1.5);
 }
 
 export function ruralExodus(ctx: Ctx, id: StateId): number {
