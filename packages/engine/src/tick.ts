@@ -29,6 +29,7 @@ import { cancelInvestment, computeEconomy, ensureFiscal, holdManeuvers, investme
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
+import { endProgram, issueOrder, pauseProgram, programsMonthly } from './systems/orders';
 import { billsMonthly, campaignBill, checkDraft, decideBill, extendBill, openBill, proposeLaw, supportMovement, toggleClause } from './systems/bills';
 import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decideRegime, designateHeir } from './systems/statecraft';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
@@ -129,6 +130,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   factionsMonthly(ctx);
   // spec 0.11.0 pau-3/pau-5: the bills in debate walk, and those that end are voted
   for (const id of ctx.liveStates()) billsMonthly(ctx, id);
+  // spec 0.12.0 prg-2: the government's programs walk a month
+  for (const id of ctx.liveStates()) programsMonthly(ctx, id);
   politicsMonthly(ctx);
   parliamentMonthly(ctx);
   charactersMonthly(ctx);
@@ -638,6 +641,18 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'movement.support': {
       const r = supportMovement(ctx, me, a.movement);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'order.issue': {
+      const r = issueOrder(ctx, me, a.order);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'program.pause': {
+      const r = pauseProgram(ctx, me, a.program, a.pause);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'program.end': {
+      const r = endProgram(ctx, me, a.program);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'politics.decree': {

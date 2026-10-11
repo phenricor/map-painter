@@ -6,6 +6,7 @@
 import { rivalAdvice } from './rivals';
 import type { CouncilLlmAnswer, CouncilMinutes, CouncilOption, Directive, DirectiveKind, GameState, Ministry, MinutesItem, PlayerAction, PortfolioId, StateId } from '@mp/shared';
 import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
+import { programLines } from './orders';
 import { Ctx } from '../ctx';
 import { gdpGrowth, gdpMoney } from './gdp';
 import { cornLaws } from './markets';
@@ -646,6 +647,9 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
   });
   const dirs = cab.directives.map((d) => directiveText(ctx, d));
   minutes.followed = dirs[0] ?? (ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1)?.title ? `a ambição` : undefined);
+  // spec 0.12.0 ses-4: the programs in course, one line each under their ministry
+  const programs = programLines(ctx, id);
+  if (programs.length) minutes.programs = programs;
   minutes.strategy = llm?.strategy || ruleStrategy(ctx, id, minutes, cut.length > 0);
   minutes.status = minutes.items.some((i) => i.mode !== 'done') ? 'open' : 'closed';
   // the ministers' lines follow the cabinet's order

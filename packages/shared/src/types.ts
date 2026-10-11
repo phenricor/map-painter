@@ -526,6 +526,8 @@ export interface CouncilMinutes {
   items: MinutesItem[];
   /** spec 0.10.2 gab-13: the word of each minister with no item, so every minister has a line */
   positions?: { ministry: Ministry; minister: CharacterId; text: string }[];
+  /** spec 0.12.0 ses-4: the programs in course, one line each, under their ministry */
+  programs?: { ministry: Ministry; text: string }[];
   source: 'llm' | 'rule';
   /** open: asks the ruler something this month; closed: decided or lapsed */
   status: 'open' | 'closed';
@@ -955,6 +957,10 @@ export interface State {
   satisfaction?: number;
   /** spec 0.12.0 dsl-3: the overlord's troops stationed here (thousands) */
   garrison?: { by: StateId; size: number };
+  /** spec 0.12.0 prg-1: the government's programs in course (the Session) */
+  programs?: Program[];
+  /** spec 0.12.0 ord-3: actions ordered this month */
+  ordersMonth?: { turn: number; n: number };
   /** subject: tribute share agreed in a negotiated dominion (spec 0.6.0 blk-10); else the rung's usual one */
   tribute?: number;
   /** infamy counted by strategic region (decays like the global one) */
@@ -962,6 +968,44 @@ export interface State {
 }
 
 /** docs/11 § 7.7 */
+/** spec 0.12.0 ord-1..ord-5: an order of the government, written by the Session in the effects DSL */
+export interface OrderDraft {
+  kind: 'action' | 'program';
+  /** pt-BR, short ("Missionários budistas em Busan") */
+  title: string;
+  /** the ministry that answers for it */
+  ministry?: Ministry;
+  /** the effects (a program: those of one month); placeholders $THIS/$PLAYER are the player */
+  effects: unknown[];
+  /** a program's term, in months */
+  months?: number;
+  /** up to 2 consequences, in the Director's item format */
+  consequences?: unknown[];
+  /** why the government does it (pt-BR, one line) */
+  why?: string;
+}
+
+/** spec 0.12.0 prg-1: an order repeated every month for a term */
+export interface Program {
+  id: string;
+  title: string;
+  ministry?: Ministry;
+  /** the effects of one month, as ordered (the month's efficacy scales them) */
+  effects: unknown[];
+  months: number;
+  /** months applied so far */
+  done: number;
+  started: number;
+  /** paused by the player, or for want of money */
+  paused?: 'player' | 'money';
+  /** money spent so far */
+  spent: number;
+  /** what it moves, for the hook: a culture's or religion's share in a province, from the start */
+  tracks?: { province: string; kind: 'culture' | 'religion'; id: string; from: number }[];
+  history?: { turn: number; text: string }[];
+  why?: string;
+}
+
 export type AutonomyLevel = 'dominion' | 'company' | 'protected' | 'protectorate' | 'vassal';
 
 /** Diplomatic play (docs/11 § 5.3): a demand with a deadline before any offensive war between sovereign states. */
@@ -1844,6 +1888,10 @@ export type PlayerAction =
   | { type: 'bill.open'; draft: BillDraft; origin?: 'player' | 'advisor' | 'intervention' }
   /** spec 0.11.0 mov-1: the government supports one of its movements */
   | { type: 'movement.support'; movement: MovementId }
+  /** spec 0.12.0 ord-1..prg-3: an order of the Session (an action now, or a program), and the programs in course */
+  | { type: 'order.issue'; order: OrderDraft }
+  | { type: 'program.pause'; program: string; pause: boolean }
+  | { type: 'program.end'; program: string }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
   | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }

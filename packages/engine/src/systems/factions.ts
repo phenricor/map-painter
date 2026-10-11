@@ -95,6 +95,8 @@ const FAMILY: Record<Ideology, { base: Partial<Record<GroupType, number>>; name:
   radical: { base: { intelligentsia: 0.6, workers: 0.5, peasantry: 0.4 }, name: 'Partido Radical', short: 'Radicais', color: '#b03a2e' },
   socialist: { base: { workers: 0.9, intelligentsia: 0.3 }, name: 'Partido Socialista', short: 'Socialistas', color: '#d0453a' },
 };
+/** spec 0.12.0 ord-4.5: the groups an ideology stands on (its usual party base) */
+export const ideologyBase = (i: Ideology): Partial<Record<GroupType, number>> => FAMILY[i]?.base ?? {};
 /** the family of a party born to represent a group type */
 const BORN_FAMILY: Record<GroupType, Ideology> = { landed: 'reactionary', clergy: 'clerical', military: 'nationalist', capital: 'liberal', industry: 'liberal', intelligentsia: 'radical', peasantry: 'radical', workers: 'socialist' };
 /** the movement a furious group pushes */

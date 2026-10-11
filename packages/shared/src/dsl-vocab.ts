@@ -215,7 +215,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   /** spec 0.11.0 pau-4: an event moves a voter's target lean on a bill ("*" = every bill in debate) */
   'bill.sway': { args: ['string', 'string', 'number'], description: 'bill id or "*", voter (party or group id), +/-n toward yes', weight: 0.2, cap: 20 },
   // Extensions (DECISIONS.md 2026-10-07 "Extensões da DSL")
-  as: { args: ['state', 'any'], description: 'apply the nested state.* effects to another state: ["as","RUS",["state.armySize",20]]', weight: 0 },
+  as: { args: ['state', 'any'], description: 'apply the nested state.* effects (or bill.open) to another state: ["as","RUS",["state.armySize",20]]', weight: 0 },
   'nation.form': { args: ['nation', 'state'], description: 'state forms nation (scripted only)', weight: 30, directorForbidden: true },
   'state.release': { args: ['nation', 'state'], description: 'release nation from state as independent (scripted/peace only)', weight: 30, directorForbidden: true },
   'state.annex': { args: ['state', 'state'], description: 'second annexes all of first (scripted only)', weight: 30, directorForbidden: true },

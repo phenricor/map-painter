@@ -283,8 +283,9 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
     checkArg('state', args[0], idx, opts);
     let w = 0;
     for (const inner of args.slice(1)) {
-      if (!Array.isArray(inner) || typeof inner[0] !== 'string' || !STATE_SCOPED(inner[0]))
-        throw new DslError('as only wraps state.* effects', 'bad_shape');
+      // spec 0.12.0 ord-1: a bill opens in the state named by `as` (a law stirred in a dependency)
+      if (!Array.isArray(inner) || typeof inner[0] !== 'string' || !(STATE_SCOPED(inner[0]) || inner[0] === 'bill.open'))
+        throw new DslError('as only wraps state.* effects and bill.open', 'bad_shape');
       w += compileEffect(inner, idx, opts);
     }
     return w;

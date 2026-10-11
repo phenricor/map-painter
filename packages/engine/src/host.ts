@@ -6,7 +6,7 @@ import { clampTalksShift, describeTerms, sideOf } from './systems/war';
 import { interlocutors } from './systems/audience';
 import { populationView, provincePopulation } from './populationViews';
 import { automationView } from './systems/automation';
-import type { Ambition, BillDraft, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
+import type { Ambition, BillDraft, EditorOp, GameState, LawId, LlmRequest, OrderDraft, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
 import { taxPreview } from './economyViews';
@@ -49,6 +49,7 @@ import { humanizeIds, interventionMenu, previewIntervention, type InterventionBu
 import { ageAt, formatDatePt } from '@mp/shared';
 import { llmToolDefs, runLlmTool } from './llm-tools';
 import { campaignPreview, draftPreview, movementSupportPreview } from './views-bills';
+import { orderPreview, programsView } from './views-orders';
 
 export interface AdvanceResult {
   months: number;
@@ -257,6 +258,14 @@ export class GameHost {
   /** spec 0.11.0 mov-1 */
   movementSupportPreview(movement: string) {
     return movementSupportPreview(this.state, movement);
+  }
+  /** spec 0.12.0 ses-3: an order of the Session, checked and priced without touching the game */
+  orderPreview(draft: OrderDraft) {
+    return orderPreview(this.state, draft);
+  }
+  /** spec 0.12.0 ses-4 */
+  programsView() {
+    return programsView(this.state);
   }
   /** what can be asked of and offered to a party or group leader, and whether a deal closes */
   /** `mood`: the leader's validated mood in this audience (spec 0.5.0 pol-11) */
