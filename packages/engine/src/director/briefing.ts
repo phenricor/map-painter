@@ -1,4 +1,6 @@
 // Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import { limitationOf } from '../systems/punitive';
+import { unequalAgainst } from '../systems/colonial';
 import { CLAUSE_PT, visibleClauses } from '../systems/treaties';
 import { OPINION_PT, opinionOf, opinionWeight } from '../systems/opinion';
 import { rivalsOf } from '../systems/rivals';
@@ -64,6 +66,14 @@ function economyFacts(ctx: Ctx, id: StateId): string {
   }
   const r = ctx.bal.features.power ? ctx.s.states[id]?.ranks : undefined;
   if (r) out.push(`${r.pos.power}º em Poder, ${r.pos.score}º em pontuação (${r.score})`);
+  // spec 0.10.0 gue-6/col-1: the limits it lives under, its revanchism, the unequal treaties it suffers
+  const st = ctx.s.states[id];
+  const lim = limitationOf(ctx, id);
+  if (lim?.limits) out.push(`limitado por tratado até ${lim.expires?.year ?? '?'} (${[lim.limits.army !== undefined ? `exército ${lim.limits.army} mil` : '', lim.limits.navy !== undefined ? `${lim.limits.navy} navios` : '', lim.limits.reparations ? `reparações ${lim.limits.reparations}% do PIB` : ''].filter(Boolean).join(', ')})`);
+  const rev = Object.entries(st?.revanchism ?? {}).filter(([, v]) => v >= 20).sort((a, b) => b[1] - a[1]);
+  if (rev.length) out.push(`revanchismo contra ${rev.map(([k, v]) => `${k} ${Math.round(v)}`).join(', ')}`);
+  const uneq = unequalAgainst(ctx, id);
+  if (uneq.length) out.push(`sofre tratado desigual de ${uneq.map((t) => t.members[0]).join(', ')}`);
   return out.length ? `; ${out.join('; ')}` : '';
 }
 

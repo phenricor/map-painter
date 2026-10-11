@@ -10,7 +10,9 @@ import { Ctx } from '../ctx';
 import { gdpGrowth, gdpMoney } from './gdp';
 import { cornLaws } from './markets';
 import { incentiveCost } from './fund';
-import { regionOf } from './regions';
+import { regionName, regionOf } from './regions';
+import { devastationPreview, limitationOf, punitiveOn, rearmRisk, revanchismOf } from './punitive';
+import { colonialHoldings, coloniesOn, holdingUnrest, ruleOf, troopsCost } from './colonial';
 import { llmEnabled } from '../director/director';
 import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
@@ -269,8 +271,69 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     if (!st.economy.incentive && !deficit && cost > 0 && st.treasury > cost * 2) out.push({ id: 'finance.industry:incentive_on', portfolio: 'finance.industry', label: 'Incentivar o investimento privado', action: { type: 'fund.incentive', on: true }, cost: 0, monthly: -Math.round((cost / 12) * 10) / 10, value: 28, effects: [`fundo privado +${Math.round((ctx.bal.fund.incentive - 1) * 100)}% ao ano`, `custa ${f1(cost)} por ano`] });
     else if (st.economy.incentive && deficit) out.push({ id: 'finance.industry:incentive_off', portfolio: 'finance.industry', label: 'Retirar os incentivos ao investimento privado', action: { type: 'fund.incentive', on: false }, cost: 0, monthly: Math.round((cost / 12) * 10) / 10, value: short ? 50 : 30, effects: [`poupa ${f1(cost)} por ano`, 'o fundo privado cresce menos'] });
   }
+  out.push(...punitiveOptions(ctx, id), ...colonialOptions(ctx, id));
   // the fronts, the squadrons and the elections are monthly: never on the council's table
   return out.filter((o) => !MONTHLY_PORTFOLIOS.includes(o.portfolio));
+}
+
+/** spec 0.10.0 gue-6: devastate the occupied land (war.devastation); rearm past a treaty in secret (foreign.limitations) */
+function punitiveOptions(ctx: Ctx, id: StateId): CouncilOption[] {
+  const out: CouncilOption[] = [];
+  if (!punitiveOn(ctx)) return out;
+  const st = ctx.s.states[id];
+  for (const wid of Object.keys(ctx.s.wars).sort()) {
+    const w = ctx.s.wars[wid];
+    if ((!w.attackers.includes(id) && !w.defenders.includes(id)) || w.devastate?.[id] || w.civil) continue;
+    const pv = devastationPreview(ctx, w, id);
+    if (!pv.provinces) continue;
+    const just = pv.targets.every((t) => t.ok);
+    out.push({
+      id: 'war.devastation:start',
+      portfolio: 'war.devastation',
+      label: `Devastar o território ocupado (${w.name})`,
+      action: { type: 'war.devastate', warId: wid, on: true, all: true },
+      cost: 0,
+      value: just ? 40 : 12,
+      effects: [`${pv.provinces} províncias ocupadas`, `saque de até ${pv.lootCap}`, `infâmia +${pv.infamyYear} no ano`, just ? `justificada: ${pv.targets[0]?.why ?? ''}` : 'sem justificativa: infâmia triplicada e prestígio em queda'],
+    });
+  }
+  const lim = limitationOf(ctx, id);
+  if (lim?.limits?.army !== undefined && !st.secretRearm && !lim.limits.discovered) {
+    const rev = Math.max(0, ...lim.members.slice(1).map((g) => revanchismOf(ctx, id, g)));
+    out.push({
+      id: 'foreign.limitations:rearm',
+      portfolio: 'foreign.limitations',
+      label: 'Rearmar em segredo, além dos limites do tratado',
+      action: { type: 'limits.rearm', on: true },
+      cost: 0,
+      value: rev > ctx.bal.limits.revanchism.aiRearm ? 40 : 10,
+      effects: [`risco de descoberta de ${rearmRisk(ctx, id)}% ao ano`, `descoberto: crise com os garantidores e infâmia +${ctx.bal.limits.violationInfamy}`],
+    });
+  }
+  return out;
+}
+
+/** spec 0.10.0 col-3..col-5 navy.colonies: answer a revolt; ease the rule of a restless holding */
+function colonialOptions(ctx: Ctx, id: StateId): CouncilOption[] {
+  const out: CouncilOption[] = [];
+  if (!coloniesOn(ctx)) return out;
+  const C = ctx.bal.colonial;
+  for (const [region, pids] of [...colonialHoldings(ctx, id).entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
+    const r = ruleOf(ctx, id, region);
+    const u = holdingUnrest(ctx, pids);
+    const name = regionName(ctx, region);
+    if (r.revolt !== undefined) {
+      const cost = troopsCost(ctx, id, region);
+      out.push({ id: 'navy.colonies:troops', portfolio: 'navy.colonies', label: `Mandar tropas contra a revolta em ${name}`, action: { type: 'colony.revolt', region, answer: 'troops' }, cost, value: 50, effects: [`custa ${cost}`, `agitação ${C.troopsUnrest}`] });
+      out.push({ id: 'navy.colonies:negotiate', portfolio: 'navy.colonies', label: `Negociar com os chefes de ${name}`, action: { type: 'colony.revolt', region, answer: 'negotiate' }, cost: 0, value: 45, effects: ['domínio indireto e extração branda', `agitação ${C.negotiateUnrest}`] });
+      continue;
+    }
+    if (u > 50 && r.regime === 'direct' && r.regimeChange === undefined)
+      out.push({ id: 'navy.colonies:indirect', portfolio: 'navy.colonies', label: `Governar ${name} pelos chefes locais`, action: { type: 'colony.regime', region, regime: 'indirect' }, cost: 0, value: u > C.revoltAbove ? 50 : 30, effects: [`impostos da colônia −${Math.round((1 - C.indirectIncome) * 100)}%`, `agitação ${C.indirectUnrest} no alvo`, `+${C.changeUnrest} durante ${C.changeMonths} meses`] });
+    if (u > 40 && r.extraction !== 'mild')
+      out.push({ id: 'navy.colonies:mild', portfolio: 'navy.colonies', label: `Extração branda em ${name}`, action: { type: 'colony.extraction', region, level: 'mild' }, cost: 0, value: u > C.revoltAbove ? 45 : 25, effects: [`impostos da colônia −${Math.round((1 - C.extraction.mild.income) * 100)}%`, `agitação ${C.extraction.mild.unrest} no alvo`] });
+  }
+  return out;
 }
 
 // ------------------------------------------------------------------------------------------- scoring

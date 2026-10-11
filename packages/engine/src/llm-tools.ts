@@ -3,6 +3,7 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { colonialHoldings, holdingUnrest, ruleOf } from './systems/colonial';
 import { gdpGrowth, gdpMoney, gdpPerHeadMoney, stateGdp } from './systems/gdp';
 import { CLAUSE_PT, visibleClauses } from './systems/treaties';
 import { opinionOf, opinionWeight } from './systems/opinion';
@@ -196,6 +197,8 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   population: 'provincia',
   rank: 'potencias',
   rankings: 'rankings',
+  punitive: 'guerras',
+  colonial: 'relacoes',
   rivals: 'relacoes',
   crises: 'jogadas',
   treaties: 'relacoes',
@@ -339,6 +342,11 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         melhores: scored.slice(0, 8).map(([x, v]) => `${x} ${v}`),
         piores: scored.slice(-8).reverse().map(([x, v]) => `${x} ${v}`),
         tratados: ctx.treatiesOf(id).map((t) => ({ tipo: TREATY_PT[t.type] ?? t.type, com: t.members.filter((m) => m !== id), ate: t.expires ? formatDatePt(t.expires) : undefined, clausulas: visibleClauses(t, ctx.player).map((c) => `${CLAUSE_PT[c.kind]}${c.against ? ` (${c.against})` : ''}${c.secret ? ' [secreta]' : ''}`) })),
+        // spec 0.10.0 col-3..col-5: its colonial holdings (regime, extraction, unrest, revolt)
+        colonias: [...colonialHoldings(ctx, id).entries()].map(([r, ps]) => {
+          const rule = ruleOf(ctx, id, r);
+          return { regiao: r, provincias: ps.length, regime: rule.regime, extracao: rule.extraction, agitacao: r0(holdingUnrest(ctx, ps)), revolta: rule.revolt !== undefined || undefined };
+        }),
         suserano: st.overlord,
         vassalos: st.vassals,
         esfera_de: st.sphereOf,
@@ -350,7 +358,17 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
     case 'guerras': {
       const id = a.estado ? findState(s, a.estado) : undefined;
       const wars = Object.values(s.wars ?? {}).filter((w) => !id || w.attackers.includes(id) || w.defenders.includes(id));
-      return wars.map((w) => ({ id: w.id, nome: w.name, atacantes: w.attackers, defensores: w.defenders, desde: w.started ? formatDatePt(w.started) : undefined, placar: r0(w.warScore ?? 0) }));
+      return wars.map((w) => ({
+        id: w.id,
+        nome: w.name,
+        atacantes: w.attackers,
+        defensores: w.defenders,
+        desde: w.started ? formatDatePt(w.started) : undefined,
+        placar: r0(w.warScore ?? 0),
+        // spec 0.10.0 gue-6: who lays waste to what, and the loot
+        devastadas: w.devastated && Object.keys(w.devastated).length ? Object.fromEntries(Object.entries(w.devastated).map(([k, v]) => [k, v.map((p) => s.provinces[p]?.name ?? p)])) : undefined,
+        saque: w.loot,
+      }));
     }
     case 'congressos':
       return (s.diplomacy.congresses ?? [])

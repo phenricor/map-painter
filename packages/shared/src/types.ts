@@ -458,8 +458,12 @@ export type PortfolioId =
   | 'finance.trade'
   | 'finance.industry'
   | 'navy.coaling'
+  /** spec 0.10.0 gue-6 and col-3..col-5 */
+  | 'war.devastation'
+  | 'foreign.limitations'
+  | 'navy.colonies'
   | 'foreign.congress';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling'];
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling', 'war.devastation', 'foreign.limitations', 'navy.colonies'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform' | 'free_trade' | 'protect_industry';
