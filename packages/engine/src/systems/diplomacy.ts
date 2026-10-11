@@ -1,5 +1,6 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
+import { applyTerms, termParts } from './treaties';
 import { moveOpinion } from './opinion';
 import type { AutonomyLevel, CasusBelli, CasusBelliType, DiploActionKind, GameDate, PeaceTerm, StateId, Treaty, TreatyType, War } from '@mp/shared';
 import { addMonths, compareDates, pairKey, sortedIds } from '@mp/shared';
@@ -495,6 +496,8 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   Object.assign(parts, lr.parts);
   // spec 0.10.0 riv-3: the enemy of my enemy — two states that declared the same rival, for the treaties
   if (LINKED_ACTIONS.includes(action) && commonRivals(ctx, from, to).length) parts.rival_comum = ctx.bal.rivals.commonAcceptance;
+  // spec 0.10.0 tra-1/tra-2: the term and the clauses
+  Object.assign(parts, termParts(ctx, from, to, action, params));
   switch (action) {
     case 'alliance':
     case 'defensive_pact':
@@ -685,29 +688,29 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
   if (action !== 'subsidy' && action !== 'support_movement') startCooldown(ctx, action, from, to, params);
   switch (action) {
     case 'alliance':
-      addTreaty(ctx, 'alliance', [from, to]);
+      applyTerms(ctx, addTreaty(ctx, 'alliance', [from, to]), from, to, params);
       ctx.addRelation(from, to, 15);
       // spec 0.7.0 cmp-2: either side may have promised not to ally with the other
       commitmentAct(ctx, from, 'ally', to);
       commitmentAct(ctx, to, 'ally', from);
       return `${B.name} aceita a aliança.`;
     case 'defensive_pact':
-      addTreaty(ctx, 'defensive_pact', [from, to]);
+      applyTerms(ctx, addTreaty(ctx, 'defensive_pact', [from, to]), from, to, params);
       ctx.addRelation(from, to, 10);
       return `${B.name} assina o pacto defensivo.`;
     case 'guarantee':
-      addTreaty(ctx, 'guarantee', [from, to]);
+      applyTerms(ctx, addTreaty(ctx, 'guarantee', [from, to]), from, to, params);
       ctx.addRelation(from, to, 10);
       return `${A.name} garante a independência de ${B.name}.`;
     case 'non_aggression':
-      addTreaty(ctx, 'non_aggression', [from, to], addMonths(ctx.date, 120));
+      applyTerms(ctx, addTreaty(ctx, 'non_aggression', [from, to], addMonths(ctx.date, 120)), from, to, params);
       ctx.addRelation(from, to, 5);
       // spec 0.7.0 cmp-4: the pact binds both: an attack breaks it, with its price
       defaultCommitment(ctx, 'non_aggression', from, to, { months: 120, title: `Pacto de não agressão de ${ctx.date.year}` });
       defaultCommitment(ctx, 'non_aggression', to, from, { months: 120, title: `Pacto de não agressão de ${ctx.date.year}` });
       return `Pacto de não agressão com ${B.name} por dez anos.`;
     case 'military_access':
-      addTreaty(ctx, 'military_access', [from, to], addMonths(ctx.date, 60));
+      applyTerms(ctx, addTreaty(ctx, 'military_access', [from, to], addMonths(ctx.date, 60)), from, to, params);
       return `${B.name} concede acesso militar: nossos exércitos podem atravessar as terras de ${B.name}.`;
     case 'join_union': {
       const u = unionLedBy(ctx, to);

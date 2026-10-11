@@ -1,4 +1,5 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import { answerRenewal } from './treaties';
 import { applyCrisisChoice } from './crises';
 import type { CrisisChoice } from '@mp/shared';
 import { blocById, blocName, joinPact } from './blocs';
@@ -53,6 +54,12 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (ev.id === 'system.play_protector') applyProtectorChoice(ctx, play, choice.id as 'intervene' | 'mediate' | 'support' | 'abandon');
       else if (ev.id === 'system.play_side') takeSide(ctx, play, target, choice.id as 'att' | 'def' | 'none');
       else if (choice.id === 'yield') concedePlay(ctx, play);
+      return;
+    }
+    // spec 0.10.0 tra-1: renew, renegotiate or let a treaty lapse
+    case 'system.treaty_expiring': {
+      const r = answerRenewal(ctx, ev.anchors[0], choice.id);
+      if (ctx.isPlayer(target)) ctx.ticker(r, undefined, 1, true);
       return;
     }
     // spec 0.10.0 min-2: the month's move in a crisis, decided at the minister's request

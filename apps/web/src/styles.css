@@ -8172,3 +8172,10 @@ div.bk-slot { cursor: default; }
 .crisis-advice { margin-top: 8px; }
 .demand-weight { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .demand-search { width: 100%; }
+
+/* spec 0.10.0 tra-4: term and clauses */
+.treaty-terms { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.tt-clause { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; }
+.tt-clause select { min-width: 0; max-width: 100%; }
+.tw-term { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.tw-clauses { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }

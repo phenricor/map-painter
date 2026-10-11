@@ -3,6 +3,7 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { CLAUSE_PT, visibleClauses } from './systems/treaties';
 import { opinionOf, opinionWeight } from './systems/opinion';
 import { rivalledBy, rivalsOf } from './systems/rivals';
 import type { GameState, StateId } from '@mp/shared';
@@ -187,6 +188,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   rank: 'potencias',
   rivals: 'relacoes',
   crises: 'jogadas',
+  treaties: 'relacoes',
   opinion: 'politica',
   links: 'relacoes',
   regions: 'regiao',
@@ -323,7 +325,7 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         id,
         melhores: scored.slice(0, 8).map(([x, v]) => `${x} ${v}`),
         piores: scored.slice(-8).reverse().map(([x, v]) => `${x} ${v}`),
-        tratados: ctx.treatiesOf(id).map((t) => ({ tipo: TREATY_PT[t.type] ?? t.type, com: t.members.filter((m) => m !== id), ate: t.expires ? formatDatePt(t.expires) : undefined })),
+        tratados: ctx.treatiesOf(id).map((t) => ({ tipo: TREATY_PT[t.type] ?? t.type, com: t.members.filter((m) => m !== id), ate: t.expires ? formatDatePt(t.expires) : undefined, clausulas: visibleClauses(t, ctx.player).map((c) => `${CLAUSE_PT[c.kind]}${c.against ? ` (${c.against})` : ''}${c.secret ? ' [secreta]' : ''}`) })),
         suserano: st.overlord,
         vassalos: st.vassals,
         esfera_de: st.sphereOf,

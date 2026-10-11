@@ -1002,6 +1002,23 @@ export interface Treaty {
   name?: string;
   started: GameDate;
   expires?: GameDate;
+  /** spec 0.10.0 tra-1/tra-2: the term chosen (years) and the extra clauses */
+  years?: number;
+  clauses?: TreatyClause[];
+  /** tra-1: the expiry alert was given */
+  warned?: boolean;
+}
+
+/** spec 0.10.0 tra-2/tra-3: an extra clause; `by` is the signatory that benefits (or pays the subsidy) */
+export interface TreatyClause {
+  kind: 'neutrality' | 'support' | 'partition' | 'subsidy';
+  by: StateId;
+  /** support: the rival named; partition: the third state whose land is shared */
+  against?: StateId;
+  /** subsidy: per month */
+  amount?: number;
+  secret?: boolean;
+  leaked?: boolean;
 }
 
 export type CasusBelliType =

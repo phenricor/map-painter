@@ -4,6 +4,7 @@
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
 import { moveOpinion, rivalGained } from './opinion';
 import { crisisMonth, openCrisis, openingCosts, supportLean } from './crises';
+import { supportersAgainst } from './treaties';
 import { demandInfamyMult, victoryMult } from './rivals';
 import { onAggression } from './congress';
 import { addPressure } from './tech';
@@ -264,6 +265,8 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
   onAggression(ctx, by, target, undefined, play);
   // immediate reactions (docs/11 § 4.3)
   protectorReacts(ctx, play);
+  // spec 0.10.0 tra-2: a support clause against this target brings the co-signatory to the challenger's side
+  for (const x of supportersAgainst(ctx, by, target)) if (!play.att.includes(x) && !play.def.includes(x)) takeSide(ctx, play, x, 'att');
   thirdPartiesReact(ctx, play);
   targetReacts(ctx, play);
   return play;

@@ -10,6 +10,7 @@ import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch
 import { Icon } from './icons';
 import { Chip, Chips, FlagStack, Gauge as VGauge, Sec } from './visual';
 import { Rivals } from './Rivals';
+import { TERM_ACTIONS, TreatyTerms, type Terms } from './TreatyTerms';
 import { Flag, StateFlag } from './Flag';
 import { ForecastCost, PlayFlow } from './WarFlows';
 import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
@@ -1339,6 +1340,8 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [ransom, setRansom] = useState(0);
   const [subsidy, setSubsidy] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [terms, setTerms] = useState<(Terms & { action: string }) | null>(null);
+  useEffect(() => setTerms(null), [target]);
   // spec 0.8.0 kit-3a: Relação · Ações · Guerra
   const [dtab, setDtab] = useState<'rel' | 'act' | 'war'>('act');
   useEffect(() => setDtab('act'), [target]);
@@ -1357,6 +1360,11 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
     }
     if (action === 'request_independence') params.price = ransom;
     if (action === 'subsidy' && subsidy !== null) params.amount = subsidy;
+    // spec 0.10.0 tra-1/tra-2: the term and the clauses chosen for this treaty
+    if (terms && terms.action === action) {
+      params.years = terms.years;
+      params.clauses = terms.clauses.filter((c) => (c.kind !== 'support' && c.kind !== 'partition') || c.against);
+    }
     return g.act({ type: 'diplo', action, target, params });
   };
   // spec 0.10.0 dip-6: what can be done first; the impossible folded under "Outras", each with its reason
@@ -1429,6 +1437,12 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
               Executar
             </button>
             {!o.unilateral && o.effect && <span className="o-extra small quiet">{o.effect}</span>}
+            {!o.unilateral && !o.reason && TERM_ACTIONS.includes(o.action) && (
+              <button className="link small o-extra" onClick={() => setTerms(terms?.action === o.action ? null : { action: o.action, years: 10, clauses: [] })}>
+                {terms?.action === o.action ? 'Fechar prazo e cláusulas' : 'Prazo e cláusulas ›'}
+              </button>
+            )}
+            {terms?.action === o.action && <TreatyTerms target={target} action={o.action as DiploActionKind} value={terms} onChange={(t) => setTerms({ ...t, action: o.action })} />}
             {o.defy && (
               <span className="o-extra small">
                 <span className="neg">{o.reason}</span>{' '}

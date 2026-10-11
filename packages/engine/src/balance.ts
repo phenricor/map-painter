@@ -65,6 +65,26 @@ export const DEFAULT_BALANCE = {
     annexYield: 0.95,
     compromiseHalf: 0.5,
   },
+  /** spec 0.10.0 tra-1..tra-3: treaties with a term and clauses [AJUSTÁVEL] */
+  treaties: {
+    defaultYears: 10,
+    migrateYears: 10,
+    warnMonths: 6,
+    term20: -10,
+    term5: 5,
+    clauseNeutrality: -5,
+    clauseSupport: -15,
+    clausePartition: -10,
+    /** a subsidy adds acceptance by its size in months of the receiver's income */
+    subsidyPerIncome: 10,
+    subsidyMax: 30,
+    leakBase: 0.05,
+    leakSpy: 0.02,
+    leakPress: 0.03,
+    leakRelations: -10,
+    leakInfamy: 10,
+    leakLegitimacy: 5,
+  },
   /** spec 0.10.0 opi-1..opi-5: public opinion [AJUSTÁVEL] */
   opinion: {
     decay: 0.03,

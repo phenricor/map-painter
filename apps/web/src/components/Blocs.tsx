@@ -8,7 +8,7 @@ import type * as E from '@mp/engine';
 import { useGame, useView } from '../game/GameContext';
 import { Icon } from './icons';
 import { StateFlag } from './Flag';
-import { STBar } from './ui';
+import { Info, STBar } from './ui';
 import { Chip, Chips, FlagStack, Gauge, Sec } from './visual';
 import { AllBlocs, BlocPage, EmpireWays, FoundPact, Ladder, PactCard, Peoples, Slots, type BlocFilter } from './BlocsPower';
 
@@ -100,6 +100,26 @@ export function TreatiesWithBox({ target, name }: { target: string; name: string
             )}
           </div>
           {r.explain && <span className="small quiet">{r.explain}</span>}
+          {r.term && (
+            <span className="tw-term small">
+              <span className="vk-bar" role="meter" aria-valuenow={r.term.pct} aria-valuemin={0} aria-valuemax={100} aria-label="Prazo decorrido">
+                <span className="ink" style={{ width: `${r.term.pct}%` }} />
+              </span>
+              <span className="quiet">até {r.term.ends}</span>
+            </span>
+          )}
+          {r.clauses && (
+            <span className="tw-clauses small">
+              {r.clauses.map((c) => (
+                <span key={c.label} className="tag">
+                  {c.secret && !c.leaked && <Icon name="lock" />} 
+                  {c.label}
+                  {c.leaked ? ' (vazou)' : ''}
+                </span>
+              ))}
+              {r.leakRisk !== undefined && <Info tip={`Risco anual de a cláusula secreta vazar: ${r.leakRisk}%. Um vazamento é escândalo: relações −10 com os afetados, infâmia +10.`} />}
+            </span>
+          )}
           {r.leave && (
             <span className="gl-pair small">
               <span className="gl-line">

@@ -1,4 +1,5 @@
 // Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import { CLAUSE_PT, visibleClauses } from '../systems/treaties';
 import { OPINION_PT, opinionOf, opinionWeight } from '../systems/opinion';
 import { rivalsOf } from '../systems/rivals';
 import { interestsOf } from '../systems/regions';
@@ -40,6 +41,9 @@ export function worldSummary(ctx: Ctx): string {
     .filter((id) => rivalsOf(ctx, id).length)
     .map((id) => `${ctx.stateName(id)} → ${rivalsOf(ctx, id).map((x) => ctx.stateName(x)).join(', ')}`);
   if (rv.length) lines.push(`Rivalidades declaradas: ${rv.join('; ')}.`);
+  // spec 0.10.0 tra-5: the secret clauses the Director may know: the player's own and the leaked ones
+  const secrets = ctx.s.diplomacy.treaties.flatMap((t) => visibleClauses(t, ctx.player).filter((c) => c.secret).map((c) => `${t.members.map((m) => ctx.stateName(m)).join('–')}: ${CLAUSE_PT[c.kind]}${c.leaked ? ' (vazada)' : ' (secreta, do jogador; não revele)'}`));
+  if (secrets.length) lines.push(`Cláusulas secretas conhecidas: ${secrets.join('; ')}.`);
   const wars = sortedIds(ctx.s.wars).map((w) => ctx.s.wars[w]);
   if (wars.length) lines.push(`Guerras: ${wars.map((w) => `${w.name} (${w.attackers.map((x) => ctx.stateName(x)).join('/')} × ${w.defenders.map((x) => ctx.stateName(x)).join('/')}, war score ${w.warScore})`).join('; ')}.`);
   const open = ctx.s.diplomacy.congresses.filter((c) => c.status === 'open');

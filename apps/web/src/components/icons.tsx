@@ -2,6 +2,7 @@
 // has the same picture: treasury is always coins, a treaty always a scroll, war always crossed swords.
 import type { ComponentType, SVGProps } from 'react';
 import {
+  Lock,
   Anchor,
   Angry,
   Award,
@@ -188,6 +189,7 @@ export const ICONS = {
   complication: TriangleAlert,
   twist: Compass,
   crisis: Siren,
+  lock: Lock,
   news: Newspaper,
   milestone: Milestone,
   revolt: Flame,

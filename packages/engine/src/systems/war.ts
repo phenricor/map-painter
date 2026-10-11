@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { neutralityBars, partitionCessions } from './treaties';
 import { declareLegitimacy, exhaustionMult, moveOpinion, rivalGained } from './opinion';
 import { victoryMult } from './rivals';
 import { enforceRuling, rulingCost, upholdDefiance } from './rulings';
@@ -415,6 +416,8 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
 export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'def', why?: string): void {
   const w = ctx.s.wars[warId];
   if (!w || sideOf(w, who)) return;
+  // spec 0.10.0 tra-2: a neutrality clause keeps `who` out of a war against its co-signatory
+  if (neutralityBars(ctx, who, side === 'att' ? w.defenders : w.attackers)) return;
   (side === 'att' ? w.attackers : w.defenders).push(who);
   ctx.warsChanged();
   w.exhaustion[who] = 0;
@@ -1650,6 +1653,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province' && losers.includes(ctx.s.provinces[t.province]?.owner)).map((t) => ({ pid: t.province, to: winners.includes(t.to) ? t.to : wl })),
     wl,
   );
+  // spec 0.10.0 tra-2: a partition clause shares the land of the named third state with a co-signatory that won too
+  partitionCessions(ctx, cessions, winners, (pid) => ctx.s.provinces[pid]?.owner, (pid, to) => canHold(ctx, pid, to));
   // spec 0.7.0 rel-3: what each term takes, remembered by the one who lost it against the one who took it
   const wrongs = new Map<string, { from: StateId; to: StateId; value: number; what: string[] }>();
   const wrong = (from: StateId, to: StateId, t: PeaceTerm, what: string) => {

@@ -3,6 +3,7 @@ import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/au
 import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
 import { opinionMonthly, setCensorship, setPressCampaign } from './systems/opinion';
 import { annexDemandBlock, playerCrisisAct } from './systems/crises';
+import { treatiesMonthly } from './systems/treaties';
 import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
@@ -86,6 +87,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   diplomacyMonthly(ctx);
   rivalsMonthly(ctx);
   opinionMonthly(ctx);
+  treatiesMonthly(ctx);
   commitmentsMonthly(ctx);
   spheresMonthly(ctx);
   blocsMonthly(ctx);

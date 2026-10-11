@@ -1,6 +1,7 @@
 // Read-only views for spec 0.5.0 § 2 (diplomacy and vassals): what each unilateral action costs, the treaties with a
 // state and how to leave them, the blocs (spheres, customs unions, confederations), the proposals the player
 // receives with their effects, and foreign agents. Pure: nothing here changes the state.
+import { CLAUSE_PT, leakChance, treatiesOn, visibleClauses } from './systems/treaties';
 import type { DiploActionKind, DiploMessage, GameState, StateId, Treaty } from '@mp/shared';
 import { Ctx } from './ctx';
 import { acceptance, baselineParts, diploBlocked, provincePrice, unionLedBy, unionOf } from './systems/diplomacy';
@@ -86,6 +87,10 @@ export interface TreatyRow {
   until?: string;
   /** the action that leaves it, with its cost (null when it cannot be left from here) */
   leave: { action: DiploActionKind; params?: Record<string, unknown>; label: string; cost: string[]; blocked?: string } | null;
+  /** spec 0.10.0 tra-4: the term (share run, end), the clauses (a lock on the secret ones) and the yearly leak risk */
+  term?: { pct: number; ends: string; years?: number };
+  clauses?: { label: string; secret: boolean; leaked: boolean }[];
+  leakRisk?: number;
 }
 
 /** Treaties between the player and `target`, each with how to leave it and what that costs (dip-1, dip-2, dip-3, dip-7). */
@@ -99,6 +104,23 @@ export function treatiesWith(s: GameState, target: StateId): TreatyRow[] {
   const until = (t: Treaty) => (t.expires ? `até ${t.expires.year}` : undefined);
   for (const t of s.diplomacy.treaties) {
     if (!t.members.includes(me) || !t.members.includes(target)) continue;
+    const before = rows.length;
+    pushTreatyRow(t);
+    const row = rows[before];
+    if (row && t.type !== 'truce' && treatiesOn(ctx)) {
+      if (t.expires) {
+        const total = Math.max(1, (t.expires.year - t.started.year) * 12 + (t.expires.month - t.started.month));
+        const run = (ctx.date.year - t.started.year) * 12 + (ctx.date.month - t.started.month);
+        row.term = { pct: Math.round(Math.min(1, Math.max(0, run / total)) * 100), ends: `${String(t.expires.month).padStart(2, '0')}/${t.expires.year}`, years: t.years };
+      }
+      const cl = visibleClauses(t, me);
+      if (cl.length) row.clauses = cl.map((c) => ({ label: `${CLAUSE_PT[c.kind]}${c.against ? `: ${ctx.stateName(c.against)}` : ''}${c.amount ? ` (${c.amount}/mês)` : ''}`, secret: !!c.secret, leaked: !!c.leaked }));
+      if (cl.some((c) => c.secret && !c.leaked)) row.leakRisk = Math.round(leakChance(ctx, t) * 100);
+    }
+  }
+  return rows;
+
+  function pushTreatyRow(t: Treaty): void {
     const label = (TREATY_PT[t.type] ?? t.type).replace(/^./, (c) => c.toUpperCase());
     const brk = (lbl = 'Romper'): TreatyRow['leave'] => ({ action: 'break_treaty', params: { type: t.type }, label: lbl, cost: breakCost(ctx, t.type), blocked: diploBlocked(ctx, me, target, 'break_treaty', { type: t.type }) ?? undefined });
     switch (t.type) {
@@ -164,7 +186,6 @@ export function treatiesWith(s: GameState, target: StateId): TreatyRow[] {
         rows.push({ type: t.type, label, detail: until(t) ?? '', leave: null });
     }
   }
-  return rows;
 }
 
 // ------------------------------------------------------------------ blocs (dip-8; spec 0.6.0 blk-14: views-blocs)
