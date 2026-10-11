@@ -435,8 +435,9 @@ export type PortfolioId =
   | 'finance.works'
   | 'finance.tariff'
   | 'foreign.relations'
+  | 'foreign.rivals'
   | 'foreign.congress';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.congress'];
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.congress'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform';
@@ -1607,6 +1608,9 @@ export type PlayerAction =
   // spec 0.7.0 aut-1: standing orders
   | { type: 'order.set'; kind: StandingOrderKind; target: StateId; goal: number; amount?: number }
   | { type: 'order.remove'; id: string }
+  /** spec 0.10.0 riv-1: declare or drop a rival */
+  | { type: 'rival.declare'; target: StateId }
+  | { type: 'rival.remove'; target: StateId }
   /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
   | { type: 'army.maneuvers'; scope: 'general' | 'capital' }

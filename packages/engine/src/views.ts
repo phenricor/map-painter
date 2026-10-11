@@ -1,4 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { comparable, declareBlock, powerRatio, removeBlock, rivalSlots, rivalledBy, rivalsOf, rivalsOfRivals } from './systems/rivals';
 import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
 import { playerConveneOutlook, topicFor } from './systems/convene';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
@@ -73,13 +74,17 @@ export interface MapData {
   warFronts: { a: string; b: string }[];
   ambitionTargets: string[];
   antagonists: string[];
+  /** spec 0.10.0 riv-5: the player's rivals, the rivals of those rivals, and who rivals the player */
+  rivals: string[];
+  rivalsOfRivals: string[];
+  rivalledBy: string[];
   player: string;
 }
 
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [] };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [] };
   for (const pid of sortedIds(s.provinces)) {
     const p = s.provinces[pid];
     md.owner[pid] = p.owner;
@@ -2679,4 +2684,35 @@ function tiesView(ctx: Ctx, id: StateId) {
   add('cb_out', 'Tem motivo de guerra contra', 'target', s.diplomacy.casusBelli.filter((c) => c.from === id).map((c) => c.to));
   add('cb_in', 'Têm motivo de guerra contra ele', 'target', s.diplomacy.casusBelli.filter((c) => c.to === id).map((c) => c.from), 'bad');
   return groups;
+}
+
+/** spec 0.10.0 riv-5: the Rivals screen — yours, the rivals of your rivals (potential friends), who rivals you */
+export function rivalsView(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  if (!s.states[me]) return null;
+  const card = (id: string) => ({ id, name: ctx.stateName(id), flag: flagOf(ctx, id), relation: Math.round(ctx.relation(me, id)), power: Math.round(powerRatio(ctx, me, id) * 10) / 10 });
+  return {
+    enabled: !!ctx.bal.features.rivals,
+    slots: rivalSlots(ctx, me),
+    mine: rivalsOf(ctx, me).map((id) => {
+      const since = s.states[me].rivalsSince?.[id];
+      return { ...card(id), comparable: comparable(ctx, me, id), since: since !== undefined ? since : undefined, removeBlock: removeBlock(ctx, me, id), theyToo: rivalsOf(ctx, id).includes(me) };
+    }),
+    ofRivals: rivalsOfRivals(ctx, me).map((r) => ({ ...card(r.id), against: r.against.map((x) => ctx.stateName(x)) })),
+    by: rivalledBy(ctx, me).map(card),
+    removePrestige: ctx.bal.rivals.removePrestige,
+  };
+}
+
+/** riv-1: the states the player may declare a rival now (the strongest first), and why a given one cannot */
+export function rivalCandidates(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  return ctx
+    .liveStates()
+    .filter((id) => id !== me && s.states[id].tier !== 'insurgent' && !s.states[id].flags.rebel)
+    .map((id) => ({ id, name: ctx.stateName(id), power: Math.round(powerRatio(ctx, me, id) * 10) / 10, block: declareBlock(ctx, me, id) }))
+    .filter((c) => !c.block)
+    .sort((a, b) => b.power - a.power || (a.id < b.id ? -1 : 1));
 }

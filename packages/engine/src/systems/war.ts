@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { victoryMult } from './rivals';
 import { enforceRuling, rulingCost, upholdDefiance } from './rulings';
 import { deposedRegime, restoreRegime } from './politics';
 import { GOVERNMENT_PT } from '../rules/describe';
@@ -1687,7 +1688,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
         const lp = ctx.s.states[ll];
         const gain = Math.min(20, lp.prestige * 0.2);
         lp.prestige = Math.max(0, lp.prestige - gain);
-        ctx.s.states[wl].prestige += gain;
+        ctx.s.states[wl].prestige += gain * victoryMult(ctx, wl, [ll]);
         break;
       }
       case 'debt_transfer': {
@@ -1779,7 +1780,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     }
     for (const s of winners) {
       const st = ctx.s.states[s];
-      if (st) st.prestige += 6;
+      // spec 0.10.0 riv-2: a victory over a declared rival is worth half again
+      if (st) st.prestige += 6 * victoryMult(ctx, s, losers);
     }
     if (cost >= ctx.bal.war.hardPeace) {
       for (const l of losers) {
@@ -2496,7 +2498,7 @@ export function applyOffer(ctx: Ctx, w: War, me: StateId, terms: PeaceTerm[]): s
     } else if (t.kind === 'humiliate') {
       const gain = Math.min(20, M.prestige * 0.2);
       M.prestige = Math.max(0, M.prestige - gain);
-      E.prestige += gain;
+      E.prestige += gain * victoryMult(ctx, b.enemy, [me]);
       given.push('humilhação');
     } else if (t.kind === 'debt_transfer') {
       const amount = debtTransferAmount(ctx, b.enemy, me);

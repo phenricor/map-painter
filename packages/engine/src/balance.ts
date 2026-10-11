@@ -30,6 +30,22 @@ export const DEFAULT_BALANCE = {
     asianMarriageFrom: 1880,
     asianMarriagePenalty: 20,
   },
+  /** spec 0.10.0 riv-1..riv-4: declared rivals [AJUSTÁVEL] */
+  rivals: {
+    slots: { minor: 1, secondary: 2, great_power: 3 } as Record<string, number>,
+    powerMin: 0.5,
+    powerMax: 2,
+    removeYears: 5,
+    removePrestige: 10,
+    /** the baseline part of a declaration, in place of the hidden "wants to contain" (−20) */
+    baseline: 30,
+    victoryPrestige: 1.5,
+    demandInfamy: 0.7,
+    commonAcceptance: 15,
+    gpPrestige: 0.05,
+    aiReviewYears: 5,
+    interestPoints: 10,
+  },
   /** spec 0.10.0 con-1: interest per region in four levels [AJUSTÁVEL] */
   interests: {
     levels: { low: 10, medium: 30, high: 55, critical: 85 },

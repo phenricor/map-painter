@@ -1,4 +1,5 @@
 // Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import { rivalsOf } from '../systems/rivals';
 import { interestsOf } from '../systems/regions';
 import { openPlays } from '../systems/plays';
 import type { Ambition, StateId } from '@mp/shared';
@@ -32,6 +33,12 @@ export function worldSummary(ctx: Ctx): string {
       `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}; inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
     );
   }
+  // spec 0.10.0 riv-6: the declared rivalries, for border incidents and colonial races
+  const rv = ranking
+    .slice(0, 16)
+    .filter((id) => rivalsOf(ctx, id).length)
+    .map((id) => `${ctx.stateName(id)} → ${rivalsOf(ctx, id).map((x) => ctx.stateName(x)).join(', ')}`);
+  if (rv.length) lines.push(`Rivalidades declaradas: ${rv.join('; ')}.`);
   const wars = sortedIds(ctx.s.wars).map((w) => ctx.s.wars[w]);
   if (wars.length) lines.push(`Guerras: ${wars.map((w) => `${w.name} (${w.attackers.map((x) => ctx.stateName(x)).join('/')} × ${w.defenders.map((x) => ctx.stateName(x)).join('/')}, war score ${w.warScore})`).join('; ')}.`);
   const open = ctx.s.diplomacy.congresses.filter((c) => c.status === 'open');

@@ -2,6 +2,7 @@
 // with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import { demandInfamyMult, victoryMult } from './rivals';
 import { onAggression } from './congress';
 import { addPressure } from './tech';
 import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
@@ -453,7 +454,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
           infamy += provinceInfamy(ctx, pr, play.by, T.primaryCulture, !interestsOf(ctx, play.by).has(regionOf(ctx, p)));
           griev += termCost(ctx, { kind: 'province', province: p, to: play.by });
         }
-        A.infamy = Math.min(100, A.infamy + infamy * g.demandShare);
+        A.infamy = Math.min(100, A.infamy + infamy * g.demandShare * demandInfamyMult(ctx, play.by, play.target));
         addGrievance(ctx, play.target, play.by, griev * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: ${ps.map((p) => ctx.provinceName(p)).join(', ')}`, g.peaceMonths);
         for (const p of ps) transferProvince(ctx, p, play.by);
         if (ps.length) commitmentAct(ctx, play.by, 'take_province', play.target);
@@ -465,7 +466,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
         if (ctx.exists(play.target) && !T.overlord) {
           // spec 0.7.0 rel-4/rel-5: a protectorate yielded to a threat: infamy by its size, a grievance, a coerced subject
           const g = ctx.bal.grievance;
-          A.infamy = Math.min(100, A.infamy + vassalizeInfamy(ctx, play.target) * g.demandShare);
+          A.infamy = Math.min(100, A.infamy + vassalizeInfamy(ctx, play.target) * g.demandShare * demandInfamyMult(ctx, play.by, play.target));
           addGrievance(ctx, play.target, play.by, termCost(ctx, { kind: 'vassalize' }) * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: protetorado imposto`, g.peaceMonths);
           T.flags.coerced = ctx.turn;
           T.overlord = play.by;
@@ -483,7 +484,8 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
   if (A.tier === 'great_power' && T.tier !== 'great_power') addPressure(ctx, play.target, 30);
   const pres = ctx.bal.plays.yieldPrestige;
   T.prestige = Math.max(0, T.prestige - pres);
-  A.prestige += Math.round(pres * 0.7);
+  // spec 0.10.0 riv-2: winning a crisis over a declared rival is worth half again
+  A.prestige += Math.round(pres * 0.7 * victoryMult(ctx, play.by, [play.target]));
   addTreaty(ctx, 'truce', [play.by, play.target], addMonths(ctx.date, 60));
   endPlay(ctx, play, partial ? 'compromise' : 'conceded');
   ctx.chronicle('treaty', [play.by, play.target], `${partial ? 'Acordo mediado' : 'Sem guerra'}: ${T.name} ${what.join(' e ') || 'cede'} a ${A.name}.`, { play: play.id }, 3);

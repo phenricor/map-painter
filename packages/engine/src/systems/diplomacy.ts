@@ -17,7 +17,8 @@ import { hasInterestIn, interestsOf, regionOf } from './regions';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
-import { canReach, linkRules, recordMarriage } from './links';
+import { LINKED_ACTIONS, canReach, linkRules, recordMarriage } from './links';
+import { commonRivals, isRival } from './rivals';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -318,7 +319,9 @@ export interface Acceptance {
 
 function sharedRivals(ctx: Ctx, a: StateId, b: StateId): number {
   const ca = new Set(ctx.s.states[a]?.strategy?.contain ?? []);
-  return (ctx.s.states[b]?.strategy?.contain ?? []).filter((x) => ca.has(x) && ctx.exists(x)).length;
+  // a rival both declared counts once, in the open (riv-3), not again here
+  const declared = new Set(commonRivals(ctx, a, b));
+  return (ctx.s.states[b]?.strategy?.contain ?? []).filter((x) => ca.has(x) && ctx.exists(x) && !declared.has(x)).length;
 }
 
 const THRESHOLD: Partial<Record<DiploActionKind, number>> = {
@@ -489,6 +492,8 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   const lr = linkRules(ctx, from, to, action);
   if (lr.block) no(lr.block);
   Object.assign(parts, lr.parts);
+  // spec 0.10.0 riv-3: the enemy of my enemy — two states that declared the same rival, for the treaties
+  if (LINKED_ACTIONS.includes(action) && commonRivals(ctx, from, to).length) parts.rival_comum = ctx.bal.rivals.commonAcceptance;
   switch (action) {
     case 'alliance':
     case 'defensive_pact':
@@ -1037,8 +1042,12 @@ export function baselineParts(ctx: Ctx, a: StateId, b: StateId): { parts: { text
   const libB = ['liberal', 'radical', 'socialist'].includes(B.rulingIdeology);
   add(libA === libB ? 'governos afins' : 'governos opostos', libA === libB ? 6 : -6);
   if (A.strategy?.align.includes(b) || B.strategy?.align.includes(a)) add('interesses alinhados', 15);
-  if (A.strategy?.contain.includes(b)) add(`${A.name} quer conter ${B.name}`, -20);
-  if (B.strategy?.contain.includes(a)) add(`${B.name} quer conter ${A.name}`, -20);
+  // spec 0.10.0 riv-2: a declared rivalry takes the place of the hidden wish to contain
+  const rv = ctx.bal.rivals.baseline;
+  if (isRival(ctx, a, b)) add(`${A.name} declarou ${B.name} rival`, -rv);
+  else if (A.strategy?.contain.includes(b)) add(`${A.name} quer conter ${B.name}`, -20);
+  if (isRival(ctx, b, a)) add(`${B.name} declarou ${A.name} rival`, -rv);
+  else if (B.strategy?.contain.includes(a)) add(`${B.name} quer conter ${A.name}`, -20);
   if (ctx.allies(a).includes(b)) add('aliança', 30);
   if (A.overlord === b || B.overlord === a) add('suserania', 20);
   // gratitude of a freed nation: strong at first, fading over two generations to a lasting warmth

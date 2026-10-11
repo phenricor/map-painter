@@ -142,6 +142,11 @@ export function tipText(id: string, d: MapData, mode: MapMode): string {
     const tag = d.owner[id] === d.player ? '' : d.navalThreats.includes(d.owner[id]) ? ' — a frota deles alcança nossas costas' : z && d.reachZones.includes(z) ? ' — ao alcance da nossa frota' : '';
     return `${name}, ${owner}${ctl}${tag}`;
   }
+  if (mode === 'rivals' && st) {
+    const o = d.owner[id];
+    const tag = d.rivals.includes(o) ? ' — seu rival' : d.rivalledBy.includes(o) ? ' — rivaliza com você' : d.rivalsOfRivals.includes(o) ? ' — rival dos seus rivais' : '';
+    return `${name}, ${owner}${ctl}${tag}`;
+  }
   if (mode === 'interests') {
     const r = d.region[id];
     const rn = c.bundle.regions.find((x) => x.id === r)?.name ?? r;
@@ -219,6 +224,14 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       if (d.navalThreats.includes(owner)) return P.tint(mix(P.war, P.land, 0.35));
       const z = c.seaZone.get(id);
       if (z && d.reachZones.includes(z)) return P.tint(mix(P.gilt, P.land, 0.55));
+      return P.tint(P.land);
+    }
+    case 'rivals': {
+      // spec 0.10.0 riv-5: your rivals in red, their rivals (your potential friends) in green, who rivals you in orange
+      if (owner === d.player) return P.tint(P.gilt);
+      if (d.rivals.includes(owner)) return P.tint(mix(P.war, P.land, 0.25));
+      if (d.rivalledBy.includes(owner)) return P.tint(mix(P.war, P.gilt, 0.5));
+      if (d.rivalsOfRivals.includes(owner)) return P.tint(mix(P.good, P.land, 0.35));
       return P.tint(P.land);
     }
     case 'ambition': {
@@ -829,6 +842,17 @@ export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
           <span>costas que alcançamos</span>
           <b style={{ background: P.tint(mix(P.war, P.land, 0.35)) }} />
           <span>frotas que nos alcançam</span>
+        </div>
+      );
+    case 'rivals':
+      return (
+        <div className="legend">
+          <b style={{ background: P.tint(mix(P.war, P.land, 0.25)) }} />
+          <span>seus rivais</span>
+          <b style={{ background: P.tint(mix(P.good, P.land, 0.35)) }} />
+          <span>rivais deles</span>
+          <b style={{ background: P.tint(mix(P.war, P.gilt, 0.5)) }} />
+          <span>rivalizam com você</span>
         </div>
       );
     case 'interests':

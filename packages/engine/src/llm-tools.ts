@@ -3,6 +3,7 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { rivalledBy, rivalsOf } from './systems/rivals';
 import type { GameState, StateId } from '@mp/shared';
 import { CONDITIONS, EFFECTS, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
@@ -43,7 +44,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'relacoes',
     kind: 'read',
-    description: 'As relações de um Estado: os melhores e piores vizinhos com o número, os tratados (com prazo), vassalos, suserano, esfera e as regiões de interesse.',
+    description: 'As relações de um Estado: os melhores e piores vizinhos com o número, os tratados (com prazo), vassalos, suserano, esfera, as regiões de interesse, os rivais declarados e quem o declarou rival.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
   },
   {
@@ -183,6 +184,8 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   politics: 'politica',
   population: 'provincia',
   rank: 'potencias',
+  rivals: 'relacoes',
+  links: 'relacoes',
   regions: 'regiao',
   research: 'estado',
   road: null, // the ambition road (UI)
@@ -322,6 +325,8 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         vassalos: st.vassals,
         esfera_de: st.sphereOf,
         interesses: [...interestsOf(ctx, id)],
+        rivais: rivalsOf(ctx, id),
+        rivalizado_por: rivalledBy(ctx, id),
       };
     }
     case 'guerras': {

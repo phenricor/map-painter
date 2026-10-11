@@ -355,6 +355,13 @@ export class GameHost {
   commitmentsWith(target: StateId) {
     return commitmentsWith(this.state, target);
   }
+  /** spec 0.10.0 riv-5 */
+  rivalsView() {
+    return V.rivalsView(this.state);
+  }
+  rivalCandidates() {
+    return V.rivalCandidates(this.state);
+  }
   /** spec 0.7.0 rel-10 */
   relationWhy(target: StateId) {
     return relationWhy(this.state, target);

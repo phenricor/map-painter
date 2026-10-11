@@ -6,7 +6,7 @@
 import { commitmentAct } from './commitments';
 import type { Colonization, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { interestsOf, regionOf, regionName } from './regions';
+import { interestsAtLeast, interestsOf, regionOf, regionName } from './regions';
 import { reachZones } from './naval';
 import { hasTech } from './research';
 import { transferProvince } from './territory';
@@ -103,7 +103,7 @@ export function colonizeBlocked(ctx: Ctx, id: StateId, pid: string, checkMoney =
   if (st.flags.isolated !== undefined) return 'Um país fechado não funda colônias.';
   const busy = colonizations(ctx).find((c) => c.province === pid);
   if (busy) return busy.state === id ? 'A colônia já está sendo estabelecida.' : `${ctx.stateName(busy.state)} já coloniza esta terra.`;
-  if (!interestsOf(ctx, id).has(regionOf(ctx, pid))) return `Sem interesse declarado em ${regionName(ctx, regionOf(ctx, pid))}.`;
+  if (!interestsAtLeast(ctx, id, 'low').has(regionOf(ctx, pid))) return `Sem interesse em ${regionName(ctx, regionOf(ctx, pid))}.`;
   if (!reaches(ctx, id, pid)) return 'Fora de alcance: precisa de fronteira por terra ou de alcance naval até a costa (dependências só por terra; além do próprio continente, só grandes potências).';
   const need = colonyTech(ctx, pid);
   if (need && !hasTech(ctx, id, need.tech)) return `Exige a tecnologia ${need.label}.`;
@@ -210,7 +210,7 @@ function coresYearly(ctx: Ctx): void {
 /** candidate native provinces for `id`, best first (development, people, a land border) */
 export function colonyTargets(ctx: Ctx, id: StateId, limit = 8): string[] {
   const out: { pid: string; score: number }[] = [];
-  const interests = interestsOf(ctx, id);
+  const interests = interestsAtLeast(ctx, id, 'low');
   for (const x of nativeStates(ctx)) {
     for (const pid of ctx.provincesOf(x)) {
       if (!interests.has(regionOf(ctx, pid))) continue;
@@ -263,7 +263,7 @@ export function colonyCandidates(ctx: Ctx, id: StateId, limit = 6): ColonyCandid
     const why = colonizeBlocked(ctx, id, pid);
     out.push({ pid, cost: colonyCost(ctx, pid), months: colonyMonths(ctx, id, pid), blocked: why, short: why ? shortReason(why) : null });
   }
-  const interests = interestsOf(ctx, id);
+  const interests = interestsAtLeast(ctx, id, 'low');
   const seen = new Set(open);
   const blocked: { pid: string; why: string; score: number }[] = [];
   for (const x of nativeStates(ctx)) {

@@ -3,6 +3,7 @@
 // and decide — an empty minutes is normal. At the meeting the engine validates the answer (or decides by rule when
 // none came), never spends below the reserve unless the ruler lets the cabinet borrow, applies what is autonomous and
 // puts the rest before the ruler as an event of the month: what is not decided by the end of the month lapses.
+import { rivalAdvice } from './rivals';
 import type { CouncilLlmAnswer, CouncilMinutes, CouncilOption, Directive, DirectiveKind, GameState, Ministry, MinutesItem, PlayerAction, PortfolioId, StateId } from '@mp/shared';
 import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
 import { Ctx } from '../ctx';
@@ -113,6 +114,15 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
       if (diploBlocked(ctx, id, t.id, 'improve_relations', {})) continue;
       out.push({ id: `foreign.relations:improve_${t.id}`, portfolio: 'foreign.relations', label: `Melhorar relações com ${ctx.stateName(t.id)}`, action: { type: 'diplo', action: 'improve_relations', target: t.id }, cost: 0, value: 40, effects: ['relação +8', t.why] });
     }
+  }
+
+  // spec 0.10.0 min-2: the minister suggests a rival to declare or one to drop (never decides alone)
+  if (st.cabinet && st.cabinet.portfolios['foreign.rivals'] !== 'auto') {
+    const adv = rivalAdvice(ctx, id);
+    if (adv.declare)
+      out.push({ id: `foreign.rivals:declare_${adv.declare}`, portfolio: 'foreign.rivals', label: `Declarar ${ctx.stateName(adv.declare)} rival`, action: { type: 'rival.declare', target: adv.declare }, cost: 0, value: 22, effects: ['vitória sobre ele: prestígio +50%', 'relação com ele piora aos poucos'] });
+    if (adv.drop)
+      out.push({ id: `foreign.rivals:drop_${adv.drop}`, portfolio: 'foreign.rivals', label: `Desfazer a rivalidade com ${ctx.stateName(adv.drop)}`, action: { type: 'rival.remove', target: adv.drop }, cost: 0, value: 18, effects: [`prestígio −${ctx.bal.rivals.removePrestige}`, 'poder desigual: não rende mais prestígio'] });
   }
 
   // ---- Navy

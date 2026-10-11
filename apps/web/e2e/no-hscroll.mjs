@@ -128,12 +128,20 @@ await openAll();
 await check('níveis da lei');
 await closeModals();
 
-// a foreign state: its page and its diplomacy page with the sub-tabs
+// spec 0.10.0 riv-5: the Rivals view, with the declare picker open
+await tab('Diplomacia');
+await page.click('.diplo-view button:has-text("Rivais")').catch(() => {});
+await page.click('.rivals-head button:has-text("Declarar rival")').catch(() => {});
+await page.waitForTimeout(300);
+await sweep('Diplomacia › Rivais');
+
+// a foreign state: its page and its diplomacy page with the sub-tabs (the impossible actions unfolded, dip-6)
 await tab('Diplomacia');
 await page.click('.diplo-view button:has-text("Estados")').catch(() => {});
 await page.click('.diplo-filter button:has-text("Todos")').catch(() => {});
 await page.click('.diplo-list .diplo-row:has-text("França")');
 await page.waitForSelector('.diplo-target');
+await page.click('.diplo-others summary').catch(() => {});
 await sweep('Diplomacia › França');
 await page.click('.diplo-target button:has-text("Ver Estado")');
 await page.waitForTimeout(400);

@@ -72,7 +72,17 @@ export function linksBetween(ctx: Ctx, a: StateId, b: StateId): { kind: LinkKind
   return out;
 }
 
+/** the same answer as `linksBetween(...).length > 0`, cheapest checks first (the AI asks this often) */
 export function hasLink(ctx: Ctx, a: StateId, b: StateId): boolean {
+  const A = ctx.s.states[a];
+  const B = ctx.s.states[b];
+  if (!A || !B || a === b) return false;
+  if (ctx.neighbors(a).includes(b)) return true;
+  if (A.flags.metropole === b || B.flags.metropole === a || A.overlord === b || B.overlord === a) return true;
+  const d = ctx.s.worldFlags[dynKey(a, b)];
+  if (typeof d === 'number' && ctx.turn - d < ctx.bal.links.dynastyYears * 12) return true;
+  if (ctx.treatiesOf(a).some((t) => ['alliance', 'defensive_pact', 'guarantee', 'sphere', 'customs_union'].includes(t.type) && t.members.includes(b))) return true;
+  if (sharedContain(ctx, a, b)) return true;
   return linksBetween(ctx, a, b).length > 0;
 }
 

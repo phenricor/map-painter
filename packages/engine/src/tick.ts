@@ -1,5 +1,6 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
+import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
 import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
@@ -81,6 +82,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   }
   aiMonthly(ctx);
   diplomacyMonthly(ctx);
+  rivalsMonthly(ctx);
   commitmentsMonthly(ctx);
   spheresMonthly(ctx);
   blocsMonthly(ctx);
@@ -253,6 +255,14 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'order.set': {
       const err = setOrder(ctx, a.kind, a.target, a.goal, a.amount);
       return err ? fail(a.type, err) : ok(a.type, `Ordem permanente: ${ORDER_PT[a.kind].toLowerCase()} — ${ctx.stateName(a.target)}, até ${a.goal}.`);
+    }
+    case 'rival.declare': {
+      const err = declareRival(ctx, ctx.player, a.target);
+      return err ? fail(a.type, err) : ok(a.type, `${ctx.stateName(a.target)} é agora sua rival declarada.`);
+    }
+    case 'rival.remove': {
+      const err = removeRival(ctx, ctx.player, a.target);
+      return err ? fail(a.type, err) : ok(a.type, `${ctx.stateName(a.target)} deixa de ser sua rival.`);
     }
     case 'order.remove': {
       const err = removeOrder(ctx, a.id);

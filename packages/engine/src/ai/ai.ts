@@ -16,12 +16,13 @@ import { pushSystemEvent } from '../systems/events';
 import { pathOf } from '../systems/road';
 import { barracksManpower, peaceWorksOf, stateCapacity, wageFactor } from '../systems/economy';
 import { nationCores, canFormNation } from '../systems/nations';
-import { hasInterestIn } from '../systems/regions';
+import { hasInterestAt } from '../systems/regions';
 import { autonomyOf, influenceOf, protectorShield, sphereBlock } from '../systems/spheres';
 import { openPlays, startPlay } from '../systems/plays';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 import { DOCTRINE } from '../systems/rank';
+import { linkRules } from '../systems/links';
 
 function hashIdx(id: string): number {
   let h = 0;
@@ -269,8 +270,8 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
     // spec 0.7.0 cmp-2: the AI keeps its word — no war that breaks a commitment of its own
     if (wouldFire(ctx, id, 'war', t).some((f) => f.breaks)) continue;
     if (ctx.hasTreaty(id, t, 'confederation') && !strat.contain.includes(t)) continue;
-    // [INVARIANTE] docs/11 § 5.1: the AI only considers war inside its regions of interest
-    if (!hasInterestIn(ctx, interestOf, t)) continue;
+    // [INVARIANTE] docs/11 § 5.1: the AI only considers war inside its regions of interest (medium or more, spec 0.10.0 § 9.7)
+    if (!hasInterestAt(ctx, interestOf, t, 'medium')) continue;
     if (!ctx.reachable(id, t)) continue;
     // a protected state needs its protector's leave: only against the protector's enemies and rivals (docs/11 § 7.3)
     if (protector && !ctx.atWarWith(protector, t) && !(ctx.s.states[protector].strategy?.contain ?? []).includes(t)) continue;
@@ -381,7 +382,7 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
     if (strat.industrialize > 0.5 && ctx.s.diplomacy.treaties.some((x) => x.type === 'customs_union' && x.leader === id) && T.primaryCulture === st.primaryCulture && !ctx.s.diplomacy.treaties.some((x) => x.type === 'customs_union' && x.members.includes(t)))
       opts.push({ action: 'customs_union', to: t, score: 20 });
     // spheres (docs/11 § 7): missions where influence is contested or growing, the offer once it is enough
-    if (st.tier === 'great_power' && T.tier !== 'great_power' && !T.overlord && T.sphereOf !== id && hasInterestIn(ctx, id, t)) {
+    if (st.tier === 'great_power' && T.tier !== 'great_power' && !T.overlord && T.sphereOf !== id && hasInterestAt(ctx, id, t, 'medium')) {
       const inf = influenceOf(ctx, id, t);
       const b = ctx.bal.spheres;
       if (inf >= b.sphereInfluence && !T.sphereOf) opts.push({ action: 'sphere', to: t, score: 18 + (aligned ? 6 : 0) });
@@ -406,7 +407,8 @@ function diplomaticAction(ctx: Ctx, id: StateId): void {
     }
   }
   // the player can be courted too: send a message instead of auto-executing
-  for (let i = opts.length - 1; i >= 0; i--) if (diploBlocked(ctx, id, opts[i].to, opts[i].action, opts[i].params ?? {})) opts.splice(i, 1);
+  // spec 0.10.0 dip-7: the AI goes through the same rules, links included (the player is courted only where a link exists)
+  for (let i = opts.length - 1; i >= 0; i--) if (diploBlocked(ctx, id, opts[i].to, opts[i].action, opts[i].params ?? {}) || linkRules(ctx, id, opts[i].to, opts[i].action).block) opts.splice(i, 1);
   opts.sort((a, b) => b.score - a.score || (a.to < b.to ? -1 : 1));
   const pick = opts[0];
   if (!pick || pick.score < ctx.bal.diplomacy.actionThreshold) return;

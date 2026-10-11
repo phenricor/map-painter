@@ -6,7 +6,7 @@ import type { AutonomyLevel, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import { overseasProvinces } from './colonize';
 import type { Ctx } from '../ctx';
-import { hasInterestIn } from './regions';
+import { hasInterestAt } from './regions';
 import { pushSystemEvent } from './events';
 import { acceptance, executeAction } from './diplomacy';
 import { declareWar } from './war';
@@ -174,7 +174,7 @@ export function spheresMonthly(ctx: Ctx): void {
     for (const g of gps) {
       const contact = contactOf.get(g)!.has(t);
       let gain = 0;
-      if (contact && hasInterestIn(ctx, g, t) && !ctx.atWarWith(g, t)) {
+      if (contact && hasInterestAt(ctx, g, t, 'medium') && !ctx.atWarWith(g, t)) {
         gain += (Math.max(0, ctx.relation(g, t)) / 50) * b.influenceFromRelations;
         if (ctx.hasTreaty(g, t, 'alliance') || ctx.hasTreaty(g, t, 'guarantee') || ctx.hasTreaty(g, t, 'defensive_pact') || ctx.hasTreaty(g, t, 'customs_union')) gain += b.influenceFromTreaty;
         gain += (T.contracts ?? []).filter((c) => c.investorState === g).length * b.influenceFromContract;

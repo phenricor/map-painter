@@ -8149,3 +8149,12 @@ div.bk-slot { cursor: default; }
 .diplo-others ul { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
 .diplo-others li { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; opacity: 0.75; min-width: 0; }
 .diplo-others .o-label { min-width: 0; overflow-wrap: anywhere; }
+
+/* spec 0.10.0 riv-5: Diplomacia › Rivais */
+.rivals { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.rivals-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.rivals-pick { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; min-width: 0; }
+.rivals-pick select { min-width: 0; max-width: 100%; }
+.rivals-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.rivals-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rivals-list .rivals-name { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

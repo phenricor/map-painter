@@ -1,6 +1,7 @@
 // Spec 0.7.0 § 5: the player's government on its own — standing diplomatic orders (aut-1) and the budget, taxes and
 // tariff balanced by themselves (aut-2), like the automatic war. Every step is an ordinary action with its ordinary
 // rules and cost; only the player is concerned.
+import { rivalsOf, rivalsOfRivals } from './rivals';
 import type { Automation, BudgetPriorities, StandingOrder, StandingOrderKind, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { diploBlocked, playerDiplomacy } from './diplomacy';
@@ -151,7 +152,15 @@ export function relationsPriorities(ctx: Ctx, me: StateId): { id: StateId; why: 
       out.push({ id: x, why: `${t.type === 'guarantee' ? 'garantido' : 'aliado'} com relação ${Math.round(rel)}`, v: keep - rel });
     }
   }
-  return out.sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1)).map(({ id, why }) => ({ id, why }));
+  const first = out.sort((a, b) => b.v - a.v || (a.id < b.id ? -1 : 1)).map(({ id, why }) => ({ id, why }));
+  // 4. the rivals of your rivals (riv-3), the warmest first; a declared rival of yours never gets a diplomat
+  const mine = new Set(rivalsOf(ctx, me));
+  for (const r of rivalsOfRivals(ctx, me)) {
+    if (seen.has(r.id) || orders.has(r.id) || mine.has(r.id) || ctx.relation(me, r.id) >= keep) continue;
+    seen.add(r.id);
+    first.push({ id: r.id, why: `rival de ${r.against.map((x) => ctx.stateName(x)).join(' e ')}` });
+  }
+  return first.filter((x) => !mine.has(x.id));
 }
 
 /** min-5: with the portfolio autonomous, the minister makes his gestures every month (the ordinary action) */

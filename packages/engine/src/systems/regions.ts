@@ -271,8 +271,73 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
   if (!byState) levelCache.set(ctx, (byState = new Map()));
   const hit = byState.get(id);
   if (hit) return hit;
+  const out = new Map<string, InterestInfo>();
+  byState.set(id, out);
+  const parts = new Map([...baseParts(ctx, id)].map(([r, p]) => [r, { ...p }]));
+  // spec 0.10.0 con-1/riv-1: a declared rival with a high stake in a region draws you there too (from the rival's own
+  // stake, without rivals, so two rivals never feed each other)
+  const rv = ctx.bal.rivals.interestPoints;
+  if (ctx.bal.features.rivals && rv > 0)
+    for (const r of ctx.s.states[id]?.rivals ?? []) {
+      if (!ctx.exists(r)) continue;
+      for (const [reg, p] of baseParts(ctx, r)) {
+        if (levelRank(levelOfPoints(ctx, sumParts(p))) < 3) continue;
+        const mine = parts.get(reg) ?? {};
+        mine['rival'] = rv;
+        parts.set(reg, mine);
+      }
+    }
+  for (const [r, p] of parts) {
+    const points = sumParts(p);
+    out.set(r, { points, level: levelOfPoints(ctx, points), parts: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v)])) });
+  }
+  return out;
+}
+
+/** one pass over the world per Ctx: lost cores, spheres, vassals and guarantees by the state that holds them */
+interface WorldIndex {
+  lostCores: Map<StateId, Set<string>>;
+  sphere: Map<StateId, string[]>;
+  partners: Map<StateId, string[]>;
+}
+const worldCache = new WeakMap<Ctx, WorldIndex>();
+function worldIndex(ctx: Ctx): WorldIndex {
+  const hit = worldCache.get(ctx);
+  if (hit) return hit;
+  const W: WorldIndex = { lostCores: new Map(), sphere: new Map(), partners: new Map() };
+  const push = (m: Map<StateId, string[]>, k: StateId, r: string) => m.set(k, [...(m.get(k) ?? []), r]);
+  for (const pid in ctx.s.provinces) {
+    const p = ctx.s.provinces[pid];
+    for (const c of p.cores) {
+      if (c === p.owner) continue;
+      let set = W.lostCores.get(c);
+      if (!set) W.lostCores.set(c, (set = new Set()));
+      set.add(regionOf(ctx, pid));
+    }
+  }
+  for (const x of ctx.liveStates()) {
+    const X = ctx.s.states[x];
+    const r = regionOf(ctx, X.capital);
+    if (X.sphereOf && X.sphereOf !== x) push(W.sphere, X.sphereOf, r);
+    if (X.overlord && X.overlord !== x) push(W.partners, X.overlord, r);
+  }
+  for (const t of ctx.s.diplomacy.treaties) if (t.type === 'guarantee' && ctx.s.states[t.members[1]]) push(W.partners, t.members[0], regionOf(ctx, ctx.s.states[t.members[1]].capital));
+  worldCache.set(ctx, W);
+  return W;
+}
+
+const sumParts = (p: Record<string, number>) => Math.round(Object.values(p).reduce((t, v) => t + v, 0));
+const baseCache = new WeakMap<Ctx, Map<StateId, Map<string, Record<string, number>>>>();
+
+/** the points by region and source, before the rivals' part */
+function baseParts(ctx: Ctx, id: StateId): Map<string, Record<string, number>> {
+  let byState = baseCache.get(ctx);
+  if (!byState) baseCache.set(ctx, (byState = new Map()));
+  const hit = byState.get(id);
+  if (hit) return hit;
   const b = ctx.bal.interests.points;
   const parts = new Map<string, Record<string, number>>();
+  byState.set(id, parts);
   const add = (r: string, k: string, v: number, cap?: number) => {
     if (r === 'other' || v <= 0) return;
     const p = parts.get(r) ?? {};
@@ -280,9 +345,7 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
     parts.set(r, p);
   };
   const st = ctx.s.states[id];
-  const out = new Map<string, InterestInfo>();
-  byState.set(id, out);
-  if (!st || !ctx.exists(id)) return out;
+  if (!st || !ctx.exists(id)) return parts;
   // land held, by the share of the state's people living there
   const pop = Math.max(1, ctx.population(id));
   const popIn = new Map<string, number>();
@@ -304,21 +367,16 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
   }
   // the capital: critical; lost cores: high
   add(regionOf(ctx, st.capital), 'capital', b.critical, b.critical);
-  for (const pid in ctx.s.provinces) if (ctx.s.provinces[pid].cores.includes(id) && ctx.s.provinces[pid].owner !== id) add(regionOf(ctx, pid), 'núcleos', b.cores, b.cores);
+  const W = worldIndex(ctx);
+  for (const r of W.lostCores.get(id) ?? []) add(r, 'núcleos', b.cores, b.cores);
   // colonies (abstract regions), spheres and subjects
   for (const cid of st.colonies ?? []) {
     const c = ctx.s.exterior.colonies[cid];
     if (c?.owner === id) add(c.region, 'colônias', b.colony, b.colony);
   }
-  for (const x of ctx.liveStates()) {
-    if (x === id) continue;
-    const X = ctx.s.states[x];
-    const r = regionOf(ctx, X.capital);
-    if (X.sphereOf === id) add(r, 'esfera', b.colony, b.colony);
-    if (X.overlord === id) add(r, 'vassalos e aliados', b.partner, b.partnerCap);
-  }
+  for (const r of W.sphere.get(id) ?? []) add(r, 'esfera', b.colony, b.colony);
+  for (const r of W.partners.get(id) ?? []) add(r, 'vassalos e aliados', b.partner, b.partnerCap);
   for (const a of ctx.allies(id)) if (ctx.s.states[a]) add(regionOf(ctx, ctx.s.states[a].capital), 'vassalos e aliados', b.partner, b.partnerCap);
-  for (const t of ctx.s.diplomacy.treaties) if (t.type === 'guarantee' && t.members[0] === id && ctx.s.states[t.members[1]]) add(regionOf(ctx, ctx.s.states[t.members[1]].capital), 'vassalos e aliados', b.partner, b.partnerCap);
   // declared expansion
   for (const r of st.interests ?? []) add(r, 'expansão declarada', b.declared, b.declared);
   // a squadron that sails there (only a navy worth the name)
@@ -326,11 +384,31 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
     const zr = zoneRegions(ctx);
     for (const z of reachZones(ctx, id).keys()) if (zonePresence(ctx, id, z) > ctx.bal.interests.fleetPresence) for (const r of zr.get(z) ?? []) add(r, 'esquadra', b.fleet, b.fleet);
   }
-  for (const [r, p] of parts) {
-    const points = Math.round(Object.values(p).reduce((t, v) => t + v, 0));
-    out.set(r, { points, level: levelOfPoints(ctx, points), parts: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v)])) });
-  }
+  return parts;
+}
+
+/** spec 0.10.0 § 9.7: the regions where `id` has at least `min` interest (the old set when the switch is off) */
+const atLeastCache = new WeakMap<Ctx, Map<string, Set<string>>>();
+export function interestsAtLeast(ctx: Ctx, id: StateId, min: InterestLevel): Set<string> {
+  if (!ctx.bal.features.congressInterest) return interestsOf(ctx, id);
+  let m = atLeastCache.get(ctx);
+  if (!m) atLeastCache.set(ctx, (m = new Map()));
+  const key = `${id}:${min}`;
+  const hit = m.get(key);
+  if (hit) return hit;
+  const k = levelRank(min);
+  const out = new Set<string>();
+  for (const [r, i] of interestMap(ctx, id)) if (levelRank(i.level) >= k) out.add(r);
+  m.set(key, out);
   return out;
+}
+
+/** § 9.7: does `a` have at least `min` interest in a region where `b` holds land? */
+export function hasInterestAt(ctx: Ctx, a: StateId, b: StateId, min: InterestLevel): boolean {
+  if (!ctx.bal.features.congressInterest) return hasInterestIn(ctx, a, b);
+  const mine = interestsAtLeast(ctx, a, min);
+  for (const r of regionsHeld(ctx, b)) if (mine.has(r)) return true;
+  return false;
 }
 
 /** con-1: the level of interest of `id` in a region */

@@ -9,6 +9,7 @@ import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TI
 import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { Chip, Chips, FlagStack, Sec } from './visual';
+import { Rivals } from './Rivals';
 import { Flag, StateFlag } from './Flag';
 import { ForecastCost, PlayFlow } from './WarFlows';
 import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
@@ -1204,7 +1205,7 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
   const list = useView((e) => e.diplomacy(), []);
   const [target, setTarget] = useState<string | undefined>(initialTarget);
   const [filter, setFilter] = useState<'opportunities' | 'threats' | 'recent' | 'neighbors' | 'allies' | 'war' | 'all' | null>(null);
-  const [view, setView] = useState<'states' | 'blocs'>('states');
+  const [view, setView] = useState<'states' | 'blocs' | 'rivals'>('states');
   useEffect(() => setTarget(initialTarget), [initialTarget]);
   if (!list) return <div className="quiet">Carregando…</div>;
   if (target) return <DiploTarget target={target} onBack={() => setTarget(undefined)} />;
@@ -1217,8 +1218,18 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
       <button role="tab" aria-selected={view === 'blocs'} className={view === 'blocs' ? 'on' : ''} onClick={() => setView('blocs')}>
         Blocos
       </button>
+      <button role="tab" aria-selected={view === 'rivals'} className={view === 'rivals' ? 'on' : ''} onClick={() => setView('rivals')}>
+        Rivais
+      </button>
     </div>
   );
+  if (view === 'rivals')
+    return (
+      <>
+        {viewSeg}
+        <Rivals onOpen={setTarget} />
+      </>
+    );
   if (view === 'blocs')
     return (
       <>
