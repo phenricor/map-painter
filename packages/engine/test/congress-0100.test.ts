@@ -16,10 +16,10 @@ function game(player = 'SAR', seed = 'cg0100') {
 describe('con-1 interest in levels', () => {
   it('a capital is critical; China has no interest in the Americas; Britain has a stake where it holds colonies', () => {
     const { ctx } = game();
-    expect(interestIn(ctx, 'FRA', 'west_europe').level).toBe('critical');
-    for (const r of ['plata', 'andes', 'brazil', 'north_america']) expect(levelRank(interestIn(ctx, 'CHN', r).level), r).toBeLessThanOrEqual(1);
-    expect(levelRank(interestIn(ctx, 'GBR', 'plata').level)).toBeGreaterThanOrEqual(2);
-    const parts = interestIn(ctx, 'GBR', 'plata').parts;
+    expect(interestIn(ctx, 'FRA', 'europe').level).toBe('critical');
+    for (const r of ['south_america', 'north_america']) expect(levelRank(interestIn(ctx, 'CHN', r).level), r).toBeLessThanOrEqual(1);
+    expect(levelRank(interestIn(ctx, 'GBR', 'south_america').level)).toBeGreaterThanOrEqual(2);
+    const parts = interestIn(ctx, 'GBR', 'south_america').parts;
     expect(Object.keys(parts).length).toBeGreaterThan(0);
   });
 });

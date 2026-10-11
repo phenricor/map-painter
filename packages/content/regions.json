@@ -1,39 +1,38 @@
 [
-  {"id": "british_isles", "name": "Ilhas Britânicas", "area": "europe", "rules": [{"countries": ["GBR", "IRL", "JEY", "IMN", "GGY"]}]},
-  {"id": "west_europe", "name": "Europa Ocidental", "area": "europe", "rules": [{"countries": ["FRA", "BEL", "NLD", "LUX", "MCO"], "latMin": 40}]},
-  {"id": "iberia", "name": "Península Ibérica", "area": "europe", "rules": [{"countries": ["ESP", "PRT", "GIB", "AND"], "latMin": 27}]},
-  {"id": "italy", "name": "Itália", "area": "europe", "rules": [{"countries": ["ITA", "MLT", "SMR", "VAT"]}]},
-  {"id": "central_europe", "name": "Europa Central", "area": "europe", "rules": [{"countries": ["DEU", "AUT", "CHE", "CZE", "LIE", "SVN"]}]},
-  {"id": "scandinavia", "name": "Escandinávia", "area": "europe", "rules": [{"countries": ["SWE", "NOR", "DNK", "FIN", "ISL", "FRO", "ALD"]}]},
-  {"id": "east_europe", "name": "Polônia e o Báltico", "area": "europe", "rules": [{"countries": ["POL", "LTU", "LVA", "EST", "BLR"]}]},
-  {"id": "danube", "name": "Bacia do Danúbio", "area": "europe", "rules": [{"countries": ["HUN", "SVK", "ROU", "HRV", "MDA"]}]},
-  {"id": "balkans", "name": "Bálcãs", "area": "europe", "rules": [{"countries": ["SRB", "BIH", "MNE", "ALB", "BGR", "GRC", "MKD", "KOS"]}]},
-  {"id": "caucasus", "name": "Cáucaso", "area": "europe", "rules": [{"countries": ["GEO", "ARM", "AZE"]}, {"countries": ["RUS"], "latMax": 47, "lonMin": 37, "lonMax": 60}]},
-  {"id": "russia", "name": "Rússia", "area": "europe", "native": "XRU", "rules": [{"countries": ["RUS", "UKR"], "lonMax": 60}]},
-  {"id": "anatolia", "name": "Anatólia", "area": "europe", "rules": [{"countries": ["TUR", "CYP", "CYN", "ESB", "WSB"]}]},
-  {"id": "levant", "name": "Levante", "area": "europe", "rules": [{"countries": ["SYR", "LBN", "ISR", "PSX", "JOR"]}]},
-  {"id": "arabia", "name": "Arábia", "area": "europe", "native": "XAR", "rules": [{"countries": ["SAU", "YEM", "OMN", "ARE", "QAT", "BHR", "KWT"]}]},
-  {"id": "persia_gulf", "name": "Pérsia e o Golfo", "area": "europe", "rules": [{"countries": ["IRN", "IRQ"]}]},
-  {"id": "egypt", "name": "Egito e Sudão", "area": "europe", "native": "XEG", "rules": [{"countries": ["EGY", "SDN"]}]},
-  {"id": "maghreb", "name": "Magrebe", "area": "europe", "native": "XMG", "rules": [{"countries": ["MAR", "DZA", "TUN", "LBY", "ESH", "SAH"]}]},
-  {"id": "central_asia", "name": "Ásia Central", "area": "asia", "native": "XCS", "rules": [{"countries": ["KAZ", "UZB", "TKM", "KGZ", "TJK", "AFG"]}]},
-  {"id": "siberia", "name": "Sibéria", "area": "asia", "native": "XSB", "rules": [{"countries": ["RUS"], "lonMin": 60}]},
-  {"id": "india", "name": "Índia", "area": "asia", "tropical": true, "native": "XIN", "rules": [{"countries": ["IND", "PAK", "BGD", "LKA", "NPL", "BTN", "MDV"]}]},
-  {"id": "indochina", "name": "Indochina", "area": "asia", "tropical": true, "native": "XIC", "rules": [{"countries": ["MMR", "THA", "LAO", "KHM", "VNM"]}]},
-  {"id": "east_indies", "name": "Insulíndia", "area": "asia", "tropical": true, "native": "XEI", "rules": [{"countries": ["IDN", "MYS", "SGP", "BRN", "PHL", "TLS"]}]},
-  {"id": "china", "name": "China", "area": "asia", "native": "XCH", "rules": [{"countries": ["CHN", "TWN", "HKG", "MAC", "MNG"]}]},
-  {"id": "japan_korea", "name": "Japão e Coreia", "area": "asia", "rules": [{"countries": ["JPN", "KOR", "PRK"]}]},
-  {"id": "north_america", "name": "América do Norte", "area": "americas", "native": "XNA", "rules": [{"countries": ["USA", "CAN"], "lonMin": -95}, {"countries": ["GRL", "SPM", "BMU"]}]},
-  {"id": "american_west", "name": "Oeste norte-americano", "area": "americas", "native": "XWE", "rules": [{"countries": ["USA", "CAN"], "lonMax": -95, "latMin": 24}]},
-  {"id": "central_america", "name": "México e América Central", "area": "americas", "tropical": true, "native": "XCA", "rules": [{"countries": ["MEX", "GTM", "BLZ", "SLV", "HND", "NIC", "CRI", "PAN"]}]},
-  {"id": "caribbean", "name": "Caribe", "area": "americas", "tropical": true, "native": "XCB", "rules": [{"countries": ["CUB", "HTI", "DOM", "JAM", "PRI", "BHS", "TTO", "BRB", "ATG", "KNA", "LCA", "VCT", "GRD", "DMA", "CYM", "TCA", "VGB", "AIA", "MSR", "ABW", "CUW", "SXM", "MAF", "BLM", "VIR", "USG"]}, {"countries": ["FRA"], "lonMax": -55, "latMin": 10, "latMax": 20}]},
-  {"id": "andes", "name": "Andes", "area": "americas", "tropical": true, "native": "XAN", "rules": [{"countries": ["COL", "VEN", "ECU", "PER", "BOL", "CHL"]}]},
-  {"id": "brazil", "name": "Brasil e Guianas", "area": "americas", "tropical": true, "native": "XBR", "rules": [{"countries": ["BRA", "GUY", "SUR"]}, {"countries": ["FRA"], "lonMax": -50, "latMax": 10}]},
-  {"id": "plata", "name": "Prata e Patagônia", "area": "americas", "native": "XPL", "rules": [{"countries": ["ARG", "URY", "PRY", "FLK"]}]},
-  {"id": "africa_west", "name": "África Ocidental", "area": "africa", "tropical": true, "equatorial": true, "native": "XAW", "rules": [{"countries": ["SEN", "GMB", "GNB", "GIN", "SLE", "LBR", "CIV", "GHA", "TGO", "BEN", "NGA", "BFA", "MLI", "NER", "MRT", "CPV"]}]},
-  {"id": "africa_central", "name": "África Central", "area": "africa", "tropical": true, "equatorial": true, "native": "XAC", "rules": [{"countries": ["CMR", "TCD", "CAF", "GNQ", "GAB", "COG", "COD", "AGO", "STP"]}]},
-  {"id": "africa_east", "name": "África Oriental", "area": "africa", "tropical": true, "equatorial": true, "native": "XAE", "rules": [{"countries": ["ETH", "ERI", "DJI", "SOM", "SOL", "KEN", "UGA", "TZA", "RWA", "BDI", "SDS"]}]},
-  {"id": "africa_south", "name": "África Austral", "area": "africa", "native": "XAS", "rules": [{"countries": ["ZAF", "NAM", "BWA", "ZWE", "ZMB", "MOZ", "MWI", "LSO", "SWZ", "MDG", "COM", "MUS", "SYC", "SHN"]}, {"countries": ["FRA"], "latMax": -10, "lonMin": 40}]},
-  {"id": "australia", "name": "Austrália e Nova Zelândia", "area": "asia", "native": "XAU", "rules": [{"countries": ["AUS", "NZL", "NFK"]}]},
-  {"id": "pacific", "name": "Pacífico", "area": "asia", "tropical": true, "native": "XPC", "rules": [{"countries": ["PNG", "FJI", "PYF", "NCL", "SLB", "VUT", "WSM", "TON", "GUM", "MNP", "PLW", "FSM", "MHL", "KIR", "TUV", "NRU", "COK", "NIU", "ASM", "WLF", "PCN"]}, {"countries": ["USA"], "lonMax": -150, "latMax": 25}]}
+  {
+    "id": "europe",
+    "name": "Europa",
+    "area": "europe",
+    "rules": []
+  },
+  {
+    "id": "asia",
+    "name": "Ásia",
+    "area": "asia",
+    "rules": []
+  },
+  {
+    "id": "north_america",
+    "name": "América do Norte",
+    "area": "north_america",
+    "rules": []
+  },
+  {
+    "id": "south_america",
+    "name": "América do Sul",
+    "area": "south_america",
+    "rules": []
+  },
+  {
+    "id": "africa",
+    "name": "África",
+    "area": "africa",
+    "rules": []
+  },
+  {
+    "id": "oceania",
+    "name": "Oceania",
+    "area": "oceania",
+    "rules": []
+  }
 ]

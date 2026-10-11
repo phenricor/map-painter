@@ -8,7 +8,7 @@ import type { Ctx } from '../ctx';
 import { addPressure } from './tech';
 import { hasTech } from './research';
 import { interestsOf, regionName, regionOf } from './regions';
-import { homeArea, regionDef } from './colonize';
+import { homeArea, provinceDef, regionDef } from './colonize';
 import { provinceTaxable, resourceTags, stateGdp, type ResourceTag } from './gdp';
 import { provinceProduction } from './economy';
 import { createStateFromProvinces } from './territory';
@@ -251,7 +251,7 @@ export function isColonialProvince(ctx: Ctx, id: StateId, pid: ProvinceId): bool
   const p = ctx.s.provinces[pid];
   if (!st || !p || p.owner !== id || st.flags.native !== undefined) return false;
   if (p.culture === st.primaryCulture || st.acceptedCultures.includes(p.culture)) return false;
-  return regionDef(ctx, regionOf(ctx, pid)).area !== homeArea(ctx, id);
+  return provinceDef(ctx, pid).area !== homeArea(ctx, id);
 }
 
 /** the colonial holdings of `id`: region → provinces (in id order) */
@@ -371,7 +371,7 @@ function ruleFor(ctx: Ctx, id: StateId, region: string): ColonialRule | null {
 
 export function setColonyRegime(ctx: Ctx, id: StateId, region: string, regime: Regime): string | null {
   const r = ruleFor(ctx, id, region);
-  if (!r) return 'Você não tem colônia nessa região.';
+  if (!r) return 'Você não tem colônia nesse continente.';
   if (r.regime === regime) return `Já está sob ${REGIME_PT[regime]}.`;
   if (r.regimeChange !== undefined && ctx.turn < r.regimeChange) return 'Uma mudança de regime já está em curso.';
   r.regime = regime;
@@ -381,7 +381,7 @@ export function setColonyRegime(ctx: Ctx, id: StateId, region: string, regime: R
 
 export function setColonyExtraction(ctx: Ctx, id: StateId, region: string, level: Extraction): string | null {
   const r = ruleFor(ctx, id, region);
-  if (!r) return 'Você não tem colônia nessa região.';
+  if (!r) return 'Você não tem colônia nesse continente.';
   if (r.extraction === level) return `A extração já é ${EXTRACTION_PT[level]}.`;
   r.extraction = level;
   return null;
@@ -402,7 +402,7 @@ export function answerRevolt(ctx: Ctx, id: StateId, region: string, answer: 'tro
   const C = ctx.bal.colonial;
   const r = ctx.s.states[id]?.colonialRule?.[region];
   const pids = colonialHoldings(ctx, id).get(region) ?? [];
-  if (!r || r.revolt === undefined || !pids.length) return 'Não há revolta nessa região.';
+  if (!r || r.revolt === undefined || !pids.length) return 'Não há revolta nesse continente.';
   const st = ctx.s.states[id];
   if (answer === 'troops') {
     const cost = troopsCost(ctx, id, region);

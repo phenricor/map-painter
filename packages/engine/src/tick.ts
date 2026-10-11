@@ -462,7 +462,7 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
         const why = enforceBlocked(ctx, me, a.target, a.goal.congress);
         if (why) return fail(a.type, why);
       }
-      const extra = enforce ? 0 : declarationInfamy(ctx, me, a.target, true).parts.filter((x) => x.label === 'ataque surpresa' || x.label === 'fora das suas regiões de interesse').reduce((t, x) => t + x.value, 0);
+      const extra = enforce ? 0 : declarationInfamy(ctx, me, a.target, true).parts.filter((x) => x.label === 'ataque surpresa' || x.label === 'fora dos seus continentes de interesse').reduce((t, x) => t + x.value, 0);
       const w = declareWar(ctx, me, a.target, a.goal, undefined, extra);
       if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
       if (enforce && a.goal.congress) joinEnforcers(ctx, w.id, a.goal.congress);

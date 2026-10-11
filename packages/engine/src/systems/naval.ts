@@ -5,7 +5,8 @@ import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { hasTech, techBonus } from './research';
 import { peaceWorksOf } from './economy';
-import { regionOf } from './regions';
+import { subregionOf } from './regions';
+import { provinceDef } from './colonize';
 
 const R = 6371;
 function haversine(a: [number, number], b: [number, number]): number {
@@ -215,12 +216,13 @@ export function transportCapacity(ctx: Ctx, id: StateId): number {
  */
 export function tropicalAttrition(ctx: Ctx, id: StateId, provinces: string[]): number {
   if (!provinces.length) return 0;
-  const tropical = new Set(ctx.content.regions.filter((r) => r.tropical).map((r) => r.id));
-  if (!tropical.size) return 0;
-  const there = provinces.filter((p) => tropical.has(regionOf(ctx, p)));
+  const there = provinces.filter((p) => provinceDef(ctx, p).tropical);
   if (!there.length) return 0;
-  const home = new Set(ctx.provincesOf(id).map((p) => regionOf(ctx, p)));
-  if (there.every((p) => home.has(regionOf(ctx, p)))) return 0;
+  // spec 0.14.0: an army raised in the tropics, or fighting in a region where its state holds land, is used to it
+  const cap = ctx.s.states[id]?.capital;
+  if (cap && provinceDef(ctx, cap).tropical) return 0;
+  const home = new Set(ctx.provincesOf(id).map((p) => subregionOf(ctx, p)));
+  if (there.every((p) => home.has(subregionOf(ctx, p)))) return 0;
   const cut = Math.min(0.95, techBonus(ctx, id, 'tropical') + techBonus(ctx, id, 'attrition'));
   return ctx.bal.naval.tropicalAttrition * (there.length / provinces.length) * (1 - cut);
 }

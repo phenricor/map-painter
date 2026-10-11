@@ -1,0 +1,287 @@
+{
+  "_doc": "Spec 0.14.0 geo-1. Regions inside each modern country of the map (province.country) and the continent of every province. A province goes to the region that lists it in `provinces`, else to the nearest anchor point of its country; countries without anchors are one region (up to singleRegionMax provinces) or split by coordinates and named by direction. Regenerate with `node packages/content/scripts/gen-regions.mjs`.",
+  "names": {
+    "AFG": ["Afeganistão", "do"], "AGO": ["Angola", "de"], "ALB": ["Albânia", "da"], "ALD": ["Ilhas Åland", "das"], "ARE": ["Costa da Trégua", "da"],
+    "ARG": ["Argentina", "da"], "ARM": ["Armênia", "da"], "AUS": ["Austrália", "da"], "AUT": ["Áustria", "da"], "AZE": ["Azerbaijão", "do"],
+    "BDI": ["Burundi", "do"], "BEL": ["Bélgica", "da"], "BEN": ["Daomé", "do"], "BFA": ["Alto Volta", "do"], "BGD": ["Bengala Oriental", "da"],
+    "BGR": ["Bulgária", "da"], "BHS": ["Bahamas", "das"], "BIH": ["Bósnia", "da"], "BLR": ["Rutênia Branca", "da"], "BLZ": ["Belize", "de"],
+    "BOL": ["Bolívia", "da"], "BRA": ["Brasil", "do"], "BTN": ["Butão", "do"], "BWA": ["Bechuanalândia", "da"], "CAF": ["Ubangui", "do"],
+    "CAN": ["Canadá", "do"], "CHE": ["Suíça", "da"], "CHL": ["Chile", "do"], "CHN": ["China", "da"], "CIV": ["Costa do Marfim", "da"],
+    "CMR": ["Camarões", "dos"], "COL": ["Colômbia", "da"], "COD": ["Congo", "do"], "COG": ["Congo Ocidental", "do"], "COM": ["Comores", "das"], "CPV": ["Cabo Verde", "de"],
+    "CRI": ["Costa Rica", "da"], "CUB": ["Cuba", "de"], "CUW": ["Curaçao", "de"], "CYN": ["Chipre Setentrional", "de"], "CYP": ["Chipre", "de"],
+    "CZE": ["Boêmia e Morávia", "da"], "DEU": ["Alemanha", "da"], "DJI": ["Obock", "de"], "DNK": ["Dinamarca", "da"], "DOM": ["São Domingos", "de"],
+    "DZA": ["Argélia", "da"], "ECU": ["Equador", "do"], "EGY": ["Egito", "do"], "ERI": ["Eritreia", "da"], "ESP": ["Espanha", "da"],
+    "EST": ["Estônia", "da"], "ETH": ["Etiópia", "da"], "FIN": ["Finlândia", "da"], "FJI": ["Fiji", "de"], "FLK": ["Malvinas", "das"],
+    "FRA": ["França", "da"], "FRO": ["Ilhas Feroé", "das"], "GAB": ["Gabão", "do"], "GBR": ["Grã-Bretanha", "da"], "GEO": ["Geórgia", "da"],
+    "GHA": ["Costa do Ouro", "da"], "GIB": ["Gibraltar", "de"], "GIN": ["Guiné", "da"], "GMB": ["Gâmbia", "da"], "GNB": ["Guiné Portuguesa", "da"],
+    "GRC": ["Grécia", "da"], "GRL": ["Groenlândia", "da"], "GTM": ["Guatemala", "da"], "GUM": ["Guam", "de"], "GUY": ["Guiana Britânica", "da"],
+    "HND": ["Honduras", "de"], "HRV": ["Croácia", "da"], "HTI": ["Haiti", "do"], "HUN": ["Hungria", "da"], "IDN": ["Índias Orientais", "das"],
+    "IND": ["Índia", "da"], "IRL": ["Irlanda", "da"], "IRN": ["Pérsia", "da"], "IRQ": ["Mesopotâmia", "da"], "ISL": ["Islândia", "da"],
+    "ISR": ["Galileia", "da"], "ITA": ["Itália", "da"], "JAM": ["Jamaica", "da"], "JEY": ["Jersey", "de"], "JOR": ["Transjordânia", "da"],
+    "JPN": ["Japão", "do"], "KAZ": ["Estepe Cazaque", "da"], "KEN": ["Quênia", "do"], "KGZ": ["Quirguízia", "da"], "KHM": ["Camboja", "do"],
+    "KOR": ["Coreia Meridional", "da"], "LAO": ["Laos", "do"], "LBR": ["Libéria", "da"], "LBY": ["Líbia", "da"], "LKA": ["Ceilão", "do"],
+    "LSO": ["Basutolândia", "da"], "LTU": ["Lituânia", "da"], "LUX": ["Luxemburgo", "de"], "LVA": ["Curlândia e Livônia", "da"], "MAC": ["Macau", "de"],
+    "MAR": ["Marrocos", "do"], "MDA": ["Bessarábia", "da"], "MDG": ["Madagascar", "de"], "MEX": ["México", "do"], "MLI": ["Sudão Ocidental", "do"],
+    "MLT": ["Malta", "de"], "MMR": ["Birmânia", "da"], "MNE": ["Montenegro", "do"], "MNG": ["Mongólia Exterior", "da"], "MOZ": ["Moçambique", "de"],
+    "MRT": ["Mauritânia", "da"], "MWI": ["Niassalândia", "da"], "MYS": ["Malaia", "da"], "NAM": ["Sudoeste Africano", "do"], "NCL": ["Nova Caledônia", "da"],
+    "NER": ["Níger", "do"], "NGA": ["Nigéria", "da"], "NIC": ["Nicarágua", "da"], "NLD": ["Países Baixos", "dos"], "NOR": ["Noruega", "da"],
+    "NPL": ["Nepal", "do"], "NZL": ["Nova Zelândia", "da"], "OMN": ["Omã", "de"], "PAK": ["Vale do Indo", "do"], "PAN": ["Panamá", "do"],
+    "PER": ["Peru", "do"], "PHL": ["Filipinas", "das"], "PNG": ["Nova Guiné", "da"], "POL": ["Polônia", "da"], "PRI": ["Porto Rico", "de"],
+    "PRK": ["Coreia Setentrional", "da"], "PRT": ["Portugal", "de"], "PRY": ["Paraguai", "do"], "PSX": ["Judeia", "da"], "PYF": ["Taiti", "do"],
+    "ROU": ["Principados do Danúbio", "dos"], "RUS": ["Rússia", "da"], "RWA": ["Ruanda", "de"], "SAH": ["Saara Ocidental", "do"], "SAU": ["Arábia", "da"],
+    "SDN": ["Sudão", "do"], "SDS": ["Alto Nilo", "do"], "SEN": ["Senegal", "do"], "SGP": ["Singapura", "de"], "SLB": ["Ilhas Salomão", "das"],
+    "SLE": ["Serra Leoa", "de"], "SOL": ["Somalilândia", "da"], "SOM": ["Somália", "da"], "SRB": ["Sérvia", "da"], "STP": ["São Tomé", "de"],
+    "SUR": ["Guiana Holandesa", "da"], "SVK": ["Alta Hungria", "da"], "SVN": ["Carníola", "da"], "SWE": ["Suécia", "da"], "SYR": ["Síria", "da"],
+    "TCD": ["Chade", "do"], "TGO": ["Togo", "do"], "THA": ["Sião", "do"], "TJK": ["Bucara Oriental", "da"], "TKM": ["Turcomênia", "da"],
+    "TLS": ["Timor", "de"], "TTO": ["Trinidad", "de"], "TUN": ["Tunísia", "da"], "TUR": ["Anatólia", "da"], "TWN": ["Formosa", "de"],
+    "TZA": ["Tanganica", "de"], "UGA": ["Uganda", "de"], "UKR": ["Ucrânia", "da"], "URY": ["Uruguai", "do"], "USA": ["Estados Unidos", "dos"],
+    "UZB": ["Transoxiana", "da"], "VEN": ["Venezuela", "da"], "VNM": ["Anam", "do"], "VUT": ["Novas Hébridas", "das"], "WSM": ["Samoa", "de"],
+    "YEM": ["Iêmen", "do"], "ZAF": ["África do Sul", "da"], "ZMB": ["Rodésia do Norte", "da"], "ZWE": ["Matabelelândia", "da"]
+  },
+  "continentNames": {
+    "europe": "Europa", "asia": "Ásia", "north_america": "América do Norte", "south_america": "América do Sul", "africa": "África", "oceania": "Oceania"
+  },
+  "continents": {
+    "europe": ["ALB", "ALD", "AUT", "BEL", "BGR", "BIH", "BLR", "CHE", "CZE", "DEU", "DNK", "ESP", "EST", "FIN", "FRA", "FRO", "GBR", "GIB", "GRC", "HRV", "HUN", "IRL", "ISL", "ITA", "JEY", "LTU", "LUX", "LVA", "MDA", "MLT", "MNE", "NLD", "NOR", "POL", "PRT", "ROU", "RUS", "SRB", "SVK", "SVN", "SWE", "UKR"],
+    "asia": ["AFG", "ARE", "ARM", "AZE", "BGD", "BTN", "CHN", "CYN", "CYP", "GEO", "IDN", "IND", "IRN", "IRQ", "ISR", "JOR", "JPN", "KAZ", "KGZ", "KHM", "KOR", "LAO", "LKA", "MAC", "MMR", "MNG", "MYS", "NPL", "OMN", "PAK", "PHL", "PRK", "PSX", "SAU", "SGP", "SYR", "THA", "TJK", "TKM", "TLS", "TUR", "TWN", "UZB", "VNM", "YEM"],
+    "north_america": ["BHS", "BLZ", "CAN", "CRI", "CUB", "CUW", "DOM", "GRL", "GTM", "HND", "HTI", "JAM", "MEX", "NIC", "PAN", "PRI", "TTO", "USA"],
+    "south_america": ["ARG", "BOL", "BRA", "CHL", "COL", "ECU", "FLK", "GUY", "PER", "PRY", "SUR", "URY", "VEN"],
+    "africa": ["AGO", "BDI", "BEN", "BFA", "BWA", "CAF", "CIV", "CMR", "COD", "COG", "COM", "CPV", "DJI", "DZA", "EGY", "ERI", "ETH", "GAB", "GHA", "GIN", "GMB", "GNB", "KEN", "LBR", "LBY", "LSO", "MAR", "MDG", "MLI", "MOZ", "MRT", "MWI", "NAM", "NER", "NGA", "RWA", "SAH", "SDN", "SDS", "SEN", "SLE", "SOL", "SOM", "STP", "TCD", "TGO", "TUN", "TZA", "UGA", "ZAF", "ZMB", "ZWE"],
+    "oceania": ["AUS", "FJI", "GUM", "NCL", "NZL", "PNG", "PYF", "SLB", "VUT", "WSM"]
+  },
+  "continentSplits": {
+    "RUS": [{ "lonMin": 60, "is": "asia" }],
+    "TUR": [{ "latMin": 40.6, "lonMax": 29.5, "is": "europe" }],
+    "FRA": [{ "lonMax": -30, "latMin": 12, "is": "north_america" }, { "lonMax": -30, "is": "south_america" }, { "lonMin": 40, "is": "africa" }],
+    "USA": [{ "lonMax": -150, "latMax": 30, "is": "oceania" }]
+  },
+  "anchors": {
+    "BRA": [
+      { "id": "north", "name": "Norte do Brasil", "provinces": ["PROV_BELEM", "PROV_PARA_6_7"], "at": [[-63, -4], [-52, -4], [-70, -9], [-63, -11], [-61, 2], [-51.5, 1.5], [-48.3, -10]] },
+      { "id": "northeast", "name": "Nordeste", "provinces": ["PROV_BAHIA_7_7", "PROV_MARANHAO_5_5"], "at": [[-45, -5], [-42.5, -7.5], [-39.5, -5], [-36.5, -5.8], [-36.5, -7.2], [-37.5, -8.4], [-36.6, -9.6], [-37.4, -10.6], [-41.5, -12.5]] },
+      { "id": "center_west", "name": "Centro-Oeste", "at": [[-49.6, -16], [-56, -13], [-54.5, -20.5], [-47.8, -15.8]] },
+      { "id": "southeast", "name": "Sudeste", "provinces": ["PROV_MINAS_GERAIS_2_8"], "at": [[-44.5, -18.5], [-40.5, -19.5], [-43, -22.3], [-48.5, -22]] },
+      { "id": "south", "name": "Sul do Brasil", "at": [[-51.5, -24.6], [-50.5, -27.3], [-53.5, -30]] }
+    ],
+    "ESP": [
+      { "id": "north", "name": "Norte da Espanha", "at": [[-8, 42.8], [-6, 43.3], [-3.5, 43.2], [-1.8, 43]] },
+      { "id": "castile", "name": "Castela", "at": [[-4.5, 41.5], [-3.7, 40.4], [-3.5, 39.3], [-6, 41], [-2.8, 41.6]] },
+      { "id": "aragon", "name": "Aragão e Catalunha", "at": [[-0.8, 41.6], [1.2, 41.7], [0, 42.2]] },
+      { "id": "levant", "name": "Levante", "at": [[-0.5, 39.4], [-1.2, 38]] },
+      { "id": "andalusia", "name": "Andaluzia", "at": [[-4.8, 37.4], [-6.5, 37.6], [-3.3, 37.2]] },
+      { "id": "extremadura", "name": "Extremadura", "at": [[-6.2, 39.3]] },
+      { "id": "canaries", "name": "Canárias", "at": [[-16, 28.2]] }
+    ],
+    "PRT": [
+      { "id": "north", "name": "Norte de Portugal", "at": [[-8, 41.2], [-7.6, 40.2]] },
+      { "id": "south", "name": "Sul de Portugal", "at": [[-8.3, 38.4]] },
+      { "id": "islands", "name": "Açores e Madeira", "at": [[-25.5, 37.8], [-17, 32.8]] }
+    ],
+    "RUS": [
+      { "id": "north", "name": "Norte da Rússia", "at": [[40, 64], [53, 66], [33, 65], [48, 61.5], [42, 60.5]] },
+      { "id": "baltic", "name": "Báltico Russo", "at": [[30, 59], [22, 55], [33, 58]] },
+      { "id": "central", "name": "Rússia Central", "at": [[37, 55.5], [33, 55], [40, 57]] },
+      { "id": "black_earth", "name": "Terras Negras", "at": [[39, 52], [36, 52.5], [43, 53]] },
+      { "id": "volga", "name": "Volga", "at": [[46, 56], [48, 53], [46, 49.5], [44.5, 51.8]] },
+      { "id": "urals", "name": "Urais", "at": [[55, 58], [55, 53], [51, 58.5]] },
+      { "id": "south", "name": "Don e Crimeia", "at": [[40, 47], [34, 45], [45, 46.5]] },
+      { "id": "caucasus", "name": "Cáucaso Russo", "at": [[43, 44], [46, 43]] },
+      { "id": "west_siberia", "name": "Sibéria Ocidental", "at": [[70, 58], [80, 56], [68, 65], [63, 55], [62, 63]] },
+      { "id": "central_siberia", "name": "Sibéria Central", "at": [[93, 58], [100, 63], [95, 67], [88, 53]] },
+      { "id": "baikal", "name": "Transbaikália", "at": [[108, 54], [115, 53], [104, 55]] },
+      { "id": "yakutia", "name": "Iacútia", "at": [[125, 63], [135, 67], [115, 66]] },
+      { "id": "far_east", "name": "Extremo Oriente Russo", "at": [[135, 50], [143, 50], [138, 57]] },
+      { "id": "kamchatka", "name": "Kamchatka e Chukotka", "at": [[160, 60], [170, 66], [152, 63]] }
+    ],
+    "UKR": [
+      { "id": "west", "name": "Galícia e Volínia", "at": [[24.5, 49], [26, 51]] },
+      { "id": "right_bank", "name": "Ucrânia da Margem Direita", "at": [[29.5, 49.5]] },
+      { "id": "left_bank", "name": "Pequena Rússia", "at": [[33, 50.5], [36.5, 49.5]] },
+      { "id": "new_russia", "name": "Nova Rússia", "at": [[32.5, 47], [36, 47.8]] }
+    ],
+    "POL": [
+      { "id": "greater", "name": "Grande Polônia", "at": [[17, 52.3]] },
+      { "id": "pomerania", "name": "Pomerânia e Prússia Ocidental", "at": [[17.5, 54], [20, 53.8]] },
+      { "id": "silesia", "name": "Silésia", "at": [[17, 51]] },
+      { "id": "congress", "name": "Polônia do Congresso", "at": [[21, 52.3], [21.5, 51]] },
+      { "id": "lesser", "name": "Pequena Polônia", "at": [[20.5, 50]] }
+    ],
+    "ROU": [
+      { "id": "wallachia", "name": "Valáquia", "at": [[25, 44.6], [27.3, 44.5]] },
+      { "id": "moldavia", "name": "Moldávia", "at": [[27, 46.8]] },
+      { "id": "transylvania", "name": "Transilvânia", "at": [[24.3, 46.3]] },
+      { "id": "banat", "name": "Banato e Crișana", "at": [[22, 45.8]] }
+    ],
+    "USA": [
+      { "id": "new_england", "name": "Nova Inglaterra", "at": [[-71.5, 43], [-69, 45.5]] },
+      { "id": "mid_atlantic", "name": "Atlântico Médio", "at": [[-75, 41], [-77, 39.5], [-77.5, 43]] },
+      { "id": "south_atlantic", "name": "Sul Atlântico", "at": [[-79, 35.5], [-81, 33], [-82, 30.5], [-78, 37.8], [-80.7, 38.6]] },
+      { "id": "deep_south", "name": "Sul Profundo", "at": [[-87, 32.5], [-90, 32], [-92, 31]] },
+      { "id": "upper_south", "name": "Sul Superior", "at": [[-86, 36.5], [-92, 35], [-84.5, 37.5]] },
+      { "id": "great_lakes", "name": "Grandes Lagos", "at": [[-84, 42.5], [-88, 42], [-86, 45.5], [-82, 40.5], [-86, 39.5]] },
+      { "id": "plains", "name": "Grandes Planícies", "at": [[-94, 42.5], [-93, 38.5], [-99, 41], [-100, 46], [-95, 46]] },
+      { "id": "texas", "name": "Texas", "at": [[-99, 31.5], [-101, 34]] },
+      { "id": "rockies", "name": "Montanhas Rochosas", "at": [[-107, 43], [-106, 39], [-112, 40], [-115, 44.5], [-110, 47]] },
+      { "id": "southwest", "name": "Sudoeste", "at": [[-106, 34], [-111.5, 34.5], [-116, 37.5]] },
+      { "id": "pacific", "name": "Costa do Pacífico", "at": [[-121, 40], [-122, 44], [-119, 36], [-120, 47]] },
+      { "id": "alaska", "name": "Alasca", "at": [[-150, 62], [-136, 59], [-164, 55], [173, 53]] },
+      { "id": "hawaii", "name": "Havaí", "at": [[-155, 20]] }
+    ],
+    "CAN": [
+      { "id": "maritimes", "name": "Províncias Marítimas", "at": [[-64, 45.5], [-66, 47], [-57, 49], [-63, 54]] },
+      { "id": "lower", "name": "Baixo Canadá", "at": [[-72, 48], [-73, 55], [-66, 57], [-61, 51], [-77, 49]] },
+      { "id": "upper", "name": "Alto Canadá", "at": [[-80, 44.5], [-83, 48], [-85, 51]] },
+      { "id": "ruperts", "name": "Terra de Rupert", "at": [[-100, 52], [-106, 54], [-96, 57], [-112, 55], [-91, 53]] },
+      { "id": "columbia", "name": "Colúmbia Britânica", "at": [[-124, 54], [-120, 51]] },
+      { "id": "north", "name": "Territórios do Noroeste", "at": [[-115, 65], [-95, 66], [-75, 68], [-135, 64]] }
+    ],
+    "MEX": [
+      { "id": "north", "name": "Norte do México", "at": [[-106, 28.5], [-102, 27], [-100, 25], [-98.5, 25]] },
+      { "id": "northwest", "name": "Noroeste do México", "at": [[-111, 29], [-113, 27], [-107, 25]] },
+      { "id": "bajio", "name": "Bajío", "at": [[-102.5, 21.5], [-101, 22.5], [-104, 22]] },
+      { "id": "center", "name": "Vale do México", "at": [[-99, 19.5], [-97, 19.5], [-99.5, 18]] },
+      { "id": "south", "name": "Sul do México", "at": [[-95, 17], [-92, 16.5]] },
+      { "id": "yucatan", "name": "Iucatã", "at": [[-89.5, 20], [-91, 18.5]] }
+    ],
+    "ARG": [
+      { "id": "pampa", "name": "Pampa", "at": [[-60, -36], [-63, -38], [-62.5, -34.5]] },
+      { "id": "litoral", "name": "Litoral", "at": [[-59.5, -31], [-57, -28], [-60.5, -26]] },
+      { "id": "center", "name": "Córdoba", "at": [[-64, -32], [-63, -28.5]] },
+      { "id": "cuyo", "name": "Cuyo", "at": [[-68.5, -32], [-68, -35]] },
+      { "id": "northwest", "name": "Noroeste Argentino", "at": [[-65.5, -26], [-66.5, -29]] },
+      { "id": "patagonia", "name": "Patagônia", "at": [[-68, -44], [-70, -49], [-68, -54], [-67, -40]] }
+    ],
+    "CHN": [
+      { "id": "zhili", "name": "Zhili e Shandong", "at": [[116.5, 39], [118, 36], [115, 37.5]] },
+      { "id": "central_plain", "name": "Planície Central", "at": [[113, 35], [112.5, 37.5]] },
+      { "id": "jiangnan", "name": "Jiangnan", "at": [[119, 32], [120.5, 30], [117, 31.5]] },
+      { "id": "middle_yangtze", "name": "Médio Yangtzé", "at": [[113, 30], [112, 28], [115, 27.5]] },
+      { "id": "south", "name": "Sul da China", "at": [[113, 23.5], [109, 23.5], [118, 26]] },
+      { "id": "southwest", "name": "Sudoeste da China", "at": [[102, 25], [106.5, 26.5]] },
+      { "id": "sichuan", "name": "Sichuan", "at": [[104.5, 30.5], [107, 30], [102, 28]] },
+      { "id": "northwest", "name": "Noroeste da China", "at": [[108, 35], [104, 36], [98, 37]] },
+      { "id": "manchuria", "name": "Manchúria", "at": [[125, 44], [123, 41.5], [128, 47]] },
+      { "id": "inner_mongolia", "name": "Mongólia Interior", "at": [[112, 42], [106, 40], [120, 45], [122, 49.5]] },
+      { "id": "xinjiang", "name": "Xinjiang", "at": [[84, 42], [80, 38], [89, 45]] },
+      { "id": "tibet", "name": "Tibete", "at": [[88, 31], [94, 32], [83, 32]] }
+    ],
+    "IND": [
+      { "id": "bengal", "name": "Bengala", "at": [[88, 23.5], [87, 25], [85.5, 23.5]] },
+      { "id": "hindustan", "name": "Hindustão", "at": [[80, 27], [77, 28.5], [83, 26.5]] },
+      { "id": "punjab", "name": "Punjab e Caxemira", "at": [[75.5, 31.5], [75, 34], [77.5, 33]] },
+      { "id": "rajputana", "name": "Rajputana", "at": [[74, 27], [72, 25.5], [74.5, 24.5]] },
+      { "id": "gujarat", "name": "Gujarate", "at": [[71, 23]] },
+      { "id": "central", "name": "Índia Central", "at": [[78, 23], [81, 23], [76, 22]] },
+      { "id": "deccan", "name": "Decão", "at": [[76, 19], [78.5, 17.5], [80, 19.5]] },
+      { "id": "bombay", "name": "Bombaim e Goa", "at": [[73.5, 18.5], [74, 15.5]] },
+      { "id": "andhra", "name": "Circars", "at": [[80.5, 16.5]] },
+      { "id": "south", "name": "Sul da Índia", "at": [[79, 12], [76.5, 12], [78, 9.5], [75.5, 14.5]] },
+      { "id": "orissa", "name": "Orissa", "at": [[84.5, 20.5]] },
+      { "id": "northeast", "name": "Assam", "at": [[93, 26], [94, 24], [95, 27.5]] }
+    ],
+    "DEU": [
+      { "id": "rhine", "name": "Renânia e Vestfália", "at": [[7, 50.7], [7.5, 52]] },
+      { "id": "north", "name": "Norte da Alemanha", "at": [[9.5, 53.5], [11.5, 53.8], [9.5, 52.3]] },
+      { "id": "brandenburg", "name": "Brandemburgo e Pomerânia", "at": [[13.5, 52.5], [14, 53.8]] },
+      { "id": "saxony", "name": "Saxônia e Turíngia", "at": [[12.8, 51.2], [11.3, 51]] },
+      { "id": "hesse", "name": "Hesse e Nassau", "at": [[9, 50.3], [8.2, 50]] },
+      { "id": "southwest", "name": "Bade e Vurtemberg", "at": [[8.7, 48.5], [9.5, 49]] },
+      { "id": "bavaria", "name": "Baviera", "at": [[11.5, 48.5], [11, 49.5], [12.5, 49]] }
+    ],
+    "FRA": [
+      { "id": "north", "name": "Norte da França", "at": [[2.3, 49], [3, 50.3], [1, 49.3]] },
+      { "id": "east", "name": "Leste da França", "at": [[6, 48.8], [4.5, 48.5], [6, 47]] },
+      { "id": "west", "name": "Oeste da França", "at": [[-2.5, 48], [-0.5, 47.5]] },
+      { "id": "center", "name": "Centro da França", "at": [[2, 47], [2.5, 45.5]] },
+      { "id": "southwest", "name": "Sudoeste da França", "at": [[-0.5, 44.5], [0.5, 43.5], [1, 45.5]] },
+      { "id": "south", "name": "Sul da França", "at": [[3, 43.8], [5.5, 43.8]] },
+      { "id": "rhone", "name": "Ródano e Alpes", "at": [[5, 45.8], [6, 45.2]] },
+      { "id": "corsica", "name": "Córsega", "at": [[9, 42]] },
+      { "id": "guiana", "name": "Guiana Francesa", "at": [[-53, 4]] },
+      { "id": "antilles", "name": "Antilhas Francesas", "at": [[-61, 15]] },
+      { "id": "reunion", "name": "Reunião", "at": [[56, -21]] }
+    ],
+    "ITA": [
+      { "id": "piedmont", "name": "Piemonte e Ligúria", "at": [[8, 45], [8.5, 44]] },
+      { "id": "lombardy", "name": "Lombardia e Vêneto", "at": [[9.5, 45.8], [11.5, 45.8], [13.5, 45.8]] },
+      { "id": "emilia", "name": "Emília e Romanha", "at": [[11, 44.6], [12, 44.3]] },
+      { "id": "tuscany", "name": "Toscana", "at": [[11, 43.5], [10.4, 43.9]] },
+      { "id": "center", "name": "Itália Central", "at": [[12.8, 42.5], [13, 43.3]] },
+      { "id": "south", "name": "Sul da Itália", "at": [[15, 41], [16.5, 40.5], [14, 42]] },
+      { "id": "sicily", "name": "Sicília", "at": [[13.5, 37.6]] },
+      { "id": "sardinia", "name": "Sardenha", "at": [[9, 40]] }
+    ],
+    "GBR": [
+      { "id": "south", "name": "Sul da Inglaterra", "at": [[-0.5, 51.5], [-2.5, 51], [0.8, 52.3]] },
+      { "id": "north", "name": "Norte da Inglaterra", "at": [[-2, 53.5], [-1, 53]] },
+      { "id": "wales", "name": "Gales", "at": [[-3.8, 52]] },
+      { "id": "scotland", "name": "Escócia", "at": [[-4, 56], [-5, 57.5]] },
+      { "id": "ulster", "name": "Ulster", "at": [[-7, 54.7]] }
+    ],
+    "AUS": [
+      { "id": "nsw", "name": "Nova Gales do Sul", "at": [[149, -32], [146, -31], [147, -35]] },
+      { "id": "victoria", "name": "Vitória", "at": [[144, -37]] },
+      { "id": "tasmania", "name": "Tasmânia", "at": [[147, -42]] },
+      { "id": "queensland", "name": "Queensland", "at": [[145, -22], [149, -26], [142, -16]] },
+      { "id": "south", "name": "Austrália Meridional", "at": [[137, -31], [139, -35]] },
+      { "id": "west", "name": "Austrália Ocidental", "at": [[118, -30], [122, -24], [125, -19]] },
+      { "id": "north", "name": "Território do Norte", "at": [[133, -19], [133, -14]] }
+    ],
+    "TUR": [
+      { "id": "thrace", "name": "Trácia Oriental", "at": [[27, 41.2]] },
+      { "id": "west", "name": "Anatólia Ocidental", "at": [[28, 38.8], [29.5, 39.6], [30.5, 38]] },
+      { "id": "central", "name": "Anatólia Central", "at": [[33, 39], [35, 39]] },
+      { "id": "black_sea", "name": "Mar Negro", "at": [[35, 41.3], [39.5, 40.6], [32, 41.2]] },
+      { "id": "south", "name": "Cilícia e Pisídia", "at": [[32, 37.2], [35, 37]] },
+      { "id": "east", "name": "Anatólia Oriental", "at": [[41.5, 39], [40, 38], [43, 38.3]] }
+    ],
+    "JPN": [
+      { "id": "hokkaido", "name": "Hokkaidō", "at": [[143, 43]] },
+      { "id": "tohoku", "name": "Tōhoku", "at": [[140.5, 39.5]] },
+      { "id": "kanto", "name": "Kantō", "at": [[139.5, 36.3]] },
+      { "id": "chubu", "name": "Chūbu", "at": [[137.5, 36]] },
+      { "id": "kansai", "name": "Kansai", "at": [[135.5, 34.8]] },
+      { "id": "west", "name": "Chūgoku e Shikoku", "at": [[133, 34.5]] },
+      { "id": "kyushu", "name": "Kyūshū", "at": [[130.8, 32.8]] },
+      { "id": "ryukyu", "name": "Ryūkyū", "at": [[129, 28]] }
+    ],
+    "IDN": [
+      { "id": "java", "name": "Java", "at": [[110, -7.3], [106.5, -6.5]] },
+      { "id": "sumatra", "name": "Sumatra", "at": [[101, 0], [104, -3.5], [97, 3.5]] },
+      { "id": "borneo", "name": "Bornéu", "at": [[114, -1], [116.5, 2]] },
+      { "id": "celebes", "name": "Celebes", "at": [[121, -2.5]] },
+      { "id": "east", "name": "Molucas e Pequenas Sundas", "at": [[125.5, -2.5], [119, -8.5]] },
+      { "id": "new_guinea", "name": "Nova Guiné Ocidental", "at": [[137, -4]] }
+    ],
+    "PHL": [
+      { "id": "luzon", "name": "Luzon", "at": [[121, 16], [122.5, 13.5]] },
+      { "id": "visayas", "name": "Visayas", "at": [[123.5, 10.5]] },
+      { "id": "mindanao", "name": "Mindanau e Sulu", "at": [[125, 7.5], [121.5, 6]] }
+    ],
+    "VNM": [
+      { "id": "tonkin", "name": "Tonquim", "at": [[105.3, 21.5]] },
+      { "id": "annam", "name": "Anam Central", "at": [[107.5, 15]] },
+      { "id": "cochinchina", "name": "Cochinchina", "at": [[106, 10.5]] }
+    ],
+    "EGY": [
+      { "id": "lower", "name": "Baixo Egito", "at": [[31, 30.5]] },
+      { "id": "upper", "name": "Alto Egito", "at": [[32.5, 25.5]] },
+      { "id": "desert", "name": "Deserto Ocidental", "at": [[27, 25.5]] }
+    ],
+    "ZAF": [
+      { "id": "cape", "name": "Colônia do Cabo", "at": [[21, -32.5], [24, -33]] },
+      { "id": "natal", "name": "Natal", "at": [[29.5, -30]] },
+      { "id": "boer", "name": "Transvaal e Orange", "at": [[27, -26], [26, -29]] },
+      { "id": "northwest", "name": "Griqualândia e Namaqualândia", "at": [[21, -28.5]] }
+    ],
+    "IRN": [
+      { "id": "azerbaijan", "name": "Azerbaijão Persa", "at": [[46.5, 38]] },
+      { "id": "caspian", "name": "Costa do Cáspio", "at": [[51, 36.6], [55, 37]] },
+      { "id": "west", "name": "Pérsia Ocidental", "at": [[48, 34], [49, 31]] },
+      { "id": "center", "name": "Pérsia Central", "at": [[52, 33], [54.5, 31.5]] },
+      { "id": "south", "name": "Fars e Golfo", "at": [[53, 28.8], [56.5, 27]] },
+      { "id": "khorasan", "name": "Coraçone", "at": [[58.5, 35.5], [59, 32.5]] },
+      { "id": "baluchistan", "name": "Baluchistão Persa", "at": [[60.5, 27.5]] }
+    ]
+  }
+}

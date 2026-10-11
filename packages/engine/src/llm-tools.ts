@@ -15,7 +15,7 @@ import { Ctx } from './ctx';
 import { compileCondition, compileEffects, dslErrorPt, DslError } from './rules/compile';
 import { worldIndex } from './director/validate';
 import { GOVERNMENT_PT, TREATY_PT } from './rules/describe';
-import { interestsOf, regionOf } from './systems/regions';
+import { interestsOf, isSubregion, regionOf, subregionName, subregionOf, subregionProvinces, subregionsOf } from './systems/regions';
 import { prestigeRanking, powerScore } from './systems/rank';
 import { computeRanks, RANK_CATS } from './systems/rankings';
 import { countBill, projectBill } from './systems/bills';
@@ -56,7 +56,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'relacoes',
     kind: 'read',
-    description: 'As relações de um Estado: os melhores e piores vizinhos com o número, os tratados (com prazo), vassalos, suserano, esfera, as regiões de interesse, os rivais declarados e quem o declarou rival.',
+    description: 'As relações de um Estado: os melhores e piores vizinhos com o número, os tratados (com prazo), vassalos, suserano, esfera, os continentes de interesse, os rivais declarados e quem o declarou rival.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
   },
   {
@@ -105,14 +105,22 @@ export const LLM_TOOLS: LlmToolDef[] = [
     name: 'provincias',
     kind: 'read',
     description:
-      'Todas as províncias de um Estado (id, nome, cultura, região, população em mil), com a contagem por cultura e por região. Filtre com `cultura` ou `regiao`; com muitas, peça a `pagina` seguinte. Use para dividir um Estado, redigir uma paz com províncias, criar um Estado novo.',
-    input_schema: { type: 'object', properties: { estado: str('nome ou código'), cultura: str('id da cultura, ex.: "manchu", "han"'), regiao: str('id da região'), pagina: { type: 'number' } }, required: ['estado'] },
+      'Todas as províncias de um Estado (id, nome, cultura, região, população em mil), com a contagem por cultura e por região (Andaluzia, Sul do Brasil…). Filtre com `cultura` ou `regiao`; com muitas, peça a `pagina` seguinte. Use para dividir um Estado, redigir uma paz com províncias, criar um Estado novo.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código'), cultura: str('id da cultura, ex.: "manchu", "han"'), regiao: str('id da região, ex.: "bra_south"'), pagina: { type: 'number' } }, required: ['estado'] },
   },
   {
     name: 'regiao',
     kind: 'read',
-    description: 'Uma região do mapa: quem tem províncias nela e quem tem interesse nela.',
-    input_schema: { type: 'object', properties: { regiao: str('id da região, ex.: "plata", "balkans", "china"') }, required: ['regiao'] },
+    description:
+      'Uma região (ex.: "bra_south", o Sul do Brasil) ou um continente (europe, asia, north_america, south_america, africa, oceania): quem tem províncias ali; no continente, também quem tem interesse nele (é quem vai aos congressos de lá).',
+    input_schema: { type: 'object', properties: { regiao: str('id da região ou do continente') }, required: ['regiao'] },
+  },
+  {
+    name: 'regioes',
+    kind: 'read',
+    description:
+      'As regiões do mapa (grupos de províncias dentro de um país: Andaluzia, Sul do Brasil, Sibéria Oriental), com o continente e quem tem as províncias. Filtre por `continente` ou pelo `estado` que tem terra nelas. Uma região serve de escopo numa paz ou num efeito ("region:<id>").',
+    input_schema: { type: 'object', properties: { continente: str('europe, asia, north_america, south_america, africa ou oceania'), estado: str('nome ou código') }, required: [] },
   },
   {
     name: 'potencias',
@@ -512,29 +520,49 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
       const byRegion: Record<string, number> = {};
       for (const pid of all) {
         byCulture[s.provinces[pid].culture] = (byCulture[s.provinces[pid].culture] ?? 0) + 1;
-        const r = regionOf(ctx, pid);
+        const r = subregionOf(ctx, pid);
         byRegion[r] = (byRegion[r] ?? 0) + 1;
       }
       const cult = a.cultura ? String(a.cultura) : '';
       const reg = a.regiao ? String(a.regiao) : '';
-      const list = all.filter((pid) => (!cult || s.provinces[pid].culture === cult) && (!reg || regionOf(ctx, pid) === reg));
+      const list = all.filter((pid) => (!cult || s.provinces[pid].culture === cult) && (!reg || subregionOf(ctx, pid) === reg));
       const per = 90;
       const page = Math.max(1, Math.floor(Number(a.pagina) || 1));
       const rows = list.slice((page - 1) * per, page * per).map((pid) => {
         const p = s.provinces[pid];
-        return `${pid} ${p.name} · ${p.culture} · ${regionOf(ctx, pid)} · ${r0(p.population)}${p.controller !== p.owner ? ` · ocupada por ${p.controller}` : ''}`;
+        return `${pid} ${p.name} · ${p.culture} · ${subregionOf(ctx, pid)} · ${r0(p.population)}${p.controller !== p.owner ? ` · ocupada por ${p.controller}` : ''}`;
       });
       return { id, nome: s.states[id].name, total: all.length, filtradas: list.length, pagina: page, paginas: Math.max(1, Math.ceil(list.length / per)), por_cultura: byCulture, por_regiao: byRegion, provincias: rows };
     }
     case 'regiao': {
       const rid = String(a.regiao ?? '');
       const holders: Record<string, number> = {};
+      if (isSubregion(ctx, rid)) {
+        const provs = subregionProvinces(ctx, rid);
+        for (const pid of provs) holders[s.provinces[pid].owner] = (holders[s.provinces[pid].owner] ?? 0) + 1;
+        return { regiao: rid, nome: subregionName(ctx, rid), continente: regionOf(ctx, provs[0]), donos: holders, provincias: provs.map((pid) => `${pid} ${s.provinces[pid].name} (${s.provinces[pid].owner})`) };
+      }
       for (const pid of sortedIds(s.provinces)) {
         const p = s.provinces[pid];
         if (regionOf(ctx, pid) === rid) holders[p.owner] = (holders[p.owner] ?? 0) + 1;
       }
+      if (!Object.keys(holders).length) return { erro: `Nem região nem continente: "${rid}". Veja a ferramenta regioes.` };
       const interested = ctx.liveStates().filter((x) => interestsOf(ctx, x).has(rid));
-      return { regiao: rid, donos: holders, interessados: interested };
+      return { continente: rid, donos: holders, interessados: interested };
+    }
+    case 'regioes': {
+      const cont = a.continente ? String(a.continente) : '';
+      const st = a.estado ? findState(s, a.estado) : undefined;
+      if (a.estado && !st) return { erro: `Estado não encontrado: "${String(a.estado)}".` };
+      const rows = (st ? subregionsOf(ctx, st).map((r) => r.id) : ctx.content.subregions.map((r) => r.id))
+        .map((rid) => ctx.content.subregions.find((r) => r.id === rid)!)
+        .filter((r) => r && (!cont || r.continent === cont))
+        .map((r) => {
+          const owners: Record<string, number> = {};
+          for (const pid of subregionProvinces(ctx, r.id)) owners[s.provinces[pid].owner] = (owners[s.provinces[pid].owner] ?? 0) + 1;
+          return `${r.id} ${r.name} · ${r.continent} · ${Object.entries(owners).map(([o, n]) => `${o} ${n}`).join(', ')}`;
+        });
+      return { total: rows.length, regioes: rows.slice(0, 160), ...(rows.length > 160 ? { nota: 'Lista cortada: filtre por continente ou estado.' } : {}) };
     }
     case 'potencias': {
       const n = Math.max(1, Math.min(40, Number(a.quantos) || 15));

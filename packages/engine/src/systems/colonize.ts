@@ -17,14 +17,26 @@ function hashIdx(id: string): number {
   return h;
 }
 
-const regionDefs = new WeakMap<object, Map<string, { tropical: boolean; equatorial: boolean; area: string }>>();
-export function regionDef(ctx: Ctx, rid: string): { tropical: boolean; equatorial: boolean; area: string } {
+const regionDefs = new WeakMap<object, Map<string, string>>();
+/** the concert area of a region of interest: since 0.14.0 a continent is its own area */
+export function regionDef(ctx: Ctx, rid: string): { area: string } {
   let m = regionDefs.get(ctx.content);
   if (!m) {
-    m = new Map(ctx.content.regions.map((r) => [r.id, { tropical: !!r.tropical, equatorial: !!r.equatorial, area: r.area ?? 'europe' }]));
+    m = new Map(ctx.content.regions.map((r) => [r.id, r.area ?? r.id]));
     regionDefs.set(ctx.content, m);
   }
-  return m.get(rid) ?? { tropical: false, equatorial: false, area: 'europe' };
+  return { area: m.get(rid) ?? 'europe' };
+}
+
+const latCache = new WeakMap<object, Map<string, number>>();
+/** spec 0.14.0 geo-1: a province's climate by its latitude (tropical: attrition and the emigrant's climate; equatorial:
+ *  fever) and its concert area (its continent) */
+export function provinceDef(ctx: Ctx, pid: string): { tropical: boolean; equatorial: boolean; area: string } {
+  let m = latCache.get(ctx.content);
+  if (!m) latCache.set(ctx.content, (m = new Map(ctx.content.provinces.filter((p) => p.lonlat).map((p) => [p.id, p.lonlat![1]]))));
+  const lat = Math.abs(m.get(pid) ?? 45);
+  const g = ctx.bal.geography;
+  return { tropical: lat < g.tropicalLat, equatorial: lat < g.equatorialLat, area: regionDef(ctx, regionOf(ctx, pid)).area };
 }
 
 export function isNativeLand(ctx: Ctx, pid: string): boolean {
@@ -35,21 +47,21 @@ export function isNativeLand(ctx: Ctx, pid: string): boolean {
 /** concert area of a state's home (its capital's region) */
 export function homeArea(ctx: Ctx, id: StateId): string {
   const st = ctx.s.states[id];
-  return st ? regionDef(ctx, regionOf(ctx, st.capital)).area : 'europe';
+  return st ? provinceDef(ctx, st.capital).area : 'europe';
 }
 
 /** provinces held outside the state's home area: its colonial empire on the map */
 export function overseasProvinces(ctx: Ctx, id: StateId): number {
   const home = homeArea(ctx, id);
   let n = 0;
-  for (const pid of ctx.provincesOf(id)) if (regionDef(ctx, regionOf(ctx, pid)).area !== home) n++;
+  for (const pid of ctx.provincesOf(id)) if (provinceDef(ctx, pid).area !== home) n++;
   return n;
 }
 
 /** the technology the terrain asks for, by province (null: none) */
 export function colonyTech(ctx: Ctx, pid: string): { tech: string; label: string } | null {
   const p = ctx.s.provinces[pid];
-  const r = regionDef(ctx, regionOf(ctx, pid));
+  const r = provinceDef(ctx, pid);
   const coast = !!p?.seaZone;
   if (r.equatorial) return coast ? { tech: 'quinine', label: 'Quinino' } : { tech: 'tropical_medicine', label: 'Medicina tropical' };
   if (r.tropical && !coast) return { tech: 'quinine', label: 'Quinino' };
@@ -60,7 +72,7 @@ export function colonyTech(ctx: Ctx, pid: string): { tech: string; label: string
 export function colonyMonths(ctx: Ctx, id: StateId, pid: string): number {
   const b = ctx.bal.colonize;
   const p = ctx.s.provinces[pid];
-  const r = regionDef(ctx, regionOf(ctx, pid));
+  const r = provinceDef(ctx, pid);
   const base = r.equatorial ? (hasTech(ctx, id, 'tropical_medicine') ? b.monthsEquatorialMedicine : b.monthsEquatorial) : p?.seaZone ? b.monthsCoast : b.monthsInterior;
   // river steamers open the interior (docs/11 § 9.2)
   return Math.round(base * (!p?.seaZone && hasTech(ctx, id, 'river_steamer') ? b.riverFactor : 1));
@@ -88,7 +100,7 @@ function reaches(ctx: Ctx, id: StateId, pid: string): boolean {
   for (const n of ctx.adjacency(pid)) if (ctx.s.provinces[n]?.owner === id) return true;
   if (ctx.s.states[id]?.overlord || ctx.s.states[id]?.sphereOf) return false;
   // only great powers colonize overseas beyond their own continent
-  if (ctx.s.states[id]?.tier !== 'great_power' && regionDef(ctx, regionOf(ctx, pid)).area !== homeArea(ctx, id)) return false;
+  if (ctx.s.states[id]?.tier !== 'great_power' && provinceDef(ctx, pid).area !== homeArea(ctx, id)) return false;
   const z = ctx.s.provinces[pid]?.seaZone;
   return !!z && reachZones(ctx, id).has(z);
 }
@@ -141,7 +153,7 @@ export function resistChance(ctx: Ctx, c: Colonization): number {
   const b = ctx.bal.colonize;
   const pop = Math.max(0.3, Math.min(2, (p?.population ?? 0) / 300));
   const arms = hasTech(ctx, c.state, 'breech_loader') ? 0.6 : 1;
-  const r = regionDef(ctx, regionOf(ctx, c.province));
+  const r = provinceDef(ctx, c.province);
   // before tropical medicine, fever kills the settlers of equatorial land ("the white man's grave")
   const fever = r.equatorial ? (hasTech(ctx, c.state, 'tropical_medicine') ? 1 : b.fever) : 1;
   return b.resist * pop * arms * fever;
@@ -229,7 +241,7 @@ export function colonyTargets(ctx: Ctx, id: StateId, limit = 8): string[] {
 export function colonyRisk(ctx: Ctx, c: Colonization): { level: number; label: string; chance: number } {
   const p = resistChance(ctx, c);
   const level = p < 0.01 ? 1 : p < 0.025 ? 2 : p < 0.05 ? 3 : 4;
-  const r = regionDef(ctx, regionOf(ctx, c.province));
+  const r = provinceDef(ctx, c.province);
   const fever = r.equatorial && !hasTech(ctx, c.state, 'tropical_medicine');
   return { level, label: fever ? 'febre' : 'nativos', chance: p };
 }
@@ -240,7 +252,7 @@ function shortReason(why: string): string {
   if (why.startsWith('Exige a tecnologia')) return why.replace('Exige a tecnologia ', 'exige ').replace(/\.$/, '');
   if (why.startsWith('Exige ')) return 'falta tesouro';
   if (why.startsWith('No máximo')) return 'colônias demais em curso';
-  if (why.startsWith('Sem interesse')) return 'sem interesse na região';
+  if (why.startsWith('Sem interesse')) return 'sem interesse no continente';
   return why.replace(/\.$/, '');
 }
 
@@ -299,7 +311,7 @@ function aiColonize(ctx: Ctx): void {
     // fever: without tropical medicine only a colonial ambition risks equatorial land
     const fever = !hasTech(ctx, id, 'tropical_medicine') && !amb?.themes.includes('colonial');
     for (const pid of colonyTargets(ctx, id, 6)) {
-      if (fever && regionDef(ctx, regionOf(ctx, pid)).equatorial) continue;
+      if (fever && provinceDef(ctx, pid).equatorial) continue;
       // keep a reserve: never more than half the treasury on one colony
       if (colonyCost(ctx, pid) * 2 > st.treasury) continue;
       if (!startColony(ctx, id, pid)) break;

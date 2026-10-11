@@ -1,6 +1,6 @@
 // Concert of Europe and congresses (docs/03 § 5.4, docs/05 § 4) — menu version, no LLM required.
 import type { Congress, CongressGuarantee, CongressProposal, DiploPlay, EffectExpr, StateId, War } from '@mp/shared';
-import { sortedIds } from '@mp/shared';
+import { CONTINENTS, CONTINENT_PT, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { openRuling, pendingCongress, rulingFor, rulingsMonthly } from './rulings';
 import { applyEffects } from '../rules/effects';
@@ -12,7 +12,7 @@ import { grantCb } from './diplomacy';
 import { aiConvene } from './convene';
 
 // ------------------------------------------------------------------ concert areas and cohesion
-/** concert area of a region (regions.json `area`; Europe and the Near East form the European concert) */
+/** concert area of a region of interest: since 0.14.0 each continent has its concert */
 export function areaOfRegion(ctx: Ctx, region: string): string {
   return ctx.content.regions.find((r) => r.id === region)?.area ?? 'europe';
 }
@@ -20,7 +20,7 @@ export function areaOfState(ctx: Ctx, id: StateId): string {
   const cap = ctx.s.states[id]?.capital;
   return cap ? areaOfRegion(ctx, regionOf(ctx, cap)) : 'europe';
 }
-export const AREA_PT: Record<string, string> = { europe: 'Europa', americas: 'Américas', asia: 'Ásia', africa: 'África' };
+export const AREA_PT: Record<string, string> = CONTINENT_PT;
 
 /** cohesion of the powers in an area, 0..100: how much they still police the peace together */
 export function cohesionOf(ctx: Ctx, area: string): number {
@@ -1039,7 +1039,7 @@ export function concertDeterrence(ctx: Ctx, target: StateId, hasCb: boolean): nu
 // ------------------------------------------------------------------ cohesion over the years
 /** yearly: peace among the great powers knits the concert; wars between them unravel it; old guarantees lapse */
 function cohesionYearly(ctx: Ctx): void {
-  const areas = new Set(['europe', 'americas', 'asia', 'africa', ...Object.keys(ctx.s.diplomacy.concert.areas ?? {})]);
+  const areas = new Set<string>([...CONTINENTS, ...Object.keys(ctx.s.diplomacy.concert.areas ?? {})]);
   for (const area of [...areas].sort()) {
     addCohesion(ctx, area, cohesionForecast(ctx, area).delta);
   }

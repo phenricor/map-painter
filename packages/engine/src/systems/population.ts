@@ -9,7 +9,7 @@ import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { techBonus } from './research';
 import { interestParts } from './economy';
-import { homeArea, regionDef } from './colonize';
+import { homeArea, provinceDef, regionDef } from './colonize';
 import { regionOf } from './regions';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -24,9 +24,11 @@ function density(p: Province): number {
   return p.population / Math.max(1, p.area);
 }
 
+/** the continents settled from overseas in the period: frontier land, open immigration laws at the start */
+const NEW_WORLD = new Set(['north_america', 'south_america', 'oceania']);
 function newWorld(ctx: Ctx, pid: string): boolean {
-  const a = regionDef(ctx, regionOf(ctx, pid)).area;
-  return a === 'americas' || a === 'oceania';
+  const a = provinceDef(ctx, pid).area;
+  return NEW_WORLD.has(a);
 }
 
 // ---------------------------------------------------------------------------------------------- pop-2 poverty
@@ -224,7 +226,7 @@ function aggregate(ctx: Ctx, id: StateId, provs: string[]): StateAgg | null {
 function overseas(ctx: Ctx, id: StateId): string[] {
   const home = homeArea(ctx, id);
   const b = ctx.bal.population;
-  return ctx.provincesOf(id).filter((pid) => density(ctx.s.provinces[pid]) < b.frontierDensity && regionDef(ctx, regionOf(ctx, pid)).area !== home);
+  return ctx.provincesOf(id).filter((pid) => density(ctx.s.provinces[pid]) < b.frontierDensity && provinceDef(ctx, pid).area !== home);
 }
 
 const groupCache = new WeakMap<object, Map<string, string>>();
@@ -241,7 +243,7 @@ export function immigrationPrefer(ctx: Ctx, id: StateId): ImmigrationPrefer {
   if (!st) return 'open';
   if (st.immigrationPolicy) return st.immigrationPolicy.prefer;
   const area = homeArea(ctx, id);
-  return (area === 'americas' || area === 'oceania') && EUROPEAN_GROUPS.has(groupOf(ctx, st.primaryCulture) ?? '') ? 'european' : 'open';
+  return NEW_WORLD.has(area) && EUROPEAN_GROUPS.has(groupOf(ctx, st.primaryCulture) ?? '') ? 'european' : 'open';
 }
 const EUROPEAN_GROUPS = new Set(['germanic', 'latin', 'slavic']);
 /** an emigrant people counted as European: from a European state, or of a Germanic, Latin or Slavic people */
@@ -346,7 +348,7 @@ export function destinations(ctx: Ctx): Destination[] {
   for (const id of ctx.liveStates()) {
     const home = homeArea(ctx, id);
     const all = ctx.provincesOf(id);
-    const mine = all.filter((pid) => regionDef(ctx, regionOf(ctx, pid)).area === home);
+    const mine = all.filter((pid) => provinceDef(ctx, pid).area === home);
     const a = aggregate(ctx, id, mine.length ? mine : all);
     if (a) out.push({ id, agg: a, provs: mine.length ? mine : all, overseas: false });
     const far = overseas(ctx, id);
@@ -773,7 +775,7 @@ export function defaultPopulationLaws(ctx: Ctx): void {
     const st = ctx.s.states[id];
     if (!st || st.dead) continue;
     const area = homeArea(ctx, id);
-    st.reforms.immigration ??= area === 'americas' || area === 'oceania' ? 2 : 1;
+    st.reforms.immigration ??= NEW_WORLD.has(area) ? 2 : 1;
     st.reforms.emigration ??= ['RUS', 'OTT', 'CHN', 'JAP', 'KOR'].includes(id) ? 0 : 1;
   }
 }

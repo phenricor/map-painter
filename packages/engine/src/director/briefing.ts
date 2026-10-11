@@ -198,7 +198,7 @@ function spheresLines(ctx: Ctx, player: StateId): string[] {
   const pos = [
     st.sphereOf ? `na esfera de ${ctx.stateName(st.sphereOf)} [${st.sphereOf}]` : '',
     members.length ? `esfera própria: ${members.map((x) => `${ctx.stateName(x)} [${x}]`).join(', ')}` : '',
-    `regiões de interesse: ${[...interestsOf(ctx, player)].sort().join(', ')}`,
+    `continentes de interesse: ${[...interestsOf(ctx, player)].sort().join(', ')}`,
   ].filter(Boolean);
   out.push(`Posição: ${pos.join('; ')}.`);
   const plays = openPlays(ctx).filter((p) => p.by === player || p.target === player || p.att.includes(player) || p.def.includes(player) || p.protector?.id === player);

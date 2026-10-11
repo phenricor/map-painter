@@ -894,7 +894,7 @@ function LinkChips({ target }: { target: string }) {
         </Chips>
       ) : (
         <span className="quiet">
-          Sem vínculo: só gestos de contato. <Info tip={`Tratados pedem fronteira, rival comum, região de interesse, bloco, casa reinante, antiga metrópole ou tratado vigente.${far ? ' ' + far : ''}`} label="Vínculos" />
+          Sem vínculo: só gestos de contato. <Info tip={`Tratados pedem fronteira, rival comum, continente de interesse, bloco, casa reinante, antiga metrópole ou tratado vigente.${far ? ' ' + far : ''}`} label="Vínculos" />
         </span>
       )}
     </div>
@@ -2035,7 +2035,7 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
           <VGauge value={cr.weight} label="Peso da exigência" shown={`${cr.weight}%`} tone={cr.weight > 50 ? 'bad' : 'ink'} marks={[{ at: 50, tone: 'bad' }]} />
           <span className="small">
             Infâmia +{String(cr.infamy).replace('.', ',')} · tensão {cr.tension} · ceder: <b>{cr.yields}</b>{' '}
-            <Info tip={`Nossa parte da força: ${cr.odds}%. A opinião de ${p.targetName} sobe ${cr.opinion}, e quem tem interesse alto na região tende a apoiá-lo mais quanto maior o peso.`} />
+            <Info tip={`Nossa parte da força: ${cr.odds}%. A opinião de ${p.targetName} sobe ${cr.opinion}, e quem tem interesse alto no continente tende a apoiá-lo mais quanto maior o peso.`} />
           </span>
         </div>
       )}
@@ -2043,7 +2043,7 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
       <GainLoss title="Se ceder" gains={p.yields} losses={[]} />
       <span className="small quiet">
         Se resistir: {p.resists} Atacar sem aviso custa mais infâmia.
-        {outside && ' Fora das nossas regiões de interesse: infâmia em dobro e nenhum apoio do Concerto.'}
+        {outside && ' Fora dos nossos continentes de interesse: infâmia em dobro e nenhum apoio do Concerto.'}
       </span>
       <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length ? { provinces: chosen } : {}) }, ...defyFlag() })}>
         <Icon name="play" /> Exigir de {p.targetName}: {p.demand}

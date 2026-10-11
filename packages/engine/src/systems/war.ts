@@ -11,7 +11,7 @@ import { guaranteesAgainst, honourChance, injustice, onAggression } from './cong
 import { addPressure } from './tech';
 import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
 import { techBonus } from './research';
-import { hasInterestIn, interestsOf, regionOf, regionShare } from './regions';
+import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf } from './regions';
 import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -68,7 +68,7 @@ export function declarationInfamy(ctx: Ctx, attacker: StateId, defender: StateId
   if (ctx.hasTreaty(attacker, defender, 'truce')) parts.push({ label: 'rompe a trégua', value: 10 });
   if (surprise && T && T.tier !== 'insurgent') {
     if (!T.flags.rebel) parts.push({ label: 'ataque surpresa', value: ctx.bal.plays.surpriseInfamy });
-    if (!hasInterestIn(ctx, attacker, defender)) parts.push({ label: 'fora das suas regiões de interesse', value: ctx.bal.diplomacy.infamyNoCb });
+    if (!hasInterestIn(ctx, attacker, defender)) parts.push({ label: 'fora dos seus continentes de interesse', value: ctx.bal.diplomacy.infamyNoCb });
   }
   // spec 0.10.0 cri-1: without a crisis first, the infamy of the declaration is half again
   const base = parts.reduce((t, p) => t + p.value, 0);
@@ -393,7 +393,7 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
   if (!D || D.tier === 'insurgent' || D.flags.rebel || ctx.s.states[attacker]?.flags.rebel) return out;
   // regional counterweight (docs/11 § 5.5): an attacker that already holds much of the region is checked
   const region = regionOf(ctx, D.capital);
-  const dominant = regionShare(ctx, attacker, region) > ctx.bal.plays.counterweightShare;
+  const dominant = neighbourhoodShare(ctx, attacker, D.capital) > ctx.bal.plays.counterweightShare;
   for (const g of ctx.s.diplomacy.concert.members) {
     if (g === attacker || g === defender || !ctx.exists(g)) continue;
     if (ctx.relation(g, defender) < 0) continue;
@@ -2893,7 +2893,7 @@ export function interveneCheck(ctx: Ctx, me: StateId, w: War, side: 'att' | 'def
   const target = w.civil ? (w.defenders[0] ?? w.leaders[1]) : sideLeader(w, side === 'att' ? 'def' : 'att');
   if (ctx.s.states[target]?.flags.native !== undefined) return r('Guerra colonial: fica fora do alcance da diplomacia europeia.');
   const regional = [w.leaders[0], w.leaders[1]].some((x) => !isRebel(ctx, x) && ctx.exists(x) && hasInterestIn(ctx, me, x));
-  if (!regional && !ctx.neighbors(me).includes(target) && !ctx.reachable(me, target)) return r(`Sem interesse na região: ${ctx.stateName(target)} fica fora das suas regiões de interesse, sem fronteira e fora do seu alcance.`);
+  if (!regional && !ctx.neighbors(me).includes(target) && !ctx.reachable(me, target)) return r(`Sem interesse no continente: ${ctx.stateName(target)} fica fora dos seus continentes de interesse, sem fronteira e fora do seu alcance.`);
   return r(null);
 }
 
@@ -3072,7 +3072,7 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
         now: (hasInterestIn(ctx, me, target) ? 0 : ctx.bal.diplomacy.infamyNoCb / 2) + plain.guarantees.length * 15,
         war: plain.before,
         parts: [
-          ...(hasInterestIn(ctx, me, target) ? [] : [{ label: 'fora das suas regiões de interesse (metade)', value: ctx.bal.diplomacy.infamyNoCb / 2 }]),
+          ...(hasInterestIn(ctx, me, target) ? [] : [{ label: 'fora dos seus continentes de interesse (metade)', value: ctx.bal.diplomacy.infamyNoCb / 2 }]),
           ...plain.parts.filter((x) => x.label.startsWith('rompe a garantia')),
           ...plain.parts.filter((x) => !x.label.startsWith('rompe a garantia')).map((x) => ({ label: `se virar guerra: ${x.label}`, value: x.value })),
         ],

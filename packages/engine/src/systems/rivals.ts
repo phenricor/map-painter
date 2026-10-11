@@ -47,7 +47,7 @@ export function declareBlock(ctx: Ctx, a: StateId, b: StateId): string | null {
   if (rivalsOf(ctx, a).length >= n) return `Limite de ${n} ${n === 1 ? 'rival' : 'rivais'} para ${TIER_PT[A.tier] ?? 'este Estado'}.`;
   if (A.overlord === b || B.overlord === a) return 'Não se declara rival de um suserano ou de um vassalo.';
   if (ctx.allies(a).includes(b)) return `${B.name} é aliado: rompa a aliança antes.`;
-  if (!comparable(ctx, a, b) && !ctx.neighbors(a).includes(b) && !sharedRegion(ctx, a, b)) return `Poder muito diferente e nenhuma fronteira ou região de interesse em comum com ${B.name}.`;
+  if (!comparable(ctx, a, b) && !ctx.neighbors(a).includes(b) && !sharedRegion(ctx, a, b)) return `Poder muito diferente e nenhuma fronteira ou continente de interesse em comum com ${B.name}.`;
   return null;
 }
 

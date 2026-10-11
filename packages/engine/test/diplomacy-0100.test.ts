@@ -11,15 +11,15 @@ function game(player = 'SAR', seed = 'd0100') {
 }
 
 describe('dip-1 links', () => {
-  it('Britain and Japan in 1840: no link, so the treaties are impossible with the reason; improving relations is not', () => {
+  it('Russia and Uruguay in 1840: no link (no shared continent of interest since 0.14.0), so the treaties are impossible with the reason; improving relations is not', () => {
     const { ctx } = game();
-    expect(hasLink(ctx, 'GBR', 'JAP')).toBe(false);
+    expect(hasLink(ctx, 'RUS', 'URU')).toBe(false);
     for (const a of ['alliance', 'customs_union', 'dynastic_marriage'] as const) {
-      const r = acceptance(ctx, 'GBR', 'JAP', a);
+      const r = acceptance(ctx, 'RUS', 'URU', a);
       expect(r.impossible, a).toBe(true);
       expect(r.reason, a).toBeTruthy();
     }
-    expect(acceptance(ctx, 'GBR', 'JAP', 'improve_relations').impossible).toBe(false);
+    expect(acceptance(ctx, 'RUS', 'URU', 'improve_relations').impossible).toBe(false);
   });
 
   it('France and Prussia: a link by the border', () => {
@@ -80,8 +80,8 @@ describe('dip-6 the list shows what is possible', () => {
   });
 
   it('the relation view names the links', () => {
-    const { h } = game('FRA');
+    const { h } = game('RUS');
     expect(h.relationWhy('PRU')!.links.map((l) => l.kind)).toContain('border');
-    expect(h.relationWhy('JAP')!.links).toHaveLength(0);
+    expect(h.relationWhy('URU')!.links).toHaveLength(0);
   });
 });

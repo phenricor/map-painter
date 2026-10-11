@@ -101,7 +101,7 @@ export function categoryParts(ctx: Ctx, id: StateId, cat: RankCat): Record<strin
         alianças: alliances * w.alliance,
         garantias: guarantees * w.guarantee,
         blocos: blocs * w.bloc,
-        'regiões de interesse alto': regions * w.region,
+        'continentes de interesse alto': regions * w.region,
       };
       for (const k of Object.keys(out)) if (!out[k]) delete out[k];
       return out;

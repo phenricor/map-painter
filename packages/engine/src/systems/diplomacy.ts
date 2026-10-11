@@ -143,7 +143,7 @@ function sphereAskBlock(ctx: Ctx, gp: StateId, asker: StateId): string | null {
   if (A.tier === 'great_power') return 'Uma grande potência não entra na esfera de outra.';
   if (A.overlord) return `${A.name} é dependência de ${ctx.stateName(A.overlord)}.`;
   if (A.sphereOf === gp) return `${A.name} já está na esfera de ${G.name}.`;
-  if (!hasInterestIn(ctx, gp, asker)) return `${A.name} fica fora das regiões de interesse de ${G.name}.`;
+  if (!hasInterestIn(ctx, gp, asker)) return `${A.name} fica fora dos continentes de interesse de ${G.name}.`;
   return null;
 }
 function cooldownKey(action: DiploActionKind, from: StateId, to: StateId, params: Record<string, unknown>): string {
@@ -194,7 +194,7 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
   if (action === 'mission') {
     if (ctx.s.states[from]?.tier !== 'great_power') return 'Só uma grande potência disputa influência.';
     if (B.tier === 'great_power' || B.tier === 'insurgent') return 'Missões só em Estados menores.';
-    if (!hasInterestIn(ctx, from, to)) return `${B.name} fica fora das suas regiões de interesse.`;
+    if (!hasInterestIn(ctx, from, to)) return `${B.name} fica fora dos seus continentes de interesse.`;
   }
   // a protected state does not ally with its protector's rivals (docs/11 § 7.3)
   if (action === 'alliance' || action === 'defensive_pact') {

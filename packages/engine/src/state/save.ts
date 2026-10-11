@@ -3,7 +3,8 @@ import { defaultPopulationLaws, seedPoverty } from '../systems/population';
 import { ensureCabinets } from '../systems/cabinet';
 import { dedupeNames } from '../systems/characters';
 import { syncBlocs } from '../systems/blocs';
-import type { GameState } from '@mp/shared';
+import type { Continent, GameState } from '@mp/shared';
+import { CONTINENTS, LEGACY_AREAS, sortedIds } from '@mp/shared';
 import { createInitialState, SAVE_VERSION } from './create';
 import { shortNameOf } from '../systems/identity';
 import { stepInPlace } from '../tick';
@@ -242,6 +243,8 @@ export function deserialize(file: unknown): GameState {
     defaultPopulationLaws(ctx);
     seedPoverty(ctx);
   }
+  // spec 0.14.0 con-1: the regions of interest are the continents; a 0.13.x save converts its interests and concerts
+  toContinents(g);
   // spec 0.11.0 cap-1: political capital and the yearly initiatives are gone; a 0.10.x save drops them
   for (const st of Object.values(g.states)) {
     const P = st.politics as (typeof st.politics & { capital?: unknown; initiatives?: unknown }) | undefined;
@@ -251,6 +254,51 @@ export function deserialize(file: unknown): GameState {
     }
   }
   return g;
+}
+
+/** the strategic regions until 0.13.0, by the continent that holds them now */
+const LEGACY_REGION: Record<string, Continent> = {
+  british_isles: 'europe', west_europe: 'europe', iberia: 'europe', italy: 'europe', central_europe: 'europe', scandinavia: 'europe',
+  east_europe: 'europe', danube: 'europe', balkans: 'europe', russia: 'europe', caucasus: 'asia', anatolia: 'asia', levant: 'asia',
+  arabia: 'asia', persia_gulf: 'asia', egypt: 'africa', maghreb: 'africa', central_asia: 'asia', siberia: 'asia', india: 'asia',
+  indochina: 'asia', east_indies: 'asia', china: 'asia', japan_korea: 'asia', north_america: 'north_america', american_west: 'north_america',
+  central_america: 'north_america', caribbean: 'north_america', andes: 'south_america', brazil: 'south_america', plata: 'south_america',
+  africa_west: 'africa', africa_central: 'africa', africa_east: 'africa', africa_south: 'africa', australia: 'oceania', pacific: 'oceania',
+};
+const asContinent = (r: string | undefined): string | undefined => (r === undefined || (CONTINENTS as readonly string[]).includes(r) ? r : LEGACY_REGION[r] ?? (LEGACY_AREAS[r]?.[0] ?? r));
+
+/** spec 0.14.0 con-1: interests, colonial rule and concerts of a save from before 0.14.0, by continent */
+function toContinents(g: GameState): void {
+  let touched = false;
+  for (const id of sortedIds(g.states)) {
+    const st = g.states[id];
+    if (st.interests?.some((r) => asContinent(r) !== r) || st.pendingInterests?.some((p) => asContinent(p.region) !== p.region)) {
+      touched = true;
+      st.interests = [...new Set((st.interests ?? []).map((r) => asContinent(r)!))];
+      const seen = new Set(st.interests);
+      st.pendingInterests = (st.pendingInterests ?? []).map((p) => ({ ...p, region: asContinent(p.region)! })).filter((p) => !seen.has(p.region) && (seen.add(p.region), true));
+    }
+    if (st.colonialRule && Object.keys(st.colonialRule).some((r) => asContinent(r) !== r)) {
+      touched = true;
+      const out: typeof st.colonialRule = {};
+      // one rule per continent: the first of its old regions, in id order
+      for (const r of Object.keys(st.colonialRule).sort()) out[asContinent(r)!] ??= st.colonialRule[r];
+      st.colonialRule = out;
+    }
+  }
+  const c = g.diplomacy.concert;
+  for (const [old, now] of Object.entries(LEGACY_AREAS))
+    if (c.areas?.[old] !== undefined) {
+      touched = true;
+      for (const a of now) c.areas[a] ??= c.areas[old];
+      delete c.areas[old];
+    }
+  for (const x of g.diplomacy.congresses) {
+    if (x.area && asContinent(x.area) !== x.area) (x.area = asContinent(x.area)), (touched = true);
+    if (x.region && asContinent(x.region) !== x.region) (x.region = asContinent(x.region)), (touched = true);
+  }
+  for (const x of g.diplomacy.guarantees ?? []) if (asContinent(x.area) !== x.area) (x.area = asContinent(x.area)!), (touched = true);
+  if (touched) delete g.interestCache;
 }
 
 /** Rebuilds a game from seed + log (docs/01 § 3 Replay) and returns the reconstructed state. */

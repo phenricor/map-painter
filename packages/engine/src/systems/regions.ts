@@ -1,5 +1,7 @@
-// Strategic regions and interests (docs/11 § 5.1). A state always has interest in the regions where it holds land and
-// in the regions next to them by land; declared interests add more, within a quota set by its tier and navy.
+// Regions of interest and interests (docs/11 § 5.1). Since 0.14.0 (spec con-1) the region of interest is the continent;
+// the region inside a country (spec geo-1: Andaluzia, Sul do Brasil) is the `subregion`. A state always has interest in the
+// continents where it holds land and in those its land borders; declared interests add more, within a quota set by its
+// tier and navy.
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { reachZones, zonePresence } from './naval';
@@ -15,7 +17,7 @@ function turnCache(w: WeakMap<Ctx, Map<StateId, Set<string>>>, ctx: Ctx): Map<St
   return m;
 }
 
-/** region of a province (content: regions.json rules) */
+/** the continent of a province: the region of interest (spec 0.14.0 con-1) */
 export function regionOf(ctx: Ctx, pid: string): string {
   let m = provRegion.get(ctx.content);
   if (!m) provRegion.set(ctx.content, (m = new Map(ctx.content.provinces.map((p) => [p.id, p.region ?? 'other']))));
@@ -66,8 +68,9 @@ export function regionsHeld(ctx: Ctx, id: StateId): Set<string> {
 export function interestQuota(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   if (!st) return 0;
-  if (st.tier === 'great_power') return Math.min(8, 3 + Math.floor(st.navy.ships / 25));
-  if (st.tier === 'secondary') return 1;
+  const g = ctx.bal.geography;
+  if (st.tier === 'great_power') return Math.min(g.gpQuotaMax, 1 + Math.floor(st.navy.ships / g.gpQuotaShips));
+  if (st.tier === 'secondary') return g.secondaryQuota;
   return 0;
 }
 
@@ -79,8 +82,21 @@ export function interestsOf(ctx: Ctx, id: StateId): Set<string> {
   const held = regionsHeld(ctx, id);
   const out = new Set(held);
   cache.set(id, out);
-  for (const r of held) for (const n of regionNeighbours(ctx, r)) out.add(n);
+  for (const r of borderRegions(ctx, id)) out.add(r);
   for (const r of ctx.s.states[id]?.interests ?? []) out.add(r);
+  return out;
+}
+
+/** the continents the state's own land touches by land (a continent is too big for "next to one you hold") */
+function borderRegions(ctx: Ctx, id: StateId): Set<string> {
+  const out = new Set<string>();
+  for (const pid of ctx.provincesOf(id)) {
+    const r = regionOf(ctx, pid);
+    for (const n of ctx.adjacency(pid)) {
+      const rn = regionOf(ctx, n);
+      if (rn !== r && rn !== 'other') out.add(rn);
+    }
+  }
   return out;
 }
 
@@ -127,7 +143,7 @@ export function declareInterest(ctx: Ctx, id: StateId, region: string): string |
   const st = ctx.s.states[id];
   if (!st) return 'Estado inválido.';
   if (!ctx.content.regions.some((r) => r.id === region)) return 'Região inexistente.';
-  if (interestsOf(ctx, id).has(region)) return 'Já há interesse nessa região.';
+  if (interestsOf(ctx, id).has(region)) return 'Já há interesse nesse continente.';
   if ((st.pendingInterests ?? []).some((p) => p.region === region)) return 'A declaração já está em curso.';
   const used = (st.interests?.length ?? 0) + (st.pendingInterests?.length ?? 0);
   const quota = interestQuota(ctx, id);
@@ -166,9 +182,7 @@ export function interestsYearly(ctx: Ctx): void {
     }
     // a declared interest that is now held or adjacent is implicit: free the slot
     if (st.interests?.length) {
-      const held = regionsHeld(ctx, id);
-      const near = new Set(held);
-      for (const r of held) for (const n of regionNeighbours(ctx, r)) near.add(n);
+      const near = new Set([...regionsHeld(ctx, id), ...borderRegions(ctx, id)]);
       st.interests = st.interests.filter((r) => !near.has(r));
     }
     if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) continue;
@@ -460,4 +474,85 @@ export function hasInterestAt(ctx: Ctx, a: StateId, b: StateId, min: InterestLev
 /** con-1: the level of interest of `id` in a region */
 export function interestIn(ctx: Ctx, id: StateId, region: string): InterestInfo {
   return interestMap(ctx, id).get(region) ?? { points: 0, level: 'none', parts: {} };
+}
+
+// ------------------------------------------------------------------ spec 0.14.0 geo-1: the regions inside the countries
+
+const subIndex = new WeakMap<object, { of: Map<string, string>; members: Map<string, string[]>; name: Map<string, string>; near: Map<string, Set<string>> }>();
+function subregions(ctx: Ctx) {
+  let x = subIndex.get(ctx.content);
+  if (!x) {
+    const of = new Map<string, string>();
+    const members = new Map<string, string[]>();
+    for (const p of ctx.content.provinces) {
+      const r = p.subregion ?? `p:${p.id}`;
+      of.set(p.id, r);
+      if (!members.has(r)) members.set(r, []);
+      members.get(r)!.push(p.id);
+    }
+    for (const list of members.values()) list.sort();
+    const near = new Map<string, Set<string>>();
+    for (const [r, list] of members) {
+      const s = new Set<string>();
+      for (const pid of list) for (const n of ctx.adjacency(pid)) if (of.get(n) && of.get(n) !== r) s.add(of.get(n)!);
+      near.set(r, s);
+    }
+    x = { of, members, name: new Map(ctx.content.subregions.map((r) => [r.id, r.name])), near };
+    subIndex.set(ctx.content, x);
+  }
+  return x;
+}
+
+const natives = new WeakMap<object, Map<string, string>>();
+/** the natives who take a province back when its colony is given up (content: map/province-regions.json) */
+export function nativeOf(ctx: Ctx, pid: string): StateId | undefined {
+  let m = natives.get(ctx.content);
+  if (!m) natives.set(ctx.content, (m = new Map(ctx.content.provinces.filter((p) => p.native).map((p) => [p.id, p.native!]))));
+  return m.get(pid);
+}
+const countries = new WeakMap<object, Map<string, string>>();
+/** the modern country of the map a province belongs to (content data: the source unit of the province) */
+export function modernCountry(ctx: Ctx, pid: string): string | undefined {
+  let m = countries.get(ctx.content);
+  if (!m) countries.set(ctx.content, (m = new Map(ctx.content.provinces.filter((p) => p.country).map((p) => [p.id, p.country!]))));
+  return m.get(pid);
+}
+
+/** the region (inside a country) of a province */
+export function subregionOf(ctx: Ctx, pid: string): string {
+  return subregions(ctx).of.get(pid) ?? `p:${pid}`;
+}
+export function subregionName(ctx: Ctx, id: string): string {
+  return subregions(ctx).name.get(id) ?? (id.startsWith('p:') ? ctx.provinceName(id.slice(2)) : id);
+}
+/** every province of a region, in id order */
+export function subregionProvinces(ctx: Ctx, id: string): string[] {
+  return subregions(ctx).members.get(id) ?? [];
+}
+export function isSubregion(ctx: Ctx, id: string): boolean {
+  return subregions(ctx).name.has(id);
+}
+/** the regions a state holds land in, with how many of their provinces it holds */
+export function subregionsOf(ctx: Ctx, id: StateId): { id: string; name: string; mine: number; total: number }[] {
+  const count = new Map<string, number>();
+  for (const pid of ctx.provincesOf(id)) count.set(subregionOf(ctx, pid), (count.get(subregionOf(ctx, pid)) ?? 0) + 1);
+  return [...count.entries()]
+    .map(([r, mine]) => ({ id: r, name: subregionName(ctx, r), mine, total: subregionProvinces(ctx, r).length }))
+    .sort((a, b) => b.mine - a.mine || (a.id < b.id ? -1 : 1));
+}
+
+/** docs/11 § 5.5 (spec 0.14.0): the share of a province's neighbourhood — its region and the regions bordering it —
+ *  that a state holds. The counterweight checks a state that already dominates there. */
+export function neighbourhoodShare(ctx: Ctx, id: StateId, pid: string): number {
+  const x = subregions(ctx);
+  const r = subregionOf(ctx, pid);
+  let total = 0;
+  let mine = 0;
+  for (const reg of [r, ...(x.near.get(r) ?? [])]) {
+    for (const q of x.members.get(reg) ?? []) {
+      total++;
+      if (ctx.s.provinces[q]?.owner === id) mine++;
+    }
+  }
+  return total ? mine / total : 0;
 }

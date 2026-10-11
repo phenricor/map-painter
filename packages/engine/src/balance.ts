@@ -171,6 +171,8 @@ export const DEFAULT_BALANCE = {
      *  imports (per head, against 1840's) make the poor poorer and the ports restless; under the ban, each January
      *  the chance the main exporter forces the question */
     opiumRevenue: 0.025,
+    /** spec 0.14.0: where opium is wanted — the modern countries of the map (the old "china" region) */
+    opiumCountries: ['CHN', 'TWN', 'MAC', 'HKG', 'MNG'] as string[],
     /** the opium bill, as a share of China's GDP, at which its harm is full */
     opiumShareFull: 0.024,
     opiumPoverty: 4,
@@ -368,6 +370,18 @@ export const DEFAULT_BALANCE = {
     interestPoints: 10,
   },
   /** spec 0.10.0 con-1: interest per region in four levels [AJUSTÁVEL] */
+  /** spec 0.14.0: regions (inside countries) and continents (the regions of interest) */
+  geography: {
+    /** declared interests: a great power min(gpQuotaMax, 1 + ships / gpQuotaShips); a secondary power secondaryQuota */
+    gpQuotaMax: 3,
+    gpQuotaShips: 40,
+    secondaryQuota: 1,
+    /** geo-2: a DSL effect on a region reaches at most this many provinces */
+    regionEffectMax: 12,
+    /** below this |latitude| a province is tropical (army attrition, the emigrant's climate) and equatorial (fever) */
+    tropicalLat: 23.5,
+    equatorialLat: 12,
+  },
   interests: {
     levels: { low: 10, medium: 30, high: 55, critical: 85 },
     points: { critical: 85, cores: 50, provincesMin: 10, provincesMax: 60, border: 15, colony: 25, partner: 15, partnerCap: 30, declared: 25, fleet: 10, rival: 10 },

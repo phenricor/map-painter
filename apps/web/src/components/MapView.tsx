@@ -1076,7 +1076,7 @@ function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
       return (
         <div className="legend">
           <b style={{ background: P.tint(mix(P.gilt, P.land, 0.55)) }} />
-          <span>regiões de interesse</span>
+          <span>continentes de interesse</span>
           <b style={{ background: P.tint(mix(P.gilt, P.land, 0.8)) }} />
           <span>declaração em curso</span>
         </div>

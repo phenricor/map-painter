@@ -1,5 +1,5 @@
 // DSL compiler/validator (docs/04-director.md § 7). Pure functions; no state mutation.
-import { CONDITIONS, EFFECTS, VALUE_PATHS, TRAITS, normalizeCbType, normalizeWarGoal } from '@mp/shared';
+import { CONDITIONS, CONTINENTS, EFFECTS, VALUE_PATHS, TRAITS, normalizeCbType, normalizeWarGoal } from '@mp/shared';
 import type { ArgKind } from '@mp/shared';
 import {
   CHARACTER_ROLES,
@@ -311,7 +311,7 @@ export function compileEffect(e: unknown, idx: WorldIndex, opts: CompileOptions 
   if (opts.enforceCaps && def.cap !== undefined && magnitude > def.cap * (opts.capScale ?? 1) + 1e-9)
     throw new DslError(`${name} magnitude ${magnitude} exceeds cap ±${def.cap * (opts.capScale ?? 1)}`, 'cap_exceeded');
   if (name === 'state.loan' && !(Number(args[0]) > 0)) throw new DslError('state.loan takes a positive amount (to repay or forgive, use state.debt)', 'bad_arg');
-  if (name === 'diplo.cohesion' && !['europe', 'americas', 'asia', 'africa'].includes(String(args[0]))) throw new DslError('diplo.cohesion area must be one of europe, americas, asia, africa', 'bad_enum');
+  if (name === 'diplo.cohesion' && !(CONTINENTS as readonly string[]).includes(String(args[0]))) throw new DslError(`diplo.cohesion area must be one of ${CONTINENTS.join(', ')}`, 'bad_enum');
   if (name === 'diplo.convokeCrisis' && !CRISIS_KINDS.includes(String(args[0]))) throw new DslError(`crisis kind must be one of ${CRISIS_KINDS.join(', ')}`, 'bad_enum');
   if (name === 'group.transform' || name === 'group.split') {
     const spec = args[1] as Record<string, unknown>;

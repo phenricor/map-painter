@@ -13,8 +13,8 @@ import { claimReqs, colonyBuyers, colonyPrice, garrisonCost } from './systems/ex
 import { colonyCandidates, colonyRisk } from './systems/colonize';
 import { unionConditions } from './systems/nations';
 import { pledgeIn, type FavorAsk } from './systems/favors';
-import type { BillDraft, BudgetPriorities, Congress, CongressProposal, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
-import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
+import type { BillDraft, BudgetPriorities, Congress, Continent, CongressProposal, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
+import { CONTINENTS, CONTINENT_PT, LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { rulingFor, rulingOutlook } from './systems/rulings';
 import { prestigeRanking, militaryStrength, ownPowerScore, powerScore, prestigeSources, vassalPower, SECONDARY_TOP } from './systems/rank';
@@ -1301,7 +1301,7 @@ export function concertView(s: GameState) {
   const min = ctx.bal.congress.minCohesion;
   // every concert area, the player's own first
   const mine = areaOfState(ctx, me);
-  const areas = ['europe', 'americas', 'asia', 'africa'].sort((a, b) => (a === mine ? -1 : b === mine ? 1 : 0));
+  const areas = [...CONTINENTS].sort((a, b) => (a === mine ? -1 : b === mine ? 1 : 0));
   const openOn = (pred: (c: GameState['diplomacy']['congresses'][number]) => boolean) => s.diplomacy.congresses.some((c) => c.status === 'open' && pred(c));
   const blockedIn = (area: string) => (cohesionOf(ctx, area) < min ? `A coesão ${AREA_OF[area] ?? area} (${Math.round(cohesionOf(ctx, area))}) está abaixo de ${min}: as potências não se reúnem.` : null);
   // matters a congress can take up: wars, and land recently taken from other states (colonies of native land are not)
@@ -1458,12 +1458,9 @@ export function coloniesView(s: GameState) {
   };
 }
 
-/** continent of a state's capital, for the start screen: Europe (with the Ottoman lands), the Americas, Asia and Oceania, Africa */
+/** continent of a state's capital (spec 0.14.0: the six continents), for the start screen */
 export function continentOf(ctx: Ctx, id: StateId): string {
-  const r = regionOf(ctx, ctx.s.states[id].capital);
-  if (r === 'egypt' || r === 'maghreb') return 'África';
-  const area = ctx.content.regions.find((x) => x.id === r)?.area ?? 'europe';
-  return ({ europe: 'Europa', americas: 'Américas', asia: 'Ásia e Oceania', africa: 'África' } as Record<string, string>)[area] ?? 'Europa';
+  return CONTINENT_PT[regionOf(ctx, ctx.s.states[id].capital) as Continent] ?? 'Europa';
 }
 
 /** the powers of the world: the ranking by power, with tiers, continent and last year's rise or fall */

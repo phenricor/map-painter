@@ -102,7 +102,7 @@ export function ColoniesTab({ s }: { s: StateV }) {
           </div>
         </>
       ) : (
-        <Empty>{col.hasInterest ? 'Nenhuma terra nativa ao seu alcance nas regiões de interesse.' : 'Sem regiões de interesse com terras nativas. Declare interesse numa região (Diplomacia) para ver onde colonizar.'}</Empty>
+        <Empty>{col.hasInterest ? 'Nenhuma terra nativa ao seu alcance nos continentes de interesse.' : 'Sem continentes de interesse com terras nativas. Declare interesse num continente (Diplomacia) para ver onde colonizar.'}</Empty>
       )}
 
       {col.colonizing.length > 0 && (

@@ -39,14 +39,27 @@ export interface MapProvinceData {
   seaZone?: string;
   area: number;
   centroid: [number, number];
-  /** strategic region (docs/11 § 5.1), assigned at load from regions.json */
+  /** spec 0.14.0 con-1: the continent, the region of interest (docs/11 § 5.1), assigned at load from map/province-regions.json */
   region?: string;
+  /** spec 0.14.0 geo-1: the region inside its modern country (Andaluzia, Sul do Brasil), from map/province-regions.json */
+  subregion?: string;
+  /** the natives who take the land back when a colony is given up (the old strategic region's native state) */
+  native?: string;
   lonlat?: [number, number];
   /** modern country code (source unit), used to place the province in a region */
   country?: string;
 }
 
-/** Strategic region (docs/11 § 5.1). A province belongs to the first region with a matching rule. */
+/** spec 0.14.0 geo-1: a region inside a modern country of the map */
+export interface SubregionDef {
+  id: string;
+  name: string;
+  /** modern country code of its provinces */
+  country: string;
+  continent: string;
+}
+
+/** Region of interest (docs/11 § 5.1): since 0.14.0, a continent. Provinces get it from map/province-regions.json. */
 export interface RegionDef {
   id: string;
   name: string;
@@ -118,6 +131,8 @@ export interface ContentBundle {
   fronts: Record<string, string>;
   generators: GeneratorTemplate[];
   regions: RegionDef[];
+  /** spec 0.14.0 geo-1: the regions inside the countries, in id order */
+  subregions: SubregionDef[];
   /** spec 0.10.0 pib-5: resource tags by province */
   resources: { tags: Record<string, string[]> };
   politics: PoliticsContent;
@@ -210,11 +225,22 @@ export function loadContent(): ContentBundle {
     fronts: (gen.frontsData as Record<string, string>) ?? {},
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
     regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
+    subregions: ((gen.provinceRegionsData as { regions?: SubregionDef[] } | undefined)?.regions ?? []).slice(),
     resources: (gen.resourcesData as { tags: Record<string, string[]> } | undefined) ?? { tags: {} },
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
     flags: { keys: gen.flagKeys, variants: {}, names: {}, ...((gen.flagsData as Partial<FlagsContent> | undefined) ?? {}) },
   };
-  for (const p of cached.provinces) if (!p.region) p.region = regionOfProvince(p, cached.regions);
+  // spec 0.14.0 geo-1: the region and the continent of every province (regions.json rules stay for content that has them)
+  const placed = (gen.provinceRegionsData as { provinces?: Record<string, [string, string, string?]> } | undefined)?.provinces ?? {};
+  for (const p of cached.provinces) {
+    const at = placed[p.id];
+    if (at) {
+      p.subregion ??= at[0];
+      p.region ??= at[1];
+      if (at[2]) p.native ??= at[2];
+    }
+    if (!p.region) p.region = regionOfProvince(p, cached.regions);
+  }
   return cached!;
 }
 

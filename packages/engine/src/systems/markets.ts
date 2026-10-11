@@ -8,7 +8,7 @@
 import type { GroupType, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { provinceVa, resourceTags, stateGdp, wageIndex, type ResourceTag } from './gdp';
-import { regionOf } from './regions';
+import { modernCountry } from './regions';
 import { fiscalOf } from './economy';
 import { openScriptedCrisis } from './crises';
 import { openBill } from './bills';
@@ -107,7 +107,7 @@ export function stateDemand(ctx: Ctx, id: StateId, supply: Book, worldPerHead: n
   out.colonial = pop * m.perHead.colonial * inc;
   out.manufactures = pop * m.perHead.manufactures * Math.pow(inc, 1.3);
   // pib-14: opium is wanted in China, banned or not
-  if (regionOf(ctx, st.capital) === 'china') out.opium = pop * m.perHead.opium;
+  if (opiumLand(ctx, st.capital)) out.opium = pop * m.perHead.opium;
   out.arms = st.army.size * m.armsPerK + st.navy.ships * m.armsPerShip;
   out.coal = (st.navy.steam ? st.navy.ships * m.coalPerSteamShip : 0) + ctx.railNet(id).size * m.coalPerRail;
   out.iron = st.navy.ships * m.ironPerShip;
@@ -413,10 +413,15 @@ function moodOf(ctx: Ctx, id: StateId, type: GroupType): Record<string, number> 
   return out;
 }
 
+/** pib-14: the lands where opium is wanted (content: balance.markets.opiumCountries, the modern countries of the map) */
+function opiumLand(ctx: Ctx, pid: string): boolean {
+  return ctx.bal.markets.opiumCountries.includes(modernCountry(ctx, pid) ?? '');
+}
+
 /** pib-14: does `id` (or its overlord) hold a port in China, where the opium is landed? */
 export function chinaPort(ctx: Ctx, id: StateId): boolean {
   const ids = [id, ctx.s.states[id]?.overlord].filter((x): x is StateId => !!x);
-  for (const x of ids) for (const pid of ctx.provincesOf(x)) if (ctx.s.provinces[pid].port && regionOf(ctx, pid) === 'china') return true;
+  for (const x of ids) for (const pid of ctx.provincesOf(x)) if (ctx.s.provinces[pid].port && opiumLand(ctx, pid)) return true;
   return false;
 }
 
@@ -431,7 +436,7 @@ export function opiumRevenue(ctx: Ctx, id: StateId): number {
 export function opiumLoad(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   const v = st?.economy?.trade?.opiumIn ?? 0;
-  if (!marketsOn(ctx) || v <= 0 || !st || regionOf(ctx, st.capital) !== 'china') return 0;
+  if (!marketsOn(ctx) || v <= 0 || !st || !opiumLand(ctx, st.capital)) return 0;
   const per = st.economy?.perHead !== undefined ? st.economy.perHead * ctx.population(id) : stateGdp(ctx, id).total;
   return per > 0 ? Math.min(1, v / per / ctx.bal.markets.opiumShareFull) : 0;
 }

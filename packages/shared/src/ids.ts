@@ -19,3 +19,17 @@ export function slugify(s: string): string {
 export function provinceIdFromName(name: string): string {
   return `PROV_${slugify(name)}`;
 }
+
+/** spec 0.14.0 con-1: the continents, the regions of interest and the concert areas */
+export const CONTINENTS = ['europe', 'asia', 'north_america', 'south_america', 'africa', 'oceania'] as const;
+export type Continent = (typeof CONTINENTS)[number];
+export const CONTINENT_PT: Record<Continent, string> = {
+  europe: 'Europa',
+  asia: 'Ásia',
+  north_america: 'América do Norte',
+  south_america: 'América do Sul',
+  africa: 'África',
+  oceania: 'Oceania',
+};
+/** the concert areas of a save from before 0.14.0, by the continents that take their place */
+export const LEGACY_AREAS: Record<string, Continent[]> = { americas: ['north_america', 'south_america'] };

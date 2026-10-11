@@ -1,6 +1,7 @@
 // Colonization of native lands (docs/11 § 9.2): an action, not a war; gated by reach, interest and technology;
 // the colony starts restless and without a core.
 import { describe, expect, it } from 'vitest';
+import { CONTINENTS } from '@mp/shared';
 import { Ctx, colonizeBlocked, colonyTech, concertView, declareWar, overseasProvinces, recentAcquisitions, startColony, stepInPlace } from '../src/index';
 import { fresh } from './helpers';
 
@@ -59,8 +60,8 @@ describe('colonization', () => {
     expect(s.provinces.PROV_AUCKLAND.owner).toBe('GBR');
     expect(recentAcquisitions(new Ctx(s), 'GBR').some((a) => a.pid === 'PROV_AUCKLAND')).toBe(false);
     const v = concertView(s);
-    expect(v.areas[0].id).toBe('americas');
-    expect(v.areas.map((a) => a.id).sort()).toEqual(['africa', 'americas', 'asia', 'europe']);
+    expect(v.areas[0].id).toBe('south_america');
+    expect(v.areas.map((a) => a.id).sort()).toEqual([...CONTINENTS].sort());
     expect(v.areas.flatMap((a) => a.issues).some((i) => i.subject === 'GBR' && i.detail.includes('Auckland'))).toBe(false);
   });
 });

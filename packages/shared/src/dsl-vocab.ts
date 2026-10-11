@@ -195,7 +195,7 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'diplo.treaty': { args: ['state', 'state', 'treatyType', 'number'], description: 'create treaty for n months (0 = permanent)', weight: 6 },
   'diplo.breakTreaty': { args: ['state', 'state', 'treatyType'], description: 'break treaty between states', weight: 4 },
   'diplo.convokeCongress': { args: ['string', 'states', 'object'], optional: 1, description: 'convoke a congress with substance: topic, members, optional {war?: war id, subject?: state}. A topic tied to a live war (the war id, a party or a province of a party named in the topic, or members on both sides) becomes a peace congress with the parties; a subject that took land in the last ten years, a revision congress. Without either it is rejected', weight: 4 },
-  'diplo.cohesion': { args: ['string', 'number'], description: 'concert cohesion of an area (europe|americas|asia|africa) +/-n', weight: 1, cap: 10 },
+  'diplo.cohesion': { args: ['string', 'number'], description: 'concert cohesion of a continent (europe|asia|north_america|south_america|africa|oceania) +/-n', weight: 1, cap: 10 },
   'diplo.convokeCrisis': { args: ['string', 'string', 'states'], description: 'open a crisis (spec 0.10.0 cri-7): kind (oriental_crisis, border_incident, succession, colonial_clash, opium, unequal_treaty), topic, members — the first two are challenger and target; oriental_crisis also convokes its congress (scripted only)', weight: 4, directorForbidden: true },
   'diplo.declareWar': { args: ['state', 'state', 'warGoal'], description: 'AI→AI war, or player war only as explicit player choice', weight: 10 },
   'exterior.colonyValue': { args: ['colony', 'number'], description: 'colony value +/-n', weight: 1, cap: 5 },

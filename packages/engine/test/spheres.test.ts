@@ -25,26 +25,26 @@ import {
 import { fresh, run } from './helpers';
 
 describe('regions and interests', () => {
-  it('every province has a region; a state has interest in its own regions and their land neighbours', () => {
+  it('every province has a continent; a state has interest in the continents where it holds land (spec 0.14.0 con-1)', () => {
     const s = fresh('regions');
     const ctx = new Ctx(s);
     for (const p of ctx.content.provinces) expect(regionOf(ctx, p.id)).not.toBe('other');
     const fra = interestsOf(ctx, 'FRA');
-    expect(fra.has('west_europe')).toBe(true);
-    expect(fra.has('iberia')).toBe(true);
-    expect(fra.has('russia')).toBe(false);
+    expect(fra.has('europe')).toBe(true);
+    expect(fra.has('africa')).toBe(true);
+    expect(fra.has('oceania')).toBe(false);
   });
 
   it('declaring an interest costs prestige and takes effect the January after it matures; repeats are refused', () => {
     const host = new GameHost();
-    host.newGame({ seed: 'interest', playerState: 'GBR' });
-    const before = host.state.states.GBR.prestige;
-    const r = host.act({ type: 'interest.declare', region: 'japan_korea' });
+    host.newGame({ seed: 'interest', playerState: 'FRA' });
+    const before = host.state.states.FRA.prestige;
+    const r = host.act({ type: 'interest.declare', region: 'oceania' });
     expect(r.ok).toBe(true);
-    expect(host.state.states.GBR.prestige).toBeLessThan(before);
-    expect(host.act({ type: 'interest.declare', region: 'japan_korea' }).ok).toBe(false);
+    expect(host.state.states.FRA.prestige).toBeLessThan(before);
+    expect(host.act({ type: 'interest.declare', region: 'oceania' }).ok).toBe(false);
     for (let i = 0; i < 13; i++) stepInPlace(host.state);
-    expect(host.state.states.GBR.interests).toContain('japan_korea');
+    expect(host.state.states.FRA.interests).toContain('oceania');
   });
 
   it('a minor cannot declare interests', () => {

@@ -21,11 +21,11 @@ function clearRivals(ctx: Ctx) {
 }
 
 describe('riv-1 declaring', () => {
-  it('Britain may declare Russia and not the Japan of 1840; three at most', () => {
+  it('Britain may declare Russia; Russia not the Uruguay of 1840 (far weaker, no shared continent); three at most', () => {
     const { ctx } = game();
     clearRivals(ctx);
     expect(declareBlock(ctx, 'GBR', 'RUS')).toBeNull();
-    expect(declareBlock(ctx, 'GBR', 'JAP')).toMatch(/Poder muito diferente/);
+    expect(declareBlock(ctx, 'RUS', 'URU')).toMatch(/Poder muito diferente/);
     expect(declareRival(ctx, 'GBR', 'RUS')).toBeNull();
     // France is an ally in 1840 (the Quadruple Alliance): not a rival while allied
     expect(declareBlock(ctx, 'GBR', 'FRA')).toMatch(/aliado/);

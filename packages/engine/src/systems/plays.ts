@@ -22,7 +22,7 @@ import { addTreaty } from './diplomacy';
 import { transferProvince } from './territory';
 import { pushSystemEvent } from './events';
 import { defensiveCoalition, offensiveCoalition, power } from '../ai/ai';
-import { hasInterestIn, interestsOf, regionOf, regionShare } from './regions';
+import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf } from './regions';
 import { credibilityOf, leaveSphere, protectorShield } from './spheres';
 import { nationCores } from './nations';
 
@@ -412,8 +412,7 @@ function aiSide(ctx: Ctx, g: StateId, play: DiploPlay): 'att' | 'def' | 'none' {
   let att = (contain.includes(play.target) ? 30 : 0) + (align.includes(play.by) ? 20 : 0) + rb / 2;
   let def = (contain.includes(play.by) ? 30 : 0) + (align.includes(play.target) ? 20 : 0) + rt / 2 + (ctx.hasTreaty(g, play.target, 'guarantee') ? 40 : 0);
   // balance of power: an aggressor that already holds much of the region is checked (docs/11 § 5.5)
-  const region = regionOf(ctx, ctx.s.states[play.target].capital);
-  if (regionShare(ctx, play.by, region) > ctx.bal.plays.counterweightShare) def += 25;
+  if (neighbourhoodShare(ctx, play.by, ctx.s.states[play.target].capital) > ctx.bal.plays.counterweightShare) def += 25;
   // spec 0.10.0 cri-4: the heavier the demand, the more a power with a high stake leans to the target
   def += supportLean(ctx, g, play);
   att -= 25;

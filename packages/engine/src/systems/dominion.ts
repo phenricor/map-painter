@@ -7,7 +7,7 @@ import type { AutonomyLevel, Government, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { isReleasable, nationCores } from './nations';
 import { createStateFromProvinces } from './territory';
-import { homeArea, regionDef } from './colonize';
+import { homeArea, provinceDef, regionDef } from './colonize';
 import { regionOf } from './regions';
 import { RUNG_PT, regimeFamily, syncBlocs, type Rung } from './blocs';
 
@@ -49,7 +49,7 @@ export function peoplesIn(ctx: Ctx, owner: StateId): People[] {
       if (m && !m.dead && m.culture && n.cultures.includes(m.culture) && (!movement || m.strength > movement.strength)) movement = { id: m.id, name: m.name, strength: Math.round(m.strength) };
     }
     const unrest = Math.round(mine.reduce((t, p) => t + (ctx.s.provinces[p].unrest ?? 0), 0) / mine.length);
-    const heartland = mine.some((p) => regionDef(ctx, regionOf(ctx, p)).area === home);
+    const heartland = mine.some((p) => provinceDef(ctx, p).area === home);
     const refused = Number(ctx.s.worldFlags[`release_refused:${n.id}:${owner}`] ?? -999);
     out.push({ nation: n.id, name: n.name, provinces: mine.sort(), movement, unrest, heartland, wait: Math.max(0, bal.releaseWait - (ctx.turn - refused)) });
   }

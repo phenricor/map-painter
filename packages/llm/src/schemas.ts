@@ -2,7 +2,7 @@
 // Structural checks only: the engine re-validates semantics (ids, caps, budget, dedupe…) before applying.
 // zod/v4 (shipped inside zod 3.25) is used here because it has a native JSON Schema exporter.
 import * as z from 'zod/v4';
-import { GROUP_TYPES, LAW_IDS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, TECH_AREAS } from '@mp/shared';
+import { CONTINENTS, GROUP_TYPES, LAW_IDS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, TECH_AREAS } from '@mp/shared';
 
 const wordCount = (t: string) => t.trim().split(/\s+/).filter(Boolean).length;
 const maxWords = (n: number) => (t: string) => wordCount(t) <= n;
@@ -341,7 +341,7 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('kill_character'), character: z.string() }),
   z.strictObject({ op: z.literal('character_trait'), character: z.string(), trait: z.string(), add: z.boolean() }),
   z.strictObject({ op: z.literal('force_peace'), war: z.string() }),
-  z.strictObject({ op: z.literal('concert_cohesion'), area: z.enum(['europe', 'americas', 'asia', 'africa']), value: z.number().min(0).max(100) }),
+  z.strictObject({ op: z.literal('concert_cohesion'), area: z.enum(CONTINENTS), value: z.number().min(0).max(100) }),
   z.strictObject({ op: z.literal('force_event'), eventId: z.string(), target: z.string().optional() }),
   z.strictObject({ op: z.literal('advance_era'), area: z.enum(TECH_AREAS as [string, ...string[]]).optional() }),
   z.strictObject({ op: z.literal('reform'), state: z.string(), reform: ReformEnum, level: z.number().int().min(0).max(3) }),

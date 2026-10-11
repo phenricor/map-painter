@@ -16,8 +16,8 @@ import { declareWar, startCivilWar } from '../systems/war';
 import { addCohesion, convokeCongress } from '../systems/congress';
 import { setGovernment } from '../systems/politics';
 import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
-import { regionOf } from '../systems/regions';
-import { homeArea } from '../systems/colonize';
+import { nativeOf } from '../systems/regions';
+import { homeArea, provinceDef } from '../systems/colonize';
 import { killShare, settlePeople } from '../systems/population';
 import { checkDraft, openBill, swayBill } from '../systems/bills';
 
@@ -589,10 +589,9 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
 export function releaseTarget(ctx: Ctx, pid: string): StateId | undefined {
   const p = ctx.s.provinces[pid];
   if (!p) return undefined;
-  const region = ctx.content.regions.find((r) => r.id === regionOf(ctx, pid));
-  const native = region?.native;
+  const native = nativeOf(ctx, pid);
   // only land outside the owner's home area is a colony that can be given up (colonize.ts overseasProvinces)
-  if (!region || (region.area ?? 'europe') === homeArea(ctx, p.owner)) return undefined;
+  if (provinceDef(ctx, pid).area === homeArea(ctx, p.owner)) return undefined;
   if (!native || native === p.owner) return undefined;
   const st = ctx.s.states[native];
   return st && !st.dead && st.flags.native !== undefined ? native : undefined;
