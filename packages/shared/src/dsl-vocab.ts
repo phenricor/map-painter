@@ -18,6 +18,7 @@ export type ArgKind =
   | 'value' // number | string | ["get", path]
   | 'treatyType'
   | 'tier'
+  | 'rankCat' // spec 0.10.0 rnk-1: one of the ten ranking categories
   | 'movementKind'
   | 'movement'
   | 'goal'
@@ -77,7 +78,9 @@ export const CONDITIONS: Record<string, VocabEntry> = {
   treaty: { args: ['state', 'state', 'treatyType'], description: 'treaty of that type binds both states' },
   relations: { args: ['state', 'state', 'number'], description: 'relations >= n' },
   tier: { args: ['state', 'tier'], description: 'state tier' },
-  prestigeRank: { args: ['state', 'number'], description: 'prestige rank <= n (1 = most prestigious)' },
+  prestigeRank: { args: ['state', 'number'], description: 'Power rank <= n (1 = most powerful; spec 0.10.0 rnk-2)' },
+  rankPower: { args: ['state', 'number'], description: 'place in the Power ranking kept in January <= n (rnk-4)' },
+  rankCategory: { args: ['state', 'rankCat', 'number'], description: 'place in a ranking category kept in January <= n (rnk-4)' },
   exists: { args: ['state'], description: 'state exists (owns at least one province)' },
   independent: { args: ['state'], description: 'state exists and has no overlord' },
   vassalOf: { args: ['state', 'state'], description: 'first is vassal of second' },

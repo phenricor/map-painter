@@ -299,7 +299,7 @@ export function foundBlocked(ctx: Ctx, x: StateId): string | null {
   const X = ctx.s.states[x];
   if (!X || !ctx.exists(x)) return 'Estado inexistente.';
   const rank = prestigeRanking(ctx).indexOf(x) + 1;
-  if (X.tier !== 'great_power' && (rank <= 0 || rank > ctx.bal.blocs.founderRank)) return `Só grandes potências ou países entre os ${ctx.bal.blocs.founderRank} de maior prestígio (você: ${rank}º).`;
+  if (X.tier !== 'great_power' && (rank <= 0 || rank > ctx.bal.blocs.founderRank)) return `Só grandes potências ou países entre os ${ctx.bal.blocs.founderRank} primeiros em Poder (você: ${rank}º).`;
   const p = pactOf(ctx, x);
   if (p) return `Já está em ${blocName(ctx, p)}.`;
   const r = rungOf(ctx, x);

@@ -193,11 +193,35 @@ export const DEFAULT_BALANCE = {
     pressLiteracy: 0.5,
     pressEventChance: 0.3,
   },
+  /** spec 0.10.0 rnk-1..rnk-3: the rankings [AJUSTÁVEL] */
+  rankings: {
+    /** rnk-2: the weights of the hard grades in Power (a weighted geometric mean) */
+    power: { gdp: 0.25, industry: 0.2, army: 0.2, navy: 0.15, influence: 0.1, stability: 0.1 } as Record<string, number>,
+    /** rnk-3: the weights of the grades in the Score (population counts through the GDP and the army) */
+    score: { gdp: 0.15, wealth: 0.15, industry: 0.1, army: 0.1, navy: 0.05, influence: 0.15, stability: 0.1, liberty: 0.1, education: 0.1 } as Record<string, number>,
+    /** the army's reserve: the men a state could raise, as a share of the field army's worth */
+    reserveWeight: 0.1,
+    /** subjects add their Power by rung (blocs.rungWeight) × this share: the grades already compress the gaps, so a
+     *  string of small vassals must not outweigh a great power's own */
+    subjectShare: 0.25,
+    steamWeight: 1.5,
+    influence: { sphere: 4, vassal: 4, alliance: 2, guarantee: 2, bloc: 6, region: 2 },
+    strongMovement: 50,
+    movementWeight: 5,
+    universityWeight: 2,
+    /** the grades are kept in the history for the top of the Power ranking only (the save stays small) */
+    historyNotesTop: 40,
+    /** rnk-2: the tiers */
+    gpTop: 5,
+    gpKeep: 8,
+    secondaryTop: 30,
+  },
   /** spec 0.10.0 riv-1..riv-4: declared rivals [AJUSTÁVEL] */
   rivals: {
     slots: { minor: 1, secondary: 2, great_power: 3 } as Record<string, number>,
-    powerMin: 0.5,
-    powerMax: 2,
+    /** comparable Power (rnk-2: the grades compress the gaps, and Britain of 1840 stands far ahead of the rest) */
+    powerMin: 0.3,
+    powerMax: 3.33,
     removeYears: 5,
     removePrestige: 10,
     /** the baseline part of a declaration, in place of the hidden "wants to contain" (−20, the same: the AI declares
@@ -1160,8 +1184,8 @@ export const DEFAULT_BALANCE = {
     /** a dominion called to its overlord's war refuses below this satisfaction; refusing costs satisfaction */
     dominionCallSatisfaction: 50,
     dominionRefuseSatisfaction: 10,
-    /** founding: great powers or the top N by prestige */
-    founderRank: 12,
+    /** founding: great powers or the top N in Power (18: the grades of spec 0.10.0 rnk-2 reorder the middle) */
+    founderRank: 18,
     foundChance: 0.08,
     /** a founder needs two partners at least this likely to accept */
     foundPartnerChance: 0.6,

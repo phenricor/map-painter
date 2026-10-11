@@ -4,6 +4,7 @@ import { sortedIds } from '@mp/shared';
 import type { StateId, Tier } from '@mp/shared';
 import { overseasProvinces } from './colonize';
 import type { Ctx } from '../ctx';
+import { computeRanks, ranksOf } from './rankings';
 
 const rankCache = new WeakMap<object, { turn: number; key: string; ranking: StateId[] }>();
 
@@ -19,8 +20,10 @@ export function militaryStrength(ctx: Ctx, id: StateId): number {
   return st.army.size * (st.army.quality / 50) * (DOCTRINE[st.army.doctrine] ?? 1) * powder + st.navy.ships * st.navy.quality * 0.05;
 }
 
-/** A state's own power: prestige, army and navy, industry, population (no vassals). */
+/** A state's own power (no vassals). Spec 0.10.0 rnk-2: Power, the weighted geometric mean of the hard grades kept in
+ *  January; before it, prestige, army and navy, industry and population. */
 export function ownPowerScore(ctx: Ctx, id: StateId): number {
+  if (ctx.bal.features.power) return ranksOf(ctx, id)?.power ?? 0;
   const st = ctx.s.states[id];
   return st.prestige + militaryStrength(ctx, id) * 0.05 + ctx.industryTotal(id) * 1.5 + ctx.population(id) / 1000;
 }
@@ -35,7 +38,7 @@ export function vassalPower(ctx: Ctx, id: StateId): number {
   let v = 0;
   for (const x of st.vassals) if (ctx.s.states[x]?.overlord === id && ctx.exists(x)) v += ownPowerScore(ctx, x) * (w[ctx.s.states[x].autonomy ?? 'protectorate'] ?? ctx.bal.bonds.vassalPowerShare);
   for (const x of ctx.liveStates()) if (ctx.s.states[x].sphereOf === id && !ctx.s.states[x].overlord) v += ownPowerScore(ctx, x) * (w.sphere ?? 0);
-  return v;
+  return ctx.bal.features.power ? v * ctx.bal.rankings.subjectShare : v;
 }
 
 export function powerScore(ctx: Ctx, id: StateId): number {
@@ -112,15 +115,18 @@ export const SECONDARY_TOP = 30;
 /** January recalculation of tiers by rank (top 5 GPs, then secondaries up to SECONDARY_TOP). */
 export function recalcTiers(ctx: Ctx): void {
   if (ctx.date.year <= 1840) return;
-  const ranking = prestigeRanking(ctx);
+  const ranking = ctx.bal.features.power ? computeRanks(ctx).power : prestigeRanking(ctx);
   ranking.forEach((id, i) => {
     const st = ctx.s.states[id];
     // last year's place, for the rises and falls of the powers panel
     st.flags.rank_prev = Number(st.flags.rank_now ?? i + 1);
     st.flags.rank_now = i + 1;
-    let tier: Tier = i < 5 && st.prestige >= 50 ? 'great_power' : i < SECONDARY_TOP ? 'secondary' : 'minor';
+    // spec 0.10.0 rnk-2: the place in Power and nothing else decides (prestige counts through Influence)
+    const rk = ctx.bal.rankings;
+    const power = !!ctx.bal.features.power;
+    let tier: Tier = i < (power ? rk.gpTop : 5) && (power || st.prestige >= 50) ? 'great_power' : i < (power ? rk.secondaryTop : SECONDARY_TOP) ? 'secondary' : 'minor';
     // hysteresis: GPs keep their status while in the top 8
-    if (st.tier === 'great_power' && i < 8) tier = 'great_power';
+    if (st.tier === 'great_power' && i < (power ? rk.gpKeep : 8)) tier = 'great_power';
     // promotion needs two consecutive years in the top 5
     if (tier === 'great_power' && st.tier !== 'great_power') {
       const k = `gp_candidate`;

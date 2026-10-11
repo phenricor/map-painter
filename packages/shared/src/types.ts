@@ -98,6 +98,9 @@ export const IDEOLOGIES: Ideology[] = [
 
 export type Tier = 'great_power' | 'secondary' | 'minor' | 'insurgent';
 export const TIERS: Tier[] = ['great_power', 'secondary', 'minor', 'insurgent'];
+/** spec 0.10.0 rnk-1: the ten ranking categories */
+export type RankCategory = 'gdp' | 'wealth' | 'industry' | 'population' | 'army' | 'navy' | 'influence' | 'stability' | 'liberty' | 'education';
+export const RANK_CATEGORIES: RankCategory[] = ['gdp', 'wealth', 'industry', 'population', 'army', 'navy', 'influence', 'stability', 'liberty', 'education'];
 
 export type Terrain = 'plains' | 'hills' | 'mountains' | 'forest' | 'marsh' | 'desert' | 'coast';
 
@@ -728,6 +731,21 @@ export interface ResearchState {
 }
 export type StateDecision = 'open_country' | 'isolate' | 'modernize_missions' | 'modernize_advisors' | 'modernize_arms' | 'modernize_arsenal';
 
+/** spec 0.10.0 rnk-1: a state's place in the world, category by category */
+export interface StateRanks {
+  year: number;
+  value: Record<string, number>;
+  /** 0..100 */
+  note: Record<string, number>;
+  /** 1 = first; the ten categories, 'power' and 'score' */
+  pos: Record<string, number>;
+  power: number;
+  /** 0..1000 */
+  score: number;
+  /** last January's places, for the year's change */
+  prevPos?: Record<string, number>;
+}
+
 export interface State {
   id: StateId;
   /** long, official name; follows the regime (docs/03 § 3.8) */
@@ -762,6 +780,10 @@ export interface State {
   budgetPriorities: BudgetPriorities;
   stability: number; // -100..100
   legitimacy: number; // 0..100
+  /** spec 0.10.0 rnk-1..rnk-3: the ranks kept in January (values, grades, places, Power and Score) */
+  ranks?: StateRanks;
+  /** rnk-3: one line a year (Power place, Score and its place; the grades for the top of the Power ranking) */
+  rankHistory?: { year: number; power: number; score: number; scorePos: number; notes?: number[] }[];
   prestige: number;
   infamy: number; // 0..100
   warExhaustion: number; // 0..100

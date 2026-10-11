@@ -8,6 +8,7 @@ import type { Ambition, StateId } from '@mp/shared';
 import { formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { prestigeRanking } from '../systems/rank';
+import { gdpGrowth, stateGdp } from '../systems/gdp';
 import { attitude } from '../systems/diplomacy';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
 import { quarterBudget } from './budget';
@@ -25,14 +26,14 @@ export function worldSummary(ctx: Ctx): string {
   if (ctx.s.director.worldSummary.year === ctx.date.year && ctx.s.director.worldSummary.text) return ctx.s.director.worldSummary.text;
   const ranking = prestigeRanking(ctx);
   const lines: string[] = [];
-  lines.push(`Ano de ${ctx.date.year}. Potências por prestígio: ${ranking.slice(0, 8).map((id) => `${ctx.stateName(id)} [${id}]`).join(', ')}.`);
+  lines.push(`Ano de ${ctx.date.year}. Potências por ${ctx.bal.features.power ? 'Poder' : 'prestígio'}: ${ranking.slice(0, 8).map((id) => `${ctx.stateName(id)} [${id}]`).join(', ')}.`);
   for (const id of ranking.filter((x) => ctx.s.states[x].tier === 'great_power')) {
     const st = ctx.s.states[id];
     const ruler = ctx.s.characters[st.ruler];
     const amb = ctx.s.ambitions.ai[id];
     const strong = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead && m.strength > 35).map((m) => `${m.name} [${m.id}] ${Math.round(m.strength)}`);
     lines.push(
-      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}; opinião pública ${OPINION_PT(opinionOf(ctx, id))} (${Math.round(opinionOf(ctx, id))}, peso ${opinionWeight(ctx, id)}); inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
+      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}${economyFacts(ctx, id)}; opinião pública ${OPINION_PT(opinionOf(ctx, id))} (${Math.round(opinionOf(ctx, id))}, peso ${opinionWeight(ctx, id)}); inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
     );
   }
   // spec 0.10.0 riv-6: the declared rivalries, for border incidents and colonial races
@@ -52,6 +53,19 @@ export function worldSummary(ctx: Ctx): string {
   const text = lines.join('\n');
   ctx.s.director.worldSummary = { year: ctx.date.year, text };
   return text;
+}
+
+/** spec 0.10.0 pib-15/rnk-4: the GDP, its growth, the income per head and the places, for the Director's world facts */
+function economyFacts(ctx: Ctx, id: StateId): string {
+  const out: string[] = [];
+  if (ctx.bal.features.gdp) {
+    const g = stateGdp(ctx, id);
+    const gr = gdpGrowth(ctx, id);
+    out.push(`PIB ${Math.round(g.total * 12)}${gr !== undefined ? ` (${gr >= 0 ? '+' : ''}${String(gr).replace('.', ',')}% no ano)` : ''}, renda por habitante ${String(Math.round(g.perHead * 12 * 100) / 100).replace('.', ',')}`);
+  }
+  const r = ctx.bal.features.power ? ctx.s.states[id]?.ranks : undefined;
+  if (r) out.push(`${r.pos.power}º em Poder, ${r.pos.score}º em pontuação (${r.score})`);
+  return out.length ? `; ${out.join('; ')}` : '';
 }
 
 function ambitionBlock(ctx: Ctx, a: Ambition | undefined): string {

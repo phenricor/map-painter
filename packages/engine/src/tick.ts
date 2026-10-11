@@ -41,6 +41,7 @@ import { abandonActive, ambitionsMonthly, resolveImpossible } from './systems/am
 import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
 import { worldSummary } from './director/briefing';
 import { recalcTiers, prestigeYearly } from './systems/rank';
+import { rankingsYearly } from './systems/rankings';
 import { applyIntervention } from './systems/intervention';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
@@ -131,10 +132,10 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   directorMonthly(ctx);
   expirePending(ctx);
   if (s.meta.date.month === 12) chronicleYearly(ctx);
-  if (s.meta.date.month === 1) {
-    prestigeYearly(ctx);
-    recalcTiers(ctx);
-  }
+  if (s.meta.date.month === 1) prestigeYearly(ctx);
+  // spec 0.10.0 rnk-1: the rankings at the end of January, just before the tiers they decide
+  if (s.meta.date.month === 1 || s.worldFlags.ranks === undefined) rankingsYearly(ctx);
+  if (s.meta.date.month === 1) recalcTiers(ctx);
   // advance time
   s.meta.turn += 1;
   s.meta.date = addMonths(s.meta.date, 1);

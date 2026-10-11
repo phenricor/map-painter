@@ -13,6 +13,7 @@ import {
   REFORM_IDS,
   TECH_AREAS,
   TIERS,
+  RANK_CATEGORIES,
   TREATY_TYPES,
 } from '@mp/shared';
 
@@ -187,6 +188,8 @@ function checkArg(kind: ArgKind, v: unknown, idx: WorldIndex, opts: CompileOptio
       return checkEnum('Treaty type', v, TREATY_TYPES);
     case 'tier':
       return checkEnum('Tier', v, TIERS);
+    case 'rankCat':
+      return checkEnum('Ranking category', v, RANK_CATEGORIES);
     case 'movementKind':
       return checkEnum('Movement kind', v, MOVEMENT_KINDS);
     case 'movement': {
