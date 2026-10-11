@@ -94,6 +94,8 @@ export interface RunResult {
     prices: Record<string, Record<string, number>>;
     trade1880: number;
     powerTop8: string[];
+    /** spec 0.10.0 § 9.5: the report's charts — every 10 years (and 1913) */
+    series?: { year: number; gdp: Record<string, number>; pop: Record<string, number>; prices: Record<string, number>; crises: number; wars: number }[];
   };
 }
 
@@ -226,7 +228,8 @@ export function simulate(opts: RunOptions): RunResult {
   const alliances = () => s.diplomacy.treaties.filter((t) => t.type === 'alliance').length;
   // § 9.3: the Maddison groups (Germany: the German empire, or Prussia and the north; Italy: Italy, or Sardinia)
   const GROUPS: Record<string, string[]> = { GBR: ['GBR'], USA: ['USA'], FRA: ['FRA'], GER: ['DEU', 'NGC', 'PRU'], RUS: ['RUS'], ITA: ['ITA', 'SAR'], JAP: ['JAP'], CHN: ['CHN'] };
-  const econ: NonNullable<RunResult['econ']> = { gdp: {}, perHead: {}, overtake: {}, prices: {}, trade1880: 0, powerTop8: [] };
+  const econ: NonNullable<RunResult['econ']> = { gdp: {}, perHead: {}, overtake: {}, prices: {}, trade1880: 0, powerTop8: [], series: [] };
+  const seriesMark = { plays: 0, wars: 0 };
   const groupGdp = (ctx: Ctx, g: string) => {
     const ids = GROUPS[g].filter((x) => ctx.exists(x));
     const pick = g === 'GER' || g === 'ITA' ? ids.slice(0, ids.includes('DEU') || ids.includes('ITA') ? 1 : ids.length) : ids;
@@ -284,6 +287,20 @@ export function simulate(opts: RunOptions): RunResult {
     }
     if (s.meta.date.month === 1) {
       const y = s.meta.date.year;
+      if (y % 10 === 0 || y === 1913) {
+        const ctx = new Ctx(s);
+        const gdp: Record<string, number> = {};
+        const pop: Record<string, number> = {};
+        for (const g of Object.keys(GROUPS)) {
+          const v = groupGdp(ctx, g);
+          gdp[g] = Math.round(v.gdp * 10) / 10;
+          pop[g] = Math.round(v.pop);
+        }
+        const prices = Object.fromEntries(Object.entries(s.markets?.prices ?? {}).map(([k, v]) => [k, Math.round(Number(v) * 1000) / 1000]));
+        econ.series!.push({ year: y, gdp, pop, prices, crises: (s.stats.plays ?? 0) - seriesMark.plays, wars: s.stats.wars - seriesMark.wars });
+        seriesMark.plays = s.stats.plays ?? 0;
+        seriesMark.wars = s.stats.wars;
+      }
       if (y === 1870) econYear('1870');
       if (y === 1913) econYear('1913');
       if (y === 1880 || y === 1910) {
