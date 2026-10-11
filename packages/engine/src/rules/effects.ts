@@ -18,7 +18,7 @@ import { setGovernment } from '../systems/politics';
 import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
 import { regionOf } from '../systems/regions';
 import { homeArea } from '../systems/colonize';
-import { killShare } from '../systems/population';
+import { killShare, settlePeople } from '../systems/population';
 import { checkDraft, openBill, swayBill } from '../systems/bills';
 
 export interface EffectOptions {
@@ -530,6 +530,26 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'chronicle.note':
       ctx.chronicle('news', [scope], String(a[0]), {}, 1, opts.source === 'fallback');
       return;
+    case 'province.settle': {
+      // spec 0.12.0 dsl-2: people of a state's culture move from its core provinces to a province
+      const from = String(a[0]);
+      const pid = ctx.resolveProvince(String(a[1]));
+      if (ctx.exists(from) && s.provinces[pid]) settlePeople(ctx, from, pid, Math.max(0, num(2)));
+      return;
+    }
+    case 'state.garrison': {
+      // spec 0.12.0 dsl-3: the scope (the overlord) stations troops in its dependency
+      const dep = s.states[String(a[0])];
+      if (!st || !dep || dep.overlord !== scope) return;
+      const size = Math.max(0, Math.round(((dep.garrison?.by === scope ? dep.garrison.size : 0) + num(1)) * 10) / 10);
+      dep.garrison = size > 0 ? { by: scope, size } : undefined;
+      return;
+    }
+    case 'state.satisfaction': {
+      const dep = s.states[String(a[0])];
+      if (dep?.overlord) dep.satisfaction = clamp((dep.satisfaction ?? 60) + num(1), 0, 100);
+      return;
+    }
     case 'bill.open': {
       // spec 0.11.0 pau-7: an opposition bill (or the Intervention's) — checked like any other, then debated
       const d = structuredClone(a[0]) as BillDraft;

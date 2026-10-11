@@ -238,6 +238,12 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return 'Desdobramentos nos próximos meses';
     case 'chronicle.note':
       return '';
+    case 'province.settle':
+      return `${n(2)} mil colonos de ${ctx.stateName(String(a[0]))} se instalam em ${pn(1)}`;
+    case 'state.garrison':
+      return Number(a[1]) >= 0 ? `Guarnição de ${a[1]} mil em ${ctx.stateName(String(a[0]))}` : `Retirada de ${-Number(a[1])} mil de ${ctx.stateName(String(a[0]))}`;
+    case 'state.satisfaction':
+      return `Satisfação de ${ctx.stateName(String(a[0]))} ${Number(a[1]) >= 0 ? '+' : '−'}${Math.abs(Number(a[1]))}`;
     case 'bill.open':
       return `Pauta em debate: ${String((a[0] as { title?: string })?.title ?? 'nova pauta')}`;
     case 'bill.sway':

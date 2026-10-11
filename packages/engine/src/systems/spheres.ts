@@ -210,6 +210,17 @@ export function spheresMonthly(ctx: Ctx): void {
     if (typeof T.tribute === 'number' && T.tribute > usual) target -= (T.tribute - usual) * 100 * g.tributeSatisfaction;
     const coerced = T.flags.coerced as number | undefined;
     if (coerced !== undefined && ctx.turn - coerced < g.coercedMonths) target -= g.coercedSatisfaction;
+    // spec 0.12.0 dsl-3: a foreign garrison weighs on the dependency's pride, and calms its provinces
+    if (T.garrison && T.garrison.by !== T.overlord) T.garrison = undefined;
+    if (T.garrison) {
+      const ob = ctx.bal.orders;
+      target -= Math.min(ob.garrisonSatisfactionMax, T.garrison.size * ob.garrisonSatisfactionPerK);
+      const calm = Math.min(ob.garrisonUnrestMax, T.garrison.size * ob.garrisonUnrestPerK);
+      for (const pid of ctx.provincesOf(t)) {
+        const p = ctx.s.provinces[pid];
+        p.unrest = Math.max(0, Math.round((p.unrest - calm) * 10) / 10);
+      }
+    }
     const cur = T.satisfaction ?? target;
     T.satisfaction = Math.round(clamp(cur + Math.sign(target - cur) * Math.min(1, Math.abs(target - cur)), 0, 100) * 10) / 10;
   }
@@ -253,7 +264,8 @@ export function spheresMonthly(ctx: Ctx): void {
     if (!T.overlord || ctx.isPlayer(t)) continue;
     const s = T.satisfaction ?? 60;
     if (s >= 25) continue;
-    if (!rng.chance(s < 15 ? 0.35 : 0.15)) continue;
+    // spec 0.12.0 dsl-3: a garrison halves the will to rise
+    if (!rng.chance((s < 15 ? 0.35 : 0.15) * (T.garrison ? ctx.bal.orders.garrisonRiseFactor : 1))) continue;
     T.flags.dependency_unrest = ctx.turn;
     const o = T.overlord;
     if (ctx.atWar(t) || ctx.atWar(o)) continue;

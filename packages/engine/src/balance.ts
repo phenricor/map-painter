@@ -647,6 +647,42 @@ export const DEFAULT_BALANCE = {
     aftermathMonths: 36,
   },
   /** internal politics, spec 0.5.0 § 4 [AJUSTÁVEL] */
+  /** spec 0.12.0: the government's orders and programs (the Session) [AJUSTÁVEL] */
+  orders: {
+    /** a garrison costs the army's upkeep × this; it lowers the dependency's satisfaction target and calms it */
+    garrisonUpkeep: 1.2,
+    garrisonSatisfactionPerK: 0.5,
+    garrisonSatisfactionMax: 15,
+    garrisonUnrestPerK: 0.05,
+    garrisonUnrestMax: 1,
+    garrisonRiseFactor: 0.5,
+    /** an order costs its weight × this, in months of income (a program: per month) */
+    costPerWeight: 0.06,
+    /** a program's monthly effects are capped at this share of the Director's caps */
+    programCapShare: 0.25,
+    maxPrograms: 3,
+    actionsPerMonth: 2,
+    programMonths: { min: 6, max: 240 },
+    /** efficacy: own state 0.5 + 0.5 × capacity; a dependency × its rung */
+    rungEfficacy: { vassal: 0.8, protectorate: 0.7, protected: 0.5, company: 0.5, dominion: 0 },
+    /** the dependency's satisfaction lost per unit of weight (× 2 when it touches its government), by rung */
+    subjectSatisfactionPerWeight: { vassal: 0.6, protectorate: 0.8, protected: 1.2, company: 1.2, dominion: 2 },
+    subjectGovernmentFactor: 2,
+    /** a forced culture or religion shift against the majority: unrest per point of share, movement strength, infamy per weight */
+    forcedUnrestPerShare: 150,
+    forcedMovement: 40,
+    forcedInfamyPerWeight: 0.15,
+    forcedRelations: -8,
+    /** settlement on another people: unrest per thousand settlers */
+    settleUnrestPerK: 0.4,
+    /** the clergy of the state religion that loses ground */
+    clergyLoss: -8,
+    /** a group made weaker also loses this much mood with the government, per point lost */
+    groupMoodPerClout: 1.5,
+    partyTrustLoss: -3,
+    /** an order against the ruling ideology */
+    ideologyLegitimacy: -3,
+  },
   internal: {
     /** pol-6: a movement may rise above revoltStrength only when stability is below this; a crisis lowers the bar and multiplies the chance */
     revoltStability: 10,

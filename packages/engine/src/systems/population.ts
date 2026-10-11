@@ -645,3 +645,37 @@ export function seedPoverty(ctx: Ctx): void {
     if (p.poverty === undefined) p.poverty = r1(povertyTarget(ctx, pid).value);
   }
 }
+
+// ---------------------------------------------------------------------------------------------- spec 0.12.0 dsl-2
+
+/**
+ * Settlement: up to `thousands` people of `from`'s primary culture and state religion leave its core provinces (in
+ * proportion to how many of them live in each) and settle in `to`. Settlers are not immigrants: they keep their
+ * culture (a colony of settlers, not a share that assimilates). Nobody is created: what arrives is what left.
+ * Returns the thousands moved.
+ */
+export function settlePeople(ctx: Ctx, from: StateId, to: string, thousands: number): number {
+  const st = ctx.s.states[from];
+  const dest = ctx.s.provinces[to];
+  if (!st || !dest || !(thousands > 0)) return 0;
+  const culture = st.primaryCulture;
+  const religion = st.stateReligion;
+  const sources = ctx
+    .provincesOf(from)
+    .filter((pid) => pid !== to && ctx.s.provinces[pid].cores.includes(from))
+    .map((pid) => ({ p: ctx.s.provinces[pid], n: ctx.s.provinces[pid].population * (ctx.s.provinces[pid].cultures[culture] ?? 0) }))
+    .filter((x) => x.n > 1);
+  const pool = sources.reduce((t, x) => t + x.n, 0);
+  if (pool <= 0) return 0;
+  // never more than a twentieth of the people of that culture in one go
+  const want = Math.min(thousands, pool * 0.05);
+  let moved = 0;
+  for (const x of sources) {
+    const k = Math.round(((want * x.n) / pool) * 10) / 10;
+    if (k <= 0) continue;
+    removePeople(x.p, { [culture]: k }, { [religion]: k });
+    moved += k;
+  }
+  if (moved > 0) addPeople(dest, { [culture]: moved }, { [religion]: moved }, null);
+  return Math.round(moved * 10) / 10;
+}

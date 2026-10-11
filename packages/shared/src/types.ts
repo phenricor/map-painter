@@ -953,6 +953,8 @@ export interface State {
   autonomy?: AutonomyLevel;
   /** subject: contentment with the overlord, 0..100 */
   satisfaction?: number;
+  /** spec 0.12.0 dsl-3: the overlord's troops stationed here (thousands) */
+  garrison?: { by: StateId; size: number };
   /** subject: tribute share agreed in a negotiated dominion (spec 0.6.0 blk-10); else the rung's usual one */
   tribute?: number;
   /** infamy counted by strategic region (decays like the global one) */

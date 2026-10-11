@@ -204,6 +204,12 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'ambition.addAntagonist': { args: ['object'], description: 'add antagonist to the active ambition', weight: 2 },
   'event.schedule': { args: ['eventId', 'number'], description: 'schedule scripted event in n months', weight: 1 },
   'chronicle.note': { args: ['string'], description: 'chronicle note', weight: 0 },
+  /** spec 0.12.0 dsl-2: people of a state's culture and faith leave its core provinces and settle a province (thousands) */
+  'province.settle': { args: ['state', 'province', 'number'], description: 'settlers: n thousand people of the state\'s primary culture and religion move from its core provinces to the province (nobody is created)', weight: 0.4, cap: 30 },
+  /** spec 0.12.0 dsl-3: the overlord's troops stationed in a dependency (thousands; negative withdraws) */
+  'state.garrison': { args: ['state', 'number'], description: 'target stations n thousand troops in the dependency (negative withdraws): less unrest and revolt there, less satisfaction, upkeep paid by target', weight: 0.1, cap: 30 },
+  /** spec 0.12.0 dsl-4: the overlord's gesture toward a dependency (or its opposite) */
+  'state.satisfaction': { args: ['state', 'number'], description: 'satisfaction of the dependency with its overlord +/-n', weight: 0.3, cap: 15 },
   /** spec 0.11.0 pau-7: the chamber (or the court) takes up a bill nobody in government opened — the player sanctions or vetoes at the end */
   'bill.open': { args: ['any'], description: 'open a free bill in the target state: {title,summary,size small|medium|large,effects,stances [{group,stance -2..2,why}],clauses?}', weight: 1 },
   /** spec 0.11.0 pau-4: an event moves a voter's target lean on a bill ("*" = every bill in debate) */
@@ -307,3 +313,98 @@ export function normalizeWarGoal(v: unknown): string | undefined {
   const k = v.trim().toLowerCase();
   return (DSL_WAR_GOALS as readonly string[]).includes(k) ? k : GOAL_ALIAS[k];
 }
+
+/**
+ * spec 0.12.0 dsl-1: where an effect may be used in the player's government orders (the Session):
+ * 'any' — in the player's own state and in its dependencies, by the reach of each rung (ord-1);
+ * 'own' — only in the player's own state;
+ * 'subject-government' — the government of a dependency (regime, ideology, ruler, religion), at a high price;
+ * 'never' — not an order (war, diplomacy, borders, mortality, money, scripted only…).
+ * [INVARIANTE] every effect declares its policy (test).
+ */
+export type OrdersPolicy = 'any' | 'own' | 'subject-government' | 'never';
+export const EFFECT_ORDERS: Record<string, OrdersPolicy> = {
+  'state.stability': 'any',
+  'state.legitimacy': 'any',
+  'state.prestige': 'never',
+  'state.treasury': 'never',
+  'state.infamy': 'never',
+  'state.warExhaustion': 'never',
+  'state.opinion': 'own',
+  'state.relations': 'never',
+  'state.setFlag': 'own',
+  'state.clearFlag': 'never',
+  'state.reform': 'never',
+  'state.government': 'subject-government',
+  'state.religion': 'subject-government',
+  'state.rulingIdeology': 'subject-government',
+  'state.tech': 'never',
+  'state.armyQuality': 'own',
+  'state.armySize': 'never',
+  'state.navy': 'never',
+  'state.tolerance': 'any',
+  'province.unrest': 'any',
+  'province.mortality': 'never',
+  'state.mortality': 'never',
+  'province.poverty': 'any',
+  'province.attract': 'never',
+  'province.convert': 'any',
+  'province.culture': 'any',
+  'province.development': 'any',
+  'province.industry': 'never',
+  'province.infrastructure': 'never',
+  'province.literacy': 'any',
+  'province.addCore': 'never',
+  'province.removeCore': 'never',
+  'province.transfer': 'never',
+  'province.settle': 'any',
+  'state.garrison': 'any',
+  'state.satisfaction': 'any',
+  'movement.strength': 'any',
+  'movement.radicalism': 'any',
+  'movement.target': 'any',
+  'movement.rise': 'never',
+  'movement.spawn': 'never',
+  'character.spawn': 'any',
+  'character.trait': 'never',
+  'character.role': 'any',
+  'character.kill': 'never',
+  'character.opinion': 'never',
+  'diplo.grantCb': 'never',
+  'diplo.treaty': 'never',
+  'diplo.breakTreaty': 'never',
+  'diplo.convokeCongress': 'never',
+  'diplo.cohesion': 'never',
+  'diplo.convokeCrisis': 'never',
+  'diplo.declareWar': 'never',
+  'diplo.mediate': 'never',
+  'exterior.colonyValue': 'never',
+  'exterior.power': 'never',
+  'ambition.addMilestone': 'never',
+  'ambition.addAntagonist': 'never',
+  'event.schedule': 'never',
+  'chronicle.note': 'any',
+  'bill.open': 'any',
+  'bill.sway': 'never',
+  'nation.form': 'never',
+  'state.release': 'never',
+  'state.annex': 'never',
+  'state.setRuler': 'subject-government',
+  'state.movementGoal': 'never',
+  'state.loan': 'never',
+  'state.debt': 'never',
+  'state.law': 'never',
+  'group.transform': 'any',
+  'group.split': 'any',
+  'group.clout': 'any',
+  'group.approval': 'any',
+  'party.found': 'never',
+  'party.rename': 'never',
+  'party.trust': 'any',
+  'party.dissolve': 'never',
+  'state.flag': 'subject-government',
+  'state.rename': 'subject-government',
+  'colony.release': 'never',
+  as: 'any',
+};
+

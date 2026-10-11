@@ -395,13 +395,20 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     const tributePaid = st.overlord && ctx.exists(st.overlord) ? Math.max(0, income) * tributeShare(ctx, id) : 0;
     // full mode: what the infrastructure and industry priorities cost or save (spec 0.5.0 eco-12)
     const allot = prioAllotment(ctx, id);
-    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot;
+    // spec 0.12.0 dsl-3: troops stationed in dependencies are paid like the army, a little dearer abroad
+    let garrisons = 0;
+    for (const t of ctx.liveStates()) {
+      const g = ctx.s.states[t].garrison;
+      if (g?.by === id) garrisons += g.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * ctx.bal.orders.garrisonUpkeep;
+    }
+    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     if (opium) st.incomeBreakdown.opio = round2(opium);
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (relief) st.expenseBreakdown.socorro = round2(relief);
+    if (garrisons) st.expenseBreakdown.guarnicoes = round2(garrisons);
     if (contracts.guarantee) st.expenseBreakdown.garantias = round2(contracts.guarantee);
     if (contracts.remit) st.expenseBreakdown.remessas = round2(contracts.remit);
     if (tributePaid) st.expenseBreakdown.tributo = round2(tributePaid);
