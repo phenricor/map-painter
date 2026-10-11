@@ -388,7 +388,7 @@ export const DEFAULT_BALANCE = {
     debtLimitYears: 5,
     /** spec 0.10.0 pib-15: with the GDP, the debt limit is this share of the GDP the state reaches (GDP × collectReach);
      *  0,035 is the median of the 1840 limits of 5 years of income */
-    debtLimitGdp: 0.03,
+    debtLimitGdp: 0.028,
     /** renegotiation with the bankers (spec 0.4.2 § 2) [AJUSTÁVEL] */
     renegotiateCooldown: 60,
     renegotiateRateCut: 0.02,
