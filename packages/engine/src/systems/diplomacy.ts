@@ -1,5 +1,6 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
+import { moveOpinion } from './opinion';
 import type { AutonomyLevel, CasusBelli, CasusBelliType, DiploActionKind, GameDate, PeaceTerm, StateId, Treaty, TreatyType, War } from '@mp/shared';
 import { addMonths, compareDates, pairKey, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -753,6 +754,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       A.prestige += 2;
       commitmentAct(ctx, from, 'insult', to);
       ctx.chronicle('news', [from, to], `${A.name} insulta publicamente ${B.name}.`, {}, 1);
+      moveOpinion(ctx, to, ctx.bal.opinion.insulted, `insulto de ${A.name}`);
       return `${B.name} recebe o insulto com fúria.`;
     case 'subsidy': {
       const amount = Math.round(Number(params.amount ?? Math.max(5, A.income * 2)));

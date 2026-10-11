@@ -2,6 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: political capital and a few initiatives a year, deals with leaders, bans and decrees.
+import { effectiveOpinion } from './opinion';
 import type { Government, GroupType, Ideology, InterestGroup, LawId, MovementKind, Party, PoliticalPledge, PoliticsState, ReformId, StateId } from '@mp/shared';
 import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -1084,6 +1085,20 @@ export function partyVotes(ctx: Ctx, id: StateId): { shares: Record<string, numb
   for (const pid of cab) if (votes[pid] !== undefined) {
     votes[pid] *= f;
     why[pid].push(f >= 1 ? `no governo, com o país em ordem (×${f.toFixed(2).replace('.', ',')})` : `no governo, desgastado (×${f.toFixed(2).replace('.', ',')})`);
+  }
+  // spec 0.10.0 opi-3: the government gains when the people's mood matches its policy (at war with a belligerent
+  // people, at peace with a pacifist one), and the nationalists gain with a belligerent people
+  const e = effectiveOpinion(ctx, id) / 100;
+  if (Math.abs(e) >= 0.05) {
+    const g = ctx.atWar(id) ? 1 + 0.15 * e : 1 - 0.1 * Math.max(0, e);
+    for (const pid of cab) if (votes[pid] !== undefined && Math.abs(g - 1) >= 0.01) {
+      votes[pid] *= g;
+      why[pid].push(`${g > 1 ? 'a opinião apoia' : 'a opinião cobra'} a política do governo (×${g.toFixed(2).replace('.', ',')})`);
+    }
+    if (e > 0) for (const p of parties) if (p.ideology === 'nationalist' && !cab.includes(p.id)) {
+      votes[p.id] *= 1 + 0.2 * e;
+      why[p.id].push('opinião belicosa');
+    }
   }
   const backed = st.parliament?.backed;
   if (backed && votes[backed] !== undefined) {

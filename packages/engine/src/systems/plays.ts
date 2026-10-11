@@ -2,6 +2,7 @@
 // with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import { moveOpinion, rivalGained } from './opinion';
 import { demandInfamyMult, victoryMult } from './rivals';
 import { onAggression } from './congress';
 import { addPressure } from './tech';
@@ -230,6 +231,8 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
   }
   ctx.s.states[by].flags.last_play_turn = ctx.turn;
   ctx.chronicle('news', [by, target], `${ctx.stateName(by)} exige de ${T.name} ${play.demand}, com prazo de ${ctx.bal.plays.months} meses.`, { play: play.id }, 3);
+  // spec 0.10.0 opi-2: a demand suffered inflames the target's people
+  moveOpinion(ctx, target, ctx.bal.opinion.demanded, `exigência de ${ctx.stateName(by)}`);
   // spec 0.7.0 cmp-2
   commitmentAct(ctx, by, 'demand', target);
   ctx.ticker(`Jogada diplomática: ${ctx.stateName(by)} exige de ${T.name} ${play.demand}.`, { kind: 'state', id: target }, 2, ctx.isPlayer(by) || ctx.isPlayer(target));
@@ -487,6 +490,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
   // spec 0.10.0 riv-2: winning a crisis over a declared rival is worth half again
   A.prestige += Math.round(pres * 0.7 * victoryMult(ctx, play.by, [play.target]));
   addTreaty(ctx, 'truce', [play.by, play.target], addMonths(ctx.date, 60));
+  if (!partial) rivalGained(ctx, play.by, 'vence uma crise');
   endPlay(ctx, play, partial ? 'compromise' : 'conceded');
   ctx.chronicle('treaty', [play.by, play.target], `${partial ? 'Acordo mediado' : 'Sem guerra'}: ${T.name} ${what.join(' e ') || 'cede'} a ${A.name}.`, { play: play.id }, 3);
 }

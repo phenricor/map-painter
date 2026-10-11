@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { declareLegitimacy, exhaustionMult, moveOpinion, rivalGained } from './opinion';
 import { victoryMult } from './rivals';
 import { enforceRuling, rulingCost, upholdDefiance } from './rulings';
 import { deposedRegime, restoreRegime } from './politics';
@@ -65,6 +66,9 @@ export function declarationInfamy(ctx: Ctx, attacker: StateId, defender: StateId
     if (!T.flags.rebel) parts.push({ label: 'ataque surpresa', value: ctx.bal.plays.surpriseInfamy });
     if (!hasInterestIn(ctx, attacker, defender)) parts.push({ label: 'fora das suas regiões de interesse', value: ctx.bal.diplomacy.infamyNoCb });
   }
+  // spec 0.10.0 cri-1: without a crisis first, the infamy of the declaration is half again
+  const base = parts.reduce((t, p) => t + p.value, 0);
+  if (surprise && ctx.bal.features.crises && base > 0 && T && T.tier !== 'insurgent') parts.push({ label: 'sem crise antes', value: Math.round(base * (ctx.bal.crises.noCrisisInfamy - 1) * 10) / 10 });
   const before = parts.reduce((t, p) => t + p.value, 0);
   const gs = guaranteesAgainst(ctx, attacker, defender);
   for (const g of gs) parts.push({ label: `rompe a garantia do Congresso de ${g.city}`, value: 15 });
@@ -76,6 +80,7 @@ export function declarationInfamy(ctx: Ctx, attacker: StateId, defender: StateId
 export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: WarGoal, cbHint?: string, extraInfamy = 0): War | undefined {
   if (!ctx.exists(attacker) || !ctx.exists(defender) || attacker === defender || ctx.atWarWith(attacker, defender)) return undefined;
   if (ctx.s.states[defender].flags.native !== undefined || ctx.s.states[attacker].flags.native !== undefined) return undefined;
+  const infamy0 = ctx.s.states[attacker].infamy;
   if (extraInfamy) ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + extraInfamy, 0, 100);
   if (ctx.hasTreaty(attacker, defender, 'truce') && cbHint !== 'director') {
     // breaking a truce: heavy infamy
@@ -89,6 +94,17 @@ export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal:
     st.infamy = clamp(st.infamy + ctx.bal.diplomacy.infamyNoCb, 0, 100);
     st.prestige = Math.max(0, st.prestige - 5);
   } else if (cb) consumeCb(ctx, cb.id);
+  // spec 0.10.0 cri-1: a war declared without a crisis first costs half again in infamy and sours the people
+  const D = ctx.s.states[defender];
+  const scripted = cbHint === 'director' || cbHint === 'scripted' || goal.kind === 'independence' || D.tier === 'insurgent' || !!D.flags.rebel;
+  const crisis = (ctx.s.diplomacy.plays ?? []).some((p) => p.status === 'open' && p.by === attacker && p.target === defender);
+  if (ctx.bal.features.crises && !scripted && !crisis) {
+    const added = st.infamy - infamy0;
+    if (added > 0) st.infamy = clamp(st.infamy + added * (ctx.bal.crises.noCrisisInfamy - 1), 0, 100);
+    moveOpinion(ctx, attacker, ctx.bal.crises.noCrisisOpinion, 'guerra sem crise antes');
+  }
+  // opi-3: a belligerent people backs the declaration; a pacifist one resents it
+  if (!scripted) st.legitimacy = clamp(st.legitimacy + declareLegitimacy(ctx, attacker), 0, 100);
   const w = startWar(ctx, attacker, defender, goal, cbType, false);
   // a vassal at war on its own pays for it (spec 0.5.0 vas-2); a war of independence is another matter
   if (goal.kind !== 'independence' && cbHint !== 'director' && cbHint !== 'scripted' && warBond(ctx, attacker, defender)) actAlone(ctx, attacker, { kind: 'war', other: defender, warId: w.id });
@@ -1013,7 +1029,8 @@ function updateExhaustion(ctx: Ctx, w: War): void {
     const st = ctx.s.states[s];
     if (!st) continue;
     const ownOcc = ctx.provincesOf(s).filter((p) => ctx.s.provinces[p].controller !== s).length / Math.max(1, ctx.provincesOf(s).length);
-    const inc = ctx.bal.war.exhaustionPerMonth + ownOcc * 4 + (st.army.mobilized ? 0.3 : 0);
+    // opi-3: a belligerent people tires slower, a pacifist one faster
+    const inc = (ctx.bal.war.exhaustionPerMonth + ownOcc * 4 + (st.army.mobilized ? 0.3 : 0)) * exhaustionMult(ctx, s);
     w.exhaustion[s] = clamp((w.exhaustion[s] ?? 0) + inc, 0, 100);
     st.warExhaustion = clamp(st.warExhaustion + inc * 0.8 * (st.politics ? (ctx.bal.factions.exhaustionByForeign[st.reforms.foreign_policy ?? 1] ?? 1) : 1), 0, 100);
     if (st.army.mobilized) st.army.mobilizedMonths++;
@@ -1773,6 +1790,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       if (!st) continue;
       st.flags.lost_war = ctx.turn;
       st.prestige = Math.max(0, st.prestige - 5);
+      moveOpinion(ctx, l, ctx.bal.opinion.defeat, `derrota: ${w.name}`);
       for (const mid of st.movements) {
         const m = ctx.s.movements[mid];
         if (m && !m.dead && (m.kind === 'liberal' || m.kind === 'nationalist')) m.strength = clamp(m.strength + 6, 0, 100);
@@ -1782,7 +1800,9 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       const st = ctx.s.states[s];
       // spec 0.10.0 riv-2: a victory over a declared rival is worth half again
       if (st) st.prestige += 6 * victoryMult(ctx, s, losers);
+      moveOpinion(ctx, s, ctx.bal.opinion.victory, `vitória: ${w.name}`);
     }
+    for (const s of winners) if (ctx.exists(s)) rivalGained(ctx, s, 'vence uma guerra');
     if (cost >= ctx.bal.war.hardPeace) {
       for (const l of losers) {
         grantCb(ctx, l, wl, 'revanche', ctx.bal.war.revancheYears * 12);

@@ -123,14 +123,9 @@ export function rivalledBy(ctx: Ctx, me: StateId): StateId[] {
   return ctx.liveStates().filter((id) => id !== me && rivalsOf(ctx, id).includes(me));
 }
 
-/** riv-4: the AI's choice, from its `contain` weight first, then those who contain it, the strongest first */
+/** riv-4: the AI's choice — its `contain` weight, in order (the hidden rivalry, now in the open) */
 function aiCandidates(ctx: Ctx, id: StateId): StateId[] {
-  const own = (ctx.s.states[id].strategy?.contain ?? []).filter((x) => ctx.exists(x));
-  const back = ctx
-    .liveStates()
-    .filter((x) => x !== id && !own.includes(x) && (ctx.s.states[x].strategy?.contain ?? []).includes(id))
-    .sort((a, b) => powerScore(ctx, b) - powerScore(ctx, a) || (a < b ? -1 : 1));
-  return [...own, ...back];
+  return (ctx.s.states[id].strategy?.contain ?? []).filter((x) => ctx.exists(x));
 }
 
 /** min-2 `foreign.rivals`: the Foreign minister's advice — the rival he would declare, and one he would drop */

@@ -1,4 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
 import { comparable, declareBlock, powerRatio, removeBlock, rivalSlots, rivalledBy, rivalsOf, rivalsOfRivals } from './systems/rivals';
 import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
 import { playerConveneOutlook, topicFor } from './systems/convene';
@@ -2715,4 +2716,23 @@ export function rivalCandidates(s: GameState) {
     .map((id) => ({ id, name: ctx.stateName(id), power: Math.round(powerRatio(ctx, me, id) * 10) / 10, block: declareBlock(ctx, me, id) }))
     .filter((c) => !c.block)
     .sort((a, b) => b.power - a.power || (a.id < b.id ? -1 : 1));
+}
+
+/** spec 0.10.0 opi-6: the player's public opinion — the gauge, its weight, what moved it this year, and the press */
+export function opinionView(s: GameState) {
+  const ctx = new Ctx(s);
+  const me = s.meta.playerState;
+  const st = s.states[me];
+  if (!st || !ctx.bal.features.opinion) return null;
+  const v = Math.round(opinionOf(ctx, me));
+  return {
+    value: v,
+    word: OPINION_PT(v),
+    weight: opinionWeight(ctx, me),
+    retreat: retreatMult(ctx, me),
+    parts: (st.opinionLog ?? []).filter((x) => ctx.turn - x.turn < 12).map((x) => ({ text: x.text, value: x.value })),
+    campaign: st.pressCampaign ? { dir: st.pressCampaign.dir, left: st.pressCampaign.until - ctx.turn } : null,
+    censorship: !!st.censorship,
+    censorBlock: censorBlock(ctx, me),
+  };
 }

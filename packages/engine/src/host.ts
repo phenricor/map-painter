@@ -355,6 +355,10 @@ export class GameHost {
   commitmentsWith(target: StateId) {
     return commitmentsWith(this.state, target);
   }
+  /** spec 0.10.0 opi-6 */
+  opinionView() {
+    return V.opinionView(this.state);
+  }
   /** spec 0.10.0 riv-5 */
   rivalsView() {
     return V.rivalsView(this.state);

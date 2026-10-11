@@ -3,6 +3,7 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { opinionOf, opinionWeight } from './systems/opinion';
 import { rivalledBy, rivalsOf } from './systems/rivals';
 import type { GameState, StateId } from '@mp/shared';
 import { CONDITIONS, EFFECTS, formatDatePt, sortedIds } from '@mp/shared';
@@ -185,6 +186,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   population: 'provincia',
   rank: 'potencias',
   rivals: 'relacoes',
+  opinion: 'politica',
   links: 'relacoes',
   regions: 'regiao',
   research: 'estado',
@@ -369,6 +371,8 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         grupos: pol ? Object.values(pol.groups ?? {}).map((g) => ({ id: g.id, tipo: g.type, peso: r0(g.clout ?? 0), aprovacao: r0(g.approval ?? 0) })) : undefined,
         partidos: pol ? Object.values(pol.parties ?? {}).map((p) => ({ id: p.id, nome: p.name, cadeiras: st.parliament?.seats?.[p.id] })) : undefined,
         movimentos: st.movements.map((m) => s.movements?.[m]?.name ?? m),
+        opiniao_publica: r0(opinionOf(ctx, id)),
+        peso_da_opiniao: opinionWeight(ctx, id),
       };
     }
     case 'personagens': {

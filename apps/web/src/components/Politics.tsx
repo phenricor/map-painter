@@ -13,6 +13,7 @@ import { InternalAudience } from './InternalAudience';
 import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
 import { ConspiracyLine, FallChance, LegitimacyBox, OfficialCandidates, RegimeTab, RepressionBox } from './Politics050';
 import { LawLevelsModal } from './LawLevels';
+import { OpinionBox } from './OpinionBox';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
@@ -268,6 +269,7 @@ function Summary({ c }: { c: Ctx }) {
         </>
       )}
       {me && <LegitimacyBox s={c.s} />}
+      {me && <OpinionBox />}
       {me && d && (
         <div className="pol-box">
           <span className="eyebrow">

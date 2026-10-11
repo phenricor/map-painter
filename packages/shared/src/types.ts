@@ -792,6 +792,12 @@ export interface State {
   strategy?: StrategyWeights;
   /** spec 0.10.0 riv-1: declared rivals (up to 3 by tier), with the turn each was declared */
   rivals?: StateId[];
+  /** spec 0.10.0 opi-1: public opinion, −100 (pacifist) .. +100 (belligerent), and what moved it in the last year */
+  opinion?: number;
+  opinionLog?: { turn: number; text: string; value: number }[];
+  /** opi-5: a press campaign toward war (+1) or peace (−1) until a turn; censorship on */
+  pressCampaign?: { dir: 1 | -1; until: number };
+  censorship?: boolean;
   rivalsSince?: Record<StateId, number>;
   /** spec 0.8.0 § 4: the cabinet (the player and the great powers) */
   cabinet?: Cabinet;
@@ -1611,6 +1617,9 @@ export type PlayerAction =
   /** spec 0.10.0 riv-1: declare or drop a rival */
   | { type: 'rival.declare'; target: StateId }
   | { type: 'rival.remove'; target: StateId }
+  /** spec 0.10.0 opi-5: a press campaign (toward war or peace, 6 months) or censorship */
+  | { type: 'press.campaign'; dir: 1 | -1 | 0 }
+  | { type: 'press.censor'; on: boolean }
   /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
   | { type: 'army.maneuvers'; scope: 'general' | 'capital' }

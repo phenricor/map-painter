@@ -1,6 +1,7 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
 import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
+import { opinionMonthly, setCensorship, setPressCampaign } from './systems/opinion';
 import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
@@ -83,6 +84,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   aiMonthly(ctx);
   diplomacyMonthly(ctx);
   rivalsMonthly(ctx);
+  opinionMonthly(ctx);
   commitmentsMonthly(ctx);
   spheresMonthly(ctx);
   blocsMonthly(ctx);
@@ -263,6 +265,14 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'rival.remove': {
       const err = removeRival(ctx, ctx.player, a.target);
       return err ? fail(a.type, err) : ok(a.type, `${ctx.stateName(a.target)} deixa de ser sua rival.`);
+    }
+    case 'press.campaign': {
+      const err = setPressCampaign(ctx, ctx.player, a.dir);
+      return err ? fail(a.type, err) : ok(a.type, a.dir === 0 ? 'Campanha de imprensa encerrada.' : a.dir > 0 ? 'Campanha de imprensa pela firmeza: 6 meses.' : 'Campanha de imprensa pela paz: 6 meses.');
+    }
+    case 'press.censor': {
+      const err = setCensorship(ctx, ctx.player, a.on);
+      return err ? fail(a.type, err) : ok(a.type, a.on ? 'Censura imposta: a opinião pesa a metade.' : 'Censura suspensa.');
     }
     case 'order.remove': {
       const err = removeOrder(ctx, a.id);

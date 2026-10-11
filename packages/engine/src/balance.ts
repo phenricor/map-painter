@@ -30,6 +30,36 @@ export const DEFAULT_BALANCE = {
     asianMarriageFrom: 1880,
     asianMarriagePenalty: 20,
   },
+  /** spec 0.10.0 cri-1..cri-8: crises on top of the plays [AJUSTÁVEL] */
+  crises: {
+    noCrisisInfamy: 1.5,
+    noCrisisOpinion: -10,
+  },
+  /** spec 0.10.0 opi-1..opi-5: public opinion [AJUSTÁVEL] */
+  opinion: {
+    decay: 0.03,
+    insulted: 10,
+    demanded: 10,
+    rivalGains: 8,
+    victory: 5,
+    defeat: -15,
+    warMonth: -2,
+    warMonthExhaustion: 30,
+    campaign: 5,
+    campaignMonths: 6,
+    /** a share of the treasury per month of campaign */
+    campaignCost: 0.04,
+    censorUnrest: 2,
+    hawkish: 30,
+    retreatMax: 1.5,
+    retreatMin: 0.6,
+    declareHawk: 5,
+    declareDove: -10,
+    exhaustHawk: 0.8,
+    exhaustDove: 1.3,
+    pressLiteracy: 0.5,
+    pressEventChance: 0.3,
+  },
   /** spec 0.10.0 riv-1..riv-4: declared rivals [AJUSTÁVEL] */
   rivals: {
     slots: { minor: 1, secondary: 2, great_power: 3 } as Record<string, number>,
@@ -37,8 +67,9 @@ export const DEFAULT_BALANCE = {
     powerMax: 2,
     removeYears: 5,
     removePrestige: 10,
-    /** the baseline part of a declaration, in place of the hidden "wants to contain" (−20) */
-    baseline: 30,
+    /** the baseline part of a declaration, in place of the hidden "wants to contain" (−20, the same: the AI declares
+     *  from its contain weight, so the world's relations do not sour just because rivalries became visible) */
+    baseline: 20,
     victoryPrestige: 1.5,
     demandInfamy: 0.7,
     commonAcceptance: 15,

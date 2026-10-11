@@ -1,4 +1,5 @@
 // Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import { OPINION_PT, opinionOf, opinionWeight } from '../systems/opinion';
 import { rivalsOf } from '../systems/rivals';
 import { interestsOf } from '../systems/regions';
 import { openPlays } from '../systems/plays';
@@ -30,7 +31,7 @@ export function worldSummary(ctx: Ctx): string {
     const amb = ctx.s.ambitions.ai[id];
     const strong = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead && m.strength > 35).map((m) => `${m.name} [${m.id}] ${Math.round(m.strength)}`);
     lines.push(
-      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}; inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
+      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}; opinião pública ${OPINION_PT(opinionOf(ctx, id))} (${Math.round(opinionOf(ctx, id))}, peso ${opinionWeight(ctx, id)}); inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
     );
   }
   // spec 0.10.0 riv-6: the declared rivalries, for border incidents and colonial races
