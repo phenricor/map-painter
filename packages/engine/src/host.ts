@@ -17,6 +17,7 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
+import * as R from './views-resources';
 import { gdpDetailView, gdpLineView, placeView, powerWhy, rankingsView } from './views-econ';
 import { colonialView, conductView, limitsView, provinceRuinView } from './views-punitive';
 import { agentsView, blocsView, commitmentsWith, relationWhy, treatiesWith, unilateralEffect } from './views-diplo';
@@ -175,6 +176,16 @@ export class GameHost {
   }
   mapFocus(id: StateId) {
     return V.mapFocus(this.state, id);
+  }
+  /** spec 0.10.1 rec-2..rec-4, pib-16 */
+  provinceResources(pid: string) {
+    return R.provinceResourcesView(this.state, pid);
+  }
+  good(good: string) {
+    return R.goodView(this.state, good);
+  }
+  gdpCompare(compare?: StateId[]) {
+    return R.gdpCompareView(this.state, compare);
   }
   province(id: string) {
     return V.provinceView(this.state, id);

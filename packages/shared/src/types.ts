@@ -362,6 +362,8 @@ export interface Province {
   arsenal?: boolean;
   navalBase?: boolean;
   police?: boolean;
+  /** spec 0.10.1 rec-3: mine levels opened by the state (0..3), each one more extraction */
+  mines?: number;
   /** spec 0.9.0 pop-2: poverty 0..100, drifting toward a target with visible parts */
   poverty?: number;
   /** spec 0.9.0 pop-4: share of the province's people who came from abroad, by culture (only these assimilate) */
@@ -412,7 +414,7 @@ export interface BudgetPriorities {
   infrastructure: 0 | 1 | 2;
   industry: 0 | 1 | 2;
 }
-export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port' | 'university' | 'barracks' | 'arsenal' | 'naval_base' | 'police';
+export type InvestmentKind = 'railway' | 'industry' | 'schools' | 'fortress' | 'port' | 'university' | 'barracks' | 'arsenal' | 'naval_base' | 'police' | 'mine';
 /** spec 0.8.0 paz-1: the peacetime works (barracks, arsenal, naval base, Guarda Civil) */
 export const PEACE_WORKS: InvestmentKind[] = ['barracks', 'arsenal', 'naval_base', 'police'];
 export interface Investment {

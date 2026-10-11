@@ -161,6 +161,7 @@ export const INVEST_PT: Record<string, string> = {
   arsenal: 'Arsenal',
   naval_base: 'Base naval',
   police: 'Guarda Civil',
+  mine: 'Minas',
 };
 export const POSTURE_PT: Record<string, string> = {
   attack: 'Atacar',

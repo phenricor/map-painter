@@ -84,6 +84,8 @@ function built(ctx: Ctx, id: StateId, k: InvestmentKind): number {
       return w.navalBases;
     case 'police':
       return w.police;
+    case 'mine':
+      return ps.reduce((t, p) => t + (p.mines ?? 0), 0);
   }
 }
 

@@ -11,7 +11,7 @@ import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
 import { populationYearly } from './population';
-import { provinceGdp, provinceTaxable, stateGdp, taxableWithRail, wageIndex } from './gdp';
+import { EXTRACTION_TAGS, provinceGdp, provinceTaxable, resourceTags, stateGdp, taxableWithRail, wageIndex, type ResourceTag } from './gdp';
 import { opiumRevenue } from './markets';
 
 type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest' | 'poverty'>;
@@ -176,6 +176,7 @@ export function productionAfter(ctx: Ctx, pid: string, kind: InvestmentKind): nu
   if (kind === 'railway') q.infrastructure = Math.min(5, p.infrastructure + 1);
   else if (kind === 'industry') q.industry = Math.min(10, p.industry + 1);
   else if (kind === 'port') q.development = Math.min(20, p.development + 1);
+  else if (kind === 'mine') q.mines = Math.min(ctx.bal.mines.max, (p.mines ?? 0) + 1);
   if (ctx.bal.features.gdp) return gdpProduction(ctx, pid, q);
   const net = ctx.railNet(p.owner);
   return baseProduction(ctx, q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
@@ -589,7 +590,18 @@ export function investmentAllowed(ctx: Ctx, id: StateId, kind: InvestmentKind, p
     }
     case 'police':
       return p.police ? 'Já há Guarda Civil' : null;
+    // spec 0.10.1 rec-3: mines where there is ore (rubber from 1880), up to the maximum, counting works under way
+    case 'mine': {
+      if (!oreOf(ctx, pid).length) return 'Só em províncias com minério (carvão, ferro, salitre; borracha a partir de 1880)';
+      const building = st.investments.filter((i) => i.kind === 'mine' && i.province === pid).length;
+      return (p.mines ?? 0) + building >= ctx.bal.mines.max ? `Minas no nível máximo (${ctx.bal.mines.max})` : null;
+    }
   }
+}
+
+/** spec 0.10.1 rec-3: the ores a province can mine now */
+export function oreOf(ctx: Ctx, pid: string): ResourceTag[] {
+  return resourceTags(ctx, pid).filter((t) => EXTRACTION_TAGS.includes(t) && (t !== 'rubber' || ctx.date.year >= 1880));
 }
 
 /** spec 0.8.0 paz-1: a state's peacetime works — barracks levels, arsenal, naval bases, policed provinces. */
@@ -760,6 +772,9 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
         case 'police':
           p.police = true;
           break;
+        case 'mine':
+          p.mines = Math.min(ctx.bal.mines.max, (p.mines ?? 0) + 1);
+          break;
       }
       if (ctx.isPlayer(id)) ctx.ticker(`Concluído: ${investmentName(inv.kind)} em ${p.name}.`, { kind: 'province', id: p.id }, 1);
     }
@@ -768,7 +783,7 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
 }
 
 export function investmentName(k: InvestmentKind): string {
-  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro', university: 'universidade', barracks: 'quartel', arsenal: 'arsenal', naval_base: 'base naval', police: 'Guarda Civil' }[k];
+  return { railway: 'ferrovia', industry: 'fomento industrial', schools: 'escolas', fortress: 'fortaleza', port: 'porto e estaleiro', university: 'universidade', barracks: 'quartel', arsenal: 'arsenal', naval_base: 'base naval', police: 'Guarda Civil', mine: 'minas' }[k];
 }
 
 /** Simple mode / AI: spend part of surplus on investments by budget priorities (docs/03 § 2.2). */

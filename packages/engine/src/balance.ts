@@ -408,8 +408,8 @@ export const DEFAULT_BALANCE = {
     productionPerHead: 1.1,
     /** recruits per inhabitant (ai.ts military), same purpose */
     manpowerPerHead: 0.0145,
-    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45, barracks: 30, arsenal: 90, naval_base: 70, police: 20 },
-    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30, barracks: 15, arsenal: 30, naval_base: 24, police: 12 },
+    investCost: { railway: 30, industry: 40, schools: 15, fortress: 25, port: 25, university: 45, barracks: 30, arsenal: 90, naval_base: 70, police: 20, mine: 35 },
+    investMonths: { railway: 18, industry: 24, schools: 12, fortress: 18, port: 15, university: 30, barracks: 15, arsenal: 30, naval_base: 24, police: 12, mine: 18 },
     autoInvestShare: 0.45,
     // ---- spec 0.5.0 § 3 (economy flows) [AJUSTÁVEL]
     /** the player's own amortization (setting autoRepay): above this many months of income, down to `autoRepayKeepMonths` */
@@ -507,6 +507,8 @@ export const DEFAULT_BALANCE = {
     unrest: -2,
   },
   /** private investment offers (docs/03 § 2.6) */
+  /** spec 0.10.1 rec-3: the mines the state opens — each level adds this share of extraction, up to `max` [AJUSTÁVEL] */
+  mines: { perLevel: 0.2, max: 3 },
   opportunities: {
     /** chance per month of a new offer with every factor neutral */
     baseChance: 0.18,

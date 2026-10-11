@@ -50,35 +50,46 @@ function splitOf(ctx: Ctx, pid: string): { crops: Good[]; ext: Good[]; rubber: b
   return v;
 }
 
+/** pib-5: the goods one province makes this month from its farms and mines (industry's goods are the state's split
+ *  of its industry, `ind` here), in base-price units; spec 0.10.1 rec-4 reads it to say where each good comes from */
+export function provinceGoods(ctx: Ctx, pid: string, into: Book = zero()): { goods: Book; ind: number } {
+  const m = ctx.bal.markets;
+  const late = ctx.date.year >= 1880;
+  const { base, drag } = provinceVa(ctx, pid);
+  const sp = splitOf(ctx, pid);
+  // the month's value added (the GDP's unit): trade, GDP and prices share one scale
+  const f = drag;
+  const agri = base.va.agri * f;
+  const cropPart = sp.crops.length ? m.cropShare : 0;
+  into.grain += agri * (1 - cropPart);
+  for (const c of sp.crops) into[c] += (agri * cropPart) / sp.crops.length;
+  const n = sp.ext.length + (late && sp.rubber ? 1 : 0);
+  if (n) {
+    const e = (base.va.ext * f) / n;
+    for (const g of sp.ext) into[g] += e;
+    if (late && sp.rubber) into.rubber += e;
+  }
+  return { goods: into, ind: base.va.ind * f };
+}
+
+/** how a state's industry divides among arms, textiles and manufactures (shares of 1) */
+export function industrySplit(ctx: Ctx, id: StateId): { arms: number; textiles: number; manufactures: number } {
+  const m = ctx.bal.markets;
+  const lift = Math.min(1, (ctx.s.states[id]?.research?.known?.length ?? 0) / m.manufacturesTechFull);
+  const arms = m.armsShare;
+  const tex = (1 - arms) * (m.textilesShare - (m.textilesShare - m.textilesLate) * lift);
+  return { arms, textiles: tex, manufactures: 1 - arms - tex };
+}
+
 /** pib-5: what a state's provinces make this month, in base-price units */
 export function stateSupply(ctx: Ctx, id: StateId): Book {
-  const m = ctx.bal.markets;
   const out = zero();
-  const lift = Math.min(1, (ctx.s.states[id]?.research?.known?.length ?? 0) / m.manufacturesTechFull);
-  const late = ctx.date.year >= 1880;
   let ind = 0;
-  for (const pid of ctx.provincesOf(id)) {
-    const { base, drag } = provinceVa(ctx, pid);
-    const sp = splitOf(ctx, pid);
-    // the month's value added (the GDP's unit): trade, GDP and prices share one scale
-    const f = drag;
-    const agri = base.va.agri * f;
-    const cropPart = sp.crops.length ? m.cropShare : 0;
-    out.grain += agri * (1 - cropPart);
-    for (const c of sp.crops) out[c] += (agri * cropPart) / sp.crops.length;
-    const n = sp.ext.length + (late && sp.rubber ? 1 : 0);
-    if (n) {
-      const e = (base.va.ext * f) / n;
-      for (const g of sp.ext) out[g] += e;
-      if (late && sp.rubber) out.rubber += e;
-    }
-    ind += base.va.ind * f;
-  }
-  const arms = ind * m.armsShare;
-  const tex = (ind - arms) * (m.textilesShare - (m.textilesShare - m.textilesLate) * lift);
-  out.arms = arms;
-  out.textiles = tex;
-  out.manufactures = ind - arms - tex;
+  for (const pid of ctx.provincesOf(id)) ind += provinceGoods(ctx, pid, out).ind;
+  const sh = industrySplit(ctx, id);
+  out.arms = ind * sh.arms;
+  out.textiles = ind * sh.textiles;
+  out.manufactures = ind - out.arms - out.textiles;
   return out;
 }
 

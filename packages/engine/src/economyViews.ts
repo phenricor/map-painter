@@ -5,7 +5,8 @@ import type { GameState, Investment, InvestmentKind, StateId } from '@mp/shared'
 import { Ctx } from './ctx';
 import { Desk, groupShort } from './systems/desk';
 import { borrowBlocked } from './systems/debt';
-import { cancelBlocked, cancelRefund, computeEconomy, investmentAllowed, investmentBlocked, investmentCost, investmentGain, investmentMonths, investmentName, schoolsAfter, schoolsToReach } from './systems/economy';
+import { cancelBlocked, cancelRefund, computeEconomy, investmentAllowed, investmentBlocked, investmentCost, investmentGain, investmentMonths, investmentName, oreOf, schoolsAfter, schoolsToReach } from './systems/economy';
+import { GOOD_PT, type Good } from './systems/markets';
 import { approvalTarget, lawLevel } from './systems/factions';
 import { investmentClimate } from './systems/opportunities';
 import { researchPoints } from './systems/research';
@@ -40,6 +41,11 @@ export function worksEffect(ctx: Ctx, id: StateId, kind: InvestmentKind, pid: st
   if (kind === 'arsenal') return `meta de qualidade do exército +${b.arsenalQuality} (um por Estado)`;
   if (kind === 'naval_base') return `meta de qualidade da marinha +${b.navalBaseQuality} · transporte de tropas +${Math.round(b.navalBaseTransport * 100)}% (até ${b.navalBaseMax} bases)`;
   if (kind === 'police') return `agitação da província −${b.policeUnrest} · reprimir um movimento com a maioria das províncias guarnecidas custa metade da legitimidade`;
+  if (kind === 'mine') {
+    const lv = p.mines ?? 0;
+    const ores = oreOf(ctx, pid).map((t) => GOOD_PT[t as Good].toLowerCase()).join(', ');
+    return `minas nível ${lv} → ${lv + 1} (de ${ctx.bal.mines.max}): extração de ${ores} +${Math.round(ctx.bal.mines.perLevel * 100)}%`;
+  }
   if (kind === 'fortress') {
     // a siege takes level + 1 months (half with siege artillery); the front's defence gains 12% a level
     const l = p.fortLevel;
@@ -56,7 +62,9 @@ export function provinceWorks(ctx: Ctx, player: StateId, pid: string) {
   const mine = p.owner === player;
   const st = s.states[player];
   const owner = s.states[p.owner];
-  return (['railway', 'industry', 'schools', 'university', 'fortress', 'port', 'barracks', 'arsenal', 'naval_base', 'police'] as const).map((k) => {
+  // spec 0.10.1 rec-3: mines only where there is ore
+  const kinds: InvestmentKind[] = ['railway', 'industry', 'schools', 'university', 'fortress', 'port', 'barracks', 'arsenal', 'naval_base', 'police', ...(oreOf(ctx, pid).length ? (['mine'] as const) : [])];
+  return kinds.map((k) => {
     const inv = owner?.investments.find((i) => i.province === pid && i.kind === k);
     const cost = mine ? investmentCost(ctx, player, k, pid) : 0;
     const blocked = mine ? investmentBlocked(ctx, player, k, pid) : 'Província não é sua';
@@ -72,7 +80,7 @@ export function provinceWorks(ctx: Ctx, player: StateId, pid: string) {
       inProgress: inv?.monthsLeft,
       work: inv && mine ? workItem(ctx, player, inv) : undefined,
       // what it adds to the treasury per month once finished (railways: with the network effect)
-      gain: mine && (k === 'railway' || k === 'industry' || k === 'port') ? Math.round(investmentGain(ctx, player, k, pid) * 100) / 100 : undefined,
+      gain: mine && (k === 'railway' || k === 'industry' || k === 'port' || k === 'mine') ? Math.round(investmentGain(ctx, player, k, pid) * 100) / 100 : undefined,
       effect: mine ? worksEffect(ctx, player, k, pid) : undefined,
       months: mine ? investmentMonths(ctx, player, k, pid) : undefined,
     };

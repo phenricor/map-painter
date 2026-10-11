@@ -184,6 +184,7 @@ interface MonthEntry {
   industry: number;
   infrastructure: number;
   rail: number;
+  mines: number;
 }
 const monthBase = new WeakMap<Ctx, Map<ProvinceId, MonthEntry>>();
 function provinceGdpBase(ctx: Ctx, pid: ProvinceId): ProvinceGdp {
@@ -192,16 +193,16 @@ function provinceGdpBase(ctx: Ctx, pid: ProvinceId): ProvinceGdp {
   const p = ctx.s.provinces[pid];
   const e = m.get(pid);
   const rail = ctx.railEpoch(p.owner);
-  if (e && e.owner === p.owner && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.rail === rail) return e.g;
+  if (e && e.owner === p.owner && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.rail === rail && e.mines === (p.mines ?? 0)) return e.g;
   const g = provinceGdpMemo(ctx, pid, p);
-  m.set(pid, { g, owner: p.owner, population: p.population, development: p.development, industry: p.industry, infrastructure: p.infrastructure, rail });
+  m.set(pid, { g, owner: p.owner, population: p.population, development: p.development, industry: p.industry, infrastructure: p.infrastructure, rail, mines: p.mines ?? 0 });
   return g;
 }
 
 function provinceGdpMemo(ctx: Ctx, pid: ProvinceId, p: Province): ProvinceGdp {
   const K = stateK(ctx, p.owner);
   const rail = K.net.has(pid) ? 1 + K.railBonus : 1;
-  const mine = mineFactor(ctx, pid);
+  const mine = mineFactor(ctx, pid, p);
   const late = ctx.date.year >= 1880;
   const e = memo.get(p);
   // the same month and the same state factors: only the province's own numbers can have moved
@@ -259,7 +260,7 @@ function unitGdp(ctx: Ctx, pid: ProvinceId, p: Province, opts: { rail?: number }
   return {
     shares,
     agriP: g.prod.agri * devF,
-    extP: extS > 0 ? g.prod.ext * sq * (1 + K.ext) * mineFactor(ctx, pid) : 0,
+    extP: extS > 0 ? g.prod.ext * sq * (1 + K.ext) * mineFactor(ctx, pid, p) : 0,
     // industry's inputs (pib-6) come in with the month, outside the memo
     indP: g.prod.ind * sq * (1 + K.ind) * (1 + 0.1 * p.infrastructure) * rail,
     servP: g.prod.serv * devF * (1 + 0.05 * p.infrastructure) * rail,

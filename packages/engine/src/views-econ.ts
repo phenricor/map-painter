@@ -108,7 +108,9 @@ export function gdpLineView(s: GameState, id: StateId = s.meta.playerState) {
   };
 }
 
-const GOOD_ICON: Record<Good, string> = { grain: 'grain', cotton: 'cotton', colonial: 'leaf', opium: 'drop', coal: 'pick', iron: 'gear', saltpeter: 'spark', rubber: 'drop', textiles: 'cloth', manufactures: 'gear', arms: 'swords' };
+/** spec 0.10.1 rec-1: the kit's icon of each good */
+export const goodIcon = (g: string) => `good_${g}`;
+const GOOD_ICON = Object.fromEntries(GOODS.map((g) => [g, goodIcon(g)])) as Record<Good, string>;
 
 /** pib-15: the GDP modal — the chart since 1840, the sectors, the market of each good, the private fund */
 export function gdpDetailView(s: GameState, id: StateId = s.meta.playerState) {
