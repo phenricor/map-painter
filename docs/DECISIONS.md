@@ -1442,3 +1442,6 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Programa só com números:** um programa repete efeitos que têm número; regime, pauta, personagem e guarnição são ações.
 - **Reações (ord-4):** a perda do clero e a força do movimento são proporcionais à parcela mudada (a conversão máxima, 0,15, dá −8 de humor ao clero). As relações pioram com até 5 Estados da cultura ou religião atingida, os mais populosos, proporcional ao peso (cheio a partir de 5). A legitimidade cai quando a ordem enfraquece um grupo com peso ≥ 0,5 na base da ideologia do governo.
 - **Sem dinheiro, o programa pausa e espera o jogador retomar;** fora do alcance, termina. As duas coisas vão para o painel de notícias.
+- **Portão da 0.12.0:** sem rodada nova do autorun. A IA dos Estados não dá ordens nem lança programas, e sem ordens nada muda no motor: o hash do jogo depois de 120 meses é igual ao da 0.11.0 (sementes `cmp120`, Japão e Grã-Bretanha). Valem os números do portão da 0.11.0.
+- **Guarnição na tela:** aparece no painel do dependente (linha de Dependência) e na lista de dependências da Diplomacia do suserano; a aba Militar fica como está.
+- **A Sessão é o `director.advisor`:** a função, a rota e a escolha de modelo continuam com o nome antigo (`advisor`), para não quebrar saves, configurações e o registro de IA; o jogador só vê "Sessão de governo".

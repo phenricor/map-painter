@@ -19,6 +19,7 @@ import { interestsOf, regionOf } from './systems/regions';
 import { prestigeRanking, powerScore } from './systems/rank';
 import { computeRanks, RANK_CATS } from './systems/rankings';
 import { countBill, projectBill } from './systems/bills';
+import { programLines } from './systems/orders';
 
 const RANK_KEY_PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
 const RANK_PT_KEY: Record<string, string> = Object.fromEntries(Object.entries(RANK_KEY_PT).map(([k, v]) => [v, k]));
@@ -84,7 +85,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'politica',
     kind: 'read',
-    description: 'Política interna de um Estado: ideologia no poder, leis (reformas e níveis), grupos de interesse, partidos e cadeiras, movimentos (com id e força) e as pautas em debate (placar, para onde tende, votação em quantos meses). Leis passam por pauta; não há capital político.',
+    description: 'Política interna de um Estado: ideologia no poder, leis (reformas e níveis), grupos de interesse, partidos e cadeiras, movimentos (com id e força), as pautas em debate (placar, para onde tende, votação em quantos meses) e os programas de governo em curso. Leis passam por pauta; não há capital político.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
   },
   {
@@ -239,6 +240,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   rank: 'potencias',
   rankings: 'rankings',
   bills: 'politica',
+  orders: 'politica',
   punitive: 'guerras',
   colonial: 'relacoes',
   rivals: 'relacoes',
@@ -467,6 +469,8 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
           const c = countBill(ctx, id, b);
           return { id: b.id, titulo: b.title, lei: b.law, votacao_em_meses: Math.max(0, b.ends - s.meta.turn), sim: c.yes, indecisos: c.undecided, nao: c.no, tende_a: projectBill(ctx, id, b).yesFinal, votada: b.result ? `${b.result.passed ? 'aprovada' : 'rejeitada'} ${b.result.yes}–${b.result.no}` : undefined };
         }),
+        // spec 0.12.0 ses-4: the government's programs in course
+        programas: st.programs?.length ? programLines(ctx, id).map((x) => x.text) : undefined,
         local_de_votacao: st.parliament ? 'câmara' : 'corte',
         opiniao_publica: r0(opinionOf(ctx, id)),
         peso_da_opiniao: opinionWeight(ctx, id),
