@@ -367,7 +367,9 @@ function AdvisorPanel() {
       // the engine validates every suggestion; the player decides with one click
       const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
       g.patchAi(id, { reply: String(j.text ?? ''), result: `${actions.length} sugestão(ões) de ação${j.featureRequest ? '; sugestão de recurso' : ''}` });
-      setChat((c) => [...c, { who: 'advisor', text: String(j.text ?? ''), actions, featureRequest: j.featureRequest, asked: q }]);
+      // spec 0.5.0 bug-3 / 0.10.2 ids-1: never an internal id in what the player reads
+      const said = await g.engine.humanizeIds(String(j.text ?? ''));
+      setChat((c) => [...c, { who: 'advisor', text: said, actions, featureRequest: j.featureRequest, asked: q }]);
       if (!cv.conv.mounted(cv.id)) {
         cv.conv.patch(cv.id, (c) => ({ ...c, unread: true }));
         g.toast('O Conselheiro respondeu.', 'neutral', { label: 'Ler', run: () => g.setPanel({ kind: 'advisor' }) });

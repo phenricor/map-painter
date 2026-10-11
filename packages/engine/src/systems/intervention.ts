@@ -241,6 +241,8 @@ export function interventionMenu(s: GameState, text: string): string {
   return lines.join('\n');
 }
 
+const MOVEMENT_KIND_WORD: Record<string, string> = { liberal: 'liberal', nationalist: 'nacionalista', separatist: 'separatista', socialist: 'socialista', reactionary: 'reacionário', clerical: 'clerical', pan_national: 'pan-nacional', pretenders: 'legitimista' };
+
 /** spec 0.5.0 bug-3: text shown to the player never carries an internal id. A treaty id drops out (the prose names
  * the treaty's kind next to it); movement, character, war and state ids become their names. */
 export function humanizeIds(s: GameState, text: string): string {
@@ -261,7 +263,18 @@ export function humanizeIds(s: GameState, text: string): string {
     bctx ??= new Ctx(s);
     return blocName(bctx, b);
   };
+  // dotted ids (movements "JAP.liberal_55_1067", pretenders "FRA.pretenders_40"): the name, or the movement's kind when
+  // it is gone, never the id
+  const dotted = (tok: string): string => {
+    const n = name(tok);
+    if (n) return n;
+    const m = /^[A-Z]{3}\.([a-z]+(?:_[a-z]+)*)_\d+(?:_\d+)?$/.exec(tok);
+    if (!m) return tok;
+    const kind = MOVEMENT_KIND_WORD[m[1]] ?? m[1].replace(/_/g, ' ');
+    return `o movimento ${kind}${s.states[tok.slice(0, 3)] ? ` de ${s.states[tok.slice(0, 3)].name}` : ''}`;
+  };
   return text
+    .replace(/\b[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z0-9_]+)+\b/g, dotted)
     .replace(/\b(?:emp|lg|pc):[A-Za-z0-9_]+|\bpc_[a-z0-9]+\b/g, (tok) => blocWord(tok) ?? tok)
     .replace(/\s*\(?\b([A-Za-z]{1,4}_[A-Za-z0-9_]+)\b\)?/g, (m, tok: string) => (treaties.has(tok) ? '' : m))
     .replace(/\b[A-Za-z][A-Za-z0-9_]*\b/g, (tok) => name(tok) ?? tok);

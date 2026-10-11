@@ -1,6 +1,6 @@
 // Out-of-game note: the player asked for something the game does not offer. The conversation stays in character;
 // this box (visibly outside the fiction) offers to file it as a feature request for the developer.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import { Icon } from './icons';
 
@@ -26,6 +26,19 @@ export function FeatureRequestNote({ fr, source, playerText }: { fr: FeatureRequ
   const g = useGame();
   const [summary, setSummary] = useState(fr.summary);
   const [state, setState] = useState<'ask' | 'sent' | 'dismissed' | 'error'>('ask');
+  const [detail, setDetail] = useState(fr.detail);
+  // spec 0.10.2 ids-1: the note is read by the player, so never an internal id (a movement's "JAP.liberal_55_1067")
+  useEffect(() => {
+    let live = true;
+    void Promise.all([g.engine.humanizeIds(fr.summary), g.engine.humanizeIds(fr.detail)]).then(([a, b]) => {
+      if (!live) return;
+      setSummary((cur) => (cur === fr.summary ? a : cur));
+      setDetail(b);
+    });
+    return () => {
+      live = false;
+    };
+  }, [fr.summary, fr.detail, g.engine]);
   if (state === 'dismissed') return null;
   if (state === 'sent')
     return (
@@ -39,12 +52,12 @@ export function FeatureRequestNote({ fr, source, playerText }: { fr: FeatureRequ
         <Icon name="tip" /> <b>Fora do jogo:</b> isso ainda não existe no map-painter. Registrar como sugestão de recurso?
       </p>
       <textarea rows={2} value={summary} onChange={(e) => setSummary(e.target.value)} aria-label="Resumo da sugestão" />
-      <p className="small quiet">{fr.detail}</p>
+      <p className="small quiet">{detail}</p>
       <div className="row gap">
         <button
           className="btn tiny primary"
           disabled={!summary.trim()}
-          onClick={async () => setState((await fileFeatureRequest(g, { summary, detail: fr.detail, source, playerText })) ? 'sent' : 'error')}
+          onClick={async () => setState((await fileFeatureRequest(g, { summary, detail, source, playerText })) ? 'sent' : 'error')}
         >
           Registrar sugestão
         </button>

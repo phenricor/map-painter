@@ -413,7 +413,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         setChosen([]);
       }
       if (rep.memory?.length) setNotes((n) => [...n, ...rep.memory!].slice(-4));
-      setHistory([...h, { who: 'them', text: rep.reply }]);
+      setHistory([...h, { who: 'them', text: await g.engine.humanizeIds(rep.reply) }]);
       // the answer came with the audience closed: a notice in the period's voice (ui-audiencias)
       if (!cv.conv.mounted(cv.id)) {
         const who = cv.conv.get(cv.id)?.who ?? props.name;
