@@ -36,6 +36,9 @@ export interface AiLogEntry {
   reply?: string;
   /** what the engine made of it (delta clamped, events accepted, deal closed…) */
   result?: string;
+  /** spec 0.10.0 llm-1: rounds of engine tools before the answer, and which tools were called */
+  hops?: number;
+  toolCalls?: string[];
 }
 
 export interface AiLogFile {
@@ -68,6 +71,12 @@ export function usageFromHeaders(r: Response): Partial<AiLogEntry> {
   };
 }
 
+/** Adds the telemetry of one more round of the same call (tool loop): costs, tokens and server time add up. */
+export function sumUsage(a: Partial<AiLogEntry>, b: Partial<AiLogEntry>): Partial<AiLogEntry> {
+  const add = (x?: number, y?: number) => (x === undefined && y === undefined ? undefined : (x ?? 0) + (y ?? 0));
+  return { ...a, ...b, usd: add(a.usd, b.usd), usdEstimate: add(a.usdEstimate, b.usdEstimate), serverMs: add(a.serverMs, b.serverMs), tokensIn: add(a.tokensIn, b.tokensIn), tokensOut: add(a.tokensOut, b.tokensOut) };
+}
+
 export function readAiLog(file: unknown): AiLogEntry[] {
   const l = (file as { aiLog?: AiLogFile } | null)?.aiLog;
   return Array.isArray(l?.entries) ? l.entries.slice(-AI_LOG_MAX) : [];
@@ -80,7 +89,11 @@ export interface FnSummary {
   failed: number;
   skipped: number;
   avgMs: number;
+  /** spec 0.10.0 llm-1: the median, the number compared before and after */
+  p50Ms: number;
   p90Ms: number;
+  /** average rounds of engine tools per answered call */
+  avgHops: number;
   maxMs: number;
   usd: number;
   usdEstimate: number;
@@ -104,7 +117,12 @@ export function summarize(entries: AiLogEntry[]): FnSummary[] {
       failed: es.filter((e) => e.outcome === 'error' || e.outcome === 'offline').length,
       skipped: es.filter((e) => e.outcome === 'skipped' || e.outcome === 'aborted').length,
       avgMs: times.length ? Math.round(times.reduce((a, b) => a + b, 0) / times.length) : 0,
+      p50Ms: q(0.5),
       p90Ms: q(0.9),
+      avgHops: (() => {
+        const ok = es.filter((e) => e.outcome === 'ok');
+        return ok.length ? Math.round((ok.reduce((a, e) => a + (e.hops ?? 0), 0) / ok.length) * 10) / 10 : 0;
+      })(),
       maxMs: times.length ? times[times.length - 1] : 0,
       usd: es.reduce((a, e) => a + (e.usd ?? 0), 0),
       usdEstimate: es.reduce((a, e) => a + (e.usdEstimate ?? 0), 0),

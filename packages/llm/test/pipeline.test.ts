@@ -85,7 +85,7 @@ describe('pipeline (runStructured)', () => {
     expect(r.attempts).toBe(2);
     expect(be.specs[1].prompt.messages.at(-1)!.content).toContain('[CORREÇÃO]');
     expect(be.specs[1].prompt.messages.at(-1)!.content).toContain('expiresInTurns');
-    expect(be.specs[0].effort).toBe('high');
+    expect(be.specs[0].effort).toBe('medium');
     expect(be.specs[0].thinking).toBe(true);
     expect(be.specs[0].model).toBe('claude-opus-5-5');
   });
@@ -168,7 +168,7 @@ describe('AnthropicBackend (stub fetch, no network)', () => {
     expect(p.model).toBe('claude-opus-5-5');
     expect(p.system[1].cache_control).toEqual({ type: 'ephemeral' });
     expect(p.output_config.format.type).toBe('json_schema');
-    expect(p.output_config.effort).toBe('high');
+    expect(p.output_config.effort).toBe('medium');
     expect(p.thinking).toEqual({ type: 'adaptive' });
     expect(usage[0]).toMatchObject({ fn: 'director.propose', game: 'g1', input_tokens: 1000, output_tokens: 2000, cache_read_input_tokens: 6000 });
     // 1000×4 + 2000×20 + 6000×0.20 per million

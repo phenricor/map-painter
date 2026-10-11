@@ -49,6 +49,7 @@ export function AiLogView() {
             <th>Ok</th>
             <th>Falhas</th>
             <th>Canceladas</th>
+            <th>Mediana</th>
             <th>Média</th>
             <th>90%</th>
             <th>Máx.</th>
@@ -63,6 +64,7 @@ export function AiLogView() {
               <td>{x.ok}</td>
               <td className={x.failed ? 'neg' : ''}>{x.failed}</td>
               <td>{x.skipped}</td>
+              <td>{x.ok ? sec(x.p50Ms) : '—'}</td>
               <td>{x.ok ? sec(x.avgMs) : '—'}</td>
               <td>{x.ok ? sec(x.p90Ms) : '—'}</td>
               <td>{x.ok ? sec(x.maxMs) : '—'}</td>
@@ -99,6 +101,7 @@ function Entry({ e, open, onToggle }: { e: AiLogEntry; open: boolean; onToggle: 
           · {OUTCOME_PT[e.outcome] ?? e.outcome}
           {e.ms !== undefined ? ` · ${sec(e.ms)}` : ''}
           {e.blockedMs ? ` · mês parado ${sec(e.blockedMs)}` : ''}
+          {e.hops ? ` · ${e.hops} consulta${e.hops > 1 ? 's' : ''} ao motor` : ''}
           {e.model ? ` · ${e.model.replace(/^claude-/, '')}` : ''}
           {e.usd || e.usdEstimate ? ` · ${usd(e.usd || e.usdEstimate || 0)}` : ''}
         </span>
@@ -115,6 +118,11 @@ function Entry({ e, open, onToggle }: { e: AiLogEntry; open: boolean; onToggle: 
               <b>Resposta:</b> {e.reply}
             </p>
           )}
+          {e.toolCalls?.length ? (
+            <p>
+              <b>Consultas:</b> {e.toolCalls.join(', ')}
+            </p>
+          ) : null}
           {e.result && (
             <p>
               <b>Motor:</b> {e.result}

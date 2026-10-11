@@ -105,6 +105,18 @@ export function createApp(opts: AppOptions = {}) {
     c.header('access-control-expose-headers', 'x-mp-model, x-mp-attempts, x-mp-usd, x-mp-usd-est, x-mp-tokens, x-mp-ms');
   };
   const needLlm = (c: Context) => (backend ? null : c.json({ error: 'no_llm', message: 'Servidor sem ANTHROPIC_API_KEY (ou MP_FAKE_LLM=1).' }, 503));
+  /** spec 0.10.0 llm-3: engine tools the client runs; the claude -p backend has no way back to the client */
+  const clientTools = (b: Record<string, unknown>) => {
+    const ct = b.clientTools as { defs?: unknown; transcript?: unknown; results?: unknown } | undefined;
+    if (!ct || !Array.isArray(ct.defs) || backend?.kind === 'claude-cli') return undefined;
+    return {
+      defs: (ct.defs as never[]).slice(0, 40),
+      transcript: Array.isArray(ct.transcript) ? (ct.transcript as unknown[]).slice(0, 16) : [],
+      results: Array.isArray(ct.results) ? (ct.results as { id: string; content: string }[]).slice(0, 12).map((r) => ({ id: String(r.id), content: String(r.content ?? '').slice(0, 8000) })) : [],
+    };
+  };
+  /** a paused call (the model asked for tools): the client runs them and calls again */
+  const pendingReply = (c: Context, r: { pending?: unknown }) => (r.pending ? c.json({ pending: r.pending }) : null);
 
   // ------------------------------------------------------------------ status
   app.get('/api/health', (c) => c.json({ ok: true, llm: !!backend, mode, models: MODELS, prices: PRICES, version: VERSION, prompts: PROMPT_VERSIONS }));
@@ -157,8 +169,10 @@ export function createApp(opts: AppOptions = {}) {
     if (!b.context) return c.json({ error: 'bad_request', message: 'esperado { context, history, message } (GameHost.audienceContext)' }, 400);
     try {
       const t0 = Date.now();
-      const r = await audienceReply(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined }, meta(c, b));
+      const r = await audienceReply(backend!, { context: b.context as never, history: (Array.isArray(b.history) ? b.history : []) as never, message: String(b.message ?? ''), mood: typeof b.mood === 'string' ? b.mood : undefined, clientTools: clientTools(b) }, meta(c, b));
       usageHeaders(c, r, t0);
+      const p = pendingReply(c, r);
+      if (p) return p;
       // an inclination only: the engine clamps it (clampAudienceReply) and decides acceptance
       return c.json(r.value);
     } catch (e) {
@@ -248,8 +262,10 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     try {
       const t0 = Date.now();
-      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 16000) : undefined }, meta(c, b));
+      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 16000) : undefined, clientTools: clientTools(b) }, meta(c, b));
       usageHeaders(c, r, t0);
+      const p = pendingReply(c, r);
+      if (p) return p;
       return c.json({ text: r.value.text, actions: r.value.actions ?? [], featureRequest: r.value.featureRequest });
     } catch (e) {
       return fail(c, e);
@@ -265,10 +281,12 @@ export function createApp(opts: AppOptions = {}) {
       const t0 = Date.now();
       const r = await directorIntervene(
         backend!,
-        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), mode: b.mode === 'decree' ? 'decree' : 'nudge', request: String(b.request ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined },
+        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), mode: b.mode === 'decree' ? 'decree' : 'nudge', request: String(b.request ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined, clientTools: clientTools(b) },
         meta(c, b),
       );
       usageHeaders(c, r, t0);
+      const p = pendingReply(c, r);
+      if (p) return p;
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);

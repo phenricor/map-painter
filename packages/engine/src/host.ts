@@ -39,6 +39,7 @@ import { memoryBlock, scopeLabel } from './systems/memory';
 import { evaluateOffer, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, warForecast } from './systems/war';
 import { humanizeIds, interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
+import { llmToolDefs, runLlmTool } from './llm-tools';
 
 export interface AdvanceResult {
   months: number;
@@ -147,6 +148,16 @@ export class GameHost {
     this.state = this.beforeEditor;
     this.beforeEditor = undefined;
     return true;
+  }
+
+  // ------------------------------------------------------------ LLM tools (spec 0.10.0 llm-2, llm-3)
+  /** the tool definitions a client-side tool loop offers the model */
+  llmToolDefs(names?: string[]) {
+    return llmToolDefs(names);
+  }
+  /** runs one tool the model asked for, against the live state (never mutates) */
+  llmTool(name: string, args: Record<string, unknown>) {
+    return runLlmTool(this.state, name, args);
   }
 
   // ------------------------------------------------------------ views
@@ -465,7 +476,7 @@ export class GameHost {
   }
 
   /** Everything the audience prompt needs (docs/05, PROMPTS.md § 2), built deterministically by the engine. */
-  audienceContext(target: StateId, topic: DiploActionKind, characterId: string, params: Record<string, unknown> = {}) {
+  audienceContext(target: StateId, topic: DiploActionKind, characterId: string, params: Record<string, unknown> = {}, withWorld = true) {
     const ctx = new Ctx(this.state);
     const s = this.state;
     const player = s.meta.playerState;
@@ -513,8 +524,9 @@ export class GameHost {
       provinces: ctx.provincesOf(target).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
       playerProvinces: ctx.provincesOf(player).slice(0, 40).map((p) => ({ id: p, name: s.provinces[p].name })),
       model: s.settings.models.audience,
-      /** consulted by the model through tools, not put in the prompt (packages/llm/src/world-tools.ts) */
-      world: V.worldFacts(s),
+      /** consulted by the model through tools, not put in the prompt (packages/llm/src/world-tools.ts); with the
+       * engine tools (spec 0.10.0 llm-3) the snapshot is not needed and stays home */
+      world: withWorld ? V.worldFacts(s) : undefined,
     };
   }
 

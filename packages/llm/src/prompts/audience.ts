@@ -5,6 +5,9 @@ import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 import type { WorldFacts } from '@mp/shared';
 import { WORLD_TOOLS_RULE } from '../world-tools';
 
+/** spec 0.10.0 llm-3: the same rule for the engine's own tools (run by the client) */
+export const ENGINE_TOOLS_RULE = `Você NÃO conhece de cor o mapa de hoje: fronteiras, independências e alianças mudaram desde 1840. Antes de afirmar quem domina uma terra, se um país é independente, de quem é dependente ou com quem está aliado ou em guerra, consulte as ferramentas \`estado\`, \`provincia\`, \`relacoes\` e \`guerras\`. Confie no que elas dizem acima da sua memória histórica. Use no máximo 3 consultas por resposta.`;
+
 export const PROMPT_VERSION = 'audience.system/v9';
 
 /** GameHost.audienceContext(target, topic, characterId) */
@@ -120,7 +123,7 @@ Pauta em discussão: "${c.topicName}". Sua posição atual: ${c.S}/${c.T >= 999 
 Argumentos que ele já usou nesta pauta (não valem de novo; se repetir, mostre impaciência e dê delta 0): ${used}.`;
 }
 
-export function buildAudiencePrompt(input: { context: AudienceContext; history: AudienceTurn[]; message: string; mood?: string }): BuiltPrompt {
+export function buildAudiencePrompt(input: { context: AudienceContext; history: AudienceTurn[]; message: string; mood?: string; clientTools?: unknown }): BuiltPrompt {
   const c = input.context;
   const msgs: ChatMessage[] = [];
   const push = (role: ChatMessage['role'], content: string) => {
@@ -138,7 +141,7 @@ export function buildAudiencePrompt(input: { context: AudienceContext; history: 
     fn: 'audience',
     promptVersion: PROMPT_VERSION,
     system: [
-      { type: 'text', text: c.world ? `${RULES}\n\n${WORLD_TOOLS_RULE}` : RULES },
+      { type: 'text', text: c.world ? `${RULES}\n\n${WORLD_TOOLS_RULE}` : input.clientTools ? `${RULES}\n\n${ENGINE_TOOLS_RULE}` : RULES },
       { type: 'text', text: characterBlock(c), cache_control: EPHEMERAL },
     ],
     messages: msgs,

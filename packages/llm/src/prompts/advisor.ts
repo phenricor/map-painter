@@ -1,9 +1,25 @@
 // Advisor (PROMPTS.md § 1.3): same briefing, different instruction, no effects, no budget.
-import { directorStableBlocks } from './director';
+import type { SystemBlock } from './types';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v5';
+export const PROMPT_VERSION = 'director.advisor/v6';
+
+const EPHEMERAL = { type: 'ephemeral' as const };
+
+/** spec 0.10.0 llm-4: the advisor proposes no effects, so it does not carry the Director's DSL grammar (~24k chars) */
+export function advisorSystemText(resistance: number): string {
+  return `Você é o conselheiro de corte do jogador num jogo de grande estratégia ambientado a partir de 1840. O motor do jogo é a fonte da verdade: você aconselha com base no briefing e no que as ferramentas devolvem, nunca inventa províncias, pessoas, tratados ou números. Escreva em português do Brasil, em tom de corte da época, concreto e sem floreios. Nunca use palavras ou conceitos posteriores à data do briefing. Resistência do mundo: ${resistance}.`;
+}
+
+function advisorStableBlocks(resistance: number, worldSummary: string): SystemBlock[] {
+  return [
+    { type: 'text', text: advisorSystemText(resistance) },
+    { type: 'text', text: `[RESUMO DO MUNDO]\n${worldSummary}`, cache_control: EPHEMERAL },
+  ];
+}
+
+const TOOLS_NOTE = `Ferramentas: consulte o motor quando precisar de um fato que não está no briefing (\`estado\`, \`provincia\`, \`relacoes\`, \`guerras\`, \`economia\`, \`politica\`, \`personagens\`). Antes de sugerir uma ação diplomática, chame \`acoes_possiveis\` com o alvo: sugira só o que vier como possível. Use no máximo 3 consultas.`;
 
 export const ADVISOR_INSTRUCTION = `Responda ao jogador como um conselheiro de corte experiente, em português do Brasil, em até 200 palavras. Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos de evento; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
 
@@ -25,15 +41,15 @@ Nunca sugira declarar guerra por "actions"; se a guerra for o conselho, diga no 
 
 ${FEATURE_REQUEST_INSTRUCTION}`;
 
-export function buildAdvisorPrompt(briefing: BriefingLike, question: string, menu?: string): BuiltPrompt {
+export function buildAdvisorPrompt(briefing: BriefingLike, question: string, menu?: string, tools = false): BuiltPrompt {
   return {
     fn: 'director.advisor',
     promptVersion: PROMPT_VERSION,
-    system: directorStableBlocks(briefing.resistance, briefing.stable),
+    system: advisorStableBlocks(briefing.resistance, briefing.stable),
     messages: [
       {
         role: 'user',
-        content: `[BRIEFING]\n${briefing.dynamic}\n\n${menu ? `[AÇÕES POSSÍVEIS]\n${menu}\n\n` : ''}[TAREFA]\n${ADVISOR_INSTRUCTION}\nFormato de saída deste pedido: { "text": "…", "actions": [ … ], "featureRequest"? } — não uma DirectorProposal.\n\nPergunta: "${question}"`,
+        content: `[BRIEFING]\n${briefing.dynamic}\n\n${menu ? `[AÇÕES POSSÍVEIS]\n${menu}\n\n` : ''}[TAREFA]\n${ADVISOR_INSTRUCTION}${tools ? `\n\n${TOOLS_NOTE}` : ''}\nFormato de saída deste pedido: { "text": "…", "actions": [ … ], "featureRequest"? } — não uma DirectorProposal.\n\nPergunta: "${question}"`,
       },
     ],
   };

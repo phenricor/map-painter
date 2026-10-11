@@ -383,7 +383,8 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
     setHistory(h);
     try {
       // the engine builds the prompt context deterministically; the server only returns an inclination
-      const context = await g.engine.audienceContext(target, topic, character, params);
+      // spec 0.10.0 llm-3: the map facts no longer travel with the request; the model asks the engine (tools)
+      const context = await g.engine.audienceContext(target, topic, character, params, g.llm.mode === 'claude-cli');
       if (modelOverride) context.model = modelOverride as never;
       setNames(Object.fromEntries([...context.playerProvinces, ...context.provinces].map((p) => [p.id, p.name])));
       const { data: rep, id: logId } = await g.aiFetch<Reply>({
@@ -394,6 +395,7 @@ function AudienceChat(props: { target: string; name: string; interlocutors: { id
         prompt: message,
         target,
         topic,
+        tools: ['estado', 'provincia', 'relacoes', 'guerras', 'regiao', 'personagens', 'historia'],
       });
       const cl = await g.engine.clampAudienceReply(target, topic, rep.delta, rep.argumentTags ?? [], session);
       g.patchAi(logId, {

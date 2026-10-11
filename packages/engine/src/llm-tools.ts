@@ -1,0 +1,445 @@
+// Spec 0.10.0 llm-2: one registry of tools the LLM calls on demand, instead of carrying the whole world in the
+// prompt. Read tools answer compact JSON about one domain; control tools check a proposal against the engine
+// (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
+// next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
+// from at least one read tool, so a new system without a tool breaks the build.
+import type { GameState, StateId } from '@mp/shared';
+import { CONDITIONS, EFFECTS, formatDatePt, sortedIds } from '@mp/shared';
+import { Ctx } from './ctx';
+import { compileCondition, compileEffects, dslErrorPt, DslError } from './rules/compile';
+import { worldIndex } from './director/validate';
+import { GOVERNMENT_PT, TREATY_PT } from './rules/describe';
+import { interestsOf, regionOf } from './systems/regions';
+import { prestigeRanking, powerScore } from './systems/rank';
+import { DIPLO_ACTION_PT, diplomacyOptions } from './views';
+
+export interface LlmToolDef {
+  name: string;
+  description: string;
+  input_schema: { type: 'object'; properties: Record<string, unknown>; required: string[] };
+  /** read: looks; control: checks a proposal (never applies) */
+  kind: 'read' | 'control';
+}
+
+/** answers longer than this are cut (with a note), so one tool call never floods the context */
+export const TOOL_MAX_CHARS = 6000;
+
+const str = (description: string) => ({ type: 'string', description });
+
+export const LLM_TOOLS: LlmToolDef[] = [
+  {
+    name: 'estado',
+    kind: 'read',
+    description:
+      'Situação de um Estado: governo, governante, capital, categoria, tamanho, tesouro e receita, exército e marinha, estabilidade, legitimidade, prestígio e infâmia. Use `partes` para pedir só o que precisa: "governo", "economia", "militar", "politica", "populacao", "diplomacia", "colonias".',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código de 3 letras'), partes: { type: 'array', items: { type: 'string' } } }, required: ['estado'] },
+  },
+  {
+    name: 'provincia',
+    kind: 'read',
+    description: 'Dono, ocupante, cultura, religião, população, pobreza, desenvolvimento, indústria e infraestrutura de uma província. Aceita o nome histórico ou o moderno.',
+    input_schema: { type: 'object', properties: { provincia: str('nome da província ou cidade, ou id') }, required: ['provincia'] },
+  },
+  {
+    name: 'relacoes',
+    kind: 'read',
+    description: 'As relações de um Estado: os melhores e piores vizinhos com o número, os tratados (com prazo), vassalos, suserano, esfera e as regiões de interesse.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
+  },
+  {
+    name: 'guerras',
+    kind: 'read',
+    description: 'As guerras em curso (de um Estado, se dado): lados, líderes, objetivo, placar, cansaço e duração.',
+    input_schema: { type: 'object', properties: { estado: str('opcional: só as guerras deste Estado') }, required: [] },
+  },
+  {
+    name: 'congressos',
+    kind: 'read',
+    description: 'Congressos abertos: cidade, tema, área, membros com peso do voto, propostas e rodada.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'jogadas',
+    kind: 'read',
+    description: 'Exigências em curso (jogadas e crises): quem exige o quê de quem, prazo, apoiadores e situação.',
+    input_schema: { type: 'object', properties: {}, required: [] },
+  },
+  {
+    name: 'economia',
+    kind: 'read',
+    description: 'Economia de um Estado: receita e despesa por linha, tesouro, dívida e juros, impostos e tarifa, indústria total e obras em andamento.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
+  },
+  {
+    name: 'politica',
+    kind: 'read',
+    description: 'Política interna de um Estado: ideologia no poder, leis (reformas e níveis), grupos de interesse, partidos e cadeiras, movimentos e agitação.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
+  },
+  {
+    name: 'personagens',
+    kind: 'read',
+    description: 'Personagens vivos de um Estado (ou um personagem por nome): cargo, idade, traços, ideologia e competências.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código'), nome: str('opcional: parte do nome') }, required: [] },
+  },
+  {
+    name: 'gabinete',
+    kind: 'read',
+    description: 'O gabinete de um Estado: ministros, pastas com a autonomia, diretrizes e o último conselho.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
+  },
+  {
+    name: 'regiao',
+    kind: 'read',
+    description: 'Uma região do mapa: quem tem províncias nela e quem tem interesse nela.',
+    input_schema: { type: 'object', properties: { regiao: str('id da região, ex.: "plata", "balkans", "china"') }, required: ['regiao'] },
+  },
+  {
+    name: 'potencias',
+    kind: 'read',
+    description: 'O ranking de poder: posição, categoria (grande potência, secundária, menor) e pontos, dos primeiros colocados.',
+    input_schema: { type: 'object', properties: { quantos: { type: 'number', description: 'quantos (padrão 15)' } }, required: [] },
+  },
+  {
+    name: 'historia',
+    kind: 'read',
+    description: 'A crônica recente: fatos importantes desde um ano, opcionalmente de um Estado.',
+    input_schema: { type: 'object', properties: { desde: { type: 'number', description: 'ano inicial' }, estado: str('opcional') }, required: [] },
+  },
+  {
+    name: 'vocabulario',
+    kind: 'read',
+    description: 'O vocabulário do DSL do motor: "condicoes" ou "efeitos", com os argumentos de cada um. Peça antes de escrever uma condição ou efeito que você não conhece.',
+    input_schema: { type: 'object', properties: { categoria: { type: 'string', enum: ['condicoes', 'efeitos'] }, filtro: str('opcional: prefixo, ex.: "state." ou "diplo."') }, required: ['categoria'] },
+  },
+  {
+    name: 'acoes_possiveis',
+    kind: 'control',
+    description: 'As ações diplomáticas do jogador com um Estado, agora: possíveis (com aceitação S contra o limiar T) e impossíveis (com o motivo).',
+    input_schema: { type: 'object', properties: { alvo: str('nome ou código do Estado') }, required: ['alvo'] },
+  },
+  {
+    name: 'validar_condicao',
+    kind: 'control',
+    description: 'Confere uma condição do DSL contra o motor e devolve "ok" ou o erro, para corrigir antes de responder.',
+    input_schema: { type: 'object', properties: { condicao: { description: 'condição em lista, ex.: ["and", ["owns", "GBR", "PROV_LONDON"], ["atWar", "FRA"]]' } }, required: ['condicao'] },
+  },
+  {
+    name: 'validar_efeitos',
+    kind: 'control',
+    description: 'Confere uma lista de efeitos do DSL contra o motor e devolve "ok" com o peso total, ou o erro.',
+    input_schema: { type: 'object', properties: { efeitos: { type: 'array', description: 'lista de efeitos, cada um em lista: ["nome.do.efeito", arg1, arg2]' } }, required: ['efeitos'] },
+  },
+];
+
+/**
+ * Every engine system and the read tool that exposes it (llm-2 coverage). `null` marks a system with nothing a
+ * narrator or a negotiator reads (pure bookkeeping, the editor, the screens' helpers), with the reason.
+ */
+export const TOOL_COVERAGE: Record<string, string | null> = {
+  agenda: 'politica',
+  ambitions: 'estado',
+  audience: 'personagens',
+  automation: 'gabinete',
+  'bloc-editor': null, // the player's editor of a bloc's terms (UI)
+  blocs: 'relacoes',
+  cabinet: 'gabinete',
+  capital: 'estado',
+  characters: 'personagens',
+  chronicle: 'historia',
+  colonize: 'estado',
+  commitments: 'relacoes',
+  concessions: 'economia',
+  'congress-floor': 'congressos',
+  congress: 'congressos',
+  convene: 'congressos',
+  council: 'gabinete',
+  debt: 'economia',
+  desk: null, // the player's politics desk (UI)
+  diplomacy: 'relacoes',
+  dominion: 'relacoes',
+  economy: 'economia',
+  editor: null, // the intervention's editor ops (validated by previewIntervention)
+  events: 'historia',
+  exterior: 'estado',
+  factions: 'politica',
+  favors: 'relacoes',
+  grievance: 'relacoes',
+  guide: null, // the player's guide to an ambition (UI)
+  hooks: null, // event choice hooks (internal)
+  identity: 'provincia',
+  integration: 'relacoes',
+  intervention: null, // the Intervention itself (its own menu)
+  laws: 'politica',
+  loyalty: 'relacoes',
+  mediation: 'congressos',
+  memory: 'historia',
+  names: null, // state names by regime (internal)
+  nations: 'estado',
+  naval: 'estado',
+  opportunities: 'economia',
+  parliament: 'politica',
+  plays: 'jogadas',
+  politics: 'politica',
+  population: 'provincia',
+  rank: 'potencias',
+  regions: 'regiao',
+  research: 'estado',
+  road: null, // the ambition road (UI)
+  rulings: 'congressos',
+  spheres: 'relacoes',
+  statecraft: 'personagens',
+  tech: 'estado',
+  territory: 'provincia',
+  war: 'guerras',
+};
+
+const norm = (s: string) =>
+  String(s ?? '')
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+function findState(s: GameState, q: unknown): StateId | undefined {
+  const raw = String(q ?? '').trim();
+  if (!raw) return undefined;
+  if (s.states[raw.toUpperCase()]) return raw.toUpperCase();
+  const n = norm(raw);
+  const ids = sortedIds(s.states);
+  return (
+    ids.find((id) => norm(s.states[id].name) === n || norm(s.states[id].shortName ?? '') === n) ??
+    ids.find((id) => !s.states[id].dead && (norm(s.states[id].name).includes(n) || norm(s.states[id].shortName ?? '').includes(n)))
+  );
+}
+
+function findProvince(s: GameState, q: unknown): string | undefined {
+  const raw = String(q ?? '').trim();
+  if (!raw) return undefined;
+  if (s.provinces[raw]) return raw;
+  const n = norm(raw);
+  const ids = sortedIds(s.provinces);
+  return ids.find((id) => norm(s.provinces[id].name) === n || norm(s.provinces[id].modernName ?? '') === n) ?? ids.find((id) => norm(s.provinces[id].name).includes(n) || norm(s.provinces[id].modernName ?? '').includes(n));
+}
+
+const r0 = (x: number) => Math.round(x);
+const r1 = (x: number) => Math.round(x * 10) / 10;
+
+function notFound(what: string, q: unknown) {
+  return { erro: `${what} não encontrado: "${String(q ?? '')}"` };
+}
+
+function stateCore(ctx: Ctx, id: StateId) {
+  const st = ctx.s.states[id];
+  return {
+    id,
+    nome: st.name,
+    existe: ctx.exists(id),
+    categoria: st.tier,
+    governo: GOVERNMENT_PT[st.government] ?? st.government,
+    governante: ctx.s.characters[st.ruler]?.name,
+    capital: ctx.s.provinces[st.capital]?.name,
+    provincias: ctx.provincesOf(id).length,
+    populacao_mil: r0(ctx.population(id)),
+    suserano: st.overlord,
+    esfera_de: st.sphereOf,
+  };
+}
+
+function stateParts(ctx: Ctx, id: StateId, parts: string[]) {
+  const st = ctx.s.states[id];
+  const out: Record<string, unknown> = stateCore(ctx, id);
+  const want = (p: string) => !parts.length || parts.includes(p);
+  if (want('governo')) out.governo_detalhe = { estabilidade: r0(st.stability), legitimidade: r0(st.legitimacy), prestigio: r0(st.prestige), infamia: r0(st.infamy), cansaco: r0(st.warExhaustion), ideologia: st.rulingIdeology };
+  if (want('economia')) out.economia = { receita: r1(st.income), despesa: r1(st.expenses), tesouro: r0(st.treasury), divida: r0(st.debt), industria: r0(ctx.industryTotal(id)) };
+  if (want('militar')) out.militar = { exercito_mil: r0(st.army.size), qualidade: r0(st.army.quality), doutrina: st.army.doctrine, mobilizado: !!st.army.mobilized, navios: st.navy.ships, vapor: !!st.navy.steam, tecnologia: st.tech };
+  if (want('populacao')) out.populacao = { mil: r0(ctx.population(id)), alfabetizacao: r1(ctx.avgLiteracy(id) * 100), desenvolvimento: r1(ctx.avgDevelopment(id)) };
+  if (want('diplomacia')) out.aliados = ctx.allies(id);
+  if (want('colonias')) out.colonias = sortedIds(ctx.s.exterior.colonies).filter((c) => ctx.s.exterior.colonies[c].owner === id).map((c) => ctx.s.exterior.colonies[c].name);
+  if (want('politica')) out.movimentos = st.movements.length;
+  const amb = ctx.s.ambitions.ai[id];
+  if (amb && want('governo')) out.inclinacao = amb.title;
+  return out;
+}
+
+/** Runs one tool against the state. Never mutates. Returns a compact string (JSON or an error line). */
+export function runLlmTool(s: GameState, name: string, args: Record<string, unknown> = {}): string {
+  const ctx = new Ctx(s);
+  let out: unknown;
+  try {
+    out = run(ctx, name, args ?? {});
+  } catch (e) {
+    out = { erro: (e as Error).message };
+  }
+  const text = typeof out === 'string' ? out : JSON.stringify(out);
+  return text.length > TOOL_MAX_CHARS ? `${text.slice(0, TOOL_MAX_CHARS)}… [cortado: peça algo mais específico]` : text;
+}
+
+function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
+  const s = ctx.s;
+  switch (name) {
+    case 'estado': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      if (!ctx.exists(id)) return { id, nome: s.states[id].name, existe: false };
+      return stateParts(ctx, id, Array.isArray(a.partes) ? a.partes.map(String) : []);
+    }
+    case 'provincia': {
+      const pid = findProvince(s, a.provincia);
+      if (!pid) return notFound('Província', a.provincia);
+      const p = s.provinces[pid];
+      return {
+        id: pid,
+        nome: p.name,
+        moderno: p.modernName,
+        dono: p.owner,
+        ocupante: p.controller !== p.owner ? p.controller : undefined,
+        cultura: p.culture,
+        religiao: p.religion,
+        populacao_mil: r0(p.population),
+        pobreza: r0(p.poverty ?? 0),
+        desenvolvimento: p.development,
+        industria: p.industry,
+        infraestrutura: p.infrastructure,
+        agitacao: r0(p.unrest),
+        nucleos: p.cores,
+        porto: p.port,
+      };
+    }
+    case 'relacoes': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const others = ctx.liveStates().filter((x) => x !== id);
+      const scored = others.map((x) => [x, r0(ctx.relation(id, x))] as const).sort((p, q) => q[1] - p[1] || (p[0] < q[0] ? -1 : 1));
+      const st = s.states[id];
+      return {
+        id,
+        melhores: scored.slice(0, 8).map(([x, v]) => `${x} ${v}`),
+        piores: scored.slice(-8).reverse().map(([x, v]) => `${x} ${v}`),
+        tratados: ctx.treatiesOf(id).map((t) => ({ tipo: TREATY_PT[t.type] ?? t.type, com: t.members.filter((m) => m !== id), ate: t.expires ? formatDatePt(t.expires) : undefined })),
+        suserano: st.overlord,
+        vassalos: st.vassals,
+        esfera_de: st.sphereOf,
+        interesses: [...interestsOf(ctx, id)],
+      };
+    }
+    case 'guerras': {
+      const id = a.estado ? findState(s, a.estado) : undefined;
+      const wars = Object.values(s.wars ?? {}).filter((w) => !id || w.attackers.includes(id) || w.defenders.includes(id));
+      return wars.map((w) => ({ id: w.id, nome: w.name, atacantes: w.attackers, defensores: w.defenders, desde: w.started ? formatDatePt(w.started) : undefined, placar: r0(w.warScore ?? 0) }));
+    }
+    case 'congressos':
+      return (s.diplomacy.congresses ?? [])
+        .filter((c) => c.status === 'open' || c.status === 'awaiting')
+        .map((c) => ({ id: c.id, cidade: c.city, tema: c.topic, membros: c.members, rodada: c.round, propostas: (c.proposals ?? []).map((p) => ({ por: p.by, texto: p.description })) }));
+    case 'jogadas':
+      return (s.diplomacy.plays ?? []).map((p) => ({ id: p.id, quem: p.by, alvo: p.target, exige: p.demand, objetivo: p.goal?.kind, prazo_turno: p.deadlineTurn, lado_exigente: p.att, lado_alvo: p.def, situacao: p.status }));
+    case 'economia': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const st = s.states[id];
+      return {
+        id,
+        receita: st.incomeBreakdown,
+        despesa: st.expenseBreakdown,
+        tesouro: r0(st.treasury),
+        divida: r0(st.debt),
+        juros: r1(st.interestRate * 100),
+        imposto: st.taxLevel,
+        tarifa: st.tariffLevel,
+        industria: r0(ctx.industryTotal(id)),
+        obras: st.investments.map((i) => `${i.kind} em ${s.provinces[i.province]?.name ?? i.province}`),
+      };
+    }
+    case 'politica': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const st = s.states[id];
+      const pol = st.politics;
+      return {
+        id,
+        ideologia: st.rulingIdeology,
+        leis: st.reforms,
+        grupos: pol ? Object.values(pol.groups ?? {}).map((g) => ({ id: g.id, tipo: g.type, peso: r0(g.clout ?? 0), aprovacao: r0(g.approval ?? 0) })) : undefined,
+        partidos: pol ? Object.values(pol.parties ?? {}).map((p) => ({ id: p.id, nome: p.name, cadeiras: st.parliament?.seats?.[p.id] })) : undefined,
+        movimentos: st.movements.map((m) => s.movements?.[m]?.name ?? m),
+      };
+    }
+    case 'personagens': {
+      const id = a.estado ? findState(s, a.estado) : undefined;
+      const n = a.nome ? norm(String(a.nome)) : '';
+      return sortedIds(s.characters)
+        .map((cid) => s.characters[cid])
+        .filter((c) => !c.died && (!id || c.state === id) && (!n || norm(c.name).includes(n)))
+        .slice(0, 25)
+        .map((c) => ({ id: c.id, nome: c.name, estado: c.state, cargo: c.role, titulo: c.title, tracos: c.traits, ideologia: c.ideology, competencia: c.competence }));
+    }
+    case 'gabinete': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const cab = s.states[id].cabinet;
+      if (!cab) return { id, gabinete: 'sem gabinete' };
+      return { id, ministros: cab.ministers, pastas: cab.portfolios, diretrizes: cab.directives };
+    }
+    case 'regiao': {
+      const rid = String(a.regiao ?? '');
+      const holders: Record<string, number> = {};
+      for (const pid of sortedIds(s.provinces)) {
+        const p = s.provinces[pid];
+        if (regionOf(ctx, pid) === rid) holders[p.owner] = (holders[p.owner] ?? 0) + 1;
+      }
+      const interested = ctx.liveStates().filter((x) => interestsOf(ctx, x).has(rid));
+      return { regiao: rid, donos: holders, interessados: interested };
+    }
+    case 'potencias': {
+      const n = Math.max(1, Math.min(40, Number(a.quantos) || 15));
+      return prestigeRanking(ctx)
+        .slice(0, n)
+        .map((id, i) => ({ pos: i + 1, id, nome: s.states[id].name, categoria: s.states[id].tier, poder: r0(powerScore(ctx, id)) }));
+    }
+    case 'historia': {
+      const from = Number(a.desde) || s.meta.date.year - 10;
+      const id = a.estado ? findState(s, a.estado) : undefined;
+      return s.chronicle
+        .filter((e) => e.date.year >= from && e.importance >= 2 && (!id || e.actors.includes(id)))
+        .slice(-40)
+        .map((e) => `${formatDatePt(e.date)}: ${e.text}`);
+    }
+    case 'vocabulario': {
+      const table = a.categoria === 'efeitos' ? EFFECTS : CONDITIONS;
+      const f = String(a.filtro ?? '');
+      return Object.entries(table)
+        .filter(([k]) => !f || k.startsWith(f))
+        .map(([k, v]) => `${k}(${v.args.join(', ')}): ${v.description}`);
+    }
+    case 'acoes_possiveis': {
+      const id = findState(s, a.alvo);
+      if (!id) return notFound('Estado', a.alvo);
+      return diplomacyOptions(s, id).map((o) => ({ acao: o.action, nome: o.label ?? DIPLO_ACTION_PT[o.action] ?? o.action, S: o.S, T: o.T, impossivel: o.reason }));
+    }
+    case 'validar_condicao': {
+      try {
+        compileCondition(a.condicao, worldIndex(ctx), { forbidRandom: true });
+        return 'ok';
+      } catch (e) {
+        return { erro: e instanceof DslError ? dslErrorPt(e.message, e.code) : (e as Error).message };
+      }
+    }
+    case 'validar_efeitos': {
+      try {
+        const w = compileEffects(Array.isArray(a.efeitos) ? a.efeitos : [], worldIndex(ctx));
+        return { ok: true, peso: w };
+      } catch (e) {
+        return { erro: e instanceof DslError ? dslErrorPt(e.message, e.code) : (e as Error).message };
+      }
+    }
+    default:
+      return { erro: `tool desconhecida: ${name}` };
+  }
+}
+
+/** The tool definitions an LLM function gets (all of them by default), in the shape the API wants. */
+export function llmToolDefs(names?: string[]): Omit<LlmToolDef, 'kind'>[] {
+  return LLM_TOOLS.filter((t) => !names || names.includes(t.name)).map(({ kind: _kind, ...d }) => d);
+}

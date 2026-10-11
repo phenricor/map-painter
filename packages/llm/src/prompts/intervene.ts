@@ -33,7 +33,11 @@ Sempre:
 ${FEATURE_REQUEST_INSTRUCTION}`;
 }
 
-export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[] }): BuiltPrompt {
+/** spec 0.10.0 llm-4: with engine tools, the [IDS] menu goes in short and the rest comes on demand */
+const MENU_WITH_TOOLS = 4000;
+const TOOLS_NOTE = `Ferramentas: o [IDS] acima vem resumido. Para achar o id de um Estado, província ou personagem que não está nele, use \`estado\`, \`provincia\` ou \`personagens\`. Antes de responder, confira os efeitos com \`validar_efeitos\` e corrija o que o motor recusar. Use no máximo 4 consultas.`;
+
+export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[]; tools?: boolean }): BuiltPrompt {
   const b = input.briefing;
   const convo = (input.history ?? []).slice(-6).map((t) => `${t.who === 'player' ? 'Jogador' : 'Diretor'}: ${t.text}`).join('\n');
   return {
@@ -43,7 +47,7 @@ export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: s
     messages: [
       {
         role: 'user',
-        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.menu}\n\n[TAREFA]\n${interventionInstruction(input.mode)}\nFormato de saída: { "reply", "question", "ops", "effects", "narration", "consequences", "memory"?, "featureRequest"? }.\n\n${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
+        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.tools && input.menu.length > MENU_WITH_TOOLS ? `${input.menu.slice(0, MENU_WITH_TOOLS)}\n… (resumido: consulte as ferramentas)` : input.menu}\n\n[TAREFA]\n${interventionInstruction(input.mode)}${input.tools ? `\n${TOOLS_NOTE}` : ''}\nFormato de saída: { "reply", "question", "ops", "effects", "narration", "consequences", "memory"?, "featureRequest"? }.\n\n${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
       },
     ],
   };

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { LlmRequest, PeaceTerm, PlayerAction } from '@mp/shared';
 import type { Engine } from '../engineClient';
-import { AI_LOG_MAX, clip, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
+import { AI_LOG_MAX, clip, sumUsage, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
 import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
 import { readUi, rollMonth, openConversations, type Conversation, type UiFile } from './conversations';
@@ -103,7 +103,7 @@ interface GameCtx {
   aiRev: number;
   logAi: (e: Omit<AiLogEntry, 'id' | 'turn' | 'date' | 'at'> & Partial<Pick<AiLogEntry, 'turn' | 'date' | 'at'>>) => string;
   patchAi: (id: string, extra: Partial<AiLogEntry>) => void;
-  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string }) => Promise<{ data: T; id: string }>;
+  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; tools?: boolean | string[] }) => Promise<{ data: T; id: string }>;
   toasts: Toast[];
   toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
@@ -434,24 +434,41 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     aiLogRef.current = aiLogRef.current.map((x) => (x.id === id ? { ...x, ...extra, reply: clip(extra.reply ?? x.reply), result: clip(extra.result ?? x.result) } : x));
     setAiRev((r) => r + 1);
   }, []);
-  /** fetch to an /api/llm route, timed and logged; throws on failure (logged as error or aborted). */
+  /** fetch to an /api/llm route, timed and logged; throws on failure (logged as error or aborted).
+   * spec 0.10.0 llm-3: with `tools`, the engine's tools go with the request; when the model asks for some, the
+   * engine (in its worker) answers them and the call goes again, up to the server's limit of rounds. */
   const aiFetch = useCallback(
-    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number }): Promise<{ data: T; id: string }> => {
+    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number; tools?: boolean | string[] }): Promise<{ data: T; id: string }> => {
       const t0 = o.started ?? Date.now();
       const base = { fn: o.fn, at: new Date(t0).toISOString(), prompt: o.prompt, target: o.target, topic: o.topic };
       let meta: Partial<AiLogEntry> = {};
       let failed: string | undefined;
+      const calls: string[] = [];
       try {
-        const r = await fetch(o.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify(o.body), signal: o.signal });
-        meta = usageFromHeaders(r);
-        if (!r.ok) {
-          failed = ((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`;
-          throw new Error(failed);
+        let body = o.body as Record<string, unknown>;
+        // the claude -p backend cannot call back into the client: it keeps the old snapshot tools
+        if (o.tools && llmRef.current.mode !== 'claude-cli') body = { ...body, clientTools: { defs: await engine.llmToolDefs(Array.isArray(o.tools) ? o.tools : undefined) } };
+        for (let round = 0; ; round++) {
+          const r = await fetch(o.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify(body), signal: o.signal });
+          meta = sumUsage(meta, usageFromHeaders(r));
+          if (!r.ok) {
+            failed = ((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`;
+            throw new Error(failed);
+          }
+          const data = (await r.json()) as T & { pending?: { calls: { id: string; name: string; input: Record<string, unknown> }[]; transcript: unknown[] } };
+          if (data.pending && body.clientTools && round < 6) {
+            const results: { id: string; content: string }[] = [];
+            for (const c of data.pending.calls) {
+              calls.push(c.name);
+              results.push({ id: c.id, content: await engine.llmTool(c.name, c.input ?? {}) });
+            }
+            body = { ...body, clientTools: { ...(body.clientTools as object), transcript: data.pending.transcript, results } };
+            continue;
+          }
+          failsRef.current = 0;
+          setLlmDown(false);
+          return { data, id: logAi({ ...base, ms: Date.now() - t0, ...meta, ...(calls.length ? { hops: round, toolCalls: calls } : {}), outcome: 'ok' }) };
         }
-        const data = (await r.json()) as T;
-        failsRef.current = 0;
-        setLlmDown(false);
-        return { data, id: logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: 'ok' }) };
       } catch (e) {
         const aborted = (e as { name?: string }).name === 'AbortError';
         // ui-9: two failures in a row say so (the scripted events take over until the AI comes back)
@@ -464,7 +481,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         throw e;
       }
     },
-    [logAi],
+    [logAi, engine],
   );
   const aiLogFile = useCallback(() => ({ version: 1 as const, entries: aiLogRef.current }), []);
 

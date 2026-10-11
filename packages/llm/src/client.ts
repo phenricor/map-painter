@@ -35,6 +35,26 @@ export interface CallSpec {
   meta?: { game?: string; turn?: number };
   /** lookup tools the model may call before answering (audience map facts, world-tools.ts) */
   tools?: CallTools;
+  /** spec 0.10.0 llm-3: tools the client runs against the live engine; the call pauses with `pending` when the
+   * model asks for one, and resumes with the transcript and the results */
+  clientTools?: ClientTools;
+}
+
+export interface ClientTools {
+  defs: ToolDef[];
+  /** the turns after the prompt so far (assistant tool calls and the user tool results), opaque to the client */
+  transcript?: unknown[];
+  /** the answers to the last pending calls */
+  results?: { id: string; content: string }[];
+}
+
+/** how many rounds of client tools before the model must answer */
+export const MAX_CLIENT_HOPS = 4;
+
+export interface PendingTools {
+  calls: { id: string; name: string; input: Record<string, unknown> }[];
+  transcript: unknown[];
+  hop: number;
 }
 
 export interface CallTools {
@@ -49,6 +69,8 @@ export interface RawResult {
   unparsed?: boolean;
   model: string;
   usage: UsageRecord;
+  /** the model asked for client tools: run them and call again (llm-3) */
+  pending?: PendingTools;
 }
 
 export interface LlmBackend {
@@ -110,7 +132,7 @@ export class AnthropicBackend implements LlmBackend {
     };
     const outputConfig: Anthropic.OutputConfig = {};
     if (spec.effort && supportsEffort(spec.model) && !this.disabled.has('effort')) outputConfig.effort = spec.effort;
-    const lookups = (spec.tools?.defs ?? []).map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema as Anthropic.Tool.InputSchema }));
+    const lookups = [...(spec.tools?.defs ?? []), ...(spec.clientTools?.defs ?? [])].map((t) => ({ name: t.name, description: t.description, input_schema: t.input_schema as Anthropic.Tool.InputSchema }));
     if (mode === 'output_config') {
       outputConfig.format = { type: 'json_schema', schema };
       if (spec.thinking && supportsAdaptiveThinking(spec.model) && !this.disabled.has('thinking')) params.thinking = { type: 'adaptive' };
@@ -129,12 +151,28 @@ export class AnthropicBackend implements LlmBackend {
     let mode = this.disabled.has('output_config') ? 'tool' : this.structured;
     for (let attempt = 0; attempt < 3; attempt++) {
       const params = this.buildParams(spec, mode);
-      let msg: Anthropic.Message;
+      let msg!: Anthropic.Message;
       const usages: UsageRecord[] = [];
       try {
+        if (spec.clientTools) {
+          // llm-3: one step; the client runs the tools next to the engine and calls again
+          const ct = spec.clientTools;
+          const transcript = [...((ct.transcript ?? []) as Anthropic.MessageParam[])];
+          if (ct.results?.length) transcript.push({ role: 'user', content: ct.results.map((r) => ({ type: 'tool_result' as const, tool_use_id: r.id, content: r.content })) });
+          const hop = transcript.filter((m) => m.role === 'assistant').length;
+          const stepParams = { ...params, messages: [...params.messages, ...transcript] };
+          // the last round: no more tools, the model must answer
+          if (hop >= MAX_CLIENT_HOPS && stepParams.tools) stepParams.tool_choice = mode === 'tool' ? { type: 'tool', name: TOOL_NAME } : { type: 'none' };
+          msg = await this.client.messages.create(stepParams, { timeout: this.timeoutMs, maxRetries: 0 });
+          const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
+          if (uses.length && !msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME)) {
+            const usage = this.recordUsage(spec, msg);
+            return { output: null, model: msg.model, usage, pending: { calls: uses.map((u) => ({ id: u.id, name: u.name, input: (u.input ?? {}) as Record<string, unknown> })), transcript: [...transcript, { role: 'assistant', content: msg.content }], hop: hop + 1 } };
+          }
+        }
         // lookup tools (docs/05): run what the model asks, hand the answers back, until it answers
         let messages = params.messages;
-        for (let hop = 0; ; hop++) {
+        for (let hop = 0; !spec.clientTools; hop++) {
           msg = await this.client.messages.create({ ...params, messages }, { timeout: this.timeoutMs, maxRetries: 0 });
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (!spec.tools || !uses.length || msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME) || hop >= MAX_TOOL_HOPS) break;

@@ -3,7 +3,7 @@
 // the engine validates and decides (docs/04 § 1, docs/05 § 2).
 import type { Ambition, Milestone, Theme } from '@mp/shared';
 import type * as z from 'zod/v4';
-import { LlmCallError, type CallSpec, type CallTools, type Effort, type LlmBackend } from './client';
+import { LlmCallError, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type PendingTools } from './client';
 import { WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
 import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
@@ -27,9 +27,11 @@ export interface FnConfig {
 }
 /** docs/01 § 6: Director family = high effort + adaptive thinking; audiences/chronicle = medium. */
 export const FN_CONFIG: Record<LlmFn, FnConfig> = {
-  'director.propose': { effort: 'high', thinking: true, maxTokens: 16000 },
+  // spec 0.10.0 llm-5: the monthly events and the advisor at medium effort (the player waits on the advisor; the
+  // events run in the background); intervention and compile keep high
+  'director.propose': { effort: 'medium', thinking: true, maxTokens: 16000 },
   'director.compile': { effort: 'high', thinking: true, maxTokens: 16000 },
-  'director.advisor': { effort: 'high', thinking: true, maxTokens: 8000 },
+  'director.advisor': { effort: 'medium', thinking: true, maxTokens: 8000 },
   'director.retcon': { effort: 'high', thinking: true, maxTokens: 12000 },
   'director.intervene': { effort: 'high', thinking: true, maxTokens: 14000 },
   audience: { effort: 'medium', thinking: false, maxTokens: 2000 },
@@ -53,18 +55,21 @@ export interface FnResult<T> {
   model: string;
   attempts: number;
   usage: UsageRecord[];
+  /** llm-3: the model asked for client tools; `value` is empty until the client calls again with the results */
+  pending?: PendingTools;
 }
 
 /** Calls the backend and validates with zod; on failure retries once with the rejection reason appended. */
-export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: BuiltPrompt, schema: z.ZodType<T>, model: string, meta: Meta = {}, retries = 1, tools?: CallTools): Promise<FnResult<T>> {
+export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: BuiltPrompt, schema: z.ZodType<T>, model: string, meta: Meta = {}, retries = 1, tools?: CallTools, clientTools?: ClientTools): Promise<FnResult<T>> {
   const cfg = FN_CONFIG[fn];
   const usage: UsageRecord[] = [];
   let p = prompt;
   let lastReason = '';
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta, ...(tools ? { tools } : {}) };
+    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta, ...(tools ? { tools } : {}), ...(clientTools ? { clientTools } : {}) };
     const r = await backend.call(spec);
     usage.push(r.usage);
+    if (r.pending) return { value: undefined as T, model: r.model, attempts: attempt + 1, usage, pending: r.pending };
     const parsed = r.unparsed ? ({ ok: false, reason: 'JSON inválido ou truncado' } as const) : parseOutput(schema, r.output);
     if (parsed.ok) return { value: parsed.value, model: r.model, attempts: attempt + 1, usage };
     lastReason = parsed.reason;
@@ -135,14 +140,16 @@ export interface AudienceInput {
   history: AudienceTurn[];
   message: string;
   mood?: string;
+  /** llm-3: engine tools run by the client (replaces the WorldFacts snapshot) */
+  clientTools?: ClientTools;
 }
 export async function audienceReply(backend: LlmBackend, input: AudienceInput, meta: Meta = {}): Promise<FnResult<AudienceReply>> {
   if (!input?.context?.target || typeof input.message !== 'string' || !input.message.trim()) throw new LlmCallError('schema', 'audiência sem contexto ou mensagem', 400);
   const prompt = buildAudiencePrompt(input);
   // the map is consulted on demand, not put in the prompt (world-tools.ts)
   const world = input.context.world;
-  const tools: CallTools | undefined = world ? { defs: WORLD_TOOLS, run: (name, args) => runWorldTool(world, name, args) } : undefined;
-  return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta, 1, tools);
+  const tools: CallTools | undefined = !input.clientTools && world ? { defs: WORLD_TOOLS, run: (name, args) => runWorldTool(world, name, args) } : undefined;
+  return runStructured(backend, 'audience', prompt, AudienceReplySchema, pickModel(input.context.model), meta, 1, tools, input.clientTools);
 }
 
 /** Internal audience (docs/03 § 3.7.6): a party or group leader answers; a deal, if any, uses the engine's menu ids. */
@@ -180,9 +187,9 @@ export async function cabinetMinutes(backend: LlmBackend, req: { turn?: number; 
 }
 
 // ------------------------------------------------------------------ advisor
-export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string }, meta: Meta = {}): Promise<FnResult<{ text: string; actions?: AdvisorAction[]; featureRequest?: FeatureRequest }>> {
+export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string; clientTools?: ClientTools }, meta: Meta = {}): Promise<FnResult<{ text: string; actions?: AdvisorAction[]; featureRequest?: FeatureRequest }>> {
   if (!input?.briefing || !input.question) throw new LlmCallError('schema', 'conselheiro sem briefing ou pergunta', 400);
-  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question, input.menu), AdvisorSchema, pickModel(input.model), meta);
+  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question, input.menu, !!input.clientTools), AdvisorSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
 }
 
 // ------------------------------------------------------------------ retcon
@@ -195,10 +202,10 @@ export async function directorRetcon(backend: LlmBackend, req: { turn?: number; 
 // ------------------------------------------------------------------ conversational intervention
 export async function directorIntervene(
   backend: LlmBackend,
-  input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[]; model?: string },
+  input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[]; model?: string; clientTools?: ClientTools },
   meta: Meta = {},
 ): Promise<FnResult<Intervention>> {
   if (!input?.briefing || !input.request) throw new LlmCallError('schema', 'intervenção sem briefing ou pedido', 400);
   const mode = input.mode === 'decree' ? 'decree' : 'nudge';
-  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, mode, menu: String(input.menu ?? '') }), InterventionSchema, pickModel(input.model), meta);
+  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, mode, menu: String(input.menu ?? ''), tools: !!input.clientTools }), InterventionSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
 }

@@ -273,6 +273,7 @@ function AdvisorPanel() {
         body: { briefing, question: context + q, model: useModelId, menu },
         signal,
         prompt: q,
+        tools: ['estado', 'provincia', 'relacoes', 'guerras', 'economia', 'politica', 'personagens', 'congressos', 'jogadas', 'potencias', 'acoes_possiveis'],
       });
       // the engine validates every suggestion; the player decides with one click
       const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
