@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.9.1
+- **Modais por cima de tudo.** No celular, a ficha do ministro e outras janelas abertas de dentro do painel do país ficavam por baixo da faixa do país e da barra de baixo: sem o cabeçalho (e o botão de fechar) e sem as últimas linhas. Agora cobrem a tela inteira e rolam até o fim.
+- **Bandeira do Japão.** O Japão mostra o disco vermelho em campo branco, em vez da bandeira composta.
+
 ## Novidades da 0.9.0: População
 Spec em `docs/specs/0.9.0-populacao.md`.
 - **A população segue a história.** Antes, todo país crescia por uma regra fixa e o mundo chegava a 1914 com 2,3 bilhões, a China com 785 milhões e os EUA com 35. Agora:
