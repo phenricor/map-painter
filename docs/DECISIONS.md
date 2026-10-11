@@ -1363,3 +1363,4 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - **Termos de paz:** limite de exército, limite de marinha, desmilitarização e reparações, por 10 a 20 anos. O teto fica em `military()`. Há o rearmamento em segredo, com chance de descoberta.
   - **Revanchismo:** de 0 a 100, contra um Estado específico. Substitui o CB fixo de 15 anos.
   - **Estudo de balanceamento refeito:** o § 9 ganha as alavancas, os laços (o de Versalhes e o de devastar para subir no ranking) e as adaptações destas mecânicas.
+- **Audiência de paz:** a paz pode ser negociada com o enviado do inimigo. O LLM usa tools para propor termos (províncias marcadas à mão, troca de governo, estrutura política, leis, tratados, dinheiro), e o motor custeia e decide. O LLM só move a disposição em ±5.
