@@ -843,6 +843,13 @@ export const DEFAULT_BALANCE = {
     surpriseInfamy: 5,
   },
   war: {
+    /** spec 0.12.1 fra-2: an ally's front weighs this much against one's own (by the enemy's strength) */
+    allySupportWeight: 0.6,
+    /** spec 0.12.1 fra-2: to an ally's port the fleet carries this many times what it lands on a hostile coast */
+    allySeaLift: 4,
+    /** spec 0.12.1 tet-1: thousands of soldiers a side fits per province on the line, and the rails' bonus */
+    frontPerProvince: 50,
+    frontRailBonus: 0.5,
     noise: 0.2,
     maxMonths: 72,
     exhaustionPerMonth: 0.7,

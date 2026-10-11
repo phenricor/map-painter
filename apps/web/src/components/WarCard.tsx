@@ -101,7 +101,7 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
                 </span>
               }
             >
-              <FrontCard war={war} f={f} interactive={mine && f.mine} />
+              <FrontCard war={war} f={f} interactive={mine && (f.mine || f.support)} />
             </Accordion>
           ))}
           {war.fronts.length === 0 && <p className="quiet small">Sem frentes terrestres ativas.</p>}
@@ -158,13 +158,22 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
       <p className="small quiet">
         {f.attacker} ataca {f.defender} · {f.provinces} províncias na linha
       </p>
+      {(f.attackerAllies.length > 0 || f.defenderAllies.length > 0) && (
+        <p className="small front-allies">
+          {f.attackerAllies.length > 0 && <span>Com {f.attacker}: {f.attackerAllies.map((x) => `${x.name} (${n0(x.troops)} mil)`).join(', ')}. </span>}
+          {f.defenderAllies.length > 0 && <span>Com {f.defender}: {f.defenderAllies.map((x) => `${x.name} (${n0(x.troops)} mil)`).join(', ')}.</span>}
+        </p>
+      )}
       {r && (
         <Tip
           tip={
             <span className="bd-pair">
               <Breakdown title={`${war.playerSide ? 'Nossa força' : f.attacker} ${n0(iAmAtt || !war.playerSide ? r.attackerForce : r.defenderForce)}`} rows={iAmAtt || !war.playerSide ? r.attackerBreakdown : r.defenderBreakdown} multiplier />
               <Breakdown title={`${war.playerSide ? 'Inimigo' : f.defender} ${n0(iAmAtt || !war.playerSide ? r.defenderForce : r.attackerForce)}`} rows={iAmAtt || !war.playerSide ? r.defenderBreakdown : r.attackerBreakdown} multiplier />
-              <span className="bd-note">Tropas em milhares; os demais são multiplicadores. Sorte do mês ×{r.noise.toFixed(2)}.</span>
+              <span className="bd-note">
+                Tropas em milhares; os demais são multiplicadores. Sorte do mês ×{r.noise.toFixed(2)}.
+                {r.cap && (r.cap.attCapped || r.cap.defCapped) ? ` A linha comporta ${n0(r.cap.attCapped ? r.cap.att : r.cap.def)} mil por lado${r.cap.attCapped && r.cap.defCapped ? '' : ` (${r.cap.attCapped ? f.attacker : f.defender} bate no teto; o resto fica na reserva)`}.` : ''}
+              </span>
             </span>
           }
         >
@@ -180,6 +189,9 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
       )}
       {interactive ? (
         <div className="front-orders">
+          {f.support ? (
+            <span className="small quiet">Postura do aliado que comanda a frente: {POSTURE_PT[f.posture] ?? f.posture}</span>
+          ) : (
           <label>
             <span className="small">Postura</span>
             <select value={f.posture} onChange={(e) => g.act({ type: 'war.front', warId: war.id, frontId: f.id, posture: e.target.value as FrontPosture })}>
@@ -190,6 +202,7 @@ function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive:
               ))}
             </select>
           </label>
+          )}
           <label className="grow">
             <span className="small">Peso desta frente{fl && !fl.ordered ? ' (automático)' : ''}</span>
             <input

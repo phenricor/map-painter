@@ -33,7 +33,7 @@ import { provinceWorks, workItem } from './economyViews';
 import { billBlocked, billById, billsView, campaignOptions, checkDraft, openBills, previewLawBill, supportPreview } from './systems/bills';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
-import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
+import { describeTerms, desiredTerms, frontAllocation, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
@@ -987,13 +987,20 @@ export function warsView(s: GameState) {
           const myForce = r ? (iAmAttacker || (mine && side === 'att') ? r.attackerForce : r.defenderForce) : 0;
           const theirForce = r ? (iAmAttacker || (mine && side === 'att') ? r.defenderForce : r.attackerForce) : 0;
           const ratio = theirForce > 0 ? myForce / theirForce : 1;
+          // spec 0.12.1 fra-4: who fights beside the owner on each side, and the line's capacity
+          const allyNames = (l?: { id: string; troops: number }[]) => (l ?? []).filter((x) => x.troops >= 0.5).map((x) => ({ name: s.states[x.id]?.name ?? x.id, troops: Math.round(x.troops) }));
           return {
             id: f.id,
             name: f.name,
             attacker: s.states[f.attacker]?.name ?? f.attacker,
             defender: s.states[f.defender]?.name ?? f.defender,
             mine: f.attacker === player || f.defender === player,
-            posture: f.attacker === player ? f.attackerPosture : f.defenderPosture,
+            /** the player sends troops to an ally's front (no posture of its own there) */
+            support: f.attacker !== player && f.defender !== player && !!side && frontAllocation(ctx, player).has(`${wid}/${f.id}`),
+            attackerAllies: allyNames(r?.allies?.att),
+            defenderAllies: allyNames(r?.allies?.def),
+            // our side's posture (on an ally's front, the ally's)
+            posture: f.attacker === player || (f.defender !== player && side === 'att' && w.attackers.includes(f.attacker)) || (f.defender !== player && side === 'def' && w.defenders.includes(f.attacker)) ? f.attackerPosture : f.defenderPosture,
             share: s.states[player]?.frontOrders?.[`${wid}/${f.id}`]?.share,
             last: r,
             forecast: ratio > 1.3 ? 'vantagem clara' : ratio > 1.05 ? 'vantagem' : ratio > 0.95 ? 'equilíbrio' : ratio > 0.75 ? 'em risco' : 'desvantagem séria',

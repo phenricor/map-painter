@@ -1524,6 +1524,10 @@ export interface FrontResolution {
   winner: 'attacker' | 'defender' | 'none';
   occupied: ProvinceId[];
   casualties: [number, number];
+  /** spec 0.12.1 fra-4: the allies fighting on each side of this front (thousands), besides the front's owner */
+  allies?: { att: { id: StateId; troops: number }[]; def: { id: StateId; troops: number }[] };
+  /** spec 0.12.1 tet-1: how many each side's line holds (thousands), and whether the side hit it */
+  cap?: { att: number; def: number; attCapped: boolean; defCapped: boolean };
 }
 
 export type WarGoalKind =

@@ -558,6 +558,8 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       // a posture alone keeps the automatic weight (spec 0.5.0 war-1)
       const cur = st.frontOrders[key] ?? { posture: f.attacker === me ? f.attackerPosture : f.defenderPosture };
       if (a.share !== undefined) cur.share = Math.max(0, Math.min(1, a.share));
+      // spec 0.12.1 fra-2: on an ally's front the player sends troops; the posture is the owner's
+      if (a.posture && f.attacker !== me && f.defender !== me) return fail(a.type, 'A postura desta frente é do aliado que a comanda; você só decide quantos manda.');
       if (a.posture) {
         cur.posture = a.posture;
         if (f.attacker === me) f.attackerPosture = a.posture;
