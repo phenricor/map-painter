@@ -26,6 +26,7 @@ export const PORTFOLIO_PT: Record<PortfolioId, string> = {
   'finance.works': 'Obras civis (ferrovias, indústria, portos)',
   'finance.tariff': 'Tarifa (lei: vai à câmara)',
   'foreign.relations': 'Relações: manter aliados e aproximar (todo mês)',
+  'foreign.congress': 'Congressos: mandar ou não a delegação',
 };
 export const AUTONOMY_PT: Record<Autonomy, string> = { auto: 'Autônoma', ask: 'Com permissão', advise: 'Sem permissão' };
 export function portfolioMinistry(p: PortfolioId): Ministry {
@@ -113,6 +114,7 @@ export function defaultPortfolios(ctx: Ctx, id: StateId): Record<PortfolioId, Au
   out['finance.works'] = 'auto';
   out['finance.tariff'] = 'ask';
   out['foreign.relations'] = 'auto';
+  out['foreign.congress'] = 'ask';
   return out;
 }
 

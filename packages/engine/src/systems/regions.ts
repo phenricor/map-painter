@@ -2,6 +2,7 @@
 // in the regions next to them by land; declared interests add more, within a quota set by its tier and navy.
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { reachZones, zonePresence } from './naval';
 
 const adjCache = new WeakMap<object, Map<string, Set<string>>>();
 const provRegion = new WeakMap<object, Map<string, string>>();
@@ -225,4 +226,114 @@ export function containmentYearly(ctx: Ctx): void {
     ctx.addRelation(g, id, -10);
     ctx.chronicle('news', [g, id], `${G.name} passa a ver em ${X.name} uma ameaça ao equilíbrio de ${regionName(ctx, big[0])}.`, { region: big[0] }, 1);
   }
+}
+
+// ------------------------------------------------------------------ spec 0.10.0 con-1: interest in levels
+
+export type InterestLevel = 'none' | 'low' | 'medium' | 'high' | 'critical';
+export const INTEREST_LEVELS: InterestLevel[] = ['none', 'low', 'medium', 'high', 'critical'];
+export const INTEREST_PT: Record<InterestLevel, string> = { none: 'nenhum', low: 'pouco', medium: 'médio', high: 'alto', critical: 'crítico' };
+export const levelRank = (l: InterestLevel) => INTEREST_LEVELS.indexOf(l);
+
+export interface InterestInfo {
+  points: number;
+  level: InterestLevel;
+  /** the points by source, for the tip (pt-BR keys) */
+  parts: Record<string, number>;
+}
+
+const levelCache = new WeakMap<Ctx, Map<StateId, Map<string, InterestInfo>>>();
+const zoneRegionCache = new WeakMap<object, Map<string, Set<string>>>();
+/** the regions whose coast a sea zone washes */
+function zoneRegions(ctx: Ctx): Map<string, Set<string>> {
+  let m = zoneRegionCache.get(ctx.content);
+  if (!m) {
+    m = new Map();
+    for (const p of ctx.content.provinces) {
+      const z = (p as { seaZone?: string }).seaZone;
+      if (!z) continue;
+      if (!m.has(z)) m.set(z, new Set());
+      m.get(z)!.add(regionOf(ctx, p.id));
+    }
+    zoneRegionCache.set(ctx.content, m);
+  }
+  return m;
+}
+
+function levelOfPoints(ctx: Ctx, p: number): InterestLevel {
+  const t = ctx.bal.interests.levels;
+  return p >= t.critical ? 'critical' : p >= t.high ? 'high' : p >= t.medium ? 'medium' : p >= t.low ? 'low' : 'none';
+}
+
+/** Every region where `id` has some interest, with points and parts (once per turn). */
+export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
+  let byState = levelCache.get(ctx);
+  if (!byState) levelCache.set(ctx, (byState = new Map()));
+  const hit = byState.get(id);
+  if (hit) return hit;
+  const b = ctx.bal.interests.points;
+  const parts = new Map<string, Record<string, number>>();
+  const add = (r: string, k: string, v: number, cap?: number) => {
+    if (r === 'other' || v <= 0) return;
+    const p = parts.get(r) ?? {};
+    p[k] = Math.min(cap ?? Infinity, (p[k] ?? 0) + v);
+    parts.set(r, p);
+  };
+  const st = ctx.s.states[id];
+  const out = new Map<string, InterestInfo>();
+  byState.set(id, out);
+  if (!st || !ctx.exists(id)) return out;
+  // land held, by the share of the state's people living there
+  const pop = Math.max(1, ctx.population(id));
+  const popIn = new Map<string, number>();
+  for (const pid of ctx.provincesOf(id)) {
+    const r = regionOf(ctx, pid);
+    popIn.set(r, (popIn.get(r) ?? 0) + ctx.s.provinces[pid].population);
+    for (const n of ctx.adjacency(pid)) {
+      const rn = regionOf(ctx, n);
+      if (rn !== r) add(rn, 'fronteira', b.border, b.border);
+    }
+  }
+  // a speck counts little, a heartland a lot (by the square root of the share of the state's people)
+  const areaOf = (r: string) => ctx.content.regions.find((x) => x.id === r)?.area ?? 'europe';
+  const home = areaOf(regionOf(ctx, st.capital));
+  for (const [r, v] of popIn) {
+    add(r, 'províncias', b.provincesMin + (b.provincesMax - b.provincesMin) * Math.sqrt(Math.min(1, v / pop)), b.provincesMax);
+    // land on another continent is a colony: an empire's stake in the region
+    if (areaOf(r) !== home) add(r, 'colônias', b.colony, b.colony);
+  }
+  // the capital: critical; lost cores: high
+  add(regionOf(ctx, st.capital), 'capital', b.critical, b.critical);
+  for (const pid in ctx.s.provinces) if (ctx.s.provinces[pid].cores.includes(id) && ctx.s.provinces[pid].owner !== id) add(regionOf(ctx, pid), 'núcleos', b.cores, b.cores);
+  // colonies (abstract regions), spheres and subjects
+  for (const cid of st.colonies ?? []) {
+    const c = ctx.s.exterior.colonies[cid];
+    if (c?.owner === id) add(c.region, 'colônias', b.colony, b.colony);
+  }
+  for (const x of ctx.liveStates()) {
+    if (x === id) continue;
+    const X = ctx.s.states[x];
+    const r = regionOf(ctx, X.capital);
+    if (X.sphereOf === id) add(r, 'esfera', b.colony, b.colony);
+    if (X.overlord === id) add(r, 'vassalos e aliados', b.partner, b.partnerCap);
+  }
+  for (const a of ctx.allies(id)) if (ctx.s.states[a]) add(regionOf(ctx, ctx.s.states[a].capital), 'vassalos e aliados', b.partner, b.partnerCap);
+  for (const t of ctx.s.diplomacy.treaties) if (t.type === 'guarantee' && t.members[0] === id && ctx.s.states[t.members[1]]) add(regionOf(ctx, ctx.s.states[t.members[1]].capital), 'vassalos e aliados', b.partner, b.partnerCap);
+  // declared expansion
+  for (const r of st.interests ?? []) add(r, 'expansão declarada', b.declared, b.declared);
+  // a squadron that sails there (only a navy worth the name)
+  if (st.navy.ships >= ctx.bal.interests.fleetMinShips) {
+    const zr = zoneRegions(ctx);
+    for (const z of reachZones(ctx, id).keys()) if (zonePresence(ctx, id, z) > ctx.bal.interests.fleetPresence) for (const r of zr.get(z) ?? []) add(r, 'esquadra', b.fleet, b.fleet);
+  }
+  for (const [r, p] of parts) {
+    const points = Math.round(Object.values(p).reduce((t, v) => t + v, 0));
+    out.set(r, { points, level: levelOfPoints(ctx, points), parts: Object.fromEntries(Object.entries(p).map(([k, v]) => [k, Math.round(v)])) });
+  }
+  return out;
+}
+
+/** con-1: the level of interest of `id` in a region */
+export function interestIn(ctx: Ctx, id: StateId, region: string): InterestInfo {
+  return interestMap(ctx, id).get(region) ?? { points: 0, level: 'none', parts: {} };
 }

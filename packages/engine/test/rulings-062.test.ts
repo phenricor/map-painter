@@ -15,6 +15,9 @@ function revision(seed: string, player = 'GBR') {
   s.provinces[pid].owner = 'RUS';
   s.provinces[pid].controller = 'RUS';
   s.worldFlags[`acq:${pid}`] = `${s.meta.turn}:OTT:RUS`;
+  // since spec 0.10.0 con-3 a power at war stays home: a quiet world, so every power with a stake goes
+  s.wars = {};
+  ctx.warsChanged();
   ctx.invalidate();
   expect(requestCongress(ctx, player === 'RUS' ? 'GBR' : player, { subject: 'RUS' }).ok || requestCongress(ctx, 'FRA', { subject: 'RUS' }).ok).toBe(true);
   const c = s.diplomacy.congresses.find((x) => x.status === 'open' && x.subject === 'RUS')!;

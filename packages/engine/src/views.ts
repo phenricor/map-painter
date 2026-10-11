@@ -10,7 +10,7 @@ import { claimReqs, colonyBuyers, colonyPrice, garrisonCost } from './systems/ex
 import { colonyCandidates, colonyRisk } from './systems/colonize';
 import { unionConditions } from './systems/nations';
 import { pledgeIn, type FavorAsk } from './systems/favors';
-import type { BudgetPriorities, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
+import type { BudgetPriorities, Congress, CongressProposal, DiploActionKind, GameState, GroupType, InvestmentKind, LawId, PlayerAction, ReformId, StateDecision, StateId, TechBranch, TechDef, WorldFacts, WorldFactsState } from '@mp/shared';
 import { LAW_IDS, REFORM_IDS, TECH_BRANCHES, addMonths, ageAt, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { rulingFor, rulingOutlook } from './systems/rulings';
@@ -38,10 +38,10 @@ import { currentEraName, maxIndustryFor } from './systems/tech';
 import { expectedProgress, quarterBudget } from './director/budget';
 import { choiceBlocked, bindingsFor } from './systems/events';
 import { congressTemplates, failureStakes, forecastCongress, proposalStakes } from './systems/congress-floor';
-import { lobbyOffer } from './systems/congress';
+import { absenceCost, lobbyOffer } from './systems/congress';
 import { conditionGuide } from './systems/guide';
 
-import { interestQuota, interestsOf, regionName, regionOf, regionsHeld } from './systems/regions';
+import { INTEREST_PT, interestIn, interestQuota, interestsOf, levelRank, regionName, regionOf, regionsHeld } from './systems/regions';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
 import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
@@ -1013,6 +1013,29 @@ export function chronicleView(s: GameState, opts: { kind?: string; state?: strin
   return list.slice(-(opts.limit ?? 400)).map((e) => ({ date: formatDatePt(e.date), year: e.date.year, month: e.date.month, kind: e.kind, text: e.text, importance: e.importance, prose: e.prose, fallback: e.fallback, actors: e.actors }));
 }
 
+/** spec 0.10.0 con-5 preview: relation per backer with a high or critical stake if the player votes yes or no */
+function playerVoteCost(ctx: Ctx, c: Congress, p: CongressProposal): { yes: { name: string; delta: number }[]; no: { name: string; delta: number }[] } {
+  const b = ctx.bal.congress;
+  const player = ctx.player;
+  const yes: { name: string; delta: number }[] = [];
+  const no: { name: string; delta: number }[] = [];
+  const backers = c.members.filter((m) => m !== player && (p.votes[m] === 'yes' || m === p.by));
+  for (const m of backers) {
+    const lv = levelRank(interestIn(ctx, m, c.region!).level);
+    if (lv < 3) continue;
+    const threat = (c.threats ?? []).some((t) => t.by === m && t.target === player && t.proposal === p.id) ? b.threatRelation : 0;
+    no.push({ name: ctx.stateName(m), delta: -(lv >= 4 ? b.againstCritical : b.againstHigh) - threat });
+    yes.push({ name: ctx.stateName(m), delta: lv >= 4 ? b.forCritical : b.forHigh });
+  }
+  // the other side: those backing a rival proposal or voting no here weigh the same way on a yes
+  for (const m of c.members.filter((x) => x !== player && p.votes[x] === 'no')) {
+    const lv = levelRank(interestIn(ctx, m, c.region!).level);
+    if (lv < 3) continue;
+    yes.push({ name: ctx.stateName(m), delta: -(lv >= 4 ? b.againstCritical : b.againstHigh) });
+  }
+  return { yes, no };
+}
+
 export function congressesView(s: GameState) {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
@@ -1043,7 +1066,24 @@ export function congressesView(s: GameState) {
           const pl = pledgeIn(ctx, c);
           return pl ? { to: s.states[pl.to]?.name ?? pl.to, proposal: pl.proposal, vote: pl.vote, text: `Seu voto está empenhado com ${s.states[pl.to]?.name ?? pl.to}, como prometido na audiência. Mudar o voto custa credibilidade −${ctx.bal.concertPaths.pledgeCredibility} e relações −${ctx.bal.concertPaths.pledgeRelations}.` } : undefined;
         })(),
-        members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player, vetoes: (vetoRel(m) ?? 0) > 60 ? vetoRel(m) : undefined })),
+        members: c.members.map((m) => ({ id: m, name: s.states[m]?.name ?? m, weight: weight(m), player: m === player, vetoes: (vetoRel(m) ?? 0) > 60 ? vetoRel(m) : undefined, level: c.region ? levelRank(interestIn(ctx, m, c.region).level) : undefined })),
+        /** spec 0.10.0 con-7: the region, who stayed home and why, the great powers left out, the player's standing */
+        region: c.region ? regionName(ctx, c.region) : undefined,
+        absent: Object.entries(c.absent ?? {}).map(([id, reason]) => ({ id, name: s.states[id]?.name ?? id, reason })),
+        withdrew: (c.withdrew ?? []).map((id) => ({ id, name: s.states[id]?.name ?? id })),
+        leftOut: c.region && ctx.bal.features.congressInterest ? ctx.liveStates().filter((x) => s.states[x].tier === 'great_power' && !c.members.includes(x) && !(c.absent ?? {})[x] && !(c.withdrew ?? []).includes(x)).map((x) => s.states[x].name) : [],
+        you: (() => {
+          const reg = c.region ? regionName(ctx, c.region) : '';
+          const lv = c.region ? interestIn(ctx, player, c.region).level : 'none';
+          if (member) return { status: 'seat' as const, text: `Você tem assento${c.region ? ` · interesse ${INTEREST_PT[lv]} em ${reg}` : ''}` };
+          if ((c.withdrew ?? []).includes(player)) return { status: 'withdrew' as const, text: 'Você retirou a delegação' };
+          if ((c.absent ?? {})[player]) return { status: 'absent' as const, text: 'Você não mandou delegação' };
+          return { status: 'out' as const, text: `Você não foi convidado${c.region ? ` · ${INTEREST_PT[lv]} interesse em ${reg}` : ''}` };
+        })(),
+        withdrawCost: open && member && ctx.bal.features.congressInterest ? (() => {
+          const k = absenceCost(ctx, c, player, 'withdraw');
+          return { prestige: k.prestige, relations: k.relations.map((r) => ({ name: s.states[r.id]?.name ?? r.id, delta: r.delta })) };
+        })() : undefined,
         subjectName: c.subject ? ctx.stateName(c.subject) : undefined,
         /** spec 0.6.2 cgr-4: the answer the obliged party owes, or the refusal and what followed */
         ruling: (() => {
@@ -1077,7 +1117,10 @@ export function congressesView(s: GameState) {
           // cgr-4: before the vote, who would have to accept it and how likely it is to accept today
           const r0 = open ? rulingFor(ctx, c, p) : null;
           const contest = r0 ? { who: ctx.stateName(r0.obligated), accept: Math.round(rulingOutlook(ctx, c, r0).acceptChance * 100) } : undefined;
+          // spec 0.10.0 con-5: what the player's vote would cost with the powers that have a stake in it
+          const voteCost = open && member && c.region && ctx.bal.features.congressInterest ? playerVoteCost(ctx, c, p) : undefined;
           return {
+            voteCost,
             mine: p.by === player,
             /** spec 0.5.0 bug-6: a proposal the player tabled can be taken back */
             withdrawable: open && p.by === player && /_q\d+$/.test(p.id),

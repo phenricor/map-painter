@@ -4,8 +4,9 @@
 // as author; the convener pays in prestige when its congress fails (the player too).
 import type { Congress, StateId, War } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { areaOfState, cohesionOf, congressMembers, draftCongress, isStateWar, recentAcquisitions, requestCongress, revisionWait } from './congress';
+import { areaOfState, cohesionOf, congressMembers, disputeRegion, specRegion, draftCongress, isStateWar, recentAcquisitions, requestCongress, revisionWait } from './congress';
 import { forecastCongress } from './congress-floor';
+import { interestIn, levelRank } from './regions';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -13,6 +14,8 @@ export interface ConveneTopic {
   key: string;
   kind: 'war' | 'settlement';
   area: string;
+  /** spec 0.10.0 con-2: the region of the dispute */
+  region?: string;
   warId?: string;
   subject?: StateId;
   /** settlement: who lost what */
@@ -33,7 +36,7 @@ export function conveneTopics(ctx: Ctx): ConveneTopic[] {
     if (typeof failed === 'number' && ctx.turn - failed < b.mediationWait) continue;
     const area = areaOfState(ctx, w.leaders[1]);
     if (cohesionOf(ctx, area) < b.minCohesion) continue;
-    out.push({ key: `war:${wid}`, kind: 'war', area, warId: wid });
+    out.push({ key: `war:${wid}`, kind: 'war', area, region: disputeRegion(ctx, [w.leaders[1]]), warId: wid });
   }
   // one pass over the acquisition marks (not one per state): who holds land taken from whom
   const holders = new Set<StateId>();
@@ -48,7 +51,7 @@ export function conveneTopics(ctx: Ctx): ConveneTopic[] {
     if (open.some((c) => c.subject === subject) || revisionWait(ctx, subject) > 0) continue;
     const area = areaOfState(ctx, subject);
     if (cohesionOf(ctx, area) < b.minCohesion) continue;
-    out.push({ key: `rev:${subject}`, kind: 'settlement', area, subject, victims: [...victims].sort() });
+    out.push({ key: `rev:${subject}`, kind: 'settlement', area, region: specRegion(ctx, { kind: 'settlement', subject, convokedBy: subject }), subject, victims: [...victims].sort() });
   }
   return out;
 }
@@ -57,7 +60,7 @@ export function conveneTopics(ctx: Ctx): ConveneTopic[] {
 export function conveneCandidates(ctx: Ctx, t: ConveneTopic): StateId[] {
   const w = t.warId ? ctx.s.wars[t.warId] : undefined;
   const parties = w ? [...w.attackers, ...w.defenders] : [];
-  const pool = new Set([...congressMembers(ctx, t.area, []), ...(t.victims ?? [])]);
+  const pool = new Set([...congressMembers(ctx, t.area, [], t.region), ...(t.victims ?? [])]);
   return [...pool]
     .filter((x) => ctx.exists(x) && x !== t.subject && !parties.includes(x) && !ctx.s.states[x].flags.rebel && ctx.s.states[x].flags.native === undefined && ctx.s.states[x].tier !== 'insurgent')
     .sort();
@@ -185,13 +188,19 @@ export function conveneWill(ctx: Ctx, x: StateId, t: ConveneTopic): { will: numb
 }
 
 /** Monthly: the AI calls the congresses it wants (spec 0.5.0 bug-5) */
+/** spec 0.10.0 con-2: with fewer seats, the powers with a real stake in the region push harder to call */
+function interestBoost(ctx: Ctx, x: StateId, t: ConveneTopic): number {
+  if (!ctx.bal.features.congressInterest || !t.region) return 1;
+  return 1 + ctx.bal.convene.interestBoost * levelRank(interestIn(ctx, x, t.region).level);
+}
+
 export function aiConvene(ctx: Ctx): void {
   const b = ctx.bal.convene;
   for (const t of conveneTopics(ctx)) {
     // the cheap part first; the forecast only for the few most motivated
     const ranked = conveneCandidates(ctx, t)
       .filter((x) => !ctx.isPlayer(x) || ctx.s.meta.autopilot)
-      .map((x) => ({ x, s: conveneMotive(ctx, x, t) * conveneAvailability(ctx, x, t) * convenePersonality(ctx, x, t) }))
+      .map((x) => ({ x, s: conveneMotive(ctx, x, t) * conveneAvailability(ctx, x, t) * convenePersonality(ctx, x, t) * interestBoost(ctx, x, t) }))
       .filter((r) => r.s >= b.minScore)
       .sort((a, c) => c.s - a.s || (a.x < c.x ? -1 : 1))
       .slice(0, b.maxCandidates);
@@ -201,7 +210,7 @@ export function aiConvene(ctx: Ctx): void {
       const u = ctx.rng(`convene/${t.key}/${x}/${ctx.turn}`).next();
       if (u >= 1 - Math.exp(-b.rate * bound)) continue;
       const r = conveneWill(ctx, x, t);
-      if (r.will <= 0 || u >= 1 - Math.exp(-b.rate * r.will)) continue;
+      if (r.will <= 0 || u >= 1 - Math.exp(-b.rate * r.will * interestBoost(ctx, x, t))) continue;
       const res = t.kind === 'war' ? requestCongress(ctx, x, { warId: t.warId }) : requestCongress(ctx, x, { subject: t.subject });
       if (res.ok) {
         noteConvocation(ctx, x);

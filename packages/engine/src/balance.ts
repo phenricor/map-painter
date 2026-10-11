@@ -19,6 +19,13 @@ export const DEFAULT_BALANCE = {
     colonies: true,
     punitive: true,
   },
+  /** spec 0.10.0 con-1: interest per region in four levels [AJUSTÁVEL] */
+  interests: {
+    levels: { low: 10, medium: 30, high: 55, critical: 85 },
+    points: { critical: 85, cores: 50, provincesMin: 10, provincesMax: 60, border: 15, colony: 25, partner: 15, partnerCap: 30, declared: 25, fleet: 10, rival: 10 },
+    fleetMinShips: 20,
+    fleetPresence: 25,
+  },
   economy: {
     moneyScale: 0.25,
     taxRate: { low: 0.08, medium: 0.12, high: 0.16 },
@@ -828,6 +835,28 @@ export const DEFAULT_BALANCE = {
   },
   /** cohesion of the concerts (Europe starts at the height of the Vienna system), congresses, guarantees */
   congress: {
+    /** spec 0.10.0 con-3: going or not (will = interest level − 1 − priorities + relation with the parties / 50) */
+    attendAbove: 0.5,
+    absentWar: 2,
+    absentCrisis: 1,
+    absentUnrest: 1,
+    absentElection: 0.5,
+    absentBankrupt: 1,
+    /** con-6: what leaving a friend without your vote costs (relation; half for not going), and the withdrawal's prestige */
+    friendRelation: 50,
+    absenceRelationMin: 10,
+    absenceRelationMax: 25,
+    withdrawPrestige: 10,
+    /** con-4: the lobby of a power with a stake: base chance + per level, minimum relation with the target */
+    lobbyBase: 0.2,
+    lobbyPerLevel: 0.15,
+    lobbyMinRelation: 0,
+    /** con-5: relation for voting against (or for) a proposal backed by a high or critical stake; a threat adds */
+    againstHigh: 8,
+    againstCritical: 15,
+    forHigh: 3,
+    forCritical: 5,
+    threatRelation: 10,
     leakChance: 0.5,
     cohesionFail: 10,
     cohesionStart: 75,
@@ -1002,6 +1031,8 @@ export const DEFAULT_BALANCE = {
   },
   /** spec 0.5.0 bug-5: the will to convene = motive × hope × availability × personality [AJUSTÁVEL] */
   convene: {
+    /** spec 0.10.0 con-2: each level of interest in the region adds this to the will to call */
+    interestBoost: 0.4,
     /** monthly chance = 1 − e^(−rate × will) */
     rate: 0.25,
     /** below this motive × availability × personality the state does not even weigh it (and no forecast is run) */

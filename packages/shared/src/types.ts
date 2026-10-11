@@ -434,8 +434,9 @@ export type PortfolioId =
   | 'finance.budget'
   | 'finance.works'
   | 'finance.tariff'
-  | 'foreign.relations';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations'];
+  | 'foreign.relations'
+  | 'foreign.congress';
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.congress'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform';
@@ -1036,6 +1037,14 @@ export interface Congress {
   union?: { joined: string; infamyBefore: number; infamyAdded: number; objectors: StateId[] };
   /** spec 0.6.2 cgr-1: an adopted settlement that takes something from a party waits for its answer */
   ruling?: CongressRuling;
+  /** spec 0.10.0 con-2: the region of the dispute (seats go to the powers with interest there) */
+  region?: string;
+  /** spec 0.10.0 con-3: invited powers that did not send a delegation, with the reason (pt-BR) */
+  absent?: Record<StateId, string>;
+  /** spec 0.10.0 con-6: members that withdrew their delegation */
+  withdrew?: StateId[];
+  /** spec 0.10.0 con-4: threats made in the corridors (voting against costs more, con-5) */
+  threats?: { by: StateId; target: StateId; proposal: string }[];
 }
 export interface CongressRuling {
   proposal: string;

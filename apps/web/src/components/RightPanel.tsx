@@ -12,7 +12,9 @@ import { Icon } from './icons';
 import { advisorEstimate } from '../lib/llmCost';
 import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
-import { Empty } from './ui';
+import { Empty, Info } from './ui';
+import { StateFlag } from './Flag';
+import { Sec } from './visual';
 import { Sheet } from './Sheet';
 import { useIsMobile } from '../lib/mobile';
 import { Forecast, LobbyRow, ProposeBox, Stakes } from './CongressParts';
@@ -73,32 +75,79 @@ export function CongressCard({ c }: { c: CongressV }) {
   const g = useGame();
   const open = c.status === 'open';
   const [lobby, setLobby] = useState<string | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const vetoes = c.members.filter((m) => m.vetoes);
+  const status = open
+    ? `Rodada ${c.round} de ${c.rounds}`
+    : c.status === 'awaiting'
+      ? 'Decisão adotada, aguardando a resposta'
+      : c.status === 'defied'
+        ? 'Decisão recusada'
+        : c.status === 'succeeded'
+          ? 'Concluído com acordo'
+          : 'Encerrado sem acordo';
   return (
     <article className="congress">
       <h3>Congresso de {c.city}</h3>
       <p className="serif">{c.topic}</p>
       <p className="small quiet">
-        {open
-          ? `Rodada ${c.round} de ${c.rounds}`
-          : c.status === 'awaiting'
-            ? 'Decisão adotada, aguardando a resposta'
-            : c.status === 'defied'
-              ? 'Decisão recusada'
-              : c.status === 'succeeded'
-                ? 'Concluído com acordo'
-                : 'Encerrado sem acordo'}
-        {c.member ? ' — você tem assento' : ' — você não tem assento'}. Concerto ({c.area}): coesão {c.cohesion}.
+        {status} · {c.region ?? c.area} <Info tip={`Concerto (${c.area}): coesão ${c.cohesion}. A decisão sai por maioria ponderada pelo prestígio.`} />
       </p>
-      <p className="small">Delegações (peso do voto = prestígio): {c.members.map((m) => `${m.name} ${m.weight}`).join(', ')}</p>
-      {c.guaranteed && <p className="small">O acordo adotado ficará garantido por dez anos para {c.parties.join(', ')}: quem o romper enfrenta o concerto.</p>}
-      {c.subjectName && c.members.some((m) => m.vetoes) && (
+      {/* spec 0.10.0 con-7: the player's standing first */}
+      <div className={`cg-you ${c.you.status === 'seat' ? 'on' : ''}`}>
+        <StateFlag id={g.views.top.player} size={16} />
+        <b>{c.you.text}</b>
+      </div>
+      <Sec>
+        Delegações <span className="small quiet">{c.members.length} presentes{c.absent.length ? ` · ${c.absent.length} ausentes` : ''}</span>
+      </Sec>
+      <ul className="plain cg-dels">
+        {c.members.map((m) => (
+          <li key={m.id} className={`cg-del${m.player ? ' me' : ''}`}>
+            <span className="cg-del-n">
+              <StateFlag id={m.id} size={14} />
+              <span>{m.name}</span>
+            </span>
+            <span className="cg-del-m small quiet">
+              {m.level !== undefined ? <InterestDots level={m.level} /> : <span />}
+              <span className="num">{m.weight}</span>
+            </span>
+            {m.vetoes ? <span className="small warn">veto</span> : null}
+          </li>
+        ))}
+        {c.absent.map((m) => (
+          <li key={m.id} className="cg-del off">
+            <span className="cg-del-n">
+              <StateFlag id={m.id} size={14} />
+              <span>{m.name}</span>
+            </span>
+            <span className="small quiet">ausente: {m.reason}</span>
+          </li>
+        ))}
+        {c.withdrew.map((m) => (
+          <li key={m.id} className="cg-del off">
+            <span className="cg-del-n">
+              <StateFlag id={m.id} size={14} />
+              <span>{m.name}</span>
+            </span>
+            <span className="small quiet">retirou-se</span>
+          </li>
+        ))}
+      </ul>
+      {c.leftOut.length > 0 && <p className="small quiet">Fora, sem interesse em {c.region}: {c.leftOut.join(', ')}.</p>}
+      {(c.guaranteed || vetoes.length > 0) && (
         <p className="small">
-          Podem vetar (grandes potências com relação acima de 60 com {c.subjectName}):{' '}
-          {c.members
-            .filter((m) => m.vetoes)
-            .map((m) => `${m.name} (${m.vetoes})`)
-            .join(', ')}
-          .
+          {c.guaranteed && (
+            <>
+              Garantia por 10 anos <Info tip={`O acordo adotado ficará garantido para ${c.parties.join(', ')}: quem o romper enfrenta o concerto.`} />
+            </>
+          )}
+          {c.guaranteed && vetoes.length > 0 && ' · '}
+          {vetoes.length > 0 && (
+            <>
+              Podem vetar: {vetoes.map((m) => m.name).join(', ')} <Info tip={`Grandes potências com relação acima de 60 com ${c.subjectName ?? 'o Estado em questão'} vetam o que o prejudica.`} />
+            </>
+          )}
         </p>
       )}
       {c.pledge && open && <p className="small warn">{c.pledge.text}</p>}
@@ -138,17 +187,22 @@ export function CongressCard({ c }: { c: CongressV }) {
             {p.myVote && <p className="small quiet">Seu voto: {p.myVote === 'yes' ? p.yesLabel.toLowerCase() : p.myVote === 'no' ? p.noLabel.toLowerCase() : 'abstenção'}</p>}
             {open && c.member && (
               <span className="seg">
-                {(['yes', 'no', 'abstain'] as const).map((v) => (
-                  <button key={v} className={(p.myVote ?? (p.mine ? 'yes' : undefined)) === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
-                    {v === 'yes' ? p.yesLabel : v === 'no' ? p.noLabel : 'Abster-se'}
-                  </button>
-                ))}
+                {(['yes', 'no', 'abstain'] as const).map((v) => {
+                  // spec 0.10.0 con-5: what the vote costs with the powers that have a stake, under the button
+                  const cost = v === 'abstain' ? [] : (p.voteCost?.[v] ?? []);
+                  return (
+                    <button key={v} className={(p.myVote ?? (p.mine ? 'yes' : undefined)) === v ? 'on' : ''} onClick={() => g.act({ type: 'congress.vote', congressId: c.id, proposalId: p.id, vote: v })}>
+                      {v === 'yes' ? p.yesLabel : v === 'no' ? p.noLabel : 'Abster-se'}
+                      {cost.length > 0 && <small className="cg-cost">{cost.map((x) => `${x.name} ${x.delta > 0 ? '+' : ''}${x.delta}`).join(' · ')}</small>}
+                    </button>
+                  );
+                })}
               </span>
             )}
             {open && c.member && (
               <details className="cg-lobby" open={lobby === p.id} onToggle={(e) => setLobby((e.currentTarget as HTMLDetailsElement).open ? p.id : lobby === p.id ? null : lobby)}>
                 <summary className="small">
-                  <b>Negociar votos nos corredores</b>
+                  <b>Negociar votos ({p.votes.filter((v) => v.id !== g.views.top.player && v.offers).length})</b>
                 </summary>
                 <ul className="plain cg-lobby-list">
                   {p.votes
@@ -164,12 +218,47 @@ export function CongressCard({ c }: { c: CongressV }) {
       </ul>
       {c.ifNone && c.proposals.length > 0 && <Stakes title={c.ifNone.title} s={c.ifNone.stakes} />}
       {open && c.member && <ProposeBox c={c} />}
-      {open && c.member && (
-        <button className="btn small ghost" onClick={() => g.act({ type: 'congress.withdraw', congressId: c.id })}>
+      {open && c.member && !leaving && (
+        <button className="btn small ghost" onClick={() => (c.withdrawCost ? setLeaving(true) : void g.act({ type: 'congress.withdraw', congressId: c.id }))}>
           Retirar a delegação
         </button>
       )}
+      {open && c.member && leaving && c.withdrawCost && (
+        <div className="cg-confirm">
+          <b>Retirar a delegação?</b>
+          <ul className="plain small">
+            <li>
+              Prestígio <span className="neg">−{c.withdrawCost.prestige}</span>
+            </li>
+            {c.withdrawCost.relations.map((r) => (
+              <li key={r.name}>
+                {r.name}, que contava com o seu voto <span className="neg">{r.delta}</span>
+              </li>
+            ))}
+          </ul>
+          <span className="row gap">
+            <button className="btn small ghost" onClick={() => setLeaving(false)}>
+              Ficar
+            </button>
+            <button className="btn small" onClick={() => (setLeaving(false), void g.act({ type: 'congress.withdraw', congressId: c.id }))}>
+              Retirar
+            </button>
+          </span>
+        </div>
+      )}
     </article>
+  );
+}
+
+/** spec 0.10.0 con-1: interest in the region, one to four dots (pouco, médio, alto, crítico) */
+function InterestDots({ level }: { level: number }) {
+  const names = ['nenhum', 'pouco', 'médio', 'alto', 'crítico'];
+  return (
+    <span className="cg-dots" title={`interesse ${names[level] ?? ''}`} aria-label={`interesse ${names[level] ?? ''}`}>
+      {[1, 2, 3, 4].map((i) => (
+        <i key={i} className={i <= level ? 'on' : ''} />
+      ))}
+    </span>
   );
 }
 

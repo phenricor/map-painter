@@ -5,7 +5,7 @@ import type { Ctx } from '../ctx';
 import { openRuling, pendingCongress, rulingFor, rulingsMonthly } from './rulings';
 import { applyEffects } from '../rules/effects';
 import { concludePeace, desiredTerms, describeTerms, joinWar, sideOf } from './war';
-import { regionOf } from './regions';
+import { interestIn, levelRank, regionOf } from './regions';
 import { pushSystemEvent } from './events';
 import { congressTemplates, proposeTemplate } from './congress-floor';
 import { grantCb } from './diplomacy';
@@ -58,13 +58,58 @@ function seatOf(ctx: Ctx, id: StateId): StateId {
   return o && ctx.exists(o) ? o : id;
 }
 
-/** seats: the great powers, the secondary powers that hold land in the area, and the parties themselves (a vassal
- * through its overlord) */
-export function congressMembers(ctx: Ctx, area: string, parties: StateId[]): StateId[] {
-  const out = new Set<StateId>(ctx.s.diplomacy.concert.members.filter((g) => ctx.exists(g)).map((g) => seatOf(ctx, g)));
-  for (const x of holdersOf(ctx, area)) {
-    const st = ctx.s.states[x];
-    if (st && ctx.exists(x) && (st.tier === 'secondary' || st.tier === 'great_power') && !st.overlord && !st.flags.rebel) out.add(x);
+/** the region a congress is about: the subject's, else the first party's (the defender of a war), else the caller's */
+export function disputeRegion(ctx: Ctx, ids: (StateId | undefined)[]): string {
+  for (const id of ids) {
+    const cap = id ? ctx.s.states[id]?.capital : undefined;
+    if (cap) return regionOf(ctx, cap);
+  }
+  return 'other';
+}
+
+/** spec 0.10.0 con-2: a peace or a revision is about a region; the concert's own congresses (re-founding,
+ * infamy, a union, a generic declaration) seat the concert as before */
+export function regionalKind(kind: Congress['kind']): boolean {
+  return kind === 'war' || kind === 'settlement';
+}
+
+/** the region of a congress spec: for a revision, where the taken land lies; otherwise the subject's or a party's */
+export function specRegion(ctx: Ctx, spec: Pick<CongressSpec, 'kind' | 'subject' | 'parties' | 'convokedBy'>): string {
+  if (spec.kind === 'settlement' && spec.subject) {
+    const acq = recentAcquisitions(ctx, spec.subject);
+    if (acq.length) {
+      const count = new Map<string, number>();
+      for (const a of acq) count.set(regionOf(ctx, a.pid), (count.get(regionOf(ctx, a.pid)) ?? 0) + 1);
+      return [...count].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
+    }
+  }
+  return disputeRegion(ctx, [spec.subject, ...(spec.parties ?? []), spec.convokedBy]);
+}
+
+/** spec 0.10.0 con-2: may a power claim a seat in a congress about `region`? A great power with medium interest or
+ * more, a secondary with high or more. In Europe every European great power keeps its seat (the concert). */
+export function hasSeatInterest(ctx: Ctx, x: StateId, area: string, region: string): boolean {
+  const st = ctx.s.states[x];
+  if (!st || !ctx.exists(x) || st.overlord || st.flags.rebel || st.tier === 'insurgent') return false;
+  if (st.tier !== 'great_power' && st.tier !== 'secondary') return false;
+  if (area === 'europe' && st.tier === 'great_power' && areaOfState(ctx, x) === 'europe') return true;
+  const lv = levelRank(interestIn(ctx, x, region).level);
+  return st.tier === 'great_power' ? lv >= 2 : lv >= 3;
+}
+
+/** seats: the parties themselves (a vassal through its overlord) and the powers with interest in the region of the
+ * dispute (spec 0.10.0 con-2). Without the switch (or a region): the 0.9.2 rule, the great powers wherever they are
+ * and the secondary powers that hold land in the area. */
+export function congressMembers(ctx: Ctx, area: string, parties: StateId[], region?: string): StateId[] {
+  const out = new Set<StateId>();
+  if (ctx.bal.features.congressInterest && region && region !== 'other') {
+    for (const x of ctx.liveStates()) if (hasSeatInterest(ctx, x, area, region)) out.add(seatOf(ctx, x));
+  } else {
+    for (const g of ctx.s.diplomacy.concert.members) if (ctx.exists(g)) out.add(seatOf(ctx, g));
+    for (const x of holdersOf(ctx, area)) {
+      const st = ctx.s.states[x];
+      if (st && ctx.exists(x) && (st.tier === 'secondary' || st.tier === 'great_power') && !st.overlord && !st.flags.rebel) out.add(x);
+    }
   }
   for (const p of parties) if (ctx.exists(p) && ctx.s.states[p]?.tier !== 'insurgent') out.add(seatOf(ctx, p));
   return [...out].sort();
@@ -100,6 +145,8 @@ export interface CongressSpec {
   /** states the settlement would protect (guarantee) */
   parties?: StateId[];
   area?: string;
+  /** spec 0.10.0 con-2: the region of the dispute (derived from the subject or the parties when absent) */
+  region?: string;
   refound?: boolean;
   /** kind 'union': the consented annexation under question (spec 0.5.0 con-6) */
   union?: Congress['union'];
@@ -108,7 +155,8 @@ export interface CongressSpec {
 /** The congress a spec would open, built without storing anything (spec 0.5.0 bug-5: the AI forecasts it first) */
 export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congress | undefined {
   const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
-  const members = congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])]);
+  const region = regionalKind(spec.kind) ? spec.region ?? specRegion(ctx, spec) : undefined;
+  const members = congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])], region);
   if (members.length < 2) return undefined;
   const rng = ctx.rng(`congress/${spec.topic}`);
   const c: Congress = {
@@ -126,6 +174,7 @@ export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congres
     proposals: [],
     warId: spec.warId,
     area,
+    region,
     parties: spec.parties?.filter((p) => ctx.exists(p)).sort(),
     ...(spec.refound ? { refound: true } : {}),
     ...(spec.union ? { union: spec.union } : {}),
@@ -137,8 +186,25 @@ export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congres
 export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefined {
   if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.kind === spec.kind && c.subject === spec.subject && c.topic === spec.topic)) return undefined;
   const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
-  if (congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])]).length < 2) return undefined;
+  const region = regionalKind(spec.kind) ? spec.region ?? specRegion(ctx, spec) : undefined;
+  if (congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])], region).length < 2) return undefined;
   const c = draftCongress(ctx, spec, ctx.uid('cg'))!;
+  // spec 0.10.0 con-3: an invited power with little at stake, or busy at home, stays away (the parties and the caller
+  // always go; the player decides with the invitation, unless the Foreign minister has the congress portfolio)
+  if (ctx.bal.features.congressInterest && c.region) {
+    const bound = new Set([...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : []), ...spec.members, spec.convokedBy]);
+    const playerAuto = ctx.s.states[ctx.player]?.cabinet?.portfolios['foreign.congress'] === 'auto' || ctx.s.meta.observer || ctx.s.meta.autopilot;
+    for (const m of [...c.members]) {
+      if (bound.has(m) || (ctx.isPlayer(m) && !playerAuto)) continue;
+      const a = attendanceWill(ctx, m, c);
+      if (a.reason) {
+        c.members = c.members.filter((x) => x !== m);
+        (c.absent ??= {})[m] = a.reason;
+      }
+    }
+    // only the parties at the table: there is no congress
+    if (!c.members.some((m) => !bound.has(m) || m === spec.convokedBy) || c.members.length < 2) return undefined;
+  }
   const members = c.members;
   ctx.s.diplomacy.congresses.push(c);
   ctx.s.stats.congresses++;
@@ -153,7 +219,13 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
       title: `Abre-se o Congresso de ${c.city}`,
       text: `Sob a presidência de ${ctx.stateName(spec.convokedBy)}, as delegações de ${members.map((m) => ctx.stateName(m)).join(', ')} se reúnem em ${c.city} para tratar de "${spec.topic}". Na mesa: ${c.proposals.map((p) => p.description).join('; ')}. A decisão sai em ${c.rounds} meses, por maioria ponderada pelo prestígio; votos se negociam nos corredores (painel do congresso), e a delegação pode ser retirada a qualquer momento.${c.parties?.length ? ' O acordo adotado será garantido pelas potências por dez anos.' : ''} Coesão do concerto: ${Math.round(cohesionOf(ctx, area))}.`,
       image: 'palace',
-      choices: [{ id: 'attend', label: 'Enviar a delegação', effects: [], default: true }],
+      choices: [
+        { id: 'attend', label: 'Enviar a delegação', effects: [], default: true },
+        // spec 0.10.0 con-3: not going is a choice, with its cost shown (con-6)
+        ...(ctx.bal.features.congressInterest && !(spec.parties ?? []).includes(ctx.player) && spec.subject !== ctx.player && spec.convokedBy !== ctx.player
+          ? [{ id: 'boycott', label: `Não enviar${absenceLabel(ctx, c)}`, effects: [] }]
+          : []),
+      ],
       anchors: [c.id],
       expiresInTurns: 3,
     });
@@ -368,6 +440,7 @@ export function congressMonthly(ctx: Ctx): void {
     }
     // final tally: prestige-weighted majority without protector veto (the same count the forecast shows, con-2)
     const b = ctx.bal.congress;
+    voteConsequences(ctx, c);
     const { best, motion } = congressOutcome(ctx, c);
     if (c.kind === 'union' && c.union && c.subject) {
       unionOutcome(ctx, c, best);
@@ -508,13 +581,81 @@ export function playerPropose(ctx: Ctx, congressId: string, description: string,
   return proposeTemplate(ctx, congressId, t.id);
 }
 
+// ------------------------------------------------------------------ spec 0.10.0 con-3, con-6: going or not
+
+/** con-3: an invited power's will to send a delegation, and why it stays home when it does not */
+export function attendanceWill(ctx: Ctx, x: StateId, c: Pick<Congress, 'region' | 'parties' | 'subject' | 'area'>): { will: number; reason?: string } {
+  const b = ctx.bal.congress;
+  const st = ctx.s.states[x];
+  if (!st) return { will: 0, reason: 'inexistente' };
+  let lv = c.region ? levelRank(interestIn(ctx, x, c.region).level) : 2;
+  // the European concert: a European great power always has a stake in a European question
+  if ((c.area ?? 'europe') === 'europe' && st.tier === 'great_power' && areaOfState(ctx, x) === 'europe') lv = Math.max(lv, 2);
+  const parties = [...(c.parties ?? []), ...(c.subject ? [c.subject] : [])].filter((p) => p !== x && ctx.exists(p));
+  const rel = parties.length ? parties.reduce((t, p) => t + ctx.relation(x, p), 0) / parties.length : 0;
+  const prio: [number, string][] = [];
+  if (ctx.atWar(x)) prio.push([b.absentWar, 'guerra própria']);
+  if ((ctx.s.diplomacy.plays ?? []).some((p) => p.status === 'open' && (p.by === x || p.target === x))) prio.push([b.absentCrisis, 'crise aberta']);
+  if (st.stability < -30 || ctx.provincesOf(x).some((pid) => ctx.s.provinces[pid].unrest > 70)) prio.push([b.absentUnrest, 'agitação em casa']);
+  if (st.parliament && st.parliament.nextElection === ctx.turn) prio.push([b.absentElection, 'eleições']);
+  if (st.defaulted || st.flags.restructuring !== undefined && ctx.turn - Number(st.flags.restructuring) < 24) prio.push([b.absentBankrupt, 'falência']);
+  const will = Math.max(0, lv - 1) - prio.reduce((t, [v]) => t + v, 0) + rel / 50;
+  if (will > b.attendAbove) return { will };
+  const worst = prio.sort((p, q) => q[0] - p[0])[0];
+  return { will, reason: worst ? worst[1] : lv <= 1 ? 'pouco interesse na região' : 'relações frias com as partes' };
+}
+
+function absenceLabel(ctx: Ctx, c: Congress): string {
+  const r = absenceCost(ctx, c, ctx.player, 'boycott').relations;
+  return r.length ? ` (${r.map((x) => `${ctx.stateName(x.id)} ${x.delta}`).join(', ')})` : '';
+}
+
+/** con-6: what withdrawing (or not sending) a delegation costs: prestige, and the friends left without your vote */
+export function absenceCost(ctx: Ctx, c: Congress, who: StateId, kind: 'withdraw' | 'boycott'): { prestige: number; relations: { id: StateId; delta: number }[] } {
+  const b = ctx.bal.congress;
+  const half = kind === 'boycott' ? 0.5 : 1;
+  const friends = new Set<StateId>();
+  const parties = [...(c.parties ?? []), ...(c.subject ? [c.subject] : [])];
+  for (const p of parties) {
+    if (p === who || !ctx.exists(p)) continue;
+    if (ctx.allies(who).includes(p) || ctx.s.diplomacy.treaties.some((t) => t.type === 'guarantee' && t.members[0] === who && t.members[1] === p) || ctx.relation(who, p) >= b.friendRelation) friends.add(p);
+  }
+  const relations = [...friends].sort().map((id) => ({ id, delta: -Math.round((b.absenceRelationMin + (b.absenceRelationMax - b.absenceRelationMin) * Math.min(1, Math.max(0, ctx.relation(who, id) - b.friendRelation) / 50)) * half) }));
+  return { prestige: kind === 'withdraw' ? b.withdrawPrestige : 0, relations };
+}
+
+function chargeAbsence(ctx: Ctx, c: Congress, who: StateId, kind: 'withdraw' | 'boycott'): void {
+  if (!ctx.bal.features.congressInterest) {
+    if (kind === 'withdraw') ctx.s.states[who].prestige = Math.max(0, ctx.s.states[who].prestige - 10);
+    return;
+  }
+  const cost = absenceCost(ctx, c, who, kind);
+  const st = ctx.s.states[who];
+  st.prestige = Math.max(0, st.prestige - cost.prestige);
+  for (const r of cost.relations) {
+    ctx.addRelation(r.id, who, r.delta);
+    ctx.addRelation(who, r.id, r.delta / 2);
+  }
+}
+
 export function playerWithdraw(ctx: Ctx, congressId: string): void {
   const c = ctx.s.diplomacy.congresses.find((x) => x.id === congressId);
   if (!c) return;
   c.members = c.members.filter((m) => m !== ctx.player);
+  (c.withdrew ??= []).push(ctx.player);
+  chargeAbsence(ctx, c, ctx.player, 'withdraw');
   const st = ctx.s.states[ctx.player];
-  st.prestige = Math.max(0, st.prestige - 10);
   ctx.chronicle('congress', [ctx.player], `${st.name} retira-se do Congresso de ${c.city}.`, { congress: c.id }, 2);
+}
+
+/** con-3: the player does not send the delegation (the invitation's second choice) */
+export function playerBoycott(ctx: Ctx, congressId: string): void {
+  const c = ctx.s.diplomacy.congresses.find((x) => x.id === congressId);
+  if (!c || !c.members.includes(ctx.player)) return;
+  c.members = c.members.filter((m) => m !== ctx.player);
+  (c.absent ??= {})[ctx.player] = 'não enviou';
+  chargeAbsence(ctx, c, ctx.player, 'boycott');
+  ctx.chronicle('congress', [ctx.player], `${ctx.stateName(ctx.player)} não manda delegação ao Congresso de ${c.city}.`, { congress: c.id }, 1);
 }
 
 void sortedIds;
@@ -550,12 +691,62 @@ function aiLobbying(ctx: Ctx, c: Congress): void {
   }
   for (const p of c.proposals) {
     if (ctx.isPlayer(p.by) || !ctx.exists(p.by)) continue;
+    if (ctx.bal.features.congressInterest && c.region) {
+      lobbyWithInterest(ctx, c, p);
+      continue;
+    }
     const target = c.members.filter((m) => m !== p.by && !ctx.isPlayer(m) && p.votes[m] === 'abstain' && !c.pledged?.[`${m}/${p.id}`] && ctx.relation(p.by, m) > 25).sort((a, b) => ctx.relation(p.by, b) - ctx.relation(p.by, a) || (a < b ? -1 : 1))[0];
     if (!target || !ctx.rng(`lobby/${c.id}/${p.id}/${c.round}`).chance(0.5)) continue;
     backOnly(c, target, p);
     (c.pledged ??= {})[`${target}/${p.id}`] = p.by;
     const fav = ctx.s.diplomacy.favors;
     fav[`${p.by}>${target}`] = (fav[`${p.by}>${target}`] ?? 0) + 1;
+  }
+}
+
+/** spec 0.10.0 con-4: a proposer with a stake works the corridors for real: the undecided delegation with the most
+ * weight it can sway, with a favour, a subsidy it can pay, or (a critical stake) a threat; the chance grows with its
+ * interest in the region. The lobby by coin flip goes. */
+function lobbyWithInterest(ctx: Ctx, c: Congress, p: CongressProposal): void {
+  const b = ctx.bal.congress;
+  const lv = levelRank(interestIn(ctx, p.by, c.region!).level);
+  if (lv < 2) return;
+  const undecided = c.members.filter((m) => m !== p.by && !ctx.isPlayer(m) && p.votes[m] !== 'yes' && !c.pledged?.[`${m}/${p.id}`] && ctx.relation(p.by, m) > b.lobbyMinRelation);
+  const target = undecided.sort((x, y) => delegationWeight(ctx, y, c) * (1 + ctx.relation(p.by, y) / 100) - delegationWeight(ctx, x, c) * (1 + ctx.relation(p.by, x) / 100) || (x < y ? -1 : 1))[0];
+  if (!target) return;
+  const chance = Math.min(0.9, b.lobbyBase + b.lobbyPerLevel * lv);
+  if (!ctx.rng(`lobby/${c.id}/${p.id}/${c.round}`).chance(chance)) {
+    // a critical stake that fails to persuade threatens: voting against it will cost (con-5)
+    if (lv >= 4) (c.threats ??= []).push({ by: p.by, target, proposal: p.id });
+    return;
+  }
+  backOnly(c, target, p);
+  (c.pledged ??= {})[`${target}/${p.id}`] = p.by;
+  const fav = ctx.s.diplomacy.favors;
+  fav[`${p.by}>${target}`] = (fav[`${p.by}>${target}`] ?? 0) + 1;
+}
+
+/** spec 0.10.0 con-5: at the close, voting against a proposal backed by a power with a high or critical stake costs
+ * relations with it (a threat adds to it); voting for it earns a little. Abstaining costs nothing. */
+function voteConsequences(ctx: Ctx, c: Congress): void {
+  if (!ctx.bal.features.congressInterest || !c.region) return;
+  const b = ctx.bal.congress;
+  for (const p of c.proposals) {
+    const backers = c.members.filter((m) => p.votes[m] === 'yes' || m === p.by);
+    for (const backer of backers) {
+      const lv = levelRank(interestIn(ctx, backer, c.region).level);
+      if (lv < 3) continue;
+      for (const m of c.members) {
+        if (m === backer) continue;
+        const v = p.votes[m];
+        if (v === 'no') {
+          const threat = (c.threats ?? []).some((t) => t.by === backer && t.target === m && t.proposal === p.id) ? b.threatRelation : 0;
+          const d = -(lv >= 4 ? b.againstCritical : b.againstHigh) - threat;
+          ctx.addRelation(backer, m, d);
+          ctx.addRelation(m, backer, d / 2);
+        } else if (v === 'yes' && m !== p.by) ctx.addRelation(backer, m, lv >= 4 ? b.forCritical : b.forHigh);
+      }
+    }
   }
 }
 
@@ -631,7 +822,7 @@ export function requestCongress(ctx: Ctx, by: StateId, opts: { warId?: string; s
     if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) return { ok: false, text: `O concerto está dividido demais para se reunir (coesão ${Math.round(cohesionOf(ctx, area))}).` };
     if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.warId === w.id)) return { ok: false, text: 'Já há um congresso sobre essa guerra.' };
     const parties = [...w.attackers, ...w.defenders];
-    const c = convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: parties, convokedBy: by, kind: 'war', warId: w.id, parties, area });
+    const c = convokeCongress(ctx, { topic: `A paz na ${w.name.toLowerCase()}`, members: parties, convokedBy: by, kind: 'war', warId: w.id, parties, area, region: disputeRegion(ctx, [w.leaders[1]]) });
     return c ? { ok: true, text: `Congresso convocado em ${c.city}.` } : { ok: false, text: 'Não foi possível reunir as potências.' };
   }
   const subject = opts.subject;

@@ -8125,3 +8125,19 @@ div.bk-slot { cursor: default; }
   width: auto;
   flex: none;
 }
+
+/* spec 0.10.0 con-7: the congress — the player's standing, the delegations with flags, vote costs, the confirmation */
+.cg-you { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px dashed var(--rule-2, rgba(0,0,0,.3)); border-radius: 3px; margin: 8px 0; }
+.cg-you.on { border: 2px solid var(--gilt, #94721f); }
+.cg-dels { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.cg-del { display: grid; gap: 2px; padding: 6px 7px; border: 1px solid var(--rule, rgba(0,0,0,.15)); border-radius: 3px; min-width: 0; }
+.cg-del.me { border-color: var(--gilt, #94721f); }
+.cg-del.off { opacity: .6; border-style: dashed; }
+.cg-del-n { display: flex; align-items: center; gap: 6px; font-weight: 600; min-width: 0; }
+.cg-del-n span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cg-del-m { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.cg-dots { display: inline-flex; gap: 2px; }
+.cg-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--rule, rgba(0,0,0,.15)); display: inline-block; }
+.cg-dots i.on { background: var(--gilt, #94721f); }
+.cg-cost { display: block; font-size: 11px; opacity: .8; font-weight: 400; }
+.cg-confirm { border: 1px solid var(--war, #8e2a1f); border-radius: 3px; padding: 8px 10px; display: grid; gap: 6px; margin-top: 8px; }

@@ -32,8 +32,9 @@ function conquest(seed: string, player = 'ESP') {
 describe('bug-5: the will to convene', () => {
   it('a power hostile to the conqueror wants the revision at least 3× more than a friendly one', () => {
     const { ctx, t } = conquest('bug5-hostile');
-    // no protector of Russia at the table (a friend above 60 would veto, and nobody would call)
-    for (const g of ['AUS', 'PRU']) ctx.setRelation(g, 'RUS', 30);
+    // no protector of Russia at the table, and since spec 0.10.0 con-2 only the powers with interest sit: the great
+    // powers cool to Russia make the revision winnable
+    for (const g of ['AUS', 'PRU']) ctx.setRelation(g, 'RUS', -20);
     ctx.setRelation('GBR', 'RUS', -40);
     ctx.setRelation('FRA', 'RUS', 70);
     expect(conveneMotive(ctx, 'GBR', t)).toBeGreaterThan(3 * conveneMotive(ctx, 'FRA', t));
