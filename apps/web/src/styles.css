@@ -8117,3 +8117,11 @@ div.bk-slot { cursor: default; }
   color: inherit;
   text-align: left;
 }
+
+/* 0.9.2: the ambition road inside the ambition panel (its tips are not full-width there) */
+.ambition .road .tip,
+.ambition .ov-eyebrow .tip {
+  display: inline-flex;
+  width: auto;
+  flex: none;
+}

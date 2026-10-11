@@ -42,6 +42,12 @@ export function conditionGuide(ctx: Ctx, cond: unknown, owner: StateId): GuideLi
   return lines(ctx, cond, b, false);
 }
 
+/** the state marks the content's conditions use, in words (on: the mark is there; off: it is gone) */
+const FLAG_PT: Record<string, { on: string; off: string }> = {
+  isolated: { on: 'fechado ao mundo (sakoku)', off: 'deixa o isolamento (sakoku): abrir os portos por acordo ou por um evento' },
+  corn_laws: { on: 'mantém as Corn Laws', off: 'revoga as Corn Laws' },
+};
+
 function lines(ctx: Ctx, c: unknown, b: Bindings, neg: boolean): GuideLine[] {
   if (!Array.isArray(c) || typeof c[0] !== 'string') return [];
   const [op, ...a] = c as [string, ...unknown[]];
@@ -333,6 +339,16 @@ function leaf(ctx: Ctx, c: unknown[], b: Bindings, neg: boolean): GuideLine {
     }
     case 'exists':
       return line(`${sName(ctx, st(a[0]))} ${neg ? 'deixar de existir' : 'existir'}`, 'flag');
+    case 'flag':
+    case 'flagEq': {
+      // a state's mark, in words: "Japão deixa o isolamento (sakoku)"; an unknown mark keeps its id, quoted
+      const who = sName(ctx, st(a[0]));
+      const known = FLAG_PT[String(a[1])];
+      const text = known ? (neg ? known.off : known.on) : `${who}: marca "${String(a[1])}" ${neg ? 'ausente' : 'presente'}`;
+      // opening the country is a decision of the player's own (con-8): one click from the guide
+      const acts: GuideAction[] = neg && a[1] === 'isolated' && st(a[0]) === me ? [{ label: 'Abrir o país (estabilidade −10, legitimidade −5)', action: { type: 'decision.take', decision: 'open_country' } }] : [];
+      return line(known ? `${who} ${text}` : text, 'flag', acts);
+    }
     case 'rulingIdeology':
       return line(`Ideologia no poder ${neg ? 'diferente de' : ''} ${a[1]}`.replace(/\s+/g, ' '), 'government');
     default:

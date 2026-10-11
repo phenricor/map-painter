@@ -1647,7 +1647,7 @@ function Characters({ s }: { s: StateV }) {
 const POWER_COLOR: Record<string, string> = { prestígio: 'var(--gilt)', 'força militar': '#a8322d', indústria: '#6f7c8a', população: '#5d7a45' };
 // spec 0.8.0 amb-5: the road to the active ambition, one line per step with today's number and the screen that solves it
 const ROAD_TAB: Record<AmbitionPathV['steps'][number]['screen'], StateTab> = { laws: 'government', groups: 'government', research: 'research', diplomacy: 'diplomacy', province: 'economy' };
-function AmbitionRoad({ go }: { go: (tab: StateTab) => void }) {
+export function AmbitionRoad({ go }: { go: (tab: StateTab) => void }) {
   const a = useView((e) => e.ambitionPath(), []);
   if (!a || !a.steps.length) return null;
   const done = a.steps.filter((x) => x.done).length;

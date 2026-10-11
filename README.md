@@ -89,7 +89,7 @@ Quando você pede numa conversa (Conselheiro, audiência, Intervenção) algo qu
 Suba o número em `apps/server/package.json` e leve para a `main`: o workflow `.github/workflows/release.yml` roda typecheck e testes, gera o pacote, cria a tag `v<versão>` e publica a release com o `.zip` e o `.tar.gz` (notas em `.github/release-notes.md`). Para gerar o pacote localmente:
 
 ```sh
-pnpm build && pnpm release 0.9.1     # release/map-painter-v0.9.1/ (+ .zip e .tar.gz)
+pnpm build && pnpm release 0.9.2     # release/map-painter-v0.9.2/ (+ .zip e .tar.gz)
 ```
 
 ## Testes e calibração

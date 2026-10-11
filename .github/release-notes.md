@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.9.2
+- **O caminho da ambição no painel da ambição.** "Para chegar lá" (as leis, as obras, as tecnologias e as alianças que a ambição pede, com o número de hoje e o botão para a tela que resolve) aparecia só na aba Ascensão. Agora abre o painel da ambição, acima dos marcos.
+- **"Como avançar" legível.** Condições como "o Japão sair do isolamento" apareciam como "Não: flag". Agora dizem o que é preciso e, no caso do sakoku, trazem o botão "Abrir o país" com o custo.
+
 ## Novidades da 0.9.1
 - **Modais por cima de tudo.** No celular, a ficha do ministro e outras janelas abertas de dentro do painel do país ficavam por baixo da faixa do país e da barra de baixo: sem o cabeçalho (e o botão de fechar) e sem as últimas linhas. Agora cobrem a tela inteira e rolam até o fim.
 - **Bandeira do Japão.** O Japão mostra o disco vermelho em campo branco, em vez da bandeira composta.

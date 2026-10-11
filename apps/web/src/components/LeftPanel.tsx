@@ -8,6 +8,7 @@ import { ambitionFromContent } from '../lib/content';
 import { toneOf } from '../lib/format';
 import { Meter, Tip } from './ui';
 import { StateFlag } from './Flag';
+import { AmbitionRoad } from './StatePanel';
 import { AmbitionHistory, DirectorBox, ImpossibleBox, ReconstructionNote, SwitchAbandon } from './AmbitionParts';
 
 /** The ambition only (spec 0.5.0 ui-alertas): the alerts have their own sheet and bell (AlertsSheet.tsx). Phones: a
@@ -87,6 +88,8 @@ function AmbitionSection() {
           </span>
         </span>
       </Tip>
+      {/* spec 0.8.0 amb-5: the road (laws, groups, techs, ties, works) here too, not only in Ascensão */}
+      <AmbitionRoad go={(tab) => g.setPanel({ kind: 'state', id: g.views.top.player, tab })} />
       <ol className="milestones">
         {a.milestones.map((m, i) => (
           <li key={m.id} className={m.achieved ? 'done' : m.current ? 'current' : 'future'}>
