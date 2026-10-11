@@ -32,6 +32,9 @@ export const DEFAULT_BALANCE = {
   },
   /** spec 0.10.0 cri-1..cri-8: crises on top of the plays [AJUSTÁVEL] */
   crises: {
+    /** pib-15: the means to sustain a war (yearly GDP × collectReach) weigh in the balance, as this many army points
+     *  per unit (Britain of 1840: about 30% of its army) */
+    warChest: 0.00025,
     noCrisisInfamy: 1.5,
     noCrisisOpinion: -10,
     expireMonths: 12,
@@ -67,9 +70,12 @@ export const DEFAULT_BALANCE = {
   },
   /** spec 0.10.0 pib-1..pib-4: sectors, productivity and the GDP [AJUSTÁVEL] */
   gdp: {
+    /** the GDP in the budget's money (per unit of value added): Britain's revenue of 1840 is 10% of its GDP, the
+     *  Qing's about 3% (screens, the Director, the cabinet's "% of GDP") */
+    money: 0.113,
     activity: 0.42,
     /** share of the workers in industry: perLevel × level^exp (the content's levels run 0..10, Britain averaging 2) */
-    industryPerLevel: 0.21,
+    industryPerLevel: 0.215,
     industryExp: 0.7,
     industryCap: 0.45,
     devExp: 1.3,
@@ -77,7 +83,7 @@ export const DEFAULT_BALANCE = {
     tfpBase: 0.55,
     tfpLitExp: 1,
     tfpCapExp: 0.15,
-    extractionPerTag: { coal: 0.05, iron: 0.04, saltpeter: 0.04, rubber: 0.03 } as Record<string, number>,
+    extractionPerTag: { coal: 0.06, iron: 0.04, saltpeter: 0.04, rubber: 0.03 } as Record<string, number>,
     servicesBase: 0.06,
     servicesPerDev: 0.012,
     agriFloor: 0.15,
@@ -147,6 +153,22 @@ export const DEFAULT_BALANCE = {
     inputsFloor: 0.4,
     scarceBelow: 0.6,
     grainPoverty: 0.3,
+    /** pib-11: the Corn Laws: grain dearer at home, poverty in the towns that buy their bread */
+    cornPremium: 0.3,
+    cornPoverty: 3,
+    /** pib-11: the tariff makes industrial imports dearer, +15% a level, and buys less of them */
+    tariffProtection: 0.15,
+    /** pib-10: the economic part of the groups' approval, at most ± this */
+    moodCap: 15,
+    /** pib-14: opium. The exporter with a port in China keeps this share of the trade as revenue; in China the
+     *  imports (per head, against 1840's) make the poor poorer and the ports restless; under the ban, each January
+     *  the chance the main exporter forces the question */
+    opiumRevenue: 0.3,
+    /** the opium bill, as a share of China's GDP, at which its harm is full */
+    opiumShareFull: 0.002,
+    opiumPoverty: 4,
+    opiumUnrest: 0.3,
+    opiumCrisisChance: 0.08,
   },
   /** spec 0.10.0 tra-1..tra-3: treaties with a term and clauses [AJUSTÁVEL] */
   treaties: {
@@ -255,6 +277,9 @@ export const DEFAULT_BALANCE = {
     adminPerSqrtProvince: 0.006,
     adminPerUnacceptedCulture: 0.08,
     debtLimitYears: 5,
+    /** spec 0.10.0 pib-15: with the GDP, the debt limit is this share of the GDP the state reaches (GDP × collectReach);
+     *  0,035 is the median of the 1840 limits of 5 years of income */
+    debtLimitGdp: 0.035,
     /** renegotiation with the bankers (spec 0.4.2 § 2) [AJUSTÁVEL] */
     renegotiateCooldown: 60,
     renegotiateRateCut: 0.02,
@@ -987,6 +1012,9 @@ export const DEFAULT_BALANCE = {
     landingSuperiority: 1.2,
     reachPresence: 0.6,
     tropicalAttrition: 0.04,
+    /** spec 0.10.0 pib-12: a steam fleet farther than this many zones from a coaling station fights weaker */
+    coalHops: 2,
+    coalPenalty: 0.3,
   },
   /** docs/11 § 9.2: colonizing native lands */
   colonize: {

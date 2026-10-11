@@ -820,7 +820,7 @@ export interface State {
   rivals?: StateId[];
   /** spec 0.10.0 pib-3..pib-8: the economy of the GDP — the inputs industry found last month (0..1), the yearly record,
    *  the private fund and what it built this year */
-  economy?: { inputs?: number; fiscal?: number; perHead?: number; tariffFiscal?: number; trade?: { exports: number; imports: number; scarce?: string[] }; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[] };
+  economy?: { inputs?: number; fiscal?: number; perHead?: number; tariffFiscal?: number; trade?: { exports: number; imports: number; scarce?: string[]; opium?: number; opiumIn?: number }; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[] };
   /** spec 0.10.0 opi-1: public opinion, −100 (pacifist) .. +100 (belligerent), and what moved it in the last year */
   opinion?: number;
   opinionLog?: { turn: number; text: string; value: number }[];
@@ -909,7 +909,7 @@ export interface DiploPlay {
   /** cri-5: a compromise refused once is not offered again by the same side */
   refused?: StateId[];
   /** cri-7: what opened it, when not a demand */
-  origin?: 'border_incident' | 'succession' | 'colonial_clash' | 'oriental_crisis';
+  origin?: 'border_incident' | 'succession' | 'colonial_clash' | 'oriental_crisis' | 'opium';
 }
 export type CrisisChoice = 'raise' | 'hold' | 'back' | 'compromise' | 'concede';
 

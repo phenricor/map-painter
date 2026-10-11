@@ -11,6 +11,8 @@ import { addPressure } from './tech';
 import type { DiploPlay, StateId, WarGoal } from '@mp/shared';
 import { addMonths } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { stateGdp } from './gdp';
+import { collectReach } from './economy';
 import { declareWar, declarationInfamy, joinWar, canHold, isRebel, provinceInfamy, termCost, vassalizeInfamy } from './war';
 import { addGrievance } from './grievance';
 import { commitmentAct } from './commitments';
@@ -273,6 +275,12 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
 }
 
 // ------------------------------------------------------------------ reactions
+/** pib-15: the yearly GDP the state reaches, in army points (0 without the GDP) */
+export function warChest(ctx: Ctx, id: StateId): number {
+  if (!ctx.bal.features.gdp || !ctx.exists(id)) return 0;
+  return stateGdp(ctx, id).total * 12 * collectReach(ctx, id) * ctx.bal.crises.warChest;
+}
+
 export function sidePower(ctx: Ctx, play: DiploPlay): { att: number; def: number; ratio: number } {
   let att = offensiveCoalition(ctx, play.by, play.target);
   let def = defensiveCoalition(ctx, play.target, play.by);
@@ -280,6 +288,9 @@ export function sidePower(ctx: Ctx, play: DiploPlay): { att: number; def: number
   for (const x of play.att) if (!counted.has(x)) (att += power(ctx, x) * 0.8), counted.add(x);
   for (const x of play.def) if (!counted.has(x)) (def += power(ctx, x) * 0.8), counted.add(x);
   if (play.protector?.choice === 'intervene' && !counted.has(play.protector.id)) def += power(ctx, play.protector.id) * 0.9;
+  // spec 0.10.0 pib-15: the means to sustain a war, the two principals'
+  att += warChest(ctx, play.by);
+  def += warChest(ctx, play.target);
   return { att, def, ratio: att / Math.max(1, def) };
 }
 

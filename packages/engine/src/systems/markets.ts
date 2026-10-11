@@ -5,10 +5,12 @@
 // the century. A blockaded or closed country trades nothing and lives on what it makes: scarcity. Industry without its
 // inputs slows down (`economy.inputs`, read by the GDP), an army without saltpeter fights weaker, a people without grain
 // grows poorer. The world closes: everything exported is imported by someone.
-import type { StateId } from '@mp/shared';
+import type { GroupType, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { provinceVa, resourceTags, stateGdp, type ResourceTag } from './gdp';
+import { provinceVa, resourceTags, stateGdp, wageIndex, type ResourceTag } from './gdp';
 import { regionOf } from './regions';
+import { fiscalOf } from './economy';
+import { openScriptedCrisis } from './crises';
 
 export type Good = 'grain' | 'cotton' | 'colonial' | 'opium' | 'coal' | 'iron' | 'saltpeter' | 'rubber' | 'textiles' | 'manufactures' | 'arms';
 export const GOODS: Good[] = ['grain', 'cotton', 'colonial', 'opium', 'coal', 'iron', 'saltpeter', 'rubber', 'textiles', 'manufactures', 'arms'];
@@ -27,6 +29,8 @@ export const GOOD_PT: Record<Good, string> = {
 };
 const CROP: ResourceTag[] = ['cotton', 'colonial', 'opium'];
 const EXT: ResourceTag[] = ['coal', 'iron', 'saltpeter', 'rubber'];
+const TARIFF_LEVEL: Record<string, number> = { low: 0, medium: 1, high: 2 };
+const INDUSTRIAL: ReadonlySet<Good> = new Set<Good>(['textiles', 'manufactures', 'arms']);
 export const marketsOn = (ctx: Ctx) => !!ctx.bal.features.markets && !!ctx.bal.features.gdp;
 
 type Book = Record<Good, number>;
@@ -176,10 +180,25 @@ export function computeMarkets(ctx: Ctx): { rows: Map<StateId, TradeRow>; prices
   }
   const prices = { ...((ctx.s.markets?.prices as Book | undefined) ?? (Object.fromEntries(GOODS.map((g) => [g, 1])) as Book)) };
   for (const g of GOODS) prices[g] ??= 1;
-  // demand falls and supply rises with the price (elasticities): the price moves toward where they meet
+  // pib-7: the world price is made by what the open markets trade: their deficits against their surpluses, at last
+  // month's prices (a blockaded country's cotton is not on sale; opium crosses a closed country)
+  const sur0 = zero();
+  const def0 = zero();
+  for (const ids of markets.values()) {
+    const open = ids.every((x) => !closedMarket(ctx, x));
+    const smuggled = !open && ids.every((x) => ctx.s.states[x].flags.blockaded === undefined);
+    const protect = Math.pow(1 + m.tariffProtection * (TARIFF_LEVEL[ctx.s.states[ids[0]].tariffLevel] ?? 1), -m.demandElasticity);
+    for (const g of GOODS) {
+      if (!open && !(smuggled && g === 'opium')) continue;
+      let net = 0;
+      for (const x of ids) net += sup.get(x)![g] * Math.pow(prices[g], m.supplyElasticity) - dem.get(x)![g] * Math.pow(prices[g], -m.demandElasticity);
+      if (net > 0) sur0[g] += net;
+      else def0[g] += -net * (INDUSTRIAL.has(g) ? protect : 1);
+    }
+  }
   for (const g of GOODS) {
     const p0 = prices[g];
-    const atP = wS[g] > 0 && totD[g] > 0 ? (totD[g] * Math.pow(p0, -m.demandElasticity)) / (wS[g] * Math.pow(p0, m.supplyElasticity)) : 1;
+    const atP = sur0[g] > 0 ? Math.max(0.25, Math.min(4, def0[g] / sur0[g])) : def0[g] > 0 ? 4 : 1;
     prices[g] = Math.max(m.priceMin, Math.min(m.priceMax, p0 * Math.pow(atP, m.priceExp)));
   }
   // the quantities at this month's prices
@@ -200,13 +219,18 @@ export function computeMarkets(ctx: Ctx): { rows: Map<StateId, TradeRow>; prices
   const totDef = zero();
   for (const [k, ids] of markets) {
     const open = ids.every((x) => !closedMarket(ctx, x));
+    // pib-14: opium crosses a country closed to foreigners (smuggling), not a blockade
+    const smuggled = !open && ids.every((x) => ctx.s.states[x].flags.blockaded === undefined);
     const a = zero();
     const b = zero();
+    // pib-11: the tariff makes industrial imports dearer: the market buys less of them abroad (the union's tariff is
+    // its first member's)
+    const protect = Math.pow(1 + m.tariffProtection * (TARIFF_LEVEL[ctx.s.states[ids[0]].tariffLevel] ?? 1), -m.demandElasticity);
     for (const g of GOODS) {
       const net = ids.reduce((t, x) => t + sup.get(x)![g] - dem.get(x)![g], 0);
-      if (!open) continue;
+      if (!open && !(smuggled && g === 'opium')) continue;
       if (net > 0) a[g] = net;
-      else b[g] = -net;
+      else b[g] = -net * (INDUSTRIAL.has(g) ? protect : 1);
       totSur[g] += a[g];
       totDef[g] += b[g];
     }
@@ -272,9 +296,15 @@ export function marketsMonthly(ctx: Ctx): void {
     e.inputs = Math.round(Math.max(m.inputsFloor, Math.min(1, 0.4 + 0.6 * inputs)) * 1000) / 1000;
     const scarce = GOODS.filter((g) => row.ratio[g] < m.scarceBelow && need[g] > 0);
     e.trade = { exports: Math.round(row.exportsValue * 100) / 100, imports: Math.round(row.importsValue * 100) / 100, scarce: scarce.length ? scarce : undefined };
+    // pib-14: the opium sold and bought, at the world price
+    const op = row.exports.opium * r.prices.opium;
+    const opIn = row.imports.opium * r.prices.opium;
+    if (op > 0.005) e.trade.opium = Math.round(op * 100) / 100;
+    if (opIn > 0.005) e.trade.opiumIn = Math.round(opIn * 100) / 100;
     // a people without grain grows poorer (closed markets, mostly)
     if (row.ratio.grain < m.scarceBelow) for (const pid of ctx.provincesOf(id)) ctx.s.provinces[pid].poverty = Math.min(100, (ctx.s.provinces[pid].poverty ?? 0) + m.grainPoverty);
   }
+  opiumMonthly(ctx);
   if (ctx.date.month === 1) {
     const h = (mk.history ??= []);
     h.push({ year: ctx.date.year, prices: { ...mk.prices } });
@@ -285,4 +315,104 @@ export function marketsMonthly(ctx: Ctx): void {
 /** pib-7: an army without saltpeter fights a fifth weaker */
 export function saltpeterShort(ctx: Ctx, id: StateId): boolean {
   return marketsOn(ctx) && !!ctx.s.states[id]?.economy?.trade?.scarce?.includes('saltpeter');
+}
+
+/** pib-11: the Corn Laws, a tariff of their own on grain */
+export const cornLaws = (ctx: Ctx, id: StateId): boolean => marketsOn(ctx) && ctx.s.states[id]?.flags.corn_laws !== undefined;
+
+/** pib-11: the price of grain at home (world price, dearer behind the Corn Laws) */
+export function grainPrice(ctx: Ctx, id: StateId): number {
+  const p = (ctx.s.markets?.prices?.grain as number | undefined) ?? 1;
+  return p * (cornLaws(ctx, id) ? 1 + ctx.bal.markets.cornPremium : 1);
+}
+
+
+/** pib-10: what the economy does to a group's approval (prices, wages, trade, the tariff), with its parts */
+export function economicMood(ctx: Ctx, id: StateId, type: GroupType): Record<string, number> {
+  const out: Record<string, number> = {};
+  const st = ctx.s.states[id];
+  if (!marketsOn(ctx) || !st) return out;
+  const grain = grainPrice(ctx, id) - 1;
+  const tariff = TARIFF_LEVEL[st.tariffLevel] ?? 1;
+  const trade = st.economy?.trade;
+  const gdp = Math.max(1e-6, st.economy?.perHead !== undefined ? st.economy.perHead * ctx.population(id) : stateGdp(ctx, id).total);
+  const tradeShare = trade ? (trade.exports + trade.imports) / gdp : 0;
+  const r1 = (v: number) => Math.round(v * 10) / 10;
+  const put = (k: string, v: number) => {
+    if (Math.abs(v) >= 0.5) out[k] = r1(v);
+  };
+  switch (type) {
+    case 'landed':
+      put('preço dos grãos', grain * 20);
+      if (cornLaws(ctx, id)) put('Leis do Trigo', 8);
+      break;
+    case 'capital':
+      put('comércio', Math.min(8, tradeShare * 40));
+      put('tarifa', (1 - tariff) * 4);
+      break;
+    case 'industry':
+      put('insumos', ((st.economy?.inputs ?? 1) - 0.85) * 30);
+      put('tarifa', (tariff - 1) * 4);
+      break;
+    case 'workers':
+      put('salário', Math.max(-8, Math.min(8, (wageIndex(ctx, id) - 1) * 8)));
+      put('preço do pão', -grain * 20);
+      if (cornLaws(ctx, id)) put('Leis do Trigo', -6);
+      break;
+    case 'peasantry':
+      put('preço dos grãos', Math.max(-6, Math.min(6, grain * 15)));
+      break;
+  }
+  return out;
+}
+
+/** pib-14: does `id` (or its overlord) hold a port in China, where the opium is landed? */
+export function chinaPort(ctx: Ctx, id: StateId): boolean {
+  const ids = [id, ctx.s.states[id]?.overlord].filter((x): x is StateId => !!x);
+  for (const x of ids) for (const pid of ctx.provincesOf(x)) if (ctx.s.provinces[pid].port && regionOf(ctx, pid) === 'china') return true;
+  return false;
+}
+
+/** pib-14: the revenue opium brings its exporter, when it can land it in China (income line "ópio") */
+export function opiumRevenue(ctx: Ctx, id: StateId): number {
+  const v = ctx.s.states[id]?.economy?.trade?.opium ?? 0;
+  if (!marketsOn(ctx) || v <= 0 || !chinaPort(ctx, id)) return 0;
+  return Math.round(v * ctx.bal.markets.opiumRevenue * fiscalOf(ctx, id) * 100) / 100;
+}
+
+/** pib-14: the opium China buys, per head against its people (the poverty part and the ports' unrest read it) */
+export function opiumLoad(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const v = st?.economy?.trade?.opiumIn ?? 0;
+  if (!marketsOn(ctx) || v <= 0 || !st || regionOf(ctx, st.capital) !== 'china') return 0;
+  const per = st.economy?.perHead !== undefined ? st.economy.perHead * ctx.population(id) : stateGdp(ctx, id).total;
+  return per > 0 ? Math.min(1, v / per / ctx.bal.markets.opiumShareFull) : 0;
+}
+
+/** pib-14: monthly — restless ports in China; under the ban, a yearly chance the main exporter forces the question */
+function opiumMonthly(ctx: Ctx): void {
+  const b = ctx.bal.markets;
+  for (const id of ctx.liveStates()) {
+    const load = opiumLoad(ctx, id);
+    if (!load) continue;
+    for (const pid of ctx.provincesOf(id)) {
+      const p = ctx.s.provinces[pid];
+      if (p.port) p.unrest = Math.min(100, p.unrest + b.opiumUnrest * load);
+    }
+    const st = ctx.s.states[id];
+    if (ctx.date.month !== 1 || st.flags.opium_ban === undefined) continue;
+    let top: StateId | undefined;
+    let best = 0;
+    for (const x of ctx.liveStates()) {
+      const v = ctx.s.states[x].economy?.trade?.opium ?? 0;
+      if (v > best) (best = v), (top = x);
+    }
+    // the company's opium is its overlord's quarrel
+    const by = top && ctx.s.states[top].overlord && ctx.exists(ctx.s.states[top].overlord!) ? ctx.s.states[top].overlord! : top;
+    if (!by || by === id || ctx.s.diplomacy.plays?.some((p) => p.status === 'open' && ((p.by === by && p.target === id) || (p.by === id && p.target === by)))) continue;
+    if (ctx.rng(`opium:${ctx.date.year}:${id}`).chance(b.opiumCrisisChance)) {
+      const play = openScriptedCrisis(ctx, 'opium', by, id);
+      if (play) ctx.chronicle('news', [by, id], `${ctx.stateName(id)} queima o ópio contrabandeado; ${ctx.stateName(by)} exige reparação.`, {}, 2);
+    }
+  }
 }

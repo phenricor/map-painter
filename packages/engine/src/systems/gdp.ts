@@ -380,6 +380,16 @@ export function gdpMonthly(ctx: Ctx): void {
   }
 }
 
+/** pib-3: the year's GDP in the budget's money (the month's value added × 12 × `gdp.money`) */
+export function gdpMoney(ctx: Ctx, id: StateId): number {
+  return stateGdp(ctx, id).total * 12 * ctx.bal.gdp.money;
+}
+
+/** pib-3: the year's GDP per thousand inhabitants, in the budget's money */
+export function gdpPerHeadMoney(ctx: Ctx, id: StateId): number {
+  return stateGdp(ctx, id).perHead * 12 * ctx.bal.gdp.money;
+}
+
 /** pib-3: the growth of the last year, from the record */
 export function gdpGrowth(ctx: Ctx, id: StateId): number | undefined {
   const h = ctx.s.states[id]?.economy?.history ?? [];

@@ -41,7 +41,8 @@
   "reforms": {},
   "flags": {
     "isolated": 0,
-    "banner_decline": 0
+    "banner_decline": 0,
+    "opium_ban": 0
   },
   "movements": [],
   "colonies": [],

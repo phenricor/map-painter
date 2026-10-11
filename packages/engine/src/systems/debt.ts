@@ -3,7 +3,8 @@
 // abstract (owed to "London and Paris"): loans between states are a later step.
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { commissionUntil, defaultSince, interestParts, turnDatePt } from './economy';
+import { collectReach, commissionUntil, defaultSince, interestParts, turnDatePt } from './economy';
+import { stateGdp } from './gdp';
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const fmt = (x: number) => String(r1(x)).replace('.', ',');
@@ -11,6 +12,8 @@ const fmt = (x: number) => String(r1(x)).replace('.', ',');
 /** what the bankers will lend in all: years of income (the restructuring threshold) */
 export function debtLimit(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
+  // spec 0.10.0 pib-15: a share of the GDP the state reaches
+  if (ctx.bal.features.gdp) return Math.max(5, Math.round(stateGdp(ctx, id).total * 12 * collectReach(ctx, id) * ctx.bal.economy.debtLimitGdp));
   return Math.max(5, Math.max(0, st.income) * 12 * ctx.bal.economy.debtLimitYears);
 }
 

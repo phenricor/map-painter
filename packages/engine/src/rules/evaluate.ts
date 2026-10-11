@@ -5,6 +5,7 @@ import type { Ctx } from '../ctx';
 import { nationCores } from '../systems/nations';
 import { prestigeRanking } from '../systems/rank';
 import { ranksOf } from '../systems/rankings';
+import { gdpGrowth, wageIndex } from '../systems/gdp';
 import { overseasProvinces } from '../systems/colonize';
 import { disputeBetween } from '../systems/mediation';
 import { interestsOf, regionOf } from '../systems/regions';
@@ -226,6 +227,15 @@ export function evaluate(c: unknown, ctx: Ctx, b: Bindings = {}, rng?: Rng): boo
       const r = ranksOf(ctx, st);
       const pos = op === 'rankPower' ? r?.pos.power : r?.pos[a[1] as string];
       return pos !== undefined && pos <= (a[op === 'rankPower' ? 1 : 2] as number);
+    }
+    case 'gdpGrowth': {
+      const st = stArg(a[0], b);
+      const g = ctx.exists(st) ? gdpGrowth(ctx, st) : undefined;
+      return g !== undefined && g >= (a[1] as number);
+    }
+    case 'wageIndex': {
+      const st = stArg(a[0], b);
+      return ctx.bal.features.gdp && ctx.exists(st) && wageIndex(ctx, st) >= (a[1] as number);
     }
     case 'exists':
       return ctx.exists(stArg(a[0], b));

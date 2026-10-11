@@ -8,7 +8,7 @@ import type { Ambition, StateId } from '@mp/shared';
 import { formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { prestigeRanking } from '../systems/rank';
-import { gdpGrowth, stateGdp } from '../systems/gdp';
+import { gdpGrowth, gdpMoney, gdpPerHeadMoney } from '../systems/gdp';
 import { attitude } from '../systems/diplomacy';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from '../rules/describe';
 import { quarterBudget } from './budget';
@@ -59,9 +59,8 @@ export function worldSummary(ctx: Ctx): string {
 function economyFacts(ctx: Ctx, id: StateId): string {
   const out: string[] = [];
   if (ctx.bal.features.gdp) {
-    const g = stateGdp(ctx, id);
     const gr = gdpGrowth(ctx, id);
-    out.push(`PIB ${Math.round(g.total * 12)}${gr !== undefined ? ` (${gr >= 0 ? '+' : ''}${String(gr).replace('.', ',')}% no ano)` : ''}, renda por habitante ${String(Math.round(g.perHead * 12 * 100) / 100).replace('.', ',')}`);
+    out.push(`PIB ${Math.round(gdpMoney(ctx, id))}${gr !== undefined ? ` (${gr >= 0 ? '+' : ''}${String(gr).replace('.', ',')}% no ano)` : ''}, renda por mil habitantes ${String(Math.round(gdpPerHeadMoney(ctx, id) * 100) / 100).replace('.', ',')}`);
   }
   const r = ctx.bal.features.power ? ctx.s.states[id]?.ranks : undefined;
   if (r) out.push(`${r.pos.power}º em Poder, ${r.pos.score}º em pontuação (${r.score})`);

@@ -151,13 +151,40 @@ export function navalStrength(ctx: Ctx, id: StateId): number {
   return st.navy.ships * (st.navy.quality / 50) * (1 + techBonus(ctx, id, 'seaPower'));
 }
 
+const coalCache = new WeakMap<Ctx, Map<StateId, Set<string>>>();
+/** spec 0.10.0 pib-12: the zones within `coalHops` of a coaling station (own ports and naval bases, colonies,
+ *  dependencies, allies and treaty ports: the friendly bases) */
+export function coaledZones(ctx: Ctx, id: StateId): Set<string> {
+  let m = coalCache.get(ctx);
+  if (!m) coalCache.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit) return hit;
+  const g = seaGraph(ctx);
+  const out = new Set(baseZones(ctx, id));
+  let frontier = [...out];
+  for (let hop = 0; hop < ctx.bal.naval.coalHops; hop++) {
+    const next: string[] = [];
+    for (const z of frontier) for (const [n] of g.edges.get(z) ?? []) if (!out.has(n)) (out.add(n), next.push(n));
+    frontier = next;
+  }
+  m.set(id, out);
+  return out;
+}
+
+/** pib-12: a steam fleet without a coaling station near the zone loses 30% of its strength there */
+export function coalingMult(ctx: Ctx, id: StateId, zone: string): number {
+  const st = ctx.s.states[id];
+  if (!ctx.bal.features.markets || !st?.navy.steam) return 1;
+  return coaledZones(ctx, id).has(zone) ? 1 : 1 - ctx.bal.naval.coalPenalty;
+}
+
 /** presence of a state's fleet in a zone: full at its bases, less the farther it sails (docs/11 § 6.2) */
 export function zonePresence(ctx: Ctx, id: StateId, zone: string): number {
   const d = reachZones(ctx, id).get(zone);
   if (d === undefined) return 0;
   const base = d === 0;
   const coast = base && ctx.seaZonesOf(id).has(zone) ? 1 + techBonus(ctx, id, 'coastDefense') : 1;
-  return navalStrength(ctx, id) * (base ? coast : ctx.bal.naval.reachPresence * Math.max(0.3, 1 - d / reachKm(ctx, id)));
+  return navalStrength(ctx, id) * (base ? coast : ctx.bal.naval.reachPresence * Math.max(0.3, 1 - d / reachKm(ctx, id)) * coalingMult(ctx, id, zone));
 }
 
 /** can the attacking side land on a zone? It must reach it and not be outgunned there (docs/11 § 6.2) */

@@ -2,6 +2,7 @@
 // assimilation of the immigrant share (pop-4), the rural exodus (pop-5) and the yearly record (pop-8).
 // Yearly, in January, deterministic: flows are sums, not draws per person; the only noise is the per-province natality
 // noise kept from the old growth rule. Every weight lives in balance.population [AJUSTÁVEL].
+import { cornLaws, opiumLoad } from './markets';
 import { provinceWages, stateWageGap, wageIndex, worldPerHead } from './gdp';
 import type { CultureId, DemographyYear, Province, ReligionId, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
@@ -66,6 +67,11 @@ export function povertyTarget(ctx: Ctx, pid: string): Parts {
     if (ctx.railNet(p.owner).has(pid)) parts['ferrovia'] = -b.povertyRail;
   }
   if (p.controller !== p.owner) parts['ocupação'] = b.povertyOccupied;
+  // spec 0.10.0 pib-11: behind the Corn Laws, bread is dear in the towns
+  if (st && p.industry >= 1 && cornLaws(ctx, p.owner)) parts['Leis do Trigo'] = ctx.bal.markets.cornPoverty;
+  // pib-14: the opium China buys
+  const opium = st ? opiumLoad(ctx, p.owner) : 0;
+  if (opium >= 0.1) parts['ópio'] = Math.round(ctx.bal.markets.opiumPoverty * opium * 10) / 10;
   const ind = Math.min(b.povertyIndustryCap, p.industry * b.povertyIndustry);
   if (ind) parts['indústria'] = -ind;
   // spec 0.10.0 pib-9: income against the world's: below it, poverty; above it, less

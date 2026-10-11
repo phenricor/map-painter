@@ -2,6 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: political capital and a few initiatives a year, deals with leaders, bans and decrees.
+import { economicMood } from './markets';
 import { effectiveOpinion } from './opinion';
 import type { Government, GroupType, Ideology, InterestGroup, LawId, MovementKind, Party, PoliticalPledge, PoliticsState, ReformId, StateId } from '@mp/shared';
 import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
@@ -273,6 +274,11 @@ export function approvalTarget(ctx: Ctx, id: StateId, g: InterestGroup, gov: Gov
     if (g.type === 'peasantry' && (st.reforms.conscription ?? 1) >= 2) parts.guerra = -8;
   }
   if (representedGroup(gov, g)) parts.governo = 10;
+  // spec 0.10.0 pib-10: prices, wages, trade and the tariff, at most ± moodCap together
+  const eco = economicMood(ctx, id, g.type);
+  const tot = Object.values(eco).reduce((a, v) => a + v, 0);
+  const k = Math.abs(tot) > ctx.bal.markets.moodCap ? ctx.bal.markets.moodCap / Math.abs(tot) : 1;
+  for (const [key, v] of Object.entries(eco)) parts[key] = v * k;
   for (const m of P.mods ?? []) if (m.group === g.id && m.until > ctx.turn) parts[m.why] = (parts[m.why] ?? 0) + m.value;
   if (g.banned) parts.banido = -40;
   const value = clamp(Object.values(parts).reduce((a, v) => a + v, 0), -100, 100);

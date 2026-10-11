@@ -39,6 +39,7 @@ const KEY_PT: Record<string, string> = {
   tarifas: 'Tarifas',
   colonias: 'Colônias',
   tributos: 'Tributos',
+  opio: 'Ópio',
   exercito: 'Exército',
   marinha: 'Marinha',
   administracao: 'Administração',

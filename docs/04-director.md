@@ -130,7 +130,9 @@ Cond := ["and", Cond...] | ["or", Cond...] | ["not", Cond]
       | ["atWar", State] | ["atWarWith", State, State] | ["atPeace", State]
       | ["treaty", State, State, TreatyType]
       | ["relations", State, State, number]            // >=
-      | ["tier", State, Tier] | ["prestigeRank", State, number]  // <=
+      | ["tier", State, Tier] | ["prestigeRank", State, number]  // <= (0.10.0: o ranking de Poder)
+      | ["rankPower", State, number] | ["rankCategory", State, RankCategory, number]  // <=, posições de janeiro (rnk-4)
+      | ["gdpGrowth", State, number] | ["wageIndex", State, number]                  // >=, crescimento em % e renda contra o mundo (pib-15)
       | ["exists", State] | ["independent", State] | ["vassalOf", State, State]
       | ["formed", NationId, State]
       | ["industryTotal", State, number] | ["avgLiteracy", State, number]

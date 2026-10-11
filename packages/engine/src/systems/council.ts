@@ -7,6 +7,7 @@ import { rivalAdvice } from './rivals';
 import type { CouncilLlmAnswer, CouncilMinutes, CouncilOption, Directive, DirectiveKind, GameState, Ministry, MinutesItem, PlayerAction, PortfolioId, StateId } from '@mp/shared';
 import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
 import { Ctx } from '../ctx';
+import { gdpGrowth, gdpMoney } from './gdp';
 import { llmEnabled } from '../director/director';
 import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
@@ -352,6 +353,7 @@ export function councilBriefing(ctx: Ctx, id: StateId, opts: CouncilOption[]): s
   L.push(`Estado: ${st.name} [${id}], ${ctx.date.month}/${ctx.date.year}. Governo: ${st.government}.`);
   L.push(`Tesouro ${f1(st.treasury)}; receita ${f1(st.income)}/mês; despesa ${f1(st.expenses)}/mês; saldo ${sign(st.income - st.expenses)}/mês; dívida ${f1(st.debt)}.`);
   L.push(`Reserva: o gabinete não gasta abaixo de ${f1(Math.max(0, st.expenses) * ctx.bal.cabinet.reserveMonths)} (${ctx.bal.cabinet.reserveMonths} meses de despesa); pode gastar agora até ${f1(Math.max(0, spendable(ctx, id)))}. Dívida ${ctx.s.settings.cabinetMayBorrow ? 'PERMITIDA pelo governante' : 'NÃO permitida'}.`);
+  if (ctx.bal.features.gdp) L.push(gdpLine(ctx, id));
   L.push(`Estabilidade ${Math.round(st.stability)}; legitimidade ${Math.round(st.legitimacy)}; capital político ${Math.round(st.politics?.capital ?? 0)}; em guerra: ${ctx.atWar(id) ? 'sim' : 'não'}.`);
   const movs = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead);
   if (movs.length) L.push(`Movimentos: ${movs.map((m) => `${m.name} (força ${Math.round(m.strength)}, radicalismo ${Math.round(m.radicalism)})`).join('; ')}.`);
@@ -544,12 +546,26 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
 }
 
 function ruleStrategy(ctx: Ctx, id: StateId, m: CouncilMinutes, short: boolean): string {
-  if (!m.items.length) return short ? 'O tesouro não permite novas despesas sem passar da reserva: o gabinete espera.' : 'Nada pede ação do gabinete neste trimestre.';
+  // spec 0.10.0 pib-15: the Finance minister opens with the year's growth
+  const gr = ctx.bal.features.gdp ? gdpGrowth(ctx, id) : undefined;
+  const growth = gr === undefined ? '' : ` O PIB ${gr >= 0 ? 'cresceu' : 'caiu'} ${String(Math.abs(gr)).replace('.', ',')}% no último ano.`;
+  if (!m.items.length) return (short ? 'O tesouro não permite novas despesas sem passar da reserva: o gabinete espera.' : 'Nada pede ação do gabinete neste trimestre.') + growth;
   const atWar = ctx.atWar(id);
   const parts = [atWar ? 'A guerra vem primeiro' : 'Tempo de paz para construir'];
   if (m.followed) parts.push(`, pela diretriz: ${m.followed.toLowerCase()}`);
   if (short) parts.push('; o que passaria da reserva ficou para depois');
-  return `${parts.join('')}.`;
+  return `${parts.join('')}.${growth}`;
+}
+
+/** pib-15: the GDP for the ministers: its size and growth, what the revenue and a mobilization weigh in it */
+export function gdpLine(ctx: Ctx, id: StateId): string {
+  const st = ctx.s.states[id];
+  const gdp = gdpMoney(ctx, id);
+  const gr = gdpGrowth(ctx, id);
+  const pct = (v: number) => `${String(Math.round(v * 1000) / 10).replace('.', ',')}%`;
+  const army = st.expenseBreakdown?.exercito ?? 0;
+  const mobil = st.army.mobilized ? army - army / 1.6 : army * 0.6;
+  return `PIB ${f1(gdp)} por ano${gr !== undefined ? ` (${gr >= 0 ? '+' : ''}${String(gr).replace('.', ',')}% no último ano)` : ''}; a receita é ${pct((st.income * 12) / Math.max(1, gdp))} do PIB; mobilizar o exército custa ${pct(mobil / Math.max(1, gdp / 12))} do PIB ao mês.`;
 }
 
 /** gab-9: the ruler decides an item of the open minutes */

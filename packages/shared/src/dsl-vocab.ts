@@ -81,6 +81,8 @@ export const CONDITIONS: Record<string, VocabEntry> = {
   prestigeRank: { args: ['state', 'number'], description: 'Power rank <= n (1 = most powerful; spec 0.10.0 rnk-2)' },
   rankPower: { args: ['state', 'number'], description: 'place in the Power ranking kept in January <= n (rnk-4)' },
   rankCategory: { args: ['state', 'rankCat', 'number'], description: 'place in a ranking category kept in January <= n (rnk-4)' },
+  gdpGrowth: { args: ['state', 'number'], description: "last year's GDP growth in % >= n (negative n: a fall at least that deep is false; pib-15)" },
+  wageIndex: { args: ['state', 'number'], description: "value added per head against the world's (1 = average) >= n (pib-15)" },
   exists: { args: ['state'], description: 'state exists (owns at least one province)' },
   independent: { args: ['state'], description: 'state exists and has no overlord' },
   vassalOf: { args: ['state', 'state'], description: 'first is vassal of second' },

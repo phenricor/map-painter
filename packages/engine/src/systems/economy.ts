@@ -10,6 +10,7 @@ import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
 import { populationYearly } from './population';
 import { provinceGdp, provinceTaxable, taxableWithRail, wageIndex } from './gdp';
+import { opiumRevenue } from './markets';
 
 type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest' | 'poverty'>;
 function baseProduction(ctx: Ctx, p: ProdInputs): number {
@@ -344,7 +345,9 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     if (Number(st.flags.embargo_until ?? -1) > ctx.turn) mult -= ctx.bal.rulings.embargoIncome;
     tax *= mult;
     tariffs *= mult;
-    const income = tax + tariffs + colonies + tribute;
+    // spec 0.10.0 pib-14: the opium landed in China
+    const opium = opiumRevenue(ctx, id);
+    const income = tax + tariffs + colonies + tribute + opium;
 
     // expenses
     const wage = wageFactor(ctx, id);
@@ -371,6 +374,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
+    if (opium) st.incomeBreakdown.opio = round2(opium);
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (relief) st.expenseBreakdown.socorro = round2(relief);
     if (contracts.guarantee) st.expenseBreakdown.garantias = round2(contracts.guarantee);

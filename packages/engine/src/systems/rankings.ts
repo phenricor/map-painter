@@ -5,7 +5,7 @@ import type { StateId, StateRanks } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { DOCTRINE } from './rank';
 import { saltpeterShort } from './markets';
-import { stateGdp } from './gdp';
+import { gdpMoney, gdpPerHeadMoney, stateGdp } from './gdp';
 import { lawLevel } from './factions';
 import { interestsAtLeast } from './regions';
 import { blocList } from './blocs';
@@ -50,16 +50,16 @@ export function categoryParts(ctx: Ctx, id: StateId, cat: RankCat): Record<strin
   if (!st) return {};
   switch (cat) {
     case 'gdp':
-      return { 'PIB do ano': r1(stateGdp(ctx, id).total * 12) };
+      return { 'PIB do ano': r1(gdpMoney(ctx, id)) };
     case 'wealth':
-      return { 'PIB por habitante': Math.round(stateGdp(ctx, id).perHead * 12 * 1000) / 1000 };
+      return { 'PIB por mil habitantes': Math.round(gdpPerHeadMoney(ctx, id) * 1000) / 1000 };
     case 'industry': {
       // the industry's value added, weighed by its share of the GDP (its depth): a vast country of workshops does not
       // count as an industrial one (docs/DECISIONS "Industrialização no ranking")
       const g = stateGdp(ctx, id);
       const share = g.total > 0 ? g.sectors.ind / g.total : 0;
       const depth = Math.sqrt(Math.min(1, share / ctx.bal.gdp.industryCap));
-      return { 'indústria × profundidade': r1(g.sectors.ind * 12 * depth) };
+      return { 'indústria × profundidade': r1(g.sectors.ind * 12 * ctx.bal.gdp.money * depth) };
     }
     case 'population':
       return { 'habitantes (mil)': Math.round(ctx.population(id)) };
