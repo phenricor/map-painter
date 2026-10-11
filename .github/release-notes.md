@@ -14,6 +14,13 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.12.1: Frentes aliadas
+Spec em `docs/specs/0.12.1-frentes-aliadas.md`.
+- **Aliados lutam juntos.** Um país em guerra entra na frente de um aliado: por terra, quando tem fronteira com ele; por mar, quando a frota alcança um porto dele. Antes, o Japão aliado da Coreia contra a China não lutava em lugar nenhum, porque não tinha fronteira com a China nem frota para desembarcar. Agora atravessa para a Coreia e luta na frente dela.
+- **Quem está em cada frente.** A frente mostra os aliados e quantos mil cada um mandou; a dica da força separa as tropas do dono da frente e as dos aliados. As baixas se dividem pela parte de cada um.
+- **Você decide quanto manda.** Na frente de um aliado, o controle de peso vale como nas suas; a postura é do aliado que comanda a frente. Por mar, vai o que a frota carrega; se você não lidera o lado, a opção "Expedições além-mar" vale também aqui.
+- **Uma frente comporta um limite.** Cada lado cabe até 50 mil soldados por província na linha (mais com ferrovias). Um império com um exército enorme e uma frente curta não põe mais tudo nela: o excesso vai para as outras frentes ou fica na reserva, sem lutar nem sofrer baixas.
+
 ## Novidades da 0.12.0: A Sessão de governo
 Spec em `docs/specs/0.12.0-sessao-de-governo.md`.
 - **O Conselheiro vira Administração.** O botão da barra de baixo (e do canto, no computador) abre a aba Administração, com o botão **Sessão** no topo. O painel lateral do Conselheiro saiu.

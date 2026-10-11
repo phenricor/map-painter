@@ -434,6 +434,10 @@ interface Navy  { ships: number; quality: number; steam: boolean }
 
 Ao começar a guerra, o motor cria **frentes** por fronteira contígua entre beligerantes (nomes de `fronts.json`: "Frente do Reno", "Frente da Galícia", "Frente do Danúbio"…; fallback: "Frente de <província central>"). O jogador aloca **% do exército** por frente e **postura** (`attack`, `hold`, `siege`, `raid`). Com `settings.autoWar`, a IA aloca por ele.
 
+**Frente aliada (0.12.1, spec `docs/specs/0.12.1-frentes-aliadas.md`):** um beligerante entra na frente de um aliado do mesmo lado quando controla terra vizinha da do aliado, ou quando a frota alcança um porto dele (aí leva no máximo `transportCapacity × allySeaLift`, até 35% do exército). O peso dessa frente vale × `allySupportWeight`. A força do lado é a soma das forças de cada Estado (cada um com a sua qualidade, general, suprimento e moral); as baixas se dividem pela parte de cada um; as províncias tomadas ficam com o dono da frente, que também decide a postura.
+
+**Teto por frente (0.12.1):** cada lado comporta `frontPerProvince` mil soldados por província na linha (as dos dois lados), × (1 + `frontRailBonus` × parte das suas províncias da linha na sua rede ferroviária). O que passa do teto vai para as outras frentes do Estado, pelo peso; o resto fica na reserva, sem lutar nem sofrer baixas.
+
 ### 6.3 Resolução mensal por frente
 
 `força = tamanho × qualidade × general.mil × terreno × suprimento (infra média das 2 províncias atrás da frente) × moral (estabilidade, exaustão)`. Resultado = comparação com ruído seedado **±20% [INVARIANTE máximo]**. Vencedor avança ocupando províncias ao longo da frente proporcionalmente à margem; fortalezas exigem `siege` e atrasam 1 mês por nível. Baixas reduzem tamanho dos dois lados.
