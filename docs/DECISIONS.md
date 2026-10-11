@@ -1332,3 +1332,18 @@ Autorun 1840→1914, 3 sementes, sem jogador, contra a 0.8.2 medida lado a lado 
 - **Compensação por pessoa:** produção ×1,1 e recrutas 0,0145 por habitante (eram 1 e 0,012). Resultado: receita mundial +3,8%, exércitos das 5 maiores −2,6%, força das 5 maiores −3,4%.
 - **Desempenho:** a primeira versão deixou a partida 29% mais lenta. Cortes: chegadas somadas por província e aplicadas uma vez por ano, províncias de chegada em cache por destino, fatores do destino em cache, sem closures nem conjuntos temporários no caminho quente, e parcelas abaixo de 0,2% de cultura ou religião descartadas (a migração espalhava dezenas de migalhas por porto, e todo laço mensal sobre culturas ficava mais caro). Resultado: +4,9%, dentro da guarda.
 - **A IA não sorteia as leis de imigração e emigração:** o sorteio anual de reformas as exclui, como a política externa e o alistamento.
+
+## 2026-10-11 — 0.10.0: as decisões do jogador
+
+Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
+- **Exigência abre crise:** exigir província, tributo, tratado desigual ou retirada de tropas sobe uma escada (nota, ultimato, mobilização, guerra) em vez de ter resposta na hora. A guerra declarada sem crise continua possível, com ×1,5 de infâmia.
+- **Casamento dinástico:** as coroas do Japão, da China, do Império Otomano e da Pérsia só casam com europeias depois de 1880, e com −20 de aceitação.
+- **Saves antigos:** os tratados que as regras novas de vínculo proíbem seguem até expirar ou quebrar. Os que não têm prazo ganham 10 anos a partir da carga.
+- **Economia com PIB:** a economia passa a ter setores, PIB, bens com cadeias, mercados com preço e investimento privado, no espírito de Victoria 3, ainda que mais enxuta. Ela substitui o plano só de bens estratégicos. A receita de 1840 de cada Estado fica a ±10% da 0.9.2.
+- **Pautas dos ministérios:** a IA de cada sistema novo é também o ministro em modo autônomo. Entra o ministério do Exterior. A pasta "Estado" passa a se chamar Interior.
+- **Revalidação do balanceamento:**
+  - uma chave por sistema, que com tudo desligado reproduz a 0.9.2;
+  - portões de autorun por fase, com ablação;
+  - metas de PIB pela série de Maddison;
+  - um teste de sensibilidade;
+  - um relatório final com 5 sementes.
