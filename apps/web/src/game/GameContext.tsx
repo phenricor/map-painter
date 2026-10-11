@@ -6,6 +6,7 @@ import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, Ma
 import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
 import { readUi, rollMonth, openConversations, type Conversation, type UiFile } from './conversations';
 import { isMobileNow } from '../lib/mobile';
+import { browserEnv, postResumable, requestId } from '../lib/resumable';
 
 export interface Views {
   top: TopBarView;
@@ -448,14 +449,27 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         let body = o.body as Record<string, unknown>;
         // the claude -p backend cannot call back into the client: it keeps the old snapshot tools
         if (o.tools && llmRef.current.mode !== 'claude-cli') body = { ...body, clientTools: { defs: await engine.llmToolDefs(Array.isArray(o.tools) ? o.tools : undefined) } };
+        // spec 0.10.1 ia-2: one id per call and round; a call cut off by the phone switching apps is repeated with
+        // the same id when the page is back, and the server hands over the answer it kept
+        const callId = requestId();
         for (let round = 0; ; round++) {
-          const r = await fetch(o.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify(body), signal: o.signal });
+          const { res: r, text } = await postResumable(o.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify(body), signal: o.signal }, `${callId}-${round}`, browserEnv(), () =>
+            toastRef.current?.('Retomando a resposta da IA…', 'neutral'),
+          );
           meta = sumUsage(meta, usageFromHeaders(r));
+          const parsed = (() => {
+            try {
+              return JSON.parse(text) as unknown;
+            } catch {
+              return undefined;
+            }
+          })();
           if (!r.ok) {
-            failed = ((await r.json().catch(() => ({}))) as { message?: string }).message ?? `servidor respondeu ${r.status}`;
+            failed = (parsed as { message?: string } | undefined)?.message ?? `servidor respondeu ${r.status}`;
             throw new Error(failed);
           }
-          const data = (await r.json()) as T & { pending?: { calls: { id: string; name: string; input: Record<string, unknown> }[]; transcript: unknown[] } };
+          if (parsed === undefined) throw new Error('resposta ilegível do servidor');
+          const data = parsed as T & { pending?: { calls: { id: string; name: string; input: Record<string, unknown> }[]; transcript: unknown[] } };
           if (data.pending && body.clientTools && round < 6) {
             const results: { id: string; content: string }[] = [];
             for (const c of data.pending.calls) {
@@ -474,8 +488,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         }
       } catch (e) {
         const aborted = (e as { name?: string }).name === 'AbortError';
-        // ui-9: two failures in a row say so (the scripted events take over until the AI comes back)
-        if (!aborted && ++failsRef.current === 2) {
+        // ui-9: two failures in a row say so (the scripted events take over until the AI comes back); spec 0.10.1
+        // ia-3: a call lost because the page went away is not the AI failing
+        const away = !!(e as { pageAway?: boolean }).pageAway;
+        if (!aborted && !away && ++failsRef.current === 2) {
           setLlmDown(true);
           toastRef.current?.('A IA caiu: duas chamadas seguidas falharam. Os eventos de reserva assumem até ela voltar.', 'bad', { label: 'Reconectar', run: () => void reconnectRef.current?.() });
         }

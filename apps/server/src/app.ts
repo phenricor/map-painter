@@ -67,6 +67,10 @@ const MIME: Record<string, string> = {
   '.webmanifest': 'application/manifest+json',
 };
 
+/** spec 0.10.1 ia-1: how long a finished LLM reply is kept for a repeat with the same id, and how many */
+const REPLY_TTL_MS = 10 * 60_000;
+const REPLY_MAX = 300;
+
 type Body = Record<string, unknown>;
 async function body(c: Context): Promise<Body> {
   try {
@@ -123,6 +127,34 @@ export function createApp(opts: AppOptions = {}) {
   app.get('/api/usage', (c) => c.json(readUsage(c.req.query('game') || undefined)));
 
   // ------------------------------------------------------------------ LLM
+  // spec 0.10.1 ia-1: a call with an id (x-mp-req) runs once. A phone that switched apps loses the connection, not the
+  // answer: the repeat with the same id gets the stored reply, or waits for the one still being written. Only answers
+  // that worked are kept (a failure runs again on the repeat); they live 10 minutes.
+  const replies = new Map<string, { at: number; done: Promise<{ status: number; body: string; headers: [string, string][] } | null> }>();
+  app.use('/api/llm/*', async (c, next) => {
+    const id = c.req.header('x-mp-req');
+    if (c.req.method !== 'POST' || !id || id.length > 120) return next();
+    const now = Date.now();
+    for (const [k, v] of replies) if (now - v.at > REPLY_TTL_MS) replies.delete(k);
+    const hit = replies.get(id);
+    if (hit) {
+      const s = await hit.done;
+      if (s) return new Response(s.body, { status: s.status, headers: s.headers });
+    }
+    let settle!: (s: { status: number; body: string; headers: [string, string][] } | null) => void;
+    replies.set(id, { at: now, done: new Promise((r) => (settle = r)) });
+    while (replies.size > REPLY_MAX) replies.delete(replies.keys().next().value!);
+    try {
+      await next();
+      const ok = c.res.status < 400;
+      settle(ok ? { status: c.res.status, body: await c.res.clone().text(), headers: [...c.res.headers] } : null);
+      if (!ok) replies.delete(id);
+    } catch (e) {
+      settle(null);
+      replies.delete(id);
+      throw e;
+    }
+  });
   app.post('/api/llm/director/propose', async (c) => {
     const no = needLlm(c);
     if (no) return no;

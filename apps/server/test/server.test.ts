@@ -174,3 +174,68 @@ describe('server failures', () => {
     }
   });
 });
+
+describe('ia-1 a call with an id runs once (spec 0.10.1)', () => {
+  const counting = () => {
+    const fake = new FakeBackend(loadFixtures());
+    let calls = 0;
+    const be: LlmBackend = {
+      kind: 'fake',
+      call: async (spec) => {
+        calls++;
+        await new Promise((r) => setTimeout(r, 30));
+        return fake.call(spec);
+      },
+    };
+    return { be, calls: () => calls };
+  };
+  const ask = (app: ReturnType<typeof createApp>['app'], id?: string) =>
+    app.request('/api/llm/director/propose', { method: 'POST', headers: { 'content-type': 'application/json', ...(id ? { 'x-mp-req': id } : {}) }, body: JSON.stringify({ request: { id: 'dir_r', fn: 'director.propose', turn: 0, payload: { briefing: host.briefing(), model: 'claude-opus-5-5' } } }) });
+
+  it('a repeat after the answer gets the stored reply; the model is called once', async () => {
+    const c = counting();
+    const { app } = createApp({ backend: c.be, webDist: '/nonexistent' });
+    const a = await ask(app, 'req-1');
+    const before = c.calls();
+    const b = await ask(app, 'req-1');
+    expect(a.status).toBe(200);
+    expect(b.status).toBe(200);
+    expect(await b.text()).toBe(await a.text());
+    expect(c.calls()).toBe(before);
+  });
+
+  it('a repeat while the first is running waits for the same answer', async () => {
+    const c = counting();
+    const { app } = createApp({ backend: c.be, webDist: '/nonexistent' });
+    const [a, b] = await Promise.all([ask(app, 'req-2'), ask(app, 'req-2')]);
+    expect(await b.text()).toBe(await a.text());
+    const one = c.calls();
+    await ask(app, 'req-3');
+    expect(c.calls()).toBe(one * 2);
+  });
+
+  it('without an id, every call runs', async () => {
+    const c = counting();
+    const { app } = createApp({ backend: c.be, webDist: '/nonexistent' });
+    await ask(app);
+    const one = c.calls();
+    await ask(app);
+    expect(c.calls()).toBe(one * 2);
+  });
+
+  it('a failure is not kept: the repeat runs again', async () => {
+    let calls = 0;
+    const be: LlmBackend = {
+      kind: 'fake',
+      call: async () => {
+        calls++;
+        throw new LlmCallError('refusal', 'refusal');
+      },
+    };
+    const { app } = createApp({ backend: be, webDist: '/nonexistent' });
+    expect((await ask(app, 'req-4')).status).toBe(502);
+    const one = calls;
+    expect((await ask(app, 'req-4')).status).toBe(502);
+    expect(calls).toBe(one * 2);
+  });
+});
