@@ -2,6 +2,7 @@
 // assimilation of the immigrant share (pop-4), the rural exodus (pop-5) and the yearly record (pop-8).
 // Yearly, in January, deterministic: flows are sums, not draws per person; the only noise is the per-province natality
 // noise kept from the old growth rule. Every weight lives in balance.population [AJUSTÁVEL].
+import { provinceWages, wageIndex, worldPerHead } from './gdp';
 import type { CultureId, DemographyYear, Province, ReligionId, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -67,6 +68,13 @@ export function povertyTarget(ctx: Ctx, pid: string): Parts {
   if (p.controller !== p.owner) parts['ocupação'] = b.povertyOccupied;
   const ind = Math.min(b.povertyIndustryCap, p.industry * b.povertyIndustry);
   if (ind) parts['indústria'] = -ind;
+  // spec 0.10.0 pib-9: income against the world's: below it, poverty; above it, less
+  if (ctx.bal.features.gdp && st) {
+    const g = ctx.bal.gdp;
+    const idx = provinceWages(ctx, pid).perHead / Math.max(1e-9, worldPerHead(ctx));
+    const inc = clamp((1 - idx) * g.povertyIncome, -g.povertyIncomeCap, g.povertyIncomeCap);
+    if (Math.abs(inc) >= 0.5) parts['renda'] = Math.round(inc * 10) / 10;
+  }
   const value = clamp(Object.values(parts).reduce((t, v) => t + v, 0), 0, 100);
   return { value, parts };
 }
@@ -220,7 +228,13 @@ export function attractionParts(ctx: Ctx, src: StateId, dest: StateAgg, overseas
 function destFixed(ctx: Ctx, dest: StateAgg, D: { tolerance: number }): NonNullable<StateAgg['fixed']> {
   const b = ctx.bal.population;
   // the wage: development, industry and schooling (the literate New World paid more than the plantation)
-  const wage = ((dest.dev / 8) * (1 + 0.15 * dest.ind) * (0.5 + dest.lit)) ** b.wageExp;
+  let base = (dest.dev / 8) * (1 + 0.15 * dest.ind) * (0.5 + dest.lit);
+  // spec 0.10.0 pib-9: the income per head of the destination enters the wage (blended with the 0.9.0 proxy)
+  if (ctx.bal.features.gdp) {
+    const g = ctx.bal.gdp;
+    base = Math.pow(base, 1 - g.migrationBlend) * Math.pow(Math.max(0.05, wageIndex(ctx, dest.id) * g.migrationScale), g.migrationBlend);
+  }
+  const wage = base ** b.wageExp;
   const dens = dest.pop / Math.max(1, dest.area);
   const land = (1 + b.landWeight * Math.max(0, 1 - dens / 0.03)) / (1 + dens / b.crowdDensity);
   // a large country takes more people than a small one with the same wage
@@ -510,6 +524,21 @@ export function populationYearly(ctx: Ctx): void {
 
 /** spec 0.9.0 pop-5: the poor agrarian provinces send people to the industrial ones of the same state (the state's
  *  population does not change); returns how many moved */
+/** pib-9: the industry wage over the farm wage in a state, as a factor on the exodus (1 at a ratio of 2) */
+function wageGap(ctx: Ctx, id: StateId): number {
+  let ind = 0;
+  let agri = 0;
+  let ni = 0;
+  let na = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    const w = provinceWages(ctx, pid);
+    if (w.ind > 0) (ind += w.ind), ni++;
+    if (w.agri > 0) (agri += w.agri), na++;
+  }
+  if (!ni || !na || agri <= 0) return 1;
+  return clamp(ind / ni / (agri / na) / 2, 0.5, 1.5);
+}
+
 export function ruralExodus(ctx: Ctx, id: StateId): number {
   const b = ctx.bal.population;
   const provs = ctx.provincesOf(id);
@@ -523,7 +552,9 @@ export function ruralExodus(ctx: Ctx, id: StateId): number {
   for (const pid of provs) {
     const p = ctx.s.provinces[pid];
     if (p.industry >= b.internalIndustry) continue;
-    const k = clamp(((p.poverty ?? 0) - b.internalPovertyFrom) / 40, 0, 1) * b.internalMax;
+    // spec 0.10.0 pib-9: the farm leaves for the factory as far as the wage there is higher
+    const gap = ctx.bal.features.gdp ? wageGap(ctx, id) : 1;
+    const k = clamp(((p.poverty ?? 0) - b.internalPovertyFrom) / 40, 0, 1) * b.internalMax * gap;
     if (k <= 0) continue;
     const n = p.population * k;
     const c: Mix = {};

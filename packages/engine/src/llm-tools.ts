@@ -3,6 +3,7 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { gdpGrowth, stateGdp } from './systems/gdp';
 import { CLAUSE_PT, visibleClauses } from './systems/treaties';
 import { opinionOf, opinionWeight } from './systems/opinion';
 import { rivalledBy, rivalsOf } from './systems/rivals';
@@ -70,7 +71,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'economia',
     kind: 'read',
-    description: 'Economia de um Estado: receita e despesa por linha, tesouro, dívida e juros, impostos e tarifa, indústria total e obras em andamento.',
+    description: 'Economia de um Estado: receita e despesa por linha, tesouro, dívida e juros, impostos e tarifa, indústria total, obras em andamento, PIB (total, por habitante, crescimento do ano, setores), comércio (exportações, importações, escassez) e o fundo privado.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código') }, required: ['estado'] },
   },
   {
@@ -190,6 +191,8 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   crises: 'jogadas',
   treaties: 'relacoes',
   gdp: 'economia',
+  markets: 'economia',
+  fund: 'economia',
   opinion: 'politica',
   links: 'relacoes',
   regions: 'regiao',
@@ -360,7 +363,21 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         imposto: st.taxLevel,
         tarifa: st.tariffLevel,
         industria: r0(ctx.industryTotal(id)),
-        obras: st.investments.map((i) => `${i.kind} em ${s.provinces[i.province]?.name ?? i.province}`),
+        obras: st.investments.map((i) => `${i.kind} em ${s.provinces[i.province]?.name ?? i.province}${i.private ? ' (privada)' : ''}`),
+        ...(ctx.bal.features.gdp
+          ? (() => {
+              const g = stateGdp(ctx, id);
+              return {
+                pib: r0(g.total),
+                pib_por_habitante: r1(g.perHead * 1000),
+                crescimento_pct: gdpGrowth(ctx, id),
+                setores_pct: Object.fromEntries(Object.entries(g.sectors).map(([k, v]) => [k, r0((v / Math.max(1e-9, g.total)) * 100)])),
+                comercio: st.economy?.trade ? { exportacoes: r1(st.economy.trade.exports), importacoes: r1(st.economy.trade.imports), escassez: st.economy.trade.scarce } : undefined,
+                fundo_privado: st.economy?.fund !== undefined ? r0(st.economy.fund) : undefined,
+                construido_no_ano: st.economy?.built,
+              };
+            })()
+          : {}),
       };
     }
     case 'politica': {

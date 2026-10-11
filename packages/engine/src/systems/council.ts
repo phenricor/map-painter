@@ -207,7 +207,7 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
       }
     }
     cands.sort((a, b) => b.value - a.value || (a.label < b.label ? -1 : 1));
-    const cap = Math.max(1, Math.ceil(ctx.provincesOf(id).length / 6)) + Math.floor(st.treasury / Math.max(1, st.income * 12)) - st.investments.length;
+    const cap = Math.max(1, Math.ceil(ctx.provincesOf(id).length / 6)) + Math.floor(st.treasury / Math.max(1, st.income * 12)) - st.investments.filter((i) => !i.private).length;
     const budget = Math.max(0, spendable(ctx, id)) * ctx.bal.economy.autoInvestShare;
     const take: CouncilOption[] = [];
     const used = new Set<string>();

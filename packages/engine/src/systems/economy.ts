@@ -9,6 +9,7 @@ import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
 import { populationYearly } from './population';
+import { provinceGdp, provinceTaxable, wageIndex } from './gdp';
 
 type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest' | 'poverty'>;
 function baseProduction(ctx: Ctx, p: ProdInputs): number {
@@ -25,10 +26,52 @@ export function railBonus(ctx: Ctx, size: number): number {
   return size > 0 ? Math.min(b.productionMax, b.productionBase + b.productionPerProvince * size) : 0;
 }
 
-export function provinceProduction(ctx: Ctx, pid: string): number {
+/** the production of 0.9.2 (people, development, industry, infrastructure, railways, mines); with the GDP on, it only
+ *  calibrates each state's tax rate (spec 0.10.0 pib-4) */
+export function legacyProduction(ctx: Ctx, pid: string): number {
   const p = ctx.s.provinces[pid];
   const net = ctx.railNet(p.owner);
   return baseProduction(ctx, p) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
+}
+
+/**
+ * spec 0.10.0 pib-4: a state's rate on its taxable GDP, set so that its first month gives the revenue of 0.9.2 (the
+ * production it had then over its taxable GDP). Stored by the tick (`ensureFiscal`); a pure read computes it.
+ */
+export function fiscalOf(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const stored = st?.economy?.fiscal;
+  if (stored !== undefined) return stored;
+  let legacy = 0;
+  let taxable = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    legacy += legacyProduction(ctx, pid);
+    const g = provinceGdp(ctx, pid);
+    taxable += g.total - g.subsistence;
+  }
+  return taxable > 0 ? legacy / taxable : 1;
+}
+
+/** the tick stores each state's rate the first time it runs the economy (new states, old saves) */
+export function ensureFiscal(ctx: Ctx): void {
+  if (!ctx.bal.features.gdp) return;
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    if (st.economy?.fiscal !== undefined) continue;
+    const f = Math.round(fiscalOf(ctx, id) * 1e4) / 1e4;
+    st.economy = { ...(st.economy ?? {}), fiscal: f };
+  }
+}
+
+/** a province's output in the units of production: with the GDP on (pib-4), its taxable value added at its state's rate */
+export function provinceProduction(ctx: Ctx, pid: string): number {
+  if (!ctx.bal.features.gdp) return legacyProduction(ctx, pid);
+  return provinceTaxable(ctx, pid) * fiscalOf(ctx, ctx.s.provinces[pid].owner);
+}
+
+function gdpProduction(ctx: Ctx, pid: string, prov: Province, rail?: number): number {
+  const g = provinceGdp(ctx, pid, { prov, rail });
+  return (g.total - g.subsistence) * fiscalOf(ctx, prov.owner);
 }
 
 function adminEfficiency(ctx: Ctx, id: StateId): number {
@@ -68,6 +111,8 @@ export function collectReach(ctx: Ctx, id: StateId): number {
 }
 
 export function wageFactor(ctx: Ctx, id: StateId): number {
+  // spec 0.10.0 pib-9: with the GDP, the country's wage comes from its value added per head against the world's
+  if (ctx.bal.features.gdp) return Math.max(0.4, Math.min(1.6, ctx.bal.gdp.wageMean * Math.pow(Math.max(0.05, wageIndex(ctx, id)), ctx.bal.gdp.wageExp)));
   return Math.max(0.4, Math.min(1.6, ctx.avgDevelopment(id) / 7));
 }
 
@@ -117,6 +162,7 @@ export function productionAfter(ctx: Ctx, pid: string, kind: InvestmentKind): nu
   if (kind === 'railway') q.infrastructure = Math.min(5, p.infrastructure + 1);
   else if (kind === 'industry') q.industry = Math.min(10, p.industry + 1);
   else if (kind === 'port') q.development = Math.min(20, p.development + 1);
+  if (ctx.bal.features.gdp) return gdpProduction(ctx, pid, q);
   const net = ctx.railNet(p.owner);
   return baseProduction(ctx, q) * (net.has(pid) ? 1 + railBonus(ctx, net.size) : 1) * mineFactor(ctx, pid);
 }
@@ -136,7 +182,8 @@ export function worksGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pids: str
   let gain = 0;
   for (const q of ctx.provincesOf(id)) {
     const p = ctx.s.provinces[q];
-    const after = baseProduction(ctx, boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p) * (net.has(q) ? 1 + bonus : 1) * mineFactor(ctx, q);
+    const prov = boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p;
+    const after = ctx.bal.features.gdp ? gdpProduction(ctx, q, prov, net.has(q) ? 1 + bonus : 1) : baseProduction(ctx, prov) * (net.has(q) ? 1 + bonus : 1) * mineFactor(ctx, q);
     const d = after - provinceProduction(ctx, q);
     if (Math.abs(d) > 1e-9) gain += rev(q, d);
   }
@@ -263,6 +310,15 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax'));
     // a shipping company carries more trade through the ports (spec 0.5.0 eco-6)
     let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * reach * (1 + concessionBonus(ctx, id, 'tariff'));
+    // spec 0.10.0 pib-4/pib-11: with the markets, customs are levied on what is imported (at a rate per state set
+    // the first month so that it gives the customs of 0.9.2)
+    const imports = ctx.bal.features.markets ? st.economy?.trade?.imports : undefined;
+    if (imports !== undefined && imports > 0) {
+      const per = b.tariffRate[st.tariffLevel] * reach * (1 + concessionBonus(ctx, id, 'tariff'));
+      if (!dryRun && st.economy && st.economy.tariffFiscal === undefined) st.economy.tariffFiscal = Math.round((tariffs / Math.max(1e-9, imports * per)) * 1e4) / 1e4;
+      const k = st.economy?.tariffFiscal;
+      if (k !== undefined) tariffs = imports * per * k;
+    }
     if (st.flags.creditor_commission !== undefined) {
       if (ctx.turn > commissionUntil(ctx, id)!) delete st.flags.creditor_commission;
       else tariffs *= 0.5;
@@ -686,7 +742,7 @@ export function investmentName(k: InvestmentKind): string {
 function autoInvest(ctx: Ctx, id: StateId, net: number): void {
   const st = ctx.s.states[id];
   const extra = Math.floor(st.treasury / Math.max(1, st.income * 12));
-  if (st.investments.length >= Math.max(1, Math.ceil(ctx.provincesOf(id).length / 6)) + extra) return;
+  if (st.investments.filter((i) => !i.private).length >= Math.max(1, Math.ceil(ctx.provincesOf(id).length / 6)) + extra) return;
   const reserve = Math.max(5, st.income * 3);
   if (st.treasury < reserve || net < -st.income * 0.1) return;
   if (ctx.atWar(id) && st.treasury < reserve * 2) return;

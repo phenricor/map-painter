@@ -1,4 +1,5 @@
 // Prestige ranking and tiers (docs/03 § 1.2 step 13).
+import { saltpeterShort } from './markets';
 import { sortedIds } from '@mp/shared';
 import type { StateId, Tier } from '@mp/shared';
 import { overseasProvinces } from './colonize';
@@ -13,7 +14,9 @@ export const DOCTRINE: Record<string, number> = { linear: 1, rifled: 1.15, breec
 export function militaryStrength(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   if (!st) return 0;
-  return st.army.size * (st.army.quality / 50) * (DOCTRINE[st.army.doctrine] ?? 1) + st.navy.ships * st.navy.quality * 0.05;
+  // spec 0.10.0 pib-7: an army without saltpeter fights a fifth weaker
+  const powder = saltpeterShort(ctx, id) ? 0.8 : 1;
+  return st.army.size * (st.army.quality / 50) * (DOCTRINE[st.army.doctrine] ?? 1) * powder + st.navy.ships * st.navy.quality * 0.05;
 }
 
 /** A state's own power: prestige, army and navy, industry, population (no vassals). */

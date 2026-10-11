@@ -4,6 +4,9 @@ import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
 import { opinionMonthly, setCensorship, setPressCampaign } from './systems/opinion';
 import { annexDemandBlock, playerCrisisAct } from './systems/crises';
 import { treatiesMonthly } from './systems/treaties';
+import { gdpMonthly } from './systems/gdp';
+import { marketsMonthly } from './systems/markets';
+import { fundYearly } from './systems/fund';
 import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
@@ -22,7 +25,7 @@ import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneChec
 import { appointMinister, cabinetMonthly, MINISTRY_PT, setPortfolio } from './systems/cabinet';
 import { validatePath } from './systems/road';
 import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
-import { cancelInvestment, computeEconomy, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
+import { cancelInvestment, computeEconomy, ensureFiscal, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, proposeLaw, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
@@ -101,7 +104,12 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   warsMonthly(ctx);
   ctx.invalidate();
   economyCycles(ctx);
+  // spec 0.10.0 pib-4: each state's rate on its GDP, the first time; pib-7: the world market of the month
+  ensureFiscal(ctx);
+  marketsMonthly(ctx);
   computeEconomy(ctx);
+  gdpMonthly(ctx);
+  fundYearly(ctx);
   automationMonthly(ctx);
   // spec 0.8.0 § 4: the cabinets, then the player's council (after the economy, so its numbers are this month's)
   cabinetMonthly(ctx);
