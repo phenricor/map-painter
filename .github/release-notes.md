@@ -14,6 +14,15 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.10.1: Recursos, mapas que respondem e IA que não cai
+Spec em `docs/specs/0.10.1-recursos-mapas-e-ia.md`.
+- **A IA não morre quando você troca de app.** Antes, mudar de app no celular cortava a conversa ("A conversa falhou") e a resposta se perdia. Agora o servidor guarda a resposta, e o jogo a busca quando você volta ("Retomando a resposta da IA…"). Isso também não acende mais "A IA caiu".
+- **Mapas que respondem ao toque.** Em Cultura e Religião, tocar numa província destaca todas as que têm a mesma cultura (ou religião). Em Diplomacia, Interesses, Rivalidades e Alcance naval, o mapa mostra as relações, os interesses, os rivais e o alcance do país tocado. A legenda diz de quem é o mapa.
+- **Tecnologia relativa.** O mapa de tecnologia vai do mais atrasado ao mais avançado do momento, com o líder na cor forte. A dica diz quanto cada país vale perto do líder.
+- **PIB que se compara.** Nova subaba **Economia › PIB**: crescimento em 1 ano, em 10 anos e desde o começo; gráfico contra rivais, vizinhos de ranking, grandes potências ou qualquer país, em escala que mostra o ritmo como inclinação.
+- **Recursos com ícones e de onde vêm.** Cada bem tem ícone. Tocar num bem do mercado mostra as suas províncias que o produzem, os maiores produtores e exportadores, o preço e o que fazer quando falta. A província mostra o que produz.
+- **Abrir minas.** Nova obra em províncias com minério (carvão, ferro, salitre; borracha a partir de 1880): até 3 níveis, +20% de extração cada, com o botão no painel da província e na lista do bem.
+
 ## Novidades da 0.10.0: Diplomacia e mundo
 Spec em `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Diplomacia com vínculo.** Só se faz diplomacia séria com quem tem interesse em comum, vizinhança ou laços; a distância pesa menos com o telégrafo e o vapor. Casamentos dinásticos, isolamento que fecha a porta, acesso militar e união aduaneira só com geografia. A lista de ações mostra o que é possível e por quê.
