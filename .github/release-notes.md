@@ -29,7 +29,7 @@ Spec em `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Gabinete.** Quinto ministério (Exterior) e pastas novas: relações, rivais, crises, congressos, imprensa, comércio, indústria, carvão, devastação, limitações e colônias. Diretrizes novas: evitar a guerra, não ceder, livre-comércio, proteger a indústria, abrir mercados.
 - **IA mais rápida.** O laço de ferramentas roda no navegador, os prompts ficaram enxutos e o registro da IA mede tempo e tokens por função.
 - **Conteúdo novo:** a Guerra do Ópio como crise, Suez, o levante de 1857, o relatório sobre a extração colonial, a Guerra Civil americana e a fome do algodão.
-- **Equilíbrio:** contra a 0.9.2, guerras −1%, alianças +13%, população de 1914 −2%, renda do mundo −10%; a partida ficou cerca de 30% mais lenta por turno (PIB por província e mercados todo mês). Os desvios aceitos estão em `docs/DECISIONS.md`.
+- **Equilíbrio** (autorun final, 5 sementes, contra a 0.9.2): guerras +18%, alianças em 1914 −1%, população de 1914 −3%, renda do mundo −9%, congressos +6%; 82% das crises terminam sem guerra. A partida ficou mais lenta por turno (PIB por província e mercados todo mês). O relatório está na spec, § 9.5.4, e os desvios aceitos em `docs/DECISIONS.md`.
 
 ## Novidades da 0.9.2
 - **O caminho da ambição no painel da ambição.** "Para chegar lá" (as leis, as obras, as tecnologias e as alianças que a ambição pede, com o número de hoje e o botão para a tela que resolve) aparecia só na aba Ascensão. Agora abre o painel da ambição, acima dos marcos.
