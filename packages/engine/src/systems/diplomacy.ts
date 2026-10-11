@@ -17,7 +17,7 @@ import { hasInterestIn, interestsOf, regionOf } from './regions';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
-import { linkRules, recordMarriage } from './links';
+import { canReach, linkRules, recordMarriage } from './links';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -200,6 +200,8 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
     if (A?.sphereOf && ctx.s.states[A.sphereOf]?.strategy?.contain.includes(to)) return `${ctx.stateName(A.sphereOf)}, que nos protege, não admite essa aliança.`;
   }
   if (action === 'fabricate_claim') {
+    // spec 0.10.0 dip-5: a claim on land no army of ours can reach is worth nothing
+    if (ctx.bal.features.links && !canReach(ctx, from, to)) return `${A?.name ?? ''} não tem como levar tropas até ${B.name}.`.trim();
     if (ctx.s.worldFlags[`fabricate:${from}:${to}`] !== undefined) return 'Agentes já trabalham nessa reivindicação.';
     if (ctx.s.diplomacy.casusBelli.some((c) => c.from === from && c.to === to && c.type === 'fabricated' && compareDates(c.expires, ctx.date) >= 0)) return 'A reivindicação forjada já está pronta.';
   }

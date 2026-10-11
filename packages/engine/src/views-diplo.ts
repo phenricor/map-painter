@@ -13,6 +13,7 @@ import { positionLabel } from './systems/audience';
 import { disloyaltyCost } from './systems/loyalty';
 import { TREATY_PT } from './rules/describe';
 import { allBlocs } from './views-blocs';
+import { distancePenalty, linksBetween } from './systems/links';
 
 const n1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
 const n0 = (x: number) => String(Math.round(x));
@@ -401,6 +402,9 @@ export function relationWhy(s: GameState, target: StateId) {
   return {
     now,
     drifts: base.total,
+    /** spec 0.10.0 dip-1/dip-2: the links between the two, and the distance that weighs on treaties */
+    links: linksBetween(ctx, me, target),
+    distance: distancePenalty(ctx, me, target),
     // the relation moves about one point a month toward the baseline, only between states in contact
     direction: Math.abs(now - base.total) < 1 ? 'estável' : now < base.total ? 'melhora devagar' : 'piora devagar',
     parts: base.parts,

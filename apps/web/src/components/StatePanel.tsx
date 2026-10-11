@@ -8,7 +8,7 @@ import type { AmbitionPathV, StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
 import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
-import { FlagStack, Sec } from './visual';
+import { Chip, Chips, FlagStack, Sec } from './visual';
 import { Flag, StateFlag } from './Flag';
 import { ForecastCost, PlayFlow } from './WarFlows';
 import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
@@ -858,6 +858,31 @@ function CommitmentsBox({ target, name }: { target: string; name: string }) {
   );
 }
 
+/** spec 0.10.0 dip-1/dip-2: the links that make treaties possible, and the distance that weighs on them */
+function LinkChips({ target }: { target: string }) {
+  const r = useView((e) => e.relationWhy(target), [target]);
+  if (!r) return null;
+  const far = r.distance.value < 0 ? `Distância ${Math.round(r.distance.km / 100) * 100} km: ${r.distance.value} na aceitação dos tratados.` : '';
+  return (
+    <div className="link-chips small">
+      {r.links.length ? (
+        <Chips>
+          {r.links.map((l) => (
+            <Chip key={l.label} icon="treaty" tone="good">
+              {l.label}
+            </Chip>
+          ))}
+          {far && <Chip title={far}>{r.distance.value} distância</Chip>}
+        </Chips>
+      ) : (
+        <span className="quiet">
+          Sem vínculo: só gestos de contato. <Info tip={`Tratados pedem fronteira, rival comum, região de interesse, bloco, casa reinante, antiga metrópole ou tratado vigente.${far ? ' ' + far : ''}`} label="Vínculos" />
+        </span>
+      )}
+    </div>
+  );
+}
+
 /** spec 0.7.0 rel-10: where the relation drifts and why, with the wrongs each side remembers */
 function RelationWhy({ target }: { target: string }) {
   const r = useView((e) => e.relationWhy(target), [target]);
@@ -1323,6 +1348,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
     if (action === 'subsidy' && subsidy !== null) params.amount = subsidy;
     return g.act({ type: 'diplo', action, target, params });
   };
+  // spec 0.10.0 dip-6: what can be done first; the impossible folded under "Outras", each with its reason
+  const possible = (opts ?? []).filter((o) => !o.reason || o.defy);
+  const others = (opts ?? []).filter((o) => o.reason && !o.defy);
   const subsidyEffectAny = useView((e) => e.diploEffect(target, 'subsidy', subsidy !== null ? { amount: subsidy } : {}), [target, subsidy]);
   const subsidyEffect = subsidy !== null ? subsidyEffectAny : null;
   return (
@@ -1372,8 +1400,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       )}
       {dtab === 'act' && (
         <>
+      <LinkChips target={target} />
       <ul className="diplo-opts">
-        {(opts ?? []).map((o) => (
+        {possible.map((o) => (
           <li key={o.action} className={o.effect ? 'has-effect' : ''}>
             <span className="o-label">
               <Icon name={diploIcon(o.action)} /> {o.label}
@@ -1423,6 +1452,18 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           </li>
         ))}
       </ul>
+      {others.length > 0 && (
+        <details className="diplo-others">
+          <summary>Outras ({others.length})</summary>
+          <ul>
+            {others.map((o) => (
+              <li key={o.action}>
+                <Icon name={diploIcon(o.action)} /> <span className="o-label">{o.label}</span> <Info tip={o.reason ?? ''} label="Por que não" />
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       <Cessions target={target} />
       <SubjectionOffer target={target} />
         </>

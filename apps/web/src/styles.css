@@ -8141,3 +8141,11 @@ div.bk-slot { cursor: default; }
 .cg-dots i.on { background: var(--gilt, #94721f); }
 .cg-cost { display: block; font-size: 11px; opacity: .8; font-weight: 400; }
 .cg-confirm { border: 1px solid var(--war, #8e2a1f); border-radius: 3px; padding: 8px 10px; display: grid; gap: 6px; margin-top: 8px; }
+
+/* spec 0.10.0 dip-1, dip-6: the links with a state, and the impossible actions folded under "Outras" */
+.link-chips { margin: 0.25rem 0 0.4rem; }
+.diplo-others { margin-top: 0.4rem; }
+.diplo-others summary { cursor: pointer; color: var(--muted, inherit); font-size: 0.85rem; }
+.diplo-others ul { list-style: none; margin: 0.25rem 0 0; padding: 0; display: grid; gap: 0.2rem; }
+.diplo-others li { display: flex; align-items: center; gap: 0.35rem; font-size: 0.85rem; opacity: 0.75; min-width: 0; }
+.diplo-others .o-label { min-width: 0; overflow-wrap: anywhere; }

@@ -68,3 +68,20 @@ describe('dip-5 geography', () => {
     expect(bav.reason ?? '').not.toMatch(/rota marítima|tarifas dos dois/);
   });
 });
+
+describe('dip-6 the list shows what is possible', () => {
+  it('Sardinia toward Japan: at most 5 possible actions, the rest with a reason', () => {
+    const { h } = game();
+    const o = h.diplomacyOptions('JAP');
+    const possible = o.filter((x) => !x.reason || x.defy);
+    expect(possible.length).toBeLessThanOrEqual(5);
+    expect(possible.map((x) => x.action)).toContain('improve_relations');
+    for (const x of o.filter((y) => y.reason && !y.defy)) expect(x.reason, x.action).toBeTruthy();
+  });
+
+  it('the relation view names the links', () => {
+    const { h } = game('FRA');
+    expect(h.relationWhy('PRU')!.links.map((l) => l.kind)).toContain('border');
+    expect(h.relationWhy('JAP')!.links).toHaveLength(0);
+  });
+});

@@ -777,7 +777,8 @@ export function diplomacyOptions(s: GameState, target: StateId) {
   return list.map(({ action: a, label, params = {} }) => {
     const unilateral = UNILATERAL.includes(a);
     let acc = unilateral ? undefined : acceptance(ctx, player, target, a, params);
-    const blocked = unilateral && a !== 'support_movement' ? diploBlocked(ctx, player, target, a, params) : null;
+    const noMovement = a === 'support_movement' && !Object.values(s.movements).some((m) => m.state === target && !m.dead);
+    const blocked = noMovement ? `Nenhum movimento ativo em ${T?.name ?? target}.` : unilateral && a !== 'support_movement' ? diploBlocked(ctx, player, target, a, params) : null;
     // a vassal's own treaties: blocked by the bond, with "act anyway" and its price (spec 0.5.0 vas-2)
     let defy: string[] | undefined;
     const ownBond = !!P?.overlord && P.overlord !== target && !(T?.overlord && T.overlord !== player);
