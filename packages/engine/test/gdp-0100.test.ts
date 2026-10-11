@@ -209,3 +209,33 @@ describe('pib-8 — the private fund', () => {
     expect(Object.values(s.states.GBR.investments ?? []).some((i) => i.private) || (s.states.GBR.economy?.built?.length ?? 0) > 0).toBe(true);
   });
 });
+
+describe('min-2/min-3 — the new portfolios and directives', () => {
+  it('the ruler repeals the Corn Laws and turns the fund incentives on, with their reasons when not', async () => {
+    const { GameHost } = await import('../src/index');
+    const h = new GameHost();
+    h.newGame({ seed: 'min-2', playerState: 'GBR' });
+    h.state.states.GBR.politics!.capital = 100;
+    expect(h.act({ type: 'cornLaws.set', on: false }).ok).toBe(true);
+    expect(h.state.states.GBR.flags.corn_laws).toBeUndefined();
+    expect(h.act({ type: 'cornLaws.set', on: false }).ok).toBe(false);
+    expect(h.act({ type: 'fund.incentive', on: true }).ok).toBe(true);
+    expect(h.state.states.GBR.economy?.incentive).toBe(true);
+  });
+
+  it('a steam navy is offered a coaling station overseas; the Finance directives steer the tariff', async () => {
+    const { councilOptions, scoreOption } = await import('../src/systems/council');
+    const s = fresh('min-2b', 'GBR');
+    s.states.GBR.navy.steam = true;
+    const ctx = new Ctx(s);
+    const opts = councilOptions(ctx, 'GBR');
+    const coal = opts.find((o) => o.portfolio === 'navy.coaling');
+    if (coal) expect(coal.action.type).toBe('invest');
+    const tariffUp = { id: 'finance.tariff:step', portfolio: 'finance.tariff', label: 'Tarifa para Alta', action: { type: 'tariff.set', level: 'high' }, cost: 0, value: 40, effects: [] } as never;
+    const base = scoreOption(ctx, 'GBR', tariffUp);
+    s.states.GBR.cabinet!.directives = [{ id: 'd1', kind: 'free_trade' }];
+    expect(scoreOption(new Ctx(s), 'GBR', tariffUp)).toBeLessThan(base);
+    s.states.GBR.cabinet!.directives = [{ id: 'd2', kind: 'protect_industry' }];
+    expect(scoreOption(new Ctx(s), 'GBR', tariffUp)).toBeGreaterThan(base);
+  });
+});

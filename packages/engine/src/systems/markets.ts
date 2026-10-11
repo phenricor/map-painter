@@ -11,6 +11,7 @@ import { provinceVa, resourceTags, stateGdp, wageIndex, type ResourceTag } from 
 import { regionOf } from './regions';
 import { fiscalOf } from './economy';
 import { openScriptedCrisis } from './crises';
+import { spend } from './factions';
 
 export type Good = 'grain' | 'cotton' | 'colonial' | 'opium' | 'coal' | 'iron' | 'saltpeter' | 'rubber' | 'textiles' | 'manufactures' | 'arms';
 export const GOODS: Good[] = ['grain', 'cotton', 'colonial', 'opium', 'coal', 'iron', 'saltpeter', 'rubber', 'textiles', 'manufactures', 'arms'];
@@ -415,4 +416,19 @@ function opiumMonthly(ctx: Ctx): void {
       if (play) ctx.chronicle('news', [by, id], `${ctx.stateName(id)} queima o ópio contrabandeado; ${ctx.stateName(by)} exige reparação.`, {}, 2);
     }
   }
+}
+
+/** pib-11: enact or repeal the Corn Laws (a law's political capital; the landowners and the workers take note) */
+export function setCornLaws(ctx: Ctx, id: StateId, on: boolean): string | null {
+  const st = ctx.s.states[id];
+  if (!marketsOn(ctx) || !st) return 'Os mercados não existem nesta partida.';
+  if (cornLaws(ctx, id) === on) return on ? 'As Leis do Trigo já vigoram.' : 'Não há Leis do Trigo a revogar.';
+  if (st.politics) {
+    const err = spend(ctx, id, ctx.bal.factions.cost.law);
+    if (err) return err;
+  }
+  if (on) st.flags.corn_laws = ctx.turn;
+  else delete st.flags.corn_laws;
+  ctx.chronicle('news', [id], on ? `${st.name} protege o trigo nacional com Leis do Trigo.` : `${st.name} revoga as Leis do Trigo: pão mais barato, lordes furiosos.`, {}, 2);
+  return null;
 }

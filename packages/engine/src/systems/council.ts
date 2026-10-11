@@ -8,6 +8,9 @@ import type { CouncilLlmAnswer, CouncilMinutes, CouncilOption, Directive, Direct
 import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { gdpGrowth, gdpMoney } from './gdp';
+import { cornLaws } from './markets';
+import { incentiveCost } from './fund';
+import { regionOf } from './regions';
 import { llmEnabled } from '../director/director';
 import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
@@ -134,6 +137,15 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     else if (deficit && pr.navy > 0 && !atWar) add(prioStep('navy.fleet', 'navy', -1, short ? 55 : 35, 'déficit em tempo de paz'));
     const npid = !atWar ? bestProvince(ctx, id, 'naval_base', (pid) => ctx.s.provinces[pid].development + ctx.s.provinces[pid].industry) : undefined;
     if (npid) add(works(ctx, id, 'navy.works', 'naval_base', npid, 26 + 8 * pr.navy + (naval ? 8 : 0)));
+    // spec 0.10.0 pib-12/min-2: a steam fleet wants coaling stations overseas, where its home ports are far
+    if (ctx.bal.features.markets && st.navy.steam && !atWar) {
+      const home = regionOf(ctx, st.capital);
+      const cpid = bestProvince(ctx, id, 'naval_base', (pid) => (regionOf(ctx, pid) !== home ? 100 : -100) + ctx.s.provinces[pid].development);
+      if (cpid && regionOf(ctx, cpid) !== home) {
+        const o = works(ctx, id, 'navy.coaling', 'naval_base', cpid, 30 + (naval ? 10 : 0));
+        if (o) add({ ...o, effects: ['estação de carvão: a esquadra a vapor não perde força nestes mares', ...o.effects] });
+      }
+    }
   }
 
   // ---- Interior: the most dangerous movement, the laws of the agenda, schools
@@ -245,6 +257,18 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
         out.push({ id: 'finance.tariff:step', portfolio: 'finance.tariff', label: `Tarifa para ${['Baixa', 'Média', 'Alta'][to]}`, action: { type: 'tariff.set', level: (['low', 'medium', 'high'] as const)[to] }, cost: 0, capital: ctx.bal.factions.cost.law, value: 40, effects: [want === 0 ? 'livre comércio' : want === 2 ? 'proteção ao tesouro em crise' : 'tarifa média', v ? `passa hoje por ${v.yes} a ${v.no}` : 'decreto da coroa'] });
     }
   }
+  // spec 0.10.0 min-2 finance.trade: the Corn Laws, when bread is scarce or the towns suffer
+  if (cornLaws(ctx, id)) {
+    const scarce = st.economy?.trade?.scarce?.includes('grain');
+    const workers = st.politics?.groups.find((g) => g.type === 'workers');
+    if (scarce || (workers && workers.approval < -20)) out.push({ id: 'finance.trade:repeal_corn', portfolio: 'finance.trade', label: 'Revogar as Leis do Trigo', action: { type: 'cornLaws.set', on: false }, cost: 0, capital: ctx.bal.factions.cost.law, value: scarce ? 55 : 35, effects: ['pão mais barato nas cidades', 'proprietários de terra descontentes', 'operários satisfeitos'] });
+  }
+  // min-2 finance.industry: incentives to the private fund, when the treasury can carry them
+  if (ctx.bal.features.gdp && st.economy?.fund !== undefined) {
+    const cost = incentiveCost(ctx, id);
+    if (!st.economy.incentive && !deficit && cost > 0 && st.treasury > cost * 2) out.push({ id: 'finance.industry:incentive_on', portfolio: 'finance.industry', label: 'Incentivar o investimento privado', action: { type: 'fund.incentive', on: true }, cost: 0, monthly: -Math.round((cost / 12) * 10) / 10, value: 28, effects: [`fundo privado +${Math.round((ctx.bal.fund.incentive - 1) * 100)}% ao ano`, `custa ${f1(cost)} por ano`] });
+    else if (st.economy.incentive && deficit) out.push({ id: 'finance.industry:incentive_off', portfolio: 'finance.industry', label: 'Retirar os incentivos ao investimento privado', action: { type: 'fund.incentive', on: false }, cost: 0, monthly: Math.round((cost / 12) * 10) / 10, value: short ? 50 : 30, effects: [`poupa ${f1(cost)} por ano`, 'o fundo privado cresce menos'] });
+  }
   // the fronts, the squadrons and the elections are monthly: never on the council's table
   return out.filter((o) => !MONTHLY_PORTFOLIOS.includes(o.portfolio));
 }
@@ -308,7 +332,13 @@ function directiveShift(ctx: Ctx, id: StateId, d: Directive, o: CouncilOption): 
       return o.portfolio === 'finance.works' || o.id.includes('industry_up') || o.id.includes('infrastructure_up') ? k : 0;
     case 'reform':
       return o.id === `interior.deals:${d.target}` ? k * 1.5 : 0;
+    // spec 0.10.0 min-3: Finance's directives
+    case 'free_trade':
+      return o.id === 'finance.trade:repeal_corn' || (o.action.type === 'tariff.set' && o.action.level === 'low') ? k : o.action.type === 'tariff.set' && o.action.level === 'high' ? -k * 2 : 0;
+    case 'protect_industry':
+      return o.id === 'finance.industry:incentive_on' || (o.action.type === 'tariff.set' && o.action.level !== 'low') ? k : o.action.type === 'tariff.set' && o.action.level === 'low' ? -k * 2 : 0;
   }
+  return 0;
 }
 
 function pathShift(ctx: Ctx, o: CouncilOption): number {
@@ -397,6 +427,8 @@ export const DIRECTIVE_PT: Record<DirectiveKind, string> = {
   expand_fleet: 'Expandir a frota',
   industrialize: 'Industrializar',
   reform: 'Reformar',
+  free_trade: 'Livre-comércio',
+  protect_industry: 'Proteger a indústria',
 };
 export function directiveText(ctx: Ctx, d: Directive): string {
   const t = d.target;

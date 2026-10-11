@@ -17,6 +17,7 @@ export function fundInflow(ctx: Ctx, id: StateId): { value: number; laws: number
   if ((st.reforms.serfdom_abolition ?? 3) === 0) laws *= f.serfdom;
   if ((st.reforms.association ?? 0) >= 2) laws *= f.association;
   if (st.tariffLevel === 'low') laws *= f.lowTariff;
+  if (st.economy?.incentive) laws *= f.incentive;
   return { value: Math.max(0, st.income) * 12 * modern * f.profitShare * laws, laws };
 }
 
@@ -29,6 +30,8 @@ export function fundYearly(ctx: Ctx): void {
     if (st.tier === 'insurgent' || st.flags.rebel || st.flags.native !== undefined) continue;
     const e = (st.economy ??= {});
     const inflow = fundInflow(ctx, id).value;
+    // min-2: the incentives are paid by the treasury
+    if (e.incentive) st.treasury = Math.round((st.treasury - incentiveCost(ctx, id)) * 10) / 10;
     e.fund = Math.round(Math.min((e.fund ?? 0) + inflow, inflow * f.capYears) * 10) / 10;
     e.built = [];
     for (let n = 0; n < f.maxPerYear && (e.fund ?? 0) >= f.minFund; n++) {
@@ -58,4 +61,22 @@ function bestProject(ctx: Ctx, id: StateId): { kind: InvestmentKind; pid: string
       if (r > 0 && (!best || r > best.r)) best = { kind, pid, cost, r };
     }
   return best;
+}
+
+/** min-2: what the incentives to the private fund cost the treasury a year (now, or if they were turned on) */
+export function incentiveCost(ctx: Ctx, id: StateId): number {
+  const st = ctx.s.states[id];
+  const inflow = fundInflow(ctx, id).value * (st?.economy?.incentive ? 1 : ctx.bal.fund.incentive);
+  return Math.round(inflow * ctx.bal.fund.incentiveCost * 10) / 10;
+}
+
+/** min-2: turn the incentives on or off */
+export function setFundIncentive(ctx: Ctx, id: StateId, on: boolean): string | null {
+  const st = ctx.s.states[id];
+  if (!ctx.bal.features.gdp || !st) return 'O fundo privado não existe nesta partida.';
+  const e = (st.economy ??= {});
+  if (!!e.incentive === on) return on ? 'Os incentivos já estão em vigor.' : 'Não há incentivos a retirar.';
+  if (on) e.incentive = true;
+  else delete e.incentive;
+  return null;
 }

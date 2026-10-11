@@ -42,6 +42,8 @@ import { directorMonthly, intakeProposal, applyRetcon } from './director/directo
 import { worldSummary } from './director/briefing';
 import { recalcTiers, prestigeYearly } from './systems/rank';
 import { rankingsYearly } from './systems/rankings';
+import { setCornLaws } from './systems/markets';
+import { setFundIncentive } from './systems/fund';
 import { applyIntervention } from './systems/intervention';
 import { nationsYearly, canFormNation, formNation } from './systems/nations';
 import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './systems/congress';
@@ -316,6 +318,14 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       }
       const r = proposeLaw(ctx, me, 'tariff', to > cur ? 1 : -1);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'cornLaws.set': {
+      const why = setCornLaws(ctx, me, a.on);
+      return why ? fail(a.type, why) : ok(a.type, a.on ? 'Leis do Trigo em vigor.' : 'Leis do Trigo revogadas.');
+    }
+    case 'fund.incentive': {
+      const why = setFundIncentive(ctx, me, a.on);
+      return why ? fail(a.type, why) : ok(a.type, a.on ? 'Incentivos ao fundo privado em vigor.' : 'Incentivos ao fundo privado retirados.');
     }
     case 'invest': {
       // spec 0.5.0 eco-6: the reason when it cannot start; with `borrow`, what the treasury lacks is taken as a loan first

@@ -127,6 +127,9 @@ export const DEFAULT_BALANCE = {
     minFund: 20,
     /** the fund keeps at most this many years of inflow; the rest goes abroad */
     capYears: 3,
+    /** min-2: the state's incentives raise the inflow by this much and cost the treasury this share of it a year */
+    incentive: 1.3,
+    incentiveCost: 0.3,
   },
   /** spec 0.10.0 pib-5..pib-7: goods, markets and prices [AJUSTÁVEL] */
   markets: {
