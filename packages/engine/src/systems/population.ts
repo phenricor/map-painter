@@ -263,8 +263,9 @@ export function immigrationFocus(ctx: Ctx, id: StateId): Set<string> {
 }
 /** imi-4: the share of a province's people who came from abroad */
 export function immigrantShare(p: Province): number {
+  // in key order: a float sum must not depend on the order the cultures were inserted
   let s = 0;
-  for (const c in p.immigrant ?? {}) s += p.immigrant![c];
+  if (p.immigrant) for (const c of sortedIds(p.immigrant)) s += p.immigrant[c];
   return Math.min(1, s);
 }
 
@@ -653,7 +654,7 @@ export type Pending = Record<string, { cult: Mix; rel: Mix; imm: Mix | null }>;
 /** spec 0.13.0 imi-3: the year's arrivals over a province's cap move on to the owner's other provinces */
 export function spreadArrivals(ctx: Ctx, pending: Pending): void {
   const capShare = ctx.bal.population.policy.intakeCap;
-  const total = (m: Mix) => Object.values(m).reduce((t, v) => t + v, 0);
+  const total = (m: Mix) => sortedIds(m).reduce((t, k) => t + m[k], 0);
   const byOwner = new Map<StateId, string[]>();
   for (const pid of Object.keys(pending).sort()) {
     const o = ctx.s.provinces[pid].owner;
@@ -673,15 +674,15 @@ export function spreadArrivals(ctx: Ctx, pending: Pending): void {
       const k = (imm - cap) / imm;
       // only the immigrants are capped; the state's own people moving overseas are not
       const kc = (k * imm) / Math.max(1e-9, n);
-      for (const c in q.cult) {
+      for (const c of sortedIds(q.cult)) {
         pool.cult[c] = (pool.cult[c] ?? 0) + q.cult[c] * kc;
         q.cult[c] *= 1 - kc;
       }
-      for (const r in q.rel) {
+      for (const r of sortedIds(q.rel)) {
         pool.rel[r] = (pool.rel[r] ?? 0) + q.rel[r] * kc;
         q.rel[r] *= 1 - kc;
       }
-      for (const c in q.imm!) {
+      for (const c of sortedIds(q.imm!)) {
         pool.imm[c] = (pool.imm[c] ?? 0) + q.imm![c] * k;
         q.imm![c] *= 1 - k;
       }
