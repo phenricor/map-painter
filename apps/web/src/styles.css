@@ -8158,3 +8158,17 @@ div.bk-slot { cursor: default; }
 .rivals-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
 .rivals-list li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .rivals-list .rivals-name { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* spec 0.10.0 cri-8: the crisis strip and page */
+.crisis-strip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 6px; max-width: calc(100% - 32px); overflow-x: auto; }
+.crisis-chip { white-space: nowrap; font-size: 13px; padding: 4px 10px; border-radius: 3px; border: 1px solid var(--war, #8e2a1f); background: var(--paper, #ece4d2); color: var(--ink, #2b2117); cursor: pointer; }
+.crisis-chip.hot { background: var(--war, #8e2a1f); color: var(--paper, #ece4d2); }
+.crisis-ladder { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0; margin: 8px 0; }
+.crisis-ladder li { text-align: center; font-size: 12px; padding: 4px 2px; border: 1px solid var(--rule, #c9bfa6); border-radius: 3px; opacity: 0.6; min-width: 0; overflow-wrap: anywhere; }
+.crisis-ladder li.done { opacity: 0.85; }
+.crisis-ladder li.on { opacity: 1; font-weight: 600; border-color: var(--war, #8e2a1f); }
+.crisis-sides { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.crisis-moves { display: flex; flex-wrap: wrap; gap: 6px; }
+.crisis-advice { margin-top: 8px; }
+.demand-weight { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+.demand-search { width: 100%; }

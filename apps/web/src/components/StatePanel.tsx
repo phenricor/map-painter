@@ -8,7 +8,7 @@ import type { AmbitionPathV, StateTab, StateV } from '../game/types';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
 import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
-import { Chip, Chips, FlagStack, Sec } from './visual';
+import { Chip, Chips, FlagStack, Gauge as VGauge, Sec } from './visual';
 import { Rivals } from './Rivals';
 import { Flag, StateFlag } from './Flag';
 import { ForecastCost, PlayFlow } from './WarFlows';
@@ -1959,6 +1959,7 @@ const RATIO = (r: number) => (r >= 1 ? `${n1(r)}×` : r > 0 ? `1 : ${n1(1 / r)}`
 function DemandPreview({ target, goal, me, outside, onChosen }: { target: string; goal: WarGoalKind; me: string; outside: boolean; onChosen?: (ids: string[]) => void }) {
   const g = useGame();
   const [picks, setPicks] = useState<string[] | null>(null);
+  const [filter, setFilter] = useState('');
   useEffect(() => setPicks(null), [target, goal]);
   const p = useView((e) => e.playPreview(target, { kind: goal, provinces: goal === 'conquer' && picks ? picks : undefined }), [target, goal, picks?.join(',')]);
   // "Conquistar províncias" with nothing pre-picked (no cores, no ambition targets): start from the most valuable
@@ -1974,15 +1975,18 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
     const cur = picks ?? chosen;
     setPicks(cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < p.max ? [...cur, id] : cur);
   };
+  const cr = p.crisis;
+  const shownCands = filter ? p.candidates.filter((c) => c.selected || c.name.toLowerCase().includes(filter.toLowerCase())) : p.candidates.slice(0, cr ? 16 : 12);
   return (
     <div className="demand">
       {goal === 'conquer' && p.candidates.length > 0 && (
         <>
           <span className="small">
-            Províncias a exigir <span className="quiet">(até {p.max}; você consegue segurar estas)</span>
+            Províncias a exigir <span className="quiet">({cr ? 'quanto mais, mais cara a exigência' : `até ${p.max}`}; você consegue segurar estas)</span>
           </span>
+          {cr && p.candidates.length > 16 && <input className="demand-search" type="search" placeholder="buscar província…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Buscar província" />}
           <span className="demand-provs">
-            {p.candidates.map((c) => (
+            {shownCands.map((c) => (
               <button key={c.id} className={`chip-btn${c.selected ? ' on' : ''}`} aria-pressed={c.selected} onClick={() => toggle(c.id)}>
                 {c.name}
                 {c.core ? ' · núcleo' : c.wanted ? ' · da ambição' : ''}
@@ -1994,6 +1998,15 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
       <span className="small">
         <b>Exige:</b> {p.demand}.
       </span>
+      {cr && (
+        <div className="demand-weight">
+          <VGauge value={cr.weight} label="Peso da exigência" shown={`${cr.weight}%`} tone={cr.weight > 50 ? 'bad' : 'ink'} marks={[{ at: 50, tone: 'bad' }]} />
+          <span className="small">
+            Infâmia +{String(cr.infamy).replace('.', ',')} · tensão {cr.tension} · ceder: <b>{cr.yields}</b>{' '}
+            <Info tip={`Nossa parte da força: ${cr.odds}%. A opinião de ${p.targetName} sobe ${cr.opinion}, e quem tem interesse alto na região tende a apoiá-lo mais quanto maior o peso.`} />
+          </span>
+        </div>
+      )}
       {p.note && <span className="small quiet">{p.note}</span>}
       <GainLoss title="Se ceder" gains={p.yields} losses={[]} />
       <span className="small quiet">
@@ -2003,6 +2016,11 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
       <button className="btn small primary" onClick={() => void g.act({ type: 'play.start', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length ? { provinces: chosen } : {}) }, ...defyFlag() })}>
         <Icon name="play" /> Exigir de {p.targetName}: {p.demand}
       </button>
+      {cr && goal === 'conquer' && (
+        <button className="btn small ghost" disabled={!!cr.annex.block} title={cr.annex.block ?? `Infâmia +${cr.annex.infamy}. Quase sempre recusada: a escada costuma terminar em guerra.`} onClick={() => void g.act({ type: 'play.start', target, goal: { kind: 'conquer', by: me, target, annex: true }, ...defyFlag() })}>
+          Exigir a anexação de {p.targetName} inteiro
+        </button>
+      )}
     </div>
   );
 }

@@ -58,7 +58,7 @@ export class DslError extends Error {
   }
 }
 
-const CRISIS_KINDS = ['oriental_crisis'];
+const CRISIS_KINDS = ['oriental_crisis', 'border_incident', 'succession', 'colonial_clash'];
 const PLACEHOLDERS = new Set(['$THIS', '$PLAYER', '$FROM', '$TARGET', '$PROVINCE', '$ANTAGONIST', '$CHARACTER', '$MOVEMENT', '$ALLY', '$RIVAL', '$OWN_PROVINCE', '$TARGET_PROVINCE', '$COLONY_PROVINCE', '$RULER', '$HEIR', '$MINISTER']);
 
 function levenshtein(a: string, b: string): number {

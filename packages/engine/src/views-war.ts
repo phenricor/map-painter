@@ -1,6 +1,8 @@
 // Views for the war and peace flows of spec 0.5.0 § 1 (kept apart from views.ts): the war card's fronts with the share
 // each really gets, exhaustion by name, the mobilization lever, the rebels' table, interventions, ultimatums, the
 // loser's offer and the white-peace verdict before the click; the demand box's thresholds and the target's way out.
+import { STEP_PT, crisesOn, ministerAdvice, oddsOf, retreatCost } from './systems/crises';
+import type { CrisisChoice } from '@mp/shared';
 import type { DiploPlay, PeaceTerm, StateId, War } from '@mp/shared';
 import type { Ctx } from './ctx';
 import { civilTalksView, debtTransferAmount, describeTerms, evaluatePeaceProposal, frontAllocation, interveneCheck, isRebel, joinWarCheck, leaderConsent, offerOptions, sideLeader, sideOf } from './systems/war';
@@ -106,6 +108,49 @@ export function playFlowView(ctx: Ctx, p: DiploPlay, player: StateId) {
     concede: target ? { gains: ['sem guerra', 'trégua de 5 anos'], losses: concedeLosses(ctx, p) } : undefined,
     compromise: offer ? { amount: offer.amount, ok: offer.ok, reason: offer.reason, ratio: offer.ratio, threshold: offer.threshold, income: Math.round(Math.max(1, ctx.s.states[player].income)), losses: [`${offer.amount} do tesouro`, `prestígio −${b.yieldPrestige}`] } : undefined,
     ratioExact: open ? Math.round(sidePower(ctx, p).ratio * 100) / 100 : undefined,
+    crisis: open && crisesOn(ctx) && (p.by === player || p.target === player) ? crisisView(ctx, p, player) : undefined,
+  };
+}
+
+/** spec 0.10.0 cri-8: the crisis page — the ladder, the balance, the supporters, the price of backing down now, the
+ * minister's advice and the moves open to the player */
+export function crisisView(ctx: Ctx, p: DiploPlay, player: StateId) {
+  const challenger = p.by === player;
+  const step = p.step ?? 1;
+  const odds = oddsOf(ctx, p);
+  const mine = Math.round((challenger ? odds : 1 - odds) * 100);
+  const cost = retreatCost(ctx, p, player);
+  const adv = ministerAdvice(ctx, p);
+  const moves: { id: CrisisChoice; label: string; fx: string }[] = challenger
+    ? [
+        { id: 'raise', label: step === 3 ? 'Ir à guerra' : `Subir: ${STEP_PT[step + 1]}`, fx: step === 1 ? 'prazo de 3 meses; vizinhos dele −5' : step === 2 ? 'o exército custa o dobro' : 'guerra com os lados formados' },
+        { id: 'hold', label: 'Manter', fx: 'a tensão sobe com o degrau' },
+        { id: 'compromise', label: 'Propor compromisso', fx: 'metade da exigência, sem custo de recuo' },
+        { id: 'back', label: 'Recuar', fx: `prestígio −${cost.prestige}${cost.legitimacy ? ` · legitimidade −${cost.legitimacy}` : ''}` },
+      ]
+    : [
+        { id: 'concede', label: 'Ceder', fx: concedeLosses(ctx, p).join(' · ') },
+        { id: 'hold', label: 'Resistir', fx: 'a tensão sobe com o degrau' },
+        { id: 'compromise', label: 'Propor compromisso', fx: 'metade da exigência' },
+        { id: 'raise', label: 'Mobilizar em resposta', fx: 'o exército custa o dobro; tensão +10' },
+      ];
+  return {
+    playId: p.id,
+    challenger,
+    other: ctx.stateName(challenger ? p.target : p.by),
+    step,
+    steps: [1, 2, 3, 4].map((i) => ({ n: i, name: STEP_PT[i], on: i === step, done: i < step })),
+    tension: Math.round(p.tension ?? 0),
+    weight: Math.round((p.weight ?? 0) * 100),
+    monthsLeft: Math.max(0, (p.expiresTurn ?? p.deadlineTurn) - ctx.turn),
+    stepMonths: ctx.turn - (p.stepTurn ?? p.startTurn),
+    mine,
+    att: p.att.filter((x) => ctx.exists(x)),
+    def: p.def.filter((x) => ctx.exists(x)),
+    retreat: cost,
+    advice: adv.text,
+    adviceChoice: adv.choice,
+    moves,
   };
 }
 

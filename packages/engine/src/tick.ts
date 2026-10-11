@@ -2,6 +2,7 @@
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
 import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
 import { opinionMonthly, setCensorship, setPressCampaign } from './systems/opinion';
+import { annexDemandBlock, playerCrisisAct } from './systems/crises';
 import { commitmentsMonthly, wouldFire } from './systems/commitments';
 import { enforceBlocked, joinEnforcers } from './systems/rulings';
 import { blocsMonthly, syncBlocs, fillAgendas, findBloc, intakeBlocAgendas, playerBlocAction, renameAnyBloc } from './systems/blocs';
@@ -266,6 +267,10 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const err = removeRival(ctx, ctx.player, a.target);
       return err ? fail(a.type, err) : ok(a.type, `${ctx.stateName(a.target)} deixa de ser sua rival.`);
     }
+    case 'crisis.act': {
+      const r = playerCrisisAct(ctx, a.playId, a.choice);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'press.campaign': {
       const err = setPressCampaign(ctx, ctx.player, a.dir);
       return err ? fail(a.type, err) : ok(a.type, a.dir === 0 ? 'Campanha de imprensa encerrada.' : a.dir > 0 ? 'Campanha de imprensa pela firmeza: 6 meses.' : 'Campanha de imprensa pela paz: 6 meses.');
@@ -427,12 +432,15 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       if (s.diplomacy.plays?.some((p) => p.status === 'open' && p.by === me)) return fail(a.type, 'Já há uma exigência nossa em curso.');
       const bondP = warBond(ctx, me, a.target);
       if (bondP && !a.defy) return fail(a.type, bondP);
+      // spec 0.10.0 cri-1b: the whole state needs the rule
+      const annexWhy = a.goal.annex ? annexDemandBlock(ctx, me, a.target) : null;
+      if (annexWhy) return fail(a.type, annexWhy);
       const play = startPlay(ctx, me, a.target, a.goal);
       if (!play) return fail(a.type, 'Não é possível fazer essa exigência agora.');
       if (bondP) actAlone(ctx, me, { kind: 'demand', other: a.target });
       if (!hasInterestIn(ctx, me, a.target)) st.infamy = Math.min(100, st.infamy + ctx.bal.diplomacy.infamyNoCb / 2);
       if (play.status !== 'open') return ok(a.type, `${T.name} cede sem resistir.`);
-      return ok(a.type, `Exigência feita: ${play.demand}. Prazo de ${ctx.bal.plays.months} meses.`);
+      return ok(a.type, ctx.bal.features.crises ? `Crise aberta: ${play.demand}. A nota foi entregue.` : `Exigência feita: ${play.demand}. Prazo de ${ctx.bal.plays.months} meses.`);
     }
     case 'play.withdraw': {
       const play = s.diplomacy.plays?.find((p) => p.id === a.playId && p.status === 'open' && p.by === me);

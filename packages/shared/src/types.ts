@@ -436,8 +436,10 @@ export type PortfolioId =
   | 'finance.tariff'
   | 'foreign.relations'
   | 'foreign.rivals'
+  | 'foreign.crises'
+  | 'interior.press'
   | 'foreign.congress';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.congress'];
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform';
@@ -862,14 +864,27 @@ export interface DiploPlay {
   decided: StateId[];
   /** protector's choice when the target is in a sphere */
   protector?: { id: StateId; choice: 'intervene' | 'mediate' | 'support' | 'abandon' | 'pending' };
-  status: 'open' | 'backed_down' | 'conceded' | 'compromise' | 'war';
+  status: 'open' | 'backed_down' | 'conceded' | 'compromise' | 'war' | 'expired';
   /** the war it became, if any */
   warId?: WarId;
   /** spec 0.5.0 war-3: the player's demand reached its deadline and waits for "Ir à guerra" / "Recuar" */
   awaiting?: boolean;
   /** the player answered that event (an expired one is "decidido por omissão") */
   answered?: boolean;
+  /** spec 0.10.0 cri-2: the step of the ladder (1 note, 2 ultimatum, 3 mobilization), since when, and the tension */
+  step?: 1 | 2 | 3;
+  stepTurn?: number;
+  tension?: number;
+  /** cri-1b: the share of the target demanded, 0..1 (1: full annexation) */
+  weight?: number;
+  /** cri-5: a crisis without decision ends here */
+  expiresTurn?: number;
+  /** cri-5: a compromise refused once is not offered again by the same side */
+  refused?: StateId[];
+  /** cri-7: what opened it, when not a demand */
+  origin?: 'border_incident' | 'succession' | 'colonial_clash' | 'oriental_crisis';
 }
+export type CrisisChoice = 'raise' | 'hold' | 'back' | 'compromise' | 'concede';
 
 // ---------------------------------------------------------------------------
 // Characters
@@ -1345,6 +1360,8 @@ export interface WarGoal {
   nation?: NationId;
   /** 'enforce': the congress whose ruling is enforced */
   congress?: string;
+  /** spec 0.10.0 cri-1b: a demand for the whole state (conquer every province; settings.totalAnnexation) */
+  annex?: boolean;
 }
 
 export interface War {
@@ -1620,6 +1637,8 @@ export type PlayerAction =
   /** spec 0.10.0 opi-5: a press campaign (toward war or peace, 6 months) or censorship */
   | { type: 'press.campaign'; dir: 1 | -1 | 0 }
   | { type: 'press.censor'; on: boolean }
+  /** spec 0.10.0 cri-2: a move in a crisis the player is a party to */
+  | { type: 'crisis.act'; playId: string; choice: CrisisChoice }
   /** borrow: take what the treasury lacks as a loan first (spec 0.5.0 eco-6) */
   | { type: 'invest'; kind: InvestmentKind; province: ProvinceId; borrow?: boolean }
   | { type: 'army.maneuvers'; scope: 'general' | 'capital' }

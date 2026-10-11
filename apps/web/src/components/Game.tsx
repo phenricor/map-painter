@@ -1,3 +1,4 @@
+import { CrisisStrip } from './Crisis';
 import { useEffect, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
@@ -79,6 +80,7 @@ export function Game({ geo }: { geo: Geometry }) {
           onContext={onContext}
           onMode={g.setMode}
         />
+        <CrisisStrip />
         {menu && (
           <div className="ctx-menu" style={{ left: menu.x, top: menu.y }} role="menu" onPointerDown={(e) => e.stopPropagation()}>
             <p className="ctx-title">

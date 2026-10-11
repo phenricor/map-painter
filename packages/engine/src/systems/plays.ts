@@ -3,6 +3,7 @@
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
 import { moveOpinion, rivalGained } from './opinion';
+import { crisisMonth, openCrisis, openingCosts, supportLean } from './crises';
 import { demandInfamyMult, victoryMult } from './rivals';
 import { onAggression } from './congress';
 import { addPressure } from './tech';
@@ -33,9 +34,15 @@ export function playOf(ctx: Ctx, a: StateId, b: StateId): DiploPlay | undefined 
 
 /** provinces a play for conquest asks for: named ones, or the target's provinces the aggressor has cores on or wants,
  * that it could hold (border or coast), at most three */
-function demandedProvinces(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string[] {
-  // provinces the demander chose: only the target's, only what it could hold, at most three
-  if (goal.provinces?.length) return goal.provinces.filter((p) => ctx.s.provinces[p]?.owner === target && canHold(ctx, p, by)).slice(0, 3);
+export function demandedProvinces(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): string[] {
+  // spec 0.10.0 cri-1b: the whole state, or any selection (the weight prices it); before, at most three
+  if (goal.annex) return ctx.provincesOf(target);
+  const cap = ctx.bal.features.crises ? Infinity : 3;
+  // provinces the demander chose: only the target's, only what it could hold (a selection holds as a block)
+  if (goal.provinces?.length) {
+    const chosen = new Set(goal.provinces.filter((p) => ctx.s.provinces[p]?.owner === target));
+    return [...chosen].filter((p) => canHold(ctx, p, by, chosen)).slice(0, cap);
+  }
   const wanted = wantedBy(ctx, by);
   if (goal.nation) for (const p of nationCores(ctx, goal.nation)) wanted.add(p);
   const own = ctx.provincesOf(target);
@@ -76,7 +83,7 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
       return { id: p, name: pr.name, core: pr.cores.includes(by), wanted: wanted.has(p), development: Math.round(pr.development * 10) / 10, selected: picked.has(p) };
     })
     .sort((a, b) => Number(b.selected) - Number(a.selected) || Number(b.core) - Number(a.core) || Number(b.wanted) - Number(a.wanted) || b.development - a.development || (a.id < b.id ? -1 : 1))
-    .slice(0, 12);
+    .slice(0, ctx.bal.features.crises ? 60 : 12);
   const yields: string[] = [];
   let note: string | undefined;
   switch (goal.kind) {
@@ -98,12 +105,26 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
       yields.push(`indenização de ${indemnityAmount(ctx, target, 6)}`, 'desculpas públicas');
   }
   yields.push(`prestígio +${Math.round(ctx.bal.plays.yieldPrestige * 0.7)}`, 'trégua de 5 anos');
+  // spec 0.10.0 cri-1b: what the selection weighs, costs and how likely the target is to yield
+  let crisis: undefined | { weight: number; infamy: number; tension: number; opinion: number; odds: number; yields: string; annex: { block: string | null; infamy: number } } = undefined;
+  if (ctx.bal.features.crises && T) {
+    const c = openingCosts(ctx, by, target, goal);
+    const att = offensiveCoalition(ctx, by, target);
+    const def = defensiveCoalition(ctx, target, by);
+    const odds = att / Math.max(1e-6, att + def);
+    const C = ctx.bal.crises;
+    const need = c.weight >= 1 ? C.annexYield : c.weight > C.heavyWeight ? C.heavyYield : C.yieldAbove;
+    const yieldsTxt = odds > need ? 'provável' : odds > need - 0.15 ? 'possível' : c.weight > C.heavyWeight ? 'quase impossível' : 'improvável';
+    const a = openingCosts(ctx, by, target, { ...goal, kind: 'conquer', annex: true });
+    crisis = { weight: Math.round(c.weight * 100), infamy: c.infamy, tension: c.tension, opinion: c.opinion, odds: Math.round(odds * 100), yields: yieldsTxt, annex: { block: a.annexBlock, infamy: a.infamy } };
+  }
   return {
+    crisis,
     demand: demandText(ctx, by, target, goal),
     candidates,
-    max: 3,
+    max: ctx.bal.features.crises ? candidates.length : 3,
     yields,
-    resists: `em ${ctx.bal.plays.months} meses: ${T?.name ?? target} cede se as suas forças passarem de ${ratioPt(ctx.bal.plays.yieldRatio)} : 1; abaixo de ${ratioPt(ctx.bal.plays.backDownRatio)} : 1 você recua; entre os dois, você decide no prazo: recuar ou ir à guerra, com os lados já formados.`,
+    resists: ctx.bal.features.crises ? `abre uma crise: Nota, Ultimato (${ctx.bal.crises.ultimatumMonths} meses), Mobilização e Guerra. A cada mês cada lado sobe, mantém, recua ou propõe compromisso; recuar custa mais a cada degrau, e sem decisão a crise se esvazia em ${ctx.bal.crises.expireMonths} meses.` : `em ${ctx.bal.plays.months} meses: ${T?.name ?? target} cede se as suas forças passarem de ${ratioPt(ctx.bal.plays.yieldRatio)} : 1; abaixo de ${ratioPt(ctx.bal.plays.backDownRatio)} : 1 você recua; entre os dois, você decide no prazo: recuar ou ir à guerra, com os lados já formados.`,
     note,
     targetName: T?.name ?? target,
   };
@@ -190,6 +211,7 @@ function demandText(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): stri
   const T = ctx.stateName(target);
   switch (goal.kind) {
     case 'conquer': {
+      if (goal.annex) return `a anexação de ${T} inteiro`;
       const ps = demandedProvinces(ctx, by, target, goal);
       return ps.length ? `a cessão de ${ps.map((p) => ctx.provinceName(p)).join(', ')}` : `uma indenização de ${indemnityAmount(ctx, target, 8)}`;
     }
@@ -233,6 +255,8 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
   ctx.chronicle('news', [by, target], `${ctx.stateName(by)} exige de ${T.name} ${play.demand}, com prazo de ${ctx.bal.plays.months} meses.`, { play: play.id }, 3);
   // spec 0.10.0 opi-2: a demand suffered inflames the target's people
   moveOpinion(ctx, target, ctx.bal.opinion.demanded, `exigência de ${ctx.stateName(by)}`);
+  // spec 0.10.0 cri-1: the demand opens a crisis (the note), with its weight's costs
+  openCrisis(ctx, play);
   // spec 0.7.0 cmp-2
   commitmentAct(ctx, by, 'demand', target);
   ctx.ticker(`Jogada diplomática: ${ctx.stateName(by)} exige de ${T.name} ${play.demand}.`, { kind: 'state', id: target }, 2, ctx.isPlayer(by) || ctx.isPlayer(target));
@@ -375,6 +399,8 @@ function aiSide(ctx: Ctx, g: StateId, play: DiploPlay): 'att' | 'def' | 'none' {
   // balance of power: an aggressor that already holds much of the region is checked (docs/11 § 5.5)
   const region = regionOf(ctx, ctx.s.states[play.target].capital);
   if (regionShare(ctx, play.by, region) > ctx.bal.plays.counterweightShare) def += 25;
+  // spec 0.10.0 cri-4: the heavier the demand, the more a power with a high stake leans to the target
+  def += supportLean(ctx, g, play);
   att -= 25;
   def -= 25;
   if (Math.max(att, def) < 15) return 'none';
@@ -411,7 +437,9 @@ function targetReacts(ctx: Ctx, play: DiploPlay): void {
   // an AI target with no backing and hopeless odds yields at once
   const { ratio } = sidePower(ctx, play);
   const backed = play.def.length > 1 || play.protector?.choice === 'intervene';
-  if (!backed && ratio >= ctx.bal.plays.yieldAtOnceRatio) concedePlay(ctx, play);
+  // a heavy demand (cri-1b) is never yielded at once
+  const heavy = ctx.bal.features.crises && (play.weight ?? 0) > ctx.bal.crises.heavyWeight;
+  if (!backed && !heavy && ratio >= ctx.bal.plays.yieldAtOnceRatio) concedePlay(ctx, play);
 }
 
 // ------------------------------------------------------------------ outcomes
@@ -421,10 +449,10 @@ function endPlay(ctx: Ctx, play: DiploPlay, status: DiploPlay['status']): void {
   ctx.s.states[play.by].flags.last_play_turn = ctx.turn;
 }
 
-export function backDown(ctx: Ctx, play: DiploPlay, note?: string): void {
+export function backDown(ctx: Ctx, play: DiploPlay, note?: string, prestige = ctx.bal.plays.backDownPrestige): void {
   if (play.status !== 'open') return;
   const A = ctx.s.states[play.by];
-  A.prestige = Math.max(0, A.prestige - ctx.bal.plays.backDownPrestige);
+  A.prestige = Math.max(0, A.prestige - prestige);
   ctx.s.states[play.target].prestige += 3;
   play.awaiting = undefined;
   endPlay(ctx, play, 'backed_down');
@@ -443,11 +471,15 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
     A.treasury += amount;
     if (amount) what.push(`indenização de ${amount}`);
   };
-  if (partial) indemnity(4);
+  const crises = ctx.bal.features.crises;
+  // spec 0.10.0 cri-5: a compromise over land gives half the provinces asked (the lesser half)
+  const landHalf = crises && partial && play.goal.kind === 'conquer' ? demandedProvinces(ctx, play.by, play.target, play.goal) : [];
+  const half = landHalf.length >= 2 ? landHalf.slice(Math.ceil(landHalf.length / 2)) : null;
+  if (partial && !half) indemnity(4);
   else
     switch (play.goal.kind) {
       case 'conquer': {
-        const ps = demandedProvinces(ctx, play.by, play.target, play.goal);
+        const ps = half ?? demandedProvinces(ctx, play.by, play.target, play.goal);
         // spec 0.7.0 rel-5: land yielded to a threat costs the demander as the peace would, by a share
         const g = ctx.bal.grievance;
         let infamy = 0;
@@ -457,7 +489,8 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
           infamy += provinceInfamy(ctx, pr, play.by, T.primaryCulture, !interestsOf(ctx, play.by).has(regionOf(ctx, p)));
           griev += termCost(ctx, { kind: 'province', province: p, to: play.by });
         }
-        A.infamy = Math.min(100, A.infamy + infamy * g.demandShare * demandInfamyMult(ctx, play.by, play.target));
+        // with crises the infamy was charged when the demand was made (cri-1b)
+        if (!crises) A.infamy = Math.min(100, A.infamy + infamy * g.demandShare * demandInfamyMult(ctx, play.by, play.target));
         addGrievance(ctx, play.target, play.by, griev * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: ${ps.map((p) => ctx.provinceName(p)).join(', ')}`, g.peaceMonths);
         for (const p of ps) transferProvince(ctx, p, play.by);
         if (ps.length) commitmentAct(ctx, play.by, 'take_province', play.target);
@@ -469,7 +502,7 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
         if (ctx.exists(play.target) && !T.overlord) {
           // spec 0.7.0 rel-4/rel-5: a protectorate yielded to a threat: infamy by its size, a grievance, a coerced subject
           const g = ctx.bal.grievance;
-          A.infamy = Math.min(100, A.infamy + vassalizeInfamy(ctx, play.target) * g.demandShare * demandInfamyMult(ctx, play.by, play.target));
+          if (!crises) A.infamy = Math.min(100, A.infamy + vassalizeInfamy(ctx, play.target) * g.demandShare * demandInfamyMult(ctx, play.by, play.target));
           addGrievance(ctx, play.target, play.by, termCost(ctx, { kind: 'vassalize' }) * g.peacePerCost * g.demandShare, `Exigência de ${ctx.date.year}: protetorado imposto`, g.peaceMonths);
           T.flags.coerced = ctx.turn;
           T.overlord = play.by;
@@ -489,13 +522,13 @@ export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
   T.prestige = Math.max(0, T.prestige - pres);
   // spec 0.10.0 riv-2: winning a crisis over a declared rival is worth half again
   A.prestige += Math.round(pres * 0.7 * victoryMult(ctx, play.by, [play.target]));
-  addTreaty(ctx, 'truce', [play.by, play.target], addMonths(ctx.date, 60));
+  if (ctx.exists(play.target)) addTreaty(ctx, 'truce', [play.by, play.target], addMonths(ctx.date, 60));
   if (!partial) rivalGained(ctx, play.by, 'vence uma crise');
   endPlay(ctx, play, partial ? 'compromise' : 'conceded');
   ctx.chronicle('treaty', [play.by, play.target], `${partial ? 'Acordo mediado' : 'Sem guerra'}: ${T.name} ${what.join(' e ') || 'cede'} a ${A.name}.`, { play: play.id }, 3);
 }
 
-function toWar(ctx: Ctx, play: DiploPlay): void {
+export function toWar(ctx: Ctx, play: DiploPlay): void {
   // spec 0.5.0 war-3: a veto or a neutrality law that came up during the deadline stops the war
   if (ctx.isPlayer(play.by) && !ctx.s.meta.observer) {
     const blocked = warBlocked(ctx, play.by);
@@ -522,6 +555,12 @@ export function playsMonthly(ctx: Ctx): void {
     if (play.status !== 'open') continue;
     if (!ctx.exists(play.by) || !ctx.exists(play.target) || ctx.atWarWith(play.by, play.target)) {
       play.status = 'backed_down';
+      continue;
+    }
+    // spec 0.10.0 cri-2: the ladder replaces the single deadline
+    if (ctx.bal.features.crises) {
+      if (play.protector?.choice === 'pending' && ctx.turn >= play.startTurn + ctx.bal.plays.months) applyProtectorChoice(ctx, play, 'abandon');
+      crisisMonth(ctx, play);
       continue;
     }
     if (ctx.turn < play.deadlineTurn) continue;

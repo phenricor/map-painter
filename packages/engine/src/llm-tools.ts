@@ -186,6 +186,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   population: 'provincia',
   rank: 'potencias',
   rivals: 'relacoes',
+  crises: 'jogadas',
   opinion: 'politica',
   links: 'relacoes',
   regions: 'regiao',
@@ -341,7 +342,7 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         .filter((c) => c.status === 'open' || c.status === 'awaiting')
         .map((c) => ({ id: c.id, cidade: c.city, tema: c.topic, membros: c.members, rodada: c.round, propostas: (c.proposals ?? []).map((p) => ({ por: p.by, texto: p.description })) }));
     case 'jogadas':
-      return (s.diplomacy.plays ?? []).map((p) => ({ id: p.id, quem: p.by, alvo: p.target, exige: p.demand, objetivo: p.goal?.kind, prazo_turno: p.deadlineTurn, lado_exigente: p.att, lado_alvo: p.def, situacao: p.status }));
+      return (s.diplomacy.plays ?? []).map((p) => ({ id: p.id, quem: p.by, alvo: p.target, exige: p.demand, objetivo: p.goal?.kind, prazo_turno: p.deadlineTurn, degrau: p.step, tensao: p.tension, peso: p.weight, lado_exigente: p.att, lado_alvo: p.def, situacao: p.status }));
     case 'economia': {
       const id = findState(s, a.estado);
       if (!id) return notFound('Estado', a.estado);

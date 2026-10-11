@@ -34,6 +34,36 @@ export const DEFAULT_BALANCE = {
   crises: {
     noCrisisInfamy: 1.5,
     noCrisisOpinion: -10,
+    expireMonths: 12,
+    ultimatumMonths: 3,
+    mobilizeMonths: 3,
+    ultimatumRelations: -5,
+    /** cri-1b: infamy, tension and the target's opinion grow with the weight of the demand */
+    infamyBase: 5,
+    infamyWeight: 40,
+    ownCores: 0.5,
+    tensionBase: 10,
+    tensionWeight: 40,
+    tensionPerStep: 4,
+    tensionPerBacker: 2,
+    tensionDecay: 3,
+    incidentAbove: 80,
+    opinionBase: 10,
+    opinionWeight: 30,
+    supportWeight: 30,
+    /** cri-3: backing down, by step (prestige, legitimacy) */
+    retreatPrestige: [5, 15, 30],
+    retreatLegitimacy: [0, 5, 10],
+    retreatRival: 1.5,
+    /** cri-6: the AI's odds (its side's share of the power) */
+    backBelow: 0.42,
+    raiseAbove: 0.6,
+    yieldAbove: 0.7,
+    /** above this weight the target yields only to an overwhelming balance */
+    heavyWeight: 0.5,
+    heavyYield: 0.85,
+    annexYield: 0.95,
+    compromiseHalf: 0.5,
   },
   /** spec 0.10.0 opi-1..opi-5: public opinion [AJUSTÁVEL] */
   opinion: {

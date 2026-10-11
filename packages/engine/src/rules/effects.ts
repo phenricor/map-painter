@@ -1,4 +1,5 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { openScriptedCrisis } from '../systems/crises';
 import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
 import type { CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
@@ -439,9 +440,14 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'diplo.breakTreaty':
       breakTreaty(ctx, String(a[0]), String(a[1]), a[2] as TreatyType);
       return;
-    case 'diplo.convokeCrisis':
-      if (a[0] === 'oriental_crisis') convokeCongress(ctx, { topic: String(a[1]), members: (a[2] as string[]).map((m) => String(bind(m, b))), convokedBy: scope, kind: 'oriental_crisis' });
+    case 'diplo.convokeCrisis': {
+      const members = (a[2] as string[]).map((m) => String(bind(m, b)));
+      if (a[0] === 'oriental_crisis') convokeCongress(ctx, { topic: String(a[1]), members, convokedBy: scope, kind: 'oriental_crisis' });
+      // spec 0.10.0 cri-7: every crisis kind opens a ladder between the first two named (the oriental one: Russia and
+      // the Ottomans, with its congress already called)
+      openScriptedCrisis(ctx, String(a[0]) as 'oriental_crisis', a[0] === 'oriental_crisis' ? 'RUS' : members[0], a[0] === 'oriental_crisis' ? 'OTT' : members[1]);
       return;
+    }
     case 'diplo.convokeCongress': {
       // spec 0.5.0 usr-1: a congress with substance (a live war, a treaty under revision); scripts may still gather
       // the concert on a question of their own, whose only proposal is to reaffirm it

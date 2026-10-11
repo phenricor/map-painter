@@ -2,7 +2,7 @@
 // table, ultimatums and interventions, losing with consequences, the call to arms, the goal at the peace table,
 // white peace and exhaustion, mobilization, postures, and the loser's offer.
 import { readFileSync } from 'node:fs';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, beforeAll, afterAll } from 'vitest';
 import type { GameState, PeaceTerm, StateId } from '@mp/shared';
 import {
   Ctx,
@@ -131,12 +131,15 @@ function playerDemand(player: StateId, target: StateId) {
   expect(play.status).toBe('open');
   play.protector = undefined;
   const ratio = sidePower(new Ctx(h.state), play).ratio;
-  setBalanceOverride({ plays: { backDownRatio: ratio / 3, yieldRatio: ratio * 3 } });
+  setBalanceOverride({ features: { crises: false }, plays: { backDownRatio: ratio / 3, yieldRatio: ratio * 3 } });
   play.deadlineTurn = h.state.meta.turn;
   return { h, play };
 }
 
 describe('war-3 the deadline of the player’s demand', () => {
+  // the single deadline of 0.9.2, kept behind the crises switch (spec 0.10.0 § 9.1); the ladder: crises-0100.test.ts
+  beforeAll(() => setBalanceOverride({ features: { crises: false } }));
+  afterAll(() => setBalanceOverride({}));
   it('at the deadline the player is asked; no war starts without a choice', () => {
     const { h, play } = playerDemand('ESP', 'POR');
     run(h.state, 1);

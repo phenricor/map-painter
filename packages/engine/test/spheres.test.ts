@@ -1,5 +1,6 @@
 // Regions, interests, spheres as protectorates, dependencies and diplomatic plays (docs/11 §§ 5 and 7).
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, beforeAll, afterAll } from 'vitest';
+import { setBalanceOverride } from '../src/balance';
 import {
   Ctx,
   GameHost,
@@ -114,6 +115,9 @@ describe('spheres', () => {
 });
 
 describe('diplomatic plays', () => {
+  // the single deadline of 0.9.2, kept behind the crises switch (spec 0.10.0 § 9.1); the ladder: crises-0100.test.ts
+  beforeAll(() => setBalanceOverride({ features: { crises: false } }));
+  afterAll(() => setBalanceOverride({}));
   it('a play gets a demand and a deadline; the protector reacts at once; it ends at the deadline', () => {
     const s = fresh('play-basic', 'PRU');
     const ctx = new Ctx(s);

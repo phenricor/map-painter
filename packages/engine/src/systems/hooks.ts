@@ -1,4 +1,6 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import { applyCrisisChoice } from './crises';
+import type { CrisisChoice } from '@mp/shared';
 import { blocById, blocName, joinPact } from './blocs';
 import { addCohesion, honourGuarantee, honourGuaranteePlay, playerWithdraw, playerBoycott } from './congress';
 import { abandonCapitalMove } from './capital';
@@ -51,6 +53,12 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       if (ev.id === 'system.play_protector') applyProtectorChoice(ctx, play, choice.id as 'intervene' | 'mediate' | 'support' | 'abandon');
       else if (ev.id === 'system.play_side') takeSide(ctx, play, target, choice.id as 'att' | 'def' | 'none');
       else if (choice.id === 'yield') concedePlay(ctx, play);
+      return;
+    }
+    // spec 0.10.0 min-2: the month's move in a crisis, decided at the minister's request
+    case 'system.crisis_move': {
+      const play = (ctx.s.diplomacy.plays ?? []).find((p) => p.id === ev.anchors[0] && p.status === 'open');
+      if (play && choice.id !== 'hold') applyCrisisChoice(ctx, play, target, choice.id as CrisisChoice);
       return;
     }
     // spec 0.6.2: the player answers a congress ruling against it; a coalition invites the player to enforce one

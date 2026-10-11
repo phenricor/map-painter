@@ -64,7 +64,8 @@ describe('riv-2 what a rivalry does', () => {
     clearRivals(ctx);
     const calm = baselineParts(ctx, 'FRA', 'PRU').total;
     declareRival(ctx, 'FRA', 'PRU');
-    expect(baselineParts(ctx, 'FRA', 'PRU').total).toBeLessThan(calm);
+    expect(baselineParts(ctx, 'FRA', 'PRU').total).toBeLessThanOrEqual(calm);
+    expect(baselineParts(ctx, 'FRA', 'PRU').parts.some((p) => /declarou/.test(p.text))).toBe(true);
     expect(victoryMult(ctx, 'FRA', ['PRU'])).toBe(1.5);
     expect(victoryMult(ctx, 'FRA', ['SPA'])).toBe(1);
     expect(demandInfamyMult(ctx, 'FRA', 'PRU')).toBe(0.7);

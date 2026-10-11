@@ -524,7 +524,7 @@ function sphereInfo(ctx: Ctx, id: StateId) {
   };
 }
 
-const PLAY_STATUS_PT: Record<string, string> = { open: 'em curso', backed_down: 'o agressor recuou', conceded: 'o alvo cedeu', compromise: 'acordo mediado', war: 'virou guerra' };
+const PLAY_STATUS_PT: Record<string, string> = { open: 'em curso', backed_down: 'o agressor recuou', conceded: 'o alvo cedeu', compromise: 'acordo mediado', war: 'virou guerra', expired: 'se esvaziou sem acordo' };
 const PROTECTOR_PT: Record<string, string> = { pending: 'decidindo', intervene: 'vai intervir', mediate: 'media', support: 'manda apoio', abandon: 'abandonou' };
 
 /** Diplomatic plays (docs/11 § 5.3): open ones and those resolved in the last two years */
