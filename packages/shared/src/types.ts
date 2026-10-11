@@ -957,6 +957,8 @@ export interface State {
   satisfaction?: number;
   /** spec 0.12.0 dsl-3: the overlord's troops stationed here (thousands) */
   garrison?: { by: StateId; size: number };
+  /** spec 0.13.0 imi-1/imi-2: whom the state prefers among immigrants, and its focus provinces */
+  immigrationPolicy?: { prefer: ImmigrationPrefer; focus: ProvinceId[]; changed?: number };
   /** spec 0.12.0 prg-1: the government's programs in course (the Session) */
   programs?: Program[];
   /** spec 0.12.0 ord-3: actions ordered this month */
@@ -968,6 +970,9 @@ export interface State {
 }
 
 /** docs/11 § 7.7 */
+/** spec 0.13.0 imi-1: open to all, European immigrants preferred (the Latin "branqueamento"), or the same people */
+export type ImmigrationPrefer = 'open' | 'european' | 'kin';
+
 /** spec 0.12.0 ia-5: why a reserve event came without AI */
 export type LlmFallbackReason = 'timeout' | 'rejected' | 'offline' | 'skipped' | 'off' | 'error';
 
@@ -1901,6 +1906,9 @@ export type PlayerAction =
   | { type: 'order.issue'; order: OrderDraft }
   | { type: 'program.pause'; program: string; pause: boolean }
   | { type: 'program.end'; program: string }
+  /** spec 0.13.0 imi-1/imi-2: the immigration preference, and a focus province on or off */
+  | { type: 'immigration.prefer'; prefer: ImmigrationPrefer }
+  | { type: 'immigration.focus'; province: ProvinceId; on: boolean }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
   | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }

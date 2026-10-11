@@ -2,7 +2,7 @@
 // and effects, where they go and come from (and why), the rural exodus, who the people are, and the policies.
 import type { GameState, StateId } from '@mp/shared';
 import { Ctx } from './ctx';
-import { attractionParts, destinations, emigrationRate, povertyExcess, povertyTarget, vitalRates } from './systems/population';
+import { attractionParts, destinations, emigrationRate, immigrantShare, immigrationFocus, immigrationPrefer, povertyExcess, povertyTarget, PREFER_PT, preferWaitLeft, vitalRates } from './systems/population';
 import { poorReliefCost } from './systems/economy';
 import { lawLevelName, lawMax } from './systems/factions';
 import { cultureName, religionName } from './rules/effects';
@@ -141,6 +141,28 @@ export function populationView(s: GameState, id: StateId) {
     policies: {
       immigration: { level: st.reforms.immigration ?? 1, name: lawLevelName('immigration', st.reforms.immigration ?? 1), max: lawMax('immigration') },
       emigration: { level: st.reforms.emigration ?? 1, name: lawLevelName('emigration', st.reforms.emigration ?? 1), max: lawMax('emigration') },
+      // spec 0.13.0 imi-1/imi-2: whom the state prefers, and its focus provinces
+      preference: {
+        value: immigrationPrefer(ctx, id),
+        name: PREFER_PT[immigrationPrefer(ctx, id)],
+        waitLeft: preferWaitLeft(ctx, id),
+        options: (['open', 'european', 'kin'] as const).map((k) => ({
+          id: k,
+          name: PREFER_PT[k],
+          text:
+            k === 'open'
+              ? 'Todos os imigrantes são bem-vindos, de onde vierem.'
+              : k === 'european'
+                ? `Imigrantes europeus atraídos ×${String(ctx.bal.population.policy.preferBonus).replace('.', ',')}; os demais ×${String(ctx.bal.population.policy.preferOthers).replace('.', ',')} (o branqueamento latino, a exclusão dos chineses).`
+                : `Imigrantes do mesmo grupo de povos atraídos ×${String(ctx.bal.population.policy.preferBonus).replace('.', ',')}; os demais ×${String(ctx.bal.population.policy.preferOthers).replace('.', ',')}.`,
+        })),
+      },
+      focus: {
+        max: ctx.bal.population.policy.maxFocus,
+        costEach: Math.round(Math.max(0, st.income) * ctx.bal.population.policy.focusCost * 10) / 10,
+        list: [...immigrationFocus(ctx, id)].map((pid) => ({ id: pid, name: ctx.provinceName(pid), immigrants: Math.round(immigrantShare(s.provinces[pid]) * 100) })),
+        arrival: ctx.bal.population.policy.focusArrival,
+      },
       relief: {
         on: !!st.poorRelief,
         cost: relief,
@@ -165,5 +187,14 @@ export function provincePopulation(s: GameState, pid: string) {
       .filter(([, sh]) => sh >= 0.005)
       .sort((a, c) => c[1] - a[1] || (a[0] < c[0] ? -1 : 1))
       .map(([c, sh]) => ({ id: c, name: cultureName(ctx, c), share: Math.round(sh * 1000) / 1000 })),
+    // spec 0.13.0 imi-2/imi-4: the share of immigrants, the tension it brings, and the focus
+    immigrantShare: Math.round(immigrantShare(p) * 100),
+    tension:
+      immigrantShare(p) > ctx.bal.population.policy.tensionFrom
+        ? { unrest: Math.round((immigrantShare(p) - ctx.bal.population.policy.tensionFrom) * ctx.bal.population.policy.tensionUnrest), enclave: immigrantShare(p) > 0.5 }
+        : null,
+    focus: immigrationFocus(ctx, p.owner).has(pid),
+    canFocus: p.owner === s.meta.playerState ? (immigrationFocus(ctx, p.owner).has(pid) ? null : immigrationFocus(ctx, p.owner).size >= ctx.bal.population.policy.maxFocus ? `No máximo ${ctx.bal.population.policy.maxFocus} focos.` : null) : 'Só províncias suas.',
+    mine: p.owner === s.meta.playerState,
   };
 }

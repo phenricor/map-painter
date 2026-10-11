@@ -104,7 +104,7 @@ describe('pop-2 poverty', () => {
 });
 
 describe('pop-3/pop-4 migration', () => {
-  it('a rich, calm province without minorities does not emigrate; poverty 70 emigrates more than 30', () => {
+  it('a rich, calm province without minorities emigrates only through the network; poverty 70 emigrates more than 30', () => {
     const s = fresh('pop090-6', 'GBR');
     const pid = s.states.GBR.capital;
     const p = s.provinces[pid];
@@ -112,7 +112,10 @@ describe('pop-3/pop-4 migration', () => {
     p.unrest = 0;
     p.cultures = { [p.culture]: 1 };
     p.religions = { [s.states.GBR.stateReligion]: 1 };
-    expect(emigrationRate(new Ctx(s), pid).value).toBe(0);
+    // spec 0.13.0 imi-5: letters home and cheap passages are the only push left
+    const calm = emigrationRate(new Ctx(s), pid);
+    expect(Object.keys(calm.parts).filter((k) => calm.parts[k] > 0)).toEqual(['rede e passagens']);
+    expect(calm.value).toBeLessThanOrEqual(new Ctx(s).bal.population.policy.networkEmigration);
     p.poverty = 30;
     const r30 = emigrationRate(new Ctx(s), pid).value;
     p.poverty = 70;

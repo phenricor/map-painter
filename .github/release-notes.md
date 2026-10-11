@@ -14,6 +14,14 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.13.0: Imigração com política
+Spec em `docs/specs/0.13.0-imigracao-com-politica.md`.
+- **Preferência de imigração.** Cada país prefere imigrantes europeus, do mesmo povo ou nenhum (aberta). O Brasil, a Argentina, os Estados Unidos e os demais países das Américas de povo europeu começam com a europeia, como no branqueamento e nas leis de exclusão. Um país atrai mais os preferidos e muito menos os outros. Muda-se em População › Políticas, uma vez a cada dois anos.
+- **Focos de imigração.** Até 3 províncias suas recebem antes quem chega, como o Sul do Brasil. O país com foco atrai um pouco mais, e cada foco custa 1% da receita por mês ("imigração subsidiada"). Marca-se no painel da província ou na aba População.
+- **Chegadas espalhadas.** Os imigrantes de cada origem se dividem entre 5 províncias, e nenhuma recebe mais que 2,5% da sua população por ano; o resto segue para as outras.
+- **Tensão.** Com mais de 35% de imigrantes, a agitação da província sobe. Onde os imigrantes são maioria, eles assimilam mais devagar, e o painel de notícias avisa quando uma província sua chega lá.
+- **Emigração mais realista.** Cartas de quem já foi e passagens baratas fazem as regiões alfabetizadas emigrarem mais, e a pobreza expulsa mais cedo. Numa partida de teste até 1880, 65% dos imigrantes nas Américas eram europeus (antes, 13%), e nenhuma província americana passou de 32% de imigrantes.
+
 ## Novidades da 0.12.3: A IA enxerga as províncias
 - **"China" é o Império Qing.** A Intervenção, a Sessão e as ferramentas da IA reconhecem os nomes comuns dos países (China, Inglaterra, Turquia, Coreia, Holanda…), não só o nome oficial.
 - **As províncias chegam à IA.** O pedido à Intervenção leva primeiro os países citados e as províncias deles; antes, a lista era cortada antes de chegar a elas.

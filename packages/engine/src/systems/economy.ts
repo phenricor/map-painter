@@ -401,7 +401,10 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
       const g = ctx.s.states[t].garrison;
       if (g?.by === id) garrisons += g.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * ctx.bal.orders.garrisonUpkeep;
     }
-    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons;
+    // spec 0.13.0 imi-2: the passages and lots a state pays to settle immigrants in its focus provinces
+    const focusN = (st.immigrationPolicy?.focus ?? []).filter((p) => ctx.s.provinces[p]?.owner === id).length;
+    const immigration = focusN * Math.max(0, income) * ctx.bal.population.policy.focusCost;
+    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons + immigration;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
@@ -409,6 +412,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (relief) st.expenseBreakdown.socorro = round2(relief);
     if (garrisons) st.expenseBreakdown.guarnicoes = round2(garrisons);
+    if (immigration) st.expenseBreakdown.imigracao = round2(immigration);
     if (contracts.guarantee) st.expenseBreakdown.garantias = round2(contracts.guarantee);
     if (contracts.remit) st.expenseBreakdown.remessas = round2(contracts.remit);
     if (tributePaid) st.expenseBreakdown.tributo = round2(tributePaid);

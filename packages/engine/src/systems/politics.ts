@@ -12,7 +12,7 @@ import { GOVERNMENT_PT, IDEOLOGY_PT } from '../rules/describe';
 import { parliamentStability, reformVote, represented } from './parliament';
 import { PRESSES, groupPressure, lawLevelName, lawMoved, lawName, peasantPressure, setLaw } from './factions';
 import { deliverEvent, instantiate } from './events';
-import { povertyExcess } from './population';
+import { immigrantShare, povertyExcess } from './population';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const LIBERAL_REFORMS: ReformId[] = ['suffrage', 'press_freedom', 'association', 'constitution', 'religious_tolerance', 'serfdom_abolition'];
@@ -90,6 +90,9 @@ export function politicsMonthly(ctx: Ctx): void {
       target -= (p.barracks ?? 0) * ctx.bal.peaceWorks.barracksUnrest + (p.police ? ctx.bal.peaceWorks.policeUnrest : 0);
       // spec 0.9.0 pop-2: misery above the threshold; restricted emigration bottles it up
       target += povertyExcess(ctx, p) * ctx.bal.population.unrestPerPoverty;
+      // spec 0.13.0 imi-4: past a share of immigrants, the old and the new people clash
+      const imm = immigrantShare(p);
+      if (imm > ctx.bal.population.policy.tensionFrom) target += (imm - ctx.bal.population.policy.tensionFrom) * ctx.bal.population.policy.tensionUnrest;
       if (st.reforms.emigration === 0 && (p.poverty ?? 0) > ctx.bal.population.emigrationPovertyFrom) target += ctx.bal.population.restrictedUnrest * Math.min(1, ((p.poverty ?? 0) - ctx.bal.population.emigrationPovertyFrom) / ctx.bal.population.emigrationPovertySpan);
       // spec 0.10.0 col-3/col-4: the regime and the extraction of a colonial holding
       if (st.colonialRule) target += colonialUnrestShift(ctx, id, pid);

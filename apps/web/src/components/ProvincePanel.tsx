@@ -5,7 +5,7 @@ import { Icon } from './icons';
 import { ProvinceRuin } from './Punitive';
 import { ProvinceWorks } from './EconomyParts';
 import { GoodModal, MineButton } from './Econ';
-import { Info, Meter, ShareBar, SubTabs, Tip } from './ui';
+import { Badge, Info, Meter, ShareBar, SubTabs, Tip } from './ui';
 
 export function ProvincePanel({ id }: { id: string }) {
   const g = useGame();
@@ -116,7 +116,28 @@ export function ProvincePanel({ id }: { id: string }) {
               <b className="num">{pp.poverty}</b>
             </div>
             {pp.immigrants.length > 0 && (
-              <p className="small">Imigrantes: {pp.immigrants.slice(0, 3).map((x) => `${x.name} ${Math.round(x.share * 100)}%`).join(' · ')}</p>
+              <p className="small">
+                Imigrantes ({pp.immigrantShare}%): {pp.immigrants.slice(0, 3).map((x) => `${x.name} ${Math.round(x.share * 100)}%`).join(' · ')}
+                {pp.tension && (
+                  <>
+                    {' '}
+                    <Badge tone={pp.tension.enclave ? 'bad' : 'warn'} tip={`Agitação +${pp.tension.unrest}${pp.tension.enclave ? '; com mais imigrantes que locais, a assimilação anda mais devagar (enclave)' : ''}.`}>
+                      {pp.tension.enclave ? 'tensão nativista' : 'tensão'}
+                    </Badge>
+                  </>
+                )}
+              </p>
+            )}
+            {/* spec 0.13.0 imi-2: the focus of immigration, on the province itself */}
+            {pp.mine && (
+              <p className="small prov-focus">
+                {pp.focus ? <Badge tone="good">foco de imigração</Badge> : null}{' '}
+                <Tip tip={pp.focus ? 'Deixa de receber as chegadas primeiro; a despesa do foco acaba.' : pp.canFocus ?? 'Quem chega ao país vem antes para cá, e o país atrai um pouco mais; custa 1% da receita por mês.'}>
+                  <button className="btn tiny" disabled={!pp.focus && !!pp.canFocus} onClick={() => void g.act({ type: 'immigration.focus', province: id, on: !pp.focus })}>
+                    {pp.focus ? 'Tirar o foco de imigração' : 'Tornar foco de imigração'}
+                  </button>
+                </Tip>
+              </p>
             )}
           </>
         )}

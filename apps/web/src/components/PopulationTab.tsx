@@ -252,6 +252,54 @@ export function PopulationTab({ s }: { s: StateV }) {
             <span className="small quiet">{n1(v.policies.relief.cost)}/mês</span>
             <GainLoss gains={v.policies.relief.on ? v.policies.relief.losses.map((x) => x.replace('despesa de', 'economiza')) : v.policies.relief.gains} losses={v.policies.relief.on ? v.policies.relief.gains : v.policies.relief.losses} />
           </div>
+          {/* spec 0.13.0 imi-1/imi-2: whom the country prefers among immigrants, and where it settles them */}
+          <p className="ov-eyebrow">
+            Preferência de imigração <Info tip="Quem a política de imigração prefere. Os países de colonização europeia das Américas e da Oceania começam com a europeia." />
+          </p>
+          <ul className="plain pop-prefer">
+            {v.policies.preference.options.map((o) => {
+              const on = o.id === v.policies.preference.value;
+              return (
+                <li key={o.id} className={`pop-prefer-row${on ? ' on' : ''}`}>
+                  <span className="pop-prefer-text">
+                    <b>{o.name}</b>
+                    <span className="small quiet">{o.text}</span>
+                  </span>
+                  {on ? (
+                    <Badge tone="good">em vigor</Badge>
+                  ) : v.isPlayer ? (
+                    <button className="btn tiny" disabled={v.policies.preference.waitLeft > 0} title={v.policies.preference.waitLeft > 0 ? `Espere ${v.policies.preference.waitLeft} meses` : undefined} onClick={() => void g.act({ type: 'immigration.prefer', prefer: o.id })}>
+                      Adotar
+                    </button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+          {v.isPlayer && v.policies.preference.waitLeft > 0 && <p className="small quiet">A preferência mudou há pouco: nova mudança em {v.policies.preference.waitLeft} meses.</p>}
+          <p className="ov-eyebrow">
+            Focos de imigração: {v.policies.focus.list.length} de {v.policies.focus.max}{' '}
+            <Info tip={`Quem chega ao país vai antes para os focos (peso ×${v.policies.focus.arrival}), e o país atrai um pouco mais (passagens e lotes). Cada foco custa ${n1(v.policies.focus.costEach)}/mês. Marque no painel da província.`} />
+          </p>
+          {v.policies.focus.list.length === 0 ? (
+            <p className="small quiet">Nenhum foco. Abra uma província sua e toque em "Tornar foco de imigração".</p>
+          ) : (
+            <ul className="plain pop-focus">
+              {v.policies.focus.list.map((f) => (
+                <li key={f.id}>
+                  <button className="link" onClick={() => g.setPanel({ kind: 'province', id: f.id })}>
+                    {f.name}
+                  </button>
+                  <span className="small quiet">{f.immigrants}% de imigrantes</span>
+                  {v.isPlayer && (
+                    <button className="btn tiny ghost" onClick={() => void g.act({ type: 'immigration.focus', province: f.id, on: false })}>
+                      Tirar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
           <p className="ov-eyebrow">Leis</p>
           {(['immigration', 'emigration'] as const).map((k) => {
             const l = v.policies[k];

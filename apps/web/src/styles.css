@@ -8613,3 +8613,29 @@ div.bk-slot { cursor: default; }
   gap: 4px;
   min-width: 0;
 }
+
+/* spec 0.13.0 imi-1/imi-2: the immigration preference and the focus provinces */
+.pop-prefer-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border: 1px solid var(--rule-2);
+  border-radius: 3px;
+  padding: 6px 10px;
+}
+.pop-prefer-row.on {
+  border-color: var(--gilt);
+}
+.pop-prefer-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.pop-focus li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}

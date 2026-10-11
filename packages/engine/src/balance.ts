@@ -1005,7 +1005,7 @@ export const DEFAULT_BALANCE = {
     socialistPerPoverty: 0.2,
     /** emigration: max yearly share from poverty, the unrest term, persecuted minorities */
     emigrationMax: 0.0037,
-    emigrationPovertyFrom: 25,
+    emigrationPovertyFrom: 18,
     emigrationPovertySpan: 60,
     emigrationUnrest: 0.002,
     emigrationPersecuted: 0.004,
@@ -1033,7 +1033,26 @@ export const DEFAULT_BALANCE = {
     sameReligion: 1.15,
     sameRealm: 1.5,
     minDestination: 300,
-    arrivalProvinces: 3,
+    arrivalProvinces: 5,
+    /** spec 0.13.0: the immigration preference, the focus provinces, the spread of arrivals and the tension [AJUSTÁVEL] */
+    policy: {
+      preferBonus: 1.5,
+      preferOthers: 0.1,
+      preferWaitMonths: 24,
+      maxFocus: 3,
+      focusArrival: 4,
+      focusPull: 1.15,
+      /** each focus costs this share of the month's income */
+      focusCost: 0.01,
+      /** a province takes at most this share of its population in immigrants a year */
+      intakeCap: 0.025,
+      tensionFrom: 0.35,
+      tensionUnrest: 40,
+      enclaveMin: 0.3,
+      /** imi-5: emigration of the literate (letters home, cheap passages), from this literacy up, at most this a year */
+      networkLiteracyFrom: 0.1,
+      networkEmigration: 0.005,
+    },
     /** assimilation of the immigrant share, per year */
     assimilateBase: 0.015,
     assimilateEducation: 0.03,

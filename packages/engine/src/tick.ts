@@ -30,6 +30,7 @@ import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/oppor
 import { backParty, chooseCabinet, dissolveParliament, parliamentMonthly } from './systems/parliament';
 import { applyDeal, decree, factionsMonthly, lawLevel, partyLabel, repressGroup, setAgenda, setBanned, unrepressGroup, warBlocked } from './systems/factions';
 import { endProgram, issueOrder, pauseProgram, programsMonthly } from './systems/orders';
+import { setImmigrationFocus, setImmigrationPrefer } from './systems/population';
 import { billsMonthly, campaignBill, checkDraft, decideBill, extendBill, openBill, proposeLaw, supportMovement, toggleClause } from './systems/bills';
 import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decideRegime, designateHeir } from './systems/statecraft';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
@@ -655,6 +656,14 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'program.end': {
       const r = endProgram(ctx, me, a.program);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'immigration.prefer': {
+      const r = setImmigrationPrefer(ctx, me, a.prefer);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'immigration.focus': {
+      const r = setImmigrationFocus(ctx, me, a.province, a.on);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'politics.decree': {

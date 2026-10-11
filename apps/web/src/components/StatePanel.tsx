@@ -540,8 +540,8 @@ function Movements({ s, onTab, onLaw }: { s: StateV; onTab: (t: StateTab) => voi
 const BUDGET_ICON: Record<string, string> = { army: 'army', navy: 'navy', education: 'school', infrastructure: 'railway', industry: 'industry' };
 const INCOME_PT: Record<string, string> = { impostos: 'impostos', tarifas: 'alfândega', colonias: 'colônias', tributos: 'tributos', opio: 'ópio' };
 const INCOME_COLOR: Record<string, string> = { impostos: '#5d7a45', tarifas: '#d6ad3c', colonias: '#86602c', tributos: '#7b5ea7', opio: '#9c4f6b' };
-const EXPENSE_PT: Record<string, string> = { exercito: 'exército', marinha: 'marinha', administracao: 'administração', juros: 'juros', social: 'social', garantias: 'garantias', remessas: 'remessas', tributo: 'tributo ao suserano', obras: 'verba de obras', guarnicoes: 'guarnições' };
-const EXPENSE_COLOR: Record<string, string> = { exercito: '#a8322d', marinha: '#3d5a8a', administracao: '#3f8fa8', juros: '#6b4a4a', social: '#8f9a3a', garantias: '#6f7c8a', remessas: '#c8693a', tributo: '#7b5ea7', obras: '#9c7a3c', guarnicoes: '#5a6b3c' };
+const EXPENSE_PT: Record<string, string> = { exercito: 'exército', marinha: 'marinha', administracao: 'administração', juros: 'juros', social: 'social', garantias: 'garantias', remessas: 'remessas', tributo: 'tributo ao suserano', obras: 'verba de obras', guarnicoes: 'guarnições', imigracao: 'imigração subsidiada' };
+const EXPENSE_COLOR: Record<string, string> = { exercito: '#a8322d', marinha: '#3d5a8a', administracao: '#3f8fa8', juros: '#6b4a4a', social: '#8f9a3a', garantias: '#6f7c8a', remessas: '#c8693a', tributo: '#7b5ea7', obras: '#9c7a3c', guarnicoes: '#5a6b3c', imigracao: '#4a7a8c' };
 
 function MoneyFlow({ label, total, parts, colors, names }: { label: string; total: number; parts: Record<string, number>; colors: Record<string, string>; names: Record<string, string> }) {
   const items = Object.entries(parts ?? {}).filter(([, v]) => v > 0.005).sort((a, b) => b[1] - a[1]);
