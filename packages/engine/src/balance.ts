@@ -599,7 +599,7 @@ export const DEFAULT_BALANCE = {
       lawLean: 60,
       stanceLean: 35,
       /** the government's parties (or the circle) for its own bill, unless they start at or under the floor */
-      discipline: 45,
+      discipline: 60,
       disciplineFloor: -72,
       pledge: 50,
       /** the base groups' approval of the government ÷ this */
@@ -617,6 +617,8 @@ export const DEFAULT_BALANCE = {
       campaigns: { speeches: 10, speechesUndecided: 15, speechesCost: 0.5, patronage: 25, patronageCost: 1, patronageOthers: -5, crown: 15, crownLegitimacy: -3, movementFamily: 10, movementOpposite: -5 },
       /** a group with stance ±2 (or ±1 and clout ≥ groupCampaignClout) campaigns with this chance a month, once a bill */
       groupCampaignChance: 0.4,
+      /** the AI imposes a failed bill under a constitutional crown only with this much legitimacy */
+      aiImposeLegitimacy: 50,
       /** a brilliant ruler or head of government: the government's campaigns × this */
       brilliantCampaign: 1.2,
       groupCampaignClout: 15,

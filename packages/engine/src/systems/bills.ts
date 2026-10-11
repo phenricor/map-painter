@@ -642,10 +642,16 @@ function aiDecision(ctx: Ctx, id: StateId, b: Bill): 'sanction' | 'veto' | 'acce
     const v = gov.kind === 'court' ? changeValue(ctx, id, gov.groups, b.law, from, to) : gov.parties.length ? Math.min(...gov.parties.map((p) => changeValue(ctx, id, p, b.law!, from, to))) : 0;
     return v <= ctx.bal.factions.veto ? 'veto' : 'sanction';
   }
-  if (!b.government || vetoMode(st.government) !== 'court' || gov.kind !== 'court') return 'accept';
-  const mood = gov.groups.length ? gov.groups.reduce((t, g) => t + g.approval, 0) / gov.groups.length : -100;
+  // the AI imposes its own failed bill outside the parliamentary regimes, as it used to decree past a veto: at court
+  // when the circle is content, under a constitutional crown when its legitimacy can bear it
+  const mode = vetoMode(st.government);
+  if (!b.government || mode === 'hard') return 'accept';
   const rng = ctx.rng(`billimpose/${b.id}`);
-  return mood >= 0 && rng.chance(ctx.bal.internal.aiDecreeChance) ? 'impose' : 'accept';
+  if (mode === 'court') {
+    const mood = gov.kind === 'court' && gov.groups.length ? gov.groups.reduce((t, g) => t + g.approval, 0) / gov.groups.length : -100;
+    return mood >= 0 && rng.chance(ctx.bal.internal.aiDecreeChance) ? 'impose' : 'accept';
+  }
+  return st.legitimacy >= ctx.bal.politics.bills.aiImposeLegitimacy && rng.chance(ctx.bal.internal.aiDecreeChance) ? 'impose' : 'accept';
 }
 
 // ------------------------------------------------------------------------------------------------ the end
