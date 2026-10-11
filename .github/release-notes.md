@@ -14,6 +14,23 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.10.0: Diplomacia e mundo
+Spec em `docs/specs/0.10.0-diplomacia-e-mundo.md`.
+- **Diplomacia com vínculo.** Só se faz diplomacia séria com quem tem interesse em comum, vizinhança ou laços; a distância pesa menos com o telégrafo e o vapor. Casamentos dinásticos, isolamento que fecha a porta, acesso militar e união aduaneira só com geografia. A lista de ações mostra o que é possível e por quê.
+- **Rivais declarados.** Até três para uma grande potência (dois para uma secundária, um para as demais), de poder comparável. Vencer um rival vale mais prestígio; o inimigo do meu inimigo aproxima. A IA declara os seus.
+- **Crises antes da guerra.** Uma exigência abre uma escada (exigência, ultimato, mobilização, guerra), com apoiadores, balança de forças, compromisso e o preço de recuar. A crise oriental, os incidentes de fronteira, as sucessões e as disputas coloniais entram na mesma escada.
+- **Opinião pública e imprensa.** Um eixo de pacifista a belicista move o cansaço, as crises e os gabinetes; campanha de imprensa e censura; com alfabetização alta, a imprensa sensacionalista pede vingança e pode abrir uma crise.
+- **Tratados com prazo e cláusulas**, inclusive secretas, que podem vazar.
+- **PIB, setores e mercados.** Agricultura, extração, indústria e serviços; a receita vem do PIB; bens com preço mundial, escassez, comércio, fundo de investimento privado, Leis do Trigo, estações de carvão e o ópio. A tela do PIB mostra os setores, o mercado de cada bem e o fundo.
+- **Rankings.** Dez categorias, o Poder (que decide quem é grande potência) e a Pontuação; "Seu lugar" no resumo do país e a evolução contra dois rivais.
+- **Ásia e colônias.** Tratados desiguais (portos de tratado, extraterritorialidade, teto de tarifa, indenização), nação mais favorecida e revisão. As posses coloniais ganham regime (indireto ou direto), extração (branda, normal ou dura), revolta e escândalo humanitário.
+- **Guerra e paz punitivas.** Devastar o território ocupado (com saque, infâmia e justificativa), reconstruir até o pico mais barato; termos de paz que limitam exército, marinha, fronteira e cobram reparações por 10 a 20 anos; rearmamento em segredo e revanchismo.
+- **Audiência de paz.** A minuta do tratado se negocia com o enviado inimigo: ele monta a minuta com as ferramentas do motor, a conversa move a disposição em até 5 pontos de placar, e quem decide é o motor. Sem IA, a mesma minuta funciona.
+- **Gabinete.** Quinto ministério (Exterior) e pastas novas: relações, rivais, crises, congressos, imprensa, comércio, indústria, carvão, devastação, limitações e colônias. Diretrizes novas: evitar a guerra, não ceder, livre-comércio, proteger a indústria, abrir mercados.
+- **IA mais rápida.** O laço de ferramentas roda no navegador, os prompts ficaram enxutos e o registro da IA mede tempo e tokens por função.
+- **Conteúdo novo:** a Guerra do Ópio como crise, Suez, o levante de 1857, o relatório sobre a extração colonial, a Guerra Civil americana e a fome do algodão.
+- **Equilíbrio:** contra a 0.9.2, guerras −1%, alianças +13%, população de 1914 −2%, renda do mundo −10%; a partida ficou cerca de 30% mais lenta por turno (PIB por província e mercados todo mês). Os desvios aceitos estão em `docs/DECISIONS.md`.
+
 ## Novidades da 0.9.2
 - **O caminho da ambição no painel da ambição.** "Para chegar lá" (as leis, as obras, as tecnologias e as alianças que a ambição pede, com o número de hoje e o botão para a tela que resolve) aparecia só na aba Ascensão. Agora abre o painel da ambição, acima dos marcos.
 - **"Como avançar" legível.** Condições como "o Japão sair do isolamento" apareciam como "Não: flag". Agora dizem o que é preciso e, no caso do sakoku, trazem o botão "Abrir o país" com o custo.
