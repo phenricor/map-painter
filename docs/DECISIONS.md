@@ -1467,3 +1467,29 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Calibragem (imi-5):** com só a preferência, as Américas quase pararam de receber gente (Brasil 2 mil por ano, Estados Unidos 170 mil em 1880), porque a pobreza europeia ficava abaixo do limiar de emigração. Entraram a parcela "rede e passagens" (0,5% ao ano a mais com a alfabetização inteira, a partir de 10%), o clima das províncias-foco e o limiar de pobreza 18 (era 25).
 - **Medição depois (só IAs, 1840–1880):** estoque nas Américas com 1,24 milhão de germânicos, 0,89 milhão de latinos, 0,58 milhão de americanos (migração dentro das Américas), 0,52 milhão de asiáticos, nenhum indiano: 65% europeu. A maior parcela de imigrantes numa província americana é 32% (Forte Garry); nenhuma passa de 35%. Em 1880, os Estados Unidos recebem 854 mil por ano (França, Áustria, Grã-Bretanha, Alemanha), a Argentina 84 mil (França, Espanha, Portugal) e o Brasil 18 mil. **Desvio aceito:** os Estados Unidos ficam acima da média histórica de 1880–82 (≈640 mil), e o Brasil abaixo da dos anos 1880 (≈45 mil, quase toda depois de 1886); com focos no Sul, o Brasil recebe mais.
 - **Sem portão do autorun:** a mudança mexe em população, agitação e despesa de todos os países; o portão de 6 sementes fica para a próxima rodada de calibragem, como na 0.12.1.
+
+## 2026-10-11 — 0.14.0: regiões e continentes
+- **Problema relatado:** a 0.13.0 levou o exemplo do jogador ao pé da letra (preferência "europeia" como regra fixa). Regra desta versão: nenhuma regra do motor de imigração nomeia um país, um povo ou um continente; um teste varre `population.ts` atrás disso. Sobrou um dado: a lista dos Estados que começam com a emigração fechada (0.9.0 pop-6) foi para `balance.population.closedEmigration`.
+- **Regiões:** 394 regiões dentro dos países modernos do mapa (`subregions.json` → `scripts/gen-regions.mjs` → `map/province-regions.json`). Os países grandes têm regiões com nome histórico, por pontos-âncora (Andaluzia, Sul do Brasil, Terras Negras, Transbaikália…). Os países com até 8 províncias são uma região só; os demais são divididos pelas coordenadas e nomeados pelos pontos cardeais. Uma lista curta de províncias põe à mão os casos em que o ponto mais perto erra (Belém no Norte). Em código, a região é `subregionOf`; a região de interesse continua `regionOf` e agora devolve o continente.
+- **Continentes (decisão do jogador):** substituem as 37 regiões de interesse em tudo. Os concertos passam de 4 (Europa com o Oriente Próximo, Américas, Ásia, África) a 6. O Egito e o Magrebe vão para a África, e o Levante, a Anatólia e a Pérsia para a Ásia; Constantinopla e a Trácia ficam na Europa. Isso tira a Questão do Oriente do concerto europeu.
+- **Vizinhança:** um continente é grande demais para "o vizinho de onde se tem terra". O interesse implícito vem dos continentes onde se tem terra e daqueles que a terra do próprio Estado toca. O contrapeso (o agressor que domina) mede a parcela da região da capital do alvo e das regiões vizinhas, não do continente.
+- **Cadeira no congresso:** com a régua antiga (interesse médio), o Japão ia ao congresso dos Bálcãs e a China convocava um em Pequim, porque esquadra, aliado e rival somavam "médio" num continente inteiro. Uma grande potência senta onde tem terra e interesse médio, ou onde tem interesse alto. Uma secundária, só com interesse alto.
+- **Clima pela latitude:** tropical abaixo de 23,5°, equatorial abaixo de 12° [AJUSTÁVEL `geography`]. A febre (medicina tropical para colonizar) vale também na Amazônia e em Bornéu, não só na África equatorial. Um exército de capital tropical não sofre o atrito tropical.
+- **Ópio:** o mercado chinês é dado (`balance.markets.opiumCountries`, os países modernos), não a antiga região "china".
+- **Imigração:** a lista padrão vem dos laços: mesmo grupo de língua ×4, mesma fé ×2, antiga metrópole ×4, pela raiz da população. Só onde a lei de imigração começa aberta; nos demais países ela é aberta. O Brasil começa com Portugal, França, Espanha, Duas Sicílias e México, e os Estados Unidos com Reino Unido, Prússia, Países Baixos, Áustria e Suécia. O foco passa a ser a região (até 2). O tratado de imigração põe o destino entre os destinos da origem mesmo fora dos cinco mais atraentes; sem isso, a Prússia nunca mandava ninguém ao Brasil.
+- **IA dos tratados:** em janeiro, um país de lei aberta, com uma região com espaço e sem guerra, tem 35% de chance de propor um tratado a um país da sua lista. Ao jogador chega como proposta.
+- **Medição (só IAs, 1840–1880, sementes m1 e m2, 0.13.0 → 0.14.0):**
+
+  | | m1 (0.13.0) | m1 (0.14.0) | m2 (0.13.0) | m2 (0.14.0) |
+  |---|---|---|---|---|
+  | Congressos | 31 | 48 | 24 | 23 |
+  | Congressos de paz | 9 | 22 | 6 | 6 |
+  | Guerras | 60 | 68 | 61 | 63 |
+  | Tratados de imigração | — | 56 | — | 47 |
+  | Parcela europeia dos imigrantes nas Américas | 61% | 67% | 55% | 61% |
+  | Maior parcela de imigrantes numa província americana | 29% | 35% | 32% | 39% |
+
+  Nenhuma província americana passa de 60%. Os latinos passam a ser o maior grupo nas Américas (as listas do Brasil e da Argentina).
+
+  **Desvio aceito:** a meta da spec era o dobro de congressos. Na média, os congressos de paz quase dobraram (7,5 → 14), mas a semente m2 não mudou. O número de congressos depende de alguém querer convocar; isso fica para a próxima rodada de calibragem.
+- **Sem portão do autorun de 6 sementes até 1914**, como na 0.12.1 e na 0.13.0. As guerras sobem 8% na medição até 1880, dentro da faixa de ±20%.

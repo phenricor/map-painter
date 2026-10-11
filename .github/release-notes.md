@@ -14,6 +14,17 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.14.0: Regiões e continentes
+Spec em `docs/specs/0.14.0-regioes-e-continentes.md`.
+- **Regiões.** As províncias se agrupam em 394 regiões dentro dos países: Andaluzia, Norte da Espanha, Sul do Brasil, Nordeste, Terras Negras, Transbaikália… O painel da província mostra a região e o continente. A nova lente **Regiões** (tecla G) pinta cada uma de uma cor.
+- **Paz por região.** Na mesa de paz, peça uma região inteira: entram todas as províncias dela que o inimigo tem (as que você não consegue manter ficam de fora, com o motivo). Província por província continua valendo.
+- **Ordens por região.** Na Sessão de governo, a IA pode agir sobre uma região inteira ("acalmar o Sul"), província por província, até 12.
+- **Continentes como regiões de interesse.** Europa, Ásia, América do Norte, América do Sul, África e Oceania substituem as 37 regiões antigas: interesse, congressos, concertos (agora 6) e colonização. Uma guerra na Ásia chama ao congresso quem tem terra ou interesse alto na Ásia. Na medição até 1880, os congressos de paz quase dobraram na média.
+- **Preferência de imigração por países.** Em vez de "europeia ou não", cada país escolhe até 5 países de origem preferidos (ou deixa a imigração aberta). O padrão vem dos laços de língua, fé e antiga metrópole: o Brasil começa com Portugal, França, Espanha, Duas Sicílias e México. Muda-se em População › Políticas.
+- **Focos por região.** O foco de imigração agora é uma região inteira (até 2): todas as províncias dela recebem primeiro quem chega.
+- **Tratado de imigração.** Na Diplomacia de um país (Ações › Tratado de imigração), escolha a região de destino. Você paga um subsídio por mês; os emigrantes dele vêm para a região, e os mais pobres partem mais. A IA também propõe tratados, inclusive a você. A aba População lista os tratados e quantos chegaram por eles.
+- **Saves antigos** abrem com os interesses, o regime colonial e os concertos convertidos para continentes, e os focos convertidos para as suas regiões.
+
 ## Novidades da 0.13.0: Imigração com política
 Spec em `docs/specs/0.13.0-imigracao-com-politica.md`.
 - **Preferência de imigração.** Cada país prefere imigrantes europeus, do mesmo povo ou nenhum (aberta). O Brasil, a Argentina, os Estados Unidos e os demais países das Américas de povo europeu começam com a europeia, como no branqueamento e nas leis de exclusão. Um país atrai mais os preferidos e muito menos os outros. Muda-se em População › Políticas, uma vez a cada dois anos.
