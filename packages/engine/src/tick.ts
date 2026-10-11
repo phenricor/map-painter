@@ -573,7 +573,7 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       }
       const consent = leaderConsent(ctx, w, me, a.terms);
       if (!consent.ok) return fail(a.type, consent.reason);
-      const r = evaluatePeaceProposal(ctx, w, me, a.terms);
+      const r = evaluatePeaceProposal(ctx, w, me, a.terms, a.shift);
       if (!r.accept) return fail(a.type, r.reason);
       const side = sideOf(w, me);
       const white = a.terms.every((t) => t.kind === 'white_peace');

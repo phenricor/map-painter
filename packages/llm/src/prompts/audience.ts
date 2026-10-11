@@ -8,7 +8,7 @@ import { WORLD_TOOLS_RULE } from '../world-tools';
 /** spec 0.10.0 llm-3: the same rule for the engine's own tools (run by the client) */
 export const ENGINE_TOOLS_RULE = `Você NÃO conhece de cor o mapa de hoje: fronteiras, independências e alianças mudaram desde 1840. Antes de afirmar quem domina uma terra, se um país é independente, de quem é dependente ou com quem está aliado ou em guerra, consulte as ferramentas \`estado\`, \`provincia\`, \`relacoes\` e \`guerras\`. Confie no que elas dizem acima da sua memória histórica. Use no máximo 3 consultas por resposta.`;
 
-export const PROMPT_VERSION = 'audience.system/v9';
+export const PROMPT_VERSION = 'audience.system/v10';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -43,6 +43,8 @@ export interface AudienceContext {
   model?: string;
   /** map facts for the lookup tools (never rendered in the prompt) */
   world?: WorldFacts;
+  /** spec 0.10.0 gue-7: a peace audience — the war, the draft as it stands and the engine's verdict on it (pt-BR) */
+  peaceTalks?: { war: string; warName: string; draft: string; verdict: string };
 }
 
 export interface AudienceTurn {
@@ -115,12 +117,15 @@ Relação com ${c.playerName} [${c.player}]: ${c.relations} (${c.attitude}).${c.
 }
 
 /** Dynamic per turn: topic, position, used arguments, mood. */
+/** gue-7: the peace audience's rule — the envoy builds the draft with the engine's control tools; the engine decides */
+export const PEACE_TALKS_RULE = `Esta é uma audiência de PAZ: você é o enviado do lado inimigo e negocia a minuta do tratado com o enviado do jogador. A minuta é montada com as ferramentas \`termos_possiveis\`, \`propor_termo\`, \`retirar_termo\` e \`avaliar_minuta\` (passe sempre o id da guerra). Quando o enviado pedir um termo, ponha-o na minuta com \`propor_termo\`; se o motor o recusar, diga por quê, em caráter. Quando a minuta passar do que o seu soberano cede, resista, contraproponha (retire um termo, troque por outro mais barato) e explique. Você NÃO decide se a paz é assinada: o motor decide pelo placar, e o seu \`delta\` só move um pouco a sua disposição. Nunca diga números de placar; fale de terras, dinheiro, honra e segurança.`;
+
 export function situationBlock(c: AudienceContext, mood: string): string {
   const pos = c.T >= 999 ? 'inegociável' : c.position;
   const used = c.usedArguments.length ? c.usedArguments.join(', ') : 'nenhum';
   return `Humor atual: ${MOOD_PT[mood] ?? mood}.
 Pauta em discussão: "${c.topicName}". Sua posição atual: ${c.S}/${c.T >= 999 ? '∞' : c.T} (${pos}).${c.topicBlocked ? `\nEsta pauta está fora de cogitação agora (${c.topicBlocked}). Diga isso em caráter, sem números, e, se fizer sentido, aponte o que seria possível em vez dela.` : ''}
-Argumentos que ele já usou nesta pauta (não valem de novo; se repetir, mostre impaciência e dê delta 0): ${used}.`;
+Argumentos que ele já usou nesta pauta (não valem de novo; se repetir, mostre impaciência e dê delta 0): ${used}.${c.peaceTalks ? `\nGuerra: ${c.peaceTalks.warName} [${c.peaceTalks.war}]. Minuta atual: ${c.peaceTalks.draft || 'vazia'}. Avaliação do motor: ${c.peaceTalks.verdict}.` : ''}`;
 }
 
 export function buildAudiencePrompt(input: { context: AudienceContext; history: AudienceTurn[]; message: string; mood?: string; clientTools?: unknown }): BuiltPrompt {
@@ -141,7 +146,7 @@ export function buildAudiencePrompt(input: { context: AudienceContext; history: 
     fn: 'audience',
     promptVersion: PROMPT_VERSION,
     system: [
-      { type: 'text', text: c.world ? `${RULES}\n\n${WORLD_TOOLS_RULE}` : input.clientTools ? `${RULES}\n\n${ENGINE_TOOLS_RULE}` : RULES },
+      { type: 'text', text: `${c.world ? `${RULES}\n\n${WORLD_TOOLS_RULE}` : input.clientTools ? `${RULES}\n\n${ENGINE_TOOLS_RULE}` : RULES}${c.peaceTalks ? `\n\n${PEACE_TALKS_RULE}` : ''}` },
       { type: 'text', text: characterBlock(c), cache_control: EPHEMERAL },
     ],
     messages: msgs,

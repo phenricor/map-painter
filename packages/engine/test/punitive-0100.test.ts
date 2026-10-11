@@ -109,3 +109,65 @@ describe('gue-1..gue-3 — devastation and rebuilding', () => {
     if (p.infrastructure < p.peak!.infrastructure) expect(rebuildFactor(new Ctx(s), pid, 'railway').cost).toBeLessThan(1);
   });
 });
+
+describe('gue-7 — the peace audience (engine side)', () => {
+  it('an invalid term stays off the draft with its reason; a valid one goes on with its cost', async () => {
+    const { checkTerm, possibleTerms, evaluateDraft } = await import('../src/systems/peaceTalks');
+    const s = fresh('gue-7a', 'FRA');
+    const ctx = new Ctx(s);
+    const w = startWar(ctx, 'FRA', 'PRU', { kind: 'humiliate', by: 'FRA', target: 'PRU' }, 'none', true);
+    w.warScore = 40;
+    const own = ctx.provincesOf('FRA')[0];
+    expect(checkTerm(ctx, w, 'FRA', [], { kind: 'province', province: own, to: 'FRA' })).toMatch(/não pertence ao inimigo/);
+    // an unequal treaty on a westernized power is refused
+    expect(checkTerm(ctx, w, 'FRA', [], { kind: 'unequal', ports: 1 })).toMatch(/não aceita/);
+    const opts = possibleTerms(ctx, w, 'FRA');
+    const hum = opts.find((o) => o.term.kind === 'humiliate')!;
+    expect(checkTerm(ctx, w, 'FRA', [], hum.term)).toBeNull();
+    const v = evaluateDraft(ctx, w, 'FRA', [hum.term]);
+    expect(v.cost).toBe(hum.cost);
+  });
+
+  it('the talk moves the war score by at most ±5, and the same draft signs without the LLM', async () => {
+    const { evaluateDraft } = await import('../src/systems/peaceTalks');
+    const { GameHost } = await import('../src/index');
+    const host = new GameHost();
+    host.newGame({ seed: 'gue-7b', playerState: 'FRA' });
+    const s = host.state;
+    const ctx = new Ctx(s);
+    const w = startWar(ctx, 'FRA', 'PRU', { kind: 'humiliate', by: 'FRA', target: 'PRU' }, 'none', true);
+    w.warScore = 10;
+    const base = evaluateDraft(ctx, w, 'FRA', [{ kind: 'indemnity' }]).budget;
+    expect(evaluateDraft(ctx, w, 'FRA', [{ kind: 'indemnity' }], 40).budget - base).toBe(ctx.bal.warFlow.talksShift);
+    expect(evaluateDraft(ctx, w, 'FRA', [{ kind: 'indemnity' }], -40).budget - base).toBe(-ctx.bal.warFlow.talksShift);
+    // the draft signs through the ordinary action when it fits (white peace aside, the engine decides)
+    w.warScore = 80;
+    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'indemnity' }], shift: 99 });
+    expect(r.ok).toBe(true);
+    expect(s.wars[w.id]).toBeUndefined();
+  });
+});
+
+describe('gue-7 — the control tools the LLM drives', () => {
+  it('a term the engine refuses stays off the draft, with the reason; a good one comes back on the new draft', async () => {
+    const { runLlmTool } = await import('../src/llm-tools');
+    const s = fresh('gue-7c', 'FRA');
+    const ctx = new Ctx(s);
+    const w = startWar(ctx, 'FRA', 'PRU', { kind: 'humiliate', by: 'FRA', target: 'PRU' }, 'none', true);
+    w.warScore = 30;
+    const before = JSON.stringify(s);
+    const own = ctx.provincesOf('FRA')[0];
+    const bad = JSON.parse(runLlmTool(s, 'propor_termo', { guerra: w.id, minuta: [{ kind: 'humiliate' }], termo: { kind: 'province', province: own } })) as { recusado?: string; minuta: unknown[] };
+    expect(bad.recusado).toMatch(/não pertence/);
+    expect(bad.minuta).toEqual([{ kind: 'humiliate' }]);
+    const good = JSON.parse(runLlmTool(s, 'propor_termo', { guerra: w.id, minuta: [{ kind: 'humiliate' }], termo: { kind: 'indemnity' } })) as { minuta: unknown[]; avaliacao: { custo: number } };
+    expect(good.minuta).toHaveLength(2);
+    expect(good.avaliacao.custo).toBeGreaterThan(0);
+    const off = JSON.parse(runLlmTool(s, 'retirar_termo', { guerra: w.id, minuta: good.minuta, termo: { kind: 'humiliate' } })) as { minuta: unknown[] };
+    expect(off.minuta).toEqual([{ kind: 'indemnity' }]);
+    const terms = JSON.parse(runLlmTool(s, 'termos_possiveis', { guerra: w.id })) as { termo: { kind: string } }[];
+    expect(terms.some((t) => t.termo.kind === 'limit_army')).toBe(true);
+    // the tools never touch the state
+    expect(JSON.stringify(s)).toBe(before);
+  });
+});

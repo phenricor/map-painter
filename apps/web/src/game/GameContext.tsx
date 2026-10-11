@@ -103,7 +103,7 @@ interface GameCtx {
   aiRev: number;
   logAi: (e: Omit<AiLogEntry, 'id' | 'turn' | 'date' | 'at'> & Partial<Pick<AiLogEntry, 'turn' | 'date' | 'at'>>) => string;
   patchAi: (id: string, extra: Partial<AiLogEntry>) => void;
-  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; tools?: boolean | string[] }) => Promise<{ data: T; id: string }>;
+  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }) => Promise<{ data: T; id: string }>;
   toasts: Toast[];
   toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
@@ -438,7 +438,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
    * spec 0.10.0 llm-3: with `tools`, the engine's tools go with the request; when the model asks for some, the
    * engine (in its worker) answers them and the call goes again, up to the server's limit of rounds. */
   const aiFetch = useCallback(
-    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number; tools?: boolean | string[] }): Promise<{ data: T; id: string }> => {
+    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }): Promise<{ data: T; id: string }> => {
       const t0 = o.started ?? Date.now();
       const base = { fn: o.fn, at: new Date(t0).toISOString(), prompt: o.prompt, target: o.target, topic: o.topic };
       let meta: Partial<AiLogEntry> = {};
@@ -460,7 +460,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
             const results: { id: string; content: string }[] = [];
             for (const c of data.pending.calls) {
               calls.push(c.name);
-              results.push({ id: c.id, content: await engine.llmTool(c.name, c.input ?? {}) });
+              // spec 0.10.0 gue-7: the client fills in what the model must not hold (the peace draft) and hears the answer
+              const content = await engine.llmTool(c.name, o.toolArgs ? o.toolArgs(c.name, c.input ?? {}) : (c.input ?? {}));
+              o.onTool?.(c.name, content);
+              results.push({ id: c.id, content });
             }
             body = { ...body, clientTools: { ...(body.clientTools as object), transcript: data.pending.transcript, results } };
             continue;

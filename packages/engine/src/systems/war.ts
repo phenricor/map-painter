@@ -2055,7 +2055,7 @@ function unholdable(ctx: Ctx, terms: PeaceTerm[], proposer: StateId): string | n
 }
 
 /** Is this term something the proposer may ask in this war? Returns the reason when it is not. */
-function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t: PeaceTerm): string | null {
+export function termInvalid(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId, t: PeaceTerm): string | null {
   const enemies = enemySide(w, side);
   const leader = side === 'att' ? w.leaders[1] : w.leaders[0];
   switch (t.kind) {
@@ -2224,7 +2224,14 @@ function goalOf(ctx: Ctx, w: War, side: 'att' | 'def', proposer: StateId): Peace
   return { kind: g.kind, label: `${GOAL_PT[g.kind]} ${what}`, terms, discount: ctx.bal.warFlow.goalDiscount };
 }
 
-export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[]): { accept: boolean; reason: string; cost: number } {
+/** spec 0.10.0 gue-7: what the envoy's mood may move in a peace audience, in war score either way */
+export function clampTalksShift(ctx: Ctx, v: number | undefined): number {
+  const m = ctx.bal.warFlow.talksShift;
+  return Math.max(-m, Math.min(m, Math.round(Number.isFinite(v) ? (v as number) : 0)));
+}
+
+/** `shift`: the disposition the peace audience earned (gue-7), clamped to ±talksShift */
+export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms: PeaceTerm[], shift = 0): { accept: boolean; reason: string; cost: number; budget?: number } {
   const side = sideOf(w, proposer);
   if (!side) return { accept: false, reason: 'Não participa da guerra', cost: 0 };
   if (!terms.length) return { accept: false, reason: 'Escolha ao menos um termo', cost: 0 };
@@ -2253,9 +2260,9 @@ export function evaluatePeaceProposal(ctx: Ctx, w: War, proposer: StateId, terms
   const annexed = new Set(terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => t.state));
   if (terms.some((t) => t.kind === 'province' && annexed.has(ctx.s.provinces[t.province]?.owner))) return { accept: false, reason: 'a anexação já inclui todas as províncias desse Estado', cost: 0 };
   const cost = terms.reduce((t, x) => t + proposalTermCost(ctx, w, side, x), 0);
-  const slack = otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
+  const slack = (otherEx > ctx.bal.war.aiPeaceExhaustion ? 15 : 0) + clampTalksShift(ctx, shift);
   const ok = cost <= myScore + slack;
-  return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o placar sustenta ${Math.max(0, myScore + slack)}`, cost };
+  return { accept: ok, reason: ok ? 'Termos aceitos' : `${ctx.stateName(other)} recusa: os termos custam ${cost} e o placar sustenta ${Math.max(0, myScore + slack)}`, cost, budget: Math.max(0, myScore + slack) };
 }
 
 // ------------------------------------------------------------------ coalition peace and separate peace (docs/DECISIONS.md)

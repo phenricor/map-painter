@@ -7,6 +7,7 @@ import { Accordion, Breakdown, Info, StickyFooter, SubTabs, Tip } from './ui';
 import { Icon } from './icons';
 import { FlagStack } from './visual';
 import { ConductBox } from './Punitive';
+import { PeaceTalks } from './PeaceTalks';
 import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, OfferTable, PostureHelp, UltimatumBanner } from './WarFlows';
 
 type WarTab = 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides';
@@ -303,7 +304,7 @@ export function usePeaceTable(war: WarV | undefined) {
       setSending(false);
     }
   };
-  return { opt, sug, me, pick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, useSuggestion, clear, send, sending, verdict, defTo, costOf };
+  return { opt, sug, me, pick, setPick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, useSuggestion, clear, send, sending, verdict, defTo, costOf };
 }
 
 /** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
@@ -320,8 +321,27 @@ function PeaceBox({ war }: { war: WarV }) {
     if (!goal?.terms.length || g.peaceDrafts[war.id]) return;
     g.setPeaceDraft(war.id, (x) => ({ ...x, pick: Object.fromEntries(goal.terms.map((t) => [keyOf(t), t])) }));
   }, [war.id, war.peace?.goal?.terms.length]);
+  const [talks, setTalks] = useState(false);
   if (!opt) return null;
   const wp = war.flow.whitePeace;
+  // spec 0.10.0 gue-7: the same draft, negotiated face to face with the enemy's envoy
+  const talkSeg = (
+    <div className="seg wf-dir" role="tablist" aria-label="Como negociar">
+      <button role="tab" aria-selected={!talks} className={!talks ? 'on' : ''} onClick={() => setTalks(false)}>
+        Mesa de paz
+      </button>
+      <button role="tab" aria-selected={talks} className={talks ? 'on' : ''} onClick={() => setTalks(true)}>
+        Audiência com o enviado
+      </button>
+    </div>
+  );
+  if (talks)
+    return (
+      <div className="peace">
+        {talkSeg}
+        <PeaceTalks war={war} />
+      </div>
+    );
   const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
   const hidden = opt.provinces.length - provs.length;
   const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean, base?: number, extra?: ReactNode) => (
@@ -342,6 +362,7 @@ function PeaceBox({ war }: { war: WarV }) {
   );
   return (
     <div className="peace">
+      {!separate && talkSeg}
       <h4>Mesa de paz</h4>
       {war.flow.offer && (
         <div className="seg wf-dir" role="tablist">

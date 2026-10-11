@@ -72,6 +72,15 @@ describe('prompts', () => {
     expect(p.messages[2].content).toContain('Você não decide'.slice(0, 0)); // decision stays in system rules
     expect(p.system[0].text).toContain('Você não decide o resultado da negociação');
   });
+  it('audience of peace (spec 0.10.0 gue-7): the draft and the verdict go in the situation, the peace rule in the system', () => {
+    const ctx = { ...h.audienceContext('FRA', 'propose_peace', h.state.states.FRA.ruler), peaceTalks: { war: 'war_1', warName: 'Guerra franco-sarda', draft: 'Nice para Sardenha (12)', verdict: 'recusaria: placar curto' } };
+    const p = buildAudiencePrompt({ context: ctx, history: [], message: 'Queremos Nice.' });
+    expect(p.system[0].text).toContain('audiência de PAZ');
+    expect(p.system[0].text).toContain('propor_termo');
+    expect(p.messages[0].content).toContain('Minuta atual: Nice para Sardenha (12)');
+    const plain = buildAudiencePrompt({ context: h.audienceContext('FRA', 'alliance', h.state.states.FRA.ruler), history: [], message: 'x' });
+    expect(plain.system[0].text).not.toContain('audiência de PAZ');
+  });
   it('every function has a PROMPT_VERSION', () => {
     for (const v of Object.values(PROMPT_VERSIONS)) expect(v).toMatch(/v\d+/);
   });

@@ -225,6 +225,22 @@ await openAll();
 if (!(await page.$('.peace .term-opts select'))) errors.push('peace: no limiting term with its length');
 await check('Paz › limites e tratados');
 if (process.env.SHOTS) await page.locator('.peace details:has-text("Limites e tratados")').screenshot({ path: `${out}/shot-paz-limites.png` }).catch(() => {});
+// gue-7: the peace audience — the draft card, and provinces marked in the selector go onto the draft without talk
+await page.click('.peace button:has-text("Audiência com o enviado")').catch(() => errors.push('peace: no audience switch'));
+await page.waitForSelector('.talks .draft-card', { timeout: 5000 }).catch(() => errors.push('peace audience: no draft card'));
+await check('Paz › audiência');
+const before = (await page.$$('.draft-card .draft-items li')).length;
+await page.click('.draft-card button:has-text("Marcar províncias")');
+await page.waitForSelector('.modal.talks-picker', { timeout: 5000 });
+await check('Paz › audiência › seletor');
+const box1 = await page.$('.modal.talks-picker .terms li input:not(:checked)');
+if (box1) await box1.click();
+await page.click('.modal.talks-picker button.x');
+await page.waitForTimeout(400);
+const after = (await page.$$('.draft-card .draft-items li')).length;
+if (after !== before + 1) errors.push(`peace audience: the marked province did not reach the draft (${before} → ${after})`);
+if (process.env.SHOTS) await page.locator('.talks').screenshot({ path: `${out}/shot-audiencia-paz.png` }).catch(() => {});
+await page.click('.peace button:has-text("Mesa de paz")').catch(() => {});
 // col-7: Spain's colonial holdings on the Colonies tab
 await tab('Colônias');
 await page.waitForTimeout(300);

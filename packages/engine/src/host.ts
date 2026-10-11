@@ -1,6 +1,9 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
 import { peaceRevanchism } from './systems/punitive';
+import { envoyLine, evaluateDraft } from './systems/peaceTalks';
+import { clampTalksShift, describeTerms, sideOf } from './systems/war';
+import { interlocutors } from './systems/audience';
 import { populationView, provincePopulation } from './populationViews';
 import { automationView } from './systems/automation';
 import type { Ambition, EditorOp, GameState, LawId, LlmRequest, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
@@ -523,6 +526,37 @@ export class GameHost {
   }
 
   /** Everything the audience prompt needs (docs/05, PROMPTS.md § 2), built deterministically by the engine. */
+  /** spec 0.10.0 gue-7: the peace audience's draft card — each term with its cost, the war score the talk can use,
+   *  the engine's verdict, the revanchism, the envoy's line without the LLM, and who speaks for the enemy. Pure. */
+  peaceTalks(warId: string, terms: PeaceTerm[], shift = 0) {
+    const ctx = new Ctx(this.state);
+    const w = this.state.wars[warId];
+    const me = this.state.meta.playerState;
+    const side = w ? sideOf(w, me) : null;
+    if (!w || !side) return null;
+    const enemy = side === 'att' ? w.leaders[1] : w.leaders[0];
+    const v = evaluateDraft(ctx, w, me, terms, shift);
+    return {
+      warId,
+      warName: w.name,
+      enemy: { id: enemy, name: ctx.stateName(enemy) },
+      envoys: interlocutors(ctx, enemy),
+      shift: clampTalksShift(ctx, shift),
+      maxShift: ctx.bal.warFlow.talksShift,
+      items: v.items.map((i) => ({ term: i.term, cost: i.cost, label: describeTerms(ctx, [i.term]) })),
+      cost: v.cost,
+      budget: v.budget,
+      margin: v.margin,
+      accept: v.accept,
+      reason: v.reason,
+      leader: v.leader,
+      revanchism: v.revanchism,
+      line: envoyLine(ctx, w, me, v),
+      /** for the prompt: the draft and the verdict in one line each */
+      draftText: v.items.map((i) => `${describeTerms(ctx, [i.term])} (${i.cost})`).join('; '),
+      verdictText: `${v.accept ? 'aceitaria' : 'recusaria'}: ${v.reason}${v.revanchism ? `; revanchismo previsto +${v.revanchism.value}` : ''}`,
+    };
+  }
   audienceContext(target: StateId, topic: DiploActionKind, characterId: string, params: Record<string, unknown> = {}, withWorld = true) {
     const ctx = new Ctx(this.state);
     const s = this.state;

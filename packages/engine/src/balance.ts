@@ -761,6 +761,8 @@ export const DEFAULT_BALANCE = {
   },
   /** spec 0.5.0 § 1 (war and peace flows) [AJUSTÁVEL] */
   warFlow: {
+    /** spec 0.10.0 gue-7: how far the peace audience may move the envoy, in war score */
+    talksShift: 5,
     /** war-4: an AI demander accepts an indemnity instead below this odds ratio */
     compromiseRatio: 1.5,
     /** war-5: rebels negotiate while their war score is at most this */

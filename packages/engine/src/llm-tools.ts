@@ -3,12 +3,13 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { checkTerm, evaluateDraft, possibleTerms } from './systems/peaceTalks';
 import { colonialHoldings, holdingUnrest, ruleOf } from './systems/colonial';
 import { gdpGrowth, gdpMoney, gdpPerHeadMoney, stateGdp } from './systems/gdp';
 import { CLAUSE_PT, visibleClauses } from './systems/treaties';
 import { opinionOf, opinionWeight } from './systems/opinion';
 import { rivalledBy, rivalsOf } from './systems/rivals';
-import type { GameState, StateId } from '@mp/shared';
+import type { GameState, PeaceTerm, StateId } from '@mp/shared';
 import { CONDITIONS, EFFECTS, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { compileCondition, compileEffects, dslErrorPt, DslError } from './rules/compile';
@@ -143,6 +144,32 @@ export const LLM_TOOLS: LlmToolDef[] = [
     description: 'Confere uma lista de efeitos do DSL contra o motor e devolve "ok" com o peso total, ou o erro.',
     input_schema: { type: 'object', properties: { efeitos: { type: 'array', description: 'lista de efeitos, cada um em lista: ["nome.do.efeito", arg1, arg2]' } }, required: ['efeitos'] },
   },
+  // spec 0.10.0 gue-7: the peace audience. The draft travels in the arguments (the client fills it in); the tools
+  // answer what the draft would become, and the engine signs only what it accepts.
+  {
+    name: 'termos_possiveis',
+    kind: 'control',
+    description: 'Os termos de paz válidos agora nesta guerra, com o custo de cada um no placar. As províncias que o jogador marcou vêm primeiro.',
+    input_schema: { type: 'object', properties: { guerra: str('id da guerra') }, required: ['guerra'] },
+  },
+  {
+    name: 'propor_termo',
+    kind: 'control',
+    description: 'Põe um termo na minuta. Devolve a minuta nova e a avaliação, ou o motivo pelo qual o motor recusa o termo (e a minuta fica como estava).',
+    input_schema: { type: 'object', properties: { guerra: str('id da guerra'), termo: { type: 'object', description: 'um termo como termos_possiveis os devolve, ex.: {"kind":"province","province":"PROV_X"} ou {"kind":"indemnity"}' } }, required: ['guerra', 'termo'] },
+  },
+  {
+    name: 'retirar_termo',
+    kind: 'control',
+    description: 'Tira um termo da minuta e devolve a minuta nova com a avaliação.',
+    input_schema: { type: 'object', properties: { guerra: str('id da guerra'), termo: { type: 'object', description: 'o termo a tirar, como está na minuta' } }, required: ['guerra', 'termo'] },
+  },
+  {
+    name: 'avaliar_minuta',
+    kind: 'control',
+    description: 'O custo total da minuta, o placar disponível, a margem e a resposta que o motor daria hoje (aceita ou recusa, com o motivo) e o revanchismo que ela deixaria.',
+    input_schema: { type: 'object', properties: { guerra: str('id da guerra') }, required: ['guerra'] },
+  },
 ];
 
 /**
@@ -216,6 +243,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   tech: 'estado',
   territory: 'provincia',
   war: 'guerras',
+  peaceTalks: 'guerras',
 };
 
 const norm = (s: string) =>
@@ -517,6 +545,11 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         return { erro: e instanceof DslError ? dslErrorPt(e.message, e.code) : (e as Error).message };
       }
     }
+    case 'termos_possiveis':
+    case 'propor_termo':
+    case 'retirar_termo':
+    case 'avaliar_minuta':
+      return peaceTool(ctx, name, a);
     default:
       return { erro: `tool desconhecida: ${name}` };
   }
@@ -525,4 +558,38 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
 /** The tool definitions an LLM function gets (all of them by default), in the shape the API wants. */
 export function llmToolDefs(names?: string[]): Omit<LlmToolDef, 'kind'>[] {
   return LLM_TOOLS.filter((t) => !names || names.includes(t.name)).map(({ kind: _kind, ...d }) => d);
+}
+
+/** gue-7: the peace audience's control tools. `minuta` (the draft), `marcadas` (the provinces the player marked) and
+ *  `inclinacao` (the disposition so far) are filled in by the client, never trusted from the model. */
+function peaceTool(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
+  const s = ctx.s;
+  const me = s.meta.playerState;
+  const w = s.wars[String(a.guerra ?? '')] ?? Object.values(s.wars).find((x) => x.attackers.includes(me) || x.defenders.includes(me));
+  if (!w || (!w.attackers.includes(me) && !w.defenders.includes(me))) return { erro: 'guerra inexistente ou sem o jogador' };
+  const draft = (Array.isArray(a.minuta) ? a.minuta : []) as PeaceTerm[];
+  const shift = Number(a.inclinacao ?? 0);
+  const norm = (t: unknown): PeaceTerm | null => {
+    if (!t || typeof t !== 'object' || typeof (t as { kind?: unknown }).kind !== 'string') return null;
+    const x = { ...(t as Record<string, unknown>) } as PeaceTerm;
+    if (x.kind === 'province' && !x.to) x.to = me;
+    return x;
+  };
+  const verdict = (d: PeaceTerm[]) => {
+    const v = evaluateDraft(ctx, w, me, d, shift);
+    return { custo: v.cost, placar: v.budget, margem: v.margin, aceita: v.accept, motivo: v.reason, lider: v.leader, revanchismo: v.revanchism };
+  };
+  if (name === 'termos_possiveis') return possibleTerms(ctx, w, me, Array.isArray(a.marcadas) ? (a.marcadas as string[]) : []).map((t) => ({ termo: t.term, rotulo: t.label, custo: t.cost, nota: t.note }));
+  if (name === 'avaliar_minuta') return verdict(draft);
+  const t = norm(a.termo);
+  if (!t) return { erro: 'termo inválido: use um objeto como termos_possiveis devolve' };
+  if (name === 'retirar_termo') {
+    const k = JSON.stringify(t);
+    const next = draft.filter((x) => JSON.stringify(norm(x)) !== k);
+    return { minuta: next, avaliacao: verdict(next) };
+  }
+  const why = checkTerm(ctx, w, me, draft, t);
+  if (why) return { recusado: why, minuta: draft, avaliacao: verdict(draft) };
+  const next = [...draft, t];
+  return { minuta: next, avaliacao: verdict(next) };
 }
