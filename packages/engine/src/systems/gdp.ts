@@ -5,7 +5,6 @@
 import type { ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { mineFactor } from './concessions';
-import { carryingCapacity } from './population';
 import { railBonus } from './economy';
 import { hasTech } from './research';
 
@@ -80,9 +79,9 @@ export function provinceGdp(ctx: Ctx, pid: ProvinceId, inputs = 1): ProvinceGdp 
   const b = ctx.bal.population;
   const poor = 1 - b.productionPerPoverty * Math.max(0, (p.poverty ?? 0) - b.povertyEffectFrom);
   const drag = occupied * (1 - p.unrest / 250) * poor;
-  // land: a sparse frontier feeds its farmers well; a crowded valley less (the capacity of 0.9.0)
+  // land: a sparse frontier feeds its farmers well; a crowded valley less (people per km² against a reference)
   const density = p.population / Math.max(1, areaOf(ctx, pid));
-  const land = Math.max(g.landMin, Math.min(g.landMax, Math.pow(carryingCapacity(ctx, pid) / Math.max(1e-6, density), g.landExp)));
+  const land = Math.max(g.landMin, Math.min(g.landMax, Math.pow(g.landRefDensity / Math.max(1e-6, density), g.landExp)));
   const tags = resourceTags(ctx, pid);
   const crop = tags.some((t) => CROP_TAGS.includes(t) || t === 'grain') ? g.cropBonus : 1;
   // development carries every sector's productivity (skills, tools, markets), more than linearly

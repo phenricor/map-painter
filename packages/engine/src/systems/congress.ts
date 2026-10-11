@@ -156,7 +156,8 @@ export interface CongressSpec {
 export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congress | undefined {
   const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
   const region = regionalKind(spec.kind) ? spec.region ?? specRegion(ctx, spec) : undefined;
-  const members = congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])], region);
+  // spec 0.10.0 con-2: whoever calls a regional congress sits at it, whatever its stake
+  const members = congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : []), ...(region && ctx.exists(spec.convokedBy) ? [spec.convokedBy] : [])], region);
   if (members.length < 2) return undefined;
   const rng = ctx.rng(`congress/${spec.topic}`);
   const c: Congress = {
@@ -187,7 +188,7 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
   if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.kind === spec.kind && c.subject === spec.subject && c.topic === spec.topic)) return undefined;
   const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
   const region = regionalKind(spec.kind) ? spec.region ?? specRegion(ctx, spec) : undefined;
-  if (congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : [])], region).length < 2) return undefined;
+  if (congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : []), ...(region && ctx.exists(spec.convokedBy) ? [spec.convokedBy] : [])], region).length < 2) return undefined;
   const c = draftCongress(ctx, spec, ctx.uid('cg'))!;
   // spec 0.10.0 con-3: an invited power with little at stake, or busy at home, stays away (the parties and the caller
   // always go; the player decides with the invitation, unless the Foreign minister has the congress portfolio)

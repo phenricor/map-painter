@@ -1,6 +1,7 @@
 // "Exigir o quê?" (docs/specs/0.4.2): before a demand is made the player sees what it asks and what each answer
 // brings, may pick up to three provinces it can hold, and the text the target reads is the one previewed.
 import { describe, expect, it } from 'vitest';
+import { setBalanceOverride } from '../src/balance';
 import { Ctx, GameHost, canHold, playPreview } from '../src/index';
 import { playerAmbition } from './helpers';
 
@@ -16,7 +17,9 @@ describe('demand preview', () => {
     expect(h.state.chronicle.at(-1)!.text + JSON.stringify(h.state.chronicle.slice(-4))).toContain(p.demand);
   });
 
-  it('chosen provinces are respected: only the target’s, only what can be held, at most three', () => {
+  // spec 0.10.0 cri-1b: with crises the selection has no cap (its weight prices it); without them, at most three
+  it('chosen provinces are respected: only the target’s, only what can be held, at most three (crises off)', () => {
+    setBalanceOverride({ features: { crises: false } });
     const h = new GameHost();
     h.newGame({ seed: 'dem-pick', playerState: 'ESP' });
     const ctx = new Ctx(h.state);
@@ -31,6 +34,7 @@ describe('demand preview', () => {
     expect(p.demand).toContain(ctx.provinceName(holdable[0]));
     expect(h.act({ type: 'play.start', target: 'POR', goal: { kind: 'conquer', by: 'ESP', target: 'POR', provinces: [holdable[1]] } }).ok).toBe(true);
     expect(h.state.diplomacy.plays!.at(-1)!.demand).toBe(`a cessão de ${ctx.provinceName(holdable[1])}`);
+    setBalanceOverride({});
   });
 
   it('when nothing can be held, it says so and names the indemnity instead of switching silently', () => {

@@ -131,7 +131,9 @@ describe('no repeated gestures (bug: marrying the same country again and again)'
     const stab = h.state.states.SAR.stability;
     expect(h.act({ type: 'movement.repress', movement: mid }).ok).toBe(false);
     expect(h.state.states.SAR.stability).toBe(stab);
-    h.advance(12);
+    // the next year (advance stops at interrupts: crises and treaties ask the player more often since 0.10.0)
+    const year = h.state.meta.date.year;
+    for (let i = 0; i < 24 && h.state.meta.date.year === year; i++) h.advance(1);
     expect(h.act({ type: 'reform.propose', reform: 'press_freedom', direction: 1 }).text).not.toMatch(/este ano/);
   });
 });

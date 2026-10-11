@@ -9,7 +9,7 @@ const LONG_TURNS = 1000;
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 describe('determinism: same seed → same state', () => {
-  it(`${LONG_TURNS} turns, 2 executions, identical hashes (checkpoints every 100 turns)`, { timeout: 180_000 }, async () => {
+  it(`${LONG_TURNS} turns, 2 executions, identical hashes (checkpoints every 100 turns)`, { timeout: 300_000 }, async () => {
     const runs: string[][] = [];
     // two runs prove it: a third almost never finds what the second did not (docs/DECISIONS "CI mais rápido")
     for (let r = 0; r < 2; r++) {

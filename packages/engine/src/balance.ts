@@ -69,10 +69,10 @@ export const DEFAULT_BALANCE = {
   gdp: {
     activity: 0.42,
     /** share of the workers in industry: perLevel × level^exp (the content's levels run 0..10, Britain averaging 2) */
-    industryPerLevel: 0.19,
+    industryPerLevel: 0.21,
     industryExp: 0.7,
     industryCap: 0.45,
-    devExp: 1.5,
+    devExp: 1.3,
     extractionPerTag: { coal: 0.05, iron: 0.04, saltpeter: 0.04, rubber: 0.03 } as Record<string, number>,
     servicesBase: 0.06,
     servicesPerDev: 0.012,
@@ -80,9 +80,10 @@ export const DEFAULT_BALANCE = {
     /** value added per worker-year, by sector (money of the game) */
     prod: { agri: 1, ext: 2.2, ind: 3, serv: 2.4 } as Record<string, number>,
     agriPerDev: 0.04,
-    landExp: 0.12,
+    landRefDensity: 0.1,
+    landExp: 0.3,
     landMin: 0.7,
-    landMax: 1.6,
+    landMax: 2,
     cropBonus: 1.15,
     tech: {
       agri: { crop_rotation: 0.15, fertilizers: 0.2, mechanized_farming: 0.25 },
