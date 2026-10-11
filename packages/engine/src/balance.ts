@@ -388,7 +388,7 @@ export const DEFAULT_BALANCE = {
     debtLimitYears: 5,
     /** spec 0.10.0 pib-15: with the GDP, the debt limit is this share of the GDP the state reaches (GDP × collectReach);
      *  0,035 is the median of the 1840 limits of 5 years of income */
-    debtLimitGdp: 0.035,
+    debtLimitGdp: 0.03,
     /** renegotiation with the bankers (spec 0.4.2 § 2) [AJUSTÁVEL] */
     renegotiateCooldown: 60,
     renegotiateRateCut: 0.02,
@@ -672,8 +672,8 @@ export const DEFAULT_BALANCE = {
   /** docs/11 §§ 5 and 7: interests, influence, spheres as protectorates, dependencies, diplomatic plays */
   spheres: {
     /** spec 0.10.0 § 9.7: the influence from relations, by the stake in the region (medium, high or critical) */
-    mediumStakeGain: 1.2,
-    highStakeGain: 1.4,
+    mediumStakeGain: 1.4,
+    highStakeGain: 1.7,
     interestPrestige: 5,
     interestMatureMonths: 6,
     /** influence: monthly gain from relations (per 50 points), treaties, trade, navy; monthly decay share */
@@ -1324,7 +1324,7 @@ export const DEFAULT_BALANCE = {
     dominionCallSatisfaction: 50,
     dominionRefuseSatisfaction: 10,
     /** founding: great powers or the top N in Power (18: the grades of spec 0.10.0 rnk-2 reorder the middle) */
-    founderRank: 18,
+    founderRank: 15,
     foundChance: 0.08,
     /** a founder needs two partners at least this likely to accept */
     foundPartnerChance: 0.6,
