@@ -2141,7 +2141,7 @@ function SphereBox({ s }: { s: StateV }) {
       ) : null}
       {sp.autonomy && (
         <p className="small">
-          Dependência: {sp.autonomy}, satisfação {sp.satisfaction}, tributo {sp.tribute}% da renda.
+          Dependência: {sp.autonomy}, satisfação {sp.satisfaction}, tributo {sp.tribute}% da renda{sp.garrison ? `; guarnição do suserano: ${sp.garrison} mil` : ''}.
         </p>
       )}
       {s.tier === 'great_power' && (
@@ -2288,7 +2288,7 @@ function DependenciesBox() {
       <ul className="plain small">
         {deps.map((d) => (
           <li key={d.id}>
-            <StateFlag id={d.id} size={12} color={d.color} /> {d.name}: satisfação <span className={d.satisfaction < 30 ? 'bad' : ''}>{d.satisfaction}</span>{' '}
+            <StateFlag id={d.id} size={12} color={d.color} /> {d.name}: satisfação <span className={d.satisfaction < 30 ? 'bad' : ''}>{d.satisfaction}</span>{d.garrison ? ` · guarnição ${d.garrison} mil` : ''}{' '}
             <select
               value={d.autonomyId}
               aria-label={`Autonomia de ${d.name}`}

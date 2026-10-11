@@ -90,7 +90,7 @@ export function SettingsModal() {
           {(
             [
               ['director', 'Diretor e Intervenção'],
-              ['advisor', 'Conselheiro'],
+              ['advisor', 'Sessão de governo'],
               ['audience', 'Audiências'],
               ['chronicle', 'Crônica anual'],
               ['routine', 'Rotina (textos curtos)'],

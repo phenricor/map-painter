@@ -16,11 +16,12 @@ await page.click('.start-actions .btn.primary');
 await page.waitForSelector('.topbar', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.waitForTimeout(1000);
-await page.click('.dock button[aria-label="Conselheiro"]');
-await page.waitForSelector('.advisor .advisor-qs');
+await page.click('.dock button[aria-label="Administração"]');
+await page.click('.session-entry .btn');
+await page.waitForSelector('.modal.session .advisor-qs');
 for (const q of ['O que está acontecendo?', 'Quero ver as ferrovias no mapa']) {
-  await page.fill('#advisor-q', q);
-  await page.click('.advisor .btn:has-text("Perguntar")');
+  await page.fill('#session-q', q);
+  await page.click('.modal.session .btn:has-text("Enviar")');
   await page.waitForTimeout(800);
 }
 await page.waitForSelector('.fr-note', { timeout: 15000 });
@@ -28,6 +29,7 @@ await page.screenshot({ path: `${out}/feature-request.png` });
 await page.click('.fr-note .btn:has-text("Registrar sugestão")');
 await page.waitForSelector('.fr-note:has-text("registrada")', { timeout: 10000 });
 const stored = await page.evaluate(async () => (await fetch('/api/feedback')).json());
+await page.click('.modal.session .x');
 // settings: models section exists in non-fake modes only; in fake mode just check the manual form
 await page.click('.dock button[aria-label="Configurações"]').catch(() => undefined);
 const manual = await page.$('.fr-form');

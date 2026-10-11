@@ -20,7 +20,7 @@ export interface Views {
 
 export type { AdvanceMode } from '../lib/advance';
 /** phone sheets and desktop pop-overs that are not panels (spec 0.5.0 § 7) */
-export type SheetKind = 'ambition' | 'alerts' | 'audiences' | 'more' | null;
+export type SheetKind = 'ambition' | 'alerts' | 'audiences' | 'more' | 'session' | null;
 /** what "‹ Voltar a…" reopens: a panel, or the Ambition sheet (ui-12) */
 export type BackEntry = Exclude<Panel, null> | { kind: 'ambition' };
 export interface InternalTalk {
@@ -611,7 +611,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   }, [checkHealth, llm.online]);
   const reconnect = useCallback(async () => {
     const ok = await checkHealth(true);
-    toast(ok ? 'IA conectada: audiências, Conselheiro e Diretor de volta.' : 'O servidor de IA ainda não responde.', ok ? 'good' : 'bad');
+    toast(ok ? 'IA conectada: audiências, Sessão de governo e Diretor de volta.' : 'O servidor de IA ainda não responde.', ok ? 'good' : 'bad');
     return ok;
   }, [checkHealth, toast]);
   reconnectRef.current = reconnect;

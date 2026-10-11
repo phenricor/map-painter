@@ -20,6 +20,7 @@ import { useIsMobile } from '../lib/mobile';
 import { AlertsSheet, UrgentStrip } from './AlertsSheet';
 import { BottomBar, MoreSheet } from './BottomBar';
 import { AudiencesSheet, EndTurnConfirm } from './Audiences';
+import { SessionModal } from './GovSession';
 import { BreakConfirm, EndScreen, ExitConfirm, LostState } from './Session';
 import { InternalAudience } from './InternalAudience';
 import { MinutesWatcher } from './MinutesModal';
@@ -157,6 +158,7 @@ export function Game({ geo }: { geo: Geometry }) {
         {pm ? <PeaceMapDock war={pm.war} T={pm.T} focus={pm.focus} setFocus={pm.setFocus} /> : <RightPanel />}
         <AlertsSheet />
         <AudiencesSheet />
+        <SessionModal />
         {mobile && <MoreSheet />}
         <Ticker />
         {mobile ? <BottomBar /> : <CornerDock />}
@@ -227,9 +229,11 @@ const ICONS: Record<string, JSX.Element> = {
 
 function CornerDock() {
   const g = useGame();
+  const adminOn = g.panel?.kind === 'state' && g.panel.id === g.views.top.player && g.panel.tab === 'characters';
   const items: { id: string; label: string; on: boolean; run: () => void }[] = [
     { id: 'diary', label: 'Diário', on: g.overlay === 'diary', run: () => g.setOverlay(g.overlay === 'diary' ? null : 'diary') },
-    { id: 'advisor', label: 'Conselheiro', on: g.panel?.kind === 'advisor', run: () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }) },
+    // spec 0.12.0 ses-1: Administração (the Session opens from its tab)
+    { id: 'advisor', label: 'Administração', on: adminOn, run: () => g.setPanel(adminOn ? null : { kind: 'state', id: g.views.top.player, tab: 'characters' }) },
     { id: 'powers', label: 'Rankings', on: g.panel?.kind === 'powers', run: () => g.setPanel(g.panel?.kind === 'powers' ? null : { kind: 'powers' }) },
     { id: 'editor', label: 'Intervenção', on: g.panel?.kind === 'editor', run: () => g.setPanel(g.panel?.kind === 'editor' ? null : { kind: 'editor' }) },
     { id: 'settings', label: 'Configurações', on: g.overlay === 'settings', run: () => g.setOverlay(g.overlay === 'settings' ? null : 'settings') },

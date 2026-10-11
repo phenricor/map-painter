@@ -17,13 +17,15 @@ await page.waitForSelector('.topbar', { timeout: 30000 });
 if (await page.$('.tutorial')) await page.click('.tutorial .link');
 await page.waitForTimeout(1500);
 // advisor
-await page.click('.dock button[aria-label="Conselheiro"]');
-await page.waitForSelector('.advisor .advisor-qs');
+await page.click('.dock button[aria-label="Administração"]');
+await page.click('.session-entry .btn');
+await page.waitForSelector('.modal.session .advisor-qs');
 await page.click('.advisor-qs button >> nth=0');
 await page.waitForSelector('.advisor-chat li.advisor p', { timeout: 30000 });
 const answer = await page.textContent('.advisor-chat li.advisor p');
-const estimate = await page.textContent('.advisor .row .small').catch(() => '');
+const estimate = await page.textContent('.session-foot .row .quiet').catch(() => '');
 await page.screenshot({ path: `${out}/advisor.png` });
+await page.click('.modal.session .x');
 // editor: narrated government change
 await page.click('.dock button[aria-label="Intervenção"]');
 await page.waitForSelector('.editor');

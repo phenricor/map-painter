@@ -15,8 +15,6 @@ function backLabel(e: BackEntry, names: (id: string) => string | undefined, war:
       return `Voltar à ${war(e.id) ?? 'guerra'}`;
     case 'congress':
       return `Voltar ao Congresso${congress(e.id) ? ` de ${congress(e.id)}` : ''}`;
-    case 'advisor':
-      return 'Voltar ao Conselheiro';
     case 'powers':
       return 'Voltar aos Rankings';
     case 'editor':

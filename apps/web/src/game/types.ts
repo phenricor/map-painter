@@ -51,7 +51,6 @@ export type Panel =
   | { kind: 'war'; id: string }
   | { kind: 'congress'; id: string }
   | { kind: 'editor' }
-  | { kind: 'advisor' }
   | { kind: 'powers' }
   | null;
 

@@ -14,6 +14,17 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.12.0: A Sessão de governo
+Spec em `docs/specs/0.12.0-sessao-de-governo.md`.
+- **O Conselheiro vira Administração.** O botão da barra de baixo (e do canto, no computador) abre a aba Administração, com o botão **Sessão** no topo. O painel lateral do Conselheiro saiu.
+- **A Sessão de governo.** Uma conversa com o governo, em tela cheia no celular: o chefe de governo preside e responde a pasta do assunto. Cada resposta traz até 3 cartões: **conselho** (uma ação do jogo, como o Conselheiro fazia), **ação** (uma ordem que acontece agora) ou **programa** (uma ordem repetida todo mês, de 6 meses a 20 anos).
+- **Ordens livres, com limites.** Converter um povo, assentar colonos, mandar tropas a um vassalo, trocar o governo dele, estimular uma lei num dependente: a IA escreve a ordem com os efeitos do jogo, e o motor confere onde cada efeito cai e quem manda lá. Vassalo e protetorado aceitam quase tudo; principado protegido e companhia, só províncias e tropas; domínio, só pautas. Guerra, fronteiras e mortes nunca são ordens.
+- **Antes do clique, a prévia.** Cada ordem mostra o que muda, o custo, quanto do pedido o Estado consegue (pela capacidade e pelo degrau do dependente) e quem reage: agitação, movimentos, o clero, a satisfação do dependente, infâmia e relações, legitimidade.
+- **Programas em curso.** Até 3, na aba Administração, com meses restantes, custo por mês, o acumulado ("cultura turca em Alexandria: 2% → 9%"), Pausar, Retomar e Encerrar. Sem dinheiro, o programa pausa; se o alvo sai do seu alcance, termina. A ata do conselho presta contas deles.
+- **Novos efeitos.** Colonos (gente da sua cultura sai das suas províncias e chega como colona, sem criar população), guarnição num dependente (custa o soldo, acalma as províncias, reduz a chance de levante e pesa na satisfação) e gestos ao dependente.
+- **A IA espera mais.** O Diretor, a crônica, a ata e a Sessão têm 180 s por chamada (eram 60 s), o que tirava muitos eventos do Diretor.
+- **"Gerado sem IA" diz por quê.** O evento de reserva diz se o Diretor não respondeu a tempo, se a proposta foi recusada, se o servidor caiu, se você seguiu sem esperar ou se a IA está desligada; o "Por que agora" diz o mesmo.
+
 ## Novidades da 0.11.0: Pautas debatidas e o fim do capital político
 Spec em `docs/specs/0.11.0-pautas-e-fim-do-capital.md` (e `docs/specs/0.10.2-ata-tecnologia-e-pib.md`).
 - **Leis passam por pauta.** Propor uma lei abre uma pauta na câmara (ou na corte, nas monarquias absolutas): o debate dura de 3 a 9 meses, e os votos mudam mês a mês com o humor dos grupos, os movimentos e as campanhas. No fim, você sanciona ou veta; se cair, aceita ou impõe por decreto (fora dos regimes parlamentares). No máximo duas pautas ao mesmo tempo. Nova subaba **Política › Pautas**, com o placar, o que mudou no mês, quem vota como e por quê.

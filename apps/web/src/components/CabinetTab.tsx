@@ -9,6 +9,7 @@ import { Accordion, Badge, Info, Meter, Peek, Tip } from './ui';
 import { Portrait, REAL_CREDITS } from './Portrait';
 import { Sec } from './visual';
 import { MinutesModal } from './MinutesModal';
+import { ProgramsSection } from './GovSession';
 
 type MinisterV = CabinetV['ministers'][number];
 const AUTONOMY: { id: Autonomy; label: string }[] = [
@@ -343,12 +344,26 @@ function AutomationSection({ c }: { c: CabinetV }) {
   );
 }
 
+/** spec 0.12.0 ses-1: the tab's main action — the government in session */
+function SessionButton() {
+  const g = useGame();
+  return (
+    <div className="session-entry">
+      <button className="btn primary" onClick={() => g.setSheet('session')}>
+        Sessão
+      </button>
+      <span className="small quiet">O governo reunido: responde, aconselha e propõe ordens e programas.</span>
+    </div>
+  );
+}
+
 export function CabinetTab({ s, court }: { s: StateV; court: ReactNode }) {
   const c = useView((e) => e.cabinet(s.id), [s.id]);
   const taken = new Set<string>();
   const credits = Object.keys(REAL_CREDITS).length;
   return (
     <div className="cabinet">
+      {c?.isPlayer && <SessionButton />}
       {c?.headOfState && (
         <>
           <Sec>Chefe de Estado</Sec>
@@ -375,6 +390,7 @@ export function CabinetTab({ s, court }: { s: StateV; court: ReactNode }) {
           {c.isPlayer && <AutomationSection c={c} />}
         </>
       )}
+      {c?.isPlayer && <ProgramsSection />}
       <Accordion summary={<b>Corte</b>} open={!c}>
         {court}
       </Accordion>

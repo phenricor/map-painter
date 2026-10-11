@@ -1,7 +1,6 @@
 import { PowersPanel } from './Powers';
-import { useEffect, useRef, useState } from 'react';
-import { useGame, useView } from '../game/GameContext';
-import { useConvField, useConversation } from '../game/useConversation';
+import { useState } from 'react';
+import { useGame } from '../game/GameContext';
 import { BackLink } from './BackLink';
 import type { CongressV } from '../game/types';
 import { ProvincePanel } from './ProvincePanel';
@@ -9,9 +8,6 @@ import { StatePanel } from './StatePanel';
 import { WarCard } from './WarCard';
 import { EditorPanel } from './EditorPanel';
 import { Icon } from './icons';
-import { advisorEstimate } from '../lib/llmCost';
-import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
-import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 import { Empty, Info } from './ui';
 import { StateFlag } from './Flag';
 import { Sec } from './visual';
@@ -24,7 +20,7 @@ export function RightPanel() {
   const mobile = useIsMobile();
   const p = g.panel;
   if (!p) return null;
-  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : p.kind === 'powers' ? 'Rankings' : 'Conselheiro';
+  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : 'Rankings';
   const body = (
     <>
       <BackLink />
@@ -33,7 +29,6 @@ export function RightPanel() {
       {p.kind === 'war' && <WarPanel id={p.id} />}
       {p.kind === 'congress' && <CongressPanel id={p.id} />}
       {p.kind === 'editor' && <EditorPanel />}
-      {p.kind === 'advisor' && <AdvisorPanel />}
       {p.kind === 'powers' && <PowersPanel />}
     </>
   );
@@ -297,218 +292,6 @@ function CongressPanel({ id }: { id: string }) {
   const c = g.views.congresses.find((x) => x.id === id);
   if (!c) return <Empty>Congresso não encontrado.</Empty>;
   return <CongressCard c={c} />;
-}
-
-type AdvisorAct = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['advisorActions']>>[number];
-type AdvisorMsg = { who: 'me' | 'advisor'; text: string; actions?: AdvisorAct[]; featureRequest?: FeatureRequestV; asked?: string };
-
-
-function AdvisorPanel() {
-  const g = useGame();
-  const amb = g.views.ambitions.find((a) => a.status === 'active');
-  const current = amb?.milestones.find((m) => m.current);
-  // ready questions follow the moment: deficit, unrest, war, the current milestone; the general ones fill the rest
-  const t = g.views.top;
-  const qs = [
-    t.monthlyNet < 0 ? 'Como saio do déficit?' : '',
-    t.stability < 0 ? 'Como acalmo o país?' : '',
-    t.atWar ? 'Como termino a guerra com vantagem?' : '',
-    current ? `Como avanço em "${current.title}"?` : 'Que ambição combina com meu país?',
-    'Quem me ameaça?',
-    'O que está acontecendo?',
-    'Como crescer sem guerra?',
-  ]
-    .filter(Boolean)
-    .slice(0, 4);
-  const [done, setDone] = useState<Record<string, string>>({});
-  // the conversation stays until the end of the month, in the save (spec 0.5.0 ui-audiencias)
-  const cv = useConversation('advisor', { kind: 'advisor', who: 'Conselheiro', where: 'Conselheiro' });
-  const [chat, setChat] = useConvField<AdvisorMsg[]>(cv, 'chat', []);
-  const [text, setText] = useState('');
-  const [busy, setBusy] = useConvField(cv, 'busy', false);
-  const [estimate, setEstimate] = useState('');
-  const model = useModel('advisor');
-  const setModel = useSetModel();
-  const req = useLlmRequest();
-  const inflight = useRef<Promise<void> | null>(null);
-  const setTalk = g.openInternal;
-  useEffect(() => {
-    if (!g.llm.online) return;
-    let alive = true;
-    g.engine.briefing().then((b) => alive && setEstimate(advisorEstimate(b.stable.length + b.dynamic.length, g.llm, model)));
-    return () => {
-      alive = false;
-    };
-  }, [g.engine, g.llm, model, g.rev]);
-
-  const ask = (question: string, useModelId = model) => {
-    const q = question.trim();
-    if (!q || inflight.current) return;
-    inflight.current = askNow(q, useModelId).finally(() => (inflight.current = null));
-  };
-  const askNow = async (q: string, useModelId: string) => {
-    setBusy(true);
-    const signal = req.start();
-    setText('');
-    const prior = chat.slice(-4);
-    setChat((c) => [...c, { who: 'me', text: q }]);
-    try {
-      // every call is stateless: the briefing (with campaign memory) is rebuilt and the last exchange is quoted
-      const [briefing, menu] = await Promise.all([g.engine.briefing(), g.engine.advisorMenu()]);
-      const context = prior.length ? `Conversa anterior com o Conselheiro:\n${prior.map((m) => `${m.who === 'me' ? 'Soberano' : 'Conselheiro'}: ${m.text}`).join('\n')}\n\nPergunta atual: ` : '';
-      const { data: j, id } = await g.aiFetch<{ text?: string; actions?: unknown[]; featureRequest?: FeatureRequestV }>({
-        fn: 'director.advisor',
-        url: '/api/llm/director/advisor',
-        body: { briefing, question: context + q, model: useModelId, menu },
-        signal,
-        prompt: q,
-        tools: ['estado', 'provincia', 'relacoes', 'guerras', 'economia', 'politica', 'personagens', 'congressos', 'jogadas', 'potencias', 'rankings', 'acoes_possiveis'],
-      });
-      // the engine validates every suggestion; the player decides with one click
-      const actions = j.actions?.length ? await g.engine.advisorActions(j.actions as never) : [];
-      g.patchAi(id, { reply: String(j.text ?? ''), result: `${actions.length} sugestão(ões) de ação${j.featureRequest ? '; sugestão de recurso' : ''}` });
-      // spec 0.5.0 bug-3 / 0.10.2 ids-1: never an internal id in what the player reads
-      const said = await g.engine.humanizeIds(String(j.text ?? ''));
-      setChat((c) => [...c, { who: 'advisor', text: said, actions, featureRequest: j.featureRequest, asked: q }]);
-      if (!cv.conv.mounted(cv.id)) {
-        cv.conv.patch(cv.id, (c) => ({ ...c, unread: true }));
-        g.toast('O Conselheiro respondeu.', 'neutral', { label: 'Ler', run: () => g.setPanel({ kind: 'advisor' }) });
-      }
-    } catch (e) {
-      setChat((c) => c.slice(0, -1));
-      setText(q);
-      if (!isAbort(e)) g.toast(`O Conselheiro não respondeu: ${(e as Error).message}`, 'bad');
-    } finally {
-      req.done();
-      setBusy(false);
-    }
-  };
-  /** Too slow: cancel and ask again with a faster model (and keep it for this conversation). */
-  const retryFaster = async (faster: string) => {
-    const last = [...chat].reverse().find((m) => m.who === 'me');
-    req.cancel();
-    await inflight.current;
-    await setModel('advisor', faster);
-    if (last) ask(last.text, faster);
-  };
-
-  if (!g.llm.online)
-    return (
-      <div className="advisor">
-        <h2>Conselheiro</h2>
-        <p className="serif">O Conselheiro é o Diretor Narrativo em modo explicação: lê o estado do mundo e responde sem alterar nada.</p>
-        <p className="note">Ele precisa do servidor de IA, que não respondeu.</p>
-        {current?.hint && (
-          <p className="small">
-            <b>Dica do marco atual</b> ({current.title}): {current.hint}
-          </p>
-        )}
-      </div>
-    );
-  return (
-    <div className="advisor">
-      <h2>Conselheiro</h2>
-      <p className="small quiet">Explica e sugere ações concretas; nada acontece sem o seu clique, e o motor confere cada uma. Não gasta o orçamento do Diretor.</p>
-      {chat.length > 0 && (
-        <ol className="advisor-chat" aria-live="polite">
-          {chat.map((m, i) => (
-            <li key={i} className={m.who}>
-              {m.who === 'advisor' ? <p className="serif">{m.text}</p> : <p className="small">{m.text}</p>}
-              {m.featureRequest && <FeatureRequestNote fr={m.featureRequest} source="advisor" playerText={m.asked} />}
-              {m.actions && m.actions.length > 0 && (
-                <ul className="advisor-actions">
-                  {m.actions.map((a, j) => {
-                    const key = `${i}/${j}`;
-                    return (
-                      <li key={key} className={`actcard${a.invalid ? ' invalid' : ''}`}>
-                        <div className="actcard-h">
-                          <b className="small">
-                            <Icon name={a.action?.type === 'diplo' ? a.action.action : a.action?.type === 'invest' ? (a.action.kind === 'schools' ? 'school' : a.action.kind) : a.action?.type === 'reform.propose' ? 'reform' : a.open?.kind === 'politics' || a.action?.type.startsWith('politics.') || a.action?.type.startsWith('parliament.') ? 'government' : a.open ? 'audience' : a.action?.type === 'nation.form' ? 'nation' : a.action?.type === 'colony.claim' ? 'colonies' : 'economy'} /> {a.label}
-                          </b>
-                          {a.invalid ? (
-                            <span className="small neg">{a.invalid}</span>
-                          ) : done[key] ? (
-                            <span className="small quiet">{done[key]}</span>
-                          ) : (
-                            <button
-                              className="btn tiny primary"
-                              onClick={async () => {
-                                if (a.open?.kind === 'politics') {
-                                  setTalk({ with: { party: a.open.party, group: a.open.group }, initial: { ask: a.open.ask, offers: a.open.offers } });
-                                  setDone((d) => ({ ...d, [key]: 'conversa aberta' }));
-                                  return;
-                                }
-                                if (a.open) {
-                                  g.openAudience(a.open.target);
-                                  setDone((d) => ({ ...d, [key]: 'audiência aberta' }));
-                                  return;
-                                }
-                                if (!a.action) return;
-                                const r = await g.act(a.action);
-                                setDone((d) => ({ ...d, [key]: r?.text ?? 'feito' }));
-                              }}
-                            >
-                              {a.open?.kind === 'politics' ? 'Abrir conversa' : a.open ? 'Abrir audiência' : 'Executar'}
-                            </button>
-                          )}
-                        </div>
-                        <p className="small quiet">
-                          {a.why}
-                          {a.odds ? ` · ${a.odds}` : ''}
-                        </p>
-                        {a.outcome && (a.outcome.gains.length > 0 || a.outcome.losses.length > 0) && (
-                          <span className="gl-pair small">
-                            {a.outcome.gains.length > 0 && (
-                              <span className="gl-line">
-                                <span className="g">ganha</span>
-                                <span>{a.outcome.gains.join(' · ')}</span>
-                              </span>
-                            )}
-                            {a.outcome.losses.length > 0 && (
-                              <span className="gl-line">
-                                <span className="l">perde</span>
-                                <span>{a.outcome.losses.join(' · ')}</span>
-                              </span>
-                            )}
-                          </span>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-              )}
-            </li>
-          ))}
-          {busy && (
-            <li className="advisor quiet small">
-              O Conselheiro reflete…
-              <SlowNotice elapsed={req.elapsed} model={model} onCancel={req.cancel} onFaster={retryFaster} />
-            </li>
-          )}
-        </ol>
-      )}
-      <ul className="plain advisor-qs">
-        {qs.map((q) => (
-          <li key={q}>
-            <button className="qchip" disabled={busy} onClick={() => ask(q)}>
-              {q}
-            </button>
-          </li>
-        ))}
-      </ul>
-      <label className="field">
-        <span>Sua pergunta</span>
-        <textarea id="advisor-q" rows={2} value={text} disabled={busy} onChange={(e) => setText(e.target.value)} placeholder="Ex.: devo aceitar a proposta francesa?" onKeyDown={(e) => e.key === 'Enter' && !e.shiftKey && (e.preventDefault(), ask(text))} />
-      </label>
-      <div className="row gap">
-        <button className="btn small" disabled={busy || !text.trim()} onClick={() => ask(text)}>
-          Perguntar
-        </button>
-        {estimate && <span className="small quiet">Custo por pergunta: {estimate}</span>}
-        <ModelPicker fn="advisor" disabled={busy} />
-      </div>
-    </div>
-  );
 }
 
 /** spec 0.6.2 cgr-4: an adopted ruling waiting for its answer, or refused, and what followed */

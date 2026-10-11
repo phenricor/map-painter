@@ -588,8 +588,10 @@ function sphereInfo(ctx: Ctx, id: StateId) {
     autonomy: st.overlord ? AUTONOMY_PT[autonomyOf(ctx, id)] : undefined,
     autonomyId: st.overlord ? autonomyOf(ctx, id) : undefined,
     satisfaction: st.overlord ? Math.round(st.satisfaction ?? 60) : undefined,
+    // spec 0.12.0 dsl-3: the overlord's troops stationed here (thousands)
+    garrison: st.garrison?.size,
     tribute: st.overlord ? Math.round(tributeShare(ctx, id) * 100) : undefined,
-    dependencies: st.vassals.filter((v) => ctx.exists(v)).map((v) => ({ ...ref(v), autonomy: AUTONOMY_PT[autonomyOf(ctx, v)], autonomyId: autonomyOf(ctx, v), satisfaction: Math.round(s.states[v].satisfaction ?? 60) })),
+    dependencies: st.vassals.filter((v) => ctx.exists(v)).map((v) => ({ ...ref(v), autonomy: AUTONOMY_PT[autonomyOf(ctx, v)], autonomyId: autonomyOf(ctx, v), satisfaction: Math.round(s.states[v].satisfaction ?? 60), garrison: s.states[v].garrison?.size })),
     credibility: gp ? Math.round(credibilityOf(ctx, id)) : undefined,
     load: gp ? sphereLoad(ctx, id) : undefined,
     members: gp ? sphereMembers(ctx, id).map(ref) : [],

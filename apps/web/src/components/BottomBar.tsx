@@ -36,7 +36,7 @@ export function BottomBar() {
   const hold = useRef(0);
   const held = useRef(false);
   const scroller = useRef<HTMLDivElement>(null);
-  // the row starts over every month (Alertas and Conselheiro always under the thumb)
+  // the row starts over every month (Alertas and Administração always under the thumb)
   useEffect(() => {
     scroller.current?.scrollTo({ left: 0 });
   }, [t.turn]);
@@ -44,9 +44,11 @@ export function BottomBar() {
   const congress = g.views.congresses.find((c) => c.status === 'open' && c.member) ?? g.views.congresses.find((c) => c.status === 'open');
   const toChoose = !!research?.branches.some((b) => (!b.current && b.options.length > 0) || (b.next && !b.next.queued && !b.next.automatic && b.next.why.startsWith('pedida')));
   const net = Math.round(t.monthlyNet);
+  const adminOn = g.panel?.kind === 'state' && g.panel.id === t.player && g.panel.tab === 'characters';
   const items: Item[] = [
     { id: 'alerts', label: 'Alertas', icon: <Bell aria-hidden />, badge: alerts.count ? String(alerts.count) : undefined, tone: alerts.urgent.length || wars.length ? 'bad' : 'gilt', on: g.sheet === 'alerts', run: () => g.setSheet(g.sheet === 'alerts' ? null : 'alerts') },
-    { id: 'advisor', label: 'Conselheiro', icon: <MessageCircle aria-hidden />, on: g.panel?.kind === 'advisor', run: () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }) },
+    // spec 0.12.0 ses-1: the advisor became the Administração tab, with the Session at its top
+    { id: 'admin', label: 'Administração', icon: <MessageCircle aria-hidden />, on: adminOn, run: () => g.setPanel(adminOn ? null : { kind: 'state', id: t.player, tab: 'characters' }) },
   ];
   // what the moment asks, by urgency
   if (wars.length) {

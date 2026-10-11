@@ -360,6 +360,16 @@ O jogador conversa com o líder de um partido ou de um grupo. O LLM interpreta o
 
 ---
 
+### 3.9 Ordens do governo e programas (0.12.0)
+Spec em `docs/specs/0.12.0-sessao-de-governo.md`; motor em `systems/orders.ts`.
+- **Ordem:** uma lista de até 8 efeitos da DSL, escrita pela Sessão de governo (IA) e confirmada pelo jogador. Não há tipos de ordem: o motor confere, para cada efeito, a política em `EFFECT_ORDERS` (`any`, `own`, `subject-government`, `never`), onde ele cai (dono da província; Estado do grupo, partido, movimento ou personagem; alvo de `as`) e o degrau desse Estado para o jogador (próprio, vassalo, protetorado, protegido, companhia, domínio). Fora do alcance, a ordem inteira é recusada com o motivo.
+- **O que nunca é ordem:** guerra, paz, tratados, fronteiras, mortalidade [INVARIANTE], tesouro, prestígio, infâmia, leis diretas e o que só o Diretor faz. Leis mudam por pauta (`bill.open`, também num dependente via `as`).
+- **Eficácia:** 0,5 + 0,5 × capacidade do Estado; num dependente, × o fator do degrau [AJUSTÁVEL em `balance.orders.rungEfficacy`]. Escala o número dos efeitos de intensidade; guarnição, gesto, pauta e efeitos sem número valem inteiros.
+- **Custo:** peso pedido × `costPerWeight` × a receita do mês (no mínimo 5). No máximo `actionsPerMonth` ações por mês.
+- **Reações (geradas pelo motor, iguais na prévia e na aplicação):** agitação e movimento do povo que perde cultura, fé ou terra para colonos; humor do clero da religião de Estado que perde; humor dos grupos enfraquecidos e confiança dos partidos que os representam; satisfação do dependente (peso × fator do degrau, ×2 no governo dele); infâmia e relações com os Estados da cultura ou religião atingida nas ordens duras; legitimidade quando a ordem fere a base da ideologia do governo.
+- **Programa:** os efeitos de um mês, repetidos por 6 a 240 meses, com os tetos a `programCapShare`; até `maxPrograms`. Todo mês: confere o alcance (fora dele, termina), cobra (sem dinheiro, pausa) e aplica efeitos e reações. Fica em `State.programs`; a ata do conselho lista cada um.
+- **Novos efeitos:** `province.settle` (colonos da cultura e religião do Estado saem das suas províncias de núcleo, até 5% delas por vez, e chegam como colonos), `state.garrison` (tropas do suserano no dependente: soldo × `garrisonUpkeep`, agitação cai, satisfação tende a cair, chance de levante × `garrisonRiseFactor`), `state.satisfaction`.
+
 ## 4. Personagens e corte
 
 - Cada Estado tem 4–10 personagens nomeados; os históricos de 1840 em `07-content-1840 § 3`. Novos são gerados proceduralmente (nome por cultura, traços por ideologia dominante + sorteio); a `persona` é escrita pelo modelo de rotina na primeira vez que entram em cena, e cacheada.

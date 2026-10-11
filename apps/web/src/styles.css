@@ -8529,3 +8529,87 @@ div.bk-slot { cursor: default; }
   font: inherit;
   cursor: pointer;
 }
+
+/* spec 0.12.0 ses-1..ses-4: the Session of government and the programs in course */
+.session-entry {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 10px;
+}
+.session .modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.session-who {
+  display: block;
+  margin-bottom: 2px;
+}
+.session-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+.session-foot ul.advisor-qs {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin: 0;
+}
+.session-foot ul.advisor-qs li {
+  flex: 0 0 auto;
+}
+.session-foot .qchip {
+  white-space: nowrap;
+}
+.session-ask {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+  min-width: 0;
+}
+.session-ask textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  resize: none;
+  font: inherit;
+}
+.actcard-do {
+  display: flex;
+  justify-content: flex-end;
+}
+.ordcard {
+  border-left-color: var(--ink-2) !important;
+}
+.ord-hook {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.prg-block {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+  border: 1px solid var(--rule-2);
+  border-radius: 3px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+.prg-block.paused {
+  opacity: 0.75;
+}
+.prg-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  min-width: 0;
+}

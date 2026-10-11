@@ -105,12 +105,15 @@ await page.tap('.bottombar [aria-label="Diário"]');
 await page.waitForSelector('.diary');
 await shot('09-diary');
 await page.tap('.diary .x');
-// advisor sheet (fake LLM)
-await page.tap('.bottombar [aria-label="Conselheiro"]');
-await page.waitForSelector('.sheet .advisor');
-await page.tap('.advisor-qs button >> nth=0');
+// spec 0.12.0 ses-1: Administração, then the Session (fake LLM)
+await page.tap('.bottombar [aria-label="Administração"]');
+await page.waitForSelector('.sheet .session-entry');
+await page.tap('.session-entry .btn');
+await page.waitForSelector('.modal.session');
+await page.tap('.modal.session .advisor-qs button >> nth=0');
 await page.waitForSelector('.advisor-chat li.advisor p', { timeout: 30000 }).catch(() => {});
-await shot('10-advisor-sheet');
+await shot('10-session');
+await page.tap('.modal.session .x');
 checks.sheetFull = await page.$eval('.sheet', (e) => e.getBoundingClientRect().height);
 await page.tap('.sheet-handle');
 await page.waitForTimeout(300);

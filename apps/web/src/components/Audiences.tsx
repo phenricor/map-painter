@@ -26,7 +26,7 @@ export function useMonthConversations() {
 export function resume(g: ReturnType<typeof useGame>, c: Conversation) {
   if (c.kind === 'diplomatic' && c.target) g.openAudience(c.target);
   else if (c.kind === 'internal' && c.with) g.openInternal({ with: c.with });
-  else g.setPanel({ kind: 'advisor' });
+  else g.setSheet('session');
 }
 
 function Row({ c }: { c: Conversation }) {
@@ -63,7 +63,7 @@ export function AudiencesBody() {
   return (
     <section className="audiences-list">
       <h3 className="serif alerts-title">Audiências de {monthOf(g.views.top.date)}</h3>
-      <p className="small">Diplomáticas, internas e o Conselheiro.</p>
+      <p className="small">Diplomáticas, internas e a Sessão de governo.</p>
       <p className="small quiet">Abertas até o fim do mês. Depois, ficam no Diário.</p>
       {m.open.length ? (
         <ul className="alert-list">
@@ -208,7 +208,7 @@ export function AudiencesDiary() {
               .map((c) => (
                 <li key={c.id} className="aud-past">
                   <button className="link" onClick={() => setOpen(open === c.id ? null : c.id)} aria-expanded={open === c.id}>
-                    {c.target && <StateFlag id={c.target} size={12} />} <b>{c.kind === 'advisor' ? 'Conselheiro' : `${c.who}, ${c.where}`}</b> <span className="small quiet">· {c.outcome ?? 'encerrada'}</span>
+                    {c.target && <StateFlag id={c.target} size={12} />} <b>{c.kind === 'advisor' ? 'Sessão de governo' : `${c.who}, ${c.where}`}</b> <span className="small quiet">· {c.outcome ?? 'encerrada'}</span>
                   </button>
                   {open === c.id && (
                     <ol className="aud-transcript">

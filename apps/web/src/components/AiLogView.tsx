@@ -9,7 +9,7 @@ const FN_PT: Record<string, string> = {
   'director.propose': 'Diretor (eventos)',
   'director.blocs': 'Diretor (agenda dos blocos)',
   'director.compile': 'Diretor (ambição)',
-  'director.advisor': 'Conselheiro',
+  'director.advisor': 'Sessão de governo',
   'director.intervene': 'Intervenção',
   'director.retcon': 'Diretor (narrar intervenção)',
   'chronicle.chapter': 'Crônica',

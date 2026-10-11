@@ -187,6 +187,21 @@ else {
   }
 }
 
+// spec 0.12.0 ses-1/ses-4: Administração in the bottom bar opens its tab — Sessão on top, the programs below the
+// cabinet — and the Session is a full-screen modal with the question field pinned at the bottom
+await closeModals();
+await page.click('.bottombar [aria-label="Administração"]');
+await page.waitForSelector('.sheet .session-entry', { timeout: 10000 }).catch(() => errors.push('admin: no Sessão button'));
+await check('Administração');
+if (!(await page.$('.sheet :text("Programas em curso")'))) errors.push('admin: no Programas em curso');
+if (await page.$('.session-entry .btn')) {
+  await page.click('.session-entry .btn');
+  await page.waitForSelector('.modal.session', { timeout: 10000 }).catch(() => errors.push('session: the modal did not open'));
+  await check('Sessão');
+  if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-sessao.png` }).catch(() => {});
+  await closeModals();
+}
+
 // spec 0.10.0 pib-15 and rnk-5: the GDP line and "Seu lugar" open their modals from the summary
 await tab('Visão geral');
 if (await page.$('.ov-gdp')) {
