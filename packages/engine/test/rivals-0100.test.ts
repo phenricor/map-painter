@@ -29,9 +29,12 @@ describe('riv-1 declaring', () => {
     expect(declareRival(ctx, 'GBR', 'RUS')).toBeNull();
     // France is an ally in 1840 (the Quadruple Alliance): not a rival while allied
     expect(declareBlock(ctx, 'GBR', 'FRA')).toMatch(/aliado/);
-    expect(declareRival(ctx, 'GBR', 'CHN')).toBeNull();
-    const third = ['OTT', 'AUS', 'USA', 'PRU', 'NLD', 'SPA'].find((x) => !declareBlock(ctx, 'GBR', x))!;
-    expect(declareRival(ctx, 'GBR', third)).toBeNull();
+    // the second and third rivals: whoever is comparable in Power or shares a border or region (China's Power in 1840,
+    // since the 0.10.0 weights, is too far from Britain's, and they share no region at medium interest yet)
+    for (let i = 0; i < 2; i++) {
+      const next = ['CHN', 'OTT', 'AUS', 'USA', 'PRU', 'NLD', 'SPA'].find((x) => !declareBlock(ctx, 'GBR', x))!;
+      expect(declareRival(ctx, 'GBR', next)).toBeNull();
+    }
     expect(rivalsOf(ctx, 'GBR')).toHaveLength(3);
     expect(declareBlock(ctx, 'GBR', 'PRU')).toMatch(/Limite de 3/);
   });

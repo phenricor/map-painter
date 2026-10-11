@@ -19,6 +19,7 @@ import {
   provincePrice,
   replay,
   canHold,
+  gdpMoney,
 } from '../src/index';
 
 function host(player = 'SAR', seed = 'rise') {
@@ -52,7 +53,7 @@ describe('prestige without war', () => {
 
   it('a pacifist Piedmont (reforms, customs union, courtship) never attacks and still gains prestige and rank', () => {
     const h = host('SAR', 'pacifist-1');
-    const start = { prestige: h.state.states.SAR.prestige, power: powerScore(new Ctx(h.state), 'SAR') };
+    const start = { prestige: h.state.states.SAR.prestige, power: powerScore(new Ctx(h.state), 'SAR'), gdp: gdpMoney(new Ctx(h.state), 'SAR') };
     for (let y = 0; y < 25; y++) {
       for (const pe of [...h.state.pendingEvents]) {
         // a guarantee of the concert is honoured (defending is not attacking); calls to arms of allies are declined
@@ -73,9 +74,10 @@ describe('prestige without war', () => {
     expect(Object.values(h.state.wars).some((w) => w.attackers[0] === 'SAR')).toBe(false);
     // +10 (was +15 before W5): schooling now grows with income per inhabitant, and Piedmont's is modest
     expect(h.state.states.SAR.prestige).toBeGreaterThan(start.prestige + 10);
-    // rank is relative (everyone grows, and wars elsewhere reshuffle it); absolute power must grow,
-    // and the state stays a secondary power
-    expect(powerScore(ctx, 'SAR')).toBeGreaterThan(start.power * 1.3);
+    // rank is relative (everyone grows, and wars elsewhere reshuffle it). Since 0.10.0 Power is a grade against the
+    // world (rnk-2), so it holds while the economy grows: the absolute measure is the GDP
+    expect(gdpMoney(ctx, 'SAR')).toBeGreaterThan(start.gdp * 1.3);
+    expect(powerScore(ctx, 'SAR')).toBeGreaterThan(start.power * 0.9);
     // the ranking covers the whole world since W5: the old bound (top 18) applies among the European states
     expect(euRank(ctx)).toBeLessThanOrEqual(18);
     expect(h.state.states.SAR.tier).not.toBe('minor');

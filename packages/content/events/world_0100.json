@@ -75,7 +75,7 @@
       },
       {
         "id": "inquiry",
-        "label": "Mandar uma comissão de inquérito",
+        "label": "Apurar o caso antes de responder",
         "default": true,
         "aiWeight": 2,
         "effects": [
