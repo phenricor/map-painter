@@ -82,7 +82,7 @@ export const DEFAULT_BALANCE = {
     industryCap: 0.45,
     devExp: 1.3,
     /** institutions: (base + (1 − base) × literacy)^litExp × capacity^capExp */
-    tfpBase: 0.9,
+    tfpBase: 0.55,
     tfpLitExp: 1,
     tfpCapExp: 0.15,
     extractionPerTag: { coal: 0.06, iron: 0.04, saltpeter: 0.04, rubber: 0.03 } as Record<string, number>,
