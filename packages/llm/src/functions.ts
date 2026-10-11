@@ -6,7 +6,7 @@ import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type PendingTools } from './client';
 import { WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
@@ -24,22 +24,24 @@ export interface FnConfig {
   effort: Effort;
   thinking: boolean;
   maxTokens: number;
+  /** spec 0.12.0 ia-4: the long calls wait 180 s at the API (the others keep the backend's 60 s) */
+  timeoutMs?: number;
 }
 /** docs/01 § 6: Director family = high effort + adaptive thinking; audiences/chronicle = medium. */
 export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   // spec 0.10.0 llm-5: the monthly events and the advisor at medium effort (the player waits on the advisor; the
   // events run in the background); intervention and compile keep high
-  'director.propose': { effort: 'medium', thinking: true, maxTokens: 16000 },
+  'director.propose': { effort: 'medium', thinking: true, maxTokens: 16000, timeoutMs: 180_000 },
   'director.compile': { effort: 'high', thinking: true, maxTokens: 16000 },
-  'director.advisor': { effort: 'medium', thinking: true, maxTokens: 8000 },
+  'director.advisor': { effort: 'medium', thinking: true, maxTokens: 8000, timeoutMs: 180_000 },
   'director.retcon': { effort: 'high', thinking: true, maxTokens: 12000 },
   'director.intervene': { effort: 'high', thinking: true, maxTokens: 14000 },
   audience: { effort: 'medium', thinking: false, maxTokens: 2000 },
   'audience.frame': { effort: 'low', thinking: false, maxTokens: 1500 },
   'politics.audience': { effort: 'medium', thinking: false, maxTokens: 2000 },
-  'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000 },
+  'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000, timeoutMs: 180_000 },
   'director.blocs': { effort: 'medium', thinking: false, maxTokens: 6000 },
-  'cabinet.minutes': { effort: 'medium', thinking: false, maxTokens: 3000 },
+  'cabinet.minutes': { effort: 'medium', thinking: false, maxTokens: 3000, timeoutMs: 180_000 },
 };
 
 export function pickModel(m: unknown): string {
@@ -66,7 +68,7 @@ export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: B
   let p = prompt;
   let lastReason = '';
   for (let attempt = 0; attempt <= retries; attempt++) {
-    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta, ...(tools ? { tools } : {}), ...(clientTools ? { clientTools } : {}) };
+    const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta, ...(cfg.timeoutMs ? { timeoutMs: cfg.timeoutMs } : {}), ...(tools ? { tools } : {}), ...(clientTools ? { clientTools } : {}) };
     const r = await backend.call(spec);
     usage.push(r.usage);
     if (r.pending) return { value: undefined as T, model: r.model, attempts: attempt + 1, usage, pending: r.pending };
@@ -187,7 +189,7 @@ export async function cabinetMinutes(backend: LlmBackend, req: { turn?: number; 
 }
 
 // ------------------------------------------------------------------ advisor
-export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string; clientTools?: ClientTools }, meta: Meta = {}): Promise<FnResult<{ text: string; actions?: AdvisorAction[]; featureRequest?: FeatureRequest }>> {
+export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string; clientTools?: ClientTools }, meta: Meta = {}): Promise<FnResult<{ text: string; speaker?: string; actions?: AdvisorAction[]; orders?: OrderDraftOut[]; featureRequest?: FeatureRequest }>> {
   if (!input?.briefing || !input.question) throw new LlmCallError('schema', 'conselheiro sem briefing ou pergunta', 400);
   return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question, input.menu, !!input.clientTools), AdvisorSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
 }

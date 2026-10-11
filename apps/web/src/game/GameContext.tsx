@@ -690,7 +690,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         const skipped = skippedIds.current.has(req.id);
         if (id) reqLogId.current.set(req.id, id);
         if (req.fn === 'director.propose' || req.fn === 'director.blocs') {
-          const r = await engine.act({ type: 'llm.timeout', requestId: req.id });
+          // spec 0.12.0 ia-5: the reserve event says why
+          const msg = String((e as Error)?.message ?? '');
+          const reason = skipped ? 'skipped' : /tempo esgotado|timeout|n[aã]o respondeu/i.test(msg) ? 'timeout' : 'error';
+          const r = await engine.act({ type: 'llm.timeout', requestId: req.id, reason });
           if (id) patchAi(id, { outcome: skipped ? 'skipped' : undefined, result: r.text, blockedMs: blockedMs.current.get(req.id) });
         }
       }
@@ -713,7 +716,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       for (const req of reqs) {
         if (!llmRef.current.online) {
           logAi({ fn: req.fn, outcome: 'offline', result: 'Servidor de IA fora do ar: eventos de reserva.' });
-          void engine.act({ type: 'llm.timeout', requestId: req.id });
+          void engine.act({ type: 'llm.timeout', requestId: req.id, reason: 'offline' });
           continue;
         }
         const ctl = new AbortController();

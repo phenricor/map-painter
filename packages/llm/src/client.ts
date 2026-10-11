@@ -30,6 +30,8 @@ export interface CallSpec {
   schema: z.ZodType;
   maxTokens: number;
   effort?: Effort;
+  /** spec 0.12.0 ia-4: this call's wait at the API (default: the backend's) */
+  timeoutMs?: number;
   /** adaptive thinking (Director family) */
   thinking?: boolean;
   meta?: { game?: string; turn?: number };
@@ -149,6 +151,7 @@ export class AnthropicBackend implements LlmBackend {
 
   async call(spec: CallSpec): Promise<RawResult> {
     let mode = this.disabled.has('output_config') ? 'tool' : this.structured;
+    const timeout = spec.timeoutMs ?? this.timeoutMs;
     for (let attempt = 0; attempt < 3; attempt++) {
       const params = this.buildParams(spec, mode);
       let msg!: Anthropic.Message;
@@ -163,7 +166,7 @@ export class AnthropicBackend implements LlmBackend {
           const stepParams = { ...params, messages: [...params.messages, ...transcript] };
           // the last round: no more tools, the model must answer
           if (hop >= MAX_CLIENT_HOPS && stepParams.tools) stepParams.tool_choice = mode === 'tool' ? { type: 'tool', name: TOOL_NAME } : { type: 'none' };
-          msg = await this.client.messages.create(stepParams, { timeout: this.timeoutMs, maxRetries: 0 });
+          msg = await this.client.messages.create(stepParams, { timeout, maxRetries: 0 });
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (uses.length && !msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME)) {
             const usage = this.recordUsage(spec, msg);
@@ -173,7 +176,7 @@ export class AnthropicBackend implements LlmBackend {
         // lookup tools (docs/05): run what the model asks, hand the answers back, until it answers
         let messages = params.messages;
         for (let hop = 0; !spec.clientTools; hop++) {
-          msg = await this.client.messages.create({ ...params, messages }, { timeout: this.timeoutMs, maxRetries: 0 });
+          msg = await this.client.messages.create({ ...params, messages }, { timeout, maxRetries: 0 });
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (!spec.tools || !uses.length || msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME) || hop >= MAX_TOOL_HOPS) break;
           usages.push(this.recordUsage(spec, msg));
@@ -184,7 +187,7 @@ export class AnthropicBackend implements LlmBackend {
           ];
         }
       } catch (e) {
-        if (e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmCallError('timeout', 'tempo esgotado (60 s)');
+        if (e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmCallError('timeout', `tempo esgotado (${Math.round(timeout / 1000)} s)`);
         if (e instanceof Anthropic.BadRequestError) {
           // feature detection by rejection: drop the offending optional param once and retry
           const text = String(e.message);

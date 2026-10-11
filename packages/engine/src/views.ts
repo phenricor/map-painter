@@ -49,6 +49,7 @@ import { INTEREST_PT, interestIn, interestMap, interestQuota, interestsOf, level
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
 import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
+import { reachMenu } from './views-orders';
 
 export interface MapData {
   turn: number;
@@ -1898,6 +1899,8 @@ export function advisorMenu(s: GameState): string {
   if (!st) return '';
   const lines: string[] = [];
   lines.push(`Tesouro ${Math.round(st.treasury)}; ${st.overlord ? `vassalo de ${st.overlord} (request_independence possível)` : 'independente'}.`);
+  // spec 0.12.0 ses-2: the reach of the government, for the Session's orders
+  lines.push(reachMenu(s));
   if (st.politics) lines.push(advisorPoliticsMenu(s, me));
   else {
     const reforms = REFORM_IDS.map((r) => {

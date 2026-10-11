@@ -1,6 +1,6 @@
 // DSL vocabulary for the Director system prompt, generated from packages/shared/src/dsl-vocab.ts
 // (single source of truth: weights and caps come from there, never hand-copied).
-import { DSL_CB_TYPES, DSL_WAR_GOALS, CONDITIONS, EFFECTS, GROUP_TYPES, VALUE_PATHS, TRAITS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, CHARACTER_ROLES, TIERS, TECH_AREAS, ERAS } from '@mp/shared';
+import { EFFECT_ORDERS, DSL_CB_TYPES, DSL_WAR_GOALS, CONDITIONS, EFFECTS, GROUP_TYPES, VALUE_PATHS, TRAITS, THEMES, TREATY_TYPES, REFORM_IDS, GOVERNMENTS, IDEOLOGIES, MOVEMENT_KINDS, MOVEMENT_GOALS, CHARACTER_ROLES, TIERS, TECH_AREAS, ERAS } from '@mp/shared';
 import type { ArgKind } from '@mp/shared';
 
 const ARG_PT: Partial<Record<ArgKind, string>> = {
@@ -62,6 +62,24 @@ export function effectsVocabulary(): string {
     'Peso de um efeito numérico = peso × |n| (ex.: ["state.relations", "GBR", 5] pesa 0,2 × 5 = 1). O peso de uma proposta é o da sua escolha mais pesada; a soma das oportunidades não pode passar do orçamento.',
     '`state.treasury` é limitado a 1 ano de receita. `diplo.declareWar` nunca contra o jogador. Qualquer efeito fora desta lista é rejeitado.',
     'Congresso e mediação precisam de substância: `diplo.convokeCongress` só com um tema ligado a uma guerra viva (o id da guerra em {war}, ou uma das partes, ou uma província de uma das partes no tema) ou a um Estado que tomou terras nos últimos dez anos ({subject}); `diplo.mediate` só entre dois Estados em disputa (guerra, exigência ou tratado em revisão). Sem isso, a proposta é rejeitada. Obras (`province.development`, `industry`, `infrastructure`, `literacy`) só em províncias do próprio Estado.',
+    ...lines,
+  ].join('\n');
+}
+
+/** spec 0.12.0 dsl-1: the effects an order of the government may use, with the reach of each, generated from the DSL */
+export function ordersVocabulary(): string {
+  const reach: Record<string, string> = { own: 'só no seu Estado', 'subject-government': 'só no governo de um vassalo ou protetorado (via "as"); custo de lealdade dobrado' };
+  const lines: string[] = [];
+  for (const [name, def] of Object.entries(EFFECTS)) {
+    const policy = EFFECT_ORDERS[name];
+    if (!policy || policy === 'never' || name === 'as') continue;
+    const numeric = def.args.includes('number');
+    const cap = def.cap !== undefined ? `; limite ±${def.cap} (programa: ±${def.cap / 4} por mês)` : '';
+    lines.push(`- ${sig(name, def.args, def.optional)} — ${def.description}; peso ${def.weight}${numeric ? ' por unidade de |n|' : ''}${cap}${reach[policy] ? ` — ${reach[policy]}` : ''}`);
+  }
+  return [
+    'Efeitos `state.*` sem Estado no argumento valem para o seu Estado; para um dependente use `["as", "<id>", ["state.stability", 5]]` (também `["as", "<id>", ["bill.open", {…}]]` para abrir uma pauta lá).',
+    'Qualquer efeito fora desta lista é recusado: guerra, paz, tratados, fronteiras, mortalidade, tesouro, prestígio, infâmia, leis diretas.',
     ...lines,
   ].join('\n');
 }

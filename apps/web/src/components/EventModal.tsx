@@ -30,7 +30,7 @@ export function EventModal() {
               {g.views.events.length > 1 ? `${idx + 1} de ${g.views.events.length} · ` : ''}decida em {plural(left, 'mês', 'meses')}
             </span>
             {ev.generatedWithoutAi && (
-              <span className="vk-chip ev-noai" title="Evento montado pelo Diretor de reserva, com modelos do motor (sem IA)">
+              <span className="vk-chip ev-noai" title={`Evento montado pelo Diretor de reserva, com modelos do motor${ev.noAi ? ` (${ev.noAi})` : ' (sem IA)'}`}>
                 gerado sem IA
               </span>
             )}

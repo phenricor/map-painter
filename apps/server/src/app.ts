@@ -298,7 +298,7 @@ export function createApp(opts: AppOptions = {}) {
       usageHeaders(c, r, t0);
       const p = pendingReply(c, r);
       if (p) return p;
-      return c.json({ text: r.value.text, actions: r.value.actions ?? [], featureRequest: r.value.featureRequest });
+      return c.json({ text: r.value.text, speaker: r.value.speaker, actions: r.value.actions ?? [], orders: r.value.orders ?? [], featureRequest: r.value.featureRequest });
     } catch (e) {
       return fail(c, e);
     }

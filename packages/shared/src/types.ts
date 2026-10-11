@@ -968,6 +968,9 @@ export interface State {
 }
 
 /** docs/11 § 7.7 */
+/** spec 0.12.0 ia-5: why a reserve event came without AI */
+export type LlmFallbackReason = 'timeout' | 'rejected' | 'offline' | 'skipped' | 'off' | 'error';
+
 /** spec 0.12.0 ord-1..ord-5: an order of the government, written by the Session in the effects DSL */
 export interface OrderDraft {
   kind: 'action' | 'program';
@@ -1724,6 +1727,8 @@ export interface GameEvent {
   theme?: Theme;
   /** evt-12: "Por que agora" — the milestone or trigger behind it, in pt-BR */
   why?: string;
+  /** spec 0.12.0 ia-5: a reserve event says why it came without AI (pt-BR) */
+  noAi?: string;
 }
 export interface ScriptedEvent extends Omit<GameEvent, 'target' | 'source'> {
   /** who receives the event: a fixed state id, or a role resolved at fire time */
@@ -1969,7 +1974,8 @@ export type PlayerAction =
     }
   | { type: 'memory.note'; notes: MemoryNoteInput[]; source?: MemorySource; pinned?: boolean }
   | { type: 'memory.forget'; id: string }
-  | { type: 'llm.timeout'; requestId: string }
+  /** spec 0.12.0 ia-5: why the AI did not answer (timeout by default) */
+  | { type: 'llm.timeout'; requestId: string; reason?: LlmFallbackReason }
   | { type: 'llm.available'; on: boolean }
   | { type: 'noop' }
   /** spec 0.5.0 war-4 / dip-11: the target of a demand yields now (`partial`: offers an indemnity instead) */

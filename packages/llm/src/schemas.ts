@@ -269,11 +269,27 @@ export const AdvisorActionSchema = z.strictObject({
   movement: z.string().optional(),
 });
 export type AdvisorAction = z.infer<typeof AdvisorActionSchema>;
-export const AdvisorSchema = z.strictObject({
-  text: z.string().min(1).refine((t) => wordCount(t) <= 260, { message: 'resposta longa demais' }),
-  actions: z.array(AdvisorActionSchema).max(3).optional(),
-  featureRequest: FeatureRequestSchema.optional(),
+/** spec 0.12.0 ses-3: an order the Session writes (an action now, or a program by the month); the engine checks it */
+export const OrderDraftSchema = z.strictObject({
+  kind: z.enum(['action', 'program']),
+  title: z.string().min(1).max(80),
+  ministry: z.enum(['war', 'interior', 'navy', 'finance', 'foreign']).optional(),
+  effects: z.array(EffectExpr).min(1).max(8),
+  months: z.number().int().min(6).max(240).optional(),
+  consequences: z.array(ProposalItemSchema).max(2).optional(),
+  why: z.string().min(1).max(200),
 });
+export type OrderDraftOut = z.infer<typeof OrderDraftSchema>;
+export const AdvisorSchema = z
+  .strictObject({
+    text: z.string().min(1).refine((t) => wordCount(t) <= 260, { message: 'resposta longa demais' }),
+    /** spec 0.12.0 ses-2: who answers (the ministry of the matter; none: the head of government) */
+    speaker: z.enum(['war', 'interior', 'navy', 'finance', 'foreign']).optional(),
+    actions: z.array(AdvisorActionSchema).max(3).optional(),
+    orders: z.array(OrderDraftSchema).max(3).optional(),
+    featureRequest: FeatureRequestSchema.optional(),
+  })
+  .refine((a) => (a.actions?.length ?? 0) + (a.orders?.length ?? 0) <= 3, { message: 'no máximo 3 cartões (conselhos + ordens)' });
 
 export const RetconSchema = z.strictObject({
   narration: z.string().min(1).refine((t) => wordCount(t) <= 150, { message: 'narração > 120 palavras' }),

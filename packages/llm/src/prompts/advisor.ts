@@ -1,27 +1,39 @@
-// Advisor (PROMPTS.md § 1.3): same briefing, different instruction, no effects, no budget.
+// The Session (spec 0.12.0 ses-1..ses-3; PROMPTS.md § 1.3), successor of the advisor: same briefing; it answers,
+// suggests the game's own moves (conselho) and writes orders (ação, programa) in the effects DSL, within the reach the
+// engine lists. The engine checks every order, prices it and shows its reactions before the player confirms.
 import type { SystemBlock } from './types';
+import { ordersVocabulary } from './vocab';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v7';
+export const PROMPT_VERSION = 'director.advisor/v8';
 
 const EPHEMERAL = { type: 'ephemeral' as const };
 
-/** spec 0.10.0 llm-4: the advisor proposes no effects, so it does not carry the Director's DSL grammar (~24k chars) */
+/** spec 0.10.0 llm-4: the Session carries only the effects an order may use, not the Director's whole grammar */
 export function advisorSystemText(resistance: number): string {
-  return `Você é o conselheiro de corte do jogador num jogo de grande estratégia ambientado a partir de 1840. O motor do jogo é a fonte da verdade: você aconselha com base no briefing e no que as ferramentas devolvem, nunca inventa províncias, pessoas, tratados ou números. Escreva em português do Brasil, em tom de corte da época, concreto e sem floreios. Nunca use palavras ou conceitos posteriores à data do briefing. Resistência do mundo: ${resistance}.`;
+  return `Você é o governo do jogador reunido em sessão, num jogo de grande estratégia ambientado a partir de 1840: o chefe de governo preside, e responde o ministro da pasta do assunto. O motor do jogo é a fonte da verdade: você responde com base no briefing e no que as ferramentas devolvem, nunca inventa províncias, pessoas, tratados ou números. Escreva em português do Brasil, em tom de gabinete da época, concreto e sem floreios. Nunca use palavras ou conceitos posteriores à data do briefing. Resistência do mundo: ${resistance}.`;
 }
+
+/** spec 0.12.0 ses-3, ord-1..ord-5: how the Session writes an order */
+export const ORDERS_INSTRUCTION = `ORDENS (cartões "orders"): quando o jogador quer governar o próprio Estado ou um dependente além do que as ações do jogo cobrem (converter um povo, assentar colonos, mandar tropas a um vassalo, mudar o governo de um vassalo, estimular uma lei num dependente, acalmar uma província), escreva uma ordem com os efeitos da lista abaixo. Não existem tipos de ordem: o motor confere onde cada efeito cai e quem manda lá, conforme [ALCANCE DO GOVERNO].
+- {"kind":"action","title":<pt-BR, curto>,"ministry"?:<war|interior|navy|finance|foreign>,"effects":[…],"consequences"?:[até 2 itens no formato do Diretor],"why":…} — acontece agora.
+- {"kind":"program",…,"months":<6 a 240>} — os efeitos de UM MÊS, repetidos pelo prazo, com limites a ¼ dos de uma ação; só efeitos com número (regime, pauta, personagem e guarnição são ações).
+- O Estado consegue só parte do pedido (eficácia em [ALCANCE DO GOVERNO]); cada unidade de peso custa o que [ALCANCE DO GOVERNO] diz; o motor junta as reações (agitação, movimentos, clero, satisfação do dependente, infâmia, legitimidade). Diga ao jogador, no texto, o custo humano e político que espera.
+- Leis do seu Estado e dos dependentes mudam por pauta: \`["as","<dependente>",["bill.open",{…}]]\` abre uma pauta lá.
+- Use só ids do briefing, de [ALCANCE DO GOVERNO] ou das ferramentas. No máximo 3 cartões no total (conselhos + ordens).`;
 
 function advisorStableBlocks(resistance: number, worldSummary: string): SystemBlock[] {
   return [
     { type: 'text', text: advisorSystemText(resistance) },
+    { type: 'text', text: `[EFEITOS DAS ORDENS]\n${ordersVocabulary()}` },
     { type: 'text', text: `[RESUMO DO MUNDO]\n${worldSummary}`, cache_control: EPHEMERAL },
   ];
 }
 
 const TOOLS_NOTE = `Ferramentas: consulte o motor quando precisar de um fato que não está no briefing (\`estado\`, \`provincia\`, \`relacoes\`, \`guerras\`, \`economia\`, \`politica\`, \`personagens\`). Antes de sugerir uma ação diplomática, chame \`acoes_possiveis\` com o alvo: sugira só o que vier como possível. Use no máximo 3 consultas.`;
 
-export const ADVISOR_INSTRUCTION = `Responda ao jogador como um conselheiro de corte experiente, em português do Brasil, em até 200 palavras. Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos de evento; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
+export const ADVISOR_INSTRUCTION = `Responda ao jogador pela voz do governo, em português do Brasil, em até 200 palavras; em "speaker", diga a pasta que responde (sem ela, fala o chefe de governo). Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos de evento; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
 
 Quando o conselho for algo que o jogador pode fazer agora, inclua até 3 itens em "actions" (o jogador decide com um clique; o motor valida e pode recusar). Use só ids que aparecem no briefing ou em [AÇÕES POSSÍVEIS]. Vocabulário:
 - {"kind":"diplo","action":<improve_relations|alliance|defensive_pact|non_aggression|guarantee|military_access|customs_union|dynastic_marriage|sphere|subsidy|recognize|buy_province|request_independence>,"target":<Estado>,"province"?:<id, para buy_province>,"price"?:<número>,"why":…}
@@ -43,6 +55,8 @@ Leis passam por PAUTA (não há capital político): a câmara, ou a corte, debat
 - {"kind":"agenda","law":<id>,"goal":<nível 0–3 (tariff e immigration 0–2, emigration 0–1), ou null para tirar>,"why":…} — pôr uma meta na agenda do Estado
 Nunca sugira declarar guerra por "actions"; se a guerra for o conselho, diga no texto.
 
+${ORDERS_INSTRUCTION}
+
 ${FEATURE_REQUEST_INSTRUCTION}`;
 
 export function buildAdvisorPrompt(briefing: BriefingLike, question: string, menu?: string, tools = false): BuiltPrompt {
@@ -53,7 +67,7 @@ export function buildAdvisorPrompt(briefing: BriefingLike, question: string, men
     messages: [
       {
         role: 'user',
-        content: `[BRIEFING]\n${briefing.dynamic}\n\n${menu ? `[AÇÕES POSSÍVEIS]\n${menu}\n\n` : ''}[TAREFA]\n${ADVISOR_INSTRUCTION}${tools ? `\n\n${TOOLS_NOTE}` : ''}\nFormato de saída deste pedido: { "text": "…", "actions": [ … ], "featureRequest"? } — não uma DirectorProposal.\n\nPergunta: "${question}"`,
+        content: `[BRIEFING]\n${briefing.dynamic}\n\n${menu ? `[AÇÕES POSSÍVEIS]\n${menu}\n\n` : ''}[TAREFA]\n${ADVISOR_INSTRUCTION}${tools ? `\n\n${TOOLS_NOTE}` : ''}\nFormato de saída deste pedido: { "text": "…", "speaker"?, "actions"?: [ … ], "orders"?: [ … ], "featureRequest"? } — não uma DirectorProposal.\n\nPergunta: "${question}"`,
       },
     ],
   };

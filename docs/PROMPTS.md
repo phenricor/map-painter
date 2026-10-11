@@ -63,11 +63,13 @@ O motor lista as opções de cada pasta (id, custo, efeitos, valor de 0 a 100). 
 Saída: { strategy, decisions: [{ option, priority, text }], disputes? }.
 ```
 
-### 1.3 Conselheiro (`director.advisor`, v5)
+### 1.3 Sessão de governo, antes Conselheiro (`director.advisor`, v8)
 
 ```
-Responda ao jogador como um conselheiro de corte experiente, em português do Brasil, em até 200 palavras. Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
+Responda ao jogador pela voz do governo, em português do Brasil, em até 200 palavras; em "speaker", diga a pasta que responde (sem ela, fala o chefe de governo). Explique o que está acontecendo e o que você sugere, com base no briefing. […]
 ```
+
+v8 (spec 0.12.0): a Sessão de governo sucede o Conselheiro. Além dos conselhos (`actions`), escreve `orders`: uma ação (agora) ou um programa (os efeitos de um mês, repetidos por 6 a 240 meses), com os efeitos que `EFFECT_ORDERS` permite (a lista vai num bloco fixo do sistema, `[EFEITOS DAS ORDENS]`). O motor lista o alcance do governo em `[ALCANCE DO GOVERNO]` (eficácia, preço, dependentes e o que se pode tocar em cada um) e confere, precifica e mostra as reações de cada ordem antes do clique (`checkOrder`). No máximo 3 cartões no total.
 
 v2: além do texto, até 3 `actions` num vocabulário fechado (diplomacia sem guerra, audiência, investimento, reforma, nação, colônia, impostos, tarifas, orçamento), validadas pelo motor (`advisorActions`) e executadas pelo jogador com um clique. Um cardápio do motor (`advisorMenu`) vai em `[AÇÕES POSSÍVEIS]`. Texto completo em `packages/llm/src/prompts/advisor.ts`.
 
@@ -185,3 +187,5 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-11 | director.advisor | v7 | leis passam por pauta (sem capital político); sugestões `bill` (pauta livre com efeitos, posições e emendas), `campaign` e `movement_support` (spec 0.11.0) |
 | 2026-10-11 | director.intervene | v9 | operações `bill_open` (lei ou pauta livre), `bill_sway`, `bill_close`; saem `political_capital` e `initiatives`; reformas internas viram pauta também no empurrão (spec 0.11.0) |
 | 2026-10-11 | director.system | v6 | regra 10: leis por pauta; efeitos `bill.open` (pauta da oposição) e `bill.sway` (spec 0.11.0) |
+| 2026-10-11 | director.advisor | v8 | vira a Sessão de governo: o governo responde (`speaker`, a pasta), e além dos conselhos (`actions`) escreve ordens (`orders`: ação agora ou programa por mês) com os efeitos de `EFFECT_ORDERS`; o motor lista o alcance em [ALCANCE DO GOVERNO] (spec 0.12.0 ses-2/ses-3) |
+| 2026-10-11 | director.system | v7 | `as` aceita `bill.open` (pauta aberta noutro Estado); novos efeitos `province.settle`, `state.garrison`, `state.satisfaction` (spec 0.12.0 dsl-2..dsl-4) |

@@ -1,5 +1,5 @@
 // Director agenda, triggers, LLM request emission and proposal intake (docs/04 § 1, § 4, § 8, § 10).
-import type { StateId } from '@mp/shared';
+import type { LlmFallbackReason, StateId } from '@mp/shared';
 import { quarterKey } from '@mp/shared';
 import { addMemoryNotes } from '../systems/memory';
 import type { Ctx } from '../ctx';
@@ -41,7 +41,9 @@ export function directorMonthly(ctx: Ctx): void {
     const [, turnS] = pending.split('@');
     if (ctx.turn - Number(turnS) >= 2) {
       delete ctx.s.worldFlags.director_pending;
-      runFallback(ctx, 'timeout');
+      const reason = (ctx.s.worldFlags.director_fallback as LlmFallbackReason | undefined) ?? 'timeout';
+      delete ctx.s.worldFlags.director_fallback;
+      runFallback(ctx, 'timeout', undefined, { reason });
     }
     return;
   }
@@ -71,7 +73,7 @@ export function directorMonthly(ctx: Ctx): void {
   } else {
     // spec 0.5.0 evt-13: the trigger that asks for a family of templates (defeat, editor…) leads the call
     const lead = triggers.find((t) => triggerFamily(t)) ?? trigger;
-    runFallback(ctx, lead?.kind ?? 'agenda', lead?.detail);
+    runFallback(ctx, lead?.kind ?? 'agenda', lead?.detail, { reason: ctx.s.settings.models.director === 'off' ? 'off' : 'offline', keepWhy: true });
   }
 }
 
@@ -114,7 +116,17 @@ export function whyNow(ctx: Ctx, amb: ReturnType<typeof playerAmbition>, trigger
   return `${parts.join(' · ')}.`;
 }
 
-function runFallback(ctx: Ctx, why: string, detail?: string): void {
+/** spec 0.12.0 ia-5: why a reserve event came without AI, in the player's words */
+export const FALLBACK_PT: Record<LlmFallbackReason, string> = {
+  timeout: 'o Diretor não respondeu a tempo',
+  rejected: 'a proposta foi recusada',
+  offline: 'o servidor de IA está fora do ar',
+  skipped: 'você seguiu sem esperar',
+  off: 'a IA está desligada',
+  error: 'a chamada à IA falhou',
+};
+
+function runFallback(ctx: Ctx, why: string, detail?: string, noAi?: { reason: LlmFallbackReason; detail?: string; keepWhy?: boolean }): void {
   const amb = playerAmbition(ctx);
   if (!amb && !ctx.s.ambitions.player.length) return;
   const budget = quarterBudget(ctx, amb);
@@ -127,6 +139,14 @@ function runFallback(ctx: Ctx, why: string, detail?: string): void {
   };
   const res: ValidationResult = { accepted: items.map((item) => ({ item, weight: weightOf(item), anachronisms: [] })), rejections: [], totals: { opportunities: 0, complications: 0 } };
   const evs = materialize(ctx, res.accepted, 'fallback');
+  // ia-5: the reserve says why it is a reserve; "Por que agora" is that reason, not the request that went unanswered
+  if (noAi) {
+    const text = `sem IA: ${FALLBACK_PT[noAi.reason]}${noAi.detail ? ` (${noAi.detail})` : ''}`;
+    for (const ev of evs) {
+      ev.noAi = text;
+      ev.why = noAi.keepWhy && ev.why ? `${text[0].toUpperCase()}${text.slice(1)} · ${ev.why}` : `${text[0].toUpperCase()}${text.slice(1)}.`;
+    }
+  }
   for (const ev of evs) deliverEvent(ctx, ev);
 }
 
@@ -164,7 +184,7 @@ export function intakeProposal(ctx: Ctx, requestId: string, raw: unknown): Valid
     const r = addMemoryNotes(ctx, mem, 'director');
     for (const why of r.rejected) ctx.s.director.rejections.push({ turn: ctx.turn, reason: `memory: ${why}`, payloadHash: '' });
   }
-  if (!evs.length && res.rejections.length) runFallback(ctx, 'rejected');
+  if (!evs.length && res.rejections.length) runFallback(ctx, 'rejected', undefined, { reason: 'rejected', detail: res.rejections[0].reason.slice(0, 80) });
   return res;
 }
 

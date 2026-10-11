@@ -789,7 +789,11 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'llm.timeout': {
       const pending = s.worldFlags.director_pending as string | undefined;
-      if (pending?.startsWith(a.requestId)) s.worldFlags.director_pending = `${a.requestId}@-99`;
+      if (pending?.startsWith(a.requestId)) {
+        s.worldFlags.director_pending = `${a.requestId}@-99`;
+        // spec 0.12.0 ia-5: the reserve event will say why
+        s.worldFlags.director_fallback = a.reason ?? 'timeout';
+      }
       // the blocs' agenda without an answer: the engine's own, now (spec 0.6.0 blk-12)
       if ((s.worldFlags.blocs_pending as string | undefined)?.startsWith(a.requestId)) {
         delete s.worldFlags.blocs_pending;

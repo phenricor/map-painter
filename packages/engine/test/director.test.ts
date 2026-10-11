@@ -246,3 +246,38 @@ describe('Director pace (queued triggers merge into one call)', () => {
     expect(triggers).toEqual(['milestone, war_declared, congress, ruler_died', 'peace']);
   });
 });
+
+describe('spec 0.12.0 ia-5 — a reserve event says why it came without AI', () => {
+  it('a Director call that timed out yields reserve events that say so, in "Por que agora" too', async () => {
+    const { directorMonthly } = await import('../src/director/director');
+    const { s, ctx } = setup('ia5');
+    s.worldFlags.llm_available = true;
+    s.director.nextScheduledTurn = ctx.turn;
+    const c0 = new Ctx(s);
+    directorMonthly(c0);
+    const req = c0.out.llmRequests.find((r) => r.fn === 'director.propose')!;
+    expect(req).toBeDefined();
+    const { applyAction } = await import('../src/tick');
+    applyAction(new Ctx(s), { type: 'llm.timeout', requestId: req.id, reason: 'timeout' });
+    const before = s.pendingEvents.length;
+    directorMonthly(new Ctx(s));
+    const fresh = s.pendingEvents.slice(before).map((p) => p.event);
+    expect(fresh.length).toBeGreaterThan(0);
+    for (const ev of fresh) {
+      expect(ev.noAi).toMatch(/não respondeu a tempo/);
+      expect(ev.why).toMatch(/^Sem IA: o Diretor não respondeu a tempo/);
+    }
+  });
+
+  it('with the AI switched off, the reserve says the AI is off', async () => {
+    const { directorMonthly } = await import('../src/director/director');
+    const { s, ctx } = setup('ia5b');
+    s.settings.models.director = 'off';
+    s.director.nextScheduledTurn = ctx.turn;
+    const before = s.pendingEvents.length;
+    directorMonthly(new Ctx(s));
+    const fresh = s.pendingEvents.slice(before).map((p) => p.event);
+    expect(fresh.length).toBeGreaterThan(0);
+    expect(fresh[0].noAi).toMatch(/desligada/);
+  });
+});
