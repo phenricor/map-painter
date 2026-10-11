@@ -386,6 +386,10 @@ export function dslErrorPt(message: string, code?: string): string {
   if (/party\.found base must be/.test(message)) return 'base do partido malformada (grupos e pesos de 0 a 1)';
   if (/needs name/.test(message)) return 'falta o nome';
   if (/cannot declare war on the player/.test(message)) return 'o Diretor não declara guerra ao jogador';
+  // spec 0.12.2 dsl-6: the shape errors, in words
+  if (/as only wraps/.test(message)) return '"as" só vale para efeitos do Estado (state.*) e pautas; os demais já dizem o alvo';
+  if (/as needs a state/.test(message)) return '"as" precisa de um Estado e de pelo menos um efeito';
+  if (/must be a non-empty array starting with its name/.test(message)) return 'o efeito não está no formato ["nome", argumentos…]';
   switch (code) {
     case 'unknown_id': {
       const kind = Object.keys(KIND_PT).find((k) => message.startsWith(k));

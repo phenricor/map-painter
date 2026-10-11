@@ -143,6 +143,48 @@ export interface OrderPreview {
   consequences: { title: string; invalid?: string }[];
 }
 
+/** spec 0.12.2 dsl-6: does an effect run in the scope `as` names (a state.* effect without a state argument, or a
+ * bill), or does it name its own target (a province, group, movement, character, or a state in its arguments)? */
+const SCOPED = (name: string) => name === 'bill.open' || (name.startsWith('state.') && EFFECTS[name]?.args[0] !== 'state');
+
+/**
+ * spec 0.12.2 dsl-6: the AI's usual slips, fixed before the check — an effect that names its own target inside `as`
+ * comes out of it, a list of effects where one was expected is flattened, a number written as text becomes a number,
+ * and an effect written as an object ({effect, args}) becomes a list. Anything else is left for the check to refuse.
+ */
+export function normalizeOrderEffects(raw: unknown[]): unknown[] {
+  const out: unknown[] = [];
+  const num = (x: unknown, i: number) => (i > 0 && typeof x === 'string' && /^-?\d+(\.\d+)?$/.test(x.trim()) ? Number(x) : x);
+  const fix = (e: unknown): unknown => {
+    if (e && typeof e === 'object' && !Array.isArray(e)) {
+      const o = e as Record<string, unknown>;
+      const name = o.effect ?? o.name ?? o.op;
+      const args = Array.isArray(o.args) ? o.args : Array.isArray(o.params) ? o.params : [];
+      return typeof name === 'string' ? [name, ...args].map(num) : e;
+    }
+    return Array.isArray(e) && typeof e[0] === 'string' ? e.map(num) : e;
+  };
+  const walk = (e: unknown, into: unknown[]) => {
+    if (Array.isArray(e) && e.length && e.every((x) => Array.isArray(x) || (x && typeof x === 'object'))) {
+      for (const x of e) walk(x, into);
+      return;
+    }
+    into.push(fix(e));
+  };
+  for (const e0 of raw) {
+    const e = fix(e0);
+    if (Array.isArray(e) && e[0] === 'as') {
+      const inner: unknown[] = [];
+      for (const x of e.slice(2)) walk(x, inner);
+      const scoped = inner.filter((x) => Array.isArray(x) && typeof x[0] === 'string' && SCOPED(x[0]));
+      const loose = inner.filter((x) => !scoped.includes(x));
+      if (scoped.length) out.push(['as', e[1], ...scoped]);
+      out.push(...loose);
+    } else walk(e, out);
+  }
+  return out;
+}
+
 const fail = (kind: 'action' | 'program', text: string): OrderPreview => ({ ok: false, text, kind, efficacy: 0, cost: 0, weight: 0, effects: [], reactions: [], lines: [], reactionLines: [], subjects: [], consequences: [] });
 
 /** effects a program may repeat: those with a number to scale (a regime, a bill or a character is a one-off action) */
@@ -158,9 +200,9 @@ export function checkOrder(ctx: Ctx, player: StateId, draft: OrderDraft, opts: {
   const ob = ctx.bal.orders;
   if (!st || !ctx.exists(player)) return fail(kind, 'Estado inexistente.');
   if (typeof draft?.title !== 'string' || !draft.title.trim()) return fail(kind, 'A ordem precisa de um título.');
-  const effects = Array.isArray(draft.effects) ? draft.effects : [];
+  const effects = normalizeOrderEffects(Array.isArray(draft.effects) ? draft.effects : []);
   if (!effects.length) return fail(kind, 'A ordem não tem efeitos.');
-  if (effects.length > 8) return fail(kind, 'No máximo 8 efeitos por ordem.');
+  if (effects.length > 10) return fail(kind, 'No máximo 10 efeitos por ordem.');
   if (kind === 'program') {
     const m = Number(draft.months);
     if (!opts.month && !(m >= ob.programMonths.min && m <= ob.programMonths.max)) return fail(kind, `Um programa dura de ${ob.programMonths.min} a ${ob.programMonths.max} meses.`);
@@ -170,7 +212,7 @@ export function checkOrder(ctx: Ctx, player: StateId, draft: OrderDraft, opts: {
   // ord-2: what an order never does; and a program repeats only what has a number
   const flat: { e: unknown[]; scope: StateId }[] = [];
   for (const raw of effects) {
-    if (!Array.isArray(raw) || typeof raw[0] !== 'string') return fail(kind, 'Efeito malformado.');
+    if (!Array.isArray(raw) || typeof raw[0] !== 'string') return fail(kind, `Ordem recusada: o ${effects.indexOf(raw) + 1}º efeito não está no formato ["nome", argumentos…].`);
     const inner = raw[0] === 'as' ? (raw.slice(2) as unknown[][]).map((x) => ({ e: x, scope: String(bind(raw[1], b)) })) : [{ e: raw as unknown[], scope: player }];
     for (const x of inner) {
       const n = String(x.e?.[0]);
@@ -187,6 +229,21 @@ export function checkOrder(ctx: Ctx, player: StateId, draft: OrderDraft, opts: {
   try {
     weight = compileEffects(effects, idx, { director: true, enforceCaps: true, allowPlaceholders: true, capScale: kind === 'program' ? ob.programCapShare : 1 });
   } catch (err) {
+    // spec 0.12.2 dsl-6: say which effect, and why
+    const opts = { director: true, enforceCaps: true, allowPlaceholders: true, capScale: kind === 'program' ? ob.programCapShare : 1 };
+    for (let i = 0; i < effects.length; i++) {
+      try {
+        compileEffects([effects[i]], idx, opts);
+      } catch (e2) {
+        let what = '';
+        try {
+          what = describeEffect(effects[i], ctx, player, b);
+        } catch {
+          /* undescribable: the position is enough */
+        }
+        return fail(kind, `Ordem recusada no ${i + 1}º efeito${what ? ` (${what})` : ''}: ${dslErrorPt((e2 as DslError).message, (e2 as DslError).code)}.`);
+      }
+    }
     return fail(kind, `Ordem recusada: ${dslErrorPt((err as DslError).message, (err as DslError).code)}.`);
   }
   // ord-1: where each effect lands, and who governs there
@@ -404,7 +461,7 @@ export function issueOrder(ctx: Ctx, player: StateId, draft: OrderDraft): { ok: 
   const ministry = draft.ministry && MINISTRY_PT[draft.ministry] ? draft.ministry : undefined;
   if (pv.kind === 'program') {
     const id = `prg_${ctx.turn}_${(st.programs ?? []).length + 1}_${title.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 24)}`;
-    const pr: Program = { id, title, ...(ministry ? { ministry } : {}), effects: structuredClone(draft.effects), months: Math.round(Number(draft.months)), done: 0, started: ctx.turn, spent: 0, tracks: tracksOf(ctx, player, draft.effects), history: [], ...(draft.why ? { why: String(draft.why).slice(0, 200) } : {}) };
+    const pr: Program = { id, title, ...(ministry ? { ministry } : {}), effects: normalizeOrderEffects(structuredClone(draft.effects)), months: Math.round(Number(draft.months)), done: 0, started: ctx.turn, spent: 0, tracks: tracksOf(ctx, player, normalizeOrderEffects(draft.effects)), history: [], ...(draft.why ? { why: String(draft.why).slice(0, 200) } : {}) };
     (st.programs ??= []).push(pr);
     ctx.chronicle('news', [player], `${st.name} lança um programa: ${title} (${pr.months} meses).`, { program: id }, 2);
     if (ministry) record(ctx, player, ministry, `Programa lançado: ${title}.`);

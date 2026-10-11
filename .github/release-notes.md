@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.12.2: Ordens mais robustas
+- **Menos "efeito malformado".** O motor corrige os deslizes comuns da IA numa ordem da Sessão antes de conferir: um efeito de província ou de grupo escrito dentro de `as`, uma lista de efeitos aninhada, número escrito como texto, efeito escrito como objeto.
+- **A recusa diz por quê.** Quando uma ordem ainda é recusada, a mensagem aponta qual efeito falhou ("no 2º efeito (agitação em …)") e o motivo.
+- **A Sessão sabe usar `as`.** O prompt explica quando um efeito vale para o dependente e quando já diz o alvo.
+
 ## Novidades da 0.12.1: Frentes aliadas
 Spec em `docs/specs/0.12.1-frentes-aliadas.md`.
 - **Aliados lutam juntos.** Um país em guerra entra na frente de um aliado: por terra, quando tem fronteira com ele; por mar, quando a frota alcança um porto dele. Antes, o Japão aliado da Coreia contra a China não lutava em lugar nenhum, porque não tinha fronteira com a China nem frota para desembarcar. Agora atravessa para a Coreia e luta na frente dela.

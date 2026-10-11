@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OrderDraft, StateId } from '@mp/shared';
 import { Ctx, GameHost } from '../src/index';
-import { checkOrder, efficacyIn, issueOrder, programLines } from '../src/systems/orders';
+import { checkOrder, efficacyIn, issueOrder, normalizeOrderEffects, programLines } from '../src/systems/orders';
 import { openBills } from '../src/systems/bills';
 import { serialize } from '../src/state/save';
 
@@ -170,5 +170,31 @@ describe('prg-1..prg-3 — programs', () => {
     const pv = checkOrder(new Ctx(h.state), 'OTT', program([['as', 'EGY', ['state.rulingIdeology', 'conservative']]]));
     expect(pv.ok).toBe(false);
     expect(pv.text).toMatch(/ação/);
+  });
+});
+
+describe('dsl-6 (0.12.2) — the AI\'s usual slips are fixed, and a refusal names the effect', () => {
+  it('a province or a dependency gesture written inside "as" comes out of it, and the order passes', () => {
+    const h = game('dsl6a');
+    const pid = prov(h, 'EGY');
+    const o = action([['as', 'EGY', ['province.unrest', pid, -5], ['state.satisfaction', 'EGY', 5], ['state.stability', 2]]], 'Acalmar o Egito');
+    expect(normalizeOrderEffects(o.effects)).toEqual([['as', 'EGY', ['state.stability', 2]], ['province.unrest', pid, -5], ['state.satisfaction', 'EGY', 5]]);
+    const pv = checkOrder(new Ctx(h.state), 'OTT', o);
+    expect(pv.ok, pv.text).toBe(true);
+  });
+
+  it('numbers as text, an effect as an object and a list of effects inside "as" are read', () => {
+    expect(normalizeOrderEffects([{ effect: 'province.unrest', args: ['P1', '-5'] }, ['as', 'EGY', [['state.stability', '2'], ['state.legitimacy', 3]]]])).toEqual([
+      ['province.unrest', 'P1', -5],
+      ['as', 'EGY', ['state.stability', 2], ['state.legitimacy', 3]],
+    ]);
+  });
+
+  it('a refusal says which effect failed and why', () => {
+    const h = game('dsl6b');
+    const pv = checkOrder(new Ctx(h.state), 'OTT', action([['state.stability', 2], ['province.unrest', 'PROV_NOWHERE', -5]]));
+    expect(pv.ok).toBe(false);
+    expect(pv.text).toMatch(/2º efeito/);
+    expect(pv.text).toMatch(/não existe/);
   });
 });

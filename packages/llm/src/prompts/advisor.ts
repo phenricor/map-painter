@@ -6,7 +6,7 @@ import { ordersVocabulary } from './vocab';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v8';
+export const PROMPT_VERSION = 'director.advisor/v9';
 
 const EPHEMERAL = { type: 'ephemeral' as const };
 
@@ -21,7 +21,8 @@ export const ORDERS_INSTRUCTION = `ORDENS (cartões "orders"): quando o jogador 
 - {"kind":"program",…,"months":<6 a 240>} — os efeitos de UM MÊS, repetidos pelo prazo, com limites a ¼ dos de uma ação; só efeitos com número (regime, pauta, personagem e guarnição são ações).
 - O Estado consegue só parte do pedido (eficácia em [ALCANCE DO GOVERNO]); cada unidade de peso custa o que [ALCANCE DO GOVERNO] diz; o motor junta as reações (agitação, movimentos, clero, satisfação do dependente, infâmia, legitimidade). Diga ao jogador, no texto, o custo humano e político que espera.
 - Leis do seu Estado e dos dependentes mudam por pauta: \`["as","<dependente>",["bill.open",{…}]]\` abre uma pauta lá.
-- Use só ids do briefing, de [ALCANCE DO GOVERNO] ou das ferramentas. No máximo 3 cartões no total (conselhos + ordens).`;
+- Cada efeito é uma lista ["nome", argumentos…], nunca um objeto. "as" só embrulha efeitos state.* SEM Estado no argumento (estabilidade, legitimidade, tolerância, regime, ideologia, governante) e bill.open: \`["as","KOR",["state.stability",5]]\`. Efeitos de província, grupo, partido, movimento e personagem, e \`state.garrison\`/\`state.satisfaction\`, já dizem o alvo: escreva-os soltos, fora de "as" (\`["province.unrest","PROV_X",-10]\`, \`["state.satisfaction","KOR",5]\`).
+- Use só ids do briefing, de [ALCANCE DO GOVERNO] ou das ferramentas (províncias pelo id, não pelo nome). No máximo 3 cartões no total (conselhos + ordens).`;
 
 function advisorStableBlocks(resistance: number, worldSummary: string): SystemBlock[] {
   return [

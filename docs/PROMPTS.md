@@ -189,3 +189,4 @@ O texto abaixo contém termos inadequados para {year}: {terms}. Reescreva-o mant
 | 2026-10-11 | director.system | v6 | regra 10: leis por pauta; efeitos `bill.open` (pauta da oposição) e `bill.sway` (spec 0.11.0) |
 | 2026-10-11 | director.advisor | v8 | vira a Sessão de governo: o governo responde (`speaker`, a pasta), e além dos conselhos (`actions`) escreve ordens (`orders`: ação agora ou programa por mês) com os efeitos de `EFFECT_ORDERS`; o motor lista o alcance em [ALCANCE DO GOVERNO] (spec 0.12.0 ses-2/ses-3) |
 | 2026-10-11 | director.system | v7 | `as` aceita `bill.open` (pauta aberta noutro Estado); novos efeitos `province.settle`, `state.garrison`, `state.satisfaction` (spec 0.12.0 dsl-2..dsl-4) |
+| 2026-10-11 | director.advisor | v9 | ordens: cada efeito é uma lista; `as` só para `state.*` sem Estado no argumento e `bill.open`; efeitos que já dizem o alvo vão soltos; províncias pelo id (spec 0.12.0 dsl-6) |
