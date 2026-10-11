@@ -112,9 +112,10 @@ function stateK(ctx: Ctx, id: StateId): StateK {
   let m = stateKCache.get(ctx);
   if (!m) stateKCache.set(ctx, (m = new Map()));
   let k = m.get(id);
-  if (!k) {
+  const st = ctx.s.states[id];
+  // kept for the Ctx while the network, the inputs and serfdom stay as they were (the tick and the views change them)
+  if (!k || k.net !== ctx.railNet(id) || k.inputs !== (st?.economy?.inputs ?? 1) || k.serfs !== ((st?.reforms.serfdom_abolition ?? 3) === 0)) {
     const net = ctx.railNet(id);
-    const st = ctx.s.states[id];
     const l = lifts(ctx, id);
     // the productivity of institutions: schooled workers and a state that reaches its people (0.7.0 capacity)
     const lit = ctx.avgLiteracy(id);
@@ -130,7 +131,6 @@ function stateK(ctx: Ctx, id: StateId): StateK {
 interface ProvEntry {
   bal: object;
   owner: StateId;
-  population: number;
   development: number;
   industry: number;
   infrastructure: number;
@@ -140,10 +140,13 @@ interface ProvEntry {
   kAgri: number;
   kExt: number;
   kInd: number;
-  kInputs: number;
   kSerfs: boolean;
   kTfp: number;
-  base: ProvinceGdp;
+  unit: Unit;
+  /** the state's factors object it was last checked against (one per Ctx while they hold), and the whole result */
+  K: StateK;
+  population: number;
+  full: ProvinceGdp;
 }
 const memo = new WeakMap<Province, ProvEntry>();
 
@@ -166,21 +169,47 @@ export function provinceGdp(ctx: Ctx, pid: ProvinceId, opts: { inputs?: number; 
   return scaled(provinceGdpBase(ctx, pid), dragOf(ctx, p));
 }
 
-/** the memoized value added before the month's drags */
+/** the memoized value added before the month's drags: what does not hang on the head count is kept per province
+ *  object while its inputs stay the same (a pure memo: the same numbers with or without it, kept across turns) */
+/** the month's value added before the drags, kept per Ctx while the province's own numbers and the Ctx's indexes hold */
+interface MonthEntry {
+  g: ProvinceGdp;
+  owner: StateId;
+  population: number;
+  development: number;
+  industry: number;
+  infrastructure: number;
+  rail: number;
+}
+const monthBase = new WeakMap<Ctx, Map<ProvinceId, MonthEntry>>();
 function provinceGdpBase(ctx: Ctx, pid: ProvinceId): ProvinceGdp {
+  let m = monthBase.get(ctx);
+  if (!m) monthBase.set(ctx, (m = new Map()));
   const p = ctx.s.provinces[pid];
+  const e = m.get(pid);
+  const rail = ctx.railEpoch(p.owner);
+  if (e && e.owner === p.owner && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.rail === rail) return e.g;
+  const g = provinceGdpMemo(ctx, pid, p);
+  m.set(pid, { g, owner: p.owner, population: p.population, development: p.development, industry: p.industry, infrastructure: p.infrastructure, rail });
+  return g;
+}
+
+function provinceGdpMemo(ctx: Ctx, pid: ProvinceId, p: Province): ProvinceGdp {
   const K = stateK(ctx, p.owner);
   const rail = K.net.has(pid) ? 1 + K.railBonus : 1;
   const mine = mineFactor(ctx, pid);
   const late = ctx.date.year >= 1880;
   const e = memo.get(p);
-  let base: ProvinceGdp;
-  if (e && e.bal === ctx.bal && e.owner === p.owner && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.late === late && e.rail === rail && e.mine === mine && e.kAgri === K.agri && e.kExt === K.ext && e.kInd === K.ind && e.kInputs === K.inputs && e.kSerfs === K.serfs && e.kTfp === K.tfp) base = e.base;
+  // the same month and the same state factors: only the province's own numbers can have moved
+  if (e && e.K === K && e.population === p.population && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.mine === mine && e.late === late) return e.full;
+  let unit: Unit;
+  if (e && e.bal === ctx.bal && e.owner === p.owner && e.development === p.development && e.industry === p.industry && e.infrastructure === p.infrastructure && e.late === late && e.rail === rail && e.mine === mine && e.kAgri === K.agri && e.kExt === K.ext && e.kInd === K.ind && e.kSerfs === K.serfs && e.kTfp === K.tfp) unit = e.unit;
   else {
-    base = baseGdp(ctx, pid, p, {});
-    memo.set(p, { bal: ctx.bal, owner: p.owner, population: p.population, development: p.development, industry: p.industry, infrastructure: p.infrastructure, late, rail, mine, kAgri: K.agri, kExt: K.ext, kInd: K.ind, kInputs: K.inputs, kSerfs: K.serfs, kTfp: K.tfp, base });
+    unit = unitGdp(ctx, pid, p, {});
   }
-  return base;
+  const full = fromUnit(ctx, pid, p, unit, K.inputs);
+  memo.set(p, { bal: ctx.bal, owner: p.owner, development: p.development, industry: p.industry, infrastructure: p.infrastructure, late, rail, mine, kAgri: K.agri, kExt: K.ext, kInd: K.ind, kSerfs: K.serfs, kTfp: K.tfp, unit, K, population: p.population, full });
+  return full;
 }
 
 /** the value added by sector without building a new object: the memoized base and the month's drag */
@@ -195,12 +224,23 @@ export function provinceTaxable(ctx: Ctx, pid: ProvinceId): number {
 }
 
 function baseGdp(ctx: Ctx, pid: ProvinceId, p: Province, opts: { inputs?: number; rail?: number }): ProvinceGdp {
+  return fromUnit(ctx, pid, p, unitGdp(ctx, pid, p, opts), opts.inputs ?? stateK(ctx, p.owner).inputs);
+}
+
+/** a province's productivity per worker in each sector, before the land (which hangs on the head count) */
+interface Unit {
+  shares: Record<Sector, number>;
+  agriP: number;
+  extP: number;
+  indP: number;
+  servP: number;
+  subsistence: number;
+}
+
+function unitGdp(ctx: Ctx, pid: ProvinceId, p: Province, opts: { rail?: number }): Unit {
   const g = ctx.bal.gdp;
-  const id = p.owner;
-  const K = stateK(ctx, id);
+  const K = stateK(ctx, p.owner);
   const S = provStatic(ctx, pid);
-  const inputs = opts.inputs ?? K.inputs;
-  const workers = p.population * g.activity;
   // pib-1: the shares of the workers
   const indS = Math.min(g.industryCap, g.industryPerLevel * Math.pow(Math.max(0, p.industry), g.industryExp));
   const extS = S.ext + (ctx.date.year >= 1880 ? S.extRubber : 0);
@@ -209,27 +249,51 @@ function baseGdp(ctx: Ctx, pid: ProvinceId, p: Province, opts: { inputs?: number
   const tot = agriS + extS + indS + servS;
   const shares: Record<Sector, number> = { agri: agriS / tot, ext: extS / tot, ind: indS / tot, serv: servS / tot };
   const rail = opts.rail ?? (K.net.has(pid) ? 1 + K.railBonus : 1);
+  // development carries every sector's productivity (skills, tools, markets), more than linearly
+  const devF = Math.pow(Math.max(0.5, p.development) / 10, g.devExp) * K.tfp;
+  const sq = Math.sqrt(devF);
+  return {
+    shares,
+    agriP: g.prod.agri * devF,
+    extP: extS > 0 ? g.prod.ext * sq * (1 + K.ext) * mineFactor(ctx, pid) : 0,
+    // industry's inputs (pib-6) come in with the month, outside the memo
+    indP: g.prod.ind * sq * (1 + K.ind) * (1 + 0.1 * p.infrastructure) * rail,
+    servP: g.prod.serv * devF * (1 + 0.05 * p.infrastructure) * rail,
+    // subsistence: farming outside the market — larger with serfdom and without roads
+    subsistence: Math.min(0.9, Math.max(0, g.subsistenceBase + (K.serfs ? g.subsistenceSerfdom : 0) - g.subsistencePerInfra * p.infrastructure - g.subsistencePerDev * p.development)),
+  };
+}
+
+function fromUnit(ctx: Ctx, pid: ProvinceId, p: Province, u: Unit, inputs: number): ProvinceGdp {
+  const g = ctx.bal.gdp;
+  const K = stateK(ctx, p.owner);
+  const S = provStatic(ctx, pid);
+  const workers = p.population * g.activity;
   // land: a sparse frontier feeds its farmers well; a crowded valley less (people per km² against a reference)
   const density = p.population / Math.max(1, S.area);
   const land = Math.max(g.landMin, Math.min(g.landMax, Math.pow(g.landRefDensity / Math.max(1e-6, density), g.landExp)));
   const crop = S.crop ? g.cropBonus : 1;
-  // development carries every sector's productivity (skills, tools, markets), more than linearly
-  const devF = Math.pow(Math.max(0.5, p.development) / 10, g.devExp) * K.tfp;
-  const sq = Math.sqrt(devF);
-  const agriP = g.prod.agri * devF * land * crop * (1 + K.agri);
-  const extP = extS > 0 ? g.prod.ext * sq * (1 + K.ext) * mineFactor(ctx, pid) : 0;
-  const indP = g.prod.ind * sq * (1 + K.ind) * (1 + 0.1 * p.infrastructure) * rail * inputs;
-  const servP = g.prod.serv * devF * (1 + 0.05 * p.infrastructure) * rail;
+  const agriP = u.agriP * land * crop * (1 + K.agri);
+  const shares = u.shares;
   const va: Record<Sector, number> = {
     agri: workers * shares.agri * agriP,
-    ext: workers * shares.ext * extP,
-    ind: workers * shares.ind * indP,
-    serv: workers * shares.serv * servP,
+    ext: workers * shares.ext * u.extP,
+    ind: workers * shares.ind * (u.indP * inputs),
+    serv: workers * shares.serv * u.servP,
   };
   const total = va.agri + va.ext + va.ind + va.serv;
-  // subsistence: farming outside the market — larger with serfdom and without roads
-  const sub = va.agri * Math.min(0.9, Math.max(0, g.subsistenceBase + (K.serfs ? g.subsistenceSerfdom : 0) - g.subsistencePerInfra * p.infrastructure - g.subsistencePerDev * p.development));
-  return { workers, shares, va, total, subsistence: sub };
+  return { workers, shares, va, total, subsistence: va.agri * u.subsistence };
+}
+
+/** pib-4 for the railway's gain: a province's taxable value added with another railway factor and nothing else
+ *  changed (industry and services carry the factor, linearly) */
+export function taxableWithRail(ctx: Ctx, pid: ProvinceId, rail: number): number {
+  const p = ctx.s.provinces[pid];
+  const K = stateK(ctx, p.owner);
+  const r0 = K.net.has(pid) ? 1 + K.railBonus : 1;
+  const g = provinceGdpBase(ctx, pid);
+  const extra = rail === r0 ? 0 : (g.va.ind + g.va.serv) * (rail / r0 - 1);
+  return (g.total - g.subsistence + extra) * dragOf(ctx, p);
 }
 
 export interface StateGdp {
@@ -241,13 +305,14 @@ export interface StateGdp {
   employment: Record<Sector, number>;
 }
 
-const stateCache = new WeakMap<Ctx, Map<StateId, StateGdp>>();
+const stateCache = new WeakMap<Ctx, Map<StateId, { g: StateGdp; rail: number }>>();
 /** pib-3: the state's GDP this month (per Ctx), with its sectors and the base the taxes reach */
 export function stateGdp(ctx: Ctx, id: StateId): StateGdp {
   let m = stateCache.get(ctx);
   if (!m) stateCache.set(ctx, (m = new Map()));
+  const rail = ctx.railEpoch(id);
   const hit = m.get(id);
-  if (hit) return hit;
+  if (hit && hit.rail === rail) return hit.g;
   const out: StateGdp = { total: 0, perHead: 0, sectors: { agri: 0, ext: 0, ind: 0, serv: 0 }, taxable: 0, employment: { agri: 0, ext: 0, ind: 0, serv: 0 } };
   let pop = 0;
   for (const pid of ctx.provincesOf(id)) {
@@ -266,13 +331,22 @@ export function stateGdp(ctx: Ctx, id: StateId): StateGdp {
     pop += ctx.s.provinces[pid].population;
   }
   out.perHead = pop > 0 ? out.total / pop : 0;
-  m.set(id, out);
+  m.set(id, { g: out, rail });
   return out;
 }
 
-/** forget this Ctx's numbers (after a province changes hands mid-month) */
-export function gdpChanged(ctx: Ctx): void {
-  stateCache.delete(ctx);
+/** forget this Ctx's numbers of some states (a province changed hands mid-month), or of all */
+export function gdpChanged(ctx: Ctx, ids?: StateId[]): void {
+  if (!ids) {
+    stateCache.delete(ctx);
+    monthBase.delete(ctx);
+    stateKCache.delete(ctx);
+    return;
+  }
+  for (const id of ids) {
+    stateCache.get(ctx)?.delete(id);
+    stateKCache.get(ctx)?.delete(id);
+  }
 }
 
 /** pib-3: the year's record (January), as the demographic record of 0.9.0; the views compute the month's GDP */

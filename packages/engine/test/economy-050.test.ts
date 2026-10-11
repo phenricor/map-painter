@@ -21,6 +21,8 @@ import {
   taxPreview,
   verifyReplay,
 } from '../src/index';
+import { ensureFiscal, fiscalOf } from '../src/systems/economy';
+import { provinceVa } from '../src/systems/gdp';
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 const host = (seed: string, player = 'SAR', settings: Record<string, unknown> = {}) => {
@@ -245,16 +247,21 @@ describe('eco-6 — investing without money; offers worth having', () => {
     st.treasury = 1000;
     st.netTrend = 30;
     const ctx = new Ctx(s);
-    // mining (foreign capital): production +40%, a remittance, the investor's influence
+    // the tax rate on the GDP is fixed at the first tick (pib-4)
+    ensureFiscal(ctx);
+    // mining (foreign capital): extraction +40% (spec 0.10.0 pib-2), a remittance, the investor's influence
     const mine = drawConcession(ctx, 'SAR', new Rng('m'), 'foreign', 'GBR', 30, 'mining')!;
     expect(mine).toBeTruthy();
     const pid = mine.provinces[0];
     const prod = provinceProduction(ctx, pid);
+    const va = provinceVa(ctx, pid);
+    const ext = va.base.va.ext * va.drag * fiscalOf(ctx, 'SAR');
+    expect(ext).toBeGreaterThan(0);
     const inf = st.influence?.GBR ?? 0;
     st.offers = [mine];
     expect(h.act({ type: 'offer.accept', id: mine.id }).ok).toBe(true);
     expect(mineFactor(new Ctx(s), pid)).toBeCloseTo(1.4, 6);
-    expect(provinceProduction(new Ctx(s), pid)).toBeCloseTo(prod * 1.4, 4);
+    expect(provinceProduction(new Ctx(s), pid)).toBeCloseTo(prod + 0.4 * ext, 4);
     expect(st.contracts!.some((c) => c.offer === mine.id && c.kind === 'remit' && c.perMonth > 0)).toBe(true);
     expect(st.influence!.GBR).toBeCloseTo(inf + 10, 5);
     // national bank: interest −0,5 point

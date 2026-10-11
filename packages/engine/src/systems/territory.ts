@@ -1,6 +1,7 @@
 // Territory changes: transfers, state creation/renaming/destruction. Keeps integrity invariants:
 // no province without owner, no live non-insurgent state without capital.
 import { markInterestDirty } from './regions';
+import { gdpChanged } from './gdp';
 import type { Government, Ideology, State, StateId } from '@mp/shared';
 import { sortedIds, pairKey } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -12,6 +13,7 @@ export function transferProvince(ctx: Ctx, pid: string, to: StateId, opts: { kee
   const from = p.owner;
   ctx.s.stats.transfers = (ctx.s.stats.transfers ?? 0) + 1;
   markInterestDirty(ctx, pid, from, to);
+  gdpChanged(ctx, [from, to]);
   p.owner = to;
   if (!opts.keepController) p.controller = to;
   p.occupiedSince = undefined;

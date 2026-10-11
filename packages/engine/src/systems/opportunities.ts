@@ -5,7 +5,8 @@
 import type { ConcessionKind, InvestConcession, InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import type { Rng } from '../rng';
-import { investmentAllowed, investmentCost, marginalRevenue, provinceProduction, worksGain } from './economy';
+import { fiscalOf, investmentAllowed, investmentCost, marginalRevenue, provinceProduction, worksGain } from './economy';
+import { provinceVa } from './gdp';
 import { eraOfLevel } from './tech';
 import { concessionBonus, hasConcession } from './concessions';
 import { researchPoints, techBonus } from './research';
@@ -448,12 +449,19 @@ function colonyBase(ctx: Ctx, id: StateId): number {
   return (ctx.s.states[id].incomeBreakdown?.colonias ?? 0) / (1 + techBonus(ctx, id, 'colonyIncome'));
 }
 
+/** what a mining concession lifts: with the GDP, the province's extraction (pib-2); before, its whole production */
+function mineBase(ctx: Ctx, pid: ProvinceId): number {
+  if (!ctx.bal.features.gdp) return provinceProduction(ctx, pid);
+  const { base, drag } = provinceVa(ctx, pid);
+  return base.va.ext * drag * fiscalOf(ctx, ctx.s.provinces[pid].owner);
+}
+
 /** Pure: the money a concession yields per month now (mines: taxes on the extra ore; bank: interest saved; shipping:
  *  colonial trade; telegraph: none, it pays in research and in war). */
 export function concessionGain(ctx: Ctx, id: StateId, kind: ConcessionKind, pid?: ProvinceId): number {
   const b = ctx.bal.opportunities;
   const st = ctx.s.states[id];
-  if (kind === 'mining') return pid && ctx.s.provinces[pid]?.owner === id ? round2(marginalRevenue(ctx, id, pid, provinceProduction(ctx, pid) * b.miningBoost)) : 0;
+  if (kind === 'mining') return pid && ctx.s.provinces[pid]?.owner === id ? round2(marginalRevenue(ctx, id, pid, mineBase(ctx, pid) * b.miningBoost)) : 0;
   if (kind === 'bank') return round2((st.debt * b.bankRateCut) / 12);
   if (kind === 'shipping') return round2(colonyBase(ctx, id) * b.shippingColonyIncome + ((st.incomeBreakdown?.tarifas ?? 0) / (1 + concessionBonus(ctx, id, 'tariff'))) * b.shippingTariff);
   return 0;
@@ -480,7 +488,7 @@ export function concessionEffects(ctx: Ctx, id: StateId, o: InvestOffer): { gain
   const gain = concessionGain(ctx, id, k, o.provinces[0]);
   const who = o.investorState ? ctx.stateName(o.investorState) : undefined;
   if (k === 'mining') {
-    gains.push(`+${f(gain)}/mês por ${yrs}`, `produção de ${ctx.provinceName(o.provinces[0])} +${Math.round(b.miningBoost * 100)}%`);
+    gains.push(`+${f(gain)}/mês por ${yrs}`, `${ctx.bal.features.gdp ? 'extração' : 'produção'} de ${ctx.provinceName(o.provinces[0])} +${Math.round(b.miningBoost * 100)}%`);
     if (!o.share) gains.push('sem custo para o tesouro');
     losses.push(`${Math.round(b.miningProfitShare * 100)}% do lucro vai para ${who ?? 'o investidor'} (${f(o.obligation?.perMonth ?? 0)}/mês)`);
     if (who) losses.push(`influência de ${who} +${b.miningInfluence} (puxa para a esfera dele)`);
@@ -516,10 +524,13 @@ export function drawConcession(ctx: Ctx, id: StateId, rng: Rng, origin: Investor
   for (const k of kinds) {
     let pid: ProvinceId = st.capital;
     if (k === 'mining') {
+      // with the GDP, a mine needs ore: a province with an extraction share (coal, iron, saltpeter, rubber)
+      const gdpOn = !!ctx.bal.features.gdp;
       const mines = ctx
         .provincesOf(id)
-        .filter((p) => (ctx.s.provinces[p].terrain === 'mountains' || ctx.s.provinces[p].terrain === 'hills') && ctx.s.provinces[p].controller === id && !concessionInvalid(ctx, id, 'mining', p))
-        .map((p) => [p, provinceProduction(ctx, p)] as const)
+        .filter((p) => (gdpOn || ctx.s.provinces[p].terrain === 'mountains' || ctx.s.provinces[p].terrain === 'hills') && ctx.s.provinces[p].controller === id && !concessionInvalid(ctx, id, 'mining', p))
+        .map((p) => [p, mineBase(ctx, p)] as const)
+        .filter((x) => x[1] > 0)
         .sort((a, c) => c[1] - a[1] || (a[0] < c[0] ? -1 : 1))
         .slice(0, 3);
       if (!mines.length) continue;

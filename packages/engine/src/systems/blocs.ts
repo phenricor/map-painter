@@ -100,6 +100,32 @@ export function blocMembers(ctx: Ctx, b: Bloc): StateId[] {
   return (b.members ?? []).filter((m) => m !== b.leader && ctx.exists(m)).sort();
 }
 
+/** blocMembers(ctx, b).includes(x), without building the list */
+function isMember(ctx: Ctx, b: Bloc, x: StateId): boolean {
+  if (x === b.leader) return false;
+  if (b.kind === 'empire') {
+    if (!ctx.s.states[b.leader] || !ctx.exists(x)) return false;
+    if (ctx.s.states[x].sphereOf === b.leader) return true;
+    // a formal subject: the chain of overlords up from x reaches the leader, each link held both ways
+    let cur = x;
+    const seen = new Set<StateId>([x]);
+    for (;;) {
+      if (!ctx.exists(cur)) return false;
+      const o = ctx.s.states[cur].overlord;
+      if (!o || !(ctx.s.states[o]?.vassals ?? []).includes(cur)) return false;
+      if (o === b.leader) return true;
+      if (seen.has(o)) return false;
+      seen.add(o);
+      cur = o;
+    }
+  }
+  if (b.treatyId) {
+    const t = ctx.s.diplomacy.treaties.find((y) => y.id === b.treatyId);
+    return !!t?.members.includes(x) && ctx.exists(x);
+  }
+  return !!b.members?.includes(x) && ctx.exists(x);
+}
+
 /** the rung of a state in the empire it belongs to (undefined: not a subject) */
 export function rungOf(ctx: Ctx, x: StateId): Rung | undefined {
   const X = ctx.s.states[x];
@@ -119,7 +145,7 @@ export function blocsOf(ctx: Ctx, x: StateId): Partial<Record<BlocKind, Bloc>> {
   const out: Partial<Record<BlocKind, Bloc>> = {};
   for (const b of blocList(ctx)) {
     if (out[b.kind]) continue;
-    if (b.leader === x || blocMembers(ctx, b).includes(x)) out[b.kind] = b;
+    if (b.leader === x || isMember(ctx, b, x)) out[b.kind] = b;
   }
   // a subject belongs to its overlord's empire
   if (!out.empire) {

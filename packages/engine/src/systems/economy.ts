@@ -9,7 +9,7 @@ import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
 import { populationYearly } from './population';
-import { provinceGdp, provinceTaxable, wageIndex } from './gdp';
+import { provinceGdp, provinceTaxable, taxableWithRail, wageIndex } from './gdp';
 
 type ProdInputs = Pick<Province, 'population' | 'development' | 'industry' | 'infrastructure' | 'controller' | 'owner' | 'unrest' | 'poverty'>;
 function baseProduction(ctx: Ctx, p: ProdInputs): number {
@@ -183,7 +183,9 @@ export function worksGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pids: str
   for (const q of ctx.provincesOf(id)) {
     const p = ctx.s.provinces[q];
     const prov = boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p;
-    const after = ctx.bal.features.gdp ? gdpProduction(ctx, q, prov, net.has(q) ? 1 + bonus : 1) : baseProduction(ctx, prov) * (net.has(q) ? 1 + bonus : 1) * mineFactor(ctx, q);
+    const rail = net.has(q) ? 1 + bonus : 1;
+    // a province the works do not touch changes only by the railway factor
+    const after = !ctx.bal.features.gdp ? baseProduction(ctx, prov) * rail * mineFactor(ctx, q) : prov === p ? taxableWithRail(ctx, q, rail) * fiscalOf(ctx, p.owner) : gdpProduction(ctx, q, prov, rail);
     const d = after - provinceProduction(ctx, q);
     if (Math.abs(d) > 1e-9) gain += rev(q, d);
   }

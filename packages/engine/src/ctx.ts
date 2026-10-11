@@ -89,6 +89,14 @@ export class Ctx {
   }
 
   // ---------------------------------------------------------------- indexes
+  /** bumped when a rail network changes (works, a new capital), per state: the month's GDP kept per Ctx checks it; an
+   *  occupation (invalidate) weighs on a province through its drag, read fresh each time */
+  private railEpochs = new Map<StateId, number>();
+  private railEpochAll = 0;
+  railEpoch(id: StateId): number {
+    return this.railEpochAll + (this.railEpochs.get(id) ?? 0);
+  }
+
   invalidate(): void {
     this.ownerIdx = undefined;
     this.neighborIdx = undefined;
@@ -148,6 +156,8 @@ export class Ctx {
   }
   /** call after a railway is finished or a province changes hands mid-step */
   railChanged(id?: StateId): void {
+    if (id) this.railEpochs.set(id, (this.railEpochs.get(id) ?? 0) + 1);
+    else this.railEpochAll++;
     if (id) this.railIdx.delete(id);
     else this.railIdx.clear();
   }

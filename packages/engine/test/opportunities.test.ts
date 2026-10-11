@@ -1,6 +1,7 @@
 // Private investment offers (docs/03 § 2.6): sized to what the country can pay, expiring by the projected net,
 // more or less frequent by the investment climate, and binding contracts once signed.
 import { describe, expect, it } from 'vitest';
+import { ensureFiscal } from '../src/systems/economy';
 import type { GameState, InvestOffer } from '@mp/shared';
 import { Ctx, GameHost, Rng, acceptance, acceptOffer, computeEconomy, contractPayments, drawOffer, investmentAllowed, investmentClimate, investmentGain, offerPayback, opportunitiesMonthly, stepInPlace } from '../src/index';
 import { fresh, run } from './helpers';
@@ -27,6 +28,8 @@ describe('investment offers', () => {
   it('the projected gain is exactly what the economy books once the works are done', () => {
     const s = fresh('opp-gain', P);
     const ctx = new Ctx(s);
+    // the tax rate on the GDP is fixed at the first tick (spec 0.10.0 pib-4)
+    ensureFiscal(ctx);
     for (const kind of ['railway', 'industry', 'port'] as const) {
       const pid = ctx.provincesOf(P).find((p) => !investmentAllowed(ctx, P, kind, p));
       if (!pid) continue;

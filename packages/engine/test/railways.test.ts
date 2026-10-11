@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { Ctx, computeEconomy, investmentGain, provinceProduction, railBonus, railNetworkView, worksGain } from '../src/index';
 import { fresh } from './helpers';
+import { setBalanceOverride } from '../src/balance';
 
 const P = 'SAR';
 
@@ -54,14 +55,18 @@ describe('rail network', () => {
     s.provinces[cap].infrastructure = level;
     ctx.railChanged(P);
     const p = s.provinces[cap];
+    expect(provinceProduction(ctx, cap)).toBeGreaterThan(before);
+    // the formula of 0.9.0 (without the GDP): the whole production carries the bonus
+    setBalanceOverride({ features: { gdp: false } });
+    const c0 = new Ctx(s);
     // spec 0.9.0: production per head and the poverty factor
     const pb = ctx.bal.population;
     const poor = 1 - pb.productionPerPoverty * Math.max(0, (p.poverty ?? 0) - pb.povertyEffectFrom);
     const base = p.population * ctx.bal.economy.productionPerHead * (p.development / 10) * (1 + 0.25 * p.industry) * (1 + 0.1 * p.infrastructure) * (1 - p.unrest / 250) * poor;
-    expect(provinceProduction(ctx, cap)).toBeCloseTo(base * (1 + railBonus(ctx, 1)), 6);
-    expect(provinceProduction(ctx, cap)).toBeGreaterThan(before);
-    expect(railBonus(ctx, 1)).toBeLessThan(railBonus(ctx, 5));
-    expect(railBonus(ctx, 500)).toBe(ctx.bal.railways.productionMax);
+    expect(provinceProduction(c0, cap)).toBeCloseTo(base * (1 + railBonus(c0, 1)), 6);
+    expect(railBonus(c0, 1)).toBeLessThan(railBonus(c0, 5));
+    expect(railBonus(c0, 500)).toBe(c0.bal.railways.productionMax);
+    setBalanceOverride(null);
   });
 
   it('the projected gain of a railway counts the network, and matches what the economy books', () => {
@@ -81,7 +86,10 @@ describe('rail network', () => {
     ctx.railChanged(P);
     computeEconomy(ctx, true);
     const b1 = s.states[P].income - s.states[P].expenseBreakdown!.administracao - s.states[P].expenseBreakdown!.social;
-    expect(Math.abs(b1 - b0 - gain)).toBeLessThan(0.03);
+    // spec 0.10.0: the estimate leaves out the reach the line lends the state's capacity (and so its productivity),
+    // which the economy books as well: the gain is a floor, within 15%
+    expect(b1 - b0).toBeGreaterThanOrEqual(gain - 0.03);
+    expect(Math.abs(b1 - b0 - gain)).toBeLessThan(0.03 + 0.15 * gain);
     expect(gain).toBeGreaterThan(0);
     void alone;
   });
