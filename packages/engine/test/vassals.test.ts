@@ -80,11 +80,13 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
 
   // the overlord's weight is measured on wins and on how long a losing government holds out: with five risings the
   // count of wins alone sits on a knife-edge (spec 0.7.0 moved one by state capacity), the resistance does not
-  it('the overlord weighs on the war: against regional risings, the government wins at least as often and falls later with it', { timeout: 120_000 }, async () => {
+  it('the overlord weighs on the war: against regional risings, the government wins more often with it, and falls later', { timeout: 120_000 }, async () => {
     let helped = 0;
     let alone = 0;
     let heldHelped = 0;
     let heldAlone = 0;
+    let lostHelped = 0;
+    let lostAlone = 0;
     // two seeds: one alone sits on the edge whenever the engine's random streams shift (0.8.0: 1,36× on 'vas-weight')
     for (const seed of ['vas-weight', 'vas-w2'])
     for (let k = 4; k <= 8; k++) {
@@ -92,20 +94,29 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
         const h = new GameHost();
         h.newGame({ seed, playerState: 'SAR' });
         if (!help) new Ctx(h.state).addRelation('SWE', 'NOR', -200);
-        const gov = h.state.states.NOR.government;
         const w = rising(h, 'NOR', k);
         let m = 0;
         for (; m < 36 && h.state.wars[w.id]; m++) h.advance(1);
         // a long synchronous test starves the runner's RPC on CI ("Timeout calling onTaskUpdate")
         await yieldToRunner();
-        const govWon = !h.state.wars[w.id] && h.state.states.NOR.government === gov;
+        // the government wins when the war ends without the rebels' republic (a reform passed after the rising was
+        // crushed changes the regime too, and is not a defeat: spec 0.12.1 made the overlord's help win fast enough
+        // for that to happen inside the 36 months)
+        const govWon = !h.state.wars[w.id] && h.state.states.NOR.government !== 'republic';
         if (govWon) help ? helped++ : alone++;
-        else if (help) heldHelped += m;
-        else heldAlone += m;
+        else if (help) {
+          heldHelped += m;
+          lostHelped++;
+        } else {
+          heldAlone += m;
+          lostAlone++;
+        }
       }
     }
-    expect(helped).toBeGreaterThanOrEqual(alone);
-    expect(heldHelped).toBeGreaterThan(heldAlone * 1.5);
+    // spec 0.12.1 fra-1: the overlord fights on its vassal's front, so its help wins more often than the government alone
+    expect(helped).toBeGreaterThan(alone);
+    // and when it still loses, it holds out longer on average
+    if (lostHelped > 0 && lostAlone > 0) expect(heldHelped / lostHelped).toBeGreaterThan((heldAlone / lostAlone) * 1.5);
   });
 
   it('war.join is a logged action: the replay reproduces the game', { timeout: 60_000 }, () => {
