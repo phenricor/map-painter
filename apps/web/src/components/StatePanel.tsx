@@ -24,7 +24,7 @@ import { ColoniesTab } from './ColoniesTab';
 import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 import { CabinetTab } from './CabinetTab';
 import { PopulationTab } from './PopulationTab';
-import { GdpLine, PlaceLine } from './Econ';
+import { GdpDetail, GdpLine, PlaceLine } from './Econ';
 
 // spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: the court and cabinet second (spec 0.10.0 adm-1: Administração)
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
@@ -564,7 +564,7 @@ function Economy({ s }: { s: StateV }) {
   const g = useGame();
   const t = g.views.top;
   const preview = useView((e) => (s.isPlayer ? e.budgetPreview() : Promise.resolve(null)), [s.isPlayer]);
-  const [ecoTab, setEcoTab] = useState<'budget' | 'debt' | 'invest'>('budget');
+  const [ecoTab, setEcoTab] = useState<'budget' | 'gdp' | 'debt' | 'invest'>('budget');
   if (!s.isPlayer)
     return (
       <dl className="facts">
@@ -607,6 +607,8 @@ function Economy({ s }: { s: StateV }) {
       <SubTabs
         tabs={[
           { id: 'budget', label: 'Orçamento' },
+          // spec 0.10.1 pib-16: the GDP, compared, and the market of each good
+          { id: 'gdp', label: 'PIB' },
           { id: 'debt', label: 'Dívida', dot: t.debt > 0 && t.income < t.expenses },
           { id: 'invest', label: 'Investimentos', count: works || undefined },
         ]}
@@ -683,6 +685,7 @@ function Economy({ s }: { s: StateV }) {
           <Capacity c={s.capacity} />
         </>
       )}
+      {ecoTab === 'gdp' && <GdpDetail />}
       {ecoTab === 'debt' && (
         <>
           <div className="three">

@@ -5,6 +5,7 @@ import { content } from '../lib/content';
 import { DARK, LIGHT, desaturate, mix, ramp, type MapPalette } from '../lib/color';
 import type { MapData, MapFocus, MapMode } from '../game/types';
 import { techScale, techShare } from '../lib/techScale';
+import { Icon } from './icons';
 import { useIsMobile } from '../lib/mobile';
 import { MAP_MODES } from '../game/types';
 
@@ -909,10 +910,10 @@ export function MapLegend({ mode, P, d, f }: { mode: MapMode; P: MapPalette; d?:
   const body = legendBody(mode, P, d, f);
   if (!note) return body;
   return (
-    <>
+    <div className="legend-stack">
       <div className="legend legend-focus">{note}</div>
       {body}
-    </>
+    </div>
   );
 }
 
@@ -1005,7 +1006,9 @@ function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
           {(['coal', 'iron', 'saltpeter', 'rubber', 'cotton', 'colonial', 'opium', 'grain'] as const).map((k) => (
             <Fragment key={k}>
               <b style={{ background: P.tint(RESOURCE_COLOR(P)[k]) }} />
-              <span>{RESOURCE_PT[k]}</span>
+              <span>
+                <Icon name={`good_${k}`} /> {RESOURCE_PT[k]}
+              </span>
             </Fragment>
           ))}
         </div>

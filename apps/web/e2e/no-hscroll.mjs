@@ -159,6 +159,27 @@ if (rk.n < 10) errors.push(`rankings: only ${rk.n} rows`);
 if (!rk.mine) errors.push('rankings: the player is not listed');
 if (rk.first === firstPower) errors.push('rankings: changing the category did not reorder the list');
 
+// spec 0.10.1 pib-16 and rec-4: Economia › PIB — four numbers, the comparison that changes, a good's modal
+await tab('Economia');
+await page.click('.sheet .k-subtabs button:has-text("PIB")');
+await page.waitForSelector('.sheet .kpis-wrap', { timeout: 10000 }).catch(() => errors.push('PIB: the sub-tab did not open'));
+const kpis = await page.$$eval('.sheet .kpis-wrap .big-stat', (xs) => xs.length);
+if (kpis !== 4) errors.push(`PIB: ${kpis} numbers on top, 4 expected`);
+await check('Economia › PIB');
+const cmp = () => page.$$eval('.sheet .gdp-cmp-pick .btn', (xs) => xs.map((x) => x.textContent).join('|'));
+const cmp1 = await cmp();
+await page.click('.sheet .gdp-cmp button:has-text("Grandes potências")');
+await page.waitForTimeout(600);
+const cmp2 = await cmp();
+if (cmp1 === cmp2) errors.push(`PIB: comparing with the great powers did not change the states (${cmp1})`);
+if (process.env.SHOTS) await page.locator('.sheet .gdp-detail').screenshot({ path: `${out}/shot-pib.png` }).catch(() => {});
+await page.click('.sheet .gdp-goods .gg-row >> nth=0');
+await page.waitForSelector('.modal.good-modal .good-detail', { timeout: 10000 }).catch(() => errors.push('good: the modal did not open'));
+await check('Economia › PIB › bem');
+if (!(await page.$('.modal.good-modal .good-provs li'))) errors.push("good: none of the player's provinces listed");
+if (process.env.SHOTS) await page.locator('.modal.good-modal').screenshot({ path: `${out}/shot-bem.png` }).catch(() => {});
+await closeModals();
+
 // spec 0.10.0 riv-5: the Rivals view, with the declare picker open
 await tab('Diplomacia');
 await page.click('.diplo-view button:has-text("Rivais")').catch(() => {});
@@ -194,6 +215,35 @@ if (box) {
   await page.evaluate(() => document.getElementById('p-PROV_MADRID')?.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   await page.waitForSelector('.province', { timeout: 5000 }).then(() => sweep('Província de Madri'), () => errors.push('province: the panel did not open'));
 }
+
+// spec 0.10.1 rec-2: the province lists its goods
+if (box) {
+  await page.click('.province .k-subtabs button:has-text("Resumo")').catch(() => {});
+  await page.waitForTimeout(300);
+  if (!(await page.$('.province .prov-goods .prov-good'))) errors.push('province: no goods listed');
+}
+if (process.env.SHOTS && box) await page.locator('.province .prov-goods').screenshot({ path: `${out}/shot-recursos.png` }).catch(() => {});
+
+// spec 0.10.1 map-2/map-3: the culture and diplomacy maps answer a tap (Madrid, then Paris)
+const fills = () => page.evaluate(() => Object.fromEntries([...document.querySelectorAll('path[id^="p-PROV_"]')].map((e) => [e.id, e.getAttribute('fill')])));
+const changed = (a, b) => Object.keys(a).filter((k) => a[k] !== b[k]).length;
+const tap = async (pid) => {
+  await page.evaluate((pid) => document.getElementById(pid)?.dispatchEvent(new MouseEvent('click', { bubbles: true })), pid);
+  await page.waitForTimeout(700);
+};
+await closeModals();
+for (const [key, name] of [['2', 'Cultura'], ['6', 'Diplomacia']]) {
+  await page.keyboard.press(key);
+  await tap('p-PROV_MADRID');
+  const a = await fills();
+  await tap('p-PROV_PARIS');
+  const b = await fills();
+  const n = changed(a, b);
+  if (n < 5) errors.push(`map ${name}: tapping Paris after Madrid changed ${n} provinces`);
+  if (name === 'Diplomacia' && !/Fran/.test((await page.$eval('.legend-focus', (e) => e.textContent).catch(() => '')) ?? '')) errors.push('map Diplomacia: the legend does not say whose map it is');
+  if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-mapa-${name}.png` });
+}
+await page.keyboard.press('1');
 
 // the war page: declare on Portugal, a month, then each sub-tab
 await tab('Diplomacia');

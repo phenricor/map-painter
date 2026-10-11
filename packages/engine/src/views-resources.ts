@@ -38,9 +38,12 @@ function goodsOf(ctx: Ctx, pid: string): Partial<Record<Good, number>> {
 /** the techs that raise a sector's output, not yet known by `id` */
 function missingTechs(ctx: Ctx, id: StateId, sector: 'agri' | 'ext' | 'ind'): { id: string; name: string; gain: number }[] {
   const known = new Set(ctx.s.states[id]?.research?.known ?? []);
+  // only the techs the tree has (a lift keyed to a missing id never applies, so it is not offered)
   return Object.entries(ctx.bal.gdp.tech[sector] ?? {})
     .filter(([t]) => !known.has(t))
-    .map(([t, gain]) => ({ id: t, name: ctx.content.techs.find((x) => x.id === t)?.name ?? t, gain: Math.round(gain * 100) }));
+    .map(([t, gain]) => ({ id: t, def: ctx.content.techs.find((x) => x.id === t), gain: Math.round(gain * 100) }))
+    .filter((x) => !!x.def)
+    .map((x) => ({ id: x.id, name: x.def!.name, gain: x.gain }));
 }
 
 /** the mine works in a province for the player: level, what one more gives, cost, why not */

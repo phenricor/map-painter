@@ -4,6 +4,7 @@ import { INVEST_PT, MOVEMENT_KIND_PT, TERRAIN_PT, n0, pop } from '../lib/format'
 import { Icon } from './icons';
 import { ProvinceRuin } from './Punitive';
 import { ProvinceWorks } from './EconomyParts';
+import { GoodModal, MineButton } from './Econ';
 import { Info, Meter, ShareBar, SubTabs, Tip } from './ui';
 
 export function ProvincePanel({ id }: { id: string }) {
@@ -124,6 +125,7 @@ export function ProvincePanel({ id }: { id: string }) {
         <h4>Religião</h4>
         <ShareBar items={p.religions} />
 
+        <ProvinceResources id={id} />
         <h4>Economia e sociedade</h4>
         <p className="small quiet rail-status">
           <Icon name="railway" /> {p.rail.connected ? `Na rede ferroviária: +${p.rail.bonus}% de produção` : p.rail.hasRails ? 'Trilhos isolados: falta ligá-los à capital' : 'Fora da rede ferroviária'}
@@ -255,5 +257,44 @@ function AbandonColony({ province, spent }: { province: string; spent: number })
         </button>
       </span>
     </span>
+  );
+}
+
+/** spec 0.10.1 rec-2: the goods the province makes (icons, worth per year) and its mines, with the button */
+function ProvinceResources({ id }: { id: string }) {
+  const v = useView((e) => e.provinceResources(id), [id]);
+  const [good, setGood] = useState<string | null>(null);
+  if (!v || (!v.goods.length && !v.mine)) return null;
+  const top = v.goods.slice(0, 5);
+  return (
+    <>
+      <h4>
+        Recursos{' '}
+        <Info
+          tip={
+            <span className="bd">
+              {v.goods.map((x) => (
+                <span key={x.key} className="bd-row">
+                  <span>{x.label}</span>
+                  <b>{String(x.value).replace('.', ',')}/ano</b>
+                </span>
+              ))}
+              {v.mine && <span className="small">Minas: cada nível dá +{v.mine.perLevel}% de extração (até {v.mine.max}).</span>}
+              {v.extTechs.length > 0 && <span className="small">Também aumentam a extração: {v.extTechs.map((t) => `${t.name} (+${t.gain}%)`).join(', ')}.</span>}
+            </span>
+          }
+          label="O que a província produz"
+        />
+      </h4>
+      <div className="prov-goods">
+        {top.map((x) => (
+          <button key={x.key} type="button" className="vk-chip prov-good" onClick={() => setGood(x.key)} aria-label={`${x.label}: ${x.value} por ano`}>
+            <Icon name={x.icon} /> {x.label} <span className="quiet num">{String(x.value).replace('.', ',')}</span>
+          </button>
+        ))}
+        {v.mine && <MineButton m={v.mine} pid={id} compact />}
+      </div>
+      {good && <GoodModal good={good} onClose={() => setGood(null)} />}
+    </>
   );
 }

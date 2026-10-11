@@ -9,7 +9,6 @@ import {
   Coffee,
   Pickaxe,
   Anvil,
-  FlaskConical,
   TreePalm,
   Shirt,
   Cog,

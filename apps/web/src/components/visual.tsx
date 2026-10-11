@@ -236,16 +236,18 @@ export function Sec({ icon, children }: { icon?: string; children: ReactNode }) 
 
 /** Several series over the years (spec 0.10.0: the GDP since 1840, the evolution of the ranks); `invert` puts 1 on top
  *  (places), the first series is drawn thicker (the player) */
-export function Lines(props: { series: { id: string; name: string; color: string; points: { year: number; v: number }[] }[]; invert?: boolean; label: string; fmt?: (v: number) => string }) {
+export function Lines(props: { series: { id: string; name: string; color: string; points: { year: number; v: number }[]; note?: string }[]; invert?: boolean; label: string; fmt?: (v: number) => string; log?: boolean }) {
   const all = props.series.flatMap((s) => s.points);
   if (all.length < 2) return <p className="small quiet">Ainda sem anos registrados.</p>;
   const y0 = Math.min(...all.map((p) => p.year));
   const y1 = Math.max(...all.map((p) => p.year));
   const lo = Math.min(...all.map((p) => p.v));
   const hi = Math.max(...all.map((p) => p.v));
+  // spec 0.10.1 pib-16: on a log scale, growth reads as the slope
+  const tr = (v: number) => (props.log ? Math.log10(Math.max(1e-9, v)) : v);
   const x = (y: number) => ((y - y0) / Math.max(1, y1 - y0)) * 300;
   const y = (v: number) => {
-    const t = (v - lo) / (hi - lo || 1);
+    const t = (tr(v) - tr(lo)) / (tr(hi) - tr(lo) || 1);
     return 4 + (props.invert ? t : 1 - t) * 72;
   };
   const fmt = props.fmt ?? ((v: number) => String(Math.round(v)));
@@ -268,6 +270,7 @@ export function Lines(props: { series: { id: string; name: string; color: string
           <span key={s.id}>
             <i style={{ background: s.color }} />
             {s.name}
+            {s.note && <span className="quiet"> {s.note}</span>}
           </span>
         ))}
       </div>

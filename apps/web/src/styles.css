@@ -8341,4 +8341,21 @@ div.bk-slot { cursor: default; }
   margin-bottom: 8px;
 }
 /* spec 0.10.1 map-1: whose map this is */
-.legend.legend-focus { font-weight: 600; }
+.legend-stack { position: absolute; left: 0; bottom: calc(100% + 6px); display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.is-mobile .legend-stack { top: calc(100% + 6px); bottom: auto; }
+.legend-stack .legend { position: static !important; }
+.legend-stack .legend.legend-focus { font-weight: 600; white-space: normal; max-width: calc(100vw - 110px); }
+
+/* spec 0.10.1 pib-16 and rec-1..rec-4 */
+.kpis-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr)); gap: 0.5rem; }
+.gdp-cmp { flex-wrap: wrap; margin-bottom: 0.4rem; }
+.gdp-cmp-pick { margin-top: 0.4rem; }
+.gdp-cmp-pick select { max-width: 100%; }
+.gdp-goods .gg-row { all: unset; box-sizing: border-box; cursor: pointer; display: grid; grid-template-columns: 1fr auto auto auto; gap: 0.5rem; align-items: center; width: 100%; padding: 0.25rem 0; }
+.gdp-goods .gg-row:focus-visible { outline: 2px solid var(--gilt); }
+.gdp-goods .gg-name { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; min-width: 0; }
+.good-hints { margin: 0.2rem 0 0.4rem; padding-left: 1.1rem; display: grid; gap: 0.25rem; }
+.good-provs li { flex-wrap: wrap; }
+.good-head { align-items: center; }
+.prov-goods { display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; margin-bottom: 0.4rem; }
+.prov-good { cursor: pointer; border: 0; font: inherit; }

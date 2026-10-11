@@ -1,9 +1,10 @@
 // Spec 0.10.0 pib-15 and rnk-5: the GDP and the country's place in the world, in layers. The block shows the essentials
 // (one line each, with a tip), the modal the chart since 1840, the sectors, the market of each good and the private
 // fund, or the ten places and the evolution against two rivals.
+import { useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import { n0, n1, signed } from '../lib/format';
-import { Info, Meter, Peek, Tip } from './ui';
+import { Info, Meter, Modal, Peek, Tip } from './ui';
 import { Icon } from './icons';
 import { Lines, Sec } from './visual';
 
@@ -40,45 +41,49 @@ export function GdpLine({ id }: { id?: string }) {
 
 export function GdpDetail({ id }: { id?: string }) {
   const v = useView((e) => e.gdpDetail(id), [id]);
+  const [good, setGood] = useState<string | null>(null);
   if (!v) return <p className="quiet">Carregando…</p>;
+  const mine = !id || id === v.id;
   return (
     <div className="gdp-detail">
-      <div className="kpis-3">
-        <span className="big-stat">
-          <span className="v">{n0(v.gdp)}</span>
-          <span className="k">PIB por ano</span>
-        </span>
-        <span className="big-stat">
-          <span className="v">{n1(v.perThousand)}</span>
-          <span className="k">por mil habitantes</span>
-        </span>
-        <span className="big-stat">
-          <span className={`v ${(v.growth ?? 0) < 0 ? 'neg' : 'pos'}`}>{pctTxt(v.growth)}</span>
-          <span className="k">no ano</span>
-        </span>
-      </div>
+      {mine ? (
+        <GdpCompare />
+      ) : (
+        <>
+          <div className="kpis-3">
+            <span className="big-stat">
+              <span className="v">{n0(v.gdp)}</span>
+              <span className="k">PIB por ano</span>
+            </span>
+            <span className="big-stat">
+              <span className="v">{n1(v.perThousand)}</span>
+              <span className="k">por mil habitantes</span>
+            </span>
+            <span className="big-stat">
+              <span className={`v ${(v.growth ?? 0) < 0 ? 'neg' : 'pos'}`}>{pctTxt(v.growth)}</span>
+              <span className="k">no ano</span>
+            </span>
+          </div>
+          <Sec>PIB desde 1840</Sec>
+          <Lines log label={`PIB de ${v.name} e de seus vizinhos de ranking desde 1840`} series={v.history.map((s) => ({ id: s.id, name: s.name, color: s.color, points: s.points.map((p) => ({ year: p.year, v: p.gdp })) }))} />
+        </>
+      )}
       <p className="small quiet">A receita do Estado é {String(v.revenueShare).replace('.', ',')}% do PIB.</p>
-      <>
-<Sec>PIB desde 1840</Sec>
-        <Lines label={`PIB de ${v.name} e de seus vizinhos de ranking desde 1840`} series={v.history.map((s) => ({ id: s.id, name: s.name, color: s.color, points: s.points.map((p) => ({ year: p.year, v: p.gdp })) }))} />
-      </>
-      <>
-<Sec>Setores · valor e trabalhadores</Sec>
-        <ul className="gdp-sectors">
-          {v.sectors.map((s) => (
-            <li key={s.key}>
-              <span>{s.label}</span>
-              <Meter value={s.value} max={100} tone="gilt" label={`${s.label}: ${s.value}% do valor`} />
-              <span className="num small">
-                {s.value}% · <span className="quiet">{s.workers}% dos trabalhadores</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      </>
+      <Sec>Setores · valor e trabalhadores</Sec>
+      <ul className="gdp-sectors">
+        {v.sectors.map((s) => (
+          <li key={s.key}>
+            <span>{s.label}</span>
+            <Meter value={s.value} max={100} tone="gilt" label={`${s.label}: ${s.value}% do valor`} />
+            <span className="num small">
+              {s.value}% · <span className="quiet">{s.workers}% dos trabalhadores</span>
+            </span>
+          </li>
+        ))}
+      </ul>
       {v.goods.length > 0 && (
         <>
-<Sec>Mercado · saldo e preço mundial</Sec>
+          <Sec>Mercado · saldo e preço mundial</Sec>
           {v.trade && (
             <p className="small quiet">
               Exporta {n1(v.trade.exports)} e importa {n1(v.trade.imports)} por mês{v.trade.opium ? ` · ópio rende ${n1(v.trade.opium)} por mês` : ''}
@@ -88,17 +93,23 @@ export function GdpDetail({ id }: { id?: string }) {
           <ul className="gdp-goods">
             {v.goods.map((gd) => (
               <li key={gd.key}>
-                <span className="gg-name">
-                  <b>{gd.label}</b>
-                  {gd.scarce && <span className="k-badge bad">falta</span>}
-                  <span className="small quiet">
-                    produz {n1(gd.made)} · usa {n1(gd.used)}
+                <button type="button" className="gg-row" onClick={() => setGood(gd.key)} aria-label={`${gd.label}: de onde vem e o que fazer`}>
+                  <span className="gg-name">
+                    <Icon name={gd.icon} />
+                    <b>{gd.label}</b>
+                    {gd.scarce && <span className="k-badge bad">falta</span>}
+                    <span className="small quiet">
+                      produz {n1(gd.made)} · usa {n1(gd.used)}
+                    </span>
                   </span>
-                </span>
-                <span className={`num ${gd.balance < 0 ? 'neg' : gd.balance > 0 ? 'pos' : 'quiet'}`}>{signed(gd.balance)}</span>
-                <span className="num small">
-                  {String(gd.price).replace('.', ',')}× {gd.trend > 0 ? '↑' : gd.trend < 0 ? '↓' : ''}
-                </span>
+                  <span className={`num ${gd.balance < 0 ? 'neg' : gd.balance > 0 ? 'pos' : 'quiet'}`}>{signed(gd.balance)}</span>
+                  <span className="num small">
+                    {String(gd.price).replace('.', ',')}× {gd.trend > 0 ? '↑' : gd.trend < 0 ? '↓' : ''}
+                  </span>
+                  <span className="k-chev" aria-hidden>
+                    ›
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
@@ -106,7 +117,7 @@ export function GdpDetail({ id }: { id?: string }) {
       )}
       {v.fund && (
         <>
-<Sec>Investimento privado</Sec>
+          <Sec>Investimento privado</Sec>
           <p className="small">
             Fundo {n0(v.fund.value)} · entram {n0(v.fund.inflow)} por ano{v.fund.incentive ? ` · incentivos do Estado (custam ${n1(v.fund.incentiveCost)} por ano)` : ''}.
           </p>
@@ -114,7 +125,158 @@ export function GdpDetail({ id }: { id?: string }) {
           <FundIncentive on={v.fund.incentive} cost={v.fund.incentiveCost} />
         </>
       )}
+      {good && <GoodModal good={good} onClose={() => setGood(null)} />}
     </div>
+  );
+}
+
+type Compare = NonNullable<Awaited<ReturnType<import('../engineClient').Engine['gdpCompare']>>>;
+
+/** spec 0.10.1 pib-16: the four numbers and the chart against the states the player picks */
+function GdpCompare() {
+  const [pick, setPick] = useState<string[] | undefined>(undefined);
+  const [group, setGroup] = useState<'default' | 'rivals' | 'neighbours' | 'great' | 'custom'>('default');
+  const v = useView((e) => e.gdpCompare(pick), [JSON.stringify(pick)]) as Compare | null | undefined;
+  if (!v) return <p className="quiet">Carregando…</p>;
+  const choose = (gk: typeof group, ids: string[] | undefined) => {
+    setGroup(gk);
+    setPick(ids);
+  };
+  const groups: { k: typeof group; label: string; ids?: string[] }[] = [
+    { k: 'default', label: 'Padrão' },
+    ...(v.groups.rivals.length ? [{ k: 'rivals' as const, label: 'Rivais', ids: v.groups.rivals.map((x) => x.id).slice(0, 4) }] : []),
+    { k: 'neighbours', label: 'Vizinhos de ranking', ids: v.groups.neighbours.map((x) => x.id).slice(0, 4) },
+    { k: 'great', label: 'Grandes potências', ids: v.groups.great.map((x) => x.id).slice(0, 4) },
+  ];
+  const remove = (x: string) => choose('custom', v.chosen.filter((c) => c !== x));
+  return (
+    <>
+      <div className="kpis-wrap">
+        <span className="big-stat">
+          <span className="v">{n0(v.gdp)}</span>
+          <span className="k">PIB por ano</span>
+        </span>
+        <span className="big-stat">
+          <span className={`v ${(v.growth1 ?? 0) < 0 ? 'neg' : 'pos'}`}>{pctTxt(v.growth1)}</span>
+          <span className="k">em 1 ano</span>
+        </span>
+        <span className="big-stat">
+          <span className={`v ${(v.growth10 ?? 0) < 0 ? 'neg' : 'pos'}`}>{pctTxt(v.growth10)}</span>
+          <span className="k">em 10 anos</span>
+        </span>
+        <span className="big-stat">
+          <span className={`v ${(v.growthAll ?? 0) < 0 ? 'neg' : 'pos'}`}>{pctTxt(v.growthAll)}</span>
+          <span className="k">desde {v.since ?? '—'}</span>
+        </span>
+      </div>
+      <Sec>
+        PIB comparado <Info tip="Escala logarítmica: a inclinação da linha é o ritmo de crescimento. Linhas paralelas crescem no mesmo ritmo." label="Como ler o gráfico" />
+      </Sec>
+      <div className="seg gdp-cmp" role="group" aria-label="Comparar com">
+        {groups.map((x) => (
+          <button key={x.k} className={group === x.k ? 'on' : ''} aria-pressed={group === x.k} onClick={() => choose(x.k, x.ids)}>
+            {x.label}
+          </button>
+        ))}
+      </div>
+      <Lines log label="PIB do seu país e dos comparados" series={v.series.map((s) => ({ id: s.id, name: s.name, color: s.color, note: s.growth10 !== undefined ? `${pctTxt(s.growth10)} em 10 anos` : undefined, points: s.points.map((p) => ({ year: p.year, v: p.gdp })) }))} />
+      <div className="row gap wrap gdp-cmp-pick">
+        {v.chosen.map((x) => (
+          <button key={x} className="btn tiny ghost" onClick={() => remove(x)} aria-label={`Tirar ${v.all.find((a) => a.id === x)?.name ?? x} da comparação`}>
+            {v.all.find((a) => a.id === x)?.name ?? x} <Icon name="no" />
+          </button>
+        ))}
+        {v.chosen.length < 4 && (
+          <select aria-label="Comparar com outro Estado" value="" onChange={(e) => e.target.value && choose('custom', [...v.chosen, e.target.value])}>
+            <option value="">+ outro Estado</option>
+            {v.all
+              .filter((a) => !v.chosen.includes(a.id))
+              .map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.name}
+                </option>
+              ))}
+          </select>
+        )}
+      </div>
+    </>
+  );
+}
+
+type GoodV = NonNullable<Awaited<ReturnType<import('../engineClient').Engine['good']>>>;
+
+/** spec 0.10.1 rec-4: one good — your provinces that make it, the world's producers and exporters, the price, and
+ *  what to do when it is short */
+export function GoodModal({ good, onClose }: { good: string; onClose: () => void }) {
+  const g = useGame();
+  const v = useView((e) => e.good(good), [good]) as GoodV | null | undefined;
+  return (
+    <Modal title={v ? v.label : 'Bem'} onClose={onClose} className="good-modal">
+      {!v ? (
+        <p className="quiet">Carregando…</p>
+      ) : (
+        <div className="good-detail">
+          <p className="row gap wrap good-head">
+            <Icon name={v.icon} size={22} />
+            <span className="small">
+              Preço mundial <b className="num">{String(v.price).replace('.', ',')}×</b> · você produz <b className="num">{n1(v.made)}</b> e usa <b className="num">{n1(v.used)}</b> por ano
+            </span>
+            {v.scarce && <span className="k-badge bad">em falta</span>}
+          </p>
+          {v.hints.length > 0 && (
+            <>
+              <Sec>{v.scarce ? 'O que fazer' : 'Como ter mais'}</Sec>
+              <ul className="good-hints small">
+                {v.hints.map((h) => (
+                  <li key={h}>{h}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          <Sec>Suas províncias</Sec>
+          {v.provinces.length ? (
+            <ul className="place-list good-provs">
+              {v.provinces.map((p) => (
+                <li key={p.id}>
+                  <button className="link" onClick={() => g.setPanel({ kind: 'province', id: p.id })}>
+                    {p.name}
+                  </button>
+                  <span className="num small">
+                    {n1(p.value)}/ano · {p.share}%
+                  </span>
+                  {p.mine && <MineButton m={p.mine} pid={p.id} compact />}
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="small quiet">Nenhuma província sua produz {v.label.toLowerCase()}.</p>
+          )}
+          <Sec>No mundo</Sec>
+          <p className="small">Maiores produtores: {v.producers.map((x) => `${x.name} ${x.share}%`).join(' · ') || '—'}</p>
+          <p className="small">Exportadores: {v.exporters.map((x) => x.name).join(' · ') || 'ninguém exporta'}</p>
+          {v.prices.length > 1 && <Lines label={`Preço mundial de ${v.label}`} fmt={(x) => `${String(Math.round(x * 100) / 100).replace('.', ',')}×`} series={[{ id: v.key, name: 'preço mundial', color: 'var(--gilt)', points: v.prices.map((p) => ({ year: p.year, v: p.price })) }]} />}
+        </div>
+      )}
+    </Modal>
+  );
+}
+
+type MineV = NonNullable<NonNullable<Awaited<ReturnType<import('../engineClient').Engine['provinceResources']>>>['mine']>;
+
+/** spec 0.10.1 rec-3: the mine works of a province — the level, what one more gives, and the button */
+export function MineButton({ m, pid, compact }: { m: MineV; pid: string; compact?: boolean }) {
+  const g = useGame();
+  const full = m.level >= m.max;
+  const label = m.building ? 'Minas em obra' : full ? `Minas ${m.level}/${m.max}` : `Abrir minas ${m.level}/${m.max}`;
+  const tip = full
+    ? 'As minas estão no nível máximo.'
+    : `+${m.perLevel}% de extração${m.gain !== undefined ? ` · +${n1(m.gain)} por mês ao tesouro` : ''}${m.cost !== undefined ? ` · custa ${n0(m.cost)}` : ''}${m.months ? ` · ${m.months} meses` : ''}${m.blocked ? ` · ${m.blocked}` : ''}`;
+  return (
+    <Tip tip={tip}>
+      <button className={`btn ${compact ? 'tiny' : 'small'} ${!full && !m.blocked ? 'primary' : ''}`} disabled={full || m.building || !m.allowed} onClick={() => void g.act({ type: 'invest', kind: 'mine', province: pid, borrow: !!m.blocked && m.allowed })}>
+        <Icon name="mine" /> {label}
+      </button>
+    </Tip>
   );
 }
 
