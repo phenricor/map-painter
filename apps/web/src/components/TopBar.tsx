@@ -58,9 +58,9 @@ export function TopBar() {
             <span className={`v ${t.stability < 0 ? 'neg' : ''}`}>{n0(t.stability)}</span>
           </span>
         </Tip>
-        <Tip tip={<Breakdown title={`Prestígio ${t.prestige} (${ordinal(t.prestigeRank)} em poder) — por ano, sem guerra`} rows={t.prestigeYearly} total={Object.values(t.prestigeYearly ?? {}).reduce((a, v) => a + v, 0)} />}>
-          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'rise' })}>
-            <span className="k"><Icon name="prestige" /><span className="k-t">Prestígio</span></span>
+        <Tip tip={<Breakdown title={`${ordinal(t.prestigeRank)} em Poder. Toque para os rankings. Prestígio ${t.prestige}, por ano, sem guerra:`} rows={t.prestigeYearly} total={Object.values(t.prestigeYearly ?? {}).reduce((a, v) => a + v, 0)} />}>
+          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'powers' })}>
+            <span className="k"><Icon name="crown" /><span className="k-t">Poder</span></span>
             <span className="v">{ordinal(t.prestigeRank)}</span>
           </span>
         </Tip>
@@ -175,7 +175,7 @@ export function CountryStrip() {
   const stats: { key: string; icon: string; v: string; tab: StateTab; bad?: boolean; arrow?: '▲' | '▼'; label: string }[] = [
     { key: 'treasury', icon: 'treasury', v: n0(t.treasury), tab: 'economy', bad: net < 0, arrow: net < 0 ? '▼' : net > 0 ? '▲' : undefined, label: `Tesouro ${n0(t.treasury)}, ${net < 0 ? `caindo ${n1(-net)} por mês${months !== undefined ? `, zera em ~${months} meses` : ''}` : net > 0 ? `subindo ${n1(net)} por mês` : 'estável'}. Abrir Economia.` },
     { key: 'stability', icon: 'stability', v: n0(t.stability), tab: 'government', bad: t.stability < 0, label: `Estabilidade ${n0(t.stability)}${t.stability < 0 ? ', negativa: revoltas possíveis' : ''}. Abrir a política interna.` },
-    { key: 'rank', icon: 'prestige', v: ordinal(t.prestigeRank), tab: 'rise', label: `${ordinal(t.prestigeRank)} em poder. Abrir Ascensão.` },
+    { key: 'rank', icon: 'crown', v: ordinal(t.prestigeRank), tab: 'rise', label: `${ordinal(t.prestigeRank)} em Poder. Abrir os rankings.` },
     { key: 'research', icon: 'research', v: n0(t.research), tab: 'research', label: `Pesquisa ${n0(t.research)}. Abrir Pesquisa.` },
     { key: 'infamy', icon: 'infamy', v: n0(t.infamy), tab: 'diplomacy', bad: t.infamy >= 50, label: `Infâmia ${n0(t.infamy)}${t.infamy >= 50 ? ': o mundo pode se unir contra você' : ''}. Abrir Diplomacia.` },
   ];
@@ -191,7 +191,7 @@ export function CountryStrip() {
       </button>
       <span className="cs-stats">
         {stats.map((x) => (
-          <button key={x.key} className={x.bad ? 'neg' : ''} onClick={() => open(x.tab)} aria-label={x.label} title={x.label}>
+          <button key={x.key} className={x.bad ? 'neg' : ''} onClick={() => (x.key === 'rank' ? g.setPanel({ kind: 'powers' }) : open(x.tab))} aria-label={x.label} title={x.label}>
             <Icon name={x.icon} /> {x.v}
             {x.arrow && <span className="cs-arrow">{x.arrow}</span>}
           </button>

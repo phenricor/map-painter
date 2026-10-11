@@ -23,6 +23,7 @@ import { ColoniesTab } from './ColoniesTab';
 import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 import { CabinetTab } from './CabinetTab';
 import { PopulationTab } from './PopulationTab';
+import { GdpLine, PlaceLine } from './Econ';
 
 // spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: the court and cabinet second (spec 0.10.0 adm-1: Administração)
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
@@ -217,6 +218,9 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
             <span className="small quiet">›</span>
           </button>
         )}
+        {/* spec 0.10.0 pib-15 and rnk-5: the GDP and the country's place, one line each */}
+        <GdpLine />
+        <PlaceLine />
         <OverviewRest s={s} />
       </div>
     );
@@ -1779,6 +1783,7 @@ function Rise() {
           )}
         </span>
       </div>
+      <PlaceLine />
       <AmbitionRoad go={(tab) => go({ tab })} />
       <p className="ov-eyebrow">A escada</p>
       <ul className="ladder">
@@ -1803,11 +1808,11 @@ function Rise() {
           );
         })}
       </ul>
-      <p className="ov-eyebrow">De onde vem o seu poder</p>
-      <div className="flow" role="img" aria-label={Object.entries(r.powerParts).map(([k, v]) => `${k} ${v}`).join(', ')}>
+      {Object.keys(r.powerParts).length > 0 && <p className="ov-eyebrow">De onde vem o seu poder</p>}
+      <div className="flow" hidden={Object.keys(r.powerParts).length === 0} role="img" aria-label={Object.entries(r.powerParts).map(([k, v]) => `${k} ${v}`).join(', ')}>
         {Object.entries(r.powerParts).map(([k, v]) => (v > 0 ? <span key={k} style={{ width: `${(v / powerTotal) * 100}%`, background: POWER_COLOR[k] ?? 'var(--ink-3)' }} /> : null))}
       </div>
-      <div className="flow-legend">
+      <div className="flow-legend" hidden={Object.keys(r.powerParts).length === 0}>
         {Object.entries(r.powerParts).map(([k, v]) => (
           <span key={k}>
             <i style={{ background: POWER_COLOR[k] ?? 'var(--ink-3)' }} />

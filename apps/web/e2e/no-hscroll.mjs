@@ -16,7 +16,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 let checked = 0;
 
 // the containers made to scroll sideways
-const ALLOWED = ['tabs', 'hscroll', 'diplo-filter', 'tech-tree', 'region-chips', 'cs-stats', 'tb-stats', 'sbar-scroll', 'pd-chips', 'ailog', 'matrix', 'k-subtabs', 'tr-tree'];
+const ALLOWED = ['tabs', 'hscroll', 'diplo-filter', 'tech-tree', 'region-chips', 'cs-stats', 'tb-stats', 'sbar-scroll', 'pd-chips', 'ailog', 'matrix', 'k-subtabs', 'tr-tree', 'rank-cats'];
 
 async function check(where) {
   await page.waitForTimeout(250);
@@ -127,6 +127,37 @@ await page.waitForSelector('.modal.law-levels');
 await openAll();
 await check('níveis da lei');
 await closeModals();
+
+// spec 0.10.0 pib-15 and rnk-5: the GDP line and "Seu lugar" open their modals from the summary
+await tab('Visão geral');
+if (await page.$('.ov-gdp')) {
+  await page.click('.ov-gdp');
+  await page.waitForSelector('.modal .gdp-detail', { timeout: 10000 });
+  await page.waitForTimeout(300);
+  await check('PIB');
+  await closeModals();
+} else errors.push('summary: no GDP line');
+await sheet();
+if (await page.$('.ov-place')) {
+  await page.click('.ov-place');
+  await page.waitForSelector('.modal .place-detail', { timeout: 10000 });
+  await page.waitForTimeout(300);
+  await check('Seu lugar');
+  await closeModals();
+} else errors.push('summary: no place line');
+// the Rankings from the country strip: the row of categories, the player's place, the first ten, a category change
+await closeModals();
+await page.click('.cs-stats button[aria-label*="em Poder"]');
+await page.waitForSelector('.powers .rank-cats', { timeout: 10000 });
+await check('Rankings › Poder');
+const firstPower = await page.$eval('.powers .power-row .pr-name', (e) => e.textContent);
+await page.click('.rank-cats button:has-text("Marinha")');
+await page.waitForTimeout(400);
+await check('Rankings › Marinha');
+const rk = await page.$$eval('.powers .power-row', (xs) => ({ n: xs.length, mine: xs.some((x) => x.classList.contains('mine')), first: xs[0]?.querySelector('.pr-name')?.textContent }));
+if (rk.n < 10) errors.push(`rankings: only ${rk.n} rows`);
+if (!rk.mine) errors.push('rankings: the player is not listed');
+if (rk.first === firstPower) errors.push('rankings: changing the category did not reorder the list');
 
 // spec 0.10.0 riv-5: the Rivals view, with the declare picker open
 await tab('Diplomacia');

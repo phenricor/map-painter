@@ -205,7 +205,7 @@ function CornerDock() {
   const items: { id: string; label: string; on: boolean; run: () => void }[] = [
     { id: 'diary', label: 'Diário', on: g.overlay === 'diary', run: () => g.setOverlay(g.overlay === 'diary' ? null : 'diary') },
     { id: 'advisor', label: 'Conselheiro', on: g.panel?.kind === 'advisor', run: () => g.setPanel(g.panel?.kind === 'advisor' ? null : { kind: 'advisor' }) },
-    { id: 'powers', label: 'Potências', on: g.panel?.kind === 'powers', run: () => g.setPanel(g.panel?.kind === 'powers' ? null : { kind: 'powers' }) },
+    { id: 'powers', label: 'Rankings', on: g.panel?.kind === 'powers', run: () => g.setPanel(g.panel?.kind === 'powers' ? null : { kind: 'powers' }) },
     { id: 'editor', label: 'Intervenção', on: g.panel?.kind === 'editor', run: () => g.setPanel(g.panel?.kind === 'editor' ? null : { kind: 'editor' }) },
     { id: 'settings', label: 'Configurações', on: g.overlay === 'settings', run: () => g.setOverlay(g.overlay === 'settings' ? null : 'settings') },
     { id: 'save', label: 'Salvar', on: false, run: () => void g.save() },

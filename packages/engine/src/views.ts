@@ -1,5 +1,6 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
 import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
+import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
 import { comparable, declareBlock, powerRatio, removeBlock, rivalSlots, rivalledBy, rivalsOf, rivalsOfRivals } from './systems/rivals';
 import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
 import { playerConveneOutlook, topicFor } from './systems/convene';
@@ -79,13 +80,19 @@ export interface MapData {
   rivals: string[];
   rivalsOfRivals: string[];
   rivalledBy: string[];
+  /** spec 0.10.0 pib-15: each province's value added per head against the world's (PIB por habitante mode) and its
+   *  resource tags (Recursos mode) */
+  gdpHead: Record<string, number>;
+  resources: Record<string, string[]>;
   player: string;
 }
 
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [] };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
+  const gdpOn = !!ctx.bal.features.gdp;
+  const world = gdpOn ? Math.max(1e-9, worldPerHead(ctx)) : 1;
   for (const pid of sortedIds(s.provinces)) {
     const p = s.provinces[pid];
     md.owner[pid] = p.owner;
@@ -99,6 +106,9 @@ export function mapData(s: GameState): MapData {
     md.cultureShare[pid] = Math.round((p.cultures[p.culture] ?? 1) * 100) / 100;
     md.religionShare[pid] = Math.round((p.religions[p.religion] ?? 1) * 100) / 100;
     md.region[pid] = regionOf(ctx, pid);
+    if (gdpOn) md.gdpHead[pid] = Math.round((provinceWages(ctx, pid).perHead / world) * 100) / 100;
+    const tags = resourceTags(ctx, pid);
+    if (tags.length) md.resources[pid] = tags;
   }
   if (s.states[player]) {
     md.reachZones = [...reachZones(ctx, player).keys()].sort();
@@ -208,7 +218,8 @@ export function topBar(s: GameState): TopBarView {
   const ctx = new Ctx(s);
   const id = s.meta.playerState;
   const st = s.states[id];
-  const rank = prestigeRanking(ctx).indexOf(id) + 1;
+  // spec 0.10.0 rnk-5: the place in Power kept in January, the one that decides the tier
+  const rank = (ctx.bal.features.power ? st?.ranks?.pos.power : undefined) ?? prestigeRanking(ctx).indexOf(id) + 1;
   return {
     date: formatDatePt(s.meta.date),
     dateShort: { year: s.meta.date.year, month: s.meta.date.month },
@@ -662,21 +673,27 @@ export function progressionView(s: GameState) {
   if (!st) return null;
   const ranking = prestigeRanking(ctx);
   const rank = ranking.indexOf(id) + 1;
-  const score = (x: StateId) => Math.round(powerScore(ctx, x));
-  const parts = {
-    prestígio: Math.round(st.prestige),
-    'força militar': Math.round(militaryStrength(ctx, id) * 0.05),
-    indústria: Math.round(ctx.industryTotal(id) * 1.5),
-    população: Math.round(ctx.population(id) / 1000),
-  };
+  // spec 0.10.0 rnk-2: Power is a grade of 0..100 (one decimal); its parts are the hard grades (the "Seu lugar" modal)
+  const power = !!ctx.bal.features.power;
+  const score = (x: StateId) => (power ? Math.round(powerScore(ctx, x) * 10) / 10 : Math.round(powerScore(ctx, x)));
+  const parts: Record<string, number> = power
+    ? {}
+    : {
+        prestígio: Math.round(st.prestige),
+        'força militar': Math.round(militaryStrength(ctx, id) * 0.05),
+        indústria: Math.round(ctx.industryTotal(id) * 1.5),
+        população: Math.round(ctx.population(id) / 1000),
+      };
   const fifth = ranking[4];
   const lastSecondary = ranking[SECONDARY_TOP - 1];
   const tierGoal =
     st.tier === 'great_power'
       ? { text: 'Grande potência. Mantém o status enquanto estiver entre os 8 primeiros.', gap: 0 }
       : st.tier === 'secondary'
-        ? { text: `Para grande potência: ficar entre os 5 primeiros em poder por dois anos seguidos e ter prestígio ≥ 50. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, score(fifth) - score(id)), prestigeGap: Math.max(0, 50 - Math.round(st.prestige)) }
-        : { text: `Para potência secundária: ficar entre os ${SECONDARY_TOP} primeiros em poder. O ${SECONDARY_TOP}º (${s.states[lastSecondary]?.name}) tem ${score(lastSecondary)}.`, gap: Math.max(0, score(lastSecondary) - score(id)) };
+        ? power
+          ? { text: `Para grande potência: ficar entre os 5 primeiros em Poder por dois anos seguidos. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, Math.round((score(fifth) - score(id)) * 10) / 10) }
+          : { text: `Para grande potência: ficar entre os 5 primeiros em poder por dois anos seguidos e ter prestígio ≥ 50. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, score(fifth) - score(id)), prestigeGap: Math.max(0, 50 - Math.round(st.prestige)) }
+        : { text: `Para potência secundária: ficar entre os ${SECONDARY_TOP} primeiros em Poder. O ${SECONDARY_TOP}º (${s.states[lastSecondary]?.name}) tem ${score(lastSecondary)}.`, gap: Math.max(0, Math.round((score(lastSecondary) - score(id)) * 10) / 10) };
   // nations within peaceful reach
   const nations = ctx.content.nations
     .filter((n) => n.formable && !ctx.exists(n.newStateId) && (n.formableBy.includes(id) || n.cultures.includes(st.primaryCulture)))
@@ -713,7 +730,7 @@ export function progressionView(s: GameState) {
   const paths: { key: string; icon: string; title: string; gain: string; next?: string; open?: Open; ready?: boolean }[] = [];
   const growth = (yearly['indústria'] ?? 0) + (yearly['educação'] ?? 0) + (yearly['ferrovias'] ?? 0);
   const offers = (st.offers ?? []).filter((o) => !offerBlocked(ctx, id, o));
-  paths.push({ key: 'industry', icon: 'industry', title: 'Indústria, escolas e ferrovias', gain: `prestígio todo ano (hoje +${r1(growth)}) e poder industrial (${parts.indústria})`, next: offers.length ? `${offers.length} proposta${offers.length > 1 ? 's' : ''} de investimento ao seu alcance` : 'invista nas províncias mais ricas', open: { tab: 'economy' }, ready: offers.length > 0 });
+  paths.push({ key: 'industry', icon: 'industry', title: 'Indústria, escolas e ferrovias', gain: `prestígio todo ano (hoje +${r1(growth)}) e ${power ? 'as notas de PIB e indústria do Poder' : `poder industrial (${parts.indústria})`}`, next: offers.length ? `${offers.length} proposta${offers.length > 1 ? 's' : ''} de investimento ao seu alcance` : 'invista nas províncias mais ricas', open: { tab: 'economy' }, ready: offers.length > 0 });
   const leads = s.diplomacy.treaties.find((t) => t.type === 'customs_union' && t.leader === id);
   if (leads) paths.push({ key: 'union', icon: 'customs_union', title: 'Sua união aduaneira', gain: `prestígio diplomático (hoje +${r1(yearly['diplomacia'] ?? 0)}); cada membro novo soma`, next: `${leads.members.length - 1} membro${leads.members.length > 2 ? 's' : ''}`, open: { tab: 'diplomacy' } });
   else {
@@ -1365,7 +1382,7 @@ export function coloniesView(s: GameState) {
 }
 
 /** continent of a state's capital, for the start screen: Europe (with the Ottoman lands), the Americas, Asia and Oceania, Africa */
-function continentOf(ctx: Ctx, id: StateId): string {
+export function continentOf(ctx: Ctx, id: StateId): string {
   const r = regionOf(ctx, ctx.s.states[id].capital);
   if (r === 'egypt' || r === 'maghreb') return 'África';
   const area = ctx.content.regions.find((x) => x.id === r)?.area ?? 'europe';

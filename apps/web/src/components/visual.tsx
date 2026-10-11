@@ -233,3 +233,44 @@ export function Sec({ icon, children }: { icon?: string; children: ReactNode }) 
     </p>
   );
 }
+
+/** Several series over the years (spec 0.10.0: the GDP since 1840, the evolution of the ranks); `invert` puts 1 on top
+ *  (places), the first series is drawn thicker (the player) */
+export function Lines(props: { series: { id: string; name: string; color: string; points: { year: number; v: number }[] }[]; invert?: boolean; label: string; fmt?: (v: number) => string }) {
+  const all = props.series.flatMap((s) => s.points);
+  if (all.length < 2) return <p className="small quiet">Ainda sem anos registrados.</p>;
+  const y0 = Math.min(...all.map((p) => p.year));
+  const y1 = Math.max(...all.map((p) => p.year));
+  const lo = Math.min(...all.map((p) => p.v));
+  const hi = Math.max(...all.map((p) => p.v));
+  const x = (y: number) => ((y - y0) / Math.max(1, y1 - y0)) * 300;
+  const y = (v: number) => {
+    const t = (v - lo) / (hi - lo || 1);
+    return 4 + (props.invert ? t : 1 - t) * 72;
+  };
+  const fmt = props.fmt ?? ((v: number) => String(Math.round(v)));
+  return (
+    <figure className="vk-lines">
+      <svg viewBox="0 0 300 80" preserveAspectRatio="none" role="img" aria-label={props.label}>
+        {props.series.map((s, i) => (
+          <polyline key={s.id} points={s.points.map((p) => `${x(p.year)},${y(p.v)}`).join(' ')} style={{ stroke: s.color }} strokeWidth={i === 0 ? 2.4 : 1.4} strokeDasharray={i === 0 ? undefined : '4 3'} vectorEffect="non-scaling-stroke" />
+        ))}
+      </svg>
+      <figcaption className="vk-lines-axis small quiet">
+        <span>{y0}</span>
+        <span>
+          {props.invert ? `${fmt(lo)}º no alto` : `${fmt(lo)} – ${fmt(hi)}`}
+        </span>
+        <span>{y1}</span>
+      </figcaption>
+      <div className="vk-lines-legend small">
+        {props.series.map((s) => (
+          <span key={s.id}>
+            <i style={{ background: s.color }} />
+            {s.name}
+          </span>
+        ))}
+      </div>
+    </figure>
+  );
+}

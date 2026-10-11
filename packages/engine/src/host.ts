@@ -13,6 +13,7 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
+import { gdpDetailView, gdpLineView, placeView, powerWhy, rankingsView } from './views-econ';
 import { agentsView, blocsView, commitmentsWith, relationWhy, treatiesWith, unilateralEffect } from './views-diplo';
 import { blocDetail, blocScreen, empireWays, inviteDetail, releaseOffer, subjectionOffer, warCalls } from './views-blocs';
 import type { Rung } from './systems/blocs';
@@ -181,6 +182,22 @@ export class GameHost {
   }
   concert() {
     return V.concertView(this.state);
+  }
+  /** spec 0.10.0 rnk-5 and pib-15 */
+  rankings() {
+    return rankingsView(this.state);
+  }
+  powerWhy(id: StateId) {
+    return powerWhy(this.state, id);
+  }
+  place(id?: StateId) {
+    return placeView(this.state, id);
+  }
+  gdpLine(id?: StateId) {
+    return gdpLineView(this.state, id);
+  }
+  gdpDetail(id?: StateId) {
+    return gdpDetailView(this.state, id);
   }
   powers() {
     return V.powersView(this.state);

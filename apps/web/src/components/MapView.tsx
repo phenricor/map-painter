@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { Geometry } from '../lib/geometry';
 import { edgeKey } from '../lib/geometry';
 import { content } from '../lib/content';
@@ -122,6 +122,19 @@ export function computeLabels(geo: Geometry, data: MapData): Label[] {
   return out;
 }
 
+/** spec 0.10.0 pib-5: the resource tags, named and coloured from the palette */
+export const RESOURCE_PT: Record<string, string> = { coal: 'carvão', iron: 'ferro', saltpeter: 'salitre', rubber: 'borracha', cotton: 'algodão', colonial: 'coloniais', opium: 'ópio', grain: 'grãos' };
+const RESOURCE_COLOR = (P: MapPalette): Record<string, string> => ({
+  coal: mix(P.land, '#000000', 0.55),
+  iron: mix(P.war, '#000000', 0.35),
+  saltpeter: mix(P.land, '#ffffff', 0.55),
+  rubber: mix(P.good, '#000000', 0.35),
+  cotton: mix(P.gilt, '#ffffff', 0.55),
+  colonial: mix(P.good, P.gilt, 0.5),
+  opium: mix(P.war, P.gilt, 0.4),
+  grain: P.gilt,
+});
+
 /** how much lighter a dependency is drawn than its overlord: the more autonomous, the lighter (docs/11 § 7.7) */
 const AUTONOMY_LIGHT: Record<string, number> = { vassal: 0.15, protectorate: 0.28, protected: 0.4, company: 0.5, dominion: 0.62 };
 
@@ -146,6 +159,14 @@ export function tipText(id: string, d: MapData, mode: MapMode): string {
     const o = d.owner[id];
     const tag = d.rivals.includes(o) ? ' — seu rival' : d.rivalledBy.includes(o) ? ' — rivaliza com você' : d.rivalsOfRivals.includes(o) ? ' — rival dos seus rivais' : '';
     return `${name}, ${owner}${ctl}${tag}`;
+  }
+  if (mode === 'gdp' && st) {
+    const v = d.gdpHead[id];
+    return `${name}, ${owner}${ctl} — ${v === undefined ? 'sem dados' : `PIB por habitante ${String(v).replace('.', ',')}× a média do mundo`}`;
+  }
+  if (mode === 'resources') {
+    const t = d.resources[id];
+    return `${name}, ${owner}${ctl} — ${t?.length ? t.map((x) => RESOURCE_PT[x] ?? x).join(', ') : 'sem recursos marcados'}`;
   }
   if (mode === 'interests') {
     const r = d.region[id];
@@ -233,6 +254,17 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       if (d.rivalledBy.includes(owner)) return P.tint(mix(P.war, P.gilt, 0.5));
       if (d.rivalsOfRivals.includes(owner)) return P.tint(mix(P.good, P.land, 0.35));
       return P.tint(P.land);
+    }
+    case 'gdp': {
+      // spec 0.10.0 pib-15: ¼ to 4× the world's average, on a log scale
+      const v = d.gdpHead[id];
+      if (v === undefined) return P.tint(P.land);
+      return P.tint(ramp(P.seqDev, Math.max(0, Math.min(1, (Math.log2(Math.max(0.01, v)) + 2) / 4))));
+    }
+    case 'resources': {
+      const t = d.resources[id]?.[0];
+      if (!t) return P.tint(mix(P.land, '#ffffff', 0.2));
+      return P.tint(RESOURCE_COLOR(P)[t] ?? P.land);
     }
     case 'ambition': {
       if (d.ambitionTargets.includes(id)) return P.tint(P.gilt);
@@ -853,6 +885,25 @@ export function MapLegend({ mode, P }: { mode: MapMode; P: MapPalette }) {
           <span>rivais deles</span>
           <b style={{ background: P.tint(mix(P.war, P.gilt, 0.5)) }} />
           <span>rivalizam com você</span>
+        </div>
+      );
+    case 'gdp':
+      return (
+        <div className="legend">
+          <span>¼ da média</span>
+          <i style={grad(P.seqDev)} />
+          <span>4× a média</span>
+        </div>
+      );
+    case 'resources':
+      return (
+        <div className="legend">
+          {(['coal', 'iron', 'saltpeter', 'rubber', 'cotton', 'colonial', 'opium', 'grain'] as const).map((k) => (
+            <Fragment key={k}>
+              <b style={{ background: P.tint(RESOURCE_COLOR(P)[k]) }} />
+              <span>{RESOURCE_PT[k]}</span>
+            </Fragment>
+          ))}
         </div>
       );
     case 'interests':

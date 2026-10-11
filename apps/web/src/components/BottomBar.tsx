@@ -179,7 +179,7 @@ export function MoreSheet() {
         <hr />
         <div className="row gap wrap">
           <button className="link small" onClick={() => g.setPanel({ kind: 'powers' })}>
-            Potências do mundo
+            Rankings
           </button>
           <button className="link small" onClick={() => g.setPanel({ kind: 'editor' })}>
             Intervenção

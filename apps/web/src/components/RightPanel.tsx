@@ -24,7 +24,7 @@ export function RightPanel() {
   const mobile = useIsMobile();
   const p = g.panel;
   if (!p) return null;
-  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : p.kind === 'powers' ? 'Potências' : 'Conselheiro';
+  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : p.kind === 'powers' ? 'Rankings' : 'Conselheiro';
   const body = (
     <>
       <BackLink />

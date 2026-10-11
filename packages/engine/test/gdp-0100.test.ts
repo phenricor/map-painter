@@ -233,9 +233,9 @@ describe('min-2/min-3 — the new portfolios and directives', () => {
     if (coal) expect(coal.action.type).toBe('invest');
     const tariffUp = { id: 'finance.tariff:step', portfolio: 'finance.tariff', label: 'Tarifa para Alta', action: { type: 'tariff.set', level: 'high' }, cost: 0, value: 40, effects: [] } as never;
     const base = scoreOption(ctx, 'GBR', tariffUp);
-    s.states.GBR.cabinet!.directives = [{ id: 'd1', kind: 'free_trade' }];
+    s.states.GBR.cabinet!.directives = [{ id: 'd1', kind: 'free_trade', since: 0 }];
     expect(scoreOption(new Ctx(s), 'GBR', tariffUp)).toBeLessThan(base);
-    s.states.GBR.cabinet!.directives = [{ id: 'd2', kind: 'protect_industry' }];
+    s.states.GBR.cabinet!.directives = [{ id: 'd2', kind: 'protect_industry', since: 0 }];
     expect(scoreOption(new Ctx(s), 'GBR', tariffUp)).toBeGreaterThan(base);
   });
 });

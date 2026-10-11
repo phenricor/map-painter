@@ -18,7 +18,7 @@ function backLabel(e: BackEntry, names: (id: string) => string | undefined, war:
     case 'advisor':
       return 'Voltar ao Conselheiro';
     case 'powers':
-      return 'Voltar às Potências';
+      return 'Voltar aos Rankings';
     case 'editor':
       return 'Voltar à Intervenção';
   }
