@@ -5,6 +5,8 @@ import { ensureFiscal } from '../src/systems/economy';
 import type { GameState, InvestOffer } from '@mp/shared';
 import { Ctx, GameHost, Rng, acceptance, acceptOffer, computeEconomy, contractPayments, drawOffer, investmentAllowed, investmentClimate, investmentGain, offerPayback, opportunitiesMonthly, stepInPlace } from '../src/index';
 import { fresh, run } from './helpers';
+// long synchronous loops yield, so the vitest worker answers its runner (RPC timeout on CI)
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 const P = 'SAR';
 
@@ -200,10 +202,11 @@ describe('investment offers and savings', () => {
   it('a treasury with years of income saved draws bigger projects than an ordinary one', async () => {
     const { Ctx, Rng, drawOffer } = await import('../src/index');
     const { fresh } = await import('./helpers');
-    const avg = (rich: boolean) => {
+    const avg = async (rich: boolean) => {
       let total = 0;
       let n = 0;
       for (let i = 0; i < 40; i++) {
+        await yieldToRunner();
         const s = fresh('offers-rich', 'GBR');
         const st = s.states.GBR;
         st.netTrend = Math.max(5, st.income * 0.3);
@@ -216,6 +219,6 @@ describe('investment offers and savings', () => {
       }
       return n ? total / n : 0;
     };
-    expect(avg(true)).toBeGreaterThan(avg(false) * 1.3);
+    expect(await avg(true)).toBeGreaterThan((await avg(false)) * 1.3);
   });
 });

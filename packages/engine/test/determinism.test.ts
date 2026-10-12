@@ -17,10 +17,8 @@ describe('determinism: same seed → same state', () => {
       const checkpoints: string[] = [];
       for (let t = 1; t <= LONG_TURNS; t++) {
         run(s, 1);
-        if (t % 100 === 0) {
-          checkpoints.push(hashState(s));
-          await yieldToRunner();
-        }
+        if (t % 100 === 0) checkpoints.push(hashState(s));
+        if (t % 20 === 0) await yieldToRunner();
       }
       runs.push(checkpoints);
     }

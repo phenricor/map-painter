@@ -3,6 +3,8 @@
 import { describe, expect, it } from 'vitest';
 import { Ctx, canHold, interestedPowers, markLiberators, resolveCessions, seaReach, stepInPlace, termCost } from '../src/index';
 import { fresh } from './helpers';
+// long synchronous loops yield, so the vitest worker answers its runner (RPC timeout on CI)
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 describe('no border gore', () => {
   it('a province joins its new owner by land, through the treaty, or from its ports', () => {
@@ -78,11 +80,12 @@ describe('civil wars end', () => {
     expect(s.states.BAV.dead).toBeFalsy();
   });
 
-  it('a foreign backer of a rising is never taken for the rebel (France vanished in 1855 in this seed)', () => {
+  it('a foreign backer of a rising is never taken for the rebel (France vanished in 1855 in this seed)', async () => {
     const s = fresh('autorun-1000', 'SAR');
     s.meta.observer = true;
     let longest = 0;
     while (s.meta.date.year < 1858) {
+      if (s.meta.turn % 6 === 0) await yieldToRunner();
       stepInPlace(s);
       for (const w of Object.values(s.wars)) if (w.civil) longest = Math.max(longest, s.meta.turn - w.startTurn);
       for (const id of ['FRA', 'GBR', 'RUS', 'AUS', 'PRU']) expect(s.states[id].dead && new Ctx(s).provincesOf(id).length > 0, id).toBeFalsy();

@@ -317,7 +317,7 @@ describe('pol-8 the AI plays the same politics', () => {
       for (const pe of h.state.pendingEvents.slice()) h.act({ type: 'event.choose', uid: pe.uid, choiceId: pe.event.choices[0].id });
       const before = new Set(Object.values(h.state.states).filter((x) => (x.flags.conspiracy_cd as number) > h.state.meta.turn).map((x) => x.id));
       h.advance(1);
-      if (i % 12 === 11) await yieldToRunner();
+      if (i % 3 === 2) await yieldToRunner();
       conspired += Object.values(h.state.states).filter((x) => x.id !== 'SWI' && (x.flags.conspiracy_cd as number) > h.state.meta.turn && !before.has(x.id)).length;
     }
     expect(h.state.stats.aiVetoes ?? 0).toBeGreaterThan(0);

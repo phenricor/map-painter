@@ -7,6 +7,8 @@ import { applyEffect } from '../src/rules/effects';
 import { billVoters, campaignBill, checkDraft, countBill, decideBill, openBill, openBills, projectBill, startLean, supportMovement } from '../src/systems/bills';
 import { lawLevel } from '../src/systems/factions';
 import { deserialize, serialize } from '../src/state/save';
+// long synchronous loops yield, so the vitest worker answers its runner (RPC timeout on CI)
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
 function game(seed: string, player: StateId): GameHost {
   const h = new GameHost();
@@ -285,7 +287,7 @@ describe('mov-1 — supporting a movement', () => {
 });
 
 describe('cap-1 — no political capital', () => {
-  it('an old save with capital and initiatives loads without them and plays a year', () => {
+  it('an old save with capital and initiatives loads without them and plays a year', async () => {
     const h = game('cap1', 'GBR');
     const raw = serialize(h.state) as unknown as { state: GameState };
     (raw.state.states.GBR.politics as unknown as Record<string, unknown>).capital = 40;
@@ -294,7 +296,10 @@ describe('cap-1 — no political capital', () => {
     expect('capital' in (g.states.GBR.politics as object)).toBe(false);
     const h2 = new GameHost();
     h2.state = g;
-    advance(h2, 12);
+    for (let i = 0; i < 12; i++) {
+      await yieldToRunner();
+      h2.advance(1);
+    }
     expect(h2.state.meta.turn).toBe(h.state.meta.turn + 12);
   });
 });

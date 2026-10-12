@@ -542,7 +542,7 @@ describe('battle noise', () => {
           expect(f.last.noise).toBeGreaterThanOrEqual(0.8);
           expect(f.last.noise).toBeLessThanOrEqual(1.2);
         }
-      if (m % 50 === 0) await yieldToRunner();
+      if (m % 10 === 0) await yieldToRunner();
     }
     // enough samples (fewer AI wars since a government may veto aggression: docs/03 § 3.7.4)
     expect(resolutions).toBeGreaterThan(200);
