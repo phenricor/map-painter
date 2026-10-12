@@ -45,14 +45,18 @@ describe('determinism: same seed → same state', () => {
 });
 
 describe('save / load', () => {
-  it('save → JSON → load → 120 turns ≡ 120 turns without save', { timeout: 60_000 }, () => {
+  it('save → JSON → load → 120 turns ≡ 120 turns without save', { timeout: 120_000 }, async () => {
     const base = run(fresh('save-load', 'FRA'), 60);
+    await yieldToRunner();
     const direct = structuredClone(base);
     const file = JSON.parse(JSON.stringify(serialize(base)));
     const loaded = deserialize(file);
     expect(hashState(loaded)).toBe(hashState(base));
-    run(direct, 120);
-    run(loaded, 120);
+    for (const x of [direct, loaded])
+      for (let k = 0; k < 4; k++) {
+        run(x, 30);
+        await yieldToRunner();
+      }
     expect(hashState(loaded)).toBe(hashState(direct));
   });
 

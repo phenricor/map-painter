@@ -33,6 +33,9 @@ function euRank(ctx: Ctx): number {
   return prestigeRanking(ctx).filter((x) => homeArea(ctx, x) === 'europe').indexOf('SAR') + 1;
 }
 
+/** long synchronous loops starve the vitest worker RPC; yield now and then */
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
+
 describe('prestige without war', () => {
   it('industry, schools, railways and order give yearly prestige; high prestige erodes', () => {
     const h = host('BEL');
@@ -51,7 +54,7 @@ describe('prestige without war', () => {
     expect(h.state.states.BEL.prestige).toBeCloseTo(before + sum, 0);
   });
 
-  it('a pacifist Piedmont (reforms, customs union, courtship) never attacks and still gains prestige and rank', () => {
+  it('a pacifist Piedmont (reforms, customs union, courtship) never attacks and still gains prestige and rank', async () => {
     const h = host('SAR', 'pacifist-1');
     const start = { prestige: h.state.states.SAR.prestige, power: powerScore(new Ctx(h.state), 'SAR'), gdp: gdpMoney(new Ctx(h.state), 'SAR') };
     for (let y = 0; y < 25; y++) {
@@ -69,6 +72,8 @@ describe('prestige without war', () => {
         h.advance(1);
         for (const b of h.state.states.SAR.politics?.bills ?? []) if (b.result) h.act({ type: 'bill.decide', bill: b.id, choice: b.result.passed ? 'sanction' : 'impose' });
       }
+      // a long synchronous test starves the runner's RPC on CI ("Timeout calling onTaskUpdate")
+      await yieldToRunner();
     }
     const ctx = new Ctx(h.state);
     expect(Object.values(h.state.wars).some((w) => w.attackers[0] === 'SAR')).toBe(false);

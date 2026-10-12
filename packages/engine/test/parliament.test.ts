@@ -4,6 +4,9 @@ import type { GameState, Ideology, Parliament } from '@mp/shared';
 import { Ctx, GameHost, cabinetSeats, coalitionOptions, holdElection, newParty, parliamentMonthly, partyFamily, reformVote, represented, setBalanceOverride, voteShares, Rng } from '../src/index';
 import { fresh, run } from './helpers';
 
+/** long synchronous loops starve the vitest worker RPC; yield now and then */
+const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
+
 /** parties `${id}.${family}` for the families given (created if missing) */
 function withParties(s: GameState, id: string, fams: Ideology[]): void {
   const ctx = new Ctx(s);
@@ -171,8 +174,13 @@ describe('parliament', () => {
     }
   });
 
-  it('over decades, elections and cabinet changes happen across Europe', () => {
-    const s = run(fresh('parl-decades', 'SAR', { autoPolitics: true }), 12 * 25);
+  it('over decades, elections and cabinet changes happen across Europe', async () => {
+    const s = fresh('parl-decades', 'SAR', { autoPolitics: true });
+    // a long synchronous test starves the runner's RPC on CI ("Timeout calling onTaskUpdate")
+    for (let y = 0; y < 25; y++) {
+      run(s, 12);
+      await yieldToRunner();
+    }
     const elections = s.chronicle.filter((c) => (c.data as { election?: boolean })?.election).length;
     const cabinets = s.chronicle.filter((c) => (c.data as { cabinet?: unknown })?.cabinet).length;
     expect(elections).toBeGreaterThan(3);
