@@ -53,6 +53,8 @@ const CONCERT_AREA_PT: Record<string, string> = { ...CONTINENT_PT, americas: 'Am
 export const TECH_AREA_PT: Record<string, string> = { industry: 'indústria', military: 'militar', naval: 'naval', admin: 'administração' };
 export const MOVEMENT_KIND_PT: Record<string, string> = { liberal: 'liberal', nationalist: 'nacionalista', separatist: 'separatista', socialist: 'socialista', reactionary: 'reacionário', clerical: 'clerical', pan_national: 'pan-nacional' };
 
+const GROUP_PT_PL: Record<string, string> = { landed: 'grandes proprietários', clergy: 'clérigos', military: 'militares', capital: 'comerciantes e banqueiros', industry: 'industriais', intelligentsia: 'intelectuais', peasantry: 'camponeses', workers: 'operários' };
+
 export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings): string {
   if (!Array.isArray(e)) return '';
   const [name, ...raw] = e as [string, ...unknown[]];
@@ -238,6 +240,16 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return 'Novo antagonista';
     case 'event.schedule':
       return 'Desdobramentos nos próximos meses';
+    case 'politics.grudge':
+      return `Rancor dos ${GROUP_PT_PL[String(a[0])] ?? a[0]} ${sign(n(1))}`;
+    case 'politics.approval':
+      return `Aprovação dos ${GROUP_PT_PL[String(a[0])] ?? a[0]} ${sign(n(1))}`;
+    case 'politics.cohesion':
+      return `Coesão ${String(a[0]) === 'lead' ? 'do partido do governo' : 'dos partidos'} ${sign(n(1))}`;
+    case 'politics.trust':
+      return `Confiança ${String(a[0]) === 'lead' ? 'do partido do governo' : 'dos partidos'} ${sign(n(1))}`;
+    case 'politics.loyalty':
+      return `Lealdade do líder do governo ${sign(n(1))}`;
     case 'chronicle.note':
       return '';
     case 'province.settle':

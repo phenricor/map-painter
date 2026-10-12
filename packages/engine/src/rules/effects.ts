@@ -1,4 +1,5 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { addGrudge } from '../systems/grudge';
 import { lawFxOf } from '../systems/lawbook';
 import { moveOpinion } from '../systems/opinion';
 import { openScriptedCrisis } from '../systems/crises';
@@ -526,6 +527,28 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
     case 'event.schedule': {
       const key = `sched:${String(a[0])}:${scope}`;
       s.worldFlags[key] = ctx.turn + Math.max(1, num(1));
+      return;
+    }
+    // spec 0.17.0 evi-8: generic internal politics on the target state
+    case 'politics.grudge':
+    case 'politics.approval': {
+      for (const g of st?.politics?.groups ?? []) {
+        if (g.type !== String(a[0]) || g.banned) continue;
+        if (name === 'politics.grudge') addGrudge(ctx, g, num(1), opts.label ?? 'acontecimento');
+        else g.approval = clamp(g.approval + num(1), -100, 100);
+      }
+      return;
+    }
+    case 'politics.cohesion':
+    case 'politics.trust':
+    case 'politics.loyalty': {
+      const cab = st?.parliament?.cabinet ?? [];
+      for (const p of st?.politics?.parties ?? []) {
+        if (p.banned || (String(a[0]) === 'lead' && p.id !== cab[0])) continue;
+        if (name === 'politics.cohesion') p.cohesion = clamp((p.cohesion ?? 70) + num(1), 0, 100);
+        else if (name === 'politics.trust') p.trust = clamp(p.trust + num(1), 0, 100);
+        else p.loyalty = clamp((p.loyalty ?? 50) + num(1), 0, 100);
+      }
       return;
     }
     case 'chronicle.note':

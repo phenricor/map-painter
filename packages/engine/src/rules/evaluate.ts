@@ -1,4 +1,6 @@
 // Condition evaluator (docs/04 § 7.1). Pure reads.
+import type { LawId } from '@mp/shared';
+import { levelOf } from '../systems/lawbook';
 import type { GameState, Government, Ideology, MovementKind, ReformId, StateId, Tier, TreatyType } from '@mp/shared';
 import { compareDates, parseYearMonth, ERAS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -84,6 +86,9 @@ export function getPath(path: string, ctx: Ctx, b: Bindings): number {
       case 'tech.admin':
         return st.tech.admin;
       default: {
+        // spec 0.17.0 evi-8: internal politics
+        const pv = politicsPath(ctx, id, field);
+        if (pv !== undefined) return pv;
         const v = (st as unknown as Record<string, unknown>)[field];
         return typeof v === 'number' ? v : NaN;
       }
@@ -101,6 +106,40 @@ export function getPath(path: string, ctx: Ctx, b: Bindings): number {
     return ctx.relation(bind(a, b) as string, bind(bb, b) as string);
   }
   return NaN;
+}
+
+function politicsPath(ctx: Ctx, id: StateId, field: string): number | undefined {
+  const st = ctx.s.states[id];
+  const P = st.politics;
+  const [head, key] = field.split('.');
+  if (head === 'law') return levelOf(ctx, id, key as LawId);
+  if (head === 'politics') {
+    const lead = st.parliament?.cabinet[0] ? P?.parties.find((p) => p.id === st.parliament!.cabinet[0]) : undefined;
+    switch (key) {
+      case 'hasChamber':
+        return st.parliament ? 1 : 0;
+      case 'maxGrudge':
+        return Math.max(0, ...(P?.groups ?? []).map((g) => g.grudge ?? 0));
+      case 'threats':
+        return (P?.groups ?? []).filter((g) => g.ladder).length;
+      case 'leadCohesion':
+        return lead?.cohesion ?? 0;
+      case 'leadTrust':
+        return lead?.trust ?? 0;
+      case 'leadFatigue':
+        return lead?.fatigue ?? 0;
+      case 'leadLoyalty':
+        return lead?.loyalty ?? 50;
+    }
+    return undefined;
+  }
+  if (head === 'grudge' || head === 'approval' || head === 'clout') {
+    const gs = (P?.groups ?? []).filter((g) => g.type === key && !g.banned);
+    if (!gs.length) return 0;
+    if (head === 'clout') return gs.reduce((t, g) => t + g.clout, 0);
+    return Math.max(...gs.map((g) => (head === 'grudge' ? g.grudge ?? 0 : g.approval)));
+  }
+  return undefined;
 }
 
 function stArg(v: unknown, b: Bindings): StateId {

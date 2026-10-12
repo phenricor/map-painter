@@ -1,5 +1,6 @@
 // Closed vocabulary of the condition/effect DSL (docs/04-director.md § 7).
 // Single source of truth used by the engine compiler, LLM prompts and content validation.
+import { GROUP_TYPES, LAW_IDS } from './types';
 
 export type ArgKind =
   | 'state' // StateId or "$THIS" / "$PLAYER" / "$FROM"
@@ -141,6 +142,16 @@ export const VALUE_PATHS = {
     'provinceCount',
     'industryTotal',
     'population',
+    // spec 0.17.0 evi-8: internal politics for the events' conditions
+    'politics.hasChamber',
+    'politics.maxGrudge',
+    'politics.threats',
+    'politics.leadCohesion',
+    'politics.leadTrust',
+    'politics.leadFatigue',
+    'politics.leadLoyalty',
+    ...GROUP_TYPES.flatMap((t) => [`grudge.${t}`, `approval.${t}`, `clout.${t}`]),
+    ...LAW_IDS.map((l) => `law.${l}`),
   ],
   province: ['population', 'development', 'industry', 'infrastructure', 'literacy', 'unrest', 'fortLevel'],
   world: ['year', 'month', 'turn'],
@@ -233,6 +244,12 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'party.rename': { args: ['party', 'string'], description: 'rename a party', weight: 1 },
   'party.trust': { args: ['party', 'number'], description: 'party trust in the Crown +/-n', weight: 0.3, cap: 20 },
   'party.dissolve': { args: ['party'], description: 'a party dissolves (merger, collapse)', weight: 6 },
+  // spec 0.17.0 evi-8: generic internal politics (the target state's group of a type; its leading party, or all)
+  'politics.grudge': { args: ['string', 'number'], description: "grudge of the target's group of a type (landed, clergy, military, capital, industry, intelligentsia, peasantry, workers) +/-n", weight: 0.3, cap: 30 },
+  'politics.approval': { args: ['string', 'number'], description: "approval of the target's group of a type +/-n", weight: 0.3, cap: 30 },
+  'politics.cohesion': { args: ['string', 'number'], description: "cohesion of the target's leading party ('lead') or of every party ('all') +/-n", weight: 0.3, cap: 20 },
+  'politics.trust': { args: ['string', 'number'], description: "trust in the government of the leading party ('lead') or of every party ('all') +/-n", weight: 0.3, cap: 20 },
+  'politics.loyalty': { args: ['string', 'number'], description: "loyalty of the leading party's leader ('lead') +/-n", weight: 0.3, cap: 30 },
   'state.flag': { args: ['state', 'string'], description: 'a new flag for a state that has no historical one: "layout:#c1,#c2[,#c3][:emblem]" (layouts tri_v tri_h bi_h bi_v cross nordic saltire canton border diagonal plain; emblems star crescent sun crown eagle cross wreath circle)', weight: 1 },
   'state.rename': { args: ['state', 'string', 'string'], description: 'rename a state: official name, short name ("" keeps it)', weight: 2 },
   // spec 0.5.0 (evt-1, evt-4)
@@ -402,6 +419,11 @@ export const EFFECT_ORDERS: Record<string, OrdersPolicy> = {
   'party.rename': 'never',
   'party.trust': 'any',
   'party.dissolve': 'never',
+  'politics.grudge': 'any',
+  'politics.approval': 'any',
+  'politics.cohesion': 'any',
+  'politics.trust': 'any',
+  'politics.loyalty': 'any',
   'state.flag': 'subject-government',
   'state.rename': 'subject-government',
   'colony.release': 'never',
