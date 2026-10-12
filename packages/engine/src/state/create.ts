@@ -1,4 +1,6 @@
 // Builds the 1 January 1840 GameState from content (docs/07).
+import { seedCourts } from '../systems/court';
+import { seedLives } from '../systems/lives';
 import { defaultPopulationLaws, seedPoverty } from '../systems/population';
 import { ensureCabinets } from '../systems/cabinet';
 import { ensureResearch } from '../systems/tech';
@@ -405,6 +407,9 @@ export function createInitialState(opts: NewGameOptions): GameState {
   syncBlocs(ctx);
   // spec 0.8.0 gab-1: the cabinets of the player and the great powers
   ensureCabinets(ctx);
+  // spec 0.16.0 fam-1 / vid-1: the royal families and the three lives are there from the first screen
+  seedCourts(ctx);
+  seedLives(ctx);
   state.chronicle = [];
   // the Director's world summary is frozen per year (prompt cache); computed once here and each January
   worldSummary(ctx);

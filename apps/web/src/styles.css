@@ -8759,7 +8759,7 @@ ul.parts li .num { font-variant-numeric: tabular-nums; }
 ul.parts li .num.good { color: var(--good); }
 ul.parts li .num.bad { color: var(--war); }
 ul.parts li.total { border-top: 1px solid var(--rule); padding-top: 5px; }
-ol.facts, ol.timeline { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
+ol.ed-facts, ol.timeline { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 14px; }
 ol.timeline { list-style: none; padding-left: 0; }
 ol.timeline .num { color: var(--ink-3); display: inline-block; min-width: 3em; font-variant-numeric: tabular-nums; }
 

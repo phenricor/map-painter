@@ -147,7 +147,7 @@ export function CourtTab({ id }: { id: string }) {
             <>
               <h4 className="sec">Casamentos</h4>
               {v.marriages.map((m) => (
-                <button key={m.person.id} className="box tap row-between" onClick={() => setWed(m)}>
+                <button key={m.person.id} className="box tap row-between court-wed" onClick={() => setWed(m)}>
                   <span>
                     <b>{m.person.name}</b> <span className="small quiet">{m.person.rel.toLowerCase()} · {m.person.age} anos</span>
                   </span>
@@ -441,7 +441,7 @@ export function PressPage() {
       {facts && (
         <Modal title={`Fatos de ${ed.year}`} onClose={() => setFacts(false)}>
           <p className="small quiet">O motor escolhe os fatos pelo tamanho da mudança. O cronista escreve; sem IA, saem frases-modelo.</p>
-          <ol className="facts">
+          <ol className="ed-facts">
             {ed.facts.map((f) => (
               <li key={f.id}>
                 {f.text}
@@ -506,7 +506,7 @@ function LifeModal({ l, onClose }: { l: LivesV['live'][number]; onClose: () => v
             {l.abroad ? ` · agora em ${l.abroad}` : ''}
           </span>
           <span className="small quiet">
-            {l.literate ? 'sabe ler' : 'não sabe ler'} · {l.married ? 'casado' : 'solteiro'}
+            {l.literate ? 'sabe ler' : 'não sabe ler'} · {l.married ? (l.sex === 'f' ? 'casada' : 'casado') : l.sex === 'f' ? 'solteira' : 'solteiro'}
             {l.children ? ` · ${plural(l.children, 'filho', 'filhos')}` : ''}
           </span>
         </span>
@@ -559,7 +559,7 @@ export function LettersPage() {
       <h4 className="sec">Ao governo</h4>
       {openP.length || done.length ? null : <Empty>Nenhuma petição por enquanto.</Empty>}
       {openP.map((p) => (
-        <button key={p.id} className="box tap row-between" onClick={() => setOpen(p)}>
+        <button key={p.id} className="box tap row-between petition-row" onClick={() => setOpen(p)}>
           <span>
             <b className="serif">{p.title}</b>
             <span className="small quiet">
@@ -674,6 +674,18 @@ export function SceneOverlay() {
     const fresh = scenes.find((x) => !seen.has(x.id));
     if (fresh) setCur(fresh);
   }, [scenes, seen, cur]);
+  // Esc closes the scene before anything under it
+  useEffect(() => {
+    if (!cur) return;
+    const h = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setSeen((s) => new Set([...(s ?? []), cur.id]));
+      setCur(null);
+    };
+    window.addEventListener('keydown', h, true);
+    return () => window.removeEventListener('keydown', h, true);
+  }, [cur]);
   if (!cur) return null;
   const close = () => {
     setSeen((s) => new Set([...(s ?? []), cur.id]));

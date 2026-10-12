@@ -22,6 +22,22 @@ describe('cen-1 — scenes', () => {
     expect(sc.theme).toBe('embark');
   });
 
+  it('a third party joining a war already under way is not a scene; joining the month the war begins, it is one of its facts', () => {
+    const s = fresh('scenes-3', 'FRA');
+    run(s, 2);
+    const ctx = new Ctx(s);
+    const before = s.scenes?.length ?? 0;
+    ctx.chronicle('war.declared', ['AUS', 'FRA', 'SAR'], 'Império Austríaco entra na guerra.', { war: 'w' }, 2);
+    scenesMonthly(ctx);
+    expect(s.scenes?.length ?? 0).toBe(before);
+    run(s, 1);
+    const ctx2 = new Ctx(s);
+    ctx2.chronicle('war.declared', ['FRA', 'SAR'], 'França declara guerra a Sardenha-Piemonte.', { war: 'w2' }, 3);
+    ctx2.chronicle('war.declared', ['AUS', 'FRA', 'SAR'], 'Império Austríaco entra na guerra.', { war: 'w2' }, 2);
+    scenesMonthly(ctx2);
+    expect(s.scenes!.at(-1)!.facts).toEqual(['França declara guerra a Sardenha-Piemonte.', 'Império Austríaco entra na guerra.']);
+  });
+
   it('no scene when the player turns them off', () => {
     const s = fresh('scenes-2', 'FRA');
     run(s, 2);

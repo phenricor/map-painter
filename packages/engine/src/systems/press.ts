@@ -158,12 +158,15 @@ export function yearFacts(ctx: Ctx, id: StateId): PressFact[] {
     const mine = e.actors.includes(id);
     const d = (e.data ?? {}) as Record<string, unknown>;
     if (!mine) {
-      if (e.importance >= 3 && ['war.declared', 'war.peace', 'regime.change', 'nation.formed'].includes(e.kind)) foreign.push({ id: '', kind: 'world', text: e.text, m: 0.4, foreign: true });
+      // the world's news is what the great powers do (a regime falling in a princely state is not)
+      const great = e.actors.some((a) => ctx.s.states[a]?.tier === 'great_power');
+      if (great && e.importance >= 3 && ['war.declared', 'war.peace', 'regime.change', 'nation.formed'].includes(e.kind)) foreign.push({ id: '', kind: 'world', text: e.text, m: 0.4, foreign: true });
       continue;
     }
     switch (e.kind) {
       case 'war.declared':
-        add({ kind: 'war', text: e.text, m: 0.85, war: true, gov: true, groups: ['military', 'peasantry'], ref: d.war ? { kind: 'war', id: String(d.war) } : undefined });
+        // a war begun weighs more than a power joining one already under way
+        add({ kind: 'war', text: e.text, m: e.importance >= 3 ? 0.85 : 0.5, war: true, gov: true, groups: ['military', 'peasantry'], ref: d.war ? { kind: 'war', id: String(d.war) } : undefined });
         break;
       case 'war.peace': {
         const won = Array.isArray(d.winners) && (d.winners as string[]).includes(id);
@@ -179,7 +182,10 @@ export function yearFacts(ctx: Ctx, id: StateId): PressFact[] {
         if (e.importance >= 2) add({ kind: 'revolt', text: e.text, m: 0.6, good: -1, groups: ['peasantry', 'workers'] });
         break;
       case 'regime.change':
-        add({ kind: 'regime', text: e.text, m: 0.95, crown: -1 });
+        // the regime falls; a new cabinet or a new line at court is news of the government, not of the crown
+        if (d.to) add({ kind: 'regime', text: e.text, m: 0.95, crown: -1 });
+        else if (d.cabinet) add({ kind: 'regime', text: e.text, m: 0.45, gov: true });
+        else if (d.ideology) add({ kind: 'regime', text: e.text, m: 0.35, gov: true });
         break;
       case 'treaty':
         if (e.importance >= 2) add({ kind: 'treaty', text: e.text, m: 0.35, gov: true });

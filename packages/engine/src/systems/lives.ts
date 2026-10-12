@@ -116,7 +116,10 @@ export function makeLife(ctx: Ctx, id: StateId, role: LifeRole, rng: Rng, near?:
   const age = role === 'middle' ? Math.round(rng.range(18, 30)) : role === 'poor' ? Math.round(rng.range(20, 40)) : Math.round(rng.range(25, 45));
   const born: GameDate = { year: ctx.date.year - age, month: (1 + rng.int(12)) as GameDate['month'] };
   const job = jobFor(ctx, role, pid, sex, rng);
-  const name = personName(ctx, culture, sex, rng);
+  // three people, three first names
+  const taken = new Set((ctx.s.lives ?? []).filter((x) => !x.ended && x.home === id).map((x) => x.name.split(' ')[0]));
+  let name = personName(ctx, culture, sex, rng);
+  for (let k = 0; k < 6 && taken.has(name.split(' ')[0]); k++) name = personName(ctx, culture, sex, rng);
   const life: CommonLife = {
     id: `life_${hashString(`${ctx.s.meta.seed}/${id}/${role}/${ctx.turn}/${name}`).slice(0, 8)}`,
     role,

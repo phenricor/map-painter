@@ -82,6 +82,11 @@ export function SettingsModal() {
         <span>Permitir anexação total</span>
         <span className="small quiet"> — com a capital e 75% do território inimigo ocupados e placar alto, a mesa de paz oferece engolir o Estado inteiro, a um custo enorme de infâmia</span>
       </label>
+      <label className="toggle">
+        <input type="checkbox" checked={s.scenes !== false} onChange={(e) => set('scenes', e.target.checked)} />
+        <span>Cenas ilustradas</span>
+        <span className="small quiet"> — nos grandes momentos do seu país, uma gravura com um texto curto</span>
+      </label>
       <Sec>IA</Sec>
       {g.llm.online && (
         <fieldset className="models">

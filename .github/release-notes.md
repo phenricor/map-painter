@@ -14,6 +14,24 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.16.0: Imersão
+Spec em `docs/specs/0.16.0-imersao.md`. O motor decide tudo (quem casa, o que vira notícia, o que acontece a cada pessoa); o cronista só escreve. Sem IA, saem textos-modelo.
+- **Corte.** Nova aba no painel do seu país: o governante, a estima pública e, nas monarquias, a família.
+  - **Estima pública:** um número de 0 a 100 que anda um ponto por mês rumo à soma das partes: o governo, o cansaço de guerra, a família, a falta de herdeiro direto, a pobreza, as epidemias e a fome, a idade e a saúde, e marcas que se apagam (agenda, escândalos, jornais, nascimentos, lutos, guerras ganhas ou perdidas). Estima alta dá legitimidade; baixa tira e fortalece republicanos (ou restauradores). Ela também pesa na aprovação dos grupos e nas eleições de uma república.
+  - **Família:** cônjuge, filhos, irmãos, pais e o herdeiro, com as casas históricas onde se conhecem (Espanha, França, Rússia, Prússia, Áustria, Reino Unido e outras) e geradas nas demais grandes e médias potências. A sucessão segue a regra da casa.
+  - **Laços:** um parente casado em outra casa reinante soma relação com aquele país.
+  - **Casamentos:** quem está em idade de casar recebe pretendentes, com os efeitos de cada escolha.
+  - **Agenda pública:** uma ação por trimestre (viagem a uma região, hospitais, retiro, baile, revista às tropas, esmolas). Durante a viagem, as audiências ficam fechadas.
+  - **Escândalos:** abafar, negar ou admitir, cada um com seu preço e o risco de vazar depois.
+- **Jornal.** Uma edição de Ano-Novo, com notificação nos Alertas, sobre o ano que passou.
+  - **Três jornais:** o do governo, o da oposição e o radical, tirados dos partidos e movimentos do país. A censura e a lei de imprensa decidem quem circula; um jornal apreendido sai só com a manchete.
+  - **Fatos:** o motor escolhe os fatos do ano pelo tamanho da mudança; cada jornal conta do seu jeito. "Fatos do motor nesta edição" mostra a lista.
+  - **Efeito:** por 12 meses, a imprensa mexe na opinião, na inclinação dos grupos pelos partidos, nos votos da câmara e na estima.
+- **Vidas comuns.** Três pessoas do seu país (uma pobre, uma do meio, uma de fora), cada uma com um capítulo em janeiro: alistamento, emigração, fábrica, casamento, filhos, doença, desemprego. Quando uma vida termina, outra da mesma província toma o lugar.
+- **Petições e cartas.** Grupos insatisfeitos, regiões inquietas e a alta da pobreza mandam petições, que aparecem nos Alertas: atender, receber em audiência, mandar à câmara ou arquivar (o prazo vencido conta como arquivar). Cartas de emigrantes ao país de origem puxam mais (ou menos) gente na mesma rota.
+- **Cenas ilustradas.** Nos grandes momentos (guerra, paz, queda do regime, coroação, bodas, luto, unificação, primeiro trem, epidemia), uma gravura com um texto curto. Dá para desligar nas Configurações.
+- **Diário:** abre em Jornal, Cartas e Vidas, antes dos Anais.
+
 ## Novidades da 0.15.0: Crônica, aliados e imigração com propósito
 Specs em `docs/specs/0.15.0-cronica.md`, `docs/specs/0.15.0-anexacao-e-chamado.md` e `docs/specs/0.15.0-imigracao-com-proposito.md`.
 - **Crônica.** A Intervenção virou a Crônica, no lugar de Administração na barra de baixo. É uma conversa com o cronista, autor da história: peça uma cena, um rumo ou um capricho, sobre o seu país ou qualquer outro.

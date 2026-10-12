@@ -44,12 +44,17 @@ export function scenesMonthly(ctx: Ctx): void {
     return;
   }
   const cands: { kind: Scene['kind']; facts: string[] }[] = [];
+  const joins: { text: string; who: string }[] = [];
   for (const e of ctx.s.chronicle) {
     if (e.turn !== ctx.turn || !e.actors.includes(id)) continue;
     const d = (e.data ?? {}) as Record<string, unknown>;
-    if (e.kind === 'war.declared' && e.importance >= 2) cands.push({ kind: 'war', facts: [e.text] });
+    // a war begins for the player: its own declaration, one against it, or the player joining; a third party joining
+    // a war already under way is not the moment
+    if (e.kind === 'war.declared' && (e.importance >= 3 || e.actors[0] === id)) cands.push({ kind: 'war', facts: [e.text] });
+    else if (e.kind === 'war.declared') joins.push({ text: e.text, who: e.actors[0] });
     else if (e.kind === 'war.peace') cands.push({ kind: 'peace', facts: [e.text] });
-    else if (e.kind === 'regime.change') cands.push({ kind: 'revolution', facts: [e.text] });
+    // the regime itself falls (a new cabinet or a new line at court is not a revolution)
+    else if (e.kind === 'regime.change' && d.to) cands.push({ kind: 'revolution', facts: [e.text] });
     else if (e.kind === 'succession' && d.next && e.actors[0] === id) cands.push({ kind: 'coronation', facts: [e.text] });
     else if (e.kind === 'court' && d.wedding) cands.push({ kind: 'wedding', facts: [e.text] });
     else if (e.kind === 'court' && d.death) cands.push({ kind: 'funeral', facts: [e.text] });
@@ -69,7 +74,11 @@ export function scenesMonthly(ctx: Ctx): void {
   }
   if (!cands.length) return;
   cands.sort((a, b) => WEIGHT[b.kind] - WEIGHT[a.kind]);
-  const pick = cands[0];
+  // the facts of the same kind go together (a war declared and the allies that came in)
+  const same = cands.filter((c) => c.kind === cands[0].kind).flatMap((c) => c.facts);
+  // a power the declaration already names is not said twice
+  const more = cands[0].kind === 'war' ? joins.filter((j) => !same.some((f) => f.includes(ctx.stateName(j.who)))).map((j) => j.text) : [];
+  const pick = { kind: cands[0].kind, facts: [...new Set([...same, ...more])].slice(0, 3) };
   const where = ctx.provinceName(st.capital);
   const date = `${MONTHS_PT[ctx.date.month - 1]} de ${ctx.date.year}`;
   const sc: Scene = { id: `scene_${ctx.turn}_${hashString(pick.facts.join('|')).slice(0, 6)}`, turn: ctx.turn, kind: pick.kind, theme: THEME[pick.kind], title: TITLE[pick.kind], where, date, facts: pick.facts, text: FALLBACK[pick.kind], fallback: true };
