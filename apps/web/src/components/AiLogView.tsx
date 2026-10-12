@@ -10,13 +10,13 @@ const FN_PT: Record<string, string> = {
   'director.blocs': 'Diretor (agenda dos blocos)',
   'director.compile': 'Diretor (ambição)',
   'director.advisor': 'Sessão de governo',
-  'director.intervene': 'Intervenção',
+  'director.intervene': 'Crônica',
   'director.retcon': 'Diretor (narrar intervenção)',
-  'chronicle.chapter': 'Crônica',
+  'chronicle.chapter': 'Anais',
   audience: 'Audiência',
   'audience.frame': 'Audiência (montar pauta)',
   'audience.close': 'Audiência (desfecho)',
-  'director.intervene.close': 'Intervenção (aplicação)',
+  'director.intervene.close': 'Crônica (aplicação)',
 };
 const OUTCOME_PT: Record<string, string> = { ok: 'ok', error: 'erro', aborted: 'cancelada', skipped: 'seguiu sem esperar', offline: 'IA fora do ar' };
 

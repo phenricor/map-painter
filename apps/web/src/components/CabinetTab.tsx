@@ -349,10 +349,10 @@ function SessionButton() {
   const g = useGame();
   return (
     <div className="session-entry">
-      <button className="btn primary" onClick={() => g.setSheet('session')}>
-        Sessão
+      <button className="btn primary" onClick={() => g.setPanel({ kind: 'editor' })}>
+        Crônica
       </button>
-      <span className="small quiet">O governo reunido: responde, aconselha e propõe ordens e programas.</span>
+      <span className="small quiet">Peça ao cronista um rumo de governo: ele propõe ordens e programas, testados no motor.</span>
     </div>
   );
 }

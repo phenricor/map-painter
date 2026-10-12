@@ -365,15 +365,31 @@ export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('demand'), state: z.string(), by: z.string().optional(), law: LawEnum.optional(), dir: z.union([z.literal(1), z.literal(-1)]).optional(), months: z.number().int().min(1).max(120).optional() }),
   z.strictObject({ op: z.literal('pledge'), state: z.string(), by: z.string(), law: z.union([LawEnum, z.literal('war')]), dir: z.union([z.literal(1), z.literal(-1)]), months: z.number().int().min(1).max(120) }),
 ]);
+/** spec 0.15.0 cro-3: one proposal of the Crônica — the chronicler picks its form */
+export const ChronicleProposalSchema = z
+  .strictObject({
+    title: z.string().min(1).max(80),
+    kind: z.enum(['decree', 'nudge', 'order', 'program']),
+    /** decree: editor operations */
+    ops: z.array(EditorOpSchema).max(10).optional(),
+    /** nudge: capped DSL effects */
+    effects: z.array(EffectExpr).max(8).optional(),
+    /** order or program of the Administração */
+    order: OrderDraftSchema.optional(),
+    narration: z.string().refine(maxWords(150), { message: 'narração > 150 palavras' }),
+    consequences: z.array(ProposalItemSchema).max(2).optional(),
+    /** the chronicler may make the engine's price harsher, never lighter (effects of the decree/nudge, locked) */
+    harsher: z.array(EffectExpr).max(4).optional(),
+  })
+  .refine((p) => (p.kind === 'decree' ? (p.ops?.length ?? 0) > 0 : p.kind === 'nudge' ? (p.effects?.length ?? 0) > 0 : !!p.order), { message: 'a forma não bate com o conteúdo (decree→ops, nudge→effects, order/program→order)' });
+export type ChronicleProposal = z.infer<typeof ChronicleProposalSchema>;
 export const InterventionSchema = z.strictObject({
-  reply: z.string().min(1).refine(maxWords(140), { message: 'resposta com mais de 140 palavras' }),
+  reply: z.string().min(1).refine(maxWords(160), { message: 'resposta com mais de 160 palavras' }),
   question: z.boolean(),
-  ops: z.array(EditorOpSchema).max(10),
-  effects: z.array(EffectExpr).max(8),
-  narration: z.string().refine(maxWords(150), { message: 'narração > 150 palavras' }),
-  consequences: z.array(ProposalItemSchema).max(2),
+  proposals: z.array(ChronicleProposalSchema).max(2),
+  /** a short title for a new session (the first answer) */
+  title: z.string().max(60).optional(),
   memory: MemoryList.optional(),
-  featureRequest: FeatureRequestSchema.optional(),
 });
 export type Intervention = z.infer<typeof InterventionSchema>;
 

@@ -66,8 +66,8 @@ export function SwitchAbandon({ a, onSwitch }: { a: AmbitionV; onSwitch: () => v
   return (
     <>
       <div className="row gap wrap amb-actions">
-        <button className="btn small" onClick={() => g.setSheet('session')}>
-          Abrir a Sessão de governo
+        <button className="btn small" onClick={() => g.setPanel({ kind: 'editor' })}>
+          Abrir a Crônica
         </button>
         <button className="btn small ghost" onClick={() => setAsk('switch')}>
           Trocar ambição

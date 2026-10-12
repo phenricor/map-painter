@@ -17,7 +17,7 @@ export function Diary() {
     <Modal title="Diário" onClose={() => g.setOverlay(null)} wide className="diary">
       <Tabs
         tabs={[
-          { id: 'chronicle', label: 'Crônica' },
+          { id: 'chronicle', label: 'Anais' },
           { id: 'timeline', label: 'Linha do tempo' },
           { id: 'congresses', label: 'Congressos' },
           { id: 'memory', label: 'Memória' },

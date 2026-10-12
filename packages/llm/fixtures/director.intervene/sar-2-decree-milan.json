@@ -15,72 +15,77 @@
       "resistance": 50
     },
     "menu": "(ids da intervenção)",
-    "mode": "decree",
     "request": "Milão passa ao Piemonte agora."
   },
   "response": {
     "reply": "Feito por decreto: Milão passa ao Piemonte, os nacionalistas lombardos se acalmam e Viena perde estabilidade. Proponho uma reação austríaca como consequência — confirme se quiser.",
     "question": false,
-    "ops": [
+    "proposals": [
       {
-        "op": "transfer_province",
-        "province": "PROV_MILAN",
-        "to": "SAR"
-      },
-      {
-        "op": "numbers",
-        "state": "AUS",
-        "field": "stability",
-        "value": 0
-      }
-    ],
-    "effects": [],
-    "narration": "Em março, cinco dias de barricadas expulsam a guarnição de Milão. Um governo provisório pede a proteção de Carlos Alberto, e o tricolor com a cruz de Saboia sobe no Duomo antes que Viena possa reagir.",
-    "consequences": [
-      {
-        "kind": "complication",
-        "title": "Viena exige Milão de volta",
-        "text": "O gabinete austríaco não reconhece a anexação e concentra tropas no Mincio.",
-        "anchors": [
-          "AUS",
-          "PROV_MILAN"
-        ],
-        "choices": [
+        "title": "Milão ao Piemonte",
+        "kind": "decree",
+        "ops": [
           {
-            "id": "talk",
-            "label": "Propor uma indenização",
-            "effects": [
-              [
-                "state.treasury",
-                -20
-              ],
-              [
-                "state.relations",
-                "AUS",
-                10
-              ]
-            ]
+            "op": "transfer_province",
+            "province": "PROV_MILAN",
+            "to": "SAR"
           },
           {
-            "id": "stand",
-            "label": "Manter Milão",
-            "effects": [
-              [
-                "state.relations",
-                "AUS",
-                -15
-              ],
-              [
-                "state.prestige",
-                4
-              ]
-            ]
+            "op": "numbers",
+            "state": "AUS",
+            "field": "stability",
+            "value": 0
           }
         ],
-        "expiresInTurns": 4,
-        "theme": "unification",
-        "image": "court"
+        "narration": "Em março, cinco dias de barricadas expulsam a guarnição de Milão. Um governo provisório pede a proteção de Carlos Alberto, e o tricolor com a cruz de Saboia sobe no Duomo antes que Viena possa reagir.",
+        "consequences": [
+          {
+            "kind": "complication",
+            "title": "Viena exige Milão de volta",
+            "text": "O gabinete austríaco não reconhece a anexação e concentra tropas no Mincio.",
+            "anchors": [
+              "AUS",
+              "PROV_MILAN"
+            ],
+            "choices": [
+              {
+                "id": "talk",
+                "label": "Propor uma indenização",
+                "effects": [
+                  [
+                    "state.treasury",
+                    -20
+                  ],
+                  [
+                    "state.relations",
+                    "AUS",
+                    10
+                  ]
+                ]
+              },
+              {
+                "id": "stand",
+                "label": "Manter Milão",
+                "effects": [
+                  [
+                    "state.relations",
+                    "AUS",
+                    -15
+                  ],
+                  [
+                    "state.prestige",
+                    4
+                  ]
+                ]
+              }
+            ],
+            "expiresInTurns": 4,
+            "theme": "unification",
+            "image": "court"
+          }
+        ]
       }
-    ]
+    ],
+    "title": "Milão"
   }
 }

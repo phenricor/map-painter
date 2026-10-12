@@ -15,95 +15,100 @@
       "resistance": 50
     },
     "menu": "(ids da intervenção)",
-    "mode": "nudge",
     "request": "Quero que a Lombardia se revolte contra a Áustria e acabe ligada ao Piemonte."
   },
   "response": {
     "reply": "Não entrego Milão por decreto: preparo o terreno. Os nacionalistas italianos da Lombardia ganham força e um líder, Milão ferve, Viena se fecha e Turim ganha simpatias. Se o levante vier, a Áustria terá de escolher entre reprimir e negociar — e o Piemonte estará pronto.",
     "question": false,
-    "ops": [],
-    "effects": [
-      [
-        "movement.strength",
-        "AUS.italian_nationalists",
-        20
-      ],
-      [
-        "province.unrest",
-        "PROV_MILAN",
-        25
-      ],
-      [
-        "province.unrest",
-        "PROV_VENICE",
-        10
-      ],
-      [
-        "as",
-        "AUS",
-        [
-          "state.stability",
-          -8
-        ]
-      ],
-      [
-        "state.relations",
-        "AUS",
-        -10
-      ],
-      [
-        "state.legitimacy",
-        4
-      ]
-    ],
-    "narration": "Nos cafés da Galeria e nas sacristias da Brianza, cartas de Turim circulam de mão em mão. O imposto do sal e os recrutamentos austríacos irritam os lombardos; jovens nobres juram, em voz baixa, que o próximo carnaval será o último sob as águias de Viena.",
-    "consequences": [
+    "proposals": [
       {
-        "kind": "complication",
-        "title": "Radetzky reforça o Quadrilátero",
-        "text": "Viena desconfia de Turim. O velho marechal pede regimentos para Verona e Mântua, e os espiões austríacos seguem os emissários piemonteses.",
-        "anchors": [
-          "AUS",
-          "CHAR_RADETZKY",
-          "PROV_VERONA"
+        "title": "A Lombardia ferve",
+        "kind": "nudge",
+        "effects": [
+          [
+            "movement.strength",
+            "AUS.italian_nationalists",
+            20
+          ],
+          [
+            "province.unrest",
+            "PROV_MILAN",
+            25
+          ],
+          [
+            "province.unrest",
+            "PROV_VENICE",
+            10
+          ],
+          [
+            "as",
+            "AUS",
+            [
+              "state.stability",
+              -8
+            ]
+          ],
+          [
+            "state.relations",
+            "AUS",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            4
+          ]
         ],
-        "choices": [
+        "narration": "Nos cafés da Galeria e nas sacristias da Brianza, cartas de Turim circulam de mão em mão. O imposto do sal e os recrutamentos austríacos irritam os lombardos; jovens nobres juram, em voz baixa, que o próximo carnaval será o último sob as águias de Viena.",
+        "consequences": [
           {
-            "id": "calm",
-            "label": "Desautorizar os emissários",
-            "effects": [
-              [
-                "state.relations",
-                "AUS",
-                8
-              ],
-              [
-                "state.legitimacy",
-                -3
-              ]
-            ]
-          },
-          {
-            "id": "defy",
-            "label": "Proteger os exilados lombardos",
-            "effects": [
-              [
-                "state.relations",
-                "AUS",
-                -10
-              ],
-              [
-                "state.prestige",
-                3
-              ]
-            ]
+            "kind": "complication",
+            "title": "Radetzky reforça o Quadrilátero",
+            "text": "Viena desconfia de Turim. O velho marechal pede regimentos para Verona e Mântua, e os espiões austríacos seguem os emissários piemonteses.",
+            "anchors": [
+              "AUS",
+              "CHAR_RADETZKY",
+              "PROV_VERONA"
+            ],
+            "choices": [
+              {
+                "id": "calm",
+                "label": "Desautorizar os emissários",
+                "effects": [
+                  [
+                    "state.relations",
+                    "AUS",
+                    8
+                  ],
+                  [
+                    "state.legitimacy",
+                    -3
+                  ]
+                ]
+              },
+              {
+                "id": "defy",
+                "label": "Proteger os exilados lombardos",
+                "effects": [
+                  [
+                    "state.relations",
+                    "AUS",
+                    -10
+                  ],
+                  [
+                    "state.prestige",
+                    3
+                  ]
+                ]
+              }
+            ],
+            "expiresInTurns": 4,
+            "theme": "unification",
+            "image": "street"
           }
-        ],
-        "expiresInTurns": 4,
-        "theme": "unification",
-        "image": "street"
+        ]
       }
     ],
+    "title": "A Lombardia",
     "memory": [
       {
         "scope": "thread",

@@ -204,10 +204,9 @@ export async function directorRetcon(backend: LlmBackend, req: { turn?: number; 
 // ------------------------------------------------------------------ conversational intervention
 export async function directorIntervene(
   backend: LlmBackend,
-  input: { briefing: BriefingLike; menu: string; mode: 'decree' | 'nudge'; request: string; history?: InterventionTurn[]; model?: string; clientTools?: ClientTools },
+  input: { briefing: BriefingLike; menu: string; request: string; history?: InterventionTurn[]; session?: string; model?: string; clientTools?: ClientTools },
   meta: Meta = {},
 ): Promise<FnResult<Intervention>> {
-  if (!input?.briefing || !input.request) throw new LlmCallError('schema', 'intervenção sem briefing ou pedido', 400);
-  const mode = input.mode === 'decree' ? 'decree' : 'nudge';
-  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, mode, menu: String(input.menu ?? ''), tools: !!input.clientTools }), InterventionSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
+  if (!input?.briefing || !input.request) throw new LlmCallError('schema', 'crônica sem briefing ou pedido', 400);
+  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, menu: String(input.menu ?? ''), tools: !!input.clientTools }), InterventionSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
 }

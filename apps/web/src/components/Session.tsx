@@ -263,7 +263,7 @@ export function EndScreen() {
           </span>
           <span>guerras declaradas</span>
           <span className="num">{declared}</span>
-          <span>capítulos da crônica</span>
+          <span>capítulos dos anais</span>
           <span className="num">{chapters?.length ?? '…'}</span>
         </div>
         <div className="row gap wrap end-actions">

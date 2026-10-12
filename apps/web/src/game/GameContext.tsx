@@ -5,6 +5,7 @@ import { AI_LOG_MAX, clip, sumUsage, usageFromHeaders, type AiLogEntry } from '.
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
 import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
 import { readUi, rollMonth, openConversations, type Conversation, type UiFile } from './conversations';
+import { trimStory, type StorySession } from './story';
 import { isMobileNow } from '../lib/mobile';
 import { browserEnv, postResumable, requestId } from '../lib/resumable';
 
@@ -104,6 +105,9 @@ interface GameCtx {
   aiRev: number;
   logAi: (e: Omit<AiLogEntry, 'id' | 'turn' | 'date' | 'at'> & Partial<Pick<AiLogEntry, 'turn' | 'date' | 'at'>>) => string;
   patchAi: (id: string, extra: Partial<AiLogEntry>) => void;
+  /** spec 0.15.0 cro-2: the Crônica's sessions (in the save) */
+  story: StoryApi;
+  storyRev: number;
   aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }) => Promise<{ data: T; id: string }>;
   toasts: Toast[];
   toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
@@ -247,6 +251,13 @@ export async function fetchViews(engine: Engine): Promise<Views> {
 }
 
 const DEFAULT_MODELS = { director: 'claude-opus-5-5', audience: 'claude-sonnet-5-5', chronicle: 'claude-opus-5-5', routine: 'claude-haiku-4-5', advisor: 'claude-opus-5-5' } as const;
+
+export interface StoryApi {
+  all: () => StorySession[];
+  get: (id: string) => StorySession | undefined;
+  put: (s: StorySession) => void;
+  remove: (id: string) => void;
+}
 
 export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; aiLog?: AiLogEntry[]; ui?: UiFile; onExit: () => void; onLoadSave?: (id: number) => void; children: ReactNode }) {
   const { engine } = props;
@@ -418,7 +429,25 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     [bumpConv],
   );
   const endSeenRef = useRef(!!props.ui?.endSeen);
-  const uiFile = useCallback((): UiFile => ({ version: 1, conversations: convRef.current, endSeen: endSeenRef.current || undefined }), []);
+  // spec 0.15.0 cro-2: the Crônica's sessions, in the save (outside the engine state)
+  const storyRef = useRef<StorySession[]>(props.ui?.story ?? []);
+  const [storyRev, setStoryRev] = useState(0);
+  const story = useMemo<StoryApi>(
+    () => ({
+      all: () => storyRef.current,
+      get: (id) => storyRef.current.find((x) => x.id === id),
+      put: (sess) => {
+        storyRef.current = trimStory([...storyRef.current.filter((x) => x.id !== sess.id), sess]);
+        setStoryRev((r) => r + 1);
+      },
+      remove: (id) => {
+        storyRef.current = storyRef.current.filter((x) => x.id !== id);
+        setStoryRev((r) => r + 1);
+      },
+    }),
+    [],
+  );
+  const uiFile = useCallback((): UiFile => ({ version: 1, conversations: convRef.current, endSeen: endSeenRef.current || undefined, ...(storyRef.current.length ? { story: storyRef.current } : {}) }), []);
   const failsRef = useRef(0);
   const [llmDown, setLlmDown] = useState(false);
   const toastRef = useRef<((text: string, tone?: Toast['tone'], action?: ToastAction) => void) | null>(null);
@@ -1096,6 +1125,8 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       waitingLlm,
       skipLlmWait,
       aiLog: () => aiLogRef.current,
+      story,
+      storyRev,
       aiRev,
       logAi,
       patchAi,
@@ -1148,7 +1179,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       pendingBreak,
       resolveBreak,
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, internal, conv, convRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, internal, conv, convRev, story, storyRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

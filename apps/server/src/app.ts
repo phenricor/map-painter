@@ -309,11 +309,11 @@ export function createApp(opts: AppOptions = {}) {
     if (no) return no;
     const b = await body(c);
     try {
-      const history = Array.isArray(b.history) ? (b.history as { who: string; text: string }[]).slice(-6).map((t) => ({ who: t.who === 'director' ? ('director' as const) : ('player' as const), text: String(t.text ?? '').slice(0, 1200) })) : [];
+      const history = Array.isArray(b.history) ? (b.history as { who: string; text: string }[]).slice(-8).map((t) => ({ who: t.who === 'director' ? ('director' as const) : ('player' as const), text: String(t.text ?? '').slice(0, 1200) })) : [];
       const t0 = Date.now();
       const r = await directorIntervene(
         backend!,
-        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), mode: b.mode === 'decree' ? 'decree' : 'nudge', request: String(b.request ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined, clientTools: clientTools(b) },
+        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), request: String(b.request ?? '').slice(0, 1200), history, session: typeof b.session === 'string' ? b.session.slice(0, 6000) : undefined, model: typeof b.model === 'string' ? b.model : undefined, clientTools: clientTools(b) },
         meta(c, b),
       );
       usageHeaders(c, r, t0);

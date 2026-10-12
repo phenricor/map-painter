@@ -146,7 +146,7 @@ function ReconnectChip() {
   const g = useGame();
   const [busy, setBusy] = useState(false);
   return (
-    <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Sessão de governo e prosa da Crônica ficam desligadas. Toque para tentar de novo.</span>}>
+    <Tip tip={<span className="bd">Servidor de IA indisponível. O jogo usa eventos de reserva; audiências, Crônica e prosa dos Anais ficam desligadas. Toque para tentar de novo.</span>}>
       <button
         className="chip reconnect-chip"
         disabled={busy}

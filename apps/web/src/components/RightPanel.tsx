@@ -6,7 +6,7 @@ import type { CongressV } from '../game/types';
 import { ProvincePanel } from './ProvincePanel';
 import { StatePanel } from './StatePanel';
 import { WarCard } from './WarCard';
-import { EditorPanel } from './EditorPanel';
+import { StoryPanel } from './StoryPanel';
 import { Icon } from './icons';
 import { Empty, Info } from './ui';
 import { StateFlag } from './Flag';
@@ -20,7 +20,7 @@ export function RightPanel() {
   const mobile = useIsMobile();
   const p = g.panel;
   if (!p) return null;
-  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Intervenção' : 'Rankings';
+  const title = p.kind === 'province' ? 'Província' : p.kind === 'state' ? 'Estado' : p.kind === 'war' ? 'Guerra' : p.kind === 'congress' ? 'Congresso' : p.kind === 'editor' ? 'Crônica' : 'Rankings';
   const body = (
     <>
       <BackLink />
@@ -28,7 +28,7 @@ export function RightPanel() {
       {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
       {p.kind === 'war' && <WarPanel id={p.id} tab={p.tab} />}
       {p.kind === 'congress' && <CongressPanel id={p.id} />}
-      {p.kind === 'editor' && <EditorPanel />}
+      {p.kind === 'editor' && <StoryPanel />}
       {p.kind === 'powers' && <PowersPanel />}
     </>
   );

@@ -7,7 +7,7 @@ const CARDS: { title: string; text: string }[] = [
   { title: 'Um turno é um mês', text: 'Fim do turno (Espaço) avança um mês. Avançar até algo acontecer (Enter) corre o tempo e para quando algo exige você.' },
   { title: 'Eventos pedem decisões', text: 'Cada escolha mostra seus efeitos exatos. Esc adia a decisão; o prazo fica nos Alertas.' },
   { title: 'Diplomacia é conversa', text: 'Clique com o botão direito num país vizinho para pedir audiência ou abrir as ações diplomáticas. A barra mostra a posição deles contra o limiar de aceite.' },
-  { title: 'A Sessão de governo', text: 'Na dúvida, abra Administração (ícone no canto) e toque em Sessão. O governo explica, aconselha e propõe ordens; nada acontece sem o seu clique.' },
+  { title: 'A Crônica', text: 'Na dúvida, abra a Crônica (ícone no canto) e peça em palavras. O cronista propõe, o motor cobra o preço de quem ganha, e nada acontece sem o seu clique.' },
 ];
 
 /** phones: the same five cards in touch words (spec 0.5.0 ui-11): no keyboard, no mouse */
@@ -16,7 +16,7 @@ const TOUCH: { title: string; text: string }[] = [
   { title: 'Eventos pedem decisões', text: 'Cada escolha mostra seus efeitos exatos. “Decidir depois” guarda o evento nos Alertas, o sino da barra de baixo, até perto do prazo.' },
   { title: 'O tempo', text: 'Toque em ▶, no canto direito da barra, para avançar um mês. Segure para avançar até algo acontecer ou um ano inteiro. A barra rola para os lados com o que importa agora.' },
   { title: 'Diplomacia é conversa', text: 'Toque longo num país para pedir audiência ou abrir as ações diplomáticas. A conversa fica aberta até o fim do mês; a barra mostra a posição deles contra o limiar de aceite.' },
-  { title: 'A Sessão de governo', text: 'Na dúvida, toque em Administração, na barra de baixo, e depois em Sessão. O governo explica, aconselha e propõe ordens; nada acontece sem o seu clique.' },
+  { title: 'A Crônica', text: 'Na dúvida, toque em Crônica, na barra de baixo, e peça em palavras. O cronista propõe, o motor cobra o preço de quem ganha, e nada acontece sem o seu clique.' },
 ];
 
 export function Tutorial() {

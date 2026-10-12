@@ -123,20 +123,25 @@ describe('pipeline (runStructured)', () => {
     const all = be.candidates('director.propose').map((f) => f.name);
     expect(all).toEqual(['ott-tanzimat-valid', 'sar-italy-valid']);
   });
-  it('intervention: the engine menu and the mode reach the prompt; the fixtures validate in the engine preview', async () => {
+  it('Crônica: the engine menu and the session reach the prompt; the fixtures validate in the engine test', async () => {
     const host = newHost('SAR');
     host.act({ type: 'llm.available', on: true });
     const ctx = host.interventionContext('Quero que Milão se revolte contra a Áustria');
-    const p = buildInterventionPrompt({ briefing: ctx.briefing as never, menu: ctx.menu, mode: 'nudge', request: 'Quero que Milão se revolte', history: [{ who: 'player', text: 'antes' }] });
+    const p = buildInterventionPrompt({ briefing: ctx.briefing as never, menu: ctx.menu, request: 'Quero que Milão se revolte', history: [{ who: 'player', text: 'antes' }], session: 'Aplicada: nada ainda.' });
     const text = p.messages.map((m) => m.content).join('\n');
     expect(text).toContain('PROV_MILAN');
-    expect(text).toContain('MODO EMPURRÃO');
+    expect(text).toContain('FORMA EMPURRÃO');
+    expect(text).toContain('testar_proposta');
+    expect(text).toContain('[SESSÃO]');
     expect(text).toContain('[CONVERSA ATÉ AGORA]');
+    expect(text).not.toContain('featureRequest');
     const backend = new FakeBackend(FIXTURES);
-    for (const mode of ['nudge', 'decree'] as const) {
-      const r = await directorIntervene(backend, { briefing: ctx.briefing as never, menu: ctx.menu, mode, request: 'Milão' });
-      const pv = host.interventionPreview({ mode: r.value.ops.length ? 'decree' : 'nudge', request: 'Milão', narration: r.value.narration, ops: r.value.ops as never, effects: r.value.effects, consequences: r.value.consequences });
-      for (const item of [...pv.ops, ...pv.effects, ...pv.consequences]) expect(item.invalid, item.label).toBeUndefined();
+    for (let i = 0; i < 2; i++) {
+      const r = await directorIntervene(backend, { briefing: ctx.briefing as never, menu: ctx.menu, request: 'Milão' });
+      for (const prop of r.value.proposals) {
+        const t = host.testProposal({ mode: prop.kind === 'decree' ? 'decree' : 'nudge', request: 'Milão', narration: prop.narration, ops: (prop.ops ?? []) as never, effects: prop.effects ?? [], consequences: prop.consequences ?? [] });
+        for (const item of t.items) expect(item.invalid, item.label).toBeUndefined();
+      }
     }
   });
   it('retcon returns narration + a complications-only proposal', async () => {

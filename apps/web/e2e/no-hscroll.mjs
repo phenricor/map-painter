@@ -187,20 +187,19 @@ else {
   }
 }
 
-// spec 0.12.0 ses-1/ses-4: Administração in the bottom bar opens its tab — Sessão on top, the programs below the
-// cabinet — and the Session is a full-screen modal with the question field pinned at the bottom
+// spec 0.15.0 cro-1/cro-10: the Crônica in the bottom bar (Administração's place): the list, a new session, the chat
 await closeModals();
-await page.click('.bottombar [aria-label="Administração"]');
-await page.waitForSelector('.sheet .session-entry', { timeout: 10000 }).catch(() => errors.push('admin: no Sessão button'));
-await check('Administração');
-if (!(await page.$('.sheet :text("Programas em curso")'))) errors.push('admin: no Programas em curso');
-if (await page.$('.session-entry .btn')) {
-  await page.click('.session-entry .btn');
-  await page.waitForSelector('.modal.session', { timeout: 10000 }).catch(() => errors.push('session: the modal did not open'));
-  await check('Sessão');
-  if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-sessao.png` }).catch(() => {});
-  await closeModals();
+await page.click('.bottombar [aria-label="Crônica"]');
+await page.waitForSelector('.story', { timeout: 10000 }).catch(() => errors.push('crônica: the panel did not open'));
+await check('Crônica');
+if (await page.$('.story-new')) {
+  await page.click('.story-new');
+  await page.waitForSelector('.story-composer', { timeout: 10000 }).catch(() => errors.push('crônica: no composer'));
+  await page.waitForTimeout(500);
+  await check('Crônica · sessão');
+  if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-cronica.png` }).catch(() => {});
 }
+if (await page.$('.bottombar [aria-label="Administração"]')) errors.push('bar: Administração should have left the bar');
 
 // spec 0.10.0 pib-15 and rnk-5: the GDP line and "Seu lugar" open their modals from the summary
 await tab('Visão geral');

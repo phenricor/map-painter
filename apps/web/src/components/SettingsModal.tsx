@@ -89,10 +89,10 @@ export function SettingsModal() {
           <p className="small quiet">Opus é o mais capaz e o mais lento; Haiku, o mais rápido. Dá para trocar também no meio de uma conversa.</p>
           {(
             [
-              ['director', 'Diretor e Intervenção'],
+              ['director', 'Diretor e Crônica'],
               ['advisor', 'Sessão de governo'],
               ['audience', 'Audiências'],
-              ['chronicle', 'Crônica anual'],
+              ['chronicle', 'Anais (capítulo do ano)'],
               ['routine', 'Rotina (textos curtos)'],
             ] as const
           ).map(([fn, label]) => (

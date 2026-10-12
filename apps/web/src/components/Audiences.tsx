@@ -26,7 +26,7 @@ export function useMonthConversations() {
 export function resume(g: ReturnType<typeof useGame>, c: Conversation) {
   if (c.kind === 'diplomatic' && c.target) g.openAudience(c.target);
   else if (c.kind === 'internal' && c.with) g.openInternal({ with: c.with });
-  else g.setSheet('session');
+  else g.setPanel({ kind: 'editor' });
 }
 
 function Row({ c }: { c: Conversation }) {
@@ -63,7 +63,7 @@ export function AudiencesBody() {
   return (
     <section className="audiences-list">
       <h3 className="serif alerts-title">Audiências de {monthOf(g.views.top.date)}</h3>
-      <p className="small">Diplomáticas, internas e a Sessão de governo.</p>
+      <p className="small">Diplomáticas e internas.</p>
       <p className="small quiet">Abertas até o fim do mês. Depois, ficam no Diário.</p>
       {m.open.length ? (
         <ul className="alert-list">

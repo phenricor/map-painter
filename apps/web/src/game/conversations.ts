@@ -1,3 +1,4 @@
+import type { StorySession } from './story';
 // Month-long conversations (spec 0.5.0 ui-audiencias): diplomatic audiences, internal audiences and the Advisor stay
 // open until the end of the month. They live in the save beside the AI log, outside the deterministic engine state:
 // the engine only sees what a conversation ends in (audience.apply, politics.deal), as before.
@@ -38,6 +39,8 @@ export interface UiFile {
   conversations: Conversation[];
   /** the 1914 screen was seen ("Continuar jogando") */
   endSeen?: boolean;
+  /** spec 0.15.0 cro-2: the Crônica's sessions */
+  story?: StorySession[];
 }
 
 export const CONV_KEEP = 120;

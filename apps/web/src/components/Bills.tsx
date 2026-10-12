@@ -51,7 +51,7 @@ export function BillsTab({ v, onLaws }: { v: PolV; onLaws: () => void }) {
       </p>
       {bills.list.length === 0 && (
         <div className="bill-empty">
-          <p className="small quiet">Nenhuma pauta em debate. Abra uma pelas leis, ou peça uma pauta nova na Sessão de governo ou à Intervenção (abolir um privilégio, uma reforma agrária…).</p>
+          <p className="small quiet">Nenhuma pauta em debate. Abra uma pelas leis, ou peça uma pauta nova na Crônica (abolir um privilégio, uma reforma agrária…).</p>
           <button className="btn small" onClick={onLaws}>
             Ver as leis
           </button>

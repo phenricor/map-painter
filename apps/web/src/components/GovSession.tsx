@@ -23,7 +23,8 @@ const money = (x: number) => Math.round(x).toLocaleString('pt-BR');
 /** ses-1: open the Session (from the Administração tab, or wherever the advisor used to open) */
 export function useOpenSession() {
   const g = useGame();
-  return () => g.setSheet('session');
+  // spec 0.15.0 cro-1: the Session became the Crônica
+  return () => g.setPanel({ kind: 'editor' });
 }
 
 export function SessionModal() {
