@@ -5,7 +5,7 @@ import { defaultPopulationLaws, seedPoverty } from '../systems/population';
 import { ensureCabinets } from '../systems/cabinet';
 import { ensureResearch } from '../systems/tech';
 import type { Ambition, Character, GameState, Movement, Province, Settings, State, StateId, Treaty } from '@mp/shared';
-import { parseYearMonth, sortedIds, START_DATE, pairKey } from '@mp/shared';
+import { parseYearMonth, REFORM_IDS, sortedIds, START_DATE, pairKey } from '@mp/shared';
 import type { AmbitionDef } from '@mp/shared';
 import { loadContent } from '@mp/content';
 import { Rng } from '../rng';
@@ -13,7 +13,7 @@ import { Ctx } from '../ctx';
 import { computeEconomy, ensureFiscal } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
 import { ensureLeaders, initAllPolitics } from '../systems/factions';
-import { ensureLaws } from '../systems/lawbook';
+import { ensureLaws, initialLevel, lawDef } from '../systems/lawbook';
 import { shortNameOf } from '../systems/identity';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
@@ -383,8 +383,11 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // spec 0.9.0 pop-6: the immigration and emigration laws by region
   defaultPopulationLaws(ctx);
   initAllPolitics(ctx);
-  // spec 0.17.0 Parte J: the new law groups at their starting options
+  // spec 0.17.0 Parte J: the new law groups at their starting options; an older law the state file leaves out takes
+  // the content's starting rule when it has one (the land law: no serfs in the Americas or Asia)
   ensureLaws(ctx);
+  for (const d of c.states)
+    for (const law of REFORM_IDS) if (lawDef(law).initial && (d.reforms as Record<string, number> | undefined)?.[law] === undefined && states[d.id]) states[d.id].reforms[law] = initialLevel(ctx, d.id, law);
   for (const id of sortedIds(states)) states[id].shortName ??= shortNameOf(ctx, id, states[id].name);
   initParliaments(ctx);
   ensureLeaders(ctx, ctx.player);

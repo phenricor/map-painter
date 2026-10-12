@@ -2,6 +2,7 @@
 // foreign capital propose works — a railway line, a factory, a port — paying most of the cost themselves.
 // Offers are sized to what the treasury can raise before they expire; how often they come depends on the
 // investment climate (stability, war, crisis, debt, institutions, tariffs, offers turned down).
+import { programInvestors } from './government';
 import { lawFxOf } from './lawbook';
 import type { ConcessionKind, InvestConcession, InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -83,6 +84,9 @@ export function investmentClimate(ctx: Ctx, id: StateId): InvestmentClimate {
   if (st.defaulted || st.flags.repudiated !== undefined) add('Calote no passado', 0.5);
   if (st.flags.creditor_commission !== undefined) add('Comissão de credores', 0.8);
   add('Constituição e leis', (1 + 0.1 * (st.reforms.constitution ?? 0)) * (1 + lawFxOf(ctx, id, 'investors') / 100));
+  // spec 0.17.0 gov-1: the economic line of the leading party
+  const line = programInvestors(ctx, id);
+  if (line) add(line > 0 ? 'Governo de base industrial' : 'Governo de base agrária', 1 + line);
   const snubs = snubCount(ctx, id);
   if (snubs) add(`Propostas recusadas ou ignoradas (${snubs})`, Math.pow(b.snubFactor, snubs));
 

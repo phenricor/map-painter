@@ -8,13 +8,21 @@ import { LAW_IDS, NEW_LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { regionOf } from './regions';
 
-const BOOK = loadContent().laws;
-const EMPTY: LawDef = { name: '', pillar: 'power', options: [], ideals: {} };
+// read lazily, through hoisted functions only: the modules that import this one load in a cycle (factions ↔
+// politics ↔ lawbook), and factions builds LAW_PT while this module's body has not run yet
+type Book = ReturnType<typeof loadContent>['laws'];
+function book(): Book {
+  const f = book as unknown as { cache?: Book };
+  return (f.cache ??= loadContent().laws);
+}
 
 export function lawDef(law: LawId): LawDef {
-  return BOOK.laws[law] ?? EMPTY;
+  return book().laws[law] ?? { name: '', pillar: 'power', options: [], ideals: {} };
 }
-export const LAW_PILLARS: { id: string; name: string; laws: LawId[] }[] = Object.entries(BOOK.order).map(([id, laws]) => ({ id, name: BOOK.pillars[id] ?? id, laws: laws.filter((l): l is LawId => LAW_IDS.includes(l as LawId)) }));
+export function lawPillars(): { id: string; name: string; laws: LawId[] }[] {
+  const b = book();
+  return Object.entries(b.order).map(([id, laws]) => ({ id, name: b.pillars[id] ?? id, laws: laws.filter((l): l is LawId => LAW_IDS.includes(l as LawId)) }));
+}
 
 export function lawMin(law: LawId): number {
   return lawDef(law).min ?? 0;
@@ -158,7 +166,7 @@ export function missingRequirement(ctx: Ctx, id: StateId, law: LawId, level: num
 // ------------------------------------------------------------------------------------------------ locks (leg-5)
 
 /** the treaties that need both sides: a lock of the other state's laws binds them too */
-const BILATERAL: string[] = ['alliance', 'defensive_pact', 'guarantee', 'military_access', 'customs_union', 'join_union', 'dynastic_marriage', 'immigration_treaty', 'integrate', 'offer_subjection'];
+const BILATERAL: string[] = ['alliance', 'defensive_pact', 'guarantee', 'military_access', 'customs_union', 'join_union', 'dynastic_marriage', 'immigration_treaty'];
 
 export interface LawLockHit {
   /** the state whose law locks it */

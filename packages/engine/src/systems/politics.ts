@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { programRuralCalm } from './government';
 import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
 import { blocName, ideologicalPact, religiousPact } from './blocs';
 import { renameForRegime } from './identity';
@@ -77,6 +78,8 @@ export function politicsMonthly(ctx: Ctx): void {
     const peasants = peasantPressure(ctx, id);
     // spec 0.17.0 leg-1: the laws' unrest (all, and the minorities')
     const lfx = lawFx(ctx, id);
+    // spec 0.17.0 gov-1: an agrarian government calms the poor countryside
+    const rural = programRuralCalm(ctx, id);
     for (const pid of ctx.provincesOf(id)) {
       const p = ctx.s.provinces[pid];
       let foreign = 0;
@@ -87,7 +90,7 @@ export function politicsMonthly(ctx: Ctx): void {
       target += st.warExhaustion * 0.15 + (crisis ? 6 * Math.min(1, p.industry / 3) : 0);
       if (p.controller !== p.owner) target += 15;
       if (st.reforms.serfdom_abolition === 0 && p.development < 7) target += 4;
-      target += (lfx.unrest ?? 0) + foreign * (lfx.minorityUnrest ?? 0);
+      target += (lfx.unrest ?? 0) + foreign * (lfx.minorityUnrest ?? 0) - (p.development < 8 ? rural : 0);
       if (rail.has(pid)) target += ctx.bal.railways.unrest;
       if (peasants && p.development < 9) target += peasants;
       // spec 0.8.0 paz-1: a garrison and the Guarda Civil keep order

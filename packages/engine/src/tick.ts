@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { againstProgram, preferParty } from './systems/government';
 import { partiesMonthly } from './systems/parties';
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
 import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
@@ -334,15 +335,22 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const err = removeOrder(ctx, a.id);
       return err ? fail(a.type, err) : ok(a.type, 'Ordem cancelada.');
     }
-    case 'budget.set':
+    case 'budget.set': {
+      const before = { budget: { ...st.budgetPriorities }, tax: st.taxLevel };
       st.budgetPriorities = { ...a.priorities };
+      // spec 0.17.0 gov-1: against the leading party's program, it loses trust
+      againstProgram(ctx, me, before);
       return ok(a.type, 'Prioridades de orçamento atualizadas.');
+    }
     case 'poorRelief.set':
       st.poorRelief = a.on || undefined;
       return ok(a.type, a.on ? 'Socorro aos pobres criado.' : 'Socorro aos pobres encerrado.');
-    case 'tax.set':
+    case 'tax.set': {
+      const before = { budget: { ...st.budgetPriorities }, tax: st.taxLevel };
       st.taxLevel = a.level;
+      againstProgram(ctx, me, before);
       return ok(a.type, 'Impostos ajustados.');
+    }
     case 'tariff.set': {
       // spec 0.10.0 col-1: an unequal treaty caps the tariff at the lowest level
       if (a.level !== 'low' && unequalAgainst(ctx, me).some((t) => t.unequal?.tariffCap)) return fail(a.type, 'Um tratado desigual fixa a tarifa no nível mais baixo.');
@@ -715,7 +723,8 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'politics.prefer': {
       if (!st.politics) return fail(a.type, 'Sem vida política organizada.');
       if (a.party && !st.politics.parties.some((p) => p.id === a.party)) return fail(a.type, 'Partido inexistente.');
-      st.politics.preferred = a.party ?? undefined;
+      // spec 0.17.0 gov-4: preferring a party has a price with the others
+      preferParty(ctx, me, a.party ?? undefined);
       return ok(a.type, a.party ? `Partido preferido: ${partyLabel(ctx, a.party)}.` : 'Sem partido preferido.');
     }
     case 'politics.agenda': {

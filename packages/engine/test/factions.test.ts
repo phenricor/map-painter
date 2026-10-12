@@ -54,13 +54,13 @@ describe('internal politics', () => {
     const st = s.states.BRA;
     const ctx = new Ctx(s);
     // the Saquaremas (slave-owning barons) veto the first step against slavery
-    expect(lawVeto(ctx, 'BRA', 'serfdom_abolition', 1)?.name).toBe('Saquaremas');
+    expect(lawVeto(ctx, 'BRA', 'slavery', 1)?.name).toBe('Saquaremas');
     // constitutional: the bill opens against the veto, and nothing changes yet
-    const r = h.act({ type: 'reform.propose', reform: 'serfdom_abolition', direction: 1 });
+    const r = h.act({ type: 'reform.propose', reform: 'slavery', direction: 1 });
     expect(r.ok, r.text).toBe(true);
-    expect(st.reforms.serfdom_abolition).toBe(0);
+    expect(st.reforms.slavery).toBe(0);
     // a law is never decreed on its own any more
-    expect(h.act({ type: 'politics.decree', law: 'serfdom_abolition', direction: 1 }).text).toMatch(/pauta/);
+    expect(h.act({ type: 'politics.decree', law: 'slavery', direction: 1 }).text).toMatch(/pauta/);
     // the chamber rejects it; the Crown imposes it at a price
     const bill = st.politics!.bills![0];
     bill.result = { yes: 30, no: 70, passed: false, turn: s.meta.turn };
@@ -70,13 +70,13 @@ describe('internal politics', () => {
     const trust = sq.trust;
     const d = h.act({ type: 'bill.decide', bill: bill.id, choice: 'impose' });
     expect(d.ok, d.text).toBe(true);
-    expect(st.reforms.serfdom_abolition).toBe(1);
+    expect(st.reforms.slavery).toBe(1);
     expect(st.legitimacy).toBeLessThan(leg);
     expect(sq.trust).toBeLessThan(trust);
     // parliamentary: a vetoed step does not reach the floor
     st.government = 'parliamentary_monarchy';
-    const veto2 = lawVeto(new Ctx(s), 'BRA', 'serfdom_abolition', 1);
-    if (veto2) expect(h.act({ type: 'reform.propose', reform: 'serfdom_abolition', direction: 1 }).text).toMatch(/veta/);
+    const veto2 = lawVeto(new Ctx(s), 'BRA', 'slavery', 1);
+    if (veto2) expect(h.act({ type: 'reform.propose', reform: 'slavery', direction: 1 }).text).toMatch(/veta/);
   });
 
   it('[INVARIANTE] spec 0.11.0 cap-1: no political capital and no yearly initiatives; the bills are the limit', () => {
@@ -95,7 +95,7 @@ describe('internal politics', () => {
     const st = s.states.BRA;
     const sq = st.politics!.parties.find((p) => p.short === 'Saquaremas')!;
     const menu = h.dealMenu({ party: sq.id })!;
-    const ask = menu.asks.find((a) => a.id === 'unveto:serfdom_abolition:1')!;
+    const ask = menu.asks.find((a) => a.id === 'unveto:slavery:1')!;
     expect(ask).toBeTruthy();
     // too little
     const low = h.act({ type: 'politics.deal', party: sq.id, ask: ask.id, offers: ['budget'] });
@@ -105,7 +105,7 @@ describe('internal politics', () => {
     const chk = h.dealCheck({ party: sq.id, ask: ask.id, offers });
     if (chk.ok) {
       expect(h.act({ type: 'politics.deal', party: sq.id, ask: ask.id, offers }).ok).toBe(true);
-      expect(lawVeto(new Ctx(s), 'BRA', 'serfdom_abolition', 1)).toBeNull();
+      expect(lawVeto(new Ctx(s), 'BRA', 'slavery', 1)).toBeNull();
     }
   });
 
@@ -226,19 +226,19 @@ describe('internal politics', () => {
 
   it('the desk previews a move on a copy: the real state is untouched and the preview is what the engine applies', () => {
     const h = brazil('fac-desk');
-    expect(h.act({ type: 'politics.agenda', law: 'serfdom_abolition', target: 3 }).ok).toBe(true);
+    expect(h.act({ type: 'politics.agenda', law: 'slavery', target: 3 }).ok).toBe(true);
     const before = h.hash();
     const v = h.politicsDesk()!;
     h.politicsGroup('BRA.intelligentsia');
     h.politicsParty('BRA.conservative');
-    const law = h.politicsLaw('serfdom_abolition', 1)!;
+    const law = h.politicsLaw('slavery', 1)!;
     expect(h.hash()).toBe(before);
     // the Saquaremas veto abolition: negotiate (a deal that closes) or open the bill anyway (spec 0.11.0 pau-6)
     expect(v.agenda[0].status.text).toMatch(/bloqueado por Saquaremas/);
     const force = law.options.find((o) => o.key.startsWith('force:'))!;
     const deal = law.options.find((o) => o.key.startsWith('unveto:'))!;
     expect(deal.audience?.offers?.length).toBeGreaterThan(0);
-    expect(force.outcome!.gains[0]).toMatch(/pauta aberta na câmara: Fim da servidão/);
+    expect(force.outcome!.gains[0]).toMatch(/pauta aberta na câmara: Escravidão: escravidão legal → tráfico proibido/);
     // applying it does exactly what the preview said
     expect(h.act(force.action!).ok).toBe(true);
     expect(h.state.states.BRA.politics!.bills?.length).toBe(1);
@@ -257,8 +257,8 @@ describe('internal politics', () => {
     expect(menu).toMatch(/BRA\.landed "/);
     const acts = h.advisorActions([
       { kind: 'law', law: 'tariff', direction: -1, why: 'a' },
-      { kind: 'law', law: 'serfdom_abolition', direction: 1, why: 'b' },
-      { kind: 'decree', law: 'serfdom_abolition', direction: 1, why: 'c' },
+      { kind: 'law', law: 'slavery', direction: 1, why: 'b' },
+      { kind: 'decree', law: 'slavery', direction: 1, why: 'c' },
     ]);
     // spec 0.11.0: every law step is a bill; a vetoed one opens anyway in a constitutional monarchy
     expect(acts[0].action?.type).toBe('reform.propose');
@@ -268,7 +268,7 @@ describe('internal politics', () => {
     expect(acts[2].action?.type).toBe('reform.propose');
     expect(menu).toMatch(/não há capital político/);
     const more = h.advisorActions([
-      { kind: 'deal', party: 'BRA.conservative', ask: 'unveto:serfdom_abolition:1', offers: ['budget'], why: 'd' },
+      { kind: 'deal', party: 'BRA.conservative', ask: 'unveto:slavery:1', offers: ['budget'], why: 'd' },
       { kind: 'politics_audience', group: 'BRA.intelligentsia', why: 'e' },
       { kind: 'agenda', law: 'suffrage', goal: 2, why: 'f' },
     ]);

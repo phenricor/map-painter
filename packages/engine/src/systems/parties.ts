@@ -3,6 +3,7 @@
 // a cohesion that splits it below a line, or merges two small ones (par-4); its discipline follows the cohesion and
 // each wing votes for itself (par-5); and the player's own party may refuse a bill against its platform (par-6).
 // Every state with a chamber plays by these rules (ai-1); the yearly parts run in January.
+import { governmentYearly } from './government';
 import type { Bill, GroupType, Ideology, LawId, Party, PartyPlatform, StateId } from '@mp/shared';
 import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -52,10 +53,12 @@ export function platformFromBase(ctx: Ctx, id: StateId, base: Partial<Record<Gro
       wt += w * weight;
     }
     if (!wsum || wt / wsum < 0.05) continue;
-    laws[law] = [r1(clamp(wi / wt, lawMin(law), lawMax(law))), r2(wt / wsum)];
+    // a level, an option on the law's axis (the mean of the base, rounded)
+    laws[law] = [clamp(Math.round(wi / wt), lawMin(law), lawMax(law)), r2(wt / wsum)];
   }
   const fp = laws.foreign_policy?.[0] ?? 1;
   const col = laws.colonies?.[0] ?? 1;
+  void r1;
   return { laws, war: r1(clamp(fp - 1, -2, 2)), affinity: {}, colonial: r1(clamp((col - 1.5) / 1.5, -1, 1)) };
 }
 
@@ -123,7 +126,7 @@ export function ensureParty(ctx: Ctx, id: StateId, p: Party): void {
     for (let k = 0; k < 2 && cares.length; k++) {
       const law = cares.splice(rng.int(cares.length), 1)[0];
       const e = pl.laws[law]!;
-      e[0] = r1(clamp(e[0] + (rng.chance(0.5) ? 1 : -1), lawMin(law), lawMax(law)));
+      e[0] = clamp(e[0] + (rng.chance(0.5) ? 1 : -1), lawMin(law), lawMax(law));
     }
     if (rng.chance(0.3)) pl.war = r1(clamp(pl.war + (rng.chance(0.5) ? 0.5 : -0.5), -2, 2));
     pl.affinity = startAffinity(ctx, id, p);
@@ -325,9 +328,11 @@ export function changeLeader(ctx: Ctx, id: StateId, p: Party, why: string): void
   for (let k = 0; k < n && laws.length; k++) {
     const law = laws.splice(rng.int(laws.length), 1)[0];
     const e = pl.laws[law]!;
-    const to = hardLed ? wingIdeal(law, e[0], true) : clamp(e[0] + (rng.chance(0.5) ? 1 : -1), lawMin(law), lawMax(law));
-    if (to !== e[0]) {
-      e[0] = r1(clamp(e[0] + Math.sign(to - e[0]), lawMin(law), lawMax(law)));
+    // the hard wing's direction when it leads; otherwise a side, or the other when the first is at the end of the axis
+    const first = hardLed ? Math.sign(wingIdeal(law, e[0], true) - e[0]) || 1 : rng.chance(0.5) ? 1 : -1;
+    const d = [first, -first].find((x) => e[0] + x >= lawMin(law) && e[0] + x <= lawMax(law));
+    if (d) {
+      e[0] += d;
       moved.push(lawDef(law).name.toLowerCase());
     }
   }
@@ -400,25 +405,24 @@ function reviewPlatform(ctx: Ctx, id: StateId, p: Party): void {
     if ((p.base.workers ?? 0) >= 0.4) want('labor_laws', 1);
     if (moves.size) lines.push('a crise econômica pede proteção');
   }
-  // the base's own ideals move: the platform follows a quarter of the way a year
+  // the base's own ideals move: the platform follows, a level at a time, with a quarter's chance a year
   const fresh = platformFromBase(ctx, id, p.base);
+  const frng = ctx.rng(`parties/follow/${p.id}/${ctx.turn}`);
   for (const law of Object.keys(fresh.laws).sort() as LawId[]) {
     const e = pl.laws[law];
     const f = fresh.laws[law]!;
-    if (!e) continue;
-    const d = (f[0] - e[0]) * ctx.bal.parties.review.follow;
-    if (Math.abs(d) >= 0.25) e[0] = r1(clamp(e[0] + d, lawMin(law), lawMax(law)));
+    if (e && f[0] !== e[0] && frng.chance(ctx.bal.parties.review.follow)) want(law, Math.sign(f[0] - e[0]));
   }
   for (const [law, d] of moves) {
     const e = pl.laws[law];
     if (!e || !d) continue;
-    e[0] = r1(clamp(e[0] + d, lawMin(law), lawMax(law)));
+    e[0] = clamp(e[0] + d, lawMin(law), lawMax(law));
   }
   // at most one level a law in a year, whatever moved it
   for (const law of Object.keys(pl.laws) as LawId[]) {
     const s0 = start[law];
     const e = pl.laws[law]!;
-    if (s0 !== undefined) e[0] = r1(clamp(e[0], s0 - 1, s0 + 1));
+    if (s0 !== undefined) e[0] = clamp(e[0], s0 - 1, s0 + 1);
   }
   // at most 4 affinities: the weakest go
   const aff = Object.entries(pl.affinity).filter(([, v]) => Math.abs(v ?? 0) >= 5).sort((x, y) => Math.abs(y[1]!) - Math.abs(x[1]!) || (x[0] < y[0] ? -1 : 1));
@@ -456,6 +460,7 @@ export function partiesMonthly(ctx: Ctx): void {
       if ((p.cohesion ?? 100) < b.split.below && (st.parliament.seats[p.id] ?? 0) >= 4 && rng.chance(b.split.chance)) splitParty(ctx, id, p.id);
     }
     if (!yearly) continue;
+    governmentYearly(ctx, id);
     const c = b.cohesion;
     const fams = cab.map((x) => partyById(ctx, x)?.ideology).filter((x): x is Ideology => !!x);
     for (const p of legalParties(ctx, id)) {

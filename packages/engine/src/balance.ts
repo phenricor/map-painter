@@ -618,6 +618,59 @@ export const DEFAULT_BALANCE = {
     /** par-1: initial affinities */
     affinity: { religion: 8, culture: 10, family: 6, rival: -15, lostLand: -20, protector: 10, invaded: -20, max: 4, cap: 30 },
   },
+  /** spec 0.17.0 Parte B: the government that weighs [AJUSTÁVEL] */
+  government: {
+    /** gov-1: the program's fit: ±this on administrative efficiency; misaligned from this many steps */
+    efficiency: 0.05,
+    misalignedSteps: 3,
+    investorsIndustrial: 0.1,
+    investorsAgrarian: 0.1,
+    interestIndustrial: 0.005,
+    ruralCalm: 5,
+    exhaustionBelligerent: 0.1,
+    exhaustionPacifist: 0.2,
+    mobilization: 0.2,
+    againstProgram: -5,
+    /** gov-2: an affinity this strong bars a war (≥) or an alliance (≤ −); its share of the base relation, capped */
+    affinityBlock: 15,
+    affinityRelationCap: 15,
+    /** gov-3: demands */
+    demandMonths: 24,
+    demandMetTrust: 10,
+    demandMetCohesion: 5,
+    demandMissedTrust: -15,
+    demandMissedCohesion: -5,
+    demandMissedGrudge: 10,
+    leaveMissed: 2,
+    leaveTrust: 30,
+    leaveMonths: 3,
+    /** gov-4: wear in power and the price of preferring */
+    fatigueFrom: 4,
+    fatiguePerYear: 0.02,
+    fatigueFloor: 0.8,
+    fatigueReset: 4,
+    preferOpposedTrust: -10,
+    preferOpposedGrudge: 5,
+    abandonTrust: -10,
+    abandonGrudge: 10,
+  },
+  /** spec 0.17.0 Parte C2: deals without the AI [AJUSTÁVEL] */
+  deals: {
+    maxOffers: 3,
+    /** a promise is worth × this for each point of credibility lost */
+    promiseLoss: 0.7,
+    amnesty: 18,
+    amnestyGrudge: 15,
+    regionalMonths: [1, 3, 6],
+    regionalPerMonth: 4,
+    swap: 12,
+    swapLean: 25,
+    head: 22,
+    cabinetDiscount: 0.15,
+    brokenTrust: -20,
+    brokenCohesion: -5,
+    brokenGrudge: 25,
+  },
   /** rail network (docs/03 § 2.7) */
   railways: {
     /** infrastructure level that counts as having railways */

@@ -1,5 +1,6 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
+import { affinityBlock, governmentAffinity } from './government';
 import { lawLock } from './lawbook';
 import { applyTerms, termParts } from './treaties';
 import { moveOpinion } from './opinion';
@@ -163,13 +164,10 @@ function startCooldown(ctx: Ctx, action: DiploActionKind, from: StateId, to: Sta
 }
 
 /** Why this action cannot be taken now (repeat limits, things already done), or null. Pure. */
-export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}): string | null {
+export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown> = {}, skipLaw = false): string | null {
   const B = ctx.s.states[to];
   if (!B) return 'Estado inexistente.';
   const A = ctx.s.states[from];
-  // spec 0.17.0 leg-5: a law of either side forbids it (the same check for the player, the AI and the LLM)
-  const lock = lawLock(ctx, from, to, action, params);
-  if (lock) return lock.text;
   if (WAR_BLOCKED.includes(action) && ctx.atWarWith(from, to)) return `Em guerra com ${B.name}: tratados só depois da paz.`;
   // a vassal's foreign policy belongs to its overlord (vas-1); the vassal may defy it at a price (vas-2)
   const bond = treatyBond(ctx, from, to, action);
@@ -271,6 +269,15 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
     if (!['alliance', 'defensive_pact', 'guarantee', 'non_aggression', 'military_access', 'customs_union', 'confederation'].includes(type)) return 'Esse vínculo não se rompe assim.';
     if (!ctx.s.diplomacy.treaties.some((t) => t.type === type && t.members.includes(from) && t.members.includes(to))) return `Não há ${TREATY_PT[type] ?? type} com ${B.name}.`;
   }
+  // spec 0.17.0 leg-5: a law forbids it (the same check for the player, the AI and the LLM); the treaties check it
+  // in acceptance, after their own reasons
+  // spec 0.17.0 gov-2: the leading party bars a war on a friend, an alliance with a foe
+  if (action === 'declare_war' || action === 'alliance') {
+    const why = affinityBlock(ctx, from, to, action);
+    if (why) return why;
+  }
+  const lock = skipLaw ? null : lawLock(ctx, from, to, action, params);
+  if (lock) return lock.text;
   return null;
 }
 
@@ -499,11 +506,14 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     impossible = true;
     reason ??= why;
   };
-  const blocked = diploBlocked(ctx, from, to, action, params);
+  const blocked = diploBlocked(ctx, from, to, action, params, true);
   if (blocked) no(blocked);
   // spec 0.10.0 dip-1..dip-5: a link between them, the distance, isolation, the marriage of crowns, geography
   const lr = linkRules(ctx, from, to, action);
   if (lr.block) no(lr.block);
+  // spec 0.17.0 leg-5: the laws of either side, after the treaty's own reasons
+  const lock = lawLock(ctx, from, to, action, params);
+  if (lock) no(lock.text);
   Object.assign(parts, lr.parts);
   // spec 0.10.0 riv-3: the enemy of my enemy — two states that declared the same rival, for the treaties
   if (LINKED_ACTIONS.includes(action) && commonRivals(ctx, from, to).length) parts.rival_comum = ctx.bal.rivals.commonAcceptance;
@@ -1108,6 +1118,12 @@ export function baselineParts(ctx: Ctx, a: StateId, b: StateId): { parts: { text
   if (tie) add(`laço de família (${tie.name})`, ctx.bal.court.tieRelation);
   // spec 0.7.0 rel-1/rel-2: the wrongs the pair remembers
   add('rancores', -grievanceTerm(ctx, a, b));
+  // spec 0.17.0 gov-2: the leading party's affinities, on both sides
+  const cap = ctx.bal.government.affinityRelationCap;
+  const ga = governmentAffinity(ctx, a, b);
+  if (ga) add(`governo de ${A.name}`, clamp(ga / 2, -cap, cap));
+  const gb = governmentAffinity(ctx, b, a);
+  if (gb) add(`governo de ${B.name}`, clamp(gb / 2, -cap, cap));
   const raw = parts.reduce((t, p) => t + p.value, 0);
   return { parts, total: clamp(raw, -60, 70) };
 }

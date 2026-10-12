@@ -1344,6 +1344,16 @@
      3,
      0.6
     ]
+   },
+   "initial": {
+    "default": 0,
+    "byContinent": {
+     "north_america": 1,
+     "south_america": 1,
+     "africa": 1,
+     "asia": 2,
+     "oceania": 3
+    }
    }
   },
   "labor_laws": {
@@ -1651,8 +1661,8 @@
    ],
    "ideals": {
     "landed": [
-     1,
-     0.8
+     0,
+     2
     ],
     "clergy": [
      2,

@@ -1,4 +1,5 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { programEfficiency, programInterest, programMobilization } from './government';
 import { lawFxOf } from './lawbook';
 import { colonialIncomeAdj } from './colonial';
 import { rebuildFactor } from './punitive';
@@ -81,7 +82,7 @@ function gdpProduction(ctx: Ctx, pid: string, prov: Province, rail?: number): nu
 function adminEfficiency(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   const hog = st.headOfGovernment ? ctx.s.characters[st.headOfGovernment] : undefined;
-  const v = 0.45 + 0.12 * Math.min(4, st.tech.admin) + (hog && !hog.died ? 0.02 * hog.competence.admin : 0) + 0.02 * (st.reforms.constitution ?? 0) + lawFxOf(ctx, id, 'admin') / 100;
+  const v = 0.45 + 0.12 * Math.min(4, st.tech.admin) + (hog && !hog.died ? 0.02 * hog.competence.admin : 0) + 0.02 * (st.reforms.constitution ?? 0) + lawFxOf(ctx, id, 'admin') / 100 + programEfficiency(ctx, id);
   return Math.max(0.5, Math.min(1, v));
 }
 
@@ -270,7 +271,7 @@ export function interestParts(ctx: Ctx, id: StateId): { base: number; defaulted:
   const prestige = -Math.min(0.02, st.prestige / 5000);
   const cut = rateCut(ctx, id) + bankCut(ctx, id);
   // spec 0.17.0 leg-1: the banking and economic laws (points of interest)
-  const laws = lawFxOf(ctx, id, 'interest') / 100;
+  const laws = lawFxOf(ctx, id, 'interest') / 100 + programInterest(ctx, id);
   const rate = b.interestMin + spread + defaulted + prestige + laws - cut;
   const total = Math.max(b.interestMin - cut, Math.min(b.interestMax, round4(rate)));
   return { base: b.interestMin + spread, defaulted, prestige, renegotiated: -rateCut(ctx, id), bank: -bankCut(ctx, id), total };
@@ -392,7 +393,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
 
     // expenses
     const wage = wageFactor(ctx, id);
-    const armyCost = st.army.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * (st.army.mobilized ? 1.6 : 1) * (0.7 + 0.15 * st.budgetPriorities.army) * (1 + lawFxOf(ctx, id, 'armyCost') / 100);
+    const armyCost = st.army.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * (st.army.mobilized ? 1 + 0.6 * programMobilization(ctx, id) : 1) * (0.7 + 0.15 * st.budgetPriorities.army) * (1 + lawFxOf(ctx, id, 'armyCost') / 100);
     const navyCost = st.navy.ships * b.navyCostPerShip * (0.5 + st.navy.quality / 100) * wage * (st.navy.steam ? 1.3 : 1);
     const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
     const foreignCultures = new Set<string>();

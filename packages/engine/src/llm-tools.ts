@@ -282,6 +282,9 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   integration: 'relacoes',
   intervention: null, // the Intervention itself (its own menu)
   laws: 'politica',
+  lawbook: 'politica',
+  parties: 'politica',
+  government: 'politica',
   loyalty: 'relacoes',
   mediation: 'congressos',
   memory: 'historia',

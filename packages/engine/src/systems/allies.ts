@@ -4,6 +4,7 @@
 // favours, the people, the worth of the alliance and a promise. The sum against a threshold decides, with no dice:
 // the forecast on the screen is the decision. A refusal in the caller's defensive war ends the treaty; in its
 // offensive war only the relation cools. Vassals, overlords and dominions keep coming as before (war.ts).
+import { pacifistGovernment } from './government';
 import type { StateId, War, WarCall } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { blocById, blocName, pactCallers } from './blocs';
@@ -148,6 +149,9 @@ export function callWill(ctx: Ctx, ally: StateId, caller: StateId, enemy: StateI
     set('romper', worth, `recusar desfaz a ${CALL_TREATY_PT[treaty]} com ${k >= 1.5 ? `um protetor ${Math.round(k)}× mais forte` : ctx.stateName(caller)}`);
   }
   if (promiseOf(ctx, ally, caller, enemy)) set('promessa', A.promise, `prometeu entrar contra ${ctx.stateName(enemy)}`);
+  // spec 0.17.0 gov-1: a pacifist government answers the call with half the will
+  const S0 = Object.values(parts).reduce((t, v) => t + v, 0);
+  if (S0 > 0 && pacifistGovernment(ctx, ally)) set('pacifista', -Math.round(S0 / 2), 'governo pacifista: metade da vontade');
   const S = Object.values(parts).reduce((t, v) => t + v, 0);
   return { S, T: A.joinThreshold, parts, notes, joins: S >= A.joinThreshold, breaks };
 }

@@ -618,6 +618,12 @@ export interface InterestGroup {
   /** repressed until this turn */
   repressedUntil?: number;
   since: number;
+  /** spec 0.17.0 ran-1: grudge 0..100 (separate from the mood): it only falls with concessions, or slowly when content */
+  grudge?: number;
+  /** ran-1: why the grudge rose (newest last, at most 6) */
+  grievances?: { turn: number; text: string; value: number }[];
+  /** neg-3: the government's credibility with it (0..3) */
+  credibility?: number;
 }
 
 /** A political party (docs/03 § 3.7.3). Ids are unique in the world: "<STATE>.<slug>". */
@@ -659,6 +665,13 @@ export interface Party {
   splitFrom?: string;
   /** par-6: it broke with the government and sits in no cabinet before this turn */
   outUntil?: number;
+  /** gov-4: years in a row leading the cabinet, and the turn it left it */
+  fatigue?: number;
+  outSince?: number;
+  /** gov-3: its demands missed in a row */
+  missed?: number;
+  /** neg-3: the government's credibility with it (0..3) */
+  credibility?: number;
 }
 /** spec 0.17.0 par-1: a party's platform */
 export interface PartyPlatform {
@@ -774,6 +787,12 @@ export interface PoliticsState {
   promises: PoliticalPromise[];
   /** the player's preferred party */
   preferred?: string;
+  /** spec 0.17.0 gov-3: the leading party's other demands (a budget line, a foreign move), each with its deadline */
+  asks?: { by: string; kind: 'budget' | 'foreign'; key?: string; action?: 'alliance' | 'break'; target?: string; until: number }[];
+  /** gov-3: a party threatens to leave the cabinet before this turn */
+  leaveThreat?: { party: string; until: number };
+  /** neg-1: the government's deputies vote yes on the party's next bill, until this turn */
+  swaps?: Record<string, number>;
   /** temporary approval modifiers: group id → { value, until } */
   mods?: { group: string; value: number; until: number; why: string }[];
   /** clout by type ten years ago (signals for the Director) */

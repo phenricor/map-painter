@@ -1,4 +1,5 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { programExhaustion } from './government';
 import { neutralityBars, partitionCessions } from './treaties';
 import { declareLegitimacy, exhaustionMult, moveOpinion, rivalGained } from './opinion';
 import { victoryMult } from './rivals';
@@ -1146,7 +1147,7 @@ function updateExhaustion(ctx: Ctx, w: War): void {
     // opi-3: a belligerent people tires slower, a pacifist one faster
     const inc = (ctx.bal.war.exhaustionPerMonth + ownOcc * 4 + (st.army.mobilized ? 0.3 : 0)) * exhaustionMult(ctx, s);
     w.exhaustion[s] = clamp((w.exhaustion[s] ?? 0) + inc, 0, 100);
-    st.warExhaustion = clamp(st.warExhaustion + inc * 0.8 * (st.politics ? (ctx.bal.factions.exhaustionByForeign[st.reforms.foreign_policy ?? 1] ?? 1) : 1), 0, 100);
+    st.warExhaustion = clamp(st.warExhaustion + inc * 0.8 * (st.politics ? (ctx.bal.factions.exhaustionByForeign[st.reforms.foreign_policy ?? 1] ?? 1) * programExhaustion(ctx, s) : 1), 0, 100);
     if (st.army.mobilized) st.army.mobilizedMonths++;
   }
 }

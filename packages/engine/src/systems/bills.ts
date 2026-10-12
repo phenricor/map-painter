@@ -157,6 +157,19 @@ export function startLean(ctx: Ctx, id: StateId, b: Bill, v: BillVoter): { value
       parts['líder'] = lt;
     }
   }
+  // spec 0.17.0 neg-1: a trade of votes — the cabinet backs a bill its partner in the deal wants
+  if (!b.government && v.inGov && b.law && b.dir) {
+    const from = lawLevel(ctx, id, b.law);
+    const to = billTarget(ctx, id, b);
+    for (const [pid, until] of Object.entries(P.swaps ?? {}).sort()) {
+      const sp = until > ctx.turn ? P.parties.find((x) => x.id === pid) : undefined;
+      if (sp && platformValue(ctx, id, sp, b.law, from, to) > 0) {
+        value += ctx.bal.deals.swapLean;
+        parts[`troca com ${sp.short}`] = ctx.bal.deals.swapLean;
+        break;
+      }
+    }
+  }
   const voterId = v.party?.id ?? v.id;
   if (b.law && b.dir && pledged(P, voterId, b.law, b.dir, ctx.turn)) {
     value += bb.pledge;
@@ -691,6 +704,13 @@ function afterVote(ctx: Ctx, id: StateId, b: Bill, voters: BillVoter[]): void {
   }
   for (const pid of [...against].sort()) addCohesion(ctx, voters.find((v) => v.party?.id === pid)!.party!, pc.againstPlatform);
   if (Object.keys(rebels).length) b.rebels = Object.fromEntries(Object.entries(rebels).map(([k, n]) => [k, Math.round(n)]));
+  // neg-1: a trade of votes is spent on the bill it served
+  const P = ctx.s.states[id].politics!;
+  if (!b.government && b.law && P.swaps)
+    for (const v of voters) if (v.inGov && Object.keys(startLean(ctx, id, b, v).parts).some((k) => k.startsWith('troca com '))) {
+      for (const k of Object.keys(P.swaps)) if (startLean(ctx, id, b, v).parts[`troca com ${P.parties.find((x) => x.id === k)?.short}`]) delete P.swaps[k];
+      break;
+    }
 }
 
 /** pau-4: the groups campaign on their own, once a bill */
