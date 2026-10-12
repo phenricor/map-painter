@@ -26,11 +26,14 @@ import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 import { CabinetTab } from './CabinetTab';
 import { PopulationTab, PurposeOptions } from './PopulationTab';
 import { GdpDetail, GdpLine, PlaceLine } from './Econ';
+import { CourtTab } from './Immersion';
 
 // spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: the court and cabinet second (spec 0.10.0 adm-1: Administração)
 const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean; icon?: string }[] = [
   { id: 'overview', label: 'Visão geral', min: 1, icon: 'overview' },
   { id: 'characters', label: 'Administração', min: 1, icon: 'characters' },
+  // spec 0.16.0 cor-1: the ruler, the family, the esteem and the public agenda
+  { id: 'court', label: 'Corte', min: 1, playerOnly: true, icon: 'crown' },
   { id: 'diplomacy', label: 'Diplomacia', min: 1, icon: 'diplomacy' },
   { id: 'economy', label: 'Economia', min: 2, icon: 'economy' },
   { id: 'government', label: 'Política interna', min: 2, icon: 'government' },
@@ -44,7 +47,7 @@ const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean
   { id: 'nations', label: 'Nações formáveis', min: 3, playerOnly: true, icon: 'nations' },
 ];
 
-const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', government: 'Política', diplomacy: 'Diplomacia', characters: 'Administração', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', population: 'População', colonies: 'Colônias', rise: 'Ascensão' };
+const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', court: 'Corte', government: 'Política', diplomacy: 'Diplomacia', characters: 'Administração', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', population: 'População', colonies: 'Colônias', rise: 'Ascensão' };
 
 export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
   const g = useGame();
@@ -101,6 +104,7 @@ export function StatePanel(props: { id: string; tab?: StateTab; target?: string 
       <Tabs compact stacked tabs={tabs.map((t) => ({ id: t.id, label: t.label, short: TAB_SHORT[t.id], icon: t.icon, badge: s.attention?.byTab[t.id] || undefined }))} value={cur} onChange={setTab} />
       <div className="tab-body">
         {cur === 'overview' && <Overview s={s} onTab={setTab} />}
+        {cur === 'court' && <CourtTab id={s.id} />}
         {cur === 'rise' && <Rise />}
         {cur === 'research' && <ResearchTab />}
         {cur === 'government' && <Government s={s} onTab={setTab} openLaw={polLaw} />}

@@ -41,6 +41,7 @@ export function useAlerts(): { rows: AlertRow[]; decide: AlertRow[]; war: AlertR
   const v = g.views;
   const attention = useView((e) => e.attention(), []);
   const agents = useView((e) => e.agents(), []);
+  const immersion = useView((e) => e.immersionAlerts(), []);
   const rows: AlertRow[] = [];
   const when = (m: number) => dueMonth(v.top.dateShort, m);
   for (const w of v.wars.filter((w) => w.playerSide)) {
@@ -131,6 +132,29 @@ export function useAlerts(): { rows: AlertRow[]; decide: AlertRow[]; war: AlertR
       group: 'war',
       title: `Agentes de ${ag.byName} financiam ${ag.movementName}`,
       el: <AgentsCard key={`ag${ag.id}`} a={ag} />,
+    });
+  }
+  // spec 0.16.0 jor-5 / pet-1: the yearly edition, and the petitions that ask for an answer
+  for (const a of immersion ?? []) {
+    rows.push({
+      key: `im${a.kind}${a.id}`,
+      group: a.kind === 'petition' ? 'decide' : 'notice',
+      due: a.months,
+      title: a.title,
+      sub: a.sub,
+      el: (
+        <li key={`im${a.kind}${a.id}`} className={`alert ${a.kind === 'petition' ? 'event' : 'news'}`}>
+          <button className="link alert-row" onClick={() => g.openDiary(a.kind === 'petition' ? 'letters' : 'press')}>
+            <span className="ov-ico gilt">
+              <Icon name={a.kind === 'petition' ? 'people' : 'news'} />
+            </span>
+            <span>
+              <b>{a.title}</b>
+              <span className="small">{a.sub}</span>
+            </span>
+          </button>
+        </li>
+      ),
     });
   }
   for (const c of v.congresses.filter((c) => c.status === 'open')) {

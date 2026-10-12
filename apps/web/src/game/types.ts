@@ -44,7 +44,7 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'regions', label: 'Regiões', key: 'g' },
 ];
 
-export type StateTab = 'overview' | 'rise' | 'research' | 'government' | 'movements' | 'economy' | 'military' | 'population' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
+export type StateTab = 'overview' | 'court' | 'rise' | 'research' | 'government' | 'movements' | 'economy' | 'military' | 'population' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
 
 export type Panel =
   | { kind: 'province'; id: string }

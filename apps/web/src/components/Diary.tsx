@@ -6,17 +6,22 @@ import { Empty, Modal, Tabs } from './ui';
 import { Icon } from './icons';
 import { AiLogView } from './AiLogView';
 import { AudiencesDiary } from './Audiences';
+import { LettersPage, LivesPage, PressPage } from './Immersion';
 
-type DTab = 'chronicle' | 'timeline' | 'congresses' | 'memory' | 'ai' | 'audiences';
-const DTABS: DTab[] = ['chronicle', 'timeline', 'congresses', 'memory', 'ai', 'audiences'];
+type DTab = 'press' | 'letters' | 'lives' | 'chronicle' | 'timeline' | 'congresses' | 'memory' | 'ai' | 'audiences';
+const DTABS: DTab[] = ['press', 'letters', 'lives', 'chronicle', 'timeline', 'congresses', 'memory', 'ai', 'audiences'];
 
 export function Diary() {
   const g = useGame();
-  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'chronicle'));
+  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'press'));
   return (
     <Modal title="Diário" onClose={() => g.setOverlay(null)} wide className="diary">
       <Tabs
         tabs={[
+          // spec 0.16.0 pov-1: Jornal · Cartas · Vidas · Anais
+          { id: 'press', label: 'Jornal', icon: 'news' },
+          { id: 'letters', label: 'Cartas' },
+          { id: 'lives', label: 'Vidas', icon: 'people' },
           { id: 'chronicle', label: 'Anais' },
           { id: 'timeline', label: 'Linha do tempo' },
           { id: 'congresses', label: 'Congressos' },
@@ -28,6 +33,9 @@ export function Diary() {
         onChange={setTab}
       />
       <div className="diary-body">
+        {tab === 'press' && <PressPage />}
+        {tab === 'letters' && <LettersPage />}
+        {tab === 'lives' && <LivesPage />}
         {tab === 'chronicle' && <Chronicle />}
         {tab === 'timeline' && <Timeline />}
         {tab === 'congresses' && <Congresses />}
