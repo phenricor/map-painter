@@ -195,12 +195,14 @@ export function worksGain(ctx: Ctx, id: StateId, kind: InvestmentKind, pids: str
   const net = ctx.railNet(id, boost);
   const bonus = railBonus(ctx, net.size);
   let gain = 0;
+  // the country's fiscal ratio, once (before the first economy pass it is a sum over all its provinces)
+  const fiscal = ctx.bal.features.gdp ? fiscalOf(ctx, id) : 1;
   for (const q of ctx.provincesOf(id)) {
     const p = ctx.s.provinces[q];
     const prov = boost.has(q) ? { ...p, infrastructure: Math.min(5, p.infrastructure + 1) } : p;
     const rail = net.has(q) ? 1 + bonus : 1;
     // a province the works do not touch changes only by the railway factor
-    const after = !ctx.bal.features.gdp ? baseProduction(ctx, prov) * rail * mineFactor(ctx, q) : prov === p ? taxableWithRail(ctx, q, rail) * fiscalOf(ctx, p.owner) : gdpProduction(ctx, q, prov, rail);
+    const after = !ctx.bal.features.gdp ? baseProduction(ctx, prov) * rail * mineFactor(ctx, q) : prov === p ? taxableWithRail(ctx, q, rail) * fiscal : gdpProduction(ctx, q, prov, rail);
     const d = after - provinceProduction(ctx, q);
     if (Math.abs(d) > 1e-9) gain += rev(q, d);
   }

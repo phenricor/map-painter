@@ -10,7 +10,7 @@ import type { AmbitionDef } from '@mp/shared';
 import { loadContent } from '@mp/content';
 import { Rng } from '../rng';
 import { Ctx } from '../ctx';
-import { computeEconomy } from '../systems/economy';
+import { computeEconomy, ensureFiscal } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
 import { ensureLeaders, initAllPolitics } from '../systems/factions';
 import { shortNameOf } from '../systems/identity';
@@ -387,6 +387,8 @@ export function createInitialState(opts: NewGameOptions): GameState {
   ensureLeaders(ctx, ctx.player);
   // spec 0.9.0 pop-2: each province starts at its poverty target
   seedPoverty(ctx);
+  // the fiscal rate the first tick would store, stored now: before it, every province's production summed the country
+  ensureFiscal(ctx);
   computeEconomy(ctx, true);
   for (const d of c.states) {
     const st = states[d.id];
