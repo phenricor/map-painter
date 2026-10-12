@@ -136,6 +136,23 @@ export function ProvincePanel({ id }: { id: string }) {
                 )}
               </p>
             )}
+            {/* spec 0.15.0 pur-1/pur-3: work waiting for hands, and the contract workers */}
+            {(pp.labor.shortage > 0 || pp.labor.contractedK > 0) && (
+              <div className="prov-labor">
+                <Tip tip={`Postos de trabalho ${pop(pp.labor.jobs)} · braços ${pop(pp.labor.hands)}. A falta de braços vem do que a província produz por habitante comparado ao resto do mundo; ela puxa os contratados de uma região-foco de Mão de obra.`}>
+                  <span className="prov-poverty">
+                    <Meter value={pp.labor.shortage} max={60} tone="bad" label="Falta de braços" />
+                    <b className="num">{pp.labor.shortage}% ⓘ</b>
+                  </span>
+                </Tip>
+                {pp.labor.contractedK > 0 && (
+                  <p className="small">
+                    Contratados: {pop(pp.labor.contractedK)} ({String(pp.labor.contracted).replace('.', ',')}%) · vencem no ano que vem {pop(pp.labor.endingNextYear)}, dos quais ~{pop(pp.labor.goingHome)} voltam
+                  </p>
+                )}
+                {pp.labor.purpose && <p className="small quiet">Região-foco: {pp.labor.purpose}</p>}
+              </div>
+            )}
             {/* spec 0.14.0 imi-7: the focus of immigration is the province's region */}
             {pp.mine && (
               <p className="small prov-focus">

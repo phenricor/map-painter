@@ -10,7 +10,7 @@ import { addMonths, formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { maxIndustryFor } from './tech';
-import { focusRegions, populationYearly } from './population';
+import { focusRegions, populationYearly, regionPurpose } from './population';
 import { EXTRACTION_TAGS, provinceGdp, provinceTaxable, resourceTags, stateGdp, taxableWithRail, wageIndex, type ResourceTag } from './gdp';
 import { opiumRevenue } from './markets';
 
@@ -380,7 +380,9 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
         if (t.members[0] === id) treatyPaid += t.immigration.subsidy;
         else if (t.members[1] === id) treatyGot += t.immigration.subsidy;
       }
-    const income = tax + tariffs + colonies + tribute + opium + treatyGot;
+    // spec 0.15.0 pur-3: what the contract workers abroad send home
+    const remit = st.remittances ?? 0;
+    const income = tax + tariffs + colonies + tribute + opium + treatyGot + remit;
 
     // expenses
     const wage = wageFactor(ctx, id);
@@ -411,13 +413,16 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     }
     // spec 0.13.0 imi-2: the passages and lots a state pays to settle immigrants in its focus provinces
     // spec 0.14.0 imi-7/imi-8: each focus region, and the subsidies of the immigration treaties it signed as destination
-    const immigration = focusRegions(ctx, id).length * Math.max(0, income - treatyGot) * ctx.bal.population.policy.focusCost + treatyPaid;
+    // spec 0.15.0 pur-2: a Técnicos focus costs techCost times as much
+    const focusWeight = focusRegions(ctx, id).reduce((t, r) => t + (regionPurpose(ctx, id, r) === 'tech' ? ctx.bal.population.purpose.techCost : 1), 0);
+    const immigration = focusWeight * Math.max(0, income - treatyGot - remit) * ctx.bal.population.policy.focusCost + treatyPaid;
     const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons + immigration;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     if (opium) st.incomeBreakdown.opio = round2(opium);
     if (treatyGot) st.incomeBreakdown.imigracao = round2(treatyGot);
+    if (remit) st.incomeBreakdown.remessas_do_exterior = round2(remit);
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (relief) st.expenseBreakdown.socorro = round2(relief);
     if (garrisons) st.expenseBreakdown.guarnicoes = round2(garrisons);

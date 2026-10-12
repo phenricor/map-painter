@@ -6,6 +6,7 @@ import { concessionBonus } from './concessions';
 import type { StateId, TechArea, TechBranch, TechDef, TechUnlocks } from '@mp/shared';
 import { TECH_AREAS, TECH_BRANCHES } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { technicianBonus } from './population';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -126,7 +127,8 @@ export function researchPoints(ctx: Ctx, id: StateId): number {
   const people = popM <= b.literateFullM ? popM : b.literateFullM * Math.sqrt(popM / b.literateFullM);
   const raw = people * rate * rate * b.literate + ctx.industryTotal(id) * b.industry + unis * b.university + b.base;
   const edu = 1 + 0.1 * st.budgetPriorities.education;
-  const gov = 1 + 0.04 * ((st.reforms.press_freedom ?? 0) + (st.reforms.public_education ?? 0)) + techBonus(ctx, id, 'research');
+  // spec 0.15.0 pur-4: the technicians who came from abroad
+  const gov = 1 + 0.04 * ((st.reforms.press_freedom ?? 0) + (st.reforms.public_education ?? 0)) + techBonus(ctx, id, 'research') + technicianBonus(ctx, id).research;
   const missions = typeof st.flags.modernize_missions === 'number' && ctx.turn - (st.flags.modernize_missions as number) < 60 ? 1.4 : 1;
   const closed = st.flags.isolated !== undefined ? b.isolatedPoints : 1;
   return Math.round(Math.pow(Math.max(0, raw), b.compress) * edu * gov * missions * closed * b.scale * 100) / 100;

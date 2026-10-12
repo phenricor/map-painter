@@ -1128,6 +1128,35 @@ export const DEFAULT_BALANCE = {
       treatyEmigration: 0.002,
       treatyPovertyFrom: 25,
     },
+    /** spec 0.15.0 pur-1..pur-5: the purpose of a focus region or a treaty [AJUSTÁVEL] */
+    purpose: {
+      /** labour shortage = clamp(laborK × log2(value per head ÷ the world's median), 0, laborMax) */
+      laborK: 0.15,
+      laborMax: 0.6,
+      /** Mão de obra: arrival weight × (1 + laborPull × shortage); contracts; births and tension of the contracted */
+      laborPull: 3,
+      laborBirth: 0.4,
+      laborTension: 1.5,
+      contractYears: 5,
+      contractReturn: 0.35,
+      /** monthly income for the origin, per thousand of its contract workers abroad */
+      remittance: 0.004,
+      /** Técnicos: arrival weight × techArrivals × (1 + industry); focus cost × techCost; the stock decays */
+      techArrivals: 0.2,
+      techCost: 3,
+      techTension: 0.5,
+      techDecay: 0.05,
+      /** at techFull thousand technicians per million people, the research speed and the industry gain their max */
+      techFull: 2,
+      techResearchMax: 0.15,
+      techIndustryMax: 0.05,
+      /** the origin's answer to a treaty, by purpose */
+      treatySettle: 4,
+      treatyLabor: 8,
+      treatyTech: 18,
+      /** the AI picks Mão de obra above this shortage */
+      aiLaborFrom: 0.25,
+    },
     /** assimilation of the immigrant share, per year */
     assimilateBase: 0.015,
     assimilateEducation: 0.03,

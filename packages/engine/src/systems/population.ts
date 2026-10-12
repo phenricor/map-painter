@@ -3,8 +3,8 @@
 // Yearly, in January, deterministic: flows are sums, not draws per person; the only noise is the per-province natality
 // noise kept from the old growth rule. Every weight lives in balance.population [AJUSTÁVEL].
 import { cornLaws, opiumLoad } from './markets';
-import { provinceWages, stateWageGap, wageIndex, worldPerHead } from './gdp';
-import type { CultureId, DemographyYear, Province, ReligionId, StateId, Treaty } from '@mp/shared';
+import { provinceTaxable, provinceWages, stateWageGap, wageIndex, worldPerHead } from './gdp';
+import type { CultureId, DemographyYear, ImmigrationPurpose, Province, ReligionId, StateId, Treaty } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { techBonus } from './research';
@@ -95,6 +95,55 @@ export function povertyExcess(ctx: Ctx, p: Province): number {
 // ---------------------------------------------------------------------------------------------- pop-1 births and deaths
 
 /** Pure: yearly natality and mortality of a province, with their parts. */
+const sumParts = (o: Record<string, number>) => sortedIds(o).reduce((t, k) => t + o[k], 0);
+
+/** spec 0.15.0 pur-3: the share of a province's people under a labour contract */
+export function contractShare(p: Province): number {
+  return p.contract && p.population > 0 ? Math.min(1, p.contract.n / p.population) : 0;
+}
+
+/** spec 0.15.0 pur-1..pur-4: the share of immigrants as it weighs on the tension (imi-4): the contracted weigh more */
+export function tensionShare(ctx: Ctx, p: Province): number {
+  return Math.min(1, immigrantShare(p) + contractShare(p) * (ctx.bal.population.purpose.laborTension - 1));
+}
+
+/** spec 0.15.0 pur-1: the world's median value per head (taxable output ÷ people), once per Ctx */
+const medianMemo = new WeakMap<Ctx, number>();
+function medianPerHead(ctx: Ctx): number {
+  let m = medianMemo.get(ctx);
+  if (m === undefined) {
+    const xs: number[] = [];
+    for (const pid of ctx.provinceIds()) {
+      const p = ctx.s.provinces[pid];
+      if (p.population > 1) xs.push(provinceTaxable(ctx, pid) / p.population);
+    }
+    xs.sort((a, b) => a - b);
+    m = xs.length ? xs[Math.floor(xs.length / 2)] : 1;
+    medianMemo.set(ctx, m);
+  }
+  return m;
+}
+/** spec 0.15.0 pur-1: the labour shortage of a province, 0..laborMax — rich work for few hands */
+export function laborShortage(ctx: Ctx, pid: string): number {
+  const p = ctx.s.provinces[pid];
+  if (!p || p.population <= 0) return 0;
+  const P = ctx.bal.population.purpose;
+  const vpc = provinceTaxable(ctx, pid) / Math.max(0.1, p.population);
+  const med = Math.max(1e-9, medianPerHead(ctx));
+  return clamp(P.laborK * Math.log2(Math.max(1e-9, vpc / med)), 0, P.laborMax);
+}
+
+/** spec 0.15.0 pur-2: the purpose of a state's focus region (settle if none set) */
+export function regionPurpose(ctx: Ctx, id: StateId, region: string): ImmigrationPurpose {
+  return ctx.s.states[id]?.immigrationPolicy?.purpose?.[region] ?? 'settle';
+}
+/** the purpose arrivals in a province follow: a treaty's, or the focus region's (null: spontaneous) */
+function arrivalPurpose(ctx: Ctx, pid: string, focus: Set<string>, override?: ImmigrationPurpose): ImmigrationPurpose | null {
+  if (override) return override;
+  if (!focus.has(pid)) return null;
+  return regionPurpose(ctx, ctx.s.provinces[pid].owner, subregionOf(ctx, pid));
+}
+
 export function vitalRates(ctx: Ctx, pid: string): { birth: Parts; death: Parts } {
   const b = ctx.bal.population;
   const p = ctx.s.provinces[pid];
@@ -108,6 +157,9 @@ export function vitalRates(ctx: Ctx, pid: string): { birth: Parts; death: Parts 
   if (st?.taxLevel === 'low') bp['imposto baixo'] = b.birthLowTax;
   const cult = b.birthCulture[p.culture];
   if (cult) bp['costumes'] = cult;
+  // spec 0.15.0 pur-3: contract workers (single men, mostly) have fewer children
+  const contracted = contractShare(p);
+  if (contracted > 0) bp['contratados'] = -sumParts(bp) * contracted * (1 - b.purpose.laborBirth);
   const dp: Record<string, number> = { base: b.deathBase };
   dp['desenvolvimento'] = -b.deathPerDev * Math.min(b.deathDevCap, p.development);
   const health = st ? techBonus(ctx, p.owner, 'population') * b.healthTech : 0;
@@ -561,7 +613,15 @@ export function populationYearly(ctx: Ctx): void {
   const dests = destinations(ctx);
   // the arrival provinces of each destination, once a year (they do not depend on where people come from)
   const arrivalCache = new Map<string, { pid: string; w: number }[]>();
-  const pending: Record<string, { cult: Mix; rel: Mix; imm: Mix | null }> = {};
+  const focusCache = new Map<StateId, Set<string>>();
+  const focusOf = (id: StateId) => {
+    let f = focusCache.get(id);
+    if (!f) focusCache.set(id, (f = immigrationFocus(ctx, id)));
+    return f;
+  };
+  // spec 0.15.0 pur-3/pur-4: contracts that end (some go home), technicians who blend in
+  contractsYearly(ctx);
+  const pending: Pending = {};
   for (const src of live) {
     const provs = ctx.provincesOf(src);
     const cult: Mix = {};
@@ -608,7 +668,14 @@ export function populationYearly(ctx: Ctx): void {
         const q = (pending[ar.pid] ??= { cult: {}, rel: {}, imm: null });
         addMix(q.cult, cult, (k * ar.w) / wsum);
         addMix(q.rel, rel, (k * ar.w) / wsum);
-        if (t.id !== src) addMix((q.imm ??= {}), cult, (k * ar.w) / wsum);
+        if (t.id !== src) {
+          addMix((q.imm ??= {}), cult, (k * ar.w) / wsum);
+          // spec 0.15.0 pur-3/pur-4: the purpose of the focus region, or of the treaty, they came by
+          const pur = treaty ? treaty.immigration?.purpose ?? 'settle' : arrivalPurpose(ctx, ar.pid, focusOf(t.id));
+          const n = (total * k * ar.w) / wsum;
+          if (pur === 'labor') (q.labor ??= {})[src] = (q.labor[src] ?? 0) + n;
+          else if (pur === 'tech') q.tech = (q.tech ?? 0) + n;
+        }
       }
       if (t.id !== src) {
         L(src).dest[t.id] = (L(src).dest[t.id] ?? 0) + total * k;
@@ -623,7 +690,24 @@ export function populationYearly(ctx: Ctx): void {
   spreadArrivals(ctx, pending);
   // imi-4: who had a majority of immigrants before the year's arrivals (for the notice)
   const wasEnclave = new Set(ctx.provincesOf(ctx.player).filter((pid) => immigrantShare(ctx.s.provinces[pid]) > 0.5));
-  for (const pid of Object.keys(pending).sort()) addPeople(ctx.s.provinces[pid], pending[pid].cult, pending[pid].rel, pending[pid].imm);
+  for (const pid of Object.keys(pending).sort()) {
+    const p = ctx.s.provinces[pid];
+    const q = pending[pid];
+    addPeople(p, q.cult, q.rel, q.imm);
+    // spec 0.15.0 pur-3: the contract workers, by origin; pur-4: the technicians join the state's stock
+    if (q.labor)
+      for (const o of sortedIds(q.labor)) {
+        if (q.labor[o] < 1e-4) continue;
+        const c = (p.contract ??= { n: 0, from: {} });
+        c.from[o] = Math.round(((c.from[o] ?? 0) + q.labor[o]) * 1000) / 1000;
+        c.n = Math.round((c.n + q.labor[o]) * 1000) / 1000;
+      }
+    if (q.tech && q.tech > 1e-4) {
+      const st = ctx.s.states[p.owner];
+      st.technicians = Math.round(((st.technicians ?? 0) + q.tech) * 1000) / 1000;
+    }
+  }
+  remittancesYearly(ctx);
 
   // pop-5: the rural exodus, inside each state
   for (const id of live) L(id).internal += ruralExodus(ctx, id);
@@ -707,12 +791,17 @@ export function ruralExodus(ctx: Ctx, id: StateId): number {
 }
 
 /** the provinces of a destination that take the arrivals: the most developed with room, gold rushes first */
-export function arrivalWeight(ctx: Ctx, pid: string, focus: Set<string>): number {
+export function arrivalWeight(ctx: Ctx, pid: string, focus: Set<string>, purpose?: ImmigrationPurpose): number {
   const p = ctx.s.provinces[pid];
   const room = 1 + 2 * Math.max(0, 1 - density(p) / 0.03);
   const gold = p.attract && p.attract.until >= ctx.date.year ? p.attract.mult : 1;
   // spec 0.13.0 imi-2: the focus provinces take the arrivals first
-  const f = focus.has(pid) ? ctx.bal.population.policy.focusArrival : 1;
+  let f = focus.has(pid) || purpose ? ctx.bal.population.policy.focusArrival : 1;
+  // spec 0.15.0 pur-2: labour goes where hands are short; technicians, few, where there is industry
+  const P = ctx.bal.population.purpose;
+  const pur = arrivalPurpose(ctx, pid, focus, purpose);
+  if (pur === 'labor') f *= 1 + P.laborPull * laborShortage(ctx, pid);
+  else if (pur === 'tech') f *= P.techArrivals * (1 + p.industry);
   return Math.max(0.1, p.development) * room * gold * f * (p.controller === p.owner ? 1 : 0.1);
 }
 function arrivalProvinces(ctx: Ctx, id: StateId, provs: string[]): { pid: string; w: number }[] {
@@ -729,11 +818,11 @@ function treatyArrivals(ctx: Ctx, id: StateId, t: Treaty): { pid: string; w: num
   const all = new Set([...immigrationFocus(ctx, id), ...subregionProvinces(ctx, t.immigration!.region)]);
   const list = subregionProvinces(ctx, t.immigration!.region)
     .filter((pid) => ctx.s.provinces[pid]?.owner === id)
-    .map((pid) => ({ pid, w: arrivalWeight(ctx, pid, all) }));
+    .map((pid) => ({ pid, w: arrivalWeight(ctx, pid, all, t.immigration!.purpose ?? 'settle') }));
   return list.length ? list : null;
 }
 
-export type Pending = Record<string, { cult: Mix; rel: Mix; imm: Mix | null }>;
+export type Pending = Record<string, { cult: Mix; rel: Mix; imm: Mix | null; labor?: Mix; tech?: number }>;
 /** spec 0.13.0 imi-3: the year's arrivals over a province's cap move on to the owner's other provinces */
 export function spreadArrivals(ctx: Ctx, pending: Pending): void {
   const capShare = ctx.bal.population.policy.intakeCap;
@@ -755,6 +844,9 @@ export function spreadArrivals(ctx: Ctx, pending: Pending): void {
       const cap = ctx.s.provinces[pid].population * capShare;
       if (imm <= cap || imm <= 0) continue;
       const k = (imm - cap) / imm;
+      // spec 0.15.0 pur-3/pur-4: those who move on lose their contract (they go where nobody hired them)
+      if (q.labor) for (const o of sortedIds(q.labor)) q.labor[o] *= 1 - k;
+      if (q.tech) q.tech *= 1 - k;
       // only the immigrants are capped; the state's own people moving overseas are not
       const kc = (k * imm) / Math.max(1e-9, n);
       for (const c of sortedIds(q.cult)) {
@@ -935,6 +1027,88 @@ export function preferWaitLeft(ctx: Ctx, id: StateId): number {
 }
 
 /** imi-7: a focus region on or off (a province stands for its region; at most maxFocus, where the state holds land) */
+/** spec 0.15.0 pur-3/pur-4: a year of contracts — a share goes home, a share stays for good; the technicians' stock
+ *  thins as they blend in */
+function contractsYearly(ctx: Ctx): void {
+  const P = ctx.bal.population.purpose;
+  const back = P.contractReturn / P.contractYears;
+  const settle = (1 - P.contractReturn) / P.contractYears;
+  for (const pid of ctx.provinceIds()) {
+    const p = ctx.s.provinces[pid];
+    if (!p.contract) continue;
+    for (const o of sortedIds(p.contract.from)) {
+      const n = p.contract.from[o];
+      const home = n * back;
+      const leave = home + n * settle;
+      const dest = ctx.s.states[o];
+      if (home > 0.001 && dest && ctx.exists(o) && o !== p.owner && p.population > home) {
+        // they leave with the province's immigrant mix, and arrive home as their own people
+        const imm = p.immigrant ?? {};
+        const sum = sortedIds(imm).reduce((t, c) => t + imm[c], 0);
+        if (sum > 0) {
+          const c: Mix = {};
+          for (const k of sortedIds(imm)) c[k] = (home * imm[k]) / sum;
+          const r: Mix = {};
+          addMix(r, p.religions, home);
+          removePeople(p, c, r);
+          const cap = ctx.s.provinces[dest.capital];
+          if (cap) addPeople(cap, { [dest.primaryCulture]: home }, { [dest.stateReligion]: home }, null);
+        }
+      }
+      const left = Math.max(0, n - leave);
+      if (left < 0.001) delete p.contract.from[o];
+      else p.contract.from[o] = Math.round(left * 1000) / 1000;
+    }
+    p.contract.n = Math.round(sortedIds(p.contract.from).reduce((t, o) => t + p.contract!.from[o], 0) * 1000) / 1000;
+    if (p.contract.n <= 0) delete p.contract;
+  }
+  for (const id of sortedIds(ctx.s.states)) {
+    const st = ctx.s.states[id];
+    if (st.technicians) {
+      st.technicians = Math.round(st.technicians * (1 - P.techDecay) * 1000) / 1000;
+      if (st.technicians < 0.01) delete st.technicians;
+    }
+  }
+}
+
+/** spec 0.15.0 pur-3: what each state's contract workers abroad send home, a month (set yearly) */
+function remittancesYearly(ctx: Ctx): void {
+  const abroad: Record<StateId, number> = {};
+  for (const pid of ctx.provinceIds()) {
+    const c = ctx.s.provinces[pid].contract;
+    if (c) for (const o of sortedIds(c.from)) abroad[o] = (abroad[o] ?? 0) + c.from[o];
+  }
+  for (const id of sortedIds(ctx.s.states)) {
+    const st = ctx.s.states[id];
+    const v = Math.round((abroad[id] ?? 0) * ctx.bal.population.purpose.remittance * 100) / 100;
+    if (v > 0) st.remittances = v;
+    else delete st.remittances;
+  }
+}
+
+/** spec 0.15.0 pur-4: the share of research and industry the technicians add (0..max) */
+export function technicianBonus(ctx: Ctx, id: StateId): { research: number; industry: number } {
+  const st = ctx.s.states[id];
+  if (!st?.technicians) return { research: 0, industry: 0 };
+  const P = ctx.bal.population.purpose;
+  const perM = st.technicians / Math.max(0.1, ctx.population(id) / 1000);
+  const k = Math.min(1, perM / P.techFull);
+  return { research: P.techResearchMax * k, industry: P.techIndustryMax * k };
+}
+
+export const PURPOSE_PT: Record<ImmigrationPurpose, string> = { settle: 'Povoamento', labor: 'Mão de obra', tech: 'Técnicos' };
+
+/** spec 0.15.0 pur-2: the purpose of a focus region */
+export function setImmigrationPurpose(ctx: Ctx, id: StateId, region: string, purpose: ImmigrationPurpose): { ok: boolean; text: string } {
+  const st = ctx.s.states[id];
+  if (!st) return { ok: false, text: 'Estado inválido.' };
+  if (!focusRegions(ctx, id).includes(region)) return { ok: false, text: 'Essa região não é foco de imigração.' };
+  if (!PURPOSE_PT[purpose]) return { ok: false, text: 'Propósito inválido.' };
+  const pol = st.immigrationPolicy!;
+  pol.purpose = { ...(pol.purpose ?? {}), [region]: purpose };
+  return { ok: true, text: `${subregionName(ctx, region)}: imigração para ${PURPOSE_PT[purpose].toLowerCase()}.` };
+}
+
 export function setImmigrationFocus(ctx: Ctx, id: StateId, target: string, on: boolean): { ok: boolean; text: string } {
   const st = ctx.s.states[id];
   if (!st) return { ok: false, text: 'Estado inválido.' };
@@ -950,6 +1124,7 @@ export function setImmigrationFocus(ctx: Ctx, id: StateId, target: string, on: b
     focus.push(region);
   } else if (!focus.includes(region)) return { ok: false, text: `${name} não é foco de imigração.` };
   const pol = st.immigrationPolicy;
-  st.immigrationPolicy = { ...(pol?.prefer ? { prefer: pol.prefer } : {}), ...(pol?.from ? { from: pol.from } : {}), focus: on ? focus : focus.filter((x) => x !== region), ...(pol?.changed !== undefined ? { changed: pol.changed } : {}) };
+  const keep = Object.fromEntries(Object.entries(pol?.purpose ?? {}).filter(([r]) => (on ? focus : focus.filter((x) => x !== region)).includes(r)));
+  st.immigrationPolicy = { ...(pol?.prefer ? { prefer: pol.prefer } : {}), ...(pol?.from ? { from: pol.from } : {}), focus: on ? focus : focus.filter((x) => x !== region), ...(pol?.changed !== undefined ? { changed: pol.changed } : {}), ...(Object.keys(keep).length ? { purpose: keep } : {}) };
   return { ok: true, text: on ? `${name} é agora foco de imigração.` : `${name} deixa de ser foco de imigração.` };
 }

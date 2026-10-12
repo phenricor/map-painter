@@ -3,7 +3,7 @@
 import type { Continent, GameState, StateId } from '@mp/shared';
 import { CONTINENT_PT, formatDatePt } from '@mp/shared';
 import { Ctx } from './ctx';
-import { attractionParts, defaultPreferList, destinations, emigrationRate, focusRegions, immigrantShare, immigrationPrefer, povertyExcess, povertyTarget, preferList, preferWaitLeft, vitalRates } from './systems/population';
+import { PURPOSE_PT, attractionParts, contractShare, tensionShare, defaultPreferList, destinations, emigrationRate, focusRegions, immigrantShare, immigrationPrefer, laborShortage, povertyExcess, povertyTarget, preferList, preferWaitLeft, regionPurpose, technicianBonus, vitalRates } from './systems/population';
 import { regionOf, subregionName, subregionOf, subregionProvinces } from './systems/regions';
 import { poorReliefCost } from './systems/economy';
 import { lawLevelName, lawMax } from './systems/factions';
@@ -152,10 +152,19 @@ export function populationView(s: GameState, id: StateId) {
           const mine = subregionProvinces(ctx, r).filter((pid) => s.provinces[pid]?.owner === id);
           const pop = mine.reduce((t, pid) => t + s.provinces[pid].population, 0);
           const imm = mine.reduce((t, pid) => t + s.provinces[pid].population * immigrantShare(s.provinces[pid]), 0);
-          return { id: r, name: subregionName(ctx, r), provinces: mine.length, immigrants: pop > 0 ? Math.round((imm / pop) * 100) : 0 };
+          const contracted = mine.reduce((t, pid) => t + (s.provinces[pid].contract?.n ?? 0), 0);
+          const purpose = regionPurpose(ctx, id, r);
+          return { id: r, name: subregionName(ctx, r), provinces: mine.length, immigrants: pop > 0 ? Math.round((imm / pop) * 100) : 0, purpose, purposeName: PURPOSE_PT[purpose], shortage: regionShortage(ctx, id, r), contracted: Math.round(contracted * 10) / 10 };
         }),
         arrival: ctx.bal.population.policy.focusArrival,
+        // spec 0.15.0 pur-2: the three purposes and what each does (shown beside the choice)
+        purposes: purposeOptions(ctx),
       },
+      // spec 0.15.0 pur-1: the regions where work waits for hands
+      shortage: shortageRegions(ctx, id),
+      // spec 0.15.0 pur-4: technicians from abroad, and what they add
+      technicians: st.technicians ? { stock: Math.round(st.technicians * 10) / 10, ...roundBonus(technicianBonus(ctx, id)) } : null,
+      remittances: st.remittances ?? 0,
       treaties: s.diplomacy.treaties
         .filter((t) => t.type === 'immigration' && t.immigration && t.members.includes(id))
         .map((t) => ({
@@ -164,6 +173,8 @@ export function populationView(s: GameState, id: StateId) {
           other: t.members[0] === id ? t.members[1] : t.members[0],
           otherName: ctx.stateName(t.members[0] === id ? t.members[1] : t.members[0]),
           region: subregionName(ctx, t.immigration!.region),
+          purpose: t.immigration!.purpose ?? 'settle',
+          purposeName: PURPOSE_PT[t.immigration!.purpose ?? 'settle'],
           subsidy: t.immigration!.subsidy,
           arrived: Math.round(t.immigration!.arrived),
           expires: t.expires ? formatDatePt(t.expires) : undefined,
@@ -176,6 +187,51 @@ export function populationView(s: GameState, id: StateId) {
       },
     },
   };
+}
+
+function laborView(ctx: Ctx, pid: string) {
+  const p = ctx.s.provinces[pid];
+  const P = ctx.bal.population.purpose;
+  const short = laborShortage(ctx, pid);
+  const n = p.contract?.n ?? 0;
+  return {
+    shortage: Math.round(short * 100),
+    jobs: Math.round(p.population / Math.max(0.05, 1 - short)),
+    hands: Math.round(p.population),
+    contracted: Math.round(contractShare(p) * 1000) / 10,
+    contractedK: Math.round(n * 10) / 10,
+    endingNextYear: Math.round((n / P.contractYears) * 10) / 10,
+    goingHome: Math.round((n * P.contractReturn) / P.contractYears * 10) / 10,
+    purpose: focusRegions(ctx, p.owner).includes(subregionOf(ctx, pid)) ? PURPOSE_PT[regionPurpose(ctx, p.owner, subregionOf(ctx, pid))] : null,
+  };
+}
+
+const roundBonus = (b: { research: number; industry: number }) => ({ research: Math.round(b.research * 1000) / 10, industry: Math.round(b.industry * 1000) / 10 });
+
+/** spec 0.15.0 pur-1: the average labour shortage of a state's provinces in a region (by population) */
+function regionShortage(ctx: Ctx, id: StateId, r: string): number {
+  const mine = subregionProvinces(ctx, r).filter((pid) => ctx.s.provinces[pid]?.owner === id);
+  const pop = mine.reduce((t, pid) => t + ctx.s.provinces[pid].population, 0);
+  if (!pop) return 0;
+  return Math.round((mine.reduce((t, pid) => t + laborShortage(ctx, pid) * ctx.s.provinces[pid].population, 0) / pop) * 100);
+}
+function shortageRegions(ctx: Ctx, id: StateId) {
+  const regions = [...new Set(ctx.provincesOf(id).map((p) => subregionOf(ctx, p)))].sort();
+  return regions
+    .map((r) => ({ id: r, name: subregionName(ctx, r), shortage: regionShortage(ctx, id, r) }))
+    .filter((x) => x.shortage > 0)
+    .sort((a, b) => b.shortage - a.shortage || (a.id < b.id ? -1 : 1))
+    .slice(0, 3);
+}
+/** spec 0.15.0 pur-2: the effects of each purpose, in short chips (good, bad, neutral) */
+export function purposeOptions(ctx: Ctx) {
+  const P = ctx.bal.population.purpose;
+  const x = (v: number) => `×${String(Math.round(v * 10) / 10).replace('.', ',')}`;
+  return [
+    { id: 'settle' as const, name: PURPOSE_PT.settle, sub: 'famílias que ficam', fx: [['vão à terra livre', ''], ['ficam', 'g'], ['natalidade normal', 'g'], ['tensão ×1', '']] },
+    { id: 'labor' as const, name: PURPOSE_PT.labor, sub: `contratos de ${P.contractYears} anos`, fx: [['vão à falta de braços', 'g'], ['produção +', 'g'], [`~${Math.round(P.contractReturn * 100)}% voltam`, 'b'], [`natalidade ${x(P.laborBirth)}`, 'b'], [`tensão ${x(P.laborTension)}`, 'b']] },
+    { id: 'tech' as const, name: PURPOSE_PT.tech, sub: 'poucos e caros', fx: [[`chegadas ${x(P.techArrivals)}`, 'b'], [`custo ${x(P.techCost)}`, 'b'], [`pesquisa até +${Math.round(P.techResearchMax * 100)}%`, 'g'], [`indústria até +${Math.round(P.techIndustryMax * 100)}%`, 'g'], [`tensão ${x(P.techTension)}`, 'g']] },
+  ];
 }
 
 /** spec 0.9.0 pop-10: a province's poverty and its immigrant minorities, for its Resumo */
@@ -195,9 +251,11 @@ export function provincePopulation(s: GameState, pid: string) {
     // spec 0.13.0 imi-2/imi-4: the share of immigrants, the tension it brings, and the focus
     immigrantShare: Math.round(immigrantShare(p) * 100),
     tension:
-      immigrantShare(p) > ctx.bal.population.policy.tensionFrom
-        ? { unrest: Math.round((immigrantShare(p) - ctx.bal.population.policy.tensionFrom) * ctx.bal.population.policy.tensionUnrest), enclave: immigrantShare(p) > 0.5 }
+      tensionShare(ctx, p) > ctx.bal.population.policy.tensionFrom
+        ? { unrest: Math.round((tensionShare(ctx, p) - ctx.bal.population.policy.tensionFrom) * ctx.bal.population.policy.tensionUnrest), enclave: immigrantShare(p) > 0.5 }
         : null,
+    // spec 0.15.0 pur-1/pur-3: the work waiting for hands, the contract workers and the contracts that end next year
+    labor: laborView(ctx, pid),
     // spec 0.14.0 geo-1/imi-7: its region and continent, and whether the region is a focus of immigration
     region: { id: subregionOf(ctx, pid), name: subregionName(ctx, subregionOf(ctx, pid)), continent: CONTINENT_PT[regionOf(ctx, pid) as Continent] ?? regionOf(ctx, pid) },
     focus: focusRegions(ctx, p.owner).includes(subregionOf(ctx, pid)),

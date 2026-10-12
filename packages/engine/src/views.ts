@@ -1,4 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { purposeOptions } from './populationViews';
 import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
 import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
 import { comparable, declareBlock, powerRatio, removeBlock, rivalSlots, rivalledBy, rivalsOf, rivalsOfRivals } from './systems/rivals';
@@ -906,7 +907,16 @@ export function diplomacyOptions(s: GameState, target: StateId) {
       /** cost and effect of an action taken alone (dip-5); what a treaty does (dip-7, dip-9) */
       effect: unilateral ? unilateralEffect(ctx, player, target, a, params) : a === 'immigration_treaty' ? `${TREATY_EFFECT[a]} (${immigrationSubsidy(ctx, player)}/mês por ${params.years} anos)` : TREATY_EFFECT[a],
       defy,
-      ...(a === 'immigration_treaty' ? { regions: immRegions.map((r) => ({ id: r.id, name: r.name })) } : {}),
+      ...(a === 'immigration_treaty'
+        ? {
+            regions: immRegions.map((r) => ({ id: r.id, name: r.name })),
+            // spec 0.15.0 pur-5: the answer with each purpose, and what each does
+            purposes: purposeOptions(ctx).map((o) => {
+              const x = acceptance(ctx, player, target, a, { ...params, purpose: o.id });
+              return { ...o, S: x.S, T: x.T, parts: x.parts };
+            }),
+          }
+        : {}),
     };
   });
 }

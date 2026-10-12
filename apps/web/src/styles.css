@@ -8666,3 +8666,16 @@ div.bk-slot { cursor: default; }
 .will-parts .num.good { color: var(--good); }
 .will-parts .num.bad { color: var(--war); }
 .small.block, .quiet.block { display: block; }
+
+/* ---------------------------------------------------------------- spec 0.15.0 pur-2: immigration purposes */
+.purpose-opts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 8px 0; }
+.purpose-opt { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 4px 8px; border: 1px solid var(--rule-2); border-radius: 3px; padding: 10px; cursor: pointer; }
+.purpose-opt.on { border-color: var(--gilt); background: color-mix(in srgb, var(--gilt) 8%, transparent); }
+.purpose-opt input { margin: 3px 0 0; accent-color: var(--gilt); }
+.purpose-name b { font-family: var(--serif); font-size: 17px; font-weight: 500; }
+.purpose-fx { grid-column: 2; display: flex; flex-wrap: wrap; gap: 4px 6px; }
+.purpose-fx span { font-size: 12px; background: var(--paper-3); border-radius: 3px; padding: 1px 6px; color: var(--ink-2); }
+.purpose-fx span.good { color: var(--good); }
+.purpose-fx span.bad { color: var(--war); }
+.pop-shortage { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; margin: 0 0 8px; }
+.pop-shortage li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(60px, 120px) auto; gap: 8px; align-items: center; font-size: 13px; }

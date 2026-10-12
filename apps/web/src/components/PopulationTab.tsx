@@ -63,6 +63,7 @@ export function PopulationTab({ s }: { s: StateV }) {
   const [sub, setSub] = useState<Sub>('summary');
   const [poorList, setPoorList] = useState(false);
   const [prefOpen, setPrefOpen] = useState(false);
+  const [purposeOf, setPurposeOf] = useState<string | null>(null);
   const [law, setLaw] = useState<LawId | null>(null);
   const [all, setAll] = useState<'goes' | 'comes' | null>(null);
   if (!v) return <p className="quiet">Carregando…</p>;
@@ -284,7 +285,12 @@ export function PopulationTab({ s }: { s: StateV }) {
               {v.policies.focus.list.map((f) => (
                 <li key={f.id}>
                   <b>{f.name}</b>
-                  <span className="small quiet">{f.immigrants}% de imigrantes</span>
+                  <button className="chip-btn" onClick={() => setPurposeOf(f.id)} title="Propósito da imigração nesta região">
+                    {f.purposeName} ›
+                  </button>
+                  <span className="small quiet">
+                    {f.immigrants}% de imigrantes{f.contracted > 0 ? ` · ${pop(f.contracted)} contratados` : ''}
+                  </span>
                   {v.isPlayer && (
                     <button className="btn tiny ghost" onClick={() => void g.act({ type: 'immigration.focus', region: f.id, on: false })}>
                       Tirar
@@ -294,6 +300,29 @@ export function PopulationTab({ s }: { s: StateV }) {
               ))}
             </ul>
           )}
+          {/* spec 0.15.0 pur-1: where the work waits for hands */}
+          {v.policies.shortage.length > 0 && (
+            <>
+              <p className="ov-eyebrow">
+                Falta de braços <Info tip="Onde o trabalho rende muito para pouca gente (minas, indústria, recursos ricos). Uma região-foco de Mão de obra leva os contratados para lá; a falta cai quando eles chegam." />
+              </p>
+              <ul className="plain pop-shortage">
+                {v.policies.shortage.map((x) => (
+                  <li key={x.id}>
+                    <span>{x.name}</span>
+                    <Meter value={x.shortage} max={60} tone="bad" />
+                    <span className="num">{x.shortage}%</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {v.policies.technicians && (
+            <p className="small">
+              Técnicos estrangeiros: {pop(v.policies.technicians.stock)} · pesquisa +{n1(v.policies.technicians.research)}% · indústria +{n1(v.policies.technicians.industry)}%
+            </p>
+          )}
+          {v.policies.remittances > 0 && <p className="small quiet">Remessas dos seus contratados no exterior: {n1(v.policies.remittances)}/mês.</p>}
           <p className="ov-eyebrow">
             Tratados de imigração <Info tip="O país de destino paga um subsídio por mês; os emigrantes do outro país têm passagem para uma região, e os mais pobres partem mais. Proponha na Diplomacia de um país (Ações › Tratado de imigração)." />
           </p>
@@ -307,12 +336,14 @@ export function PopulationTab({ s }: { s: StateV }) {
                     <StateFlag id={t.other} size={12} /> {t.otherName}
                   </button>
                   <span className="small">{t.dest ? `→ ${t.region}` : `seus emigrantes → ${t.region}`}</span>
+                  <span className="chip">{t.purposeName}</span>
                   <span className="small quiet">{pop(t.arrived)} chegaram</span>
                   <Info tip={`${t.dest ? 'Você paga' : 'Você recebe'} ${n1(t.subsidy)}/mês${t.expires ? ` até ${t.expires}` : ''}.`} />
                 </li>
               ))}
             </ul>
           )}
+          {purposeOf && <PurposeModal region={v.policies.focus.list.find((f) => f.id === purposeOf)!} options={v.policies.focus.purposes} isPlayer={v.isPlayer} onClose={() => setPurposeOf(null)} />}
           {prefOpen && <PreferenceModal pref={v.policies.preference} isPlayer={v.isPlayer} onClose={() => setPrefOpen(false)} />}
           <p className="ov-eyebrow">Leis</p>
           {(['immigration', 'emigration'] as const).map((k) => {
@@ -378,6 +409,56 @@ export function PopulationTab({ s }: { s: StateV }) {
 }
 
 type PrefV = NonNullable<ReturnType<E.GameHost['population']>>['policies']['preference'];
+type FocusV = NonNullable<ReturnType<E.GameHost['population']>>['policies']['focus'];
+
+/** spec 0.15.0 pur-2: the purpose of a focus region — three options, the effects beside each */
+export function PurposeOptions({ options, value, onChange, name }: { options: FocusV['purposes']; value: string; onChange: (id: 'settle' | 'labor' | 'tech') => void; name: string }) {
+  return (
+    <div className="purpose-opts">
+      {options.map((o) => (
+        <label key={o.id} className={`purpose-opt ${value === o.id ? 'on' : ''}`}>
+          <input type="radio" name={name} checked={value === o.id} onChange={() => onChange(o.id)} />
+          <span className="purpose-name">
+            <b>{o.name}</b> <span className="small quiet">{o.sub}</span>
+          </span>
+          <span className="purpose-fx">
+            {o.fx.map(([t, c]) => (
+              <span key={t} className={c === 'g' ? 'good' : c === 'b' ? 'bad' : ''}>
+                {t}
+              </span>
+            ))}
+          </span>
+        </label>
+      ))}
+    </div>
+  );
+}
+
+function PurposeModal({ region, options, isPlayer, onClose }: { region: FocusV['list'][number]; options: FocusV['purposes']; isPlayer: boolean; onClose: () => void }) {
+  const g = useGame();
+  const [val, setVal] = useState<'settle' | 'labor' | 'tech'>(region.purpose);
+  return (
+    <Modal
+      title={`Foco: ${region.name}`}
+      onClose={onClose}
+      footer={
+        <footer>
+          <button className="btn" onClick={onClose}>
+            Fechar
+          </button>
+          {isPlayer && (
+            <button className="btn primary" disabled={val === region.purpose} onClick={() => void g.act({ type: 'immigration.purpose', region: region.id, purpose: val }).then(onClose)}>
+              Confirmar
+            </button>
+          )}
+        </footer>
+      }
+    >
+      <p className="small">Propósito da imigração nesta região. Falta de braços aqui: {region.shortage}%.</p>
+      <PurposeOptions options={options} value={val} onChange={setVal} name="focus-purpose" />
+    </Modal>
+  );
+}
 /** spec 0.14.0 imi-6: the list of preferred countries, edited in a modal (the action in the fixed footer) */
 function PreferenceModal({ pref, isPlayer, onClose }: { pref: PrefV; isPlayer: boolean; onClose: () => void }) {
   const g = useGame();

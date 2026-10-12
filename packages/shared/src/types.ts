@@ -370,6 +370,8 @@ export interface Province {
   poverty?: number;
   /** spec 0.9.0 pop-4: share of the province's people who came from abroad, by culture (only these assimilate) */
   immigrant?: Record<CultureId, number>;
+  /** spec 0.15.0 pur-3: contract workers in the province (thousands), by the state they came from */
+  contract?: { n: number; from: Record<StateId, number> };
   /** spec 0.9.0 pop-7: a time-boxed pull on immigrants (gold rush): multiplier, until the end of that year */
   attract?: { mult: number; until: number };
   seaZone?: SeaZoneId;
@@ -965,7 +967,11 @@ export interface State {
   /** spec 0.13.0 imi-1/imi-2: whom the state prefers among immigrants, and its focus provinces */
   /** spec 0.13.0/0.14.0 imi-6/imi-7: the preferred countries of origin (`from`, with prefer 'list') and the focus
    *  regions (a 0.13.0 save may hold province ids: read as their regions) */
-  immigrationPolicy?: { prefer?: ImmigrationPrefer; from?: StateId[]; focus: string[]; changed?: number };
+  immigrationPolicy?: { prefer?: ImmigrationPrefer; from?: StateId[]; focus: string[]; changed?: number; /** spec 0.15.0 pur-2: the purpose of each focus region (default settle) */ purpose?: Record<string, ImmigrationPurpose> };
+  /** spec 0.15.0 pur-4: the technicians who came by a Técnicos focus or treaty (thousands) */
+  technicians?: number;
+  /** spec 0.15.0 pur-3: what its contract workers abroad send home each month (income) */
+  remittances?: number;
   /** spec 0.12.0 prg-1: the government's programs in course (the Session) */
   programs?: Program[];
   /** spec 0.12.0 ord-3: actions ordered this month */
@@ -980,6 +986,9 @@ export interface State {
 /** spec 0.13.0 imi-1: open to all, European immigrants preferred (the Latin "branqueamento"), or the same people */
 /** spec 0.14.0 imi-6: open, or a list of preferred countries of origin ('european' and 'kin' are 0.13.0 saves) */
 export type ImmigrationPrefer = 'open' | 'list' | 'european' | 'kin';
+/** spec 0.15.0 pur-2: why a focus region or a treaty brings people — families that stay, contract labour, technicians */
+export type ImmigrationPurpose = 'settle' | 'labor' | 'tech';
+export const IMMIGRATION_PURPOSES: ImmigrationPurpose[] = ['settle', 'labor', 'tech'];
 
 /** spec 0.12.0 ia-5: why a reserve event came without AI */
 export type LlmFallbackReason = 'timeout' | 'rejected' | 'offline' | 'skipped' | 'off' | 'error';
@@ -1189,7 +1198,7 @@ export interface Treaty {
   /** spec 0.10.0 col-1 (unequal): the treaty ports, extraterritoriality, the tariff cap, the indemnity left */
   unequal?: { ports: ProvinceId[]; extraterritoriality?: boolean; tariffCap?: boolean; indemnity?: { perMonth: number; until: number } };
   /** spec 0.14.0 imi-8: the destination region, the monthly subsidy the destination pays, the thousands who came by it */
-  immigration?: { region: string; subsidy: number; arrived: number };
+  immigration?: { region: string; subsidy: number; arrived: number; /** spec 0.15.0 pur-5 (default settle) */ purpose?: ImmigrationPurpose };
 }
 
 /** spec 0.10.0 tra-2/tra-3: an extra clause; `by` is the signatory that benefits (or pays the subsidy) */
@@ -1933,6 +1942,8 @@ export type PlayerAction =
   | { type: 'immigration.prefer'; prefer: 'open' | 'list'; from?: StateId[] }
   /** a focus region (or the region of a province) */
   | { type: 'immigration.focus'; region?: string; province?: ProvinceId; on: boolean }
+  /** spec 0.15.0 pur-2: the purpose of a focus region */
+  | { type: 'immigration.purpose'; region: string; purpose: ImmigrationPurpose }
   | { type: 'diplo'; action: DiploActionKind; target: StateId; params?: Record<string, unknown> }
   /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
   | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }

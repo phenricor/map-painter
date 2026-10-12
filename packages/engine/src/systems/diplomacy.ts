@@ -16,7 +16,7 @@ import { commitmentAct, defaultCommitment } from './commitments';
 import { canHold, provinceInfamy, termCost } from './war';
 import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission, setAutonomy, sphereBlock } from './spheres';
 import { hasInterestIn, interestsOf, isSubregion, regionOf, subregionName, subregionProvinces, subregionsOf } from './regions';
-import { preferList } from './population';
+import { PURPOSE_PT, laborShortage, preferList } from './population';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
 import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
@@ -678,6 +678,14 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       const pop = provs.reduce((t, p) => t + ctx.s.provinces[p].population, 0);
       const pov = pop > 0 ? provs.reduce((t, p) => t + (ctx.s.provinces[p].poverty ?? 0) * ctx.s.provinces[p].population, 0) / pop : 0;
       parts.excedente = clamp(Math.round(pov - ctx.bal.population.policy.treatyPovertyFrom), -15, 25);
+      // spec 0.15.0 pur-5: families poor at home, remittances and a return, or skilled people lost
+      const P = ctx.bal.population.purpose;
+      const purpose = String(params.purpose ?? 'settle');
+      if (purpose === 'labor') parts.proposito = P.treatyLabor;
+      else if (purpose === 'tech') {
+        parts.proposito = -Math.round(P.treatyTech * (0.5 + ctx.avgLiteracy(to)));
+        delete parts.excedente;
+      } else if (parts.excedente > 0) parts.proposito = P.treatySettle;
       break;
     }
     default:
@@ -781,9 +789,10 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       const t = addTreaty(ctx, 'immigration', [from, to], addMonths(ctx.date, years * 12));
       if (!t) return 'O tratado não pôde ser firmado.';
       t.years = years;
-      t.immigration = { region, subsidy: immigrationSubsidy(ctx, from), arrived: 0 };
+      const purpose = (['settle', 'labor', 'tech'] as const).find((x) => x === params.purpose) ?? 'settle';
+      t.immigration = { region, subsidy: immigrationSubsidy(ctx, from), arrived: 0, ...(purpose !== 'settle' ? { purpose } : {}) };
       addGoodwill(ctx, from, to, 2);
-      return `${B.name} firma o tratado de imigração: por ${years} anos, ${A.name} paga ${t.immigration.subsidy} por mês, e os emigrantes de ${B.name} vão para ${subregionName(ctx, region)}.`;
+      return `${B.name} firma o tratado de imigração (${PURPOSE_PT[purpose].toLowerCase()}): por ${years} anos, ${A.name} paga ${t.immigration.subsidy} por mês, e os emigrantes de ${B.name} vão para ${subregionName(ctx, region)}.`;
     }
     case 'subsidy': {
       const amount = Math.round(Number(params.amount ?? Math.max(5, A.income * 2)));
@@ -1284,7 +1293,10 @@ export function immigrationTreatiesYearly(ctx: Ctx): void {
     if (rng.next() > 0.35) continue;
     const best = immigrationRegions(ctx, dest).find((r) => r.room > 1);
     if (!best) continue;
-    const params = { region: best.id, years: ctx.bal.population.policy.treatyYears };
+    // spec 0.15.0 pur-5: labour where hands are short, families otherwise
+    const short = subregionProvinces(ctx, best.id).filter((p) => ctx.s.provinces[p]?.owner === dest);
+    const shortage = short.length ? short.reduce((t, p) => t + laborShortage(ctx, p), 0) / short.length : 0;
+    const params = { region: best.id, years: ctx.bal.population.policy.treatyYears, purpose: shortage > ctx.bal.population.purpose.aiLaborFrom ? 'labor' : 'settle' };
     for (const origin of preferList(ctx, dest)) {
       if (immigrationTreatyBlock(ctx, dest, origin, params) || ctx.atWarWith(dest, origin)) continue;
       if (ctx.isPlayer(origin) && !ctx.s.meta.autopilot) {

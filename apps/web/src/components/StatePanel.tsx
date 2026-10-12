@@ -24,7 +24,7 @@ import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politic
 import { ColoniesTab } from './ColoniesTab';
 import { KinUnion, Modernization, openIntegration } from './PeacefulPaths';
 import { CabinetTab } from './CabinetTab';
-import { PopulationTab } from './PopulationTab';
+import { PopulationTab, PurposeOptions } from './PopulationTab';
 import { GdpDetail, GdpLine, PlaceLine } from './Econ';
 
 // spec 0.7.0 ui-3: the most used first; spec 0.8.0 gab-12: the court and cabinet second (spec 0.10.0 adm-1: Administração)
@@ -1364,6 +1364,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [terms, setTerms] = useState<(Terms & { action: string }) | null>(null);
   useEffect(() => setTerms(null), [target]);
   const [immRegion, setImmRegion] = useState('');
+  const [immPurpose, setImmPurpose] = useState<'settle' | 'labor' | 'tech'>('settle');
   // spec 0.8.0 kit-3a: Relação · Ações · Guerra
   const [dtab, setDtab] = useState<'rel' | 'act' | 'war'>('act');
   useEffect(() => setDtab('act'), [target]);
@@ -1386,6 +1387,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
       const o = (opts ?? []).find((x) => x.action === 'immigration_treaty');
       Object.assign(params, o?.params ?? {});
       if (immRegion) params.region = immRegion;
+      params.purpose = immPurpose;
     }
     if (action === 'subsidy' && subsidy !== null) params.amount = subsidy;
     // spec 0.10.0 tra-1/tra-2: the term and the clauses chosen for this treaty
@@ -1500,6 +1502,16 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
                   </option>
                 ))}
               </select>
+            )}
+            {/* spec 0.15.0 pur-5: the purpose of the treaty, and the answer it gets */}
+            {o.action === 'immigration_treaty' && o.purposes && (
+              <div className="o-extra">
+                <PurposeOptions options={o.purposes} value={immPurpose} onChange={setImmPurpose} name={`treaty-purpose-${target}`} />
+                {(() => {
+                  const sel = o.purposes.find((x) => x.id === immPurpose)!;
+                  return <STBar S={sel.S} T={sel.T} label={sel.S >= sel.T ? 'aceita' : 'recusa'} parts={sel.parts} />;
+                })()}
+              </div>
             )}
             {o.action === 'support_movement' && (
               <select className="o-extra" value={movement} onChange={(e) => setMovement(e.target.value)} aria-label="Movimento a apoiar">

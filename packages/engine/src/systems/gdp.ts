@@ -6,6 +6,7 @@ import type { Province, ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { mineFactor } from './concessions';
 import { railBonus, stateCapacity } from './economy';
+import { technicianBonus } from './population';
 
 export type Sector = 'agri' | 'ext' | 'ind' | 'serv';
 export const SECTORS: Sector[] = ['agri', 'ext', 'ind', 'serv'];
@@ -122,7 +123,8 @@ function stateK(ctx: Ctx, id: StateId): StateK {
     const l = lifts(ctx, id);
     // the productivity of institutions: schooled workers and a state that reaches its people (0.7.0 capacity)
     const lit = ctx.avgLiteracy(id);
-    const tfp = Math.pow(ctx.bal.gdp.tfpBase + (1 - ctx.bal.gdp.tfpBase) * lit, ctx.bal.gdp.tfpLitExp) * Math.pow(stateCapacity(ctx, id), ctx.bal.gdp.tfpCapExp);
+    // spec 0.15.0 pur-4: technicians from abroad lift the productivity a little
+    const tfp = Math.pow(ctx.bal.gdp.tfpBase + (1 - ctx.bal.gdp.tfpBase) * lit, ctx.bal.gdp.tfpLitExp) * Math.pow(stateCapacity(ctx, id), ctx.bal.gdp.tfpCapExp) * (1 + technicianBonus(ctx, id).industry);
     k = { agri: l.agri, ext: l.ext, ind: l.ind, inputs: st?.economy?.inputs ?? 1, net, railBonus: railBonus(ctx, net.size), serfs: (st?.reforms.serfdom_abolition ?? 3) === 0, tfp: Math.round(tfp * 1000) / 1000 };
     m.set(id, k);
   }
