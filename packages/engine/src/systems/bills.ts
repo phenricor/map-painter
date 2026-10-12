@@ -4,6 +4,7 @@
 // where it starts (the platform, the stances), the base's mood with the government, the campaigns, the movements of
 // its family and the month's noise. At the end the chamber votes, and the ruler sanctions or vetoes (when it passed)
 // or accepts or imposes it (when it failed). No political capital anywhere: the votes decide.
+import { governmentBillFailed } from './internal';
 import { addCohesion, disciplineOf, forceVote, HARD_SUFFIX, leaderTerm, partyAnswer, platformValue, ruptureRisk, wingSeats } from './parties';
 import type { Bill, BillCampaign, BillDraft, BillOrigin, InterestGroup, LawId, Party, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -683,7 +684,10 @@ export function billsMonthly(ctx: Ctx, id: StateId): void {
 function afterVote(ctx: Ctx, id: StateId, b: Bill, voters: BillVoter[]): void {
   if (b.government) {
     ctx.s.stats.govBillsVoted = (ctx.s.stats.govBillsVoted ?? 0) + 1;
-    if (!b.result?.passed) ctx.s.stats.govBillsFailed = (ctx.s.stats.govBillsFailed ?? 0) + 1;
+    if (!b.result?.passed) {
+      ctx.s.stats.govBillsFailed = (ctx.s.stats.govBillsFailed ?? 0) + 1;
+      governmentBillFailed(ctx, id);
+    }
   }
   const pc = ctx.bal.parties.cohesion;
   const rebels: Record<string, number> = {};

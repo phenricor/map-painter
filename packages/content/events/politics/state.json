@@ -1,0 +1,546 @@
+[
+  {
+    "id": "scripted.pol_electoral_fraud",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Fraude eleitoral descoberta",
+    "text": "Um deputado da oposição mostra atas eleitorais com mortos votando. As urnas eram do partido do governo.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.politics.leadFatigue"
+        ],
+        2
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "investigate",
+        "label": "Abrir inquérito",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.cohesion",
+            "lead",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "bury",
+        "label": "Enterrar o assunto",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -6
+          ],
+          [
+            "politics.trust",
+            "lead",
+            5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_sold_offices",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Um ministério vende cargos",
+    "text": "Descobre-se que os cargos de coletor e de juiz de paz tinham preço tabelado num ministério. Os compradores são gente influente.",
+    "image": "palace",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.legitimacy"
+        ],
+        65
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.bureaucracy"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "purge",
+        "label": "Limpar a repartição",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            4
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            6
+          ]
+        ]
+      },
+      {
+        "id": "tolerate",
+        "label": "Fingir que não viu",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -4
+          ],
+          [
+            "state.treasury",
+            15
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_budget_overrun",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O orçamento estoura",
+    "text": "O ministro da Fazenda avisa: as despesas passaram em muito o previsto. É cortar, pedir emprestado ou explicar à câmara.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.treasury"
+        ],
+        0
+      ]
+    ],
+    "meanTimeToHappenMonths": 48,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "cut",
+        "label": "Cortar no exército",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            8
+          ],
+          [
+            "state.treasury",
+            30
+          ]
+        ]
+      },
+      {
+        "id": "borrow",
+        "label": "Pedir emprestado",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.loan",
+            60
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_honest_clerk",
+    "kind": "twist",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O funcionário honesto denuncia",
+    "text": "Um escriturário entrega à imprensa os livros de uma repartição: desvios, notas frias, amigos do governo. Quer proteção.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.legitimacy"
+        ],
+        55
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.press_freedom"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "reward",
+        "label": "Protegê-lo e punir os culpados",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "politics.cohesion",
+            "lead",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "silence",
+        "label": "Calá-lo",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            8
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_railway_bribes",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Propinas na concessão da ferrovia",
+    "text": "Os jornais provam que deputados receberam ações da companhia que ganhou a concessão da ferrovia.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.industryTotal"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "probe",
+        "label": "Investigar a concessão",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.cohesion",
+            "lead",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            4
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "cover",
+        "label": "Proteger a companhia",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -5
+          ],
+          [
+            "politics.approval",
+            "capital",
+            5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_police_abuse",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Abuso da polícia",
+    "text": "Um operário morre numa delegacia. Os colegas carregam o caixão pelas ruas; a polícia diz que foi queda.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.policing"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.workers"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "punish",
+        "label": "Punir os policiais",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            -8
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "defend",
+        "label": "Defender a polícia",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            10
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            6
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_court_defies",
+    "kind": "twist",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O tribunal desafia o governo",
+    "text": "O tribunal supremo anula um decreto do governo. O gabinete quer ignorar a sentença; os juristas falam em golpe.",
+    "image": "palace",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.justice"
+        ],
+        2
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 150,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "obey",
+        "label": "Cumprir a sentença",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            5
+          ],
+          [
+            "politics.trust",
+            "lead",
+            -5
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "defy",
+        "label": "Ignorar o tribunal",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -8
+          ],
+          [
+            "politics.cohesion",
+            "lead",
+            5
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            8
+          ]
+        ]
+      }
+    ]
+  }
+]

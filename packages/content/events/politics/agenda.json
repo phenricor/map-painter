@@ -1,0 +1,1238 @@
+[
+  {
+    "id": "scripted.pol_war_credits",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A câmara nega o crédito da guerra",
+    "text": "O governo prometeu uma política de expansão, mas a câmara recusa o crédito extraordinário para o exército. Sem dinheiro, a promessa é só discurso.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.foreign_policy"
+        ],
+        2
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.politics.leadTrust"
+        ],
+        50
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "insist",
+        "label": "Insistir na votação",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.trust",
+            "lead",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "shelve",
+        "label": "Engavetar o plano",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "politics.grudge",
+            "military",
+            10
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "buy",
+        "label": "Comprar os votos",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_hard_wing_now",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A ala dura quer a lei já",
+    "text": "A ala dura do partido do governo exige a lei da plataforma nesta sessão. Se não vier, promete votar com a oposição.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.politics.leadCohesion"
+        ],
+        45
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "promise",
+        "label": "Prometer a lei para a sessão",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.cohesion",
+            "lead",
+            10
+          ],
+          [
+            "politics.trust",
+            "lead",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar o ultimato",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.cohesion",
+            "lead",
+            -10
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_minister_head",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os aliados pedem a cabeça de um ministro",
+    "text": "Os parceiros da coalizão não suportam mais um ministro. Ou ele sai, ou eles saem.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.politics.leadTrust"
+        ],
+        40
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "give",
+        "label": "Entregar o ministro",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.trust",
+            "lead",
+            10
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Manter o ministro",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.trust",
+            "lead",
+            -10
+          ],
+          [
+            "politics.cohesion",
+            "lead",
+            -5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_program_cost",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O programa custa mais que o tesouro",
+    "text": "O programa do partido que governa pede obras, escolas e quartéis. O tesouro não tem como pagar tudo este ano.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.treasury"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "follow",
+        "label": "Cumprir o programa assim mesmo",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "politics.trust",
+            "lead",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "postpone",
+        "label": "Adiar o programa",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.trust",
+            "lead",
+            -8
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_peace_pressure",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "A câmara pede paz",
+    "text": "Os deputados de todos os partidos assinam uma moção pela paz. As famílias dos soldados enchem as galerias.",
+    "image": "parliament",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "eq",
+        [
+          "get",
+          "state.$THIS.politics.hasChamber"
+        ],
+        1
+      ],
+      [
+        "atWar",
+        "$THIS"
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.warExhaustion"
+        ],
+        25
+      ]
+    ],
+    "meanTimeToHappenMonths": 48,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "hegemony",
+    "choices": [
+      {
+        "id": "fight",
+        "label": "Continuar a guerra",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -4
+          ],
+          [
+            "politics.trust",
+            "lead",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "talks",
+        "label": "Abrir conversas de paz",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.prestige",
+            -5
+          ],
+          [
+            "state.warExhaustion",
+            -5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_tariff_lobby",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os industriais pedem proteção",
+    "text": "Os donos de fábricas reclamam que o tecido estrangeiro arruína a indústria do país. Pedem uma tarifa mais alta.",
+    "image": "factory",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.approval.industry"
+        ],
+        0
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.tariff"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.industry"
+        ],
+        6
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "protect",
+        "label": "Subir a tarifa",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.law",
+            "tariff",
+            1
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            10
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            6
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Manter a tarifa",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "industry",
+            12
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_free_trade_lobby",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os negociantes pedem livre comércio",
+    "text": "Os grandes comerciantes e os banqueiros querem a tarifa mais baixa: o comércio exterior encolhe, dizem, e o país com ele.",
+    "image": "port",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.tariff"
+        ],
+        2
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.capital"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "lower",
+        "label": "Baixar a tarifa",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.law",
+            "tariff",
+            -1
+          ],
+          [
+            "politics.grudge",
+            "industry",
+            12
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Manter a proteção",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "capital",
+            10
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_draft_resistance",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Resistência ao recrutamento",
+    "text": "Aldeias inteiras escondem os rapazes do sorteio militar. Os recrutadores voltam de mãos vazias e com pedras nas costas.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.conscription"
+        ],
+        2
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.peasantry"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "exempt",
+        "label": "Conceder isenções",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            -10
+          ],
+          [
+            "state.armySize",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "enforce",
+        "label": "Cumprir a lei à força",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            12
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_church_schools",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O clero quer as escolas",
+    "text": "Os bispos pedem que o ensino primário volte às paróquias. Os professores públicos ameaçam greve.",
+    "image": "church",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.public_education"
+        ],
+        2
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.clergy"
+        ],
+        35
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Dar as escolas às paróquias",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            -12
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            10
+          ],
+          [
+            "state.law",
+            "public_education",
+            -1
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Manter o ensino laico",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            12
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_women_petition",
+    "kind": "twist",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Uma petição das mulheres",
+    "text": "Mil senhoras assinam uma petição: querem estudar, administrar os próprios bens e ser ouvidas. Os deputados riem; alguns jornais, não.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "dateAfter",
+        "1860-01"
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.women_rights"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.press_freedom"
+        ],
+        2
+      ]
+    ],
+    "meanTimeToHappenMonths": 180,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "receive",
+        "label": "Acolher a petição",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            6
+          ],
+          [
+            "politics.approval",
+            "intelligentsia",
+            8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "dismiss",
+        "label": "Arquivar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "intelligentsia",
+            6
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_abolitionists",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os abolicionistas tomam as ruas",
+    "text": "Comícios, fugas organizadas, advogados que libertam escravos nos tribunais: o abolicionismo virou um movimento. Os fazendeiros exigem ordem.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "dateAfter",
+        "1850-01"
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.slavery"
+        ],
+        2
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.intelligentsia"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "advance",
+        "label": "Dar um passo na abolição",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.law",
+            "slavery",
+            1
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            15
+          ],
+          [
+            "politics.approval",
+            "intelligentsia",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "order",
+        "label": "Reprimir os comícios",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "intelligentsia",
+            12
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_colonial_lobby",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O lobby colonial",
+    "text": "Uma sociedade de geografia, cheia de banqueiros e oficiais, pede dinheiro para uma expedição e uma estação naval além-mar.",
+    "image": "ship",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "colonyCount",
+        "$THIS",
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.colonies"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "colonial",
+    "choices": [
+      {
+        "id": "fund",
+        "label": "Financiar a expedição",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "politics.approval",
+            "capital",
+            8
+          ],
+          [
+            "state.prestige",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Não há dinheiro para aventuras",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            6
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            6
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_mutual_aid",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "As caixas de socorro faliram",
+    "text": "As caixas de socorro mútuo dos operários faliram com a crise. Viúvas e feridos de fábrica pedem ajuda à porta dos ministérios.",
+    "image": "factory",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.welfare"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.workers"
+        ],
+        35
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.industryTotal"
+        ],
+        6
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "fund",
+        "label": "Socorro público",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "politics.grudge",
+            "workers",
+            -12
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "charity",
+        "label": "Deixar à caridade",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            8
+          ],
+          [
+            "politics.approval",
+            "clergy",
+            5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_bank_run",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Corrida aos bancos",
+    "text": "Um banco grande suspende os pagamentos. Filas dobram as esquinas; os outros bancos pedem socorro ao governo.",
+    "image": "port",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.banking"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.capital"
+        ],
+        40
+      ]
+    ],
+    "meanTimeToHappenMonths": 150,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "industrialization",
+    "choices": [
+      {
+        "id": "bailout",
+        "label": "Socorrer os bancos",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -60
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            -15
+          ],
+          [
+            "politics.grudge",
+            "workers",
+            6
+          ]
+        ]
+      },
+      {
+        "id": "let_fail",
+        "label": "Deixar quebrar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "capital",
+            15
+          ],
+          [
+            "state.stability",
+            -5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_hygiene",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os médicos pedem higiene pública",
+    "text": "A academia de medicina publica um relatório: os bairros pobres matam mais que a guerra. Pede água, esgoto e inspetores.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.public_health"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.population"
+        ],
+        5000000
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.treasury"
+        ],
+        40
+      ]
+    ],
+    "meanTimeToHappenMonths": 150,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "fund",
+        "label": "Financiar o plano",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "state.legitimacy",
+            3
+          ],
+          [
+            "politics.approval",
+            "intelligentsia",
+            5
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Adiar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -2
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            4
+          ]
+        ],
+        "default": true
+      }
+    ]
+  }
+]

@@ -1,0 +1,920 @@
+[
+  {
+    "id": "scripted.pol_audience_landed",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os proprietários de terra exigem audiência",
+    "text": "Os proprietários de terra mandam ao governo o seu porta-voz com uma lista de queixas. Ele quer ser recebido esta semana, e diz que a paciência da sua gente acabou.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.landed"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.landed"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Receber e ceder em algo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "landed",
+            -15
+          ],
+          [
+            "politics.approval",
+            "landed",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "listen",
+        "label": "Receber e só ouvir",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "landed",
+            -5
+          ],
+          [
+            "politics.approval",
+            "landed",
+            3
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a audiência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "landed",
+            10
+          ],
+          [
+            "politics.approval",
+            "landed",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_audience_clergy",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O clero exigem audiência",
+    "text": "O clero mandam ao governo o seu porta-voz com uma lista de queixas. Ele quer ser recebido esta semana, e diz que a paciência da sua gente acabou.",
+    "image": "church",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.clergy"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.clergy"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Receber e ceder em algo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            -15
+          ],
+          [
+            "politics.approval",
+            "clergy",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "listen",
+        "label": "Receber e só ouvir",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            -5
+          ],
+          [
+            "politics.approval",
+            "clergy",
+            3
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a audiência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            10
+          ],
+          [
+            "politics.approval",
+            "clergy",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_audience_military",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os oficiais exigem audiência",
+    "text": "Os oficiais mandam ao governo o seu porta-voz com uma lista de queixas. Ele quer ser recebido esta semana, e diz que a paciência da sua gente acabou.",
+    "image": "palace",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.military"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.military"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Receber e ceder em algo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            -15
+          ],
+          [
+            "politics.approval",
+            "military",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "listen",
+        "label": "Receber e só ouvir",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            -5
+          ],
+          [
+            "politics.approval",
+            "military",
+            3
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a audiência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            10
+          ],
+          [
+            "politics.approval",
+            "military",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_audience_workers",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os operários exigem audiência",
+    "text": "Os operários mandam ao governo o seu porta-voz com uma lista de queixas. Ele quer ser recebido esta semana, e diz que a paciência da sua gente acabou.",
+    "image": "factory",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.workers"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.workers"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Receber e ceder em algo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            -15
+          ],
+          [
+            "politics.approval",
+            "workers",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "listen",
+        "label": "Receber e só ouvir",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            -5
+          ],
+          [
+            "politics.approval",
+            "workers",
+            3
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a audiência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            10
+          ],
+          [
+            "politics.approval",
+            "workers",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_audience_capital",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os banqueiros e negociantes exigem audiência",
+    "text": "Os banqueiros e negociantes mandam ao governo o seu porta-voz com uma lista de queixas. Ele quer ser recebido esta semana, e diz que a paciência da sua gente acabou.",
+    "image": "port",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.capital"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.capital"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Receber e ceder em algo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "capital",
+            -15
+          ],
+          [
+            "politics.approval",
+            "capital",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "listen",
+        "label": "Receber e só ouvir",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "capital",
+            -5
+          ],
+          [
+            "politics.approval",
+            "capital",
+            3
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a audiência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "capital",
+            10
+          ],
+          [
+            "politics.approval",
+            "capital",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_audience_peasantry",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os camponeses exigem audiência",
+    "text": "Os camponeses mandam ao governo o seu porta-voz com uma lista de queixas. Ele quer ser recebido esta semana, e diz que a paciência da sua gente acabou.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.peasantry"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.peasantry"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 60,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Receber e ceder em algo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            -15
+          ],
+          [
+            "politics.approval",
+            "peasantry",
+            5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "listen",
+        "label": "Receber e só ouvir",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            -5
+          ],
+          [
+            "politics.approval",
+            "peasantry",
+            3
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "refuse",
+        "label": "Recusar a audiência",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            10
+          ],
+          [
+            "politics.approval",
+            "peasantry",
+            -8
+          ],
+          [
+            "state.legitimacy",
+            2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_challenger",
+    "kind": "twist",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Um desafiante disputa a voz dos bacharéis",
+    "text": "Um jovem jornalista acusa o velho chefe dos bacharéis de servir ao governo. Os cafés estão divididos; quem o governo apoiar sai mais forte.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.intelligentsia"
+        ],
+        35
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.intelligentsia"
+        ],
+        6
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "incumbent",
+        "label": "Sustentar o velho chefe",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.approval",
+            "intelligentsia",
+            -6
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            8
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "challenger",
+        "label": "Abrir as portas ao desafiante",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.approval",
+            "intelligentsia",
+            8
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            -10
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_banquet_reconcile",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Banquete de reconciliação",
+    "text": "Um ministro sugere um banquete no palácio para as grandes famílias e os banqueiros, ressentidos com o governo. Custa caro, mas um brinde costuma valer mais que um decreto.",
+    "image": "palace",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.politics.maxGrudge"
+        ],
+        50
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.treasury"
+        ],
+        60
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "hold",
+        "label": "Oferecer o banquete",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -35
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            -10
+          ],
+          [
+            "politics.approval",
+            "workers",
+            -4
+          ]
+        ]
+      },
+      {
+        "id": "skip",
+        "label": "Não há o que celebrar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -2
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_manifesto",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os intelectuais publicam um manifesto",
+    "text": "Cem assinaturas, dos melhores nomes do país, num manifesto contra o governo. Os jornais o reproduzem por inteiro e os estudantes o leem em voz alta.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.intelligentsia"
+        ],
+        40
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.press_freedom"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "censor",
+        "label": "Apreender os jornais",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "intelligentsia",
+            15
+          ],
+          [
+            "state.stability",
+            3
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "answer",
+        "label": "Responder pela imprensa oficial",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "intelligentsia",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ],
+          [
+            "state.treasury",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Ignorar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.approval",
+            "intelligentsia",
+            -5
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ],
+        "default": true
+      }
+    ]
+  }
+]

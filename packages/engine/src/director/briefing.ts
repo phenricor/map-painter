@@ -189,6 +189,15 @@ export function politicsLines(ctx: Ctx, id: StateId): string[] {
     const c = countBill(ctx, id, b);
     out.push(`Pauta em debate ${b.id} "${b.title}" (${b.government ? 'do governo' : 'da oposição'}): ${c.yes} sim, ${c.undecided} indecisos, ${c.no} não; tende a ${projectBill(ctx, id, b).yesFinal}% de sim; ${b.result ? `votada, ${b.result.passed ? 'aprovada' : 'rejeitada'}` : `votação em ${Math.max(0, b.ends - ctx.turn)} meses`}.`);
   }
+  // spec 0.17.0 ia-1: the grudge lines, the open threats and the parties' cohesion
+  const angry = P.groups.filter((g) => !g.banned && (g.grudge ?? 0) >= 30);
+  if (angry.length)
+    out.push(`Rancor dos grupos (id rancor: últimas queixas): ${angry.map((g) => `${g.id} ${Math.round(g.grudge ?? 0)}: ${(g.grievances ?? []).slice(-2).map((x) => x.text).join(', ') || '—'}`).join('; ')}.`);
+  const threats = P.groups.filter((g) => !g.banned && g.ladder);
+  if (threats.length) out.push(`Ameaças abertas: ${threats.map((g) => `${g.name} ${g.ladder!.phase === 'threat' ? `ameaçam o degrau ${g.ladder!.step} em ${Math.max(0, g.ladder!.until - ctx.turn)} meses` : `em ação no degrau ${g.ladder!.step}`}`).join('; ')}.`);
+  const parties = P.parties.filter((p) => !p.banned && p.cohesion !== undefined);
+  if (parties.length) out.push(`Coesão dos partidos: ${parties.map((p) => `${p.short} ${Math.round(p.cohesion!)}${(p.cohesion ?? 100) < 25 ? ' (à beira da cisão)' : ''}`).join('; ')}.`);
+  if (P.leaveThreat) out.push(`${P.parties.find((p) => p.id === P.leaveThreat!.party)?.short ?? P.leaveThreat.party} ameaçam deixar o gabinete em ${Math.max(0, P.leaveThreat.until - ctx.turn)} meses.`);
   const sig = politicsSignals(ctx, id);
   if (sig.length) out.push(`Pressões de transformação dos grupos (você decide se e quando viram group.transform/group.split ou um partido novo): ${sig.join('; ')}.`);
   return out;

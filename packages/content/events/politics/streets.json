@@ -1,0 +1,936 @@
+[
+  {
+    "id": "scripted.pol_banned_rally",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Comício proibido",
+    "text": "Os operários convocaram um comício na praça maior. A lei não permite; a polícia aguarda ordens e a multidão já se junta.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.association"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.workers"
+        ],
+        40
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "disperse",
+        "label": "Dispersar a multidão",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            12
+          ],
+          [
+            "state.stability",
+            3
+          ],
+          [
+            "state.legitimacy",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "allow",
+        "label": "Permitir por esta vez",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -4
+          ],
+          [
+            "politics.approval",
+            "workers",
+            8
+          ],
+          [
+            "politics.grudge",
+            "workers",
+            -5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_reform_banquet",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Banquete reformista",
+    "text": "Proibidos de se reunir, os reformistas inventaram banquetes por subscrição. Em cada um, um brinde à reforma eleitoral; o próximo promete ser o maior de todos.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.intelligentsia"
+        ],
+        40
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.suffrage"
+        ],
+        1
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.association"
+        ],
+        2
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "ban",
+        "label": "Proibir o banquete",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "intelligentsia",
+            15
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            5
+          ],
+          [
+            "state.stability",
+            -2
+          ]
+        ]
+      },
+      {
+        "id": "tolerate",
+        "label": "Tolerar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -3
+          ],
+          [
+            "politics.approval",
+            "intelligentsia",
+            5
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "join",
+        "label": "Mandar um ministro brindar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.legitimacy",
+            -3
+          ],
+          [
+            "politics.approval",
+            "intelligentsia",
+            10
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            8
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_pay_mutiny",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Motim de soldo",
+    "text": "Um regimento da guarnição recusa-se a sair do quartel: há três meses sem soldo. Os oficiais dizem que não vão atirar nos seus homens.",
+    "image": "battle",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.military"
+        ],
+        45
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.treasury"
+        ],
+        60
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "pay",
+        "label": "Pagar os atrasados",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "politics.grudge",
+            "military",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "punish",
+        "label": "Dizimar o regimento",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            15
+          ],
+          [
+            "state.armyQuality",
+            -4
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "promise",
+        "label": "Prometer e ganhar tempo",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_weavers_strike",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Greve dos tecelões",
+    "text": "Os teares param: os tecelões pedem o salário de antes da crise. Os donos das fábricas pedem tropas; os padres pedem caridade.",
+    "image": "factory",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.workers"
+        ],
+        6
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.workers"
+        ],
+        35
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.industryTotal"
+        ],
+        6
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "arbitrate",
+        "label": "Arbitrar um acordo",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "industry",
+            8
+          ],
+          [
+            "state.treasury",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "troops",
+        "label": "Mandar a tropa",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            15
+          ],
+          [
+            "state.stability",
+            2
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "ignore",
+        "label": "Deixar correr",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_bread_riot",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Levante por pão",
+    "text": "O pão dobrou de preço. As mulheres dos bairros pobres saqueiam as padarias e cercam a casa do prefeito; a guarda espera ordens.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "or",
+        [
+          "gte",
+          [
+            "get",
+            "state.$THIS.grudge.workers"
+          ],
+          40
+        ],
+        [
+          "gte",
+          [
+            "get",
+            "state.$THIS.grudge.peasantry"
+          ],
+          40
+        ]
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.stability"
+        ],
+        50
+      ]
+    ],
+    "meanTimeToHappenMonths": 72,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "control",
+        "label": "Tabelar o preço do pão",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -30
+          ],
+          [
+            "politics.grudge",
+            "workers",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            8
+          ]
+        ]
+      },
+      {
+        "id": "repress",
+        "label": "Restabelecer a ordem",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            15
+          ],
+          [
+            "state.stability",
+            3
+          ],
+          [
+            "state.legitimacy",
+            -3
+          ]
+        ]
+      },
+      {
+        "id": "import",
+        "label": "Importar trigo às pressas",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.treasury",
+            -50
+          ],
+          [
+            "state.stability",
+            4
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_officers_club",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os oficiais conspiram no clube",
+    "text": "A polícia informa: no clube militar, oficiais falam abertamente de 'salvar a pátria dos políticos'. Nomes estão na lista.",
+    "image": "palace",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.military"
+        ],
+        55
+      ],
+      [
+        "lt",
+        [
+          "get",
+          "state.$THIS.legitimacy"
+        ],
+        55
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "purge",
+        "label": "Transferir os cabeças",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "military",
+            10
+          ],
+          [
+            "state.armyQuality",
+            -5
+          ],
+          [
+            "state.stability",
+            3
+          ]
+        ]
+      },
+      {
+        "id": "promote",
+        "label": "Promoções e medalhas",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -25
+          ],
+          [
+            "politics.grudge",
+            "military",
+            -15
+          ]
+        ]
+      },
+      {
+        "id": "watch",
+        "label": "Só vigiar",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -3
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_student_unrest",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Agitação nas universidades",
+    "text": "Os estudantes ocupam a faculdade de direito e exigem a volta de um professor demitido. O reitor pede ajuda ao governo.",
+    "image": "street",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.intelligentsia"
+        ],
+        45
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.public_education"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "close",
+        "label": "Fechar a universidade",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "intelligentsia",
+            12
+          ],
+          [
+            "state.tech",
+            "admin",
+            -0.02
+          ]
+        ]
+      },
+      {
+        "id": "concede",
+        "label": "Readmitir o professor",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.approval",
+            "intelligentsia",
+            10
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            -8
+          ],
+          [
+            "politics.grudge",
+            "clergy",
+            6
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_jacquerie_warning",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Fogo nos celeiros",
+    "text": "Em três aldeias, os celeiros do senhor ardem na mesma noite. Os camponeses dizem não ter visto nada; os proprietários pedem gendarmes.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.peasantry"
+        ],
+        50
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.serfdom_abolition"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Aliviar os foros",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            -15
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            10
+          ]
+        ]
+      },
+      {
+        "id": "gendarmes",
+        "label": "Mandar os gendarmes",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            10
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_dockers_strike",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Greve no porto",
+    "text": "Os estivadores cruzam os braços e os navios apodrecem no cais. Os armadores contam os prejuízos em voz alta.",
+    "image": "port",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "coastal",
+        "$THIS"
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.workers"
+        ],
+        40
+      ]
+    ],
+    "meanTimeToHappenMonths": 90,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "concede",
+        "label": "Ceder parte do pedido",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -20
+          ],
+          [
+            "politics.grudge",
+            "workers",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "capital",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "break",
+        "label": "Furar a greve",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            12
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_tax_revolt",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Revolta contra o fisco",
+    "text": "Fazendeiros e lavradores, juntos pela primeira vez, expulsam os coletores de impostos de uma comarca inteira.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.landed"
+        ],
+        40
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.peasantry"
+        ],
+        30
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "rebate",
+        "label": "Perdoar os atrasados",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "peasantry",
+            -10
+          ]
+        ]
+      },
+      {
+        "id": "hold",
+        "label": "Cobrar com a tropa",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.stability",
+            -5
+          ],
+          [
+            "state.legitimacy",
+            2
+          ],
+          [
+            "politics.grudge",
+            "peasantry",
+            8
+          ]
+        ],
+        "default": true
+      }
+    ]
+  }
+]

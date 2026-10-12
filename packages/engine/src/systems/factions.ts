@@ -2,7 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
-import { addGrudge, grudgeFxOf, grudgeOnLaw } from './grudge';
+import { addGrudge, grudgeFxOf, grudgeOnLaw, ladderSteps } from './grudge';
 import { demandOutcome, governmentAsks } from './government';
 import { fatigueFactor } from './government';
 import { ensureParty, partiesAfterElection, platformValue, warIdeal } from './parties';
@@ -795,6 +795,10 @@ function addMod(ctx: Ctx, id: StateId, group: string, value: number, months: num
 }
 
 /** Pure: what the LLM needs to play a party or group leader in an internal audience (docs/03 § 3.7.6). */
+function ladderName(t: InterestGroup['type'], step: number): string {
+  return ladderSteps(t)[step - 1]?.name ?? `degrau ${step}`;
+}
+
 export function politicsAudienceContext(ctx: Ctx, id: StateId, w: { party?: string; group?: string }) {
   const st = ctx.s.states[id];
   const P = st?.politics;
@@ -830,6 +834,13 @@ export function politicsAudienceContext(ctx: Ctx, id: StateId, w: { party?: stri
     wants: wants.slice(0, 4).map(fmt),
     hates: wants.slice(-3).filter((x) => x.v < 0).reverse().map(fmt),
     promisesOwed: P.promises.filter((x) => x.to === m.who.id).map((x) => `${lawName(x.law).toLowerCase()} até ${x.until - ctx.turn} meses`),
+    // spec 0.17.0 ia-2: the grudge and its dated lines, the open threat; a party's cohesion and its base's grudge
+    grudge: group ? Math.round(group.grudge ?? 0) : undefined,
+    grievances: (group ? group.grievances ?? [] : P.groups.filter((g) => party && (party.base[g.type] ?? 0) >= 0.4).flatMap((g) => (g.grievances ?? []).map((x) => ({ ...x, text: `${g.name}: ${x.text}` }))))
+      .slice(-5)
+      .map((x) => `${x.text} (+${Math.round(x.value)})`),
+    threat: group?.ladder ? `${group.ladder.phase === 'threat' ? 'ameaça' : 'em ação'}: ${ladderName(group.type, group.ladder.step)}` : undefined,
+    cohesion: party ? Math.round(party.cohesion ?? 0) : undefined,
     character: ch ? { id: ch.id, name: ch.name, traits: ch.traits, persona: ch.persona, memory: ch.memory.slice(-6).map((x) => x.summary) } : undefined,
     menu: { asks: m.asks.map((a) => ({ id: a.id, label: a.label, points: a.points })), offers: m.offers.filter((o) => !o.invalid).map((o) => ({ id: o.id, label: o.label, points: o.points })), factor: m.factor },
   };

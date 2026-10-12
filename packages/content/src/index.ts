@@ -257,7 +257,38 @@ export interface PoliticsContent {
   ladders?: { thresholds: number[]; minClout: number[]; fuse: number[]; minMonths: number[]; steps: Record<string, { name: string; threat: string; fx: Record<string, number> }[]> };
   /** ran-1: grudge from the year's events, by group type */
   grudgeSources?: Record<string, Record<string, number>>;
+  /** spec 0.17.0 sub-1: the subgroups of each group type, by a generic base */
+  factions?: FactionsContent;
+  /** sub-2: the effects of each hegemony ("<type>.<kind>", or "clergy.state" / "clergy.other") */
+  hegemony?: Record<string, Record<string, number>>;
+  /** sub-5: favoring a subgroup from the Interior */
+  interior?: { costMonths: number[]; share: number; approval: number; grudge: number; conflictGrudge: number; coopt: number; cooptRival: number };
 }
+export interface FactionKindDef {
+  id: string;
+  name: string;
+  ideals: Record<string, number>;
+  /** target share at each level of the base law (index = level − the law's minimum) */
+  shares: number[];
+}
+export interface FactionRule {
+  by: 'religion' | 'culture' | 'law';
+  law?: string;
+  kinds?: FactionKindDef[];
+  min?: number;
+  prefix?: string;
+  stateIdeals?: Record<string, number>;
+  otherIdeals?: Record<string, number>;
+}
+export type FactionsContent = Partial<Record<string, FactionRule>> & {
+  maxPerGroup: number;
+  maxShift: number;
+  birth: number;
+  deathBelow: number;
+  deathYears: number;
+  hegemonWeight: number;
+  lostHegemonyGrudge: number;
+};
 
 function regionOfProvince(p: MapProvinceData, regions: RegionDef[]): string {
   const [lon, lat] = p.lonlat ?? [NaN, NaN];

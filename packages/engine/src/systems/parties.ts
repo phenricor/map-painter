@@ -1,3 +1,4 @@
+import { warnSplit } from './internal';
 // Spec 0.17.0 Parte A: living parties. A party keeps its own platform (par-1) and reviews it once a year by what
 // happened to the country (par-2); its leader has a loyalty and a temper (par-3); it has a moderate and a hard wing and
 // a cohesion that splits it below a line, or merges two small ones (par-4); its discipline follows the cohesion and
@@ -457,7 +458,7 @@ export function partiesMonthly(ctx: Ctx): void {
     }
     // par-4: a party under the line may split, a month at a time
     for (const p of legalParties(ctx, id).slice()) {
-      if ((p.cohesion ?? 100) < b.split.below && (st.parliament.seats[p.id] ?? 0) >= 4 && rng.chance(b.split.chance)) splitParty(ctx, id, p.id);
+      if ((p.cohesion ?? 100) < b.split.below && (st.parliament.seats[p.id] ?? 0) >= 4 && rng.chance(b.split.chance) && !warnSplit(ctx, id, p)) splitParty(ctx, id, p.id);
     }
     if (!yearly) continue;
     governmentYearly(ctx, id);

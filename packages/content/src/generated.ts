@@ -248,9 +248,15 @@ import f245 from '../ambitions/ZUL.json';
 import f246 from '../events/1840s.json';
 import f247 from '../events/eastern_question.json';
 import f248 from '../events/late_century.json';
-import f249 from '../events/society.json';
-import f250 from '../events/unification.json';
-import f251 from '../events/world_0100.json';
+import f249 from '../events/politics/agenda.json';
+import f250 from '../events/politics/groups.json';
+import f251 from '../events/politics/parties.json';
+import f252 from '../events/politics/state.json';
+import f253 from '../events/politics/streets.json';
+import f254 from '../events/politics/subgroups.json';
+import f255 from '../events/society.json';
+import f256 from '../events/unification.json';
+import f257 from '../events/world_0100.json';
 import provincesJson from '../map/provinces.json';
 import adjacencyJson from '../map/adjacency.json';
 import aliasesJson from '../map/aliases.json';
@@ -533,9 +539,15 @@ export const eventsFiles: Record<string, unknown> = {
   "1840s.json": f246,
   "eastern_question.json": f247,
   "late_century.json": f248,
-  "society.json": f249,
-  "unification.json": f250,
-  "world_0100.json": f251,
+  "politics/agenda.json": f249,
+  "politics/groups.json": f250,
+  "politics/parties.json": f251,
+  "politics/state.json": f252,
+  "politics/streets.json": f253,
+  "politics/subgroups.json": f254,
+  "society.json": f255,
+  "unification.json": f256,
+  "world_0100.json": f257,
 };
 export const provincesData: unknown = provincesJson;
 export const adjacencyData: unknown = adjacencyJson;

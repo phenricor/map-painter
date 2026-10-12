@@ -1,5 +1,6 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
 import { coupTrial } from './grudge';
+import { resolveAttempt, resolveBlackmail, resolveGroupAction, resolveMotion, resolveScandalMinister, resolveSplit } from './internal';
 import { answerRenewal } from './treaties';
 import { applyCrisisChoice } from './crises';
 import type { CrisisChoice } from '@mp/shared';
@@ -58,6 +59,25 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
     // spec 0.17.0 ran-4: the trial of a failed pronunciamento
     case 'system.coup_trial':
       coupTrial(ctx, target, ev.anchors[0], choice.id);
+      return;
+    // spec 0.17.0 evi-1..evi-6: the internal events
+    case 'system.no_confidence':
+      resolveMotion(ctx, target, choice.id);
+      return;
+    case 'system.partner_blackmail':
+      resolveBlackmail(ctx, target, ev.anchors[0], choice.id);
+      return;
+    case 'system.split_warning':
+      resolveSplit(ctx, target, ev.anchors[0], choice.id);
+      return;
+    case 'system.group_action':
+      resolveGroupAction(ctx, target, ev.anchors[0], choice.id);
+      return;
+    case 'system.attempt':
+      resolveAttempt(ctx, target, choice.id);
+      return;
+    case 'system.minister_scandal':
+      resolveScandalMinister(ctx, target, ev.anchors[1] as never, choice.id);
       return;
     case 'system.scandal':
       resolveScandal(ctx, target, ev.anchors[0], choice.id as 'hush' | 'deny' | 'admit');

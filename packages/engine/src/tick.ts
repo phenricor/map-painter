@@ -1,5 +1,6 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
 import { defuse, grudgeMonthly } from './systems/grudge';
+import { internalMonthly } from './systems/internal';
 import { againstProgram, preferParty } from './systems/government';
 import { partiesMonthly } from './systems/parties';
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
@@ -141,6 +142,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   partiesMonthly(ctx);
   // spec 0.17.0 Parte C: grudge, the ladders, threats and actions
   grudgeMonthly(ctx);
+  internalMonthly(ctx);
   // spec 0.11.0 pau-3/pau-5: the bills in debate walk, and those that end are voted
   for (const id of ctx.liveStates()) billsMonthly(ctx, id);
   // spec 0.12.0 prg-2: the government's programs walk a month
@@ -476,11 +478,11 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     }
     case 'war.declare': {
       // enforcing a congress ruling is the concert's mandate, not an aggression the government could veto (spec 0.6.2)
-      const blocked = a.goal.kind === 'enforce' ? null : warBlocked(ctx, me);
-      if (blocked) return fail(a.type, blocked);
-      // a vassal goes to war only for its overlord, unless it defies it (spec 0.5.0 vas-2)
+      // a vassal goes to war only for its overlord, unless it defies it (spec 0.5.0 vas-2): the bond speaks first
       const bondW = warBond(ctx, me, a.target);
       if (bondW && !a.defy) return fail(a.type, bondW);
+      const blocked = a.goal.kind === 'enforce' ? null : warBlocked(ctx, me);
+      if (blocked) return fail(a.type, blocked);
       // attacking without a demand first, or outside our regions of interest, costs more infamy (docs/11 §§ 5.1, 5.3)
       // charged before the war starts, so the interventions see it — the same parts the forecast shows (spec 0.5.0 war-2)
       // spec 0.6.2 cgr-3: enforcing a refused congress ruling (its own casus belli, no surprise infamy)
@@ -734,6 +736,15 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'grudge.defuse': {
       const r = defuse(ctx, me, a.group, a.how);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    // spec 0.17.0 age-1: the player removes or pins an item of the government's agenda
+    case 'government.agenda': {
+      const P = ctx.s.states[me]?.politics;
+      if (!P) return fail(a.type, 'Sem política interna.');
+      const toggle = (list: string[] | undefined, on: boolean | undefined) => (on === undefined ? list : on ? [...new Set([...(list ?? []), a.item])] : (list ?? []).filter((x) => x !== a.item));
+      P.agendaOff = toggle(P.agendaOff, a.off);
+      P.agendaPins = toggle(P.agendaPins, a.pin);
+      return ok(a.type, a.off ? 'Pauta tirada da agenda.' : a.pin ? 'Pauta fixada no topo da agenda.' : 'Agenda atualizada.');
     }
     case 'politics.agenda': {
       const r = setAgenda(ctx, me, a.law, a.target);

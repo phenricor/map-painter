@@ -149,7 +149,7 @@ function clearFormationEvent(ctx: Ctx, id: StateId): void {
 }
 
 /** The chamber needs a government: by itself (AI, autopilot, a party with a majority) or by the player's choice. */
-function needGovernment(ctx: Ctx, id: StateId, reason: string, initial = false): void {
+export function needGovernment(ctx: Ctx, id: StateId, reason: string, initial = false): void {
   const st = ctx.s.states[id];
   const p = st.parliament!;
   const opts = coalitionOptions(ctx, id);
@@ -296,7 +296,7 @@ export function parliamentMonthly(ctx: Ctx): void {
       continue;
     }
     // a minority cabinet (or one in a deep crisis) may lose a vote of confidence
-    const minority = cabinetSeats(p) <= 50;
+    const minority = cabinetSeats(p) <= 50 && !((st.politics?.crownUntil ?? -1) > ctx.turn);
     const fall = (minority ? b.minorityFall : 0) + (st.stability < -40 ? b.unstableFall : 0);
     if (fall > 0 && rng.chance(fall)) {
       const old = cabinetName(ctx, p.cabinet);

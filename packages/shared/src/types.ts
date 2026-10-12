@@ -626,6 +626,36 @@ export interface InterestGroup {
   credibility?: number;
   /** ran-2: its retaliation ladder: the step (1..3) as a threat (with its fuse) or an action */
   ladder?: { step: number; phase: 'threat' | 'action'; until: number; since: number; suspendedUntil?: number; concede?: LawId };
+  /** spec 0.17.0 sub-1: the subgroups (shares add up to 1), the hegemonic one first when there is one */
+  factions?: Faction[];
+  /** sub-1: the group's ideals as the subgroups' weighted mean (recomputed in January; the type's ideals fill the rest) */
+  factionIdeals?: Partial<Record<LawId, number>>;
+  /** sub-4: the leader's challenger (a subgroup leader within 5 points of influence) */
+  challenger?: CharacterId;
+  /** sub-4: the leader was named minister (co-opted) */
+  coopted?: { character: CharacterId; ministry: string };
+}
+
+/** spec 0.17.0 sub-1: a subgroup of an interest group (a religion, a culture, a kind of landholding, of officer…) */
+export interface Faction {
+  /** "<group id>:<kind>" */
+  id: string;
+  name: string;
+  /** 0..1 of the group's weight */
+  share: number;
+  base: { kind: 'religion' | 'culture' | 'law'; key: string };
+  ideals?: Partial<Record<LawId, number>>;
+  approval: number;
+  grudge: number;
+  /** a real character for the player's groups; the AI's subgroups get a face only when one is needed */
+  leader?: CharacterId;
+  /** the leader's loyalty to the Crown and temper, 0..100 (sub-4) */
+  loyalty: number;
+  temper: number;
+  /** the last year's change of share, for the arrow (↑↓) */
+  trend?: number;
+  /** turn since it is under the death line */
+  lowSince?: number;
 }
 
 /** A political party (docs/03 § 3.7.3). Ids are unique in the world: "<STATE>.<slug>". */
@@ -795,6 +825,19 @@ export interface PoliticsState {
   leaveThreat?: { party: string; until: number };
   /** neg-1: the government's deputies vote yes on the party's next bill, until this turn */
   swaps?: Record<string, number>;
+  /** spec 0.17.0 evi-1: whether the cabinet had a majority last month, the turns government bills failed, the last motion */
+  majority?: boolean;
+  failed?: number[];
+  motionAt?: number;
+  /** evi-1: a minority cabinet named by the Crown holds until this turn */
+  crownUntil?: number;
+  /** evi-5: exception laws — automatic repression of every threat until this turn */
+  exceptionUntil?: number;
+  /** evi-3: a split of the government party was announced (party id → turn) */
+  splitWarned?: Record<string, number>;
+  /** spec 0.17.0 age-1: agenda items the player removed (ambition, directives, goals) and pinned to the top */
+  agendaOff?: string[];
+  agendaPins?: string[];
   /** temporary approval modifiers: group id → { value, until } */
   mods?: { group: string; value: number; until: number; why: string }[];
   /** clout by type ten years ago (signals for the Director) */
@@ -2141,6 +2184,7 @@ export type PlayerAction =
   | { type: 'reform.propose'; reform: LawId; direction: 1 | -1; to?: number }
   /** spec 0.17.0 ran-3: concede, buy or repress a group's threat */
   | { type: 'grudge.defuse'; group: string; how: 'concede' | 'buy' | 'repress' }
+  | { type: 'government.agenda'; item: string; off?: boolean; pin?: boolean }
   /** spec 0.11.0 pau-4/pau-5/pau-9: work a bill in debate */
   /** spec 0.17.0 par-6: 'force' disciplines the preferred party on this bill, at a price */
   | { type: 'bill.campaign'; bill: string; kind: 'speeches' | 'patronage' | 'crown' | 'force'; target?: string }
@@ -2473,6 +2517,11 @@ export interface Stats {
   groupActions?: number;
   pronunciamentos?: number;
   jacqueries?: number;
+  /** spec 0.17.0 Parte D: motions of no confidence, attempts, ministers' scandals; the player's internal events (evi-7) */
+  motions?: number;
+  attempts?: number;
+  ministerScandals?: number;
+  internalEvents?: number;
   partyMergers?: number;
   /** par-5: the government's bills that fell in the chamber, and those voted */
   govBillsFailed?: number;

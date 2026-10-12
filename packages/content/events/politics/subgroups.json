@@ -1,0 +1,359 @@
+[
+  {
+    "id": "scripted.pol_hegemony_threatened",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "O clero hegemônico se sente ameaçado",
+    "text": "Templos de outras confissões se multiplicam nas cidades. Os bispos pedem ao governo que lembre quem é a fé do país, e ameaçam deixar o púlpito falar por eles.",
+    "image": "church",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.religious_tolerance"
+        ],
+        2
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.clergy"
+        ],
+        35
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "reassure",
+        "label": "Reafirmar os privilégios da Igreja",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            -12
+          ],
+          [
+            "politics.grudge",
+            "intelligentsia",
+            8
+          ],
+          [
+            "state.tolerance",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "hold",
+        "label": "Manter a liberdade de culto",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            10
+          ],
+          [
+            "politics.approval",
+            "intelligentsia",
+            5
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_religious_schism",
+    "kind": "crisis",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Um cisma religioso",
+    "text": "Um pregador popular rompe com a hierarquia e arrasta paróquias inteiras. Os bispos querem que o Estado feche as capelas novas; os fiéis do pregador juram resistir.",
+    "image": "church",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.grudge.clergy"
+        ],
+        50
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.religious_tolerance"
+        ],
+        1
+      ]
+    ],
+    "meanTimeToHappenMonths": 180,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "religion",
+    "choices": [
+      {
+        "id": "close",
+        "label": "Fechar as capelas novas",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            -15
+          ],
+          [
+            "state.stability",
+            -4
+          ],
+          [
+            "state.tolerance",
+            -5
+          ]
+        ]
+      },
+      {
+        "id": "tolerate",
+        "label": "Tolerar o cisma",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "clergy",
+            12
+          ],
+          [
+            "state.tolerance",
+            5
+          ]
+        ],
+        "default": true
+      },
+      {
+        "id": "mediate",
+        "label": "Negociar com a hierarquia e o pregador",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -20
+          ],
+          [
+            "politics.grudge",
+            "clergy",
+            -5
+          ],
+          [
+            "state.prestige",
+            -2
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_new_proprietors",
+    "kind": "opportunity",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os novos proprietários pedem crédito",
+    "text": "Depois da reforma, milhares de famílias têm terra, mas não têm sementes nem arado. Pedem ao governo um banco agrícola; os antigos senhores riem do pedido.",
+    "image": "countryside",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.serfdom_abolition"
+        ],
+        3
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.clout.peasantry"
+        ],
+        8
+      ]
+    ],
+    "meanTimeToHappenMonths": 120,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "bank",
+        "label": "Criar o crédito agrícola",
+        "aiWeight": 2,
+        "effects": [
+          [
+            "state.treasury",
+            -40
+          ],
+          [
+            "politics.approval",
+            "peasantry",
+            10
+          ],
+          [
+            "politics.grudge",
+            "peasantry",
+            -10
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            5
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Cada um que se arranje",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "peasantry",
+            10
+          ]
+        ],
+        "default": true
+      }
+    ]
+  },
+  {
+    "id": "scripted.pol_immigrants_vote",
+    "kind": "complication",
+    "target": "$ANY",
+    "candidates": "all",
+    "title": "Os imigrantes pedem representação",
+    "text": "As colônias de recém-chegados pagam impostos e servem no exército, mas não votam. Os seus jornais pedem a cidadania; os velhos moradores não querem ouvir falar disso.",
+    "image": "port",
+    "anchors": [],
+    "trigger": [
+      "and",
+      [
+        "not",
+        [
+          "tier",
+          "$THIS",
+          "insurgent"
+        ]
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.law.immigration"
+        ],
+        1
+      ],
+      [
+        "lte",
+        [
+          "get",
+          "state.$THIS.law.citizenship"
+        ],
+        1
+      ],
+      [
+        "gte",
+        [
+          "get",
+          "state.$THIS.population"
+        ],
+        8000000
+      ]
+    ],
+    "meanTimeToHappenMonths": 150,
+    "expiresInTurns": 3,
+    "once": false,
+    "historical": false,
+    "theme": "reform",
+    "choices": [
+      {
+        "id": "naturalize",
+        "label": "Abrir a naturalização",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "state.law",
+            "citizenship",
+            1
+          ],
+          [
+            "politics.grudge",
+            "landed",
+            6
+          ],
+          [
+            "state.stability",
+            2
+          ]
+        ]
+      },
+      {
+        "id": "refuse",
+        "label": "Manter a lei",
+        "aiWeight": 1,
+        "effects": [
+          [
+            "politics.grudge",
+            "workers",
+            8
+          ],
+          [
+            "state.stability",
+            -3
+          ]
+        ],
+        "default": true
+      }
+    ]
+  }
+]

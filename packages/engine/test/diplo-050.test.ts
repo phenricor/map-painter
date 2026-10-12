@@ -432,6 +432,8 @@ describe('vas-2 — disloyalty at a huge price', () => {
 
   it('a player vassal is blocked by the bond, and may act anyway at the price shown', () => {
     const h = game('NOR');
+    // spec 0.17.0 gov-2: a pacifist leading party would veto the war; this test is about the bond
+    for (const p of h.state.states.NOR.politics?.parties ?? []) if (p.platform) p.platform.war = 1;
     const r = h.act({ type: 'war.declare', target: 'DEN', goal: { kind: 'humiliate', by: 'NOR', target: 'DEN' } });
     expect(r.ok).toBe(false);
     expect(r.text).toMatch(/vassalo/);

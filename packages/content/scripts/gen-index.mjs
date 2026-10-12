@@ -11,7 +11,12 @@ let body = '';
 let n = 0;
 for (const d of dirs) {
   const p = join(root, d);
-  const files = existsSync(p) ? readdirSync(p).filter((f) => f.endsWith('.json')).sort() : [];
+  // events may sit one folder deeper (events/politics/*.json, spec 0.17.0 evi-8): keyed by their relative path
+  const files = existsSync(p)
+    ? readdirSync(p, { withFileTypes: true })
+        .flatMap((e) => (e.isDirectory() ? readdirSync(join(p, e.name)).filter((f) => f.endsWith('.json')).map((f) => `${e.name}/${f}`) : e.name.endsWith('.json') ? [e.name] : []))
+        .sort()
+    : [];
   body += `export const ${d}Files: Record<string, unknown> = {\n`;
   for (const f of files) {
     const v = `f${n++}`;

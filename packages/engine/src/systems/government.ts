@@ -1,3 +1,4 @@
+import { onLeaveThreat } from './internal';
 // Spec 0.17.0 Parte B: who governs makes a difference. The leading party of the cabinet carries a program (gov-1) —
 // budget, taxes, tariff, the army, the war stance — whose fit is administrative efficiency, and whose line (industrial
 // or agrarian, belligerent or pacifist) moves investment, interest, the countryside and the war. Its affinities enter
@@ -254,6 +255,7 @@ export function governmentAsks(ctx: Ctx, id: StateId): void {
       if ((p.missed ?? 0) >= g.leaveMissed && p.trust < g.leaveTrust && st.parliament?.cabinet.includes(p.id)) {
         P.leaveThreat = { party: p.id, until: ctx.turn + g.leaveMonths };
         ctx.ticker(`${p.short} ameaçam deixar o gabinete em ${g.leaveMonths} meses: duas exigências vencidas e pouca confiança.`, { kind: 'state', id }, 3, true);
+        onLeaveThreat(ctx, id, p);
         break;
       }
     }

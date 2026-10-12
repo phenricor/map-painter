@@ -198,9 +198,10 @@ function persecutedShare(ctx: Ctx, p: Province): number {
   const relTol = st.reforms.religious_tolerance ?? 0;
   const otherRel = 1 - (p.religions[st.stateReligion] ?? 0);
   const relPersecution = otherRel * (1 - st.tolerance / 100) * (relTol >= 2 ? 0.3 : 1);
+  // in units of 1/10000 (shares keep 4 decimals) the sum is exact, whatever the key order
   let unaccepted = 0;
-  for (const [c, sh] of Object.entries(p.cultures)) if (c !== st.primaryCulture && !st.acceptedCultures.includes(c)) unaccepted += sh;
-  return clamp(relPersecution + unaccepted * 0.3, 0, 1);
+  for (const c in p.cultures) if (c !== st.primaryCulture && !st.acceptedCultures.includes(c)) unaccepted += Math.round(p.cultures[c] * 10000);
+  return clamp(relPersecution + (unaccepted / 10000) * 0.3, 0, 1);
 }
 
 /** Pure: the yearly emigration share of a province, with its parts. */
@@ -502,10 +503,16 @@ type Mix = Record<string, number>;
 function addMix(into: Mix, from: Record<string, number>, k: number): void {
   for (const c in from) into[c] = (into[c] ?? 0) + from[c] * k;
 }
+/** a sum of counts that does not depend on the key order of the mix (floating sums do; a save's order must not count) */
+function mixTotal(m: Mix): number {
+  let t = 0;
+  for (const k of Object.keys(m).sort()) t += m[k];
+  return t;
+}
 
 /** removes `amount` (thousands) carrying the culture mix `cult` and religion mix `rel` (counts) */
 function removePeople(p: Province, cult: Mix, rel: Mix): void {
-  const total = Object.values(cult).reduce((t, v) => t + v, 0);
+  const total = mixTotal(cult);
   if (total <= 0) return;
   const old = p.population;
   const now = Math.max(0.1, old - total);
@@ -517,8 +524,7 @@ function removePeople(p: Province, cult: Mix, rel: Mix): void {
 
 /** adds people with their culture and religion; `immig`: the part of them come from abroad (they assimilate) */
 function addPeople(p: Province, cult: Mix, rel: Mix, immig: Mix | null): void {
-  let total = 0;
-  for (const k in cult) total += cult[k];
+  const total = mixTotal(cult);
   if (total <= 0) return;
   const old = p.population;
   const now = old + total;
@@ -552,9 +558,10 @@ function reshare(shares: Record<string, number>, old: number, now: number, delta
   // a share under minShare is folded away (dozens of crumbs of every culture in every port slowed every monthly loop)
   const min = MIN_SHARE;
   for (const k in shares) if (shares[k] < min) delete shares[k];
+  // in units of 1/10000 the sum is exact, whatever the key order
   let sum = 0;
-  for (const k in shares) sum += shares[k];
-  if (sum > 0 && Math.abs(sum - 1) > 1e-6) for (const k in shares) shares[k] = Math.round((shares[k] / sum) * 10000) / 10000;
+  for (const k in shares) sum += Math.round(shares[k] * 10000);
+  if (sum > 0 && sum !== 10000) for (const k in shares) shares[k] = Math.round((shares[k] * 10000 * 10000) / sum) / 10000;
 }
 
 function majority(shares: Record<string, number>, fallback: string): string {

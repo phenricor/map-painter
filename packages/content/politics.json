@@ -134,5 +134,47 @@
    ]
   }
  },
- "grudgeSources": {"note": "spec 0.17.0 ran-1: grudge by group type for the year’s events [AJUSTÁVEL]", "military": {"lostWar": 15}, "peasantry": {"highTax12": 10}, "workers": {"crisis": 10}}
+ "grudgeSources": {"note": "spec 0.17.0 ran-1: grudge by group type for the year’s events [AJUSTÁVEL]", "military": {"lostWar": 15}, "peasantry": {"highTax12": 10}, "workers": {"crisis": 10}},
+ "factions": {
+  "note": "spec 0.17.0 sub-1: subgroups of each group type, by a generic base; shares are the target at each level of the base law (index = level − min); ideals override the type's [AJUSTÁVEL]",
+  "clergy": {"by": "religion", "min": 0.05, "stateIdeals": {"religious_tolerance": 0}, "otherIdeals": {"religious_tolerance": 3}},
+  "landed": {"by": "law", "law": "serfdom_abolition", "kinds": [
+   {"id": "feudal", "name": "Senhores feudais", "ideals": {"serfdom_abolition": 0, "constitution": 0}, "shares": [0.75, 0.5, 0.25, 0.1, 0.05]},
+   {"id": "latifundia", "name": "Latifundiários", "ideals": {"serfdom_abolition": 1, "tariff": 0}, "shares": [0.25, 0.45, 0.6, 0.5, 0.35]},
+   {"id": "smallholders", "name": "Pequenos proprietários", "ideals": {"serfdom_abolition": 3, "taxation": 2}, "shares": [0, 0.05, 0.15, 0.4, 0.6]}]},
+  "military": {"by": "law", "law": "conscription", "kinds": [
+   {"id": "noble", "name": "Oficiais da nobreza", "ideals": {"constitution": 0, "conscription": 0}, "shares": [0.7, 0.5, 0.3, 0.2]},
+   {"id": "career", "name": "Oficiais de carreira", "ideals": {"conscription": 2, "foreign_policy": 2}, "shares": [0.3, 0.45, 0.55, 0.4]},
+   {"id": "militia", "name": "Milícias e guardas", "ideals": {"conscription": 3, "constitution": 2}, "shares": [0, 0.05, 0.15, 0.4]}]},
+  "capital": {"by": "law", "law": "banking", "kinds": [
+   {"id": "merchants", "name": "Comerciantes do porto", "ideals": {"tariff": 0, "foreign_policy": 1}, "shares": [0.6, 0.45, 0.35]},
+   {"id": "bankers", "name": "Banqueiros", "ideals": {"banking": 2, "taxation": 1}, "shares": [0.15, 0.35, 0.45]},
+   {"id": "exporters", "name": "Exportadores", "ideals": {"tariff": 0, "colonies": 2}, "shares": [0.25, 0.2, 0.2]}]},
+  "industry": {"by": "law", "law": "economic_system", "kinds": [
+   {"id": "textiles", "name": "Têxteis", "ideals": {"tariff": 2, "labor_laws": 0}, "shares": [0.85, 0.75, 0.6, 0.5]},
+   {"id": "heavy", "name": "Ferro e carvão", "ideals": {"tariff": 2, "foreign_policy": 2}, "shares": [0.15, 0.25, 0.4, 0.5]}]},
+  "intelligentsia": {"by": "law", "law": "press_freedom", "kinds": [
+   {"id": "traditional", "name": "Letrados tradicionais", "ideals": {"press_freedom": 1, "religious_tolerance": 1}, "shares": [0.6, 0.45, 0.3, 0.15]},
+   {"id": "liberal", "name": "Bacharéis liberais", "ideals": {"press_freedom": 3, "suffrage": 3}, "shares": [0.35, 0.45, 0.55, 0.6]},
+   {"id": "scientists", "name": "Cientistas e engenheiros", "ideals": {"public_education": 3, "public_health": 2}, "shares": [0.05, 0.1, 0.15, 0.25]}]},
+  "peasantry": {"by": "culture", "min": 0.05, "prefix": "Lavradores", "otherIdeals": {"citizenship": 3, "regional_autonomy": 2}},
+  "workers": {"by": "culture", "min": 0.05, "prefix": "Operários", "otherIdeals": {"citizenship": 3, "association": 3}},
+  "maxPerGroup": 4,
+  "maxShift": 0.1,
+  "birth": 0.07,
+  "deathBelow": 0.05,
+  "deathYears": 5,
+  "hegemonWeight": 1.5,
+  "lostHegemonyGrudge": 15
+ },
+ "hegemony": {
+  "note": "spec 0.17.0 sub-2: effects of the hegemonic subgroup, always a benefit and a cost [AJUSTÁVEL]",
+  "clergy.state": {"legitimacy": 5},
+  "clergy.other": {"legitimacy": -5},
+  "landed.feudal": {"stability": 3, "peasantApproval": -5},
+  "landed.latifundia": {"peasantGrudgeYear": 5, "stability": 1},
+  "military.noble": {"coupRisk": -20, "armyQuality": -5},
+  "military.career": {"coupRisk": 20, "armyQuality": 5}
+ },
+ "interior": {"note": "spec 0.17.0 sub-5: favoring a subgroup [AJUSTÁVEL]", "costMonths": [0.5, 1], "share": 0.04, "approval": 10, "grudge": 3, "conflictGrudge": 6, "coopt": 10, "cooptRival": 10}
 }

@@ -85,8 +85,10 @@ export function politicsMonthly(ctx: Ctx): void {
     const gfx = grudgeFx(ctx, id);
     for (const pid of ctx.provincesOf(id)) {
       const p = ctx.s.provinces[pid];
+      // in units of 1/10000 the sum is exact, whatever the key order
       let foreign = 0;
-      for (const [c, sh] of Object.entries(p.cultures)) if (!accepted.has(c)) foreign += sh;
+      for (const c in p.cultures) if (!accepted.has(c)) foreign += Math.round(p.cultures[c] * 10000);
+      foreign /= 10000;
       const otherRel = 1 - (p.religions[st.stateReligion] ?? 0);
       let target = foreign * Math.max(5, 35 - 8 * (st.reforms.regional_autonomy ?? 0)) + otherRel * Math.max(0, 25 * (1 - st.tolerance / 100) - 5 * (st.reforms.religious_tolerance ?? 0)) * relUnrest;
       if (st.taxLevel === 'high' && st.highTaxMonths > ctx.bal.economy.highTaxUnrestMonths && p.development < 8) target += 10;

@@ -697,6 +697,37 @@ export const DEFAULT_BALANCE = {
     brokenCohesion: -5,
     brokenGrudge: 25,
   },
+  /** spec 0.17.0 Parte D: the engine's internal events [AJUSTÁVEL] */
+  internalEvents: {
+    /** evi-1: a motion after a lost majority, or after this many government bills fail within `failedWindow` months */
+    failedBills: 2,
+    failedWindow: 12,
+    motionCooldown: 12,
+    dissolveMonths: 3,
+    dissolveLegitimacy: -3,
+    crownLegitimacy: -8,
+    crownMonths: 12,
+    /** evi-2: a ministry for the partner */
+    ministryTrust: 20,
+    meetTrust: 10,
+    /** evi-3: the warning before the government party splits */
+    moderateCohesion: 15,
+    hardCohesion: 50,
+    /** evi-5: an attempt a month with a radical movement this strong and a group this angry */
+    attemptChance: 0.01,
+    attemptMovement: 50,
+    attemptGrudge: 70,
+    attemptDeath: 0.35,
+    exceptionMonths: 12,
+    exceptionGrudge: 20,
+    /** evi-6: a scandal a year per corrupt or ambitious minister */
+    scandalChance: 0.02,
+    dismissTrust: -10,
+    hushCost: 0.5,
+    hushExposed: 0.3,
+    defendLegitimacy: -5,
+    defendOpposition: 0.03,
+  },
   /** rail network (docs/03 § 2.7) */
   railways: {
     /** infrastructure level that counts as having railways */

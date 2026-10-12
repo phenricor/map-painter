@@ -88,6 +88,8 @@ describe('par-4 — wings, cohesion, splits and mergers', () => {
     const w = wingSeats(p, seats);
     p.cohesion = 20;
     const n = st.politics!.parties.length;
+    // spec 0.17.0 evi-3: the player's government party announces its split first; the rule itself is what this tests
+    h.state.settings.autoPolitics = true;
     partiesMonthly(new Ctx(h.state));
     expect(st.politics!.parties.length).toBe(n + 1);
     const np = st.politics!.parties.find((x) => x.splitFrom === p.id)!;

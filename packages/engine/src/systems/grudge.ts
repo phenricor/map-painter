@@ -1,3 +1,4 @@
+import { onGroupAction } from './internal';
 // Spec 0.17.0 Parte C: grudge and retaliation. Each interest group keeps a grudge (ran-1), apart from its mood: the
 // memory of betrayals, which falls only with concessions, or slowly while the group is content. Past a line, and with
 // the weight to act, a group climbs its ladder (ran-2, politics.json): first a threat with a fuse — the player can
@@ -6,6 +7,7 @@
 // (ran-5).
 import { loadContent } from '@mp/content';
 import type { GroupType, InterestGroup, LawId, StateId } from '@mp/shared';
+import { LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { baseGroups, changeValue, governors, groupById, idealOf, lawLevel, lawMax, lawMin, lawWeight, PRESSES, setLaw } from './factions';
 import { pushSystemEvent } from './events';
@@ -113,7 +115,8 @@ export interface DefuseOption {
 
 function wanted(ctx: Ctx, id: StateId, g: InterestGroup): { law: LawId; dir: 1 | -1; v: number } | null {
   let best: { law: LawId; dir: 1 | -1; v: number } | null = null;
-  for (const law of Object.keys(ctx.s.states[id].reforms).concat('tariff') as LawId[]) {
+  // in the fixed order of the laws (a tie must not depend on the state's key order)
+  for (const law of LAW_IDS) {
     const from = lawLevel(ctx, id, law);
     for (const dir of [1, -1] as const) {
       const to = from + dir;
@@ -308,7 +311,9 @@ export function grudgeMonthly(ctx: Ctx): void {
           g.ladder = l.step > 1 ? { step: l.step - 1, phase: 'action', until: ctx.turn, since: ctx.turn } : undefined;
           continue;
         }
-        if (!ctx.isPlayer(id) && !suspended && l.until - ctx.turn <= 1) aiDefuse(ctx, id, g);
+        // evi-5: under exception laws every threat is repressed at once, the player's too
+        if ((P.exceptionUntil ?? -1) > ctx.turn && !suspended) defuse(ctx, id, g.id, 'repress');
+        else if (!ctx.isPlayer(id) && !suspended && l.until - ctx.turn <= 1) aiDefuse(ctx, id, g);
         const cur = g.ladder;
         if (cur && cur.phase === 'threat' && ctx.turn >= cur.until && !(cur.suspendedUntil && cur.suspendedUntil > ctx.turn)) startAction(ctx, id, g);
         continue;
@@ -336,6 +341,7 @@ function startAction(ctx: Ctx, id: StateId, g: G): void {
   ctx.s.stats.groupActions = (ctx.s.stats.groupActions ?? 0) + 1;
   if (ctx.isPlayer(id) || st.tier === 'great_power') ctx.chronicle('revolt', [id], `${st.name}: ${s.name} — ${g.name.toLowerCase()} cumprem a ameaça.`, { group: g.id, step: l.step }, ctx.isPlayer(id) ? 3 : 1);
   if (ctx.isPlayer(id)) ctx.ticker(`${g.name}: ${s.name}.`, { kind: 'state', id }, 3, true);
+  onGroupAction(ctx, id, g.id, l.step);
   // one-off effects of the step
   if (s.fx.bankRun) st.treasury -= Math.round(Math.max(0, st.income) * s.fx.bankRun);
   if (s.fx.esteem && st.court) st.court.esteem = clamp(st.court.esteem + s.fx.esteem, 0, 100);

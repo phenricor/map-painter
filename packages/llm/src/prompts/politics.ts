@@ -23,6 +23,11 @@ export interface PoliticsAudienceContext {
   wants: string[];
   hates: string[];
   promisesOwed: string[];
+  /** spec 0.17.0 ia-2 */
+  grudge?: number;
+  grievances?: string[];
+  threat?: string;
+  cohesion?: number;
   character?: { id: string; name: string; traits: string[]; persona: string; memory: string[] };
   menu: { asks: { id: string; label: string; points: number }[]; offers: { id: string; label: string; points: number }[]; factor: number };
   model?: string;
@@ -56,6 +61,10 @@ export function buildPoliticsAudiencePrompt(input: { context: PoliticsAudienceCo
     c.wants.length ? `O que a sua gente mais quer: ${c.wants.join('; ')}.` : '',
     c.hates.length ? `O que ela mais teme: ${c.hates.join('; ')}.` : '',
     c.promisesOwed.length ? `Promessas que o Estado lhe deve: ${c.promisesOwed.join('; ')}.` : '',
+    c.grudge !== undefined ? `Rancor contra o governo: ${c.grudge}/100.` : '',
+    c.grievances?.length ? `Queixas datadas (cite-as quando fizer sentido): ${c.grievances.join('; ')}.` : '',
+    c.threat ? `Situação: ${c.threat}.` : '',
+    c.cohesion !== undefined ? `Coesão do seu partido: ${c.cohesion}/100${c.cohesion < 40 ? ' (a ala dura ameaça sair)' : ''}.` : '',
     ch?.memory.length ? `O que você lembra deste Estado: ${ch.memory.join(' | ')}.` : '',
   ].filter(Boolean);
   const menu = [
