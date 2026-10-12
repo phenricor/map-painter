@@ -46,7 +46,7 @@ export function BottomBar() {
   const toChoose = !!research?.branches.some((b) => (!b.current && b.options.length > 0) || (b.next && !b.next.queued && !b.next.automatic && b.next.why.startsWith('pedida')));
   const net = Math.round(t.monthlyNet);
   const storyOn = g.panel?.kind === 'editor';
-  const news = storyNews(g.story.all(), t.turn);
+  const news = storyNews(g.story.all());
   void g.storyRev;
   const items: Item[] = [
     { id: 'alerts', label: 'Alertas', icon: <Bell aria-hidden />, badge: alerts.count ? String(alerts.count) : undefined, tone: alerts.urgent.length || wars.length ? 'bad' : 'gilt', on: g.sheet === 'alerts', run: () => g.setSheet(g.sheet === 'alerts' ? null : 'alerts') },

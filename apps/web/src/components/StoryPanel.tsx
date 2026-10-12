@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorOp, MemoryNoteInput, OrderDraft } from '@mp/shared';
 import { useGame } from '../game/GameContext';
-import { KIND_PT, sessionText, type StoryMessage, type StoryProposal, type StorySession } from '../game/story';
+import { KIND_PT, sessionText, storyFresh, type StoryMessage, type StoryProposal, type StorySession } from '../game/story';
 import { Empty, Modal, Tip } from './ui';
 import { Chip, FlagStack, Sec } from './visual';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
@@ -45,14 +45,16 @@ const bundleOf = (p: StoryProposal, keep?: { ops: number[]; effects: number[]; c
 const sign = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 const fmt = (n: number) => String(n).replace('.', ',');
 
-/** cro-10: the bar's badge — sessions with something new since the last visit */
-export function storyNews(sessions: StorySession[], turn: number): number {
-  return sessions.filter((s) => !s.archived && s.seen < turn && s.proposals.some((p) => p.status === 'applied')).length;
+/** cro-10: the bar's badge — sessions where the chronicler said something the player has not read */
+export function storyNews(sessions: StorySession[]): number {
+  return sessions.filter(storyFresh).length;
 }
 
 export function StoryPanel() {
   const g = useGame();
   const [open, setOpen] = useState<string | null>(null);
+  // a new session lives here until the player writes in it: an empty one is never saved
+  const [draft, setDraft] = useState<StorySession | null>(null);
   void g.storyRev;
   if (!g.llm.online)
     return (
@@ -61,25 +63,33 @@ export function StoryPanel() {
         <Empty>A Crônica precisa do servidor de IA, que não respondeu.</Empty>
       </div>
     );
-  const sess = open ? g.story.get(open) : undefined;
-  return sess ? <StoryChat sess={sess} onBack={() => setOpen(null)} /> : <StoryList onOpen={setOpen} />;
+  const sess = open ? (g.story.get(open) ?? (draft?.id === open ? draft : undefined)) : undefined;
+  return sess ? (
+    <StoryChat sess={sess} onBack={() => (setOpen(null), setDraft(null))} />
+  ) : (
+    <StoryList
+      onOpen={setOpen}
+      onCreate={(d) => {
+        setDraft(d);
+        setOpen(d.id);
+      }}
+    />
+  );
 }
 
 // ------------------------------------------------------------------ the list (cro-2)
-function StoryList({ onOpen }: { onOpen: (id: string) => void }) {
+function StoryList({ onOpen, onCreate }: { onOpen: (id: string) => void; onCreate: (s: StorySession) => void }) {
   const g = useGame();
   const t = g.views.top;
   const all = [...g.story.all()].sort((a, b) => b.updated.turn - a.updated.turn);
   const live = all.filter((s) => !s.archived);
   const old = all.filter((s) => s.archived);
   const create = () => {
-    const s: StorySession = { id: uid(), title: 'Nova sessão', created: { turn: t.turn, date: t.date }, updated: { turn: t.turn, date: t.date }, states: [t.player], messages: [], proposals: [], seen: t.turn };
-    g.story.put(s);
-    onOpen(s.id);
+    onCreate({ id: uid(), title: 'Nova sessão', created: { turn: t.turn, date: t.date }, updated: { turn: t.turn, date: t.date }, states: [t.player], messages: [], proposals: [], seen: t.turn, read: 0 });
   };
   const row = (s: StorySession) => {
     const applied = s.proposals.filter((p) => p.status === 'applied').length;
-    const fresh = s.seen < t.turn && applied > 0;
+    const fresh = storyFresh(s);
     return (
       <button key={s.id} className="story-row" onClick={() => onOpen(s.id)}>
         <FlagStack ids={s.states.slice(0, 3)} size={16} />
@@ -129,36 +139,53 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
   const t = g.views.top;
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
-  const [recap, setRecap] = useState<Recap | null>(null);
   const [chips, setChips] = useState<string[]>([]);
   const model = useModel('director');
   const setModel = useSetModel();
   const req = useLlmRequest();
   const scroller = useRef<HTMLDivElement>(null);
   const inflight = useRef(false);
+  // a deleted session is not written back (a late reply, the leaving below)
+  const deleted = useRef(false);
   const s = g.story.get(sess.id) ?? sess;
-  const put = (f: (x: StorySession) => StorySession) => g.story.put(f(g.story.get(sess.id) ?? sess));
+  const put = (f: (x: StorySession) => StorySession) => {
+    if (!deleted.current) g.story.put(f(g.story.get(sess.id) ?? sess));
+  };
+  // while open, everything said is read
+  const live = g.story.get(sess.id);
+  useEffect(() => {
+    if (live && live.read !== live.messages.length) put((x) => ({ ...x, read: x.messages.length }));
+  }, [live?.messages.length]);
 
-  // cro-7: what changed since; and the visit
   useEffect(() => {
     let alive = true;
-    const progs = s.proposals.map((p) => p.program).filter((x): x is string => !!x);
-    if (s.snapshot && s.proposals.some((p) => p.status === 'applied')) g.engine.storyRecap(s.snapshot as never, progs).then((r) => alive && setRecap(r));
     if (!s.messages.length) g.engine.storySuggestions().then((x) => alive && setChips(x));
     return () => {
       alive = false;
-      // leaving: the visit counts, and the numbers are kept for the next recap
-      g.engine.storySnapshot(s.states).then((snap) => put((x) => ({ ...x, seen: g.views.top.turn, snapshot: x.proposals.some((p) => p.status === 'applied') ? snap : x.snapshot })));
+      // leaving: the visit counts, and the numbers are kept for the next recap (a session never written in is not kept)
+      if (deleted.current || !g.story.get(sess.id)) return;
+      g.engine.storySnapshot(s.states).then((snap) => {
+        if (deleted.current || !g.story.get(sess.id)) return;
+        put((x) => ({ ...x, seen: g.views.top.turn, read: x.messages.length, snapshot: x.proposals.some((p) => p.status === 'applied') ? snap : x.snapshot }));
+      });
     };
   }, [sess.id]);
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
   }, [s.messages.length, busy]);
 
-  const recapText = recap ? recap.changes.map((c) => `${c.name}: ${c.gone ? 'desapareceu' : c.rows.map((r) => `${r.label} ${r.before}→${r.after}`).join(', ')}`).join('; ') : '';
+  const recapLine = (recap: Recap) => recap.changes.map((c) => `${c.name}: ${c.gone ? 'desapareceu' : c.rows.map((r) => `${r.label} ${r.before}→${r.after}`).join(', ')}`).join('; ');
+  /** cro-7: "Desde a última conversa" only when the player writes again in a later month, with something applied */
+  const recapNow = async (): Promise<Recap | null> => {
+    const last = [...s.messages].reverse().find((m) => m.who !== 'note');
+    if (!last || last.turn >= t.turn || !s.snapshot || !s.proposals.some((p) => p.status === 'applied')) return null;
+    const progs = s.proposals.map((p) => p.program).filter((x): x is string => !!x);
+    const r = await g.engine.storyRecap(s.snapshot as never, progs);
+    return r.changes.length || r.relations.length || r.programs.length ? r : null;
+  };
 
   /** asks the chronicler; tests every proposal; one more round with the refusals if any */
-  const ask = async (q: string, useModelId: string) => {
+  const ask = async (q: string, useModelId: string, recapText = '') => {
     const signal = req.start();
     const history = s.messages.filter((m) => m.who !== 'note').slice(-8).map((m) => ({ who: m.who === 'player' ? 'player' : 'director', text: m.text }));
     const ctx = await g.engine.interventionContext([...s.messages.filter((m) => m.who === 'player').map((m) => m.text), q].join(' '));
@@ -219,9 +246,13 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
     setBusy(true);
     setText('');
     setChips([]);
-    if (!again) put((x) => ({ ...x, messages: [...x.messages, { who: 'player', text: q, turn: t.turn, date: t.date }], title: x.title === 'Nova sessão' ? q.slice(0, 48) : x.title }));
     try {
-      await ask(q, again?.model ?? model);
+      const recap = again ? null : await recapNow();
+      if (!again) {
+        const note: StoryMessage[] = recap ? [{ who: 'note', text: `Desde a última conversa: ${recapLine(recap)}`, turn: t.turn, date: t.date, recap }] : [];
+        put((x) => ({ ...x, messages: [...x.messages, ...note, { who: 'player', text: q, turn: t.turn, date: t.date }], title: x.title === 'Nova sessão' ? q.slice(0, 48) : x.title }));
+      }
+      await ask(q, again?.model ?? model, recap ? recapLine(recap) : '');
     } catch (e) {
       if (!isAbort(e)) g.toast(`O cronista não respondeu: ${(e as Error).message}`, 'bad');
     } finally {
@@ -252,13 +283,21 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
             {s.proposals.length ? ` · ${applied.length} de ${s.proposals.length} aplicadas` : ''}
           </span>
         </div>
-        <button className="link small" onClick={() => (g.story.remove(s.id), onBack())} title="Apagar a sessão">
+        <button
+          className="link small"
+          onClick={() => {
+            deleted.current = true;
+            req.cancel();
+            g.story.remove(s.id);
+            onBack();
+          }}
+          title="Apagar a sessão"
+        >
           Apagar
         </button>
       </div>
       <div className="story-scroll" ref={scroller}>
         {s.archived && <p className="small quiet">{s.summary}</p>}
-        {recap && <Opener recap={recap} session={s} />}
         {s.messages.map((m, i) => (
           <MessageRow key={i} m={m} session={s} />
         ))}
@@ -297,10 +336,8 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
   );
 }
 
-function Opener({ recap, session }: { recap: Recap; session: StorySession }) {
-  const done = session.proposals.filter((p) => p.status === 'applied');
-  const not = session.proposals.filter((p) => p.status !== 'applied');
-  if (!recap.changes.length && !recap.relations.length && !recap.programs.length && !done.length) return null;
+function Opener({ recap }: { recap: Recap }) {
+  if (!recap.changes.length && !recap.relations.length && !recap.programs.length) return null;
   return (
     <div className="story-opener">
       <span className="eyebrow">
@@ -308,16 +345,6 @@ function Opener({ recap, session }: { recap: Recap; session: StorySession }) {
         {recap.months > 0 ? ` (${recap.months} ${recap.months === 1 ? 'mês' : 'meses'})` : ''}
       </span>
       <ul className="plain">
-        {done.map((p) => (
-          <li key={p.id} className="good">
-            ✓ Aplicada: <b>{p.title}</b> <span className="small quiet">{p.applied?.date}</span>
-          </li>
-        ))}
-        {not.map((p) => (
-          <li key={p.id} className="quiet">
-            ✕ Não aplicada: <b>{p.title}</b>
-          </li>
-        ))}
         {recap.changes.map((c) => (
           <li key={c.id}>
             <FlagStack ids={[c.id]} size={13} /> {c.name}: {c.gone ? 'desapareceu do mapa' : c.rows.map((r) => `${r.label} ${fmt(r.before)} → ${fmt(r.after)}`).join(' · ')}
@@ -340,7 +367,7 @@ function Opener({ recap, session }: { recap: Recap; session: StorySession }) {
 }
 
 function MessageRow({ m, session }: { m: StoryMessage; session: StorySession }) {
-  if (m.who === 'note') return <p className="story-note small quiet">{m.text}</p>;
+  if (m.who === 'note') return m.recap ? <Opener recap={m.recap as Recap} /> : <p className="story-note small quiet">{m.text}</p>;
   if (m.who === 'player') return <p className="story-me">{m.text}</p>;
   return (
     <div className="story-ai">

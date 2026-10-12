@@ -5,7 +5,7 @@ import { AI_LOG_MAX, clip, sumUsage, usageFromHeaders, type AiLogEntry } from '.
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
 import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
 import { readUi, rollMonth, openConversations, type Conversation, type UiFile } from './conversations';
-import { trimStory, type StorySession } from './story';
+import { keepSession, trimStory, type StorySession } from './story';
 import { isMobileNow } from '../lib/mobile';
 import { browserEnv, postResumable, requestId } from '../lib/resumable';
 
@@ -430,7 +430,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   );
   const endSeenRef = useRef(!!props.ui?.endSeen);
   // spec 0.15.0 cro-2: the Crônica's sessions, in the save (outside the engine state)
-  const storyRef = useRef<StorySession[]>(props.ui?.story ?? []);
+  const storyRef = useRef<StorySession[]>((props.ui?.story ?? []).filter(keepSession));
   const [storyRev, setStoryRev] = useState(0);
   const story = useMemo<StoryApi>(
     () => ({

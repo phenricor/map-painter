@@ -31,6 +31,7 @@ Spec em `docs/specs/0.16.0-imersao.md`. O motor decide tudo (quem casa, o que vi
 - **Petições e cartas.** Grupos insatisfeitos, regiões inquietas e a alta da pobreza mandam petições, que aparecem nos Alertas: atender, receber em audiência, mandar à câmara ou arquivar (o prazo vencido conta como arquivar). Cartas de emigrantes ao país de origem puxam mais (ou menos) gente na mesma rota.
 - **Cenas ilustradas.** Nos grandes momentos (guerra, paz, queda do regime, coroação, bodas, luto, unificação, primeiro trem, epidemia), uma gravura com um texto curto. Dá para desligar nas Configurações.
 - **Diário:** abre em Jornal, Cartas e Vidas, antes dos Anais.
+- **Correções da Crônica:** o "novo" só aparece quando o cronista respondeu algo que você ainda não leu; o "Desde a última conversa" só vem quando você escreve de novo num mês seguinte; "Apagar" agora apaga de fato; e uma sessão sem mensagem não fica guardada.
 
 ## Novidades da 0.15.0: Crônica, aliados e imigração com propósito
 Specs em `docs/specs/0.15.0-cronica.md`, `docs/specs/0.15.0-anexacao-e-chamado.md` e `docs/specs/0.15.0-imigracao-com-proposito.md`.

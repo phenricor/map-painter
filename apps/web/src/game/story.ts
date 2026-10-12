@@ -35,6 +35,8 @@ export interface StoryMessage {
   proposals?: string[];
   /** "Testado no motor": what was refused and redone */
   trace?: string;
+  /** a note "Desde a última conversa": the engine's recap, taken when the player wrote again in a later month */
+  recap?: unknown;
 }
 
 export interface StorySession {
@@ -49,6 +51,8 @@ export interface StorySession {
   snapshot?: unknown;
   /** the turn the player last opened it */
   seen: number;
+  /** how many messages the player has seen; a chronicler's reply beyond it is news (absent in old saves: all seen) */
+  read?: number;
   /** the old ones keep only a summary */
   archived?: boolean;
   summary?: string;
@@ -56,9 +60,18 @@ export interface StorySession {
 
 export const STORY_LIMITS = { live: 12, max: 40, messages: 120 };
 
+/** a session is kept only once the player has written in it (the summarized old ones keep no messages) */
+export const keepSession = (s: StorySession): boolean => s.messages.length > 0 || !!s.archived;
+
+/** news: the chronicler said something the player has not seen (a reply that came after the player left) */
+export function storyFresh(s: StorySession): boolean {
+  if (s.archived || s.read === undefined || s.messages.length <= s.read) return false;
+  return s.messages.slice(s.read).some((m) => m.who === 'chronicler');
+}
+
 /** keeps the store within its limits: the newest `live` keep their messages; the rest are summarized; at most `max` */
 export function trimStory(all: StorySession[]): StorySession[] {
-  const sorted = [...all].sort((a, b) => b.updated.turn - a.updated.turn || (a.id < b.id ? 1 : -1));
+  const sorted = [...all].filter(keepSession).sort((a, b) => b.updated.turn - a.updated.turn || (a.id < b.id ? 1 : -1));
   return sorted.slice(0, STORY_LIMITS.max).map((s, i) => {
     const messages = s.messages.slice(-STORY_LIMITS.messages);
     if (i < STORY_LIMITS.live) return { ...s, messages };
