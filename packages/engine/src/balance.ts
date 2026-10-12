@@ -874,6 +874,8 @@ export const DEFAULT_BALANCE = {
     pull: 0.04,
     povertyGap: 3,
   },
+  /** spec 0.16.0 cen-1: a month of mass deaths (thousands) opens a scene [AJUSTÁVEL] */
+  scenes: { deaths: 8 },
   /** spec 0.16.0 jor-1..jor-5: the press [AJUSTÁVEL] */
   press: {
     /** a group can lead the opposition paper at court from this clout */

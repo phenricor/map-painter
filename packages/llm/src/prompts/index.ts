@@ -16,6 +16,7 @@ export { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './
 export { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './politics';
 export { buildAgendaFramePrompt } from './agenda';
 export { buildChapterPrompt, type ChapterPayload } from './chronicle';
+export { buildEditionPrompt, buildLivesPrompt, buildScenePrompt, type EditionPayload, type LivesPayload, type ScenePayload } from './press';
 export { buildBlocsPrompt, type BlocsPayload } from './blocs';
 export { buildCabinetPrompt, type CabinetPayload } from './cabinet';
 export { effectsVocabulary, conditionGrammar } from './vocab';
@@ -32,4 +33,5 @@ import { PROMPT_VERSION as H } from './chronicle';
 import { PROMPT_VERSION as G } from './agenda';
 import { PROMPT_VERSION as BL } from './blocs';
 import { PROMPT_VERSION as CM } from './cabinet';
-export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'chronicle.chapter': H, 'director.blocs': BL, 'cabinet.minutes': CM } as const;
+import { PROMPT_VERSION_PRESS as PE, PROMPT_VERSION_LIVES as LV, PROMPT_VERSION_SCENE as SC } from './press';
+export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'chronicle.chapter': H, 'director.blocs': BL, 'cabinet.minutes': CM, 'press.edition': PE, 'lives.chapter': LV, 'scene.text': SC } as const;

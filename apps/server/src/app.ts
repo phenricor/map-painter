@@ -16,6 +16,9 @@ import {
   politicsAudience,
   audienceFrame,
   chronicleChapter,
+  pressEdition,
+  livesChapter,
+  sceneText,
   directorBlocs,
   cabinetMinutes,
   directorAdvisor,
@@ -253,6 +256,52 @@ export function createApp(opts: AppOptions = {}) {
       const r = await chronicleChapter(backend!, b.request as never, meta(c, b));
       usageHeaders(c, r, t0);
       return c.json({ prose: r.value.prose, title: r.value.title, memory: r.value.memory ?? [] });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // spec 0.16.0 jor-5 / vid-2 / cen-2: the yearly papers, the lives, the scenes (ids the model gets wrong are mapped
+  // by order onto the request's: the engine keeps its own ids)
+  app.post('/api/llm/press/edition', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const t0 = Date.now();
+      const r = await pressEdition(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
+      const want = ((b.request as { payload?: { papers?: { id: string }[] } })?.payload?.papers ?? []).map((p) => p.id);
+      const papers = r.value.papers.map((p, i) => ({ ...p, id: want.includes(p.id) ? p.id : (want[i] ?? p.id) }));
+      return c.json({ papers });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+  app.post('/api/llm/lives/chapter', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const t0 = Date.now();
+      const r = await livesChapter(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
+      const want = ((b.request as { payload?: { lives?: { id: string }[] } })?.payload?.lives ?? []).map((l) => l.id);
+      const lives = r.value.lives.map((l, i) => ({ ...l, id: want.includes(l.id) ? l.id : (want[i] ?? l.id) })).filter((l) => want.includes(l.id));
+      return c.json({ lives });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+  app.post('/api/llm/scene/text', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const t0 = Date.now();
+      const r = await sceneText(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
+      return c.json(r.value);
     } catch (e) {
       return fail(c, e);
     }

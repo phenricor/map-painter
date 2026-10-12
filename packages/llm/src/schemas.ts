@@ -410,6 +410,38 @@ export const PoliticsReplySchema = z.strictObject({
 });
 export type PoliticsReply = z.infer<typeof PoliticsReplySchema>;
 
+/** spec 0.16.0 jor-5: the yearly edition — each paper in its own voice, over the engine's facts */
+const PressItemSchema = z.strictObject({ h: z.string().min(1).max(110), body: z.string().min(1).refine(maxWords(120), { message: 'notícia longa demais' }), fact: z.string().max(8).optional() });
+export const EditionSchema = z.strictObject({
+  papers: z
+    .array(
+      z.strictObject({
+        id: z.string().min(1),
+        head: z.string().min(1).max(110),
+        deck: z.string().min(1).refine(maxWords(45), { message: 'linha fina longa demais' }),
+        sections: z.array(z.strictObject({ name: z.string().min(1).max(40), items: z.array(PressItemSchema).min(1).max(4) })).max(4),
+        voices: z.array(z.strictObject({ who: z.string().min(1).max(80), q: z.string().min(1).refine(maxWords(35), { message: 'voz longa demais' }) })).max(3),
+        ads: z.array(z.strictObject({ title: z.string().min(1).max(40), body: z.string().min(1).refine(maxWords(30), { message: 'anúncio longo demais' }) })).max(3),
+      }),
+    )
+    .min(1)
+    .max(3),
+});
+export type Edition = z.infer<typeof EditionSchema>;
+
+/** spec 0.16.0 vid-2 / let-2: the year of each common life, and a letter home */
+export const LivesChapterSchema = z.strictObject({
+  lives: z.array(z.strictObject({ id: z.string().min(1), text: z.string().min(1).refine(maxWords(140), { message: 'capítulo longo demais' }), letter: z.string().refine(maxWords(80), { message: 'carta longa demais' }).optional() })).max(3),
+});
+export type LivesChapter = z.infer<typeof LivesChapterSchema>;
+
+/** spec 0.16.0 cen-2: the text of an illustrated scene */
+export const SceneSchema = z.strictObject({
+  title: z.string().min(1).max(90),
+  text: z.string().min(1).refine(maxWords(130), { message: 'cena longa demais' }),
+});
+export type SceneText = z.infer<typeof SceneSchema>;
+
 export const SCHEMAS = {
   'director.propose': DirectorProposalSchema,
   'director.compile': AmbitionDraftSchema,
@@ -422,6 +454,9 @@ export const SCHEMAS = {
   'chronicle.chapter': ChapterSchema,
   'director.blocs': BlocsAgendaSchema,
   'cabinet.minutes': CabinetMinutesSchema,
+  'press.edition': EditionSchema,
+  'lives.chapter': LivesChapterSchema,
+  'scene.text': SceneSchema,
 } as const;
 export type LlmFn = keyof typeof SCHEMAS;
 export const LLM_FNS = Object.keys(SCHEMAS) as LlmFn[];

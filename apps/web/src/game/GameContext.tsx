@@ -680,7 +680,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const runLlm = useCallback(
     async (req: LlmRequest, signal: AbortSignal, started: number) => {
       const payload = req.payload as { trigger?: string; year?: number; model?: string };
-      const prompt = req.fn === 'director.propose' ? `gatilho: ${payload.trigger ?? 'agenda'}` : req.fn === 'chronicle.chapter' ? `capítulo de ${payload.year}` : undefined;
+      const prompt = req.fn === 'director.propose' ? `gatilho: ${payload.trigger ?? 'agenda'}` : req.fn === 'chronicle.chapter' ? `capítulo de ${payload.year}` : req.fn === 'press.edition' ? `jornais de ${payload.year}` : req.fn === 'lives.chapter' ? `vidas de ${payload.year}` : req.fn === 'scene.text' ? 'cena' : undefined;
       try {
         const { data: j, id } = await aiFetch<{ proposal?: { opportunities?: { title?: string }[]; complications?: { title?: string }[] }; prose?: string; title?: string; result?: unknown; memory?: { scope: string; text: string }[] }>({
           fn: req.fn,
@@ -711,6 +711,21 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const prose = String(j.prose ?? (j.result as { prose?: string })?.prose ?? '');
           reply = j.title ? String(j.title) : prose.slice(0, 200);
           if (year && prose) result = (await engine.act({ type: 'chronicle.prose', year, prose, memory: Array.isArray(j.memory) ? j.memory : undefined })).text;
+        } else if (req.fn === 'press.edition') {
+          // spec 0.16.0 jor-5: the yearly papers (the server already mapped the ids onto the engine's)
+          const year = Number(payload.year ?? 0);
+          const papers = ((j as unknown as { papers?: { id: string; head: string; deck: string; sections: never[]; voices: never[]; ads: never[] }[] }).papers ?? []);
+          reply = papers.map((p) => `· ${p.head}`).join('\n');
+          if (year && papers.length) result = (await engine.act({ type: 'press.text', year, text: { papers: Object.fromEntries(papers.map((p) => [p.id, { head: p.head, deck: p.deck, sections: p.sections, voices: p.voices, ads: p.ads }])) } })).text;
+        } else if (req.fn === 'lives.chapter') {
+          const year = Number(payload.year ?? 0);
+          const lives = ((j as unknown as { lives?: { id: string; text: string; letter?: string }[] }).lives ?? []);
+          reply = lives.map((l) => `· ${l.text.slice(0, 80)}`).join('\n');
+          if (year && lives.length) result = (await engine.act({ type: 'lives.text', year, entries: lives.map((l) => ({ life: l.id, text: l.text, letter: l.letter })) })).text;
+        } else if (req.fn === 'scene.text') {
+          const sc = j as unknown as { title?: string; text?: string };
+          reply = sc.title ?? '';
+          if (sc.text) result = (await engine.act({ type: 'scene.text', id: req.id, title: sc.title ?? '', text: sc.text })).text;
         }
         reqLogId.current.set(req.id, id);
         patchAi(id, { reply, result, blockedMs: blockedMs.current.get(req.id) });

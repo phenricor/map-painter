@@ -297,6 +297,8 @@ export interface Settings {
   /** model per LLM function; advisor (Conselheiro) falls back to the director's when unset */
   models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice; advisor?: ModelChoice };
   economyDetail: 'simple' | 'full';
+  /** spec 0.16.0 cen-1: illustrated scenes at the great moments (default on) */
+  scenes?: boolean;
   autoWar: boolean;
   /** the automatic allocation may send the player's troops on landings overseas (fronts with no land border) */
   overseasExpeditions?: boolean;
@@ -2193,6 +2195,8 @@ export type PlayerAction =
   | { type: 'petition.answer'; petition: string; answer: 'grant' | 'receive' | 'chamber' | 'file' }
   /** spec 0.16.0 vid-2 / let-2: the chronicler's chapters and letters of the year */
   | { type: 'lives.text'; year: number; entries: { life: string; text: string; letter?: string }[] }
+  /** spec 0.16.0 cen-2: the chronicler's text for a scene */
+  | { type: 'scene.text'; id: string; title: string; text: string }
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
   | { type: 'politics.unrepress'; group: string }
@@ -2494,6 +2498,21 @@ export interface Letter {
   text?: string;
 }
 
+/** spec 0.16.0 cen-1: an illustrated scene of a great moment of the player */
+export interface Scene {
+  id: string;
+  turn: number;
+  kind: 'war' | 'peace' | 'revolution' | 'coronation' | 'wedding' | 'funeral' | 'unification' | 'railway' | 'epidemic';
+  /** the engraving theme (cen-3) */
+  theme: string;
+  title: string;
+  where: string;
+  date: string;
+  facts: string[];
+  text?: string;
+  fallback?: boolean;
+}
+
 export interface GameState {
   meta: GameMeta;
   /** spec 0.16.0 vid-1..vid-3: the three common lives of the player's country (and the ended ones) */
@@ -2503,6 +2522,8 @@ export interface GameState {
   /** spec 0.16.0 let-1: letters of the year (the player's) and the chain-migration factor by "dest|src" */
   letters?: Letter[];
   chain?: Record<string, number>;
+  /** spec 0.16.0 cen-1: the scenes of the player, newest last (at most one a month) */
+  scenes?: Scene[];
   /** spec 0.10.0 pib-7: the world market — prices, the 1840 normalization of demand, the yearly prices */
   markets?: { prices: Record<string, number>; norm?: Record<string, number>; worldPerHead?: number; history?: { year: number; prices: Record<string, number> }[] };
   /** spec 0.10.0 con-1: the interest levels, computed in January and when the map changes (epoch: year and transfers) */

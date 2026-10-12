@@ -6,12 +6,13 @@ import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type PendingTools } from './client';
 import { WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { EditionSchema, type Edition, LivesChapterSchema, type LivesChapter, SceneSchema, type SceneText, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
 import { buildAgendaFramePrompt } from './prompts/agenda';
 import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
+import { buildEditionPrompt, buildLivesPrompt, buildScenePrompt, type EditionPayload, type LivesPayload, type ScenePayload } from './prompts/press';
 import { buildBlocsPrompt, type BlocsPayload } from './prompts/blocs';
 import { buildCabinetPrompt, type CabinetPayload } from './prompts/cabinet';
 import { buildCompilePrompt, type CompileContext } from './prompts/compile';
@@ -42,6 +43,10 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000, timeoutMs: 180_000 },
   'director.blocs': { effort: 'medium', thinking: false, maxTokens: 6000 },
   'cabinet.minutes': { effort: 'medium', thinking: false, maxTokens: 3000, timeoutMs: 180_000 },
+  // spec 0.16.0: the yearly papers and lives, and the scenes (text only: the engine decided everything)
+  'press.edition': { effort: 'medium', thinking: false, maxTokens: 8000, timeoutMs: 180_000 },
+  'lives.chapter': { effort: 'low', thinking: false, maxTokens: 4000, timeoutMs: 180_000 },
+  'scene.text': { effort: 'low', thinking: false, maxTokens: 1500 },
 };
 
 export function pickModel(m: unknown): string {
@@ -174,6 +179,20 @@ export async function audienceFrame(backend: LlmBackend, input: { context: Audie
 export async function chronicleChapter(backend: LlmBackend, req: { turn?: number; payload: ChapterPayload }, meta: Meta = {}): Promise<FnResult<Chapter>> {
   if (!req?.payload?.year) throw new LlmCallError('schema', 'pedido de capítulo sem ano', 400);
   return runStructured(backend, 'chronicle.chapter', buildChapterPrompt(req.payload), ChapterSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+
+// ------------------------------------------------------------------ spec 0.16.0: press, lives, scenes
+export async function pressEdition(backend: LlmBackend, req: { turn?: number; payload: EditionPayload }, meta: Meta = {}): Promise<FnResult<Edition>> {
+  if (!req?.payload?.year || !Array.isArray(req.payload.papers)) throw new LlmCallError('schema', 'pedido de edição sem ano ou jornais', 400);
+  return runStructured(backend, 'press.edition', buildEditionPrompt(req.payload), EditionSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+export async function livesChapter(backend: LlmBackend, req: { turn?: number; payload: LivesPayload }, meta: Meta = {}): Promise<FnResult<LivesChapter>> {
+  if (!req?.payload?.year || !Array.isArray(req.payload.lives)) throw new LlmCallError('schema', 'pedido de vidas sem ano', 400);
+  return runStructured(backend, 'lives.chapter', buildLivesPrompt(req.payload), LivesChapterSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+export async function sceneText(backend: LlmBackend, req: { turn?: number; payload: ScenePayload }, meta: Meta = {}): Promise<FnResult<SceneText>> {
+  if (!req?.payload?.kind) throw new LlmCallError('schema', 'pedido de cena sem tipo', 400);
+  return runStructured(backend, 'scene.text', buildScenePrompt(req.payload), SceneSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
 }
 
 // ------------------------------------------------------------------ the AI blocs' agenda (spec 0.6.0 blk-12)

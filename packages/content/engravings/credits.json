@@ -1,0 +1,16 @@
+{
+  "railway-1": {
+    "theme": "railway",
+    "file": "Opening_Liverpool_and_Manchester_Railway.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Opening_Liverpool_and_Manchester_Railway.jpg",
+    "title": "Inauguração da ferrovia Liverpool–Manchester, 1830",
+    "license": "Domínio público (Wikimedia Commons)"
+  },
+  "famine-1": {
+    "theme": "famine",
+    "file": "Skibbereen_by_James_Mahony,_1847.JPG",
+    "source": "https://commons.wikimedia.org/wiki/File:Skibbereen_by_James_Mahony,_1847.JPG",
+    "title": "Skibbereen, de James Mahony (Illustrated London News, 1847)",
+    "license": "Domínio público (Wikimedia Commons)"
+  }
+}

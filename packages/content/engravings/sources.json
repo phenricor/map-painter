@@ -1,0 +1,15 @@
+{
+  "_comment": "Spec 0.16.0 cen-3: candidate public-domain engravings and paintings on Wikimedia Commons, by theme. scripts/fetch-engravings.mjs tries each name slowly and keeps the first that exists as <theme>-<n>.jpg. Names that do not exist are skipped; add more as they are found.",
+  "railway": ["Opening_Liverpool_and_Manchester_Railway.jpg"],
+  "famine": ["Skibbereen_by_James_Mahony,_1847.JPG"],
+  "embark": ["Charge_of_the_Light_Brigade.jpg", "Emigrants_on_the_quay.jpg"],
+  "battle": ["Charge_of_the_Light_Brigade.jpg", "Battle_of_Gettysburg,_by_Currier_and_Ives.png"],
+  "epidemic": ["Cholera_in_Paris.jpg"],
+  "funeral": ["Wellington's_funeral_procession.jpg"],
+  "peace_signing": ["Congress_of_Paris_1856.jpg"],
+  "revolution": ["Horace_Vernet-Barricade_rue_Soufflot.jpg"],
+  "parliament": ["The_House_of_Commons,_1833_by_Sir_George_Hayter.jpg"],
+  "factory": ["Powerloom_weaving_in_1835.jpg"],
+  "field": ["Jean-François_Millet_-_Gleaners_-_Google_Art_Project.jpg"],
+  "port": ["Port_of_Rio_de_Janeiro.jpg"]
+}

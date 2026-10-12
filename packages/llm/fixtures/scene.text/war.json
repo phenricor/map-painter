@@ -1,0 +1,24 @@
+{
+  "request": {
+    "id": "scene_fixture",
+    "fn": "scene.text",
+    "turn": 20,
+    "payload": {
+      "kind": "war",
+      "where": "Arsenal de Marinha, Rio de Janeiro",
+      "date": "julho de 1852",
+      "state": "Império do Brasil",
+      "facts": [
+        "Guerra com a Argentina",
+        "4.000 homens embarcados"
+      ]
+    }
+  },
+  "response": {
+    "title": "A esquadra parte",
+    "text": "Desde a madrugada o cais estava tomado. Mulheres de xale procuravam um rosto entre as fileiras; os caixeiros tinham fechado as portas para ver. Quando a bandeira subiu no mastro, alguém puxou um viva, e o viva correu o cais como fogo em capim seco. Às dez, a fragata largou com a maré. Ninguém no cais sabia quantos voltariam."
+  },
+  "model": "claude-opus-5-5",
+  "recordedAt": "2026-10-12T00:00:00Z",
+  "note": "placeholder written to the schema and recorded by hand (pnpm llm:record to refresh); the server maps ids by order"
+}

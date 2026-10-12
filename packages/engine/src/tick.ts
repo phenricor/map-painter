@@ -39,6 +39,7 @@ import { charactersMonthly } from './systems/characters';
 import { courtMonthly, doAgenda, setMatch } from './systems/court';
 import { pressMonthly, setEditionText } from './systems/press';
 import { answerPetition, livesMonthly, setLivesText } from './systems/lives';
+import { scenesMonthly, setSceneText } from './systems/scenes';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
@@ -167,6 +168,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   pressMonthly(ctx);
   // spec 0.16.0 vid-1..let-1: the common lives, the petitions and the letters
   livesMonthly(ctx);
+  // spec 0.16.0 cen-1: the month's great moment, illustrated
+  scenesMonthly(ctx);
   if (s.meta.date.month === 1) recalcTiers(ctx);
   // advance time
   s.meta.turn += 1;
@@ -750,6 +753,10 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'lives.text': {
       const err = setLivesText(ctx, a.year, a.entries);
       return err ? fail(a.type, err) : ok(a.type, 'Vidas do ano registradas.');
+    }
+    case 'scene.text': {
+      const err = setSceneText(ctx, a.id, a.title, a.text);
+      return err ? fail(a.type, err) : ok(a.type, 'Cena escrita.');
     }
     case 'court.match': {
       const err = setMatch(ctx, me, a.ours, a.theirs);

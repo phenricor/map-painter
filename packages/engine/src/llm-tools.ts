@@ -4,6 +4,8 @@
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
 import { callCandidates, callWill } from './systems/allies';
+import { abroadOf, courtFamily, esteemParts, esteemWord, relationLabel, spouseOf, tieBetween } from './systems/court';
+import { PRESS_LINE_PT } from './systems/press';
 import { testProposal } from './systems/story';
 import { checkOrder } from './systems/orders';
 import { checkTerm, evaluateDraft, possibleTerms } from './systems/peaceTalks';
@@ -73,6 +75,12 @@ export const LLM_TOOLS: LlmToolDef[] = [
     kind: 'read',
     description: 'Se um parceiro de tratado entraria numa guerra, chamado por quem chama, contra um inimigo: a soma das partes (obrigação, relação, inimigo, chances, alcance, medo, cansaço, favores, povo, romper, promessa) contra o limiar. Use antes de negociar uma promessa de entrar na guerra (compromisso refuse_call).',
     input_schema: { type: 'object', properties: { aliado: str('quem seria chamado'), quem_chama: str('quem chama'), inimigo: str('contra quem'), defensiva: { type: 'boolean', description: 'true se quem chama foi atacado (padrão true)' } }, required: ['aliado', 'quem_chama', 'inimigo'] },
+  },
+  {
+    name: 'corte_do_pais',
+    kind: 'read',
+    description: 'A corte de um Estado: o governante e a estima pública (com as partes), a família (cônjuge, filhos, irmãos, quem é herdeiro), os parentes casados em outras cortes e os laços entre casas, e os jornais do país com as manchetes do último ano.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código de 3 letras') }, required: ['estado'] },
   },
   {
     name: 'congressos',
@@ -236,6 +244,10 @@ export const LLM_TOOLS: LlmToolDef[] = [
 export const TOOL_COVERAGE: Record<string, string | null> = {
   agenda: 'politica',
   allies: 'vontade_de_entrar',
+  court: 'corte_do_pais',
+  press: 'corte_do_pais',
+  lives: null, // the player's common lives (the chronicler gets them in its own payload)
+  scenes: null, // the illustrated scenes (UI)
   story: 'testar_proposta',
   ambitions: 'estado',
   audience: 'personagens',
@@ -445,6 +457,27 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         interesses: [...interestsOf(ctx, id)],
         rivais: rivalsOf(ctx, id),
         rivalizado_por: rivalledBy(ctx, id),
+      };
+    }
+    case 'corte_do_pais': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const st = s.states[id];
+      const ruler = s.characters[st.ruler];
+      const c = st.court;
+      const ep = esteemParts(ctx, id);
+      const ed = st.press?.editions?.at(-1);
+      return {
+        governante: ruler ? `${ruler.name} (${ruler.born ? ctx.date.year - ruler.born.year : '?'} anos)` : '?',
+        estima: c ? `${Math.round(c.esteem)} (${esteemWord(c.esteem)}); alvo ${Math.round(ep.target)}` : 'sem registro',
+        partes: ep.parts.map((p) => `${p.text} ${p.value > 0 ? '+' : ''}${p.value}`),
+        consorte: spouseOf(ctx, st.ruler)?.name ?? null,
+        herdeiro: st.heir ? s.characters[st.heir]?.name ?? null : null,
+        familia: courtFamily(ctx, id).map((x) => `${x.name} — ${relationLabel(ctx, id, x).toLowerCase()}`),
+        em_outras_cortes: abroadOf(ctx, id).map((x) => `${x.name} em ${ctx.stateName(x.state)}`),
+        lacos: ctx.liveStates().filter((x) => x !== id && tieBetween(ctx, id, x)).map((x) => `${ctx.stateName(x)} (${tieBetween(ctx, id, x)!.name})`),
+        jornais: (st.press?.papers ?? []).map((p) => `${p.name} (${PRESS_LINE_PT[p.line]})`),
+        manchetes: ed ? ed.facts.slice(0, 5).map((f) => f.text) : [],
       };
     }
     case 'vontade_de_entrar': {

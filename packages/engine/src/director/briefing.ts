@@ -23,6 +23,8 @@ import { LAW_IDS } from '@mp/shared';
 import { evaluatePath, pathOf } from '../systems/road';
 import { LAW_PERMITS } from '../systems/laws';
 import { lawLevel, LAW_PT } from '../systems/factions';
+import { courtLine } from '../systems/court';
+import { pressLine } from '../systems/press';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
 export function worldSummary(ctx: Ctx): string {
@@ -160,6 +162,8 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
   return [
     `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(ctx, st.parliament)}`,
     ...politicsLines(ctx, player),
+    // spec 0.16.0 ia-2: the court and the press of the year
+    ...[courtLine(ctx, player), pressLine(ctx, player)].filter(Boolean),
     `Relações principais: ${rel.join('; ')}.`,
     ...spheresLines(ctx, player),
     `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
