@@ -21,6 +21,7 @@ import { deAnachronize } from '../director/director';
 import { deliverEvent } from './events';
 import { addMemoryNotes } from './memory';
 import { COMMON_NAMES } from '../stateNames';
+import { applyPrice, testProposal } from './story';
 
 export type InterventionMode = 'decree' | 'nudge';
 export const INTERVENTION_LIMITS = { ops: 10, effects: 8, consequences: 2, narration: 1200, request: 400 };
@@ -33,6 +34,8 @@ export interface InterventionBundle {
   effects: unknown[];
   consequences: unknown[];
   memory?: MemoryNoteInput[];
+  /** spec 0.15.0 cro-5: a Crônica proposal pays its price (the logged actions of older saves did not) */
+  priced?: boolean;
 }
 
 export interface PreviewItem {
@@ -116,6 +119,8 @@ export function applyIntervention(ctx: Ctx, requestId: string, b: InterventionBu
   let narration = String(b.narration ?? '').replace(/\s+/g, ' ').trim().slice(0, INTERVENTION_LIMITS.narration);
   const ana = findAnachronisms(ctx, narration);
   if (ana.length) narration = deAnachronize(narration, ana);
+  // spec 0.15.0 cro-5: the price, from the world as it is now and what the proposal makes of it
+  const price = b.priced ? testProposal(ctx.s, b).price : [];
   const actors = new Set<StateId>([player]);
   const firstEntry = ctx.s.chronicle.length;
   for (const op of ops) {
@@ -153,6 +158,8 @@ export function applyIntervention(ctx: Ctx, requestId: string, b: InterventionBu
     for (const ev of materialize(ctx, accepted, 'director')) deliverEvent(ctx, ev);
   }
   if (b.memory?.length) addMemoryNotes(ctx, b.memory, 'director');
+  applyPrice(ctx, price);
+  ctx.invalidate();
   const n = ops.length + effects.length;
   return { ok: true, text: `Intervenção aplicada: ${n} ${b.mode === 'decree' ? 'mudança(s)' : 'empurrão(ões)'}${consequences.length ? `, ${consequences.length} consequência(s)` : ''}.` };
 }

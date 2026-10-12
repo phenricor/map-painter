@@ -30,6 +30,29 @@ export const DEFAULT_BALANCE = {
     asianMarriageFrom: 1880,
     asianMarriagePenalty: 20,
   },
+  /** spec 0.15.0 cro-5: the price of a Crônica proposal — action and reaction, computed by the engine [AJUSTÁVEL] */
+  story: {
+    /** the infamy of land gained, as a share of a conquest's */
+    priceInfamyMult: 1,
+    /** the revanchism of the loser, as a share of a peace's grievance */
+    priceGrievance: 1,
+    priceGrievanceMonths: 240,
+    /** every interested great power of the continent cools by this */
+    priceRelations: 15,
+    /** past this share of its own size gained in land, the interested powers become a coalition (casus belli) */
+    coalitionShare: 0.25,
+    coalitionCbMonths: 60,
+    /** windfalls (treasury, army, fleet, prestige, technology): stability −priceStability per step of stabilityStep */
+    priceStability: 3,
+    stabilityStep: 0.25,
+    stabilityMax: 15,
+    /** a regime or the laws changed by decree */
+    priceLegitimacy: 8,
+    /** sessions kept with messages; beyond, summarized; and the hard caps */
+    liveSessions: 12,
+    maxSessions: 40,
+    maxMessages: 120,
+  },
   /** spec 0.15.0 ali-1..ali-5: the call to arms — treaty partners join only when called, and weigh it [AJUSTÁVEL] */
   allies: {
     /** the will to join: a sum of parts against this threshold */

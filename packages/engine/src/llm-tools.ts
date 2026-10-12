@@ -4,6 +4,8 @@
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
 import { callCandidates, callWill } from './systems/allies';
+import { testProposal } from './systems/story';
+import { checkOrder } from './systems/orders';
 import { checkTerm, evaluateDraft, possibleTerms } from './systems/peaceTalks';
 import { colonialHoldings, holdingUnrest, ruleOf } from './systems/colonial';
 import { gdpGrowth, gdpMoney, gdpPerHeadMoney, stateGdp } from './systems/gdp';
@@ -182,6 +184,23 @@ export const LLM_TOOLS: LlmToolDef[] = [
     description: 'Confere uma lista de efeitos do DSL contra o motor e devolve "ok" com o peso total, ou o erro.',
     input_schema: { type: 'object', properties: { efeitos: { type: 'array', description: 'lista de efeitos, cada um em lista: ["nome.do.efeito", arg1, arg2]' } }, required: ['efeitos'] },
   },
+  // spec 0.15.0 cro-4: the Crônica tests a proposal before proposing it
+  {
+    name: 'testar_proposta',
+    kind: 'control',
+    description:
+      'Testa uma proposta da Crônica no motor, sem aplicar nada: para "decreto" (operações do editor) ou "empurrao" (efeitos do DSL) diz, item por item, o que o motor aceita e o que recusa (e por quê), os números de antes → depois de cada Estado tocado e o PREÇO que o motor cobra de quem ganha (infâmia, revanchismo, potências, coalizão, estabilidade, legitimidade); para "ordem" ou "programa" confere a ordem da Administração (custo, eficácia). Teste SEMPRE antes de propor e proponha só o que for aceito.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        forma: { type: 'string', enum: ['decreto', 'empurrao', 'ordem', 'programa'] },
+        operacoes: { type: 'array', description: 'decreto: operações do editor' },
+        efeitos: { type: 'array', description: 'empurrão: efeitos do DSL' },
+        ordem: { type: 'object', description: 'ordem ou programa: { title, effects, months? (programa), ministry? }' },
+      },
+      required: ['forma'],
+    },
+  },
   // spec 0.10.0 gue-7: the peace audience. The draft travels in the arguments (the client fills it in); the tools
   // answer what the draft would become, and the engine signs only what it accepts.
   {
@@ -217,6 +236,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
 export const TOOL_COVERAGE: Record<string, string | null> = {
   agenda: 'politica',
   allies: 'vontade_de_entrar',
+  story: 'testar_proposta',
   ambitions: 'estado',
   audience: 'personagens',
   automation: 'gabinete',
@@ -659,6 +679,22 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
       } catch (e) {
         return { erro: e instanceof DslError ? dslErrorPt(e.message, e.code) : (e as Error).message };
       }
+    }
+    case 'testar_proposta': {
+      const forma = String(a.forma ?? '');
+      if (forma === 'ordem' || forma === 'programa') {
+        const o = (a.ordem ?? {}) as Record<string, unknown>;
+        const r = checkOrder(ctx, ctx.player, { kind: forma === 'programa' ? 'program' : 'action', title: String(o.title ?? 'Ordem'), effects: Array.isArray(o.effects) ? o.effects : [], ...(o.months ? { months: Number(o.months) } : {}), ...(o.ministry ? { ministry: o.ministry as never } : {}) });
+        return r.ok ? { aceita: true, texto: r.text, efeitos: r.effects.length, custo: (r as { cost?: number }).cost } : { aceita: false, motivo: r.text };
+      }
+      const t = testProposal(s, { mode: forma === 'decreto' ? 'decree' : 'nudge', request: '', narration: '', ops: (Array.isArray(a.operacoes) ? a.operacoes : []) as never, effects: Array.isArray(a.efeitos) ? a.efeitos : [], consequences: [] });
+      return {
+        aceita: t.ok,
+        recusados: t.items.filter((x) => x.invalid).map((x) => `${x.kind} ${x.index}: ${x.invalid}`),
+        aceitos: t.items.filter((x) => !x.invalid).map((x) => x.label).slice(0, 10),
+        numeros: t.diffs.slice(0, 8).map((d) => `${d.id}${d.gone ? ' desaparece' : `: ${d.rows.map((r) => `${r.label} ${r.before}→${r.after}`).join(', ')}`}`),
+        preco: t.price.map((p) => p.text),
+      };
     }
     case 'termos_possiveis':
     case 'propor_termo':

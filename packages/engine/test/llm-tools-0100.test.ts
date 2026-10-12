@@ -40,6 +40,7 @@ describe('llm-2 tool registry', () => {
       validar_condicao: { condicao: ['owns', 'GBR', 'PROV_LONDON'] },
       validar_efeitos: { efeitos: [] },
       vontade_de_entrar: { aliado: 'AUS', quem_chama: 'PRU', inimigo: 'FRA' },
+      testar_proposta: { forma: 'empurrao', efeitos: [['state.stability', 2]] },
     };
     for (const t of LLM_TOOLS) {
       const out = runLlmTool(s, t.name, args[t.name] ?? {});

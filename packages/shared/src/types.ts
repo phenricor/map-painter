@@ -2020,6 +2020,8 @@ export type PlayerAction =
       /** consequences the player confirmed one by one (Director event specs) */
       consequences: unknown[];
       memory?: MemoryNoteInput[];
+      /** spec 0.15.0 cro-5: a Crônica proposal — the engine applies its price with it */
+      priced?: boolean;
     }
   | { type: 'memory.note'; notes: MemoryNoteInput[]; source?: MemorySource; pinned?: boolean }
   | { type: 'memory.forget'; id: string }

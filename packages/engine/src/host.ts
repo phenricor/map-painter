@@ -1,5 +1,7 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
+import { storyRecap, storySnapshot, storySuggestions, testProposal, type StorySnapshot } from './systems/story';
+import { checkOrder } from './systems/orders';
 import { peaceRevanchism } from './systems/punitive';
 import { envoyLine, evaluateDraft } from './systems/peaceTalks';
 import { clampTalksShift, describeTerms, sideOf } from './systems/war';
@@ -143,6 +145,25 @@ export class GameHost {
   /** Pure: item-by-item preview of a proposed intervention. */
   interventionPreview(bundle: InterventionBundle) {
     return previewIntervention(this.state, bundle);
+  }
+  /** spec 0.15.0 cro-4/cro-5: what the engine takes of a Crônica proposal, the numbers it moves and its price */
+  testProposal(bundle: InterventionBundle) {
+    return testProposal(this.state, bundle);
+  }
+  /** spec 0.15.0 cro-7: the numbers of the states a session involves, and what changed since a snapshot */
+  storySnapshot(ids: StateId[]) {
+    return storySnapshot(this.state, ids);
+  }
+  storyRecap(snap: StorySnapshot, programs: string[] = []) {
+    return storyRecap(this.state, snap, programs);
+  }
+  /** spec 0.15.0 cro-8: three requests from the moment, for a new session */
+  storySuggestions() {
+    return storySuggestions(this.state);
+  }
+  /** spec 0.15.0 cro-3: an order or program of the Crônica, checked as the Session's (title, effects, cost, months) */
+  checkStoryOrder(order: OrderDraft) {
+    return checkOrder(new Ctx(this.state), this.state.meta.playerState, order);
   }
   /** spec 0.5.0 bug-3: the Editor's words without internal ids */
   humanizeIds(text: string) {
