@@ -4,7 +4,7 @@
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
 import { concedeColonial } from './colonial';
 import { moveOpinion, rivalGained } from './opinion';
-import { crisisMonth, openCrisis, openingCosts, supportLean } from './crises';
+import { annexConsent, crisisMonth, openCrisis, openingCosts, supportLean } from './crises';
 import { supportersAgainst } from './treaties';
 import { demandInfamyMult, victoryMult } from './rivals';
 import { onAggression } from './congress';
@@ -110,7 +110,7 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
   }
   yields.push(`prestígio +${Math.round(ctx.bal.plays.yieldPrestige * 0.7)}`, 'trégua de 5 anos');
   // spec 0.10.0 cri-1b: what the selection weighs, costs and how likely the target is to yield
-  let crisis: undefined | { weight: number; infamy: number; tension: number; opinion: number; odds: number; yields: string; annex: { block: string | null; infamy: number } } = undefined;
+  let crisis: undefined | { weight: number; infamy: number; tension: number; opinion: number; odds: number; yields: string; annex: { block: string | null; infamy: number; kin: boolean; threat: string | null } } = undefined;
   if (ctx.bal.features.crises && T) {
     const c = openingCosts(ctx, by, target, goal);
     const att = offensiveCoalition(ctx, by, target);
@@ -120,7 +120,7 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
     const need = c.weight >= 1 ? C.annexYield : c.weight > C.heavyWeight ? C.heavyYield : C.yieldAbove;
     const yieldsTxt = odds > need ? 'provável' : odds > need - 0.15 ? 'possível' : c.weight > C.heavyWeight ? 'quase impossível' : 'improvável';
     const a = openingCosts(ctx, by, target, { ...goal, kind: 'conquer', annex: true });
-    crisis = { weight: Math.round(c.weight * 100), infamy: c.infamy, tension: c.tension, opinion: c.opinion, odds: Math.round(odds * 100), yields: yieldsTxt, annex: { block: a.annexBlock, infamy: a.infamy } };
+    crisis = { weight: Math.round(c.weight * 100), infamy: c.infamy, tension: c.tension, opinion: c.opinion, odds: Math.round(odds * 100), yields: yieldsTxt, annex: { block: a.annexBlock, infamy: a.infamy, ...annexPreview(ctx, by, target) } };
   }
   return {
     crisis,
@@ -473,6 +473,12 @@ export function backDown(ctx: Ctx, play: DiploPlay, note?: string, prestige = ct
   ctx.chronicle('news', [play.by, play.target], `${A.name} recua da exigência a ${ctx.stateName(play.target)}${note ? ` (${note})` : ''}.`, { play: play.id }, 2);
 }
 
+/** spec 0.14.1 anx-1: the two conditions of a peaceful annexation, for the demand box */
+function annexPreview(ctx: Ctx, by: StateId, target: StateId): { kin: boolean; threat: string | null } {
+  const c = annexConsent(ctx, by, target);
+  return { kin: c.kin, threat: c.threat ? ctx.stateName(c.threat) : null };
+}
+
 /** the target gives what was asked */
 export function concedePlay(ctx: Ctx, play: DiploPlay, partial = false): void {
   if (play.status !== 'open') return;
@@ -593,7 +599,8 @@ export function playsMonthly(ctx: Ctx): void {
     const aiBy = !ctx.isPlayer(play.by) || ctx.s.meta.observer;
     const aiTarget = !ctx.isPlayer(play.target) || ctx.s.meta.observer;
     if (ratio < ctx.bal.plays.backDownRatio) backDown(ctx, play);
-    else if (aiTarget && ratio > ctx.bal.plays.yieldRatio) concedePlay(ctx, play);
+    // spec 0.14.1 anx-1: a whole state yields only to a kin power, under a threat from someone else
+    else if (aiTarget && ratio > ctx.bal.plays.yieldRatio && (!play.goal.annex || annexConsent(ctx, play.by, play.target).ok)) concedePlay(ctx, play);
     // a protector's mediation settles it whoever demands, the player included (spec 0.5.0 war-3)
     else if (play.protector?.choice === 'mediate' && ratio < 1.8) concedePlay(ctx, play, true);
     else if (!aiBy) askPlayer(ctx, play, ratio);

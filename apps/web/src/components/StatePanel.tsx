@@ -2065,7 +2065,7 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
         <Icon name="play" /> Exigir de {p.targetName}: {p.demand}
       </button>
       {cr && goal === 'conquer' && (
-        <button className="btn small ghost" disabled={!!cr.annex.block} title={cr.annex.block ?? `Infâmia +${cr.annex.infamy}. Quase sempre recusada: a escada costuma terminar em guerra.`} onClick={() => void g.act({ type: 'play.start', target, goal: { kind: 'conquer', by: me, target, annex: true }, ...defyFlag() })}>
+        <button className="btn small ghost" disabled={!!cr.annex.block} title={cr.annex.block ?? `Infâmia +${cr.annex.infamy}. Só cede ameaçado por um terceiro e com cultura próxima: cultura ${cr.annex.kin ? '✓' : '✗'}, ameaça ${cr.annex.threat ? `✓ (${cr.annex.threat})` : '✗'}.${cr.annex.kin && cr.annex.threat ? '' : ' Sem as duas, a escada termina em guerra.'}`} onClick={() => void g.act({ type: 'play.start', target, goal: { kind: 'conquer', by: me, target, annex: true }, ...defyFlag() })}>
           Exigir a anexação de {p.targetName} inteiro
         </button>
       )}

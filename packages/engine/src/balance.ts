@@ -68,6 +68,9 @@ export const DEFAULT_BALANCE = {
     heavyWeight: 0.5,
     heavyYield: 0.85,
     annexYield: 0.95,
+    /** spec 0.14.1 anx-1: a third party threatens: relation at most this, strength at least this × the target's */
+    annexThreatRelation: -30,
+    annexThreatRatio: 1.5,
     compromiseHalf: 0.5,
   },
   /** spec 0.10.0 pib-1..pib-4: sectors, productivity and the GDP [AJUSTÁVEL] */

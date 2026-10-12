@@ -232,7 +232,7 @@ function overseas(ctx: Ctx, id: StateId): string[] {
 }
 
 const groupCache = new WeakMap<object, Map<string, string>>();
-function groupOf(ctx: Ctx, c: CultureId): string | undefined {
+export function groupOf(ctx: Ctx, c: CultureId): string | undefined {
   let m = groupCache.get(ctx.content);
   if (!m) groupCache.set(ctx.content, (m = new Map(ctx.content.cultures.map((x) => [x.id, ctx.bal.population.groupAlias[x.group] ?? x.group]))));
   return m.get(c);

@@ -12,6 +12,8 @@ import { demandInfamyMult, isRival } from './rivals';
 import { interestIn, levelRank, regionOf } from './regions';
 import { backDown, concedePlay, demandedProvinces, sidePower, startPlay, toWar } from './plays';
 import { mobilize } from './war';
+import { groupOf } from './population';
+import { militaryStrength } from './rank';
 import { pushSystemEvent } from './events';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -70,6 +72,36 @@ export function annexDemandBlock(ctx: Ctx, by: StateId, target: StateId): string
   if (ctx.isPlayer(target) && !ctx.s.meta.observer) return 'O Estado do jogador não pode ser anexado.';
   if (by === target) return 'Alvo inválido.';
   return null;
+}
+
+/** spec 0.14.1 anx-1: a state gives itself up whole only to a power of a close culture, and only when someone else
+ *  threatens it (a war, or a hostile and stronger neighbour). The demander's own strength is never the threat. */
+export function annexConsent(ctx: Ctx, by: StateId, target: StateId): { kin: boolean; threat: StateId | null; ok: boolean } {
+  const A = ctx.s.states[by];
+  const T = ctx.s.states[target];
+  if (!A || !T) return { kin: false, threat: null, ok: false };
+  const g = groupOf(ctx, T.primaryCulture);
+  const kin = A.primaryCulture === T.primaryCulture || A.acceptedCultures.includes(T.primaryCulture) || (!!g && g === groupOf(ctx, A.primaryCulture));
+  const C = ctx.bal.crises;
+  const friends = new Set([by, ...ctx.allies(by), ...(A.vassals ?? [])]);
+  if (A.overlord) friends.add(A.overlord);
+  const third = (x: StateId) => !friends.has(x) && x !== target && ctx.s.states[x]?.overlord !== by;
+  let threat: StateId | null = null;
+  for (const w of ctx.warsOf(target)) {
+    const foes = w.attackers.includes(target) ? w.defenders : w.attackers;
+    threat = foes.slice().sort().find(third) ?? null;
+    if (threat) break;
+  }
+  if (!threat) {
+    const mine = militaryStrength(ctx, target);
+    threat =
+      ctx
+        .liveStates()
+        .slice()
+        .sort()
+        .find((x) => third(x) && ctx.relation(x, target) <= C.annexThreatRelation && militaryStrength(ctx, x) >= C.annexThreatRatio * mine && (ctx.neighbors(target).includes(x) || ctx.reachable(x, target))) ?? null;
+  }
+  return { kin, threat, ok: kin && !!threat };
 }
 
 /** called by `startPlay` once the play exists: the ladder starts at the note, with the opening costs */
@@ -193,7 +225,7 @@ export function targetMove(ctx: Ctx, play: DiploPlay): CrisisChoice {
   if (play.goal.annex) {
     const T = ctx.s.states[play.target];
     const small = T.tier === 'minor' && (!!T.overlord || ctx.allies(play.target).length === 0);
-    if (!small) return 'hold';
+    if (!small || !annexConsent(ctx, play.by, play.target).ok) return 'hold';
   }
   if (p > need && (play.step ?? 1) >= 2) return 'concede';
   if (p > need && w <= C.heavyWeight && (play.step ?? 1) >= 1 && (play.def.length === 1 && play.protector?.choice !== 'intervene')) return 'concede';
