@@ -21,6 +21,7 @@ import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
+import { callAlly } from './systems/allies';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, MINISTRY_PT, setPortfolio } from './systems/cabinet';
 import { validatePath } from './systems/road';
@@ -466,9 +467,17 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const w = declareWar(ctx, me, a.target, a.goal, undefined, extra);
       if (!w) return fail(a.type, 'Não foi possível declarar guerra.');
       if (enforce && a.goal.congress) joinEnforcers(ctx, w.id, a.goal.congress);
+      // spec 0.15.0 ali-2: the partners the player chose to call
+      const answers = (a.call ?? []).map((x) => callAlly(ctx, w, me, x).text);
       const foes = w.defenders.slice(1).map((x) => ctx.stateName(x));
       const friends = w.attackers.slice(1).map((x) => ctx.stateName(x));
-      return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}`);
+      return ok(a.type, `Guerra declarada: ${w.name}.${foes.length ? ` Entram contra nós: ${foes.join(', ')}.` : ''}${friends.length ? ` Do nosso lado: ${friends.join(', ')}.` : ''}${answers.length ? ` ${answers.join(' ')}` : ''}`);
+    }
+    case 'war.call': {
+      const w = s.wars[a.war];
+      if (!w || !sideOf(w, me)) return fail(a.type, 'Você não está nesta guerra.');
+      const r = callAlly(ctx, w, me, a.ally);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'play.start': {
       const T = s.states[a.target];

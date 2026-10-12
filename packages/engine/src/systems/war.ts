@@ -5,7 +5,8 @@ import { victoryMult } from './rivals';
 import { enforceRuling, rulingCost, upholdDefiance } from './rulings';
 import { deposedRegime, restoreRegime } from './politics';
 import { GOVERNMENT_PT } from '../rules/describe';
-import { blocName, pactCallers } from './blocs';
+import { blocName } from './blocs';
+import { aiCalls, callCandidates, callWill, type CallWill } from './allies';
 import { autonomyOf } from './spheres';
 import { guaranteesAgainst, honourChance, injustice, onAggression } from './congress';
 import { addPressure } from './tech';
@@ -154,6 +155,8 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
   if (!civil) {
     const joined = [...callAllies(ctx, w, 'def'), ...callAllies(ctx, w, 'att')];
     if (!silent) notifyJoiners(ctx, w, joined);
+    // spec 0.15.0 ali-2: the AI leaders call the treaty partners that would come
+    aiCalls(ctx, w);
     // the friends' resentment comes after they chose (the forecast shows the choice as it is made)
     for (const f of friends) ctx.addRelation(f, attacker, -g.allyRelation);
     // spec 0.7.0 cmp-2: a promise not to attack is broken here
@@ -199,18 +202,9 @@ export interface AllyCandidate {
   player: boolean;
 }
 export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 'att' | 'def', exclude: StateId[] = []): AllyCandidate[] {
+  // spec 0.15.0 ali-1: treaty partners (alliance, pacts, guarantees, confederations, a bloc's pact) come only when
+  // called (allies.ts); what comes by itself is the vassal, the overlord and the interested great powers
   const candidates: { id: StateId; why: string; obliged: boolean; bloc?: string }[] = [];
-  for (const t of ctx.s.diplomacy.treaties) {
-    if (!t.members.includes(leader)) continue;
-    const others = t.members.filter((m) => m !== leader);
-    if (t.type === 'alliance') others.forEach((o) => candidates.push({ id: o, why: 'aliança', obliged: true }));
-    if (t.type === 'defensive_pact' && side === 'def') others.forEach((o) => candidates.push({ id: o, why: 'pacto defensivo', obliged: true }));
-    if (t.type === 'confederation' && side === 'def' && !t.members.includes(enemy)) others.forEach((o) => candidates.push({ id: o, why: t.name ?? 'confederação', obliged: false }));
-    if (t.type === 'guarantee' && side === 'def' && t.members[1] === leader && t.members[0] !== enemy) candidates.push({ id: t.members[0], why: 'garantia', obliged: true });
-    if (t.type === 'neutrality_guarantee' && side === 'def' && t.members[0] === leader) others.forEach((o) => candidates.push({ id: o, why: 'garantia de neutralidade', obliged: true }));
-  }
-  // spec 0.6.0 blk-6: a military pact calls every member, not their allies
-  for (const p of pactCallers(ctx, leader, enemy)) candidates.push({ id: p.id, why: blocName(ctx, p.bloc), obliged: true, bloc: p.bloc.id });
   const ls = ctx.s.states[leader];
   for (const v of ls?.vassals ?? []) candidates.push({ id: v, why: 'vassalagem', obliged: true });
   if (side === 'def') for (const g of interestedPowers(ctx, enemy, leader)) candidates.push({ id: g, why: 'intervenção', obliged: false });
@@ -1226,6 +1220,7 @@ export function warsMonthly(ctx: Ctx): void {
     const w = ctx.s.wars[wid];
     if (!w) continue;
     if (ultimatumsDue(ctx, w)) continue;
+    aiCalls(ctx, w);
     const months = ctx.turn - w.startTurn;
     if (months >= ctx.bal.war.maxMonths && !w.exhaustionPeaceOffered) {
       exhaustionPeace(ctx, w);
@@ -2936,6 +2931,8 @@ export interface ForecastMember {
   army: number;
   ships: number;
   player?: boolean;
+  /** spec 0.15.0 ali-3: a treaty partner that comes only when called, and its will to come */
+  call?: { treaty: string; will: CallWill };
 }
 export interface WarForecast {
   attacker: ForecastMember[];
@@ -3006,6 +3003,18 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
       }
       defender.push(member(c.id, why, c.player ? 1 : c.chance, c.player));
     }
+    // spec 0.15.0 ali-2: the AI target calls the treaty partners that would come (a defensive war: all of them), one
+    // after the other as the real call does — each one in changes the odds of the next
+    const attAuto = [me, ...allyCandidates(ctx, me, target, 'att', [target, ...defender.map((d) => d.id)]).filter((c) => c.chance >= 1).map((c) => c.id)];
+    const defIn = defender.filter((d) => d.chance >= 1).map((d) => d.id);
+    for (const c of callCandidates(ctx, target, me, 'def', [...defIn, ...attAuto])) {
+      const will = callWill(ctx, c.id, target, me, 'def', c.treaty, { mine: defIn, theirs: attAuto });
+      if (will.joins) defIn.push(c.id);
+      // an interested power that is also a partner: the call comes first (the ultimatum only if it refuses)
+      const known = defender.find((d) => d.id === c.id);
+      if (known && will.joins) Object.assign(known, { why: c.why, chance: 1, call: { treaty: c.treaty, will } });
+      else if (!known) defender.push({ ...member(c.id, c.why, will.joins ? 1 : 0), call: { treaty: c.treaty, will } });
+    }
     // congress guarantors are summoned too (docs/DECISIONS "Congressos")
     for (const g of guaranteesAgainst(ctx, me, target))
       for (const x of g.guarantors.slice().sort()) {
@@ -3025,6 +3034,12 @@ export function warForecast(ctx: Ctx, me: StateId, target: StateId, opts: { mobi
     meSt.infamy = infamyNow;
   }
   const attacker = [member(me, 'você', 1, true), ...attC.map((c) => member(c.id, c.why, c.chance))];
+  // the player's own partners come only if called: the forecast counts those who would answer
+  const theirIds = defender.filter((d) => d.chance >= 1).map((d) => d.id);
+  for (const c of callCandidates(ctx, me, target, 'att', [target, ...theirIds, ...attacker.map((a) => a.id)])) {
+    const will = callWill(ctx, c.id, me, target, 'att', c.treaty, { mine: [me], theirs: theirIds });
+    attacker.push({ ...member(c.id, c.why, will.joins ? 1 : 0), call: { treaty: c.treaty, will } });
+  }
   const sum = (xs: ForecastMember[], f: (x: ForecastMember) => number) => Math.round(xs.reduce((t, x) => t + f(x), 0));
   const mine = { certain: sum(attacker, (x) => (x.chance >= 1 ? x.strength : 0)), expected: sum(attacker, (x) => x.strength * x.chance) };
   const theirs = {

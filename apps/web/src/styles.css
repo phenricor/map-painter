@@ -8654,3 +8654,15 @@ div.bk-slot { cursor: default; }
   flex-wrap: wrap;
   gap: 6px 10px;
 }
+
+/* ---------------------------------------------------------------- spec 0.15.0 ali-2: call to arms */
+.call-allies { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; min-width: 0; }
+.call-row { cursor: pointer; }
+.call-name { min-width: 0; overflow-wrap: anywhere; }
+.call-end { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.call-confirm { border: 1px solid color-mix(in srgb, var(--war) 45%, transparent); background: color-mix(in srgb, var(--war) 7%, transparent); border-radius: 3px; padding: 8px 10px; display: flex; flex-direction: column; gap: 8px; margin: 4px 0 8px; }
+.call-confirm .vk-row { flex-wrap: wrap; }
+.will-parts { display: grid; grid-template-columns: minmax(0, 1fr); margin: 8px 0; }
+.will-parts .num.good { color: var(--good); }
+.will-parts .num.bad { color: var(--war); }
+.small.block, .quiet.block { display: block; }

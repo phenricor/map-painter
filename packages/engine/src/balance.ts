@@ -30,6 +30,49 @@ export const DEFAULT_BALANCE = {
     asianMarriageFrom: 1880,
     asianMarriagePenalty: 20,
   },
+  /** spec 0.15.0 ali-1..ali-5: the call to arms — treaty partners join only when called, and weigh it [AJUSTÁVEL] */
+  allies: {
+    /** the will to join: a sum of parts against this threshold */
+    joinThreshold: 30,
+    /** obligation by treaty, in a defensive war of the caller */
+    dutyDefensive: { alliance: 30, defensive_pact: 30, guarantee: 30, neutrality_guarantee: 25, confederation: 22, pact: 30 } as Record<string, number>,
+    /** in an offensive war of the caller (only alliances and pacts oblige there) */
+    dutyOffensive: { alliance: 15, pact: 12 } as Record<string, number>,
+    relationDiv: 8,
+    /** a rival, or a state to contain, on the other side */
+    rival: 10,
+    interestInEnemy: 5,
+    /** the odds: (our side with it ÷ theirs − 1) × oddsK, between oddsMin and oddsMax */
+    oddsK: 10,
+    oddsMin: -15,
+    oddsMax: 10,
+    noReach: 12,
+    /** fear: a neighbouring enemy at least fearRatio × its strength weighs −fearK × ratio, at most fearMax */
+    fearRatio: 3,
+    fearK: 3.5,
+    fearMax: 25,
+    atWar: 25,
+    weary: 20,
+    wearyMonths: 60,
+    favorOwedMax: 15,
+    favorDueMax: 10,
+    opinionDiv: 5,
+    /** the worth of keeping the alliance (when refusing breaks it): breakK × log2(caller ÷ ally strength) */
+    breakK: 4,
+    breakMax: 15,
+    promise: 30,
+    /** a refusal in the caller's defensive war: the treaty ends, and */
+    refusePrestige: 10,
+    refuseRelation: 30,
+    refuseGrievance: 20,
+    refuseGrievanceMonths: 60,
+    /** in the caller's offensive war only the relation cools */
+    refuseRelationOffensive: 15,
+    callRetryMonths: 12,
+    /** the AI calls in an offensive war only when its side is below this × the enemy's, or losing by this score */
+    callAboveRatio: 1.5,
+    callScoreBelow: 15,
+  },
   /** spec 0.10.0 cri-1..cri-8: crises on top of the plays [AJUSTÁVEL] */
   crises: {
     /** pib-15: the means to sustain a war (yearly GDP × collectReach) weigh in the balance, as this many army points

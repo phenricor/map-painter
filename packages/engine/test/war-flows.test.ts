@@ -1,6 +1,7 @@
 // Spec 0.5.0 § 1 (war and peace flows): fronts, forecast, the player's demand deadline, yielding later, the rebels'
 // table, ultimatums and interventions, losing with consequences, the call to arms, the goal at the peace table,
 // white peace and exhaustion, mobilization, postures, and the loser's offer.
+import { callAlly } from '../src/systems/allies';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, beforeAll, afterAll } from 'vitest';
 import type { GameState, PeaceTerm, StateId } from '@mp/shared';
@@ -449,11 +450,14 @@ describe('war-8 call to arms', () => {
     const h = host('SAR', 'wf-call');
     const ctx = new Ctx(h.state);
     addTreaty(ctx, 'alliance', ['SAR', 'TUS']);
-    startWar(ctx, 'AUS', 'TUS', { kind: 'conquer', by: 'AUS', target: 'TUS' }, 'core', false);
+    const w = startWar(ctx, 'AUS', 'TUS', { kind: 'conquer', by: 'AUS', target: 'TUS' }, 'core', false);
+    // spec 0.15.0 ali-2: the call is explicit (the AI calls the player only if the player would come)
+    if (!h.state.pendingEvents.some((p) => p.event.id === 'system.call_to_arms')) expect(callAlly(ctx, w, 'TUS', 'SAR').ok).toBe(true);
     const pe = h.state.pendingEvents.find((p) => p.event.id === 'system.call_to_arms')!;
     expect(pe).toBeTruthy();
     const decline = pe.event.choices.find((c) => c.id === 'decline')!;
-    expect(decline.label).toMatch(/a aliança com .* se desfaz/);
+    expect(decline.label).toMatch(/a aliança se desfaz/);
+    expect(pe.event.text).toMatch(/guerra defensiva/);
     expect(pe.event.text).toMatch(/conta como recusa/);
     expect(decline.tooltipEffects).toMatch(/se o prazo vencer, conta como recusa/);
   });

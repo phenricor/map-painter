@@ -11,6 +11,7 @@ import { Icon } from './icons';
 import { LimitsCard } from './Punitive';
 import { Chip, Chips, FlagStack, Gauge as VGauge, Sec } from './visual';
 import { Rivals } from './Rivals';
+import { WillChip, WillModal, willHint } from './AlliesCall';
 import { TERM_ACTIONS, TreatyTerms, type Terms } from './TreatyTerms';
 import { Flag, StateFlag } from './Flag';
 import { ForecastCost, PlayFlow } from './WarFlows';
@@ -1357,6 +1358,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const [ransom, setRansom] = useState(0);
   const [subsidy, setSubsidy] = useState<number | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  // spec 0.15.0 ali-2: the partners to call with the declaration (null: the default, those who would come)
+  const [calls, setCalls] = useState<string[] | null>(null);
+  const defaultCalls = useRef<string[]>([]);
   const [terms, setTerms] = useState<(Terms & { action: string }) | null>(null);
   useEffect(() => setTerms(null), [target]);
   const [immRegion, setImmRegion] = useState('');
@@ -1566,6 +1570,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
             <DemandPreview target={target} goal={goal} me={me} outside={outside} onChosen={setChosen} />
           </>
         )}
+        <DeclareCalls target={target} value={calls} onChange={setCalls} defaults={defaultCalls} />
         {!confirmWar ? (
           <button className="btn small danger" onClick={() => setConfirmWar(true)}>
             Atacar sem aviso
@@ -1576,7 +1581,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
               className="btn small danger"
               onClick={async () => {
                 setConfirmWar(false);
-                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}), ...(goal === 'enforce' && enforce ? { congress: enforce.congress } : {}) }, ...defyFlag() });
+                await g.act({ type: 'war.declare', target, goal: { kind: goal, by: me, target, ...(goal === 'conquer' && chosen.length && !openPlay ? { provinces: chosen } : {}), ...(goal === 'enforce' && enforce ? { congress: enforce.congress } : {}) }, ...defyFlag(), call: calls ?? defaultCalls.current });
               }}
             >
               Confirmar guerra
@@ -2069,6 +2074,37 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
           Exigir a anexação de {p.targetName} inteiro
         </button>
       )}
+    </div>
+  );
+}
+
+/** spec 0.15.0 ali-2: which treaty partners to call with the declaration; each shows whether it would come */
+function DeclareCalls({ target, value, onChange, defaults }: { target: string; value: string[] | null; onChange: (v: string[]) => void; defaults: { current: string[] } }) {
+  const f = useView((e) => e.warForecast(target, false), [target]);
+  const [open, setOpen] = useState<string | null>(null);
+  const rows = (f?.attacker ?? []).filter((x) => x.call);
+  defaults.current = rows.filter((x) => x.call!.will.joins).map((x) => x.id);
+  if (!rows.length) return null;
+  const on = value ?? defaults.current;
+  const sel = rows.find((x) => x.id === open);
+  return (
+    <div className="call-allies">
+      <Sec icon="diplomacy">Aliados · quem você chama</Sec>
+      {rows.map((x) => (
+        <label key={x.id} className="toggle call-row">
+          <input type="checkbox" checked={on.includes(x.id)} onChange={(e) => onChange(e.target.checked ? [...on, x.id] : on.filter((y) => y !== x.id))} />
+          <FlagStack ids={[x.id]} size={14} />
+          <span className="call-name">
+            {x.name}
+            <button type="button" className="link small block" onClick={(e) => (e.preventDefault(), setOpen(x.id))}>
+              {x.why} · {willHint(x.call!.will)} ›
+            </button>
+          </span>
+          <WillChip will={x.call!.will} />
+        </label>
+      ))}
+      <p className="small quiet">Guerra ofensiva: quem recusar não rompe o tratado, só esfria a relação. Você pode chamar depois, na aba Lados da guerra.</p>
+      {sel && <WillModal id={sel.id} name={sel.name} will={sel.call!.will} onClose={() => setOpen(null)} />}
     </div>
   );
 }

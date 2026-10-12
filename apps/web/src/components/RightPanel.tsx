@@ -26,7 +26,7 @@ export function RightPanel() {
       <BackLink />
       {p.kind === 'province' && <ProvincePanel id={p.id} />}
       {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
-      {p.kind === 'war' && <WarPanel id={p.id} />}
+      {p.kind === 'war' && <WarPanel id={p.id} tab={p.tab} />}
       {p.kind === 'congress' && <CongressPanel id={p.id} />}
       {p.kind === 'editor' && <EditorPanel />}
       {p.kind === 'powers' && <PowersPanel />}
@@ -49,7 +49,7 @@ export function RightPanel() {
   );
 }
 
-function WarPanel({ id }: { id: string }) {
+function WarPanel({ id, tab }: { id: string; tab?: 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides' }) {
   const g = useGame();
   const w = g.views.wars.find((x) => x.id === id);
   if (!w)
@@ -61,7 +61,7 @@ function WarPanel({ id }: { id: string }) {
     );
   return (
     <div className="pad-top">
-      <WarCard war={w} interactive />
+      <WarCard war={w} interactive initialTab={tab} />
     </div>
   );
 }

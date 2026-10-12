@@ -6,6 +6,7 @@ import { Ctx } from './ctx';
 import { ownPowerScore, powerScore, prestigeRanking, strengthRatio } from './systems/rank';
 import { autonomyOf } from './systems/spheres';
 import { allyCandidates } from './systems/war';
+import { callCandidates, callWill } from './systems/allies';
 import { SUBJECTION_RUNGS, acceptance, diploBlocked, subjectionRung, subjectionTribute } from './systems/diplomacy';
 import { positionLabel } from './systems/audience';
 import {
@@ -256,6 +257,11 @@ export function warCalls(s: GameState, target: StateId) {
     why: c.dominion ? `${c.why} · domínio: pode recusar` : c.why,
     comes: c.chance >= 1 ? 'yes' : c.chance <= 0 ? 'no' : 'maybe',
   }));
+  // spec 0.15.0 ali-1: the treaty partners come only when called, if their will reaches the threshold
+  for (const c of callCandidates(ctx, me, target, 'att', [target, ...rows.map((r) => r.id)])) {
+    const w = callWill(ctx, c.id, me, target, 'att', c.treaty, { mine: [me], theirs: [target] });
+    rows.push({ id: c.id, name: ctx.stateName(c.id), why: c.why, comes: w.joins ? 'yes' : 'no' });
+  }
   const seen = new Set(rows.map((r) => r.id));
   const mine = blocsOf(ctx, me);
   for (const k of ['pact', 'league', 'empire'] as BlocKind[]) {

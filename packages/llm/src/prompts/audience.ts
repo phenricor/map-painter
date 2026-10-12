@@ -8,7 +8,7 @@ import { WORLD_TOOLS_RULE } from '../world-tools';
 /** spec 0.10.0 llm-3: the same rule for the engine's own tools (run by the client) */
 export const ENGINE_TOOLS_RULE = `Você NÃO conhece de cor o mapa de hoje: fronteiras, independências e alianças mudaram desde 1840. Antes de afirmar quem domina uma terra, se um país é independente, de quem é dependente ou com quem está aliado ou em guerra, consulte as ferramentas \`estado\`, \`provincia\`, \`relacoes\` e \`guerras\`. Confie no que elas dizem acima da sua memória histórica. Use no máximo 3 consultas por resposta.`;
 
-export const PROMPT_VERSION = 'audience.system/v10';
+export const PROMPT_VERSION = 'audience.system/v11';
 
 /** GameHost.audienceContext(target, topic, characterId) */
 export interface AudienceContext {
@@ -81,7 +81,7 @@ Vocabulário de contrapropostas (\`asks\`): { kind: "subsidy", amount, months } 
 \`asks\` é só o que você quer RECEBER do enviado em troca de aceitar a pauta. Se, em vez da pauta, você estiver disposto a assinar OUTRO acordo (ex.: recusa a aliança mas aceitaria um pacto de não agressão), não o coloque em \`asks\`: preencha \`counterOffer\` com esse acordo — { action: "alliance" | "defensive_pact" | "non_aggression" | "military_access" | "customs_union" | "dynastic_marriage" | "guarantee" | "join_war" | "buy_province" | "request_independence" | "integrate", province?, price?, level?, terms? } — e diga-o na fala. Só ofereça o que você de fato aceitaria agora.
 \`promiseDetected.condition\`, quando a promessa for verificável, usa a gramática de condições do jogo (ex.: ["atWarWith", "SAR", "AUS"], ["treaty", "SAR", "FRA", "alliance"]).
 \`commitments\` (opcional, até 2): quando a conversa chegar a um acordo que traz uma promessa com consequência — "não reduziremos a sua autonomia", "não apoiaremos os rebeldes da Polônia", "não nos aliaremos à Áustria", "pagaremos até 1850" —, escreva-a como compromisso que o jogo guarda e confere. Cada um: { bound: "player" (o Estado do enviado se compromete) | "them" (o seu Estado se compromete), text (a promessa em pt-BR, curta, no infinitivo: "Não reduzir a autonomia do Canadá"), months? (6 a 360; padrão 240), clauses: 1 a 3 de { on, target?, if?, then, text, breaks? } }.
-- \`on\`: o ato vigiado — "autonomy_down" | "annex" | "war" | "demand" | "take_province" | "break_treaty" | "ally" | "support_movement" | "insult" | "sphere" | "leave_bloc" | "colonize" — ou "deadline" (obrigação: \`if\` é o que deve valer até o fim).
+- \`on\`: o ato vigiado — "autonomy_down" | "annex" | "war" | "demand" | "take_province" | "break_treaty" | "ally" | "support_movement" | "insult" | "sphere" | "leave_bloc" | "colonize" | "refuse_call" (recusar o chamado às armas de party; target: o inimigo — é assim que se firma "entrar na guerra ao lado de X contra Y") — ou "deadline" (obrigação: \`if\` é o que deve valer até o fim).
 - \`target\`: o Estado a quem o ato é feito (padrão: o outro lado do acordo); em "colonize", uma região.
 - \`if\`: condição opcional na gramática de condições ($THIS = quem se compromete, $FROM = o outro lado, $TARGET = o alvo do ato).
 - \`then\`: efeitos na gramática de efeitos, aplicados a quem rompe ($THIS) — ex.: ["state.relations", "$FROM", -20], ["diplo.grantCb", "$FROM", "$THIS", "treaty_violation", 36], ["state.prestige", -10], ["state.infamy", 5], ["as", "$FROM", ["state.stability", 5]]. Proporcionais ao que foi prometido. Nunca guerra: "diplo.declareWar" é recusado.

@@ -3,6 +3,7 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { callCandidates, callWill } from './systems/allies';
 import { checkTerm, evaluateDraft, possibleTerms } from './systems/peaceTalks';
 import { colonialHoldings, holdingUnrest, ruleOf } from './systems/colonial';
 import { gdpGrowth, gdpMoney, gdpPerHeadMoney, stateGdp } from './systems/gdp';
@@ -64,6 +65,12 @@ export const LLM_TOOLS: LlmToolDef[] = [
     kind: 'read',
     description: 'As guerras em curso (de um Estado, se dado): lados, líderes, objetivo, placar, cansaço e duração.',
     input_schema: { type: 'object', properties: { estado: str('opcional: só as guerras deste Estado') }, required: [] },
+  },
+  {
+    name: 'vontade_de_entrar',
+    kind: 'read',
+    description: 'Se um parceiro de tratado entraria numa guerra, chamado por quem chama, contra um inimigo: a soma das partes (obrigação, relação, inimigo, chances, alcance, medo, cansaço, favores, povo, romper, promessa) contra o limiar. Use antes de negociar uma promessa de entrar na guerra (compromisso refuse_call).',
+    input_schema: { type: 'object', properties: { aliado: str('quem seria chamado'), quem_chama: str('quem chama'), inimigo: str('contra quem'), defensiva: { type: 'boolean', description: 'true se quem chama foi atacado (padrão true)' } }, required: ['aliado', 'quem_chama', 'inimigo'] },
   },
   {
     name: 'congressos',
@@ -209,6 +216,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
  */
 export const TOOL_COVERAGE: Record<string, string | null> = {
   agenda: 'politica',
+  allies: 'vontade_de_entrar',
   ambitions: 'estado',
   audience: 'personagens',
   automation: 'gabinete',
@@ -417,6 +425,25 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         interesses: [...interestsOf(ctx, id)],
         rivais: rivalsOf(ctx, id),
         rivalizado_por: rivalledBy(ctx, id),
+      };
+    }
+    case 'vontade_de_entrar': {
+      const ally = findState(s, a.aliado);
+      const caller = findState(s, a.quem_chama);
+      const enemy = findState(s, a.inimigo);
+      if (!ally) return notFound('Estado', a.aliado);
+      if (!caller) return notFound('Estado', a.quem_chama);
+      if (!enemy) return notFound('Estado', a.inimigo);
+      const side = a.defensiva === false ? 'att' : 'def';
+      const cand = callCandidates(ctx, caller, enemy, side).find((c) => c.id === ally);
+      const w = callWill(ctx, ally, caller, enemy, side, cand?.treaty ?? 'alliance', { mine: [caller], theirs: [enemy] });
+      return {
+        tratado: cand ? cand.why : 'nenhum tratado que obrigue (a conta supõe uma aliança)',
+        soma: w.S,
+        limiar: w.T,
+        entraria: w.joins,
+        recusar_desfaz_o_tratado: w.breaks,
+        partes: Object.fromEntries(Object.entries(w.parts).map(([k, v]) => [k, `${v > 0 ? '+' : ''}${v} (${w.notes[k]})`])),
       };
     }
     case 'guerras': {

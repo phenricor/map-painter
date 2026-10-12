@@ -1346,8 +1346,10 @@ export type CommitmentAct =
   | 'insult'
   | 'sphere'
   | 'leave_bloc'
-  | 'colonize';
-export const COMMITMENT_ACTS: CommitmentAct[] = ['autonomy_down', 'annex', 'war', 'demand', 'take_province', 'break_treaty', 'ally', 'support_movement', 'insult', 'sphere', 'leave_bloc', 'colonize'];
+  | 'colonize'
+  /** spec 0.15.0 ali-5: refusing the call to arms of the party (target: the enemy; none: any enemy) */
+  | 'refuse_call';
+export const COMMITMENT_ACTS: CommitmentAct[] = ['autonomy_down', 'annex', 'war', 'demand', 'take_province', 'break_treaty', 'ally', 'support_movement', 'insult', 'sphere', 'leave_bloc', 'colonize', 'refuse_call'];
 
 /** spec 0.7.0 cmp-1: one guarded rule of a commitment */
 export interface CommitmentClause {
@@ -1597,6 +1599,15 @@ export interface War {
   /** gue-1/gue-2: the provinces each state devastated in this war (retaliation, revanchism) and the loot it took */
   devastated?: Record<StateId, ProvinceId[]>;
   loot?: Record<StateId, number>;
+  /** spec 0.15.0 ali-2: the calls to arms made in this war, and how each ended */
+  calls?: WarCall[];
+}
+/** spec 0.15.0 ali-2: a call to arms from a member of a side to a treaty partner */
+export interface WarCall {
+  by: StateId;
+  ally: StateId;
+  turn: number;
+  result: 'pending' | 'joined' | 'refused';
 }
 export interface WarUltimatum {
   by: StateId;
@@ -1926,7 +1937,9 @@ export type PlayerAction =
   /** price: a counter-offer to a purchase proposal (spec 0.5.0 dip-4) */
   | { type: 'diplo.reply'; messageId: string; accept: boolean; price?: number }
   /** defy: a vassal acts alone and pays for it (spec 0.5.0 vas-2) */
-  | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal; defy?: boolean }
+  | { type: 'war.declare'; target: StateId; cb?: string; goal: WarGoal; defy?: boolean; /** spec 0.15.0 ali-2: partners to call at once */ call?: StateId[] }
+  /** spec 0.15.0 ali-2: call a treaty partner into a war the player fights */
+  | { type: 'war.call'; war: WarId; ally: StateId }
   /** docs/11 § 5.3: demand with a deadline; war only if nobody yields */
   | { type: 'play.start'; target: StateId; goal: WarGoal; defy?: boolean }
   | { type: 'play.withdraw'; playId: string }

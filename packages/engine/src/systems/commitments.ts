@@ -26,6 +26,7 @@ export const ACT_PT: Record<CommitmentAct | 'deadline', string> = {
   sphere: 'pôr na sua esfera',
   leave_bloc: 'sair do bloco de',
   colonize: 'colonizar em',
+  refuse_call: 'recusar o chamado às armas contra',
   deadline: 'até o prazo',
 };
 

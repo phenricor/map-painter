@@ -8,19 +8,21 @@ import { Icon } from './icons';
 import { FlagStack } from './visual';
 import { ConductBox } from './Punitive';
 import { PeaceTalks } from './PeaceTalks';
+import { CallAllies } from './AlliesCall';
 import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, OfferTable, PostureHelp, UltimatumBanner } from './WarFlows';
 
 type WarTab = 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides';
 
 /** spec 0.8.0 kit-2: a war is a page with fixed sub-tabs — Resumo · Frentes · Paz · Lados; it opens on Paz when an
  *  ultimatum waits, and the peace actions stay in a sticky footer however many fronts the war grows */
-export function WarCard({ war, interactive }: { war: WarV; interactive: boolean }) {
+export function WarCard({ war, interactive, initialTab }: { war: WarV; interactive: boolean; initialTab?: WarTab }) {
   const g = useGame();
   const mine = !!war.playerSide && interactive;
   const score = Math.round(war.myScore);
   const scorePct = Math.max(0, Math.min(100, (score + 100) / 2));
-  const [tab, setTab] = useState<WarTab>(mine && war.flow.ultimatums.length ? 'peace' : 'summary');
-  useEffect(() => setTab(mine && war.flow.ultimatums.length ? 'peace' : 'summary'), [war.id]);
+  const first = (): WarTab => initialTab ?? (mine && war.flow.ultimatums.length ? 'peace' : 'summary');
+  const [tab, setTab] = useState<WarTab>(first);
+  useEffect(() => setTab(first()), [war.id, initialTab]);
   const fronts = [...war.fronts].sort((a, b) => Number(b.mine) - Number(a.mine));
   const tabs: { id: WarTab; label: string; count?: number; dot?: boolean }[] = [
     { id: 'summary', label: 'Resumo' },
@@ -115,6 +117,7 @@ export function WarCard({ war, interactive }: { war: WarV; interactive: boolean 
           <PeaceBox war={war} />
         </>
       )}
+      {tab === 'sides' && mine && <CallAllies war={war} />}
       {tab === 'sides' && (
         <div className="war-sides">
           {[

@@ -7,6 +7,7 @@ import type { DiploPlay, PeaceTerm, StateId, War } from '@mp/shared';
 import type { Ctx } from './ctx';
 import { civilTalksView, debtTransferAmount, describeTerms, evaluatePeaceProposal, frontAllocation, interveneCheck, isRebel, joinWarCheck, leaderConsent, offerOptions, sideLeader, sideOf } from './systems/war';
 import { compromiseOffer, concedeLosses, sidePower } from './systems/plays';
+import { callRows } from './systems/allies';
 import { warBlocked } from './systems/factions';
 
 const n0 = (x: number) => String(Math.round(x));
@@ -91,7 +92,10 @@ export function warFlowView(ctx: Ctx, w: War, player: StateId) {
     side && !w.civil
       ? { enemy: evaluatePeaceProposal(ctx, w, player, [{ kind: 'white_peace' }]), leader: sideLeader(w, side) === player ? null : leaderConsent(ctx, w, player, [{ kind: 'white_peace' }]) }
       : undefined;
-  return { flow: { fronts, exhaustionList, exhaustionLimit: ctx.bal.war.aiPeaceExhaustion, exhaustionPeaceIn, maxMonths: ctx.bal.war.maxMonths, mobilize, intervene, ultimatums, civilTalks, offer, whitePeace } };
+  // spec 0.15.0 ali-2: the treaty partners the player can call, with their will; and the calls made in this war
+  const calls = side ? callRows(ctx, w, player).map((r) => ({ id: r.id, name: ctx.stateName(r.id), why: r.why, state: r.state, retry: r.retry, will: r.will })) : [];
+  const called = (w.calls ?? []).map((c) => ({ by: c.by, byName: ctx.stateName(c.by), ally: c.ally, allyName: ctx.stateName(c.ally), result: c.result, mine: c.by === player }));
+  return { flow: { fronts, exhaustionList, exhaustionLimit: ctx.bal.war.aiPeaceExhaustion, exhaustionPeaceIn, maxMonths: ctx.bal.war.maxMonths, mobilize, intervene, ultimatums, civilTalks, offer, whitePeace, calls, called, defensive: side === 'def' } };
 }
 
 /** The demand box (spec 0.5.0 war-3, war-4): the thresholds against the odds, and the target's ways out. */

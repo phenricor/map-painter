@@ -118,7 +118,8 @@ describe('war forecast', () => {
       expect(f.attacker[0].id).toBe(me);
       expect(f.ratio).toBeGreaterThan(0);
       expect(typeof f.label).toBe('string');
-      host.act({ type: 'war.declare', target, goal: { kind: 'conquer', by: me, target } });
+      // spec 0.15.0 ali-2: the player calls the partners the forecast says would come
+      host.act({ type: 'war.declare', target, goal: { kind: 'conquer', by: me, target }, call: f.attacker.filter((a) => a.call && a.chance >= 1).map((a) => a.id) });
       const w = Object.values(host.state.wars).find((x) => x.attackers.includes(me) && x.defenders.includes(target))!;
       for (const d of f.defender) {
         if (d.chance >= 1) expect(w.defenders, `${d.id} (${d.why}) should defend ${target}`).toContain(d.id);

@@ -56,6 +56,9 @@ export function BottomBar() {
     const sc = Math.round(w.myScore);
     items.push({ id: 'war', label: 'Guerra', icon: <Swords aria-hidden />, badge: `${sc > 0 ? '+' : sc < 0 ? '−' : ''}${Math.abs(sc)}`, tone: sc < 0 ? 'bad' : 'gilt', ctx: true, run: () => g.setPanel({ kind: 'war', id: w.id }) });
   }
+  // spec 0.15.0 ali-2: treaty partners not yet called into a war of ours, who would come
+  const callable = wars.map((w) => ({ w, n: w.flow.calls.filter((c) => c.state === 'open' && c.will.joins).length })).find((x) => x.n > 0);
+  if (callable) items.push({ id: 'allies', label: 'Aliados', icon: <Users aria-hidden />, badge: String(callable.n), tone: 'gilt', ctx: true, run: () => g.setPanel({ kind: 'war', id: callable.w.id, tab: 'sides' }) });
   if (t.enemyMobilized && wars.length) items.push({ id: 'mobilize', label: 'Mobilizar', icon: <Users aria-hidden />, badge: '!', tone: 'bad', ctx: true, run: () => g.setPanel({ kind: 'war', id: wars[0].id }) });
   if (congress) items.push({ id: 'congress', label: 'Congresso', icon: <Landmark aria-hidden />, badge: `${congress.round}/${congress.rounds}`, tone: 'gilt', ctx: true, run: () => g.setPanel({ kind: 'congress', id: congress.id }) });
   if (month.talks) items.push({ id: 'audiences', label: 'Audiências', icon: <Hand aria-hidden />, badge: String(month.talks), tone: 'gilt', ctx: true, on: g.sheet === 'audiences', run: () => g.setSheet('audiences') });

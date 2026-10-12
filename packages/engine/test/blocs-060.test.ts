@@ -1,4 +1,5 @@
 // spec 0.6.0 § 1–4: power blocs — the model, the empire's ladder, the pact and its calls, cohesion, the player's moves.
+import { callCandidates } from '../src/systems/allies';
 import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, addTreaty, allyCandidates, blocMembers, blocsOf, cohesionParts, deserialize, foundPact, joinBlocked, joinPact, pactOf, powerScore, prestigeRanking, serialize, startWar, syncBlocs } from '../src/index';
 import { fresh } from './helpers';
@@ -19,7 +20,8 @@ function latinLeague(seed: string) {
   expect(joinPact(ctx, b, 'ESP')).toBeNull();
   return { s, ctx, b };
 }
-const called = (ctx: Ctx, leader: string, enemy: string) => allyCandidates(ctx, leader, enemy, 'att').map((c) => c.id);
+// spec 0.15.0 ali-1: who can be called (the pact's members and the allies); the chain rule is the same
+const called = (ctx: Ctx, leader: string, enemy: string) => [...allyCandidates(ctx, leader, enemy, 'att'), ...callCandidates(ctx, leader, enemy, 'att')].map((c) => c.id);
 
 describe('blk-1 the model', () => {
   it('a new game has the empires, the leagues and the confederation as blocs', () => {

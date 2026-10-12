@@ -32,7 +32,8 @@ describe('blk-14 the screen', () => {
     h.editor({ op: 'bloc_create', kind: 'league', leader: 'ESP', members: ['POR'], name: 'União Ibérica' });
     const rows = h.warCalls('USA');
     const by = Object.fromEntries(rows.map((r) => [r.id, r]));
-    for (const x of ['AUS', 'SAR', 'FRA']) expect(by[x]?.comes).toBe('yes');
+    // spec 0.15.0 ali-3: they come only if called and willing (America is far: the reach weighs); each is listed
+    for (const x of ['AUS', 'SAR', 'FRA']) expect(['yes', 'no']).toContain(by[x]?.comes);
     expect(by.AUS.why).toBe('Liga Latina');
     expect(by.FRA.why).toBe('aliança');
     expect(by.POR).toMatchObject({ comes: 'no' });

@@ -3,7 +3,7 @@ import { conditionGrammar, effectsVocabulary } from './vocab';
 import { MEMORY_OUTPUT, memoryInstruction } from './memory';
 import { EPHEMERAL, dateFromBriefing, type BriefingLike, type BuiltPrompt, type SystemBlock } from './types';
 
-export const PROMPT_VERSION = 'director.system/v7+director.turn/v1';
+export const PROMPT_VERSION = 'director.system/v8+director.turn/v1';
 
 const GOOD_EXAMPLE = `{
   "opportunities": [{
@@ -33,7 +33,7 @@ const BAD_EXAMPLES = `1. Genérica sem âncora — {"title": "Uma oportunidade d
 6. Congresso sem substância — ["diplo.convokeCongress", "A harmonia da Europa", ["GBR", "FRA"]] sem guerra viva nem tratado em revisão ligados ao tema. Motivo: rejeitada (no_substance). Para uma guerra em curso, cite-a: ["diplo.convokeCongress", "Tânger e o Estreito", ["GBR", "FRA"], {"war": "war_1a"}] vira um congresso de paz com as partes; para mediar, ["diplo.mediate", "ESP", "MOR"] só entre Estados em disputa.`;
 
 const OUTPUT_FORMAT = `Saída (salvo instrução contrária no pedido): um objeto DirectorProposal, exclusivamente pelo formato estruturado fornecido:
-- opportunities: lista (pode ser vazia) de itens { kind:"opportunity", title (≤ 80 caracteres), text (≤ 180 palavras), anchors (ids do briefing), choices (2–4: { id em snake_case, label ≤ 60 caracteres, effects: lista de efeitos, requires?: condição, commitment?: { bound, party, text, clauses, months? } — um acordo que a escolha firma e o motor confere a cada ato; bound/party: $PLAYER, $THIS ou um id; clauses: 1–3 de { on (autonomy_down|annex|war|demand|take_province|break_treaty|ally|support_movement|insult|sphere|leave_bloc|colonize|deadline), target?, if?, then (efeitos em quem rompe; nunca guerra), text (consequência em pt-BR) } }), expiresInTurns (3–24), theme, image (court|battle|port|parliament|church|factory|street|palace|ship|countryside) }
+- opportunities: lista (pode ser vazia) de itens { kind:"opportunity", title (≤ 80 caracteres), text (≤ 180 palavras), anchors (ids do briefing), choices (2–4: { id em snake_case, label ≤ 60 caracteres, effects: lista de efeitos, requires?: condição, commitment?: { bound, party, text, clauses, months? } — um acordo que a escolha firma e o motor confere a cada ato; bound/party: $PLAYER, $THIS ou um id; clauses: 1–3 de { on (autonomy_down|annex|war|demand|take_province|break_treaty|ally|support_movement|insult|sphere|leave_bloc|colonize|refuse_call|deadline), target?, if?, then (efeitos em quem rompe; nunca guerra), text (consequência em pt-BR) } }), expiresInTurns (3–24), theme, image (court|battle|port|parliament|church|factory|street|palace|ship|countryside) }
 - complications: lista de itens com kind:"complication", ligados a um antagonista nomeado e com ao menos uma escolha que mitiga
 - twists?: no máximo 1 item com kind:"twist" e exatamente 1 escolha
 - characters?: até 2 { spec: { id "CHAR_*", name, state, role, traits, ideology, culture, religion, persona, age }, reason }

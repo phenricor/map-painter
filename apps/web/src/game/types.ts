@@ -49,7 +49,7 @@ export type StateTab = 'overview' | 'rise' | 'research' | 'government' | 'moveme
 export type Panel =
   | { kind: 'province'; id: string }
   | { kind: 'state'; id: string; tab?: StateTab; target?: string }
-  | { kind: 'war'; id: string }
+  | { kind: 'war'; id: string; tab?: 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides' }
   | { kind: 'congress'; id: string }
   | { kind: 'editor' }
   | { kind: 'powers' }

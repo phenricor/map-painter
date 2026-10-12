@@ -68,7 +68,7 @@ export const MemoryNoteSchema = z.strictObject({
 const MemoryList = z.array(MemoryNoteSchema).max(3);
 
 /** spec 0.7.0 cmp-4: a commitment the deal carries — guarded clauses the engine checks at every act */
-export const COMMITMENT_ACT_NAMES = ['autonomy_down', 'annex', 'war', 'demand', 'take_province', 'break_treaty', 'ally', 'support_movement', 'insult', 'sphere', 'leave_bloc', 'colonize', 'deadline'] as const;
+export const COMMITMENT_ACT_NAMES = ['autonomy_down', 'annex', 'war', 'demand', 'take_province', 'break_treaty', 'ally', 'support_movement', 'insult', 'sphere', 'leave_bloc', 'colonize', 'refuse_call', 'deadline'] as const;
 export const CommitmentClauseSchema = z.strictObject({
   on: z.enum(COMMITMENT_ACT_NAMES),
   target: z.string().optional(),

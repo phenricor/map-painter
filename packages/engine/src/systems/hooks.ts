@@ -10,6 +10,7 @@ import type { Choice, GameEvent, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { joinWar, concludePeace, sideOf } from './war';
+import { answerCall } from './allies';
 import { resolveRestructuring } from './economy';
 import { resolveCabinetEvent } from './parliament';
 import { resolveConspiracy } from './factions';
@@ -27,22 +28,16 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       const leader = ev.anchors[1];
       const w = ctx.s.wars[warId];
       if (!w) return;
-      if (choice.id === 'honor') {
-        const side = sideOf(w, leader);
-        if (side) joinWar(ctx, warId, target, side);
-      } else if (ev.anchors[2] && blocById(ctx, ev.anchors[2])) {
-        // declining a pact's call: the pact holds, its cohesion and the leader's goodwill suffer (spec 0.6.0 blk-5)
-        const b = blocById(ctx, ev.anchors[2])!;
-        b.cohesion = Math.max(0, (b.cohesion ?? 50) - ctx.bal.blocs.refuseCallCohesion);
-        ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa o chamado de ${ctx.stateName(leader)} em ${blocName(ctx, b)}.`, { bloc: b.id }, 2);
-      } else if (ctx.s.states[leader]?.overlord === target) {
-        // declining to help a vassal: remembered (relations, prestige in the choice), the vassalage stands
-        ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa socorrer ${ctx.stateName(leader)}, seu vassalo.`, {}, 2);
-      } else {
-        // declining an alliance obligation ends it
-        ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.members.includes(target) && t.members.includes(leader) && (t.type === 'alliance' || t.type === 'defensive_pact')));
-        ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa o chamado de ${ctx.stateName(leader)}; a aliança se desfaz.`, {}, 2);
+      if (ctx.s.states[leader]?.overlord === target) {
+        // a vassal asks its overlord (civil war): declining is remembered, the vassalage stands
+        if (choice.id === 'honor') {
+          const side = sideOf(w, leader);
+          if (side) joinWar(ctx, warId, target, side);
+        } else ctx.chronicle('treaty', [target, leader], `${ctx.stateName(target)} recusa socorrer ${ctx.stateName(leader)}, seu vassalo.`, {}, 2);
+        return;
       }
+      // spec 0.15.0 ali-4: a treaty partner's answer; a refusal ends the treaty only in the caller's defensive war
+      answerCall(ctx, w, leader, target, choice.id === 'honor', ev.anchors[2]);
       return;
     }
     // diplomatic plays (docs/11 § 5.3)
