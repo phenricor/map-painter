@@ -68,7 +68,9 @@ export function courtFamily(ctx: Ctx, id: StateId): Character[] {
   for (const cid of sortedIds(ctx.s.characters)) {
     const c = ctx.s.characters[cid];
     if (c.died || c.state !== id || cid === st.ruler) continue;
-    if (c.role === 'royal' || (cid === st.heir && c.house)) out.push(c);
+    // the royals, the heir, and the ruler's parent or consort who hold an office (a regent mother)
+    const ruler = ctx.s.characters[st.ruler];
+    if (c.role === 'royal' || (cid === st.heir && c.house) || (ruler && (cid === ruler.parent || cid === ruler.spouse))) out.push(c);
   }
   return out.sort((a, b) => dateToIndex(a.born) - dateToIndex(b.born) || (a.id < b.id ? -1 : 1));
 }
@@ -127,13 +129,27 @@ interface RoyalSpec {
   spouse?: string;
 }
 
+/** 0.8.1 one name, one person: a generated royal never takes a living person's name (the save's loader would rename
+ *  it, and the replay after a load would part from the one without) */
+function freshRoyalName(ctx: Ctx, home: { name: string; shortName?: string }, culture: string, religion: string, sex: 'm' | 'f', rng: Rng): string {
+  const taken = new Set<string>();
+  for (const c of Object.values(ctx.s.characters)) if (!c.died) taken.add(c.name);
+  let first = royalName(culture, religion, sex, rng);
+  for (let k = 0; k < 8 && taken.has(first); k++) first = royalName(culture, religion, sex, rng);
+  if (!taken.has(first)) return first;
+  const of = `${first} de ${home.shortName ?? home.name}`;
+  if (!taken.has(of)) return of;
+  for (const n of ['II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII']) if (!taken.has(`${of} ${n}`)) return `${of} ${n}`;
+  return `${of} ${ctx.uid('n')}`;
+}
+
 function makeRoyal(ctx: Ctx, spec: RoyalSpec, rng: Rng): Character {
   const home = ctx.s.states[spec.house ?? spec.state] ?? ctx.s.states[spec.state];
   const culture = home.primaryCulture;
   const religion = home.stateReligion;
   const id = ctx.uid('CHAR_ROY').toUpperCase();
   const ideology: Ideology = rng.pick(['conservative', 'liberal', 'reactionary', 'nationalist', 'clerical'] as Ideology[]);
-  const name = spec.name ?? royalName(culture, religion, spec.sex, rng);
+  const name = spec.name ?? freshRoyalName(ctx, home, culture, religion, spec.sex, rng);
   const c: Character = {
     id,
     name,
@@ -191,12 +207,17 @@ function seedFromContent(ctx: Ctx, id: StateId): void {
   ruler.parent ??= `${ruler.id}#P`;
   const rng = new Rng(`${ctx.s.meta.seed}/family/${id}`);
   for (const m of ctx.content.court.families[id].members) {
-    if (m.existing) {
-      const c = ctx.s.characters[m.existing];
+    // a member already in the game (by id, or a living person of the same name: the regent, a minister) is linked, not copied
+    const same = !m.existing && m.name ? Object.values(ctx.s.characters).find((c) => !c.died && c.name === m.name && (c.state === id || c.state === m.livesIn)) : undefined;
+    const existing = m.existing ?? same?.id;
+    if (existing) {
+      const c = ctx.s.characters[existing];
       if (!c) continue;
-      c.house ??= id;
+      c.house ??= m.house ?? id;
       if (m.rel === 'child') c.parent = ruler.id;
       else if (m.rel === 'sibling') c.parent = ruler.parent;
+      else if (m.rel === 'parent') ruler.parent = c.id;
+      else if (m.rel === 'consort') marry(c, ruler);
       continue;
     }
     if (!m.name || !m.born) continue;
@@ -205,6 +226,8 @@ function seedFromContent(ctx: Ctx, id: StateId): void {
     const house = m.house ?? id;
     const parent = m.rel === 'child' ? ruler.id : m.rel === 'sibling' ? ruler.parent : undefined;
     const c = makeRoyal(ctx, { state: lives, house, name: m.name, sex: m.sex ?? 'f', born, parent }, rng);
+    // the content's members are real people
+    c.historical = true;
     if (m.rel === 'consort') marry(c, ruler);
     if (m.rel === 'parent') ruler.parent = c.id;
     if (m.spouseOfRuler && lives === m.spouseOfRuler) {
