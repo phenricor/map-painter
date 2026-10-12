@@ -654,6 +654,32 @@ export const DEFAULT_BALANCE = {
     abandonTrust: -10,
     abandonGrudge: 10,
   },
+  /** spec 0.17.0 Parte C: grudge and retaliation [AJUSTÁVEL] */
+  grudge: {
+    /** ran-1: a law moved against the ideal, per level; for it, per level; a group that cares this little ignores it */
+    lawAgainst: 15,
+    lawFor: 10,
+    minWeight: 0.3,
+    concedeBonus: 20,
+    repressed: 25,
+    banned: 25,
+    purged: 30,
+    /** −this a month while the group's mood is above 0 */
+    decay: 1,
+    /** ran-3 */
+    concedeMonths: 3,
+    buyMonths: [2, 4, 6],
+    buyGrudge: 20,
+    buyDelay: 6,
+    buyOthers: 3,
+    repressGrudge: 15,
+    repressFail: 25,
+    repressRelief: 5,
+    /** ran-4: the pronunciamento */
+    coupLegitimacy: 50,
+    coupStability: -20,
+    coupNoElections: 24,
+  },
   /** spec 0.17.0 Parte C2: deals without the AI [AJUSTÁVEL] */
   deals: {
     maxOffers: 3,

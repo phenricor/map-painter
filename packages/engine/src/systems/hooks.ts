@@ -1,4 +1,5 @@
 // Post-choice hooks for engine-generated (system) events whose consequences go beyond the DSL.
+import { coupTrial } from './grudge';
 import { answerRenewal } from './treaties';
 import { applyCrisisChoice } from './crises';
 import type { CrisisChoice } from '@mp/shared';
@@ -54,6 +55,10 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
     }
     // spec 0.10.0 tra-1: renew, renegotiate or let a treaty lapse
     // spec 0.16.0 esc-1: hush, deny or admit a scandal
+    // spec 0.17.0 ran-4: the trial of a failed pronunciamento
+    case 'system.coup_trial':
+      coupTrial(ctx, target, ev.anchors[0], choice.id);
+      return;
     case 'system.scandal':
       resolveScandal(ctx, target, ev.anchors[0], choice.id as 'hush' | 'deny' | 'admit');
       return;

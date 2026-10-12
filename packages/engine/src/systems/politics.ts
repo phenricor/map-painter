@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { grudgeActions, grudgeFx, grudgeFxOf } from './grudge';
 import { programRuralCalm } from './government';
 import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
 import { blocName, ideologicalPact, religiousPact } from './blocs';
@@ -80,6 +81,8 @@ export function politicsMonthly(ctx: Ctx): void {
     const lfx = lawFx(ctx, id);
     // spec 0.17.0 gov-1: an agrarian government calms the poor countryside
     const rural = programRuralCalm(ctx, id);
+    // spec 0.17.0 ran-2: strikes in the towns, revolt in the fields
+    const gfx = grudgeFx(ctx, id);
     for (const pid of ctx.provincesOf(id)) {
       const p = ctx.s.provinces[pid];
       let foreign = 0;
@@ -90,7 +93,7 @@ export function politicsMonthly(ctx: Ctx): void {
       target += st.warExhaustion * 0.15 + (crisis ? 6 * Math.min(1, p.industry / 3) : 0);
       if (p.controller !== p.owner) target += 15;
       if (st.reforms.serfdom_abolition === 0 && p.development < 7) target += 4;
-      target += (lfx.unrest ?? 0) + foreign * (lfx.minorityUnrest ?? 0) - (p.development < 8 ? rural : 0);
+      target += (lfx.unrest ?? 0) + foreign * (lfx.minorityUnrest ?? 0) - (p.development < 8 ? rural : 0) + (p.development < 7 ? gfx.ruralUnrest ?? 0 : 0) + (p.industry >= 2 || pid === st.capital ? gfx.urbanUnrest ?? 0 : 0);
       if (rail.has(pid)) target += ctx.bal.railways.unrest;
       if (peasants && p.development < 9) target += peasants;
       // spec 0.8.0 paz-1: a garrison and the Guarda Civil keep order
@@ -129,6 +132,7 @@ export function politicsMonthly(ctx: Ctx): void {
       parlamento: parliamentStability(ctx, id),
       neutralidade: st.politics && (st.reforms.foreign_policy ?? 1) === 0 ? ctx.bal.factions.neutralStability : 0,
       leis: st.politics ? lawFxOf(ctx, id, 'stability') : 0,
+      'grupos em revolta': st.politics ? grudgeFxOf(ctx, id, 'stability') : 0,
       pacto: religiousPact(ctx, id) ? ctx.bal.blocs.religiousStability : 0,
     };
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
@@ -186,6 +190,8 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   if (ext) parts['extraterritorialidade'] = -ext;
   // spec 0.17.0 leg-1: the laws in force (data)
   for (const x of lawFxParts(ctx, id, 'legitimacy')) parts[x.name] = x.value;
+  // spec 0.17.0 ran-2: the clergy's sermons and interdict
+  for (const x of grudgeActions(ctx, id)) if (x.fx.legitimacy) parts[x.name] = x.fx.legitimacy;
   // spec 0.16.0 est-1: the public esteem of the Crown (or of the president) — a part, so the target says it
   const esteem = st.court?.esteem;
   const cb = ctx.bal.court;
@@ -248,6 +254,9 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
   const lfx = lawFx(ctx, id);
   const laws = (lfx.movements ?? 0) + (m.kind === 'socialist' ? lfx.movementSocialist ?? 0 : 0);
   if (laws) parts['leis'] = laws;
+  // spec 0.17.0 ran-2: a group in revolt feeds the movement
+  const gr = grudgeFxOf(ctx, id, `movement_${m.kind}`);
+  if (gr) parts['grupos em revolta'] = gr;
   // spec 0.6.0 blk-5: an ideological pact weighs on the movements against the regime it shares
   const ip = ideologicalPact(ctx, id);
   const against = m.kind === 'liberal' ? st.government !== 'republic' : m.kind === 'reactionary' ? st.government === 'republic' : false;
@@ -735,6 +744,12 @@ export function repressMovement(ctx: Ctx, mid: string): boolean {
   const policed = sp.length > 0 && sp.filter((p) => ctx.s.provinces[p].police).length / sp.length >= pw.policeShare;
   st.stability = clamp(st.stability - 5, -100, 100);
   st.legitimacy = clamp(st.legitimacy - 3 * (policed ? pw.policeRepressLegitimacy : 1), 0, 100);
+  // spec 0.17.0 ran-2: an army that refuses to repress
+  if (grudgeFxOf(ctx, m.state, 'noRepression') > 0) {
+    m.radicalism = clamp(m.radicalism + 20, 0, 100);
+    ctx.chronicle('revolt', [m.state], `Em ${st.name}, as tropas se recusam a reprimir ${m.name.toLowerCase()}.`, { movement: mid }, 1);
+    return false;
+  }
   if (rng.chance(0.65 - m.radicalism / 300 + (policed ? pw.policeRepressChance : 0) + (0.5 * lawFxOf(ctx, m.state, 'repression')) / 100)) {
     m.strength = clamp(m.strength - 15, 0, 100);
     m.radicalism = clamp(m.radicalism + 10, 0, 100);

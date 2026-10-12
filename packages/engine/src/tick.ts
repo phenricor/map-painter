@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { defuse, grudgeMonthly } from './systems/grudge';
 import { againstProgram, preferParty } from './systems/government';
 import { partiesMonthly } from './systems/parties';
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
@@ -138,6 +139,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   factionsMonthly(ctx);
   // spec 0.17.0 Parte A: the parties' wings, cohesion, splits, leaders and yearly review
   partiesMonthly(ctx);
+  // spec 0.17.0 Parte C: grudge, the ladders, threats and actions
+  grudgeMonthly(ctx);
   // spec 0.11.0 pau-3/pau-5: the bills in debate walk, and those that end are voted
   for (const id of ctx.liveStates()) billsMonthly(ctx, id);
   // spec 0.12.0 prg-2: the government's programs walk a month
@@ -726,6 +729,11 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       // spec 0.17.0 gov-4: preferring a party has a price with the others
       preferParty(ctx, me, a.party ?? undefined);
       return ok(a.type, a.party ? `Partido preferido: ${partyLabel(ctx, a.party)}.` : 'Sem partido preferido.');
+    }
+    // spec 0.17.0 ran-3: defuse a group's threat
+    case 'grudge.defuse': {
+      const r = defuse(ctx, me, a.group, a.how);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'politics.agenda': {
       const r = setAgenda(ctx, me, a.law, a.target);

@@ -1,4 +1,5 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { grudgeFx, grudgeFxOf } from './grudge';
 import { programEfficiency, programInterest, programMobilization } from './government';
 import { lawFxOf } from './lawbook';
 import { colonialIncomeAdj } from './colonial';
@@ -271,7 +272,7 @@ export function interestParts(ctx: Ctx, id: StateId): { base: number; defaulted:
   const prestige = -Math.min(0.02, st.prestige / 5000);
   const cut = rateCut(ctx, id) + bankCut(ctx, id);
   // spec 0.17.0 leg-1: the banking and economic laws (points of interest)
-  const laws = lawFxOf(ctx, id, 'interest') / 100 + programInterest(ctx, id);
+  const laws = lawFxOf(ctx, id, 'interest') / 100 + programInterest(ctx, id) + grudgeFxOf(ctx, id, 'interest') / 100;
   const rate = b.interestMin + spread + defaulted + prestige + laws - cut;
   const total = Math.max(b.interestMin - cut, Math.min(b.interestMax, round4(rate)));
   return { base: b.interestMin + spread, defaulted, prestige, renegotiated: -rateCut(ctx, id), bank: -bankCut(ctx, id), total };
@@ -338,11 +339,17 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     // spec 0.7.0 chn-1: what the state can collect, in taxes and at its customs houses
     const reach = collectReach(ctx, id);
     const eff = adminEfficiency(ctx, id) * reach;
-    const lawRevenue = 1 + lawFxOf(ctx, id, 'revenue') / 100;
+    // spec 0.17.0 ran-2: the groups' strikes and boycotts (a strike stops the industry's share of the output)
+    const gfx = grudgeFx(ctx, id);
+    if (gfx.industry) {
+      const share = Math.min(0.6, ctx.industryTotal(id) / Math.max(1, provs.length * 3));
+      prod *= 1 + (gfx.industry / 100) * share;
+    }
+    const lawRevenue = (1 + lawFxOf(ctx, id, 'revenue') / 100) * (1 + (gfx.revenue ?? 0) / 100);
     const scale = b.moneyScale / 12;
     let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax')) * lawRevenue;
     // a shipping company carries more trade through the ports (spec 0.5.0 eco-6)
-    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * reach * (1 + concessionBonus(ctx, id, 'tariff'));
+    let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * reach * (1 + concessionBonus(ctx, id, 'tariff')) * (1 + (gfx.tariffRevenue ?? 0) / 100);
     // spec 0.10.0 pib-4/pib-11: with the markets, customs are levied on what is imported (at a rate per state set
     // the first month so that it gives the customs of 0.9.2)
     const imports = ctx.bal.features.markets ? st.economy?.trade?.imports : undefined;

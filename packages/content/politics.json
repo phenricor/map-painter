@@ -87,5 +87,52 @@
   "USA": { "conscription": 0, "foreign_policy": 1 },
   "JAP": { "foreign_policy": 0 },
   "CHN": { "foreign_policy": 0 }
- }
+ },
+ "ladders": {
+  "note": "spec 0.17.0 ran-2: three steps per group type; effects in the engine vocabulary (grudge.ts GRUDGE_FX) [AJUSTÁVEL]",
+  "thresholds": [40, 60, 80], "minClout": [6, 10, 14], "fuse": [3, 2, 1], "minMonths": [3, 3, 2],
+  "steps": {
+   "workers": [
+    {"name": "greve nas fábricas", "threat": "ameaçam parar as fábricas", "fx": {"industry": -15}},
+    {"name": "greve geral", "threat": "ameaçam a greve geral", "fx": {"industry": -40, "urbanUnrest": 15, "revenue": -10}},
+    {"name": "insurreição operária", "threat": "falam em insurreição", "fx": {"movement_socialist": 25, "urbanUnrest": 20}}
+   ],
+   "capital": [
+    {"name": "fuga de capitais", "threat": "ameaçam tirar o dinheiro do país", "fx": {"interest": 1.5, "investors": -100}},
+    {"name": "boicote aos títulos", "threat": "ameaçam boicotar os títulos", "fx": {"noLoans": 1, "interest": 1.5}},
+    {"name": "crise bancária provocada", "threat": "preparam uma corrida aos bancos", "fx": {"bankRun": 3, "revenue": -15}}
+   ],
+   "industry": [
+    {"name": "lockout", "threat": "ameaçam fechar as fábricas", "fx": {"industry": -10}},
+    {"name": "boicote à tarifa", "threat": "ameaçam sonegar a alfândega", "fx": {"tariffRevenue": -30}},
+    {"name": "financiam a oposição", "threat": "prometem financiar a oposição", "fx": {"oppositionVotes": 10}}
+   ],
+   "military": [
+    {"name": "insubordinação", "threat": "oficiais falam em desobedecer", "fx": {"armyQuality": -10}},
+    {"name": "recusa de reprimir", "threat": "avisam que não reprimirão o povo", "fx": {"noRepression": 1, "armyQuality": -10}},
+    {"name": "pronunciamento", "threat": "conspiram um pronunciamento", "fx": {"coup": 1}}
+   ],
+   "landed": [
+    {"name": "recusa de recrutar", "threat": "ameaçam não entregar recrutas", "fx": {"manpower": -30}},
+    {"name": "boicote fiscal", "threat": "ameaçam não pagar o imposto da terra", "fx": {"revenue": -12}},
+    {"name": "apoio a revolta regional", "threat": "flertam com a revolta das províncias", "fx": {"movement_separatist": 20, "movement_nationalist": 10}}
+   ],
+   "clergy": [
+    {"name": "sermões hostis", "threat": "os púlpitos se voltam contra o governo", "fx": {"esteem": -10, "legitimacy": -5}},
+    {"name": "interdito", "threat": "ameaçam um interdito", "fx": {"legitimacy": -10, "stability": -5}},
+    {"name": "apoio à reação", "threat": "abençoam a reação", "fx": {"movement_reactionary": 25, "movement_clerical": 15}}
+   ],
+   "peasantry": [
+    {"name": "recusa de imposto", "threat": "aldeias falam em não pagar", "fx": {"revenue": -8}},
+    {"name": "fuga ao recrutamento", "threat": "os rapazes fogem do recrutamento", "fx": {"manpower": -40, "ruralUnrest": 10}},
+    {"name": "jacquerie", "threat": "o campo arde de ódio", "fx": {"jacquerie": 1, "ruralUnrest": 25}}
+   ],
+   "intelligentsia": [
+    {"name": "imprensa hostil", "threat": "os jornais preparam campanha", "fx": {"pressReach": 50}},
+    {"name": "manifestos", "threat": "circulam manifestos", "fx": {"baseApproval": -10}},
+    {"name": "apoio à revolução", "threat": "falam abertamente em revolução", "fx": {"movement_liberal": 25}}
+   ]
+  }
+ },
+ "grudgeSources": {"note": "spec 0.17.0 ran-1: grudge by group type for the year’s events [AJUSTÁVEL]", "military": {"lostWar": 15}, "peasantry": {"highTax12": 10}, "workers": {"crisis": 10}}
 }

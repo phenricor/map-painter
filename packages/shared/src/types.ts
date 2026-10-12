@@ -624,6 +624,8 @@ export interface InterestGroup {
   grievances?: { turn: number; text: string; value: number }[];
   /** neg-3: the government's credibility with it (0..3) */
   credibility?: number;
+  /** ran-2: its retaliation ladder: the step (1..3) as a threat (with its fuse) or an action */
+  ladder?: { step: number; phase: 'threat' | 'action'; until: number; since: number; suspendedUntil?: number; concede?: LawId };
 }
 
 /** A political party (docs/03 § 3.7.3). Ids are unique in the world: "<STATE>.<slug>". */
@@ -2137,6 +2139,8 @@ export type PlayerAction =
   | { type: 'offer.decline'; id: string }
   /** spec 0.17.0 leg-6: `to` asks for any option (a jump of several levels); absent = one step */
   | { type: 'reform.propose'; reform: LawId; direction: 1 | -1; to?: number }
+  /** spec 0.17.0 ran-3: concede, buy or repress a group's threat */
+  | { type: 'grudge.defuse'; group: string; how: 'concede' | 'buy' | 'repress' }
   /** spec 0.11.0 pau-4/pau-5/pau-9: work a bill in debate */
   /** spec 0.17.0 par-6: 'force' disciplines the preferred party on this bill, at a price */
   | { type: 'bill.campaign'; bill: string; kind: 'speeches' | 'patronage' | 'crown' | 'force'; target?: string }
@@ -2465,6 +2469,10 @@ export interface Stats {
   partiesDissolved?: number;
   /** spec 0.17.0 par-4: splits and mergers of parties */
   partySplits?: number;
+  /** ran-2/ran-4: the groups' actions, pronunciamentos and jacqueries */
+  groupActions?: number;
+  pronunciamentos?: number;
+  jacqueries?: number;
   partyMergers?: number;
   /** par-5: the government's bills that fell in the chamber, and those voted */
   govBillsFailed?: number;

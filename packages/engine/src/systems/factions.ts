@@ -2,6 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
+import { addGrudge, grudgeFxOf, grudgeOnLaw } from './grudge';
 import { demandOutcome, governmentAsks } from './government';
 import { fatigueFactor } from './government';
 import { ensureParty, partiesAfterElection, platformValue, warIdeal } from './parties';
@@ -240,6 +241,9 @@ export function approvalTarget(ctx: Ctx, id: StateId, g: InterestGroup, gov: Gov
   }
   if (representedGroup(gov, g)) {
     parts.governo = 10;
+    // spec 0.17.0 ran-2: the intellectuals' manifestos
+    const man = grudgeFxOf(ctx, id, 'baseApproval');
+    if (man) parts.manifestos = man;
     // spec 0.16.0 est-1: the groups in power follow the people's esteem for the ruler
     if (st.court) parts.coroa = (st.court.esteem - 50) / ctx.bal.court.groupDiv;
   }
@@ -468,6 +472,8 @@ export function lawMoved(ctx: Ctx, id: StateId, law: LawId, from: number, to: nu
   const P = ctx.s.states[id]?.politics;
   if (!P || from === to) return;
   for (const g of P.groups) g.approval = clamp(r1(g.approval + (lawScore(g, law, to, from) - lawScore(g, law, from, from)) * ctx.bal.factions.lawJolt), -100, 100);
+  // spec 0.17.0 ran-1: betrayals are remembered, concessions forgive
+  grudgeOnLaw(ctx, id, law, from, to, lawName(law));
   const dir = (to > from ? 1 : -1) as 1 | -1;
   if (P.demand && P.demand.law === law && P.demand.dir === dir) {
     const who = partyById(ctx, P.demand.by) ?? groupById(ctx, P.demand.by);
@@ -880,6 +886,7 @@ export function setBanned(ctx: Ctx, id: StateId, t: { party?: string; group?: st
     ctx.s.stats.partiesBanned = (ctx.s.stats.partiesBanned ?? 0) + 1;
   } else {
     group!.approval = -60;
+    addGrudge(ctx, group!, ctx.bal.grudge.banned, 'proibição');
     if (group!.type === 'clergy') st.tolerance = clamp(st.tolerance - 10, 0, 100);
   }
   ctx.chronicle('regime.change', [id], `${st.name} põe ${name} fora da lei.`, { banned: target.id }, 2);
@@ -919,6 +926,8 @@ export function repressGroup(ctx: Ctx, id: StateId, gid: string): { ok: boolean;
     if (m && !m.dead && PRESSES[g.type] === m.kind) m.strength = clamp(m.strength - 15, 0, 100);
   }
   ctx.chronicle('revolt', [id], `${st.name} reprime ${g.name.toLowerCase()}.`, { group: g.id }, 1);
+  // spec 0.17.0 ran-1: repression is remembered
+  addGrudge(ctx, g, ctx.bal.grudge.repressed, 'repressão');
   return { ok: true, text: `${g.name}: repressão por três anos.` };
 }
 
@@ -1105,6 +1114,12 @@ export function partyVotes(ctx: Ctx, id: StateId): { shares: Record<string, numb
       votes[p.id] *= 1 + 0.2 * e;
       why[p.id].push('opinião belicosa');
     }
+  }
+  // spec 0.17.0 ran-2: the industry finances the opposition
+  const opp = grudgeFxOf(ctx, id, 'oppositionVotes');
+  if (opp) for (const p of parties) if (!cab.includes(p.id)) {
+    votes[p.id] *= 1 + opp / 100;
+    why[p.id].push(`financiados pelos industriais (+${opp}%)`);
   }
   const backed = st.parliament?.backed;
   if (backed && votes[backed] !== undefined) {
@@ -1370,6 +1385,7 @@ export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: st
     return;
   }
   if (choice === 'purge') {
+    addGrudge(ctx, g, ctx.bal.grudge.purged, 'expurgo depois da conspiração');
     g.clout = r1(g.clout * 0.7);
     addMod(ctx, id, g.id, -30, 36, 'expurgo');
     st.stability = clamp(st.stability - 10, -100, 100);

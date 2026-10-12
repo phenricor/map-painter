@@ -1,6 +1,7 @@
 // Debt the player can act on (docs/specs/0.4.2 § 2): pay part or all of it, borrow up to the credit limit, and
 // renegotiate with the bankers (a longer term at a lower rate, or a voluntary creditor commission). The debt stays
 // abstract (owed to "London and Paris"): loans between states are a later step.
+import { grudgeFxOf } from './grudge';
 import { lawFxOf } from './lawbook';
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -46,6 +47,8 @@ export function borrowBlocked(ctx: Ctx, id: StateId, amount: number): string | n
   const shut = ctx.bal.economy.defaultNoCreditMonths;
   if (since !== undefined && ctx.turn - since < shut) return `Os banqueiros não emprestam a quem deu calote há menos de ${Math.round(shut / 12)} anos: de novo em ${turnDatePt(ctx, since + shut)}.`;
   if (!(amount > 0)) return 'Valor inválido.';
+  // spec 0.17.0 ran-2: the bankers boycott the bonds
+  if (grudgeFxOf(ctx, id, 'noLoans') > 0) return 'Os banqueiros boicotam os títulos: nenhum empréstimo enquanto o boicote durar.';
   const room = debtLimit(ctx, id) - st.debt;
   if (room <= 0) return `Os banqueiros não emprestam mais: a dívida já está no teto (${fmt(debtLimit(ctx, id))}).`;
   if (amount > room + 1e-9) return `Acima do teto: os banqueiros emprestam no máximo mais ${fmt(room)}.`;

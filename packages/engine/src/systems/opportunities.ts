@@ -2,6 +2,7 @@
 // foreign capital propose works — a railway line, a factory, a port — paying most of the cost themselves.
 // Offers are sized to what the treasury can raise before they expire; how often they come depends on the
 // investment climate (stability, war, crisis, debt, institutions, tariffs, offers turned down).
+import { grudgeFxOf } from './grudge';
 import { programInvestors } from './government';
 import { lawFxOf } from './lawbook';
 import type { ConcessionKind, InvestConcession, InvestContract, InvestOffer, InvestmentKind, InvestorOrigin, ProvinceId, StateId } from '@mp/shared';
@@ -87,6 +88,9 @@ export function investmentClimate(ctx: Ctx, id: StateId): InvestmentClimate {
   // spec 0.17.0 gov-1: the economic line of the leading party
   const line = programInvestors(ctx, id);
   if (line) add(line > 0 ? 'Governo de base industrial' : 'Governo de base agrária', 1 + line);
+  // spec 0.17.0 ran-2: capital flight
+  const flight = grudgeFxOf(ctx, id, 'investors');
+  if (flight) add('Fuga de capitais', Math.max(0, 1 + flight / 100));
   const snubs = snubCount(ctx, id);
   if (snubs) add(`Propostas recusadas ou ignoradas (${snubs})`, Math.pow(b.snubFactor, snubs));
 

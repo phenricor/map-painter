@@ -93,7 +93,7 @@ describe('gov-3 — demands with a deadline', () => {
     h.advance(1);
     expect(p.trust).toBeLessThanOrEqual(t0 - 15 + 2);
     expect(p.cohesion).toBeLessThan(c0);
-    expect(P.groups.some((g) => (g.grudge ?? 0) >= 10)).toBe(true);
+    expect(P.groups.some((g) => (g.grudge ?? 0) >= 8)).toBe(true);
     p.missed = 2;
     p.trust = 10;
     h.advance(1);

@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { grudgeFxOf } from '../systems/grudge';
 import { lawFxOf, lawLock, missingRequirement } from '../systems/lawbook';
 import { wouldFire } from '../systems/commitments';
 import { agendaRivals } from '../systems/blocs';
@@ -121,7 +122,7 @@ function military(ctx: Ctx, id: StateId): void {
   const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
   const cap = stateCapacity(ctx, id);
   const cb = ctx.bal.capacity;
-  const manpower = ctx.population(id) * ctx.bal.economy.manpowerPerHead * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id));
+  const manpower = ctx.population(id) * ctx.bal.economy.manpowerPerHead * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id)) * Math.max(0.3, 1 + grudgeFxOf(ctx, id, 'manpower') / 100);
   // spec 0.10.0 gue-4: a treaty's limit caps the army (a secret rearmament ignores it)
   const limit = armyCap(ctx, id);
   const target = Math.min(manpower, (income * share) / Math.max(0.005, perK), limit ?? Infinity);
@@ -139,7 +140,7 @@ function military(ctx: Ctx, id: StateId): void {
   const works = peaceWorksOf(ctx, id);
   const qTarget = clamp((25 + 18 * st.tech.military + 6 * st.budgetPriorities.army) * (cb.qualityBase + (1 - cb.qualityBase) * cap) - (st.flags.banner_decline !== undefined ? cb.bannerDecline : 0) + (works.arsenal ? ctx.bal.peaceWorks.arsenalQuality : 0), 20, 95);
   // spec 0.17.0 leg-1: the army law (professional or levies)
-  const qLaw = clamp(qTarget * (1 + lawFxOf(ctx, id, 'armyQuality') / 100), 15, 100);
+  const qLaw = clamp(qTarget * (1 + lawFxOf(ctx, id, 'armyQuality') / 100) * (1 + grudgeFxOf(ctx, id, 'armyQuality') / 100), 15, 100);
   st.army.quality = Math.round(clamp(st.army.quality + (qLaw - st.army.quality) * 0.01, 5, 100) * 10) / 10;
   // navy
   const hasCoast = ctx.provincesOf(id).some((p) => ctx.s.provinces[p].port);

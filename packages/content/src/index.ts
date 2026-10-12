@@ -253,6 +253,10 @@ export interface PoliticsContent {
   parties: Record<string, { id: string; name: string; short: string; ideology: string; color: string; base: Record<string, number> }[]>;
   groups: Record<string, Record<string, string>>;
   laws: Record<string, Record<string, number>>;
+  /** spec 0.17.0 ran-2: the retaliation ladders by group type */
+  ladders?: { thresholds: number[]; minClout: number[]; fuse: number[]; minMonths: number[]; steps: Record<string, { name: string; threat: string; fx: Record<string, number> }[]> };
+  /** ran-1: grudge from the year's events, by group type */
+  grudgeSources?: Record<string, Record<string, number>>;
 }
 
 function regionOfProvince(p: MapProvinceData, regions: RegionDef[]): string {
