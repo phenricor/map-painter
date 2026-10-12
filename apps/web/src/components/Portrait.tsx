@@ -32,6 +32,8 @@ const DRESS_BY_ROLE: Record<string, Dress[]> = {
   minister_war: ['military', 'civil'],
   ruler: ['court', 'military'],
   heir: ['court', 'military', 'civil'],
+  // spec 0.16.0 fam-1: the royal family (consort, children, siblings) in court dress
+  royal: ['court', 'civil', 'traditional'],
   pretender: ['court', 'military'],
   agitator: ['rural', 'warrior', 'civil'],
   cleric: ['civil', 'traditional'],
