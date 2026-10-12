@@ -1,0 +1,2147 @@
+{
+ "note": "spec 0.17.0 Parte J: law groups with named options on an axis (level = position). Effects use the engine vocabulary (laws.ts LAW_FX); \"engine\": true marks the 14 older laws whose effects the engine computes itself (tooltips in laws.ts). ideals: per group type [wanted level, weight 0..2.5]. locks: diplomatic actions the option forbids (if: a condition on the other state). initial: the starting level of a law the state files do not set. [AJUSTÁVEL]",
+ "pillars": {
+  "power": "Poder",
+  "economy": "Economia",
+  "society": "Sociedade"
+ },
+ "order": {
+  "power": [
+   "constitution",
+   "suffrage",
+   "religious_tolerance",
+   "citizenship",
+   "bureaucracy",
+   "policing",
+   "justice",
+   "conscription",
+   "regional_autonomy",
+   "foreign_policy",
+   "colonies"
+  ],
+  "economy": [
+   "economic_system",
+   "tariff",
+   "taxation",
+   "serfdom_abolition",
+   "labor_laws",
+   "banking"
+  ],
+  "society": [
+   "press_freedom",
+   "association",
+   "slavery",
+   "public_education",
+   "welfare",
+   "public_health",
+   "women_rights",
+   "immigration",
+   "emigration"
+  ]
+ },
+ "laws": {
+  "constitution": {
+   "name": "Constituição",
+   "pillar": "power",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "absolutismo",
+     "desc": "O soberano governa sem carta."
+    },
+    {
+     "level": 1,
+     "name": "carta outorgada",
+     "desc": "Uma carta concedida pelo trono, que ele pode suspender."
+    },
+    {
+     "level": 2,
+     "name": "constituição",
+     "desc": "Uma lei fundamental votada, com câmara."
+    },
+    {
+     "level": 3,
+     "name": "governo parlamentar",
+     "desc": "O gabinete responde à câmara."
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.5
+    ],
+    "clergy": [
+     1,
+     0.3
+    ],
+    "military": [
+     0,
+     0.6
+    ],
+    "capital": [
+     2,
+     0.8
+    ],
+    "industry": [
+     2,
+     0.6
+    ],
+    "intelligentsia": [
+     3,
+     1.5
+    ],
+    "peasantry": [
+     1,
+     0.3
+    ],
+    "workers": [
+     3,
+     0.8
+    ]
+   }
+  },
+  "suffrage": {
+   "name": "Sufrágio",
+   "pillar": "power",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "censitário alto"
+    },
+    {
+     "level": 1,
+     "name": "censitário baixo"
+    },
+    {
+     "level": 2,
+     "name": "ampliado"
+    },
+    {
+     "level": 3,
+     "name": "universal masculino"
+    },
+    {
+     "level": 4,
+     "name": "universal",
+     "desc": "Votam homens e mulheres.",
+     "requires": {
+      "law": {
+       "women_rights": 3
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     1
+    ],
+    "clergy": [
+     0,
+     0.4
+    ],
+    "military": [
+     0,
+     0.3
+    ],
+    "capital": [
+     1,
+     0.6
+    ],
+    "industry": [
+     1,
+     0.5
+    ],
+    "intelligentsia": [
+     2,
+     1.4
+    ],
+    "peasantry": [
+     3,
+     0.8
+    ],
+    "workers": [
+     3,
+     1.6
+    ]
+   }
+  },
+  "religious_tolerance": {
+   "name": "Igreja e Estado",
+   "pillar": "power",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "religião de Estado",
+     "desc": "Uma só fé tem culto público; o Estado a protege.",
+     "locks": [
+      {
+       "action": "dynastic_marriage",
+       "if": "other_religion"
+      }
+     ]
+    },
+    {
+     "level": 1,
+     "name": "Igreja privilegiada",
+     "desc": "As outras fés têm culto privado; a Igreja tem privilégios."
+    },
+    {
+     "level": 2,
+     "name": "liberdade de consciência",
+     "desc": "Todas as fés têm culto; a Igreja oficial continua."
+    },
+    {
+     "level": 3,
+     "name": "separação total",
+     "desc": "O Estado não tem religião."
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.4
+    ],
+    "clergy": [
+     0,
+     2.5
+    ],
+    "military": [
+     1,
+     0
+    ],
+    "capital": [
+     2,
+     0.6
+    ],
+    "industry": [
+     2,
+     0.4
+    ],
+    "intelligentsia": [
+     3,
+     1
+    ],
+    "peasantry": [
+     0,
+     0.4
+    ],
+    "workers": [
+     2,
+     0.4
+    ]
+   }
+  },
+  "citizenship": {
+   "name": "Cidadania",
+   "pillar": "power",
+   "options": [
+    {
+     "level": 0,
+     "name": "exclusão cultural",
+     "desc": "Só a cultura dominante tem direitos plenos.",
+     "effects": {
+      "minorityUnrest": 6,
+      "assimilation": -30
+     },
+     "locks": [
+      {
+       "action": "integrate",
+       "if": "other_culture"
+      },
+      {
+       "action": "offer_subjection",
+       "if": "other_culture"
+      }
+     ]
+    },
+    {
+     "level": 1,
+     "name": "supremacia nacional",
+     "desc": "As outras culturas são toleradas, sem igualdade.",
+     "effects": {
+      "minorityUnrest": 3
+     }
+    },
+    {
+     "level": 2,
+     "name": "assimilação",
+     "desc": "Igualdade para quem adota a língua e os costumes.",
+     "effects": {
+      "assimilation": 40,
+      "minorityUnrest": 2
+     }
+    },
+    {
+     "level": 3,
+     "name": "igualdade legal",
+     "desc": "Todos os súditos são iguais perante a lei.",
+     "effects": {
+      "minorityUnrest": -4,
+      "assimilation": -10,
+      "legitimacy": 2
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.4
+    ],
+    "clergy": [
+     1,
+     0.3
+    ],
+    "military": [
+     1,
+     0.6
+    ],
+    "capital": [
+     2,
+     0.4
+    ],
+    "industry": [
+     2,
+     0.4
+    ],
+    "intelligentsia": [
+     3,
+     0.8
+    ],
+    "peasantry": [
+     1,
+     0.2
+    ],
+    "workers": [
+     2,
+     0.4
+    ]
+   },
+   "initial": {
+    "default": 1,
+    "states": {
+     "GBR": 2,
+     "FRA": 2,
+     "BEL": 2,
+     "NLD": 2,
+     "SWI": 3,
+     "USA": 0,
+     "BRA": 2,
+     "OTT": 1,
+     "RUS": 1,
+     "AUS": 1
+    }
+   }
+  },
+  "bureaucracy": {
+   "name": "Burocracia",
+   "pillar": "power",
+   "options": [
+    {
+     "level": 0,
+     "name": "cargos hereditários",
+     "desc": "Os cargos passam de pai para filho, ou são comprados.",
+     "effects": {
+      "admin": -8,
+      "legitimacy": 2
+     }
+    },
+    {
+     "level": 1,
+     "name": "nomeação política",
+     "desc": "Quem governa nomeia os seus."
+    },
+    {
+     "level": 2,
+     "name": "concurso público",
+     "desc": "Os cargos se ganham por exame.",
+     "effects": {
+      "admin": 8,
+      "socialSpending": 1
+     },
+     "requires": {
+      "law": {
+       "public_education": 1
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     1
+    ],
+    "clergy": [
+     0,
+     0.3
+    ],
+    "military": [
+     1,
+     0.4
+    ],
+    "capital": [
+     2,
+     0.6
+    ],
+    "industry": [
+     2,
+     0.6
+    ],
+    "intelligentsia": [
+     2,
+     1
+    ],
+    "peasantry": [
+     1,
+     0.2
+    ],
+    "workers": [
+     1,
+     0.2
+    ]
+   },
+   "initial": {
+    "default": 1,
+    "states": {
+     "PRU": 2,
+     "CHN": 2,
+     "FRA": 2,
+     "JAP": 0,
+     "RUS": 1,
+     "OTT": 1,
+     "KOR": 2,
+     "VNM": 2
+    }
+   }
+  },
+  "policing": {
+   "name": "Segurança interna",
+   "pillar": "power",
+   "options": [
+    {
+     "level": 0,
+     "name": "polícia secreta",
+     "desc": "Uma polícia política vigia, prende e infiltra.",
+     "effects": {
+      "repression": 30,
+      "movements": -8,
+      "research": -3
+     },
+     "requires": {
+      "lawMax": {
+       "constitution": 1
+      }
+     }
+    },
+    {
+     "level": 1,
+     "name": "guarda nacional",
+     "desc": "Cidadãos armados guardam a ordem.",
+     "effects": {
+      "repression": 15,
+      "stability": 2
+     }
+    },
+    {
+     "level": 2,
+     "name": "sem polícia política",
+     "desc": "Só a polícia comum; nenhum serviço secreto.",
+     "locks": [
+      {
+       "action": "support_movement"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "garantias constitucionais",
+     "desc": "Habeas corpus e juízes impedem a repressão sem processo.",
+     "effects": {
+      "repression": -20,
+      "movements": 3,
+      "legitimacy": 3
+     },
+     "locks": [
+      {
+       "action": "support_movement"
+      }
+     ],
+     "requires": {
+      "law": {
+       "constitution": 2
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.5
+    ],
+    "clergy": [
+     1,
+     0.4
+    ],
+    "military": [
+     0,
+     0.8
+    ],
+    "capital": [
+     2,
+     0.4
+    ],
+    "industry": [
+     2,
+     0.4
+    ],
+    "intelligentsia": [
+     3,
+     1.4
+    ],
+    "peasantry": [
+     2,
+     0.4
+    ],
+    "workers": [
+     3,
+     1
+    ]
+   },
+   "initial": {
+    "default": 2,
+    "states": {
+     "RUS": 0,
+     "AUS": 0,
+     "FRA": 1,
+     "PRU": 1,
+     "BRA": 1,
+     "OTT": 1,
+     "SIC": 0,
+     "PAP": 0,
+     "GBR": 3,
+     "USA": 3,
+     "BEL": 3,
+     "SWI": 3,
+     "NLD": 3
+    },
+    "byGovernment": {
+     "absolute_monarchy": 1
+    }
+   }
+  },
+  "justice": {
+   "name": "Justiça",
+   "pillar": "power",
+   "options": [
+    {
+     "level": 0,
+     "name": "tribunais senhoriais",
+     "desc": "O senhor julga os seus; tortura e pena de morte sem recurso.",
+     "effects": {
+      "unrest": 2,
+      "admin": -4
+     }
+    },
+    {
+     "level": 1,
+     "name": "tribunais do rei",
+     "desc": "Juízes do trono; pena de morte comum."
+    },
+    {
+     "level": 2,
+     "name": "júri e códigos",
+     "desc": "Códigos escritos e júri nos crimes graves.",
+     "effects": {
+      "admin": 3,
+      "investors": 5
+     }
+    },
+    {
+     "level": 3,
+     "name": "tribunais independentes",
+     "desc": "Juízes inamovíveis; a pena de morte rara.",
+     "effects": {
+      "admin": 5,
+      "legitimacy": 3,
+      "repression": -10,
+      "investors": 10
+     },
+     "requires": {
+      "law": {
+       "constitution": 2
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     1
+    ],
+    "clergy": [
+     1,
+     0.4
+    ],
+    "military": [
+     1,
+     0.3
+    ],
+    "capital": [
+     2,
+     0.6
+    ],
+    "industry": [
+     2,
+     0.5
+    ],
+    "intelligentsia": [
+     3,
+     1
+    ],
+    "peasantry": [
+     2,
+     0.6
+    ],
+    "workers": [
+     2,
+     0.5
+    ]
+   },
+   "initial": {
+    "default": 1,
+    "states": {
+     "RUS": 0,
+     "GBR": 3,
+     "USA": 3,
+     "FRA": 2,
+     "BEL": 2,
+     "NLD": 2,
+     "BRA": 2,
+     "SWI": 2,
+     "SWE": 2,
+     "NOR": 2,
+     "POR": 2,
+     "ESP": 2
+    },
+    "byGovernment": {
+     "parliamentary_monarchy": 2,
+     "republic": 2
+    }
+   }
+  },
+  "conscription": {
+   "name": "Exército",
+   "pillar": "power",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "levas feudais",
+     "desc": "Os senhores levantam os seus homens.",
+     "effects": {
+      "armyQuality": -10
+     }
+    },
+    {
+     "level": 1,
+     "name": "exército profissional",
+     "desc": "Poucos soldados de carreira, bem pagos.",
+     "effects": {
+      "armyQuality": 15,
+      "armyCost": 25
+     }
+    },
+    {
+     "level": 2,
+     "name": "conscrição em massa",
+     "desc": "Todos os homens servem por sorteio ou turno.",
+     "effects": {
+      "armyQuality": -5
+     }
+    },
+    {
+     "level": 3,
+     "name": "milícia nacional",
+     "desc": "A nação em armas: reserva treinada em cada distrito.",
+     "effects": {
+      "armyQuality": -10,
+      "armyCost": -20
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.6
+    ],
+    "clergy": [
+     0,
+     0.4
+    ],
+    "military": [
+     3,
+     1.6
+    ],
+    "capital": [
+     0,
+     0.6
+    ],
+    "industry": [
+     1,
+     0.3
+    ],
+    "intelligentsia": [
+     1,
+     0.4
+    ],
+    "peasantry": [
+     0,
+     1.6
+    ],
+    "workers": [
+     0,
+     0.8
+    ]
+   }
+  },
+  "regional_autonomy": {
+   "name": "Autonomia regional",
+   "pillar": "power",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "centralizado"
+    },
+    {
+     "level": 1,
+     "name": "conselhos provinciais"
+    },
+    {
+     "level": 2,
+     "name": "autonomia"
+    },
+    {
+     "level": 3,
+     "name": "federação"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     2,
+     0.6
+    ],
+    "clergy": [
+     1,
+     0.2
+    ],
+    "military": [
+     0,
+     1.2
+    ],
+    "capital": [
+     0,
+     0.6
+    ],
+    "industry": [
+     0,
+     0.4
+    ],
+    "intelligentsia": [
+     2,
+     0.6
+    ],
+    "peasantry": [
+     2,
+     0.6
+    ],
+    "workers": [
+     1,
+     0.2
+    ]
+   }
+  },
+  "foreign_policy": {
+   "name": "Política externa",
+   "pillar": "power",
+   "engine": true,
+   "min": -1,
+   "options": [
+    {
+     "level": -1,
+     "name": "isolamento",
+     "desc": "O país fecha as portas: nenhum compromisso no exterior.",
+     "effects": {
+      "stability": 3
+     },
+     "locks": [
+      {
+       "action": "alliance"
+      },
+      {
+       "action": "defensive_pact"
+      },
+      {
+       "action": "guarantee"
+      },
+      {
+       "action": "sphere"
+      },
+      {
+       "action": "customs_union"
+      },
+      {
+       "action": "join_union"
+      },
+      {
+       "action": "convoke_congress"
+      },
+      {
+       "action": "mediate"
+      },
+      {
+       "action": "subsidy"
+      },
+      {
+       "action": "mission"
+      },
+      {
+       "action": "join_war"
+      },
+      {
+       "action": "declare_war"
+      },
+      {
+       "action": "fabricate_claim"
+      },
+      {
+       "action": "demand_province"
+      }
+     ]
+    },
+    {
+     "level": 0,
+     "name": "neutralidade",
+     "desc": "Nenhuma aliança, nenhuma guerra de agressão.",
+     "locks": [
+      {
+       "action": "alliance"
+      },
+      {
+       "action": "join_war"
+      },
+      {
+       "action": "declare_war"
+      },
+      {
+       "action": "fabricate_claim"
+      },
+      {
+       "action": "demand_province"
+      }
+     ]
+    },
+    {
+     "level": 1,
+     "name": "equilíbrio",
+     "desc": "Alianças e guerras para manter o equilíbrio.",
+     "locks": [
+      {
+       "action": "fabricate_claim"
+      },
+      {
+       "action": "demand_province"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "intervenção",
+     "desc": "O país intervém nos vizinhos quando lhe convém.",
+     "effects": {
+      "prestige": 1
+     }
+    },
+    {
+     "level": 3,
+     "name": "expansão",
+     "desc": "A grandeza vem da conquista.",
+     "effects": {
+      "prestige": 2,
+      "neighbors": -2
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.4
+    ],
+    "clergy": [
+     0,
+     0.3
+    ],
+    "military": [
+     2,
+     1.6
+    ],
+    "capital": [
+     1,
+     1
+    ],
+    "industry": [
+     1,
+     0.4
+    ],
+    "intelligentsia": [
+     1,
+     0.4
+    ],
+    "peasantry": [
+     0,
+     1.2
+    ],
+    "workers": [
+     0,
+     0.8
+    ]
+   }
+  },
+  "colonies": {
+   "name": "Colônias",
+   "pillar": "power",
+   "options": [
+    {
+     "level": 0,
+     "name": "sem colônias",
+     "desc": "O país não busca terras além-mar.",
+     "locks": [
+      {
+       "action": "colonize"
+      },
+      {
+       "action": "offer_subjection",
+       "if": "outside_continent"
+      }
+     ]
+    },
+    {
+     "level": 1,
+     "name": "feitorias",
+     "desc": "Portos e feitorias de comércio, sem colonos.",
+     "locks": [
+      {
+       "action": "colonize",
+       "if": "settlement"
+      }
+     ]
+    },
+    {
+     "level": 2,
+     "name": "colonização de povoamento",
+     "desc": "Colonos ocupam as terras novas.",
+     "effects": {
+      "colonize": 25
+     }
+    },
+    {
+     "level": 3,
+     "name": "exploração",
+     "desc": "As colônias existem para render à metrópole.",
+     "effects": {
+      "colonize": 10,
+      "colonialRevenue": 20,
+      "colonialUnrest": 5
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.2
+    ],
+    "clergy": [
+     2,
+     0.4
+    ],
+    "military": [
+     3,
+     0.8
+    ],
+    "capital": [
+     3,
+     1.2
+    ],
+    "industry": [
+     2,
+     0.8
+    ],
+    "intelligentsia": [
+     1,
+     0.4
+    ],
+    "peasantry": [
+     0,
+     0.3
+    ],
+    "workers": [
+     0,
+     0.4
+    ]
+   },
+   "initial": {
+    "default": 0,
+    "colonial": 2,
+    "byTier": {
+     "great_power": 2,
+     "secondary": 1
+    },
+    "states": {
+     "GBR": 2,
+     "FRA": 3,
+     "NLD": 3,
+     "ESP": 3,
+     "POR": 1,
+     "DEN": 1,
+     "SWE": 1,
+     "EIC": 3
+    }
+   }
+  },
+  "economic_system": {
+   "name": "Sistema econômico",
+   "pillar": "economy",
+   "options": [
+    {
+     "level": 0,
+     "name": "tradicionalismo",
+     "desc": "Guildas, monopólios e privilégios antigos.",
+     "effects": {
+      "research": -5,
+      "investors": -20,
+      "stability": 2
+     }
+    },
+    {
+     "level": 1,
+     "name": "mercantilismo",
+     "desc": "O Estado protege e dirige o comércio.",
+     "effects": {
+      "revenue": 3
+     }
+    },
+    {
+     "level": 2,
+     "name": "intervencionismo",
+     "desc": "O Estado investe e regula a indústria.",
+     "effects": {
+      "industry": 10,
+      "socialSpending": 1
+     }
+    },
+    {
+     "level": 3,
+     "name": "liberalismo (laissez-faire)",
+     "desc": "O mercado decide; o Estado se retira.",
+     "effects": {
+      "investors": 20,
+      "interest": -0.5,
+      "revenue": -3
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     1
+    ],
+    "clergy": [
+     0,
+     0.4
+    ],
+    "military": [
+     2,
+     0.4
+    ],
+    "capital": [
+     3,
+     1.4
+    ],
+    "industry": [
+     2,
+     1.2
+    ],
+    "intelligentsia": [
+     3,
+     0.6
+    ],
+    "peasantry": [
+     0,
+     0.4
+    ],
+    "workers": [
+     2,
+     0.8
+    ]
+   },
+   "initial": {
+    "default": 1,
+    "states": {
+     "GBR": 3,
+     "USA": 3,
+     "NLD": 3,
+     "BEL": 3,
+     "FRA": 2,
+     "PRU": 2,
+     "RUS": 1,
+     "OTT": 0,
+     "CHN": 0,
+     "JAP": 0,
+     "KOR": 0,
+     "PER": 0
+    }
+   }
+  },
+  "tariff": {
+   "name": "Comércio",
+   "pillar": "economy",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "livre comércio"
+    },
+    {
+     "level": 1,
+     "name": "tarifa moderada"
+    },
+    {
+     "level": 2,
+     "name": "protecionismo",
+     "locks": [
+      {
+       "action": "join_union"
+      }
+     ]
+    },
+    {
+     "level": 3,
+     "name": "isolamento",
+     "desc": "Os portos fecham ao comércio estrangeiro.",
+     "effects": {
+      "revenue": -5,
+      "investors": -40
+     },
+     "locks": [
+      {
+       "action": "customs_union"
+      },
+      {
+       "action": "join_union"
+      },
+      {
+       "action": "immigration_treaty"
+      }
+     ]
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     1.2
+    ],
+    "clergy": [
+     1,
+     0
+    ],
+    "military": [
+     1,
+     0.3
+    ],
+    "capital": [
+     0,
+     1.6
+    ],
+    "industry": [
+     2,
+     2
+    ],
+    "intelligentsia": [
+     1,
+     0.2
+    ],
+    "peasantry": [
+     1,
+     0.3
+    ],
+    "workers": [
+     2,
+     0.8
+    ]
+   }
+  },
+  "taxation": {
+   "name": "Tributação",
+   "pillar": "economy",
+   "options": [
+    {
+     "level": 0,
+     "name": "capitação",
+     "desc": "Cada cabeça paga o mesmo.",
+     "effects": {
+      "revenue": -5,
+      "unrest": 2
+     }
+    },
+    {
+     "level": 1,
+     "name": "imposto fundiário",
+     "desc": "A terra paga."
+    },
+    {
+     "level": 2,
+     "name": "imposto proporcional",
+     "desc": "A renda paga, na mesma proporção.",
+     "effects": {
+      "revenue": 5
+     },
+     "requires": {
+      "law": {
+       "bureaucracy": 1
+      }
+     }
+    },
+    {
+     "level": 3,
+     "name": "imposto progressivo",
+     "desc": "Quem ganha mais paga uma parte maior.",
+     "effects": {
+      "revenue": 8
+     },
+     "requires": {
+      "law": {
+       "bureaucracy": 2
+      },
+      "year": 1860
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     1.4
+    ],
+    "clergy": [
+     0,
+     0.3
+    ],
+    "military": [
+     1,
+     0.2
+    ],
+    "capital": [
+     1,
+     1
+    ],
+    "industry": [
+     1,
+     1
+    ],
+    "intelligentsia": [
+     3,
+     0.6
+    ],
+    "peasantry": [
+     2,
+     1
+    ],
+    "workers": [
+     3,
+     1.2
+    ]
+   },
+   "initial": {
+    "default": 1,
+    "states": {
+     "GBR": 2,
+     "RUS": 0,
+     "OTT": 0
+    }
+   }
+  },
+  "serfdom_abolition": {
+   "name": "Terra",
+   "pillar": "economy",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "servidão",
+     "desc": "O camponês está preso à terra e ao senhor."
+    },
+    {
+     "level": 1,
+     "name": "grandes domínios",
+     "desc": "O camponês é livre, mas a terra é do senhor."
+    },
+    {
+     "level": 2,
+     "name": "arrendamento",
+     "desc": "O camponês aluga a terra que trabalha."
+    },
+    {
+     "level": 3,
+     "name": "pequena propriedade",
+     "desc": "Leis favorecem o camponês dono de terra."
+    },
+    {
+     "level": 4,
+     "name": "reforma agrária",
+     "desc": "O Estado divide os grandes domínios.",
+     "effects": {
+      "stability": -2
+     },
+     "requires": {
+      "law": {
+       "suffrage": 2
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     2.5
+    ],
+    "clergy": [
+     1,
+     0.3
+    ],
+    "military": [
+     1,
+     0.2
+    ],
+    "capital": [
+     2,
+     0.4
+    ],
+    "industry": [
+     3,
+     0.8
+    ],
+    "intelligentsia": [
+     3,
+     1
+    ],
+    "peasantry": [
+     4,
+     2
+    ],
+    "workers": [
+     3,
+     0.6
+    ]
+   }
+  },
+  "labor_laws": {
+   "name": "Trabalho",
+   "pillar": "economy",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "sem regras"
+    },
+    {
+     "level": 1,
+     "name": "fábricas fiscalizadas"
+    },
+    {
+     "level": 2,
+     "name": "jornada limitada"
+    },
+    {
+     "level": 3,
+     "name": "proteção social"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.5
+    ],
+    "clergy": [
+     1,
+     0.4
+    ],
+    "military": [
+     0,
+     0.2
+    ],
+    "capital": [
+     0,
+     1.2
+    ],
+    "industry": [
+     0,
+     1.6
+    ],
+    "intelligentsia": [
+     1,
+     0.4
+    ],
+    "peasantry": [
+     1,
+     0.3
+    ],
+    "workers": [
+     3,
+     2.2
+    ]
+   }
+  },
+  "banking": {
+   "name": "Bancos e moeda",
+   "pillar": "economy",
+   "options": [
+    {
+     "level": 0,
+     "name": "moeda metálica",
+     "desc": "Só ouro e prata; o crédito é escasso.",
+     "effects": {
+      "interest": 1,
+      "loanCap": -50
+     }
+    },
+    {
+     "level": 1,
+     "name": "banco nacional",
+     "desc": "Um banco do Estado emite e empresta."
+    },
+    {
+     "level": 2,
+     "name": "bancos livres",
+     "desc": "Qualquer banco emite; crédito farto e pânicos.",
+     "effects": {
+      "interest": -0.5,
+      "investors": 10,
+      "crisis": 30
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.6
+    ],
+    "clergy": [
+     0,
+     0.2
+    ],
+    "military": [
+     1,
+     0.2
+    ],
+    "capital": [
+     2,
+     1.4
+    ],
+    "industry": [
+     1,
+     1
+    ],
+    "intelligentsia": [
+     2,
+     0.4
+    ],
+    "peasantry": [
+     0,
+     0.4
+    ],
+    "workers": [
+     1,
+     0.2
+    ]
+   },
+   "initial": {
+    "default": 0,
+    "states": {
+     "GBR": 1,
+     "FRA": 1,
+     "PRU": 1,
+     "AUS": 1,
+     "RUS": 1,
+     "NLD": 1,
+     "BEL": 1,
+     "SWE": 1,
+     "DEN": 1,
+     "ESP": 1,
+     "POR": 1,
+     "USA": 2,
+     "BRA": 0
+    }
+   }
+  },
+  "press_freedom": {
+   "name": "Imprensa",
+   "pillar": "society",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "censura"
+    },
+    {
+     "level": 1,
+     "name": "censura branda"
+    },
+    {
+     "level": 2,
+     "name": "imprensa vigiada"
+    },
+    {
+     "level": 3,
+     "name": "imprensa livre"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.4
+    ],
+    "clergy": [
+     0,
+     1.2
+    ],
+    "military": [
+     0,
+     0.6
+    ],
+    "capital": [
+     2,
+     0.6
+    ],
+    "industry": [
+     2,
+     0.4
+    ],
+    "intelligentsia": [
+     3,
+     2
+    ],
+    "peasantry": [
+     1,
+     0.2
+    ],
+    "workers": [
+     3,
+     0.8
+    ]
+   }
+  },
+  "association": {
+   "name": "Associação",
+   "pillar": "society",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "proibida"
+    },
+    {
+     "level": 1,
+     "name": "clubes tolerados"
+    },
+    {
+     "level": 2,
+     "name": "associações legais"
+    },
+    {
+     "level": 3,
+     "name": "sindicatos legais"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.4
+    ],
+    "clergy": [
+     1,
+     0.4
+    ],
+    "military": [
+     0,
+     0.5
+    ],
+    "capital": [
+     1,
+     0.3
+    ],
+    "industry": [
+     1,
+     0.4
+    ],
+    "intelligentsia": [
+     3,
+     1
+    ],
+    "peasantry": [
+     2,
+     0.4
+    ],
+    "workers": [
+     3,
+     1.6
+    ]
+   }
+  },
+  "slavery": {
+   "name": "Escravidão",
+   "pillar": "society",
+   "settled": 3,
+   "options": [
+    {
+     "level": 0,
+     "name": "escravidão legal",
+     "desc": "Pessoas são propriedade; o tráfico continua.",
+     "effects": {
+      "revenue": 3,
+      "unrest": 2
+     }
+    },
+    {
+     "level": 1,
+     "name": "tráfico proibido",
+     "desc": "Ninguém mais é trazido; os escravos continuam escravos.",
+     "effects": {
+      "revenue": 1
+     }
+    },
+    {
+     "level": 2,
+     "name": "ventre livre",
+     "desc": "Os filhos de escravas nascem livres."
+    },
+    {
+     "level": 3,
+     "name": "abolição",
+     "desc": "Ninguém é escravo.",
+     "effects": {
+      "stability": -1
+     },
+     "locks": [
+      {
+       "action": "alliance",
+       "if": "slaver"
+      },
+      {
+       "action": "customs_union",
+       "if": "slaver"
+      },
+      {
+       "action": "join_union",
+       "if": "slaver"
+      }
+     ]
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.8
+    ],
+    "clergy": [
+     2,
+     0.4
+    ],
+    "military": [
+     2,
+     0.1
+    ],
+    "capital": [
+     2,
+     0.6
+    ],
+    "industry": [
+     3,
+     0.8
+    ],
+    "intelligentsia": [
+     3,
+     1.2
+    ],
+    "peasantry": [
+     3,
+     0.3
+    ],
+    "workers": [
+     3,
+     0.6
+    ]
+   },
+   "initial": {
+    "default": 3,
+    "byContinent": {
+     "africa": 0,
+     "asia": 3
+    },
+    "states": {
+     "FRA": 1,
+     "NLD": 1,
+     "DEN": 1,
+     "SWE": 1,
+     "POR": 1,
+     "ESP": 0,
+     "USA": 0,
+     "BRA": 0,
+     "TEX": 0,
+     "OTT": 0,
+     "EGY": 0,
+     "PER": 0,
+     "MOR": 0,
+     "TUN": 0,
+     "OMA": 0,
+     "YEM": 0,
+     "NJD": 0,
+     "HAW": 3,
+     "ARG": 2,
+     "CHL": 3,
+     "MEX": 3,
+     "CAM": 3,
+     "BOL": 2,
+     "PEU": 2,
+     "ECU": 2,
+     "VEN": 1,
+     "URU": 2,
+     "PGY": 1,
+     "HAI": 3,
+     "LBR": 3
+    }
+   }
+  },
+  "public_education": {
+   "name": "Educação",
+   "pillar": "society",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "nenhuma"
+    },
+    {
+     "level": 1,
+     "name": "escolas paroquiais"
+    },
+    {
+     "level": 2,
+     "name": "primário público"
+    },
+    {
+     "level": 3,
+     "name": "ensino obrigatório"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.4
+    ],
+    "clergy": [
+     0,
+     1.5
+    ],
+    "military": [
+     2,
+     0.3
+    ],
+    "capital": [
+     2,
+     0.4
+    ],
+    "industry": [
+     3,
+     0.8
+    ],
+    "intelligentsia": [
+     3,
+     1.2
+    ],
+    "peasantry": [
+     2,
+     0.5
+    ],
+    "workers": [
+     3,
+     0.8
+    ]
+   }
+  },
+  "welfare": {
+   "name": "Bem-estar",
+   "pillar": "society",
+   "options": [
+    {
+     "level": 0,
+     "name": "nenhum",
+     "desc": "Os pobres por sua conta.",
+     "effects": {
+      "poverty": 3
+     }
+    },
+    {
+     "level": 1,
+     "name": "caridade da Igreja",
+     "desc": "A Igreja cuida dos pobres."
+    },
+    {
+     "level": 2,
+     "name": "assistência pública",
+     "desc": "Casas de trabalho e socorro dos municípios.",
+     "effects": {
+      "poverty": -4,
+      "socialSpending": 2
+     }
+    },
+    {
+     "level": 3,
+     "name": "seguro social",
+     "desc": "Seguro contra doença, acidente e velhice.",
+     "effects": {
+      "poverty": -8,
+      "socialSpending": 4,
+      "movementSocialist": -10
+     },
+     "requires": {
+      "year": 1880,
+      "law": {
+       "labor_laws": 2
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.4
+    ],
+    "clergy": [
+     1,
+     1
+    ],
+    "military": [
+     1,
+     0.1
+    ],
+    "capital": [
+     1,
+     0.6
+    ],
+    "industry": [
+     1,
+     0.8
+    ],
+    "intelligentsia": [
+     2,
+     0.6
+    ],
+    "peasantry": [
+     2,
+     0.6
+    ],
+    "workers": [
+     3,
+     1.4
+    ]
+   },
+   "initial": {
+    "default": 1,
+    "states": {
+     "GBR": 2,
+     "NLD": 2,
+     "SWE": 2,
+     "DEN": 2,
+     "PRU": 2
+    }
+   }
+  },
+  "public_health": {
+   "name": "Saúde pública",
+   "pillar": "society",
+   "options": [
+    {
+     "level": 0,
+     "name": "nenhuma",
+     "desc": "Cada um cuida de si.",
+     "effects": {
+      "epidemic": 30
+     }
+    },
+    {
+     "level": 1,
+     "name": "quarentenas",
+     "desc": "Portos fecham e lazaretos isolam quando a peste chega."
+    },
+    {
+     "level": 2,
+     "name": "higiene pública",
+     "desc": "Esgotos, água limpa e vacinação.",
+     "effects": {
+      "epidemic": -30,
+      "socialSpending": 1
+     },
+     "requires": {
+      "year": 1848
+     }
+    },
+    {
+     "level": 3,
+     "name": "saúde estatal",
+     "desc": "Médicos e hospitais pagos pelo Estado.",
+     "effects": {
+      "epidemic": -50,
+      "socialSpending": 2,
+      "poverty": -2
+     },
+     "requires": {
+      "year": 1880
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.2
+    ],
+    "clergy": [
+     1,
+     0.2
+    ],
+    "military": [
+     2,
+     0.3
+    ],
+    "capital": [
+     2,
+     0.3
+    ],
+    "industry": [
+     1,
+     0.3
+    ],
+    "intelligentsia": [
+     3,
+     0.6
+    ],
+    "peasantry": [
+     2,
+     0.4
+    ],
+    "workers": [
+     3,
+     0.6
+    ]
+   },
+   "initial": {
+    "default": 1
+   }
+  },
+  "women_rights": {
+   "name": "Direitos das mulheres",
+   "pillar": "society",
+   "options": [
+    {
+     "level": 0,
+     "name": "tutela legal",
+     "desc": "A mulher é tutelada pelo pai ou pelo marido."
+    },
+    {
+     "level": 1,
+     "name": "propriedade das casadas",
+     "desc": "A mulher casada guarda seus bens."
+    },
+    {
+     "level": 2,
+     "name": "educação feminina",
+     "desc": "Escolas e liceus para meninas.",
+     "effects": {
+      "literacy": 0.2
+     },
+     "requires": {
+      "law": {
+       "public_education": 2
+      }
+     }
+    },
+    {
+     "level": 3,
+     "name": "sufrágio feminino",
+     "desc": "As mulheres votam.",
+     "effects": {
+      "legitimacy": 2
+     },
+     "requires": {
+      "year": 1865,
+      "law": {
+       "suffrage": 2
+      }
+     }
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.4
+    ],
+    "clergy": [
+     0,
+     1
+    ],
+    "military": [
+     0,
+     0.3
+    ],
+    "capital": [
+     1,
+     0.2
+    ],
+    "industry": [
+     1,
+     0.2
+    ],
+    "intelligentsia": [
+     2,
+     0.6
+    ],
+    "peasantry": [
+     0,
+     0.2
+    ],
+    "workers": [
+     1,
+     0.3
+    ]
+   },
+   "initial": {
+    "default": 0
+   }
+  },
+  "immigration": {
+   "name": "Imigração",
+   "pillar": "society",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "fechada",
+     "locks": [
+      {
+       "action": "immigration_treaty",
+       "if": "destination"
+      }
+     ]
+    },
+    {
+     "level": 1,
+     "name": "seletiva"
+    },
+    {
+     "level": 2,
+     "name": "aberta"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     1,
+     0.4
+    ],
+    "clergy": [
+     1,
+     0.6
+    ],
+    "military": [
+     1,
+     0.2
+    ],
+    "capital": [
+     2,
+     1
+    ],
+    "industry": [
+     2,
+     1
+    ],
+    "intelligentsia": [
+     2,
+     0.6
+    ],
+    "peasantry": [
+     0,
+     0.6
+    ],
+    "workers": [
+     0,
+     1
+    ]
+   }
+  },
+  "emigration": {
+   "name": "Emigração",
+   "pillar": "society",
+   "engine": true,
+   "options": [
+    {
+     "level": 0,
+     "name": "restrita",
+     "locks": [
+      {
+       "action": "immigration_treaty",
+       "if": "origin"
+      }
+     ]
+    },
+    {
+     "level": 1,
+     "name": "livre"
+    }
+   ],
+   "ideals": {
+    "landed": [
+     0,
+     0.8
+    ],
+    "clergy": [
+     1,
+     0.2
+    ],
+    "military": [
+     0,
+     0.6
+    ],
+    "capital": [
+     1,
+     0.2
+    ],
+    "industry": [
+     1,
+     0.2
+    ],
+    "intelligentsia": [
+     1,
+     0.6
+    ],
+    "peasantry": [
+     1,
+     0.8
+    ],
+    "workers": [
+     1,
+     0.4
+    ]
+   }
+  }
+ }
+}

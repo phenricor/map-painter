@@ -237,10 +237,10 @@ function DirectivesBody({ c }: { c: CabinetV }) {
             <label className="field">
               <span>Nível</span>
               <select value={level} onChange={(e) => setLevel(Number(e.target.value))}>
-                {law.levels.map((n, i) => (
-                  <option key={i} value={i}>
+                {law.levels.map((n, k) => (
+                  <option key={k} value={k + law.min}>
                     {n}
-                    {i === law.current ? ' (hoje)' : ''}
+                    {k + law.min === law.current ? ' (hoje)' : ''}
                   </option>
                 ))}
               </select>

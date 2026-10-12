@@ -460,7 +460,7 @@ export const DEFAULT_BALANCE = {
   economy: {
     moneyScale: 0.25,
     taxRate: { low: 0.08, medium: 0.12, high: 0.16 },
-    tariffRate: { low: 0.02, medium: 0.04, high: 0.06 },
+    tariffRate: { low: 0.02, medium: 0.04, high: 0.06, closed: 0.01 },
     colonyIncomePerValue: 0.7,
     vassalTribute: 0.1,
     customsUnionBonus: 0.05,
@@ -610,6 +610,8 @@ export const DEFAULT_BALANCE = {
     warnValue: -0.6,
     breakFactor: 40,
     breakTrust: -10,
+    /** a party that broke with the government sits in no cabinet for this many months */
+    breakMonths: 24,
     force: { trust: -15, cohesion: -8 },
     /** par-2: the yearly review */
     review: { maxLaws: 2, follow: 0.25, strongerNeighbour: 1.5, hostile: -30, invadedYears: 20, lostLandYears: 30 },
@@ -748,6 +750,9 @@ export const DEFAULT_BALANCE = {
       /** a free bill's effect caps × this, by size */
       capScale: { small: 0.5, medium: 1, large: 1.5 },
     },
+    /** spec 0.17.0 leg-4: the AI's yearly chance to move one of the new law groups, and the least value it moves for */
+    aiNewLawChance: 0.25,
+    aiNewLawMin: 0.3,
     /** spec 0.11.0 mov-1: the government supports a movement [AJUSTÁVEL] */
     support: { costMonths: 1, strength: 5, target: 8, months: 24, radicalism: -10, legitimacyFit: 2, legitimacyMisfit: -3, opposedApproval: -5, cooldown: 12 },
     stabilityRecovery: 2,

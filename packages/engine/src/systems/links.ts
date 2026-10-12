@@ -177,7 +177,7 @@ export function linkRules(ctx: Ctx, from: StateId, to: StateId, action: DiploAct
   if (action === 'military_access' && !canReach(ctx, from, to)) return { block: `${A.name} não tem como levar tropas até ${B.name}.`, parts };
   if (action === 'customs_union' || action === 'join_union') {
     if (!closeEnoughForUnion(ctx, from, to)) return { block: 'Uma união aduaneira pede fronteira ou rota marítima curta.', parts };
-    const lv = { low: 0, medium: 1, high: 2 } as const;
+    const lv = { low: 0, medium: 1, high: 2, closed: 3 } as const;
     if (Math.abs(lv[A.tariffLevel] - lv[B.tariffLevel]) > 1) return { block: 'As tarifas dos dois estão longe demais (mais de um nível).', parts };
   }
   // dip-1: a reason between them

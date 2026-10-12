@@ -2,7 +2,8 @@
 import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
 import { blocName, ideologicalPact, religiousPact } from './blocs';
 import { renameForRegime } from './identity';
-import type { Government, Ideology, Movement, ReformId, StateId } from '@mp/shared';
+import type { Government, Ideology, LawId, Movement, ReformId, StateId } from '@mp/shared';
+import { lawDef, lawFx, lawFxOf, lawFxParts, lawMax, lawMin, lawOptionName, levelOf } from './lawbook';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { startCivilWar } from './war';
@@ -74,6 +75,8 @@ export function politicsMonthly(ctx: Ctx): void {
     const relUnrest = religiousPact(ctx, id) ? 1 - ctx.bal.blocs.religiousUnrest : 1;
     const rail = ctx.railNet(id);
     const peasants = peasantPressure(ctx, id);
+    // spec 0.17.0 leg-1: the laws' unrest (all, and the minorities')
+    const lfx = lawFx(ctx, id);
     for (const pid of ctx.provincesOf(id)) {
       const p = ctx.s.provinces[pid];
       let foreign = 0;
@@ -84,6 +87,7 @@ export function politicsMonthly(ctx: Ctx): void {
       target += st.warExhaustion * 0.15 + (crisis ? 6 * Math.min(1, p.industry / 3) : 0);
       if (p.controller !== p.owner) target += 15;
       if (st.reforms.serfdom_abolition === 0 && p.development < 7) target += 4;
+      target += (lfx.unrest ?? 0) + foreign * (lfx.minorityUnrest ?? 0);
       if (rail.has(pid)) target += ctx.bal.railways.unrest;
       if (peasants && p.development < 9) target += peasants;
       // spec 0.8.0 paz-1: a garrison and the Guarda Civil keep order
@@ -121,6 +125,7 @@ export function politicsMonthly(ctx: Ctx): void {
       divida: st.debt > st.income * 36 ? -6 : 0,
       parlamento: parliamentStability(ctx, id),
       neutralidade: st.politics && (st.reforms.foreign_policy ?? 1) === 0 ? ctx.bal.factions.neutralStability : 0,
+      leis: st.politics ? lawFxOf(ctx, id, 'stability') : 0,
       pacto: religiousPact(ctx, id) ? ctx.bal.blocs.religiousStability : 0,
     };
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
@@ -176,6 +181,8 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   // spec 0.10.0 col-1: foreigners above the country's law
   const ext = extraterritorialityPenalty(ctx, id);
   if (ext) parts['extraterritorialidade'] = -ext;
+  // spec 0.17.0 leg-1: the laws in force (data)
+  for (const x of lawFxParts(ctx, id, 'legitimacy')) parts[x.name] = x.value;
   // spec 0.16.0 est-1: the public esteem of the Crown (or of the president) — a part, so the target says it
   const esteem = st.court?.esteem;
   const cb = ctx.bal.court;
@@ -234,6 +241,10 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
   if (represented(st, m.kind, m.goal)) parts['representado no gabinete'] = -ctx.bal.parliament.representation;
   const mods = (m.mods ?? []).filter((x) => x.until > ctx.turn).reduce((t, x) => t + x.value, 0);
   if (mods) parts['concessões e golpes recentes'] = mods;
+  // spec 0.17.0 leg-1: the policing and welfare laws
+  const lfx = lawFx(ctx, id);
+  const laws = (lfx.movements ?? 0) + (m.kind === 'socialist' ? lfx.movementSocialist ?? 0 : 0);
+  if (laws) parts['leis'] = laws;
   // spec 0.6.0 blk-5: an ideological pact weighs on the movements against the regime it shares
   const ip = ideologicalPact(ctx, id);
   const against = m.kind === 'liberal' ? st.government !== 'republic' : m.kind === 'reactionary' ? st.government === 'republic' : false;
@@ -659,12 +670,12 @@ export function proposeReform(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | 
 }
 
 /** A reform moves one level (passed, decreed, granted): movements react, the regime may change, the chronicle records it. */
-export function applyReformChange(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1, how?: string): void {
+export function applyReformChange(ctx: Ctx, id: StateId, reform: Exclude<LawId, 'tariff'>, dir: 1 | -1, how?: string): void {
   const st = ctx.s.states[id];
-  const cur = st.reforms[reform] ?? 0;
-  if ((dir > 0 && cur >= 3) || (dir < 0 && cur <= 0)) return;
+  const cur = levelOf(ctx, id, reform);
+  if ((dir > 0 && cur >= lawMax(reform)) || (dir < 0 && cur <= lawMin(reform))) return;
   {
-    st.reforms[reform] = cur + dir;
+    (st.reforms as Record<string, number>)[reform] = cur + dir;
     const liberalDir = dir > 0;
     for (const mid of st.movements) {
       const m = ctx.s.movements[mid];
@@ -683,9 +694,10 @@ export function applyReformChange(ctx: Ctx, id: StateId, reform: ReformId, dir: 
     const fits = ['liberal', 'radical', 'socialist'].includes(st.rulingIdeology) === liberalDir;
     st.legitimacy = clamp(st.legitimacy + (fits ? 3 : -3), 0, 100);
     st.stability = clamp(st.stability + (fits ? 2 : -4), -100, 100);
-    ctx.chronicle('reform', [id], `${st.name}: ${reformName(reform)} ${dir > 0 ? 'aprovada' : 'revogada'} (nível ${st.reforms[reform]}${how ? `, ${how}` : ''}).`, { reform, level: st.reforms[reform] }, ctx.isPlayer(id) ? 2 : 1);
+    const now = cur + dir;
+    ctx.chronicle('reform', [id], `${st.name}: ${lawDef(reform).name.toLowerCase()} → ${lawOptionName(reform, now)}${how ? ` (${how})` : ''}.`, { reform, level: now }, ctx.isPlayer(id) ? 2 : 1);
   }
-  lawMoved(ctx, id, reform, cur, st.reforms[reform]);
+  lawMoved(ctx, id, reform, cur, cur + dir);
 }
 
 export function reformChance(ctx: Ctx, id: StateId, reform: ReformId, dir: 1 | -1): number {
@@ -720,7 +732,7 @@ export function repressMovement(ctx: Ctx, mid: string): boolean {
   const policed = sp.length > 0 && sp.filter((p) => ctx.s.provinces[p].police).length / sp.length >= pw.policeShare;
   st.stability = clamp(st.stability - 5, -100, 100);
   st.legitimacy = clamp(st.legitimacy - 3 * (policed ? pw.policeRepressLegitimacy : 1), 0, 100);
-  if (rng.chance(0.65 - m.radicalism / 300 + (policed ? pw.policeRepressChance : 0))) {
+  if (rng.chance(0.65 - m.radicalism / 300 + (policed ? pw.policeRepressChance : 0) + (0.5 * lawFxOf(ctx, m.state, 'repression')) / 100)) {
     m.strength = clamp(m.strength - 15, 0, 100);
     m.radicalism = clamp(m.radicalism + 10, 0, 100);
     (m.mods ??= []).push({ value: ctx.bal.politics.repressTargetShift, until: ctx.turn + ctx.bal.politics.repressTargetMonths, why: 'repressão' });

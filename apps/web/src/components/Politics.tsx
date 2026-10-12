@@ -26,12 +26,11 @@ type Tab = 'bills' | 'summary' | 'groups' | 'laws' | 'chamber' | 'regime';
 type Sheet = { kind: 'group'; id: string } | { kind: 'party'; id: string } | { kind: 'law'; law: LawId; dir?: 1 | -1 } | null;
 type Talk = { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null;
 
-const THEMES: { name: string; laws: LawId[] }[] = [
-  { name: 'Economia e trabalho', laws: ['tariff', 'serfdom_abolition', 'labor_laws'] },
-  { name: 'População', laws: ['immigration', 'emigration'] },
-  { name: 'Direitos e voto', laws: ['suffrage', 'press_freedom', 'association', 'religious_tolerance'] },
-  { name: 'Estado', laws: ['constitution', 'regional_autonomy', 'public_education'] },
-  { name: 'Guerra e exterior', laws: ['foreign_policy', 'conscription'] },
+/** spec 0.17.0 Parte J: the three pillars of the law groups (the engine says each law's pillar) */
+const THEMES: { id: string; name: string }[] = [
+  { id: 'power', name: 'Poder' },
+  { id: 'economy', name: 'Economia' },
+  { id: 'society', name: 'Sociedade' },
 ];
 
 const HELP = {
@@ -600,7 +599,7 @@ function Laws({ c }: { c: Ctx }) {
       {THEMES.map((t) => (
         <div key={t.name}>
           <span className="eyebrow">{t.name}</span>
-          {t.laws.map((lid) => {
+          {v.laws.filter((x) => x.pillar === t.id).map((x) => x.id).map((lid) => {
             const l = v.laws.find((x) => x.id === lid);
             if (!l) return null;
             const target = d?.agendaSet[lid] as number | undefined;
@@ -616,17 +615,18 @@ function Laws({ c }: { c: Ctx }) {
                   </button>
                   {me && (
                     <button className={`star${target !== undefined ? '' : ' off'}`} onClick={() => setPick(pick === lid ? null : lid)} aria-expanded={pick === lid}>
-                      {target !== undefined ? `★ meta: ${l.levels[target]}` : '☆ pôr na agenda'}
+                      {target !== undefined ? `★ meta: ${l.levels[target - l.min]}` : '☆ pôr na agenda'}
                     </button>
                   )}
                 </div>
-                <span className="small quiet">hoje: {l.levels[l.level]}</span>
+                <span className="small quiet">hoje: {l.levels[l.level - l.min]}</span>
                 {me && pick === lid && (
                   <div className="picker">
                     <span className="small">Até onde levar?</span>
                     <span className="row gap wrap">
-                      {l.levels.map((name, i) =>
-                        i === l.level ? null : (
+                      {l.levels.map((name, k) => {
+                        const i = k + l.min;
+                        return i === l.level ? null : (
                           <button
                             key={name}
                             className={`chip-btn${target === i ? ' on' : ''}`}
@@ -637,8 +637,8 @@ function Laws({ c }: { c: Ctx }) {
                           >
                             {name}
                           </button>
-                        ),
-                      )}
+                        );
+                      })}
                       {target !== undefined && (
                         <button
                           className="chip-btn ghost"
@@ -719,15 +719,18 @@ function LawSheet({ c, law, dir, back }: { c: Ctx; law: LawId; dir?: 1 | -1; bac
         />
       )}
       <div className="pol-box">
-        <span className="steps-row" role="img" aria-label={`${l.name}: ${l.levels[l.level]}${goal ? `; meta ${goal.targetName}` : ''}`}>
-          {l.levels.map((name, i) => (
-            <span key={name} className={`${i === l.level ? 'on' : ''}${goal && i === goal.target ? ' tgt' : ''}${goal && i > lo && i <= Math.max(goal.level, goal.target) && i !== l.level ? ' path' : ''}`}>
-              {name}
-            </span>
-          ))}
+        <span className="steps-row" role="img" aria-label={`${l.name}: ${l.levels[l.level - l.min]}${goal ? `; meta ${goal.targetName}` : ''}`}>
+          {l.levels.map((name, k) => {
+            const i = k + l.min;
+            return (
+              <span key={name} className={`${i === l.level ? 'on' : ''}${goal && i === goal.target ? ' tgt' : ''}${goal && i > lo && i <= Math.max(goal.level, goal.target) && i !== l.level ? ' path' : ''}`}>
+                {name}
+              </span>
+            );
+          })}
         </span>
         <span className="small">
-          Hoje: <b>{l.levels[l.level]}</b>
+          Hoje: <b>{l.levels[l.level - l.min]}</b>
           {goal && !goal.done ? (
             <>
               . Meta: <b>{goal.targetName}</b>, em {goal.steps} {goal.steps > 1 ? 'passos' : 'passo'}; uma lei por ano, então no mínimo {goal.steps} {goal.steps > 1 ? 'anos' : 'ano'}.

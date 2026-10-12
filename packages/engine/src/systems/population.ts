@@ -2,6 +2,7 @@
 // assimilation of the immigrant share (pop-4), the rural exodus (pop-5) and the yearly record (pop-8).
 // Yearly, in January, deterministic: flows are sums, not draws per person; the only noise is the per-province natality
 // noise kept from the old growth rule. Every weight lives in balance.population [AJUSTÁVEL].
+import { lawFxOf } from './lawbook';
 import { cornLaws, opiumLoad } from './markets';
 import { provinceTaxable, provinceWages, stateWageGap, wageIndex, worldPerHead } from './gdp';
 import type { CultureId, DemographyYear, ImmigrationPurpose, Province, ReligionId, StateId, Treaty } from '@mp/shared';
@@ -67,6 +68,9 @@ export function povertyTarget(ctx: Ctx, pid: string): Parts {
     if (labor) parts['leis trabalhistas'] = -labor * b.povertyLabor;
     if (st.poorRelief && (p.poverty ?? 0) > b.povertyReliefFrom) parts['socorro aos pobres'] = -b.povertyRelief;
     if (ctx.railNet(p.owner).has(pid)) parts['ferrovia'] = -b.povertyRail;
+    // spec 0.17.0 leg-1: the welfare and health laws
+    const lp = lawFxOf(ctx, p.owner, 'poverty');
+    if (lp) parts['leis'] = lp;
   }
   if (p.controller !== p.owner) parts['ocupação'] = b.povertyOccupied;
   // spec 0.10.0 pib-11: behind the Corn Laws, bread is dear in the towns
@@ -910,6 +914,9 @@ export function assimilationRate(ctx: Ctx, pid: string, culture: CultureId): Par
     const tol = st.reforms.religious_tolerance ?? 0;
     if (tol) parts['tolerância'] = (b.assimilateTolerance * tol) / 3;
     if (st.acceptedCultures.includes(culture)) parts['cultura aceita'] = b.assimilateAccepted;
+    // spec 0.17.0 leg-1: the citizenship law speeds or slows it
+    const la = lawFxOf(ctx, p.owner, 'assimilation');
+    if (la) parts['lei de cidadania'] = (Object.values(parts).reduce((t, v) => t + v, 0) * la) / 100;
   }
   let value = Object.values(parts).reduce((t, v) => t + v, 0);
   // spec 0.13.0 imi-4: where the immigrants are the majority, they live among their own (an enclave)

@@ -1,17 +1,18 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { lawFxOf, lawLock, missingRequirement } from '../systems/lawbook';
 import { wouldFire } from '../systems/commitments';
 import { agendaRivals } from '../systems/blocs';
 import { cohesionOf, areaOfState, concertDeterrence, guaranteeShield, guaranteesAgainst } from '../systems/congress';
 import { techBonus } from '../systems/research';
-import type { DiploActionKind, ReformId, StateId, WarGoal } from '@mp/shared';
-import { REFORM_IDS, sortedIds } from '@mp/shared';
+import type { DiploActionKind, LawId, NewLawId, ReformId, StateId, WarGoal } from '@mp/shared';
+import { NEW_LAW_IDS, REFORM_IDS, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { armyCap, navyCap, revanchismOf } from '../systems/punitive';
 import { acceptance, cessionBlocked, diploBlocked, executeAction, findCb, grantCb, provincePrice } from '../systems/diplomacy';
 import { declareWar, interestedPowers } from '../systems/war';
 import { proposeReform, reformCooldown, repressMovement } from '../systems/politics';
-import { decree, lawVeto, vetoMode, warVeto } from '../systems/factions';
+import { changeValue, decree, governors, lawLevel, lawMax, lawMin, lawVeto, vetoMode, warVeto } from '../systems/factions';
 import { proposeLaw } from '../systems/bills';
 import { evaluate } from '../rules/evaluate';
 import { pushSystemEvent } from '../systems/events';
@@ -137,7 +138,9 @@ function military(ctx: Ctx, id: StateId): void {
   // spec 0.7.0 chn-1/chn-3: a state of little capacity drills fewer officers; declining banners lose more
   const works = peaceWorksOf(ctx, id);
   const qTarget = clamp((25 + 18 * st.tech.military + 6 * st.budgetPriorities.army) * (cb.qualityBase + (1 - cb.qualityBase) * cap) - (st.flags.banner_decline !== undefined ? cb.bannerDecline : 0) + (works.arsenal ? ctx.bal.peaceWorks.arsenalQuality : 0), 20, 95);
-  st.army.quality = Math.round(clamp(st.army.quality + (qTarget - st.army.quality) * 0.01, 5, 100) * 10) / 10;
+  // spec 0.17.0 leg-1: the army law (professional or levies)
+  const qLaw = clamp(qTarget * (1 + lawFxOf(ctx, id, 'armyQuality') / 100), 15, 100);
+  st.army.quality = Math.round(clamp(st.army.quality + (qLaw - st.army.quality) * 0.01, 5, 100) * 10) / 10;
   // navy
   const hasCoast = ctx.provincesOf(id).some((p) => ctx.s.provinces[p].port);
   if (hasCoast) {
@@ -193,6 +196,8 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
     const r = (['press_freedom', 'association', 'suffrage'] as ReformId[]).find((x) => (st.reforms[x] ?? 0) > 0);
     if (r) aiLaw(ctx, id, r, -1);
   }
+  // spec 0.17.0 leg-4: the law groups of 0.17.0 move by the same rule — the change the government wants most
+  if (rng.chance(ctx.bal.politics.aiNewLawChance)) aiNewLaw(ctx, id);
   // repression by authoritarian regimes
   if (worst && worst.strength > 50 && worst.radicalism > 50 && ['absolute_monarchy', 'dictatorship', 'theocracy'].includes(st.government) && rng.chance(0.5)) repressMovement(ctx, worst.id);
 }
@@ -203,11 +208,30 @@ function yearlyPolicy(ctx: Ctx, id: StateId): void {
  * parliamentary regimes the cabinet's veto keeps the bill from the floor. States without organized politics keep the
  * old reform roll.
  */
-export function aiLaw(ctx: Ctx, id: StateId, law: ReformId, dir: 1 | -1): boolean {
+/** spec 0.17.0 leg-4: among the new law groups, the one step the government (cabinet or circle) values most */
+function aiNewLaw(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  if (!st.politics) return;
+  const gov = governors(ctx, id);
+  let best: { law: NewLawId; dir: 1 | -1; v: number } | undefined;
+  for (const law of NEW_LAW_IDS) {
+    if (st.flags[`reform_cd:${law}`] !== undefined && ctx.turn - (st.flags[`reform_cd:${law}`] as number) < 36) continue;
+    const from = lawLevel(ctx, id, law);
+    for (const dir of [1, -1] as const) {
+      const to = from + dir;
+      if (to < lawMin(law) || to > lawMax(law) || missingRequirement(ctx, id, law, to)) continue;
+      const v = gov.kind === 'court' ? changeValue(ctx, id, gov.groups, law, from, to) : gov.parties.length ? Math.min(...gov.parties.map((p) => changeValue(ctx, id, p, law, from, to))) : 0;
+      if (v > ctx.bal.politics.aiNewLawMin && (!best || v > best.v)) best = { law, dir, v };
+    }
+  }
+  if (best) aiLaw(ctx, id, best.law, best.dir);
+}
+
+export function aiLaw(ctx: Ctx, id: StateId, law: Exclude<LawId, 'tariff'>, dir: 1 | -1): boolean {
   const st = ctx.s.states[id];
   const P = st.politics;
-  if (!P) return proposeReform(ctx, id, law, dir).passed;
-  if (reformCooldown(ctx, id, law) > 0) return false;
+  if (!P) return REFORM_IDS.includes(law as ReformId) ? proposeReform(ctx, id, law as ReformId, dir).passed : false;
+  if (REFORM_IDS.includes(law as ReformId) && reformCooldown(ctx, id, law as ReformId) > 0) return false;
   if (vetoMode(st.government) === 'hard' && lawVeto(ctx, id, law, dir)) {
     ctx.s.stats.aiVetoes = (ctx.s.stats.aiVetoes ?? 0) + 1;
     st.flags[`reform_cd:${law}`] = ctx.turn;
@@ -224,7 +248,7 @@ function considerWar(ctx: Ctx, id: StateId): boolean {
   const strat = st.strategy;
   if (!strat) return false;
   // internal politics (docs/03 § 3.7.4): neutrality forbids; a government that vetoes war halves the will
-  if (st.politics && (st.reforms.foreign_policy ?? 1) === 0) return false;
+  if (st.politics && lawLock(ctx, id, undefined, 'declare_war')) return false;
   const halfWill = st.politics && warVeto(ctx, id) ? 0.5 : 1;
   if (ctx.warsOf(id).length > 0 || st.warExhaustion > 25 || st.stability < -30 || st.treasury < 0) return false;
   // a dependency does not wage its own wars, except a company inside its overlord's interests (docs/11 § 7.7)

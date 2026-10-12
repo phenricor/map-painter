@@ -4,17 +4,25 @@
 // where it starts (the platform, the stances), the base's mood with the government, the campaigns, the movements of
 // its family and the month's noise. At the end the chamber votes, and the ruler sanctions or vetoes (when it passed)
 // or accepts or imposes it (when it failed). No political capital anywhere: the votes decide.
+import { addCohesion, disciplineOf, forceVote, HARD_SUFFIX, leaderTerm, partyAnswer, platformValue, ruptureRisk, wingSeats } from './parties';
 import type { Bill, BillCampaign, BillDraft, BillOrigin, InterestGroup, LawId, Party, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { missingRequirement } from './lawbook';
 import { applyEffects } from '../rules/effects';
 import { describeEffects } from '../rules/describe';
 import { compileEffects, dslErrorPt, FORBIDDEN_IN_BILL } from '../rules/compile';
 import { worldIndex } from '../director/validate';
-import { baseGroups, changeValue, FAMILY_MOVEMENT, governors, lawLevel, lawLevelName, lawMax, lawName, lawVeto, pledged, PRESSES, setLaw, vetoMode } from './factions';
+import { baseGroups, changeValue, FAMILY_MOVEMENT, governors, lawLevel, lawLevelName, lawMax, lawMin, lawName, lawVeto, pledged, PRESSES, setLaw, vetoMode } from './factions';
 import { pressVote } from './press';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
+
+/** spec 0.17.0 leg-6: the level a law bill asks for (one step, or the option of a jump) */
+export function billTarget(ctx: Ctx, id: StateId, b: Pick<Bill, 'law' | 'dir' | 'to'>): number {
+  const from = lawLevel(ctx, id, b.law!);
+  return b.to ?? clamp(from + (b.dir ?? 0), lawMin(b.law!), lawMax(b.law!));
+}
 
 /** the laws whose debate takes the long time (spec 0.11.0 pau-2) */
 const REGIME_LAWS: LawId[] = ['constitution', 'suffrage', 'serfdom_abolition', 'regional_autonomy'];
@@ -29,6 +37,8 @@ export interface BillVoter {
   inGov: boolean;
   party?: Party;
   group?: InterestGroup;
+  /** spec 0.17.0 par-5: a party votes by wing; the hard wing is a voter of its own (id "<party>#hard") */
+  wing?: 'hard';
 }
 
 export function billVenue(ctx: Ctx, id: StateId): 'chamber' | 'court' {
@@ -59,9 +69,15 @@ export function billVoters(ctx: Ctx, id: StateId): BillVoter[] {
   const gov = governors(ctx, id);
   if (st.parliament) {
     const cab = new Set(st.parliament.cabinet);
-    return P.parties
-      .filter((p) => !p.banned && (st.parliament!.seats[p.id] ?? 0) > 0)
-      .map((p) => ({ id: p.id, name: p.short, kind: 'party' as const, weight: st.parliament!.seats[p.id] ?? 0, inGov: cab.has(p.id), party: p }));
+    const out: BillVoter[] = [];
+    for (const p of P.parties) {
+      const seats = st.parliament.seats[p.id] ?? 0;
+      if (p.banned || seats <= 0) continue;
+      const w = wingSeats(p, seats);
+      out.push({ id: p.id, name: p.short, kind: 'party', weight: w.moderate, inGov: cab.has(p.id), party: p });
+      if (w.hard) out.push({ id: p.id + HARD_SUFFIX, name: `${p.short} (ala dura)`, kind: 'party', weight: w.hard, inGov: cab.has(p.id), party: p, wing: 'hard' });
+    }
+    return out;
   }
   const circle = new Set(gov.kind === 'court' ? gov.groups.map((g) => g.id) : []);
   return P.groups
@@ -104,8 +120,11 @@ export function startLean(ctx: Ctx, id: StateId, b: Bill, v: BillVoter): { value
   let base = 0;
   if (b.law && b.dir) {
     const from = lawLevel(ctx, id, b.law);
-    const to = clamp(from + b.dir, 0, lawMax(b.law));
-    base = (v.party ? changeValue(ctx, id, v.party, b.law, from, to) : changeValue(ctx, id, [v.group!], b.law, from, to)) * bb.lawLean;
+    const to = billTarget(ctx, id, b);
+    base = (v.party ? platformValue(ctx, id, v.party, b.law, from, to, v.wing === 'hard') : changeValue(ctx, id, [v.group!], b.law, from, to)) * bb.lawLean;
+    // leg-6: who loses by a jump opposes it the more, the longer the jump
+    const jump = Math.abs(to - from);
+    if (base < 0 && jump > 1) base *= jump;
     parts['plataforma'] = Math.round(base);
   } else if (v.party) {
     let tot = 0;
@@ -116,18 +135,30 @@ export function startLean(ctx: Ctx, id: StateId, b: Bill, v: BillVoter): { value
       tot += k * groupStance(b, g);
       w += k;
     }
-    base = w ? (tot / w) * bb.stanceLean : 0;
+    base = w ? (tot / w) * bb.stanceLean * (v.wing === 'hard' ? ctx.bal.parties.hardWeight : 1) : 0;
     parts['a base'] = Math.round(base);
   } else {
     base = groupStance(b, v.group!) * bb.stanceLean;
     parts['posição'] = Math.round(base);
   }
   let value = base;
-  if (b.government && v.inGov && base > bb.disciplineFloor) {
-    value += bb.discipline;
-    parts[v.kind === 'party' ? 'governo' : 'círculo do poder'] = bb.discipline;
+  // par-5: the discipline of a cabinet party follows its cohesion; a party that freed its deputies (par-6) has none
+  const freed = !!v.party && !!b.answer && b.answer.party === v.party.id && b.answer.choice !== 'follow';
+  const disc = v.party ? (freed ? 0 : disciplineOf(ctx, v.party)) : bb.discipline;
+  if (b.government && v.inGov && base > bb.disciplineFloor && disc) {
+    value += disc;
+    parts[v.kind === 'party' ? `governo (coesão ${Math.round(v.party?.cohesion ?? 70)})` : 'círculo do poder'] = disc;
   }
-  if (b.law && b.dir && pledged(P, v.id, b.law, b.dir, ctx.turn)) {
+  // par-3: the leader's loyalty to the government, on the government's bills
+  if (b.government && v.party) {
+    const lt = leaderTerm(ctx, v.party);
+    if (lt) {
+      value += lt;
+      parts['líder'] = lt;
+    }
+  }
+  const voterId = v.party?.id ?? v.id;
+  if (b.law && b.dir && pledged(P, voterId, b.law, b.dir, ctx.turn)) {
     value += bb.pledge;
     parts['compromisso'] = bb.pledge;
   }
@@ -141,7 +172,7 @@ export function leanTarget(ctx: Ctx, id: StateId, b: Bill, v: BillVoter): { valu
   const { value: start, parts } = startLean(ctx, id, b, v);
   let value = start;
   // the base's mood with the government: content voters follow the government's bills, angry ones fight them
-  const groups = v.party ? baseGroups(ctx, id, v.id) : [v.group!];
+  const groups = v.party ? baseGroups(ctx, id, v.party.id) : [v.group!];
   if (groups.length) {
     const mood = groups.reduce((t, g) => t + g.approval, 0) / groups.length / bb.approvalDiv;
     const m = Math.round(mood * (b.government ? 1 : -1));
@@ -166,7 +197,7 @@ export function leanTarget(ctx: Ctx, id: StateId, b: Bill, v: BillVoter): { valu
   }
   // the campaigns
   let cp = 0;
-  for (const c of b.campaigns) cp += c.fx[v.id] ?? 0;
+  for (const c of b.campaigns) cp += c.fx[v.id] ?? (v.wing && v.party ? c.fx[v.party.id] ?? 0 : 0);
   if (cp) parts['campanhas'] = Math.round(cp);
   value += cp;
   return { value: clamp(value, -100, 100), parts };
@@ -209,12 +240,12 @@ export function projectBill(ctx: Ctx, id: StateId, b: Bill): BillCount {
 }
 
 /** a law bill as it would open now (not stored): its count at the start and where it would settle */
-export function previewLawBill(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): { title: string; start: BillCount; settle: BillCount; venue: 'chamber' | 'court' } | null {
+export function previewLawBill(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1, target?: number): { title: string; start: BillCount; settle: BillCount; venue: 'chamber' | 'court' } | null {
   if (!ctx.s.states[id]?.politics) return null;
   const from = lawLevel(ctx, id, law);
-  const to = from + dir;
-  if (to < 0 || to > lawMax(law)) return null;
-  const b: Bill = { id: 'preview', title: lawBillTitle(law, from, to), law, dir, origin: 'player', government: true, opened: ctx.turn, ends: ctx.turn, leans: {}, campaigns: [], tally: [] };
+  const to = target ?? from + dir;
+  if (to < lawMin(law) || to > lawMax(law) || to === from) return null;
+  const b: Bill = { id: 'preview', title: lawBillTitle(law, from, to), law, dir: to > from ? 1 : -1, to: Math.abs(to - from) > 1 ? to : undefined, origin: 'player', government: true, opened: ctx.turn, ends: ctx.turn, leans: {}, campaigns: [], tally: [] };
   for (const v of billVoters(ctx, id)) b.leans[v.id] = startLean(ctx, id, b, v).value;
   return { title: b.title, start: countBill(ctx, id, b), settle: projectBill(ctx, id, b), venue: billVenue(ctx, id) };
 }
@@ -224,7 +255,7 @@ function lawBillTitle(law: LawId, from: number, to: number): string {
 }
 
 /** why a bill cannot open now, if it cannot */
-export function billBlocked(ctx: Ctx, id: StateId, spec: { law?: LawId; dir?: 1 | -1; title?: string }): string | null {
+export function billBlocked(ctx: Ctx, id: StateId, spec: { law?: LawId; dir?: 1 | -1; to?: number; title?: string }): string | null {
   const st = ctx.s.states[id];
   if (!st?.politics) return 'Este Estado não tem vida política organizada.';
   const bb = ctx.bal.politics.bills;
@@ -232,14 +263,17 @@ export function billBlocked(ctx: Ctx, id: StateId, spec: { law?: LawId; dir?: 1 
   if (open.length >= bb.max) return `Já há ${bb.max} pautas em debate; espere uma terminar.`;
   if (spec.law && spec.dir) {
     const from = lawLevel(ctx, id, spec.law);
-    const to = from + spec.dir;
-    if (to < 0 || to > lawMax(spec.law)) return 'A lei já está no limite.';
+    const to = spec.to ?? from + spec.dir;
+    if (to < lawMin(spec.law) || to > lawMax(spec.law)) return 'A lei já está no limite.';
+    if (to === from) return 'A lei já está nessa opção.';
+    const req = missingRequirement(ctx, id, spec.law, to);
+    if (req) return `${lawLevelName(spec.law, to)}: ${req}.`;
     if (open.some((b) => b.law === spec.law)) return 'Essa lei já está em debate.';
     const wait = cooldownLeft(ctx, id, `law:${spec.law}`);
     if (wait > 0) return `Essa lei foi derrotada há pouco; de novo em ${wait} ${wait === 1 ? 'mês' : 'meses'}.`;
     // pau-6: in the parliamentary regimes the cabinet's veto keeps the bill from the floor
     if (vetoMode(st.government) === 'hard') {
-      const veto = lawVeto(ctx, id, spec.law, spec.dir);
+      const veto = lawVeto(ctx, id, spec.law, spec.dir, to);
       if (veto) return `${veto.name} veta: ${lawName(spec.law).toLowerCase()} → ${lawLevelName(spec.law, to)}. Troque o governo ou negocie.`;
     }
     return null;
@@ -269,10 +303,10 @@ function cooldownLeft(ctx: Ctx, id: StateId, key: string): number {
 export function openBill(
   ctx: Ctx,
   id: StateId,
-  spec: { law?: LawId; dir?: 1 | -1; draft?: BillDraft; origin: BillOrigin; government?: boolean },
+  spec: { law?: LawId; dir?: 1 | -1; to?: number; draft?: BillDraft; origin: BillOrigin; government?: boolean },
 ): { ok: boolean; text: string; bill?: Bill } {
   const st = ctx.s.states[id];
-  const why = billBlocked(ctx, id, { law: spec.law, dir: spec.dir, title: spec.draft?.title });
+  const why = billBlocked(ctx, id, { law: spec.law, dir: spec.dir, to: spec.to, title: spec.draft?.title });
   if (why) return { ok: false, text: why };
   const P = st.politics!;
   const bb = ctx.bal.politics.bills;
@@ -280,8 +314,11 @@ export function openBill(
   let b: Bill;
   if (spec.law && spec.dir) {
     const from = lawLevel(ctx, id, spec.law);
-    const months = REGIME_LAWS.includes(spec.law) ? bb.months.regime : bb.months.law;
-    b = { id: bid, title: lawBillTitle(spec.law, from, from + spec.dir), law: spec.law, dir: spec.dir, origin: spec.origin, government: spec.government ?? true, opened: ctx.turn, ends: ctx.turn + months, leans: {}, campaigns: [], tally: [] };
+    const to = spec.to ?? from + spec.dir;
+    const jump = Math.abs(to - from);
+    // leg-6: a jump is debated a month longer for every level past the first
+    const months = (REGIME_LAWS.includes(spec.law) ? bb.months.regime : bb.months.law) + Math.max(0, jump - 1);
+    b = { id: bid, title: lawBillTitle(spec.law, from, to), law: spec.law, dir: to > from ? 1 : -1, ...(jump > 1 ? { to } : {}), origin: spec.origin, government: spec.government ?? true, opened: ctx.turn, ends: ctx.turn + months, leans: {}, campaigns: [], tally: [] };
   } else if (spec.draft) {
     const d = spec.draft;
     const def = bb.months[d.size];
@@ -315,8 +352,8 @@ export function openBill(
 }
 
 /** pau-6: "propose a law" opens a law bill (the player, the cabinet, the automation and the AI alike) */
-export function proposeLaw(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1, origin: BillOrigin = ctx.isPlayer(id) ? 'player' : 'ai'): { ok: boolean; text: string } {
-  const r = openBill(ctx, id, { law, dir, origin, government: true });
+export function proposeLaw(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1, origin: BillOrigin = ctx.isPlayer(id) ? 'player' : 'ai', to?: number): { ok: boolean; text: string } {
+  const r = openBill(ctx, id, { law, dir, to, origin, government: true });
   return { ok: r.ok, text: r.text };
 }
 
@@ -440,7 +477,7 @@ export function supportMovement(ctx: Ctx, id: StateId, mid: string): { ok: boole
 // ------------------------------------------------------------------------------------------------ campaigns
 
 export interface CampaignOption {
-  kind: 'speeches' | 'patronage' | 'crown';
+  kind: 'speeches' | 'patronage' | 'crown' | 'force';
   label: string;
   cost: string;
   blocked?: string;
@@ -470,15 +507,24 @@ export function campaignOptions(ctx: Ctx, id: StateId, b: Bill): CampaignOption[
       targets: billVoters(ctx, id).map((v) => ({ id: v.id, name: v.name, lean: Math.round(b.leans[v.id] ?? 0) })),
     },
   ];
+  // par-6: the preferred party is against: force its vote, at a price
+  if (b.law && b.government && ctx.isPlayer(id) && !b.result) {
+    const risk = ruptureRisk(ctx, id, b.law, billTarget(ctx, id, b));
+    if (risk) {
+      const f = ctx.bal.parties.force;
+      out.push({ kind: 'force', label: `Forçar o voto: ${risk.name}`, cost: `confiança ${f.trust}, coesão ${f.cohesion}`.replace(/-/g, '−'), blocked: b.forced ? 'O voto já foi forçado.' : undefined });
+    }
+  }
   if (isMonarchy(st.government) || billVenue(ctx, id) === 'court') out.push({ kind: 'crown', label: billVenue(ctx, id) === 'court' ? 'Pressão do trono' : 'Pressão da Coroa', cost: `legitimidade ${cc.crownLegitimacy}`.replace('-', '−'), blocked: done ?? (used.has('crown') ? 'Já em campanha.' : undefined) });
   return out;
 }
 
 /** pau-4: the government campaigns for its bill (or against one it did not open) */
-export function campaignBill(ctx: Ctx, id: StateId, bid: string, kind: 'speeches' | 'patronage' | 'crown', target?: string): { ok: boolean; text: string } {
+export function campaignBill(ctx: Ctx, id: StateId, bid: string, kind: 'speeches' | 'patronage' | 'crown' | 'force', target?: string): { ok: boolean; text: string } {
   const st = ctx.s.states[id];
   const b = billById(ctx, id, bid);
   if (!b) return { ok: false, text: 'Essa pauta não está em debate.' };
+  if (kind === 'force') return forceVote(ctx, id, b);
   const opt = campaignOptions(ctx, id, b).find((o) => o.kind === kind);
   if (!opt) return { ok: false, text: 'Essa campanha não cabe neste regime.' };
   if (opt.blocked) return { ok: false, text: opt.blocked };
@@ -539,7 +585,7 @@ export function swayBill(ctx: Ctx, id: StateId, bid: string, voter: string, valu
   const bills = bid === '*' ? openBills(ctx, id).filter((b) => !b.result) : [findBill(ctx, id, bid)].filter((b): b is Bill => !!b && !b.result);
   let any = false;
   for (const b of bills) {
-    if (!billVoters(ctx, id).some((v) => v.id === voter)) continue;
+    if (!billVoters(ctx, id).some((v) => v.id === voter || v.party?.id === voter)) continue;
     b.campaigns.push({ kind: 'director', by: 'director', label, turn: ctx.turn, fx: { [voter]: clamp(value, -20, 20) } });
     any = true;
   }
@@ -588,12 +634,22 @@ export function billsMonthly(ctx: Ctx, id: StateId): void {
     groupCampaigns(ctx, id, b, voters);
     const rng = ctx.rng(`bill/${b.id}/${ctx.turn}`);
     for (const v of voters) {
-      const t = leanTarget(ctx, id, b, v).value + (rng.next() * 2 - 1) * bb.noise;
+      // par-3: a party's month-to-month noise is its leader's temper
+      const noise = v.party ? (v.party.temper ?? 60) / ctx.bal.parties.temperNoise : bb.noise;
+      const t = leanTarget(ctx, id, b, v).value + (rng.next() * 2 - 1) * noise;
       const cur = b.leans[v.id] ?? startLean(ctx, id, b, v).value;
       b.leans[v.id] = r1(clamp(cur + (t - cur) * bb.drift, -100, 100));
     }
     for (const k of Object.keys(b.leans)) if (!voters.some((v) => v.id === k)) delete b.leans[k];
     if (!ctx.isPlayer(id)) aiCampaign(ctx, id, b);
+    // par-6: in the month of the vote the preferred party answers a bill against its platform
+    if (ctx.turn + 1 >= b.ends && b.law && b.government) {
+      const ans = partyAnswer(ctx, id, b);
+      if (ans && ans.choice !== 'follow') {
+        const p = voters.find((v) => v.party?.id === ans.party)?.party;
+        if (p) for (const v of voters) if (v.party?.id === p.id && b.leans[v.id] !== undefined) b.leans[v.id] = r1(clamp(b.leans[v.id] - disciplineOf(ctx, p), -100, 100));
+      }
+    }
     const c = countBill(ctx, id, b);
     // the tick closes month `turn`; the count is the one the next month opens with
     b.tally.push({ turn: ctx.turn + 1, yes: c.yes, no: c.no, undecided: c.undecided });
@@ -601,11 +657,40 @@ export function billsMonthly(ctx: Ctx, id: StateId): void {
     if (ctx.turn + 1 >= b.ends) {
       // voted at the close of the last month; the ruler decides during the month that opens
       b.result = { yes: c.yesFinal, no: 100 - c.yesFinal, passed: c.passes, turn: ctx.turn + 1 };
+      afterVote(ctx, id, b, voters);
       const venue = billVenue(ctx, id) === 'chamber' ? 'A câmara' : 'A corte';
       if (ctx.isPlayer(id)) ctx.ticker(`${venue} ${c.passes ? 'aprova' : 'rejeita'} "${b.title}" (${c.yesFinal} a ${100 - c.yesFinal}). Decida: ${c.passes ? 'sancionar ou vetar' : 'aceitar ou impor'}.`, { kind: 'state', id }, 2);
       else decideBill(ctx, id, b.id, aiDecision(ctx, id, b), true);
     }
   }
+}
+
+/** par-4/par-5: after the vote, the cabinet's deputies who voted against their government (rebels), and the parties
+ *  that voted against their own platform, lose cohesion; the rebels' party tires of the government */
+function afterVote(ctx: Ctx, id: StateId, b: Bill, voters: BillVoter[]): void {
+  if (b.government) {
+    ctx.s.stats.govBillsVoted = (ctx.s.stats.govBillsVoted ?? 0) + 1;
+    if (!b.result?.passed) ctx.s.stats.govBillsFailed = (ctx.s.stats.govBillsFailed ?? 0) + 1;
+  }
+  const pc = ctx.bal.parties.cohesion;
+  const rebels: Record<string, number> = {};
+  const against = new Set<string>();
+  for (const v of voters) {
+    if (!v.party) continue;
+    const lean = b.leans[v.id] ?? 0;
+    if (b.government && v.inGov && lean <= 0) rebels[v.party.id] = (rebels[v.party.id] ?? 0) + v.weight;
+    if (!v.wing && b.law && lean > 0) {
+      const from = lawLevel(ctx, id, b.law);
+      if (platformValue(ctx, id, v.party, b.law, from, billTarget(ctx, id, b)) < 0) against.add(v.party.id);
+    }
+  }
+  for (const pid of Object.keys(rebels).sort()) {
+    const p = voters.find((v) => v.party?.id === pid)!.party!;
+    addCohesion(ctx, p, pc.rebellion);
+    p.trust = clamp(p.trust + ctx.bal.parties.rebelTrust, 0, 100);
+  }
+  for (const pid of [...against].sort()) addCohesion(ctx, voters.find((v) => v.party?.id === pid)!.party!, pc.againstPlatform);
+  if (Object.keys(rebels).length) b.rebels = Object.fromEntries(Object.entries(rebels).map(([k, n]) => [k, Math.round(n)]));
 }
 
 /** pau-4: the groups campaign on their own, once a bill */
@@ -615,7 +700,7 @@ function groupCampaigns(ctx: Ctx, id: StateId, b: Bill, voters: BillVoter[]): vo
   const rng = ctx.rng(`billgroups/${b.id}/${ctx.turn}`);
   for (const g of P.groups) {
     if (g.banned || b.campaigns.some((c) => c.kind === 'group' && c.by === g.id)) continue;
-    const stance = b.law && b.dir ? Math.round(clamp((changeValue(ctx, id, [g], b.law, lawLevel(ctx, id, b.law), clamp(lawLevel(ctx, id, b.law) + b.dir, 0, lawMax(b.law))) * bb.lawLean) / bb.stanceLean, -2, 2)) : groupStance(b, g);
+    const stance = b.law && b.dir ? Math.round(clamp((changeValue(ctx, id, [g], b.law, lawLevel(ctx, id, b.law), billTarget(ctx, id, b)) * bb.lawLean) / bb.stanceLean, -2, 2)) : groupStance(b, g);
     if (!(Math.abs(stance) >= 2 || (Math.abs(stance) >= 1 && g.clout >= bb.groupCampaignClout))) continue;
     if (!rng.chance(bb.groupCampaignChance)) continue;
     const sign = Math.sign(stance);
@@ -645,7 +730,7 @@ function aiDecision(ctx: Ctx, id: StateId, b: Bill): 'sanction' | 'veto' | 'acce
     // the government vetoes only what its circle hates (a bill it did not open)
     if (b.government || !b.law || !b.dir) return 'sanction';
     const from = lawLevel(ctx, id, b.law);
-    const to = clamp(from + b.dir, 0, lawMax(b.law));
+    const to = billTarget(ctx, id, b);
     const v = gov.kind === 'court' ? changeValue(ctx, id, gov.groups, b.law, from, to) : gov.parties.length ? Math.min(...gov.parties.map((p) => changeValue(ctx, id, p, b.law!, from, to))) : 0;
     return v <= ctx.bal.factions.veto ? 'veto' : 'sanction';
   }
@@ -758,6 +843,7 @@ export function decideBill(ctx: Ctx, id: StateId, bid: string, choice: 'sanction
 }
 
 function hurt(v: BillVoter, n: number): void {
+  if (v.wing) return;
   if (v.party) v.party.trust = clamp(v.party.trust + n, 0, 100);
   else if (v.group) v.group.approval = clamp(v.group.approval + n, -100, 100);
 }
@@ -767,8 +853,7 @@ function applyBill(ctx: Ctx, id: StateId, b: Bill, how: string): void {
   const st = ctx.s.states[id];
   ctx.s.stats.billsPassed = (ctx.s.stats.billsPassed ?? 0) + 1;
   if (b.law && b.dir) {
-    const to = clamp(lawLevel(ctx, id, b.law) + b.dir, 0, lawMax(b.law));
-    setLaw(ctx, id, b.law, to, how);
+    setLaw(ctx, id, b.law, billTarget(ctx, id, b), how);
     return;
   }
   const effects = [...(b.effects ?? []), ...(b.clauses ?? []).filter((c) => c.on).flatMap((c) => c.effects)];

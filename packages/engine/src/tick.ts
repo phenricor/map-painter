@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { partiesMonthly } from './systems/parties';
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
 import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
 import { opinionMonthly, setCensorship, setPressCampaign } from './systems/opinion';
@@ -16,7 +17,7 @@ import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
 import type { CommitmentAct, GameState, PlayerAction, Ambition } from '@mp/shared';
 import { regionOf } from './systems/regions';
-import { addMonths, sortedIds } from '@mp/shared';
+import { addMonths, REFORM_IDS, sortedIds, type ReformId } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
@@ -134,6 +135,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   councilMonthly(ctx, (x) => applyAction(ctx, x));
   opportunitiesMonthly(ctx);
   factionsMonthly(ctx);
+  // spec 0.17.0 Parte A: the parties' wings, cohesion, splits, leaders and yearly review
+  partiesMonthly(ctx);
   // spec 0.11.0 pau-3/pau-5: the bills in debate walk, and those that end are voted
   for (const id of ctx.liveStates()) billsMonthly(ctx, id);
   // spec 0.12.0 prg-2: the government's programs walk a month
@@ -431,11 +434,11 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       return declineOffer(ctx, me, a.id) ? ok(a.type, 'Proposta recusada.') : fail(a.type, 'Essa proposta não está mais de pé.');
     case 'reform.propose': {
       if (st.politics) {
-        const r = proposeLaw(ctx, me, a.reform, a.direction);
+        const r = proposeLaw(ctx, me, a.reform, a.to !== undefined ? (a.to > lawLevel(ctx, me, a.reform) ? 1 : -1) : a.direction, undefined, a.to);
         return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
       }
-      if (a.reform === 'tariff') return fail(a.type, 'Use a tarifa na economia.');
-      const r = proposeReform(ctx, me, a.reform, a.direction);
+      if (a.reform === 'tariff' || !REFORM_IDS.includes(a.reform as ReformId)) return fail(a.type, 'Essa lei pede vida política organizada.');
+      const r = proposeReform(ctx, me, a.reform as ReformId, a.direction);
       if (r.wait) return fail(a.type, `Essa reforma já foi proposta este ano; de novo em ${r.wait} mês(es).`);
       if (!r.passed && r.chance === 0) return fail(a.type, 'Reforma já no limite.');
       return r.passed ? ok(a.type, 'Reforma aprovada.') : fail(a.type, `Reforma rejeitada (chance era ${Math.round(r.chance * 100)}%). Nova proposta em ${REFORM_COOLDOWN} meses.`);

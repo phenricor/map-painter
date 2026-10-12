@@ -3,7 +3,7 @@ import { makeCommitment } from './commitments';
 import { parseFlagSpec } from './identity';
 import type { EditorOp, StateId } from '@mp/shared';
 import { sortedIds, ERAS, TECH_AREAS, GOVERNMENTS, IDEOLOGIES, TREATY_TYPES, REFORM_IDS, MOVEMENT_KINDS, MOVEMENT_GOALS, TRAITS, LAW_IDS, GROUP_TYPES } from '@mp/shared';
-import { dissolveParty, groupById, lawLevelName, lawMax, lawName, newParty, partyById, partyLabel, setBanned, setLaw, shiftClout, splitGroup, transformGroup } from './factions';
+import { dissolveParty, groupById, lawLevelName, lawMax, lawMin, lawName, newParty, partyById, partyLabel, setBanned, setLaw, shiftClout, splitGroup, transformGroup } from './factions';
 import { cabinetName, formCabinet, holdElection } from './parliament';
 import type { Ctx } from '../ctx';
 import { checkDraft, findBill, openBill, swayBill } from './bills';
@@ -349,7 +349,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!st || !live(ctx, op.state)) return 'Estado inexistente';
       if (!isOneOf(op.reform, REFORM_IDS)) return 'Reforma inexistente';
       if (!Number.isFinite(op.level)) return 'Nível inválido';
-      st.reforms[op.reform] = clamp(Math.round(op.level), 0, lawMax(op.reform));
+      st.reforms[op.reform] = clamp(Math.round(op.level), lawMin(op.reform), lawMax(op.reform));
       diff = `${st.name}: ${reformName(op.reform).toLowerCase()} no nível ${st.reforms[op.reform]}`;
       break;
     }
@@ -381,7 +381,7 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       if (!st || !live(ctx, op.state)) return 'Estado inexistente';
       if (!isOneOf(op.law, LAW_IDS)) return 'Lei inexistente';
       if (!Number.isFinite(op.level)) return 'Nível inválido';
-      const lvl = clamp(Math.round(op.level), 0, lawMax(op.law));
+      const lvl = clamp(Math.round(op.level), lawMin(op.law), lawMax(op.law));
       if (st.politics) setLaw(ctx, op.state, op.law, lvl, 'intervenção');
       else if (op.law === 'tariff') st.tariffLevel = (['low', 'medium', 'high'] as const)[lvl];
       else st.reforms[op.law] = lvl;

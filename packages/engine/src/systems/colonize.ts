@@ -3,6 +3,7 @@
 // interest in the region and has the technology the terrain asks for: the coast needs ocean sailing, the tropical
 // interior quinine, equatorial land tropical medicine (its coast quinine). It costs treasury, takes 12 to 36 months
 // and the natives resist. The new colony starts poor and restless and becomes a core only after 25 years.
+import { lawFxOf, lawLock } from './lawbook';
 import { commitmentAct } from './commitments';
 import type { Colonization, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -75,7 +76,8 @@ export function colonyMonths(ctx: Ctx, id: StateId, pid: string): number {
   const r = provinceDef(ctx, pid);
   const base = r.equatorial ? (hasTech(ctx, id, 'tropical_medicine') ? b.monthsEquatorialMedicine : b.monthsEquatorial) : p?.seaZone ? b.monthsCoast : b.monthsInterior;
   // river steamers open the interior (docs/11 § 9.2)
-  return Math.round(base * (!p?.seaZone && hasTech(ctx, id, 'river_steamer') ? b.riverFactor : 1));
+  // spec 0.17.0 leg-1: the colonies law
+  return Math.round(base * (!p?.seaZone && hasTech(ctx, id, 'river_steamer') ? b.riverFactor : 1) * Math.max(0.3, 1 - lawFxOf(ctx, id, 'colonize') / 100));
 }
 
 export function colonyCost(ctx: Ctx, pid: string): number {
@@ -113,6 +115,9 @@ export function colonizeBlocked(ctx: Ctx, id: StateId, pid: string, checkMoney =
   if (!isNativeLand(ctx, pid)) return 'Só terras nativas sem Estado podem ser colonizadas.';
   if (st.tier === 'insurgent' || st.flags.rebel || st.flags.native !== undefined) return 'Este Estado não coloniza.';
   if (st.flags.isolated !== undefined) return 'Um país fechado não funda colônias.';
+  // spec 0.17.0 leg-5: the colonies law
+  const lock = lawLock(ctx, id, undefined, 'colonize', { port: !!p.seaZone });
+  if (lock) return lock.text;
   const busy = colonizations(ctx).find((c) => c.province === pid);
   if (busy) return busy.state === id ? 'A colônia já está sendo estabelecida.' : `${ctx.stateName(busy.state)} já coloniza esta terra.`;
   if (!interestsAtLeast(ctx, id, 'low').has(regionOf(ctx, pid))) return `Sem interesse em ${regionName(ctx, regionOf(ctx, pid))}.`;

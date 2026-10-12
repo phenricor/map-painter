@@ -2,6 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
+import { ensureParty, partiesAfterElection, platformValue, warIdeal } from './parties';
 import { economicMood } from './markets';
 import { effectiveOpinion } from './opinion';
 import type { Government, GroupType, Ideology, InterestGroup, LawId, MovementKind, Party, PoliticalPledge, PoliticsState, ReformId, StateId } from '@mp/shared';
@@ -12,6 +13,7 @@ import { deliverEvent, instantiate } from './events';
 import { applyReformChange, setGovernment } from './politics';
 import { reformName } from '../rules/effects';
 import { pressLean } from './press';
+import { ensureLaws, lawDef, lawFx, lawLock, lawMax, lawMin, lawOptionName, levelOf, TARIFF_LEVELS, typeIdeal } from './lawbook';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -29,54 +31,12 @@ export const GROUP_TYPE_PT: Record<GroupType, string> = {
   workers: 'Operários',
 };
 
-export const LAW_PT: Record<LawId, string> = {
-  suffrage: 'Sufrágio',
-  press_freedom: 'Liberdade de imprensa',
-  association: 'Direito de associação',
-  serfdom_abolition: 'Fim da servidão',
-  religious_tolerance: 'Tolerância religiosa',
-  public_education: 'Educação pública',
-  labor_laws: 'Leis trabalhistas',
-  regional_autonomy: 'Autonomia regional',
-  constitution: 'Constituição',
-  foreign_policy: 'Política externa',
-  conscription: 'Recrutamento',
-  immigration: 'Imigração',
-  emigration: 'Emigração',
-  tariff: 'Tarifa',
-};
-/** level names of the laws that are not a plain 0–3 scale */
-export const LAW_LEVELS_PT: Partial<Record<LawId, string[]>> = {
-  suffrage: ['censitário alto', 'censitário baixo', 'ampliado', 'universal masculino'],
-  press_freedom: ['censura', 'censura branda', 'imprensa vigiada', 'imprensa livre'],
-  association: ['proibida', 'clubes tolerados', 'associações legais', 'sindicatos legais'],
-  serfdom_abolition: ['servidão ou escravidão', 'restrições ao cativeiro', 'emancipação gradual', 'abolição'],
-  religious_tolerance: ['religião única', 'culto privado tolerado', 'tolerância', 'liberdade de culto'],
-  public_education: ['nenhuma', 'escolas paroquiais', 'primário público', 'ensino obrigatório'],
-  labor_laws: ['nenhuma', 'fábricas fiscalizadas', 'jornada limitada', 'proteção social'],
-  regional_autonomy: ['centralizado', 'conselhos provinciais', 'autonomia', 'federação'],
-  constitution: ['nenhuma', 'carta outorgada', 'constituição', 'governo parlamentar'],
-  foreign_policy: ['neutralidade', 'equilíbrio', 'intervenção', 'expansão'],
-  conscription: ['voluntários', 'recrutamento seletivo', 'serviço obrigatório', 'conscrição universal'],
-  tariff: ['livre comércio', 'moderada', 'protecionista'],
-  immigration: ['fechada', 'seletiva', 'aberta'],
-  emigration: ['restrita', 'livre'],
-};
+/** spec 0.17.0 Parte J: the laws' names and options come from content/laws.json */
+export const LAW_PT: Record<LawId, string> = Object.fromEntries(LAW_IDS.map((l) => [l, lawDef(l).name])) as Record<LawId, string>;
 export function lawLevelName(law: LawId, level: number): string {
-  return LAW_LEVELS_PT[law]?.[level] ?? `nível ${level}`;
+  return lawOptionName(law, level);
 }
 
-/** what each type wants: [ideal level, weight] per law [AJUSTÁVEL] */
-const IDEALS: Record<GroupType, Record<LawId, [number, number]>> = {
-  landed: { suffrage: [0, 1], press_freedom: [1, 0.4], association: [0, 0.4], serfdom_abolition: [0, 2.5], religious_tolerance: [0, 0.4], public_education: [0, 0.4], labor_laws: [0, 0.5], regional_autonomy: [2, 0.6], constitution: [1, 0.5], foreign_policy: [1, 0.4], conscription: [1, 0.6], tariff: [0, 1.2], immigration: [1, 0.4], emigration: [0, 0.8] },
-  clergy: { suffrage: [0, 0.4], press_freedom: [0, 1.2], association: [1, 0.4], serfdom_abolition: [1, 0.3], religious_tolerance: [0, 2.5], public_education: [0, 1.5], labor_laws: [1, 0.4], regional_autonomy: [1, 0.2], constitution: [1, 0.3], foreign_policy: [0, 0.3], conscription: [0, 0.4], tariff: [1, 0], immigration: [1, 0.6], emigration: [1, 0.2] },
-  military: { suffrage: [0, 0.3], press_freedom: [0, 0.6], association: [0, 0.5], serfdom_abolition: [1, 0.2], religious_tolerance: [1, 0], public_education: [2, 0.3], labor_laws: [0, 0.2], regional_autonomy: [0, 1.2], constitution: [0, 0.6], foreign_policy: [2, 1.6], conscription: [3, 1.6], tariff: [1, 0.3], immigration: [1, 0.2], emigration: [0, 0.6] },
-  capital: { suffrage: [1, 0.6], press_freedom: [2, 0.6], association: [1, 0.3], serfdom_abolition: [2, 0.4], religious_tolerance: [2, 0.6], public_education: [2, 0.4], labor_laws: [0, 1.2], regional_autonomy: [0, 0.6], constitution: [2, 0.8], foreign_policy: [1, 1], conscription: [0, 0.6], tariff: [0, 1.6], immigration: [2, 1], emigration: [1, 0.2] },
-  industry: { suffrage: [1, 0.5], press_freedom: [2, 0.4], association: [1, 0.4], serfdom_abolition: [3, 0.8], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [0, 1.6], regional_autonomy: [0, 0.4], constitution: [2, 0.6], foreign_policy: [1, 0.4], conscription: [1, 0.3], tariff: [2, 2], immigration: [2, 1], emigration: [1, 0.2] },
-  intelligentsia: { suffrage: [2, 1.4], press_freedom: [3, 2], association: [3, 1], serfdom_abolition: [3, 1], religious_tolerance: [3, 1], public_education: [3, 1.2], labor_laws: [1, 0.4], regional_autonomy: [2, 0.6], constitution: [3, 1.5], foreign_policy: [1, 0.4], conscription: [1, 0.4], tariff: [1, 0.2], immigration: [2, 0.6], emigration: [1, 0.6] },
-  peasantry: { suffrage: [3, 0.8], press_freedom: [1, 0.2], association: [2, 0.4], serfdom_abolition: [3, 2], religious_tolerance: [0, 0.4], public_education: [2, 0.5], labor_laws: [1, 0.3], regional_autonomy: [2, 0.6], constitution: [1, 0.3], foreign_policy: [0, 1.2], conscription: [0, 1.6], tariff: [1, 0.3], immigration: [0, 0.6], emigration: [1, 0.8] },
-  workers: { suffrage: [3, 1.6], press_freedom: [3, 0.8], association: [3, 1.6], serfdom_abolition: [3, 0.6], religious_tolerance: [2, 0.4], public_education: [3, 0.8], labor_laws: [3, 2.2], regional_autonomy: [1, 0.2], constitution: [3, 0.8], foreign_policy: [0, 0.8], conscription: [0, 0.8], tariff: [2, 0.8], immigration: [0, 1], emigration: [1, 0.4] },
-};
 
 /** share of each type that can vote, by suffrage level (docs/03 § 3.7.3) [AJUSTÁVEL] */
 const ELECTORATE: Record<GroupType, number>[] = [
@@ -126,16 +86,12 @@ const GENERIC_PT: Record<GroupType, string> = {
 
 // ---------------------------------------------------------------------------------------------- basics
 
-export function lawMax(law: LawId): number {
-  return law === 'tariff' || law === 'immigration' ? 2 : law === 'emigration' ? 1 : 3;
-}
+export { lawMax, lawMin };
 export function lawLevel(ctx: Ctx, id: StateId, law: LawId): number {
-  const st = ctx.s.states[id];
-  if (law === 'tariff') return { low: 0, medium: 1, high: 2 }[st.tariffLevel];
-  return st.reforms[law] ?? 0;
+  return levelOf(ctx, id, law);
 }
 export function lawName(law: LawId): string {
-  return LAW_PT[law] ?? reformName(law as ReformId);
+  return LAW_PT[law] ?? law;
 }
 /** the level of a law a group wants, and how much it cares (0..2.5) */
 export function lawIdeal(g: InterestGroup, law: LawId): number {
@@ -144,15 +100,18 @@ export function lawIdeal(g: InterestGroup, law: LawId): number {
 export function lawWeight(g: InterestGroup, law: LawId): number {
   return weightOf(g, law);
 }
-export function idealOf(g: InterestGroup, law: LawId): number {
-  return g.ideals?.[law] ?? IDEALS[g.type][law][0];
+/** the level a group wants; a settled law (abolition) is wanted where it stands once reached (`cur`, the level in force) */
+export function idealOf(g: InterestGroup, law: LawId, cur?: number): number {
+  const ideal = g.ideals?.[law] ?? typeIdeal(g.type, law)[0];
+  const settled = lawDef(law).settled;
+  return settled !== undefined && cur !== undefined && cur >= settled ? Math.max(ideal, cur) : ideal;
 }
 function weightOf(g: InterestGroup, law: LawId): number {
-  return IDEALS[g.type][law][1];
+  return typeIdeal(g.type, law)[1];
 }
-/** how much a group likes a law at a level (0 = ideal, negative = worse) */
-function lawScore(g: InterestGroup, law: LawId, level: number): number {
-  return -weightOf(g, law) * Math.abs(level - idealOf(g, law));
+/** how much a group likes a law at a level (0 = ideal, negative = worse); `cur` is the level in force */
+function lawScore(g: InterestGroup, law: LawId, level: number, cur?: number): number {
+  return -weightOf(g, law) * Math.abs(level - idealOf(g, law, cur));
 }
 
 export function politicsOf(ctx: Ctx, id: StateId): PoliticsState | undefined {
@@ -259,7 +218,8 @@ export function approvalTarget(ctx: Ctx, id: StateId, g: InterestGroup, gov: Gov
   for (const law of LAW_IDS) {
     const w = weightOf(g, law);
     wsum += w;
-    miss += (w * Math.min(3, Math.abs((levels ? levels[law] : lawLevel(ctx, id, law)) - idealOf(g, law)))) / 3;
+    const lv = levels ? levels[law] : lawLevel(ctx, id, law);
+    miss += (w * Math.min(3, Math.abs(lv - idealOf(g, law, lv)))) / 3;
   }
   const parts: Record<string, number> = { base: b.approvalBase, leis: -b.approvalLaws * (wsum ? miss / wsum : 0) };
   const bp = st.budgetPriorities;
@@ -359,11 +319,12 @@ export function changeValue(ctx: Ctx, id: StateId, who: Party | InterestGroup[],
   let wsum = 0;
   const add = (g: InterestGroup, w: number) => {
     if (w <= 0 || g.banned) return;
-    tot += w * (lawScore(g, law, to) - lawScore(g, law, from));
+    tot += w * (lawScore(g, law, to, from) - lawScore(g, law, from, from));
     wsum += w;
   };
-  if (Array.isArray(who)) for (const g of who) add(g, g.clout);
-  else for (const g of P.groups) add(g, (who.base[g.type] ?? 0) * g.clout);
+  // spec 0.17.0 par-1: a party votes its stored platform, not its groups' mood of the day
+  if (!Array.isArray(who)) return platformValue(ctx, id, who, law, from, to);
+  for (const g of who) add(g, g.clout);
   return wsum ? tot / wsum : 0;
 }
 function idealForeign(ctx: Ctx, id: StateId, who: Party | InterestGroup[]): number {
@@ -375,8 +336,9 @@ function idealForeign(ctx: Ctx, id: StateId, who: Party | InterestGroup[]): numb
     tot += w * weightOf(g, 'foreign_policy') * idealOf(g, 'foreign_policy');
     wsum += w * weightOf(g, 'foreign_policy');
   };
-  if (Array.isArray(who)) for (const g of who) add(g, g.clout);
-  else for (const g of P.groups) add(g, (who.base[g.type] ?? 0) * g.clout);
+  // spec 0.17.0 par-1: a party's war stance is its platform's
+  if (!Array.isArray(who)) return warIdeal(ctx, id, who);
+  for (const g of who) add(g, g.clout);
   return wsum ? tot / wsum : 1;
 }
 
@@ -389,12 +351,12 @@ export interface Veto {
   name: string;
 }
 /** Pure: who in power vetoes this law change (docs/03 § 3.7.4), if anyone. */
-export function lawVeto(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): Veto | null {
+export function lawVeto(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1, target?: number): Veto | null {
   const P = ctx.s.states[id]?.politics;
   if (!P) return null;
   const from = lawLevel(ctx, id, law);
-  const to = from + dir;
-  if (to < 0 || to > lawMax(law)) return null;
+  const to = target ?? from + dir;
+  if (to < lawMin(law) || to > lawMax(law)) return null;
   const limit = ctx.bal.factions.veto;
   const gov = governors(ctx, id);
   if (gov.kind === 'cabinet') {
@@ -421,7 +383,8 @@ export function warVeto(ctx: Ctx, id: StateId): Veto | null {
 export function warBlocked(ctx: Ctx, id: StateId): string | null {
   const st = ctx.s.states[id];
   if (!st?.politics) return null;
-  if ((st.reforms.foreign_policy ?? 1) === 0) return 'A lei de neutralidade proíbe declarar guerra; mude a política externa antes.';
+  const lock = lawLock(ctx, id, undefined, 'declare_war');
+  if (lock) return `${lock.text.replace(/\.$/, '')}: declarar guerra está proibido; mude a política externa antes.`;
   const v = warVeto(ctx, id);
   if (!v) return null;
   const mode = vetoMode(st.government);
@@ -483,11 +446,11 @@ export function lawVote(ctx: Ctx, id: StateId, law: LawId, dir: 1 | -1): LawVote
 export function setLaw(ctx: Ctx, id: StateId, law: LawId, level: number, how?: string): void {
   const st = ctx.s.states[id];
   if (!st) return;
-  const to = clamp(Math.round(level), 0, lawMax(law));
+  const to = clamp(Math.round(level), lawMin(law), lawMax(law));
   const from = lawLevel(ctx, id, law);
   if (to === from) return;
   if (law === 'tariff') {
-    st.tariffLevel = (['low', 'medium', 'high'] as const)[to];
+    st.tariffLevel = TARIFF_LEVELS[to];
     ctx.chronicle('reform', [id], `${st.name}: tarifa ${lawLevelName('tariff', to)}${how ? ` (${how})` : ''}.`, { law, level: to }, ctx.isPlayer(id) ? 2 : 1);
     lawMoved(ctx, id, law, from, to);
     return;
@@ -501,7 +464,7 @@ export function lawMoved(ctx: Ctx, id: StateId, law: LawId, from: number, to: nu
   if (from !== to) ctx.s.stats.lawChanges = (ctx.s.stats.lawChanges ?? 0) + 1;
   const P = ctx.s.states[id]?.politics;
   if (!P || from === to) return;
-  for (const g of P.groups) g.approval = clamp(r1(g.approval + (lawScore(g, law, to) - lawScore(g, law, from)) * ctx.bal.factions.lawJolt), -100, 100);
+  for (const g of P.groups) g.approval = clamp(r1(g.approval + (lawScore(g, law, to, from) - lawScore(g, law, from, from)) * ctx.bal.factions.lawJolt), -100, 100);
   const dir = (to > from ? 1 : -1) as 1 | -1;
   if (P.demand && P.demand.law === law && P.demand.dir === dir) {
     const who = partyById(ctx, P.demand.by) ?? groupById(ctx, P.demand.by);
@@ -568,7 +531,7 @@ export function setAgenda(ctx: Ctx, id: StateId, law: LawId, target: number | nu
     P.agenda = list.length ? list : undefined;
     return { ok: true, text: `${lawName(law)} sai da agenda.` };
   }
-  const t = clamp(Math.round(target), 0, lawMax(law));
+  const t = clamp(Math.round(target), lawMin(law), lawMax(law));
   if (list.length >= 3) return { ok: false, text: 'A agenda já tem três leis; tire uma antes.' };
   P.agenda = [...list, { law, target: t }];
   return { ok: true, text: `Agenda: ${lawName(law).toLowerCase()} → ${lawLevelName(law, t)}.` };
@@ -608,7 +571,7 @@ function lawChanges(ctx: Ctx, id: StateId): { law: LawId; dir: 1 | -1; to: numbe
   for (const law of LAW_IDS)
     for (const dir of [1, -1] as const) {
       const to = lawLevel(ctx, id, law) + dir;
-      if (to >= 0 && to <= lawMax(law)) out.push({ law, dir, to });
+      if (to >= lawMin(law) && to <= lawMax(law)) out.push({ law, dir, to });
     }
   return out;
 }
@@ -942,6 +905,8 @@ export function newParty(ctx: Ctx, id: StateId, spec: { slug?: string; name?: st
     founded: ctx.turn,
   };
   P.parties.push(p);
+  // spec 0.17.0 par-1: the platform, the wings, the cohesion and the leader's traits, kept from now on
+  ensureParty(ctx, id, p);
   return p;
 }
 
@@ -1103,6 +1068,8 @@ export function afterElection(ctx: Ctx, id: StateId, shares: Record<string, numb
     p.weakElections = p.votes < ctx.bal.factions.partySurvival ? (p.weakElections ?? 0) + 1 : 0;
     if (p.weakElections >= 2 && P.parties.filter((x) => !x.banned).length > 2) dissolveParty(ctx, id, p.id, 'duas eleições sem eleitores');
   }
+  // spec 0.17.0 par-3/par-4: lost seats cost cohesion; two defeats in a row change the leader
+  partiesAfterElection(ctx, id);
 }
 
 export function dissolveParty(ctx: Ctx, id: StateId, pid: string, why: string): void {
@@ -1386,7 +1353,7 @@ export function splitGroup(ctx: Ctx, gid: string, spec: { name: string; share: n
 
 function cleanIdeals(ideals: Partial<Record<LawId, number>>): Partial<Record<LawId, number>> {
   const out: Partial<Record<LawId, number>> = {};
-  for (const [k, v] of Object.entries(ideals)) if (LAW_IDS.includes(k as LawId) && typeof v === 'number') out[k as LawId] = clamp(Math.round(v), 0, lawMax(k as LawId));
+  for (const [k, v] of Object.entries(ideals)) if (LAW_IDS.includes(k as LawId) && typeof v === 'number') out[k as LawId] = clamp(Math.round(v), lawMin(k as LawId), lawMax(k as LawId));
   return out;
 }
 
@@ -1429,6 +1396,8 @@ export function politicsSignals(ctx: Ctx, id: StateId): string[] {
 
 export function factionsMonthly(ctx: Ctx): void {
   const yearly = ctx.date.month === 1;
+  // spec 0.17.0 Parte J: a save from before the law groups takes their starting options once
+  if (ctx.turn === 0 || yearly) ensureLaws(ctx);
   for (const id of ctx.liveStates()) {
     if (!hasPolitics(ctx, id)) continue;
     const st = ctx.s.states[id];
@@ -1447,6 +1416,10 @@ export function factionsMonthly(ctx: Ctx): void {
         if (sig.length) ctx.s.director.pendingTriggers.push({ kind: 'politics_shift', turn: ctx.turn, detail: sig[0] });
       }
       partyBirths(ctx, id);
+      // spec 0.17.0 leg-1: the foreign policy's yearly prestige, and the neighbours' unease with an expansionist law
+      const lfx = lawFx(ctx, id);
+      if (lfx.prestige) st.prestige = Math.max(0, st.prestige + lfx.prestige);
+      if (lfx.neighbors) for (const n of ctx.neighbors(id)) ctx.addRelation(id, n, lfx.neighbors);
     }
     const rate = ctx.bal.factions.approvalRate;
     const gov = governors(ctx, id);

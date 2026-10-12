@@ -1,10 +1,11 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { lawFxOf } from '../systems/lawbook';
 import { moveOpinion } from '../systems/opinion';
 import { openScriptedCrisis } from '../systems/crises';
 import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
 import type { BillDraft, CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
-import { dissolveParty, groupById, lawLevel, lawMax, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
+import { dissolveParty, groupById, lawLevel, lawMax, lawMin, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
 import { addMonths, normalizeCbType, normalizeWarGoal, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { bind, type Bindings } from './evaluate';
@@ -108,7 +109,7 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       const r = a[0] as ReformId;
       const before = st.reforms[r] ?? 0;
       // through the law system (spec 0.5.0 pol-5): groups react, demands and promises settle, the regime may change
-      setLaw(ctx, scope, r, clamp(before + Math.sign(num(1)), 0, lawMax(r)), opts.label ? `efeito de ${opts.label}` : undefined);
+      setLaw(ctx, scope, r, clamp(before + Math.sign(num(1)), lawMin(r), lawMax(r)), opts.label ? `efeito de ${opts.label}` : undefined);
       return;
     }
     case 'state.government':
@@ -170,14 +171,14 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       for (const pid of ids) {
         const p = s.provinces[pid];
         if (!p) continue;
-        if (name === 'province.mortality') killShare(ctx, pid, clamp(num(1), 0, 0.5));
+        if (name === 'province.mortality') killShare(ctx, pid, clamp(num(1) * (1 + lawFxOf(ctx, ctx.s.provinces[pid]?.owner ?? '', 'epidemic') / 100), 0, 0.5));
         else if (name === 'province.poverty') p.poverty = clamp((p.poverty ?? 0) + num(1), 0, 100);
         else p.attract = { mult: Math.max(1, num(1)), until: ctx.date.year + Math.max(0, Math.round(num(2))) };
       }
       return;
     }
     case 'state.mortality':
-      if (st) for (const pid of ctx.provincesOf(scope)) killShare(ctx, pid, clamp(num(0), 0, 0.5));
+      if (st) for (const pid of ctx.provincesOf(scope)) killShare(ctx, pid, clamp(num(0) * (1 + lawFxOf(ctx, scope, 'epidemic') / 100), 0, 0.5));
       return;
     case 'province.convert':
     case 'province.culture': {

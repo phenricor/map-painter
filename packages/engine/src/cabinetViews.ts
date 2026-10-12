@@ -6,7 +6,7 @@ import { ageAt } from '@mp/shared';
 import { Ctx } from './ctx';
 import { appointBlocked, appointCost, AUTONOMY_PT, candidatesFor, CONVICTION_PT, convictionOf, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyOf, PORTFOLIO_PT, portfolioMinistry, tradeOf } from './systems/cabinet';
 import { directiveText, DIRECTIVE_PT, spendable } from './systems/council';
-import { GROUP_TYPE_PT, lawLevel, lawLevelName, LAW_PT } from './systems/factions';
+import { GROUP_TYPE_PT, lawLevel, lawLevelName, lawMax, lawMin, LAW_PT } from './systems/factions';
 import { lawDetail } from './systems/laws';
 import { evaluatePath, pathOf } from './systems/road';
 import { llmEnabled } from './director/director';
@@ -142,7 +142,7 @@ export function cabinetView(s: GameState, id: StateId) {
             .slice(0, 8)
             .map((p) => ({ id: p.id, name: p.name, unrest: Math.round(p.unrest) })),
           movements: st.movements.map((m) => s.movements[m]).filter((m) => m && !m.dead).map((m) => ({ id: m.id, name: m.name })),
-          laws: LAW_IDS.map((l) => ({ id: l, name: LAW_PT[l], current: lawLevel(ctx, id, l), levels: [0, 1, 2, 3].filter((x) => l !== 'tariff' || x < 3).map((x) => lawLevelName(l, x)) })),
+          laws: LAW_IDS.map((l) => ({ id: l, name: LAW_PT[l], current: lawLevel(ctx, id, l), min: lawMin(l), levels: Array.from({ length: lawMax(l) - lawMin(l) + 1 }, (_, i) => lawLevelName(l, lawMin(l) + i)) })),
         }
       : undefined,
     ministers,

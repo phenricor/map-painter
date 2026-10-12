@@ -5,7 +5,8 @@ import type { GroupType, LawId, StateId } from '@mp/shared';
 import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { Desk } from './desk';
-import { approvalTarget, electorateShare, governors, lawLevel, lawLevelName, lawMax, lawVote, LAW_PT, type LawVote } from './factions';
+import { approvalTarget, electorateShare, governors, lawLevel, lawLevelName, lawMax, lawMin, lawVote, LAW_PT, type LawVote } from './factions';
+import { fxText, LAW_FX, lawOption, lockText, missingRequirement, optionLocks } from './lawbook';
 
 export interface LawLine {
   /** gain/loss compared with the level in force; permit/forbid: what the level allows or bars */
@@ -30,6 +31,9 @@ export interface LawLevelDetail {
   steps: number;
   /** a step of the ambition's road */
   path?: boolean;
+  /** spec 0.17.0: what the option is, and why it cannot be asked for now */
+  desc?: string;
+  requires?: string;
 }
 
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -40,8 +44,6 @@ const sgn = (x: number) => `${x > 0 ? '+' : '−'}${String(Math.abs(Math.round(x
  * function (or balance value) the action runs; tests try the forbidden action and expect the same refusal.
  */
 export const LAW_PERMITS: Partial<Record<LawId, (level: number) => LawLine[]>> = {
-  // factions.ts warBlocked: 'A lei de neutralidade proíbe declarar guerra…'
-  foreign_policy: (l) => (l === 0 ? [{ kind: 'forbid', text: 'declarar guerra (neutralidade)' }] : [{ kind: 'permit', text: 'declarar guerra' }]),
   // factions.ts partyBirths: new parties need association or press freedom ≥ 1
   association: (l) => (l >= 1 ? [{ kind: 'permit', text: 'novos partidos podem nascer na câmara' }] : []),
   press_freedom: (l) => (l >= 1 ? [{ kind: 'permit', text: 'novos partidos podem nascer na câmara' }] : []),
@@ -54,6 +56,7 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
   const st = ctx.s.states[id];
   const cur = lawLevel(ctx, id, law);
   const max = lawMax(law);
+  const min = lawMin(law);
   const b = ctx.bal.factions;
   const P = st.politics;
   const gov = P ? governors(ctx, id) : undefined;
@@ -61,7 +64,7 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
   const forecast = law === 'suffrage' && st.parliament && P ? new Desk(ctx.s, id).suffrageForecast() : [];
   const amb = ctx.isPlayer(id) ? ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1) : undefined;
   const out: LawLevelDetail[] = [];
-  for (let level = 0; level <= max; level++) {
+  for (let level = min; level <= max; level++) {
     const lines: LawLine[] = [];
     const up = level > cur;
     const d = level - cur;
@@ -148,9 +151,20 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
         break;
       }
     }
+    // spec 0.17.0 leg-1: the option's effects from the content (the engine applies each key: lawbook.ts LAW_FX)
+    const now = lawOption(law, cur)?.effects ?? {};
+    for (const [k, v] of Object.entries(lawOption(law, level)?.effects ?? {})) {
+      const good = (LAW_FX[k]?.good ?? 1) * v > 0;
+      lines.push({ kind: level === cur ? 'info' : now[k] === v ? 'info' : good ? 'gain' : 'loss', text: fxText(k, v) });
+    }
     if (!lines.length) lines.push({ kind: 'info', text: level === cur ? 'nível em vigor' : 'sem efeito além do humor dos grupos' });
     for (const p of LAW_PERMITS[law]?.(level) ?? []) lines.push(p);
-    const det: LawLevelDetail = { law, level, name: lawLevelName(law, level), current: level === cur, lines, groups: [], steps: Math.abs(d) };
+    // leg-5: what the option locks in the diplomacy, and what it frees compared with today
+    const locks = optionLocks(law, level);
+    for (const l of locks) lines.push({ kind: 'forbid', text: lockText(l) });
+    if (level !== cur) for (const l of optionLocks(law, cur)) if (!locks.some((x) => x.action === l.action && x.if === l.if)) lines.push({ kind: 'permit', text: lockText(l) });
+    const req = level !== cur ? missingRequirement(ctx, id, law, level) : null;
+    const det: LawLevelDetail = { law, level, name: lawLevelName(law, level), current: level === cur, lines, groups: [], steps: Math.abs(d), desc: lawOption(law, level)?.desc, ...(req ? { requires: req } : {}) };
     if (law === 'suffrage') {
       const lit = ctx.avgLiteracy(id);
       det.electorate = GROUP_TYPES.map((t) => ({ type: t, share: Math.round(electorateShare(level, t, lit) * 100) / 100 }));

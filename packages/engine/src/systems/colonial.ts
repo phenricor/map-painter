@@ -3,6 +3,7 @@
 // the tariff, an indemnity over five years. Accepting one ends the isolation; after 30 years or a key technology the
 // target may ask for revision. Each colony has a regime (indirect or direct) and an extraction level; unrest above
 // 70 for six months starts a revolt, which stops the income until the owner sends troops or negotiates.
+import { lawFxOf } from './lawbook';
 import type { ColonialRule, PeaceTerm, ProvinceId, StateId, Treaty } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { addPressure } from './tech';
@@ -298,7 +299,7 @@ export function colonialUnrestShift(ctx: Ctx, id: StateId, pid: ProvinceId): num
   if (!coloniesOn(ctx)) return 0;
   const r = ctx.s.states[id]?.colonialRule?.[regionOf(ctx, pid)];
   if (!r || !isColonialProvince(ctx, id, pid)) return 0;
-  let t = 0;
+  let t = lawFxOf(ctx, id, 'colonialUnrest');
   for (const v of Object.values(ruleUnrestParts(ctx, r))) t += v;
   return t;
 }
@@ -323,7 +324,9 @@ export function colonialIncomeAdj(ctx: Ctx, id: StateId, tax: number): number {
   for (const region of Object.keys(rules).sort()) {
     const m = ruleIncomeMult(ctx, rules[region]);
     const pids = hold.get(region);
-    if (m !== 1 && pids?.length) adj += tax * holdingShare(ctx, id, pids) * (m - 1);
+    // spec 0.17.0 leg-1: the colonies law (exploitation)
+    const lm = m * (1 + lawFxOf(ctx, id, 'colonialRevenue') / 100);
+    if (lm !== 1 && pids?.length) adj += tax * holdingShare(ctx, id, pids) * (lm - 1);
   }
   return Math.round(adj * 100) / 100;
 }

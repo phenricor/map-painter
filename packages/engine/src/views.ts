@@ -1,4 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { lawDef } from './systems/lawbook';
 import { purposeOptions } from './populationViews';
 import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
 import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
@@ -33,7 +34,7 @@ import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, months
 import { provinceWorks, workItem } from './economyViews';
 import { billBlocked, billById, billsView, campaignOptions, checkDraft, openBills, previewLawBill, supportPreview } from './systems/bills';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
-import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
+import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, frontAllocation, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
@@ -1639,7 +1640,7 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
         continue;
       }
       const to = lawLevel(ctx, me, law) + dir;
-      const label = `Abrir pauta: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`;
+      const label = `Abrir pauta: ${lawName(law)} → ${to >= lawMin(law) && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`;
       const veto = lawVeto(ctx, me, law, dir);
       if (veto && vetoMode(st.government) === 'hard') {
         bad(label, `vetado por ${veto.name}: negocie ou troque o governo`);
@@ -1661,7 +1662,7 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
           break;
         }
         const to = lawLevel(ctx, me, law) + dir;
-        politic(`Abrir pauta: ${lawName(law)} → ${to >= 0 && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`, { type: 'reform.propose', reform: law, direction: dir }, 'se cair, imponha no fim');
+        politic(`Abrir pauta: ${lawName(law)} → ${to >= lawMin(law) && to <= lawMax(law) ? lawLevelName(law, to) : '?'}`, { type: 'reform.propose', reform: law, direction: dir }, 'se cair, imponha no fim');
         break;
       }
       case 'bill': {
@@ -2222,7 +2223,7 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
   const lawAction = (law: LawId, dir: 1 | -1) => {
     const from = lawLevel(ctx, id, law);
     const to = from + dir;
-    if (to < 0 || to > lawMax(law)) return undefined;
+    if (to < lawMin(law) || to > lawMax(law)) return undefined;
     const veto = lawVeto(ctx, id, law, dir);
     const vote = st.parliament ? lawVote(ctx, id, law, dir) : null;
     // spec 0.11.0 pau-6: the step opens a bill; where its count would settle today, and why it cannot open
@@ -2242,7 +2243,10 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     name: lawName(law),
     level: lawLevel(ctx, id, law),
     max: lawMax(law),
-    levels: Array.from({ length: lawMax(law) + 1 }, (_, i) => lawLevelName(law, i)),
+    /** spec 0.17.0: the lowest level (the foreign policy's isolation is −1); levels[i] names level min + i */
+    min: lawMin(law),
+    pillar: lawDef(law).pillar,
+    levels: Array.from({ length: lawMax(law) - lawMin(law) + 1 }, (_, i) => lawLevelName(law, lawMin(law) + i)),
     up: isPlayer ? lawAction(law, 1) : undefined,
     down: isPlayer ? lawAction(law, -1) : undefined,
   }));
@@ -2537,7 +2541,7 @@ export function deskView(s: GameState, id: StateId) {
       LAW_IDS.flatMap((law) =>
         ([1, -1] as const)
           .map((dir) => [law, dir, lawLevel(d.ctx, id, law) + dir] as const)
-          .filter(([law, , to]) => to >= 0 && to <= lawMax(law))
+          .filter(([law, , to]) => to >= lawMin(law) && to <= lawMax(law))
           .map(([law, dir, to]) => {
             const x = d.sides(law, to);
             return [`${law}:${dir}`, { favor: x.favor.groups.map((g) => g.short), against: x.against.groups.map((g) => g.short) }];

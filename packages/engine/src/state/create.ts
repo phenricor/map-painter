@@ -13,6 +13,7 @@ import { Ctx } from '../ctx';
 import { computeEconomy, ensureFiscal } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
 import { ensureLeaders, initAllPolitics } from '../systems/factions';
+import { ensureLaws } from '../systems/lawbook';
 import { shortNameOf } from '../systems/identity';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
@@ -382,6 +383,8 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // spec 0.9.0 pop-6: the immigration and emigration laws by region
   defaultPopulationLaws(ctx);
   initAllPolitics(ctx);
+  // spec 0.17.0 Parte J: the new law groups at their starting options
+  ensureLaws(ctx);
   for (const id of sortedIds(states)) states[id].shortName ??= shortNameOf(ctx, id, states[id].name);
   initParliaments(ctx);
   ensureLeaders(ctx, ctx.player);

@@ -30,7 +30,7 @@ export const GOOD_PT: Record<Good, string> = {
 };
 const CROP: ResourceTag[] = ['cotton', 'colonial', 'opium'];
 const EXT: ResourceTag[] = ['coal', 'iron', 'saltpeter', 'rubber'];
-const TARIFF_LEVEL: Record<string, number> = { low: 0, medium: 1, high: 2 };
+const TARIFF_LEVEL: Record<string, number> = { low: 0, medium: 1, high: 2, closed: 3 };
 const INDUSTRIAL: ReadonlySet<Good> = new Set<Good>(['textiles', 'manufactures', 'arms']);
 export const marketsOn = (ctx: Ctx) => !!ctx.bal.features.markets && !!ctx.bal.features.gdp;
 

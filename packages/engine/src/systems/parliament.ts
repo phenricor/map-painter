@@ -90,7 +90,10 @@ export interface CoalitionOption {
 export function coalitionOptions(ctx: Ctx, id: StateId): CoalitionOption[] {
   const p = ctx.s.states[id]?.parliament;
   if (!p) return [];
-  const present = axisOrder(ctx, Object.keys(p.seats).filter((i) => (p.seats[i] ?? 0) > 0));
+  // spec 0.17.0 par-6: a party that broke with the government stays out of any cabinet for a while
+  const seated = Object.keys(p.seats).filter((i) => (p.seats[i] ?? 0) > 0);
+  const willing = seated.filter((i) => !((partyById(ctx, i)?.outUntil ?? 0) > ctx.turn));
+  const present = axisOrder(ctx, willing.length ? willing : seated);
   const largest = present.slice().sort((a, b) => (p.seats[b] ?? 0) - (p.seats[a] ?? 0) || present.indexOf(a) - present.indexOf(b));
   const out: CoalitionOption[] = [];
   for (let a = 0; a < present.length; a++)

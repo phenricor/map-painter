@@ -1,5 +1,6 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
+import { lawLock } from './lawbook';
 import { applyTerms, termParts } from './treaties';
 import { moveOpinion } from './opinion';
 import type { AutonomyLevel, CasusBelli, CasusBelliType, DiploActionKind, GameDate, PeaceTerm, StateId, Treaty, TreatyType, War } from '@mp/shared';
@@ -166,6 +167,9 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
   const B = ctx.s.states[to];
   if (!B) return 'Estado inexistente.';
   const A = ctx.s.states[from];
+  // spec 0.17.0 leg-5: a law of either side forbids it (the same check for the player, the AI and the LLM)
+  const lock = lawLock(ctx, from, to, action, params);
+  if (lock) return lock.text;
   if (WAR_BLOCKED.includes(action) && ctx.atWarWith(from, to)) return `Em guerra com ${B.name}: tratados só depois da paz.`;
   // a vassal's foreign policy belongs to its overlord (vas-1); the vassal may defy it at a price (vas-2)
   const bond = treatyBond(ctx, from, to, action);

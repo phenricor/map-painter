@@ -41,6 +41,7 @@ const singles = {
   resources: 'resources.json',
   techs: 'techs.json',
   politics: 'politics.json',
+  laws: 'laws.json',
   court: 'court.json',
   press: 'press.json',
   lives: 'lives.json',

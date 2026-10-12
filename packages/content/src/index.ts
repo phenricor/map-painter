@@ -139,6 +139,8 @@ export interface ContentBundle {
   flags: FlagsContent;
   /** spec 0.16.0: historical families, succession, the public agenda and scandal themes */
   court: CourtContent;
+  /** spec 0.17.0 Parte J: law groups with options */
+  laws: LawsContent;
   /** spec 0.16.0 jor-1, jor-6: newspaper names, voices and advertisements */
   press: PressContent;
   /** spec 0.16.0 vid-1, pet-1, let-1: jobs, names, the events of a life, petitions and letters */
@@ -213,6 +215,40 @@ export interface FlagsContent {
 }
 
 /** Historical parties, group names and initial laws (docs/03 § 3.7). Everything else comes from the generic templates. */
+/** spec 0.17.0 Parte J: a lock on a diplomatic action (the condition is on the other state) */
+export interface LawLock {
+  action: string;
+  if?: string;
+  mode?: string;
+  note?: string;
+}
+export interface LawOption {
+  level: number;
+  name: string;
+  desc?: string;
+  effects?: Record<string, number>;
+  locks?: LawLock[];
+  requires?: { law?: Record<string, number>; lawMax?: Record<string, number>; year?: number };
+}
+export interface LawDef {
+  name: string;
+  pillar: string;
+  /** the engine computes this law's effects itself (the 14 older laws) */
+  engine?: boolean;
+  /** the lowest level (default 0) */
+  min?: number;
+  /** once in force, nobody wants to go back below it */
+  settled?: number;
+  options: LawOption[];
+  ideals: Record<string, [number, number]>;
+  initial?: { default?: number; colonial?: number; byGovernment?: Record<string, number>; byContinent?: Record<string, number>; byTier?: Record<string, number>; states?: Record<string, number> };
+}
+export interface LawsContent {
+  pillars: Record<string, string>;
+  order: Record<string, string[]>;
+  laws: Record<string, LawDef>;
+}
+
 export interface PoliticsContent {
   parties: Record<string, { id: string; name: string; short: string; ideology: string; color: string; base: Record<string, number> }[]>;
   groups: Record<string, Record<string, string>>;
@@ -294,6 +330,7 @@ export function loadContent(): ContentBundle {
     subregions: ((gen.provinceRegionsData as { regions?: SubregionDef[] } | undefined)?.regions ?? []).slice(),
     resources: (gen.resourcesData as { tags: Record<string, string[]> } | undefined) ?? { tags: {} },
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
+    laws: (gen.lawsData as LawsContent | undefined) ?? { pillars: {}, order: {}, laws: {} },
     court: (gen.courtData as CourtContent | undefined) ?? { succession: {}, families: {}, agenda: [], scandals: [] },
     press: (gen.pressData as PressContent | undefined) ?? { names: {}, mottos: {}, voices: {}, ads: [] },
     lives: (gen.livesData as LivesContent | undefined) ?? { jobs: {}, femaleNames: {}, events: {}, petitions: {}, letters: {} },

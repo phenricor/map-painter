@@ -2,6 +2,7 @@
 // researches one technology at a time. The level per area (`st.tech[area]`) is derived from what is known:
 // the pre-1840 techs of an area are worth 1 level together, and so is each era's set — so old formulas that read
 // `tech.industry` etc. keep working (docs/11 § 8.2, "Migração").
+import { lawFxOf } from './lawbook';
 import { concessionBonus } from './concessions';
 import type { StateId, TechArea, TechBranch, TechDef, TechUnlocks } from '@mp/shared';
 import { TECH_AREAS, TECH_BRANCHES } from '@mp/shared';
@@ -128,7 +129,7 @@ export function researchPoints(ctx: Ctx, id: StateId): number {
   const raw = people * rate * rate * b.literate + ctx.industryTotal(id) * b.industry + unis * b.university + b.base;
   const edu = 1 + 0.1 * st.budgetPriorities.education;
   // spec 0.15.0 pur-4: the technicians who came from abroad
-  const gov = 1 + 0.04 * ((st.reforms.press_freedom ?? 0) + (st.reforms.public_education ?? 0)) + techBonus(ctx, id, 'research') + technicianBonus(ctx, id).research;
+  const gov = 1 + 0.04 * ((st.reforms.press_freedom ?? 0) + (st.reforms.public_education ?? 0)) + lawFxOf(ctx, id, 'research') / 100 + techBonus(ctx, id, 'research') + technicianBonus(ctx, id).research;
   const missions = typeof st.flags.modernize_missions === 'number' && ctx.turn - (st.flags.modernize_missions as number) < 60 ? 1.4 : 1;
   const closed = st.flags.isolated !== undefined ? b.isolatedPoints : 1;
   return Math.round(Math.pow(Math.max(0, raw), b.compress) * edu * gov * missions * closed * b.scale * 100) / 100;

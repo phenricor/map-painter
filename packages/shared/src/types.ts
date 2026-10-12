@@ -23,9 +23,9 @@ export type ReformId =
   | 'labor_laws'
   | 'regional_autonomy'
   | 'constitution'
-  /** 0 neutrality, 1 balance, 2 intervention, 3 expansion (docs/03 § 3.7.1) */
+  /** −1 isolation (spec 0.17.0), 0 neutrality, 1 balance, 2 intervention, 3 expansion (docs/03 § 3.7.1) */
   | 'foreign_policy'
-  /** 0 volunteers, 1 selective levy, 2 compulsory service, 3 universal conscription */
+  /** the army (spec 0.17.0): 0 feudal levies, 1 professional, 2 mass conscription, 3 national militia */
   | 'conscription'
   /** spec 0.9.0 pop-6: 0 closed, 1 selective (same faith), 2 open */
   | 'immigration'
@@ -46,9 +46,25 @@ export const REFORM_IDS: ReformId[] = [
   'immigration',
   'emigration',
 ];
-/** Laws parties fight over (docs/03 § 3.7.1): the reforms plus the tariff (0 free trade, 1 moderate, 2 protection). */
-export type LawId = ReformId | 'tariff';
-export const LAW_IDS: LawId[] = [...REFORM_IDS, 'tariff'];
+/** spec 0.17.0 Parte J: the law groups added to the older reforms (options and effects in content/laws.json) */
+export type NewLawId =
+  | 'citizenship'
+  | 'bureaucracy'
+  | 'policing'
+  | 'justice'
+  | 'colonies'
+  | 'economic_system'
+  | 'taxation'
+  | 'banking'
+  | 'slavery'
+  | 'welfare'
+  | 'public_health'
+  | 'women_rights';
+export const NEW_LAW_IDS: NewLawId[] = ['citizenship', 'bureaucracy', 'policing', 'justice', 'colonies', 'economic_system', 'taxation', 'banking', 'slavery', 'welfare', 'public_health', 'women_rights'];
+/** Laws parties fight over (docs/03 § 3.7.1): the reforms, the tariff (0 free trade, 1 moderate, 2 protection,
+ *  3 closed ports) and the law groups of spec 0.17.0. */
+export type LawId = ReformId | 'tariff' | NewLawId;
+export const LAW_IDS: LawId[] = [...REFORM_IDS, 'tariff', ...NEW_LAW_IDS];
 
 /** Interest group types (docs/03 § 3.7.2): what the engine reasons with; the identity (name, ideals) is local. */
 export type GroupType = 'landed' | 'clergy' | 'military' | 'capital' | 'industry' | 'intelligentsia' | 'peasantry' | 'workers';
@@ -641,6 +657,8 @@ export interface Party {
   history?: { turn: number; text: string }[];
   /** the party this one split from, or merged into it */
   splitFrom?: string;
+  /** par-6: it broke with the government and sits in no cabinet before this turn */
+  outUntil?: number;
 }
 /** spec 0.17.0 par-1: a party's platform */
 export interface PartyPlatform {
@@ -715,9 +733,10 @@ export interface Bill {
   id: string;
   title: string;
   summary?: string;
-  /** a law bill moves one law a level */
+  /** a law bill moves one law a level, or to the option `to` (spec 0.17.0 leg-6: a jump) */
   law?: LawId;
   dir?: 1 | -1;
+  to?: number;
   /** a free bill: effects in the Director's DSL, and each group's stance (−2..2) */
   size?: BillSize;
   effects?: unknown[];
@@ -905,7 +924,7 @@ export interface State {
   debt: number;
   interestRate: number;
   taxLevel: 'low' | 'medium' | 'high';
-  tariffLevel: 'low' | 'medium' | 'high';
+  tariffLevel: 'low' | 'medium' | 'high' | 'closed';
   highTaxMonths: number;
   budgetPriorities: BudgetPriorities;
   stability: number; // -100..100
@@ -929,7 +948,8 @@ export interface State {
   tech: TechState;
   /** technologies (docs/11 § 8); `tech` keeps the derived level per area */
   research?: ResearchState;
-  reforms: Record<ReformId, number>;
+  /** the level of every law but the tariff (spec 0.17.0: the new law groups too; absent = the content's starting level) */
+  reforms: Record<ReformId, number> & Partial<Record<NewLawId, number>>;
   rulingIdeology: Ideology;
   movements: MovementId[];
   colonies: ColonyId[];
@@ -2096,9 +2116,11 @@ export type PlayerAction =
   | { type: 'politics.agenda'; law: LawId; target: number | null }
   | { type: 'offer.accept'; id: string }
   | { type: 'offer.decline'; id: string }
-  | { type: 'reform.propose'; reform: LawId; direction: 1 | -1 }
+  /** spec 0.17.0 leg-6: `to` asks for any option (a jump of several levels); absent = one step */
+  | { type: 'reform.propose'; reform: LawId; direction: 1 | -1; to?: number }
   /** spec 0.11.0 pau-4/pau-5/pau-9: work a bill in debate */
-  | { type: 'bill.campaign'; bill: string; kind: 'speeches' | 'patronage' | 'crown'; target?: string }
+  /** spec 0.17.0 par-6: 'force' disciplines the preferred party on this bill, at a price */
+  | { type: 'bill.campaign'; bill: string; kind: 'speeches' | 'patronage' | 'crown' | 'force'; target?: string }
   | { type: 'bill.extend'; bill: string }
   | { type: 'bill.clause'; bill: string; clause: string; on: boolean }
   | { type: 'bill.decide'; bill: string; choice: 'sanction' | 'veto' | 'accept' | 'impose' }
@@ -2422,6 +2444,12 @@ export interface Stats {
   /** internal politics (docs/03 § 3.7) */
   partiesFounded?: number;
   partiesDissolved?: number;
+  /** spec 0.17.0 par-4: splits and mergers of parties */
+  partySplits?: number;
+  partyMergers?: number;
+  /** par-5: the government's bills that fell in the chamber, and those voted */
+  govBillsFailed?: number;
+  govBillsVoted?: number;
   coups?: number;
   decrees?: number;
   /** spec 0.11.0: bills opened and bills that became law */

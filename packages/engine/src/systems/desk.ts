@@ -6,7 +6,7 @@ import { LAW_IDS, addMonths, formatDatePt } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { applyAction } from '../tick';
 import { billBlocked, previewLawBill } from './bills';
-import { approvalTarget, changeValue, dealMenu, electorateShare, governors, groupSympathy, waitLeft, lawIdeal, lawLevel, lawLevelName, lawMax, lawName, lawVeto, lawVote, lawWeight, legalParties, partyVotes, vetoMode } from './factions';
+import { approvalTarget, changeValue, dealMenu, electorateShare, governors, groupSympathy, waitLeft, lawIdeal, lawLevel, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, lawWeight, legalParties, partyVotes, vetoMode } from './factions';
 import { coalitionOptions, cabinetName, formCabinet, toSeats } from './parliament';
 import { legitimacyBreakdown } from './politics';
 
@@ -265,7 +265,7 @@ export class Desk {
     const id = this.id;
     const from = lawLevel(ctx, id, law);
     const to = from + dir;
-    if (to < 0 || to > lawMax(law)) return null;
+    if (to < lawMin(law) || to > lawMax(law)) return null;
     const toName = lawLevelName(law, to);
     const veto = lawVeto(ctx, id, law, dir);
     const vote = lawVote(ctx, id, law, dir);
@@ -631,7 +631,7 @@ export class Desk {
     for (const law of LAW_IDS)
       for (const dir of [1, -1] as const) {
         const to = from(law) + dir;
-        if (to < 0 || to > lawMax(law)) continue;
+        if (to < lawMin(law) || to > lawMax(law)) continue;
         changes.push({ law, dir, v: changeValue(ctx, id, p, law, from(law), to) });
       }
     const label = (c: { law: LawId; dir: 1 | -1 }) => `${lawName(c.law)} → ${lawLevelName(c.law, from(c.law) + c.dir)}`;

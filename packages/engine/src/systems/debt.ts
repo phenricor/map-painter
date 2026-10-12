@@ -1,6 +1,7 @@
 // Debt the player can act on (docs/specs/0.4.2 § 2): pay part or all of it, borrow up to the credit limit, and
 // renegotiate with the bankers (a longer term at a lower rate, or a voluntary creditor commission). The debt stays
 // abstract (owed to "London and Paris"): loans between states are a later step.
+import { lawFxOf } from './lawbook';
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { collectReach, commissionUntil, defaultSince, interestParts, turnDatePt } from './economy';
@@ -13,8 +14,10 @@ const fmt = (x: number) => String(r1(x)).replace('.', ',');
 export function debtLimit(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   // spec 0.10.0 pib-15: a share of the GDP the state reaches
-  if (ctx.bal.features.gdp) return Math.max(5, Math.round(stateGdp(ctx, id).total * 12 * collectReach(ctx, id) * ctx.bal.economy.debtLimitGdp));
-  return Math.max(5, Math.max(0, st.income) * 12 * ctx.bal.economy.debtLimitYears);
+  // spec 0.17.0 leg-1: the banking law (metallic money lends less)
+  const laws = Math.max(0.2, 1 + lawFxOf(ctx, id, 'loanCap') / 100);
+  if (ctx.bal.features.gdp) return Math.max(5, Math.round(stateGdp(ctx, id).total * 12 * collectReach(ctx, id) * ctx.bal.economy.debtLimitGdp * laws));
+  return Math.max(5, Math.max(0, st.income) * 12 * ctx.bal.economy.debtLimitYears * laws);
 }
 
 /** a renegotiated term lowers the rate for a while (read by the monthly rate) */

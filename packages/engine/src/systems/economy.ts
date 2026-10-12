@@ -1,4 +1,5 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { lawFxOf } from './lawbook';
 import { colonialIncomeAdj } from './colonial';
 import { rebuildFactor } from './punitive';
 import { knownTechs, techBonus } from './research';
@@ -80,7 +81,7 @@ function gdpProduction(ctx: Ctx, pid: string, prov: Province, rail?: number): nu
 function adminEfficiency(ctx: Ctx, id: StateId): number {
   const st = ctx.s.states[id];
   const hog = st.headOfGovernment ? ctx.s.characters[st.headOfGovernment] : undefined;
-  const v = 0.45 + 0.12 * Math.min(4, st.tech.admin) + (hog && !hog.died ? 0.02 * hog.competence.admin : 0) + 0.02 * (st.reforms.constitution ?? 0);
+  const v = 0.45 + 0.12 * Math.min(4, st.tech.admin) + (hog && !hog.died ? 0.02 * hog.competence.admin : 0) + 0.02 * (st.reforms.constitution ?? 0) + lawFxOf(ctx, id, 'admin') / 100;
   return Math.max(0.5, Math.min(1, v));
 }
 
@@ -154,9 +155,9 @@ export function revenueFactors(ctx: Ctx, id: StateId): { inland: number; port: n
   if (inUnion) mult += b.customsUnionBonus;
   if (st.stability > 50) mult += 0.1;
   if (st.stability < -50) mult -= 0.15;
-  if (ctx.s.worldFlags.crisis_active !== undefined) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
+  if (ctx.s.worldFlags.crisis_active !== undefined) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20)) * (1 + lawFxOf(ctx, id, 'crisis') / 100);
   const reach = collectReach(ctx, id);
-  const tax = b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * reach * scale * mult;
+  const tax = b.taxRate[st.taxLevel] * adminEfficiency(ctx, id) * reach * scale * mult * (1 + lawFxOf(ctx, id, 'revenue') / 100);
   let tariff = b.tariffRate[st.tariffLevel] * scale * 2 * reach * mult * (1 + concessionBonus(ctx, id, 'tariff'));
   if (st.flags.creditor_commission !== undefined) tariff *= 0.5;
   if (isBlockaded(ctx, id)) tariff *= 0.2;
@@ -164,7 +165,7 @@ export function revenueFactors(ctx: Ctx, id: StateId): { inland: number; port: n
   const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
   const foreign = new Set(provs.map((q) => ctx.s.provinces[q].culture).filter((c) => !accepted.has(c)));
   const adminShare = Math.min(0.35, b.adminBase + b.adminPerSqrtProvince * Math.sqrt(provs.length) + b.adminPerUnacceptedCulture * 0.25 * foreign.size);
-  const social = 0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0);
+  const social = 0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0) + lawFxOf(ctx, id, 'socialSpending') / 100;
   const keep = 1 - adminShare - social;
   return { inland: tax * keep, port: (tax + tariff) * keep };
 }
@@ -268,7 +269,9 @@ export function interestParts(ctx: Ctx, id: StateId): { base: number; defaulted:
   const defaulted = st.defaulted ? spread * (b.defaultRateFactor - 1) : 0;
   const prestige = -Math.min(0.02, st.prestige / 5000);
   const cut = rateCut(ctx, id) + bankCut(ctx, id);
-  const rate = b.interestMin + spread + defaulted + prestige - cut;
+  // spec 0.17.0 leg-1: the banking and economic laws (points of interest)
+  const laws = lawFxOf(ctx, id, 'interest') / 100;
+  const rate = b.interestMin + spread + defaulted + prestige + laws - cut;
   const total = Math.max(b.interestMin - cut, Math.min(b.interestMax, round4(rate)));
   return { base: b.interestMin + spread, defaulted, prestige, renegotiated: -rateCut(ctx, id), bank: -bankCut(ctx, id), total };
 }
@@ -334,8 +337,9 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     // spec 0.7.0 chn-1: what the state can collect, in taxes and at its customs houses
     const reach = collectReach(ctx, id);
     const eff = adminEfficiency(ctx, id) * reach;
+    const lawRevenue = 1 + lawFxOf(ctx, id, 'revenue') / 100;
     const scale = b.moneyScale / 12;
-    let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax'));
+    let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax')) * lawRevenue;
     // a shipping company carries more trade through the ports (spec 0.5.0 eco-6)
     let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * reach * (1 + concessionBonus(ctx, id, 'tariff'));
     // spec 0.10.0 pib-4/pib-11: with the markets, customs are levied on what is imported (at a rate per state set
@@ -366,7 +370,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     if (inUnion) mult += b.customsUnionBonus;
     if (st.stability > 50) mult += 0.1;
     if (st.stability < -50) mult -= 0.15;
-    if (crisis) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20));
+    if (crisis) mult -= b.crisisIncomePenalty * (0.5 + 0.5 * Math.min(1, ctx.industryTotal(id) / 20)) * (1 + lawFxOf(ctx, id, 'crisis') / 100);
     if (isBlockaded(ctx, id)) tariffs *= 0.2;
     // spec 0.6.2 cgr-2: the powers' embargo after a refused congress ruling
     if (Number(st.flags.embargo_until ?? -1) > ctx.turn) mult -= ctx.bal.rulings.embargoIncome;
@@ -388,7 +392,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
 
     // expenses
     const wage = wageFactor(ctx, id);
-    const armyCost = st.army.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * (st.army.mobilized ? 1.6 : 1) * (0.7 + 0.15 * st.budgetPriorities.army);
+    const armyCost = st.army.size * (b.armyCostPerK + b.armyCostPerQuality * st.army.quality) * wage * (st.army.mobilized ? 1.6 : 1) * (0.7 + 0.15 * st.budgetPriorities.army) * (1 + lawFxOf(ctx, id, 'armyCost') / 100);
     const navyCost = st.navy.ships * b.navyCostPerShip * (0.5 + st.navy.quality / 100) * wage * (st.navy.steam ? 1.3 : 1);
     const accepted = new Set([st.primaryCulture, ...st.acceptedCultures]);
     const foreignCultures = new Set<string>();
@@ -399,7 +403,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     const adminShare = Math.min(0.35, b.adminBase + b.adminPerSqrtProvince * Math.sqrt(provs.length) + b.adminPerUnacceptedCulture * 0.25 * foreignCultures.size);
     const admin = (tax + tariffs) * adminShare;
     const interest = (st.debt * st.interestRate) / 12;
-    const social = (tax + tariffs) * (0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0));
+    const social = (tax + tariffs) * (0.02 * (st.reforms.public_education ?? 0) + 0.015 * (st.reforms.labor_laws ?? 0) + lawFxOf(ctx, id, 'socialSpending') / 100);
     // spec 0.9.0 pop-6: poor relief, by the people (millions) and the wages of the country
     const relief = st.poorRelief ? poorReliefCost(ctx, id) : 0;
     const contracts = contractPayments(ctx, id);
@@ -680,7 +684,8 @@ export function investmentCost(ctx: Ctx, id: StateId, kind: InvestmentKind, pid:
   const scale = Math.max(0.3, Math.sqrt(p.population / 600)) * wageFactor(ctx, id);
   const tech = techBonus(ctx, id, 'investCost') * (kind === 'railway' ? techBonus(ctx, id, 'railCost') : 1);
   const rebuild = rebuildFactor(ctx, pid, kind).cost;
-  return Math.round(base * scale * tech * rebuild * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : kind === 'university' ? 1 + (p.university ?? 0) * 0.5 : 1));
+  const laws = kind === 'industry' ? 1 - lawFxOf(ctx, id, 'industry') / 100 : 1;
+  return Math.round(base * scale * tech * rebuild * laws * (kind === 'railway' ? 1 + p.infrastructure * 0.3 : kind === 'industry' ? 1 + p.industry * 0.25 : kind === 'university' ? 1 + (p.university ?? 0) * 0.5 : 1));
 }
 
 /** Why works cannot start now (spec 0.5.0 eco-6: what is missing in the treasury), or null. */
@@ -910,7 +915,7 @@ function developmentYearly(ctx: Ctx): void {
     if (p.industry + p.infrastructure > p.development / 2 && p.development < 20 && rng.chance(0.08)) p.development++;
     // literacy diffusion with public education, as far as the treasury pays teachers per inhabitant
     if (st) {
-      const edu = ((st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015) * schoolMeans(ctx, p.owner);
+      const edu = ((st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015) * schoolMeans(ctx, p.owner) + lawFxOf(ctx, p.owner, 'literacy') / 100;
       p.literacy = Math.min(0.98, p.literacy + edu + 0.0015);
     }
   }
