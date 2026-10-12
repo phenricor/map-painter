@@ -1,5 +1,5 @@
 {
- "note": "Generic engraved portraits for generated characters (and historical ones without a free portrait). Supplied by the project author, 2026-10-10. Picked by culture, then sex, then dress for the role.",
+ "note": "Generic engraved portraits for generated characters (and historical ones without a free portrait). Supplied by the project author, 2026-10-10. Picked by culture, then sex, then dress for the role. 2026-10-12: Japanese, Chinese, Korean, Polynesian and Latin American sheets added (also supplied by the project author).",
  "portraits": [
   {
    "id": "latam-1",
@@ -1541,6 +1541,429 @@
     "berber",
     "tuareg",
     "arab"
+   ]
+  },
+  {
+   "id": "japan-1",
+   "file": "japan-1.jpg",
+   "sex": "m",
+   "dress": "traditional",
+   "cultures": [
+    "japanese"
+   ]
+  },
+  {
+   "id": "japan-2",
+   "file": "japan-2.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "japanese"
+   ]
+  },
+  {
+   "id": "japan-3",
+   "file": "japan-3.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "japanese"
+   ]
+  },
+  {
+   "id": "japan-4",
+   "file": "japan-4.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "japanese"
+   ]
+  },
+  {
+   "id": "japan-5",
+   "file": "japan-5.jpg",
+   "sex": "f",
+   "dress": "court",
+   "cultures": [
+    "japanese"
+   ]
+  },
+  {
+   "id": "china-1",
+   "file": "china-1.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "han",
+    "manchu"
+   ]
+  },
+  {
+   "id": "china-2",
+   "file": "china-2.jpg",
+   "sex": "f",
+   "dress": "court",
+   "cultures": [
+    "han",
+    "manchu"
+   ]
+  },
+  {
+   "id": "china-3",
+   "file": "china-3.jpg",
+   "sex": "m",
+   "dress": "civil",
+   "cultures": [
+    "han",
+    "manchu"
+   ]
+  },
+  {
+   "id": "china-4",
+   "file": "china-4.jpg",
+   "sex": "m",
+   "dress": "rural",
+   "cultures": [
+    "han",
+    "manchu"
+   ]
+  },
+  {
+   "id": "china-5",
+   "file": "china-5.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "han",
+    "manchu"
+   ]
+  },
+  {
+   "id": "korea-1",
+   "file": "korea-1.jpg",
+   "sex": "m",
+   "dress": "civil",
+   "cultures": [
+    "korean"
+   ]
+  },
+  {
+   "id": "korea-2",
+   "file": "korea-2.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "korean"
+   ]
+  },
+  {
+   "id": "korea-3",
+   "file": "korea-3.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "korean"
+   ]
+  },
+  {
+   "id": "korea-4",
+   "file": "korea-4.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "korean"
+   ]
+  },
+  {
+   "id": "korea-5",
+   "file": "korea-5.jpg",
+   "sex": "f",
+   "dress": "rural",
+   "cultures": [
+    "korean"
+   ]
+  },
+  {
+   "id": "polynesia-1",
+   "file": "polynesia-1.jpg",
+   "sex": "m",
+   "dress": "warrior",
+   "cultures": [
+    "polynesian",
+    "hawaiian",
+    "maori"
+   ]
+  },
+  {
+   "id": "polynesia-2",
+   "file": "polynesia-2.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "polynesian",
+    "hawaiian",
+    "maori"
+   ]
+  },
+  {
+   "id": "polynesia-3",
+   "file": "polynesia-3.jpg",
+   "sex": "m",
+   "dress": "warrior",
+   "cultures": [
+    "polynesian",
+    "hawaiian",
+    "maori"
+   ]
+  },
+  {
+   "id": "polynesia-4",
+   "file": "polynesia-4.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "polynesian",
+    "hawaiian",
+    "maori"
+   ]
+  },
+  {
+   "id": "polynesia-5",
+   "file": "polynesia-5.jpg",
+   "sex": "m",
+   "dress": "court",
+   "cultures": [
+    "polynesian",
+    "hawaiian",
+    "maori"
+   ]
+  },
+  {
+   "id": "latam-6",
+   "file": "latam-6.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-7",
+   "file": "latam-7.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-8",
+   "file": "latam-8.jpg",
+   "sex": "m",
+   "dress": "rural",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-9",
+   "file": "latam-9.jpg",
+   "sex": "m",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-10",
+   "file": "latam-10.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-11",
+   "file": "latam-11.jpg",
+   "sex": "m",
+   "dress": "rural",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-12",
+   "file": "latam-12.jpg",
+   "sex": "f",
+   "dress": "rural",
+   "cultures": [
+    "quechua",
+    "mesoamerican",
+    "guarani",
+    "mapuche",
+    "amazonian",
+    "patagonian"
+   ]
+  },
+  {
+   "id": "latam-13",
+   "file": "latam-13.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-14",
+   "file": "latam-14.jpg",
+   "sex": "m",
+   "dress": "traditional",
+   "cultures": [
+    "quechua",
+    "mesoamerican",
+    "guarani",
+    "mapuche",
+    "amazonian",
+    "patagonian"
+   ]
+  },
+  {
+   "id": "latam-15",
+   "file": "latam-15.jpg",
+   "sex": "f",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-16",
+   "file": "latam-16.jpg",
+   "sex": "m",
+   "dress": "rural",
+   "cultures": [
+    "afro_brazilian",
+    "afro_caribbean"
+   ]
+  },
+  {
+   "id": "latam-17",
+   "file": "latam-17.jpg",
+   "sex": "f",
+   "dress": "court",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-18",
+   "file": "latam-18.jpg",
+   "sex": "m",
+   "dress": "military",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
+   ]
+  },
+  {
+   "id": "latam-19",
+   "file": "latam-19.jpg",
+   "sex": "f",
+   "dress": "traditional",
+   "cultures": [
+    "quechua",
+    "mesoamerican",
+    "guarani",
+    "mapuche",
+    "amazonian",
+    "patagonian"
+   ]
+  },
+  {
+   "id": "latam-20",
+   "file": "latam-20.jpg",
+   "sex": "m",
+   "dress": "civil",
+   "cultures": [
+    "mexican",
+    "central_american",
+    "colombian",
+    "venezuelan",
+    "andean_creole",
+    "chilean",
+    "platine",
+    "brazilian"
    ]
   }
  ]
