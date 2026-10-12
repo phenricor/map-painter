@@ -160,7 +160,14 @@ export function MinutesModal({ minutes: m, directives, onClose }: { minutes: Min
         <>
           <Sec>
             Ficou para depois{' '}
-            <Info tip="O gabinete não gasta abaixo da reserva do tesouro (3 meses de despesa) sem a sua licença. Aprovar mesmo assim gasta a reserva; ninguém perde lealdade." label="Por que ficou para depois" />
+            <Info
+              tip={
+                m.budget
+                  ? `O gabinete não gasta abaixo da reserva sem a sua licença: ${m.budget.months} meses de despesa (${m.budget.expenses}/mês × ${m.budget.months} = ${m.budget.reserve}). Na reunião, o tesouro tinha ${m.budget.treasury}; ${m.budget.treasury > m.budget.reserve ? `sobravam ${m.budget.treasury - m.budget.reserve} acima da reserva` : 'nada sobrava acima da reserva'}. Aprovar mesmo assim gasta a reserva; ninguém perde lealdade. Para o gabinete gastar sozinho, ligue "O gabinete pode endividar o Estado" na aba Gabinete, ou equilibre receita e despesa.`
+                  : 'O gabinete não gasta abaixo da reserva do tesouro (3 meses de despesa) sem a sua licença. Aprovar mesmo assim gasta a reserva; ninguém perde lealdade.'
+              }
+              label="Por que ficou para depois"
+            />
           </Sec>
           {deferred.map((i) => (
             <Row key={i.id} i={i}>

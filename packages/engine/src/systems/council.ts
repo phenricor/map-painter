@@ -630,10 +630,13 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
   }
   // spec 0.10.2 gab-14: what the reserve cut is in the minutes, with its cost and why, and can be approved anyway
   const above = Math.max(0, spendable(ctx, id));
+  const months = ctx.bal.cabinet.reserveMonths;
+  const reserve = Math.max(0, st.expenses) * months;
+  minutes.budget = { treasury: Math.round(st.treasury), reserve: Math.round(reserve), months, expenses: Math.round(Math.max(0, st.expenses)) };
   for (const p of cut.filter((x) => !disputes.includes(x))) {
     record(ctx, id, portfolioMinistry(p.option.portfolio), `Ficou para depois: ${p.option.label} (o tesouro não cobria sem passar da reserva).`);
     const o = p.option;
-    const why = o.bill && o.cost <= 0 ? `já há ${ctx.bal.politics.bills.max} pautas em debate` : o.cost > 0 ? `custa ${f1(o.cost)}; acima da reserva, o tesouro tem ${f1(above)}` : 'o saldo do mês ficaria negativo';
+    const why = o.bill && o.cost <= 0 ? `já há ${ctx.bal.politics.bills.max} pautas em debate` : o.cost > 0 ? `custa ${f1(o.cost)}; o tesouro tem ${f1(st.treasury)}, mas guarda ${f1(reserve)} de reserva (${months} meses de despesa): ${above > 0 ? `sobram só ${f1(above)}` : 'nada sobra'}` : 'o saldo do mês ficaria negativo';
     minutes.items.push(newItem(ctx, id, o, 'deferred', [o], p.text ?? why));
   }
   // spec 0.10.2 gab-13: every minister has a line — a minister with no item gives his word on why

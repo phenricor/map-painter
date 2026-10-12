@@ -41,6 +41,8 @@ export function minutesView(ctx: Ctx, id: StateId, m: CouncilMinutes) {
     source: m.source,
     status: m.status,
     extraordinary: !!m.extraordinary,
+    /** the treasury and the reserve at the meeting, for the why of what was deferred */
+    budget: m.budget,
     /** spec 0.10.2: something asks the ruler to decide (a cut can be approved but does not ask) */
     needsDecision: m.status === 'open' && m.items.some((i) => (i.mode === 'ask' || i.mode === 'advise' || i.mode === 'dispute') && !i.decided),
     /** gab-13: the word of each minister with no item */

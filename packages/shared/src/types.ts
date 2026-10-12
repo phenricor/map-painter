@@ -531,6 +531,9 @@ export interface CouncilMinutes {
   /** spec 0.12.0 ses-4: the programs in course, one line each, under their ministry */
   programs?: { ministry: Ministry; text: string }[];
   source: 'llm' | 'rule';
+  /** the money at the meeting: the treasury, the reserve the cabinet keeps (reserveMonths of expenses), the monthly
+   *  expenses — so a "deferred" line can say why */
+  budget?: { treasury: number; reserve: number; months: number; expenses: number };
   /** open: asks the ruler something this month; closed: decided or lapsed */
   status: 'open' | 'closed';
   extraordinary?: boolean;
