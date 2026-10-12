@@ -14,6 +14,31 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.15.0: Crônica, aliados e imigração com propósito
+Specs em `docs/specs/0.15.0-cronica.md`, `docs/specs/0.15.0-anexacao-e-chamado.md` e `docs/specs/0.15.0-imigracao-com-proposito.md`.
+- **Crônica.** A Intervenção virou a Crônica, no lugar de Administração na barra de baixo. É uma conversa com o cronista, autor da história: peça uma cena, um rumo ou um capricho, sobre o seu país ou qualquer outro.
+  - **Forma da proposta:** o cronista escolhe sozinho entre decreto, empurrão, ordem ou programa da Administração. Não há mais a escolha Empurrão/Decreto.
+  - **Testado no motor:** ele testa cada proposta antes de propor. O que o motor recusa ele refaz, ou deixa de fora e diz por quê.
+  - **Ação e reação:** quem ganha paga, e o motor calcula o preço sozinho. Terra tomada custa a infâmia de uma conquista e deixa revanchismo em quem perdeu. As potências com interesse no continente esfriam com quem ganhou e, se o ganho for grande, formam uma coalizão com motivo de guerra. Dinheiro, exército ou tecnologia caídos do céu custam estabilidade, e mudar regime ou leis por decreto custa legitimidade. O preço não se desmarca.
+  - **Cartão:** mostra as bandeiras, os números de antes → depois e o preço, com os botões Aplicar, Ajustar e Recusar. Em Ajustar, você desmarca itens e o preço é recalculado.
+  - **Sessões:** ficam guardadas no save da campanha, fora do estado do jogo. Ao voltar a uma, ela abre com "Desde a última conversa": o que foi aplicado, os números que mudaram e os programas em curso. Uma sessão nova sugere três pedidos tirados do momento.
+  - **O que saiu:** a Sessão de governo, a aba Manual e a sugestão de melhorias ao jogo. A Administração (ministros, atas, programas) continua no painel do país.
+  - **Anais:** o capítulo anual do Diário agora se chama Anais.
+- **Chamado aos aliados.** Aliados, pactos defensivos, garantias, confederações e pactos de bloco não entram mais sozinhos na guerra: precisam ser chamados.
+  - **Quando chamar:** na declaração de guerra (marque quem chamar) ou depois, na aba Lados da guerra. A barra mostra o item **Aliados** quando há quem chamar.
+  - **Vontade:** cada aliado pesa o chamado por partes, e a previsão mostrada é a decisão. As partes são a obrigação do tratado, a relação, o inimigo, as chances, o alcance, o medo de um vizinho muito mais forte, o cansaço de guerras recentes, os favores, o povo belicoso ou pacifista, quanto vale manter a aliança e uma promessa.
+  - **Recusa:** numa guerra defensiva, recusar desfaz a aliança e custa prestígio. Numa ofensiva, só esfria a relação. Quem recusou só pode ser chamado de novo depois de 12 meses.
+  - **Promessa:** numa audiência, dá para negociar uma promessa de entrar na guerra contra um país. Ela empurra a vontade, e recusar depois rompe a promessa.
+  - **A IA:** chama todos que viriam quando é atacada. Quando ataca, só chama se não for claramente mais forte. Na medição até 1880, as guerras ficaram menores (média de participantes por guerra de 7,5 para 5,6).
+- **Anexação numa crise.** Um país só aceita ser anexado inteiro se tiver cultura próxima de quem exige e estiver ameaçado por um terceiro (uma guerra, ou um vizinho hostil bem mais forte). A força de quem exige nunca basta. A tela da exigência mostra as duas condições.
+- **Imigração com propósito.** Cada região-foco e cada tratado de imigração ganham um propósito:
+  - **Povoamento:** famílias que ficam.
+  - **Mão de obra:** contratados que vão para onde há **falta de braços** (minas, indústria, recursos ricos com pouca gente). Parte volta para casa ao fim de contratos de 5 anos; eles têm menos filhos e mais tensão, e mandam remessas para o país de origem.
+  - **Técnicos:** poucos e caros, aumentam a pesquisa e a produtividade.
+
+  A falta de braços aparece no painel da província e em População › Políticas. Ao propor um tratado, a resposta do outro país muda com o propósito: Técnicos é difícil de conseguir.
+- **Correção:** a ata do conselho agora explica "ficou para depois" com o tesouro, a reserva e o que sobra.
+
 ## Novidades da 0.14.0: Regiões e continentes
 Spec em `docs/specs/0.14.0-regioes-e-continentes.md`.
 - **Regiões.** As províncias se agrupam em 394 regiões dentro dos países: Andaluzia, Norte da Espanha, Sul do Brasil, Nordeste, Terras Negras, Transbaikália… O painel da província mostra a região e o continente. A nova lente **Regiões** (tecla G) pinta cada uma de uma cor.

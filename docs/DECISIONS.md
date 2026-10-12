@@ -1493,3 +1493,44 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 
   **Desvio aceito:** a meta da spec era o dobro de congressos. Na média, os congressos de paz quase dobraram (7,5 → 14), mas a semente m2 não mudou. O número de congressos depende de alguém querer convocar; isso fica para a próxima rodada de calibragem.
 - **Sem portão do autorun de 6 sementes até 1914**, como na 0.12.1 e na 0.13.0. As guerras sobem 8% na medição até 1880, dentro da faixa de ±20%.
+
+## 2026-10-12 — 0.15.0: Crônica, chamado aos aliados, anexação em crise, imigração com propósito
+- **Crônica (decisões do jogador, protótipo aprovado):** a Intervenção vira a Crônica, no lugar de Administração na barra. Sai a Sessão de governo, que vira a Crônica; a Administração fica no painel do país. Saem também a aba Manual (a API do editor continua para testes e ferramentas) e o `featureRequest` da intervenção. O capítulo anual do Diário passa a se chamar Anais. Uma sessão nova sugere três pedidos tirados do momento, feitos pelo motor.
+- **Sessões fora do estado:** as sessões ficam no `UiFile` do save (`ui.story`), ao lado das conversas do mês. Não entram no hash nem no replay. Os limites: 40 sessões, das quais as 12 mais recentes guardam as mensagens (até 120) e as outras só um resumo.
+- **O preço é do motor (`systems/story.ts`):** ele compara o mundo antes e depois da proposta, numa cópia.
+  - **Terra:** infâmia de conquista por província (`provinceInfamy`), revanchismo do perdedor pelo custo de paz (`termCost × peacePerCost`) e −15 de relação com cada grande potência com interesse no continente.
+  - **Coalizão:** com mais de 25% do próprio tamanho tomado, ou com a infâmia final acima de `war.balanceInfamy`, essas potências ganham motivo de guerra por 5 anos.
+  - **Ganhos caídos do céu** (tesouro, exército, esquadra, prestígio, tecnologia): estabilidade −3 por degrau de 25% do próprio tamanho, até −15.
+  - **Regime ou leis por decreto:** legitimidade −8.
+  - **Aplicação:** o motor recalcula e aplica o preço ao aplicar a proposta (`intervention.apply` com `priced: true`). As ações registradas antes da 0.15.0 não têm a marca e reproduzem sem preço, então o replay de saves antigos não muda.
+  - **Desvio da spec:** um Estado que some inteiro não deixa revanchismo, porque não sobra quem lembre. O teste usa dez províncias da China em vez da China inteira.
+- **Testar antes de propor:** a ferramenta `testar_proposta` devolve o que o motor aceita e o que recusa, os números de antes → depois e o preço. Se a resposta ainda trouxer recusas, o cliente devolve os motivos ao modelo uma vez; o que sobrar recusado sai do cartão, e o motivo fica na dica "Testado no motor". O prompt foi para `director.intervene/v12`. O schema passou a ser `proposals[]`, até 2, com `kind` decree, nudge, order ou program.
+- **Chamado aos aliados (ali-1..ali-5):**
+  - **Quem entra sem chamado:** só o vassalo, o suserano, o domínio e as potências interessadas (essas por ultimato). Os parceiros de tratado só entram chamados.
+  - **A decisão:** a soma das partes contra o limiar de 30, sem sorteio, então a previsão é a decisão. A previsão da guerra repete a ordem real dos chamados: cada aliado que entra muda as chances do seguinte.
+  - **A IA:** chama todos que viriam na guerra defensiva. Na ofensiva, só quando o lado dela é menor que 1,5× o do inimigo, ou quando perde por 15 de placar. Ela nunca chama quem recusaria.
+  - **Recusa:** desfaz o tratado só na guerra defensiva de quem chama.
+  - **Promessa:** o novo ato vigiado `refuse_call` dos compromissos. As audiências têm a ferramenta `vontade_de_entrar`.
+- **Anexação em crise (anx-1):** o alvo só cede com as duas condições, cultura do mesmo grupo (ou já aceita) e ameaça de um terceiro. A ameaça é uma guerra com outro país, ou um vizinho (ou alguém que o alcance pelo mar) com relação até −30 e força de ao menos 1,5× a dele. Quem exige, seus aliados e seus vassalos não contam como ameaça.
+- **Imigração com propósito (pur-1..pur-6):**
+  - **Falta de braços:** `0,15 × log2(valor tributável por habitante ÷ a mediana do mundo)`, de 0 a 0,6. Com 0,25 metade das províncias ricas da Europa batiam no teto; com 0,15 elas ficam entre 0,3 e 0,5.
+  - **Contratos:** 5 anos; 35% voltam para a capital de origem com a cultura e a religião de lá. A natalidade dos contratados é ×0,4, a tensão ×1,5, e a origem recebe remessas de 0,004 por mil contratados por mês.
+  - **Técnicos:** chegadas ×0,2, custo do foco ×3; até +15% de pesquisa e +5% de produtividade, com 2 mil técnicos por milhão de habitantes.
+  - **Saves antigos:** focos e tratados sem propósito valem como Povoamento.
+- **Medição (só IAs, 1840–1880, sementes m1 e m2, 0.14.0 → 0.15.0):**
+
+  | | m1 (0.14.0) | m1 (0.15.0) | m2 (0.14.0) | m2 (0.15.0) |
+  |---|---|---|---|---|
+  | Guerras entre Estados | 27 | 25 | 11 | 12 |
+  | Média de participantes por guerra | 7,9 | 6,2 | 6,3 | 4,3 |
+  | Guerras com 6 ou mais participantes | 15 | 8 | 5 | 4 |
+  | Congressos | 48 | 45 | 23 | 21 |
+  | Imigrantes nas Américas (mil) | 4.918 | 4.543 | 5.464 | 5.302 |
+  | Maior parcela de imigrantes numa província americana | 35% | 46% | 39% | 34% |
+  | Contratados nas Américas (mil) | — | 143 | — | 205 |
+
+  Nenhuma província americana passa de 60%. A imigração nas Américas cai 3 a 8%, dentro da faixa de ±20%.
+
+  **Desvio aceito em dois critérios da spec:**
+  - A spec pedia ao menos uma aliança desfeita por recusa por década. Entre IAs isso não acontece, porque a IA não chama quem recusaria; a recusa é um caminho do jogador, que pode chamar mesmo assim ou recusar o chamado.
+  - A spec pedia menos anexações por crise. Nas duas medições não houve nenhuma crise de anexação, antes ou depois, porque a IA não pede anexação total. A regra vale para o jogador e para o Diretor.
