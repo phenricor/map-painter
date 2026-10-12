@@ -831,6 +831,49 @@ export const DEFAULT_BALANCE = {
     mortalityDoublingYears: 9,
     historicalDeathFactor: 8,
   },
+  /** spec 0.16.0 vid-1..vid-3, pet-1, let-1: common lives, petitions and letters [AJUSTÁVEL] */
+  lives: {
+    conscript: 0.35,
+    wounded: 0.15,
+    killed: 0.06,
+    emigrate: 0.12,
+    emigratePoverty: 45,
+    poorer: 0.3,
+    poorerPoverty: 50,
+    richer: 0.2,
+    richerPoverty: 25,
+    factory: 0.15,
+    literate: 0.15,
+    marry: 0.25,
+    child: 0.3,
+    sick: 0.3,
+    jobless: 0.3,
+    epidemicDeath: 0.04,
+  },
+  petitions: {
+    /** a month's chance of a new petition, while fewer than `open` are open */
+    chance: 0.15,
+    open: 3,
+    months: 3,
+    approval: -10,
+    unrest: 25,
+    povertyRise: 3,
+    /** answers */
+    grantApproval: 8,
+    grantPoverty: 4,
+    grantUnrest: 5,
+    grantCostMonths: 2,
+    grantEsteem: 2,
+    receiveApproval: 2,
+    fileApproval: 6,
+    fileUnrest: 3,
+    fileEsteem: 1,
+  },
+  letters: {
+    /** good letters home pull more people from that origin; bad ones fewer */
+    pull: 0.04,
+    povertyGap: 3,
+  },
   /** spec 0.16.0 jor-1..jor-5: the press [AJUSTÁVEL] */
   press: {
     /** a group can lead the opposition paper at court from this clout */

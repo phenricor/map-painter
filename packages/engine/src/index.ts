@@ -65,3 +65,4 @@ export { gdpMoney, stateGdp } from './systems/gdp';
 export { computeRanks } from './systems/rankings';
 export * from './systems/court';
 export * from './systems/press';
+export * from './systems/lives';

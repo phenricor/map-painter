@@ -2189,6 +2189,10 @@ export type PlayerAction =
   | { type: 'court.match'; ours: CharacterId; theirs: CharacterId }
   /** spec 0.16.0 jor-5: the chronicler's text for a yearly edition */
   | { type: 'press.text'; year: number; text: PressText }
+  /** spec 0.16.0 pet-1: answer a petition */
+  | { type: 'petition.answer'; petition: string; answer: 'grant' | 'receive' | 'chamber' | 'file' }
+  /** spec 0.16.0 vid-2 / let-2: the chronicler's chapters and letters of the year */
+  | { type: 'lives.text'; year: number; entries: { life: string; text: string; letter?: string }[] }
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
   | { type: 'politics.unrepress'; group: string }
@@ -2415,8 +2419,90 @@ export interface MemoryNoteInput {
   text: string;
 }
 
+/** spec 0.16.0 vid-1: a common life the player follows */
+export type LifeRole = 'poor' | 'middle' | 'outsider';
+export interface LifeEvent {
+  year: number;
+  key: string;
+  /** pt-BR */
+  text: string;
+}
+export interface CommonLife {
+  id: string;
+  role: LifeRole;
+  name: string;
+  sex: 'm' | 'f';
+  born: GameDate;
+  province: ProvinceId;
+  /** the country the life is told from (the player's), and where the person lives now */
+  home: StateId;
+  state: StateId;
+  culture: CultureId;
+  religion: ReligionId;
+  /** occupation key (lives.json) and its pt-BR label */
+  job: string;
+  jobPt: string;
+  dress: string;
+  status: 'alive' | 'conscripted' | 'abroad' | 'dead' | 'gone';
+  /** −2 (miserable) .. 2 (comfortable) */
+  wealth: number;
+  literate: boolean;
+  married: boolean;
+  children: number;
+  /** an immigrant: the country of origin */
+  from?: StateId;
+  events: LifeEvent[];
+  /** the chronicler's chapter of each year, and the letter home */
+  chapters?: { year: number; text: string }[];
+  letters?: { year: number; to: string; text: string }[];
+  successorOf?: string;
+  ended?: number;
+}
+/** spec 0.16.0 pet-1: a petition to the government */
+export type PetitionAsk =
+  | { kind: 'relief'; region: string }
+  | { kind: 'law'; law: LawId; dir: 1 | -1 }
+  | { kind: 'troops'; region: string }
+  | { kind: 'unrepress'; group: string }
+  | { kind: 'culture'; culture: CultureId; region: string };
+export interface Petition {
+  id: string;
+  turn: number;
+  until: number;
+  from: { kind: 'group' | 'region'; id: string; name: string };
+  group?: string;
+  region?: string;
+  ask: PetitionAsk;
+  title: string;
+  signatures: number;
+  why: { text: string; num: string }[];
+  status: 'open' | 'granted' | 'received' | 'chamber' | 'filed' | 'expired';
+  answered?: number;
+  /** the chronicler's petition text, if any */
+  text?: string;
+}
+/** spec 0.16.0 let-1: a letter that travels (an emigrant writing home, a life writing to family) */
+export interface Letter {
+  id: string;
+  year: number;
+  kind: 'emigrant' | 'life';
+  from: string;
+  to: string;
+  /** +1 good news (pulls people), −1 bad */
+  tone: 1 | -1;
+  flow?: { dest: StateId; src: StateId };
+  text?: string;
+}
+
 export interface GameState {
   meta: GameMeta;
+  /** spec 0.16.0 vid-1..vid-3: the three common lives of the player's country (and the ended ones) */
+  lives?: CommonLife[];
+  /** spec 0.16.0 pet-1: the petitions to the player's government */
+  petitions?: Petition[];
+  /** spec 0.16.0 let-1: letters of the year (the player's) and the chain-migration factor by "dest|src" */
+  letters?: Letter[];
+  chain?: Record<string, number>;
   /** spec 0.10.0 pib-7: the world market — prices, the 1840 normalization of demand, the yearly prices */
   markets?: { prices: Record<string, number>; norm?: Record<string, number>; worldPerHead?: number; history?: { year: number; prices: Record<string, number> }[] };
   /** spec 0.10.0 con-1: the interest levels, computed in January and when the map changes (epoch: year and transfers) */

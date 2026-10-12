@@ -144,7 +144,7 @@ export function lawIdeal(g: InterestGroup, law: LawId): number {
 export function lawWeight(g: InterestGroup, law: LawId): number {
   return weightOf(g, law);
 }
-function idealOf(g: InterestGroup, law: LawId): number {
+export function idealOf(g: InterestGroup, law: LawId): number {
   return g.ideals?.[law] ?? IDEALS[g.type][law][0];
 }
 function weightOf(g: InterestGroup, law: LawId): number {

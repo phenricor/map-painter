@@ -38,6 +38,7 @@ import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFOR
 import { charactersMonthly } from './systems/characters';
 import { courtMonthly, doAgenda, setMatch } from './systems/court';
 import { pressMonthly, setEditionText } from './systems/press';
+import { answerPetition, livesMonthly, setLivesText } from './systems/lives';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
@@ -164,6 +165,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   if (s.meta.date.month === 1 || s.worldFlags.ranks === undefined) rankingsYearly(ctx);
   // spec 0.16.0 jor-3..jor-5: the yearly editions (after the year's numbers are in)
   pressMonthly(ctx);
+  // spec 0.16.0 vid-1..let-1: the common lives, the petitions and the letters
+  livesMonthly(ctx);
   if (s.meta.date.month === 1) recalcTiers(ctx);
   // advance time
   s.meta.turn += 1;
@@ -739,6 +742,14 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'press.text': {
       const err = setEditionText(ctx, me, a.year, a.text);
       return err ? fail(a.type, err) : ok(a.type, 'Edição publicada.');
+    }
+    case 'petition.answer': {
+      const err = answerPetition(ctx, me, a.petition, a.answer);
+      return err ? fail(a.type, err) : ok(a.type, 'Petição respondida.');
+    }
+    case 'lives.text': {
+      const err = setLivesText(ctx, a.year, a.entries);
+      return err ? fail(a.type, err) : ok(a.type, 'Vidas do ano registradas.');
     }
     case 'court.match': {
       const err = setMatch(ctx, me, a.ours, a.theirs);

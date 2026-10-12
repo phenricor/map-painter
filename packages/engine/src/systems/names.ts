@@ -128,3 +128,8 @@ export function rulerTitle(government: string, culture: string): string {
   if (['turkish', 'arab', 'persian'].includes(culture)) return 'Soberano';
   return 'Monarca';
 }
+
+/** spec 0.16.0 vid-1: the pool key a culture uses (for the female names of the common lives) */
+export function namePoolKey(culture: string): string {
+  return POOLS[culture] ? culture : POOLS[ALIAS[culture] ?? ''] ? ALIAS[culture] : 'default';
+}
