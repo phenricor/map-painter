@@ -107,8 +107,8 @@ export function royalView(s: GameState, id: StateId) {
       high: b.esteemHigh,
       low: b.esteemLow,
       effects: [
-        { text: `${b.esteemHigh} ou mais: legitimidade +${b.legitUp}/mês`, active: esteem >= b.esteemHigh },
-        { text: `${b.esteemLow} ou menos: legitimidade −${b.legitDown}/mês e ${monarchy ? 'republicanos' : 'restauradores'} ganham força`, active: esteem <= b.esteemLow },
+        { text: `${b.esteemHigh} ou mais: legitimidade +${b.legitHigh} no alvo`, active: esteem >= b.esteemHigh },
+        { text: `${b.esteemLow} ou menos: legitimidade −${b.legitLow} no alvo, e ${monarchy ? 'republicanos' : 'restauradores'} ganham força`, active: esteem <= b.esteemLow },
         { text: `grupos no poder: aprovação ${esteem >= 50 ? '+' : ''}${Math.round((esteem - 50) / b.groupDiv)}`, active: true },
         ...(st.government === 'republic' ? [{ text: `partido do presidente: votos ×${(1 + b.electionK * (esteem - 50)).toFixed(2)}`, active: true }] : []),
       ],

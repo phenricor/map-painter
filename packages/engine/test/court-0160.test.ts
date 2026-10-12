@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { Ctx, killCharacter, setBalanceOverride } from '../src/index';
 import { baselineParts } from '../src/systems/diplomacy';
 import { celebrateMarriage, courtOf, doAgenda, esteemParts, courtFamily, relationLabel, resolveScandal, seedCourts, setMatch, spouseOf, suitorsFor, tieBetween } from '../src/systems/court';
+import { legitimacyBreakdown } from '../src/systems/politics';
 import { fresh, run } from './helpers';
 
 afterEach(() => setBalanceOverride({}));
@@ -18,12 +19,13 @@ describe('est-1 — the public esteem', () => {
     c.esteem = 20;
     run(s, 1);
     expect(s.states.BRA.court!.esteem).toBeCloseTo(21, 5);
-    // high esteem: legitimacy +legitUp a month
+    // high esteem: a part of the legitimacy target
     s.states.BRA.court!.esteem = 90;
     s.states.BRA.court!.mods.push({ key: 'x', text: 'teste', value: 40, turn: s.meta.turn, until: s.meta.turn + 24 });
     s.states.BRA.legitimacy = 50;
     run(s, 1);
     expect(s.states.BRA.legitimacy).toBeGreaterThan(50);
+    expect(legitimacyBreakdown(new Ctx(s), 'BRA').parts['estima pública alta']).toBeGreaterThan(0);
   });
 
   it('a monarchy whose heir is not the ruler\'s child has the part "sem herdeiro direto"', () => {

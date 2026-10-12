@@ -923,8 +923,9 @@ export const DEFAULT_BALANCE = {
     /** what the esteem does */
     esteemHigh: 60,
     esteemLow: 30,
-    legitUp: 0.3,
-    legitDown: 0.5,
+    /** parts of the legitimacy target (which moves 5% of the gap a month) */
+    legitHigh: 6,
+    legitLow: 10,
     movementUp: 0.5,
     groupDiv: 10,
     electionK: 0.002,

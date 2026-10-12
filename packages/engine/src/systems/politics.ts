@@ -176,6 +176,11 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   // spec 0.10.0 col-1: foreigners above the country's law
   const ext = extraterritorialityPenalty(ctx, id);
   if (ext) parts['extraterritorialidade'] = -ext;
+  // spec 0.16.0 est-1: the public esteem of the Crown (or of the president) — a part, so the target says it
+  const esteem = st.court?.esteem;
+  const cb = ctx.bal.court;
+  if (esteem !== undefined && esteem >= cb.esteemHigh) parts['estima pública alta'] = cb.legitHigh;
+  else if (esteem !== undefined && esteem <= cb.esteemLow) parts['estima pública baixa'] = -cb.legitLow;
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
   return { parts, target: clamp(Object.values(parts).reduce((a, v) => a + v, 0), 0, 100) };
 }

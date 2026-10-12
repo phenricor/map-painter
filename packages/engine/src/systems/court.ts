@@ -435,9 +435,8 @@ export function courtMonthly(ctx: Ctx): void {
     court.esteem = r1(clamp(court.esteem + Math.sign(d) * Math.min(Math.abs(d), b.esteemStep), 0, 100));
     court.log = [...(court.log ?? []), court.esteem].slice(-12);
     // what the esteem does
-    if (court.esteem >= b.esteemHigh) st.legitimacy = clamp(st.legitimacy + b.legitUp, 0, 100);
-    else if (court.esteem <= b.esteemLow) {
-      st.legitimacy = clamp(st.legitimacy - b.legitDown, 0, 100);
+    // (the legitimacy: a part of its target, in legitimacyBreakdown)
+    if (court.esteem <= b.esteemLow) {
       const goal = isMonarchy(ctx, id) ? 'republic' : 'restoration';
       for (const mid of st.movements) {
         const mv = ctx.s.movements[mid];
