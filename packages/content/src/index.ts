@@ -139,6 +139,15 @@ export interface ContentBundle {
   flags: FlagsContent;
   /** spec 0.16.0: historical families, succession, the public agenda and scandal themes */
   court: CourtContent;
+  /** spec 0.16.0 jor-1, jor-6: newspaper names, voices and advertisements */
+  press: PressContent;
+}
+
+export interface PressContent {
+  names: Record<string, string[]>;
+  mottos: Record<string, string[]>;
+  voices: Record<string, string>;
+  ads: { id: string; title: string; body: string; requires?: 'port' | 'immigration' | 'literacy' | 'railway' | 'telegraph' | 'industry' }[];
 }
 
 /** spec 0.16.0 fam-1, est-2, esc-1 */
@@ -268,6 +277,7 @@ export function loadContent(): ContentBundle {
     resources: (gen.resourcesData as { tags: Record<string, string[]> } | undefined) ?? { tags: {} },
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
     court: (gen.courtData as CourtContent | undefined) ?? { succession: {}, families: {}, agenda: [], scandals: [] },
+    press: (gen.pressData as PressContent | undefined) ?? { names: {}, mottos: {}, voices: {}, ads: [] },
     flags: { keys: gen.flagKeys, variants: {}, names: {}, ...((gen.flagsData as Partial<FlagsContent> | undefined) ?? {}) },
   };
   // spec 0.14.0 geo-1: the region and the continent of every province (regions.json rules stay for content that has them)

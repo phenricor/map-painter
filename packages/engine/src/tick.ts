@@ -37,6 +37,7 @@ import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decid
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { courtMonthly, doAgenda, setMatch } from './systems/court';
+import { pressMonthly, setEditionText } from './systems/press';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
@@ -161,6 +162,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   if (s.meta.date.month === 1) prestigeYearly(ctx);
   // spec 0.10.0 rnk-1: the rankings at the end of January, just before the tiers they decide
   if (s.meta.date.month === 1 || s.worldFlags.ranks === undefined) rankingsYearly(ctx);
+  // spec 0.16.0 jor-3..jor-5: the yearly editions (after the year's numbers are in)
+  pressMonthly(ctx);
   if (s.meta.date.month === 1) recalcTiers(ctx);
   // advance time
   s.meta.turn += 1;
@@ -732,6 +735,10 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'court.agenda': {
       const err = doAgenda(ctx, me, a.action, a.region);
       return err ? fail(a.type, err) : ok(a.type, 'Ação da agenda pública marcada.');
+    }
+    case 'press.text': {
+      const err = setEditionText(ctx, me, a.year, a.text);
+      return err ? fail(a.type, err) : ok(a.type, 'Edição publicada.');
     }
     case 'court.match': {
       const err = setMatch(ctx, me, a.ours, a.theirs);

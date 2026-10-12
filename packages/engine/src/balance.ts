@@ -831,6 +831,27 @@ export const DEFAULT_BALANCE = {
     mortalityDoublingYears: 9,
     historicalDeathFactor: 8,
   },
+  /** spec 0.16.0 jor-1..jor-5: the press [AJUSTÁVEL] */
+  press: {
+    /** a group can lead the opposition paper at court from this clout */
+    oppositionClout: 12,
+    reachBase: { gov: 0.55, opp: 0.45, radical: 0.3 } as Record<string, number>,
+    reachLit: 0.3,
+    reachMax: 0.8,
+    /** by the press law: censura, censura branda, vigiada, livre */
+    pressByLevel: [0.4, 0.7, 0.9, 1] as number[],
+    factsMax: 8,
+    opinionK: 10,
+    leanK: 0.12,
+    leanMax: 0.1,
+    voteK: 14,
+    esteemK: 4,
+    seizeUnrest: 2,
+    seizeApproval: 3,
+    impactMax: { opinion: 8, esteem: 5 },
+    editionsKeep: 20,
+    months: 12,
+  },
   /** spec 0.16.0 est-1..esc-1: the court — public esteem, the family, the agenda and the scandals [AJUSTÁVEL] */
   court: {
     /** families are generated for great powers, secondary powers and the player (the rest keep ruler and heir) */

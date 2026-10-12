@@ -11,6 +11,7 @@ import { describeEffects } from '../rules/describe';
 import { compileEffects, dslErrorPt, FORBIDDEN_IN_BILL } from '../rules/compile';
 import { worldIndex } from '../director/validate';
 import { baseGroups, changeValue, FAMILY_MOVEMENT, governors, lawLevel, lawLevelName, lawMax, lawName, lawVeto, pledged, PRESSES, setLaw, vetoMode } from './factions';
+import { pressVote } from './press';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -157,6 +158,12 @@ export function leanTarget(ctx: Ctx, id: StateId, b: Bill, v: BillVoter): { valu
   }
   if (Math.round(mv)) parts['movimentos'] = Math.round(mv);
   value += mv;
+  // spec 0.16.0 jor-4: a year of the newspapers on this law
+  if (b.law && b.dir && v.party) {
+    const pr = pressVote(ctx, id, b.law, b.dir, v.party.id);
+    if (Math.round(pr)) parts['imprensa'] = Math.round(pr);
+    value += pr;
+  }
   // the campaigns
   let cp = 0;
   for (const c of b.campaigns) cp += c.fx[v.id] ?? 0;
@@ -771,7 +778,7 @@ function applyBill(ctx: Ctx, id: StateId, b: Bill, how: string): void {
     const s = groupStance(b, g);
     if (s) g.approval = clamp(g.approval + s * bb.stanceApproval, -100, 100);
   }
-  ctx.chronicle('reform', [id], `${st.name}: ${b.title} (${how}).`, { bill: b.id }, ctx.isPlayer(id) ? 2 : 1);
+  ctx.chronicle('reform', [id], `${st.name}: ${b.title} (${how}).`, { bill: b.id, law: b.law, dir: b.dir, enacted: true }, ctx.isPlayer(id) ? 2 : 1);
 }
 
 // ------------------------------------------------------------------------------------------------ the view

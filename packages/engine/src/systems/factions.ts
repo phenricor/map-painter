@@ -11,6 +11,7 @@ import { generateCharacter } from './characters';
 import { deliverEvent, instantiate } from './events';
 import { applyReformChange, setGovernment } from './politics';
 import { reformName } from '../rules/effects';
+import { pressLean } from './press';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -1017,7 +1018,8 @@ export function groupSympathy(ctx: Ctx, id: StateId, g: InterestGroup): Record<s
   const w: Record<string, number> = {};
   let tot = 0;
   for (const p of legalParties(ctx, id)) {
-    let a = (p.base[g.type] ?? 0) + 0.01;
+    // spec 0.16.0 jor-4: a year of the party's newspaper pulls the group toward it
+    let a = (p.base[g.type] ?? 0) + 0.01 + pressLean(ctx, id, p.id, g.type);
     if (cab.includes(p.id)) a *= 1 + g.approval / 160;
     w[p.id] = Math.max(0.005, a);
     tot += w[p.id];

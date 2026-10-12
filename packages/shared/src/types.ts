@@ -985,6 +985,89 @@ export interface State {
   infamyByRegion?: Record<string, number>;
   /** spec 0.16.0 est-1..esc-1: the court — public esteem, its fading parts, the public agenda and the scandals */
   court?: CourtState;
+  /** spec 0.16.0 jor-1..jor-5: the newspapers, the yearly editions (the player's) and the year's press effects */
+  press?: PressState;
+}
+
+/** spec 0.16.0 jor-1: a newspaper and its line */
+export type PressLine = 'gov' | 'opp' | 'radical';
+export interface PressPaper {
+  id: string;
+  line: PressLine;
+  /** pt-BR name and motto */
+  name: string;
+  motto: string;
+  /** the party, group or movement it speaks for */
+  by: string;
+  kind: 'party' | 'group' | 'movement';
+  family?: Ideology;
+  founded: number;
+}
+export type PressFactKind = 'war' | 'peace' | 'territory' | 'law' | 'poverty' | 'shock' | 'migration' | 'court' | 'scandal' | 'revolt' | 'regime' | 'treaty' | 'petition' | 'world' | 'prices';
+/** jor-3: a fact of the year, chosen by the engine */
+export interface PressFact {
+  id: string;
+  kind: PressFactKind;
+  /** pt-BR, what happened (the engine's words; the chronicler rewrites them) */
+  text: string;
+  /** magnitude 0..1 */
+  m: number;
+  /** the number behind it ("pobreza 35 → 41") */
+  num?: string;
+  ref?: { kind: 'province' | 'state' | 'war' | 'character' | 'region'; id: string };
+  /** an act of the government; good (+1) or bad (−1) news for it */
+  gov?: boolean;
+  good?: number;
+  law?: LawId;
+  dir?: 1 | -1;
+  groups?: GroupType[];
+  /** a war fact: our war */
+  war?: boolean;
+  /** news about the ruler and the family: + good, − bad */
+  crown?: number;
+  foreign?: boolean;
+}
+/** jor-4: one effect of an edition, as the screen shows it */
+export interface PressImpact {
+  kind: 'opinion' | 'lean' | 'vote' | 'esteem' | 'seizure';
+  text: string;
+  note?: string;
+  value: number;
+}
+export interface PressPaperEdition {
+  paper: string;
+  reach: number;
+  /** printed copies (display only) */
+  copies: number;
+  why: string;
+  seized?: boolean;
+  /** stance on each fact, −1..1 (favourable to the government > 0) */
+  stances: Record<string, number>;
+  impact: PressImpact[];
+  voices: { group: string; who: string; approval: number }[];
+  ads: string[];
+}
+/** what the chronicler wrote (or the fallback), per paper */
+export interface PressText {
+  papers: Record<string, { head: string; deck: string; sections: { name: string; items: { h: string; body: string; fact?: string }[] }[]; voices: { who: string; q: string }[]; ads: { title: string; body: string }[] }>;
+  fallback?: boolean;
+}
+export interface PressEdition {
+  year: number;
+  turn: number;
+  facts: PressFact[];
+  papers: PressPaperEdition[];
+  prices: { good: string; change: number; series: number[] }[];
+  text?: PressText;
+}
+export interface PressState {
+  papers: PressPaper[];
+  /** the player's editions, newest last */
+  editions?: PressEdition[];
+  /** jor-4: a group type leaning toward a party, for a year */
+  leanMods?: { party: string; type: GroupType; value: number; until: number }[];
+  /** jor-4: the part "Imprensa" in the vote on a law, for a year */
+  voteMods?: { law: LawId; dir: 1 | -1; party: string; value: number; until: number; paper: string }[];
 }
 
 /** spec 0.16.0 est-1: a part of the public esteem that fades (agenda, scandal, press, events) */
@@ -2104,6 +2187,8 @@ export type PlayerAction =
   | { type: 'court.agenda'; action: string; region?: string }
   /** spec 0.16.0 fam-3: choose the match for a child (the marriage is then negotiated with that house) */
   | { type: 'court.match'; ours: CharacterId; theirs: CharacterId }
+  /** spec 0.16.0 jor-5: the chronicler's text for a yearly edition */
+  | { type: 'press.text'; year: number; text: PressText }
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
   | { type: 'politics.unrepress'; group: string }
@@ -2234,7 +2319,7 @@ export type EditorNumberField =
 // LLM requests emitted by the engine ---------------------------------------
 export interface LlmRequest {
   id: string;
-  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText';
+  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText' | 'press.edition' | 'lives.chapter' | 'scene.text';
   turn: number;
   payload: Record<string, unknown>;
 }
