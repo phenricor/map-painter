@@ -275,7 +275,11 @@ export function approvalTarget(ctx: Ctx, id: StateId, g: InterestGroup, gov: Gov
     if (g.type === 'military') parts.guerra = 5;
     if (g.type === 'peasantry' && (st.reforms.conscription ?? 1) >= 2) parts.guerra = -8;
   }
-  if (representedGroup(gov, g)) parts.governo = 10;
+  if (representedGroup(gov, g)) {
+    parts.governo = 10;
+    // spec 0.16.0 est-1: the groups in power follow the people's esteem for the ruler
+    if (st.court) parts.coroa = (st.court.esteem - 50) / ctx.bal.court.groupDiv;
+  }
   // spec 0.10.0 pib-10: prices, wages, trade and the tariff, at most ± moodCap together
   const eco = economicMood(ctx, id, g.type);
   const tot = Object.values(eco).reduce((a, v) => a + v, 0);
@@ -1047,7 +1051,9 @@ export function partyVotes(ctx: Ctx, id: StateId): { shares: Record<string, numb
   // the government's record, official candidates, movements (docs/03 § 3.6)
   const crisis = ctx.s.worldFlags.crisis_active !== undefined;
   const lost = st.flags.lost_war !== undefined;
-  const f = clamp(1 + st.stability / 200 - st.warExhaustion / 250 - (crisis ? 0.15 : 0) - (lost ? 0.1 : 0), 0.6, 1.4);
+  // spec 0.16.0 est-1: in a republic the president's esteem counts for the government's parties
+  const esteem = st.government === 'republic' && st.court ? ctx.bal.court.electionK * (st.court.esteem - 50) : 0;
+  const f = clamp(1 + st.stability / 200 - st.warExhaustion / 250 - (crisis ? 0.15 : 0) - (lost ? 0.1 : 0) + esteem, 0.6, 1.4);
   for (const pid of cab) if (votes[pid] !== undefined) {
     votes[pid] *= f;
     why[pid].push(f >= 1 ? `no governo, com o país em ordem (×${f.toFixed(2).replace('.', ',')})` : `no governo, desgastado (×${f.toFixed(2).replace('.', ',')})`);

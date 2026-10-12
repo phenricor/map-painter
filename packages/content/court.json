@@ -1,0 +1,448 @@
+{
+  "_comment": "Spec 0.16.0 fam-1, est-2, esc-1: historical reigning families of 1840 (where known), succession rules, the public agenda and scandal themes. Family members of other houses keep their house; a person living in another court (a queen consort) links the two houses (fam-2).",
+  "succession": {
+    "FRA": "male",
+    "PRU": "male",
+    "SAR": "male",
+    "BEL": "male",
+    "SWE": "male",
+    "BAV": "male",
+    "SAX": "male",
+    "HAN": "male",
+    "WUR": "male",
+    "BAD": "male",
+    "OTT": "male",
+    "PER": "male",
+    "JAP": "male",
+    "CHN": "male",
+    "RUS": "male",
+    "EGY": "male",
+    "MOR": "male",
+    "TUN": "male",
+    "ALG": "male",
+    "AFG": "male",
+    "SIK": "male",
+    "HYD": "male",
+    "SIA": "male",
+    "JOS": "male",
+    "BUR": "male",
+    "VIE": "male",
+    "DEN": "male"
+  },
+  "families": {
+    "FRA": {
+      "ruler": "CHAR_LOUIS_PHILIPPE",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Maria Amélia",
+          "sex": "f",
+          "born": "1782-04",
+          "house": "SIC"
+        },
+        {
+          "rel": "child",
+          "existing": "CHAR_FERDINAND_PHILIPPE_ORLEANS"
+        },
+        {
+          "rel": "child",
+          "name": "Luísa de Orléans",
+          "sex": "f",
+          "born": "1812-04",
+          "livesIn": "BEL",
+          "spouseOfRuler": "BEL"
+        },
+        {
+          "rel": "child",
+          "name": "Luís, Duque de Nemours",
+          "sex": "m",
+          "born": "1814-10"
+        },
+        {
+          "rel": "child",
+          "name": "Clementina",
+          "sex": "f",
+          "born": "1817-06"
+        },
+        {
+          "rel": "child",
+          "name": "Francisco, Príncipe de Joinville",
+          "sex": "m",
+          "born": "1818-08"
+        },
+        {
+          "rel": "child",
+          "name": "Henrique, Duque de Aumale",
+          "sex": "m",
+          "born": "1822-01"
+        },
+        {
+          "rel": "child",
+          "name": "Antônio, Duque de Montpensier",
+          "sex": "m",
+          "born": "1824-07"
+        },
+        {
+          "rel": "sibling",
+          "name": "Adelaide de Orléans",
+          "sex": "f",
+          "born": "1777-08"
+        }
+      ]
+    },
+    "RUS": {
+      "ruler": "CHAR_NICHOLAS_I",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Alexandra Feodorovna",
+          "sex": "f",
+          "born": "1798-07",
+          "house": "PRU",
+          "royalParentOf": "PRU"
+        },
+        {
+          "rel": "child",
+          "existing": "CHAR_ALEXANDER_II"
+        },
+        {
+          "rel": "child",
+          "name": "Maria Nikolaevna",
+          "sex": "f",
+          "born": "1819-08"
+        },
+        {
+          "rel": "child",
+          "name": "Olga Nikolaevna",
+          "sex": "f",
+          "born": "1822-09"
+        },
+        {
+          "rel": "child",
+          "name": "Alexandra Nikolaevna",
+          "sex": "f",
+          "born": "1825-06"
+        },
+        {
+          "rel": "child",
+          "name": "Constantino Nikolaevich",
+          "sex": "m",
+          "born": "1827-09"
+        },
+        {
+          "rel": "child",
+          "name": "Nicolau Nikolaevich",
+          "sex": "m",
+          "born": "1831-08"
+        },
+        {
+          "rel": "child",
+          "name": "Miguel Nikolaevich",
+          "sex": "m",
+          "born": "1832-10"
+        }
+      ]
+    },
+    "PRU": {
+      "ruler": "CHAR_FREDERICK_WILLIAM_III",
+      "members": [
+        {
+          "rel": "child",
+          "existing": "CHAR_FREDERICK_WILLIAM_IV"
+        },
+        {
+          "rel": "child",
+          "name": "Guilherme da Prússia",
+          "sex": "m",
+          "born": "1797-03"
+        },
+        {
+          "rel": "child",
+          "name": "Carlos da Prússia",
+          "sex": "m",
+          "born": "1801-06"
+        },
+        {
+          "rel": "child",
+          "name": "Alexandrina da Prússia",
+          "sex": "f",
+          "born": "1803-02",
+          "livesIn": "MEC",
+          "spouseOfRuler": "MEC"
+        },
+        {
+          "rel": "child",
+          "name": "Alberto da Prússia",
+          "sex": "m",
+          "born": "1809-10"
+        }
+      ]
+    },
+    "AUS": {
+      "ruler": "CHAR_FERDINAND_I_AUSTRIA",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Maria Ana de Saboia",
+          "sex": "f",
+          "born": "1803-09",
+          "house": "SAR"
+        },
+        {
+          "rel": "sibling",
+          "existing": "CHAR_FRANZ_KARL"
+        }
+      ]
+    },
+    "GBR": {
+      "ruler": "CHAR_VICTORIA",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Alberto de Saxe-Coburgo",
+          "sex": "m",
+          "born": "1819-08",
+          "house": "THU"
+        }
+      ]
+    },
+    "SAR": {
+      "ruler": "CHAR_CHARLES_ALBERT",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Maria Teresa da Toscana",
+          "sex": "f",
+          "born": "1801-03",
+          "house": "TUS"
+        },
+        {
+          "rel": "child",
+          "existing": "CHAR_VICTOR_EMMANUEL_II"
+        },
+        {
+          "rel": "child",
+          "name": "Fernando, Duque de Gênova",
+          "sex": "m",
+          "born": "1822-11"
+        }
+      ]
+    },
+    "POR": {
+      "ruler": "CHAR_MARIA_II",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Fernando de Saxe-Coburgo",
+          "sex": "m",
+          "born": "1816-10",
+          "house": "THU"
+        },
+        {
+          "rel": "child",
+          "existing": "CHAR_PEDRO_V"
+        },
+        {
+          "rel": "child",
+          "name": "Luís de Bragança",
+          "sex": "m",
+          "born": "1838-10"
+        }
+      ]
+    },
+    "ESP": {
+      "ruler": "CHAR_ISABELLA_II",
+      "members": [
+        {
+          "rel": "parent",
+          "name": "Maria Cristina de Bourbon",
+          "sex": "f",
+          "born": "1806-04",
+          "house": "SIC"
+        },
+        {
+          "rel": "sibling",
+          "existing": "CHAR_LUISA_FERNANDA"
+        }
+      ]
+    },
+    "SIC": {
+      "ruler": "CHAR_FERDINAND_II_SICILIES",
+      "members": [
+        {
+          "rel": "consort",
+          "name": "Maria Teresa da Áustria",
+          "sex": "f",
+          "born": "1816-07",
+          "house": "AUS"
+        },
+        {
+          "rel": "child",
+          "existing": "CHAR_FRANCIS_II_SICILIES"
+        },
+        {
+          "rel": "child",
+          "name": "Luís, Conde de Trani",
+          "sex": "m",
+          "born": "1838-08"
+        }
+      ]
+    },
+    "BEL": {
+      "ruler": "CHAR_LEOPOLD_I",
+      "members": [
+        {
+          "rel": "child",
+          "name": "Leopoldo, Duque de Brabante",
+          "sex": "m",
+          "born": "1835-04"
+        },
+        {
+          "rel": "child",
+          "name": "Filipe, Conde de Flandres",
+          "sex": "m",
+          "born": "1837-03"
+        }
+      ]
+    },
+    "BRA": {
+      "ruler": "CHAR_PEDRO_II",
+      "members": [
+        {
+          "rel": "sibling",
+          "name": "Januária",
+          "sex": "f",
+          "born": "1822-03"
+        },
+        {
+          "rel": "sibling",
+          "name": "Francisca",
+          "sex": "f",
+          "born": "1824-08"
+        }
+      ]
+    }
+  },
+  "agenda": [
+    {
+      "id": "journey",
+      "name": "Viagem às províncias",
+      "months": 4,
+      "costMonths": 0.5,
+      "esteem": 6,
+      "unrest": -5,
+      "away": true,
+      "needsRegion": true,
+      "text": "Viagem às províncias de {REGION}"
+    },
+    {
+      "id": "hospitals",
+      "name": "Visitar os doentes",
+      "months": 1,
+      "costMonths": 0.1,
+      "esteem": 8,
+      "requires": "epidemic",
+      "risk": 0.08,
+      "text": "Visita aos doentes da epidemia"
+    },
+    {
+      "id": "retreat",
+      "name": "Retiro de verão",
+      "months": 3,
+      "costMonths": 0.2,
+      "esteem": -2,
+      "health": 5,
+      "text": "Retiro de verão"
+    },
+    {
+      "id": "gala",
+      "name": "Baile na corte",
+      "months": 1,
+      "costMonths": 0.6,
+      "esteem": 2,
+      "groupApproval": {
+        "landed": 3,
+        "capital": 2
+      },
+      "text": "Baile na corte"
+    },
+    {
+      "id": "review",
+      "name": "Revista às tropas",
+      "months": 1,
+      "costMonths": 0.2,
+      "esteem": 4,
+      "requires": "war",
+      "groupApproval": {
+        "military": 4
+      },
+      "text": "Revista às tropas"
+    },
+    {
+      "id": "alms",
+      "name": "Donativo aos pobres",
+      "months": 1,
+      "costMonths": 0.8,
+      "esteem": 5,
+      "poverty": -1,
+      "text": "Donativo aos pobres"
+    }
+  ],
+  "scandals": [
+    {
+      "id": "debts",
+      "name": "Dívidas",
+      "text": "As dívidas de {WHO} correm a cidade",
+      "traits": [
+        "ambitious",
+        "deceitful"
+      ]
+    },
+    {
+      "id": "lover",
+      "name": "Amante",
+      "text": "Fala-se de uma amante de {WHO}",
+      "traits": [
+        "charismatic",
+        "deceitful"
+      ]
+    },
+    {
+      "id": "duel",
+      "name": "Duelo",
+      "text": "{WHO} bateu-se em duelo",
+      "traits": [
+        "proud",
+        "warlike"
+      ]
+    },
+    {
+      "id": "bastard",
+      "name": "Filho ilegítimo",
+      "text": "Um filho ilegítimo de {WHO}",
+      "traits": [
+        "charismatic",
+        "cruel"
+      ]
+    },
+    {
+      "id": "quarrel",
+      "name": "Briga pública",
+      "text": "Uma briga pública de {WHO} no teatro",
+      "traits": [
+        "stubborn",
+        "proud",
+        "paranoid"
+      ]
+    },
+    {
+      "id": "gambling",
+      "name": "Jogo",
+      "text": "{WHO} perdeu uma fortuna no jogo",
+      "traits": [
+        "ambitious",
+        "gullible"
+      ]
+    }
+  ]
+}

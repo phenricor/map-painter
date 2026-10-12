@@ -191,6 +191,8 @@ export type CharacterRole =
   | 'minister_foreign'
   | 'minister_navy'
   | 'minister_finance'
+  /** spec 0.16.0 fam-1: a member of a reigning family (consort, child, sibling) */
+  | 'royal'
   | 'none';
 export const CHARACTER_ROLES: CharacterRole[] = [
   'ruler',
@@ -210,6 +212,7 @@ export const CHARACTER_ROLES: CharacterRole[] = [
   'minister_foreign',
   'minister_navy',
   'minister_finance',
+  'royal',
   'none',
 ];
 
@@ -980,6 +983,46 @@ export interface State {
   tribute?: number;
   /** infamy counted by strategic region (decays like the global one) */
   infamyByRegion?: Record<string, number>;
+  /** spec 0.16.0 est-1..esc-1: the court — public esteem, its fading parts, the public agenda and the scandals */
+  court?: CourtState;
+}
+
+/** spec 0.16.0 est-1: a part of the public esteem that fades (agenda, scandal, press, events) */
+export interface EsteemMod {
+  key: string;
+  /** pt-BR, what the screen shows ("Viagem às províncias do Norte") */
+  text: string;
+  value: number;
+  /** the turn it was set; it fades linearly to 0 at `until` */
+  turn: number;
+  until: number;
+}
+/** spec 0.16.0 esc-1: a scandal and how it was handled */
+export interface Scandal {
+  id: string;
+  theme: string;
+  who: CharacterId;
+  turn: number;
+  choice?: 'hush' | 'deny' | 'admit';
+  /** hushed or denied: the yearly chance it comes out, until a turn */
+  risk?: number;
+  until?: number;
+  leaked?: number;
+}
+export interface CourtState {
+  /** 0..100: how the people see the ruler (not the right to rule: that is legitimacy) */
+  esteem: number;
+  /** the esteem at each of the last 12 months, oldest first */
+  log?: number[];
+  mods: EsteemMod[];
+  /** est-2: the turn of the last public agenda action (one per quarter), and the turn a journey ends */
+  agendaTurn?: number;
+  away?: number;
+  scandals?: Scandal[];
+  /** fam-3: the match the player chose, waiting for the marriage with that house */
+  match?: { ours: CharacterId; theirs: CharacterId; house: StateId; turn: number };
+  /** fam-1: the family was set up (content or generated) */
+  seeded?: boolean;
 }
 
 /** docs/11 § 7.7 */
@@ -1109,6 +1152,11 @@ export interface Character {
   party?: string;
   sex?: 'm' | 'f';
   loyalty?: number;
+  /** spec 0.16.0 fam-1: the reigning house the person was born into (a state id); a royal living abroad links the two */
+  house?: StateId;
+  /** the royal parent (the family tree is read from parent and spouse) */
+  parent?: CharacterId;
+  spouse?: CharacterId;
 }
 
 // ---------------------------------------------------------------------------
@@ -1408,6 +1456,8 @@ export interface Grievance {
 
 export interface DiplomacyState {
   relations: Record<string, number>;
+  /** spec 0.16.0 fam-2: family ties between reigning houses (pair key "A|B" → the person who links them), kept in January and on a marriage or a death */
+  ties?: Record<string, CharacterId>;
   treaties: Treaty[];
   rivalries: Record<StateId, StateId[]>;
   congresses: Congress[];
@@ -1846,6 +1896,8 @@ export type ChronicleKind =
   | 'colony'
   | 'exterior'
   | 'news'
+  /** spec 0.16.0: births, deaths, weddings and scandals of a reigning family */
+  | 'court'
   | 'chapter';
 export interface ChronicleEntry {
   date: GameDate;
@@ -2048,6 +2100,10 @@ export type PlayerAction =
   | { type: 'court.ideology'; ideology: Ideology }
   | { type: 'court.appoint'; character?: CharacterId }
   | { type: 'court.heir'; character: CharacterId }
+  /** spec 0.16.0 est-2: a public agenda action of the ruler (one per quarter) */
+  | { type: 'court.agenda'; action: string; region?: string }
+  /** spec 0.16.0 fam-3: choose the match for a child (the marriage is then negotiated with that house) */
+  | { type: 'court.match'; ours: CharacterId; theirs: CharacterId }
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
   | { type: 'politics.unrepress'; group: string }

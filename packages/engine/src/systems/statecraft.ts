@@ -340,10 +340,12 @@ export function designateHeir(ctx: Ctx, id: StateId, character: string): Result 
   const b = ctx.bal.internal;
   markWait(ctx, id, 'heir');
   const old = alive(ctx, st.heir);
-  if (old) old.role = 'none';
+  if (old) old.role = old.house ? 'royal' : 'none';
   if (st.headOfGovernment === c.id) st.headOfGovernment = undefined;
   c.role = 'heir';
   st.heir = c.id;
+  // spec 0.16.0 fam-1: the rule of succession yields to the crown's choice while that heir lives
+  st.flags.heir_designated = c.id;
   st.legitimacy = clamp(st.legitimacy + b.heirLegitimacy, 0, 100);
   ctx.chronicle('succession', [id], `${st.name}: ${c.name} é designado herdeiro do trono.`, { heir: c.id }, 2);
   return { ok: true, text: `${c.name} é o novo herdeiro.` };

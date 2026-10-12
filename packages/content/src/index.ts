@@ -137,6 +137,45 @@ export interface ContentBundle {
   resources: { tags: Record<string, string[]> };
   politics: PoliticsContent;
   flags: FlagsContent;
+  /** spec 0.16.0: historical families, succession, the public agenda and scandal themes */
+  court: CourtContent;
+}
+
+/** spec 0.16.0 fam-1, est-2, esc-1 */
+export interface CourtFamilyMember {
+  rel: 'consort' | 'child' | 'sibling' | 'parent';
+  /** a character already in the content (an heir) */
+  existing?: string;
+  name?: string;
+  sex?: 'm' | 'f';
+  born?: string;
+  /** the house the person was born into (default: the family's state) */
+  house?: string;
+  /** lives in another court, married to that state's ruler */
+  livesIn?: string;
+  spouseOfRuler?: string;
+}
+export interface CourtAgendaDef {
+  id: string;
+  name: string;
+  months: number;
+  costMonths: number;
+  esteem: number;
+  unrest?: number;
+  poverty?: number;
+  health?: number;
+  risk?: number;
+  away?: boolean;
+  needsRegion?: boolean;
+  requires?: 'epidemic' | 'war';
+  groupApproval?: Record<string, number>;
+  text: string;
+}
+export interface CourtContent {
+  succession: Record<string, 'male' | 'male_pref'>;
+  families: Record<string, { ruler: string; members: CourtFamilyMember[] }>;
+  agenda: CourtAgendaDef[];
+  scandals: { id: string; name: string; text: string; traits: string[] }[];
 }
 
 /** Real flags available, their variants by regime or year, and state names (docs/03 § 3.8). */
@@ -228,6 +267,7 @@ export function loadContent(): ContentBundle {
     subregions: ((gen.provinceRegionsData as { regions?: SubregionDef[] } | undefined)?.regions ?? []).slice(),
     resources: (gen.resourcesData as { tags: Record<string, string[]> } | undefined) ?? { tags: {} },
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
+    court: (gen.courtData as CourtContent | undefined) ?? { succession: {}, families: {}, agenda: [], scandals: [] },
     flags: { keys: gen.flagKeys, variants: {}, names: {}, ...((gen.flagsData as Partial<FlagsContent> | undefined) ?? {}) },
   };
   // spec 0.14.0 geo-1: the region and the continent of every province (regions.json rules stay for content that has them)

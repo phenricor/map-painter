@@ -22,6 +22,7 @@ import { declareWar, evaluatePeaceProposal, sideOf } from './war';
 import { favorsMonthly, resolveFavor } from './favors';
 import { LINKED_ACTIONS, canReach, linkRules, recordMarriage } from './links';
 import { commonRivals, isRival } from './rivals';
+import { celebrateMarriage, tieBetween } from './court';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -761,8 +762,10 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       addGoodwill(ctx, from, to, 10);
       A.legitimacy = clamp(A.legitimacy + 3, 0, 100);
       recordMarriage(ctx, from, to);
-      ctx.chronicle('treaty', [from, to], `Casamento dinástico une as casas reinantes de ${A.name} e ${B.name}.`, {}, 1);
-      return 'O casamento é celebrado.';
+      // spec 0.16.0 fam-3: the chosen match (or the best pair of the two families) marries; the tie follows
+      const wed = celebrateMarriage(ctx, from, to);
+      if (!wed) ctx.chronicle('treaty', [from, to], `Casamento dinástico une as casas reinantes de ${A.name} e ${B.name}.`, {}, 1);
+      return wed ? `O casamento é celebrado: ${wed}` : 'O casamento é celebrado.';
     case 'sphere':
       enterSphere(ctx, from, to);
       commitmentAct(ctx, from, 'sphere', to);
@@ -1096,6 +1099,9 @@ export function baselineParts(ctx: Ctx, a: StateId, b: StateId): { parts: { text
   if (A.infamy > 50) add(`infâmia de ${A.name}`, -(A.infamy - 50) / 2);
   if (B.infamy > 50) add(`infâmia de ${B.name}`, -(B.infamy - 50) / 2);
   add('boa vontade', goodwill(ctx, a, b));
+  // spec 0.16.0 fam-2: a family tie between the reigning houses
+  const tie = ctx.s.diplomacy.ties ? tieBetween(ctx, a, b) : undefined;
+  if (tie) add(`laço de família (${tie.name})`, ctx.bal.court.tieRelation);
   // spec 0.7.0 rel-1/rel-2: the wrongs the pair remembers
   add('rancores', -grievanceTerm(ctx, a, b));
   const raw = parts.reduce((t, p) => t + p.value, 0);

@@ -36,6 +36,7 @@ import { billsMonthly, campaignBill, checkDraft, decideBill, extendBill, openBil
 import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decideRegime, designateHeir } from './systems/statecraft';
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
+import { courtMonthly, doAgenda, setMatch } from './systems/court';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
 import { exteriorYearly, claimColony, claimBlocked, exteriorMonthly, garrisonCost, sellColony, setGarrison } from './systems/exterior';
@@ -137,6 +138,8 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   politicsMonthly(ctx);
   parliamentMonthly(ctx);
   charactersMonthly(ctx);
+  // spec 0.16.0 est-1..esc-1: the court (esteem, family, ties, scandals)
+  courtMonthly(ctx);
   promisesMonthly(ctx);
   researchMonthly(ctx);
   if (s.meta.date.month === 1) {
@@ -724,6 +727,16 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
         : a.type === 'court.abdicate' ? abdicate(ctx, me)
         : unrepressGroup(ctx, me, a.group);
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    // spec 0.16.0 est-2 / fam-3: the public agenda and the choice of a match
+    case 'court.agenda': {
+      const err = doAgenda(ctx, me, a.action, a.region);
+      return err ? fail(a.type, err) : ok(a.type, 'Ação da agenda pública marcada.');
+    }
+    case 'court.match': {
+      const err = setMatch(ctx, me, a.ours, a.theirs);
+      if (err) return fail(a.type, err);
+      return ok(a.type, a.theirs === 'noble' ? 'O casamento é celebrado.' : 'Pretendente escolhido: negocie o casamento com a casa dele numa audiência ou numa proposta.');
     }
     case 'settings.set':
       s.settings = { ...s.settings, ...a.settings };

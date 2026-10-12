@@ -41,6 +41,7 @@ const singles = {
   resources: 'resources.json',
   techs: 'techs.json',
   politics: 'politics.json',
+  court: 'court.json',
   flags: 'flags/flags.json',
 };
 for (const [k, f] of Object.entries(singles)) {

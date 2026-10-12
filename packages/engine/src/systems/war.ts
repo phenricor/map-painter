@@ -30,6 +30,7 @@ import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
 import { pushSystemEvent } from './events';
 import { actAlone, warBond } from './loyalty';
 import { cultureName } from '../rules/effects';
+import { warEsteem } from './court';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const TERRAIN_DEF: Record<string, number> = { mountains: 1.35, hills: 1.2, forest: 1.15, marsh: 1.2, desert: 1.05, plains: 1, coast: 1.05 };
@@ -1775,6 +1776,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   const losers = winnerSide === 'att' ? w.defenders : winnerSide === 'def' ? w.attackers : [];
   const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
   const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
+  // spec 0.16.0 est-1: a war won or lost stays in the ruler's esteem for three years
+  if (!w.civil) warEsteem(ctx, winners, losers, w.name);
   // defeat by a great power is the external shock that pushes toward modernization (docs/11 § 8.3)
   if (winners.some((x) => ctx.s.states[x]?.tier === 'great_power')) for (const l of losers) if (ctx.s.states[l]?.tier !== 'great_power') addPressure(ctx, l, 40);
   let cost = 0;

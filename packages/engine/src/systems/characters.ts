@@ -6,6 +6,7 @@ import { Rng } from '../rng';
 import { namePool } from './names';
 import { evaluate } from '../rules/evaluate';
 import { successionCrisisEvent } from './statecraft';
+import { afterSuccession, onRoyalDeath } from './court';
 
 export interface CharSpec {
   state: StateId;
@@ -91,6 +92,8 @@ export function killCharacter(ctx: Ctx, id: string, cause = 'morre'): void {
     succession(ctx, c.state, c, cause);
   } else {
     if (st.heir === id) st.heir = undefined;
+    // spec 0.16.0 fam-1: a member of the reigning family — the heir, the ties, a short mourning
+    if (c.role === 'royal' || c.house) onRoyalDeath(ctx, c, cause === 'morre' ? 'morre' : cause);
     if (st.headOfGovernment === id) st.headOfGovernment = undefined;
     if (st.foreignMinister === id) st.foreignMinister = undefined;
     st.army.generals = st.army.generals.filter((g) => g !== id);
@@ -136,6 +139,8 @@ export function succession(ctx: Ctx, stateId: StateId, dead: Character, cause: s
   }
   inheritMemory(ctx, dead, next);
   st.ruler = next.id;
+  // spec 0.16.0 fam-1: the new ruler's family gives the heir by the rule of succession
+  afterSuccession(ctx, stateId);
   if (monarchy && !st.heir) {
     const h = generateCharacter(ctx, { state: stateId, role: 'heir', culture: st.primaryCulture, religion, ideology: rng.pick(['conservative', 'liberal', 'reactionary', 'nationalist'] as Ideology[]), minAge: 0, maxAge: 25 });
     st.heir = h.id;

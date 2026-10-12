@@ -20,6 +20,7 @@ import { resolveSuccessionCrisis } from './statecraft';
 import { spawnPretenderMovement } from './characters';
 import { answerFailedAmbition } from './ambitions';
 import { acceptRuling, defyRuling } from './rulings';
+import { resolveScandal } from './court';
 
 export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: StateId): void {
   switch (ev.id) {
@@ -52,6 +53,10 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       return;
     }
     // spec 0.10.0 tra-1: renew, renegotiate or let a treaty lapse
+    // spec 0.16.0 esc-1: hush, deny or admit a scandal
+    case 'system.scandal':
+      resolveScandal(ctx, target, ev.anchors[0], choice.id as 'hush' | 'deny' | 'admit');
+      return;
     case 'system.treaty_expiring': {
       const r = answerRenewal(ctx, ev.anchors[0], choice.id);
       if (ctx.isPlayer(target)) ctx.ticker(r, undefined, 1, true);

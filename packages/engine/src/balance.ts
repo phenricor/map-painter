@@ -831,6 +831,72 @@ export const DEFAULT_BALANCE = {
     mortalityDoublingYears: 9,
     historicalDeathFactor: 8,
   },
+  /** spec 0.16.0 est-1..esc-1: the court — public esteem, the family, the agenda and the scandals [AJUSTÁVEL] */
+  court: {
+    /** families are generated for great powers, secondary powers and the player (the rest keep ruler and heir) */
+    familyTiers: ['great_power', 'secondary'] as string[],
+    esteemStep: 1,
+    base: { absolute_monarchy: 52, constitutional_monarchy: 55, parliamentary_monarchy: 55, republic: 50, dictatorship: 45, theocracy: 55 } as Record<string, number>,
+    /** war: per war won in the last 3 years, per war lost, and the exhaustion's weight */
+    warWon: 6,
+    warLost: 8,
+    exhaustionDiv: 6,
+    /** family: a married ruler, per living child (to a cap), the consort's own warmth */
+    married: 3,
+    perChild: 1.5,
+    childrenMax: 4,
+    noHeir: 9,
+    /** poverty: (mean poverty − povertyFrom) ÷ povertyDiv */
+    povertyFrom: 25,
+    povertyDiv: 2,
+    /** old or sick ruler */
+    oldAge: 70,
+    oldPenalty: 4,
+    sickBelow: 30,
+    sickPenalty: 3,
+    /** what the esteem does */
+    esteemHigh: 60,
+    esteemLow: 30,
+    legitUp: 0.3,
+    legitDown: 0.5,
+    movementUp: 0.5,
+    groupDiv: 10,
+    electionK: 0.002,
+    /** fam-1: births, child deaths, the age a couple can have children, marriage */
+    birthChance: 0.28,
+    fertileFrom: 18,
+    fertileAge: 42,
+    childMortality: 0.06,
+    childAge: 5,
+    marriageAge: 18,
+    marriedAtStart: 0.85,
+    childrenMaxGen: 6,
+    siblingsMax: 3,
+    /** fam-2: a tie's baseline part and its weight in an audience */
+    tieRelation: 12,
+    tieAudience: 6,
+    /** fam-3: a marriage's effects */
+    marriageRelation: 15,
+    otherReligion: 4,
+    ownCulture: 3,
+    sameDynastyFear: 6,
+    /** esc-1: scandals */
+    scandalChance: 0.035,
+    scandalTraitMult: 2.5,
+    hushCostMonths: 1,
+    leakChance: 0.2,
+    leakYears: 5,
+    leakMult: 1.6,
+    denyEsteem: 3,
+    denyLeak: 0.1,
+    admitEsteem: 6,
+    scandalBase: 8,
+    scandalMonths: 18,
+    /** est-2: an agenda action every `agendaMonths` */
+    agendaMonths: 3,
+    /** how long a part of the esteem lasts by default */
+    modMonths: 18,
+  },
   diplomacy: {
     infamyDecay: 1,
     infamyNoCb: 15,

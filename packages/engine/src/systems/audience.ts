@@ -29,6 +29,9 @@ export function audienceAvailable(ctx: Ctx, target: StateId): { ok: boolean; rea
   if (!ctx.exists(target) || target === ctx.player) return { ok: false, reason: 'Estado inválido' };
   const last = ctx.s.audiences.lastTurn[target];
   if (last !== undefined && last >= ctx.turn) return { ok: false, reason: 'Já houve uma audiência com este Estado neste mês' };
+  // spec 0.16.0 est-2: the ruler is travelling the provinces; the court receives no envoys
+  const away = ctx.s.states[ctx.player].court?.away;
+  if (away && away > ctx.turn) return { ok: false, reason: `O governante está em viagem pelas províncias até ${away - ctx.turn} ${away - ctx.turn === 1 ? 'mês' : 'meses'}` };
   if (ctx.atWarWith(ctx.player, target)) return { ok: true, reason: 'Em guerra com você: só se fala de paz' };
   const ruler = ctx.s.characters[ctx.s.states[target].ruler];
   if (ruler && (ruler.traits.includes('offended') || (ruler.traits.includes('proud') && ctx.relation(ctx.player, target) < -40)))

@@ -271,6 +271,7 @@ import provinceRegionsJson from '../map/province-regions.json';
 import resourcesJson from '../resources.json';
 import techsJson from '../techs.json';
 import politicsJson from '../politics.json';
+import courtJson from '../court.json';
 import flagsJson from '../flags/flags.json';
 
 export const statesFiles: Record<string, unknown> = {
@@ -553,5 +554,6 @@ export const provinceRegionsData: unknown = provinceRegionsJson;
 export const resourcesData: unknown = resourcesJson;
 export const techsData: unknown = techsJson;
 export const politicsData: unknown = politicsJson;
+export const courtData: unknown = courtJson;
 export const flagsData: unknown = flagsJson;
 export const flagKeys: string[] = ["ALB","ANH","ARA","ARG","ARM","AUS","BAV","BEL","BOL","BRA","BRA@empire2","BRA@republic","BRE","BRT","BRU","BUK","BUL","CAM","CAT","CHL","CHN","DEN","DEU","DEU@republic","EGY","EIC","ESP","ESP@republic","EUR","FIN","FRA","GBR","GRE","HAI","HAM","HAN","HBC","HED","HEK","HEL","IDR","ISR","ITA","ITA@republic","JAP","KBO","KOK","KOR","KUR","LUB","LUX","MEX","NAS","NEP","NGR","NLD","NOR","OMA","OTT","PGY","POL","POR","POR@republic","ROM","RUS","SAR","SAR@statuto","SIA","SND","SWI","SWR","TEX","UKR","UNL","URU","USA","WUR"];
