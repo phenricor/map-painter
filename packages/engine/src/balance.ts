@@ -584,6 +584,38 @@ export const DEFAULT_BALANCE = {
     /** stability from neutrality */
     neutralStability: 3,
   },
+  /** spec 0.17.0 Parte A: living parties [AJUSTÁVEL] */
+  parties: {
+    /** discipline = disciplineMax × cohesion / 100 (par-5), for the cabinet's parties on the government's bills */
+    disciplineMax: 40,
+    cohesionStart: 70,
+    /** the hard wing: share at founding (by how far the family is from the centre), and how much more it cares */
+    hardMin: 0.2,
+    hardMax: 0.5,
+    hardWeight: 1.25,
+    /** par-4: cohesion */
+    cohesion: { againstPlatform: -8, rebellion: -4, coalitionOpposite: -3, wearAfterYears: 8, wear: -2, badElection: -10, badElectionLoss: 0.3, goodElection: 5, opposition: 3 },
+    /** par-4: split under this cohesion, monthly chance; the party left behind */
+    split: { below: 25, chance: 0.2, keepCohesion: 60, keepHard: 0.15, newCohesion: 70, newHard: 0.3, trust: -10 },
+    /** par-4: merger of two small parties of one family */
+    merge: { eachBelow: 12, togetherAbove: 15, chance: 0.1 },
+    /** par-3: the leader's term on the government's bills ((50 − loyalty) / 50 × this), noise ±temper / this */
+    leaderTerm: 15,
+    temperNoise: 10,
+    leaderChallenge: { below: 40, chance: 0.05 },
+    leaderDefeats: 2,
+    /** par-5: a rebellion costs the party's trust in the government */
+    rebelTrust: -2,
+    /** par-6: a bill whose value to the preferred party is at most this warns; the break chance formula's factor */
+    warnValue: -0.6,
+    breakFactor: 40,
+    breakTrust: -10,
+    force: { trust: -15, cohesion: -8 },
+    /** par-2: the yearly review */
+    review: { maxLaws: 2, follow: 0.25, strongerNeighbour: 1.5, hostile: -30, invadedYears: 20, lostLandYears: 30 },
+    /** par-1: initial affinities */
+    affinity: { religion: 8, culture: 10, family: 6, rival: -15, lostLand: -20, protector: 10, invaded: -20, max: 4, cap: 30 },
+  },
   /** rail network (docs/03 § 2.7) */
   railways: {
     /** infrastructure level that counts as having railways */

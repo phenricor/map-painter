@@ -624,6 +624,36 @@ export interface Party {
   weakElections?: number;
   /** vote share at the last election (0..1) */
   votes?: number;
+  /** spec 0.17.0 par-1: what the party stands for, kept (it no longer follows the groups' mood) */
+  platform?: PartyPlatform;
+  /** par-4: share of the seats in the hard wing (0.1..0.6); it wants one level further on every law */
+  hard?: number;
+  /** par-4: 0..100; under the split threshold the hard wing may leave */
+  cohesion?: number;
+  /** par-3: the leader's loyalty to the government (0..100) and temper (0 pragmatic .. 100 dogmatic) */
+  loyalty?: number;
+  temper?: number;
+  /** par-3: consecutive elections with fewer seats */
+  defeats?: number;
+  /** in the cabinet since this turn (wear after 8 years) */
+  govSince?: number;
+  /** par-2: what changed in the platform, newest last (at most 8) */
+  history?: { turn: number; text: string }[];
+  /** the party this one split from, or merged into it */
+  splitFrom?: string;
+}
+/** spec 0.17.0 par-1: a party's platform */
+export interface PartyPlatform {
+  /** per law: [the level it wants, how much it cares 0..2.5] */
+  laws: Partial<Record<LawId, [number, number]>>;
+  /** −2 pacifist .. +2 belligerent */
+  war: number;
+  /** −30..30 toward a few states (at most 4) */
+  affinity: Partial<Record<StateId, number>>;
+  /** −1..1 */
+  colonial: number;
+  /** turn of the last yearly review, and how many laws it moved this year */
+  reviewed?: number;
 }
 
 /** A law change somebody demands or vetoes. */
@@ -707,6 +737,11 @@ export interface Bill {
   tally: { turn: number; yes: number; no: number; undecided: number }[];
   /** the vote; the ruler then decides (sanction/veto when it passed, accept/impose when it failed) */
   result?: { yes: number; no: number; passed: boolean; turn: number };
+  /** spec 0.17.0 par-6: the preferred party's answer to a bill against its platform, and "forçar o voto" */
+  answer?: { party: string; choice: 'follow' | 'free' | 'break' };
+  forced?: string;
+  /** par-5: seats that voted against their own government (by party) */
+  rebels?: Record<string, number>;
 }
 
 /** Internal politics of a state (docs/03 § 3.7). Laws pass by bills (spec 0.11.0); there is no political capital. */
