@@ -132,9 +132,10 @@ interface GameCtx {
   setSheet: (s: SheetKind) => void;
   back: BackEntry[];
   goBack: () => void;
-  /** frame a state on the map (Buscar Estado, ui-12) */
-  mapFocus: { key: string; ids: string[] } | null;
+  /** frame a state on the map (Buscar Estado, ui-12), or provinces with some lit (0.17.2 "Ver no mapa") */
+  mapFocus: { key: string; ids: string[]; highlight?: string[] } | null;
   centerOn: (state: string) => void;
+  showOnMap: (ids: string[], highlight?: string[]) => void;
   internal: InternalTalk | null;
   openInternal: (t: InternalTalk | null) => void;
   conv: ConvApi;
@@ -369,12 +370,15 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     panelRef.current = last;
     setPanel(last);
   }, [setBack]);
-  const [mapFocus, setMapFocus] = useState<{ key: string; ids: string[] } | null>(null);
+  const [mapFocus, setMapFocus] = useState<{ key: string; ids: string[]; highlight?: string[] } | null>(null);
   const focusSeq = useRef(0);
   const centerOn = useCallback((state: string) => {
     const owner = viewsRef0.current.map.owner;
     const ids = Object.keys(owner).filter((p) => owner[p] === state);
     if (ids.length) setMapFocus({ key: `${state}:${++focusSeq.current}`, ids });
+  }, []);
+  const showOnMap = useCallback((ids: string[], highlight?: string[]) => {
+    if (ids.length) setMapFocus({ key: `show:${++focusSeq.current}`, ids, highlight });
   }, []);
   const [internal, openInternal] = useState<InternalTalk | null>(null);
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
@@ -1167,6 +1171,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       goBack,
       mapFocus,
       centerOn,
+      showOnMap,
       internal,
       openInternal,
       conv,
@@ -1194,7 +1199,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       pendingBreak,
       resolveBreak,
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, internal, conv, convRev, story, storyRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, showOnMap, internal, conv, convRev, story, storyRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

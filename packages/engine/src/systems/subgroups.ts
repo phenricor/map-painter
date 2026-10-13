@@ -155,15 +155,15 @@ export function hegemonOf(g: InterestGroup): Faction | undefined {
 
 /** sub-1: the group's ideals as the weighted mean of its subgroups' (the hegemon ×1,5), only where some subgroup has one */
 export function recomputeIdeals(g: InterestGroup, typeIdeal: (law: LawId) => number): void {
+  g.factionIdeals = idealsWith(g, hegemonOf(g), typeIdeal);
+}
+/** the group's ideals as the subgroups' weighted mean, with `heg` weighing more (0.17.2: also "if X were hegemonic") */
+export function idealsWith(g: InterestGroup, heg: Faction | undefined, typeIdeal: (law: LawId) => number): Partial<Record<LawId, number>> | undefined {
   const fs = g.factions ?? [];
   const laws = new Set<LawId>();
   for (const f of fs) for (const l of Object.keys(f.ideals ?? {}) as LawId[]) laws.add(l);
-  if (!laws.size) {
-    g.factionIdeals = undefined;
-    return;
-  }
+  if (!laws.size) return undefined;
   const hw = rules()?.hegemonWeight ?? 1.5;
-  const heg = hegemonOf(g);
   const out: Partial<Record<LawId, number>> = {};
   for (const law of [...laws].sort()) {
     let tot = 0;
@@ -175,7 +175,7 @@ export function recomputeIdeals(g: InterestGroup, typeIdeal: (law: LawId) => num
     }
     if (w > 0) out[law] = Math.round((tot / w) * 10) / 10;
   }
-  g.factionIdeals = out;
+  return out;
 }
 
 /** a new game or an old save: every group gets its subgroups at their target shares */
@@ -283,7 +283,10 @@ export function ensureFactionLeaders(ctx: Ctx, id: StateId): void {
 /** sub-4: the ladder's fuse moves with the hegemonic subgroup's leader (−1 month disloyal and hot, +1 loyal) */
 export function fuseShift(g: InterestGroup): number {
   const f = hegemonOf(g) ?? g.factions?.[0];
-  if (!f) return 0;
+  return f ? fuseOf(f) : 0;
+}
+/** the fuse a subgroup's leader would give the ladder if it led the group */
+export function fuseOf(f: Faction): number {
   if (f.loyalty < 40 && f.temper > 60) return -1;
   if (f.loyalty > 70) return 1;
   return 0;
@@ -316,11 +319,34 @@ export function hegemonyParts(ctx: Ctx, id: StateId): HegemonyPart[] {
 /** sub-2: what a subgroup gives (a benefit and a cost) while hegemonic — the sheet shows it for every subgroup */
 export function hegemonyFxFor(ctx: Ctx, id: StateId, g: InterestGroup, f: Faction, data = loadContent().politics.hegemony ?? {}): { key: string; value: number }[] {
   const kind = f.id.split(':').pop()!;
-  const key = g.type === 'clergy' ? `clergy.${kind === ctx.s.states[id].stateReligion ? 'state' : 'other'}` : `${g.type}.${kind}`;
+  const st = ctx.s.states[id];
+  // the clergy by the state religion; the subgroups of a culture (peasants, workers) by whether it is accepted
+  const key =
+    g.type === 'clergy'
+      ? `clergy.${kind === st.stateReligion ? 'state' : 'other'}`
+      : f.base.kind === 'culture'
+        ? `${g.type}.${f.base.key === st.primaryCulture || st.acceptedCultures.includes(f.base.key) ? 'own' : 'other'}`
+        : `${g.type}.${kind}`;
   return Object.entries((data as Record<string, Record<string, number>>)[key] ?? {})
     .filter(([k]) => k !== 'note')
     .sort((a, b) => (a[0] < b[0] ? -1 : 1))
     .map(([k, v]) => ({ key: k, value: v }));
+}
+/** the keys applied where they are used (legitimacy, stability, army quality, the peasants, coups) */
+const HEG_DIRECT = new Set(['stability', 'legitimacy', 'armyQuality', 'peasantApproval', 'peasantGrudgeYear', 'coupRisk']);
+const hegFxCache = new WeakMap<object, { sig: string; fx: Record<string, number> }>();
+/** 0.17.2: the hegemonies' effects that go through the laws' keys (research, revenue, unrest…), summed with them */
+export function hegemonyLawFx(ctx: Ctx, id: StateId): Record<string, number> {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return {};
+  const sig = `${st.stateReligion}|${st.primaryCulture}|${st.acceptedCultures.join(',')}|${P.groups.map((g) => (g.banned ? '' : (hegemonOf(g)?.id ?? ''))).join('|')}`;
+  const hit = hegFxCache.get(P);
+  if (hit && hit.sig === sig) return hit.fx;
+  const fx: Record<string, number> = {};
+  for (const p of hegemonyParts(ctx, id)) if (!HEG_DIRECT.has(p.key)) fx[p.key] = (fx[p.key] ?? 0) + p.value;
+  hegFxCache.set(P, { sig, fx });
+  return fx;
 }
 export function hegemonyFxOf(ctx: Ctx, id: StateId, key: string): number {
   return hegemonyParts(ctx, id)

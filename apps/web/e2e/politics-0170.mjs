@@ -75,7 +75,7 @@ const expect = (what, ok, detail = '') => {
 try {
   await page.goto(base + '?svg');
   await page.waitForSelector('.start-sheet', { timeout: 60000 });
-  await page.selectOption('.state-pick select', 'GBR');
+  await page.selectOption('.state-pick select', process.env.STATE ?? 'GBR');
   await page.click('.start-actions .btn.primary');
   await page.waitForSelector('.country-strip', { timeout: 30000 });
   if (await page.$('.tutorial')) await page.click('.tutorial .link');

@@ -825,6 +825,14 @@ export function decideBill(ctx: Ctx, id: StateId, bid: string, choice: 'sanction
   };
   const cooldown = () => {
     st.flags[`bill_cd:${b.law ? `law:${b.law}` : `free:${slug(b.title)}`}`] = ctx.turn;
+    // 0.17.2: a demand for this law leaves the desk with the failed bill (no penalty: the government tried); no new
+    // demand for it before the bill's wait is over
+    if (b.law && P.demand && P.demand.law === b.law) {
+      const who = P.parties.find((x) => x.id === P.demand!.by)?.short ?? P.groups.find((x) => x.id === P.demand!.by)?.name;
+      P.demand = undefined;
+      P.demandAfter = Math.max(P.demandAfter ?? 0, ctx.turn + 12);
+      if (ctx.isPlayer(id) && who) ctx.ticker(`${who}: a pauta caiu; a exigência sai da mesa e a lei só volta em ${bb.cooldown} meses.`, { kind: 'state', id }, 1);
+    }
   };
   const venue = billVenue(ctx, id) === 'chamber' ? 'a câmara' : 'a corte';
   let text: string;

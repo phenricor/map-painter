@@ -483,7 +483,7 @@ export function stateView(s: GameState, id: StateId) {
         leader: m.leader ? s.characters[m.leader]?.name : undefined,
         provinces: m.supportProvinces.length,
         wait: isPlayer ? repressCooldown(ctx, m.id) : 0,
-        fedBy: feeders.slice(0, 2).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law)).sort((a, b) => lawWeight(g, b) - lawWeight(g, a) || (a < b ? -1 : 1)).slice(0, 2).map((law) => lawLevelName(law, lawIdeal(g, law))) })),
+        fedBy: feeders.slice(0, 2).map((g) => ({ id: g.id, name: g.name, approval: Math.round(g.approval), wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== Math.round(lawIdeal(g, law))).sort((a, b) => lawWeight(g, b) - lawWeight(g, a) || (a < b ? -1 : 1)).slice(0, 2).map((law) => lawLevelName(law, lawIdeal(g, law))) })),
         repress: isPlayer ? { chance: Math.round(chance * 100), gains: [`força −15 se der certo (${Math.round(chance * 100)}%)`, `tende a ${String(ctx.bal.politics.repressTargetShift).replace("-", "−")} por ${ctx.bal.politics.repressTargetMonths} meses`], losses: ['estabilidade −5', 'legitimidade −3', 'radicalismo +10 (se falhar: +20 e força +5)'] } : undefined,
         // spec 0.11.0 mov-1: the government supports the movement (not a separatist one)
         support: isPlayer ? supportPreview(ctx, id, m.id) : undefined,
@@ -2222,7 +2222,7 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
         presses: g.approval < -30 && g.clout >= 8 ? PRESSES_PT[g.type] : undefined,
         short: groupShort(g.name),
         /** what it wants most, as level names ("imprensa livre") */
-        wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== lawIdeal(g, law))
+        wants: LAW_IDS.filter((law) => lawWeight(g, law) >= 0.4 && lawLevel(ctx, id, law) !== Math.round(lawIdeal(g, law)))
           .sort((a, b) => lawWeight(g, b) * Math.abs(lawLevel(ctx, id, b) - lawIdeal(g, b)) - lawWeight(g, a) * Math.abs(lawLevel(ctx, id, a) - lawIdeal(g, a)) || (a < b ? -1 : 1))
           .slice(0, 3)
           .map((law) => lawLevelName(law, lawIdeal(g, law))),

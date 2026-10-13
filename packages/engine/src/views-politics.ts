@@ -1,18 +1,18 @@
 // Spec 0.17.0 Parte F (ui-1 to ui-5, sub-6, age-3, ai-3): what the politics screens show of the living politics —
 // parties with cohesion and wings, groups with grudge, threats, subgroups and a face, the government's program and
 // agenda, and the seal of fit with the agenda on everything the player can back or refuse. Pure.
-import type { InterestGroup, LawId, Party, StateId } from '@mp/shared';
+import type { Faction, InterestGroup, LawId, Party, StateId } from '@mp/shared';
 import { formatDatePt, addMonths } from '@mp/shared';
 import type { Ctx } from './ctx';
 import { IDEOLOGY_PT } from './rules/describe';
-import { governors, idealOf, lawLevel, lawLevelName, lawName, wordOf } from './systems/factions';
-import { lawDef, lawMax, lawMin, lawOption, optionLocks, lockText, missingRequirement, typeIdeal } from './systems/lawbook';
+import { GROUP_TYPE_PT, approvalTarget, governors, idealOf, lawLevel, lawLevelName, lawName, wordOf } from './systems/factions';
+import { LAW_FX, fxText, lawDef, lawMax, lawMin, lawOption, optionLocks, lockText, missingRequirement, typeIdeal } from './systems/lawbook';
 import { lawDetail } from './systems/laws';
 import { disciplineOf, leaderTerm, platformOf, wingSeats } from './systems/parties';
 import { askText, fatigueFactor, governmentProgram, leadingParty } from './systems/government';
 import { defuseOptions, ladderSteps } from './systems/grudge';
 import { agendaFit, balanceOf, governmentAgenda, type AgendaItem } from './systems/govagenda';
-import { factionLeader, favorCost, fuseShift, groupFace, hegemonOf, hegemonyFxFor, hegemonyParts } from './systems/subgroups';
+import { factionLeader, favorCost, fuseOf, fuseShift, groupFace, hegemonOf, hegemonyFxFor, hegemonyParts, idealsWith } from './systems/subgroups';
 import { motionForecast } from './systems/internal';
 
 const r0 = (v: number) => Math.round(v);
@@ -107,6 +107,19 @@ export function lawSides(ctx: Ctx, id: StateId, law: LawId, level = lawLevel(ctx
   };
 }
 
+/** the special hegemony keys (the rest are the laws' effects, LAW_FX) */
+const HEG_SPECIAL: Record<string, { pt: string; good: 1 | -1; unit: string }> = {
+  peasantApproval: { pt: 'humor camponês', good: 1, unit: '' },
+  peasantGrudgeYear: { pt: 'rancor camponês por ano', good: -1, unit: '' },
+  coupRisk: { pt: 'risco de golpe', good: -1, unit: '%' },
+};
+/** 0.17.2: a hegemony effect as text, with whether it is good for the player */
+function hegText(key: string, v: number): { text: string; good: boolean } {
+  const sp = HEG_SPECIAL[key];
+  if (sp) return { text: `${sp.pt} ${v > 0 ? '+' : '−'}${Math.abs(v)}${sp.unit}`, good: v * sp.good > 0 };
+  return { text: fxText(key, v), good: v * (LAW_FX[key]?.good ?? 1) > 0 };
+}
+
 function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[], isPlayer: boolean) {
   const st = ctx.s.states[id];
   const P = st.politics!;
@@ -120,8 +133,34 @@ function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[]
   const base = P.parties
     .filter((p) => !p.banned && (p.base[g.type] ?? 0) > 0)
     .sort((a, b) => (b.base[g.type] ?? 0) - (a.base[g.type] ?? 0) || (a.id < b.id ? -1 : 1))[0];
+  // 0.17.2 "Se ♛": the group as it would be with another subgroup on top — its mood with today's laws, its fit with
+  // the agenda, its leader's fuse. Computed on the group's ideals swapped for the moment (restored at once)
+  const typeIdealOf = (law: LawId) => typeIdeal(g.type, law)[0];
+  const gov = governors(ctx, id);
+  const nowApproval = approvalTarget(ctx, id, g, gov).value;
+  const nowFit = isPlayer ? agendaFit(ctx, id, { kind: 'group', id: g.id }, agenda).score : 0;
+  const nowFuse = fuseShift(g);
+  const ifHeg = (f: Faction) => {
+    const saved = g.factionIdeals;
+    try {
+      g.factionIdeals = idealsWith(g, f, typeIdealOf);
+      return {
+        approval: r0(approvalTarget(ctx, id, g, gov).value - nowApproval),
+        fit: isPlayer ? Math.round((agendaFit(ctx, id, { kind: 'group', id: g.id }, agenda).score - nowFit) * 10) / 10 : 0,
+        fuse: fuseOf(f) - nowFuse,
+      };
+    } finally {
+      g.factionIdeals = saved;
+    }
+  };
+  // 0.17.2: the name is the hegemonic subgroup's; without one, the type's ("Militares", divided)
+  const title = heg ? heg.name : (g.factions?.length ?? 0) > 1 ? GROUP_TYPE_PT[g.type] : g.name;
   return {
     id: g.id,
+    title,
+    divided: !heg && (g.factions?.length ?? 0) > 1,
+    /** the group's own (historical) name, when the title is another */
+    formerly: title !== g.name ? g.name : undefined,
     base: base ? { name: base.short ?? base.name, share: Math.round((base.base[g.type] ?? 0) * 10) / 10 } : undefined,
     /** 0.17.1: the three rungs (40, 60, 80): done (in action), next (the threat) or ahead */
     /** sub-4: the hegemon's leader moves the ladder's fuse */
@@ -152,7 +191,9 @@ function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[]
         wants,
         favored: favor === f.id,
         /** what it gives while hegemonic (a benefit and a cost) */
-        fx: hegemonyFxFor(ctx, id, g, f),
+        fx: hegemonyFxFor(ctx, id, g, f).map((e) => ({ key: e.key, value: e.value, ...hegText(e.key, e.value) })),
+        /** 0.17.2: if it were the hegemon, against today */
+        ifHeg: f !== heg ? ifHeg(f) : undefined,
         cost: isPlayer ? favorCost(ctx, id, f) : undefined,
       };
     }),

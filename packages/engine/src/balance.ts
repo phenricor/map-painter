@@ -858,7 +858,8 @@ export const DEFAULT_BALANCE = {
       veto: { legitimacy: -4, trust: -10, override: 0.6, overrideLegitimacy: -4 },
       impose: { courtLegitimacy: -6, courtApproval: -20, crownLegitimacy: -10, crownTrust: -20 },
       failedGovStability: -2,
-      cooldown: 12,
+      /** months before a failed or vetoed bill's law can return (0.17.2: 16) */
+      cooldown: 16,
       /** a free bill's groups take ±this approval per point of stance when it becomes law */
       stanceApproval: 6,
       /** a free bill's effect caps × this, by size */

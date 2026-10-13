@@ -17,7 +17,7 @@ import { deliverEvent, instantiate } from './events';
 import { applyReformChange, setGovernment } from './politics';
 import { reformName } from '../rules/effects';
 import { pressLean } from './press';
-import { ensureLaws, lawDef, lawFx, lawLock, lawMax, lawMin, lawOptionName, levelOf, TARIFF_LEVELS, typeIdeal } from './lawbook';
+import { ensureLaws, lawDef, lawLock, stateFx, lawMax, lawMin, lawOptionName, levelOf, TARIFF_LEVELS, typeIdeal } from './lawbook';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -38,7 +38,8 @@ export const GROUP_TYPE_PT: Record<GroupType, string> = {
 /** spec 0.17.0 Parte J: the laws' names and options come from content/laws.json */
 export const LAW_PT: Record<LawId, string> = Object.fromEntries(LAW_IDS.map((l) => [l, lawDef(l).name])) as Record<LawId, string>;
 export function lawLevelName(law: LawId, level: number): string {
-  return lawOptionName(law, level);
+  // 0.17.2: a group's ideal is the subgroups' weighted mean (2.2): the name is the nearest option's
+  return lawOptionName(law, Math.max(lawMin(law), Math.min(lawMax(law), Math.round(level))));
 }
 
 
@@ -1233,7 +1234,11 @@ function newDemand(ctx: Ctx, id: StateId): void {
   const who: Party | InterestGroup[] | undefined = gov.kind === 'cabinet' ? gov.parties[0] : gov.groups.length ? [gov.groups[0]] : undefined;
   if (!who) return;
   let best: { law: LawId; dir: 1 | -1; v: number } | null = null;
+  const st = ctx.s.states[id];
   for (const c of lawChanges(ctx, id)) {
+    // 0.17.2: not a law whose bill just failed (it waits the bill's cooldown)
+    const failed = st.flags[`bill_cd:law:${c.law}`] as number | undefined;
+    if (failed !== undefined && ctx.turn - failed < ctx.bal.politics.bills.cooldown) continue;
     const v = changeValue(ctx, id, who, c.law, c.to - c.dir, c.to);
     if (v > ctx.bal.factions.demandMin && (!best || v > best.v)) best = { law: c.law, dir: c.dir, v };
   }
@@ -1530,7 +1535,7 @@ export function factionsMonthly(ctx: Ctx): void {
       }
       partyBirths(ctx, id);
       // spec 0.17.0 leg-1: the foreign policy's yearly prestige, and the neighbours' unease with an expansionist law
-      const lfx = lawFx(ctx, id);
+      const lfx = stateFx(ctx, id);
       if (lfx.prestige) st.prestige = Math.max(0, st.prestige + lfx.prestige);
       if (lfx.neighbors) for (const n of ctx.neighbors(id)) ctx.addRelation(id, n, lfx.neighbors);
     }

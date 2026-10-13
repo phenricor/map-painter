@@ -21,6 +21,7 @@ import { warBlocked } from './factions';
 import { addTreaty } from './diplomacy';
 import { transferProvince } from './territory';
 import { pushSystemEvent } from './events';
+import { subregionName, subregionOf } from './regions';
 import { defensiveCoalition, offensiveCoalition, power } from '../ai/ai';
 import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf } from './regions';
 import { credibilityOf, leaveSphere, protectorShield } from './spheres';
@@ -79,15 +80,23 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
   const T = ctx.s.states[target];
   const wanted = wantedBy(ctx, by);
   const picked = new Set(demandedProvinces(ctx, by, target, goal));
-  const candidates = ctx
+  const holdable = ctx
     .provincesOf(target)
     .filter((p) => canHold(ctx, p, by))
     .map((p) => {
       const pr = ctx.s.provinces[p];
-      return { id: p, name: pr.name, core: pr.cores.includes(by), wanted: wanted.has(p), development: Math.round(pr.development * 10) / 10, selected: picked.has(p) };
+      return { id: p, name: pr.name, core: pr.cores.includes(by), wanted: wanted.has(p), development: Math.round(pr.development * 10) / 10, selected: picked.has(p), region: subregionOf(ctx, p) };
     })
-    .sort((a, b) => Number(b.selected) - Number(a.selected) || Number(b.core) - Number(a.core) || Number(b.wanted) - Number(a.wanted) || b.development - a.development || (a.id < b.id ? -1 : 1))
-    .slice(0, ctx.bal.features.crises ? 60 : 12);
+    .sort((a, b) => Number(b.selected) - Number(a.selected) || Number(b.core) - Number(a.core) || Number(b.wanted) - Number(a.wanted) || b.development - a.development || (a.id < b.id ? -1 : 1));
+  const max = ctx.bal.features.crises ? holdable.length : 3;
+  // 0.17.2: a region at once — the target's provinces there that the demander can hold (a real region, with 2 or more)
+  const byRegion = new Map<string, string[]>();
+  for (const c of holdable) if (!c.region.startsWith('p:')) byRegion.set(c.region, [...(byRegion.get(c.region) ?? []), c.id]);
+  const regions = [...byRegion.entries()]
+    .filter(([, ids]) => ids.length >= 2 && ids.length <= max)
+    .map(([rid, ids]) => ({ id: rid, name: subregionName(ctx, rid), provinces: ids, held: ctx.provincesOf(target).filter((p) => subregionOf(ctx, p) === rid).length, selected: ids.every((x) => picked.has(x)) }))
+    .sort((a, b) => b.provinces.length - a.provinces.length || (a.id < b.id ? -1 : 1));
+  const candidates = holdable.slice(0, ctx.bal.features.crises ? 60 : 12);
   const yields: string[] = [];
   let note: string | undefined;
   switch (goal.kind) {
@@ -126,7 +135,8 @@ export function playPreview(ctx: Ctx, by: StateId, target: StateId, goal: WarGoa
     crisis,
     demand: demandText(ctx, by, target, goal),
     candidates,
-    max: ctx.bal.features.crises ? candidates.length : 3,
+    regions,
+    max,
     yields,
     resists: ctx.bal.features.crises ? `abre uma crise: Nota, Ultimato (${ctx.bal.crises.ultimatumMonths} meses), Mobilização e Guerra. A cada mês cada lado sobe, mantém, recua ou propõe compromisso; recuar custa mais a cada degrau, e sem decisão a crise se esvazia em ${ctx.bal.crises.expireMonths} meses.` : `em ${ctx.bal.plays.months} meses: ${T?.name ?? target} cede se as suas forças passarem de ${ratioPt(ctx.bal.plays.yieldRatio)} : 1; abaixo de ${ratioPt(ctx.bal.plays.backDownRatio)} : 1 você recua; entre os dois, você decide no prazo: recuar ou ir à guerra, com os lados já formados.`,
     note,

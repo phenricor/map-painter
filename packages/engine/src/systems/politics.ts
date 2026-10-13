@@ -6,7 +6,7 @@ import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
 import { blocName, ideologicalPact, religiousPact } from './blocs';
 import { renameForRegime } from './identity';
 import type { Government, Ideology, LawId, Movement, ReformId, StateId } from '@mp/shared';
-import { lawDef, lawFx, lawFxOf, lawFxParts, lawMax, lawMin, lawOptionName, levelOf } from './lawbook';
+import { lawDef, lawFxOf, stateFx, lawFxParts, lawMax, lawMin, lawOptionName, levelOf } from './lawbook';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { startCivilWar } from './war';
@@ -79,7 +79,7 @@ export function politicsMonthly(ctx: Ctx): void {
     const rail = ctx.railNet(id);
     const peasants = peasantPressure(ctx, id);
     // spec 0.17.0 leg-1: the laws' unrest (all, and the minorities')
-    const lfx = lawFx(ctx, id);
+    const lfx = stateFx(ctx, id);
     // spec 0.17.0 gov-1: an agrarian government calms the poor countryside
     const rural = programRuralCalm(ctx, id);
     // spec 0.17.0 ran-2: strikes in the towns, revolt in the fields
@@ -257,7 +257,7 @@ export function movementTargetParts(ctx: Ctx, id: StateId, m: Movement): { parts
   const mods = (m.mods ?? []).filter((x) => x.until > ctx.turn).reduce((t, x) => t + x.value, 0);
   if (mods) parts['concessões e golpes recentes'] = mods;
   // spec 0.17.0 leg-1: the policing and welfare laws
-  const lfx = lawFx(ctx, id);
+  const lfx = stateFx(ctx, id);
   const laws = (lfx.movements ?? 0) + (m.kind === 'socialist' ? lfx.movementSocialist ?? 0 : 0);
   if (laws) parts['leis'] = laws;
   // spec 0.17.0 ran-2: a group in revolt feeds the movement

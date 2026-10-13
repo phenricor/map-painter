@@ -84,7 +84,7 @@ export function Game({ geo }: { geo: Geometry }) {
           mode={g.mode}
           dark={g.dark}
           selected={sel}
-          highlight={pm ? pm.highlight : g.panel?.kind === 'editor' ? g.editorSelection : undefined}
+          highlight={pm ? pm.highlight : g.panel?.kind === 'editor' ? g.editorSelection : g.mapFocus?.highlight}
           fillOverride={pm?.fill}
           focusIds={
             pm

@@ -23,10 +23,20 @@ for (const name of ['Marrocos', 'Portugal']) {
   await page.click('.diplo-filter button:has-text("Todos")');
   await page.click(`.diplo-list .diplo-row:has-text("${name}")`);
   await page.waitForSelector('.declare-war .demand', { timeout: 10000 });
-  r[name] = { button: (await page.textContent('.demand .btn')).trim(), text: (await page.textContent('.demand')).replace(/\s+/g, ' ').trim().slice(0, 300) };
+  r[name] = { button: (await page.textContent('.demand .btn.primary')).trim(), regions: await page.$$eval('.demand .demand-provs:has-text("regiões") .chip-btn', (e) => e.map((x) => x.textContent.trim())), text: (await page.textContent('.demand')).replace(/\s+/g, ' ').trim().slice(0, 300) };
   await page.$eval('.declare-war .demand', (e) => e.scrollIntoView({ block: 'center' }));
   await page.screenshot({ path: `${out}/demand-${name}.png` });
   if (!/Exigir de .+: /.test(r[name].button)) errors.push(`${name}: button without the demand`);
+  // 0.17.2: a region at once, and the provinces on the map
+  const reg = await page.$('.demand .demand-provs:has-text("regiões") .chip-btn');
+  if (reg) {
+    await reg.click();
+    await page.waitForTimeout(500);
+    r[name].afterRegion = (await page.textContent('.demand .btn.primary')).trim();
+  }
+  await page.click('.demand .demand-map');
+  await page.waitForTimeout(800);
+  await page.screenshot({ path: `${out}/demand-${name}-map.png` });
   await page.click('.diplo-target button:has-text("Todos os Estados")');
 }
 const w = await page.evaluate(() => ({ doc: document.documentElement.scrollWidth, vw: window.innerWidth }));

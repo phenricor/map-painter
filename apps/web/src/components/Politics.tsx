@@ -398,16 +398,26 @@ function DecisionCard({ c, card }: { c: Ctx; card: CardV }) {
 function Groups({ c }: { c: Ctx }) {
   const { v } = c;
   const [all, setAll] = useState(false);
+  // 0.17.2: by tension (threats, grudge, anger first) or by weight in the country
+  const [order, setOrder] = useState<'tension' | 'weight'>('tension');
   const live = (id: string) => v.live?.groups.find((y) => y.id === id);
   const heat = (x: PolV['groups'][number]) => {
     const g = live(x.id);
     return (g?.threat ? 200 : 0) + (g?.grudge ?? 0) + Math.max(0, -x.approval) / 2 + (x.banned ? 50 : 0);
   };
-  const sorted = v.groups.slice().sort((a, b) => heat(b) - heat(a) || b.clout - a.clout);
+  const sorted = v.groups.slice().sort((a, b) => (order === 'weight' ? b.clout - a.clout || heat(b) - heat(a) : heat(b) - heat(a) || b.clout - a.clout));
   const relevant = sorted.filter((x) => heat(x) >= 20);
-  const shown = all ? sorted : sorted.slice(0, Math.max(4, relevant.length));
+  const shown = all || order === 'weight' ? sorted : sorted.slice(0, Math.max(4, relevant.length));
   return (
     <>
+      <SubTabs
+        tabs={[
+          { id: 'tension', label: 'Tensão', tip: 'Ameaças, rancor e raiva primeiro' },
+          { id: 'weight', label: 'Peso', tip: 'O peso de cada grupo no país (soma 100%)' },
+        ]}
+        value={order}
+        onChange={setOrder}
+      />
       <p className="small quiet">
         Aprovação é o humor de agora; rancor é a memória das traições. Os traços marcam os 3 degraus. <Help tip={`${HELP.mood} ${HELP.clout}`} />
       </p>
@@ -440,9 +450,11 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
       <SheetHead back={back} backLabel="Grupos">
         <GroupIcon type={x.type as GroupType} size="lg" />
         <span className="pl-sheet-t">
-          <h3>{x.name}</h3>
+          <h3>{live?.title ?? x.name}</h3>
           <small className="quiet">
-            peso {x.clout}%{live?.base ? ` · base dos ${live.base.name} (${String(live.base.share).replace('.', ',')})` : ''}
+            peso {x.clout}%{live?.divided ? ' · dividido' : ''}
+            {live?.base ? ` · base dos ${live.base.name} (${String(live.base.share).replace('.', ',')})` : ''}
+            {live?.formerly ? ` · grupo: ${live.formerly}` : ''}
           </small>
         </span>
       </SheetHead>

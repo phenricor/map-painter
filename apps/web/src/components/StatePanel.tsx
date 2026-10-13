@@ -2063,6 +2063,16 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
     const cur = picks ?? chosen;
     setPicks(cur.includes(id) ? cur.filter((x) => x !== id) : cur.length < p.max ? [...cur, id] : cur);
   };
+  // a region: all of it on (within the limit), or all of it off when it was all on
+  const toggleRegion = (ids: string[]) => {
+    const cur = picks ?? chosen;
+    const all = ids.every((x) => cur.includes(x));
+    if (all) setPicks(cur.filter((x) => !ids.includes(x)));
+    else {
+      const next = [...new Set([...cur, ...ids])];
+      setPicks(next.length <= p.max ? next : [...ids]);
+    }
+  };
   const cr = p.crisis;
   const shownCands = filter ? p.candidates.filter((c) => c.selected || c.name.toLowerCase().includes(filter.toLowerCase())) : p.candidates.slice(0, cr ? 16 : 12);
   return (
@@ -2072,6 +2082,20 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
           <span className="small">
             Províncias a exigir <span className="quiet">({cr ? 'quanto mais, mais cara a exigência' : `até ${p.max}`}; você consegue segurar estas)</span>
           </span>
+          {/* 0.17.2: a whole region at once, and the provinces on the map */}
+          {p.regions.length > 0 && (
+            <span className="demand-provs">
+              <span className="small quiet">regiões:</span>
+              {p.regions.map((r) => (
+                <button key={r.id} className={`chip-btn${r.selected ? ' on' : ''}`} aria-pressed={r.selected} title={`${r.provinces.length} de ${r.held} províncias de ${p.targetName} em ${r.name} (as que você consegue segurar)`} onClick={() => toggleRegion(r.provinces)}>
+                  {r.name} · {r.provinces.length}
+                </button>
+              ))}
+            </span>
+          )}
+          <button className="btn small ghost demand-map" onClick={() => g.showOnMap(p.candidates.map((c) => c.id), chosen)}>
+            <Icon name="map" /> Ver no mapa{chosen.length ? ` (${chosen.length} escolhida${chosen.length > 1 ? 's' : ''})` : ''}
+          </button>
           {cr && p.candidates.length > 16 && <input className="demand-search" type="search" placeholder="buscar província…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Buscar província" />}
           <span className="demand-provs">
             {shownCands.map((c) => (

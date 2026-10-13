@@ -170,13 +170,27 @@
   "grudgeDrag": 0.3
  },
  "hegemony": {
-  "note": "spec 0.17.0 sub-2: effects of the hegemonic subgroup, always a benefit and a cost [AJUSTÁVEL]",
-  "clergy.state": {"legitimacy": 5},
-  "clergy.other": {"legitimacy": -5},
+  "note": "spec 0.17.0 sub-2, 0.17.2: effects of the hegemonic subgroup, always a benefit and a cost; keys are the laws' effects (LAW_FX) plus peasantApproval, peasantGrudgeYear and coupRisk; culture-based subgroups by own (primary or accepted culture) or other [AJUSTÁVEL]",
+  "clergy.state": {"legitimacy": 5, "research": -5},
+  "clergy.other": {"minorityUnrest": -3, "legitimacy": -5},
   "landed.feudal": {"stability": 3, "peasantApproval": -5},
   "landed.latifundia": {"peasantGrudgeYear": 5, "stability": 1},
+  "landed.smallholders": {"peasantApproval": 5, "revenue": -3},
   "military.noble": {"coupRisk": -20, "armyQuality": -5},
-  "military.career": {"coupRisk": 20, "armyQuality": 5}
+  "military.career": {"coupRisk": 20, "armyQuality": 5},
+  "military.militia": {"coupRisk": -10, "armyQuality": -5},
+  "capital.merchants": {"revenue": 3, "industry": -5},
+  "capital.bankers": {"loanCap": 15, "crisis": 10},
+  "capital.exporters": {"colonialRevenue": 10, "industry": -5},
+  "industry.textiles": {"industry": 5, "poverty": 2},
+  "industry.heavy": {"armyCost": -5, "epidemic": 10},
+  "intelligentsia.traditional": {"stability": 2, "research": -5},
+  "intelligentsia.liberal": {"research": 5, "movements": 3},
+  "intelligentsia.scientists": {"research": 10, "socialSpending": 1},
+  "peasantry.own": {"stability": 1, "minorityUnrest": 3},
+  "peasantry.other": {"minorityUnrest": -5, "stability": -2},
+  "workers.own": {"industry": 3, "movementSocialist": 3},
+  "workers.other": {"minorityUnrest": -5, "movementSocialist": 5}
  },
  "interior": {"note": "spec 0.17.0 sub-5: favoring a subgroup [AJUSTÁVEL]", "costMonths": [0.5, 1], "share": 0.04, "approval": 10, "grudge": 3, "conflictGrudge": 6, "coopt": 10, "cooptRival": 10}
 }

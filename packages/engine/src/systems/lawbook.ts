@@ -7,6 +7,7 @@ import type { DiploActionKind, GroupType, LawId, StateId } from '@mp/shared';
 import { LAW_IDS, NEW_LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { regionOf } from './regions';
+import { hegemonyLawFx } from './subgroups';
 
 // read lazily, through hoisted functions only: the modules that import this one load in a cycle (factions ↔
 // politics ↔ lawbook), and factions builds LAW_PT while this module's body has not run yet
@@ -131,8 +132,18 @@ export function lawFx(ctx: Ctx, id: StateId): Record<string, number> {
   fxCache.set(st.reforms, { sig, fx });
   return fx;
 }
+/** 0.17.2: the laws' effects plus the hegemonic subgroups' that use the same keys */
+export function stateFx(ctx: Ctx, id: StateId): Record<string, number> {
+  const a = lawFx(ctx, id);
+  const h = hegemonyLawFx(ctx, id);
+  const keys = Object.keys(h);
+  if (!keys.length) return a;
+  const out = { ...a };
+  for (const k of keys) out[k] = (out[k] ?? 0) + h[k];
+  return out;
+}
 export function lawFxOf(ctx: Ctx, id: StateId, key: keyof typeof LAW_FX): number {
-  return lawFx(ctx, id)[key] ?? 0;
+  return stateFx(ctx, id)[key] ?? 0;
 }
 /** the laws whose option in force has this effect, for the parts of a breakdown */
 export function lawFxParts(ctx: Ctx, id: StateId, key: string): { law: LawId; name: string; value: number }[] {

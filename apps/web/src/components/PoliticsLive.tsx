@@ -23,16 +23,6 @@ export type GroupFaces = { live?: LiveV; all: GroupV[] };
 
 const SOURCE_PT: Record<string, string> = { ambition: 'ambição', ask: 'exigência', directive: 'diretriz', goal: 'meta sua', program: 'programa' };
 const MINISTRY_PT: Record<string, string> = { war: 'Guerra', interior: 'Interior', navy: 'Marinha', finance: 'Finanças', foreign: 'Exterior' };
-const HEG_PT: Record<string, string> = {
-  legitimacy: 'legitimidade',
-  stability: 'estabilidade',
-  peasantApproval: 'humor camponês',
-  peasantGrudgeYear: 'rancor camponês/ano',
-  coupRisk: 'risco de golpe %',
-  armyQuality: 'doutrina %',
-};
-/** the hegemony's keys where more is worse (the cost side) */
-const HEG_BAD = new Set(['peasantGrudgeYear', 'coupRisk']);
 const sgn = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : ''}${String(Math.abs(n)).replace('.', ',')}`;
 const months = (n: number) => `${n} ${n === 1 ? 'mês' : 'meses'}`;
 
@@ -165,8 +155,10 @@ export function GroupBlock({ x, g, onOpen, extra }: { x: GroupV; g?: LiveGroup; 
       <span className="pl-gface">
         {g?.face ? <Face who={g.face} size={28} /> : <GroupIcon type={x.type as GroupType} />}
         <span className="pg-name">
-          <b>{x.name}</b>
-          <small className="quiet">{g?.face?.name ?? x.leader ?? x.typeName}</small>
+          <b>{g?.title ?? x.name}</b>
+          <small className="quiet">
+            peso {x.clout}%{g?.divided ? ' · dividido' : ''} · {g?.face?.name ?? x.leader ?? x.typeName}
+          </small>
         </span>
         {x.banned ? (
           <span className="pill neg">banidos</span>
@@ -183,6 +175,30 @@ export function GroupBlock({ x, g, onOpen, extra }: { x: GroupV; g?: LiveGroup; 
       </span>
       {extra}
     </button>
+  );
+}
+
+/** 0.17.2 "Se ♛": what changes in the group if this subgroup takes the lead (mood with today's laws, agenda, ladder) */
+function IfHeg({ d, me }: { d: { approval: number; fit: number; fuse: number }; me: boolean }) {
+  const parts: { text: string; good: boolean }[] = [];
+  if (d.approval) parts.push({ text: `aprovação do grupo ${sgn(d.approval)}`, good: d.approval > 0 });
+  if (me && d.fit) parts.push({ text: `agenda ${sgn(d.fit)}`, good: d.fit > 0 });
+  if (d.fuse) parts.push({ text: `escada 1 mês mais ${d.fuse > 0 ? 'lenta' : 'rápida'}`, good: d.fuse > 0 });
+  return (
+    <span className="pl-hegfx small">
+      <Tip tip="Com este subgrupo no topo, o grupo pesa mais o que ele quer: muda o humor com as suas leis de hoje e o encaixe com a agenda do governo. O líder dele passa a conduzir a escada.">
+        <span className="quiet">e o grupo:</span>
+      </Tip>
+      {parts.length ? (
+        parts.map((p) => (
+          <span key={p.text} className={p.good ? 'pos' : 'neg'}>
+            {p.text}
+          </span>
+        ))
+      ) : (
+        <span className="quiet">quase igual a hoje</span>
+      )}
+    </span>
   );
 }
 
@@ -272,14 +288,15 @@ export function GroupLiveSheet({ g, x, me, onNegotiate }: { g?: LiveGroup; x: Gr
                   {f.wants.length > 0 && <span className="small quiet">querem {f.wants.join(', ').toLowerCase()}</span>}
                   {f.fx.length > 0 && (
                     <span className="pl-hegfx small">
-                      {!f.hegemon && <span className="quiet">se hegemônicos:</span>}
+                      <span className="quiet">{f.hegemon ? 'dá:' : 'se ♛:'}</span>
                       {f.fx.map((e) => (
-                        <span key={e.key} className={e.value > 0 !== HEG_BAD.has(e.key) ? 'pos' : 'neg'}>
-                          {HEG_PT[e.key] ?? e.key} {sgn(e.value)}
+                        <span key={e.key} className={e.good ? 'pos' : 'neg'}>
+                          {e.text}
                         </span>
                       ))}
                     </span>
                   )}
+                  {f.ifHeg && <IfHeg d={f.ifHeg} me={me} />}
                 </span>
                 <span className={`num pl-pct ${f.trend > 0 ? 'pos' : f.trend < 0 ? 'neg' : ''}`}>
                   {f.share}%{f.trend ? ` ${f.trend > 0 ? '↑' : '↓'}` : ''}
