@@ -432,7 +432,11 @@ export function factionsYearly(ctx: Ctx, typeIdeal: (t: GroupType, law: LawId) =
         else if (P.favor) delete P.favor[g.id];
       }
       g.hegemon ??= hegemonOf(g)?.id;
-      const favored = P.favor?.[g.id];
+      // 0.17.3: the favour is paid from the treasury; without the money it lapses this year (never turns into debt)
+      const wish = P.favor?.[g.id];
+      const wishF = wish ? g.factions.find((f) => f.id === wish) : undefined;
+      const favored = wishF && st.treasury >= favorCost(ctx, id, wishF) ? wish : undefined;
+      if (wishF && !favored && ctx.isPlayer(id)) ctx.chronicle('news', [id], `${st.name}: sem dinheiro no Tesouro, o Interior não favorece ${wishF.name.toLowerCase()} este ano.`, { group: g.id, faction: wishF.id }, 1);
       // births: a base that appears with a real share (it starts at 0 and walks like the others)
       for (const t of ts) {
         const fid = `${g.id}:${t.kind}`;
