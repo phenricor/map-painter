@@ -1,6 +1,7 @@
-// Spec 0.17.0 on a phone: Política › Governo (agenda and program), Grupos (rancor, subgroups bar, the group's face and
-// sheet), Câmara (cohesion, inside the party), Leis (the options modal: pick an option, the footer opens the bill),
-// and the Interior's policy for the subgroups in the Cabinet. No screen scrolls sideways and no page error.
+// Spec 0.17.0 (screens redone in 0.17.1 as in the prototype) on a phone: Política › Governo (cabinet, program, agenda),
+// Grupos (approval and grudge, subgroups bar, the group's face and sheet with the ladder), Partidos (cohesion, inside
+// the party), Leis (pillar sub-tabs, rows with faces; the options modal with effects: pick one, the footer opens the
+// bill), and the Interior's policy for the subgroups in the Cabinet. No screen scrolls sideways and no page error.
 // Usage: BASE_URL=… node e2e/politics-0170.mjs [outDir]
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
@@ -99,36 +100,51 @@ try {
   await openAll();
   const gs = (await page.textContent('.politics').catch(() => '')) ?? '';
   expect('Grupo: leader card', !!(await page.$('.pl-leader')), gs.slice(0, 200));
-  expect('Grupo: rancor and subgroups', /Rancor/.test(gs) && /Subgrupos/.test(gs), gs.slice(0, 200));
+  expect('Grupo: rancor, subgroups and the ladder', /rancor/i.test(gs) && /Subgrupos/.test(gs) && /A escada/.test(gs), gs.slice(0, 200));
   await check('Grupo');
   await shot('grupo');
+  // v-acordo: the will against what is needed
+  if (await page.$('.politics .pl-acts .btn.primary')) {
+    await page.click('.politics .pl-acts .btn.primary');
+    await page.waitForSelector('.internal-audience', { timeout: 10000 });
+    await page.click('.internal-audience .ia-opts input[type="radio"] >> nth=0');
+    await page.waitForTimeout(600);
+    expect('Acordo: will against needed', !!(await page.$('.internal-audience .pl-deal')));
+    await check('acordo');
+    await shot('acordo');
+    await closeModals();
+  }
 
-  // ui-1: Câmara — cohesion in the party card; inside the party
-  await pol('Câmara');
+  // ui-1: Partidos — cohesion in the party row; inside the party
+  await pol('Partidos');
   await openAll();
-  expect('Câmara: cohesion meters', (await page.$$('.pcard .pl-meter')).length >= 2);
-  await check('Câmara');
-  await page.click('.pcard-h >> nth=0');
+  expect('Partidos: cohesion meters', (await page.$$('.pl-party .pl-meter')).length >= 2);
+  await check('Partidos');
+  await page.click('.pl-party >> nth=0');
   await page.waitForTimeout(400);
   await openAll();
   const ps = (await page.textContent('.politics').catch(() => '')) ?? '';
-  expect('Partido: inside', /Por dentro/.test(ps) && /disciplina/.test(ps), ps.slice(0, 200));
+  expect('Partido: inside', /Alas/.test(ps) && /disciplina/.test(ps) && /Guerra e países/.test(ps), ps.slice(0, 200));
   await check('Partido');
   await shot('partido');
 
   // leg-3: Leis — the options modal; picking an option enables the footer
   await pol('Leis');
   await check('Leis');
-  await page.click('.law-opts >> nth=0');
+  expect('Leis: pillar sub-tabs', (await page.$$('.politics .k-subtabs button')).length === 3);
+  expect('Leis: faces for and against', (await page.$$('.pl-lawrow .pl-fchip')).length >= 4);
+  await shot('leis');
+  await page.click('.pl-lawrow >> nth=0');
   await page.waitForSelector('.modal.law-options .pl-opt', { timeout: 15000 });
   await openAll();
   await check('opções da lei');
   const n = (await page.$$('.modal.law-options .pl-opt')).length;
   expect('Leis: every option listed', n >= 3, String(n));
+  expect('Leis: options with effects', (await page.$$('.modal.law-options .pl-eff')).length >= 2);
   const pick = await page.$('.modal.law-options .pl-opt:not(.now):not(.off)');
   if (pick) {
     await pick.click();
-    const foot = await page.$('.modal.law-options footer button, .modal.law-options .modal-foot button');
+    const foot = await page.$('.modal.law-options .modal-foot .btn.primary');
     expect('Leis: the footer opens the bill', !!foot && !(await foot.isDisabled()));
   }
   await shot('lei-opcoes');

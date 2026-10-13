@@ -29,8 +29,8 @@ async function play(kind) {
   await page.click(kind === 'phone' ? '.country-strip .cs-open' : '.topbar .tb-state');
   await page.click('.state .tabs button[aria-label^="Política"]');
   await page.waitForSelector('.politics .pol-tabs', { timeout: 5000 }).catch(() => errors.push(`${kind}: no politics for Belgium`));
-  await page.click('.pol-tabs button:has-text("Câmara")').catch(() => errors.push(`${kind}: no chamber tab for Belgium`));
-  await page.waitForSelector('.politics .pcard', { timeout: 5000 }).catch(() => undefined);
+  await page.click('.pol-tabs button:has-text("Partidos")').catch(() => errors.push(`${kind}: no chamber tab for Belgium`));
+  await page.waitForSelector('.politics .pl-party', { timeout: 5000 }).catch(() => undefined);
   const parl = (await page.textContent('.politics .pol-body'))?.replace(/\s+/g, ' ') ?? '';
   console.log(kind, 'parliament:', parl.slice(0, 260));
   if (!/Gabinete/.test(parl) || !/Próxima eleição/.test(parl)) errors.push(`${kind}: parliament text incomplete`);

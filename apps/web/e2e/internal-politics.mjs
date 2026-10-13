@@ -46,7 +46,7 @@ await page.click('.picker .chip-btn:has-text("abolição")');
 await page.waitForSelector('.law:has-text("Fim da servidão") .star:not(.off)', { timeout: 10000 });
 await page.screenshot({ path: `${out}/politics-2-laws.png` });
 await wide('laws');
-await page.click('.pol-tabs button:has-text("Resumo")');
+await page.click('.pol-tabs button:has-text("Governo")');
 await page.waitForSelector('.goal', { timeout: 10000 });
 r.goal = await page.textContent('.goal');
 await page.click('.goal');
@@ -64,15 +64,15 @@ await page.waitForSelector('.politics .reasons', { timeout: 10000 });
 r.reasons = await page.$$eval('.politics .reasons li', (e) => e.map((x) => x.textContent));
 await page.screenshot({ path: `${out}/politics-5-group.png` });
 // the chamber with affiliation
-await page.click('.pol-tabs button:has-text("Câmara")');
-await page.waitForSelector('.pcard', { timeout: 10000 });
+await page.click('.pol-tabs button:has-text("Partidos")');
+await page.waitForSelector('.pl-party', { timeout: 10000 });
 r.voters = await page.$$eval('.pcard .comp', (e) => e.map((x) => x.textContent));
 await page.screenshot({ path: `${out}/politics-6-chamber.png` });
 await page.$eval('.politics .matrix', (e) => e.scrollIntoView());
 await page.screenshot({ path: `${out}/politics-7-matrix.png` });
 await wide('chamber');
 // the negotiation path opens the audience with the deal already on the table
-await page.click('.pol-tabs button:has-text("Resumo")');
+await page.click('.pol-tabs button:has-text("Governo")');
 await page.click('.goal');
 await page.click('.opt.path-best .btn');
 await page.waitForSelector('.internal-audience', { timeout: 10000 });

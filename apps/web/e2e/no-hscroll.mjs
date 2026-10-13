@@ -123,6 +123,7 @@ await closeModals();
 await tab('Política');
 await page.click('.pol-tabs button:has-text("Leis")');
 await page.click('.law-name >> nth=0');
+await page.click('.modal.law-options button:has-text("detalhe dos níveis")');
 await page.waitForSelector('.modal.law-levels');
 await openAll();
 await check('níveis da lei');
@@ -136,6 +137,7 @@ for (let i = 0; i < 8 && !opened; i++) {
   const names = await page.$$('.law-name');
   if (!names[i]) break;
   await names[i].click();
+  await page.click('.modal.law-options button:has-text("detalhe dos níveis")');
   await page.waitForSelector('.modal.law-levels');
   await openAll();
   const btn = await page.$('.modal.law-levels button:has-text("Abrir pauta")');

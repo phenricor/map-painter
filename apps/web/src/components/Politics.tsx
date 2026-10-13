@@ -1,13 +1,13 @@
-// Internal politics (docs/03 § 3.7, § 3.7.9): the bills in debate (spec 0.11.0), then Resumo (the State's agenda, who governs, the means, what
-// asks for a decision), Grupos, Leis (by theme) and Câmara (who votes for whom) — and detail sheets for a group, a
-// party or a law. Every option shows what it gains and loses; the numbers come from the engine, which runs the move
+// Internal politics (docs/03 § 3.7, § 3.7.9), tabs as in the 0.17 prototype: Governo (what asks for a decision, the
+// cabinet, program, demands and agenda, who governs, the regime), Partidos (the chamber), Grupos, Pautas (the bills in
+// debate, spec 0.11.0) and Leis (by pillar) — and detail sheets for a group, a party or a law. Every option shows what it gains and loses; the numbers come from the engine, which runs the move
 // on a copy of the state. Deals are struck in the internal audience (InternalAudience.tsx).
 import { useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { GroupType, LawId } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
-import { Accordion, Info, Tip } from './ui';
+import { Accordion, Info, SubTabs, Tip } from './ui';
 import { Icon } from './icons';
 import { InternalAudience } from './InternalAudience';
 import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
@@ -15,7 +15,7 @@ import { ConspiracyLine, FallChance, LegitimacyBox, OfficialCandidates, RegimeTa
 import { LawLevelsModal } from './LawLevels';
 import { OpinionBox } from './OpinionBox';
 import { BillsTab } from './Bills';
-import { FitSeal, GovernmentTab, GroupLiveLines, GroupLiveSheet, LawOptionsModal, PartyLiveLines, PartyLiveSheet } from './PoliticsLive';
+import { GovernmentLive, GroupBlock, GroupLiveSheet, LawOptionsModal, LawRow, PartyLiveSheet, PartyRow, type GroupFaces } from './PoliticsLive';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
@@ -23,7 +23,7 @@ type DeskV = NonNullable<Awaited<ReturnType<ReturnType<typeof useGame>['engine']
 type CardV = DeskV['cards'][number];
 type OptionV = CardV['options'][number];
 type Outcome = { gains: string[]; losses: string[] };
-type Tab = 'bills' | 'summary' | 'gov' | 'groups' | 'laws' | 'chamber' | 'regime';
+type Tab = 'bills' | 'gov' | 'groups' | 'laws' | 'chamber';
 type Sheet = { kind: 'group'; id: string } | { kind: 'party'; id: string } | { kind: 'law'; law: LawId; dir?: 1 | -1 } | null;
 type Talk = { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null;
 
@@ -155,7 +155,7 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
   const g = useGame();
   const v = s.politics;
   // spec 0.11.0 ui-pau-1: the bills come first when there is one in debate
-  const [tab, setTab] = useState<Tab>(s.politics?.bills?.list.length ? 'bills' : 'summary');
+  const [tab, setTab] = useState<Tab>(s.politics?.bills?.list.length ? 'bills' : 'gov');
   const [sheet, setSheet] = useState<Sheet>(openLaw ? { kind: 'law', law: openLaw } : null);
   const [talk, setTalk] = useState<Talk>(null);
   const desk = useView((e) => (s.isPlayer ? e.politicsDesk() : Promise.resolve(null)), [s.isPlayer, s.id]) ?? undefined;
@@ -174,16 +174,13 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
   };
   const angry = v.groups.filter((x) => !x.banned && x.approval <= -25).length;
   const voted = v.bills?.list.filter((b) => b.result).length ?? 0;
+  // 0.17.1: the prototype's tabs — Governo · Partidos · Grupos · Pautas N · Leis
   const tabs: { id: Tab; label: string; badge?: number }[] = [
-    ...(me && v.bills?.list.length ? [{ id: 'bills' as const, label: 'Pautas', badge: voted || undefined }] : []),
-    { id: 'summary', label: 'Resumo', badge: me ? desk?.cards.length || undefined : undefined },
-    ...(me && v.bills && !v.bills.list.length ? [{ id: 'bills' as const, label: 'Pautas' }] : []),
-    // spec 0.17.0 ui-3: the government's program and agenda (a foreign state's, to read)
-    ...(v.live ? [{ id: 'gov' as const, label: 'Governo', badge: (v.live.motion ? 1 : 0) + (v.live.leaveThreat ? 1 : 0) || undefined }] : []),
+    { id: 'gov', label: 'Governo', badge: (me ? desk?.cards.length ?? 0 : 0) + (v.live?.motion ? 1 : 0) + (v.live?.leaveThreat ? 1 : 0) || undefined },
+    ...(v.parliament ? [{ id: 'chamber' as const, label: 'Partidos', badge: v.live?.parties.filter((x) => x.atRisk && x.seats > 0).length || undefined }] : []),
     { id: 'groups', label: 'Grupos', badge: angry + (v.live?.threats.length ?? 0) || undefined },
+    ...(me && v.bills ? [{ id: 'bills' as const, label: v.bills.list.length ? `Pautas ${v.bills.list.length}` : 'Pautas', badge: voted || undefined }] : []),
     { id: 'laws', label: 'Leis' },
-    ...(v.parliament ? [{ id: 'chamber' as const, label: 'Câmara' }] : []),
-    ...(me ? [{ id: 'regime' as const, label: 'Regime' }] : []),
   ];
   const ctx: Ctx = { v, s, desk, me, run, setSheet, setTalk, go, movements: s.movements, onMovements };
   return (
@@ -201,12 +198,10 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
         {sheet?.kind === 'party' && <PartySheet c={ctx} id={sheet.id} back={() => setSheet(null)} />}
         {sheet?.kind === 'law' && <LawSheet c={ctx} law={sheet.law} dir={sheet.dir} back={() => setSheet(null)} />}
         {!sheet && tab === 'bills' && me && <BillsTab v={v} onLaws={() => go('laws')} />}
-        {!sheet && tab === 'summary' && <Summary c={ctx} />}
-        {!sheet && tab === 'gov' && v.live && <GovernmentTab live={v.live} me={me} />}
+        {!sheet && tab === 'gov' && <Summary c={ctx} />}
         {!sheet && tab === 'groups' && <Groups c={ctx} />}
         {!sheet && tab === 'laws' && <Laws c={ctx} />}
         {!sheet && tab === 'chamber' && v.parliament && <Chamber c={ctx} p={v.parliament} />}
-        {!sheet && tab === 'regime' && me && <RegimeTab v={v} s={s} />}
       </div>
       {talk && createPortal(<InternalAudience with={talk.with} initial={talk.initial} onClose={() => setTalk(null)} />, document.querySelector('.game') ?? document.body)}
     </section>
@@ -276,8 +271,8 @@ function Summary({ c }: { c: Ctx }) {
           ))}
         </>
       )}
-      {me && <LegitimacyBox s={c.s} />}
-      {me && <OpinionBox />}
+      {/* 0.17.1 v-governo: the cabinet, program, the party's demands, the agenda and the trust */}
+      {v.live && <GovernmentLive live={v.live} me={me} trust={me ? v.live.parties.filter((x) => x.seats > 0 && !x.banned).map((x) => ({ id: x.id, name: x.short ?? x.name, trust: x.trust })) : []} />}
       {me && d && (
         <div className="pol-box">
           <span className="eyebrow">
@@ -304,7 +299,7 @@ function Summary({ c }: { c: Ctx }) {
           ))}
           {d.agenda.length < 3 && (
             <button className="addgoal" onClick={() => c.go('laws')}>
-              + {d.agenda.length ? 'escolher outra meta' : 'escolher uma meta'} <span className="quiet">(na aba Leis, toque na estrela)</span>
+              + {d.agenda.length ? 'escolher outra meta' : 'escolher uma meta'} <span className="quiet">(na aba Leis, abra a lei e marque ☆ meta)</span>
             </button>
           )}
         </div>
@@ -320,9 +315,6 @@ function Summary({ c }: { c: Ctx }) {
                 {p.cabinetSeats} de 100 cadeiras · {p.majority ? 'maioria' : <FallChance fall={p.fall} />}
               </span>
             </span>
-            <button className="hemi-link" onClick={() => c.go('chamber')} aria-label="Abrir a câmara">
-              <Hemicycle p={p} compact />
-            </button>
             <span className="legend-row">
               {p.parties
                 .filter((x) => x.seats > 0)
@@ -333,7 +325,9 @@ function Summary({ c }: { c: Ctx }) {
                     {x.inCabinet ? ' · governo' : ''}
                   </span>
                 ))}
-              <span className="quiet">eleição em {p.nextElection} ›</span>
+              <button className="link small" onClick={() => c.go('chamber')}>
+                eleição em {p.nextElection} · partidos ›
+              </button>
             </span>
           </>
         ) : (
@@ -368,7 +362,14 @@ function Summary({ c }: { c: Ctx }) {
         </div>
       )}
       {me && v.warBlocked && <p className="small neg">Guerra: {v.warBlocked}</p>}
+      {me && <LegitimacyBox s={c.s} />}
+      {me && <OpinionBox />}
       <OutsidePolitics c={c} />
+      {me && (
+        <Accordion summary={<b>Regime e constituição</b>} className="pol-regime">
+          <RegimeTab v={v} s={c.s} />
+        </Accordion>
+      )}
     </>
   );
 }
@@ -393,69 +394,35 @@ function DecisionCard({ c, card }: { c: Ctx; card: CardV }) {
 
 // ---------------------------------------------------------------------------------------------- Grupos
 
+/** v-grupos: the groups with grudge, threats or anger first; the calm ones behind "ver todos" */
 function Groups({ c }: { c: Ctx }) {
   const { v } = c;
-  const aff = c.desk?.affiliation;
-  const parties = v.parliament?.parties ?? [];
-  const max = Math.max(1, ...v.groups.map((x) => x.clout));
+  const [all, setAll] = useState(false);
+  const live = (id: string) => v.live?.groups.find((y) => y.id === id);
+  const heat = (x: PolV['groups'][number]) => {
+    const g = live(x.id);
+    return (g?.threat ? 200 : 0) + (g?.grudge ?? 0) + Math.max(0, -x.approval) / 2 + (x.banned ? 50 : 0);
+  };
+  const sorted = v.groups.slice().sort((a, b) => heat(b) - heat(a) || b.clout - a.clout);
+  const relevant = sorted.filter((x) => heat(x) >= 20);
+  const shown = all ? sorted : sorted.slice(0, Math.max(4, relevant.length));
   return (
     <>
-      <p className="legend-row small">
-        <span>
-          <b>Força</b>: peso no país <Help tip={HELP.clout} />
-        </span>
-        <span>
-          <b>Humor</b> <Help tip={HELP.mood} />
-        </span>
-        {parties.length > 0 && (
-          <span>
-            <b>Simpatia</b> <Help tip={HELP.sympathy} />
-          </span>
-        )}
+      <p className="small quiet">
+        Aprovação é o humor de agora; rancor é a memória das traições. Os traços marcam os 3 degraus. <Help tip={`${HELP.mood} ${HELP.clout}`} />
       </p>
       <ul className="pol-groups">
-        {v.groups.map((x) => {
-          const a = aff?.groups.find((y) => y.id === x.id);
-          const top = a ? Object.entries(a.shares).sort((p1, p2) => p2[1] - p1[1]) : [];
-          const named = top.filter(([, n]) => n >= 10).map(([pid, n]) => `${parties.find((p) => p.id === pid)?.name ?? pid} ${n}`);
-          return (
-            <li key={x.id}>
-              <button className={`pol-group${x.banned ? ' banned' : ''}`} onClick={() => c.setSheet({ kind: 'group', id: x.id })}>
-                <span className="pg-head">
-                  <span className="pg-name">
-                    <GroupIcon type={x.type as GroupType} />
-                    <b>{x.name}</b>
-                  </span>
-                  {x.banned ? <span className="pill neg">banidos</span> : <Mood v={x.approval} />}
-                </span>
-                <span className="small quiet pg-line">
-                  {x.wants.length ? `Querem: ${x.wants.join(', ')}` : 'Satisfeitos com as leis'}
-                  {x.inPower ? ' · no poder' : ''}
-                  {x.repressed ? ` · reprimidos${x.repressedUntil ? ` até ${x.repressedUntil}` : ''}` : ''}
-                  {x.declining ? ' · em declínio' : ''}
-                </span>
-                <ConspiracyLine x={x} />
-                <GroupLiveLines g={v.live?.groups.find((y) => y.id === x.id)} />
-                <span className="pol-meters">
-                  <span>força</span>
-                  <span className="bar">
-                    <span style={{ width: `${(x.clout / max) * 100}%` }} />
-                  </span>
-                  <span className="num">{x.clout}%</span>
-                </span>
-                {a && parties.length > 0 && (
-                  <span className="split">
-                    <Stack dim={a.votes < 20} parts={top.map(([pid, n]) => ({ key: pid, w: n, color: parties.find((p) => p.id === pid)?.color ?? '#888' }))} />
-                    <span>
-                      Simpatia: <b>{named.join(' · ') || '—'}</b> · {a.votes >= 95 ? 'todos votam' : a.votes <= 0 ? 'não votam' : `${a.votes}% votam`}
-                    </span>
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
+        {shown.map((x) => (
+          <li key={x.id}>
+            <GroupBlock x={x} g={live(x.id)} onOpen={() => c.setSheet({ kind: 'group', id: x.id })} extra={<ConspiracyLine x={x} />} />
+          </li>
+        ))}
       </ul>
+      {shown.length < sorted.length && (
+        <button className="k-more" onClick={() => setAll(true)}>
+          +{sorted.length - shown.length} {sorted.length - shown.length === 1 ? 'grupo' : 'grupos'} sem rancor relevante · ver todos
+        </button>
+      )}
     </>
   );
 }
@@ -467,23 +434,28 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
   if (!x) return null;
   const parties = c.v.parliament?.parties ?? [];
   const top = sh?.sympathy ? Object.entries(sh.sympathy.shares).sort((a, b) => b[1] - a[1]) : [];
+  const live = c.v.live?.groups.find((y) => y.id === id);
   return (
     <>
       <SheetHead back={back} backLabel="Grupos">
         <GroupIcon type={x.type as GroupType} size="lg" />
-        <h3>{x.name}</h3>
+        <span className="pl-sheet-t">
+          <h3>{x.name}</h3>
+          <small className="quiet">
+            peso {x.clout}%{live?.base ? ` · base dos ${live.base.name} (${String(live.base.share).replace('.', ',')})` : ''}
+          </small>
+        </span>
       </SheetHead>
       <div className="pol-box">
         <span className="who">
           {x.banned ? <span className="pill neg">banidos</span> : <Mood v={x.approval} n />}
-          <span className="small">
-            força {x.clout}%{x.votes !== undefined ? ` · ${x.votes}% votam` : ''}
-          </span>
+          {x.votes !== undefined && <span className="small">{x.votes}% votam</span>}
         </span>
         <span className="small">
           {x.typeName}
-          {x.leader ? ` · líder: ${x.leader}` : ''}
           {x.inPower ? ' · no poder' : ''}
+          {x.repressed ? ` · reprimidos${x.repressedUntil ? ` até ${x.repressedUntil}` : ''}` : ''}
+          {x.declining ? ' · em declínio' : ''}
         </span>
         <ConspiracyLine x={x} />
         {top.length > 0 && parties.length > 0 && (
@@ -499,7 +471,7 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           </span>
         )}
       </div>
-      <GroupLiveSheet g={c.v.live?.groups.find((y) => y.id === id)} me={c.me} onNegotiate={c.me ? () => c.setTalk({ with: { group: id } }) : undefined} />
+      <GroupLiveSheet g={live} x={x} me={c.me} onNegotiate={c.me ? () => c.setTalk({ with: { group: id } }) : undefined} />
       {sh && (
         <>
           {sh.reasons.length > 0 && (
@@ -574,14 +546,17 @@ function SheetHead({ back, backLabel, children }: { back: () => void; backLabel:
 
 // ---------------------------------------------------------------------------------------------- Leis
 
+/** v-leis: the pillars as sub-tabs, a compact row a law; the row opens the options modal (v-lei) */
 function Laws({ c }: { c: Ctx }) {
   const g = useGame();
   const { v, me } = c;
   const d = c.desk;
-  const [pick, setPick] = useState<LawId | null>(null);
+  const [pillar, setPillar] = useState(THEMES[0].id);
   const [levels, setLevels] = useState<LawId | null>(null);
   // spec 0.17.0 leg-3: every option of the law, any of them can be asked for
   const [opts, setOpts] = useState<LawId | null>(null);
+  const faces: GroupFaces = { live: v.live, all: v.groups };
+  const level = (lid: LawId) => v.laws.find((x) => x.id === lid)?.level ?? 0;
   return (
     <>
       {levels && (
@@ -598,120 +573,63 @@ function Laws({ c }: { c: Ctx }) {
           }
         />
       )}
-      {opts && (
+      {opts && !levels && (
         <LawOptionsModal
           law={opts}
           me={me}
+          groups={faces}
+          target={d?.agendaSet[opts] as number | undefined}
           onClose={() => setOpts(null)}
+          onLevels={() => setLevels(opts)}
           onPropose={
             me
               ? (to) => {
-                  const lv = v.laws.find((x) => x.id === opts)?.level ?? 0;
+                  const lv = level(opts);
                   setOpts(null);
                   void g.act({ type: 'reform.propose', reform: opts, direction: to > lv ? 1 : -1, to });
                 }
               : undefined
           }
+          onTarget={me ? (t) => void g.act({ type: 'politics.agenda', law: opts, target: t }) : undefined}
+          onSteps={
+            me
+              ? (dir) => {
+                  setOpts(null);
+                  c.setSheet({ kind: 'law', law: opts, dir });
+                }
+              : undefined
+          }
         />
       )}
-      {me && (
-        <p className="small quiet">
-          Cada passo de lei vira uma pauta, votada mês a mês; no máximo {v.bills?.max ?? 2} em debate.{' '}
-          {v.mode === 'hard' ? 'Uma lei vetada pelo governo só vai a pauta negociando ou com outro governo.' : 'Uma lei vetada abre pauta mesmo assim e pode ser imposta no fim, a um preço.'}
-        </p>
-      )}
-      {THEMES.map((t) => (
-        <div key={t.name}>
-          <span className="eyebrow">{t.name}</span>
-          {v.laws.filter((x) => x.pillar === t.id).map((x) => x.id).map((lid) => {
-            const l = v.laws.find((x) => x.id === lid);
-            if (!l) return null;
-            const target = d?.agendaSet[lid] as number | undefined;
-            const dir: 1 | -1 = target !== undefined && target !== l.level ? (target > l.level ? 1 : -1) : l.up ? 1 : -1;
-            const a = dir > 0 ? l.up : l.down;
-            const sides = d?.sides[`${lid}:${dir}`];
-            const cd = (d?.cooldowns as Record<string, number> | undefined)?.[lid];
+      <SubTabs tabs={THEMES.map((t) => ({ id: t.id, label: t.name, count: v.laws.filter((x) => x.pillar === t.id).length }))} value={pillar} onChange={setPillar} />
+      <p className="small quiet">
+        {me ? 'O selo compara a opção de hoje à agenda do governo. ' : ''}⛓ marca as leis que travam ações diplomáticas.
+        {me && (
+          <Help
+            tip={`Cada passo de lei vira uma pauta, votada mês a mês; no máximo ${v.bills?.max ?? 2} em debate. ${
+              v.mode === 'hard' ? 'Uma lei vetada pelo governo só vai a pauta negociando ou com outro governo.' : 'Uma lei vetada abre pauta mesmo assim e pode ser imposta no fim, a um preço.'
+            }`}
+          />
+        )}
+      </p>
+      <div className="pl-lawlist">
+        {v.laws
+          .filter((x) => x.pillar === pillar)
+          .map((l) => {
+            const target = d?.agendaSet[l.id] as number | undefined;
+            const cd = (d?.cooldowns as Record<string, number> | undefined)?.[l.id];
             return (
-              <div key={lid} className="law">
-                <div className="law-h">
-                  <button className="link law-name" onClick={() => (me ? setLevels(lid) : c.setSheet({ kind: 'law', law: lid }))}>
-                    <b>{l.name}</b>
-                  </button>
-                  {l.locks ? <span className="small warn" title="trava ações diplomáticas">⛓</span> : null}
-                  {me && <FitSeal fit={l.fit} />}
-                  <button className="chip-btn law-opts" onClick={() => setOpts(lid)}>
-                    opções ›
-                  </button>
-                  {me && (
-                    <button className={`star${target !== undefined ? '' : ' off'}`} onClick={() => setPick(pick === lid ? null : lid)} aria-expanded={pick === lid}>
-                      {target !== undefined ? `★ meta: ${l.levels[target - l.min]}` : '☆ pôr na agenda'}
-                    </button>
-                  )}
-                </div>
-                <span className="small quiet">hoje: {l.levels[l.level - l.min]}</span>
-                {me && pick === lid && (
-                  <div className="picker">
-                    <span className="small">Até onde levar?</span>
-                    <span className="row gap wrap">
-                      {l.levels.map((name, k) => {
-                        const i = k + l.min;
-                        return i === l.level ? null : (
-                          <button
-                            key={name}
-                            className={`chip-btn${target === i ? ' on' : ''}`}
-                            onClick={() => {
-                              setPick(null);
-                              void g.act({ type: 'politics.agenda', law: lid, target: i });
-                            }}
-                          >
-                            {name}
-                          </button>
-                        );
-                      })}
-                      {target !== undefined && (
-                        <button
-                          className="chip-btn ghost"
-                          onClick={() => {
-                            setPick(null);
-                            void g.act({ type: 'politics.agenda', law: lid, target: null });
-                          }}
-                        >
-                          tirar da agenda
-                        </button>
-                      )}
-                    </span>
-                  </div>
-                )}
-                {me && a && (
-                  <div className="next">
-                    <button className={`btn small${a.veto || (a.vote && !a.vote.passes) ? '' : ' primary'}`} onClick={() => c.setSheet({ kind: 'law', law: lid, dir })}>
-                      {dir > 0 ? '→' : '←'} {a.to}
-                    </button>
-                    {cd ? (
-                      <span className="small quiet">de novo em {cd} meses</span>
-                    ) : a.veto ? (
-                      <span className="small neg">bloqueado por {a.veto}</span>
-                    ) : a.vote ? (
-                      <span className={`small ${a.vote.passes ? 'pos' : 'neg'}`}>
-                        {a.vote.passes ? 'passa' : 'perde'} {a.vote.yes}–{a.vote.no}
-                      </span>
-                    ) : (
-                      <span className="small pos">sem veto</span>
-                    )}
-                  </div>
-                )}
-                {sides && (sides.favor.length > 0 || sides.against.length > 0) && (
-                  <span className="pol-sides">
-                    {sides.favor.length ? `A favor: ${sides.favor.join(', ')}` : ''}
-                    {sides.favor.length && sides.against.length ? ' · ' : ''}
-                    {sides.against.length ? `contra: ${sides.against.join(', ')}` : ''}
-                  </span>
-                )}
-              </div>
+              <LawRow
+                key={l.id}
+                l={l}
+                groups={faces}
+                me={me}
+                star={target !== undefined && target !== l.level ? `meta: ${l.levels[target - l.min]}` : cd ? `de novo em ${cd} m` : undefined}
+                onOpen={() => setOpts(l.id)}
+              />
             );
           })}
-        </div>
-      ))}
+      </div>
     </>
   );
 }
@@ -832,18 +750,39 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
   const aff = c.desk?.affiliation;
   const ini = partyInitials(p.parties);
   const others = p.options.filter((o) => !o.current);
-  const sf = c.desk?.suffrage ?? [];
   const act = (a: Parameters<typeof g.act>[0]) => void g.act(a);
   return (
     <>
-      <Hemicycle p={p} />
-      <p className="small">
-        Gabinete: <b>{p.cabinet || '—'}</b>, {p.cabinetSeats} de 100 cadeiras {p.majority ? <span className="pos">(maioria)</span> : <>(<FallChance fall={p.fall} />)</>}. Próxima eleição em {p.nextElection} ({p.nextElectionIn} meses).
-      </p>
-      {me && p.pending && <p className="small neg">Nenhum partido tem maioria: escolha o governo no Resumo.</p>}
+      <div className="pol-box">
+        <span className="eyebrow">
+          Câmara <span className="quiet">· 100 cadeiras · maioria 51</span>
+        </span>
+        <Hemicycle p={p} />
+        <span className="small">
+          Gabinete: <b>{p.cabinet || '—'}</b>, {p.cabinetSeats} de 100 cadeiras {p.majority ? <span className="pos">(maioria)</span> : <>(<FallChance fall={p.fall} />)</>}. Próxima eleição em {p.nextElection} ({p.nextElectionIn} meses).
+        </span>
+        {me && p.pending && <span className="small neg">Nenhum partido tem maioria: escolha o governo no Governo.</span>}
+      </div>
+      <span className="eyebrow pl-seclabel">
+        <span>Partidos</span>
+        <span className="quiet">coesão · postura</span>
+      </span>
+      <div className="pl-parties">
+        {p.parties.map((x) => (
+          <PartyRow
+            key={x.id}
+            name={x.name}
+            color={x.color}
+            seats={x.seats}
+            role={x.banned ? 'banido' : `${x.inCabinet ? 'governo' : 'oposição'}${me && x.preferred ? ' · seu partido' : ''}`}
+            p={v.live?.parties.find((y) => y.id === x.id)}
+            onOpen={() => c.setSheet({ kind: 'party', id: x.id })}
+          />
+        ))}
+      </div>
+      <p className="small quiet">Toque num partido para ver líder, alas, plataforma e afinidades.</p>
       {me && (
-        <>
-          <span className="eyebrow">Ações sobre a câmara</span>
+        <Accordion summary={<b>Ações sobre a câmara</b>}>
           {c.desk?.dissolve && (
             <div className="opt">
               <button className="btn small" data-primary disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
@@ -890,10 +829,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
             </ul>
             <p className="small quiet">Só votam os grupos que o sufrágio admite. Com voto distrital, os partidos grandes ganham mais cadeiras do que votos.</p>
           </details>
-        </>
-      )}
-      {me && (
-        <p className="small quiet p050-pref">
+          <p className="small quiet p050-pref">
           {v.preferred ? (
             <>
               Preferido: <b>{v.preferred}</b>{' '}
@@ -903,90 +839,10 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
           )}
           <Info tip="O partido preferido é a escolha padrão quando o gabinete cai (se puder governar com maioria), ganha confiança +1 por ano, e o Diretor considera a preferência." label="Partido preferido" />
         </p>
+        </Accordion>
       )}
-      <div>
-        {p.parties.map((x) => {
-          const voters = aff?.voters[x.id] ?? [];
-          const voiceless = aff?.voiceless[x.id] ?? [];
-          const better = sf.filter((f) => !f.current && (f.seats[x.id] ?? 0) > x.seats);
-          return (
-            <Accordion
-              key={x.id}
-              className={`pcard${x.banned ? ' banned' : ''}`}
-              summary={
-                <span className="pcard-sum">
-                  <PartyBadge name={x.name} color={x.color} initials={ini[x.id]} />
-                  <b>{x.name}</b>
-                  <span className="num">{x.seats}</span>
-                  <span className="small quiet">{x.banned ? 'banido' : x.inCabinet ? 'governo' : 'oposição'}</span>
-                  {v.live?.parties.find((y) => y.id === x.id)?.atRisk ? <b className="neg">!</b> : null}
-                </span>
-              }
-            >
-              <PartyLiveLines p={v.live?.parties.find((y) => y.id === x.id)} />
-              <button className="pcard-h" onClick={() => c.setSheet({ kind: 'party', id: x.id })}>
-                <PartyBadge name={x.name} color={x.color} size="lg" initials={ini[x.id]} />
-                <span className="pcard-name">
-                  <b>{x.name}</b>
-                  <span className="small">
-                    {x.family}
-                    {x.leader ? ` · ${x.leader}` : ''}
-                  </span>
-                </span>
-                <span className="small pcard-seats">
-                  <b className="num">{x.seats}</b>
-                  {x.swing ? <small className={x.swing > 0 ? 'pos' : 'neg'}> {x.swing > 0 ? '+' : ''}{x.swing}</small> : null}
-                  <br />
-                  {x.banned ? 'banido' : x.inCabinet ? 'governo' : 'oposição'}
-                </span>
-              </button>
-              {voters.length > 0 && (
-                <>
-                  <span className="eyebrow">Quem vota neles</span>
-                  <Stack tall parts={voters.map((y) => ({ key: y.id, w: y.pct, color: GROUP_COLOR[y.type as GroupType] }))} />
-                  <span className="comp">
-                    {voters.map((y) => (
-                      <span key={y.id}>
-                        <GroupIcon type={y.type as GroupType} size="sm" />
-                        {y.short} {y.pct}%
-                      </span>
-                    ))}
-                  </span>
-                </>
-              )}
-              {voiceless.length > 0 && (
-                <p className="hint">
-                  Simpatizantes sem voto:{' '}
-                  {voiceless.map((y) => (
-                    <span key={y.id}>
-                      <GroupIcon type={y.type as GroupType} size="sm" /> {y.short} (<b>{y.clout}% da força do país</b>){' '}
-                    </span>
-                  ))}
-                  {better.length > 0 && `. Com mais sufrágio: ${better.map((f) => `${f.name} ~${f.seats[x.id]}`).join(', ')} cadeiras.`}
-                </p>
-              )}
-              {me && !x.banned && (
-                <div className="acts">
-                  <button className="btn small" onClick={() => c.setTalk({ with: { party: x.id } })}>
-                    <Icon name="audience" /> Conversar
-                  </button>
-                  {!x.preferred ? (
-                    <button className="btn small ghost" onClick={() => act({ type: 'politics.prefer', party: x.id })}>
-                      Preferir
-                    </button>
-                  ) : (
-                    <span className="small quiet">seu preferido</span>
-                  )}
-                  {me && <span className="small quiet">confiança {x.trust}</span>}
-                </div>
-              )}
-            </Accordion>
-          );
-        })}
-      </div>
       {aff && aff.parties.length > 0 && (
-        <>
-          <span className="eyebrow">Afiliação · % da simpatia de cada grupo</span>
+        <Accordion summary={<b>Afiliação · % da simpatia de cada grupo</b>}>
           <div className="hscroll">
             <div className="matrix" style={{ ['--n' as string]: aff.parties.length }}>
               <span className="corner" />
@@ -1001,7 +857,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
             </div>
           </div>
           {aff.parties.length > 4 && <span className="small quiet">← arraste a tabela; a coluna dos grupos fica fixa</span>}
-        </>
+        </Accordion>
       )}
     </>
   );
@@ -1033,24 +889,39 @@ function PartySheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
   const sh = useView((e) => (c.me ? e.politicsParty(id) : Promise.resolve(null)), [id, c.me]);
   if (!p || !x) return null;
   const ini = partyInitials(p.parties);
+  const live = c.v.live?.parties.find((y) => y.id === id);
   return (
     <>
-      <SheetHead back={back} backLabel="Câmara">
+      <SheetHead back={back} backLabel="Partidos">
         <PartyBadge name={x.name} color={x.color} size="lg" initials={ini[x.id]} />
-        <h3>{x.name}</h3>
+        <span className="pl-sheet-t">
+          <h3>{x.name}</h3>
+          <small className="quiet">
+            {x.family} · {x.seats} cadeiras · {x.inCabinet ? (live?.govYears ? `no governo há ${live.govYears} ${live.govYears === 1 ? 'ano' : 'anos'}` : 'no governo') : 'na oposição'}
+            {c.me ? ` · confiança ${x.trust}` : ''}
+          </small>
+        </span>
       </SheetHead>
-      <div className="pol-box">
-        <span className="small">
-          {x.fullName !== x.name ? `${x.fullName} · ` : ''}
-          {x.family}
-          {x.leader ? ` · líder: ${x.leader}` : ''}
+      {c.me && !x.banned && (
+        <span className="pl-acts">
+          {sh?.talk && (
+            <button className="btn small primary" onClick={() => c.setTalk({ with: { party: id } })}>
+              Negociar{sh.talk.wait ? <small> · de novo em {sh.talk.wait} m</small> : null}
+            </button>
+          )}
+          {x.preferred ? (
+            <button className="btn small ghost" onClick={() => void g.act({ type: 'politics.prefer', party: null })}>
+              Deixar de apoiar
+            </button>
+          ) : (
+            <button className="btn small ghost" onClick={() => void g.act({ type: 'politics.prefer', party: id })}>
+              Preferir
+            </button>
+          )}
+          <Info tip="Negociar abre o acordo com o líder (com a IA ligada, também a conversa). O partido preferido é a escolha padrão quando o gabinete cai e ganha confiança; os outros perdem um pouco." />
         </span>
-        <span className="small">
-          {x.seats} cadeiras · {x.inCabinet ? 'no governo' : 'na oposição'}
-          {c.me ? ` · confiança ${x.trust}` : ''}
-        </span>
-      </div>
-      <PartyLiveSheet p={c.v.live?.parties.find((y) => y.id === id)} />
+      )}
+      <PartyLiveSheet p={live} />
       {sh && (
         <>
           {sh.voters.length > 0 && (
@@ -1087,15 +958,7 @@ function PartySheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
               </ul>
             </>
           )}
-          <span className="eyebrow">O que fazer</span>
-          {sh.talk && (
-            <div className="opt">
-              <button className="btn small primary" onClick={() => c.setTalk({ with: { party: id } })}>
-                <Icon name="audience" /> Conversar com {x.leader ?? 'o líder'}{sh.talk.wait ? <small> · acordo de novo em {sh.talk.wait} m</small> : null}
-              </button>
-              <span className="small quiet">Na conversa: votos, retirar vetos, entrar no gabinete, acalmar a base.</span>
-            </div>
-          )}
+          <span className="eyebrow">Banir</span>
           <div className="opt">
             <button className={`btn small ${sh.ban.unban ? '' : 'danger'}`} onClick={() => void g.act({ type: 'politics.ban', party: id, ban: !sh.ban.unban })}>
               {sh.ban.unban ? 'Legalizar' : 'Banir'}

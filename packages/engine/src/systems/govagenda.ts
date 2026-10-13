@@ -5,7 +5,7 @@
 import type { BudgetPriorities, GroupType, InterestGroup, LawId, Party, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { groupById, idealOf, lawLevel, lawLevelName, partyById } from './factions';
-import { lawDef, typeIdeal } from './lawbook';
+import { lawDef, optionLocks, typeIdeal } from './lawbook';
 import { governmentProgram } from './government';
 import { platformOf } from './parties';
 
@@ -92,6 +92,8 @@ export type FitSubject =
   | { kind: 'groupType'; type: GroupType }
   | { kind: 'party'; id: string }
   | { kind: 'law'; law: LawId; to: number }
+  /** an option in itself (the law's row and modal): how close it is to the agenda's target for the law */
+  | { kind: 'lawLevel'; law: LawId; level: number }
   | { kind: 'effects'; effects: unknown[] }
   | { kind: 'deal'; offer: string };
 
@@ -183,6 +185,13 @@ export function agendaFit(ctx: Ctx, id: StateId, subject: FitSubject, agenda: Ag
   } else if (subject.kind === 'law') {
     const from = lawLevel(ctx, id, subject.law);
     for (const it of agenda) add(it, alignMove(it, subject.law, from, subject.to));
+  } else if (subject.kind === 'lawLevel') {
+    // the option against the agenda's target for this law, and against the alliances the agenda asks for
+    const allyLock = optionLocks(subject.law, subject.level).some((l) => (l.action === 'alliance' || l.action === 'defensive_pact') && !l.if);
+    for (const it of agenda) {
+      if (it.kind === 'law' && it.law === subject.law) add(it, idealAlign(subject.level, it.level!));
+      else if (it.kind === 'ally' && allyLock) add(it, -1);
+    }
   } else if (subject.kind === 'deal') {
     const [k, law, dir] = subject.offer.split(':');
     if (k === 'promise' && law) {

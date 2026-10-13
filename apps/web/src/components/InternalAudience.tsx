@@ -3,7 +3,7 @@
 // player confirms. Without the AI server, the deal table alone works.
 import { useEffect, useRef, useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
-import { Modal } from './ui';
+import { Accordion, Modal } from './ui';
 import { Icon } from './icons';
 import { isAbort, useLlmRequest } from './ModelPicker';
 import { useConvField, useConvNames, useConversation } from '../game/useConversation';
@@ -27,7 +27,7 @@ export function InternalAudience(props: { with: { party?: string; group?: string
   useConvNames(cv, menu ? (menu.who.leader ?? menu.who.name) : undefined, menu?.who.name);
   const [ask, setAsk] = useConvField<string>(cv, 'ask', props.initial?.ask ?? '');
   const [offers, setOffers] = useConvField<string[]>(cv, 'offers', props.initial?.offers?.slice(0, 4) ?? []);
-  const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string; neededBase?: number } | null>(null);
+  const [check, setCheck] = useState<{ ok: boolean; offered: number; needed: number; invalid?: string; neededBase?: number; parts?: Record<string, number>; suggest?: string } | null>(null);
   const [history, setHistory] = useConvField<{ who: 'me' | 'them'; text: string }[]>(cv, 'history', []);
   const [text, setText] = useState('');
   const [sending, setSending] = useConvField(cv, 'sending', false);
@@ -112,6 +112,48 @@ export function InternalAudience(props: { with: { party?: string; group?: string
           <button className="btn primary" disabled={sending || !text.trim()} onClick={() => void send()}>
             {sending ? '…' : 'Falar'}
           </button>
+        </div>
+      )}
+      {/* 0.17.1 v-acordo: the will against what is needed, what is missing and the cheapest offer that closes it */}
+      {check && !check.invalid && (
+        <div className={`pl-deal ${check.ok ? 'ok' : ''}`}>
+          <span className="pl-deal-row">
+            <b>{check.ok ? 'Aceitam' : 'Ainda não aceitam'}</b>
+            <span className="num">
+              <b>{check.offered}</b> / {check.needed}
+            </span>
+          </span>
+          <span className="pl-meter-bar" aria-hidden>
+            <span className={check.ok ? 'ok' : 'warm'} style={{ width: `${Math.max(2, Math.min(100, (check.offered / Math.max(1, check.needed)) * 100))}%` }} />
+          </span>
+          {!check.ok && (
+            <span className="pl-deal-row small">
+              <span>
+                Falta {check.needed - check.offered}.{check.suggest ? ` ${menu.offers.find((o) => o.id === check.suggest)?.label ?? ''} fecharia.` : ''}
+              </span>
+              {check.suggest && offers.length < 4 && (
+                <button className="btn small" onClick={() => toggle(check.suggest!)}>
+                  + oferecer
+                </button>
+              )}
+            </span>
+          )}
+          {check.parts && Object.keys(check.parts).length > 0 && (
+            <Accordion summary={<span className="small">Por que o saldo é {check.offered - check.needed > 0 ? '+' : check.offered < check.needed ? '−' : ''}{Math.abs(check.offered - check.needed)}</span>}>
+              <ul className="pl-ol small">
+                {Object.entries(check.parts).map(([k, n]) => (
+                  <li key={k}>
+                    <span />
+                    <span>{k}</span>
+                    <b className={`num ${n > 0 ? 'pos' : n < 0 ? 'neg' : ''}`}>
+                      {n > 0 ? '+' : n < 0 ? '−' : ''}
+                      {Math.abs(n)}
+                    </b>
+                  </li>
+                ))}
+              </ul>
+            </Accordion>
+          )}
         </div>
       )}
       <div className="ia-table">

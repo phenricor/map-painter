@@ -283,11 +283,18 @@ export function hegemonyParts(ctx: Ctx, id: StateId): HegemonyPart[] {
     if (g.banned) continue;
     const h = hegemonOf(g);
     if (!h) continue;
-    const kind = h.id.split(':').pop()!;
-    const key = g.type === 'clergy' ? `clergy.${kind === st.stateReligion ? 'state' : 'other'}` : `${g.type}.${kind}`;
-    for (const [k, v] of Object.entries(data[key] ?? {}).sort()) if (k !== 'note') out.push({ group: g.id, faction: h.id, text: `${h.name} hegemônicos`, key: k, value: v });
+    for (const x of hegemonyFxFor(ctx, id, g, h, data)) out.push({ group: g.id, faction: h.id, text: `${h.name} hegemônicos`, key: x.key, value: x.value });
   }
   return out;
+}
+/** sub-2: what a subgroup gives (a benefit and a cost) while hegemonic — the sheet shows it for every subgroup */
+export function hegemonyFxFor(ctx: Ctx, id: StateId, g: InterestGroup, f: Faction, data = loadContent().politics.hegemony ?? {}): { key: string; value: number }[] {
+  const kind = f.id.split(':').pop()!;
+  const key = g.type === 'clergy' ? `clergy.${kind === ctx.s.states[id].stateReligion ? 'state' : 'other'}` : `${g.type}.${kind}`;
+  return Object.entries((data as Record<string, Record<string, number>>)[key] ?? {})
+    .filter(([k]) => k !== 'note')
+    .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+    .map(([k, v]) => ({ key: k, value: v }));
 }
 export function hegemonyFxOf(ctx: Ctx, id: StateId, key: string): number {
   return hegemonyParts(ctx, id)

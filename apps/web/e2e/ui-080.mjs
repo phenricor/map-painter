@@ -94,6 +94,7 @@ if (minutes) {
 await openTab('Política');
 await page.click('.pol-tabs button:has-text("Leis")');
 await page.click('.law-name:has-text("Sufrágio")');
+await page.click('.modal.law-options button:has-text("detalhe dos níveis")');
 await page.waitForSelector('.modal.law-levels', { timeout: 10000 });
 const lv = await text('.modal.law-levels');
 expect('law levels: who votes, chamber, groups, vote', /Quem vota/.test(lv) && /Câmara/.test(lv) && /Grupos/.test(lv) && /Votação/.test(lv), lv.slice(0, 300));
@@ -105,7 +106,7 @@ let y = await primaryY();
 expect('Economia: main action ≤ 640 px', y !== null && y <= 640, String(y));
 await shot('economia');
 await openTab('Política');
-await page.click('.pol-tabs button:has-text("Câmara")').catch(() => {});
+await page.click('.pol-tabs button:has-text("Partidos")').catch(() => {});
 y = await primaryY();
 expect('Câmara: main action ≤ 640 px', y === null || y <= 640, String(y));
 await shot('camara');

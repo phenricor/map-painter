@@ -5,13 +5,14 @@ import type { InterestGroup, LawId, Party, StateId } from '@mp/shared';
 import { formatDatePt, addMonths } from '@mp/shared';
 import type { Ctx } from './ctx';
 import { IDEOLOGY_PT } from './rules/describe';
-import { governors, lawLevel, lawLevelName, lawName, wordOf } from './systems/factions';
-import { lawDef, lawMax, lawMin, lawOption, fxText, optionLocks, lockText, missingRequirement, typeIdeal } from './systems/lawbook';
+import { governors, idealOf, lawLevel, lawLevelName, lawName, wordOf } from './systems/factions';
+import { lawDef, lawMax, lawMin, lawOption, optionLocks, lockText, missingRequirement, typeIdeal } from './systems/lawbook';
+import { lawDetail } from './systems/laws';
 import { disciplineOf, leaderTerm, platformOf, wingSeats } from './systems/parties';
-import { askText, governmentProgram, leadingParty } from './systems/government';
+import { askText, fatigueFactor, governmentProgram, leadingParty } from './systems/government';
 import { defuseOptions, ladderSteps } from './systems/grudge';
 import { agendaFit, balanceOf, governmentAgenda, type AgendaItem } from './systems/govagenda';
-import { factionLeader, favorCost, groupFace, hegemonOf, hegemonyParts } from './systems/subgroups';
+import { factionLeader, favorCost, groupFace, hegemonOf, hegemonyFxFor, hegemonyParts } from './systems/subgroups';
 import { motionForecast } from './systems/internal';
 
 const r0 = (v: number) => Math.round(v);
@@ -32,11 +33,21 @@ function partyView(ctx: Ctx, id: StateId, p: Party, agenda: AgendaItem[], isPlay
     .filter(([, e]) => e[1] >= 0.4)
     .sort((a, b) => b[1][1] * Math.abs(lawLevel(ctx, id, b[0]) - b[1][0]) - a[1][1] * Math.abs(lawLevel(ctx, id, a[0]) - a[1][0]) || (a[0] < b[0] ? -1 : 1))
     .slice(0, 5)
-    .map(([law, e]) => ({ law, name: lawName(law), now: lawLevelName(law, lawLevel(ctx, id, law)), wants: lawLevelName(law, Math.round(e[0])), ok: Math.round(e[0]) === lawLevel(ctx, id, law) }));
+    .map(([law, e]) => ({
+      law,
+      name: lawName(law),
+      now: lawLevelName(law, lawLevel(ctx, id, law)),
+      wants: lawLevelName(law, Math.round(e[0])),
+      ok: Math.round(e[0]) === lawLevel(ctx, id, law),
+      /** 0.17.1: the options as dots (■ today · ▢ wanted), counted from the law's lowest level */
+      count: lawMax(law) - lawMin(law) + 1,
+      nowAt: lawLevel(ctx, id, law) - lawMin(law),
+      wantAt: Math.max(lawMin(law), Math.min(lawMax(law), Math.round(e[0]))) - lawMin(law),
+    }));
   const aff = Object.entries(pl.affinity)
     .filter(([x, v]) => Math.abs(v ?? 0) >= 15 && ctx.exists(x))
     .sort((a, b) => Math.abs(b[1]!) - Math.abs(a[1]!) || (a[0] < b[0] ? -1 : 1))
-    .slice(0, 2)
+    .slice(0, 4)
     .map(([x, v]) => ({ id: x, name: ctx.stateName(x), value: r0(v!), love: (v ?? 0) > 0 }));
   const cohesion = r0(p.cohesion ?? ctx.bal.parties.cohesionStart);
   return {
@@ -58,7 +69,9 @@ function partyView(ctx: Ctx, id: StateId, p: Party, agenda: AgendaItem[], isPlay
     war: Math.round(pl.war * 10) / 10,
     warWord: pl.war >= 1 ? 'belicoso' : pl.war <= -1 ? 'pacifista' : pl.war > 0 ? 'firme' : pl.war < 0 ? 'cauteloso' : 'neutro',
     affinities: aff,
-    leader: leader && !leader.died ? { id: leader.id, name: leader.name, culture: leader.culture, role: leader.role, loyalty: r0(p.loyalty ?? 50), temper: r0(p.temper ?? 50), term: Math.round(leaderTerm(ctx, p)) } : undefined,
+    leader: leader && !leader.died ? { id: leader.id, name: leader.name, culture: leader.culture, role: leader.role, loyalty: r0(p.loyalty ?? 50), temper: r0(p.temper ?? 50), term: Math.round(leaderTerm(ctx, p)), desc: leaderDesc(p.loyalty ?? 50, p.temper ?? 50) } : undefined,
+    /** 0.17.1: consecutive years at the head of the government */
+    govYears: st.parliament?.cabinet[0] === p.id ? p.fatigue ?? 0 : 0,
     trust: r0(p.trust),
     credibility: isPlayer ? wordOf(p) : undefined,
     fatigue: p.fatigue ?? 0,
@@ -66,6 +79,31 @@ function partyView(ctx: Ctx, id: StateId, p: Party, agenda: AgendaItem[], isPlay
     platform: laws,
     history: (p.history ?? []).slice(-5).reverse().map((h) => ({ date: formatDatePt(addMonths(ctx.s.meta.date, h.turn - ctx.turn)), text: h.text })),
     fit: isPlayer ? seal(ctx, id, { kind: 'party', id: p.id }, agenda) : undefined,
+  };
+}
+
+/** 0.17.1: the leader's card in one sentence, from loyalty (the Crown's bills) and temper (the noise of the vote) */
+function leaderDesc(loyalty: number, temper: number): string {
+  const t = temper >= 65 ? 'Dogmático: negocia pouco e vota com o coração.' : temper <= 35 ? 'Pragmático: aceita negociar.' : 'Temperamento comum.';
+  const l = loyalty >= 60 ? `A lealdade de ${r0(loyalty)} ajuda nas pautas do governo.` : loyalty <= 40 ? `A lealdade de ${r0(loyalty)} torna o partido imprevisível nas pautas do governo.` : '';
+  return [t, l].filter(Boolean).join(' ');
+}
+
+/** 0.17.1: who is for and against an option in force — each group by how close its ideal is, times its weight */
+export function lawSides(ctx: Ctx, id: StateId, law: LawId, level = lawLevel(ctx, id, law)) {
+  const P = ctx.s.states[id]?.politics;
+  const rows: { id: string; name: string; value: number; s: number }[] = [];
+  for (const g of P?.groups ?? []) {
+    if (g.banned) continue;
+    const w = typeIdeal(g.type, law)[1];
+    if (w < 0.3) continue;
+    const s = (1 - Math.abs(level - idealOf(g, law, lawLevel(ctx, id, law)))) * w;
+    if (Math.abs(s) >= 0.3) rows.push({ id: g.id, name: g.name, value: s > 0 ? Math.max(1, Math.round(s)) : Math.min(-1, Math.round(s)), s });
+  }
+  const pick = (xs: typeof rows) => xs.slice(0, 2).map(({ id: gid, name, value }) => ({ id: gid, name, value }));
+  return {
+    favor: pick(rows.filter((x) => x.s > 0).sort((a, b) => b.s - a.s || (a.id < b.id ? -1 : 1))),
+    against: pick(rows.filter((x) => x.s < 0).sort((a, b) => a.s - b.s || (a.id < b.id ? -1 : 1))),
   };
 }
 
@@ -78,8 +116,15 @@ function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[]
   const l = g.ladder;
   const step = l ? ladderSteps(g.type)[l.step - 1] : undefined;
   const favor = P.favor?.[g.id];
+  // 0.17.1: the party that carries the group most ("base dos X (0,6)")
+  const base = P.parties
+    .filter((p) => !p.banned && (p.base[g.type] ?? 0) > 0)
+    .sort((a, b) => (b.base[g.type] ?? 0) - (a.base[g.type] ?? 0) || (a.id < b.id ? -1 : 1))[0];
   return {
     id: g.id,
+    base: base ? { name: base.short ?? base.name, share: Math.round((base.base[g.type] ?? 0) * 10) / 10 } : undefined,
+    /** 0.17.1: the three rungs (40, 60, 80): done (in action), next (the threat) or ahead */
+    ladder: ladderSteps(g.type).map((x, i) => ({ at: [40, 60, 80][i], name: x.name, threat: x.threat, state: l && (l.step > i + 1 || (l.step === i + 1 && l.phase === 'action')) ? 'done' : l?.step === i + 1 ? 'next' : '' })),
     grudge: r0(g.grudge ?? 0),
     lines: [40, 60, 80],
     grievances: (g.grievances ?? []).slice(-4).reverse().map((x) => ({ date: formatDatePt(addMonths(ctx.s.meta.date, x.turn - ctx.turn)), text: x.text, value: r0(x.value) })),
@@ -104,6 +149,8 @@ function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[]
         leader: { id: lead.id, name: lead.name, culture: lead.culture, role: lead.role },
         wants,
         favored: favor === f.id,
+        /** what it gives while hegemonic (a benefit and a cost) */
+        fx: hegemonyFxFor(ctx, id, g, f),
         cost: isPlayer ? favorCost(ctx, id, f) : undefined,
       };
     }),
@@ -114,68 +161,67 @@ function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[]
   };
 }
 
-/** age-3: the seal of a law row — the step toward the agenda's target for it, or else one step up */
+/** age-3 (0.17.1): the seal of a law row — the option in force against the government's agenda */
 export function lawRowFit(ctx: Ctx, id: StateId, law: LawId, agenda: AgendaItem[]) {
-  const now = lawLevel(ctx, id, law);
-  const item = agenda.find((a) => a.kind === 'law' && a.law === law);
-  const to = item?.level !== undefined && item.level !== now ? now + Math.sign(item.level - now) : now < lawMax(law) ? now + 1 : now - 1;
-  return seal(ctx, id, { kind: 'law', law, to }, agenda);
+  return seal(ctx, id, { kind: 'lawLevel', law, level: lawLevel(ctx, id, law) }, agenda);
 }
 
-/** Leis (leg-3): every option of a law, with its effects, locks, who backs it, the jump, the fit and the balance */
+/** Leis (leg-3, 0.17.1): every option of a law, with its effects (the engine's own, from lawDetail), what it locks and
+ *  unlocks, the groups for and against with their mood change, the jump, the fit with the agenda and the balance */
 export function lawOptionsView(ctx: Ctx, id: StateId, law: LawId) {
   const st = ctx.s.states[id];
   if (!st?.politics) return null;
   const agenda = governmentAgenda(ctx, id);
   const now = lawLevel(ctx, id, law);
   const def = lawDef(law);
-  const out = [];
-  let bestFit: number | undefined;
-  let bestBal: number | undefined;
-  for (let lv = lawMin(law); lv <= lawMax(law); lv++) {
-    const o = lawOption(law, lv);
-    const fit = agendaFit(ctx, id, { kind: 'law', law, to: lv }, agenda);
-    // who is for and against (the groups, by how they would feel the move)
-    const backers: string[] = [];
-    const opponents: string[] = [];
-    for (const g of st.politics.groups) {
-      if (g.banned || lv === now) continue;
-      const w = typeIdeal(g.type, law)[1];
-      if (w < 0.3) continue;
-      const ideal = g.ideals?.[law] ?? g.factionIdeals?.[law] ?? typeIdeal(g.type, law)[0];
-      const d = Math.abs(now - ideal) - Math.abs(lv - ideal);
-      if (d > 0) backers.push(g.name);
-      else if (d < 0) opponents.push(g.name);
-    }
-    const effects = Object.entries(o?.effects ?? {}).map(([k, v]) => fxText(k, v));
-    const bal = balanceOf(fit, [{ text: 'apoio', value: (backers.length - opponents.length) / 2 }]);
-    const missing = missingRequirement(ctx, id, law, lv);
-    out.push({
+  const detail = lawDetail(ctx, id, law);
+  const FILLER = ['nível em vigor', 'sem efeito além do humor dos grupos'];
+  const out = detail.map((d) => {
+    const lv = d.level;
+    const fit = agendaFit(ctx, id, { kind: 'lawLevel', law, level: lv }, agenda);
+    const isNow = lv === now;
+    const sides = isNow ? lawSides(ctx, id, law, lv) : undefined;
+    const top = (xs: { id: string; name: string; delta: number }[]) => xs.slice(0, 3).map((x) => ({ id: x.id, name: x.name, value: x.delta }));
+    const backers = sides ? sides.favor : top(d.groups.filter((x) => x.delta > 0));
+    const opponents = sides ? sides.against : top(d.groups.filter((x) => x.delta < 0).sort((a, b) => a.delta - b.delta || (a.id < b.id ? -1 : 1)));
+    const support = isNow ? 0 : Math.max(-3, Math.min(3, Math.round(d.groups.reduce((t, x) => t + x.delta, 0) / 5) / 2));
+    const bal = balanceOf(fit, [{ text: 'humor dos grupos', value: support }]);
+    return {
       level: lv,
-      name: o?.name ?? lawLevelName(law, lv),
-      now: lv === now,
-      effects,
-      locks: optionLocks(law, lv).map((x) => lockText(x)),
-      backers: backers.slice(0, 3),
-      opponents: opponents.slice(0, 3),
+      name: lawOption(law, lv)?.name ?? d.name,
+      desc: d.desc,
+      now: isNow,
+      effects: d.lines.filter((x) => (x.kind === 'gain' || x.kind === 'loss' || x.kind === 'info') && !FILLER.includes(x.text)).map((x) => ({ text: x.text, tone: x.kind === 'gain' ? 'g' : x.kind === 'loss' ? 'r' : '' })),
+      locks: d.lines.filter((x) => x.kind === 'forbid').map((x) => x.text),
+      unlocks: d.lines.filter((x) => x.kind === 'permit').map((x) => x.text),
+      backers,
+      opponents,
       jump: Math.abs(lv - now),
       extraMonths: Math.max(0, Math.abs(lv - now) - 1),
       fit: { label: fit.label, score: fit.score, parts: fit.parts },
       balance: { total: bal.total, verdict: bal.verdict },
-      missing: missing ?? undefined,
-    });
-    if (lv !== now) {
-      if (bestFit === undefined || fit.score > out[bestFit - lawMin(law)].fit.score) bestFit = lv;
-      if (bestBal === undefined || bal.total > out[bestBal - lawMin(law)].balance.total) bestBal = lv;
-    }
-  }
+      missing: isNow ? undefined : missingRequirement(ctx, id, law, lv) ?? undefined,
+    };
+  });
+  const others = out.filter((o) => !o.now && !o.missing);
+  const best = (key: (o: (typeof out)[number]) => number) => {
+    const top = Math.max(...others.map(key));
+    return others.length && top > 0 ? others.filter((o) => key(o) === top).map((o) => o.name) : [];
+  };
+  const item = agenda.find((a) => a.kind === 'law' && a.law === law);
   return {
     law,
     name: def.name,
     pillar: def.pillar,
     now,
+    today: {
+      name: lawOption(law, now)?.name ?? lawLevelName(law, now),
+      locks: optionLocks(law, now).map((x) => lockText(x)),
+      agenda: item ? `A agenda do governo pede ${lawLevelName(law, item.level!).toLowerCase()} (peso ${item.weight}).` : undefined,
+    },
     options: out,
-    note: bestFit !== undefined && bestBal !== undefined && bestFit !== bestBal ? 'A melhor opção pela agenda não é a melhor pelo balanço.' : undefined,
+    bestFit: best((o) => o.fit.score),
+    bestBalance: best((o) => o.balance.total),
   };
 }
 
@@ -206,7 +252,26 @@ export function politicsLive(ctx: Ctx, id: StateId, isPlayer: boolean) {
         }
       : undefined,
     agenda: agenda.map((a) => ({ id: a.id, text: a.text, weight: a.weight, source: a.source, pinned: !!a.pinned })),
-    asks: (P.asks ?? []).map((a) => ({ by: P.parties.find((p) => p.id === a.by)?.short ?? a.by, text: askText(ctx, a), until: date(a.until), monthsLeft: Math.max(0, a.until - ctx.turn) })),
+    asks: (P.asks ?? []).map((a) => ({
+      by: P.parties.find((p) => p.id === a.by)?.short ?? a.by,
+      text: askText(ctx, a),
+      until: date(a.until),
+      monthsLeft: Math.max(0, a.until - ctx.turn),
+      kind: a.kind,
+      /** 0.17.1: the budget demand is met in one tap */
+      fix: a.kind === 'budget' && a.key ? { type: 'budget.set' as const, priorities: { ...st.budgetPriorities, [a.key]: 2 } } : undefined,
+    })),
+    /** 0.17.1: the cabinet's line — since when, the fatigue (the vote's factor) and the majority */
+    cabinet:
+      lead && st.parliament
+        ? {
+            name: lead.name,
+            years: lead.fatigue ?? 0,
+            vote: Math.round(fatigueFactor(ctx, lead) * 100) / 100,
+            seats: st.parliament.cabinet.reduce((t, pid) => t + (st.parliament!.seats[pid] ?? 0), 0),
+            total: Object.values(st.parliament.seats).reduce((t: number, n) => t + (n ?? 0), 0),
+          }
+        : undefined,
     leaveThreat: P.leaveThreat ? { party: P.parties.find((p) => p.id === P.leaveThreat!.party)?.short ?? P.leaveThreat.party, monthsLeft: Math.max(0, P.leaveThreat.until - ctx.turn) } : undefined,
     motion: motionOpen ? motionForecast(ctx, id) ?? undefined : undefined,
     lead: lead ? { short: lead.short, fatigue: lead.fatigue ?? 0, cohesion: r0(lead.cohesion ?? 0) } : undefined,

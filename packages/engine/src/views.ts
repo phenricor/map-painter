@@ -1,6 +1,6 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
 import { ladderSteps } from './systems/grudge';
-import { lawRowFit, politicsLive } from './views-politics';
+import { lawSides, lawRowFit, politicsLive } from './views-politics';
 import { governmentAgenda } from './systems/govagenda';
 import { lawDef, lawLock, optionLocks } from './systems/lawbook';
 import { purposeOptions } from './populationViews';
@@ -2249,8 +2249,10 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
   const agenda = isPlayer ? governmentAgenda(ctx, id) : [];
   const laws = LAW_IDS.map((law) => ({
     id: law,
-    /** spec 0.17.0 leg-5: the option in force locks a diplomatic action; age-3: the seal of the next step */
-    locks: optionLocks(law, lawLevel(ctx, id, law)).length > 0,
+    /** spec 0.17.0 leg-5: how many diplomatic actions the option in force locks; age-3: its seal against the agenda */
+    locks: optionLocks(law, lawLevel(ctx, id, law)).length,
+    /** 0.17.1: the groups for and against the option in force (the row's faces) */
+    sides: lawSides(ctx, id, law),
     fit: isPlayer ? lawRowFit(ctx, id, law, agenda) : undefined,
     name: lawName(law),
     level: lawLevel(ctx, id, law),
