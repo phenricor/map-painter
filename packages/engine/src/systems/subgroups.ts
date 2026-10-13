@@ -303,7 +303,26 @@ export interface HegemonyPart {
 }
 
 /** sub-2: the effects of every hegemony in a state, as parts (data: politics.json hegemony) */
+const hegPartsCache = new WeakMap<object, { sig: string; parts: HegemonyPart[] }>();
+/** the hegemons and what decides a culture or religion is "own": when unchanged, the parts are the same */
+function hegemonySig(st: { stateReligion: string; primaryCulture: string; acceptedCultures: string[]; politics?: { groups: InterestGroup[] } }): string {
+  let sig = `${st.stateReligion}|${st.primaryCulture}|${st.acceptedCultures.join(',')}`;
+  for (const g of st.politics?.groups ?? []) sig += `|${g.banned ? '' : (hegemonOf(g)?.id ?? '')}`;
+  return sig;
+}
 export function hegemonyParts(ctx: Ctx, id: StateId): HegemonyPart[] {
+  const st = ctx.s.states[id];
+  const P = st?.politics;
+  if (!P) return [];
+  // 0.17.3: read every month by many systems; recomputed only when a hegemon (or the state's identity) changes
+  const sig = hegemonySig(st);
+  const hit = hegPartsCache.get(P);
+  if (hit && hit.sig === sig) return hit.parts;
+  const parts = computeHegemonyParts(ctx, id);
+  hegPartsCache.set(P, { sig, parts });
+  return parts;
+}
+function computeHegemonyParts(ctx: Ctx, id: StateId): HegemonyPart[] {
   const st = ctx.s.states[id];
   const P = st?.politics;
   const data = loadContent().politics.hegemony ?? {};
@@ -334,18 +353,15 @@ export function hegemonyFxFor(ctx: Ctx, id: StateId, g: InterestGroup, f: Factio
 }
 /** the keys applied where they are used (legitimacy, stability, army quality, the peasants, coups) */
 const HEG_DIRECT = new Set(['stability', 'legitimacy', 'armyQuality', 'peasantApproval', 'peasantGrudgeYear', 'coupRisk']);
-const hegFxCache = new WeakMap<object, { sig: string; fx: Record<string, number> }>();
+const hegFxCache = new WeakMap<HegemonyPart[], Record<string, number>>();
 /** 0.17.2: the hegemonies' effects that go through the laws' keys (research, revenue, unrest…), summed with them */
 export function hegemonyLawFx(ctx: Ctx, id: StateId): Record<string, number> {
-  const st = ctx.s.states[id];
-  const P = st?.politics;
-  if (!P) return {};
-  const sig = `${st.stateReligion}|${st.primaryCulture}|${st.acceptedCultures.join(',')}|${P.groups.map((g) => (g.banned ? '' : (hegemonOf(g)?.id ?? ''))).join('|')}`;
-  const hit = hegFxCache.get(P);
-  if (hit && hit.sig === sig) return hit.fx;
+  const parts = hegemonyParts(ctx, id);
+  const hit = hegFxCache.get(parts);
+  if (hit) return hit;
   const fx: Record<string, number> = {};
-  for (const p of hegemonyParts(ctx, id)) if (!HEG_DIRECT.has(p.key)) fx[p.key] = (fx[p.key] ?? 0) + p.value;
-  hegFxCache.set(P, { sig, fx });
+  for (const p of parts) if (!HEG_DIRECT.has(p.key)) fx[p.key] = (fx[p.key] ?? 0) + p.value;
+  hegFxCache.set(parts, fx);
   return fx;
 }
 export function hegemonyFxOf(ctx: Ctx, id: StateId, key: string): number {

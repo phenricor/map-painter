@@ -133,13 +133,18 @@ export function lawFx(ctx: Ctx, id: StateId): Record<string, number> {
   return fx;
 }
 /** 0.17.2: the laws' effects plus the hegemonic subgroups' that use the same keys */
+const mergedFx = new WeakMap<object, { h: object; out: Record<string, number> }>();
 export function stateFx(ctx: Ctx, id: StateId): Record<string, number> {
   const a = lawFx(ctx, id);
   const h = hegemonyLawFx(ctx, id);
   const keys = Object.keys(h);
   if (!keys.length) return a;
+  // 0.17.3: both sides are cached objects; the sum is kept while neither changes
+  const hit = mergedFx.get(a);
+  if (hit && hit.h === h) return hit.out;
   const out = { ...a };
   for (const k of keys) out[k] = (out[k] ?? 0) + h[k];
+  mergedFx.set(a, { h, out });
   return out;
 }
 export function lawFxOf(ctx: Ctx, id: StateId, key: keyof typeof LAW_FX): number {

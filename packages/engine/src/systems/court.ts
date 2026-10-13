@@ -91,11 +91,27 @@ export function spouseOf(ctx: Ctx, cid: string | undefined): Character | undefin
   return alive(sp) ? sp : undefined;
 }
 
+const kidsIndex = new WeakMap<object, { sig: string; byParent: Map<string, string[]> }>();
 export function childrenOf(ctx: Ctx, cid: string): Character[] {
+  // 0.17.3: an index of parent → children, rebuilt when characters are added or removed (or the month turns); the
+  // living are filtered at the call, in id order as before
+  const chars = ctx.s.characters;
+  const ids = Object.keys(chars);
+  const sig = `${ctx.turn}:${ids.length}:${ids[ids.length - 1] ?? ''}`;
+  let idx = kidsIndex.get(chars);
+  if (!idx || idx.sig !== sig) {
+    const byParent = new Map<string, string[]>();
+    for (const id of sortedIds(chars)) {
+      const p = chars[id].parent;
+      if (p) byParent.set(p, [...(byParent.get(p) ?? []), id]);
+    }
+    idx = { sig, byParent };
+    kidsIndex.set(chars, idx);
+  }
   const out: Character[] = [];
-  for (const id of sortedIds(ctx.s.characters)) {
-    const c = ctx.s.characters[id];
-    if (!c.died && c.parent === cid) out.push(c);
+  for (const id of idx.byParent.get(cid) ?? []) {
+    const c = chars[id];
+    if (c && !c.died && c.parent === cid) out.push(c);
   }
   return out.sort((a, b) => dateToIndex(a.born) - dateToIndex(b.born));
 }

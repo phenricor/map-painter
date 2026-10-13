@@ -267,10 +267,16 @@ export function scriptedEventsMonthly(ctx: Ctx): void {
         delete ctx.s.worldFlags[schedKey];
         fire = evaluate(def.trigger, ctx, binds, rng);
       } else {
-        if (!evaluate(def.trigger, ctx, binds, rng)) continue;
+        // 0.17.3: a repeatable event waits 24 months per target, and the monthly draw comes before the trigger — the
+        // same chance (the two are independent), with the trigger evaluated only for the drawn few
+        if (!def.once) {
+          const last = ctx.s.firedEvents[`${def.id}:${target}`];
+          if (last !== undefined && ctx.turn - last < 24) continue;
+        }
         const mtth = def.meanTimeToHappenMonths;
         const mult = def.historical ? 0.5 + fid : 1;
-        fire = mtth <= 0 || rng.chance(Math.min(1, mult / mtth));
+        if (mtth > 0 && !rng.chance(Math.min(1, mult / mtth))) continue;
+        fire = evaluate(def.trigger, ctx, binds, rng);
       }
       if (!fire) continue;
       if (!def.once) {
