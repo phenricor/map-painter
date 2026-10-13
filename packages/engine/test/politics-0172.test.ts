@@ -85,3 +85,19 @@ describe('rev-8 — a vetoed proposal leaves the council for 12 months', () => {
     expect(councilOptions(ctx, 'GBR').some((x) => x.id === o.id)).toBe(true);
   });
 });
+
+describe('rev-9 — a purchase is not a conquest to revise', () => {
+  it('the Crônica’s transfer (source editor) leaves no mark for a revision congress; a plain transfer still does', async () => {
+    const { applyEffect } = await import('../src/rules/effects');
+    const { transferProvince } = await import('../src/systems/territory');
+    const h = new GameHost();
+    h.newGame({ seed: 'rev9', playerState: 'GBR' });
+    const ctx = new Ctx(h.state);
+    const [a, b] = ctx.provincesOf('USA');
+    applyEffect(['province.transfer', a, 'GBR'], ctx, 'GBR', { $THIS: 'GBR' }, { source: 'editor', label: 'Crônica' });
+    expect(h.state.provinces[a].owner).toBe('GBR');
+    expect(h.state.worldFlags[`acq:${a}`]).toBeUndefined();
+    transferProvince(ctx, b, 'GBR');
+    expect(h.state.worldFlags[`acq:${b}`]).toBeDefined();
+  });
+});

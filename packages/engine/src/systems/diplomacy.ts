@@ -882,7 +882,7 @@ export function executeAction(ctx: Ctx, from: StateId, to: StateId, action: Dipl
       A.treasury -= price;
       B.treasury += price;
       const name = ctx.provinceName(pid);
-      transferProvince(ctx, pid, from);
+      transferProvince(ctx, pid, from, { consensual: true });
       ctx.addRelation(from, to, 5);
       A.prestige += 2;
       B.prestige = Math.max(0, B.prestige - 2);

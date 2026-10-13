@@ -332,7 +332,7 @@ function applyConcession(ctx: Ctx, target: StateId, c: Concession, characterId?:
     }
     case 'province': {
       const name = ctx.provinceName(c.id);
-      transferProvince(ctx, c.id, target);
+      transferProvince(ctx, c.id, target, { consensual: true });
       ctx.chronicle('treaty', [me, target], `${A.name} cede ${name} a ${B.name}.`, { province: c.id }, 2);
       return `cessão de ${name}`;
     }

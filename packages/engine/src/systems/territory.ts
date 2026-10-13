@@ -7,7 +7,9 @@ import { sortedIds, pairKey } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { generateCharacter } from './characters';
 
-export function transferProvince(ctx: Ctx, pid: string, to: StateId, opts: { keepController?: boolean } = {}): void {
+/** `consensual`: a sale, a cession agreed in an audience or a purchase written in the Crônica — not a conquest the
+ *  powers can call a congress to revise (0.17.3) */
+export function transferProvince(ctx: Ctx, pid: string, to: StateId, opts: { keepController?: boolean; consensual?: boolean } = {}): void {
   const p = ctx.s.provinces[pid];
   if (!p || p.owner === to) return;
   const from = p.owner;
@@ -19,7 +21,8 @@ export function transferProvince(ctx: Ctx, pid: string, to: StateId, opts: { kee
   p.occupiedSince = undefined;
   if (p.capitalOf === from) p.capitalOf = undefined;
   if (!ctx.s.stats.provincesChangedOwner.includes(pid)) ctx.s.stats.provincesChangedOwner.push(pid);
-  ctx.s.worldFlags[`acq:${pid}`] = `${ctx.turn}:${from}:${to}`;
+  if (opts.consensual) delete ctx.s.worldFlags[`acq:${pid}`];
+  else ctx.s.worldFlags[`acq:${pid}`] = `${ctx.turn}:${from}:${to}`;
   // investments in transferred province are lost
   const fs = ctx.s.states[from];
   if (fs) fs.investments = fs.investments.filter((i) => i.province !== pid);

@@ -1604,3 +1604,8 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Pauta recusada:** a espera de uma lei derrotada ou vetada passa de 12 para 16 meses. A exigência pela mesma lei sai da mesa (sem penalidade: o governo tentou), e nenhuma nova exigência pede essa lei enquanto ela espera.
 - **Atas:** o que o governante recusa (vetar, não fazer nada, dar razão às Finanças) fica fora da mesa do gabinete por 12 meses (`cabinet.vetoMonths`), também para a IA que redige a ata.
 
+
+## 2026-10-13 — Compra não é conquista (0.17.3)
+- **O problema:** toda transferência de província marcava a terra como "tomada" (`acq:`), e é essa marca que os congressos de revisão contestam. Uma compra pelo Cronista, pela diplomacia ("comprar província") ou uma cessão aceita numa audiência ficava revisável, e o próprio vendedor podia convocar a revisão no mês seguinte.
+- **Agora:** `transferProvince(…, { consensual: true })` não marca nada (e apaga uma marca antiga). Vale para a compra na diplomacia, a cessão na audiência e o efeito `province.transfer` vindo da Crônica/editor ou de um congresso. Conquista, exigência cedida sob ameaça e paz continuam revisáveis.
+- **Saves antigos:** a marca de uma compra feita antes da correção continua; um congresso já convocado segue o seu curso.

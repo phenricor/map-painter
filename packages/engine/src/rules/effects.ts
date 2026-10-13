@@ -238,7 +238,9 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       const to = String(a[1]);
       if (p && s.states[to] && !s.states[to].dead) {
         const from = p.owner;
-        transferProvince(ctx, p.id, to);
+        // 0.17.3: what the player wrote (and paid for) in the Crônica or the editor, and what a congress decided, is
+        // settled — not a conquest to revise
+        transferProvince(ctx, p.id, to, { consensual: opts.source === 'editor' || opts.source === 'congress' });
         ctx.chronicle('treaty', [from, to], `${p.name} passa de ${ctx.stateName(from)} a ${ctx.stateName(to)}.`, { province: p.id }, 2);
       }
       return;
