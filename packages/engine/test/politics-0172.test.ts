@@ -28,7 +28,7 @@ describe('rev-5 — hegemony effects for every kind', () => {
     h.newGame({ seed: 'rev5', playerState: 'GBR' });
     const g = h.state.states.GBR.politics!.groups.find((x) => x.type === 'intelligentsia')!;
     const sci = g.factions!.find((f) => f.id.endsWith(':scientists'))!;
-    const before = (hegemonyLawFx(new Ctx(h.state), 'GBR').research ?? 0) - (hegemonOf(g)?.id.endsWith(':liberal') ? 5 : hegemonOf(g)?.id.endsWith(':traditional') ? -5 : 0);
+    const before = (hegemonyLawFx(new Ctx(h.state), 'GBR').research ?? 0) - (hegemonOf(g)?.id.endsWith(':liberal') ? 5 : hegemonOf(g)?.id.endsWith(':traditional') ? -2 : 0);
     for (const f of g.factions!) f.share = f === sci ? 0.8 : 0.2 / (g.factions!.length - 1);
     expect(hegemonOf(g)).toBe(sci);
     expect(hegemonyLawFx(new Ctx(h.state), 'GBR').research).toBe(before + 10);

@@ -171,7 +171,7 @@
  },
  "hegemony": {
   "note": "spec 0.17.0 sub-2, 0.17.2: effects of the hegemonic subgroup, always a benefit and a cost; keys are the laws' effects (LAW_FX) plus peasantApproval, peasantGrudgeYear and coupRisk; culture-based subgroups by own (primary or accepted culture) or other [AJUSTÁVEL]",
-  "clergy.state": {"legitimacy": 5, "research": -5},
+  "clergy.state": {"legitimacy": 5, "research": -2},
   "clergy.other": {"minorityUnrest": -3, "legitimacy": -5},
   "landed.feudal": {"stability": 3, "peasantApproval": -5},
   "landed.latifundia": {"peasantGrudgeYear": 5, "stability": 1},
@@ -184,7 +184,7 @@
   "capital.exporters": {"colonialRevenue": 10, "industry": -5},
   "industry.textiles": {"industry": 5, "poverty": 2},
   "industry.heavy": {"armyCost": -5, "epidemic": 10},
-  "intelligentsia.traditional": {"stability": 2, "research": -5},
+  "intelligentsia.traditional": {"stability": 2, "research": -2},
   "intelligentsia.liberal": {"research": 5, "movements": 3},
   "intelligentsia.scientists": {"research": 10, "socialSpending": 1},
   "peasantry.own": {"stability": 1, "minorityUnrest": 3},
