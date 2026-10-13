@@ -108,3 +108,8 @@ Nova partida → escolher Estado → escrever ambição → ver marcos → fim d
 - **Motor:** `politics-0171` — rev-1 (toda opção de toda lei diz o que faz: efeitos, travas, destravas ou grupos a favor e contra, com o sinal certo), rev-2 (o selo da linha compara a opção de hoje à agenda; no máximo dois grupos de cada lado, nunca o mesmo nos dois) e rev-3 (subgrupos seguem o país: mais tecnologia sobe ferro e carvão e cientistas; rancor faz um subgrupo perder espaço).
 - **Medição (sonda de 30 anos, sem portão automático):** 582 de 872 grupos mudaram de composição, 144 trocas de hegemonia e 34 subgrupos novos.
 - **e2e no celular:** `apps/web/e2e/politics-0170.mjs` cobre as abas novas (Governo, Partidos, Grupos, Leis com subabas e rostos, modal da lei com efeitos, acordo).
+
+## 0.17.2
+- **Motor:** `politics-0172` — rev-5 (benefício e custo de hegemonia para todo tipo, chaves conhecidas; a de lei soma aos efeitos das leis), rev-6 (título pelo hegemônico ou "dividido"; "Se ♛" nos demais; nome de opção arredondado), rev-7 (pauta derrotada tira a exigência, espera de 16 meses) e rev-8 (proposta vetada fora do conselho por 12 meses).
+- **e2e no celular:** `apps/web/e2e/demand.mjs` cobre as regiões e "Ver no mapa" na exigência.
+

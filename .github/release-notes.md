@@ -14,6 +14,14 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.17.2: grupos legíveis e correções
+- **Grupos:** cada bloco mostra o peso do grupo no país, e a lista ordena por tensão ou por peso. O nome do grupo é o do subgrupo que manda ("Oficiais de carreira" em vez de "Samurais"); sem ninguém acima de 50%, aparece o tipo e "dividido".
+- **Subgrupos que pesam:** todo tipo de subgrupo traz um benefício e um custo quando hegemônico (cientistas: pesquisa +10% e gasto social +1%; banqueiros: crédito +15% e chance de pânico +10%…). Cada subgrupo mostra "Se ♛": o que muda no humor do grupo com as suas leis, na agenda e na escada se ele chegar ao topo.
+- **Exigir província:** dá para exigir uma região inteira de uma vez e ver as províncias no mapa.
+- **Pauta recusada:** a lei só volta em 16 meses, e a exigência do partido por ela sai da mesa.
+- **Atas do gabinete:** uma proposta que você recusa não volta por 12 meses.
+- **Correção:** "nível 2.2" nos desejos dos grupos agora mostra o nome da opção.
+
 ## Novidades da 0.17.1: revisão da Política viva
 - **Telas como no protótipo aprovado.** Abas Governo · Partidos · Grupos · Pautas · Leis.
   - **Governo:** gabinete (desgaste e maioria), programa com os passos que faltam, exigências do partido com "Fazer", agenda e confiança de cada partido na Coroa. O Regime fica numa sanfona.
