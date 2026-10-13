@@ -85,12 +85,12 @@ function SessionChat({ onClose }: { onClose: () => void }) {
     setChat((c) => [...c, { who: 'me', text: q }]);
     try {
       // every call is stateless: the briefing (with campaign memory) is rebuilt and the last exchange is quoted
-      const [briefing, menu] = await Promise.all([g.engine.briefing(), g.engine.advisorMenu()]);
+      const [briefing, menu, world] = await Promise.all([g.engine.briefing(), g.engine.advisorMenu(), g.llm.mode === 'claude-cli' ? g.engine.worldFacts() : Promise.resolve(undefined)]);
       const context = prior.length ? `Conversa anterior na Sessão:\n${prior.map((m) => `${m.who === 'me' ? 'Soberano' : 'Governo'}: ${m.text}`).join('\n')}\n\nPergunta atual: ` : '';
       const { data: j, id } = await g.aiFetch<{ text?: string; speaker?: string; actions?: unknown[]; orders?: OrderDraft[]; featureRequest?: FeatureRequestV }>({
         fn: 'director.advisor',
         url: '/api/llm/director/advisor',
-        body: { briefing, question: context + q, model: useModelId, menu },
+        body: { briefing, question: context + q, model: useModelId, menu, ...(world ? { world } : {}) },
         signal,
         prompt: q,
         tools: ['estado', 'provincia', 'provincias', 'relacoes', 'guerras', 'economia', 'politica', 'personagens', 'congressos', 'jogadas', 'potencias', 'rankings', 'acoes_possiveis'],

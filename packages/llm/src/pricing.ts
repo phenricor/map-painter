@@ -48,6 +48,8 @@ export interface UsageRecord extends TokenUsage {
   /** subscription backends bill nothing per call; the CLI's own estimate, for reference */
   estimatedUsd?: number;
   backend?: 'anthropic' | 'fake' | 'claude-cli';
+  /** 0.17.5: wall time of the request, in ms (the CLI's: process start to answer) */
+  ms?: number;
   game?: string;
   turn?: number;
 }

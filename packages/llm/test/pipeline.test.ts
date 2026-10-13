@@ -41,8 +41,10 @@ describe('prompts', () => {
   it('director: stable system (with every DSL effect, weight and cap) → cached world summary → dynamic briefing + turn instruction', () => {
     const p = buildDirectorPrompt({ briefing: b });
     expect(p.system).toHaveLength(2);
-    expect(p.system[0].cache_control).toBeUndefined();
+    // 0.17.5: the long instructions are cached on their own, so the ids after them can change without a full miss
+    expect(p.system[0].cache_control).toEqual({ type: 'ephemeral' });
     expect(p.system[1].cache_control).toEqual({ type: 'ephemeral' });
+    expect(p.system[1].text).toContain('Ids disponíveis para âncoras');
     expect(p.system[1].text).toContain(b.stable);
     for (const name of Object.keys(EFFECTS)) expect(p.system[0].text).toContain(`["${name}"`);
     expect(p.system[0].text).toContain('peso 0.4 por unidade de |n|; limite ±20'); // state.stability
@@ -59,7 +61,9 @@ describe('prompts', () => {
     const h2 = newHost('SAR');
     const first = buildDirectorPrompt({ briefing: h2.briefing() }).system;
     h2.advance(2);
-    expect(buildDirectorPrompt({ briefing: h2.briefing() }).system).toEqual(first);
+    // the instructions never change; the world summary and the ids change only when the map or the people do
+    expect(buildDirectorPrompt({ briefing: h2.briefing() }).system[0]).toEqual(first[0]);
+    expect(buildDirectorPrompt({ briefing: h2.briefing() }).system[1].text.split('Ids disponíveis')[0]).toEqual(first[1].text.split('Ids disponíveis')[0]);
   });
   it('audience: rules + cached character block; history alternates; repeated arguments listed', () => {
     const ctx = h.audienceContext('FRA', 'alliance', h.state.states.FRA.ruler);

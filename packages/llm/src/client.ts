@@ -167,7 +167,7 @@ export class AnthropicBackend implements LlmBackend {
           const stepParams = { ...params, messages: [...params.messages, ...transcript] };
           // the last round: no more tools, the model must answer
           if (hop >= MAX_CLIENT_HOPS && stepParams.tools) stepParams.tool_choice = mode === 'tool' ? { type: 'tool', name: TOOL_NAME } : { type: 'none' };
-          msg = await this.client.messages.create(stepParams, { timeout, maxRetries: 0 });
+          msg = await this.timed(stepParams, timeout);
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (uses.length && !msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME)) {
             const usage = this.recordUsage(spec, msg);
@@ -177,7 +177,7 @@ export class AnthropicBackend implements LlmBackend {
         // lookup tools (docs/05): run what the model asks, hand the answers back, until it answers
         let messages = params.messages;
         for (let hop = 0; !spec.clientTools; hop++) {
-          msg = await this.client.messages.create({ ...params, messages }, { timeout, maxRetries: 0 });
+          msg = await this.timed({ ...params, messages }, timeout);
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (!spec.tools || !uses.length || msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME) || hop >= MAX_TOOL_HOPS) break;
           usages.push(this.recordUsage(spec, msg));
@@ -226,6 +226,15 @@ export class AnthropicBackend implements LlmBackend {
     throw new LlmCallError('api', 'parâmetros recusados pela API');
   }
 
+  /** 0.17.5: one request, with its wall time kept for the usage log */
+  private async timed(params: Anthropic.MessageCreateParamsNonStreaming, timeout: number): Promise<Anthropic.Message> {
+    const t0 = Date.now();
+    const msg = await this.client.messages.create(params, { timeout, maxRetries: 0 });
+    this.ms.set(msg, Date.now() - t0);
+    return msg;
+  }
+  private ms = new WeakMap<Anthropic.Message, number>();
+
   private recordUsage(spec: CallSpec, msg: Anthropic.Message): UsageRecord {
     const u = msg.usage;
     const tokens = {
@@ -234,7 +243,7 @@ export class AnthropicBackend implements LlmBackend {
       cache_read_input_tokens: u.cache_read_input_tokens ?? 0,
       cache_creation_input_tokens: u.cache_creation_input_tokens ?? 0,
     };
-    const rec: UsageRecord = { ts: new Date().toISOString(), fn: spec.fn, model: spec.model, ...tokens, usd: costUsd(spec.model, tokens), game: spec.meta?.game, turn: spec.meta?.turn };
+    const rec: UsageRecord = { ts: new Date().toISOString(), fn: spec.fn, model: spec.model, ...tokens, usd: costUsd(spec.model, tokens), ms: this.ms.get(msg), game: spec.meta?.game, turn: spec.meta?.turn };
     this.opts.onUsage?.(rec);
     return rec;
   }

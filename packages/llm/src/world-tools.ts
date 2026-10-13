@@ -24,6 +24,18 @@ export const WORLD_TOOLS: ToolDef[] = [
   },
 ];
 
+/** 0.17.5: for the Director's calls in the claude -p mode (no engine tools there): the ids of a state's or a
+ * culture's provinces, so the prompt need not carry them all */
+export const LIST_PROVINCES_TOOL: ToolDef = {
+  name: 'listar_provincias',
+  description: 'Lista os ids das províncias de um Estado (pelo nome ou código de 3 letras) ou de uma cultura (ex.: "irish", "han"), com nome e dono. Use para dividir, ceder, anexar ou criar Estados.',
+  input_schema: { type: 'object', properties: { estado: { type: 'string', description: 'nome ou código do Estado' }, cultura: { type: 'string', description: 'id da cultura' } }, required: [] },
+};
+export const DIRECTOR_LOOKUP_TOOLS: ToolDef[] = [...WORLD_TOOLS, LIST_PROVINCES_TOOL];
+
+/** Rule added to the Director's prompts (Crônica, Sessão) when these lookups are the tools available. */
+export const DIRECTOR_LOOKUPS_RULE = `Ferramentas de consulta ao mapa: o [IDS] e o briefing trazem só o que o pedido cita e os vizinhos. Para o id de um Estado fora da lista, use consultar_estado; de uma província, consultar_provincia; para todas as províncias de um Estado ou de uma cultura, listar_provincias. Consulte só quando precisar de um id que não está no texto; no máximo 4 consultas.`;
+
 const norm = (s: string) =>
   s
     .normalize('NFD')
@@ -36,7 +48,7 @@ function findState(w: WorldFacts, q: string): WorldFactsState | { gone: string; 
   const n = norm(q);
   const byId = w.states.find((s) => s.id.toLowerCase() === n);
   if (byId) return byId;
-  const exact = w.states.find((s) => norm(s.name) === n);
+  const exact = w.states.find((s) => norm(s.name) === n || (s.aka ?? []).some((a) => norm(a) === n));
   if (exact) return exact;
   const part = w.states.filter((s) => norm(s.name).includes(n) || n.includes(norm(s.name)));
   if (part.length) return part.sort((a, b) => b.provinces - a.provinces)[0];
@@ -85,7 +97,25 @@ export function runWorldTool(w: WorldFacts | undefined, name: string, input: Rec
     const q = String(input.provincia ?? '');
     const m = provinceMatches(w, q).slice(0, 5);
     if (!m.length) return `Nenhuma província com o nome "${q}" no mapa.`;
-    return m.map((p) => `${p[1]} (${p[2]}): pertence a ${nameOf(w, p[3])} [${p[3]}]${p[4] ? `, ocupada por ${nameOf(w, p[4])}` : ''}; cultura ${p[5]}${p[6] !== undefined ? `; população ${fmtPop(p[6])}` : ''}${p[7] !== undefined ? `; pobreza ${p[7]}/100` : ''}.`).join('\n');
+    return m.map((p) => `${p[1]} [${p[0]}] (${p[2]}): pertence a ${nameOf(w, p[3])} [${p[3]}]${p[4] ? `, ocupada por ${nameOf(w, p[4])}` : ''}; cultura ${p[5]}${p[6] !== undefined ? `; população ${fmtPop(p[6])}` : ''}${p[7] !== undefined ? `; pobreza ${p[7]}/100` : ''}.`).join('\n');
+  }
+  if (name === 'listar_provincias') {
+    const est = String(input.estado ?? '').trim();
+    const cul = norm(String(input.cultura ?? ''));
+    let rows: WorldFacts['provinces'] = [];
+    let what = '';
+    if (est) {
+      const st = findState(w, est);
+      if (!st || 'gone' in st) return `Não há Estado "${est}" em ${w.date}.`;
+      rows = w.provinces.filter((p) => p[3] === st.id);
+      what = `${st.name} [${st.id}]`;
+    } else if (cul) {
+      rows = w.provinces.filter((p) => norm(p[5]) === cul);
+      what = `cultura ${cul}`;
+    } else return 'Informe "estado" ou "cultura".';
+    if (!rows.length) return `Nenhuma província de ${what}.`;
+    const shown = rows.slice(0, 120).map((p) => `${p[0]} (${p[1]}${est ? '' : `, ${p[3]}`})`);
+    return `${rows.length} províncias de ${what}: ${shown.join('; ')}${rows.length > shown.length ? `; e mais ${rows.length - shown.length}` : ''}.`;
   }
   return `Ferramenta desconhecida: ${name}.`;
 }

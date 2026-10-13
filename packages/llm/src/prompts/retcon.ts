@@ -14,7 +14,7 @@ export function buildRetconPrompt(payload: { diff: string; briefing: BriefingLik
   return {
     fn: 'director.retcon',
     promptVersion: PROMPT_VERSION,
-    system: directorStableBlocks(b.resistance, b.stable),
+    system: directorStableBlocks(b.resistance, b.stable, b.anchors),
     messages: [
       {
         role: 'user',

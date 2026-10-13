@@ -1,4 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { COMMON_NAMES } from './stateNames';
 import { ladderSteps } from './systems/grudge';
 import { lawSides, lawRowFit, politicsLive } from './views-politics';
 import { governmentAgenda } from './systems/govagenda';
@@ -2789,6 +2790,7 @@ export function worldFacts(s: GameState): WorldFacts {
       formedNation: st.formedNation,
       population: Math.round(ctx.population(id)),
       fromPlayer: fromPlayer[id] ? Math.round(fromPlayer[id]) : undefined,
+      aka: COMMON_NAMES[id]?.length ? COMMON_NAMES[id] : undefined,
     };
   });
   const provinces = sortedIds(s.provinces).map((pid) => {

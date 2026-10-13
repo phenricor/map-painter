@@ -141,9 +141,10 @@ export function anchorIds(ctx: Ctx, player: StateId): string {
     .sort((a, b) => a.r - b.r || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0));
   const own = pool.filter((x) => x.r <= 1).slice(0, 24);
   const chars = [...own, ...pool.filter((x) => x.r > 1)].slice(0, 40).map((x) => x.c);
+  // 0.17.5: the player's movements and the strong ones nearby or in a great power (not every one in the world)
   const movs = sortedIds(ctx.s.movements)
     .map((m) => ctx.s.movements[m])
-    .filter((m) => !m.dead && (m.state === player || m.strength > 40));
+    .filter((m) => !m.dead && (m.state === player || (m.strength > 40 && (near.has(m.state) || ctx.s.states[m.state]?.tier === 'great_power'))));
   const treaties = ctx.treatiesOf(player).map((t) => `${t.id} (${TREATY_PT[t.type]}: ${t.members.join(', ')})`);
   // spec 0.5.0 usr-1: a congress needs a live war (or a treaty under revision); the ids let the Director name it
   const wars = sortedIds(ctx.s.wars)
@@ -154,7 +155,8 @@ export function anchorIds(ctx: Ctx, player: StateId): string {
     `Províncias de ${st.name}: ${mine.map((p) => `${p} (${ctx.provinceName(p)})`).join(', ')}`,
     `Províncias vizinhas: ${[...neighborProvs].sort().map((p) => `${p} (${ctx.provinceName(p)}, ${ctx.s.provinces[p].owner})`).join(', ')}`,
     `Personagens: ${chars.map((c) => `${c.id} (${c.name}, ${c.role}, ${c.state})`).join('; ')}`,
-    `Movimentos: ${movs.map((m) => `${m.id} (${m.name}, ${m.state}, força ${Math.round(m.strength)})`).join('; ')}`,
+    // no strength here: it moves every month and these ids sit in the cached prefix (the strength is in the situation)
+    `Movimentos: ${movs.map((m) => `${m.id} (${m.name}, ${m.state})`).join('; ')}`,
     `Tratados: ${treaties.join('; ') || 'nenhum'}`,
     `Guerras em curso (para diplo.convokeCongress {war} e diplo.mediate): ${wars.join('; ') || 'nenhuma'}`,
   ].join('\n');
@@ -178,8 +180,22 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
     ...[courtLine(ctx, player), pressLine(ctx, player)].filter(Boolean),
     `Relações principais: ${rel.join('; ')}.`,
     ...spheresLines(ctx, player),
-    `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
+    `Acontecimentos desde a última chamada:\n${recentEntries(entries, player).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
   ].join('\n');
+}
+
+/** 0.17.5: at most 24 entries, the player's own first (the last 16), then the world's most important; in date order */
+function recentEntries<T extends { turn: number; importance: number; actors: string[] }>(entries: T[], player: StateId): T[] {
+  if (entries.length <= 24) return entries;
+  const mine = entries.filter((e) => e.actors.includes(player)).slice(-16);
+  const rest = entries
+    .filter((e) => !e.actors.includes(player))
+    .map((e, i) => ({ e, i }))
+    .sort((a, b) => b.e.importance - a.e.importance || b.i - a.i)
+    .slice(0, 24 - mine.length)
+    .map((x) => x.e);
+  const keep = new Set<T>([...mine, ...rest]);
+  return entries.filter((e) => keep.has(e));
 }
 
 /** spec 0.17.0 ai-3: one line per great power — its cabinet's cohesion and the groups in action */
@@ -253,6 +269,8 @@ function spheresLines(ctx: Ctx, player: StateId): string[] {
 
 export interface Briefing {
   stable: string;
+  /** the ids for anchors (provinces, people, movements, treaties, wars): cached with the stable part */
+  anchors: string;
   dynamic: string;
   budget: { opportunities: number; complications: number; deficit: number };
   resistance: number;
@@ -272,6 +290,8 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
   const impossible = amb?.milestones.filter((m) => m.impossible && !m.achievedOn) ?? [];
   return {
     stable: worldSummary(ctx),
+    // 0.17.5: the ids change little from call to call: they go in the cached prefix, not in the dynamic part
+    anchors: `Ids disponíveis para âncoras:\n${anchorIds(ctx, player)}`,
     dynamic: [
       `Data: ${formatDatePt(ctx.date)}. Estado do jogador: ${ctx.stateName(player)} [${player}].`,
       ambitionBlock(ctx, amb),
@@ -280,7 +300,6 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
       campaignMemory(ctx, amb),
       `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
       deltaSince(ctx, sinceTurn, player),
-      `Ids disponíveis para âncoras:\n${anchorIds(ctx, player)}`,
       impossible.length ? `Marcos impossíveis como estão (o jogador pode pular ou pedir reescrita): ${impossible.map((m) => `${m.id} — ${m.impossible}`).join('; ')}.` : '',
       `Orçamento de oportunidades restante no trimestre: ${budget.opportunities} (de ${budget.full.opportunities}). Orçamento de complicações: ${budget.complications} (de ${budget.full.complications}). Resistência do mundo: ${ctx.s.settings.resistance}/100.`,
     ]

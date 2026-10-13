@@ -79,10 +79,11 @@ ${OUTPUT_FORMAT}`;
 }
 
 /** Stable prefix shared by every Director-family call: system + world summary (cache breakpoint on the summary). */
-export function directorStableBlocks(resistance: number, worldSummary: string): SystemBlock[] {
+export function directorStableBlocks(resistance: number, worldSummary: string, anchors?: string): SystemBlock[] {
   return [
-    { type: 'text', text: directorSystemText(resistance) },
-    { type: 'text', text: `[RESUMO DO MUNDO]\n${worldSummary}`, cache_control: EPHEMERAL },
+    // its own breakpoint: when the ids below change (a death, a conquest), the long instructions stay cached
+    { type: 'text', text: directorSystemText(resistance), cache_control: EPHEMERAL },
+    { type: 'text', text: `[RESUMO DO MUNDO]\n${worldSummary}${anchors ? `\n\n${anchors}` : ''}`, cache_control: EPHEMERAL },
   ];
 }
 
@@ -116,7 +117,7 @@ export function buildDirectorPrompt(payload: { briefing: BriefingLike; trigger?:
   return {
     fn: 'director.propose',
     promptVersion: PROMPT_VERSION,
-    system: directorStableBlocks(b.resistance, b.stable),
+    system: directorStableBlocks(b.resistance, b.stable, b.anchors),
     messages: [{ role: 'user', content: `[BRIEFING]\n${b.dynamic}\n\n[INSTRUÇÃO DO TURNO]\n${directorTurnText(b, limits)}${trigger}` }],
   };
 }

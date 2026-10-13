@@ -170,14 +170,24 @@ const norm = (t: string) =>
     .normalize('NFD')
     .replace(/[̀-ͯ]/g, '')
     .toLowerCase();
-const stems = (t: string) => new Set(norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 5).map((w) => w.slice(0, 5)));
+// 0.17.5: words every other title carries ("Reino do Havaí", "Estados Unidos") match nothing on their own; the
+// full name still matches as a phrase ("Reino Unido")
+const GENERIC = new Set(['reino', 'imper', 'repub', 'estad', 'ducad', 'princ', 'sulta', 'emira', 'confe', 'canat', 'feder', 'unido', 'unida', 'grand', 'ilhas', 'costa', 'livre', 'norte', 'oeste', 'leste', 'centr']);
+const stems = (t: string) => new Set(norm(t).split(/[^a-z0-9]+/).filter((w) => w.length >= 5).map((w) => w.slice(0, 5)).filter((w) => !GENERIC.has(w)));
+const words = (t: string) => ` ${norm(t).split(/[^a-z0-9]+/).filter(Boolean).join(' ')} `;
 
 /** Ids the intervention may need, chosen by what the request (and the conversation) mentions. Pure. */
 export function interventionMenu(s: GameState, text: string): string {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
   const said = stems(text);
-  const hit = (name: string) => [...stems(name)].some((w) => said.has(w));
+  const saidWords = words(text);
+  const hit = (name: string) => {
+    if (!name) return false;
+    const w = words(name);
+    if (w.trim().split(' ').length > 1 && saidWords.includes(w)) return true;
+    return [...stems(name)].some((x) => said.has(x));
+  };
   const states = ctx.liveStates();
   const mentioned = new Set<StateId>([player]);
   for (const id of states) {
@@ -191,8 +201,10 @@ export function interventionMenu(s: GameState, text: string): string {
   for (const pid of [...provs]) mentioned.add(s.provinces[pid].owner);
   // spec 0.12.3 nom-3: the other states named come before the player's own (the request is about them), and a state
   // that does not fit says so, with the tool to list it
-  const cap = 260;
-  const order = [...[...mentioned].filter((id) => id !== player), player];
+  // 0.17.5: 160 provinces (was 260), the ones of the states the request names; the player's own are in the
+  // briefing's anchors; the rest through the lookup tools
+  const cap = 160;
+  const order = [...mentioned].filter((id) => id !== player);
   const cut: string[] = [];
   for (const id of order) {
     const own = ctx.provincesOf(id);
@@ -203,12 +215,16 @@ export function interventionMenu(s: GameState, text: string): string {
   // what the request is about first (a window cut short keeps it): the states named, then their provinces, then all
   lines.push(`Estados citados: ${[...mentioned].map((id) => `${id} (${s.states[id].name}, ${ctx.provincesOf(id).length} províncias)`).join('; ')}.`);
   lines.push(`Províncias relevantes: ${[...provs].slice(0, cap).map((p) => `${p} (${s.provinces[p].name}, ${s.provinces[p].owner}, ${s.provinces[p].culture})`).join('; ')}.`);
-  if (cut.length) lines.push(`Lista incompleta: ${cut.join('; ')}. Use a ferramenta \`provincias\` (por cultura ou região) para ver todas antes de dividir, ceder ou criar Estados.`);
-  lines.push(`Estados: ${states.map((id) => `${id} (${s.states[id].name}${COMMON_NAMES[id]?.length ? `, também ${COMMON_NAMES[id].join('/')}` : ''})`).join('; ')}.`);
+  if (cut.length) lines.push(`Lista incompleta: ${cut.join('; ')}. Use a ferramenta de listar províncias (por Estado, cultura ou região) para ver todas antes de dividir, ceder ou criar Estados.`);
+  // 0.17.5: the states in play, the great powers and the player's neighbours; any other through the lookup tools
+  const near = new Set<StateId>();
+  for (const pid of ctx.provincesOf(player)) for (const n of ctx.adjacency(pid)) if (s.provinces[n] && s.provinces[n].owner !== player) near.add(s.provinces[n].owner);
+  const listed = states.filter((id) => mentioned.has(id) || near.has(id) || s.states[id].tier === 'great_power');
+  lines.push(`Estados: ${listed.map((id) => `${id} (${s.states[id].name}${COMMON_NAMES[id]?.length ? `, também ${COMMON_NAMES[id].join('/')}` : ''})`).join('; ')}${states.length > listed.length ? `; e mais ${states.length - listed.length} (ids pela ferramenta de consultar Estado)` : ''}.`);
   const chars = sortedIds(s.characters)
     .map((c) => s.characters[c])
     .filter((c) => !c.died && mentioned.has(c.state) && c.role !== 'none')
-    .slice(0, 40);
+    .slice(0, 24);
   if (chars.length) lines.push(`Personagens: ${chars.map((c) => `${c.id} (${c.name}, ${c.role}, ${c.state})`).join('; ')}.`);
   const mvs = sortedIds(s.movements)
     .map((m) => s.movements[m])

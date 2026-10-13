@@ -1637,3 +1637,15 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 ## 2026-10-13 — `claude -p` lento: sem pensamento onde a API não pensa (0.17.4)
 - **O problema:** no modo assinatura, o Claude Code pensa por padrão em toda chamada, inclusive no Haiku, e recebia `--effort high` mesmo em modelos que não aceitam esforço. Uma Intervenção da Crônica no Haiku passava de 60–120 s. Medido com uma chamada pequena: 10,4 s com o pensamento padrão, 3,8 s sem ele.
 - **Agora:** o backend `claude -p` segue as mesmas regras do backend da API: pensamento só nas funções que pedem (`thinking`) e só nos modelos de pensamento adaptativo (`MAX_THINKING_TOKENS=0` nos outros); `--effort` só onde o modelo aceita; teto de saída igual ao `maxTokens` da função (`CLAUDE_CODE_MAX_OUTPUT_TOKENS`); no máximo 2 novas tentativas do JSON estruturado dentro do CLI (o padrão era 5); sem tráfego não essencial (atualização, telemetria) a cada processo. O texto de sistema marca a fronteira entre a parte estável e a dinâmica, para o CLI guardar a estável em cache.
+
+## 2026-10-13 — Contexto enxuto para a IA (0.17.5)
+- **Medição antes:** a Crônica mandava ~67–78 mil caracteres por pedido, dos quais 35–46 mil sem cache (briefing do Diretor, menu de ids com até 260 províncias e todos os Estados do mundo, instruções fixas fora do cache). Palavras de título comuns ("Reino", "Estados", "Unido") puxavam Estados sem relação para o menu.
+- **Agora:**
+  - as âncoras (províncias do jogador e vizinhas, personagens, movimentos, tratados, guerras) saem da parte dinâmica do briefing e entram no bloco em cache, junto do resumo do mundo; a força dos movimentos sai delas (mudava todo mês e quebraria o cache);
+  - as instruções do Diretor e as da Crônica têm cada uma o seu ponto de cache;
+  - os acontecimentos desde a última chamada têm teto de 24 (os do jogador primeiro);
+  - o menu da Crônica: até 160 províncias, só dos Estados citados (as do jogador já estão nas âncoras); a lista de Estados traz os citados, as grandes potências e os vizinhos, e o resto vem pelas ferramentas; até 24 personagens; palavras genéricas de título não citam Estados sozinhas, mas o nome inteiro ainda cita ("Reino Unido");
+  - no modo assinatura, onde as ferramentas do motor não chegam, a Crônica e a Sessão recebem o retrato do mapa junto do pedido e consultam no servidor (`consultar_estado`, `consultar_provincia`, `listar_provincias`), como as audiências já faziam; os nomes comuns ("China") valem nas consultas;
+  - `usage.jsonl` registra o tempo de cada chamada (`ms`).
+- **Medição depois** (Japão, 1843): Crônica "paz com Pequim" 35,0 → 18,8 mil caracteres sem cache por chamada; "Hong Kong" 45,7 → 22,9 mil; proposta do Diretor 9,8 → 6,4 mil; Sessão 15,5 → 12,1 mil.
+- **Fica de fora:** testar a proposta no motor (`testar_proposta`) continua só no modo API; no modo assinatura isso pediria uma cópia do motor no servidor.

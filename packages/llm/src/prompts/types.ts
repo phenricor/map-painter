@@ -24,6 +24,8 @@ export const EPHEMERAL = { type: 'ephemeral' } as const;
 /** Engine Briefing (packages/engine/src/director/briefing.ts). Re-declared to keep the prompt layer type-light. */
 export interface BriefingLike {
   stable: string;
+  /** 0.17.5: the ids for anchors; cached with the stable part (older clients sent them inside `dynamic`) */
+  anchors?: string;
   dynamic: string;
   budget: { opportunities: number; complications: number; deficit?: number };
   resistance: number;

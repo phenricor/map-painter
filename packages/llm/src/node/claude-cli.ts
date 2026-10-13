@@ -222,6 +222,7 @@ export class ClaudeCliBackend implements LlmBackend {
     try {
       for (let attempt = 0; attempt <= OPTIONAL_FLAGS.length; attempt++) {
         const args = this.buildArgs(spec, systemFile, mcp);
+        const t0 = Date.now();
         const r = await this.run(args, stdin, spec);
         const unknown = /unknown option '([^']+)'|unknown option "([^"]+)"|Unknown option:? ['"]?(--[\w-]+)/i.exec(r.stderr + r.stdout);
         const flag = unknown ? unknown[1] ?? unknown[2] ?? unknown[3] : undefined;
@@ -229,7 +230,7 @@ export class ClaudeCliBackend implements LlmBackend {
           this.dropped.add(flag);
           continue;
         }
-        return this.parse(spec, r);
+        return this.parse(spec, r, Date.now() - t0);
       }
       throw new LlmCallError('api', 'claude -p recusou os parâmetros');
     } finally {
@@ -238,7 +239,7 @@ export class ClaudeCliBackend implements LlmBackend {
     }
   }
 
-  private parse(spec: CallSpec, r: { code: number | null; stdout: string; stderr: string }): RawResult {
+  private parse(spec: CallSpec, r: { code: number | null; stdout: string; stderr: string }, ms?: number): RawResult {
     let res: CliResult;
     try {
       res = JSON.parse(r.stdout.trim().split('\n').filter(Boolean).pop() ?? '') as CliResult;
@@ -246,7 +247,7 @@ export class ClaudeCliBackend implements LlmBackend {
       const why = (r.stderr || r.stdout).trim().split('\n').slice(-3).join(' ').slice(0, 400);
       throw new LlmCallError('api', `claude -p saiu com código ${r.code}: ${why || 'sem saída'}`);
     }
-    const usage = this.recordUsage(spec, res);
+    const usage = this.recordUsage(spec, res, ms);
     if (res.is_error || (res.subtype && res.subtype !== 'success')) {
       const msg = String(res.result ?? res.subtype ?? 'erro');
       if (/max.?turns/i.test(res.subtype ?? '')) throw new LlmCallError('no_output', 'claude -p esgotou os turnos sem resposta');
@@ -265,7 +266,7 @@ export class ClaudeCliBackend implements LlmBackend {
     throw new LlmCallError('no_output', 'claude -p respondeu sem conteúdo');
   }
 
-  private recordUsage(spec: CallSpec, res: CliResult): UsageRecord {
+  private recordUsage(spec: CallSpec, res: CliResult, ms?: number): UsageRecord {
     const u = res.usage ?? {};
     const rec: UsageRecord = {
       ts: new Date().toISOString(),
@@ -279,6 +280,7 @@ export class ClaudeCliBackend implements LlmBackend {
       usd: 0,
       estimatedUsd: typeof res.total_cost_usd === 'number' ? res.total_cost_usd : undefined,
       backend: 'claude-cli',
+      ms,
       game: spec.meta?.game,
       turn: spec.meta?.turn,
     };

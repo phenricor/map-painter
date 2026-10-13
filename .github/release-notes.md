@@ -14,6 +14,13 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.17.5: contexto enxuto para a IA
+- **Menos texto por chamada:** a Crônica manda metade do que mandava fora do cache (no pedido "paz com Pequim", de 35 para 19 mil caracteres); o Diretor, um terço a menos; a Sessão, um quinto a menos.
+  - As listas de ids que quase não mudam (suas províncias, personagens, tratados) ficam na parte que a IA guarda em cache.
+  - O menu da Crônica traz só os Estados citados, as grandes potências e os vizinhos; "Reino" ou "Estados" sozinhos não puxam mais países sem relação.
+- **Consultas ao mapa no modo assinatura:** a Crônica e a Sessão perguntam ao servidor o id de um Estado ou de uma província quando precisam, em vez de receber o mapa inteiro no texto.
+- **Tempo de cada chamada** registrado em `~/.map-painter/usage.jsonl` (campo `ms`).
+
 ## Novidades da 0.17.4: IA da assinatura mais rápida
 - **Modo assinatura (`claude -p`):** as chamadas não pensam mais quando a função ou o modelo não pede (o Haiku pensava sempre), não recebem esforço onde o modelo não aceita, têm teto de saída e menos novas tentativas. Uma chamada pequena ao Haiku caiu de 10 para 4 segundos; as grandes, como a Crônica, ganham mais.
 

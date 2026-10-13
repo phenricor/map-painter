@@ -188,9 +188,11 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
   const ask = async (q: string, useModelId: string, recapText = '') => {
     const signal = req.start();
     const history = s.messages.filter((m) => m.who !== 'note').slice(-8).map((m) => ({ who: m.who === 'player' ? 'player' : 'director', text: m.text }));
+    // 0.17.5: in the subscription mode the map goes along for the server's lookups (the engine tools stay home)
+    const world = g.llm.mode === 'claude-cli' ? await g.engine.worldFacts() : undefined;
     const ctx = await g.engine.interventionContext([...s.messages.filter((m) => m.who === 'player').map((m) => m.text), q].join(' '));
     const call = async (request: string) =>
-      g.aiFetch<Reply>({ fn: 'director.intervene', url: '/api/llm/director/intervene', body: { briefing: ctx.briefing, menu: ctx.menu, request, history, session: sessionText(s, recapText), model: useModelId }, signal, prompt: request, topic: 'crônica', tools: TOOLS });
+      g.aiFetch<Reply>({ fn: 'director.intervene', url: '/api/llm/director/intervene', body: { briefing: ctx.briefing, menu: ctx.menu, request, history, session: sessionText(s, recapText), model: useModelId, ...(world ? { world } : {}) }, signal, prompt: request, topic: 'crônica', tools: TOOLS });
     let { data: rep, id: logId } = await call(q);
     let refusals = await refusedOf(rep);
     let trace = '';

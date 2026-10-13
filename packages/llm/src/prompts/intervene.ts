@@ -3,7 +3,8 @@
 // order or program of the Administração. It tests every proposal with the engine first; the engine prices what the
 // winner gains and the player applies. Nothing here is applied directly.
 import { directorStableBlocks } from './director';
-import type { BriefingLike, BuiltPrompt } from './types';
+import { EPHEMERAL, type BriefingLike, type BuiltPrompt } from './types';
+import { DIRECTOR_LOOKUPS_RULE } from '../world-tools';
 
 export const PROMPT_VERSION = 'director.intervene/v13';
 
@@ -48,7 +49,7 @@ Regras:
 const MENU_WITH_TOOLS = 16000;
 const TOOLS_NOTE = `Ferramentas: o [IDS] acima vem resumido. Para achar o id de um Estado, província ou personagem que não está nele, use \`estado\`, \`provincia\` ou \`personagens\`; para ver todas as províncias de um Estado (dividir, ceder, criar Estados), use \`provincias\`, por cultura ou região. Antes de responder, teste cada proposta com \`testar_proposta\` e corrija o que o motor recusar. Use no máximo 6 consultas.`;
 
-export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; request: string; history?: InterventionTurn[]; session?: string; tools?: boolean }): BuiltPrompt {
+export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; request: string; history?: InterventionTurn[]; session?: string; tools?: boolean; lookups?: boolean }): BuiltPrompt {
   const b = input.briefing;
   const convo = (input.history ?? []).slice(-8).map((t) => `${t.who === 'player' ? 'Jogador' : 'Cronista'}: ${t.text}`).join('\n');
   return {
@@ -56,8 +57,8 @@ export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: s
     promptVersion: PROMPT_VERSION,
     // the instructions are static: after the Director's cached prefix, in the system (not resent uncached each tool round)
     system: [
-      ...directorStableBlocks(b.resistance, b.stable),
-      { type: 'text', text: `[TAREFA]\n${interventionInstruction()}${input.tools ? `\n${TOOLS_NOTE}` : ''}\nFormato de saída: { "reply", "question", "proposals": [{ "title", "kind", "ops"?, "effects"?, "order"?, "narration", "consequences"?, "harsher"? }], "title"?, "memory"? }.` },
+      ...directorStableBlocks(b.resistance, b.stable, b.anchors),
+      { type: 'text', text: `[TAREFA]\n${interventionInstruction()}${input.tools ? `\n${TOOLS_NOTE}` : input.lookups ? `\n${DIRECTOR_LOOKUPS_RULE}` : ''}\nFormato de saída: { "reply", "question", "proposals": [{ "title", "kind", "ops"?, "effects"?, "order"?, "narration", "consequences"?, "harsher"? }], "title"?, "memory"? }.`, cache_control: EPHEMERAL },
     ],
     messages: [
       {

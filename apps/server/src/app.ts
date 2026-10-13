@@ -122,6 +122,11 @@ export function createApp(opts: AppOptions = {}) {
       results: Array.isArray(ct.results) ? (ct.results as { id: string; content: string }[]).slice(0, 12).map((r) => ({ id: String(r.id), content: String(r.content ?? '').slice(0, 8000) })) : [],
     };
   };
+  /** 0.17.5: the map snapshot for the Director's lookups in the claude -p mode (consulted by tools, never put in the prompt) */
+  const worldOf = (b: Record<string, unknown>) => {
+    const w = b.world as { provinces?: unknown; states?: unknown } | undefined;
+    return w && Array.isArray(w.provinces) && Array.isArray(w.states) ? (w as never) : undefined;
+  };
   /** a paused call (the model asked for tools): the client runs them and calls again */
   const pendingReply = (c: Context, r: { pending?: unknown }) => (r.pending ? c.json({ pending: r.pending }) : null);
 
@@ -343,7 +348,7 @@ export function createApp(opts: AppOptions = {}) {
     const b = await body(c);
     try {
       const t0 = Date.now();
-      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 16000) : undefined, clientTools: clientTools(b) }, meta(c, b));
+      const r = await directorAdvisor(backend!, { briefing: b.briefing as never, question: String(b.question ?? ''), model: typeof b.model === 'string' ? b.model : undefined, menu: typeof b.menu === 'string' ? b.menu.slice(0, 16000) : undefined, clientTools: clientTools(b), world: worldOf(b) }, meta(c, b));
       usageHeaders(c, r, t0);
       const p = pendingReply(c, r);
       if (p) return p;
@@ -362,7 +367,7 @@ export function createApp(opts: AppOptions = {}) {
       const t0 = Date.now();
       const r = await directorIntervene(
         backend!,
-        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), request: String(b.request ?? '').slice(0, 1200), history, session: typeof b.session === 'string' ? b.session.slice(0, 6000) : undefined, model: typeof b.model === 'string' ? b.model : undefined, clientTools: clientTools(b) },
+        { briefing: b.briefing as never, menu: String(b.menu ?? '').slice(0, 20000), request: String(b.request ?? '').slice(0, 1200), history, session: typeof b.session === 'string' ? b.session.slice(0, 6000) : undefined, model: typeof b.model === 'string' ? b.model : undefined, clientTools: clientTools(b), world: worldOf(b) },
         meta(c, b),
       );
       usageHeaders(c, r, t0);

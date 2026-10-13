@@ -117,3 +117,6 @@ Nova partida → escolher Estado → escrever ambição → ver marcos → fim d
 - **Motor:** `politics-0173` — rev-10 (neutralidade trava entrar numa guerra por aliança; política aberta não), rev-11 (toda opção de tarifa tem taxa, sem NaN) e rev-12 (favor a subgrupo sem dinheiro no Tesouro não acontece e não vira dívida). `politics-0172` rev-9: compra e cessão consentida não ficam revisáveis.
 - **IA:** `packages/llm/test/pipeline.test.ts` lê as instruções no bloco de sistema e confere a marca de cache na primeira mensagem.
 
+## 0.17.5
+- **IA:** `packages/llm/test/lookups-0175.test.ts` — no modo assinatura, a Crônica e a Sessão recebem as consultas ao mapa (só com o retrato do mapa e sem as ferramentas do motor); `listar_provincias` dá os ids de um Estado ("China" vale); as âncoras vão no prefixo em cache, não na mensagem; "Reino Unido" não cita Havaí, Duas Sicílias e outros "Reinos". `pipeline.test.ts`: as instruções do Diretor e o resumo com as âncoras têm cada um o seu ponto de cache.
+

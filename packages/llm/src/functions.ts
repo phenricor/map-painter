@@ -1,10 +1,10 @@
 // High-level LLM functions used by the server and the record script. Each one: build prompt → call backend →
 // zod-validate → (1 retry with the reason appended) → typed result. They never touch game state:
 // the engine validates and decides (docs/04 § 1, docs/05 § 2).
-import type { Ambition, Milestone, Theme } from '@mp/shared';
+import type { Ambition, Milestone, Theme, WorldFacts } from '@mp/shared';
 import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type PendingTools } from './client';
-import { WORLD_TOOLS, runWorldTool } from './world-tools';
+import { DIRECTOR_LOOKUP_TOOLS, WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
 import { EditionSchema, type Edition, LivesChapterSchema, type LivesChapter, SceneSchema, type SceneText, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
@@ -211,9 +211,10 @@ export async function cabinetMinutes(backend: LlmBackend, req: { turn?: number; 
 }
 
 // ------------------------------------------------------------------ advisor
-export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string; clientTools?: ClientTools }, meta: Meta = {}): Promise<FnResult<{ text: string; speaker?: string; actions?: AdvisorAction[]; orders?: OrderDraftOut[]; featureRequest?: FeatureRequest }>> {
+export async function directorAdvisor(backend: LlmBackend, input: { briefing: BriefingLike; question: string; model?: string; menu?: string; clientTools?: ClientTools; world?: WorldFacts }, meta: Meta = {}): Promise<FnResult<{ text: string; speaker?: string; actions?: AdvisorAction[]; orders?: OrderDraftOut[]; featureRequest?: FeatureRequest }>> {
   if (!input?.briefing || !input.question) throw new LlmCallError('schema', 'conselheiro sem briefing ou pergunta', 400);
-  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question, input.menu, !!input.clientTools), AdvisorSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
+  const tools = lookupTools(input.clientTools, input.world);
+  return runStructured(backend, 'director.advisor', buildAdvisorPrompt(input.briefing, input.question, input.menu, !!input.clientTools, !!tools), AdvisorSchema, pickModel(input.model), meta, 1, tools, input.clientTools);
 }
 
 // ------------------------------------------------------------------ retcon
@@ -226,9 +227,16 @@ export async function directorRetcon(backend: LlmBackend, req: { turn?: number; 
 // ------------------------------------------------------------------ conversational intervention
 export async function directorIntervene(
   backend: LlmBackend,
-  input: { briefing: BriefingLike; menu: string; request: string; history?: InterventionTurn[]; session?: string; model?: string; clientTools?: ClientTools },
+  input: { briefing: BriefingLike; menu: string; request: string; history?: InterventionTurn[]; session?: string; model?: string; clientTools?: ClientTools; world?: WorldFacts },
   meta: Meta = {},
 ): Promise<FnResult<Intervention>> {
   if (!input?.briefing || !input.request) throw new LlmCallError('schema', 'crônica sem briefing ou pedido', 400);
-  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, menu: String(input.menu ?? ''), tools: !!input.clientTools }), InterventionSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
+  const tools = lookupTools(input.clientTools, input.world);
+  return runStructured(backend, 'director.intervene', buildInterventionPrompt({ ...input, menu: String(input.menu ?? ''), tools: !!input.clientTools, lookups: !!tools }), InterventionSchema, pickModel(input.model), meta, 1, tools, input.clientTools);
+}
+
+/** 0.17.5: without the engine tools (claude -p), the map lookups run here, on the facts that came with the request */
+function lookupTools(clientTools: ClientTools | undefined, world: WorldFacts | undefined): CallTools | undefined {
+  if (clientTools || !world || !Array.isArray(world.provinces)) return undefined;
+  return { defs: DIRECTOR_LOOKUP_TOOLS, run: (name, args) => runWorldTool(world, name, args) };
 }

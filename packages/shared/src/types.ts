@@ -2731,6 +2731,8 @@ export interface WorldFactsState {
   /** spec 0.9.0 pop-9: thousands; the player's emigrants it took in over the last 20 years (thousands) */
   population?: number;
   fromPlayer?: number;
+  /** 0.17.5: common names the player uses ("China" for the Qing empire) */
+  aka?: string[];
 }
 export interface WorldFacts {
   date: string;

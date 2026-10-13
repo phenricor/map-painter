@@ -176,6 +176,10 @@ export class GameHost {
   interventionContext(text: string) {
     return { briefing: this.briefing(), menu: interventionMenu(this.state, text), model: this.state.settings.models.director, date: formatDatePt(this.state.meta.date) };
   }
+  /** 0.17.5: the map snapshot the server's lookup tools answer from (claude -p mode, where the engine tools are absent) */
+  worldFacts() {
+    return V.worldFacts(this.state);
+  }
 
   undoEditor(): boolean {
     if (!this.beforeEditor) return false;
