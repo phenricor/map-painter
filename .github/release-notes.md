@@ -14,6 +14,44 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.17.3: revisão geral
+- **Mais rápido:** cada mês do motor custa ~11% menos.
+- **Calibragem:** o clero estatal e a intelligentsia tradicional no topo tiram 2% da pesquisa (eram 5%). Com isso, o vapor e as doutrinas militares voltam às datas históricas.
+- **Regras que agora valem de verdade:**
+  - neutralidade e isolamento impedem entrar na guerra de outro (aliança, intervenção, chamado às armas, pedido diplomático); na neutralidade, ainda dá para defender quem nos garante;
+  - uma pauta derrotada só tira da mesa a exigência que ia no mesmo sentido; a espera mostrada para propor de novo é a real ("derrotada; de novo em N meses");
+  - exigências, acordos e concessões ignoram opções de lei cujo requisito não foi cumprido; "Conceder" só aparece quando a pauta pode abrir;
+  - a repressão automática do estado de exceção só acontece quando pode dar certo (antes somava rancor todo mês);
+  - o risco de golpe do subgrupo hegemônico vale também para as conspirações da corte;
+  - uma revolução vitoriosa nunca rebaixa uma lei (o sufrágio universal não cai mais);
+  - favorecer um subgrupo sem dinheiro no Tesouro não acontece naquele ano, em vez de virar dívida.
+- **Correções:**
+  - "tarifa de NaN%" no isolamento;
+  - "orçamento alto em education" na chantagem;
+  - o prazo da ameaça mostra os meses certos;
+  - comprar ou receber província por acordo (Cronista, diplomacia, audiência) não abre mais congresso de revisão do tratado.
+- **IA mais barata e mais certeira:**
+  - a audiência interna usa o modelo das audiências;
+  - jornais, vidas e cenas usam o modelo de rotina;
+  - o Conselheiro e a Intervenção reaproveitam o cache a cada passo;
+  - a ata do gabinete pedida antes de "Avançar 12 meses" é esperada, não jogada fora;
+  - o Diretor vê primeiro os seus personagens e a agenda do governo; o gabinete vê o rancor dos grupos.
+- **Acessibilidade e toque:**
+  - texto discreto e selos legíveis nos dois temas;
+  - ⓘ, "?" e "ver mais" com área de toque maior; nenhum texto abaixo de 11 px;
+  - medidores lidos pelo leitor de tela com a escala real;
+  - contorno de foco na busca; Poder e Pesquisa na barra respondem ao Enter.
+- **Decisões mais seguras:**
+  - apagar sessão, banir, reprimir, encerrar programa e tirar da agenda pedem um segundo toque;
+  - para nomear o líder de um grupo ministro, você escolhe a pasta, vê o custo e confirma;
+  - o custo de Prorrogar, de um ministro da oposição e as condições da anexação ficam à vista, não só na dica;
+  - tocar no selo de uma escolha de evento abre a explicação, sem escolher a opção.
+- **Consistência:**
+  - sinal de menos e meses escritos de um jeito só;
+  - "minoria" e "cisão" escritos, não só em cor;
+  - uma entrada só para negociar com o líder de um grupo;
+  - opções de lei indisponíveis ficam desativadas.
+
 ## Novidades da 0.17.2: grupos legíveis e correções
 - **Grupos:** cada bloco mostra o peso do grupo no país, e a lista ordena por tensão ou por peso. O nome do grupo é o do subgrupo que manda ("Oficiais de carreira" em vez de "Samurais"); sem ninguém acima de 50%, aparece o tipo e "dividido".
 - **Subgrupos que pesam:** todo tipo de subgrupo traz um benefício e um custo quando hegemônico (cientistas: pesquisa +10% e gasto social +1%; banqueiros: crédito +15% e chance de pânico +10%…). Cada subgrupo mostra "Se ♛": o que muda no humor do grupo com as suas leis, na agenda e na escada se ele chegar ao topo.
