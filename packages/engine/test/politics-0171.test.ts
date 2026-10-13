@@ -50,3 +50,26 @@ describe('rev-2 — the row: the option in force against the agenda, and the fac
     }
   });
 });
+
+describe('rev-3 — subgroups follow the country', () => {
+  it('more technology raises iron and coal and the scientists; more grudge makes a subgroup lose ground', async () => {
+    const { factionTargets, factionsYearly } = await import('../src/systems/subgroups');
+    const { typeIdeal } = await import('../src/systems/lawbook');
+    const h = game('rev3');
+    const ctx = new Ctx(h.state);
+    const share = (t: 'industry' | 'intelligentsia', kind: string) => factionTargets(ctx, 'GBR', t).find((x) => x.kind === kind)?.share ?? 0;
+    const heavy0 = share('industry', 'heavy');
+    const sci0 = share('intelligentsia', 'scientists');
+    h.state.states.GBR.tech.industry += 2;
+    expect(share('industry', 'heavy')).toBeGreaterThan(heavy0);
+    expect(share('intelligentsia', 'scientists')).toBeGreaterThan(sci0);
+    // grudge drag: the same group, one subgroup with grudge 100, walks below its target
+    const g = h.state.states.FRA.politics!.groups.find((x) => (x.factions?.length ?? 0) > 1 && x.type !== 'clergy')!;
+    const f = g.factions![0];
+    const t = factionTargets(ctx, 'FRA', g.type).find((x) => `${g.id}:${x.kind}` === f.id)!.share;
+    f.share = t;
+    f.grudge = 100;
+    factionsYearly(ctx, (ty, law) => typeIdeal(ty, law)[0], () => undefined);
+    expect(f.share).toBeLessThan(t);
+  });
+});

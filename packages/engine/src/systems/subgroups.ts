@@ -75,6 +75,28 @@ function popShares(ctx: Ctx, id: StateId, field: 'religions' | 'cultures'): Reco
   return out;
 }
 
+/** 0.17.1: the country's development as 0..1 metrics, for the kinds' drivers (politics.json factions) */
+export function developmentMetrics(ctx: Ctx, id: StateId): Record<string, number> {
+  const st = ctx.s.states[id];
+  let pop = 0;
+  let ind = 0;
+  let inf = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    const p = ctx.s.provinces[pid];
+    pop += p.population;
+    ind += p.population * p.industry;
+    inf += p.population * p.infrastructure;
+  }
+  const era = (v: number) => clamp((v - 0.5) / 6.5, 0, 1);
+  return {
+    industry: pop > 0 ? clamp(ind / pop / 10, 0, 1) : 0,
+    infrastructure: pop > 0 ? clamp(inf / pop / 5, 0, 1) : 0,
+    literacy: clamp(ctx.avgLiteracy(id), 0, 1),
+    tech: era(st.tech.industry),
+    milTech: era(st.tech.military),
+  };
+}
+
 /** sub-1: where each subgroup of a group should stand now (shares add up to 1) */
 export function factionTargets(ctx: Ctx, id: StateId, t: GroupType): Target[] {
   const r = ruleOf(t);
@@ -85,7 +107,11 @@ export function factionTargets(ctx: Ctx, id: StateId, t: GroupType): Target[] {
   if (r.by === 'law' && r.law && r.kinds) {
     const law = r.law as LawId;
     const i = clamp(lawLevel(ctx, id, law) - lawMin(law), 0, 99);
-    out = r.kinds.map((k) => ({ kind: k.id, base: { kind: 'law', key: `${law}:${k.id}` }, name: k.name, share: k.shares[Math.min(i, k.shares.length - 1)] ?? 0, ideals: k.ideals as Partial<Record<LawId, number>> }));
+    // 0.17.1: the law sets the base share; the country's development moves it (industry, literacy, technology…)
+    const m = r.kinds.some((k) => k.drivers) ? developmentMetrics(ctx, id) : {};
+    const centers = rules()?.centers ?? {};
+    const drive = (k: (typeof r.kinds)[number]) => clamp(1 + Object.entries(k.drivers ?? {}).reduce((t, [key, w]) => t + w * ((m[key] ?? 0) - (centers[key] ?? 0.3)), 0), 0.2, 3);
+    out = r.kinds.map((k) => ({ kind: k.id, base: { kind: 'law', key: `${law}:${k.id}` }, name: k.name, share: (k.shares[Math.min(i, k.shares.length - 1)] ?? 0) * drive(k), ideals: k.ideals as Partial<Record<LawId, number>> }));
   } else if (r.by === 'religion') {
     const sh = popShares(ctx, id, 'religions');
     for (const rel of Object.keys(sh).sort()) {
@@ -373,8 +399,12 @@ export function factionsYearly(ctx: Ctx, typeIdeal: (t: GroupType, law: LawId) =
         g.factions.push(nf);
         if (ctx.isPlayer(id)) ctx.chronicle('news', [id], `${st.name}: nasce um subgrupo entre ${g.name.toLowerCase()}, ${nf.name.toLowerCase()}.`, { group: g.id, faction: nf.id }, 1);
       }
-      // every share walks the same fraction of the way to its target (the total stays 1), at most maxShift a year
-      const want = (f: Faction) => ts.find((x) => `${g.id}:${x.kind}` === f.id)?.share ?? 0;
+      // every share walks the same fraction of the way to its target (the total stays 1), at most maxShift a year;
+      // 0.17.1: a subgroup with grudge loses ground (its target shrinks by up to grudgeDrag), the others take it
+      const drag = R.grudgeDrag ?? 0;
+      const raw = (f: Faction) => (ts.find((x) => `${g.id}:${x.kind}` === f.id)?.share ?? 0) * (1 - (drag * clamp(f.grudge, 0, 100)) / 100);
+      const rawSum = g.factions.reduce((t, f) => t + raw(f), 0);
+      const want = (f: Faction) => (rawSum > 0 ? raw(f) / rawSum : 0);
       const gap = Math.max(0, ...g.factions.map((f) => Math.abs(want(f) - f.share)));
       const k = gap > R.maxShift ? R.maxShift / gap : 1;
       for (const f of g.factions) {

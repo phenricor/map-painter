@@ -1580,3 +1580,12 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Calibragem do pol-8:** com 26 grupos de leis, o humor dos grupos fica menos extremo, e os partidos votam pela plataforma. Por isso, a linha de veto passou de −1,2 para −0,9 e a de conspiração de −30 para −22 (`balance.json`), o que dá 22 vetos e 1 conspiração em 240 meses (a 0.16.0 dava 12 e 1).
 - **Leis:** "opções ›" abre a lista de todas as opções; tocar no nome da lei continua abrindo os níveis da 0.8.0 (quem vota, câmara, grupos).
 - **Ficou para depois, a pedido de fechar a release:** a medição de evi-7, par-5 e ran-5 no autorun; o portão de desempenho; a proposta do Interior na ata do conselho; os acordos e o "forçar o voto" da IA; o evento de troca de líder do grupo.
+
+## 2026-10-13 — 0.17.1: revisão da 0.17.0
+- **Telas como no protótipo:** as abas da Política passam a ser Governo · Partidos · Grupos · Pautas · Leis. O Resumo e o Regime entram no Governo (o Regime numa sanfona); a Câmara vira Partidos, com as ações da câmara e a afiliação em sanfonas. A linha da lei abre a modal de opções; o detalhe dos níveis (0.8.0) fica a um toque dentro dela, e a estrela da agenda vira "☆ meta" no rodapé.
+- **Efeitos das opções:** 50 das 102 opções não tinham efeitos no conteúdo. A modal usa agora `lawDetail`, a mesma fonte do detalhe dos níveis: efeitos do motor, travas, destravas e a mudança de humor de cada grupo. O balanço usa a soma dessas mudanças.
+- **Selo da linha:** compara a opção em vigor à agenda (assunto `lawLevel`), não o próximo passo. Uma opção que trava alianças conta contra uma exigência de aliança.
+- **Subgrupos quase parados:** os alvos só dependiam da lei-base e da composição de religião e cultura, que mudam pouco, e a sonda anterior parava no primeiro evento do jogador. Agora cada tipo tem `drivers` em `politics.json` (indústria, alfabetização, infraestrutura, tecnologia industrial e militar, de 0 a 1, em torno de `centers`), e o rancor de um subgrupo reduz o seu alvo em até 30% (`grudgeDrag`). Em 30 anos: 582 de 872 grupos mudam, 144 trocas de hegemonia, 34 nascimentos. [AJUSTÁVEL]
+- **Líder do grupo:** lealdade e temperamento do subgrupo hegemônico já mexiam no pavio da escada (`fuseShift`); agora aparecem no cartão do líder, com a frase do efeito.
+- **Sem mudança:** o clero do Japão é 100% xintoísta, então não há barra de subgrupos; está certo.
+- **Ficou de fora:** a chance de ruptura e as razões por ala na Pauta (v-pauta) e o "Audiência (IA)" separado do "Acordo" (é a mesma janela; com a IA ligada, ela abre a conversa).

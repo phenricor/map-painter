@@ -203,8 +203,11 @@ export function GroupLiveSheet({ g, x, me, onNegotiate }: { g?: LiveGroup; x: Gr
               <b>{g.face.name}</b>
               <span className="small quiet">vem dos {g.face.faction}</span>
               <Trait label="influência" v={g.face.influence} />
+              <Trait label="lealdade à Coroa" v={g.face.loyalty} bad={g.face.loyalty < 40} />
+              <Trait label="temperamento" v={g.face.temper} />
             </span>
           </span>
+          {g.fuse && <span className="small quiet">{g.fuse}</span>}
           {(x.wants.length > 0 || g.challenger) && (
             <ul className="pl-ol small">
               {x.wants.length > 0 && (

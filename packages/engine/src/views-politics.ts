@@ -12,7 +12,7 @@ import { disciplineOf, leaderTerm, platformOf, wingSeats } from './systems/parti
 import { askText, fatigueFactor, governmentProgram, leadingParty } from './systems/government';
 import { defuseOptions, ladderSteps } from './systems/grudge';
 import { agendaFit, balanceOf, governmentAgenda, type AgendaItem } from './systems/govagenda';
-import { factionLeader, favorCost, groupFace, hegemonOf, hegemonyFxFor, hegemonyParts } from './systems/subgroups';
+import { factionLeader, favorCost, fuseShift, groupFace, hegemonOf, hegemonyFxFor, hegemonyParts } from './systems/subgroups';
 import { motionForecast } from './systems/internal';
 
 const r0 = (v: number) => Math.round(v);
@@ -124,13 +124,15 @@ function groupLive(ctx: Ctx, id: StateId, g: InterestGroup, agenda: AgendaItem[]
     id: g.id,
     base: base ? { name: base.short ?? base.name, share: Math.round((base.base[g.type] ?? 0) * 10) / 10 } : undefined,
     /** 0.17.1: the three rungs (40, 60, 80): done (in action), next (the threat) or ahead */
+    /** sub-4: the hegemon's leader moves the ladder's fuse */
+    fuse: fuseShift(g) < 0 ? 'Liderança pouco leal e esquentada: a escada anda 1 mês mais rápido.' : fuseShift(g) > 0 ? 'Liderança leal à Coroa: a escada anda 1 mês mais devagar.' : undefined,
     ladder: ladderSteps(g.type).map((x, i) => ({ at: [40, 60, 80][i], name: x.name, threat: x.threat, state: l && (l.step > i + 1 || (l.step === i + 1 && l.phase === 'action')) ? 'done' : l?.step === i + 1 ? 'next' : '' })),
     grudge: r0(g.grudge ?? 0),
     lines: [40, 60, 80],
     grievances: (g.grievances ?? []).slice(-4).reverse().map((x) => ({ date: formatDatePt(addMonths(ctx.s.meta.date, x.turn - ctx.turn)), text: x.text, value: r0(x.value) })),
     threat: l && step ? { step: l.step, phase: l.phase, name: step.name, threat: step.threat, monthsLeft: Math.max(0, l.until - ctx.turn) } : undefined,
     defuse: isPlayer && l ? defuseOptions(ctx, id, g.id) : [],
-    face: face ? { id: face.leader.id, name: face.leader.name, culture: face.leader.culture, role: face.leader.role, real: face.leader.real, influence: face.influence, faction: face.faction.name } : undefined,
+    face: face ? { id: face.leader.id, name: face.leader.name, culture: face.leader.culture, role: face.leader.role, real: face.leader.real, influence: face.influence, faction: face.faction.name, loyalty: r0(face.faction.loyalty ?? 50), temper: r0(face.faction.temper ?? 50) } : undefined,
     challenger: face?.challenger ? { name: face.challenger.leader.name, faction: face.challenger.faction.name, influence: face.challenger.influence } : undefined,
     factions: (g.factions ?? []).map((f) => {
       const lead = factionLeader(ctx, id, g, f);

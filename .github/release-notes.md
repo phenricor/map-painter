@@ -14,6 +14,16 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.17.1: revisão da Política viva
+- **Telas como no protótipo aprovado.** Abas Governo · Partidos · Grupos · Pautas · Leis.
+  - **Governo:** gabinete (desgaste e maioria), programa com os passos que faltam, exigências do partido com "Fazer", agenda e confiança de cada partido na Coroa. O Regime fica numa sanfona.
+  - **Partidos:** a câmara e uma linha por partido, com coesão, postura de guerra, países e cadeiras. Dentro: cisão no ar, líder, alas, plataforma (■ hoje · ▢ querem), guerra e países, o que mudou, Negociar e Preferir/Deixar de apoiar.
+  - **Grupos:** rosto do líder, ameaça ou "calmo", subgrupos, aprovação e rancor. Dentro: líder com influência, lealdade e temperamento, subgrupos com o que dão quando hegemônicos, a ameaça, por que estão com rancor, a escada e como desarmar. Nomear o líder ministro direto do cartão.
+  - **Leis:** subabas Poder · Economia · Sociedade, uma linha por lei com a opção de hoje, "⛓ trava N", o selo e quem é a favor e contra.
+- **Opções de lei com efeitos de verdade.** Cada opção mostra os efeitos do motor, o que trava e destrava e o humor de cada grupo (+2, −1…), com encaixe na agenda e balanço.
+- **Acordo:** a vontade contra o necessário, quanto falta e a oferta mais barata que fecha, com "+ oferecer".
+- **Subgrupos vivos.** A composição segue o país: indústria, alfabetização, ferrovias e tecnologia mudam quem pesa (ferro e carvão, cientistas, oficiais de carreira, pequenos proprietários). Subgrupos com rancor perdem espaço. Hegemonias trocam de mão ao longo da partida.
+
 ## Novidades da 0.17.0: Política viva
 Spec em `docs/specs/0.17.0-politica-viva.md`. Tudo é regra genérica, em dados; nenhum país é especial.
 - **Leis com opções.** As 14 leis viram 26 grupos de leis com opções nomeadas, em três pilares (Poder, Economia e Sociedade). Cada opção tem efeitos, pré-requisitos e quem a quer.

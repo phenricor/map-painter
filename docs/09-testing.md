@@ -103,3 +103,8 @@ Nova partida → escolher Estado → escrever ambição → ver marcos → fim d
 - **Calibragem:** `politics-050` pol-8 (vetos e conspirações das IAs), com a linha de veto e a de conspiração em `balance.json`.
 - **Ainda sem portão automático:** a frequência de eventos internos (evi-7), a fração de pautas do governo que caem (par-5) e os golpes e jacqueries por partida (ran-5). Ficam para a próxima rodada do autorun.
 - **e2e no celular:** `apps/web/e2e/politics-0170.mjs` (Governo, Grupos, Câmara, opções da lei, política do Interior, sem rolagem lateral).
+
+## 0.17.1 — Revisão da Política viva
+- **Motor:** `politics-0171` — rev-1 (toda opção de toda lei diz o que faz: efeitos, travas, destravas ou grupos a favor e contra, com o sinal certo), rev-2 (o selo da linha compara a opção de hoje à agenda; no máximo dois grupos de cada lado, nunca o mesmo nos dois) e rev-3 (subgrupos seguem o país: mais tecnologia sobe ferro e carvão e cientistas; rancor faz um subgrupo perder espaço).
+- **Medição (sonda de 30 anos, sem portão automático):** 582 de 872 grupos mudaram de composição, 144 trocas de hegemonia e 34 subgrupos novos.
+- **e2e no celular:** `apps/web/e2e/politics-0170.mjs` cobre as abas novas (Governo, Partidos, Grupos, Leis com subabas e rostos, modal da lei com efeitos, acordo).

@@ -270,6 +270,8 @@ export interface FactionKindDef {
   ideals: Record<string, number>;
   /** target share at each level of the base law (index = level − the law's minimum) */
   shares: number[];
+  /** 0.17.1: the country's development moves the target: share × (1 + Σ weight × (metric − center)) */
+  drivers?: Record<string, number>;
 }
 export interface FactionRule {
   by: 'religion' | 'culture' | 'law';
@@ -288,6 +290,10 @@ export type FactionsContent = Partial<Record<string, FactionRule>> & {
   deathYears: number;
   hegemonWeight: number;
   lostHegemonyGrudge: number;
+  /** 0.17.1: each metric's center (0..1) for the kinds' drivers */
+  centers?: Record<string, number>;
+  /** 0.17.1: a subgroup's grudge (0..100) shrinks its target by up to this fraction */
+  grudgeDrag?: number;
 };
 
 function regionOfProvince(p: MapProvinceData, regions: RegionDef[]): string {
