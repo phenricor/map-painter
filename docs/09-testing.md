@@ -113,3 +113,7 @@ Nova partida → escolher Estado → escrever ambição → ver marcos → fim d
 - **Motor:** `politics-0172` — rev-5 (benefício e custo de hegemonia para todo tipo, chaves conhecidas; a de lei soma aos efeitos das leis), rev-6 (título pelo hegemônico ou "dividido"; "Se ♛" nos demais; nome de opção arredondado), rev-7 (pauta derrotada tira a exigência, espera de 16 meses) e rev-8 (proposta vetada fora do conselho por 12 meses).
 - **e2e no celular:** `apps/web/e2e/demand.mjs` cobre as regiões e "Ver no mapa" na exigência.
 
+## 0.17.3
+- **Motor:** `politics-0173` — rev-10 (neutralidade trava entrar numa guerra por aliança; política aberta não), rev-11 (toda opção de tarifa tem taxa, sem NaN) e rev-12 (favor a subgrupo sem dinheiro no Tesouro não acontece e não vira dívida). `politics-0172` rev-9: compra e cessão consentida não ficam revisáveis.
+- **IA:** `packages/llm/test/pipeline.test.ts` lê as instruções no bloco de sistema e confere a marca de cache na primeira mensagem.
+

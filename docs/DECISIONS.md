@@ -1619,3 +1619,17 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Risco de golpe da hegemonia também na corte:** o `coupRisk` do subgrupo hegemônico já pesava no pronunciamento; agora multiplica também a chance de golpe de uma conspiração ignorada e o "N% de golpe" mostrado na escolha (teto 95%).
 - **Revolução vitoriosa:** a reforma liberal, a revolução nacional e a autonomia sobem as leis por `setLaw`: nunca abaixam (antes, `min(3, x+1)` podia baixar o sufrágio), respeitam o máximo e os requisitos de cada opção, e os grupos, o rancor e as exigências reagem (`lawMoved`). A ideologia no poder muda antes das leis, então elas contam como coerentes com o novo governo.
 - **pol-8:** o teste continua passando com 1 conspiração em 240 meses na semente `pol050-ai`; é uma margem fina (um sorteio de 3% ao mês), sensível a qualquer mudança de trajetória.
+
+## 2026-10-13 — Revisão da 0.17.3: desempenho, calibragem, interface e uso da IA
+- **Desempenho do mês:** os eventos com MTTH sorteiam a chance antes de avaliar o gatilho (o gatilho é a parte cara e quase sempre é descartado pelo sorteio); hegemonia, efeitos de lei somados à hegemonia e o índice de filhos da corte ficam em cache enquanto não mudam. 189 → 168 ms por turno num processo só. A ordem dos sorteios muda, então as trajetórias das sementes mudam (o determinismo continua).
+- **Calibragem:** a hegemonia do clero estatal e da intelligentsia tradicional tirava 5% da pesquisa; como na 0.17.2 todo tipo passou a ter hegemonia, metade do mundo pesquisava mais devagar e o portão W4 (vapor e doutrinas nas datas) passou a falhar. A penalidade fica em −2%.
+- **Favor a subgrupo sem dinheiro:** o Interior (do jogador em automático ou da IA) favorecia subgrupos de vários grupos e cobrava cada um do Tesouro, que ficava negativo e virava dívida no mês seguinte. Agora o favor só vale no ano em que o Tesouro paga; sem dinheiro, não acontece (e o jogador lê isso na Crônica).
+- **IA:**
+  - a audiência interna usa o modelo das audiências (antes caía no padrão);
+  - jornais, vidas e cenas usam o modelo de rotina, e rotina desligada faz o gabinete usar a ata das regras, sem chamar ninguém; pedir um modelo desligado é um erro, não um modelo padrão;
+  - o Conselheiro e a Intervenção levam as instruções no bloco de sistema e marcam a primeira mensagem para cache, então cada volta de ferramenta lê do cache;
+  - a ata do gabinete pedida antes de um avanço de vários meses é esperada como a proposta do Diretor ("Seguir sem esperar" vale para as duas), em vez de chegar tarde e ser jogada fora;
+  - os personagens do Diretor começam pelos do jogador, depois potências e vizinhos (teto 40); o registro do ano da Crônica tem teto de 60 linhas;
+  - a audiência interna recebe o título do grupo e a lealdade e o temperamento do líder; o gabinete, uma linha de rancor dos grupos; o Diretor, a agenda do governo.
+- **Interface:** regras do kit em `docs/08-ui.md` § 10 ("Na 0.17.3"): `ConfirmButton` para o que é difícil de desfazer, custo à vista e não só na dica, nada com dica dentro de um botão, contraste ≥ 4,5:1 no texto discreto, token `--warn`, área de toque ≥ 32 px, medidores com escala para leitor de tela, `signed()` e `months()`.
+- **Portões do autorun (8 sementes):** falham os mesmos de antes (A4, A9, W-A8, W-A7, população de 1914). O W4 voltou a passar com a penalidade menor (ver a medição no relatório).
