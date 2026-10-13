@@ -7,6 +7,7 @@ import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
 import { Badge, Info, Modal, Tip } from './ui';
 import { Sec } from './visual';
+import { signed } from '../lib/format';
 
 type PolV = NonNullable<StateV['politics']>;
 type BillsV = NonNullable<PolV['bills']>;
@@ -87,11 +88,9 @@ export function BillsTab({ v, onLaws }: { v: PolV; onLaws: () => void }) {
                   Campanha
                 </button>
                 {b.canExtend && (
-                  <Tip tip={`Mais 3 meses de debate; custa ${b.extendCost}. Uma vez só.`}>
-                    <button className="btn small" onClick={() => void g.act({ type: 'bill.extend', bill: b.id })}>
-                      Prorrogar
-                    </button>
-                  </Tip>
+                  <button className="btn small" onClick={() => void g.act({ type: 'bill.extend', bill: b.id })} aria-label={`Prorrogar: mais 3 meses de debate, custa ${b.extendCost}, uma vez só`}>
+                    Prorrogar <small>+3 meses · {b.extendCost}</small>
+                  </button>
                 )}
               </>
             )}
@@ -146,8 +145,7 @@ function CampaignModal({ b, onClose }: { b: BillV; onClose: () => void }) {
           <select value={target} onChange={(e) => setTarget(e.target.value)}>
             {undecided.map((t) => (
               <option key={t.id} value={t.id}>
-                {t.name} (inclinação {t.lean > 0 ? '+' : ''}
-                {t.lean})
+                {t.name} (inclinação {signed(t.lean, 0)})
               </option>
             ))}
           </select>
@@ -196,10 +194,9 @@ export function BillDetail({ b, onClose }: { b: BillV; onClose: () => void }) {
               </span>
             </span>
             <span className={`pill ${x.vote === 'yes' ? 'pos' : x.vote === 'no' ? 'neg' : ''}`}>{x.vote === 'yes' ? 'sim' : x.vote === 'no' ? 'não' : 'indeciso'}</span>
-            <Tip tip={<span className="bd">Inclinação {x.lean} (−100 a 100), anda para {x.target}: {part(x.parts) || 'nada empurra'}.</span>}>
+            <Tip tip={<span className="bd">Inclinação {signed(x.lean, 0)} (−100 a 100), anda para {x.target}: {part(x.parts) || 'nada empurra'}.</span>}>
               <span className="num small">
-                {x.lean > 0 ? '+' : ''}
-                {x.lean} → {x.target}
+                {signed(x.lean, 0)} → {signed(x.target, 0)}
               </span>
             </Tip>
           </li>

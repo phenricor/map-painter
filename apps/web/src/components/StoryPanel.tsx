@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorOp, MemoryNoteInput, OrderDraft } from '@mp/shared';
 import { useGame } from '../game/GameContext';
 import { KIND_PT, sessionText, storyFresh, type StoryMessage, type StoryProposal, type StorySession } from '../game/story';
-import { Empty, Modal, Tip } from './ui';
+import { ConfirmButton, Empty, Modal, Tip } from './ui';
 import { Chip, FlagStack, Sec } from './visual';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
@@ -283,18 +283,18 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
             {s.proposals.length ? ` · ${applied.length} de ${s.proposals.length} aplicadas` : ''}
           </span>
         </div>
-        <button
+        <ConfirmButton
           className="link small"
-          onClick={() => {
+          label="Apagar"
+          ariaLabel="Apagar a sessão"
+          confirm="Apagar a sessão"
+          onConfirm={() => {
             deleted.current = true;
             req.cancel();
             g.story.remove(s.id);
             onBack();
           }}
-          title="Apagar a sessão"
-        >
-          Apagar
-        </button>
+        />
       </div>
       <div className="story-scroll" ref={scroller}>
         {s.archived && <p className="small quiet">{s.summary}</p>}
@@ -497,7 +497,7 @@ function Effects({ test }: { test: Test }) {
             <span />
           </div>
         ))}
-      {test.items.some((x) => x.kind === 'consequence' && !x.invalid) && <p className="small quiet">+ {test.items.filter((x) => x.kind === 'consequence' && !x.invalid).length} reação(ões) do mundo como evento</p>}
+      {test.items.some((x) => x.kind === 'consequence' && !x.invalid) && <p className="small quiet">+ {((n) => `${n} ${n === 1 ? 'reação' : 'reações'}`)(test.items.filter((x) => x.kind === 'consequence' && !x.invalid).length)} do mundo como evento</p>}
     </div>
   );
 }

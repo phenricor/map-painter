@@ -225,7 +225,7 @@ export function Peoples({ sc }: { sc: ScreenV }) {
             {p.heartland && <> · coração do reino</>}
             <span className="quiet"> · pedem {p.asksLabel}</span>
           </span>
-          <button className="btn small" disabled={p.wait > 0} title={p.wait > 0 ? `Recusaram há pouco; nova oferta em ${p.wait} mês(es).` : undefined} onClick={() => setOpen(open === p.nation ? null : p.nation)}>
+          <button className="btn small" disabled={p.wait > 0} title={p.wait > 0 ? `Recusaram há pouco; nova oferta em ${p.wait === 1 ? '1 mês' : `${p.wait} meses`}.` : undefined} onClick={() => setOpen(open === p.nation ? null : p.nation)}>
             {p.wait > 0 ? `em ${p.wait} m` : 'Negociar'}
           </button>
           {p.movement && <Gauge value={p.movement.strength} label={p.movement.name} tone={p.movement.strength >= 30 ? 'warn' : 'ink'} />}

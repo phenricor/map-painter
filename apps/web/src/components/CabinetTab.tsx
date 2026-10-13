@@ -6,6 +6,7 @@ import type { Autonomy, DirectiveKind, Ministry, PortfolioId } from '@mp/shared'
 import { useGame, useView } from '../game/GameContext';
 import type { CabinetV, StateV } from '../game/types';
 import { Accordion, Badge, Info, Meter, Modal, Peek, Tip } from './ui';
+import { months } from '../lib/format';
 import { Portrait, REAL_CREDITS } from './Portrait';
 import { Sec } from './visual';
 import { MinutesModal } from './MinutesModal';
@@ -169,10 +170,10 @@ function MinisterFile({ m, editable }: { m: MinisterV; editable: boolean }) {
       </div>
       <div className="cab-meters">
         <span className="small quiet">{m.skillName}</span>
-        <Meter value={m.skill} max={5} tone={m.skill <= 2 ? 'bad' : 'gilt'} />
+        <Meter value={m.skill} max={5} tone={m.skill <= 2 ? 'bad' : 'gilt'} label={`Competência ${m.skill} de 5`} />
         <b className="num">{m.skill}/5</b>
         <span className="small quiet">lealdade</span>
-        <Meter value={m.loyalty} max={10} tone={m.loyalty < 3 ? 'bad' : 'ink'} />
+        <Meter value={m.loyalty} max={10} tone={m.loyalty < 3 ? 'bad' : 'ink'} label={`Lealdade ${m.loyalty} de 10`} />
         <b className="num">{m.loyalty}</b>
       </div>
       <Sec>
@@ -208,7 +209,7 @@ function MinisterFile({ m, editable }: { m: MinisterV; editable: boolean }) {
             {m.record.map((r, i) => (
               <li key={i} className={r.error ? 'neg' : ''}>
                 {r.text}
-                {r.monthsAgo > 0 && <span className="quiet"> · há {r.monthsAgo} m</span>}
+                {r.monthsAgo > 0 && <span className="quiet"> · há {months(r.monthsAgo)}</span>}
               </li>
             ))}
           </ul>
@@ -221,15 +222,18 @@ function MinisterFile({ m, editable }: { m: MinisterV; editable: boolean }) {
             <div key={c.person.id} className="cab-cand">
               <Portrait person={c.person} size={40} taken={taken} />
               <span className="small">
-                <b>{c.person.name}</b> · {m.skillName} {c.skill}/5
+                <Tip tip={c.conviction}>
+                  <b>{c.person.name}</b>
+                </Tip>{' '}
+                · {m.skillName} {c.skill}/5
                 <br />
                 <PartyDot party={c.party} />
+                {c.cost.tier === 'opposition' && <span className="neg"> · da oposição: o gabinete perde {c.cost.trustLoss} de confiança</span>}
+                {c.blocked && <span className="neg"> · {c.blocked}</span>}
               </span>
-              <Tip tip={`${c.conviction}. ${c.cost.tier === 'opposition' ? `Da oposição: os partidos do gabinete perdem ${c.cost.trustLoss} de confiança.` : c.cost.tier === 'same' ? 'Do partido do governo.' : c.cost.tier === 'coalition' ? 'De um partido da coalizão.' : 'Sem partido.'}${c.blocked ? ` ${c.blocked}` : ''}`}>
-                <button className="btn small" disabled={!!c.blocked} onClick={() => void g.act({ type: 'cabinet.appoint', ministry: m.ministry as Ministry, character: c.person.id })}>
-                  {`${c.cost.legitimacy} de legitimidade`}
-                </button>
-              </Tip>
+              <button className="btn small" disabled={!!c.blocked} onClick={() => void g.act({ type: 'cabinet.appoint', ministry: m.ministry as Ministry, character: c.person.id })}>
+                {`${c.cost.legitimacy} de legitimidade`}
+              </button>
             </div>
           ))}
           <p className="small quiet">Trocar demite o atual: o partido dele perde confiança.</p>
@@ -257,10 +261,10 @@ function MinisterCard({ m, editable, taken }: { m: MinisterV; editable: boolean;
         <PartyDot party={m.party} />
         <span className="cab-meters inline">
           <span className="small quiet">{m.skillName}</span>
-          <Meter value={m.skill} max={5} tone={m.skill <= 2 ? 'bad' : 'gilt'} />
+          <Meter value={m.skill} max={5} tone={m.skill <= 2 ? 'bad' : 'gilt'} label={`Competência ${m.skill} de 5`} />
           <b className="num small">{m.skill}</b>
           <span className="small quiet">lealdade</span>
-          <Meter value={m.loyalty} max={10} tone={m.loyalty < 3 ? 'bad' : 'ink'} />
+          <Meter value={m.loyalty} max={10} tone={m.loyalty < 3 ? 'bad' : 'ink'} label={`Lealdade ${m.loyalty} de 10`} />
           <b className="num small">{m.loyalty}</b>
         </span>
         {m.groups && m.groups.length > 0 && (

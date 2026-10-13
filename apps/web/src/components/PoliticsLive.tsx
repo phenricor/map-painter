@@ -6,7 +6,7 @@ import { useState, type ReactNode } from 'react';
 import { MINISTRIES, type GroupType } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
-import { Badge, Info, Modal, Tip } from './ui';
+import { Badge, ConfirmButton, Info, Modal, Tip } from './ui';
 import { Portrait } from './Portrait';
 import { StateFlag } from './Flag';
 import { GroupIcon } from './PolIcons';
@@ -41,7 +41,7 @@ export function FitSeal({ fit }: { fit?: Fit }) {
 /** ran-1: the grudge with the three ladder lines (40, 60, 80) */
 export function GrudgeMeter({ v, lines }: { v: number; lines: number[] }) {
   return (
-    <span className="pl-meter" aria-label={`rancor ${v}`}>
+    <span className="pl-meter" role="meter" aria-label="Rancor" aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}>
       <span className="pl-meter-l">rancor</span>
       <span className="pl-meter-bar">
         <span className={v >= 60 ? 'hot' : v >= 40 ? 'warm' : ''} style={{ width: `${Math.min(100, v)}%` }} />
@@ -57,7 +57,7 @@ export function GrudgeMeter({ v, lines }: { v: number; lines: number[] }) {
 /** 0.17.1: the mood of now (−100..100) beside the grudge, the memory */
 export function ApprovalMeter({ v }: { v: number }) {
   return (
-    <span className="pl-meter" aria-label={`aprovação ${v}`}>
+    <span className="pl-meter" role="meter" aria-label="Aprovação" aria-valuemin={-100} aria-valuemax={100} aria-valuenow={v}>
       <span className="pl-meter-l">aprovação</span>
       <span className="pl-meter-bar">
         <span className={v < 0 ? 'hot' : v >= 20 ? 'ok' : ''} style={{ width: `${Math.max(2, (v + 100) / 2)}%` }} />
@@ -71,7 +71,7 @@ export function ApprovalMeter({ v }: { v: number }) {
 /** par-4: cohesion with the split line */
 export function CohesionMeter({ p }: { p: LiveParty }) {
   return (
-    <span className="pl-meter" aria-label={`coesão ${p.cohesion}`}>
+    <span className="pl-meter" role="meter" aria-label="Coesão" aria-valuemin={0} aria-valuemax={100} aria-valuenow={p.cohesion}>
       <span className="pl-meter-l">coesão</span>
       <span className="pl-meter-bar">
         <span className={p.cohesion < p.splitLine ? 'hot' : p.atRisk ? 'warm' : 'ok'} style={{ width: `${p.cohesion}%` }} />
@@ -85,7 +85,7 @@ export function CohesionMeter({ p }: { p: LiveParty }) {
 /** a trait on 0..100 (loyalty, temper, influence, trust) */
 function Trait({ label, v, bad }: { label: string; v: number; bad?: boolean }) {
   return (
-    <span className="pl-meter">
+    <span className="pl-meter" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={v}>
       <span className="pl-meter-l">{label}</span>
       <span className="pl-meter-bar">
         <span className={bad ? 'hot' : ''} style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
@@ -163,7 +163,7 @@ export function GroupBlock({ x, g, onOpen, extra }: { x: GroupV; g?: LiveGroup; 
         {x.banned ? (
           <span className="pill neg">banidos</span>
         ) : t ? (
-          <span className={`pl-fuse${t.phase === 'action' ? ' act' : ''}`}>{t.phase === 'action' ? t.name.toLowerCase() : `⏳ ${t.name.toLowerCase()} em ${t.monthsLeft} m`}</span>
+          <span className={`pl-fuse${t.phase === 'action' ? ' act' : ''}`}>{t.phase === 'action' ? t.name.toLowerCase() : `⏳ ${t.name.toLowerCase()} em ${months(t.monthsLeft)}`}</span>
         ) : (
           <span className="small quiet">calmo</span>
         )}
@@ -205,6 +205,7 @@ function IfHeg({ d, me }: { d: { approval: number; fit: number; fuse: number }; 
 /** v-grupo: the sheet's sections — leader card, subgroups, the Interior, the threat, the grudge's reasons, the ladder, the ways out */
 export function GroupLiveSheet({ g, x, me, onNegotiate }: { g?: LiveGroup; x: GroupV; me: boolean; onNegotiate?: () => void }) {
   const game = useGame();
+  const [coopt, setCoopt] = useState('');
   if (!g) return null;
   return (
     <>
@@ -246,17 +247,8 @@ export function GroupLiveSheet({ g, x, me, onNegotiate }: { g?: LiveGroup; x: Gr
           )}
           {me && (
             <span className="pl-acts">
-              {onNegotiate && (
-                <button className="btn small primary" onClick={onNegotiate}>
-                  Acordo
-                </button>
-              )}
-              <select
-                className="small"
-                value=""
-                aria-label="Nomear o líder ministro"
-                onChange={(e) => e.target.value && void game.act({ type: 'group.coopt', group: g.id, ministry: e.target.value as never })}
-              >
+              {/* the choice of ministry only picks; the appointment needs the second tap, with its cost in sight */}
+              <select className="small" value={coopt} aria-label="Nomear o líder ministro" onChange={(e) => setCoopt(e.target.value)}>
                 <option value="">Nomear ministro…</option>
                 {MINISTRIES.map((m) => (
                   <option key={m} value={m}>
@@ -264,7 +256,23 @@ export function GroupLiveSheet({ g, x, me, onNegotiate }: { g?: LiveGroup; x: Gr
                   </option>
                 ))}
               </select>
-              <Info tip="Acordo: promessas, concessões e trocas com o líder, sem IA (com a IA ligada, a mesma janela abre a conversa). Nomeá-lo ministro sobe a aprovação do grupo em 10, mas o subgrupo rival ganha 10 de rancor." />
+              {coopt && (
+                <span className="k-confirm">
+                  <span className="small">aprovação +10; o subgrupo rival ganha 10 de rancor</span>
+                  <button
+                    className="btn small primary"
+                    onClick={() => {
+                      void game.act({ type: 'group.coopt', group: g.id, ministry: coopt as never });
+                      setCoopt('');
+                    }}
+                  >
+                    Nomear
+                  </button>
+                  <button className="btn small ghost" onClick={() => setCoopt('')}>
+                    Cancelar
+                  </button>
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -397,8 +405,8 @@ export function PartyRow({ name, color, seats, role, p, onOpen }: { name: string
         <span className="pl-party-h">
           <b>{name}</b>
           {p?.atRisk && (
-            <b className="pl-alert" title="Cisão no ar">
-              !
+            <b className="pl-alert" aria-label="Cisão no ar">
+              ! <span className="small">cisão</span>
             </b>
           )}
           <span className="pill">{role}</span>
@@ -566,6 +574,7 @@ export function GovernmentLive({ live, me, trust }: { live: LiveV; me: boolean; 
               <span>Maioria</span>
               <b className={`num ${live.cabinet.seats * 2 > live.cabinet.total ? '' : 'neg'}`}>
                 {live.cabinet.seats} de {live.cabinet.total}
+                {live.cabinet.seats * 2 > live.cabinet.total ? '' : ' · minoria'}
               </b>
             </li>
           </ul>
@@ -657,12 +666,10 @@ export function GovernmentLive({ live, me, trust }: { live: LiveV; me: boolean; 
                 </span>
                 {me && a.source !== 'program' && a.source !== 'ask' && (
                   <span className="pl-a-acts">
-                    <button className="tiny" onClick={() => void game.act({ type: 'government.agenda', item: a.id, pin: !a.pinned })}>
+                    <button className="btn tiny" onClick={() => void game.act({ type: 'government.agenda', item: a.id, pin: !a.pinned })}>
                       {a.pinned ? 'soltar' : 'fixar'}
                     </button>
-                    <button className="tiny" onClick={() => void game.act({ type: 'government.agenda', item: a.id, off: true })}>
-                      tirar
-                    </button>
+                    <ConfirmButton className="btn tiny" label="tirar" confirm="Tirar da agenda" onConfirm={() => void game.act({ type: 'government.agenda', item: a.id, off: true })} />
                   </span>
                 )}
               </li>
@@ -812,11 +819,11 @@ export function LawOptionsModal(props: {
           <ul className="pl-options">
             {v.options.map((o) => (
               <li key={o.level}>
-                <button className={`pl-opt${pick === o.level ? ' on' : ''}${o.now ? ' now' : ''}${o.missing ? ' off' : ''}`} onClick={() => !o.now && !o.missing && setPick(o.level)} aria-pressed={pick === o.level}>
+                <button className={`pl-opt${pick === o.level ? ' on' : ''}${o.now ? ' now' : ''}${o.missing ? ' off' : ''}`} disabled={!!o.missing} onClick={() => !o.now && !o.missing && setPick(o.level)} aria-pressed={pick === o.level}>
                   <span className="pl-opt-h">
                     <b>{o.name}</b>
-                    {o.now ? <Badge>hoje</Badge> : <span className="pill">salto {o.jump}</span>}
-                    {target === o.level && <span className="small warn">★ meta</span>}
+                    {o.now ? <Badge>hoje</Badge> : <Badge>salto {o.jump}</Badge>}
+                    {target === o.level && <Badge tone="warn">★ meta</Badge>}
                   </span>
                   {o.effects.length > 0 && (
                     <span className="pl-eff small">

@@ -272,3 +272,7 @@ export function toneOf(att?: string): 'good' | 'bad' | 'neutral' {
 export function plural(n: number, one: string, many: string): string {
   return `${n} ${n === 1 ? one : many}`;
 }
+/** "1 mês", "5 meses": the one way months are written */
+export function months(n: number): string {
+  return plural(n, 'mês', 'meses');
+}

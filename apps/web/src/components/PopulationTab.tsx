@@ -310,7 +310,7 @@ export function PopulationTab({ s }: { s: StateV }) {
                 {v.policies.shortage.map((x) => (
                   <li key={x.id}>
                     <span>{x.name}</span>
-                    <Meter value={x.shortage} max={60} tone="bad" />
+                    <Meter value={x.shortage} max={60} tone="bad" label="Falta de braços" />
                     <span className="num">{x.shortage}%</span>
                   </li>
                 ))}

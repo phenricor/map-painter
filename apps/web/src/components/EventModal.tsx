@@ -31,7 +31,8 @@ export function EventModal() {
             {!badge && <Icon name={ev.kind} className="ev-kind" />}
             {ev.choices.length > 1 && <Ring value={ev.total - left} total={ev.total} label={`Prazo: ${plural(left, 'mês', 'meses')}`} sub={left === 1 ? 'mês' : 'meses'} left />}
             <span className="small quiet">
-              {g.views.events.length > 1 ? `${idx + 1} de ${g.views.events.length} · ` : ''}decida em {plural(left, 'mês', 'meses')}
+              {g.views.events.length > 1 ? `${idx + 1} de ${g.views.events.length}` : ''}
+              {ev.choices.length > 1 ? '' : `${g.views.events.length > 1 ? ' · ' : ''}decida em ${plural(left, 'mês', 'meses')}`}
             </span>
             {ev.generatedWithoutAi && (
               <span className="vk-chip ev-noai" title={`Evento montado pelo Diretor de reserva, com modelos do motor${ev.noAi ? ` (${ev.noAi})` : ' (sem IA)'}`}>
@@ -53,15 +54,16 @@ export function EventModal() {
                 <button className={`choice${c.default && ev.choices.length > 1 ? ' is-default' : ''}`} disabled={!!c.blocked} aria-disabled={!!c.blocked} onClick={() => g.act({ type: 'event.choose', uid: ev.uid, choiceId: c.id })}>
                   <span className="c-label">{c.label}</span>
                   {c.tooltipEffects && <span className="c-fx">{c.tooltipEffects}</span>}
-                  {advice?.byChoice[c.id] && ev.choices.length > 1 && (
-                    <span className="c-advice">
-                      <FitSeal fit={advice.byChoice[c.id].fit} />
-                      <Badge tone={advice.byChoice[c.id].verdict === 'vantajoso' ? 'good' : advice.byChoice[c.id].verdict === 'desvantajoso' ? 'bad' : 'neutral'}>{advice.byChoice[c.id].verdict}</Badge>
-                    </span>
-                  )}
                   {c.blocked && <span className="small neg c-blocked">{c.blocked}</span>}
                   {c.default && ev.choices.length > 1 && !c.blocked && <span className="small c-default">se o prazo vencer, esta é a escolha</span>}
                 </button>
+                {/* the seals sit outside the button: a tap on them opens their tip, never picks the choice */}
+                {advice?.byChoice[c.id] && ev.choices.length > 1 && (
+                  <span className="c-advice">
+                    <FitSeal fit={advice.byChoice[c.id].fit} />
+                    <Badge tone={advice.byChoice[c.id].verdict === 'vantajoso' ? 'good' : advice.byChoice[c.id].verdict === 'desvantajoso' ? 'bad' : 'neutral'}>{advice.byChoice[c.id].verdict}</Badge>
+                  </span>
+                )}
               </li>
             ))}
           </ul>

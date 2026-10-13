@@ -11,7 +11,7 @@ import { Icon } from './icons';
 import { advisorEstimate } from '../lib/llmCost';
 import { FeatureRequestNote, type FeatureRequestV } from './FeatureRequest';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
-import { Badge, Info, Modal, Tip } from './ui';
+import { Badge, ConfirmButton, Info, Modal, Tip } from './ui';
 import { Ring, Sec } from './visual';
 
 type AdvisorAct = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['advisorActions']>>[number];
@@ -368,11 +368,7 @@ function ProgramBlock({ p, onOpen }: { p: ProgramV; onOpen: () => void }) {
           <button className="btn small" onClick={() => void g.act({ type: 'program.pause', program: p.id, pause: !p.paused })}>
             {p.paused ? 'Retomar' : 'Pausar'}
           </button>
-          <Tip tip="Encerrar antes do fim não devolve o que foi gasto.">
-            <button className="btn small ghost" onClick={() => void g.act({ type: 'program.end', program: p.id })}>
-              Encerrar
-            </button>
-          </Tip>
+          <ConfirmButton className="btn small ghost" label="Encerrar" warn="Não devolve o que foi gasto." confirm="Encerrar o programa" onConfirm={() => void g.act({ type: 'program.end', program: p.id })} />
         </span>
       </div>
     </div>

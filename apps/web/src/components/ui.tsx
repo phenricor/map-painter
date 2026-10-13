@@ -19,7 +19,7 @@ export function Tip(props: { tip: ReactNode; children: ReactNode; className?: st
   // touch: a tap on the number toggles its explanation (no hover on phones); taps on controls inside still act
   const onTouch = (e: React.PointerEvent) => {
     if (e.pointerType !== 'touch') return;
-    if ((e.target as Element).closest('button, a, input, select, textarea, label')) return;
+    if ((e.target as Element).closest('button, a, input, select, textarea, label, [role=button]')) return;
     if (pos) hide();
     else {
       show();
@@ -94,11 +94,13 @@ export function STBar(props: { S: number; T: number; label?: string; parts?: Rec
   );
 }
 
-export function Meter(props: { value: number; max?: number; tone?: 'good' | 'bad' | 'gilt' | 'ink'; marker?: number; label?: string }) {
+/** a bar; `min` and `shown` give the screen reader the real scale when the caller passes a value shifted to start at 0 */
+export function Meter(props: { value: number; max?: number; tone?: 'good' | 'bad' | 'gilt' | 'ink'; marker?: number; label?: string; min?: number }) {
   const max = props.max ?? 100;
+  const min = props.min ?? 0;
   const w = Math.max(0, Math.min(100, (props.value / max) * 100));
   return (
-    <span className={`meter ${props.tone ?? 'ink'}`} aria-label={props.label} role="meter" aria-valuenow={props.value} aria-valuemax={max}>
+    <span className={`meter ${props.tone ?? 'ink'}`} aria-label={props.label} role="meter" aria-valuemin={min} aria-valuenow={Math.round(props.value + min)} aria-valuemax={max + min}>
       <span className="meter-fill" style={{ width: `${w}%` }} />
       {props.marker !== undefined && <span className="meter-mark" style={{ left: `${Math.max(0, Math.min(100, (props.marker / max) * 100))}%` }} />}
     </span>
@@ -212,6 +214,36 @@ export function Info(props: { tip: ReactNode; label?: string }) {
         i
       </span>
     </Tip>
+  );
+}
+
+/** a hard-to-undo action in two taps: the first shows what it costs and asks again (kit 0.17.3) */
+export function ConfirmButton(props: { label: ReactNode; confirm: string; warn?: ReactNode; onConfirm: () => void; className?: string; disabled?: boolean; ariaLabel?: string }) {
+  const [ask, setAsk] = useState(false);
+  if (!ask)
+    return (
+      <button type="button" className={props.className ?? 'btn small'} disabled={props.disabled} aria-label={props.ariaLabel} onClick={() => setAsk(true)}>
+        {props.label}
+      </button>
+    );
+  return (
+    <span className="k-confirm" role="group" aria-label={props.confirm}>
+      {props.warn && <span className="small">{props.warn}</span>}
+      <button
+        type="button"
+        className="btn small danger"
+        autoFocus
+        onClick={() => {
+          setAsk(false);
+          props.onConfirm();
+        }}
+      >
+        {props.confirm}
+      </button>
+      <button type="button" className="btn small ghost" onClick={() => setAsk(false)}>
+        Cancelar
+      </button>
+    </span>
   );
 }
 

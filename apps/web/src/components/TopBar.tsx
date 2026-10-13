@@ -59,13 +59,13 @@ export function TopBar() {
           </span>
         </Tip>
         <Tip tip={<Breakdown title={`${ordinal(t.prestigeRank)} em Poder. Toque para os rankings. Prestígio ${t.prestige}, por ano, sem guerra:`} rows={t.prestigeYearly} total={Object.values(t.prestigeYearly ?? {}).reduce((a, v) => a + v, 0)} />}>
-          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'powers' })}>
+          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'powers' })} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), g.setPanel({ kind: 'powers' }))}>
             <span className="k"><Icon name="crown" /><span className="k-t">Poder</span></span>
             <span className="v">{ordinal(t.prestigeRank)}</span>
           </span>
         </Tip>
         <Tip tip={<span className="bd">Pontos de pesquisa por mês, divididos entre produção, militar e sociedade. Toque para escolher o que pesquisar.</span>}>
-          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'research' })}>
+          <span className="stat" role="button" tabIndex={0} onClick={() => g.setPanel({ kind: 'state', id: t.player, tab: 'research' })} onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), g.setPanel({ kind: 'state', id: t.player, tab: 'research' }))}>
             <span className="k"><Icon name="research" /><span className="k-t">Pesquisa</span></span>
             <span className="v">{n0(t.research)}</span>
           </span>

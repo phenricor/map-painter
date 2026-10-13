@@ -5,7 +5,7 @@ import { AudiencesLink } from './Audiences';
 import type { AutonomyLevel, BudgetPriorities, DiploActionKind, LawId, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { AmbitionPathV, StateTab, StateV } from '../game/types';
-import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
+import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, months, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
 import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
 import { LimitsCard } from './Punitive';
@@ -156,7 +156,7 @@ function Overview({ s, onTab }: { s: StateV; onTab: (t: StateTab) => void }) {
       .filter(([, v]) => Math.round(v) !== 0)
       .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))
       .slice(0, n)
-      .map(([k, v]) => `${k} ${v > 0 ? '+' : ''}${Math.round(v)}`)
+      .map(([k, v]) => `${k} ${signed(Math.round(v), 0)}`)
       .join(' · ');
   if (s.isPlayer)
     return (
@@ -284,7 +284,7 @@ function OverviewRest({ s }: { s: StateV }) {
           <span className="label">Ambição</span>
           <b>{s.ambition.title}</b>
           <p className="small serif">{s.ambition.text}</p>
-          <Meter value={s.ambition.progress * 100} tone="gilt" />
+          <Meter value={s.ambition.progress * 100} tone="gilt" label="Progresso da ambição" />
         </div>
       )}
     </>
@@ -325,16 +325,18 @@ function Gauge({ icon, label, v, min = 0, max = 100, bad, why }: { icon: string;
   const tone = bad ? (v >= 50 ? 'bad' : v >= 25 ? 'warn' : '') : v < 0 ? 'bad' : '';
   // spec 0.7.0 ui-1: the reason shows when the gauge is in trouble; otherwise it is a touch away
   return (
-    <div className="ov-gauge" title={why}>
+    <div className="ov-gauge">
       <span className={`ov-ico ${tone}`}>
         <Icon name={icon} />
       </span>
       <span className="ov-g-main">
         <span className="ov-g-head">
-          <b>{label}</b>
-          <span className={`num ${tone}`}>{v}</span>
+          <b>
+            {label} {!tone && why && <Info tip={why} label={`Sobre ${label.toLowerCase()}`} />}
+          </b>
+          <span className={`num ${tone}`}>{v < 0 ? signed(v, 0) : v}</span>
         </span>
-        <Meter value={v - min} max={max - min} tone={tone === 'bad' ? 'bad' : bad ? 'ink' : 'gilt'} marker={min < 0 ? -min : undefined} label={label} />
+        <Meter value={v - min} max={max - min} min={min} tone={tone === 'bad' ? 'bad' : bad ? 'ink' : 'gilt'} marker={min < 0 ? -min : undefined} label={label} />
         {tone && <span className="small quiet">{why}</span>}
       </span>
     </div>
@@ -348,7 +350,7 @@ function Row({ label, v, max = 100, min = 0, bad }: { label: string; v: number; 
       <span>
         {ROW_ICON[label] && <Icon name={ROW_ICON[label]} />} {label}
       </span>
-      <Meter value={v - min} max={max - min} tone={bad ? (v > 50 ? 'bad' : 'ink') : v < 0 ? 'bad' : 'ink'} label={label} />
+      <Meter value={v - min} max={max - min} min={min} tone={bad ? (v > 50 ? 'bad' : 'ink') : v < 0 ? 'bad' : 'ink'} label={label} />
       <span className="num">{v}</span>
     </div>
   );
@@ -1056,10 +1058,7 @@ function Military({ s }: { s: StateV }) {
                   <span className="small quiet">{plural(w.fronts.length, 'frente', 'frentes')}</span>
                 </span>
                 {w.flow.ultimatums.length > 0 && <Badge tone="warn">ultimato</Badge>}
-                <span className={`num ${sc >= 0 ? 'pos' : 'neg'}`}>
-                  {sc > 0 ? '+' : ''}
-                  {sc}
-                </span>
+                <span className={`num ${sc > 0 ? 'pos' : sc < 0 ? 'neg' : ''}`}>{signed(sc, 0)}</span>
                 <span className="chev">›</span>
               </button>
             );
@@ -1598,7 +1597,7 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
         )}
         {goal === 'enforce' || goal === 'regime' ? null : openPlay ? (
           <p className="small">
-            <Icon name="play" /> Exigência em curso: {openPlay.demand} — {openPlay.monthsLeft} mês(es) de prazo.
+            <Icon name="play" /> Exigência em curso: {openPlay.demand} — {months(openPlay.monthsLeft)} de prazo.
           </p>
         ) : (
           <>
@@ -2129,9 +2128,15 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
         <Icon name="play" /> Exigir de {p.targetName}: {p.demand}
       </button>
       {cr && goal === 'conquer' && (
-        <button className="btn small ghost" disabled={!!cr.annex.block} title={cr.annex.block ?? `Infâmia +${cr.annex.infamy}. Só cede ameaçado por um terceiro e com cultura próxima: cultura ${cr.annex.kin ? '✓' : '✗'}, ameaça ${cr.annex.threat ? `✓ (${cr.annex.threat})` : '✗'}.${cr.annex.kin && cr.annex.threat ? '' : ' Sem as duas, a escada termina em guerra.'}`} onClick={() => void g.act({ type: 'play.start', target, goal: { kind: 'conquer', by: me, target, annex: true }, ...defyFlag() })}>
-          Exigir a anexação de {p.targetName} inteiro
-        </button>
+        <>
+          <button className="btn small ghost" disabled={!!cr.annex.block} onClick={() => void g.act({ type: 'play.start', target, goal: { kind: 'conquer', by: me, target, annex: true }, ...defyFlag() })}>
+            Exigir a anexação de {p.targetName} inteiro
+          </button>
+          <span className="small quiet">
+            {cr.annex.block ??
+              `Infâmia ${signed(cr.annex.infamy)} · cultura próxima ${cr.annex.kin ? '✓' : '✗'} · ameaça de um terceiro ${cr.annex.threat ? `✓ (${cr.annex.threat})` : '✗'}${cr.annex.kin && cr.annex.threat ? '' : ' · sem as duas, termina em guerra'}`}
+          </span>
+        </>
       )}
     </div>
   );
@@ -2301,7 +2306,7 @@ function PlaysBox() {
       <ul className="plain small plays">
         {shown.slice(0, all ? 30 : 6).map((p) => (
           <li key={p.id} className={p.mine ? 'mine' : ''}>
-            <b>{p.byName}</b> exige de <b>{p.targetName}</b> {p.demand} — {p.open ? `${p.monthsLeft} mês(es)` : p.status}.
+            <b>{p.byName}</b> exige de <b>{p.targetName}</b> {p.demand} — {p.open ? months(p.monthsLeft) : p.status}.
             {p.open && (p.att.length > 1 || p.def.length > 1) && (
               <span className="quiet">
                 {' '}
@@ -2596,14 +2601,14 @@ function ResearchTab() {
             <span className="small">Conhecida.</span>
           ) : sel.status === 'current' ? (
             <span className="small">
-              Pesquisando: {sel.progress ?? 0}/{sel.cost} pts · cerca de {sel.months} mês(es)
+              Pesquisando: {sel.progress ?? 0}/{sel.cost} pts · cerca de {months(sel.months)}
             </span>
           ) : sel.status === 'locked' ? (
             <span className="small quiet">Faltam pré-requisitos.</span>
           ) : (
             <span className="tech-foot">
               <span className="small">
-                {n0(sel.cost)} pts · ~{sel.months} mês(es)
+                {n0(sel.cost)} pts · ~{months(sel.months)}
               </span>
               <button className={`btn small${sel.status === 'queued' ? ' primary' : ''}`} onClick={() => choose(sel.branch, sel.status === 'queued' ? null : sel.id)} aria-pressed={sel.status === 'queued'}>
                 {sel.status === 'queued' ? 'Na fila ✓' : 'Pesquisar a seguir'}

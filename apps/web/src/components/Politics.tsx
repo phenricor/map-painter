@@ -7,7 +7,8 @@ import { createPortal } from 'react-dom';
 import type { GroupType, LawId } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { StateV } from '../game/types';
-import { Accordion, Info, SubTabs, Tip } from './ui';
+import { Accordion, ConfirmButton, Info, SubTabs, Tip } from './ui';
+import { months, signed } from '../lib/format';
 import { Icon } from './icons';
 import { InternalAudience } from './InternalAudience';
 import { GROUP_COLOR, GroupIcon, PartyBadge, partyInitials } from './PolIcons';
@@ -50,18 +51,13 @@ function Mood({ v, n }: { v: number; n?: boolean }) {
   return (
     <span className={`pill ${m.tone}`}>
       {m.word}
-      {n ? ` · ${v}` : ''}
+      {n ? ` · ${signed(v)}` : ''}
     </span>
   );
 }
+/** the kit's Info, with the help text set as a breakdown */
 function Help({ tip }: { tip: string }) {
-  return (
-    <Tip tip={<span className="bd">{tip}</span>}>
-      <span className="help-q" aria-label={tip}>
-        ?
-      </span>
-    </Tip>
-  );
+  return <Info tip={<span className="bd">{tip}</span>} label="Ajuda" />;
 }
 
 function Hemicycle({ p, compact }: { p: ParlV; compact?: boolean }) {
@@ -520,23 +516,25 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           {sh.talk && (
             <div className="opt">
               <button className="btn small primary" onClick={() => c.setTalk({ with: { group: id } })}>
-                <Icon name="audience" /> Conversar com o líder{sh.talk.wait ? <small> · acordo de novo em {sh.talk.wait} m</small> : null}
+                <Icon name="audience" /> Conversar com o líder{sh.talk.wait ? <small> · acordo de novo em {months(sh.talk.wait)}</small> : null}
               </button>
             </div>
           )}
           {sh.unrepress && <RepressionBox id={id} sheet={sh} />}
           {sh.repress && (
             <div className="opt">
-              <button className="btn small" onClick={() => void g.act({ type: 'politics.repress', group: id })}>
-                Reprimir
-              </button>
+              <ConfirmButton label="Reprimir" confirm="Reprimir o grupo" onConfirm={() => void g.act({ type: 'politics.repress', group: id })} />
               <GainLoss o={sh.repress.outcome} />
             </div>
           )}
           <div className="opt">
-            <button className={`btn small ${sh.ban.unban ? '' : 'danger'}`} onClick={() => void g.act({ type: 'politics.ban', group: id, ban: !sh.ban.unban })}>
-              {sh.ban.unban ? 'Legalizar' : 'Banir'}
-            </button>
+            {sh.ban.unban ? (
+              <button className="btn small" onClick={() => void g.act({ type: 'politics.ban', group: id, ban: false })}>
+                Legalizar
+              </button>
+            ) : (
+              <ConfirmButton className="btn small danger" label="Banir" confirm="Banir o grupo" onConfirm={() => void g.act({ type: 'politics.ban', group: id, ban: true })} />
+            )}
             <GainLoss o={sh.ban.outcome} />
           </div>
         </>
@@ -636,7 +634,7 @@ function Laws({ c }: { c: Ctx }) {
                 l={l}
                 groups={faces}
                 me={me}
-                star={target !== undefined && target !== l.level ? `meta: ${l.levels[target - l.min]}` : cd ? `de novo em ${cd} m` : undefined}
+                star={target !== undefined && target !== l.level ? `meta: ${l.levels[target - l.min]}` : cd ? `de novo em ${months(cd)}` : undefined}
                 onOpen={() => setOpts(l.id)}
               />
             );
@@ -798,7 +796,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
           {c.desk?.dissolve && (
             <div className="opt">
               <button className="btn small" data-primary disabled={!!p.dissolveWait || p.pending} onClick={() => act({ type: 'parliament.dissolve' })}>
-                Convocar eleições{p.dissolveWait ? ` (em ${p.dissolveWait} m)` : ''}
+                Convocar eleições{p.dissolveWait ? ` (em ${months(p.dissolveWait)})` : ''}
               </button>
               <GainLoss o={c.desk.dissolve} />
             </div>
@@ -814,7 +812,7 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
               }}
               aria-label="Trocar o gabinete"
             >
-              <option value="">{p.dismissWait ? `Trocar gabinete (em ${p.dismissWait} m)` : 'Trocar gabinete (legitimidade −4)…'}</option>
+              <option value="">{p.dismissWait ? `Trocar gabinete (em ${months(p.dismissWait)})` : 'Trocar gabinete (legitimidade −4)…'}</option>
               {others.map((o) => (
                 <option key={o.name} value={o.name}>
                   {o.name} ({o.seats}
@@ -918,7 +916,7 @@ function PartySheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
         <span className="pl-acts">
           {sh?.talk && (
             <button className="btn small primary" onClick={() => c.setTalk({ with: { party: id } })}>
-              Negociar{sh.talk.wait ? <small> · de novo em {sh.talk.wait} m</small> : null}
+              Negociar{sh.talk.wait ? <small> · de novo em {months(sh.talk.wait)}</small> : null}
             </button>
           )}
           {x.preferred ? (
