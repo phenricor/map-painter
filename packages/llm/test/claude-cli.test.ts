@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { LlmCallError, audienceReply, chronicleChapter, type CallSpec } from '../src';
-import { ClaudeCliBackend, extractJson, flattenMessages } from '../src/node/claude-cli';
+import { ClaudeCliBackend, extractJson, flattenMessages, systemText } from '../src/node/claude-cli';
 import { AudienceReplySchema } from '../src/schemas';
 import { newHost } from './helpers';
 
@@ -124,6 +124,22 @@ describe('claude -p backend', () => {
     const b = new ClaudeCliBackend({ bin: join(dir, 'nope'), cwd: join(dir, 'cwd') });
     const spec: CallSpec = { fn: 'audience', model: 'm', prompt: { fn: 'audience', promptVersion: 'x', system: [], messages: [{ role: 'user', content: 'oi' }] }, schema: AudienceReplySchema, maxTokens: 10 };
     await expect(b.call(spec)).rejects.toBeInstanceOf(LlmCallError);
+  });
+
+  it('0.17.3 latency: Haiku gets no effort and no thinking; the stable system part sits before the dynamic boundary', () => {
+    const b = new ClaudeCliBackend({ cwd: join(dir, 'cwd') });
+    const spec = (model: string, thinking: boolean) =>
+      ({ fn: 'director.intervene', model, maxTokens: 14000, effort: 'high', thinking, schema: AudienceReplySchema, prompt: { fn: 'x', system: [{ type: 'text', text: 'ESTÁVEL', cache_control: { type: 'ephemeral' } }, { type: 'text', text: 'DINÂMICO' }], messages: [{ role: 'user', content: 'oi' }] } }) as unknown as CallSpec;
+    expect(b.buildArgs(spec('claude-haiku-4-5', true), 's.txt')).not.toContain('--effort');
+    expect(b.buildArgs(spec('claude-opus-5-5', true), 's.txt')).toContain('--effort');
+    const env = (s: CallSpec) => (b as unknown as { env: (s: CallSpec) => NodeJS.ProcessEnv }).env(s);
+    expect(env(spec('claude-haiku-4-5', true)).MAX_THINKING_TOKENS).toBe('0');
+    expect(env(spec('claude-opus-5-5', true)).MAX_THINKING_TOKENS).not.toBe('0');
+    expect(env(spec('claude-opus-5-5', false)).MAX_THINKING_TOKENS).toBe('0');
+    expect(env(spec('claude-opus-5-5', true)).CLAUDE_CODE_MAX_OUTPUT_TOKENS).toBe('14000');
+    const text = systemText(spec('claude-haiku-4-5', false));
+    expect(text.indexOf('ESTÁVEL')).toBeLessThan(text.indexOf('__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__'));
+    expect(text.indexOf('__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__')).toBeLessThan(text.indexOf('DINÂMICO'));
   });
 
   it('helpers: transcript flattening and JSON extraction', () => {

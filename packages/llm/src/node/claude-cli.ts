@@ -13,7 +13,7 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LlmCallError, type CallSpec, type LlmBackend, type RawResult } from '../client';
+import { LlmCallError, supportsAdaptiveThinking, supportsEffort, type CallSpec, type LlmBackend, type RawResult } from '../client';
 import { toOutputSchema } from '../json-schema';
 import type { UsageRecord } from '../pricing';
 import type { ChatMessage } from '../prompts/types';
@@ -91,6 +91,18 @@ export function extractJson(text: string): unknown {
   throw new Error('JSON incompleto');
 }
 
+/**
+ * The system text for the CLI. The blocks marked for the cache (the stable harness and world summary) come first;
+ * the CLI's dynamic boundary after the last of them lets it cache that part apart from what changes per call.
+ */
+export function systemText(spec: Pick<CallSpec, 'prompt'>): string {
+  const blocks = spec.prompt.system;
+  const last = blocks.map((b) => !!b.cache_control).lastIndexOf(true);
+  if (last < 0 || last === blocks.length - 1) return blocks.map((b) => b.text).join('\n\n');
+  return [...blocks.slice(0, last + 1).map((b) => b.text), DYNAMIC_BOUNDARY, ...blocks.slice(last + 1).map((b) => b.text)].join('\n\n');
+}
+const DYNAMIC_BOUNDARY = '__SYSTEM_PROMPT_DYNAMIC_BOUNDARY__';
+
 export class ClaudeCliBackend implements LlmBackend {
   readonly kind = 'claude-cli' as const;
   private bin: string;
@@ -127,7 +139,8 @@ export class ClaudeCliBackend implements LlmBackend {
       ['--permission-prompts', 'none'],
       ['--max-turns', mcp ? '10' : '4'],
     ];
-    if (spec.effort) args.push(['--effort', spec.effort]);
+    // as in the API backend: effort only where the model takes it (not Haiku 4.5)
+    if (spec.effort && supportsEffort(spec.model)) args.push(['--effort', spec.effort]);
     const out: string[] = [];
     for (const a of args) if (!this.dropped.has(a[0])) out.push(...a);
     out.push(...(this.opts.extraArgs ?? (process.env.MP_CLAUDE_ARGS ? process.env.MP_CLAUDE_ARGS.split(/\s+/).filter(Boolean) : [])));
@@ -140,19 +153,33 @@ export class ClaudeCliBackend implements LlmBackend {
     return v ?? '';
   }
 
-  private env(): NodeJS.ProcessEnv {
-    const env = { ...process.env };
+  private env(spec?: CallSpec): NodeJS.ProcessEnv {
+    const env: NodeJS.ProcessEnv = {
+      // 0.17.3 latency: no update checks, telemetry or feature-flag fetches on every process start
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+      CLAUDE_CODE_DISABLE_CLAUDE_MDS: '1',
+      // a structured output that misses the schema is retried here (zod retries once more upstream); the CLI's
+      // default of 5 rounds made one slow call last minutes
+      MAX_STRUCTURED_OUTPUT_RETRIES: '2',
+      ...process.env,
+    };
+    if (spec) {
+      // as in the API backend: thinking only for the calls that ask for it, on models that think adaptively;
+      // the CLI thinks by default otherwise (Haiku included), which is most of a "fast" call's wait
+      if (!spec.thinking || !supportsAdaptiveThinking(spec.model)) env.MAX_THINKING_TOKENS = '0';
+      if (spec.maxTokens) env.CLAUDE_CODE_MAX_OUTPUT_TOKENS = String(spec.maxTokens);
+    }
     // with an API key in the environment the CLI would bill the API instead of the subscription
     if (!this.opts.keepApiKey && process.env.MP_CLAUDE_KEEP_KEY !== '1') delete env.ANTHROPIC_API_KEY;
     delete env.ANTHROPIC_BASE_URL;
     return env;
   }
 
-  private run(args: string[], stdin: string): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  private run(args: string[], stdin: string, spec?: CallSpec): Promise<{ code: number | null; stdout: string; stderr: string }> {
     return new Promise((resolvePromise, reject) => {
       let child: ChildProcessWithoutNullStreams;
       try {
-        child = this.opts.spawnImpl ? this.opts.spawnImpl(this.bin, args, { cwd: this.cwd, env: this.env() }) : spawn(this.bin, args, { cwd: this.cwd, env: this.env(), stdio: 'pipe' });
+        child = this.opts.spawnImpl ? this.opts.spawnImpl(this.bin, args, { cwd: this.cwd, env: this.env(spec) }) : spawn(this.bin, args, { cwd: this.cwd, env: this.env(spec), stdio: 'pipe' });
       } catch (e) {
         reject(new LlmCallError('api', `não foi possível iniciar "${this.bin}": ${(e as Error).message}`, 503));
         return;
@@ -189,13 +216,13 @@ export class ClaudeCliBackend implements LlmBackend {
   async call(spec: CallSpec): Promise<RawResult> {
     const dir = mkdtempSync(join(tmpdir(), 'mp-claude-'));
     const systemFile = join(dir, 'system.txt');
-    writeFileSync(systemFile, spec.prompt.system.map((b) => b.text).join('\n\n') + OUTPUT_RULE, 'utf8');
+    writeFileSync(systemFile, systemText(spec) + OUTPUT_RULE, 'utf8');
     const stdin = flattenMessages(spec.prompt.messages);
     const mcp = spec.tools ? await worldMcp(spec.tools, join(dir, 'mapa-mcp.cjs'), (p, t) => writeFileSync(p, t, 'utf8')) : undefined;
     try {
       for (let attempt = 0; attempt <= OPTIONAL_FLAGS.length; attempt++) {
         const args = this.buildArgs(spec, systemFile, mcp);
-        const r = await this.run(args, stdin);
+        const r = await this.run(args, stdin, spec);
         const unknown = /unknown option '([^']+)'|unknown option "([^"]+)"|Unknown option:? ['"]?(--[\w-]+)/i.exec(r.stderr + r.stdout);
         const flag = unknown ? unknown[1] ?? unknown[2] ?? unknown[3] : undefined;
         if (r.code !== 0 && flag && OPTIONAL_FLAGS.includes(flag) && !this.dropped.has(flag)) {

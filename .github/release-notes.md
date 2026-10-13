@@ -14,6 +14,9 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.17.4: IA da assinatura mais rápida
+- **Modo assinatura (`claude -p`):** as chamadas não pensam mais quando a função ou o modelo não pede (o Haiku pensava sempre), não recebem esforço onde o modelo não aceita, têm teto de saída e menos novas tentativas. Uma chamada pequena ao Haiku caiu de 10 para 4 segundos; as grandes, como a Crônica, ganham mais.
+
 ## Novidades da 0.17.3: revisão geral
 - **Mais rápido:** cada mês do motor custa ~11% menos.
 - **Calibragem:** o clero estatal e a intelligentsia tradicional no topo tiram 2% da pesquisa (eram 5%). Com isso, o vapor e as doutrinas militares voltam às datas históricas.
