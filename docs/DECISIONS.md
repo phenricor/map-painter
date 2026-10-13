@@ -1590,3 +1590,8 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Sem mudança:** o clero do Japão é 100% xintoísta, então não há barra de subgrupos; está certo.
 - **Ficou de fora:** a chance de ruptura e as razões por ala na Pauta (v-pauta) e o "Audiência (IA)" separado do "Acordo" (é a mesma janela; com a IA ligada, ela abre a conversa).
 - **Recalibragem do pol-8:** com os subgrupos seguindo o país, os grupos das cortes ficam mais calmos (em 20 anos, só 9 meses-Estado abaixo de −22). A linha de conspiração passou de −22 para −15 (`balance.json`): 55 meses-Estado abaixo da linha em 20 anos, com 3% ao mês. [AJUSTÁVEL]
+
+## 2026-10-13 — CI mais curto (de novo)
+- **Medido na 0.17.1:** 14 min de release. As partes do teste estavam desequilibradas (4 min, 13 min, 14 min) porque o determinismo de 1000 turnos × 2 sozinho levava ~12 min no CI: o passo mensal do motor ficou bem mais caro desde a 0.5.1 (~200 ms por mês), sem um ponto quente único (eventos roteirizados, IA, economia e política somam a maior parte).
+- **Agora:** o [INVARIANTE] continua o mesmo (1000 turnos, 2 execuções). As duas execuções rodam ao mesmo tempo, cada uma num processo (`det-run.ts`), num job próprio do CI. Os outros testes de determinismo e de replay foram para `determinism-more.test.ts`, e o resto da suíte roda em 4 partes.
+- **Esperado:** ~6–8 min de release. Acelerar o passo do motor fica como trabalho à parte (ajuda o CI e o jogo).

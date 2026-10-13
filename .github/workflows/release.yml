@@ -47,7 +47,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
-  # the suite in three parallel parts (the runners have few cores: one file at a time each)
+  # the suite in four parallel parts (the runners have few cores: one file at a time each), without the long
+  # determinism run, which has a job of its own (its two executions run side by side, in two processes)
   test:
     needs: version
     if: needs.version.outputs.skip == 'false'
@@ -55,7 +56,7 @@ jobs:
     strategy:
       fail-fast: true
       matrix:
-        shard: [1, 2, 3]
+        shard: [1, 2, 3, 4]
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -64,9 +65,22 @@ jobs:
           node-version: '22.x'
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/3
+      - run: pnpm exec vitest run --shard=${{ matrix.shard }}/4 --exclude packages/engine/test/determinism.test.ts
+  determinism:
+    needs: version
+    if: needs.version.outputs.skip == 'false'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.x'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm exec vitest run packages/engine/test/determinism.test.ts
   release:
-    needs: [version, typecheck, test]
+    needs: [version, typecheck, test, determinism]
     if: needs.version.outputs.skip == 'false'
     runs-on: ubuntu-latest
     env:
