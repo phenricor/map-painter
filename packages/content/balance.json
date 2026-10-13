@@ -131,6 +131,6 @@
   "factions": {
     "note": "spec 0.17.0 F6: with 26 law groups the moods are less extreme and the parties vote their platforms; the veto line and the conspiracy line move so the AIs still veto and conspire (pol-8: 22 vetoes and 1 conspiracy in 240 months, seed pol050-ai)",
     "veto": -0.9,
-    "conspiracyApproval": -22
+    "conspiracyApproval": -15
   }
 }
