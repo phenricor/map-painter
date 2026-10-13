@@ -2093,7 +2093,7 @@ function DemandPreview({ target, goal, me, outside, onChosen }: { target: string
               ))}
             </span>
           )}
-          <button className="btn small ghost demand-map" onClick={() => g.showOnMap(p.candidates.map((c) => c.id), chosen)}>
+          <button className="btn small ghost demand-map" onClick={() => g.showOnMap(chosen.length ? chosen : p.candidates.map((c) => c.id), chosen)}>
             <Icon name="map" /> Ver no mapa{chosen.length ? ` (${chosen.length} escolhida${chosen.length > 1 ? 's' : ''})` : ''}
           </button>
           {cr && p.candidates.length > 16 && <input className="demand-search" type="search" placeholder="buscar província…" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Buscar província" />}

@@ -22,6 +22,7 @@ await page.click('[role="tab"][aria-label^="Diplomacia"]');
 for (const name of ['Marrocos', 'Portugal']) {
   await page.click('.diplo-filter button:has-text("Todos")');
   await page.click(`.diplo-list .diplo-row:has-text("${name}")`);
+  await page.click('.k-subtabs button:has-text("Guerra")');
   await page.waitForSelector('.declare-war .demand', { timeout: 10000 });
   r[name] = { button: (await page.textContent('.demand .btn.primary')).trim(), regions: await page.$$eval('.demand .demand-provs:has-text("regiões") .chip-btn', (e) => e.map((x) => x.textContent.trim())), text: (await page.textContent('.demand')).replace(/\s+/g, ' ').trim().slice(0, 300) };
   await page.$eval('.declare-war .demand', (e) => e.scrollIntoView({ block: 'center' }));
