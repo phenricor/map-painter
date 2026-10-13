@@ -5,7 +5,8 @@ import { onLeaveThreat } from './internal';
 // the relations and bar a war or an alliance (gov-2). It demands (gov-3), and power wears it (gov-4).
 import type { BudgetPriorities, Party, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { baseGroups, lawLevel, partyById } from './factions';
+import { baseGroups, lawLevel, partyById, setBanned } from './factions';
+import { addGrudge } from './grudge';
 import { addCohesion, AXIS_POS, platformOf } from './parties';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
@@ -183,6 +184,34 @@ export function governmentYearly(ctx: Ctx, id: StateId): void {
       if (ctx.turn - p.outSince >= ctx.bal.government.fatigueReset * 12) p.fatigue = 0;
     }
   }
+  if (!ctx.isPlayer(id)) aiPartiesYearly(ctx, id);
+}
+
+/** spec 0.17.0 ai-2: the AI's fixed rules — it backs the party closest to the government and changes it after ten
+ *  years of wear; with a restrictive association law it bans one party a year from outside the government's family
+ *  (it loses its seats, its base takes a grudge, its strength goes to the family's movement) */
+function aiPartiesYearly(ctx: Ctx, id: StateId): void {
+  const st = ctx.s.states[id];
+  const P = st.politics;
+  const lead = leadingParty(ctx, id);
+  if (!P || !lead || !st.parliament) return;
+  const legal = P.parties.filter((p) => !p.banned);
+  const seats = (p: Party) => st.parliament!.seats[p.id] ?? 0;
+  const near = (a: Party, b: Party) => Math.abs(AXIS_POS[a.ideology] - AXIS_POS[b.ideology]);
+  if (!P.preferred || !legal.some((p) => p.id === P.preferred)) P.preferred = lead.id;
+  else if (P.preferred === lead.id && (lead.fatigue ?? 0) >= ctx.bal.government.aiChangeAfter) {
+    const next = legal.filter((p) => p.id !== lead.id && seats(p) > 0).sort((a, b) => near(a, lead) - near(b, lead) || seats(b) - seats(a) || (a.id < b.id ? -1 : 1))[0];
+    if (next) preferParty(ctx, id, next.id);
+  }
+  if (lawLevel(ctx, id, 'association') > ctx.bal.government.aiBanAssociation) return;
+  const target = legal
+    .filter((p) => !st.parliament!.cabinet.includes(p.id) && near(p, lead) >= 3 && seats(p) > 0)
+    .sort((a, b) => seats(b) - seats(a) || (a.id < b.id ? -1 : 1))[0];
+  if (!target) return;
+  setBanned(ctx, id, { party: target.id }, true, true);
+  for (const g of baseGroups(ctx, id, target.id)) addGrudge(ctx, g, ctx.bal.government.aiBanGrudge, `${target.short} proibidos`);
+  ctx.s.stats.aiBans = (ctx.s.stats.aiBans ?? 0) + 1;
+  ctx.chronicle('reform', [id], `${st.name}: o governo proíbe ${target.name}.`, { party: target.id }, st.tier === 'great_power' ? 2 : 1);
 }
 
 /** gov-3: a demand met or missed moves the party's trust and cohesion */

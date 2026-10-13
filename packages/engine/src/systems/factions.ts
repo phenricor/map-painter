@@ -2,6 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
+import { hegemonyParts } from './subgroups';
 import { addGrudge, grudgeFxOf, grudgeOnLaw, ladderSteps } from './grudge';
 import { demandOutcome, governmentAsks } from './government';
 import { fatigueFactor } from './government';
@@ -105,7 +106,8 @@ export function lawWeight(g: InterestGroup, law: LawId): number {
 }
 /** the level a group wants; a settled law (abolition) is wanted where it stands once reached (`cur`, the level in force) */
 export function idealOf(g: InterestGroup, law: LawId, cur?: number): number {
-  const ideal = g.ideals?.[law] ?? typeIdeal(g.type, law)[0];
+  // spec 0.17.0 sub-1: an identity's own ideals first, then the subgroups' weighted mean, then the type's
+  const ideal = g.ideals?.[law] ?? g.factionIdeals?.[law] ?? typeIdeal(g.type, law)[0];
   const settled = lawDef(law).settled;
   return settled !== undefined && cur !== undefined && cur >= settled ? Math.max(ideal, cur) : ideal;
 }
@@ -235,6 +237,8 @@ export function approvalTarget(ctx: Ctx, id: StateId, g: InterestGroup, gov: Gov
     0;
   if (budget) parts.orcamento = budget;
   if (st.taxLevel === 'high' && g.type !== 'military') parts.impostos = -8;
+  // spec 0.17.0 sub-2: feudal lords in hegemony weigh on the peasants
+  if (g.type === 'peasantry') for (const h of hegemonyParts(ctx, id)) if (h.key === 'peasantApproval') parts[h.text] = h.value;
   if (ctx.atWar(id)) {
     if (g.type === 'military') parts.guerra = 5;
     if (g.type === 'peasantry' && (st.reforms.conscription ?? 1) >= 2) parts.guerra = -8;

@@ -287,6 +287,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   grudge: 'politica',
   internal: 'politica',
   govagenda: 'politica',
+  subgroups: 'politica',
   government: 'politica',
   loyalty: 'relacoes',
   mediation: 'congressos',

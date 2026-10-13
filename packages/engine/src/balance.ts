@@ -653,6 +653,10 @@ export const DEFAULT_BALANCE = {
     preferOpposedGrudge: 5,
     abandonTrust: -10,
     abandonGrudge: 10,
+    /** ai-2: the AI changes its backed party after this many years of wear; bans with association at most this */
+    aiChangeAfter: 10,
+    aiBanAssociation: 1,
+    aiBanGrudge: 10,
   },
   /** spec 0.17.0 Parte C: grudge and retaliation [AJUSTÁVEL] */
   grudge: {

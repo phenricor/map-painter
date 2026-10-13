@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import type { Autonomy, DirectiveKind, Ministry, PortfolioId } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import type { CabinetV, StateV } from '../game/types';
-import { Accordion, Badge, Info, Meter, Peek, Tip } from './ui';
+import { Accordion, Badge, Info, Meter, Modal, Peek, Tip } from './ui';
 import { Portrait, REAL_CREDITS } from './Portrait';
 import { Sec } from './visual';
 import { MinutesModal } from './MinutesModal';
@@ -56,6 +56,95 @@ function Dots({ m }: { m: MinisterV }) {
         <span className="small quiet">pastas</span>
       </span>
     </Tip>
+  );
+}
+
+type PolicyRow = NonNullable<MinisterV['groups']>[number];
+/** spec 0.17.0 sub-5: the Interior's policy for the subgroups — one row per contested group, a vertical list to choose */
+function GroupsPolicy({ rows, editable }: { rows: PolicyRow[]; editable: boolean }) {
+  const g = useGame();
+  const [open, setOpen] = useState<PolicyRow | null>(null);
+  const [pick, setPick] = useState<string | null>(null);
+  const total = rows.reduce((t, r) => t + (r.factions.find((f) => f.favored)?.cost ?? 0), 0);
+  return (
+    <>
+      <Sec>
+        Política para os grupos <Info tip="Favorecer um subgrupo custa de 0,5 a 1 mês de receita por ano: a fatia dele sobe +4 por ano, a aprovação +10, e os rivais ganham rancor (+3; +6 com outra religião ou cultura). Equilíbrio não custa nada." />
+      </Sec>
+      {total > 0 && <span className="small quiet">custo do ano: {total}</span>}
+      {rows.map((r) => (
+        <button
+          key={r.id}
+          className="cab-pasta cab-gp"
+          onClick={() => {
+            setOpen(r);
+            setPick(r.factions.find((f) => f.favored)?.id ?? null);
+          }}
+        >
+          <span className="cab-gp-txt">
+            <b>{r.name}</b>
+            <span className="pl-fbar" aria-hidden>
+              {r.factions.map((f, i) => (
+                <span key={f.id} className={`f${i % 4}${f.hegemon ? ' heg' : ''}`} style={{ width: `${f.share}%` }} />
+              ))}
+              <i />
+            </span>
+            <span className="small quiet">
+              {r.hegemon ? `♛ ${r.hegemon}` : 'nenhum hegemônico'}
+              {r.shifting ? ' ⚠' : ''}
+            </span>
+          </span>
+          <span className="small">{r.favored ? `favorece ${r.favored}` : 'equilíbrio'} ›</span>
+        </button>
+      ))}
+      {open && (
+        <Modal
+          title={open.name}
+          onClose={() => setOpen(null)}
+          footer={
+            editable ? (
+              <button
+                className="btn primary"
+                onClick={() => {
+                  void g.act({ type: 'interior.favor', group: open.id, faction: pick });
+                  setOpen(null);
+                }}
+              >
+                Confirmar
+              </button>
+            ) : undefined
+          }
+        >
+          <ul className="pl-options">
+            <li>
+              <button className={`pl-opt${pick === null ? ' on' : ''}`} disabled={!editable} onClick={() => setPick(null)}>
+                <b>Equilíbrio</b>
+                <span className="small quiet">sem custo; as fatias andam só pela demografia e pelas leis</span>
+              </button>
+            </li>
+            {open.factions.map((f) => (
+              <li key={f.id}>
+                <button className={`pl-opt${pick === f.id ? ' on' : ''}`} disabled={!editable} onClick={() => setPick(f.id)}>
+                  <span className="pl-opt-h">
+                    <b>
+                      {f.hegemon ? '♛ ' : ''}
+                      {f.name}
+                    </b>
+                    <span className="num">{f.share}%</span>
+                    {f.trend ? <span className={`num ${f.trend > 0 ? 'pos' : 'neg'}`}>{f.trend > 0 ? '↑' : '↓'}{Math.abs(f.trend)}</span> : null}
+                  </span>
+                  <span className="small quiet">
+                    líder: {f.leader}
+                    {f.wants.length ? ` · querem ${f.wants.join(', ')}` : ''}
+                  </span>
+                  <span className="small">favorecer: fatia +4/ano, aprovação +10, rivais com rancor · {f.cost} por ano</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
+    </>
   );
 }
 
@@ -111,6 +200,7 @@ function MinisterFile({ m, editable }: { m: MinisterV; editable: boolean }) {
           <span className="k-chip">🔒 sempre suas</span>
         </div>
       )}
+      {m.groups && m.groups.length > 0 && <GroupsPolicy rows={m.groups} editable={editable} />}
       {m.record.length > 0 && (
         <>
           <Sec>O que fez</Sec>
@@ -173,6 +263,9 @@ function MinisterCard({ m, editable, taken }: { m: MinisterV; editable: boolean;
           <Meter value={m.loyalty} max={10} tone={m.loyalty < 3 ? 'bad' : 'ink'} />
           <b className="num small">{m.loyalty}</b>
         </span>
+        {m.groups && m.groups.length > 0 && (
+          <span className="small quiet">grupos: {m.groups.filter((r) => r.favored).map((r) => `favorece ${r.favored!.toLowerCase()}`).join(', ') || 'equilíbrio'}</span>
+        )}
         <Dots m={m} />
       </span>
     </Peek>

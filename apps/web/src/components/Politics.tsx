@@ -15,6 +15,7 @@ import { ConspiracyLine, FallChance, LegitimacyBox, OfficialCandidates, RegimeTa
 import { LawLevelsModal } from './LawLevels';
 import { OpinionBox } from './OpinionBox';
 import { BillsTab } from './Bills';
+import { FitSeal, GovernmentTab, GroupLiveLines, GroupLiveSheet, LawOptionsModal, PartyLiveLines, PartyLiveSheet } from './PoliticsLive';
 
 type PolV = NonNullable<StateV['politics']>;
 type ParlV = NonNullable<PolV['parliament']>;
@@ -22,7 +23,7 @@ type DeskV = NonNullable<Awaited<ReturnType<ReturnType<typeof useGame>['engine']
 type CardV = DeskV['cards'][number];
 type OptionV = CardV['options'][number];
 type Outcome = { gains: string[]; losses: string[] };
-type Tab = 'bills' | 'summary' | 'groups' | 'laws' | 'chamber' | 'regime';
+type Tab = 'bills' | 'summary' | 'gov' | 'groups' | 'laws' | 'chamber' | 'regime';
 type Sheet = { kind: 'group'; id: string } | { kind: 'party'; id: string } | { kind: 'law'; law: LawId; dir?: 1 | -1 } | null;
 type Talk = { with: { party?: string; group?: string }; initial?: { ask?: string; offers?: string[] } } | null;
 
@@ -177,7 +178,9 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
     ...(me && v.bills?.list.length ? [{ id: 'bills' as const, label: 'Pautas', badge: voted || undefined }] : []),
     { id: 'summary', label: 'Resumo', badge: me ? desk?.cards.length || undefined : undefined },
     ...(me && v.bills && !v.bills.list.length ? [{ id: 'bills' as const, label: 'Pautas' }] : []),
-    { id: 'groups', label: 'Grupos', badge: angry || undefined },
+    // spec 0.17.0 ui-3: the government's program and agenda (a foreign state's, to read)
+    ...(v.live ? [{ id: 'gov' as const, label: 'Governo', badge: (v.live.motion ? 1 : 0) + (v.live.leaveThreat ? 1 : 0) || undefined }] : []),
+    { id: 'groups', label: 'Grupos', badge: angry + (v.live?.threats.length ?? 0) || undefined },
     { id: 'laws', label: 'Leis' },
     ...(v.parliament ? [{ id: 'chamber' as const, label: 'Câmara' }] : []),
     ...(me ? [{ id: 'regime' as const, label: 'Regime' }] : []),
@@ -199,6 +202,7 @@ export function PoliticsPanel({ s, onMovements, openLaw }: { s: StateV; onMoveme
         {sheet?.kind === 'law' && <LawSheet c={ctx} law={sheet.law} dir={sheet.dir} back={() => setSheet(null)} />}
         {!sheet && tab === 'bills' && me && <BillsTab v={v} onLaws={() => go('laws')} />}
         {!sheet && tab === 'summary' && <Summary c={ctx} />}
+        {!sheet && tab === 'gov' && v.live && <GovernmentTab live={v.live} me={me} />}
         {!sheet && tab === 'groups' && <Groups c={ctx} />}
         {!sheet && tab === 'laws' && <Laws c={ctx} />}
         {!sheet && tab === 'chamber' && v.parliament && <Chamber c={ctx} p={v.parliament} />}
@@ -431,6 +435,7 @@ function Groups({ c }: { c: Ctx }) {
                   {x.declining ? ' · em declínio' : ''}
                 </span>
                 <ConspiracyLine x={x} />
+                <GroupLiveLines g={v.live?.groups.find((y) => y.id === x.id)} />
                 <span className="pol-meters">
                   <span>força</span>
                   <span className="bar">
@@ -494,6 +499,7 @@ function GroupSheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           </span>
         )}
       </div>
+      <GroupLiveSheet g={c.v.live?.groups.find((y) => y.id === id)} me={c.me} onNegotiate={c.me ? () => c.setTalk({ with: { group: id } }) : undefined} />
       {sh && (
         <>
           {sh.reasons.length > 0 && (
@@ -574,6 +580,8 @@ function Laws({ c }: { c: Ctx }) {
   const d = c.desk;
   const [pick, setPick] = useState<LawId | null>(null);
   const [levels, setLevels] = useState<LawId | null>(null);
+  // spec 0.17.0 leg-3: every option of the law, any of them can be asked for
+  const [opts, setOpts] = useState<LawId | null>(null);
   return (
     <>
       {levels && (
@@ -585,6 +593,22 @@ function Laws({ c }: { c: Ctx }) {
               ? (dir) => {
                   setLevels(null);
                   c.setSheet({ kind: 'law', law: levels, dir });
+                }
+              : undefined
+          }
+        />
+      )}
+      {opts && (
+        <LawOptionsModal
+          law={opts}
+          me={me}
+          onClose={() => setOpts(null)}
+          onPropose={
+            me
+              ? (to) => {
+                  const lv = v.laws.find((x) => x.id === opts)?.level ?? 0;
+                  setOpts(null);
+                  void g.act({ type: 'reform.propose', reform: opts, direction: to > lv ? 1 : -1, to });
                 }
               : undefined
           }
@@ -612,6 +636,11 @@ function Laws({ c }: { c: Ctx }) {
                 <div className="law-h">
                   <button className="link law-name" onClick={() => (me ? setLevels(lid) : c.setSheet({ kind: 'law', law: lid }))}>
                     <b>{l.name}</b>
+                  </button>
+                  {l.locks ? <span className="small warn" title="trava ações diplomáticas">⛓</span> : null}
+                  {me && <FitSeal fit={l.fit} />}
+                  <button className="chip-btn law-opts" onClick={() => setOpts(lid)}>
+                    opções ›
                   </button>
                   {me && (
                     <button className={`star${target !== undefined ? '' : ' off'}`} onClick={() => setPick(pick === lid ? null : lid)} aria-expanded={pick === lid}>
@@ -890,9 +919,11 @@ function Chamber({ c, p }: { c: Ctx; p: ParlV }) {
                   <b>{x.name}</b>
                   <span className="num">{x.seats}</span>
                   <span className="small quiet">{x.banned ? 'banido' : x.inCabinet ? 'governo' : 'oposição'}</span>
+                  {v.live?.parties.find((y) => y.id === x.id)?.atRisk ? <b className="neg">!</b> : null}
                 </span>
               }
             >
+              <PartyLiveLines p={v.live?.parties.find((y) => y.id === x.id)} />
               <button className="pcard-h" onClick={() => c.setSheet({ kind: 'party', id: x.id })}>
                 <PartyBadge name={x.name} color={x.color} size="lg" initials={ini[x.id]} />
                 <span className="pcard-name">
@@ -1019,6 +1050,7 @@ function PartySheet({ c, id, back }: { c: Ctx; id: string; back: () => void }) {
           {c.me ? ` · confiança ${x.trust}` : ''}
         </span>
       </div>
+      <PartyLiveSheet p={c.v.live?.parties.find((y) => y.id === id)} />
       {sh && (
         <>
           {sh.voters.length > 0 && (

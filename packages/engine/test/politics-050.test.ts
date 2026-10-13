@@ -283,10 +283,12 @@ describe('pol-7 conspiracies with warning', () => {
     const st = h.state.states.RUS;
     const g = st.politics!.groups.find((x) => x.type === 'landed')!;
     g.clout = 25;
-    g.approval = -15;
+    // relative to the line (balance.factions.conspiracyApproval, calibrated in 0.17.0)
+    const line = new Ctx(h.state).bal.factions.conspiracyApproval;
+    g.approval = line + 15;
     const view = () => stateView(h.state, 'RUS')!.politics!.groups.find((x) => x.id === g.id)!;
     expect(view().conspiracy).toBeUndefined();
-    g.approval = -25;
+    g.approval = line + 5;
     expect(view().conspiracy?.gap).toBe(5);
     expect(view().conspiracy?.chance).toBe(new Ctx(h.state).bal.factions.conspiracyChance);
     const ch = conspiracyChoices(new Ctx(h.state), 'RUS', g);

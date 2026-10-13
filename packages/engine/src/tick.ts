@@ -1,5 +1,7 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
 import { defuse, grudgeMonthly } from './systems/grudge';
+import { cooptLeader, factionsYearly, setFavor } from './systems/subgroups';
+import { typeIdeal } from './systems/lawbook';
 import { internalMonthly } from './systems/internal';
 import { againstProgram, preferParty } from './systems/government';
 import { partiesMonthly } from './systems/parties';
@@ -27,7 +29,7 @@ import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from '.
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
 import { callAlly } from './systems/allies';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
-import { appointMinister, cabinetMonthly, MINISTRY_PT, setPortfolio } from './systems/cabinet';
+import { appointMinister, cabinetMonthly, convictionOf, MINISTRY_PT, setPortfolio } from './systems/cabinet';
 import { validatePath } from './systems/road';
 import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
 import { cancelInvestment, computeEconomy, ensureFiscal, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
@@ -138,6 +140,11 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   councilMonthly(ctx, (x) => applyAction(ctx, x));
   opportunitiesMonthly(ctx);
   factionsMonthly(ctx);
+  // spec 0.17.0 sub-3: the subgroups' shares, births, deaths and hegemony move once a year
+  if (ctx.date.month === 1) factionsYearly(ctx, (t, law) => typeIdeal(t, law)[0], (id, m) => {
+    const c = ctx.s.characters[ctx.s.states[id].cabinet?.ministers[m] ?? ''];
+    return c && !c.died ? convictionOf(c, m) : undefined;
+  });
   // spec 0.17.0 Parte A: the parties' wings, cohesion, splits, leaders and yearly review
   partiesMonthly(ctx);
   // spec 0.17.0 Parte C: grudge, the ladders, threats and actions
@@ -738,6 +745,15 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     // spec 0.17.0 age-1: the player removes or pins an item of the government's agenda
+    // spec 0.17.0 sub-5: the Interior favors a subgroup (or the balance); sub-4: the group's leader made minister
+    case 'interior.favor': {
+      const r = setFavor(ctx, me, a.group, a.faction);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
+    case 'group.coopt': {
+      const r = cooptLeader(ctx, me, a.group, a.ministry);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
+    }
     case 'government.agenda': {
       const P = ctx.s.states[me]?.politics;
       if (!P) return fail(a.type, 'Sem política interna.');

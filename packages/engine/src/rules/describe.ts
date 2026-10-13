@@ -153,6 +153,14 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       const g = groupById(ctx, String(a[0]));
       return spec.name ? `${g?.name ?? a[0]} viram ${spec.name}` : `${g?.name ?? a[0]} mudam de rumo${spec.declining ? ' e entram em declínio' : ''}`;
     }
+    case 'faction.create': {
+      const spec = (a[1] ?? {}) as { name?: string; share?: number };
+      return `Nasce entre ${(groupById(ctx, String(a[0]))?.name ?? String(a[0])).toLowerCase()} um subgrupo: ${spec.name ?? 'sem nome'} (${Math.round(Math.min(0.15, spec.share ?? 0.1) * 100)}%)`;
+    }
+    case 'faction.shift':
+      return `Subgrupo ${String(a[0]).split(':').pop()}: fatia ${Number(a[1]) >= 0 ? '+' : ''}${Number(a[1])} pontos`;
+    case 'faction.rename':
+      return `Subgrupo ${String(a[0]).split(':').pop()} passa a se chamar ${String(a[1])}`;
     case 'group.split': {
       const spec = (a[1] ?? {}) as { name?: string; share?: number };
       return `Surgem ${spec.name ?? 'novos grupos'} (${Math.round((spec.share ?? 0.3) * 100)}% da influência de ${groupById(ctx, String(a[0]))?.name ?? a[0]})`;

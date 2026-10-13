@@ -1,4 +1,6 @@
 // Deterministic briefing for LLM calls (docs/04 § 5). Stable parts first (cache-friendly).
+import { factionsLine } from '../systems/subgroups';
+import { grudgeActions } from '../systems/grudge';
 import { limitationOf } from '../systems/punitive';
 import { unequalAgainst } from '../systems/colonial';
 import { CLAUSE_PT, visibleClauses } from '../systems/treaties';
@@ -162,12 +164,27 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
   return [
     `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(ctx, st.parliament)}`,
     ...politicsLines(ctx, player),
+    ...powersPoliticsLines(ctx, player),
     // spec 0.16.0 ia-2: the court and the press of the year
     ...[courtLine(ctx, player), pressLine(ctx, player)].filter(Boolean),
     `Relações principais: ${rel.join('; ')}.`,
     ...spheresLines(ctx, player),
     `Acontecimentos desde a última chamada:\n${entries.slice(-40).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,
   ].join('\n');
+}
+
+/** spec 0.17.0 ai-3: one line per great power — its cabinet's cohesion and the groups in action */
+export function powersPoliticsLines(ctx: Ctx, player: StateId): string[] {
+  const out: string[] = [];
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    if (id === player || st.tier !== 'great_power' || !st.politics) continue;
+    const lead = st.parliament?.cabinet[0] ? st.politics.parties.find((p) => p.id === st.parliament!.cabinet[0]) : undefined;
+    const acts = grudgeActions(ctx, id).map((a) => a.name);
+    const bits = [lead ? `gabinete ${lead.short} com coesão ${Math.round(lead.cohesion ?? 0)}` : 'sem câmara', ...acts];
+    out.push(`${st.name}: ${bits.join(', ')}`);
+  }
+  return out.length ? [`Política interna das grandes potências: ${out.join('; ')}.`] : [];
 }
 
 /** docs/03 § 3.7: groups, parties, who governs and the pressures for transformation (the Director decides what they become) */
@@ -197,6 +214,9 @@ export function politicsLines(ctx: Ctx, id: StateId): string[] {
   if (threats.length) out.push(`Ameaças abertas: ${threats.map((g) => `${g.name} ${g.ladder!.phase === 'threat' ? `ameaçam o degrau ${g.ladder!.step} em ${Math.max(0, g.ladder!.until - ctx.turn)} meses` : `em ação no degrau ${g.ladder!.step}`}`).join('; ')}.`);
   const parties = P.parties.filter((p) => !p.banned && p.cohesion !== undefined);
   if (parties.length) out.push(`Coesão dos partidos: ${parties.map((p) => `${p.short} ${Math.round(p.cohesion!)}${(p.cohesion ?? 100) < 25 ? ' (à beira da cisão)' : ''}`).join('; ')}.`);
+  // spec 0.17.0 sub-3: the subgroups, their shares and the hegemony (faction.create/shift/rename act on these ids)
+  const fl = factionsLine(ctx, id);
+  if (fl.length) out.push(`Subgrupos (id, fatia, ♛ hegemônico): ${fl.join('; ')}.`);
   if (P.leaveThreat) out.push(`${P.parties.find((p) => p.id === P.leaveThreat!.party)?.short ?? P.leaveThreat.party} ameaçam deixar o gabinete em ${Math.max(0, P.leaveThreat.until - ctx.turn)} meses.`);
   const sig = politicsSignals(ctx, id);
   if (sig.length) out.push(`Pressões de transformação dos grupos (você decide se e quando viram group.transform/group.split ou um partido novo): ${sig.join('; ')}.`);

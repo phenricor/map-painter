@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { hegemonyFxOf, hegemonyParts } from './subgroups';
 import { grudgeActions, grudgeFx, grudgeFxOf } from './grudge';
 import { programRuralCalm } from './government';
 import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
@@ -135,6 +136,7 @@ export function politicsMonthly(ctx: Ctx): void {
       neutralidade: st.politics && (st.reforms.foreign_policy ?? 1) === 0 ? ctx.bal.factions.neutralStability : 0,
       leis: st.politics ? lawFxOf(ctx, id, 'stability') : 0,
       'grupos em revolta': st.politics ? grudgeFxOf(ctx, id, 'stability') : 0,
+      hegemonia: st.politics ? hegemonyFxOf(ctx, id, 'stability') : 0,
       pacto: religiousPact(ctx, id) ? ctx.bal.blocs.religiousStability : 0,
     };
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
@@ -187,6 +189,8 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   if (ip) parts[`pacto ideológico (${blocName(ctx, ip)})`] = ctx.bal.blocs.ideologicalLegitimacy;
   // spec 0.9.0 pop-6
   if (st.poorRelief) parts['socorro aos pobres'] = ctx.bal.population.reliefLegitimacy;
+  // spec 0.17.0 sub-2: a hegemonic clergy of the state religion lends legitimacy; of another, takes it
+  for (const h of hegemonyParts(ctx, id)) if (h.key === 'legitimacy') parts[h.text] = h.value;
   // spec 0.10.0 col-1: foreigners above the country's law
   const ext = extraterritorialityPenalty(ctx, id);
   if (ext) parts['extraterritorialidade'] = -ext;

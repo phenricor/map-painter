@@ -10,7 +10,7 @@ import { cabinetName, cabinetSeats, needGovernment } from './parliament';
 import { addCohesion, platformOf, splitParty, wingIdeal, wingSeats } from './parties';
 import { addGrudge, defuse, defuseOptions, ladderSteps } from './grudge';
 import { generateCharacter, killCharacter } from './characters';
-import { ensureCabinet, hasCabinet } from './cabinet';
+import { candidatesFor, ensureCabinet, hasCabinet } from './cabinet';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const MINISTRY_PT: Record<Ministry, string> = { war: 'Guerra', interior: 'Interior', navy: 'Marinha', finance: 'Finanças', foreign: 'Estrangeiros' };
@@ -454,9 +454,21 @@ export function resolveScandalMinister(ctx: Ctx, id: StateId, m: Ministry, choic
     if (p) p.trust = clamp(p.trust + b.dismissTrust, 0, 100);
   }
   c.role = 'minister';
-  delete (cab.ministers as Partial<Record<Ministry, string>>)[m];
-  if (m === 'foreign') st.foreignMinister = undefined;
-  ensureCabinet(ctx, id);
+  // the best other candidate takes the ministry (never the one just dismissed)
+  const next = candidatesFor(ctx, id, m, 4).find((x) => x.id !== c.id);
+  if (next) {
+    cab.ministers[m] = next.id;
+    next.loyalty = ctx.bal.cabinet.loyaltyStart;
+  } else {
+    delete (cab.ministers as Partial<Record<Ministry, string>>)[m];
+    ensureCabinet(ctx, id);
+    if (cab.ministers[m] === c.id) {
+      const nc = generateCharacter(ctx, { state: id, role: `minister_${m}` as Character['role'], culture: st.primaryCulture, religion: st.stateReligion, ideology: st.rulingIdeology, minAge: 38, maxAge: 66 });
+      nc.loyalty = ctx.bal.cabinet.loyaltyStart;
+      cab.ministers[m] = nc.id;
+    }
+  }
+  if (m === 'foreign') st.foreignMinister = cab.ministers[m];
   if (ctx.isPlayer(id)) ctx.ticker(`${c.name} deixa a pasta de ${MINISTRY_PT[m]}.`, { kind: 'state', id }, 2);
 }
 

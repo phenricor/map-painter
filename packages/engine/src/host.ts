@@ -1,5 +1,7 @@
 // GameHost: owns the current GameState and exposes a message-friendly API (used by the Web Worker,
 // the server-side tests and the smoke tests). Every mutation goes through logged actions → replayable.
+import { lawOptionsView } from './views-politics';
+import { choiceAdvice } from './systems/govagenda';
 import { storyRecap, storySnapshot, storySuggestions, testProposal, type StorySnapshot } from './systems/story';
 import { checkOrder } from './systems/orders';
 import { peaceRevanchism } from './systems/punitive';
@@ -298,6 +300,16 @@ export class GameHost {
     return dealCheck(new Ctx(this.state), this.state.meta.playerState, a);
   }
   /** context for the internal audience (the LLM plays the leader; the engine owns the menu) */
+  /** spec 0.17.0 leg-3: every option of a law, with effects, locks, support, jump, fit and balance */
+  lawOptions(law: LawId) {
+    return lawOptionsView(new Ctx(this.state), this.state.meta.playerState, law);
+  }
+  /** spec 0.17.0 age-3: the agenda seal and the balance of each choice of a pending event */
+  choiceAdvice(uid: string) {
+    const pe = this.state.pendingEvents.find((x) => x.uid === uid);
+    if (!pe) return null;
+    return choiceAdvice(new Ctx(this.state), pe.event.target, pe.event.choices.map((c) => ({ id: c.id, effects: (c.effects ?? []) as unknown[] })));
+  }
   politicsAudienceContext(w: { party?: string; group?: string }) {
     return politicsAudienceContext(new Ctx(this.state), this.state.meta.playerState, w);
   }

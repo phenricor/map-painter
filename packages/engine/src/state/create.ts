@@ -13,7 +13,8 @@ import { Ctx } from '../ctx';
 import { computeEconomy, ensureFiscal } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
 import { ensureLeaders, initAllPolitics } from '../systems/factions';
-import { ensureLaws, initialLevel, lawDef } from '../systems/lawbook';
+import { ensureLaws, initialLevel, lawDef, typeIdeal } from '../systems/lawbook';
+import { ensureFactionLeaders, ensureFactions } from '../systems/subgroups';
 import { shortNameOf } from '../systems/identity';
 import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
@@ -390,7 +391,10 @@ export function createInitialState(opts: NewGameOptions): GameState {
     for (const law of REFORM_IDS) if (lawDef(law).initial && (d.reforms as Record<string, number> | undefined)?.[law] === undefined && states[d.id]) states[d.id].reforms[law] = initialLevel(ctx, d.id, law);
   for (const id of sortedIds(states)) states[id].shortName ??= shortNameOf(ctx, id, states[id].name);
   initParliaments(ctx);
+  // spec 0.17.0 sub-1: every group starts with its subgroups; the player's get faces
+  for (const id of ctx.liveStates()) ensureFactions(ctx, id, (t, law) => typeIdeal(t, law)[0]);
   ensureLeaders(ctx, ctx.player);
+  ensureFactionLeaders(ctx, ctx.player);
   // spec 0.9.0 pop-2: each province starts at its poverty target
   seedPoverty(ctx);
   // the fiscal rate the first tick would store, stored now: before it, every province's production summed the country

@@ -48,7 +48,7 @@ export type StateTab = 'overview' | 'court' | 'rise' | 'research' | 'government'
 
 export type Panel =
   | { kind: 'province'; id: string }
-  | { kind: 'state'; id: string; tab?: StateTab; target?: string }
+  | { kind: 'state'; id: string; tab?: StateTab; target?: string; law?: string }
   | { kind: 'war'; id: string; tab?: 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides' }
   | { kind: 'congress'; id: string }
   | { kind: 'editor' }

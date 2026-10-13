@@ -69,7 +69,9 @@ describe('leg-2 — who wants what comes from the content', () => {
     const ctx = new Ctx(h.state);
     const P = h.state.states.GBR.politics!;
     const clergy = P.groups.find((g) => g.type === 'clergy')!;
-    expect(idealOf(clergy, 'religious_tolerance')).toBe(lawDef('religious_tolerance').ideals.clergy[0]);
+    // a law no subgroup speaks of is the content's; one they do is their weighted mean (spec 0.17.0 sub-1)
+    expect(idealOf(clergy, 'press_freedom')).toBe(lawDef('press_freedom').ideals.clergy[0]);
+    expect(idealOf(clergy, 'religious_tolerance')).toBe(clergy.factionIdeals?.religious_tolerance ?? lawDef('religious_tolerance').ideals.clergy[0]);
     const landed = P.groups.find((g) => g.type === 'landed')!;
     expect(levelOf(ctx, 'GBR', 'slavery')).toBe(3);
     expect(idealOf(landed, 'slavery', 3)).toBe(3);

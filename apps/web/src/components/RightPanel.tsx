@@ -25,7 +25,7 @@ export function RightPanel() {
     <>
       <BackLink />
       {p.kind === 'province' && <ProvincePanel id={p.id} />}
-      {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} />}
+      {p.kind === 'state' && <StatePanel id={p.id} tab={p.tab} target={p.target} law={p.law} />}
       {p.kind === 'war' && <WarPanel id={p.id} tab={p.tab} />}
       {p.kind === 'congress' && <CongressPanel id={p.id} />}
       {p.kind === 'editor' && <StoryPanel />}

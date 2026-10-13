@@ -49,13 +49,15 @@ const ALL_TABS: { id: StateTab; label: string; min: number; playerOnly?: boolean
 
 const TAB_SHORT: Partial<Record<StateTab, string>> = { overview: 'Geral', court: 'Corte', government: 'Política', diplomacy: 'Diplomacia', characters: 'Administração', nations: 'Nações', research: 'Pesquisa', movements: 'Movim.', economy: 'Economia', military: 'Militar', population: 'População', colonies: 'Colônias', rise: 'Ascensão' };
 
-export function StatePanel(props: { id: string; tab?: StateTab; target?: string }) {
+export function StatePanel(props: { id: string; tab?: StateTab; target?: string; law?: string }) {
   const g = useGame();
   const s = useView((e) => e.stateInfo(props.id), [props.id]);
   const [tab, setTab] = useState<StateTab>(props.tab ?? 'overview');
   // a law to open in internal politics (the autonomy law from a national movement, spec 0.5.0 pol-1)
-  const [polLaw, setPolLaw] = useState<LawId | undefined>();
+  const [polLaw, setPolLaw] = useState<LawId | undefined>(props.law as LawId | undefined);
   useEffect(() => setTab(props.tab ?? 'overview'), [props.id, props.tab]);
+  // spec 0.17.0 leg-5: "Ver a lei" from a locked diplomatic action opens the law
+  useEffect(() => setPolLaw(props.law as LawId | undefined), [props.law]);
   if (!s) return <div className="pad quiet">Carregando…</div>;
   const tabs = ALL_TABS.filter((t) => (!t.playerOnly || s.isPlayer) && s.visibility >= t.min);
   const cur = tabs.some((t) => t.id === tab) ? tab : 'overview';
@@ -1403,7 +1405,9 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   };
   // spec 0.10.0 dip-6: what can be done first; the impossible folded under "Outras", each with its reason
   const possible = (opts ?? []).filter((o) => !o.reason || o.defy);
-  const others = (opts ?? []).filter((o) => o.reason && !o.defy);
+  // spec 0.17.0 leg-5: what a law of ours locks goes to its own list, with "Ver a lei"
+  const byLaw = (opts ?? []).filter((o) => o.reason && !o.defy && o.lawLock?.mine);
+  const others = (opts ?? []).filter((o) => o.reason && !o.defy && !o.lawLock?.mine);
   const subsidyEffectAny = useView((e) => e.diploEffect(target, 'subsidy', subsidy !== null ? { amount: subsidy } : {}), [target, subsidy]);
   const subsidyEffect = subsidy !== null ? subsidyEffectAny : null;
   return (
@@ -1530,6 +1534,21 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
           </li>
         ))}
       </ul>
+      {byLaw.length > 0 && (
+        <details className="diplo-others" open>
+          <summary>Travadas por lei ({byLaw.length})</summary>
+          <ul>
+            {byLaw.map((o) => (
+              <li key={o.action}>
+                <Icon name={diploIcon(o.action)} /> <span className="o-label">{o.label}</span> <Info tip={o.lawLock?.text ?? ''} label="Por que não" />{' '}
+                <button className="btn tiny" onClick={() => g.setPanel({ kind: 'state', id: g.views.top.player, tab: 'government', law: o.lawLock!.law })}>
+                  Ver a lei
+                </button>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
       {others.length > 0 && (
         <details className="diplo-others">
           <summary>Outras ({others.length})</summary>

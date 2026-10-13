@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { hegemonyFxOf } from '../systems/subgroups';
 import { grudgeFxOf } from '../systems/grudge';
 import { lawFxOf, lawLock, missingRequirement } from '../systems/lawbook';
 import { wouldFire } from '../systems/commitments';
@@ -140,7 +141,8 @@ function military(ctx: Ctx, id: StateId): void {
   const works = peaceWorksOf(ctx, id);
   const qTarget = clamp((25 + 18 * st.tech.military + 6 * st.budgetPriorities.army) * (cb.qualityBase + (1 - cb.qualityBase) * cap) - (st.flags.banner_decline !== undefined ? cb.bannerDecline : 0) + (works.arsenal ? ctx.bal.peaceWorks.arsenalQuality : 0), 20, 95);
   // spec 0.17.0 leg-1: the army law (professional or levies)
-  const qLaw = clamp(qTarget * (1 + lawFxOf(ctx, id, 'armyQuality') / 100) * (1 + grudgeFxOf(ctx, id, 'armyQuality') / 100), 15, 100);
+  // spec 0.17.0 sub-2: the officers' hegemony (nobility or career) moves the doctrine
+  const qLaw = clamp(qTarget * (1 + lawFxOf(ctx, id, 'armyQuality') / 100) * (1 + grudgeFxOf(ctx, id, 'armyQuality') / 100) * (1 + hegemonyFxOf(ctx, id, 'armyQuality') / 100), 15, 100);
   st.army.quality = Math.round(clamp(st.army.quality + (qLaw - st.army.quality) * 0.01, 5, 100) * 10) / 10;
   // navy
   const hasCoast = ctx.provincesOf(id).some((p) => ctx.s.provinces[p].port);

@@ -1,5 +1,8 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
-import { lawDef } from './systems/lawbook';
+import { ladderSteps } from './systems/grudge';
+import { lawRowFit, politicsLive } from './views-politics';
+import { governmentAgenda } from './systems/govagenda';
+import { lawDef, lawLock, optionLocks } from './systems/lawbook';
 import { purposeOptions } from './populationViews';
 import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
 import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
@@ -905,6 +908,11 @@ export function diplomacyOptions(s: GameState, target: StateId) {
       parts: acc?.parts,
       position: acc ? positionLabel(acc.S, acc.T) : undefined,
       reason: acc?.impossible ? acc.reason : blocked ?? undefined,
+      /** spec 0.17.0 leg-5: the law that locks it, and the option that unlocks it ("Ver a lei") */
+      lawLock: (() => {
+        const l = lawLock(ctx, player, target, a as never, params);
+        return l ? { law: l.law, mine: l.by === player, text: l.text, unlockAt: l.unlockAt[0] } : undefined;
+      })(),
       /** cost and effect of an action taken alone (dip-5); what a treaty does (dip-7, dip-9) */
       effect: unilateral ? unilateralEffect(ctx, player, target, a, params) : a === 'immigration_treaty' ? `${TREATY_EFFECT[a]} (${immigrationSubsidy(ctx, player)}/mês por ${params.years} anos)` : TREATY_EFFECT[a],
       defy,
@@ -2238,8 +2246,12 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
       vote: vote ? { yes: vote.yes, no: vote.no, passes: vote.passes, parties: vote.parties.map((x) => ({ name: x.name, seats: x.seats, vote: x.vote, why: x.why })) } : undefined,
     };
   };
+  const agenda = isPlayer ? governmentAgenda(ctx, id) : [];
   const laws = LAW_IDS.map((law) => ({
     id: law,
+    /** spec 0.17.0 leg-5: the option in force locks a diplomatic action; age-3: the seal of the next step */
+    locks: optionLocks(law, lawLevel(ctx, id, law)).length > 0,
+    fit: isPlayer ? lawRowFit(ctx, id, law, agenda) : undefined,
     name: lawName(law),
     level: lawLevel(ctx, id, law),
     max: lawMax(law),
@@ -2277,6 +2289,8 @@ export function politicsView(ctx: Ctx, id: StateId, isPlayer: boolean) {
     voteShares: isPlayer ? Object.fromEntries(Object.entries(shares).map(([k, v]) => [k, Math.round(v * 100)])) : undefined,
     // spec 0.5.0 pol-2: regime decisions with their checks and costs
     regime: isPlayer ? regimeOptions(ctx, id) : undefined,
+    // spec 0.17.0: the living politics (parties, grudge, subgroups, program, agenda)
+    live: politicsLive(ctx, id, isPlayer),
   };
 }
 
@@ -2487,6 +2501,24 @@ export function attentionView(ctx: Ctx, id: StateId): { items: AttentionItem[]; 
   }
   const P = st.politics;
   if (st.parliament?.pending) items.push({ key: 'cabinet', tone: 'bad', icon: 'government', title: 'Escolha quem forma o governo', text: 'Nenhum partido tem maioria.', tab: 'government' });
+  // spec 0.17.0 ran-2/gov-3: the groups' threats with their fuse, the actions under way, the partner that threatens to leave
+  for (const g of P?.groups ?? []) {
+    const l = g.ladder;
+    if (!l || g.banned) continue;
+    const step = ladderSteps(g.type)[l.step - 1];
+    if (!step) continue;
+    if (l.phase === 'threat') items.push({ key: `threat:${g.id}`, tone: l.step >= 2 ? 'bad' : 'warn', icon: 'government', title: `${g.name}: ${step.name}`, value: `${Math.max(0, l.until - s.meta.turn)} m`, text: `${step.threat}. Conceder, comprar ou reprimir na aba Grupos.`, tab: 'government' });
+    else items.push({ key: `action:${g.id}`, tone: 'bad', icon: 'government', title: `${g.name}: ${step.name} em curso`, text: `Dura enquanto o rancor (${Math.round(g.grudge ?? 0)}) estiver acima do degrau.`, tab: 'government' });
+  }
+  if (P?.leaveThreat) {
+    const p = partyById(ctx, P.leaveThreat.party);
+    if (p) items.push({ key: 'leave', tone: 'bad', icon: 'government', title: `${p.short} ameaçam deixar o gabinete`, value: `${Math.max(0, P.leaveThreat.until - s.meta.turn)} m`, text: 'Atender às exigências, oferecer um ministério ou deixar sair.', tab: 'government' });
+  }
+  for (const g of P?.groups ?? []) {
+    const heg = g.factions?.find((f) => f.share > 0.5);
+    const rising = g.factions?.find((f) => f !== heg && f.share > 0.45);
+    if (heg && rising) items.push({ key: `heg:${g.id}`, tone: 'warn', icon: 'government', title: `A hegemonia entre ${g.name.toLowerCase()} vai mudar`, text: `${rising.name} já têm ${Math.round(rising.share * 100)}%.`, tab: 'government' });
+  }
   if (P?.demand) {
     const who = partyById(ctx, P.demand.by)?.short ?? groupById(ctx, P.demand.by)?.name ?? '';
     items.push({ key: 'demand', tone: 'gilt', icon: 'government', title: `${who} exigem ${lawName(P.demand.law).toLowerCase()} → ${lawLevelName(P.demand.law, lawLevel(ctx, id, P.demand.law) + P.demand.dir)}`, value: `${Math.max(0, P.demand.until - s.meta.turn)} m`, text: 'Atender rende confiança; ignorar custa no prazo.', tab: 'government' });

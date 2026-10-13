@@ -1,4 +1,5 @@
 // Effect application (docs/04 § 7.2). All effects target a "scope" state ($THIS) unless explicit.
+import { createFaction, renameFaction, shiftFaction } from '../systems/subgroups';
 import { addGrudge } from '../systems/grudge';
 import { lawFxOf } from '../systems/lawbook';
 import { moveOpinion } from '../systems/opinion';
@@ -253,6 +254,15 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (spec.name) splitGroup(ctx, String(a[0]), { name: spec.name, share: spec.share ?? 0.3, ideals: spec.ideals });
       return;
     }
+    case 'faction.create':
+      createFaction(ctx, String(a[0]), (a[1] ?? {}) as never);
+      return;
+    case 'faction.shift':
+      shiftFaction(ctx, String(a[0]), num(1));
+      return;
+    case 'faction.rename':
+      renameFaction(ctx, String(a[0]), String(a[1] ?? ''));
+      return;
     case 'group.clout':
       shiftClout(ctx, String(a[0]), num(1));
       return;

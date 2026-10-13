@@ -489,8 +489,9 @@ export type PortfolioId =
   | 'war.devastation'
   | 'foreign.limitations'
   | 'navy.colonies'
-  | 'foreign.congress';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling', 'war.devastation', 'foreign.limitations', 'navy.colonies'];
+  | 'foreign.congress'
+  | 'interior.groups';
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling', 'war.devastation', 'foreign.limitations', 'navy.colonies', 'interior.groups'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform' | 'free_trade' | 'protect_industry' | 'avoid_war' | 'never_yield' | 'open_markets';
@@ -630,6 +631,8 @@ export interface InterestGroup {
   factions?: Faction[];
   /** sub-1: the group's ideals as the subgroups' weighted mean (recomputed in January; the type's ideals fill the rest) */
   factionIdeals?: Partial<Record<LawId, number>>;
+  /** sub-2: the last hegemonic subgroup (kept while no subgroup holds more than half) */
+  hegemon?: string;
   /** sub-4: the leader's challenger (a subgroup leader within 5 points of influence) */
   challenger?: CharacterId;
   /** sub-4: the leader was named minister (co-opted) */
@@ -838,6 +841,8 @@ export interface PoliticsState {
   /** spec 0.17.0 age-1: agenda items the player removed (ambition, directives, goals) and pinned to the top */
   agendaOff?: string[];
   agendaPins?: string[];
+  /** spec 0.17.0 sub-5: the subgroup the Interior favors, by group id (absent: the balance) */
+  favor?: Record<string, string>;
   /** temporary approval modifiers: group id → { value, until } */
   mods?: { group: string; value: number; until: number; why: string }[];
   /** clout by type ten years ago (signals for the Director) */
@@ -2185,6 +2190,8 @@ export type PlayerAction =
   /** spec 0.17.0 ran-3: concede, buy or repress a group's threat */
   | { type: 'grudge.defuse'; group: string; how: 'concede' | 'buy' | 'repress' }
   | { type: 'government.agenda'; item: string; off?: boolean; pin?: boolean }
+  | { type: 'interior.favor'; group: string; faction: string | null }
+  | { type: 'group.coopt'; group: string; ministry: Ministry }
   /** spec 0.11.0 pau-4/pau-5/pau-9: work a bill in debate */
   /** spec 0.17.0 par-6: 'force' disciplines the preferred party on this bill, at a price */
   | { type: 'bill.campaign'; bill: string; kind: 'speeches' | 'patronage' | 'crown' | 'force'; target?: string }
@@ -2519,6 +2526,8 @@ export interface Stats {
   jacqueries?: number;
   /** spec 0.17.0 Parte D: motions of no confidence, attempts, ministers' scandals; the player's internal events (evi-7) */
   motions?: number;
+  /** ai-2: parties the AI banned */
+  aiBans?: number;
   attempts?: number;
   ministerScandals?: number;
   internalEvents?: number;

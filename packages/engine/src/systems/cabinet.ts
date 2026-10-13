@@ -36,6 +36,7 @@ export const PORTFOLIO_PT: Record<PortfolioId, string> = {
   'war.devastation': 'Devastar ou não o território ocupado',
   'foreign.limitations': 'Limitações de tratado: vigiar e rearmar',
   'navy.colonies': 'Colônias: regime, extração e revoltas',
+  'interior.groups': 'Política para os grupos: favorecer um subgrupo ou o equilíbrio',
 };
 export const AUTONOMY_PT: Record<Autonomy, string> = { auto: 'Autônoma', ask: 'Com permissão', advise: 'Sem permissão' };
 export function portfolioMinistry(p: PortfolioId): Ministry {
@@ -133,6 +134,7 @@ export function defaultPortfolios(ctx: Ctx, id: StateId): Record<PortfolioId, Au
   out['war.devastation'] = 'ask';
   out['foreign.limitations'] = 'ask';
   out['navy.colonies'] = 'ask';
+  out['interior.groups'] = 'advise';
   return out;
 }
 

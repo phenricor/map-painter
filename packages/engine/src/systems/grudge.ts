@@ -5,6 +5,7 @@ import { onGroupAction } from './internal';
 // defuse it (ran-3) — then the action, whose effects enter the engine's breakdowns as parts. The army's third step is
 // the pronunciamento, a coup even under a chamber (ran-4). The AI suffers the same ladders and defuses by a fixed rule
 // (ran-5).
+import { fuseShift, hegemonyFxOf } from './subgroups';
 import { loadContent } from '@mp/content';
 import type { GroupType, InterestGroup, LawId, StateId } from '@mp/shared';
 import { LAW_IDS } from '@mp/shared';
@@ -209,7 +210,8 @@ function pronunciamento(ctx: Ctx, id: StateId, g: G): void {
   const st = ctx.s.states[id];
   const r = ctx.bal.grudge;
   if (!(st.legitimacy < r.coupLegitimacy || st.stability < r.coupStability)) return;
-  const chance = clamp(0.4 + ((g.grudge ?? 0) - 80) / 100 + (50 - st.legitimacy) / 200 - warMinisterLoyalty(ctx, id) / 200, 0.05, 0.95);
+  // spec 0.17.0 sub-2: officers of the nobility are loyal to the Crown, career officers less so
+  const chance = clamp((0.4 + ((g.grudge ?? 0) - 80) / 100 + (50 - st.legitimacy) / 200 - warMinisterLoyalty(ctx, id) / 200) * (1 + hegemonyFxOf(ctx, id, 'coupRisk') / 100), 0.05, 0.95);
   ctx.s.stats.pronunciamentos = (ctx.s.stats.pronunciamentos ?? 0) + 1;
   const ok = ctx.rng(`grudge/coup/${id}/${ctx.turn}`).chance(chance);
   if (ok) {
@@ -329,7 +331,8 @@ function startThreat(ctx: Ctx, id: StateId, g: G, step: number): void {
   const L = ladders();
   const s = ladderSteps(g.type)[step - 1];
   if (!s) return;
-  g.ladder = { step, phase: 'threat', until: ctx.turn + (L.fuse[step - 1] ?? 2), since: ctx.turn, suspendedUntil: g.ladder?.suspendedUntil };
+  // spec 0.17.0 sub-4: the hegemonic subgroup's leader shortens or lengthens the fuse
+  g.ladder = { step, phase: 'threat', until: ctx.turn + Math.max(1, (L.fuse[step - 1] ?? 2) + fuseShift(g)), since: ctx.turn, suspendedUntil: g.ladder?.suspendedUntil };
   if (ctx.isPlayer(id)) ctx.ticker(`${g.name} ${s.threat}: ${s.name} em ${L.fuse[step - 1]} ${L.fuse[step - 1] === 1 ? 'mês' : 'meses'}, se nada for feito.`, { kind: 'state', id }, step >= 2 ? 3 : 2, step >= 2);
 }
 

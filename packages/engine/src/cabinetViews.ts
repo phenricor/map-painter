@@ -1,5 +1,6 @@
 // Spec 0.8.0 views: the cabinet (gab-12), the minutes (gab-9), the law detail (lei-2) and the ambition's road (amb-5).
 // Reads only.
+import { factionLeader, favorCost, hegemonOf } from './systems/subgroups';
 import type { Character, CouncilMinutes, DirectiveKind, GameState, LawId, Ministry, StateId } from '@mp/shared';
 import { LAW_IDS, MINISTRIES } from '@mp/shared';
 import { ageAt } from '@mp/shared';
@@ -74,6 +75,35 @@ export function minutesView(ctx: Ctx, id: StateId, m: CouncilMinutes) {
 export type MinutesV = ReturnType<typeof minutesView>;
 
 /** gab-12: the Corte e Gabinete tab */
+function groupsPolicy(ctx: Ctx, id: StateId) {
+  const P = ctx.s.states[id].politics;
+  if (!P) return [];
+  return P.groups
+    .filter((g) => !g.banned && (g.factions?.length ?? 0) >= 2)
+    .map((g) => {
+      const heg = hegemonOf(g);
+      const fav = P.favor?.[g.id];
+      return {
+        id: g.id,
+        name: g.name,
+        favored: fav ? g.factions!.find((f) => f.id === fav)?.name : undefined,
+        hegemon: heg?.name,
+        shifting: g.factions!.some((f) => f !== heg && f.share > 0.45),
+        factions: g.factions!.map((f) => ({
+          id: f.id,
+          name: f.name,
+          share: Math.round(f.share * 100),
+          trend: Math.round((f.trend ?? 0) * 100),
+          hegemon: f === heg,
+          leader: factionLeader(ctx, id, g, f).name,
+          wants: (Object.entries(f.ideals ?? {}) as [LawId, number][]).filter(([law, v]) => Math.round(v) !== lawLevel(ctx, id, law)).slice(0, 2).map(([law, v]) => lawLevelName(law, Math.round(v))),
+          cost: favorCost(ctx, id, f),
+          favored: f.id === fav,
+        })),
+      };
+    });
+}
+
 export function cabinetView(s: GameState, id: StateId) {
   const ctx = new Ctx(s);
   const st = s.states[id];
@@ -101,6 +131,8 @@ export function cabinetView(s: GameState, id: StateId) {
       record,
       lastError: record.find((r) => r.error)?.text,
       candidates,
+      // spec 0.17.0 sub-5: the Interior's policy for the subgroups, one row per group with two or more
+      groups: m === 'interior' ? groupsPolicy(ctx, id) : undefined,
     };
   });
   const ruler = s.characters[st.ruler];
