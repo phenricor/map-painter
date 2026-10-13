@@ -83,8 +83,9 @@ export function scenesMonthly(ctx: Ctx): void {
   const date = `${MONTHS_PT[ctx.date.month - 1]} de ${ctx.date.year}`;
   const sc: Scene = { id: `scene_${ctx.turn}_${hashString(pick.facts.join('|')).slice(0, 6)}`, turn: ctx.turn, kind: pick.kind, theme: THEME[pick.kind], title: TITLE[pick.kind], where, date, facts: pick.facts, text: FALLBACK[pick.kind], fallback: true };
   ctx.s.scenes = [...(ctx.s.scenes ?? []), sc].slice(-12);
-  const llm = ctx.s.settings.models.chronicle !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
-  if (llm) ctx.out.llmRequests.push({ id: sc.id, fn: 'scene.text', turn: ctx.turn, payload: { kind: pick.kind, where, date, state: st.name, facts: pick.facts, model: ctx.s.settings.models.chronicle } });
+  // spec 0.16.0 texts on the routine model (the chapter of the year keeps the chronicle's)
+  const llm = ctx.s.settings.models.routine !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
+  if (llm) ctx.out.llmRequests.push({ id: sc.id, fn: 'scene.text', turn: ctx.turn, payload: { kind: pick.kind, where, date, state: st.name, facts: pick.facts, model: ctx.s.settings.models.routine } });
 }
 
 /** cen-2: the chronicler's text arrives (a logged action) */

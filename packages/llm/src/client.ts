@@ -9,7 +9,7 @@ import type { BuiltPrompt } from './prompts/types';
 import type { ToolDef } from './world-tools';
 
 export type Effort = 'low' | 'medium' | 'high';
-export type LlmErrorCode = 'refusal' | 'max_tokens' | 'timeout' | 'api' | 'no_output' | 'schema' | 'no_key' | 'no_fixture';
+export type LlmErrorCode = 'refusal' | 'max_tokens' | 'timeout' | 'api' | 'no_output' | 'schema' | 'no_key' | 'no_fixture' | 'model_off';
 
 /** Typed failure; the server maps it to HTTP 502 and the engine falls back (docs/04 § 10). */
 export class LlmCallError extends Error {
@@ -130,7 +130,8 @@ export class AnthropicBackend implements LlmBackend {
       model: spec.model,
       max_tokens: spec.maxTokens,
       system: spec.prompt.system.map((b) => ({ type: 'text' as const, text: b.text, ...(b.cache_control ? { cache_control: b.cache_control } : {}) })),
-      messages: spec.prompt.messages.map((m) => ({ role: m.role, content: m.content })),
+      // a message marked `cache` ends the cached prefix (the tool rounds and retries resend it unchanged)
+      messages: spec.prompt.messages.map((m) => ({ role: m.role, content: m.cache ? [{ type: 'text' as const, text: m.content, cache_control: { type: 'ephemeral' as const } }] : m.content })),
     };
     const outputConfig: Anthropic.OutputConfig = {};
     if (spec.effort && supportsEffort(spec.model) && !this.disabled.has('effort')) outputConfig.effort = spec.effort;

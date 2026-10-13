@@ -15,12 +15,14 @@ import { regionName, regionOf } from './regions';
 import { devastationPreview, limitationOf, punitiveOn, rearmRisk, revanchismOf } from './punitive';
 import { colonialHoldings, coloniesOn, holdingUnrest, openMarketsTargets, ruleOf, troopsCost } from './colonial';
 import { llmEnabled } from '../director/director';
+import { ladderSteps } from './grudge';
 import { Desk } from './desk';
 import { computeEconomy, investmentAllowed, investmentCost, investmentGain, investmentName, maneuversBlocked, poorReliefCost } from './economy';
 import { lawLevel, lawMax, LAW_PT } from './factions';
 import { billBlocked, openBills, previewLawBill } from './bills';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
 import { pathOf } from './road';
+import { repressCooldown } from './politics';
 import { relationsPriorities } from './automation';
 import { diploBlocked } from './diplomacy';
 import { worksEffect } from '../economyViews';
@@ -170,7 +172,7 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
   if (worst && worst.strength > 30) {
     const ppid = bestProvince(ctx, id, 'police', (pid) => (worst.supportProvinces.includes(pid) ? 100 : 0) + ctx.s.provinces[pid].unrest);
     if (ppid && worst.supportProvinces.includes(ppid)) add(works(ctx, id, 'interior.order', 'police', ppid, 22 + worst.strength * 0.4));
-    if (worst.radicalism <= ctx.bal.cabinet.repressMaxRadicalism && worst.strength > 50 && !(st.flags[`repress_cd:${worst.id}`] !== undefined && ctx.turn - Number(st.flags[`repress_cd:${worst.id}`]) < 12))
+    if (worst.radicalism <= ctx.bal.cabinet.repressMaxRadicalism && worst.strength > 50 && repressCooldown(ctx, worst.id) === 0)
       out.push({ id: 'interior.order:repress', portfolio: 'interior.order', label: `Reprimir: ${worst.name}`, action: { type: 'movement.repress', movement: worst.id }, cost: 0, value: Math.round(25 + worst.strength * 0.4), effects: ['estabilidade −5 · legitimidade −3', `chance de sucesso ~${Math.round((0.65 - worst.radicalism / 300) * 100)}%`, 'se falhar, o movimento cresce'] });
   }
   if (st.politics?.agenda?.length && st.parliament) {
@@ -467,6 +469,12 @@ export function councilBriefing(ctx: Ctx, id: StateId, opts: CouncilOption[]): s
   L.push(`Estabilidade ${Math.round(st.stability)}; legitimidade ${Math.round(st.legitimacy)}; pautas em debate ${openBills(ctx, id).length}/${ctx.bal.politics.bills.max}; em guerra: ${ctx.atWar(id) ? 'sim' : 'não'}.`);
   const movs = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead);
   if (movs.length) L.push(`Movimentos: ${movs.map((m) => `${m.name} (força ${Math.round(m.strength)}, radicalismo ${Math.round(m.radicalism)})`).join('; ')}.`);
+  // spec 0.17.0: the groups' grudge against the government and the open threats, in one line
+  const sore = (st.politics?.groups ?? [])
+    .filter((g) => !g.banned && ((g.grudge ?? 0) >= 40 || g.ladder))
+    .sort((a, b) => (b.grudge ?? 0) - (a.grudge ?? 0) || (a.id < b.id ? -1 : 1))
+    .slice(0, 4);
+  if (sore.length) L.push(`Rancor dos grupos: ${sore.map((g) => `${g.name} ${Math.round(g.grudge ?? 0)}${g.ladder ? ` (${g.ladder.phase === 'threat' ? 'ameaça' : 'em ação'}: ${ladderSteps(g.type)[g.ladder.step - 1]?.name ?? `degrau ${g.ladder.step}`})` : ''}`).join('; ')}.`.slice(0, 220));
   L.push('Ministros:');
   for (const m of MINISTRIES) {
     const c = ctx.s.characters[cab.ministers[m]];
@@ -535,8 +543,9 @@ function prepare(ctx: Ctx, id: StateId, extraordinary = false): void {
   const opts = councilOptions(ctx, id);
   const reqId = `cab_${ctx.turn}_${id}`;
   cab.agenda = { id: reqId, turn: ctx.turn, ...(extraordinary ? { extraordinary: true } : {}) };
-  if (!opts.length || !llmEnabled(ctx)) return;
-  ctx.out.llmRequests.push({ id: reqId, fn: 'cabinet.minutes', turn: ctx.turn, payload: { briefing: councilBriefing(ctx, id, opts), model: ctx.s.settings.models.routine === 'off' ? ctx.s.settings.models.director : ctx.s.settings.models.routine } });
+  // the routine model writes the minutes; with it off, the meeting uses the engine's own (rule-based) minutes
+  if (!opts.length || !llmEnabled(ctx) || ctx.s.settings.models.routine === 'off') return;
+  ctx.out.llmRequests.push({ id: reqId, fn: 'cabinet.minutes', turn: ctx.turn, payload: { briefing: councilBriefing(ctx, id, opts), model: ctx.s.settings.models.routine } });
 }
 
 /** the LLM's answer lands (logged action): kept for the meeting, validated there */

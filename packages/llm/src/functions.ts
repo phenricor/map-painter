@@ -49,7 +49,10 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'scene.text': { effort: 'low', thinking: false, maxTokens: 1500 },
 };
 
+/** The model for a call. 'off' (the player turned this function off) is refused, never silently upgraded to the
+ * default: the caller falls back (the engine's own text or events). */
 export function pickModel(m: unknown): string {
+  if (m === 'off') throw new LlmCallError('model_off', 'a IA desta função está desligada nas Configurações', 400);
   return typeof m === 'string' && MODELS.includes(m) ? m : DEFAULT_MODEL;
 }
 

@@ -6,7 +6,7 @@ import { colonialUnrestShift, extraterritorialityPenalty } from './colonial';
 import { blocName, ideologicalPact, religiousPact } from './blocs';
 import { renameForRegime } from './identity';
 import type { Government, Ideology, LawId, Movement, ReformId, StateId } from '@mp/shared';
-import { lawDef, lawFxOf, stateFx, lawFxParts, lawMax, lawMin, lawOptionName, levelOf } from './lawbook';
+import { lawDef, lawFxOf, stateFx, lawFxParts, lawMax, lawMin, lawOptionName, levelOf, missingRequirement } from './lawbook';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { startCivilWar } from './war';
@@ -556,6 +556,14 @@ function pickReformFor(m: Movement, reforms: Record<ReformId, number>): ReformId
   return order.find((r) => (reforms[r] ?? 0) < 3);
 }
 
+/** A victorious revolution pushes a law up to `steps` levels, never down, within its range and its requirements;
+ *  through setLaw, so the groups, the grudges and the demands react (lawMoved). */
+function revolutionPush(ctx: Ctx, id: StateId, law: ReformId, steps: number): void {
+  let to = levelOf(ctx, id, law);
+  for (let k = 0; k < steps && to < lawMax(law) && !missingRequirement(ctx, id, law, to + 1); k++) to++;
+  setLaw(ctx, id, law, to, 'revolução');
+}
+
 /** Outcome of a victorious revolution (docs/03 § 3.4). Called by war when the movement wins. */
 export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, independenceState?: StateId): void {
   const st = ctx.s.states[stateId];
@@ -571,15 +579,15 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
       break;
     case 'reform':
       if (st.government === 'absolute_monarchy') setGovernment(ctx, stateId, 'constitutional_monarchy', 'revolução');
-      for (const r of ['constitution', 'press_freedom', 'suffrage'] as ReformId[]) st.reforms[r] = Math.min(3, (st.reforms[r] ?? 0) + 1);
       st.rulingIdeology = m.kind === 'socialist' ? 'socialist' : 'liberal';
+      for (const r of ['constitution', 'press_freedom', 'suffrage'] as ReformId[]) revolutionPush(ctx, stateId, r, 1);
       break;
     case 'restoration':
       setGovernment(ctx, stateId, 'absolute_monarchy', 'restauração');
       st.rulingIdeology = 'reactionary';
       break;
     case 'autonomy':
-      st.reforms.regional_autonomy = Math.min(3, (st.reforms.regional_autonomy ?? 0) + 2);
+      revolutionPush(ctx, stateId, 'regional_autonomy', 2);
       if (m.culture && !st.acceptedCultures.includes(m.culture)) st.acceptedCultures.push(m.culture);
       break;
     case 'unification': {
@@ -600,9 +608,9 @@ export function revolutionSucceeds(ctx: Ctx, stateId: StateId, m: Movement, inde
       }
       // the national-liberal revolutions of 1848: constitution and a push toward national union
       if (st.government === 'absolute_monarchy') setGovernment(ctx, stateId, 'constitutional_monarchy', 'revolução nacional');
-      st.reforms.constitution = Math.min(3, (st.reforms.constitution ?? 0) + 1);
-      st.reforms.press_freedom = Math.min(3, (st.reforms.press_freedom ?? 0) + 1);
       st.rulingIdeology = 'nationalist';
+      revolutionPush(ctx, stateId, 'constitution', 1);
+      revolutionPush(ctx, stateId, 'press_freedom', 1);
       break;
     }
     default:

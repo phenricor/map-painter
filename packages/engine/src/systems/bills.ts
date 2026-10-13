@@ -312,6 +312,10 @@ function cooldownLeft(ctx: Ctx, id: StateId, key: string): number {
   const last = ctx.s.states[id]?.flags[`bill_cd:${key}`] as number | undefined;
   return last === undefined ? 0 : Math.max(0, ctx.bal.politics.bills.cooldown - (ctx.turn - last));
 }
+/** the months before a defeated (or vetoed) bill on `law` may open again (0: it may) */
+export function lawCooldown(ctx: Ctx, id: StateId, law: LawId): number {
+  return cooldownLeft(ctx, id, `law:${law}`);
+}
 
 /** pau-1/pau-6: open a bill (a law, or a free bill already checked by checkDraft) */
 export function openBill(
@@ -827,7 +831,8 @@ export function decideBill(ctx: Ctx, id: StateId, bid: string, choice: 'sanction
     st.flags[`bill_cd:${b.law ? `law:${b.law}` : `free:${slug(b.title)}`}`] = ctx.turn;
     // 0.17.2: a demand for this law leaves the desk with the failed bill (no penalty: the government tried); no new
     // demand for it before the bill's wait is over
-    if (b.law && P.demand && P.demand.law === b.law) {
+    // (only a bill that moved the law the way the demand asks: a bill the other way leaves the demand standing)
+    if (b.law && P.demand && P.demand.law === b.law && Math.sign(billTarget(ctx, id, b) - lawLevel(ctx, id, b.law)) === P.demand.dir) {
       const who = P.parties.find((x) => x.id === P.demand!.by)?.short ?? P.groups.find((x) => x.id === P.demand!.by)?.name;
       P.demand = undefined;
       P.demandAfter = Math.max(P.demandAfter ?? 0, ctx.turn + 12);

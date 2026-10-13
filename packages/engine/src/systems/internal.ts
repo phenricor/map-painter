@@ -5,6 +5,7 @@ import type { Character, LawId, Ministry, Party, StateId } from '@mp/shared';
 import { MINISTRIES } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
+import { askText } from './government';
 import { groupById, lawLevel, legalParties, partyById, setLaw } from './factions';
 import { cabinetName, cabinetSeats, needGovernment } from './parliament';
 import { addCohesion, platformOf, splitParty, wingIdeal, wingSeats } from './parties';
@@ -181,7 +182,7 @@ export function onLeaveThreat(ctx: Ctx, id: StateId, p: Party): void {
   const m = hasCabinet(ctx, id) ? freeMinistry(ctx, id, p.id) : undefined;
   count(ctx, 'internalEvents');
   const choices = [
-    { id: 'meet', label: 'Atender à exigência agora', effects: [], fx: asks.length ? `${asks.filter((a) => a.kind === 'budget').map((a) => `orçamento alto em ${a.key}`).join(', ') || 'mais 12 meses de prazo'}; confiança +${b.meetTrust}` : `confiança +${b.meetTrust}` },
+    { id: 'meet', label: 'Atender à exigência agora', effects: [], fx: asks.length ? `${asks.filter((a) => a.kind === 'budget').map((a) => askText(ctx, a)).join(', ') || 'mais 12 meses de prazo'}; confiança +${b.meetTrust}` : `confiança +${b.meetTrust}` },
     ...(m ? [{ id: `ministry:${m}`, label: `Oferecer a pasta de ${MINISTRY_PT[m]}`, effects: [], fx: `um ministro de ${p.short} assume; confiança +${b.ministryTrust}` }] : []),
     { id: 'leave', label: 'Deixar sair', effects: [], default: true, fx: `${p.short} saem do gabinete agora` },
   ];

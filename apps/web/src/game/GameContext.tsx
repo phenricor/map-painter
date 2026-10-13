@@ -780,9 +780,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     },
     [engine, runLlm, syncThinking, logAi],
   );
-  /** Before a tick: wait for Director requests that this tick would otherwise expire. */
+  /** Before a tick: wait for Director requests that this tick would otherwise expire, and for the cabinet's minutes
+   * (asked the month before the council: the council is held in this tick, and minutes landing later are discarded). */
   const awaitDue = useCallback(async (turn: number) => {
-    const due = [...inflight.current.values()].filter((x) => x.req.fn === 'director.propose' && turn - x.req.turn >= 2);
+    const due = [...inflight.current.values()].filter((x) => (x.req.fn === 'director.propose' && turn - x.req.turn >= 2) || (x.req.fn === 'cabinet.minutes' && turn - x.req.turn >= 1));
     if (!due.length) return;
     setWaitingLlm(true);
     const t0 = Date.now();
@@ -803,10 +804,11 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       setWaitingLlm(false);
     }
   }, [patchAi]);
-  /** "Seguir sem esperar": drop the Director requests in flight (the engine falls back to scripted events). */
+  /** "Seguir sem esperar": drop the Director requests in flight (the engine falls back to scripted events) and the
+   * cabinet's minutes (the council uses the engine's own). */
   const skipLlmWait = useCallback(() => {
     for (const x of inflight.current.values())
-      if (x.req.fn === 'director.propose') {
+      if (x.req.fn === 'director.propose' || x.req.fn === 'cabinet.minutes') {
         skippedIds.current.add(x.req.id);
         x.ctl.abort();
       }

@@ -6,7 +6,7 @@ import { ordersVocabulary } from './vocab';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v10';
+export const PROMPT_VERSION = 'director.advisor/v11';
 
 const EPHEMERAL = { type: 'ephemeral' as const };
 
@@ -24,13 +24,17 @@ export const ORDERS_INSTRUCTION = `ORDENS (cartões "orders"): quando o jogador 
 - Cada efeito é uma lista ["nome", argumentos…], nunca um objeto. "as" só embrulha efeitos state.* SEM Estado no argumento (estabilidade, legitimidade, tolerância, regime, ideologia, governante) e bill.open: \`["as","KOR",["state.stability",5]]\`. Efeitos de província, grupo, partido, movimento e personagem, e \`state.garrison\`/\`state.satisfaction\`, já dizem o alvo: escreva-os soltos, fora de "as" (\`["province.unrest","PROV_X",-10]\`, \`["state.satisfaction","KOR",5]\`).
 - Use só ids do briefing, de [ALCANCE DO GOVERNO] ou das ferramentas (províncias pelo id, não pelo nome). No máximo 3 cartões no total (conselhos + ordens).`;
 
-function advisorStableBlocks(resistance: number, worldSummary: string): SystemBlock[] {
+function advisorStableBlocks(resistance: number, worldSummary: string, tools: boolean): SystemBlock[] {
   return [
     { type: 'text', text: advisorSystemText(resistance) },
     { type: 'text', text: `[EFEITOS DAS ORDENS]\n${ordersVocabulary()}` },
+    // the instructions are static: in the system, inside the cached prefix (not resent uncached each tool round)
+    { type: 'text', text: `[TAREFA]\n${ADVISOR_INSTRUCTION}${tools ? `\n\n${TOOLS_NOTE}` : ''}\n${ADVISOR_FORMAT}` },
     { type: 'text', text: `[RESUMO DO MUNDO]\n${worldSummary}`, cache_control: EPHEMERAL },
   ];
 }
+
+const ADVISOR_FORMAT = `Formato de saída deste pedido: { "text": "…", "speaker"?, "actions"?: [ … ], "orders"?: [ … ], "featureRequest"? } — não uma DirectorProposal.`;
 
 const TOOLS_NOTE = `Ferramentas: consulte o motor quando precisar de um fato que não está no briefing (\`estado\`, \`provincia\`, \`relacoes\`, \`guerras\`, \`economia\`, \`politica\`, \`personagens\`). Antes de sugerir uma ação diplomática, chame \`acoes_possiveis\` com o alvo: sugira só o que vier como possível. Use no máximo 3 consultas.`;
 
@@ -64,11 +68,13 @@ export function buildAdvisorPrompt(briefing: BriefingLike, question: string, men
   return {
     fn: 'director.advisor',
     promptVersion: PROMPT_VERSION,
-    system: advisorStableBlocks(briefing.resistance, briefing.stable),
+    system: advisorStableBlocks(briefing.resistance, briefing.stable, tools),
     messages: [
       {
         role: 'user',
-        content: `[BRIEFING]\n${briefing.dynamic}\n\n${menu ? `[AÇÕES POSSÍVEIS]\n${menu}\n\n` : ''}[TAREFA]\n${ADVISOR_INSTRUCTION}${tools ? `\n\n${TOOLS_NOTE}` : ''}\nFormato de saída deste pedido: { "text": "…", "speaker"?, "actions"?: [ … ], "orders"?: [ … ], "featureRequest"? } — não uma DirectorProposal.\n\nPergunta: "${question}"`,
+        content: `[BRIEFING]\n${briefing.dynamic}\n\n${menu ? `[AÇÕES POSSÍVEIS]\n${menu}\n\n` : ''}Pergunta: "${question}"`,
+        // the tool rounds resend this long message: cached after the first
+        cache: true,
       },
     ],
   };

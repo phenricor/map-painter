@@ -35,7 +35,7 @@ import { canFormNation, nationCores, nationDef, unionPartners } from './systems/
 import { collectReach, investmentAllowed, investmentCost, investmentGain, maneuversBlocked, peaceWorksOf, provinceProduction, railBonus, stateCapacityParts, worksGain } from './systems/economy';
 import { ORIGIN_PT, concessionEffects, concessionGain, investmentClimate, monthsToRaise, offerBlocked, offerPayback } from './systems/opportunities';
 import { provinceWorks, workItem } from './economyViews';
-import { billBlocked, billById, billsView, campaignOptions, checkDraft, openBills, previewLawBill, supportPreview } from './systems/bills';
+import { billBlocked, billById, lawCooldown, billsView, campaignOptions, checkDraft, openBills, previewLawBill, supportPreview } from './systems/bills';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, frontAllocation, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
@@ -464,7 +464,8 @@ export function stateView(s: GameState, id: StateId) {
     // with an elected chamber: how the parties would vote (docs/03 § 3.6)
     votesUp: isPlayer ? reformVote(ctx, id, r, 1) ?? undefined : undefined,
     votesDown: isPlayer ? reformVote(ctx, id, r, -1) ?? undefined : undefined,
-    wait: isPlayer ? reformCooldown(ctx, id, r) : 0,
+    // with politics the wait is the defeated bill's (bills.ts); without, the yearly reform proposal's
+    wait: isPlayer ? (st.politics ? lawCooldown(ctx, id, r) : reformCooldown(ctx, id, r)) : 0,
   }));
   const movements = st.movements
     .map((m) => s.movements[m])
@@ -910,7 +911,8 @@ export function diplomacyOptions(s: GameState, target: StateId) {
       reason: acc?.impossible ? acc.reason : blocked ?? undefined,
       /** spec 0.17.0 leg-5: the law that locks it, and the option that unlocks it ("Ver a lei") */
       lawLock: (() => {
-        const l = lawLock(ctx, player, target, a as never, params);
+        // join_war: the asked state's law decides (diplomacy.ts diploLawLock gives the reason), not ours
+        const l = a === 'join_war' ? null : lawLock(ctx, player, target, a as never, params);
         return l ? { law: l.law, mine: l.by === player, text: l.text, unlockAt: l.unlockAt[0] } : undefined;
       })(),
       /** cost and effect of an action taken alone (dip-5); what a treaty does (dip-7, dip-9) */
@@ -2007,7 +2009,7 @@ export function advisorPoliticsMenu(s: GameState, me: StateId): string {
   for (const l of v.laws) {
     const step = (a: (typeof l)['up'], arrow: string) => (a ? `${arrow} ${a.to}: ${a.veto ? `vetado por ${a.veto}${a.canForce ? ' (a pauta abre mesmo assim; imposta no fim)' : ''}` : ''}${a.bill ? ` pauta tende a ${a.bill.passes ? 'passar' : 'cair'} ${a.bill.settle}–${100 - a.bill.settle}${a.bill.blocked ? ` [${a.bill.blocked}]` : ''}` : ''}` : '');
     const cd = d.cooldown(l.id as LawId);
-    out.push(`- ${l.id} ${l.level}/${l.max} "${l.levels[l.level]}": ${[step(l.up, '↑'), step(l.down, '↓')].filter(Boolean).join(' | ')}${cd ? ` (proposta este ano; de novo em ${cd} meses)` : ''}`);
+    out.push(`- ${l.id} ${l.level}/${l.max} "${l.levels[l.level]}": ${[step(l.up, '↑'), step(l.down, '↓')].filter(Boolean).join(' | ')}${cd ? ` (derrotada; de novo em ${cd} meses)` : ''}`);
   }
   const aff = d.affiliation();
   const pname = (pid: string) => aff.parties.find((p) => p.id === pid)?.name ?? pid;

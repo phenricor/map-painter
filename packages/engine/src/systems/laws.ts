@@ -6,7 +6,7 @@ import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { Desk } from './desk';
 import { approvalTarget, electorateShare, governors, lawLevel, lawLevelName, lawMax, lawMin, lawVote, LAW_PT, type LawVote } from './factions';
-import { fxText, LAW_FX, lawOption, lockText, missingRequirement, optionLocks } from './lawbook';
+import { fxText, LAW_FX, lawOption, lockText, missingRequirement, optionLocks, TARIFF_LEVELS } from './lawbook';
 
 export interface LawLine {
   /** gain/loss compared with the level in force; permit/forbid: what the level allows or bars */
@@ -70,11 +70,14 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
     const d = level - cur;
     const add = (good: boolean, text: string) => lines.push({ kind: level === cur ? 'info' : good ? 'gain' : 'loss', text });
     switch (law) {
-      case 'tariff':
-        // economy.ts: tariffRate by level
-        add(level >= cur, `tarifa de ${pct(ctx.bal.economy.tariffRate[(['low', 'medium', 'high'] as const)[level]])} sobre o comércio`);
-        if (level !== cur) add(up, up ? 'receita de alfândega sobe; o comércio exterior encolhe' : 'receita de alfândega cai; o comércio exterior cresce');
+      case 'tariff': {
+        // economy.ts: tariffRate by level (closed: the ports shut, little left to tax)
+        const rate = (lv: number) => ctx.bal.economy.tariffRate[TARIFF_LEVELS[lv] ?? 'medium'];
+        const more = rate(level) >= rate(cur);
+        add(more, `tarifa de ${pct(rate(level))} sobre o comércio`);
+        if (level !== cur) add(more, `receita de alfândega ${more ? 'sobe' : 'cai'}; o comércio exterior ${up ? 'encolhe' : 'cresce'}`);
         break;
+      }
       case 'conscription': {
         // ai.ts military: manpower × manpowerByConscription[level]
         const f = b.manpowerByConscription[level] ?? 1;

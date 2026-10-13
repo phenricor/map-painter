@@ -27,6 +27,7 @@ import { LAW_PERMITS } from '../systems/laws';
 import { lawLevel, LAW_PT } from '../systems/factions';
 import { courtLine } from '../systems/court';
 import { pressLine } from '../systems/press';
+import { governmentAgenda } from '../systems/govagenda';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
 export function worldSummary(ctx: Ctx): string {
@@ -128,10 +129,18 @@ export function anchorIds(ctx: Ctx, player: StateId): string {
   const mine = ctx.provincesOf(player);
   const neighborProvs = new Set<string>();
   for (const p of mine) for (const n of ctx.adjacency(p)) if (ctx.s.provinces[n]?.owner !== player) neighborProvs.add(n);
-  const chars = sortedIds(ctx.s.characters)
+  // the player's own people first (leaders first, at most 24), then the great powers' and the neighbours' leaders,
+  // then the rest; 40 in all (sorting by id alone cut whole states out alphabetically)
+  const LEADERS = ['ruler', 'head_of_government', 'foreign_minister'];
+  const near = new Set([...neighborProvs].map((p) => ctx.s.provinces[p]?.owner).filter(Boolean));
+  const rankOf = (c: (typeof ctx.s.characters)[string]) => (c.state === player ? (LEADERS.includes(c.role) ? 0 : 1) : ctx.s.states[c.state]?.tier === 'great_power' || near.has(c.state) ? 2 : 3);
+  const pool = sortedIds(ctx.s.characters)
     .map((c) => ctx.s.characters[c])
-    .filter((c) => !c.died && (c.state === player || ['ruler', 'head_of_government', 'foreign_minister'].includes(c.role)) && ctx.exists(c.state))
-    .slice(0, 60);
+    .filter((c) => !c.died && (c.state === player || LEADERS.includes(c.role)) && ctx.exists(c.state))
+    .map((c) => ({ c, r: rankOf(c) }))
+    .sort((a, b) => a.r - b.r || (a.c.id < b.c.id ? -1 : a.c.id > b.c.id ? 1 : 0));
+  const own = pool.filter((x) => x.r <= 1).slice(0, 24);
+  const chars = [...own, ...pool.filter((x) => x.r > 1)].slice(0, 40).map((x) => x.c);
   const movs = sortedIds(ctx.s.movements)
     .map((m) => ctx.s.movements[m])
     .filter((m) => !m.dead && (m.state === player || m.strength > 40));
@@ -200,6 +209,9 @@ export function politicsLines(ctx: Ctx, id: StateId): string[] {
   // the player's preference among the parties (spec 0.5.0 pol-4): the Director may weigh it
   const pref = P.preferred ? P.parties.find((p) => p.id === P.preferred) : undefined;
   if (pref) out.push(`Partido preferido do jogador: ${pref.id} "${pref.name}" (confiança ${Math.round(pref.trust)}); é a escolha padrão quando o gabinete cai.`);
+  // spec 0.17.0 age-1: the government's agenda, as the engine computes it (the fit of groups and parties is measured on it)
+  const agenda = governmentAgenda(ctx, id);
+  if (agenda.length) out.push(`Agenda do governo: ${agenda.map((a) => a.text).join('; ')}.`.slice(0, 220));
   if (P.demand) out.push(`Exigência do governo: ${lawName(P.demand.law)} ${P.demand.dir > 0 ? 'avançar' : 'recuar'} (prazo em ${P.demand.until - ctx.turn} meses).`);
   // spec 0.11.0: the bills in debate (ids for bill.sway), with the count and where it tends to settle
   for (const b of P.bills ?? []) {

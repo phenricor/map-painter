@@ -28,6 +28,7 @@ import { addGrievance } from './grievance';
 import { commitmentAct } from './commitments';
 import { applyReformChange, civilWarAftermath, goalMet, revolutionSucceeds, revolutionFails, setGovernment } from './politics';
 import { addTreaty, grantCb, findCb, consumeCb } from './diplomacy';
+import { joinWarLock } from './lawbook';
 import { pushSystemEvent } from './events';
 import { actAlone, warBond } from './loyalty';
 import { cultureName } from '../rules/effects';
@@ -572,7 +573,12 @@ export function joinWarCheck(ctx: Ctx, me: StateId, w: War, side: 'att' | 'def')
       if (t.type === 'defensive_pact' && side === 'def') ties.push('pacto defensivo');
       if (t.type === 'guarantee' && t.members[0] === me && t.members[1] === f && side === 'def') ties.push('garantia');
     }
-    if (ties.length) return { blocked: null, why: ties[0], leader: f };
+    if (ties.length) {
+      // spec 0.17.0 leg-5: isolation and neutrality keep us out (neutrality: except to defend whoever guarantees us)
+      const lock = joinWarLock(ctx, me, friends, side);
+      if (lock) return { blocked: lock.text };
+      return { blocked: null, why: ties[0], leader: f };
+    }
   }
   return { blocked: 'Você não tem aliança, garantia nem vassalagem com ninguém desse lado.' };
 }
@@ -2896,6 +2902,8 @@ export function interveneCheck(ctx: Ctx, me: StateId, w: War, side: 'att' | 'def
   if (sideOf(w, me)) return r('Você já está nesta guerra.');
   if (w.civil && side === 'def') return r('Para socorrer o governo contra os rebeldes, é preciso um tratado com ele.');
   if (ctx.s.states[me]?.overlord) return r('Um vassalo não entra em guerras por conta própria.');
+  const lock = joinWarLock(ctx, me, friends, side);
+  if (lock) return r(lock.text);
   if (enemies.some((e) => ctx.allies(me).includes(e) || ctx.s.states[e]?.overlord === me)) return r('Você é aliado de quem está do outro lado.');
   const truce = enemies.find((e) => ctx.hasTreaty(me, e, 'truce'));
   if (truce) return r(`Há trégua com ${ctx.stateName(truce)}.`);

@@ -17,6 +17,7 @@ import { commonRivals } from './rivals';
 import { autonomyOf } from './spheres';
 import { pushSystemEvent } from './events';
 import { joinWar, sideOf } from './war';
+import { joinWarLock } from './lawbook';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
@@ -183,7 +184,9 @@ export interface CallRow extends CallCandidate {
 export function callRows(ctx: Ctx, w: War, caller: StateId): CallRow[] {
   const f = frame(w, caller);
   if (!f || w.civil) return [];
-  return callCandidates(ctx, caller, f.enemy, f.side, [...w.attackers, ...w.defenders]).map((c) => {
+  // spec 0.17.0 leg-5: a partner whose law keeps it out of foreign wars is not called
+  const cands = callCandidates(ctx, caller, f.enemy, f.side, [...w.attackers, ...w.defenders]).filter((c) => !joinWarLock(ctx, c.id, f.sides.mine, f.side));
+  return cands.map((c) => {
     const will = callWill(ctx, c.id, caller, f.enemy, f.side, c.treaty, f.sides);
     const last = [...(w.calls ?? [])].reverse().find((x) => x.ally === c.id);
     const left = retryLeft(ctx, w, c.id);
@@ -263,7 +266,8 @@ export function callAlly(ctx: Ctx, w: War, caller: StateId, ally: StateId): { ok
 export function answerCall(ctx: Ctx, w: War, caller: StateId, ally: StateId, honour: boolean, bloc?: string): void {
   const call = [...(w.calls ?? [])].reverse().find((c) => c.ally === ally && c.by === caller && c.result === 'pending');
   const side = sideOf(w, caller);
-  if (honour && side) {
+  // a law passed since the call keeps it out: honouring is no longer possible (spec 0.17.0 leg-5)
+  if (honour && side && !joinWarLock(ctx, ally, side === 'att' ? w.attackers : w.defenders, side)) {
     joinWar(ctx, w.id, ally, side);
     if (call) call.result = 'joined';
     return;

@@ -245,6 +245,23 @@ export function lawLock(ctx: Ctx, from: StateId, to: StateId | undefined, action
   return null;
 }
 
+/**
+ * leg-5: the law of `me` that keeps it out of a running war beside `friends` on `side` (null: none). Only a state with
+ * politics is bound. Neutrality (foreign_policy 0) still lets it defend a state that guarantees it (spec 0.17.0 leg-5:
+ * "só a defesa de quem nos garante"); isolation lets nothing through. `asker` set: the text names `me`'s law, for
+ * the state that asked it in.
+ */
+export function joinWarLock(ctx: Ctx, me: StateId, friends: StateId[], side: 'att' | 'def', asker?: StateId): LawLockHit | null {
+  if (!ctx.s.states[me]?.politics) return null;
+  const lock = lawLock(ctx, me, undefined, 'join_war');
+  if (!lock) return null;
+  const guarantor = (f: StateId) =>
+    ctx.s.diplomacy.treaties.some((t) => (t.type === 'guarantee' && t.members[0] === f && t.members[1] === me) || (t.type === 'neutrality_guarantee' && t.members[0] === me && t.members.includes(f)));
+  if (lock.law === 'foreign_policy' && lock.level === 0 && side === 'def' && friends.some(guarantor)) return null;
+  if (!asker || asker === me) return lock;
+  return { ...lock, text: `Travado pela lei de ${ctx.s.states[me].name}: ${lawDef(lock.law).name}: ${lawOptionName(lock.law, lock.level)}.` };
+}
+
 /** what an option locks (for the law's modal): the action ids */
 export function optionLocks(law: LawId, level: number): LawLock[] {
   return lawOption(law, level)?.locks ?? [];

@@ -316,7 +316,8 @@ export function livesYearly(ctx: Ctx): void {
   const ended = list.filter((l) => l.ended).slice(-12);
   ctx.s.lives = [...ended, ...live];
   // the chronicler writes the year's chapters and letters
-  const llm = ctx.s.settings.models.chronicle !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
+  // spec 0.16.0 texts on the routine model (the chapter of the year keeps the chronicle's)
+  const llm = ctx.s.settings.models.routine !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
   const year = ctx.date.year - 1;
   const year1 = ctx.s.lives.filter((l) => l.home === id && l.events.some((e) => e.year === year));
   if (llm && year1.length) {
@@ -339,7 +340,7 @@ export function livesYearly(ctx: Ctx): void {
           earlier: l.events.filter((e) => e.year < year).slice(-4).map((e) => `${e.year}: ${e.text}`),
           numbers: lifeNumbers(ctx, l),
         })),
-        model: ctx.s.settings.models.chronicle,
+        model: ctx.s.settings.models.routine,
       },
     });
   }

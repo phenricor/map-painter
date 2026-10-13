@@ -438,7 +438,8 @@ export function pressMonthly(ctx: Ctx): void {
     press.editions = [...(press.editions ?? []), ed].slice(-ctx.bal.press.editionsKeep);
     // older editions keep only the headlines' facts
     for (const old of press.editions.slice(0, -5)) for (const pe of old.papers) pe.voices = [];
-    const llm = ctx.s.settings.models.chronicle !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
+    // spec 0.16.0 texts on the routine model (the chapter of the year keeps the chronicle's)
+    const llm = ctx.s.settings.models.routine !== 'off' && ctx.s.worldFlags.llm_available !== undefined;
     if (llm) {
       ctx.out.llmRequests.push({
         id: `press_${ed.year}_${hashString(facts.map((f) => f.text).join('|')).slice(0, 8)}`,
@@ -468,7 +469,7 @@ export function editionPayload(ctx: Ctx, id: StateId, ed: PressEdition): Record<
     }),
     facts: ed.facts.map((f) => ({ id: f.id, kind: f.kind, text: f.text, num: f.num, foreign: !!f.foreign, stances: Object.fromEntries(ed.papers.map((pe) => [pe.paper, pe.stances[f.id]])) })),
     prices: ed.prices,
-    model: ctx.s.settings.models.chronicle,
+    model: ctx.s.settings.models.routine,
   };
 }
 

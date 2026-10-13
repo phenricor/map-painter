@@ -406,7 +406,6 @@ export const PoliticsReplySchema = z.strictObject({
   reply: z.string().min(1).refine(maxWords(140), { message: 'resposta com mais de 140 palavras' }),
   mood: z.enum(['warm', 'cordial', 'neutral', 'cold', 'irritated']),
   deal: z.strictObject({ ask: z.string().min(1), offers: z.array(z.string()).max(4) }).optional(),
-  memory: MemoryList.optional(),
 });
 export type PoliticsReply = z.infer<typeof PoliticsReplySchema>;
 

@@ -5,7 +5,7 @@ import type { GameState, InterestGroup, LawId, PlayerAction, StateId } from '@mp
 import { LAW_IDS, addMonths, formatDatePt } from '@mp/shared';
 import { Ctx } from '../ctx';
 import { applyAction } from '../tick';
-import { billBlocked, previewLawBill } from './bills';
+import { billBlocked, lawCooldown, previewLawBill } from './bills';
 import { approvalTarget, changeValue, dealMenu, electorateShare, governors, groupSympathy, waitLeft, lawIdeal, lawLevel, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, lawWeight, legalParties, partyVotes, vetoMode } from './factions';
 import { coalitionOptions, cabinetName, formCabinet, toSeats } from './parliament';
 import { legitimacyBreakdown } from './politics';
@@ -374,7 +374,7 @@ export class Desk {
       const status = done
         ? { tone: 'ok' as const, text: 'meta alcançada' }
         : cd
-          ? { tone: 'quiet' as const, text: `proposta este ano; de novo em ${cd} ${cd > 1 ? 'meses' : 'mês'}` }
+          ? { tone: 'quiet' as const, text: `derrotada; de novo em ${cd} ${cd > 1 ? 'meses' : 'mês'}` }
           : step?.veto
             ? { tone: 'no' as const, text: `bloqueado por ${step.veto}` }
             : step?.vote && !step.vote.passes
@@ -403,9 +403,9 @@ export class Desk {
     });
   }
 
+  /** the months before a bill on `law` may open again: the wait of a defeated or vetoed bill (bills.ts) */
   cooldown(law: LawId): number {
-    const last = this.st.flags[`reform_cd:${law}`] as number | undefined;
-    return last === undefined ? 0 : Math.max(0, 12 - (this.s.meta.turn - last));
+    return lawCooldown(this.ctx, this.id, law);
   }
 
   // ------------------------------------------------------------------------------------------ decisions

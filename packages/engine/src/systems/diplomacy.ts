@@ -1,7 +1,7 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
 import { affinityBlock, governmentAffinity } from './government';
-import { lawLock } from './lawbook';
+import { joinWarLock, lawLock } from './lawbook';
 import { applyTerms, termParts } from './treaties';
 import { moveOpinion } from './opinion';
 import type { AutonomyLevel, CasusBelli, CasusBelliType, DiploActionKind, GameDate, PeaceTerm, StateId, Treaty, TreatyType, War } from '@mp/shared';
@@ -276,9 +276,19 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
     const why = affinityBlock(ctx, from, to, action);
     if (why) return why;
   }
-  const lock = skipLaw ? null : lawLock(ctx, from, to, action, params);
-  if (lock) return lock.text;
+  const lock = skipLaw ? null : diploLawLock(ctx, from, to, action, params);
+  if (lock) return lock;
   return null;
+}
+
+/** leg-5: the law that forbids the action (its text). For join_war it is the asked state's law, since it is the one
+ *  that enters the war (with neutrality's exception: the defence of whoever guarantees it). */
+function diploLawLock(ctx: Ctx, from: StateId, to: StateId, action: DiploActionKind, params: Record<string, unknown>): string | null {
+  if (action !== 'join_war') return lawLock(ctx, from, to, action, params)?.text ?? null;
+  const w = ctx.warsOf(from).find((x) => !sideOf(x, to));
+  const side = w && sideOf(w, from);
+  if (!w || !side) return null;
+  return joinWarLock(ctx, to, side === 'att' ? w.attackers : w.defenders, side, from)?.text ?? null;
 }
 
 // ------------------------------------------------------------------ casus belli
@@ -512,8 +522,8 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   const lr = linkRules(ctx, from, to, action);
   if (lr.block) no(lr.block);
   // spec 0.17.0 leg-5: the laws of either side, after the treaty's own reasons
-  const lock = lawLock(ctx, from, to, action, params);
-  if (lock) no(lock.text);
+  const lock = diploLawLock(ctx, from, to, action, params);
+  if (lock) no(lock);
   Object.assign(parts, lr.parts);
   // spec 0.10.0 riv-3: the enemy of my enemy — two states that declared the same rival, for the treaties
   if (LINKED_ACTIONS.includes(action) && commonRivals(ctx, from, to).length) parts.rival_comum = ctx.bal.rivals.commonAcceptance;

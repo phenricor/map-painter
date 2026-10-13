@@ -9,6 +9,8 @@ export interface SystemBlock {
 export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  /** a prompt-cache breakpoint at the end of this message (the long first message of a tool loop) */
+  cache?: boolean;
 }
 export interface BuiltPrompt {
   fn: string;

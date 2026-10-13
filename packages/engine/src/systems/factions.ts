@@ -2,7 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
-import { hegemonyParts } from './subgroups';
+import { hegemonOf, hegemonyFxOf, hegemonyParts } from './subgroups';
 import { addGrudge, grudgeFxOf, grudgeOnLaw, ladderSteps } from './grudge';
 import { demandOutcome, governmentAsks } from './government';
 import { fatigueFactor } from './government';
@@ -17,7 +17,7 @@ import { deliverEvent, instantiate } from './events';
 import { applyReformChange, setGovernment } from './politics';
 import { reformName } from '../rules/effects';
 import { pressLean } from './press';
-import { ensureLaws, lawDef, lawLock, stateFx, lawMax, lawMin, lawOptionName, levelOf, TARIFF_LEVELS, typeIdeal } from './lawbook';
+import { ensureLaws, lawDef, lawLock, stateFx, lawMax, lawMin, lawOptionName, levelOf, missingRequirement, TARIFF_LEVELS, typeIdeal } from './lawbook';
 
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -592,7 +592,8 @@ function lawChanges(ctx: Ctx, id: StateId): { law: LawId; dir: 1 | -1; to: numbe
   for (const law of LAW_IDS)
     for (const dir of [1, -1] as const) {
       const to = lawLevel(ctx, id, law) + dir;
-      if (to >= lawMin(law) && to <= lawMax(law)) out.push({ law, dir, to });
+      // an option whose requirement is not met (a year, another law) cannot be asked or promised
+      if (to >= lawMin(law) && to <= lawMax(law) && !missingRequirement(ctx, id, law, to)) out.push({ law, dir, to });
     }
   return out;
 }
@@ -821,6 +822,11 @@ export function politicsAudienceContext(ctx: Ctx, id: StateId, w: { party?: stri
     .sort((a, b) => b.v - a.v);
   const fmt = (x: { c: { law: LawId; to: number }; v: number }) => `${lawName(x.c.law).toLowerCase()} → ${lawLevelName(x.c.law, x.c.to)}`;
   const gov = governors(ctx, id);
+  // the name the player sees (views-politics: the hegemonic subgroup's, or the type's when divided) and the leader's
+  // loyalty and temper (a group's from its hegemonic subgroup, else its first)
+  const heg = group ? hegemonOf(group) : undefined;
+  const title = group ? (heg ? heg.name : (group.factions?.length ?? 0) > 1 ? GROUP_TYPE_PT[group.type] : group.name) : undefined;
+  const lead = party ? (party.loyalty !== undefined && party.temper !== undefined ? { loyalty: party.loyalty, temper: party.temper } : undefined) : (heg ?? group?.factions?.[0]);
   return {
     date: ctx.dateText(),
     year: ctx.date.year,
@@ -846,8 +852,11 @@ export function politicsAudienceContext(ctx: Ctx, id: StateId, w: { party?: stri
       .map((x) => `${x.text} (+${Math.round(x.value)})`),
     threat: group?.ladder ? `${group.ladder.phase === 'threat' ? 'ameaça' : 'em ação'}: ${ladderName(group.type, group.ladder.step)}` : undefined,
     cohesion: party ? Math.round(party.cohesion ?? 0) : undefined,
+    title: title && title !== group?.name ? title : undefined,
+    leaderTemper: lead ? { loyalty: Math.round(lead.loyalty), temper: Math.round(lead.temper) } : undefined,
     character: ch ? { id: ch.id, name: ch.name, traits: ch.traits, persona: ch.persona, memory: ch.memory.slice(-6).map((x) => x.summary) } : undefined,
     menu: { asks: m.asks.map((a) => ({ id: a.id, label: a.label, points: a.points })), offers: m.offers.filter((o) => !o.invalid).map((o) => ({ id: o.id, label: o.label, points: o.points })), factor: m.factor },
+    model: ctx.s.settings.models.audience,
   };
 }
 
@@ -1330,6 +1339,12 @@ function conspiracyConcession(ctx: Ctx, id: StateId, g: InterestGroup): { law: L
   return best ? { law: best.law, dir: best.dir, to: best.to } : null;
 }
 
+/** the chance a conspiracy ignored becomes a coup: the base, × the hegemonic subgroup's coup risk (sub-2, as in
+ *  grudge.ts pronunciamento) */
+function coupChanceOf(ctx: Ctx, id: StateId): number {
+  return clamp(ctx.bal.internal.coupChance * (1 + hegemonyFxOf(ctx, id, 'coupRisk') / 100), 0, 0.95);
+}
+
 /** what a coup by this group would do */
 function coupText(g: InterestGroup): string {
   return g.type === 'military' ? 'viraria ditadura militar' : `${g.name.toLowerCase()} assumiriam o círculo do poder`;
@@ -1338,10 +1353,10 @@ function coupText(g: InterestGroup): string {
 /** Pure: the three answers to a conspiracy, each with what it does (spec 0.5.0 pol-7). */
 export function conspiracyChoices(ctx: Ctx, id: StateId, g: InterestGroup): { id: 'concede' | 'purge' | 'ignore'; label: string; fx: string }[] {
   const c = conspiracyConcession(ctx, id, g);
-  const pct = Math.round(ctx.bal.internal.coupChance * 100);
+  const pct = Math.round(coupChanceOf(ctx, id) * 100);
   return [
     { id: 'concede', label: 'Ceder no que mais querem', fx: `${c ? `lei: ${lawName(c.law).toLowerCase()} → ${lawLevelName(c.law, c.to)} · ` : ''}legitimidade −4 · ${g.name.toLowerCase()}: humor +20 por 2 anos` },
-    { id: 'purge', label: 'Expurgar os conspiradores', fx: `estabilidade −10${g.type === 'military' ? ' · qualidade do exército −10' : ''} · ${g.name.toLowerCase()}: força −30%, humor −30 por 3 anos` },
+    { id: 'purge', label: 'Expurgar os conspiradores', fx: `estabilidade −10${g.type === 'military' ? ' · qualidade do exército −10' : ''} · ${g.name.toLowerCase()}: força −30%, humor −30 por 3 anos, rancor +${ctx.bal.grudge.purged}` },
     { id: 'ignore', label: 'Ignorar', fx: `${pct}% de golpe: ${coupText(g)}, estabilidade −20, legitimidade −15 · senão, nada` },
   ];
 }
@@ -1413,7 +1428,7 @@ export function resolveConspiracy(ctx: Ctx, id: StateId, gid: string, choice: st
     ctx.chronicle('revolt', [id], `${st.name} expurga ${g.name.toLowerCase()}.`, { group: g.id }, 2);
     return;
   }
-  if (ctx.rng(`coup/${id}`).chance(ctx.bal.internal.coupChance)) {
+  if (ctx.rng(`coup/${id}`).chance(coupChanceOf(ctx, id))) {
     ctx.s.stats.coups = (ctx.s.stats.coups ?? 0) + 1;
     ctx.s.stats.conspiracyCoups = (ctx.s.stats.conspiracyCoups ?? 0) + 1;
     st.stability = clamp(st.stability - 20, -100, 100);

@@ -12,7 +12,7 @@ import { LAW_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { baseGroups, changeValue, governors, groupById, idealOf, lawLevel, lawMax, lawMin, lawWeight, PRESSES, setLaw } from './factions';
 import { pushSystemEvent } from './events';
-import { proposeLaw } from './bills';
+import { billBlocked, proposeLaw } from './bills';
 import { formCabinet } from './parliament';
 import { AXIS_POS } from './parties';
 
@@ -123,13 +123,17 @@ function wanted(ctx: Ctx, id: StateId, g: InterestGroup): { law: LawId; dir: 1 |
       const to = from + dir;
       if (to < lawMin(law) || to > lawMax(law)) continue;
       const v = changeValue(ctx, id, [g], law, from, to);
-      if (v > 0.2 && (!best || v > best.v)) best = { law, dir, v };
+      // a law whose bill cannot open now (a wait, two bills already, a veto) is no concession
+      if (v > 0.2 && (!best || v > best.v) && !billBlocked(ctx, id, { law, dir })) best = { law, dir, v };
     }
   }
   return best;
 }
 function hasPolice(ctx: Ctx, id: StateId): boolean {
   return ctx.provincesOf(id).some((p) => ctx.s.provinces[p].police) || lawLevel(ctx, id, 'policing') <= 1;
+}
+function canRepress(ctx: Ctx, id: StateId): boolean {
+  return hasPolice(ctx, id) && grudgeFxOf(ctx, id, 'noRepression') <= 0;
 }
 function buyCost(ctx: Ctx, id: StateId, step: number): number {
   return Math.max(5, Math.round(Math.max(0, ctx.s.states[id].income) * (ctx.bal.grudge.buyMonths[step - 1] ?? 4)));
@@ -314,7 +318,8 @@ export function grudgeMonthly(ctx: Ctx): void {
           continue;
         }
         // evi-5: under exception laws every threat is repressed at once, the player's too
-        if ((P.exceptionUntil ?? -1) > ctx.turn && !suspended) defuse(ctx, id, g.id, 'repress');
+        // (only when it can work: without police, or with an army that refuses, it would fail and add grudge each month)
+        if ((P.exceptionUntil ?? -1) > ctx.turn && !suspended && canRepress(ctx, id)) defuse(ctx, id, g.id, 'repress');
         else if (!ctx.isPlayer(id) && !suspended && l.until - ctx.turn <= 1) aiDefuse(ctx, id, g);
         const cur = g.ladder;
         if (cur && cur.phase === 'threat' && ctx.turn >= cur.until && !(cur.suspendedUntil && cur.suspendedUntil > ctx.turn)) startAction(ctx, id, g);
@@ -333,7 +338,8 @@ function startThreat(ctx: Ctx, id: StateId, g: G, step: number): void {
   if (!s) return;
   // spec 0.17.0 sub-4: the hegemonic subgroup's leader shortens or lengthens the fuse
   g.ladder = { step, phase: 'threat', until: ctx.turn + Math.max(1, (L.fuse[step - 1] ?? 2) + fuseShift(g)), since: ctx.turn, suspendedUntil: g.ladder?.suspendedUntil };
-  if (ctx.isPlayer(id)) ctx.ticker(`${g.name} ${s.threat}: ${s.name} em ${L.fuse[step - 1]} ${L.fuse[step - 1] === 1 ? 'mês' : 'meses'}, se nada for feito.`, { kind: 'state', id }, step >= 2 ? 3 : 2, step >= 2);
+  const fuse = g.ladder.until - ctx.turn;
+  if (ctx.isPlayer(id)) ctx.ticker(`${g.name} ${s.threat}: ${s.name} em ${fuse} ${fuse === 1 ? 'mês' : 'meses'}, se nada for feito.`, { kind: 'state', id }, step >= 2 ? 3 : 2, step >= 2);
 }
 
 function startAction(ctx: Ctx, id: StateId, g: G): void {

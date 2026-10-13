@@ -4,8 +4,14 @@ import type { Ctx } from '../ctx';
 import { hashString } from '../state/hash';
 import { memoryBlock } from './memory';
 
+/** the year's log for the chapter: at most YEAR_LOG_MAX lines, the player's own entries and importance ≥ 2 kept first
+ * (then the most important), told in the order they happened */
+const YEAR_LOG_MAX = 60;
 export function yearEntries(ctx: Ctx, year: number): string[] {
-  return ctx.s.chronicle.filter((e) => e.date.year === year && e.kind !== 'chapter' && e.importance >= 1).map((e) => `${formatDatePt(e.date)}: ${e.text}`);
+  const all = ctx.s.chronicle.filter((e) => e.date.year === year && e.kind !== 'chapter' && e.importance >= 1).map((e, i) => ({ e, i }));
+  const tier = (e: (typeof all)[number]['e']) => (e.actors.includes(ctx.player) || e.importance >= 2 ? 0 : 1);
+  const kept = all.length <= YEAR_LOG_MAX ? all : [...all].sort((a, b) => tier(a.e) - tier(b.e) || b.e.importance - a.e.importance || a.i - b.i).slice(0, YEAR_LOG_MAX).sort((a, b) => a.i - b.i);
+  return kept.map(({ e }) => `${formatDatePt(e.date)}: ${e.text}`);
 }
 
 export function chronicleYearly(ctx: Ctx): void {

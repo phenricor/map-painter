@@ -5,7 +5,7 @@
 import { directorStableBlocks } from './director';
 import type { BriefingLike, BuiltPrompt } from './types';
 
-export const PROMPT_VERSION = 'director.intervene/v12';
+export const PROMPT_VERSION = 'director.intervene/v13';
 
 export type InterventionTurn = { who: 'player' | 'director'; text: string };
 
@@ -54,11 +54,17 @@ export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: s
   return {
     fn: 'director.intervene',
     promptVersion: PROMPT_VERSION,
-    system: directorStableBlocks(b.resistance, b.stable),
+    // the instructions are static: after the Director's cached prefix, in the system (not resent uncached each tool round)
+    system: [
+      ...directorStableBlocks(b.resistance, b.stable),
+      { type: 'text', text: `[TAREFA]\n${interventionInstruction()}${input.tools ? `\n${TOOLS_NOTE}` : ''}\nFormato de saída: { "reply", "question", "proposals": [{ "title", "kind", "ops"?, "effects"?, "order"?, "narration", "consequences"?, "harsher"? }], "title"?, "memory"? }.` },
+    ],
     messages: [
       {
         role: 'user',
-        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.tools && input.menu.length > MENU_WITH_TOOLS ? `${input.menu.slice(0, MENU_WITH_TOOLS)}\n… (resumido: consulte as ferramentas)` : input.menu}\n\n[TAREFA]\n${interventionInstruction()}${input.tools ? `\n${TOOLS_NOTE}` : ''}\nFormato de saída: { "reply", "question", "proposals": [{ "title", "kind", "ops"?, "effects"?, "order"?, "narration", "consequences"?, "harsher"? }], "title"?, "memory"? }.\n\n${input.session ? `[SESSÃO]\n${input.session}\n\n` : ''}${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
+        content: `[BRIEFING]\n${b.dynamic}\n\n[IDS]\n${input.tools && input.menu.length > MENU_WITH_TOOLS ? `${input.menu.slice(0, MENU_WITH_TOOLS)}\n… (resumido: consulte as ferramentas)` : input.menu}\n\n${input.session ? `[SESSÃO]\n${input.session}\n\n` : ''}${convo ? `[CONVERSA ATÉ AGORA]\n${convo}\n\n` : ''}Pedido do jogador: "${input.request}"`,
+        // the tool rounds resend this long message: cached after the first
+        cache: true,
       },
     ],
   };

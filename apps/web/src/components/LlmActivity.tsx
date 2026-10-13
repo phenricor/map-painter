@@ -6,7 +6,7 @@ import { Icon } from './icons';
 import { modelLabel, useModel } from './ModelPicker';
 import { Tip } from './ui';
 
-const FN_PT: Record<string, string> = { 'director.propose': 'Diretor escrevendo', 'director.blocs': 'Diretor pensando os blocos', 'chronicle.chapter': 'Anais sendo escritos', 'press.edition': 'Jornais sendo impressos', 'lives.chapter': 'Vidas sendo contadas', 'scene.text': 'Cena sendo escrita' };
+const FN_PT: Record<string, string> = { 'director.propose': 'Diretor escrevendo', 'director.blocs': 'Diretor pensando os blocos', 'chronicle.chapter': 'Anais sendo escritos', 'press.edition': 'Jornais sendo impressos', 'lives.chapter': 'Vidas sendo contadas', 'scene.text': 'Cena sendo escrita', 'cabinet.minutes': 'Gabinete redigindo a ata' };
 
 function useNow(active: boolean): number {
   const [now, setNow] = useState(() => Date.now());
@@ -23,7 +23,10 @@ export function LlmActivity() {
   const now = useNow(g.thinking.length > 0);
   if (!g.thinking.length) return null;
   const dir = g.thinking.find((t) => t.fn === 'director.propose');
+  // the month also waits for the cabinet's minutes on the eve of a council
+  const cab = g.thinking.find((t) => t.fn === 'cabinet.minutes');
   const main = dir ?? g.thinking[0];
+  const held = dir ?? cab;
   const secs = Math.max(0, Math.floor((now - main.since) / 1000));
   return (
     <>
@@ -38,24 +41,24 @@ export function LlmActivity() {
           <Icon name="ai" /> <span className="chip-t">{FN_PT[main.fn] ?? 'IA trabalhando'}… </span>{secs}s
         </span>
       </Tip>
-      {g.waitingLlm && dir && <WaitNotice secs={secs} />}
+      {g.waitingLlm && held && <WaitNotice secs={Math.max(0, Math.floor((now - held.since) / 1000))} cabinet={!dir} />}
     </>
   );
 }
 
-function WaitNotice({ secs }: { secs: number }) {
+function WaitNotice({ secs, cabinet }: { secs: number; cabinet?: boolean }) {
   const g = useGame();
-  const model = useModel('director');
+  const model = useModel(cabinet ? 'routine' : 'director');
   return (
     <div className="llm-wait" role="alert">
       <p>
-        <Icon name="ai" /> O Diretor ainda está escrevendo os acontecimentos deste mês ({modelLabel(model)}, {secs}s).
+        <Icon name="ai" /> {cabinet ? 'O gabinete ainda está redigindo a ata do conselho' : 'O Diretor ainda está escrevendo os acontecimentos deste mês'} ({modelLabel(model)}, {secs}s).
       </p>
       <div className="row gap">
         <button className="btn small" onClick={g.skipLlmWait}>
           Seguir sem esperar
         </button>
-        <span className="small quiet">Os eventos de reserva entram no lugar. Um modelo mais rápido para o Diretor fica em Configurações.</span>
+        <span className="small quiet">{cabinet ? 'O conselho decide pelas regras do motor. Um modelo mais rápido para a rotina fica em Configurações.' : 'Os eventos de reserva entram no lugar. Um modelo mais rápido para o Diretor fica em Configurações.'}</span>
       </div>
     </div>
   );
