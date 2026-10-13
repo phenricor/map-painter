@@ -274,8 +274,15 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     else if (st.economy.incentive && deficit) out.push({ id: 'finance.industry:incentive_off', portfolio: 'finance.industry', label: 'Retirar os incentivos ao investimento privado', action: { type: 'fund.incentive', on: false }, cost: 0, monthly: Math.round((cost / 12) * 10) / 10, value: short ? 50 : 30, effects: [`poupa ${f1(cost)} por ano`, 'o fundo privado cresce menos'] });
   }
   out.push(...punitiveOptions(ctx, id), ...colonialOptions(ctx, id));
-  // the fronts, the squadrons and the elections are monthly: never on the council's table
-  return out.filter((o) => !MONTHLY_PORTFOLIOS.includes(o.portfolio));
+  // the fronts, the squadrons and the elections are monthly: never on the council's table; 0.17.2: nor what the ruler
+  // vetoed in the last 12 months (the same option, the same law step)
+  return out.filter((o) => !MONTHLY_PORTFOLIOS.includes(o.portfolio) && !vetoedRecently(ctx, id, o.id));
+}
+
+/** 0.17.2: an option the ruler refused in the minutes stays off the table for `cabinet.vetoMonths` */
+function vetoedRecently(ctx: Ctx, id: StateId, optionId: string): boolean {
+  const at = ctx.s.states[id].flags[`council_veto:${optionId}`] as number | undefined;
+  return at !== undefined && ctx.turn - at < ctx.bal.cabinet.vetoMonths;
 }
 
 /** spec 0.10.0 gue-6: devastate the occupied land (war.devastation); rearm past a treaty in secret (foreign.limitations) */
@@ -750,6 +757,8 @@ export function decideItem(ctx: Ctx, itemId: string, choice: string, apply: Appl
   }
   item.decided = choice;
   item.result = r.text;
+  // 0.17.2: the ruler said no (veto, nothing, Finance's side): the minister does not ask for it again for a while
+  if (pick && (choice === 'veto' || choice === 'opponent' || (item.mode === 'advise' && choice === 'none'))) ctx.s.states[id].flags[`council_veto:${pick.id}`] = ctx.turn;
   const label = pick?.label ?? item.options[0]?.label ?? '';
   record(ctx, id, item.ministry, `${label}: ${choice === 'veto' ? 'vetado pelo governante' : choice === 'none' ? 'o governante não fez nada' : choice === 'opponent' ? 'o governante deu razão às Finanças' : item.mode === 'deferred' && r.ok ? 'aprovado pelo governante abaixo da reserva' : r.ok ? 'feito' : `não deu (${r.text})`}.`);
   if (!r.ok && item.mode === 'deferred') {

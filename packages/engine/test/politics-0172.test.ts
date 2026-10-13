@@ -70,3 +70,18 @@ describe('rev-7 — a failed bill takes the demand off the desk', () => {
     expect(openBill(ctx, 'GBR', { law: b.law!, dir: opened!.dir, origin: 'player' }).ok).toBe(false);
   });
 });
+
+describe('rev-8 — a vetoed proposal leaves the council for 12 months', () => {
+  it('an option vetoed in the minutes is off the table for 12 months, then comes back', async () => {
+    const { councilOptions } = await import('../src/systems/council');
+    const h = new GameHost();
+    h.newGame({ seed: 'rev8', playerState: 'GBR' });
+    const ctx = new Ctx(h.state);
+    const o = councilOptions(ctx, 'GBR')[0];
+    expect(o).toBeDefined();
+    h.state.states.GBR.flags[`council_veto:${o.id}`] = ctx.turn;
+    expect(councilOptions(ctx, 'GBR').some((x) => x.id === o.id)).toBe(false);
+    h.state.states.GBR.flags[`council_veto:${o.id}`] = ctx.turn - 12;
+    expect(councilOptions(ctx, 'GBR').some((x) => x.id === o.id)).toBe(true);
+  });
+});

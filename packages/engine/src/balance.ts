@@ -1284,6 +1284,8 @@ export const DEFAULT_BALANCE = {
     allyKeepAbove: 65,
     loyaltyStart: 6,
     vetoLoyalty: 1,
+    /** 0.17.2: months an option vetoed in the minutes stays off the council's table */
+    vetoMonths: 12,
     arbitrateLoyalty: 2,
     approveLoyalty: 0.5,
     yearlyLoyalty: 1,
