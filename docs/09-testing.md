@@ -97,3 +97,9 @@ Ao final das fases 3, 4, 5 e 6, executar os roteiros B1–B8 (`00-vision § 2.2`
 ## 8. Smoke de UI (Playwright)
 
 Nova partida → escolher Estado → escrever ambição → ver marcos → fim do turno ×12 → abrir evento e escolher → abrir audiência (fixture) → salvar → recarregar → carregar → hash do estado igual. Roda contra o servidor em modo fixtures.
+
+## 0.17.0 — Política viva
+- **Motor:** `laws-0170`, `parties-0170`, `government-0170`, `grudge-0170`, `internal-0170` (eventos internos, catálogo, agenda, briefing) e `subgroups-0170` (subgrupos, hegemonia, rostos, Interior, regras da IA). Esses testes cobrem os critérios da spec.
+- **Calibragem:** `politics-050` pol-8 (vetos e conspirações das IAs), com a linha de veto e a de conspiração em `balance.json`.
+- **Ainda sem portão automático:** a frequência de eventos internos (evi-7), a fração de pautas do governo que caem (par-5) e os golpes e jacqueries por partida (ran-5). Ficam para a próxima rodada do autorun.
+- **e2e no celular:** `apps/web/e2e/politics-0170.mjs` (Governo, Grupos, Câmara, opções da lei, política do Interior, sem rolagem lateral).

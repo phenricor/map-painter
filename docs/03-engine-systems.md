@@ -351,6 +351,17 @@ O jogador conversa com o líder de um partido ou de um grupo. O LLM interpreta o
 - **Afiliação:** a simpatia de cada grupo por partido é a mesma divisão que a eleição usa (`groupSympathy`). A composição do voto de cada partido é simpatia × força × parcela que vota. "Simpatizantes sem voto" são grupos com força ≥ 6 que dão ao partido pelo menos metade da simpatia e votam menos de 25%. A previsão de cadeiras por nível de sufrágio roda a eleição sem sorteio para cada nível.
 - **Conselheiro:** recebe tudo isso no cardápio (`advisorPoliticsMenu`) e pode sugerir 11 ações políticas (lei, decreto, acordo, conversa, gabinete, eleições, candidatos oficiais, preferido, repressão, banimento, agenda). O motor valida cada uma pela mesma simulação; o jogador confirma.
 
+#### 3.7.10 Política viva (0.17.0)
+Regras completas em `docs/specs/0.17.0-politica-viva.md`; aqui, onde cada parte mora no motor.
+- **Leis com opções** (`systems/lawbook.ts`, `content/laws.json`): 26 grupos de leis, efeitos por opção (`LAW_FX`), pré-requisitos e travas diplomáticas (`lawLock`, recusadas para jogador, IA e LLM).
+- **Partidos** (`systems/parties.ts`): plataforma guardada, ala dura como votante separado, coesão, disciplina, líder, cisões e fusões.
+- **Governo** (`systems/government.ts`): programa e eficiência, afinidades, exigências com prazo, desgaste, regras fixas da IA (apoio e proibição de partidos).
+- **Rancor** (`systems/grudge.ts`, escadas em `content/politics.json`): rancor por grupo, ameaça com prazo, ação, desarmar, pronunciamento.
+- **Eventos internos** (`systems/internal.ts`): moção, chantagem, cisão anunciada, ação de grupo, atentado, escândalo; catálogo em `content/events/politics/`.
+- **Agenda** (`systems/govagenda.ts`): pautas com peso, encaixe e balanço. É pura, e só as escolhas do jogador ficam guardadas.
+- **Subgrupos** (`systems/subgroups.ts`, regras em `politics.json`): fatias por base genérica, hegemonia como partes, rostos, política do Interior (`interior.groups`).
+- **Telas** (`views-politics.ts`): `politicsView(...).live`, `lawOptions`, `choiceAdvice`.
+
 ### 3.8 Identidade do Estado: nome e bandeira
 
 - **Nomes:** cada Estado tem um nome curto (`shortName`, para o mapa e as listas) e um nome oficial, que segue o regime. A tabela `flags/flags.json` dá o nome por família de regime (monarquia, república, teocracia). Sem entrada, vale o nome do conteúdo para a família fundadora e "República <prep> <curto>" ou "Reino <prep> <curto>" para a outra. Um nome dado à mão (Diretor `state.rename`, Intervenção `state_identity`) marca `flags.renamed` e não muda mais com o regime.

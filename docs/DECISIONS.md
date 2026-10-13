@@ -1575,3 +1575,8 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Rostos (sub-4):** só os grupos do jogador têm personagens reais para os líderes dos subgrupos (fatia ≥ 15%, até 3 por grupo). Os das IAs são rostos tirados da semente, sem estado guardado: mesmo nome com a mesma semente, sem custo de simulação. Com ~109 países, personagens reais para todos somariam mais de mil.
 - **Interior (sub-5):** a pasta nova `interior.groups` começa "Sem permissão". Autônoma (e na IA), o ministro "da ordem" favorece o hegemônico e o reformista o maior dos outros; os demais ficam no equilíbrio. A proposta na ata do conselho fica para depois.
 - **IA (ai-2):** a IA apoia o partido do gabinete, troca de apoio depois de 10 anos de desgaste, e com a associação em "clubes tolerados" ou abaixo proíbe um partido por ano fora da família do governo (a três posições ou mais no eixo).
+
+## 2026-10-13 — 0.17.0 F6: telas e release
+- **Calibragem do pol-8:** com 26 grupos de leis, o humor dos grupos fica menos extremo, e os partidos votam pela plataforma. Por isso, a linha de veto passou de −1,2 para −0,9 e a de conspiração de −30 para −22 (`balance.json`), o que dá 22 vetos e 1 conspiração em 240 meses (a 0.16.0 dava 12 e 1).
+- **Leis:** "opções ›" abre a lista de todas as opções; tocar no nome da lei continua abrindo os níveis da 0.8.0 (quem vota, câmara, grupos).
+- **Ficou para depois, a pedido de fechar a release:** a medição de evi-7, par-5 e ran-5 no autorun; o portão de desempenho; a proposta do Interior na ata do conselho; os acordos e o "forçar o voto" da IA; o evento de troca de líder do grupo.

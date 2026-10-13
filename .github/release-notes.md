@@ -14,6 +14,33 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.17.0: Política viva
+Spec em `docs/specs/0.17.0-politica-viva.md`. Tudo é regra genérica, em dados; nenhum país é especial.
+- **Leis com opções.** As 14 leis viram 26 grupos de leis com opções nomeadas, em três pilares (Poder, Economia e Sociedade). Cada opção tem efeitos, pré-requisitos e quem a quer.
+  - **Qualquer opção pode ser pedida:** "opções ›" abre todas, com efeitos, apoio, encaixe na agenda e balanço. O salto custa mais oposição e meses de debate.
+  - **As leis travam a diplomacia:** isolamento, religião de Estado e outras opções travam ações. Elas aparecem em "Travadas por lei", com "Ver a lei". A trava vale para você, para as IAs e para o LLM.
+- **Partidos vivos.** Cada partido tem plataforma própria, líder (com lealdade e temperamento), ala dura, coesão e disciplina.
+  - **Mudam com o tempo:** cisões, fusões e trocas de líder acontecem, e o seu próprio partido pode dizer não.
+  - **Na Câmara:** a coesão aparece com a marca da cisão; "Por dentro" mostra a plataforma e o que mudou.
+- **Governo que pesa.** O partido líder tem programa, e o alinhamento a ele dá ±5% de eficiência.
+  - **Linha militar e econômica:** o programa também define a linha militar (mobilização, cansaço de guerra) e a econômica.
+  - **Afinidades:** o partido tem afinidades com outros países, que podem bloquear uma guerra ou uma aliança.
+  - **Exigências com prazo:** o parceiro de gabinete cobra, e pode ameaçar sair.
+  - **Nova aba Governo:** traz o programa e a agenda do governo.
+- **Agenda e encaixe.** O governo tem uma agenda de pautas com peso. Grupos, partidos, leis e escolhas de evento mostram o selo "agenda ✓/✕" e um balanço (vantajoso, neutro ou desvantajoso). Na agenda, dá para fixar ou tirar pautas.
+- **Rancor e retaliação.** Cada grupo tem rancor, com as queixas datadas, e uma escada própria de retaliação: greve, insubordinação, revolta, até o pronunciamento militar.
+  - **Ameaças:** cada degrau começa como ameaça com prazo, nos Alertas.
+  - **Saídas:** conceder, comprar, reprimir ou negociar, cada uma com o efeito mostrado antes.
+- **Acordos sem IA.** Com um partido ou grupo, o acordo se monta num cardápio fixo: aceita quando a soma das partes passa do limiar, sem sorteio. Promessas quebradas custam credibilidade.
+- **Eventos internos.** Moção de desconfiança (com a votação prevista por partido e ala), chantagem do parceiro, cisão anunciada, greves e motins, atentado e escândalo de ministro. Há também 50 eventos novos de política interna.
+- **Subgrupos e rostos.** Os grupos se dividem em subgrupos (religiões, culturas, posse da terra, oficiais, setores, imprensa).
+  - **Hegemonia:** quem passa de 50% é hegemônico (♛) e traz um benefício e um custo.
+  - **Rostos:** cada grupo tem um líder com retrato.
+  - **Interior:** na ficha do ministro do Interior, dá para favorecer um subgrupo, a um custo anual.
+- **As IAs jogam a mesma política.** Plataformas, cisões e subgrupos valem para elas também. Com leis restritivas, a IA proíbe partidos e troca o partido apoiado depois de anos de desgaste. A aba Política de um país estrangeiro mostra tudo isso para leitura.
+- **Diretor e audiências:** recebem o rancor, as ameaças, a coesão e os subgrupos, e podem criar e mexer em subgrupos.
+- **Correções:** três somas que dependiam da ordem das chaves do save podiam fazer a partida divergir depois de carregada; agora não dependem mais.
+
 ## Novidades da 0.16.0: Imersão
 Spec em `docs/specs/0.16.0-imersao.md`. O motor decide tudo (quem casa, o que vira notícia, o que acontece a cada pessoa); o cronista só escreve. Sem IA, saem textos-modelo.
 - **Corte.** Nova aba no painel do seu país: o governante, a estima pública e, nas monarquias, a família.
