@@ -718,7 +718,7 @@ function LawSheet({ c, law, dir, back }: { c: Ctx; law: LawId; dir?: 1 | -1; bac
           <span className="eyebrow">Quem ajuda e quem trava</span>
           <SideLine label="A favor" side={step.sides.favor} ini={ini} />
           <SideLine label="Contra" side={step.sides.against} ini={ini} />
-          {step.cooldown > 0 && <p className="small quiet">Essa lei já foi proposta este ano; de novo em {step.cooldown} meses.</p>}
+          {step.cooldown > 0 && <p className="small quiet">Essa lei foi derrotada há pouco; de novo em {months(step.cooldown)}.</p>}
           <span className="eyebrow">Caminhos para: {step.to}</span>
           {step.options.map((o) => (
             <OptionBlock key={o.key} o={o} onRun={c.run} tags />

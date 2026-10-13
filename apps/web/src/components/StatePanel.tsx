@@ -396,7 +396,7 @@ function Government({ s, onTab, openLaw }: { s: StateV; onTab: (t: StateTab) => 
                     +1 <small>{r.chanceUp}%</small>
                   </button>
                 </Tip>
-                {r.wait > 0 && <span className="small quiet"> nova proposta em {r.wait} m</span>}
+                {r.wait > 0 && <span className="small quiet"> nova proposta em {months(r.wait)}</span>}
               </span>
             )}
           </li>
