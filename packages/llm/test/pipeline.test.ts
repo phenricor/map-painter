@@ -128,7 +128,9 @@ describe('pipeline (runStructured)', () => {
     host.act({ type: 'llm.available', on: true });
     const ctx = host.interventionContext('Quero que Milão se revolte contra a Áustria');
     const p = buildInterventionPrompt({ briefing: ctx.briefing as never, menu: ctx.menu, request: 'Quero que Milão se revolte', history: [{ who: 'player', text: 'antes' }], session: 'Aplicada: nada ainda.' });
-    const text = p.messages.map((m) => m.content).join('\n');
+    // the static instructions sit in the system (cached); the briefing, the ids and the request in the message
+    const text = [...p.system.map((b) => b.text), ...p.messages.map((m) => m.content)].join('\n');
+    expect(p.messages[0].cache).toBe(true);
     expect(text).toContain('PROV_MILAN');
     expect(text).toContain('FORMA EMPURRÃO');
     expect(text).toContain('testar_proposta');
