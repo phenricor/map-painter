@@ -35,6 +35,8 @@ describe('usr-1 — the Director convokes congresses with substance', () => {
     const s = fresh('usr1-tangier', 'ESP');
     const ctx = new Ctx(s);
     const w = startWar(ctx, 'ESP', 'MOR', { kind: 'conquer', by: 'ESP', target: 'MOR' }, 'none', false);
+    // spec 0.18.0 paz-12: the congress offers terms within the score against Morocco, which comes from the land Spain holds
+    for (const pid of ctx.provincesOf('MOR')) if (pid !== s.states.MOR.capital) s.provinces[pid].controller = 'ESP';
     const res = intakeProposal(ctx, 'req-tangier', { opportunities: [item('Tânger e o Estreito', [['diplo.convokeCongress', 'Tânger e o Estreito', ['GBR', 'FRA']], ['state.treasury', -5]], ['ESP', 'PROV_TANGIER'])] });
     expect(res.rejections).toEqual([]);
     const pe = s.pendingEvents.find((p) => p.event.source === 'director')!;

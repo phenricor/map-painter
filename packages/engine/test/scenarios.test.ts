@@ -130,7 +130,8 @@ describe('GP × GP war that never ends', () => {
     forceStalemate(s, w.id);
     stepInPlace(s);
     expect(s.wars[w.id]).toBeUndefined();
-    const peace = s.chronicle.filter((c) => c.kind === 'war.peace' && (c.data as { war?: string }).war === w.id);
+    // spec 0.18.0 paz-11: allies without contact leave on their own first; the war's end is the one peace with a side
+    const peace = s.chronicle.filter((c) => c.kind === 'war.peace' && (c.data as { war?: string }).war === w.id && (c.data as { winnerSide?: string }).winnerSide);
     expect(peace.length).toBe(1);
     expect((peace[0].data as { winnerSide: string }).winnerSide).toBe('none');
   });

@@ -142,9 +142,12 @@ describe('gue-7 — the peace audience (engine side)', () => {
     expect(evaluateDraft(ctx, w, 'FRA', [{ kind: 'indemnity' }], -40).budget - base).toBe(-ctx.bal.warFlow.talksShift);
     // the draft signs through the ordinary action when it fits (white peace aside, the engine decides)
     w.warScore = 80;
+    // spec 0.18.0 paz-2: what Prussia cedes comes from the land France holds
+    for (const pid of ctx.provincesOf('PRU')) s.provinces[pid].controller = 'FRA';
     const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'indemnity' }], shift: 99 });
     expect(r.ok).toBe(true);
-    expect(s.wars[w.id]).toBeUndefined();
+    // paz-6: Prussia (and its dependencies) leave; Prussia's allies may fight on
+    expect(s.wars[w.id]?.defenders.includes('PRU') ?? false).toBe(false);
   });
 });
 
