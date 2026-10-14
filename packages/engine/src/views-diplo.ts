@@ -8,7 +8,7 @@ import { acceptance, baselineParts, diploBlocked, provincePrice, unionLedBy, uni
 import { grievancesBetween } from './systems/grievance';
 import { clauseLine, commitmentsBetween, yearOf } from './systems/commitments';
 import { ownPowerScore, powerScore } from './systems/rank';
-import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereMembers, tributeShare } from './systems/spheres';
+import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, protectionNote, sphereMembers, tributeShare } from './systems/spheres';
 import { provinceProduction } from './systems/economy';
 import { positionLabel } from './systems/audience';
 import { disloyaltyCost } from './systems/loyalty';
@@ -276,6 +276,7 @@ export function blocsView(s: GameState) {
         tribute: Math.round(Math.max(0, V.income) * tributeShare(ctx, v) * 10) / 10,
         power: Math.round(ownPowerScore(ctx, v)),
         grant: unilateralEffect(ctx, me, v, 'grant_independence'),
+        protection: protectionNote(ctx, v),
       };
     });
   const overlord = P.overlord && ctx.exists(P.overlord)
@@ -287,6 +288,7 @@ export function blocsView(s: GameState) {
         tribute: Math.round(tributeShare(ctx, me) * 100),
         autonomyAsk: ask(P.overlord, 'request_autonomy'),
         disloyalty: disloyaltyCost(ctx, me)?.lines ?? [],
+        protection: protectionNote(ctx, me),
       }
     : undefined;
   return {

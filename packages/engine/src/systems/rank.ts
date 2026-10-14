@@ -23,7 +23,10 @@ export function militaryStrength(ctx: Ctx, id: StateId): number {
 /** A state's own power (no vassals). Spec 0.10.0 rnk-2: Power, the weighted geometric mean of the hard grades kept in
  *  January; before it, prestige, army and navy, industry and population. */
 export function ownPowerScore(ctx: Ctx, id: StateId): number {
-  if (ctx.bal.features.power) return ranksOf(ctx, id)?.power ?? 0;
+  if (ctx.bal.features.power) {
+    const r = ranksOf(ctx, id);
+    return r?.ownPower ?? r?.power ?? 0;
+  }
   const st = ctx.s.states[id];
   return st.prestige + militaryStrength(ctx, id) * 0.05 + ctx.industryTotal(id) * 1.5 + ctx.population(id) / 1000;
 }

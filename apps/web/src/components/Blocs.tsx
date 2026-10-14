@@ -244,6 +244,14 @@ function MyPlace({ v }: { v: BlocsV }) {
             <Chip icon="war" tone="bad">
               guerra só pelo suserano
             </Chip>
+            {v.overlord.protection && (
+              <>
+                <Chip icon="war" tone={v.overlord.protection.tone}>
+                  {v.overlord.protection.label}
+                </Chip>
+                <Info tip={v.overlord.protection.tip} label="Proteção do suserano" />
+              </>
+            )}
           </Chips>
           <span className="row gap wrap">
             <button className="btn small" disabled={!!v.overlord.autonomyAsk.blocked} title={v.overlord.autonomyAsk.blocked} onClick={() => act(v.overlord!.id, 'request_autonomy')}>
@@ -423,6 +431,14 @@ function EmpireSubjects({ v }: { v: BlocsV }) {
                   <span className="small">
                     <b>{d.name}</b> · {d.autonomy} · tributo {String(d.tribute).replace('.', ',')}/mês
                   </span>
+                  {d.protection && (
+                    <span className="row gap">
+                      <Chip icon="war" tone={d.protection.tone}>
+                        {d.protection.label}
+                      </Chip>
+                      <Info tip={d.protection.tip} label={`Proteção de ${d.name}`} />
+                    </span>
+                  )}
                   <Gauge
                     value={d.satisfaction}
                     label="satisfação"

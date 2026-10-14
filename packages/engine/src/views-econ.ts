@@ -8,6 +8,7 @@ import { computeMarkets, cornLaws, GOOD_PT, GOODS, opiumRevenue, type Good } fro
 import { fundInflow, incentiveCost } from './systems/fund';
 import { rivalsOf } from './systems/rivals';
 import { continentOf } from './views';
+import { AUTONOMY_PT, autonomyOf } from './systems/spheres';
 import { limitationOf } from './systems/punitive';
 
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -43,7 +44,7 @@ export function rankingsView(s: GameState) {
       // gue-6: a lock beside the army and navy grades a treaty caps
       const lim = limitationOf(ctx, id)?.limits;
       const locked = lim ? { army: lim.army !== undefined || undefined, navy: lim.navy !== undefined || undefined } : undefined;
-      return { id, name: st.name, color: st.color, tier: st.tier, continent: continentOf(ctx, id), mine: id === me, pos, value, note, delta, mark, locked };
+      return { id, name: st.name, color: st.color, tier: st.tier, continent: continentOf(ctx, id), mine: id === me, pos, value, note, delta, mark, locked, subjects: r.subjects?.length };
     });
   const top = (k: RankKey) => Math.max(1e-9, ...rows.map((x) => x.value[k] ?? 0));
   const tops = Object.fromEntries(RANK_KEYS.map((k) => [k.key, top(k.key)]));
@@ -56,11 +57,15 @@ export function powerWhy(s: GameState, id: StateId) {
   const r = ranksOf(ctx, id);
   if (!r) return undefined;
   const w = ctx.bal.rankings.power as Record<string, number>;
+  // rnk-6: with the commanded dependencies, the hard grades are the bloc's
+  const note = { ...r.note, ...(r.blocNote ?? {}) } as Record<RankCat, number>;
   return {
     name: s.states[id]?.name ?? id,
-    power: r1(powerOf(ctx, r.note as Record<RankCat, number>)),
+    power: r1(r.blocNote ? r.power : powerOf(ctx, note)),
+    own: r.ownPower !== undefined ? r1(r.ownPower) : undefined,
+    subjects: (r.subjects ?? []).filter((x) => s.states[x]).map((x) => ({ id: x, name: s.states[x].name, autonomy: AUTONOMY_PT[autonomyOf(ctx, x)] })),
     pos: r.pos.power,
-    parts: RANK_CATS.filter((c) => w[c]).map((c) => ({ key: c, label: RANK_CAT_PT[c], weight: w[c], note: Math.round(r.note[c]) })),
+    parts: RANK_CATS.filter((c) => w[c]).map((c) => ({ key: c, label: RANK_CAT_PT[c], weight: w[c], note: Math.round(note[c]) })),
     categories: Object.fromEntries(RANK_CATS.map((c) => [c, categoryParts(ctx, id, c)])),
   };
 }

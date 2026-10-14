@@ -373,6 +373,16 @@ export function PlaceDetail({ id, embedded }: { id?: string; embedded?: boolean 
             ))}
           </ul>
           <p className="small quiet">Na média geométrica, uma nota muito baixa puxa o Poder inteiro para baixo.</p>
+          {why.subjects.length > 0 && (
+            <p className="small">
+              Com {why.subjects.map((x) => x.name).join(', ')}
+              {why.own !== undefined && <span className="quiet"> · sozinho, {String(why.own).replace('.', ',')}</span>}{' '}
+              <Info
+                label="Dependências no Poder"
+                tip={`O exército, a marinha, o PIB, a indústria e a população das dependências cuja política externa e tropas ${why.name} comanda somam no Poder (${why.subjects.map((x) => `${x.name}, ${x.autonomy}`).join('; ')}). Domínios decidem as próprias guerras e não entram.`}
+              />
+            </p>
+          )}
         </>
       )}
       {!embedded && (

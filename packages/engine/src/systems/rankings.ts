@@ -9,6 +9,7 @@ import { gdpMoney, gdpPerHeadMoney, stateGdp } from './gdp';
 import { lawLevel } from './factions';
 import { interestsAtLeast } from './regions';
 import { blocList } from './blocs';
+import { autonomyOf } from './spheres';
 
 export type RankCat = 'gdp' | 'wealth' | 'industry' | 'population' | 'army' | 'navy' | 'influence' | 'stability' | 'liberty' | 'education';
 export const RANK_CATS: RankCat[] = ['gdp', 'wealth', 'industry', 'population', 'army', 'navy', 'influence', 'stability', 'liberty', 'education'];
@@ -171,12 +172,26 @@ export function scoreOf(ctx: Ctx, notes: Record<RankCat, number>): number {
 export interface WorldRanks {
   ids: StateId[];
   ranks: Map<StateId, StateRanks>;
-  /** the Power ranking, its vassals counted (rnk-2) */
+  /** the Power ranking, its commanded dependencies counted (rnk-6) */
   power: StateId[];
 }
 
+/** rnk-6: the categories a commanded dependency adds to its overlord's (its men, ships, output and people serve the
+ *  overlord's foreign policy); the rest (wealth per head, influence, stability, liberty, education) stay each state's own */
+export const BLOC_CATS: readonly RankCat[] = ['gdp', 'industry', 'population', 'army', 'navy'];
+
+/** rnk-6: the dependencies whose foreign policy and army the overlord commands (every rung but the dominion, which
+ *  decides its own wars, as Canada did) */
+export function commandedSubjects(ctx: Ctx, id: StateId): StateId[] {
+  const st = ctx.s.states[id];
+  if (!st) return [];
+  return st.vassals.filter((x) => ctx.s.states[x]?.overlord === id && ctx.exists(x) && ctx.s.states[x].tier !== 'insurgent' && autonomyOf(ctx, x) !== 'dominion');
+}
+
+const grade = (c: RankCat, v: number, m: number) => (m <= 0 ? 0 : Math.round((ROOT.has(c) ? (100 * Math.sqrt(v)) / Math.sqrt(m) : (100 * v) / m) * 10) / 10);
+
 const worldMemo = new WeakMap<Ctx, WorldRanks>();
-/** rnk-1..rnk-3: the whole world's values, grades and places, computed once per Ctx */
+/** rnk-1..rnk-3, rnk-6: the whole world's values, grades and places, computed once per Ctx */
 export function computeRanks(ctx: Ctx): WorldRanks {
   const hit = worldMemo.get(ctx);
   if (hit) return hit;
@@ -188,43 +203,46 @@ export function computeRanks(ctx: Ctx): WorldRanks {
     values.set(id, v);
     for (const c of RANK_CATS) max[c] = Math.max(max[c], v[c]);
   }
+  // rnk-6: a commanded dependency's hard values add to its overlord's; Power grades everyone on those sums
+  const subjects = new Map(ids.map((id) => [id, commandedSubjects(ctx, id).filter((x) => values.has(x))]));
+  const bloc = new Map<StateId, Record<RankCat, number>>();
+  const blocMax = { ...max };
+  for (const id of ids) {
+    const b = { ...values.get(id)! };
+    for (const x of subjects.get(id)!) for (const c of BLOC_CATS) b[c] += values.get(x)![c];
+    bloc.set(id, b);
+    for (const c of BLOC_CATS) blocMax[c] = Math.max(blocMax[c], b[c]);
+  }
   const ranks = new Map<StateId, StateRanks>();
   for (const id of ids) {
     const v = values.get(id)!;
     const note = {} as Record<RankCat, number>;
-    for (const c of RANK_CATS) {
-      const m = max[c];
-      const g = m <= 0 ? 0 : ROOT.has(c) ? (100 * Math.sqrt(v[c])) / Math.sqrt(m) : (100 * v[c]) / m;
-      note[c] = Math.round(g * 10) / 10;
-    }
+    for (const c of RANK_CATS) note[c] = grade(c, v[c], max[c]);
     const value = {} as Record<RankCat, number>;
     for (const c of RANK_CATS) value[c] = Math.round(v[c] * 1000) / 1000;
-    ranks.set(id, { year: ctx.date.year, value, note, pos: {}, power: Math.round(powerOf(ctx, note) * 100) / 100, score: Math.round(scoreOf(ctx, note)) });
+    const own = { ...note };
+    const withSubjects = { ...note };
+    for (const c of BLOC_CATS) {
+      own[c] = grade(c, v[c], blocMax[c]);
+      withSubjects[c] = grade(c, bloc.get(id)![c], blocMax[c]);
+    }
+    const r: StateRanks = { year: ctx.date.year, value, note, pos: {}, power: Math.round(powerOf(ctx, withSubjects) * 100) / 100, score: Math.round(scoreOf(ctx, note)) };
+    const subs = subjects.get(id)!;
+    if (subs.length) {
+      r.ownPower = Math.round(powerOf(ctx, own) * 100) / 100;
+      r.blocNote = Object.fromEntries(BLOC_CATS.map((c) => [c, withSubjects[c]]));
+      r.subjects = subs;
+    }
+    ranks.set(id, r);
   }
-  // vassals add a share of their Power to their overlord's (as vassalPower did)
-  const own = (x: StateId) => ranks.get(x)?.power ?? 0;
-  // the subjects add at most a share of the overlord's own Power (a crowd of small vassals is not a great army)
-  const cap = ctx.bal.rankings.subjectCap;
-  const withSubjects = new Map(ids.map((id) => [id, own(id) + Math.min(own(id) * cap, subjectsPower(ctx, id, own))]));
   const order = (f: (id: StateId) => number) => ids.slice().sort((a, b) => f(b) - f(a) || (a < b ? -1 : 1));
-  const power = order((id) => withSubjects.get(id)!);
+  const power = order((id) => ranks.get(id)!.power);
   power.forEach((id, i) => (ranks.get(id)!.pos.power = i + 1));
   order((id) => ranks.get(id)!.score).forEach((id, i) => (ranks.get(id)!.pos.score = i + 1));
   for (const c of RANK_CATS) order((id) => values.get(id)![c]).forEach((id, i) => (ranks.get(id)!.pos[c] = i + 1));
   const out = { ids, ranks, power };
   worldMemo.set(ctx, out);
   return out;
-}
-
-/** what a state's subjects add to its Power: each by its rung (spec 0.6.0 blk-3) */
-export function subjectsPower(ctx: Ctx, id: StateId, own: (x: StateId) => number): number {
-  const st = ctx.s.states[id];
-  if (!st) return 0;
-  const w = ctx.bal.blocs.rungWeight;
-  let v = 0;
-  for (const x of st.vassals) if (ctx.s.states[x]?.overlord === id && ctx.exists(x)) v += own(x) * (w[ctx.s.states[x].autonomy ?? 'protectorate'] ?? ctx.bal.bonds.vassalPowerShare);
-  for (const x of ctx.liveStates()) if (ctx.s.states[x].sphereOf === id && !ctx.s.states[x].overlord) v += own(x) * (w.sphere ?? 0);
-  return v * ctx.bal.rankings.subjectShare;
 }
 
 const loneMemo = new WeakMap<Ctx, Map<StateId, StateRanks>>();

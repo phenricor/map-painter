@@ -957,7 +957,14 @@ export interface StateRanks {
   note: Record<string, number>;
   /** 1 = first; the ten categories, 'power' and 'score' */
   pos: Record<string, number>;
+  /** rnk-6: with the commanded dependencies' army, navy, GDP, industry and population */
   power: number;
+  /** rnk-6: the state alone, on the same scale (only when it commands dependencies) */
+  ownPower?: number;
+  /** rnk-6: the hard grades with the dependencies (only when it commands dependencies) */
+  blocNote?: Record<string, number>;
+  /** rnk-6: the dependencies counted */
+  subjects?: string[];
   /** 0..1000 */
   score: number;
   /** last January's places, for the year's change */

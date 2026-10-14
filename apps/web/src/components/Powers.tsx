@@ -49,6 +49,7 @@ export function PowersPanel() {
             <small className="pr-sub">
               <span className="num">{valueTxt(key, r.value[key])}</span>
               {key === 'power' && <> · {TIER_PT[r.tier] ?? r.tier}</>}
+              {key === 'power' && r.subjects ? <> · com {r.subjects} {r.subjects > 1 ? 'dependências' : 'dependência'}</> : null}
               {(key === 'army' || key === 'navy') && r.locked?.[key] && <Icon name="lock" label="Limitado por tratado" />}
               {key === 'power' && r.mark && <span className={`k-badge ${r.mark === 'rising' ? 'good' : 'warn'}`}>{r.mark === 'rising' ? 'em ascensão' : 'em declínio'}</span>}
             </small>

@@ -87,6 +87,10 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
     let heldAlone = 0;
     let lostHelped = 0;
     let lostAlone = 0;
+    let wonHelped = 0;
+    let wonAlone = 0;
+    let scoreHelped = 0;
+    let scoreAlone = 0;
     // two seeds: one alone sits on the edge whenever the engine's random streams shift (0.8.0: 1,36× on 'vas-weight')
     for (const seed of ['vas-weight', 'vas-w2'])
     for (let k = 4; k <= 8; k++) {
@@ -96,14 +100,28 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
         if (!help) new Ctx(h.state).addRelation('SWE', 'NOR', -200);
         const w = rising(h, 'NOR', k);
         let m = 0;
-        for (; m < 36 && h.state.wars[w.id]; m++) h.advance(1);
+        let score = 0;
+        for (; m < 36 && h.state.wars[w.id]; m++) {
+          h.advance(1);
+          score = h.state.wars[w.id]?.warScore ?? score;
+        }
         // a long synchronous test starves the runner's RPC on CI ("Timeout calling onTaskUpdate")
         await yieldToRunner();
         // the government wins when the war ends without the rebels' republic (a reform passed after the rising was
         // crushed changes the regime too, and is not a defeat: spec 0.12.1 made the overlord's help win fast enough
         // for that to happen inside the 36 months)
         const govWon = !h.state.wars[w.id] && h.state.states.NOR.government !== 'republic';
-        if (govWon) help ? helped++ : alone++;
+        if (govWon) {
+          if (help) {
+            helped++;
+            wonHelped += m;
+            scoreHelped += score;
+          } else {
+            alone++;
+            wonAlone += m;
+            scoreAlone += score;
+          }
+        }
         else if (help) {
           heldHelped += m;
           lostHelped++;
@@ -114,7 +132,10 @@ describe('vassals and rebels (spec 0.4.2 § 1)', () => {
       }
     }
     // spec 0.12.1 fra-1: the overlord fights on its vassal's front, so its help wins more often than the government alone
-    expect(helped).toBeGreaterThan(alone);
+    // 0.18.0 theaters: when the government alone wins every rising too (the rebels lose a province a month either
+    // way), the help shows in a faster win or in a better score against the rebels (who attack: lower is better)
+    if (helped === alone) expect(wonHelped < wonAlone || scoreHelped < scoreAlone).toBe(true);
+    else expect(helped).toBeGreaterThan(alone);
     // and when it still loses, it holds out longer on average
     if (lostHelped > 0 && lostAlone > 0) expect(heldHelped / lostHelped).toBeGreaterThan((heldAlone / lostAlone) * 1.5);
   });

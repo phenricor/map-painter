@@ -155,6 +155,108 @@ export function setAutonomy(ctx: Ctx, overlord: StateId, subject: StateId, level
   return null;
 }
 
+// ------------------------------------------------------------------ protection (spec 0.18.0 dep-1..dep-3)
+/** the share of a state's provinces held by an enemy at war with it */
+export function occupiedShareOf(ctx: Ctx, t: StateId): number {
+  const provs = ctx.provincesOf(t);
+  if (!provs.length) return 0;
+  let n = 0;
+  for (const p of provs) {
+    const c = ctx.s.provinces[p].controller;
+    if (c && c !== t && ctx.atWarWith(c, t)) n++;
+  }
+  return n / provs.length;
+}
+
+/**
+ * dep-1..dep-3: what the overlord's defence (or its failure) does to a dependency's satisfaction target this month.
+ * While at war the occupied share weighs; when the war ends, its worst occupation and the provinces lost become a
+ * memory: abandoned (a long weight and a grievance) or defended (a shorter lift). A war against the overlord itself
+ * does not count.
+ */
+export function protectionTarget(ctx: Ctx, t: StateId): number {
+  const T = ctx.s.states[t];
+  const o = T.overlord;
+  if (!o) return 0;
+  const b = ctx.bal.spheres.protection;
+  const F = T.flags;
+  let target = 0;
+  const atWar = ctx.atWar(t) && !ctx.atWarWith(t, o);
+  if (atWar) {
+    const occ = occupiedShareOf(ctx, t);
+    target -= b.occupied * occ;
+    if (F.protWarStart === undefined) {
+      F.protWarStart = ctx.turn;
+      F.protWarProvs = ctx.provincesOf(t).length;
+      F.protWarOcc = 0;
+    }
+    F.protWarOcc = Math.max(Number(F.protWarOcc) || 0, Math.round(occ * 100) / 100);
+  } else if (F.protWarStart !== undefined) {
+    const worst = Number(F.protWarOcc) || 0;
+    const lost = Math.max(0, (Number(F.protWarProvs) || 0) - ctx.provincesOf(t).length);
+    const months = ctx.turn - Number(F.protWarStart);
+    delete F.protWarStart;
+    delete F.protWarProvs;
+    delete F.protWarOcc;
+    if (worst >= b.abandonedLine || lost > 0) {
+      F.abandoned = ctx.turn;
+      delete F.defended;
+      const why = lost > 0 ? `perdeu ${lost} província${lost > 1 ? 's' : ''}` : `teve ${Math.round(worst * 100)}% do território ocupado`;
+      addGrievance(ctx, t, o, b.grievance, `sem defesa do suserano na guerra de ${ctx.date.year} (${why})`, b.memoryMonths);
+      ctx.chronicle('treaty', [t, o], `Em ${T.name}, ninguém esquece que ${ctx.stateName(o)} não veio em defesa: o país ${why}.`, { protection: 'abandoned' }, 2);
+      if (ctx.isPlayer(o) && !ctx.s.meta.observer)
+        pushSystemEvent(ctx, o, {
+          id: `system.abandoned.${t}.${ctx.turn}`,
+          kind: 'news',
+          title: `${T.name} se sentiu abandonada`,
+          text: `Na guerra que terminou, ${T.name} ${why} e as nossas tropas não chegaram a tempo. Lá se fala em seguir sem nós: a satisfação vai cair por anos, e a independência entra na conversa.`,
+          image: 'palace',
+          choices: [{ id: 'ok', label: 'Entendido', effects: [], default: true }],
+          anchors: [t],
+          expiresInTurns: 3,
+        });
+    } else if (worst < b.defendedLine && months >= b.defendedMinMonths) F.defended = ctx.turn;
+  }
+  const fade = (since: unknown, months: number) => (typeof since === 'number' ? Math.max(0, 1 - (ctx.turn - since) / months) : 0);
+  const a = fade(F.abandoned, b.memoryMonths);
+  if (a > 0) target -= b.memory * a;
+  else if (F.abandoned !== undefined) delete F.abandoned;
+  const d = fade(F.defended, b.defendedMonths);
+  if (d > 0) target += b.defended * d;
+  else if (F.defended !== undefined) delete F.defended;
+  return target;
+}
+
+/** dep-4: the protection line beside a dependency (a short label for the block, the rule for the tip) */
+export function protectionNote(ctx: Ctx, t: StateId): { label: string; tip: string; tone: 'good' | 'bad' } | undefined {
+  const T = ctx.s.states[t];
+  const o = T?.overlord;
+  if (!o) return undefined;
+  const b = ctx.bal.spheres.protection;
+  const end = (since: number, months: number) => {
+    const d = since + months - ctx.turn;
+    return ctx.date.year + Math.floor((ctx.date.month - 1 + d) / 12);
+  };
+  if (ctx.atWar(t) && !ctx.atWarWith(t, o)) {
+    const occ = occupiedShareOf(ctx, t);
+    if (occ > 0)
+      return {
+        label: `ocupação ${Math.round(occ * 100)}%`,
+        tone: 'bad',
+        tip: `O inimigo ocupa ${Math.round(occ * 100)}% de ${T.name}: a satisfação busca ${Math.round(b.occupied * occ)} a menos enquanto durar. Se a guerra acabar com ${Math.round(b.abandonedLine * 100)}% ou mais ocupado em algum momento, ou com uma província perdida, ${T.name} guarda a mágoa por ${Math.round(b.memoryMonths / 12)} anos.`,
+      };
+  }
+  if (typeof T.flags.abandoned === 'number') {
+    const left = Math.round(b.memory * Math.max(0, 1 - (ctx.turn - T.flags.abandoned) / b.memoryMonths));
+    return { label: 'sem defesa', tone: 'bad', tip: `Na última guerra ${ctx.stateName(o)} não defendeu ${T.name}. A satisfação busca ${left} a menos, e a mágoa some até ${end(T.flags.abandoned, b.memoryMonths)}.` };
+  }
+  if (typeof T.flags.defended === 'number') {
+    const left = Math.round(b.defended * Math.max(0, 1 - (ctx.turn - T.flags.defended) / b.defendedMonths));
+    return { label: 'proteção cumprida', tone: 'good', tip: `Na última guerra ${T.name} passou sem perder terreno. A satisfação busca ${left} a mais, até ${end(T.flags.defended, b.defendedMonths)}.` };
+  }
+  return undefined;
+}
+
 // ------------------------------------------------------------------ monthly
 /**
  * 0.17.6: a sphere treaty and the protected state's sphereOf say the same thing. Older saves could hold a record
@@ -252,6 +354,7 @@ export function spheresMonthly(ctx: Ctx): void {
         p.unrest = Math.max(0, Math.round((p.unrest - calm) * 10) / 10);
       }
     }
+    target += protectionTarget(ctx, t);
     const cur = T.satisfaction ?? target;
     T.satisfaction = Math.round(clamp(cur + Math.sign(target - cur) * Math.min(1, Math.abs(target - cur)), 0, 100) * 10) / 10;
   }

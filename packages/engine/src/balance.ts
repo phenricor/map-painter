@@ -401,10 +401,8 @@ export const DEFAULT_BALANCE = {
     reserveWeight: 0.1,
     /** rnk-2: the lowest grade the geometric mean of Power counts, by category */
     noteFloor: { industry: 15 } as Record<string, number>,
-    /** rnk-2: what the subjects add to an overlord's Power, at most this share of its own */
-    subjectCap: 0.3,
-    /** subjects add their Power by rung (blocs.rungWeight) × this share: the grades already compress the gaps, so a
-     *  string of small vassals must not outweigh a great power's own */
+    /** strength (rank.ts vassalPower): subjects add their own Power by rung (blocs.rungWeight) × this share; the
+     *  ranking itself sums the commanded dependencies' hard values (rnk-6) */
     subjectShare: 0.25,
     /** strengthRatio: the Power ratio raised to this, on the scale of the old power score */
     ratioExp: 1.6,
@@ -1157,6 +1155,22 @@ export const DEFAULT_BALANCE = {
     /** satisfaction of dependencies: base, per autonomy level */
     satisfactionBase: { dominion: 75, company: 70, protected: 60, protectorate: 55, vassal: 50 },
     tributeByAutonomy: { dominion: 0, company: 0.2, protected: 0.12, protectorate: 0.1, vassal: 0.15 },
+    /** spec 0.18.0 dep-1..dep-3: the overlord's duty to defend its dependencies [AJUSTÁVEL] */
+    protection: {
+      /** while at war: the satisfaction target falls by this × the share of the dependency an enemy occupies */
+      occupied: 40,
+      /** a war that ends with this share occupied at its worst, or with a province lost, is remembered as abandonment */
+      abandonedLine: 0.5,
+      /** the memory of abandonment: so much off the target, fading over so many months; and the grievance */
+      memory: 30,
+      memoryMonths: 120,
+      grievance: 20,
+      /** a war fought without losing ground (at worst under this share occupied, at least so many months) is remembered well */
+      defendedLine: 0.1,
+      defendedMinMonths: 3,
+      defended: 8,
+      defendedMonths: 60,
+    },
   },
   /** spec 0.5.0 § 2: treaties, blocs and vassals [AJUSTÁVEL] */
   bonds: {

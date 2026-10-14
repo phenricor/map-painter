@@ -1649,3 +1649,16 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - `usage.jsonl` registra o tempo de cada chamada (`ms`).
 - **Medição depois** (Japão, 1843): Crônica "paz com Pequim" 35,0 → 18,8 mil caracteres sem cache por chamada; "Hong Kong" 45,7 → 22,9 mil; proposta do Diretor 9,8 → 6,4 mil; Sessão 15,5 → 12,1 mil.
 - **Fica de fora:** testar a proposta no motor (`testar_proposta`) continua só no modo API; no modo assinatura isso pediria uma cópia do motor no servidor.
+
+## 0.18.0 — Dependências no Poder e dever de proteção (rnk-6, dep-1 a dep-4)
+
+- **Contexto:** os vassalos entravam no Poder do suserano só por uma fração do Poder deles (degrau × 0,25, até 30% do Poder do suserano), e o número do Poder mostrado não os incluía. Quem comanda a política externa e as tropas de um vassalo tem, na prática, esse exército. Faltava também uma consequência para o suserano que não defende a dependência.
+- **Decisão — Poder:** as dependências comandadas (todo degrau menos o domínio) somam exército, marinha, PIB, indústria e população aos do suserano antes das notas. Todos são graduados contra o maior valor somado.
+  - O Poder do país sozinho fica em `ownPower` e segue nas contas de força (`strengthRatio`/`vassalPower`), que já contam as dependências pelo degrau. Assim a guerra não conta as tropas do vassalo duas vezes.
+  - O domínio não soma: decide as próprias guerras, como o Canadá.
+- **Decisão — proteção:**
+  - a ocupação inimiga de uma dependência em guerra baixa a meta de satisfação (40 × parte ocupada);
+  - ao fim da guerra, ≥ 50% ocupado no pior momento, ou uma província perdida, vira "abandono": −30 na meta sumindo em 10 anos, rancor de 20, crônica e notícia;
+  - uma guerra sem perder terreno dá +8 sumindo em 5 anos.
+  - A satisfação baixa leva aos caminhos que já existiam: pedido de independência e guerra de independência.
+- **Teste ajustado:** `vassals.test.ts`, "the overlord weighs on the war". Com os teatros, o governo norueguês vence sozinho todas as revoltas regionais da amostra (o rebelde perde uma província por mês em qualquer caso). Quando as vitórias empatam, o teste passa a exigir que a ajuda apareça na vitória mais rápida ou no placar melhor contra os rebeldes.
