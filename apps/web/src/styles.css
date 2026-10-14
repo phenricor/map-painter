@@ -9108,3 +9108,4 @@ table.wp-plan td.n { text-align: right; font-variant-numeric: tabular-nums; whit
 .k-badge.ally { background: var(--wp-ally); color: #f2f6fa; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .k-badge.ally { color: var(--paper); } }
 :root[data-theme='dark'] .k-badge.ally { color: var(--paper); }
+.legend b.hatch-key { background: repeating-linear-gradient(45deg, var(--war) 0 3px, var(--wp-ally) 3px 6px); }

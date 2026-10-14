@@ -41,6 +41,7 @@ import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, 
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { contactLines, planView, seasView, theatersView } from './views-theaters';
+import { zonesOfSea } from './systems/seas';
 import { peaceView } from './views-peace';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
@@ -76,7 +77,7 @@ export interface MapData {
   /** spec 0.10.2 map-5: every culture (religion) of a province from 5%, at most 4, largest first */
   cultureMix: Record<string, [string, number][]>;
   religionMix: Record<string, [string, number][]>;
-  states: Record<string, { name: string; short: string; flag: FlagRef; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean }>;
+  states: Record<string, { name: string; short: string; flag: FlagRef; color: string; tier: string; overlord?: string; capital: string; relation: number; atWarWithPlayer: boolean; ally: boolean; rival: boolean; sphereOf?: string; lead?: boolean; autonomy?: string; contested?: boolean; native?: boolean; rebel?: boolean }>;
   /** strategic region of each province, and the player's interests (docs/11 § 5.1) */
   region: Record<string, string>;
   /** spec 0.14.0 geo-1: the region (inside a country) of each province, and the names */
@@ -90,6 +91,8 @@ export interface MapData {
   /** states whose fleets reach the player's coasts with real force */
   navalThreats: string[];
   warFronts: { a: string; b: string }[];
+  /** spec 0.18.0 ui-6: the War lens — each state's side in the player's main war, the seas' dominance and the theaters */
+  warLens?: { war: string; name: string; side: Record<string, 'me' | 'ally' | 'enemy'>; seas: Record<string, 'us' | 'them' | 'contested'>; theaters: { id: string; name: string; provinces: string[] }[] };
   ambitionTargets: string[];
   antagonists: string[];
   /** spec 0.10.0 riv-5: the player's rivals, the rivals of those rivals, and who rivals the player */
@@ -101,6 +104,29 @@ export interface MapData {
   gdpHead: Record<string, number>;
   resources: Record<string, string[]>;
   player: string;
+}
+
+/** ui-6: the player's war with the most theaters, seen as sides, seas and theaters */
+function warLens(ctx: Ctx, me: StateId): MapData['warLens'] {
+  const wars = Object.values(ctx.s.wars)
+    .filter((w) => sideOf(w, me))
+    .sort((a, b) => b.theaters.length - a.theaters.length || (a.id < b.id ? -1 : 1));
+  const w = wars[0];
+  if (!w) return undefined;
+  const side = sideOf(w, me)!;
+  const mine = new Set([me, ...(ctx.s.states[me]?.vassals ?? [])]);
+  const out: Record<string, 'me' | 'ally' | 'enemy'> = {};
+  for (const x of w.attackers) out[x] = side === 'att' ? (mine.has(x) ? 'me' : 'ally') : 'enemy';
+  for (const x of w.defenders) out[x] = side === 'def' ? (mine.has(x) ? 'me' : 'ally') : 'enemy';
+  const seas: Record<string, 'us' | 'them' | 'contested'> = {};
+  for (const z of w.seas ?? []) {
+    const word = z.dominance === side ? 'us' : z.dominance ? 'them' : z.squadrons.length ? 'contested' : undefined;
+    if (!word) continue;
+    // a strait carries its two zones
+    for (const zone of zonesOfSea(ctx, z.zone)) seas[zone] = word;
+  }
+  const theaters = w.theaters.filter((t) => t.attProvinces.length || t.defProvinces.length).map((t) => ({ id: t.id, name: t.name, provinces: [...t.attProvinces, ...t.defProvinces] }));
+  return { war: w.id, name: w.name, side: out, seas, theaters };
 }
 
 export function mapData(s: GameState): MapData {
@@ -172,9 +198,12 @@ export function mapData(s: GameState): MapData {
       autonomy: st.overlord ? autonomyOf(ctx, id) : undefined,
       // two powers with strong influence (docs/11 § 7.6: stripes)
       contested: Object.values(st.influence ?? {}).filter((v) => v > ctx.bal.spheres.sphereRival).length >= 2 || undefined,
+      /** ui-6: occupation by rebels is striped black */
+      rebel: st.tier === 'insurgent' || st.flags.rebel !== undefined || undefined,
     };
   }
   md.warFronts.push(...contactLines(ctx));
+  md.warLens = warLens(ctx, player);
   const amb = s.ambitions.player.find((a) => a.status === 'active');
   if (amb) {
     const out = new Set<string>();

@@ -14,6 +14,31 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.18.0: guerra por teatros e mares, plano trimestral e paz com cada inimigo
+- **Teatros:** a guerra se divide em teatros, um por região da linha de contato, no lugar das frentes por par.
+  - Cada teatro tem um comando por lado, posturas (atacar, segurar, apoiar) e ±10 mil homens por toque.
+  - Você pode pedir o comando ou entregar as suas tropas a quem comanda.
+- **Mares:** as esquadras ficam por zona e por estreito.
+  - Força = navios × qualidade × tecnologia.
+  - Domínio com 1,5 vez a força do outro lado.
+  - Há batalhas navais, bloqueio por porto e desembarques que abrem teatros.
+- **Plano trimestral:** os ministros da Guerra e da Marinha propõem tropas por teatro e navios por mar, com previsão de 6 meses. Sem resposta até o prazo, o plano vale sozinho.
+- **Comissão de Guerra (IA):** você conversa com os ministros, que consultam o motor e fecham uma proposta. O motor confere a proposta antes de você adotá-la como plano.
+- **Paz com cada inimigo:**
+  - Cada inimigo tem uma vontade de lutar e um "cede até N" próprios.
+  - Os termos custam em proporção ao tamanho de quem perde.
+  - Aliados fazem pedidos, e inimigos cansados mandam ofertas.
+  - Quem não tem contato com você sai com paz branca.
+  - A audiência com o enviado abre pelo rodapé.
+- **Página da guerra nova:** Teatros · Mares · Plano · Comissão · Paz · Lados, com rodapé fixo (prazo do plano, ou o veredito da paz).
+- **Mapa:**
+  - **Lente Guerra** (tecla `w`): os lados pintados, as costas pelo domínio do mar e os teatros com nome.
+  - **Ocupação:** as listras ficam na cor de quem ocupa; pretas só para rebeldes.
+- **Dependências:**
+  - **Vassalos no Poder do suserano:** vassalos, protetorados, principados e companhias somam exército, marinha, PIB, indústria e população ao suserano. Domínios (como o Canadá) não somam.
+  - **Dever de proteção:** uma dependência ocupada pelo inimigo perde satisfação durante a guerra. Se acabar com metade ocupada ou com uma província perdida, ela guarda a mágoa por 10 anos, e a independência entra na conversa. Defendida, fica grata por 5 anos.
+- **Ranking de potências:** uma lista só em ordem, com coroa e faixa nas grandes potências. Ao tocar num país, abre o detalhe de onde vem o Poder.
+
 ## Novidades da 0.17.5: contexto enxuto para a IA
 - **Menos texto por chamada:** a Crônica manda metade do que mandava fora do cache (no pedido "paz com Pequim", de 35 para 19 mil caracteres); o Diretor, um terço a menos; a Sessão, um quinto a menos.
   - As listas de ids que quase não mudam (suas províncias, personagens, tratados) ficam na parte que a IA guarda em cache.

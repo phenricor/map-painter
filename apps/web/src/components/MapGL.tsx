@@ -9,7 +9,7 @@ import { DARK, LIGHT, mix } from '../lib/color';
 import type { MapData, MapMode } from '../game/types';
 import { MAP_MODES } from '../game/types';
 import { useIsMobile } from '../lib/mobile';
-import { computeLabels, hatched, MapLegend, MapView, provinceFill, tipText, type Focus, type Label } from './MapView';
+import { computeLabels, hatchColor, hatched, MapLegend, MapView, provinceFill, tipText, type Focus, type Label } from './MapView';
 import { FLAG, LineBuilder, loadMesh, MapRenderer, parsePath, supportsWebGL2 } from '../lib/mapgl';
 
 interface Props {
@@ -277,6 +277,36 @@ export function MapGL(props: Props & { onFail: () => void }) {
         ctx.fillText(name, x, y);
       }
       ctx.globalAlpha = 1;
+    }
+    // spec 0.18.0 ui-6: the War lens names its theaters
+    const lens = modeRef.current === 'war' ? dataRef.current.warLens : undefined;
+    if (lens) {
+      ctx.font = `600 10.5px ${'IBM Plex Sans, system-ui, sans-serif'}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      for (const t of lens.theaters) {
+        let sx = 0;
+        let sy = 0;
+        let n = 0;
+        for (const p of t.provinces) {
+          const c = geo.centroids[p];
+          if (!c) continue;
+          sx += c[0];
+          sy += c[1];
+          n++;
+        }
+        if (!n) continue;
+        const x = screenX(sx / n, k, v.x);
+        const y = (sy / n) * k + v.y;
+        if (x < -100 || y < -20 || x > w + 100 || y > h + 20) continue;
+        const name = t.name.toUpperCase();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = paper;
+        ctx.strokeText(name, x, y);
+        ctx.fillStyle = ink;
+        ctx.fillText(name, x, y);
+      }
     }
     // labels
     hits.current = [];
@@ -740,6 +770,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     if (!r) return;
     const t0 = performance.now();
     r.setColors((p) => props.fillOverride?.(geo.ids[p]) ?? provinceFill(geo.ids[p], data, mode, P, props.focus));
+    r.setHatch((p) => hatchColor(geo.ids[p], data));
     const pick = new Set(props.highlight ?? []);
     geo.ids.forEach((id, p) => {
       let f = r.flags[p] & FLAG.hover;

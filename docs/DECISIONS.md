@@ -1662,3 +1662,11 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - uma guerra sem perder terreno dá +8 sumindo em 5 anos.
   - A satisfação baixa leva aos caminhos que já existiam: pedido de independência e guerra de independência.
 - **Teste ajustado:** `vassals.test.ts`, "the overlord weighs on the war". Com os teatros, o governo norueguês vence sozinho todas as revoltas regionais da amostra (o rebelde perde uma província por mês em qualquer caso). Quando as vitórias empatam, o teste passa a exigir que a ajuda apareça na vitória mais rápida ou no placar melhor contra os rebeldes.
+
+## 0.18.0 — Telas da guerra: atalhos assumidos
+
+- **Lente Guerra:**
+  - O mapa não desenha os mares. Por isso, o domínio de cada zona tinge a costa dos países fora da guerra que dão para ela: sua cor, vermelho ou dourado para disputado.
+  - A lente mostra a guerra do jogador que tem mais teatros.
+- **Audiência com o enviado (rodapé da Paz):** continua sobre a minuta antiga e fala com o enviado do líder inimigo. A negociação com os outros inimigos é a da aba Paz.
+- **Kit:** entram o componente `Donut` (`visual.tsx`), para uma rosca dividida em partes com a legenda, e as classes `.wp-*` da página da guerra.

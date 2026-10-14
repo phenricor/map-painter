@@ -183,6 +183,13 @@ export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): strin
     const of = st.overlord ? `${st.autonomy ?? 'dependência'} de ${d.states[st.overlord]?.name ?? st.overlord}` : st.sphereOf ? `na esfera de ${d.states[st.sphereOf]?.name ?? st.sphereOf}` : st.tier === 'great_power' ? 'grande potência' : st.lead ? 'suserano' : 'fora de esferas';
     return `${name}, ${owner}${ctl} — ${of}${st.contested ? ', influência disputada' : ''}`;
   }
+  // spec 0.18.0 ui-6: the side and the theater
+  if (mode === 'war' && d.warLens) {
+    const L = d.warLens;
+    const side = L.side[d.owner[id]];
+    const th = L.theaters.find((t) => t.provinces.includes(id));
+    return `${name}, ${owner}${ctl} — ${side === 'me' ? 'seu lado' : side === 'ally' ? 'aliado' : side === 'enemy' ? 'inimigo' : 'fora da guerra'}${th ? ` · teatro ${th.name}` : ''}`;
+  }
   // spec 0.14.0 geo-1: the region and its continent
   if (mode === 'regions') return `${name}, ${owner}${ctl} — ${d.subregionNames[d.subregion[id]] ?? ''}`;
   if (mode === 'tech' && st) {
@@ -252,6 +259,17 @@ export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): strin
 }
 
 /** hatched provinces: occupation; in the Spheres mode also protectorates and contested states (docs/11 § 7.6) */
+/** spec 0.18.0 ui-6: the War lens' colours for the player's side and its allies */
+const WAR_ME = '#7a2f4b';
+const WAR_ALLY = '#4f7393';
+
+/** spec 0.18.0 ui-6: the stripes of an occupied province take the occupier's colour; rebels' stay black (null) */
+export function hatchColor(id: string, d: MapData): string | null {
+  const c = d.controller[id];
+  const st = c ? d.states[c] : undefined;
+  return st && !st.rebel ? st.color : null;
+}
+
 export function hatched(id: string, d: MapData, mode: MapMode): boolean {
   if (d.controller[id]) return true;
   if (mode !== 'spheres') return false;
@@ -363,6 +381,21 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       const v = d.gdpHead[id];
       if (v === undefined) return P.tint(P.land);
       return P.tint(ramp(P.seqDev, Math.max(0, Math.min(1, (Math.log2(Math.max(0.01, v)) + 2) / 4))));
+    }
+    case 'war': {
+      // spec 0.18.0 ui-6: the land by side in the player's war; the coasts of the others by who holds their sea
+      const L = d.warLens;
+      if (!L) return P.tint(mix(P.land, '#ffffff', 0.15));
+      const side = L.side[owner];
+      if (side === 'me') return P.tint(WAR_ME);
+      if (side === 'ally') return P.tint(WAR_ALLY);
+      if (side === 'enemy') return P.tint(P.war);
+      const z = c.seaZone.get(id);
+      const dom = z ? L.seas[z] : undefined;
+      if (dom === 'us') return P.tint(mix(WAR_ME, P.land, 0.72));
+      if (dom === 'them') return P.tint(mix(P.war, P.land, 0.72));
+      if (dom === 'contested') return P.tint(mix(P.gilt, P.land, 0.6));
+      return P.tint(mix(P.land, '#ffffff', 0.15));
     }
     case 'regions': {
       // spec 0.14.0 geo-1: each region its own shade, steady from turn to turn (by its id)
@@ -1059,6 +1092,27 @@ function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
           <span>¼ da média</span>
           <i style={grad(P.seqDev)} />
           <span>4× a média</span>
+        </div>
+      );
+    case 'war':
+      return (
+        <div className="legend">
+          {d?.warLens ? (
+            <>
+              <b style={{ background: P.tint(WAR_ME) }} />
+              <span>você e dependências</span>
+              <b style={{ background: P.tint(WAR_ALLY) }} />
+              <span>aliados</span>
+              <b style={{ background: P.tint(P.war) }} />
+              <span>inimigos</span>
+              <b className="hatch-key" />
+              <span>ocupada (listras de quem ocupa; pretas: rebeldes)</span>
+              <b style={{ background: P.tint(mix(P.gilt, P.land, 0.6)) }} />
+              <span>costa de mar disputado</span>
+            </>
+          ) : (
+            <span>sem guerra: a lente mostra os lados quando você estiver em guerra</span>
+          )}
         </div>
       );
     case 'regions':

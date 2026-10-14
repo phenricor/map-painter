@@ -362,33 +362,37 @@ await tab('Militar');
 await page.click('.war-row >> nth=0');
 await page.waitForSelector('.war-card');
 await sweep('Guerra com Portugal');
-// spec 0.10.0 gue-6: Conduta and the new peace terms (limits with their length) are there
-await page.click('.war-card .k-subtabs button:has-text("Conduta")').catch(() => errors.push('war: no Conduta sub-tab'));
+// spec 0.18.0 ui-1..ui-5: the six sub-tabs, Conduta inside Plano, the peace per enemy with its modal and the envoy
+const wt = await page.textContent('.war-card .k-subtabs');
+for (const t of ['Teatros', 'Mares', 'Plano', 'Comissão', 'Paz', 'Lados']) if (!wt?.includes(t)) errors.push(`war: no ${t} sub-tab`);
+await page.click('.war-card .k-subtabs button:has-text("Teatros")');
 await page.waitForTimeout(300);
-if (!(await page.$('.war-card .conduct'))) errors.push('war: Conduta did not render');
-if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-conduta.png`, fullPage: false });
-await page.click('.war-card .k-subtabs button:has-text("Paz")').catch(() => {});
+if (!(await page.$('.war-card .vk-donut'))) errors.push('war: Teatros without the army donut');
+if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-teatros.png` });
+await page.click('.war-card .k-subtabs button:has-text("Mares")');
+await page.waitForTimeout(300);
+if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-mares.png` });
+await page.click('.war-card .k-subtabs button:has-text("Plano")');
 await page.waitForTimeout(300);
 await openAll();
-if (!(await page.$('.peace .term-opts select'))) errors.push('peace: no limiting term with its length');
-await check('Paz › limites e tratados');
-if (process.env.SHOTS) await page.locator('.peace details:has-text("Limites e tratados")').screenshot({ path: `${out}/shot-paz-limites.png` }).catch(() => {});
-// gue-7: the peace audience — the draft card, and provinces marked in the selector go onto the draft without talk
-await page.click('.peace button:has-text("Audiência com o enviado")').catch(() => errors.push('peace: no audience switch'));
+if (!(await page.$('.war-card .conduct'))) errors.push('war: Conduta did not render inside Plano');
+await check('Plano › Conduta');
+if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-plano.png` });
+await page.click('.war-card .k-subtabs button:has-text("Paz")');
+await page.waitForTimeout(300);
+if (!(await page.$('.wp-foe'))) errors.push('peace: no enemy to negotiate with');
+if (process.env.SHOTS) await page.screenshot({ path: `${out}/shot-paz.png` });
+await page.click('.war-card button:has-text("Adicionar termo")').catch(() => errors.push('peace: no Adicionar termo'));
+await page.waitForSelector('.modal .wp-pick', { timeout: 5000 }).catch(() => errors.push('peace: the add-term modal has no terms'));
+await check('Paz › adicionar termo');
+await page.click('.modal .wp-pick:not([disabled]) >> nth=0').catch(() => {});
+await page.waitForTimeout(300);
+// gue-7: the envoy's audience opens from the footer, with the draft card
+await page.click('.k-sticky-foot button:has-text("Falar com o enviado")').catch(() => errors.push('peace: no envoy button'));
 await page.waitForSelector('.talks .draft-card', { timeout: 5000 }).catch(() => errors.push('peace audience: no draft card'));
 await check('Paz › audiência');
-const before = (await page.$$('.draft-card .draft-items li')).length;
-await page.click('.draft-card button:has-text("Marcar províncias")');
-await page.waitForSelector('.modal.talks-picker', { timeout: 5000 });
-await check('Paz › audiência › seletor');
-const box1 = await page.$('.modal.talks-picker .terms li input:not(:checked)');
-if (box1) await box1.click();
-await page.click('.modal.talks-picker button.x');
-await page.waitForTimeout(400);
-const after = (await page.$$('.draft-card .draft-items li')).length;
-if (after !== before + 1) errors.push(`peace audience: the marked province did not reach the draft (${before} → ${after})`);
 if (process.env.SHOTS) await page.locator('.talks').screenshot({ path: `${out}/shot-audiencia-paz.png` }).catch(() => {});
-await page.click('.peace button:has-text("Mesa de paz")').catch(() => {});
+await closeModals();
 // col-7: Spain's colonial holdings on the Colonies tab
 await tab('Colônias');
 await page.waitForTimeout(300);

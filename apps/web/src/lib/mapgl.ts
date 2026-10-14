@@ -83,12 +83,15 @@ uniform vec2 u_res;
 uniform vec3 u_view;
 uniform sampler2D u_colors;
 uniform sampler2D u_flags;
+uniform sampler2D u_hatch;
 out vec4 v_color;
+out vec4 v_hatch;
 flat out int v_flags;
 void main() {
   int p = int(a_prov);
   ivec2 t = ivec2(p % ${TEX_W}, p / ${TEX_W});
   v_color = texelFetch(u_colors, t, 0);
+  v_hatch = texelFetch(u_hatch, t, 0);
   v_flags = int(texelFetch(u_flags, t, 0).r * 255.0 + 0.5);
   vec2 px = a_pos * u_view.z + u_view.xy;
   gl_Position = vec4(px / u_res * 2.0 - 1.0, 0.0, 1.0);
@@ -98,6 +101,7 @@ void main() {
 const FILL_FS = `#version 300 es
 precision mediump float;
 in vec4 v_color;
+in vec4 v_hatch;
 flat in int v_flags;
 uniform vec3 u_ink;
 uniform vec3 u_gilt;
@@ -108,7 +112,9 @@ void main() {
   if ((v_flags & 8) != 0) c = mix(c, u_gilt, 0.5);
   if ((v_flags & 1) != 0) {
     float s = mod(gl_FragCoord.x + gl_FragCoord.y, 7.0 * 1.4142 * u_dpr);
-    if (s < 1.6 * 1.4142 * u_dpr) c = mix(c, u_ink, 0.6);
+    // spec 0.18.0 ui-6: the stripes in the occupier's colour (alpha set), else ink (rebels, spheres)
+    bool own = v_hatch.a > 0.5;
+    if (s < (own ? 2.6 : 1.6) * 1.4142 * u_dpr) c = own ? v_hatch.rgb : mix(c, u_ink, 0.6);
   }
   if ((v_flags & 2) != 0) c = mix(c, vec3(1.0), 0.16);
   o = vec4(c, 1.0);
@@ -212,7 +218,9 @@ export class MapRenderer {
   private fillVao: WebGLVertexArrayObject;
   private colorTex: WebGLTexture;
   private flagTex: WebGLTexture;
+  private hatchTex: WebGLTexture;
   private colors: Uint8Array;
+  private hatch: Uint8Array;
   readonly flags: Uint8Array;
   private outlines: LineBuffer;
   private layers = new Map<string, { buf: LineBuffer; style: LineStyle }>();
@@ -268,6 +276,8 @@ export class MapRenderer {
     this.flags = new Uint8Array(TEX_W * rows);
     this.colorTex = this.makeTex(gl.RGBA8, gl.RGBA, this.colors, rows);
     this.flagTex = this.makeTex(gl.R8, gl.RED, this.flags, rows);
+    this.hatch = new Uint8Array(TEX_W * rows * 4);
+    this.hatchTex = this.makeTex(gl.RGBA8, gl.RGBA, this.hatch, rows);
     // province outlines (every ring, with its province index for ally/rival outlines)
     const lb = new LineBuilder();
     geo.ids.forEach((id, p) => {
@@ -336,6 +346,22 @@ export class MapRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.colorTex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TEX_W, this.colors.length / 4 / TEX_W, gl.RGBA, gl.UNSIGNED_BYTE, this.colors);
+    this.invalidate();
+  }
+
+  /** spec 0.18.0 ui-6: each occupied province's stripe colour (null: the ink stripes) */
+  setHatch(colorOf: (p: number) => string | null): void {
+    for (let p = 0; p < this.mesh.provinces; p++) {
+      const c = colorOf(p);
+      if (c) {
+        const [r, g, b] = hexToRgb(c);
+        this.hatch.set([r, g, b, 255], p * 4);
+      } else this.hatch.set([0, 0, 0, 0], p * 4);
+    }
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.hatchTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TEX_W, this.hatch.length / 4 / TEX_W, gl.RGBA, gl.UNSIGNED_BYTE, this.hatch);
     this.invalidate();
   }
 
@@ -415,9 +441,12 @@ export class MapRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.colorTex);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D, this.flagTex);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, this.hatchTex);
     const fu = (n: string) => gl.getUniformLocation(this.fillProg, n);
     gl.uniform1i(fu('u_colors'), 0);
     gl.uniform1i(fu('u_flags'), 1);
+    gl.uniform1i(fu('u_hatch'), 2);
     gl.uniform2fv(fu('u_res'), res);
     gl.uniform3fv(fu('u_view'), view);
     gl.uniform3fv(fu('u_ink'), rgb(this.ink));
