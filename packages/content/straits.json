@@ -1,0 +1,11 @@
+[
+  { "id": "STRAIT_GIBRALTAR", "name": "Estreito de Gibraltar", "between": ["SEA_ATLANTIC", "SEA_WMED"], "shore": ["PROV_GIBRALTAR", "PROV_CADIS_E_MALAGA", "PROV_TANGIER"] },
+  { "id": "STRAIT_ORESUND", "name": "Øresund", "between": ["SEA_NORTH", "SEA_BALTIC"], "shore": ["PROV_COPENHAGEN", "PROV_SCANIA"] },
+  { "id": "STRAIT_TSUSHIMA", "name": "Estreito de Tsushima", "between": ["SEA_E_CHINA", "SEA_JAPAN"], "shore": ["PROV_NAGASAKI", "PROV_SOUTH_GYEONGSANG"] },
+  { "id": "STRAIT_OTRANTO", "name": "Canal de Otranto", "between": ["SEA_IONIAN", "SEA_ADRIATIC"], "shore": ["PROV_BARI", "PROV_JANINA"] },
+  { "id": "STRAIT_BAB_EL_MANDEB", "name": "Bab-el-Mandeb", "between": ["SEA_RED", "SEA_ADEN"], "shore": ["PROV_ADEN", "PROV_DIKHIL"] },
+  { "id": "STRAIT_HORMUZ", "name": "Estreito de Ormuz", "between": ["SEA_ARABIAN", "SEA_GULF"], "shore": ["PROV_HORMOZGAN_1_2", "PROV_MUSCAT"] },
+  { "id": "STRAIT_DARDANELLES", "name": "Dardanelos e Bósforo", "zone": "SEA_MARMARA", "shore": ["PROV_DARDANELOS_BIGA", "PROV_CONSTANTINOPLE", "PROV_EDIRNE", "PROV_BURSA"] },
+  { "id": "STRAIT_MALACCA", "name": "Estreito de Malaca", "zone": "SEA_ANDAMAN", "shore": ["PROV_MALACCA", "PROV_SINGAPORE", "PROV_RIAU", "PROV_ACEH"] },
+  { "id": "STRAIT_DOVER", "name": "Passo de Calais", "zone": "SEA_CHANNEL", "shore": ["PROV_LONDON", "PROV_LILLE"] }
+]

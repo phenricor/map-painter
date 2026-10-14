@@ -108,6 +108,14 @@ export interface GeneratorTemplate {
   familyOnly?: boolean;
 }
 
+export interface StraitDef {
+  id: string;
+  name: string;
+  between?: [string, string];
+  zone?: string;
+  shore: string[];
+}
+
 export interface ContentBundle {
   states: StateDef[];
   characters: CharacterDef[];
@@ -129,6 +137,10 @@ export interface ContentBundle {
   balance: Record<string, unknown>;
   externalPowers: ExternalPowerDef[];
   fronts: Record<string, string>;
+  /** spec 0.18.0 mar-6: straits between two zones (`between`) or that are a zone (`zone`), with their shores */
+  straits: StraitDef[];
+  /** spec 0.18.0: ports open to the sea (map/coastal.json, from the outlines); the other ports are river or lake ports */
+  coastal: string[];
   generators: GeneratorTemplate[];
   regions: RegionDef[];
   /** spec 0.14.0 geo-1: the regions inside the countries, in id order */
@@ -366,6 +378,8 @@ export function loadContent(): ContentBundle {
     balance: (gen.balanceData as Record<string, unknown>) ?? {},
     externalPowers: (gen.externalPowersData as ExternalPowerDef[]) ?? [],
     fronts: (gen.frontsData as Record<string, string>) ?? {},
+    straits: (gen.straitsData as StraitDef[] | undefined) ?? [],
+    coastal: (gen.coastalData as string[] | undefined) ?? [],
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
     regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
     subregions: ((gen.provinceRegionsData as { regions?: SubregionDef[] } | undefined)?.regions ?? []).slice(),

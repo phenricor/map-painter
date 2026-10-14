@@ -5,10 +5,11 @@ import { STEP_PT, crisesOn, ministerAdvice, oddsOf, retreatCost } from './system
 import type { CrisisChoice } from '@mp/shared';
 import type { DiploPlay, PeaceTerm, StateId, War } from '@mp/shared';
 import type { Ctx } from './ctx';
-import { civilTalksView, debtTransferAmount, describeTerms, evaluatePeaceProposal, frontAllocation, interveneCheck, isRebel, joinWarCheck, leaderConsent, offerOptions, sideLeader, sideOf } from './systems/war';
+import { civilTalksView, debtTransferAmount, describeTerms, evaluatePeaceProposal, interveneCheck, isRebel, joinWarCheck, leaderConsent, offerOptions, sideLeader, sideOf } from './systems/war';
 import { compromiseOffer, concedeLosses, sidePower } from './systems/plays';
 import { callRows } from './systems/allies';
 import { warBlocked } from './systems/factions';
+import { deadlineLabel, quarterLabel } from './systems/warplan';
 
 const n0 = (x: number) => String(Math.round(x));
 const dec1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
@@ -17,8 +18,7 @@ const dec1 = (x: number) => String(Math.round(x * 10) / 10).replace('.', ',');
 export const POSTURE_FX: Record<string, string> = {
   attack: 'força ×1,0; toma províncias se vencer o mês',
   hold: 'defende ×1,15, ataca ×0,8',
-  siege: 'força ×0,9; fortalezas caem 2× mais rápido',
-  raid: 'força ×0,65; baixas do inimigo +30%',
+  support: 'força ×0,9, baixas próprias −40%; não avança',
 };
 
 export function warFlowView(ctx: Ctx, w: War, player: StateId) {
@@ -26,24 +26,7 @@ export function warFlowView(ctx: Ctx, w: War, player: StateId) {
   const side = sideOf(w, player);
   const st = s.states[player];
   const months = s.meta.turn - w.startTurn;
-  const alloc = side ? frontAllocation(ctx, player) : new Map<string, { weight: number; auto: number; troops: number; ordered: boolean }>();
   const army = st?.army.size ?? 0;
-  // war-1: the weight on the slider and the share of the army each front really gets
-  const fronts: Record<string, { weight: number; auto: number; ordered: boolean; troops: number; pct: number; stalled: boolean; enemyPosture: string; postureFx: string }> = {};
-  for (const f of w.fronts) {
-    const a = alloc.get(`${w.id}/${f.id}`);
-    const iAtt = f.attacker === player;
-    fronts[f.id] = {
-      weight: a?.weight ?? 0,
-      auto: a?.auto ?? 0,
-      ordered: !!a?.ordered,
-      troops: Math.round(a?.troops ?? 0),
-      pct: army > 0 && a ? Math.round((a.troops / army) * 100) : 0,
-      stalled: f.attackerPosture === 'hold' && f.defenderPosture === 'hold',
-      enemyPosture: iAtt ? f.defenderPosture : f.attackerPosture,
-      postureFx: POSTURE_FX[iAtt ? f.attackerPosture : f.defenderPosture] ?? '',
-    };
-  }
   // war-10: exhaustion by name, with the line where a side gives way, and the exhaustion peace countdown
   const leaders = new Set(w.leaders);
   const exhaustionList = [...w.attackers, ...w.defenders]
@@ -95,7 +78,7 @@ export function warFlowView(ctx: Ctx, w: War, player: StateId) {
   // spec 0.15.0 ali-2: the treaty partners the player can call, with their will; and the calls made in this war
   const calls = side ? callRows(ctx, w, player).map((r) => ({ id: r.id, name: ctx.stateName(r.id), why: r.why, state: r.state, retry: r.retry, will: r.will })) : [];
   const called = (w.calls ?? []).map((c) => ({ by: c.by, byName: ctx.stateName(c.by), ally: c.ally, allyName: ctx.stateName(c.ally), result: c.result, mine: c.by === player }));
-  return { flow: { fronts, exhaustionList, exhaustionLimit: ctx.bal.war.aiPeaceExhaustion, exhaustionPeaceIn, maxMonths: ctx.bal.war.maxMonths, mobilize, intervene, ultimatums, civilTalks, offer, whitePeace, calls, called, defensive: side === 'def' } };
+  return { flow: { exhaustionList, exhaustionLimit: ctx.bal.war.aiPeaceExhaustion, exhaustionPeaceIn, maxMonths: ctx.bal.war.maxMonths, mobilize, intervene, ultimatums, civilTalks, offer, whitePeace, calls, called, defensive: side === 'def' } };
 }
 
 /** The demand box (spec 0.5.0 war-3, war-4): the thresholds against the odds, and the target's ways out. */
@@ -165,8 +148,13 @@ export function warAttention(ctx: Ctx, id: StateId) {
     const w = ctx.s.wars[wid];
     const side = sideOf(w, id);
     if (!side) continue;
-    const stalled = w.fronts.filter((f) => (f.attacker === id || f.defender === id) && f.attackerPosture === 'hold' && f.defenderPosture === 'hold');
-    if (stalled.length) out.push({ key: `stalled:${wid}`, tone: 'warn', icon: 'war', title: stalled.length > 1 ? `${stalled.length} frentes paradas` : `Frente parada: ${stalled[0].name}`, text: 'Os dois lados estão em Manter, e ninguém avança.', tab: 'military' });
+    // spec 0.18.0 pla-2: the quarterly plan waiting for an answer
+    const plan = ctx.s.states[id]?.warPlan;
+    if (plan?.status === 'proposed' && ctx.isPlayer(id) && !ctx.s.settings.autoWar) out.push({ key: `plan:${plan.from}`, tone: 'gilt', icon: 'war', title: `Plano de guerra para ${quarterLabel(ctx.date.month - ((ctx.turn - plan.from) % 12))}`, value: deadlineLabel(ctx, plan.deadline - 1), text: `Decida até ${deadlineLabel(ctx, plan.deadline - 1)}. Sem resposta, vale a proposta dos ministros.`, tab: 'military' });
+    // tea-7: a theater opened or closed this month
+    for (const x of (w.theaterLog ?? []).filter((x) => x.turn === ctx.turn)) out.push({ key: `theater:${wid}:${x.id}:${x.kind}`, tone: x.kind === 'open' ? 'warn' : 'gilt', icon: 'war', title: x.kind === 'open' ? `Abriu um teatro: ${x.name}` : `Fechou um teatro: ${x.name}`, text: x.kind === 'open' ? 'O ministro da Guerra pôs tropas da reserva; você pode mudar.' : `${x.troops ? `Os ${x.troops} mil que estavam lá voltaram à reserva.` : 'Nenhuma tropa sua estava lá.'}`, tab: 'military' });
+    const stalled = w.theaters.filter((t) => t.last && [...t.last.att, ...t.last.def].some((c) => c.id === id) && t.posture.att !== 'attack' && t.posture.def !== 'attack');
+    if (stalled.length) out.push({ key: `stalled:${wid}`, tone: 'warn', icon: 'war', title: stalled.length > 1 ? `${stalled.length} teatros parados` : `Teatro parado: ${stalled[0].name}`, text: 'Os dois lados estão em Segurar, e ninguém avança.', tab: 'military' });
     for (const u of w.ultimatums ?? [])
       if (u.side !== side) {
         const m = Math.max(0, u.deadline - ctx.turn);

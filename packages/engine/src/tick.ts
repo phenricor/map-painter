@@ -26,7 +26,10 @@ import { addMonths, REFORM_IDS, sortedIds, type ReformId } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
-import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideOf } from './systems/war';
+import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideLeader, sideOf } from './systems/war';
+import { askCommand, resetTheaterMemo, theaterCapacity, theatersByState } from './systems/theaters';
+import { isStraitId, seaDistance, seaName } from './systems/seas';
+import { adoptPlan, approvePlan, planTick, takeOrders } from './systems/warplan';
 import { callAlly } from './systems/allies';
 import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, convictionOf, MINISTRY_PT, setPortfolio } from './systems/cabinet';
@@ -124,6 +127,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   colonialMonthly(ctx);
   congressMonthly(ctx);
   warsMonthly(ctx);
+  planTick(ctx);
   // gue-1: the devastation ordered in each war
   devastationMonthly(ctx);
   ctx.invalidate();
@@ -594,24 +598,61 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const why = setAutonomy(ctx, me, a.subject, a.level);
       return why ? fail(a.type, why) : ok(a.type, `${ctx.stateName(a.subject)} passa a ${AUTONOMY_PT[a.level]}.`);
     }
-    case 'war.front': {
+    case 'war.troops': {
       const w = s.wars[a.warId];
-      const f = w?.fronts.find((x) => x.id === a.frontId);
-      if (!w || !f) return fail(a.type, 'Frente inexistente.');
-      st.frontOrders = st.frontOrders ?? {};
-      const key = `${a.warId}/${a.frontId}`;
-      // a posture alone keeps the automatic weight (spec 0.5.0 war-1)
-      const cur = st.frontOrders[key] ?? { posture: f.attacker === me ? f.attackerPosture : f.defenderPosture };
-      if (a.share !== undefined) cur.share = Math.max(0, Math.min(1, a.share));
-      // spec 0.12.1 fra-2: on an ally's front the player sends troops; the posture is the owner's
-      if (a.posture && f.attacker !== me && f.defender !== me) return fail(a.type, 'A postura desta frente é do aliado que a comanda; você só decide quantos manda.');
-      if (a.posture) {
-        cur.posture = a.posture;
-        if (f.attacker === me) f.attackerPosture = a.posture;
-        else f.defenderPosture = a.posture;
+      const t = w?.theaters.find((x) => x.id === a.theater);
+      if (!w || !t) return fail(a.type, 'Teatro inexistente.');
+      const side = sideOf(w, me);
+      if (!side) return fail(a.type, 'Você não está nesta guerra.');
+      const key = `${w.id}/${t.id}`;
+      const ref = (theatersByState(ctx).get(me) ?? []).find((r) => r.key === key);
+      if (!ref) return fail(a.type, `Suas tropas não alcançam ${t.name}.`);
+      if (a.posture && t.command[side] !== me) return fail(a.type, `A postura em ${t.name} é de ${ctx.stateName(t.command[side])}, que comanda o teatro.`);
+      const o = takeOrders(ctx, me);
+      ctx.s.settings.autoWar = false;
+      setPortfolio(ctx, 'war.fronts', 'advise');
+      const cur = o.land[key]?.troops ?? 0;
+      const others = Object.entries(o.land).reduce((n, [k, v]) => n + (k === key ? 0 : v.troops), 0);
+      const max = Math.min(Math.max(0, st.army.size - others), theaterCapacity(ctx, t, side));
+      const want = a.troops !== undefined ? a.troops : cur + (a.delta ?? 0);
+      o.land[key] = { ...(o.land[key] ?? {}), troops: Math.round(Math.max(0, Math.min(max, want)) * 10) / 10 };
+      if (a.posture) o.land[key].posture = a.posture;
+      resetTheaterMemo(ctx);
+      return ok(a.type, `${t.name}: ${Math.round(o.land[key].troops)} mil${a.posture ? `, ${a.posture === 'attack' ? 'atacar' : a.posture === 'hold' ? 'segurar' : 'apoiar'}` : ''}.`);
+    }
+    case 'war.ships': {
+      if (!ctx.atWar(me)) return fail(a.type, 'Sem guerra, a frota não se divide em esquadras.');
+      if (seaDistance(ctx, me, a.zone) === undefined) return fail(a.type, `${seaName(ctx, a.zone)} está fora do alcance da frota.`);
+      const strait = isStraitId(ctx, a.zone);
+      if (a.mission === 'bar' && !strait) return fail(a.type, 'Só se barra um estreito.');
+      const o = takeOrders(ctx, me);
+      ctx.s.settings.autoWar = false;
+      setPortfolio(ctx, 'war.fronts', 'advise');
+      const cur = o.sea[a.zone]?.ships ?? 0;
+      const others = Object.entries(o.sea).reduce((n, [k, v]) => n + (k === a.zone ? 0 : v.ships), 0);
+      const want = a.ships !== undefined ? a.ships : cur + (a.delta ?? 0);
+      const ships = Math.max(0, Math.min(st.navy.ships - others, Math.round(want)));
+      const mission = a.mission ?? o.sea[a.zone]?.mission ?? (strait ? 'bar' : ctx.seaZonesOf(me).has(a.zone) ? 'coast' : 'escort');
+      if (ships <= 0) delete o.sea[a.zone];
+      else o.sea[a.zone] = { ships, mission };
+      return ok(a.type, `${seaName(ctx, a.zone)}: ${ships} navios.`);
+    }
+    case 'war.command': {
+      const w = s.wars[a.warId];
+      const t = w?.theaters.find((x) => x.id === a.theater);
+      if (!w || !t) return fail(a.type, 'Teatro inexistente.');
+      if (a.op === 'ask') {
+        const r = askCommand(ctx, w, t, me);
+        return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
       }
-      st.frontOrders[key] = cur;
-      return ok(a.type, 'Ordens enviadas à frente.');
+      const o = takeOrders(ctx, me);
+      const key = `${w.id}/${t.id}`;
+      o.land[key] = { ...(o.land[key] ?? { troops: 0 }), own: a.op === 'keep' };
+      return ok(a.type, a.op === 'give' ? `Suas tropas em ${t.name} passam ao comando de ${ctx.stateName(t.command[sideOf(w, me) ?? 'att'])}.` : `Suas tropas em ${t.name} voltam ao seu comando.`);
+    }
+    case 'war.plan': {
+      const r = a.op === 'approve' ? approvePlan(ctx, me) : adoptPlan(ctx, me, a.orders, a.ops);
+      return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'war.mobilize':
       mobilize(ctx, me, a.mobilize);
@@ -619,8 +660,8 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'peace.propose': {
       const w = s.wars[a.warId];
       if (!w) return fail(a.type, 'Guerra inexistente.');
-      // a member that does not lead its side either leaves alone (separate) or needs the leader's consent
-      if (a.mode === 'separate') {
+      // a member that does not lead its side leaves alone (separate peace)
+      if (sideOf(w, me) && sideLeader(w, sideOf(w, me)!) !== me) {
         const sp = evaluateSeparatePeace(ctx, w, me, a.terms);
         if (!sp.accept) return fail(a.type, sp.reason);
         return ok(a.type, separatePeace(ctx, w, me, a.terms));

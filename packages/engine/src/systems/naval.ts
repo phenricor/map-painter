@@ -93,6 +93,25 @@ export function baseZones(ctx: Ctx, id: StateId): Set<string> {
   return out;
 }
 
+/** spec 0.18.0 mar-6: the straits barred to `id` this month — an enemy in one of its wars dominates them on Barrar
+ *  (read from the wars' seas of the month before, so the search stays pure) */
+const closedCache = new WeakMap<Ctx, Map<StateId, string[]>>();
+export function closedStraits(ctx: Ctx, id: StateId): string[] {
+  let m = closedCache.get(ctx);
+  if (!m) closedCache.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit) return hit;
+  const out = new Set<string>();
+  for (const w of Object.values(ctx.s.wars)) {
+    const side = w.attackers.includes(id) ? 'att' : w.defenders.includes(id) ? 'def' : null;
+    if (!side) continue;
+    for (const z of w.seas ?? []) if (z.strait && z.dominance && z.dominance !== side && z.squadrons.some((q) => q.side === z.dominance && q.mission === 'bar')) out.add(z.zone);
+  }
+  const list = [...out].sort();
+  m.set(id, list);
+  return list;
+}
+
 const reachCache = new WeakMap<Ctx, Map<StateId, Map<string, number>>>();
 /** the search depends only on the bases and the range: memoised across turns (pure, so determinism holds) */
 const searchMemo = new WeakMap<object, Map<string, Map<string, number>>>();
@@ -108,7 +127,16 @@ export function reachZones(ctx: Ctx, id: StateId): Map<string, number> {
   const g = seaGraph(ctx);
   const bases = baseZones(ctx, id);
   const range = reachKm(ctx, id);
-  const key = `${range}|${[...bases].sort().join(',')}`;
+  // mar-6: a barred strait cuts its passage (between two zones) or closes its zone
+  const closed = closedStraits(ctx, id);
+  const cutEdge = new Set<string>();
+  const cutZone = new Set<string>();
+  for (const sid of closed) {
+    const d = ctx.content.straits.find((x) => x.id === sid) ?? ctx.content.straits.find((x) => x.zone === sid);
+    if (d?.between) (cutEdge.add(`${d.between[0]}|${d.between[1]}`), cutEdge.add(`${d.between[1]}|${d.between[0]}`));
+    else if (d?.zone && !bases.has(d.zone)) cutZone.add(d.zone);
+  }
+  const key = `${range}|${[...bases].sort().join(',')}|${closed.join(',')}`;
   let memo = searchMemo.get(ctx.content);
   if (!memo) searchMemo.set(ctx.content, (memo = new Map()));
   const known = memo.get(key);
@@ -130,6 +158,7 @@ export function reachZones(ctx: Ctx, id: StateId): Map<string, number> {
     const [z, d] = queue.splice(bi, 1)[0];
     if (d > (dist.get(z) ?? Infinity)) continue;
     for (const [n, km] of g.edges.get(z) ?? []) {
+      if (cutZone.has(n) || cutEdge.has(`${z}|${n}`)) continue;
       const nd = bases.has(n) ? 0 : d + km;
       if (nd > range) continue;
       if (nd < (dist.get(n) ?? Infinity)) {

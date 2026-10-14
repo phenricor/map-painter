@@ -39,7 +39,8 @@ import { provinceWorks, workItem } from './economyViews';
 import { billBlocked, billById, lawCooldown, billsView, campaignOptions, checkDraft, openBills, previewLawBill, supportPreview } from './systems/bills';
 import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, reformVote, voteShares } from './systems/parliament';
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
-import { describeTerms, desiredTerms, frontAllocation, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
+import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
+import { contactLines, planView, seasView, theatersView } from './views-theaters';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
@@ -172,9 +173,7 @@ export function mapData(s: GameState): MapData {
       contested: Object.values(st.influence ?? {}).filter((v) => v > ctx.bal.spheres.sphereRival).length >= 2 || undefined,
     };
   }
-  for (const wid of sortedIds(s.wars)) for (const f of s.wars[wid].fronts) {
-    for (const a of f.attackerProvinces) for (const b of ctx.adjacency(a)) if (f.defenderProvinces.includes(b)) md.warFronts.push({ a, b });
-  }
+  md.warFronts.push(...contactLines(ctx));
   const amb = s.ambitions.player.find((a) => a.status === 'active');
   if (amb) {
     const out = new Set<string>();
@@ -1011,36 +1010,10 @@ export function warsView(s: GameState) {
           })(),
       /** a vassal of the player fights here (for the alert) */
       myVassal: [...w.attackers, ...w.defenders].find((x) => s.states[x]?.overlord === player),
-      fronts: w.fronts
-        .filter((f) => !side || [f.attacker, f.defender].some((x) => (side === 'att' ? w.attackers : w.defenders).includes(x)))
-        .map((f) => {
-          const mine = side ? (side === 'att' ? w.attackers.includes(f.attacker) : w.defenders.includes(f.defender)) : false;
-          const iAmAttacker = mine && f.attacker === player;
-          const r = f.last;
-          const myForce = r ? (iAmAttacker || (mine && side === 'att') ? r.attackerForce : r.defenderForce) : 0;
-          const theirForce = r ? (iAmAttacker || (mine && side === 'att') ? r.defenderForce : r.attackerForce) : 0;
-          const ratio = theirForce > 0 ? myForce / theirForce : 1;
-          // spec 0.12.1 fra-4: who fights beside the owner on each side, and the line's capacity
-          const allyNames = (l?: { id: string; troops: number }[]) => (l ?? []).filter((x) => x.troops >= 0.5).map((x) => ({ name: s.states[x.id]?.name ?? x.id, troops: Math.round(x.troops) }));
-          return {
-            id: f.id,
-            name: f.name,
-            attacker: s.states[f.attacker]?.name ?? f.attacker,
-            defender: s.states[f.defender]?.name ?? f.defender,
-            mine: f.attacker === player || f.defender === player,
-            /** the player sends troops to an ally's front (no posture of its own there) */
-            support: f.attacker !== player && f.defender !== player && !!side && frontAllocation(ctx, player).has(`${wid}/${f.id}`),
-            attackerAllies: allyNames(r?.allies?.att),
-            defenderAllies: allyNames(r?.allies?.def),
-            // our side's posture (on an ally's front, the ally's)
-            posture: f.attacker === player || (f.defender !== player && side === 'att' && w.attackers.includes(f.attacker)) || (f.defender !== player && side === 'def' && w.defenders.includes(f.attacker)) ? f.attackerPosture : f.defenderPosture,
-            share: s.states[player]?.frontOrders?.[`${wid}/${f.id}`]?.share,
-            last: r,
-            forecast: ratio > 1.3 ? 'vantagem clara' : ratio > 1.05 ? 'vantagem' : ratio > 0.95 ? 'equilíbrio' : ratio > 0.75 ? 'em risco' : 'desvantagem séria',
-            provinces: [...f.attackerProvinces, ...f.defenderProvinces].length,
-            naval: !!f.naval,
-          };
-        }),
+      /** spec 0.18.0: Teatros, Mares and Plano */
+      war: side && !w.civil ? { theaters: theatersView(ctx, w, player)!, seas: seasView(ctx, w, player)!, plan: planView(ctx, w, player)! } : undefined,
+      /** the civil war and the wars of others: the theaters as lines */
+      lines: w.theaters.filter((t) => t.attProvinces.length || t.defProvinces.length).map((t) => ({ id: t.id, name: t.name, force: t.last?.force ?? [0, 0], winner: t.last?.winner ?? 'none', command: t.command })),
       peace: side ? peaceOptions(ctx, w, player) : undefined,
       suggestedTerms: side ? (() => {
         const t = desiredTerms(ctx, w, side, Math.max(0, myScore));

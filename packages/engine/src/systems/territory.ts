@@ -197,10 +197,12 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
       w.exhaustion[newId] = w.exhaustion[oldId];
       delete w.exhaustion[oldId];
     }
-    for (const f of w.fronts) {
-      if (f.attacker === oldId) f.attacker = newId;
-      if (f.defender === oldId) f.defender = newId;
+    for (const t of w.theaters ?? []) {
+      if (t.command.att === oldId) t.command.att = newId;
+      if (t.command.def === oldId) t.command.def = newId;
+      if (t.landing?.by === oldId) t.landing.by = newId;
     }
+    for (const op of w.landings ?? []) if (op.by === oldId) op.by = newId;
     for (const g of w.goals) {
       if (g.by === oldId) g.by = newId;
       if (g.target === oldId) g.target = newId;

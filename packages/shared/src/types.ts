@@ -1075,9 +1075,10 @@ export interface State {
   expenseBreakdown?: Record<string, number>;
   /** derived stability delta breakdown */
   stabilityBreakdown?: Record<string, number>;
-  /** player-chosen allocation per front id (0..1) and posture */
-  /** share: the weight the player set for this front; absent = the automatic weight (spec 0.5.0 war-1) */
-  frontOrders?: Record<string, { share?: number; posture: FrontPosture }>;
+  /** spec 0.18.0: the orders in force for troops and ships (player; the AI recomputes them monthly) */
+  warOrders?: WarOrders;
+  /** spec 0.18.0 pla-1: the player's quarterly war plan */
+  warPlan?: WarPlan;
   // ---- docs/11 §§ 5 and 7: interests, spheres, dependencies
   /** declared regions of interest (beyond its own and land-adjacent regions) */
   interests?: string[];
@@ -1788,33 +1789,99 @@ export type DiploActionKind =
   /** an AI calls in a favour the player owes (spec 0.5.0 con-4): params.favor = { kind, congress?, proposal?, play?, rival? } */
   | 'call_favor';
 
-export type FrontPosture = 'attack' | 'hold' | 'siege' | 'raid';
-export interface Front {
+/** spec 0.18.0 tea-5: Atacar, Segurar, Apoiar (the old siege and raid read as attack) */
+export type TheaterPosture = 'attack' | 'hold' | 'support';
+/** spec 0.18.0 tea-1: a contact line between the two sides of a war inside one region (or a landing, tea-2) */
+export interface Theater {
+  /** the region id, or `landing:<port>` */
   id: string;
   name: string;
-  attacker: StateId; // primary state on the attacking side of this front
-  defender: StateId;
-  attackerProvinces: ProvinceId[]; // provinces on attacker side along this front
-  defenderProvinces: ProvinceId[];
-  attackerPosture: FrontPosture;
-  defenderPosture: FrontPosture;
-  /** last month's resolution, for UI decomposition */
-  last?: FrontResolution;
-  naval?: boolean;
+  region: string;
+  /** provinces on the line held by each war side (attackers' side, defenders' side) */
+  attProvinces: ProvinceId[];
+  defProvinces: ProvinceId[];
+  /** tea-4: who commands each side here */
+  command: { att: StateId; def: StateId };
+  /** the commander's posture on each side */
+  posture: { att: TheaterPosture; def: TheaterPosture };
+  /** tea-2: a landing from a dominated sea zone by `side` */
+  landing?: { side: 'att' | 'def'; zone: string; by: StateId };
+  /** turn it opened */
+  opened: number;
+  /** tea-7: consecutive months without a line (closes at theaterCloseMonths) */
+  idle?: number;
+  last?: TheaterResolution;
 }
-export interface FrontResolution {
-  attackerForce: number;
-  defenderForce: number;
-  attackerBreakdown: Record<string, number>;
-  defenderBreakdown: Record<string, number>;
+export interface TheaterContingent {
+  id: StateId;
+  troops: number;
+  force: number;
+  quality: number;
+  /** under the commander (dependency, or an ally that gave the command) */
+  under: boolean;
+  posture: TheaterPosture;
+}
+export interface TheaterResolution {
+  att: TheaterContingent[];
+  def: TheaterContingent[];
+  force: [number, number];
+  /** the commanders' breakdown of the force (for the tooltip) */
+  breakdown: [Record<string, number>, Record<string, number>];
+  unified: [boolean, boolean];
+  cap: [number, number];
   noise: number;
-  winner: 'attacker' | 'defender' | 'none';
+  winner: 'att' | 'def' | 'none';
   occupied: ProvinceId[];
   casualties: [number, number];
-  /** spec 0.12.1 fra-4: the allies fighting on each side of this front (thousands), besides the front's owner */
-  allies?: { att: { id: StateId; troops: number }[]; def: { id: StateId; troops: number }[] };
-  /** spec 0.12.1 tet-1: how many each side's line holds (thousands), and whether the side hit it */
-  cap?: { att: number; def: number; attCapped: boolean; defCapped: boolean };
+}
+/** spec 0.18.0 mar-3 */
+export type SeaMission = 'battle' | 'block' | 'escort' | 'coast' | 'bar';
+/** spec 0.18.0 mar-4: one sea zone (or strait) in a war, as it stood after the month */
+export interface WarSea {
+  zone: string;
+  strait?: boolean;
+  squadrons: { id: StateId; side: 'att' | 'def'; ships: number; quality: number; force: number; mission: SeaMission }[];
+  force: [number, number];
+  dominance: 'att' | 'def' | null;
+  /** mar-5: enemy ports blockaded in this zone */
+  blockaded: ProvinceId[];
+  /** mar-7: the battle of this month */
+  battle?: { winner: 'att' | 'def'; lost: [number, number]; odds: number };
+}
+/** spec 0.18.0 tea-2/pla-5: a landing under way or planned */
+export interface LandingOp {
+  id: string;
+  side: 'att' | 'def';
+  by: StateId;
+  zone: string;
+  port: ProvinceId;
+  troops: number;
+  since: number;
+  /** pla-5: the condition (the zone dominated) has not held yet */
+  waiting?: boolean;
+  /** the last turn the plan allows it to start */
+  until?: number;
+}
+/** spec 0.18.0 tea-5/mar-1: a state's orders for its troops and ships in its wars */
+export interface WarOrders {
+  /** thousands per `war/theater`, the posture (if it commands) and whether an ally keeps its own command */
+  land: Record<string, { troops: number; posture?: TheaterPosture; own?: boolean }>;
+  /** ships and mission per sea zone (or strait id) */
+  sea: Record<string, { ships: number; mission: SeaMission }>;
+}
+/** spec 0.18.0 pla-1: the quarterly war plan of the ministers of War and Navy */
+export interface WarPlan {
+  /** first and last turn it covers, and the deadline to answer */
+  from: number;
+  until: number;
+  deadline: number;
+  status: 'proposed' | 'approved';
+  by: 'ministers' | 'commission' | 'player';
+  orders: WarOrders;
+  ops: { warId: string; side: 'att' | 'def'; zone: string; port: ProvinceId; troops: number }[];
+  /** the ministers' lines (pt-BR) and the numbers behind them */
+  lines: { war: string; warInfo: string; navy: string; navyInfo: string };
+  forecast: { score: [number, number]; risk: string; casualties: [number, number]; ships: [number, number]; cost: number };
 }
 
 export type WarGoalKind =
@@ -1849,7 +1916,22 @@ export interface War {
   defenders: StateId[];
   leaders: [StateId, StateId];
   goals: WarGoal[];
-  fronts: Front[];
+  /** spec 0.18.0 tea-1 */
+  theaters: Theater[];
+  /** spec 0.18.0 mar-4 */
+  seas: WarSea[];
+  /** tea-2 */
+  landings?: LandingOp[];
+  /** spec 0.18.0 paz-1: will to fight of each belligerent, 0..100 */
+  will?: Record<StateId, number>;
+  /** paz-11: the last turn each belligerent had contact with an enemy */
+  contact?: Record<StateId, number>;
+  /** paz-1: battles lost by each belligerent, with the turn (the last 12 months count) */
+  defeats?: Record<StateId, number[]>;
+  /** tea-7: theaters that opened and closed for the player, the last few */
+  theaterLog?: { id: string; name: string; kind: 'open' | 'close'; turn: number; troops?: number }[];
+  /** paz-9: no new proposal to this enemy before the turn */
+  peaceWait?: Record<StateId, number>;
   warScore: number;
   exhaustion: Record<StateId, number>;
   battlesWon: [number, number];
@@ -2229,10 +2311,19 @@ export type PlayerAction =
   | { type: 'research.choose'; branch: TechBranch; tech: string | null }
   | { type: 'capital.move'; province: ProvinceId }
   | { type: 'decision.take'; decision: StateDecision }
-  | { type: 'war.front'; warId: WarId; frontId: string; share?: number; posture?: FrontPosture }
+  /** spec 0.18.0 tea-5: troops (thousands, absolute or a change) and posture in one theater */
+  | { type: 'war.troops'; warId: WarId; theater: string; delta?: number; troops?: number; posture?: TheaterPosture }
+  /** spec 0.18.0 mar-1/mar-3: ships and mission in one sea zone (or strait) */
+  | { type: 'war.ships'; zone: string; delta?: number; ships?: number; mission?: SeaMission }
+  /** spec 0.18.0 tea-4: ask for the command of a theater, give one's troops to its commander, or take them back */
+  | { type: 'war.command'; warId: WarId; theater: string; op: 'ask' | 'give' | 'keep' }
+  /** spec 0.18.0 pla-2/com-3: approve the plan in force, or adopt the Commission's plan */
+  | { type: 'war.plan'; op: 'approve' } | { type: 'war.plan'; op: 'adopt'; orders: WarOrders; ops?: WarPlan['ops'] }
   | { type: 'war.mobilize'; mobilize: boolean }
-  /** mode: 'coalition' (ends the war for everyone; a non-leader needs the side leader's consent) or 'separate' (only the proposer leaves) */
-  | { type: 'peace.propose'; warId: WarId; terms: PeaceTerm[]; mode?: 'coalition' | 'separate'; /** spec 0.10.0 gue-7: the disposition earned in the peace audience (clamped to ±5 by the engine) */ shift?: number }
+  /** spec 0.18.0 paz-5..paz-9: peace with one enemy (and its dependencies). `terms`: what it cedes; `give`: what the
+   *  proposer cedes; `asks`: the allies whose asks are included. A side leader signs for its side; a member makes a
+   *  separate peace. */
+  | { type: 'peace.propose'; warId: WarId; enemy?: StateId; terms: PeaceTerm[]; give?: PeaceTerm[]; asks?: StateId[]; /** spec 0.10.0 gue-7: the disposition earned in the peace audience (clamped to ±5 by the engine) */ shift?: number }
   | { type: 'nation.form'; nation: NationId }
   | { type: 'ambition.set'; ambition: Ambition }
   | { type: 'ambition.abandon'; id: AmbitionId }

@@ -1241,6 +1241,47 @@ export const DEFAULT_BALANCE = {
     separateResentment: 25,
     casualtyLoser: 0.035,
     casualtyWinner: 0.015,
+    /** spec 0.18.0 tea-1: a theater with fewer line provinces (both sides) joins the bigger neighbour */
+    theaterMinProvinces: 4,
+    /** tea-7: months without a line before a theater closes */
+    theaterCloseMonths: 2,
+    /** tea-2: ports a landing aims at, the army share it may carry, and what a failed landing loses */
+    landingTargets: 2,
+    landingArmyShare: 0.35,
+    landingFailLoss: 0.3,
+    /** tea-4: the relation an AI ally needs to give (or grant) the command, and the unified command bonus */
+    commandRelation: 30,
+    unifiedCommand: 0.1,
+    /** tea-5: Apoiar — force and own losses */
+    supportForce: 0.9,
+    supportLosses: 0.6,
+    /** min-1: share of the army the War minister keeps in reserve */
+    reserveShare: 0.12,
+    /** min-3: the AI lands with a reserve this many times the defenders of the port's region */
+    landingReserve: 2,
+  },
+  /** spec 0.18.0 § 6: peace with each enemy [AJUSTÁVEL] */
+  peace: {
+    /** paz-3: below this will, each point of will lost adds willWeight to what the enemy cedes */
+    willPivot: 70,
+    willWeight: 1,
+    /** paz-4 */
+    unoccupiedMult: 1.5,
+    heartlandMult: 1.25,
+    indemnityYears: 5,
+    humiliate: 10,
+    vassalize: 60,
+    vassalizeUnoccupied: 40,
+    reform: 15,
+    /** paz-7: relation lost with an ally whose ask was left out */
+    askDroppedRelation: 15,
+    /** paz-10: an enemy proposes on its own below this will, at most every offerCooldown months */
+    offerWill: 45,
+    offerCooldown: 4,
+    /** paz-11 */
+    noContactMonths: 3,
+    exhaustionRepeat: 12,
+    memberLeaveWill: 10,
   },
   /** spec 0.5.0 § 1 (war and peace flows) [AJUSTÁVEL] */
   warFlow: {
@@ -1658,6 +1699,21 @@ export const DEFAULT_BALANCE = {
     /** spec 0.10.0 pib-12: a steam fleet farther than this many zones from a coaling station fights weaker */
     coalHops: 2,
     coalPenalty: 0.3,
+    /** mar-3: Defender a costa at one's own coast */
+    coastDefense: 0.25,
+    /** mar-4: a side dominates a zone with this many times the other's force */
+    dominance: 1.5,
+    /** mar-6: a strait's shore fort, in force per province of the shore */
+    straitShore: 1,
+    /** mar-7: battle chance when one side seeks it (1 when both do), the spread of the odds, losses */
+    battleChance: 0.6,
+    battleSpread: 1.2,
+    navalLossWinner: 0.08,
+    navalLossLoser: 0.2,
+    navalQualityLoss: 3,
+    /** min-2: share of the fleet kept in port, and the odds to seek battle */
+    portShare: 0.1,
+    seekBattleOdds: 0.6,
   },
   /** docs/11 § 9.2: colonizing native lands */
   colonize: {

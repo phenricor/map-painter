@@ -253,6 +253,22 @@ export function deserialize(file: unknown): GameState {
       delete P.initiatives;
     }
   }
+  // spec 0.18.0: a 0.17.x save drops its fronts and front orders; the theaters are built now and the seas next month
+  let rebuilt = false;
+  for (const w of Object.values(g.wars)) {
+    const W = w as typeof w & { fronts?: unknown };
+    if (W.fronts !== undefined || !w.theaters) {
+      delete W.fronts;
+      w.theaters ??= [];
+      w.seas ??= [];
+      rebuilt = true;
+    }
+  }
+  for (const st of Object.values(g.states)) delete (st as typeof st & { frontOrders?: unknown }).frontOrders;
+  if (rebuilt) {
+    const ctx = new Ctx(g);
+    for (const w of Object.values(g.wars)) rebuildFronts(ctx, w);
+  }
   return g;
 }
 

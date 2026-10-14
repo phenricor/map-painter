@@ -11,10 +11,12 @@ import { aiCalls, callCandidates, callWill, type CallWill } from './allies';
 import { autonomyOf } from './spheres';
 import { guaranteesAgainst, honourChance, injustice, onAggression } from './congress';
 import { addPressure } from './tech';
-import { landingPossible, reachZones, transportCapacity, tropicalAttrition, zonePresence } from './naval';
+import { landingPossible, reachZones, transportCapacity } from './naval';
+import { aiLandings, landAllocations, rebuildTheaters, resetTheaterMemo, resolveTheater, updateLandings } from './theaters';
+import { allFleetOrders, blockadedShare, resetBlockadeMemo, resolveSeas } from './seas';
 import { techBonus } from './research';
 import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf, subregionName, subregionOf } from './regions';
-import type { CasusBelliType, Front, Movement, FrontPosture, FrontResolution, PeaceTerm, ReformId, StateId, War, WarGoal } from '@mp/shared';
+import type { CasusBelliType, Movement, PeaceTerm, ReformId, StateId, Theater, War, WarGoal } from '@mp/shared';
 import { addMonths, sortedIds, formatDatePt } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { addRevanchism, aiLimitTerms, applyLimitTerms, limitationOf, limitTermCost, mobilizationBlocked, peaceRevanchism } from './punitive';
@@ -133,7 +135,8 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
     defenders: [defender],
     leaders: [attacker, defender],
     goals: [goal],
-    fronts: [],
+    theaters: [],
+    seas: [],
     warScore: 0,
     exhaustion: { [attacker]: 0, [defender]: 0 },
     battlesWon: [0, 0],
@@ -630,473 +633,14 @@ function interveneInRevolt(ctx: Ctx, w: War, stateId: StateId, rebelId: StateId,
   }
 }
 
-// ------------------------------------------------------------------ fronts
+// ------------------------------------------------------------------ theaters and seas (spec 0.18.0, theaters.ts and seas.ts)
 
-function controlledBy(ctx: Ctx, side: StateId[]): Set<string> {
-  const set = new Set(side);
-  const out = new Set<string>();
-  for (const pid of ctx.provinceIds()) if (set.has(ctx.s.provinces[pid].controller)) out.add(pid);
-  return out;
-}
-
+/** spec 0.18.0: the theaters of a war rebuilt now (a war that starts, a state that joins or leaves) */
 export function rebuildFronts(ctx: Ctx, w: War): void {
-  const old = new Map(w.fronts.map((f) => [f.id, f]));
-  const fronts: Front[] = [];
-  // provinces by controller, in sorted order (docs/11 § 4.4: one pass over the map instead of one per pair)
-  const held = new Map<StateId, string[]>();
-  const sides = new Set([...w.attackers, ...w.defenders]);
-  for (const pid of ctx.provinceIds()) {
-    const c = ctx.s.provinces[pid].controller;
-    if (!sides.has(c)) continue;
-    let arr = held.get(c);
-    if (!arr) held.set(c, (arr = []));
-    arr.push(pid);
-  }
-  for (const a of w.attackers) {
-    for (const d of w.defenders) {
-      const aProv = new Set<string>();
-      const dProv = new Set<string>();
-      for (const pid of held.get(a) ?? []) {
-        for (const n of ctx.adjacency(pid)) {
-          const np = ctx.s.provinces[n];
-          if (np && np.controller === d) {
-            aProv.add(pid);
-            dProv.add(n);
-          }
-        }
-      }
-      let naval = false;
-      // military access: across a third state's land to an enemy that borders it (spec 0.5.0 dip-7)
-      if (dProv.size === 0) transitFront(ctx, a, d, held, sides, aProv, dProv);
-      if (dProv.size === 0) {
-        // amphibious front: the fleet must reach the landing zone and not be outgunned there (docs/11 § 6.2)
-        const mine = w.attackers.includes(a) ? w.attackers : w.defenders;
-        const theirs = mine === w.attackers ? w.defenders : w.attackers;
-        const ok = new Map<string, boolean>();
-        const targets = (held.get(d) ?? []).filter((p) => {
-          const z = ctx.s.provinces[p].seaZone;
-          if (!ctx.s.provinces[p].port || !z) return false;
-          if (!ok.has(z)) ok.set(z, reachZones(ctx, a).has(z) && landingPossible(ctx, mine, theirs, z));
-          return ok.get(z)!;
-        });
-        if (targets.length) {
-          targets.slice(0, 4).forEach((p) => dProv.add(p));
-          naval = true;
-        }
-      }
-      if (dProv.size === 0) continue;
-      const id = `${a}>${d}`;
-      const prev = old.get(id);
-      const key = a < d ? `${a}:${d}` : `${d}:${a}`;
-      const name = naval ? `Desembarque em ${ctx.provinceName([...dProv][0])}` : ctx.content.fronts[key] ?? `Frente de ${ctx.provinceName(central([...dProv], ctx))}`;
-      fronts.push({
-        id,
-        name,
-        attacker: a,
-        defender: d,
-        attackerProvinces: [...aProv].sort(),
-        defenderProvinces: [...dProv].sort(),
-        attackerPosture: prev?.attackerPosture ?? 'attack',
-        defenderPosture: prev?.defenderPosture ?? 'hold',
-        last: prev?.last,
-        naval,
-      });
-    }
-  }
-  w.fronts = fronts;
-}
-
-/** Land transit (spec 0.5.0 dip-7): a belligerent with military access granted by a state outside the war reaches the
- * enemy across that state's land. Treaty members are [receiver, grantor]. Both directions of the front count. */
-function transitFront(ctx: Ctx, a: StateId, d: StateId, held: Map<StateId, string[]>, sides: Set<StateId>, aProv: Set<string>, dProv: Set<string>): void {
-  const grantors = (who: StateId) => ctx.s.diplomacy.treaties.filter((t) => t.type === 'military_access' && t.members[0] === who && !sides.has(t.members[1]) && ctx.exists(t.members[1])).map((t) => t.members[1]);
-  const tryVia = (x: StateId, mine: StateId, theirs: StateId, myOut: Set<string>, theirOut: Set<string>) => {
-    const viaProvs = new Set(ctx.provincesOf(x));
-    const touchMine = (held.get(mine) ?? []).filter((p) => ctx.adjacency(p).some((n) => viaProvs.has(n)));
-    const touchTheirs = (held.get(theirs) ?? []).filter((p) => ctx.adjacency(p).some((n) => viaProvs.has(n)));
-    if (!touchMine.length || !touchTheirs.length) return false;
-    touchMine.forEach((p) => myOut.add(p));
-    touchTheirs.forEach((p) => theirOut.add(p));
-    return true;
-  };
-  for (const x of grantors(a).sort()) if (tryVia(x, a, d, aProv, dProv)) return;
-  for (const x of grantors(d).sort()) if (tryVia(x, d, a, dProv, aProv)) return;
-}
-
-function central(pids: string[], ctx: Ctx): string {
-  if (pids.length <= 2) return pids[0];
-  let cx = 0;
-  let cy = 0;
-  for (const p of pids) {
-    cx += ctx.s.provinces[p].centroid[0];
-    cy += ctx.s.provinces[p].centroid[1];
-  }
-  cx /= pids.length;
-  cy /= pids.length;
-  return pids.slice().sort((a, b) => {
-    const pa = ctx.s.provinces[a].centroid;
-    const pb = ctx.s.provinces[b].centroid;
-    return Math.hypot(pa[0] - cx, pa[1] - cy) - Math.hypot(pb[0] - cx, pb[1] - cy) || (a < b ? -1 : 1);
-  })[0];
-}
-
-/** front allocation: thousands of soldiers each state commits to each of its fronts this month */
-/** Exposed for tests: troops each state sends to each front this month. */
-export function allocationsForTest(ctx: Ctx): Map<StateId, Map<string, number>> {
-  return allocations(ctx);
-}
-
-type FrontRef = { warId: string; front: Front; enemy: StateId; support?: 'land' | 'sea' };
-
-/** the provinces each state controls, once per Ctx */
-const heldMemo = new WeakMap<Ctx, Map<StateId, string[]>>();
-function heldBy(ctx: Ctx, id: StateId): string[] {
-  let m = heldMemo.get(ctx);
-  if (!m) {
-    m = new Map();
-    for (const pid of ctx.provinceIds()) {
-      const c = ctx.s.provinces[pid].controller;
-      let arr = m.get(c);
-      if (!arr) m.set(c, (arr = []));
-      arr.push(pid);
-    }
-    heldMemo.set(ctx, m);
-  }
-  return m.get(id) ?? [];
-}
-const routeMemo = new WeakMap<Ctx, Map<string, 'land' | 'sea' | null>>();
-/** spec 0.12.1 fra-1: how `x` reaches its ally `host`'s land — next to it, or by sea to one of its ports */
-export function supportRoute(ctx: Ctx, x: StateId, host: StateId): 'land' | 'sea' | null {
-  let m = routeMemo.get(ctx);
-  if (!m) routeMemo.set(ctx, (m = new Map()));
-  const k = `${x}>${host}`;
-  if (m.has(k)) return m.get(k)!;
-  const hostLand = heldBy(ctx, host);
-  let r: 'land' | 'sea' | null = null;
-  if (hostLand.some((p) => ctx.adjacency(p).some((n) => ctx.s.provinces[n]?.controller === x))) r = 'land';
-  else if ((ctx.s.states[x]?.navy.ships ?? 0) > 0) {
-    const reach = reachZones(ctx, x);
-    if (hostLand.some((p) => ctx.s.provinces[p].port && ctx.s.provinces[p].seaZone && reach.has(ctx.s.provinces[p].seaZone!))) r = 'sea';
-  }
-  m.set(k, r);
-  return r;
-}
-
-/** spec 0.12.1 tet-1: thousands a side of the front holds — the provinces on the line, more with its rails there */
-export function frontCapacity(ctx: Ctx, f: Front, side: 'att' | 'def'): number {
-  const n = f.attackerProvinces.length + f.defenderProvinces.length;
-  const lead = side === 'att' ? f.attacker : f.defender;
-  const provs = side === 'att' ? f.attackerProvinces : f.defenderProvinces;
-  const net = ctx.railNet(lead);
-  const rail = provs.length ? provs.filter((p) => net.has(p)).length / provs.length : 0;
-  return Math.max(1, n) * ctx.bal.war.frontPerProvince * (1 + ctx.bal.war.frontRailBonus * rail);
-}
-
-function frontsByState(ctx: Ctx): Map<StateId, FrontRef[]> {
-  const frontsOf = new Map<StateId, FrontRef[]>();
-  for (const wid of sortedIds(ctx.s.wars)) {
-    const w = ctx.s.wars[wid];
-    for (const f of w.fronts) {
-      const push = (s: StateId, enemy: StateId) => {
-        if (!frontsOf.has(s)) frontsOf.set(s, []);
-        frontsOf.get(s)!.push({ warId: wid, front: f, enemy });
-      };
-      push(f.attacker, f.defender);
-      push(f.defender, f.attacker);
-      // spec 0.12.1 fra-1: allies on the same side who reach the front owner's land join its front
-      if (f.naval) continue;
-      for (const [lead, enemy] of [[f.attacker, f.defender], [f.defender, f.attacker]] as const) {
-        const mates = w.attackers.includes(lead) ? w.attackers : w.defenders;
-        for (const x of mates) {
-          if (x === lead || !ctx.exists(x)) continue;
-          const route = supportRoute(ctx, x, lead);
-          if (!route) continue;
-          if (!frontsOf.has(x)) frontsOf.set(x, []);
-          frontsOf.get(x)!.push({ warId: wid, front: f, enemy, support: route });
-        }
-      }
-    }
-  }
-  return frontsOf;
-}
-
-/** One state's split of its army over its fronts: the weight of each (the player's own or the automatic one), the
- *  automatic weight, and the troops (thousands) it gets. Fronts the player gave no weight keep the automatic one
- *  (spec 0.5.0 war-1): touching one front never starves the others. */
-function allocateState(ctx: Ctx, s: StateId, list: FrontRef[]): Map<string, { weight: number; auto: number; troops: number; ordered: boolean }> {
-  const st = ctx.s.states[s];
-  const orders = st.frontOrders ?? {};
-  const manual = ctx.isPlayer(s) && !ctx.s.settings.autoWar;
-  const autoRaw = list.map((x) => {
-    const e = ctx.s.states[x.enemy];
-    const landing = (x.front.naval && x.front.attacker === s) || x.support === 'sea';
-    // the player chooses whether its armies join allies' expeditions overseas (Settings); in its own war
-    // (it leads its side) the landing is the war it chose, and the AI always may
-    if (landing && ctx.isPlayer(s) && !ctx.s.settings.overseasExpeditions) {
-      const w = ctx.s.wars[x.warId];
-      const side = w ? sideOf(w, s) : undefined;
-      if (w && side && sideLeader(w, side) !== s) return 0;
-    }
-    return Math.max(1, (e?.army.size ?? 1) * (e?.army.quality ?? 30)) * (x.front.naval && x.front.attacker === s ? 0.3 : 1) * (x.support ? ctx.bal.war.allySupportWeight : 1);
-  });
-  // the automatic weight on the slider's scale: the front that needs most is 1
-  const top = Math.max(0, ...autoRaw);
-  const auto = autoRaw.map((a) => (top > 0 ? Math.round((a / top) * 100) / 100 : 0));
-  const weights = list.map((x, i) => {
-    const o = manual ? orders[`${x.warId}/${x.front.id}`] : undefined;
-    return o?.share !== undefined ? o.share : manual ? auto[i] : autoRaw[i];
-  });
-  const army = st.army.size;
-  // a landing (or an ally's front reached by sea) is limited by the share of the army that can go and by what the
-  // fleet can carry (docs/11 § 6.1); spec 0.12.1 tet-1: every front by what its line holds
-  const caps = list.map((x) => {
-    const bySea = (x.front.naval && x.front.attacker === s) || x.support === 'sea';
-    const lift = transportCapacity(ctx, s) * (x.support === 'sea' ? ctx.bal.war.allySeaLift : 1);
-    const ship = bySea ? army * Math.min(0.35, lift / Math.max(1, army)) : Infinity;
-    const w = ctx.s.wars[x.warId];
-    const side: 'att' | 'def' = w && (w.attackers.includes(s) === w.attackers.includes(x.front.attacker)) ? 'att' : 'def';
-    return Math.min(ship, frontCapacity(ctx, x.front, side));
-  });
-  // tet-2: what a front cannot take goes to the others by their weight; what none can take stays in reserve
-  const troops = list.map(() => 0);
-  let left = army;
-  const open = new Set(list.map((_, i) => i).filter((i) => weights[i] > 0));
-  for (let pass = 0; pass < 6 && left > 0.05 && open.size; pass++) {
-    const tw = [...open].reduce((t, i) => t + weights[i], 0) || 1;
-    let used = 0;
-    for (const i of [...open]) {
-      const give = Math.min(left * (weights[i] / tw), caps[i] - troops[i]);
-      troops[i] += give;
-      used += give;
-      if (troops[i] >= caps[i] - 1e-6) open.delete(i);
-    }
-    left -= used;
-    if (used < 0.05) break;
-  }
-  const out = new Map<string, { weight: number; auto: number; troops: number; ordered: boolean }>();
-  list.forEach((x, i) => {
-    const key = `${x.warId}/${x.front.id}`;
-    out.set(key, { weight: manual ? weights[i] : auto[i], auto: auto[i], troops: troops[i], ordered: manual && orders[key]?.share !== undefined });
-  });
-  return out;
-}
-
-function allocations(ctx: Ctx): Map<StateId, Map<string, number>> {
-  const out = new Map<StateId, Map<string, number>>();
-  for (const [s, list] of [...frontsByState(ctx).entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1))) {
-    const m = new Map<string, number>();
-    for (const [k, v] of allocateState(ctx, s, list)) m.set(k, v.troops);
-    out.set(s, m);
-  }
-  return out;
-}
-
-/** Pure (views): how a state splits its army over its fronts this month, by `war/front` key. */
-export function frontAllocation(ctx: Ctx, s: StateId): Map<string, { weight: number; auto: number; troops: number; ordered: boolean }> {
-  const list = frontsByState(ctx).get(s);
-  return list ? allocateState(ctx, s, list) : new Map();
-}
-
-function bestGeneral(ctx: Ctx, id: StateId): { name: string; mil: number } {
-  const st = ctx.s.states[id];
-  let best = { name: '', mil: 2 };
-  for (const g of st.army.generals) {
-    const c = ctx.s.characters[g];
-    if (c && !c.died && c.competence.mil > best.mil) best = { name: c.name, mil: c.competence.mil };
-  }
-  return best;
-}
-
-function sideForce(ctx: Ctx, w: War, s: StateId, alloc: number, ownProvs: string[], defending: boolean, posture: FrontPosture, enemyProvs: string[]): { force: number; breakdown: Record<string, number> } {
-  const st = ctx.s.states[s];
-  const gen = bestGeneral(ctx, s);
-  const genF = 0.85 + 0.05 * gen.mil;
-  const qual = st.army.quality / 50;
-  const doctrine = DOCTRINE[st.army.doctrine] ?? 1;
-  const infra = ownProvs.length ? ownProvs.reduce((t, p) => t + ctx.s.provinces[p].infrastructure, 0) / ownProvs.length : 0;
-  // rails bring men and shells to the front (docs/03 § 2.7)
-  const net = ctx.railNet(s);
-  const supply = 0.75 + 0.08 * infra + (ownProvs.some((p) => net.has(p)) ? ctx.bal.railways.supply : 0) + techBonus(ctx, s, 'supply');
-  const exh = w.exhaustion[s] ?? 0;
-  const morale = clamp(1 - exh / 200 + st.stability / 400, 0.5, 1.2) * (1 + techBonus(ctx, s, 'morale'));
-  let terrain = 1;
-  let fort = 1;
-  if (defending) {
-    const tset = ownProvs.length ? ownProvs : enemyProvs;
-    terrain = tset.reduce((t, p) => t + (TERRAIN_DEF[ctx.s.provinces[p].terrain] ?? 1), 0) / Math.max(1, tset.length);
-    const maxFort = Math.max(0, ...ownProvs.map((p) => ctx.s.provinces[p].fortLevel));
-    fort = (1 + 0.12 * maxFort) * (1 + techBonus(ctx, s, 'defense'));
-  }
-  const postureF = posture === 'attack' ? 1 : posture === 'hold' ? (defending ? 1.15 : 0.8) : posture === 'siege' ? 0.9 : 0.65;
-  if (defending && st.tier === 'insurgent') fort *= 1.8; // guerrilla in mountains and desert
-  const force = alloc * qual * doctrine * genF * supply * morale * terrain * fort * postureF;
-  return {
-    force,
-    breakdown: {
-      tropas: Math.round(alloc),
-      qualidade: round2(qual * doctrine),
-      general: round2(genF),
-      suprimento: round2(supply),
-      moral: round2(morale),
-      terreno: round2(terrain),
-      fortaleza: round2(fort),
-      postura: round2(postureF),
-    },
-  };
-}
-
-function round2(n: number): number {
-  return Math.round(n * 100) / 100;
-}
-
-/** Exposed for tests (spec 0.12.1): resolve one front with the month's allocations. */
-export function resolveFrontForTest(ctx: Ctx, w: War, f: Front): void {
-  resolveFront(ctx, w, f, allocations(ctx), ctx.rng(`test:${w.id}:${f.id}`));
-}
-
-function resolveFront(ctx: Ctx, w: War, f: Front, alloc: Map<StateId, Map<string, number>>, rng: ReturnType<Ctx['rng']>): void {
-  const key = `${w.id}/${f.id}`;
-  // spec 0.12.1 fra-3/tet-2: each side is its owner plus the allies who sent troops here, within what the line holds
-  const team = (lead: StateId, side: 'att' | 'def') => {
-    const mates = w.attackers.includes(lead) ? w.attackers : w.defenders;
-    const list = [lead, ...mates.filter((x) => x !== lead)].map((id) => ({ id, t: alloc.get(id)?.get(key) ?? 0 })).filter((c) => c.id === lead || c.t > 0);
-    const total = list.reduce((a, c) => a + c.t, 0);
-    const cap = frontCapacity(ctx, f, side);
-    if (total > cap) for (const c of list) c.t *= cap / total;
-    return { list, total: Math.min(total, cap), cap, capped: total > cap + 0.05 };
-  };
-  const aTeam = team(f.attacker, 'att');
-  const dTeam = team(f.defender, 'def');
-  const aAlloc = aTeam.total;
-  const dAlloc = dTeam.total;
-  const aPost = ctx.isPlayer(f.attacker) && !ctx.s.settings.autoWar ? f.attackerPosture : aiPosture(ctx, f, aAlloc, dAlloc, true);
-  const dPost = ctx.isPlayer(f.defender) && !ctx.s.settings.autoWar ? f.defenderPosture : aiPosture(ctx, f, dAlloc, aAlloc, false);
-  f.attackerPosture = aPost;
-  f.defenderPosture = dPost;
-  const teamForce = (t: typeof aTeam, defending: boolean, post: FrontPosture, own: string[], enemy: string[]) => {
-    const parts = t.list.map((c) => sideForce(ctx, w, c.id, c.t, own, defending, post, enemy));
-    const allies = t.list.slice(1).reduce((a, c) => a + c.t, 0);
-    const breakdown = { ...parts[0].breakdown, tropas: Math.round(t.list[0].t), ...(allies > 0 ? { aliados: Math.round(allies) } : {}) };
-    return { force: parts.reduce((a, p) => a + p.force, 0), breakdown };
-  };
-  const A = teamForce(aTeam, false, aPost, f.attackerProvinces, f.defenderProvinces);
-  const D = teamForce(dTeam, true, dPost, f.defenderProvinces, f.attackerProvinces);
-  // machine guns against an army without them (docs/11 § 8.2)
-  const fpA = techBonus(ctx, f.attacker, 'firepower');
-  const fpD = techBonus(ctx, f.defender, 'firepower');
-  if (fpA > fpD) A.force *= 1 + fpA - fpD;
-  else if (fpD > fpA) D.force *= 1 + fpD - fpA;
-  const noise = rng.noise(ctx.bal.war.noise); // INVARIANT: ±20% max
-  const res: FrontResolution = {
-    attackerForce: Math.round(A.force),
-    defenderForce: Math.round(D.force),
-    attackerBreakdown: A.breakdown,
-    defenderBreakdown: D.breakdown,
-    noise: round2(noise),
-    winner: 'none',
-    occupied: [],
-    casualties: [0, 0],
-    allies: { att: aTeam.list.slice(1).map((c) => ({ id: c.id, troops: Math.round(c.t * 10) / 10 })), def: dTeam.list.slice(1).map((c) => ({ id: c.id, troops: Math.round(c.t * 10) / 10 })) },
-    cap: { att: Math.round(aTeam.cap), def: Math.round(dTeam.cap), attCapped: aTeam.capped, defCapped: dTeam.capped },
-  };
-  f.last = res;
-  if (aPost === 'hold' && dPost === 'hold') return;
-  const ratio = (A.force * noise) / Math.max(1, D.force);
-  const wb = ctx.bal.war;
-  const atSide = sideOf(w, f.attacker) === 'att';
-  if (ratio > 1.12) {
-    res.winner = 'attacker';
-    res.casualties = [aAlloc * wb.casualtyWinner, dAlloc * wb.casualtyLoser];
-    res.occupied = advance(ctx, w, f.attacker, f.defender, f.defenderProvinces, ratio - 1.12, aPost === 'siege', f);
-    if (aAlloc + dAlloc > 8) {
-      if (atSide) w.battlesWon[0]++;
-      else w.battlesWon[1]++;
-    }
-  } else if (ratio < 1 / 1.12) {
-    res.winner = 'defender';
-    res.casualties = [aAlloc * wb.casualtyLoser, dAlloc * wb.casualtyWinner];
-    if (dPost === 'attack' || hasOccupied(ctx, f.defender, f.attacker))
-      res.occupied = advance(ctx, w, f.defender, f.attacker, f.attackerProvinces, 1 / ratio - 1.12, false, f);
-    if (aAlloc + dAlloc > 8) {
-      if (atSide) w.battlesWon[1]++;
-      else w.battlesWon[0]++;
-    }
-  } else {
-    res.casualties = [aAlloc * 0.012, dAlloc * 0.012];
-  }
-  if (aPost === 'raid') res.casualties[1] *= 1.3;
-  // field medicine, and disease for armies far from their tropics (docs/11 § 6.3); spec 0.12.1 fra-3: a side's losses
-  // split by what each state sent
-  const bleed = (t: typeof aTeam, base: number) => {
-    let sum = 0;
-    for (const c of t.list) {
-      const share = t.total > 0 ? c.t / t.total : c.id === t.list[0].id ? 1 : 0;
-      const k = base * share * (1 - Math.min(0.5, techBonus(ctx, c.id, 'attrition'))) + c.t * tropicalAttrition(ctx, c.id, f.defenderProvinces);
-      applyCasualties(ctx, c.id, k);
-      sum += k;
-    }
-    return sum;
-  };
-  res.casualties = [bleed(aTeam, res.casualties[0]), bleed(dTeam, res.casualties[1])];
-  const big = aAlloc + dAlloc > 120 && res.winner !== 'none' && rng.chance(0.25);
-  if (big) {
-    const place = ctx.provinceName(res.occupied[0] ?? f.defenderProvinces[0]);
-    const winner = res.winner === 'attacker' ? f.attacker : f.defender;
-    const loser = res.winner === 'attacker' ? f.defender : f.attacker;
-    ctx.chronicle('battle', [winner, loser], `Batalha de ${place}: ${ctx.stateName(winner)} derrota ${ctx.stateName(loser)} (${f.name}).`, { war: w.id, front: f.id }, 1);
-  }
-}
-
-function hasOccupied(ctx: Ctx, owner: StateId, occupier: StateId): boolean {
-  return ctx.provincesOf(owner).some((p) => ctx.s.provinces[p].controller === occupier);
-}
-
-function aiPosture(ctx: Ctx, f: Front, mine: number, theirs: number, attacking: boolean): FrontPosture {
-  if (mine > theirs * 1.3) return 'attack';
-  if (attacking && mine > theirs * 0.95) return 'attack';
-  if (!attacking && mine > theirs * 1.1) return 'attack';
-  return 'hold';
-}
-
-function applyCasualties(ctx: Ctx, id: StateId, k: number): void {
-  const st = ctx.s.states[id];
-  if (!st) return;
-  st.army.size = Math.max(1, Math.round((st.army.size - k) * 10) / 10);
-}
-
-/** occupy provinces of `loser` along the front; progress accumulates so each province takes time;
- * own provinces are liberated first; forts need extra siege months. */
-function advance(ctx: Ctx, w: War, winner: StateId, loser: StateId, candidates: string[], margin: number, siege: boolean, f: Front): string[] {
-  const out: string[] = [];
-  const pkey = `occ:${w.id}:${f.id}:${winner}`;
-  let inc = Math.min(1.6, 0.35 + margin * 1.2);
-  if (ctx.s.states[loser]?.tier === 'insurgent') inc *= 0.3; // guerrilla war drags on
-  let prog = ((ctx.s.worldFlags[pkey] as number) ?? 0) + inc;
-  const own = ctx.provincesOf(winner).filter((p) => ctx.s.provinces[p].controller === loser && candidates.includes(p));
-  const pool = own.length ? own : candidates.filter((p) => ctx.s.provinces[p].controller === loser);
-  const sorted = pool.slice().sort((a, b) => ctx.s.provinces[a].fortLevel - ctx.s.provinces[b].fortLevel || ctx.s.provinces[b].development - ctx.s.provinces[a].development || (a < b ? -1 : 1));
-  for (const pid of sorted) {
-    if (prog < 1) break;
-    const p = ctx.s.provinces[pid];
-    if (p.fortLevel > 0 && p.owner !== winner) {
-      const key = `siege:${w.id}:${pid}`;
-      const sp = ((ctx.s.worldFlags[key] as number) ?? 0) + (siege ? 2 : 1);
-      if (sp < p.fortLevel + 1) {
-        ctx.s.worldFlags[key] = sp;
-        prog = Math.min(prog, 1);
-        break;
-      }
-      delete ctx.s.worldFlags[key];
-    }
-    prog -= 1;
-    p.controller = winner;
-    p.occupiedSince = p.owner === winner ? undefined : ctx.turn;
-    out.push(pid);
-  }
-  ctx.s.worldFlags[pkey] = Math.round(Math.min(prog, 1.5) * 100) / 100;
-  if (out.length && (ctx.isPlayer(winner) || ctx.isPlayer(loser)))
-    ctx.ticker(`${f.name}: ${ctx.stateName(winner)} ${ctx.provincesOf(winner).includes(out[0]) ? 'retoma' : 'ocupa'} ${out.map((p) => ctx.provinceName(p)).join(', ')}.`, { kind: 'war', id: w.id }, 2);
-  return out;
+  w.theaters ??= [];
+  w.seas ??= [];
+  rebuildTheaters(ctx, w);
+  resetTheaterMemo(ctx);
 }
 
 // ------------------------------------------------------------------ score, exhaustion, peace
@@ -1158,18 +702,6 @@ function updateExhaustion(ctx: Ctx, w: War): void {
   }
 }
 
-/** blockade per zone (docs/11 § 6.2): a coast is blockaded when the enemy dominates every one of its sea zones */
-function blockades(ctx: Ctx, w: War): void {
-  const presence = (side: StateId[], z: string) => side.reduce((t, s) => t + zonePresence(ctx, s, z), 0);
-  const check = (s: StateId, mine: StateId[], theirs: StateId[]) => {
-    const zones = [...ctx.seaZonesOf(s)];
-    if (!zones.length) return;
-    if (zones.every((z) => { const e = presence(theirs, z); return e > 5 && e > presence(mine, z) * 1.5; })) ctx.s.states[s].flags.blockaded = w.id;
-  };
-  for (const s of w.defenders) check(s, w.defenders, w.attackers);
-  for (const s of w.attackers) check(s, w.attackers, w.defenders);
-}
-
 /**
  * Repairs (also for saves made before the fix): a state flagged dead that still owns land is alive; a province held
  * by a state that is gone, or that is no longer at war with its owner, goes back to the owner.
@@ -1204,6 +736,8 @@ export function warsMonthly(ctx: Ctx): void {
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];
     if (!w) continue;
+    w.theaters ??= [];
+    w.seas ??= [];
     w.attackers = w.attackers.filter((s) => participantAlive(ctx, s));
     w.defenders = w.defenders.filter((s) => participantAlive(ctx, s));
     ctx.warsChanged();
@@ -1213,17 +747,43 @@ export function warsMonthly(ctx: Ctx): void {
     }
     if (!w.attackers.includes(w.leaders[0])) w.leaders[0] = w.attackers[0];
     if (!w.defenders.includes(w.leaders[1])) w.leaders[1] = w.defenders[0];
-    rebuildFronts(ctx, w);
-    blockades(ctx, w);
   }
-  const alloc = allocations(ctx);
+  // spec 0.18.0 § 2: the seas first — the fleets, battles and blockades decide where one can land this month
+  resetTheaterMemo(ctx);
+  const fleets = allFleetOrders(ctx);
+  for (const wid of sortedIds(ctx.s.wars)) resolveSeas(ctx, ctx.s.wars[wid], fleets, rng);
+  resetBlockadeMemo(ctx);
+  seaContact(ctx);
+  // mar-5: a country with every port blockaded is cut off
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    for (const x of [...w.attackers, ...w.defenders]) if (ctx.exists(x) && blockadedShare(ctx, x) >= 1) ctx.s.states[x].flags.blockaded = w.id;
+  }
+  // § 1: the theaters (landings that hold, lines that open and close), then the AI's new landings
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    updateLandings(ctx, w);
+    theaterNews(ctx, w, rebuildTheaters(ctx, w));
+  }
+  resetTheaterMemo(ctx);
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    const before = w.landings?.length ?? 0;
+    aiLandings(ctx, w);
+    if ((w.landings?.length ?? 0) > before) {
+      theaterNews(ctx, w, rebuildTheaters(ctx, w));
+      resetTheaterMemo(ctx);
+    }
+  }
+  const alloc = landAllocations(ctx);
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];
     if (!w) continue;
-    for (const f of w.fronts) resolveFront(ctx, w, f, alloc, rng);
+    for (const t of w.theaters) resolveTheater(ctx, w, t, alloc, rng);
     computeWarScore(ctx, w);
     updateExhaustion(ctx, w);
   }
+  ctx.invalidate();
   for (const wid of sortedIds(ctx.s.wars)) {
     const w = ctx.s.wars[wid];
     if (!w) continue;
@@ -1236,6 +796,47 @@ export function warsMonthly(ctx: Ctx): void {
     }
     aiPeace(ctx, w);
   }
+}
+
+/** paz-11: contact at sea — squadrons facing enemy squadrons, ports blockaded and their blockaders */
+function seaContact(ctx: Ctx): void {
+  for (const wid of sortedIds(ctx.s.wars)) {
+    const w = ctx.s.wars[wid];
+    for (const z of w.seas ?? []) {
+      const sides = new Set(z.squadrons.map((q) => q.side));
+      const touch = sides.size > 1 || !!z.battle || z.blockaded.length > 0;
+      if (!touch) continue;
+      for (const q of z.squadrons) (w.contact ??= {})[q.id] = ctx.turn;
+      for (const p of z.blockaded) (w.contact ??= {})[ctx.s.provinces[p].owner] = ctx.turn;
+    }
+  }
+}
+
+/** spec 0.18.0 tea-7: a theater that opens or closes — the alert on the war page, the Chronicle and the ticker */
+function theaterNews(ctx: Ctx, w: War, ev: { opened: Theater[]; closed: Theater[] }): void {
+  if (!ev.opened.length && !ev.closed.length) return;
+  const me = ctx.player;
+  const mine = (t: Theater) => {
+    if (ctx.s.meta.observer || !sideOf(w, me)) return false;
+    const deps = new Set([me, ...(ctx.s.states[me]?.vassals ?? [])]);
+    const line = [...t.attProvinces, ...t.defProvinces];
+    return line.some((p) => deps.has(ctx.s.provinces[p].controller) || deps.has(ctx.s.provinces[p].owner)) || [...(t.last?.att ?? []), ...(t.last?.def ?? [])].some((c) => deps.has(c.id)) || ctx.provincesOf(me).some((p) => subregionOf(ctx, p) === t.region);
+  };
+  const log = (w.theaterLog ??= []);
+  for (const t of ev.opened) {
+    if (!mine(t)) continue;
+    log.push({ id: t.id, name: t.name, kind: 'open', turn: ctx.turn });
+    ctx.chronicle('battle', [...w.leaders], `Abre-se um teatro na ${w.name.toLowerCase()}: ${t.name}.`, { war: w.id, theater: t.id }, 2);
+    ctx.ticker(`Abriu um teatro: ${t.name}.`, { kind: 'war', id: w.id }, 2);
+  }
+  for (const t of ev.closed) {
+    if (!mine(t)) continue;
+    const troops = Math.round([...(t.last?.att ?? []), ...(t.last?.def ?? [])].find((c) => c.id === me)?.troops ?? 0);
+    log.push({ id: t.id, name: t.name, kind: 'close', turn: ctx.turn, troops: troops || undefined });
+    ctx.chronicle('battle', [...w.leaders], `Fecha-se um teatro na ${w.name.toLowerCase()}: ${t.name}.`, { war: w.id, theater: t.id }, 1);
+    ctx.ticker(`Fechou um teatro: ${t.name}.`, { kind: 'war', id: w.id }, 1);
+  }
+  if (log.length > 8) w.theaterLog = log.slice(-8);
 }
 
 /** The terms of the exhaustion peace: with a clear score (spec 0.5.0 war-7), the winner gets what the score buys. */
