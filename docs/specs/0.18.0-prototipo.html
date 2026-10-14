@@ -1,0 +1,666 @@
+<title>Teatros e Mares</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Layout: one phone column (max 560px) like the game's side sheet; sticky sub-tabs; explanations live in ⓘ popovers */
+:root {
+  --paper: #ece4d2; --paper-2: #e3d9c3; --paper-3: #d6c9ad;
+  --ink: #2b2117; --ink-2: #5e4f3c; --ink-3: #6a5b46;
+  --rule: #cdbf9f; --rule-2: #b9a984;
+  --war: #8e2a1f; --gilt: #94721f; --good: #4d6b3c; --warn: #8a5214;
+  --ally: #4f7393; --me: #7a2f4b; --sea: #b9c9cf; --rebel: #1d1a16;
+  --serif: 'EB Garamond', Garamond, 'Times New Roman', serif;
+  --sans: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --paper: #1f1c17; --paper-2: #27231d; --paper-3: #332e26; --ink: #e7dcc5; --ink-2: #b9ab92; --ink-3: #9a8c75;
+  --rule: #3b352c; --rule-2: #4a4337; --war: #d0644f; --gilt: #c9a44e; --good: #8daa74; --warn: #d0904a; --ally: #8fb1cc; --me: #c77a98; --sea: #24343b; --rebel: #0c0b09; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --paper: #1f1c17; --paper-2: #27231d; --paper-3: #332e26; --ink: #e7dcc5; --ink-2: #b9ab92; --ink-3: #9a8c75;
+  --rule: #3b352c; --rule-2: #4a4337; --war: #d0644f; --gilt: #c9a44e; --good: #8daa74; --warn: #d0904a; --ally: #8fb1cc; --me: #c77a98; --sea: #24343b; --rebel: #0c0b09; color-scheme: dark }
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 15px/1.45 var(--sans); margin: 0; }
+.wrap { max-width: 560px; margin: 0 auto; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 16px 120px; }
+h1 { font: 600 26px/1.15 var(--serif); margin: 0; text-wrap: balance; }
+h3 { font: 600 15px/1.3 var(--sans); margin: 0; }
+p { margin: 0; }
+.small { font-size: 13px; }
+.quiet { color: var(--ink-3); }
+.num { font-variant-numeric: tabular-nums; }
+.eyebrow { display: flex; align-items: center; gap: 6px; font: 600 11.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); margin: 20px 0 8px; }
+.proto { display: inline-block; font: 600 11px/1 var(--sans); letter-spacing: .06em; text-transform: uppercase; color: var(--gilt); border: 1px solid currentColor; border-radius: 3px; padding: 3px 6px; margin-bottom: 8px; }
+.sub { color: var(--ink-2); margin-top: 4px; }
+.tabs { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; display: flex; background: var(--paper); border-bottom: 1px solid var(--rule-2); margin: 14px 0 6px; }
+.tabs button { flex: 1; font: 500 14px var(--sans); color: var(--ink-3); background: none; border: 0; border-bottom: 2px solid transparent; padding: 11px 2px 9px; cursor: pointer; }
+.tabs button[aria-selected="true"] { color: var(--ink); font-weight: 600; border-bottom-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--gilt); outline-offset: 2px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.between { justify-content: space-between; }
+.wrapr { flex-wrap: wrap; }
+.block { border-bottom: 1px solid var(--rule); padding: 12px 0; display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); }
+.badge { display: inline-flex; align-items: center; gap: 4px; font: 600 12px/1.4 var(--sans); padding: 1px 8px; border-radius: 10px; white-space: nowrap; background: var(--paper-3); color: var(--ink); }
+.badge.good { background: var(--good); color: var(--paper); }
+.badge.bad { background: var(--war); color: var(--paper); }
+.badge.warn { background: var(--warn); color: var(--paper); }
+.badge.ally { background: var(--ally); color: var(--paper); }
+.who { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.flag { width: 21px; height: 14px; border-radius: 1.5px; box-shadow: 0 0 0 1px var(--rule-2); display: inline-block; vertical-align: -2px; flex: none; }
+.flags { display: inline-flex; align-items: center; gap: 3px; }
+.more { font: 600 11.5px var(--sans); color: var(--ink-3); }
+.bar { height: 8px; border-radius: 4px; background: var(--paper-3); overflow: hidden; display: flex; }
+.bar > i { display: block; height: 100%; }
+.bar .us { background: var(--ink-2); } .bar .ally { background: var(--ally); } .bar .them { background: var(--war); }
+.side { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 8px; align-items: center; font-size: 13.5px; }
+.side .r { text-align: right; justify-self: end; }
+.side .vs { color: var(--ink-3); font-size: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 8px 14px; border: 1px solid var(--rule-2); border-radius: 3px; background: var(--paper); color: var(--ink); font: 500 14px var(--sans); cursor: pointer; }
+.btn.primary { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.btn.small { min-height: 34px; padding: 5px 10px; font-size: 13px; }
+.step { display: inline-flex; align-items: center; border: 1px solid var(--rule-2); border-radius: 3px; overflow: hidden; }
+.step button { width: 40px; min-height: 36px; border: 0; background: var(--paper); color: var(--ink); font: 600 17px var(--sans); cursor: pointer; }
+.step button:disabled { opacity: .35; cursor: default; }
+.step b { min-width: 74px; text-align: center; font: 600 14px var(--sans); font-variant-numeric: tabular-nums; border-left: 1px solid var(--rule-2); border-right: 1px solid var(--rule-2); padding: 8px 4px; }
+.seg { display: inline-flex; border: 1px solid var(--rule-2); border-radius: 3px; overflow: hidden; flex-wrap: wrap; }
+.seg button { font: 500 13px var(--sans); background: var(--paper); color: var(--ink-2); border: 0; border-right: 1px solid var(--rule-2); padding: 7px 10px; min-height: 34px; cursor: pointer; }
+.seg button:last-child { border-right: 0; }
+.seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.seg button:disabled { opacity: .45; cursor: default; }
+.kv { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 3px 10px; font-size: 13.5px; }
+.kv > :nth-child(even) { text-align: right; font-variant-numeric: tabular-nums; }
+details.acc { border-bottom: 1px solid var(--rule); }
+details.acc > summary { list-style: none; cursor: pointer; padding: 10px 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+details.acc > summary::-webkit-details-marker { display: none; }
+details.acc > summary::after { content: '▾'; color: var(--ink-3); }
+details.acc[open] > summary::after { content: '▴'; }
+.contingent { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 8px; align-items: center; font-size: 13.5px; padding: 4px 0; }
+.tag { font: 500 11.5px/1.4 var(--sans); color: var(--ink-3); }
+.tag.ok { color: var(--good); } .tag.no { color: var(--warn); }
+.info { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rule-2); background: transparent; color: var(--ink-2); font: italic 600 13px/1 var(--serif); cursor: pointer; position: relative; padding: 0; text-transform: none; letter-spacing: 0; flex: none; vertical-align: middle; }
+.info::after { content: ''; position: absolute; inset: -6px; }
+.pop { position: absolute; z-index: 20; background: var(--ink); color: var(--paper); font: 13px/1.45 var(--sans); padding: 10px 12px; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.25); }
+.pop ul { margin: 4px 0 0; padding-left: 16px; display: grid; gap: 3px; }
+.donut { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 14px; align-items: center; }
+.donut svg { width: 120px; height: 120px; }
+.donut .c1 { font: 600 20px var(--serif); fill: var(--ink); }
+.donut .c2 { font: 500 11px var(--sans); fill: var(--ink-3); }
+.legend { display: grid; gap: 4px; font-size: 13.5px; min-width: 0; }
+.legend div { display: grid; grid-template-columns: 12px minmax(0,1fr) auto; gap: 6px; align-items: center; }
+.legend i { width: 12px; height: 12px; border-radius: 2px; display: block; box-shadow: 0 0 0 1px var(--rule-2); }
+table.plan { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+table.plan th { text-align: left; font: 600 11.5px var(--sans); letter-spacing: .05em; text-transform: uppercase; color: var(--ink-3); padding: 6px 4px; border-bottom: 1px solid var(--rule-2); }
+table.plan td { padding: 7px 4px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+table.plan td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.up { color: var(--good); } .down { color: var(--war); }
+.tablewrap { overflow-x: auto; }
+.minister { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 10px; align-items: start; }
+.portrait { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--gilt); background: var(--paper-3); display: grid; place-items: center; font: 600 14px var(--serif); color: var(--ink-2); }
+.portrait.me { border-color: var(--ink-3); }
+.alert { display: grid; grid-template-columns: 34px minmax(0,1fr); gap: 10px; align-items: start; border-left: 3px solid var(--war); background: var(--paper-2); padding: 10px 12px; }
+.alert .ico { width: 30px; height: 30px; border-radius: 50%; background: var(--paper-3); display: grid; place-items: center; color: var(--war); font: 600 15px var(--sans); }
+.alert.evt { border-left-color: var(--gilt); } .alert.evt .ico { color: var(--gilt); }
+.side.small { font-size: 12px; margin-top: -2px; }
+.chat { display: grid; gap: 12px; margin-top: 4px; }
+.msg { display: grid; grid-template-columns: 36px minmax(0,1fr); gap: 10px; }
+.msg .body { background: var(--paper-2); border-radius: 3px; padding: 9px 11px; font-size: 14px; }
+.msg.me .body { background: var(--paper-3); }
+.msg .name { font: 600 12.5px var(--sans); color: var(--ink-2); margin-bottom: 2px; }
+.tools { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.tool { font: 500 11.5px var(--sans); color: var(--ink-3); border: 1px dashed var(--rule-2); border-radius: 9px; padding: 1px 7px; }
+.proposal { border: 1px solid var(--gilt); box-shadow: inset 0 0 0 1px var(--gilt); border-radius: 3px; padding: 12px; display: grid; gap: 8px; background: var(--paper); }
+.proposal ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 13.5px; }
+.input { display: flex; gap: 8px; margin-top: 12px; }
+.input input { flex: 1; min-width: 0; font: 16px var(--sans); color: var(--ink); background: var(--paper); border: 1px solid var(--rule-2); border-radius: 3px; padding: 8px 10px; }
+.map { width: 100%; height: auto; display: block; border-radius: 3px; border: 1px solid var(--rule); background: var(--sea); }
+.map .lbl { font: 600 10.5px var(--sans); fill: var(--ink); letter-spacing: .05em; text-transform: uppercase; paint-order: stroke; stroke: var(--paper); stroke-width: 2.5px; }
+.map .slbl { font: italic 500 11.5px var(--serif); fill: var(--ink); paint-order: stroke; stroke: var(--paper); stroke-width: 2px; }
+.mapkey { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 12px; font-size: 12.5px; margin-top: 8px; }
+.mapkey div { display: flex; align-items: center; gap: 6px; }
+.mapkey svg { width: 22px; height: 14px; flex: none; border-radius: 2px; box-shadow: 0 0 0 1px var(--rule-2); }
+.foot { position: fixed; left: 0; right: 0; bottom: 0; background: var(--paper); border-top: 1px solid var(--rule-2); padding-bottom: env(safe-area-inset-bottom, 0px); z-index: 6; }
+.foot .in { max-width: 560px; margin: 0 auto; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); display: grid; gap: 8px; }
+.foot .acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.foot .acts .btn { flex: 1; }
+.meter { position: relative; height: 10px; border-radius: 5px; background: var(--paper-3); margin-top: 2px; }
+.meter .fill { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--ink-2); }
+.meter .fill.over { background: var(--war); }
+.meter .mark { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--ink); }
+.meter .mark.fut { background: var(--gilt); }
+.foe { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 2px 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 10px 6px 10px 10px; font: inherit; color: inherit; cursor: pointer; border-left: 3px solid transparent; }
+.foe[aria-checked="true"] { border-left-color: var(--ink); background: var(--paper-2); }
+.foe .will { font-size: 12.5px; color: var(--ink-3); }
+.term { display: grid; grid-template-columns: 24px minmax(0,1fr) auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--rule); font-size: 14px; }
+.term input { width: 20px; height: 20px; margin: 0; accent-color: var(--ink); }
+.term .d { display: block; font-size: 12.5px; color: var(--ink-3); }
+.term .c { font-variant-numeric: tabular-nums; font-weight: 600; }
+.term .c.give { color: var(--good); }
+.sub-h { font: 600 12.5px var(--sans); color: var(--ink-2); margin: 10px 0 0; }
+.scrim { position: fixed; inset: 0; background: rgba(20,16,10,.45); z-index: 30; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 31; max-height: 82%; overflow-y: auto; background: var(--paper); border-radius: 10px 10px 0 0; padding: 14px max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); max-width: 560px; margin: 0 auto; display: grid; gap: 6px; }
+.pick { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--rule); padding: 9px 0; font: 14px var(--sans); color: var(--ink); cursor: pointer; }
+.pick .d { display: block; font-size: 12.5px; color: var(--ink-3); }
+.pick:disabled { opacity: .45; cursor: default; }
+[hidden] { display: none !important; }
+@media (prefers-reduced-motion: no-preference) { .bar > i { transition: width .25s ease; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <pattern id="occMe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--war)"/><rect width="2.6" height="6" fill="var(--me)"/></pattern>
+    <pattern id="occFoe" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--ally)"/><rect width="2.6" height="6" fill="var(--war)"/></pattern>
+    <pattern id="rebel" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="var(--war)"/><rect width="2.6" height="6" fill="var(--rebel)"/></pattern>
+  </defs>
+</svg>
+
+<div class="wrap">
+  <span class="proto">Protótipo v4 · dados de exemplo</span>
+  <h1>Guerra japonês-chinesa de 1885</h1>
+  <p class="sub small">Placar −2 · 12 meses</p>
+
+  <div class="tabs" role="tablist" aria-label="Seções">
+    <button role="tab" id="t-terra" aria-selected="true" aria-controls="p-terra">Teatros</button>
+    <button role="tab" id="t-mar" aria-selected="false" aria-controls="p-mar">Mares</button>
+    <button role="tab" id="t-plano" aria-selected="false" aria-controls="p-plano">Plano</button>
+    <button role="tab" id="t-com" aria-selected="false" aria-controls="p-com">Comissão</button>
+    <button role="tab" id="t-paz" aria-selected="false" aria-controls="p-paz">Paz</button>
+    <button role="tab" id="t-mapa" aria-selected="false" aria-controls="p-mapa">Mapa</button>
+  </div>
+
+  <!-- ================================================== TEATROS -->
+  <section id="p-terra" role="tabpanel" aria-labelledby="t-terra">
+    <div class="alert evt" id="evtNew" style="margin-top:10px">
+      <div class="ico" aria-hidden="true">+</div>
+      <div><h3>Abriu um teatro: Rio Yangtzé</h3><p class="small">Março de 1885. Ōyama mandou 20 mil da reserva. <button class="info" data-info="evtNew" aria-label="Por que o teatro abriu">i</button></p>
+        <div class="row wrapr" style="margin-top:6px"><button class="btn small" data-goto="yan">Ver teatro</button><button class="btn small" data-tab="t-plano">Rever o plano</button></div></div>
+    </div>
+    <p class="small quiet" style="margin:8px 0 0">Fechou em fevereiro: Coreia do Norte <button class="info" data-info="evtClosed" aria-label="Por que o teatro fechou">i</button></p>
+    <div class="eyebrow">Sob seu comando <button class="info" data-info="army" aria-label="Sobre o seu comando">i</button></div>
+    <div class="donut"><svg id="armyDonut" viewBox="0 0 120 120" role="img" aria-label="Distribuição das tropas sob seu comando"></svg><div class="legend" id="armyLegend"></div></div>
+    <div class="eyebrow">Teatros <button class="info" data-info="theater" aria-label="Sobre os teatros">i</button></div>
+    <div id="theaters"></div>
+    <details class="acc">
+      <summary><span><b>Sem teatro</b> · 9 inimigos <span id="noFront"></span></span><span></span></summary>
+      <p class="small" style="padding-bottom:10px">Áustria, Prússia, Espanha, Países Baixos, Otomano, Bélgica, Dinamarca, Sardenha e Duas Sicílias. Sem fronteira nem mar dominado perto de você.</p>
+    </details>
+  </section>
+
+  <!-- ================================================== MARES -->
+  <section id="p-mar" role="tabpanel" aria-labelledby="t-mar" hidden>
+    <div class="eyebrow">Frota sob seu comando <button class="info" data-info="fleet" aria-label="Sobre a frota">i</button></div>
+    <div class="donut"><svg id="fleetDonut" viewBox="0 0 120 120" role="img" aria-label="Distribuição dos navios"></svg><div class="legend" id="fleetLegend"></div></div>
+    <div class="eyebrow">Perto de você <button class="info" data-info="priority" aria-label="Como o ministro da Marinha prioriza">i</button></div>
+    <div id="seasNear"></div>
+    <details class="acc">
+      <summary><span><b>Longe da guerra</b> · 3 mares</span><span></span></summary>
+      <div id="seasFar" style="padding-bottom:6px"></div>
+    </details>
+  </section>
+
+  <!-- ================================================== PLANO -->
+  <section id="p-plano" role="tabpanel" aria-labelledby="t-plano" hidden>
+    <div class="alert" style="margin-top:10px">
+      <div class="ico" aria-hidden="true">!</div>
+      <div><h3>Plano de guerra para abr–jun</h3><p class="small">Decida até 30 de abril. Sem resposta, vale a proposta dos ministros.</p></div>
+    </div>
+    <div class="eyebrow">Objetivo de paz</div>
+    <p>Península de Liaodong e indenização de 1.200.</p>
+
+    <div class="eyebrow">Terra</div>
+    <div class="tablewrap"><table class="plan">
+      <thead><tr><th>Teatro</th><th>Agora</th><th>Plano</th><th>Postura</th></tr></thead>
+      <tbody>
+        <tr><td>Manchúria</td><td class="n">145 mil</td><td class="n">125 <span class="down">−20</span></td><td>segurar</td></tr>
+        <tr><td>Norte da China</td><td class="n">190 mil</td><td class="n">230 <span class="up">+40</span></td><td>atacar</td></tr>
+        <tr><td>Rio Yangtzé</td><td class="n">20 mil</td><td class="n">20</td><td>apoiar</td></tr>
+        <tr><td>Reserva</td><td class="n">80 mil</td><td class="n">60 <span class="down">−20</span></td><td></td></tr>
+      </tbody></table></div>
+    <div class="minister" style="margin-top:10px"><div class="portrait" aria-hidden="true">Ō</div><p class="small"><b>Ōyama Iwao, Guerra:</b> no Norte, com mais 40 mil chegamos a 1,4 vez a força de Pequim; na Manchúria, segurar basta. <button class="info" data-info="oyama" aria-label="Os números do ministro da Guerra">i</button></p></div>
+
+    <div class="eyebrow">Mar</div>
+    <div class="tablewrap"><table class="plan">
+      <thead><tr><th>Mar</th><th>Agora</th><th>Plano</th><th>Missão</th></tr></thead>
+      <tbody>
+        <tr><td>Mar Amarelo</td><td class="n">22</td><td class="n">30 <span class="up">+8</span></td><td>buscar batalha</td></tr>
+        <tr><td>Tsushima</td><td class="n">10</td><td class="n">10</td><td>barrar</td></tr>
+        <tr><td>Mar do Japão</td><td class="n">8</td><td class="n">4 <span class="down">−4</span></td><td>defender a costa</td></tr>
+        <tr><td>Porto</td><td class="n">8</td><td class="n">4 <span class="down">−4</span></td><td></td></tr>
+      </tbody></table></div>
+    <div class="minister" style="margin-top:10px"><div class="portrait" aria-hidden="true">S</div><p class="small"><b>Saigō Jūdō, Marinha:</b> com 30 navios a batalha no Mar Amarelo fica a nosso favor (80%), mesmo com menos navios que Pequim. <button class="info" data-info="saigo" aria-label="Os números do ministro da Marinha">i</button></p></div>
+
+    <div class="eyebrow">Operação conjunta <button class="info" data-info="joint" aria-label="Quando há operação conjunta">i</button></div>
+    <div class="block">
+      <div class="row between wrapr"><h3>Desembarque em Port Arthur</h3><span class="badge warn">depende da batalha</span></div>
+      <div class="kv"><span>Começa se</span><span>o Mar Amarelo for nosso</span><span>Tropas da reserva</span><span>18 mil</span></div>
+    </div>
+
+    <div class="eyebrow">Previsão · 6 meses <button class="info" data-info="forecast" aria-label="Detalhe da previsão">i</button></div>
+    <div class="kv"><span>Placar</span><span>−2 → +9</span><span>Maior risco</span><span>perder a batalha naval (20%)</span></div>
+  </section>
+
+  <!-- ================================================== COMISSÃO -->
+  <section id="p-com" role="tabpanel" aria-labelledby="t-com" hidden>
+    <div class="eyebrow">Comissão de Guerra <button class="info" data-info="commission" aria-label="Sobre a Comissão">i</button></div>
+    <div class="chat">
+      <div class="msg me"><div class="portrait me" aria-hidden="true">V</div><div class="body"><div class="name">Você</div>Por que não atacamos na Manchúria e cortamos os russos?</div></div>
+      <div class="msg"><div class="portrait" aria-hidden="true">Ō</div><div class="body"><div class="name">Ōyama Iwao · Guerra</div>Ali temos força 220 contra 210: atacar custaria caro e não decide nada. No Norte, Pequim tem muitos homens, mas qualidade 38.<div class="tools"><span class="tool">teatro: Manchúria</span><span class="tool">comandantes: Rússia</span></div></div></div>
+      <div class="msg me"><div class="portrait me" aria-hidden="true">V</div><div class="body"><div class="name">Você</div>E se a Marinha bloquear Vladivostok?</div></div>
+      <div class="msg"><div class="portrait" aria-hidden="true">S</div><div class="body"><div class="name">Saigō Jūdō · Marinha</div>Precisaríamos de 15 navios no Mar do Japão, tirados do Mar Amarelo; a batalha lá cairia para 39%. Primeiro o Mar Amarelo, depois Vladivostok.<div class="tools"><span class="tool">mares: Japão, Amarelo</span><span class="tool">testar plano</span></div></div></div>
+      <div class="msg me"><div class="portrait me" aria-hidden="true">V</div><div class="body"><div class="name">Você</div>Certo. Mas quero o desembarque em Port Arthur assim que der.</div></div>
+      <div class="proposal">
+        <div class="row between wrapr"><h3>Proposta da Comissão</h3><span class="badge good">conferida pelo motor</span></div>
+        <ul>
+          <li>Norte da China +40 mil (atacar); Manchúria −20 mil (segurar).</li>
+          <li>Mar Amarelo 30 navios (buscar batalha); Tsushima 10; Mar do Japão 4.</li>
+          <li>Desembarque em Port Arthur com 18 mil, no mês seguinte à vitória naval.</li>
+        </ul>
+        <div class="row wrapr"><button class="btn primary small" id="adopt">Adotar como plano</button><span class="small quiet" id="adoptTxt"></span></div>
+      </div>
+    </div>
+    <div class="input"><label for="ask" style="position:absolute;left:-9999px">Perguntar à Comissão</label><input id="ask" placeholder="Pergunte ou proponha à Comissão…"><button class="btn small" type="button">Enviar</button></div>
+  </section>
+
+  <!-- ================================================== PAZ -->
+  <section id="p-paz" role="tabpanel" aria-labelledby="t-paz" hidden>
+    <div class="alert evt" id="offer" style="margin-top:10px">
+      <div class="ico" aria-hidden="true">✉</div>
+      <div><h3>Pequim oferece indenização de 600</h3><p class="small">Abril de 1885. Vale até 31 de maio. <button class="info" data-info="offer" aria-label="Sobre a oferta de Pequim">i</button></p>
+        <div class="row wrapr" style="margin-top:6px"><button class="btn small" id="offerAccept">Aceitar</button><button class="btn small" id="offerBase">Contrapropor</button></div></div>
+    </div>
+
+    <div class="eyebrow">Com quem negociar <button class="info" data-info="whom" aria-label="Como cada inimigo decide">i</button></div>
+    <div id="foes" role="radiogroup" aria-label="Inimigo"></div>
+
+    <div class="eyebrow" id="termsTitle">Termos</div>
+    <div class="meter" id="meter" aria-hidden="true"><i class="fill"></i><i class="mark now"></i><i class="mark fut"></i></div>
+    <div class="row between small quiet" id="meterKey"></div>
+    <div id="terms"></div>
+    <div class="row wrapr" style="margin-top:8px"><button class="btn small" id="addTerm">Adicionar termo</button></div>
+
+    <div class="eyebrow">Seu lado <button class="info" data-info="coalition" aria-label="Como a coalizão assina">i</button></div>
+    <div id="ourSide"></div>
+
+    <div class="minister" style="margin-top:14px"><div class="portrait" aria-hidden="true">M</div><p class="small" id="mutsu"></p></div>
+  </section>
+
+  <!-- ================================================== MAPA -->
+  <section id="p-mapa" role="tabpanel" aria-labelledby="t-mapa" hidden>
+    <div class="eyebrow">Lente Guerra <button class="info" data-info="lens" aria-label="Sobre a lente Guerra">i</button></div>
+    <svg class="map" viewBox="0 0 360 300" role="img" aria-label="Exemplo da lente Guerra no Extremo Oriente">
+      <path d="M212 40 L330 40 L330 120 L270 150 L232 120 Z" fill="var(--war)" fill-opacity=".25"/>
+      <path d="M118 120 L180 108 L196 170 L150 190 L112 165 Z" fill="var(--warn)" fill-opacity=".32"/>
+      <path d="M196 170 L236 160 L240 190 L205 196 Z" fill="var(--me)" fill-opacity=".35"/>
+      <path d="M150 190 L240 190 L230 260 L130 270 Z" fill="var(--ally)" fill-opacity=".3"/>
+      <path d="M0 0 H360 V38 L300 34 L250 46 L190 40 L120 60 L60 50 L0 60 Z" fill="var(--war)"/>
+      <path d="M60 50 L120 60 L190 40 L210 70 L180 108 L130 112 L90 96 Z" fill="url(#occMe)"/>
+      <path d="M0 60 L60 50 L90 96 L130 112 L118 120 L112 165 L60 180 L0 175 Z" fill="var(--war)"/>
+      <path d="M40 120 L70 118 L74 140 L46 146 Z" fill="url(#rebel)"/>
+      <path d="M180 108 L206 104 L210 150 L196 170 L184 160 Z" fill="var(--me)" fill-opacity=".6"/>
+      <path d="M250 70 L268 90 L262 140 L238 182 L210 205 L200 196 L222 160 L240 110 Z" fill="var(--me)"/>
+      <path d="M0 175 L60 180 L112 165 L150 190 L130 225 L60 230 L0 228 Z" fill="var(--ally)"/>
+      <path d="M100 200 L126 196 L130 214 L104 218 Z" fill="url(#occFoe)"/>
+      <path d="M0 228 L60 230 L130 225 L130 270 L90 300 H0 Z" fill="var(--ally)" fill-opacity=".75"/>
+      <g fill="none" stroke="var(--paper)" stroke-width="1.2" opacity=".8"><path d="M60 50 L90 96 L130 112 M0 175 L60 180 L112 165 M0 228 L60 230 L130 225"/></g>
+      <text class="lbl" x="240" y="24">Rússia</text>
+      <text class="lbl" x="104" y="84">Manchúria</text>
+      <text class="lbl" x="16" y="104">Pequim</text>
+      <text class="lbl" x="176" y="134">Coreia</text>
+      <text class="lbl" x="248" y="170">Japão</text>
+      <text class="lbl" x="16" y="206">Nanquim</text>
+      <text class="lbl" x="16" y="262">Cantão</text>
+      <text class="slbl" x="250" y="84">Mar do Japão</text>
+      <text class="slbl" x="120" y="152">Mar Amarelo</text>
+      <text class="slbl" x="150" y="240">China Oriental</text>
+    </svg>
+    <div class="mapkey">
+      <div><svg viewBox="0 0 22 14"><rect width="22" height="14" fill="var(--me)"/></svg>você e dependências</div>
+      <div><svg viewBox="0 0 22 14"><rect width="22" height="14" fill="var(--ally)"/></svg>aliados</div>
+      <div><svg viewBox="0 0 22 14"><rect width="22" height="14" fill="var(--war)"/></svg>inimigos</div>
+      <div><svg viewBox="0 0 22 14"><rect width="22" height="14" fill="url(#occMe)"/></svg>ocupada (listras de quem ocupa)</div>
+      <div><svg viewBox="0 0 22 14"><rect width="22" height="14" fill="url(#rebel)"/></svg>com rebeldes</div>
+      <div><svg viewBox="0 0 22 14"><rect width="22" height="14" fill="var(--warn)" fill-opacity=".4"/></svg>mar disputado</div>
+    </div>
+  </section>
+</div>
+
+<div class="foot"><div class="in" id="footWar">
+  <span class="small" id="footTxt">Plano abr–jun: decida até 30 de abril</span>
+  <div class="acts"><button class="btn small" id="discuss">Discutir na Comissão</button><button class="btn primary small" id="approve">Aprovar plano</button></div>
+</div><div class="in" id="footPeace" hidden>
+  <span class="small" id="verdict"></span>
+  <div class="acts"><button class="btn small" id="envoy">Falar com o enviado</button><button class="btn primary small" id="send">Enviar</button></div>
+</div></div>
+
+<div class="pop" id="pop" role="tooltip" hidden></div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="row between"><h3 id="sheetTitle">Adicionar termo</h3><button class="btn small" id="sheetClose" aria-label="Fechar">✕</button></div>
+  <div id="sheetBody"></div>
+</div>
+
+<script>
+(function () {
+  const svg = (inner) => `<svg class="flag" viewBox="0 0 21 14" aria-hidden="true">${inner}</svg>`;
+  const FLAGS = {
+    JAP: svg('<rect width="21" height="14" fill="#fbf8f1"/><circle cx="10.5" cy="7" r="4" fill="#b8202a"/>'),
+    KOR: svg('<rect width="21" height="14" fill="#fbf8f1"/><circle cx="10.5" cy="7" r="3.4" fill="#c3282e"/><path d="M7.1 7 a3.4 3.4 0 0 0 6.8 0 Z" fill="#2a4f9c"/>'),
+    RUS: svg('<rect width="21" height="4.7" fill="#fbf8f1"/><rect y="4.7" width="21" height="4.7" fill="#2a4f9c"/><rect y="9.3" width="21" height="4.7" fill="#c3282e"/>'),
+    PEQ: svg('<rect width="21" height="14" fill="#e8c23a"/><path d="M4 9 C7 4 11 11 16 5" stroke="#2a4f9c" stroke-width="1.6" fill="none"/>'),
+    NAN: svg('<rect width="21" height="4.7" fill="#e8c23a"/><rect y="4.7" width="21" height="4.7" fill="#222"/><rect y="9.3" width="21" height="4.7" fill="#2a4f9c"/>'),
+    CAN: svg('<rect width="21" height="14" fill="#2a4f9c"/><path d="M0 0 H21 L0 14 Z" fill="#c3282e"/>'),
+    GBR: svg('<rect width="21" height="14" fill="#23396e"/><path d="M0 0 L21 14 M21 0 L0 14" stroke="#fbf8f1" stroke-width="2.2"/><rect x="8.5" width="4" height="14" fill="#fbf8f1"/><rect y="5" width="21" height="4" fill="#fbf8f1"/><rect x="9.4" width="2.2" height="14" fill="#c3282e"/><rect y="5.9" width="21" height="2.2" fill="#c3282e"/>'),
+    ESP: svg('<rect width="21" height="14" fill="#c3282e"/><rect y="3.5" width="21" height="7" fill="#e8c23a"/>'),
+    AUS: svg('<rect width="21" height="7" fill="#222"/><rect y="7" width="21" height="7" fill="#e8c23a"/>'),
+    NLD: svg('<rect width="21" height="4.7" fill="#c3282e"/><rect y="4.7" width="21" height="4.7" fill="#fbf8f1"/><rect y="9.3" width="21" height="4.7" fill="#2a4f9c"/>'),
+    PRU: svg('<rect width="21" height="7" fill="#222"/><rect y="7" width="21" height="7" fill="#fbf8f1"/>'),
+  };
+  const NAMES = { JAP: 'Japão', KOR: 'Coreia', RUS: 'Rússia', PEQ: 'Pequim', NAN: 'Nanquim', CAN: 'Cantão', GBR: 'Reino Unido', ESP: 'Espanha', AUS: 'Áustria', NLD: 'Países Baixos', PRU: 'Prússia' };
+  const who = (id) => `<span class="who">${FLAGS[id]}${NAMES[id]}</span>`;
+  const flagsOf = (ids, max = 2, extra = 0) => {
+    const uniq = ids.filter((x, i, a) => a.indexOf(x) === i);
+    const rest = uniq.length - Math.min(max, uniq.length) + extra;
+    return `<span class="flags">${uniq.slice(0, max).map((id) => FLAGS[id]).join('')}${rest > 0 ? `<span class="more">+${rest}</span>` : ''}</span>`;
+  };
+  const fmt = (n) => String(Math.round(n * 10) / 10).replace('.', ',');
+
+  // ---------- ⓘ popovers: every explanation lives here
+  const INFO = {
+    army: 'Seu exército e o das suas dependências, que entregam o comando por obrigação. Tropas de aliados que entregaram o comando contam só no teatro onde estão. Mudanças chegam em 1 a 2 meses.',
+    theater: '<b>Teatro</b>: linha de contato no mapa entre os dois lados, numa região. <b>Força</b> = homens × qualidade × tecnologia, com terreno, fortalezas, suprimento e o comandante. Para pôr mais tropas num teatro, tire da reserva; sem reserva, tire de outro teatro.',
+    fleet: 'Sua frota: 48 navios, qualidade 62. <b>Força</b> = navios × qualidade × tecnologia naval, como no exército: um encouraçado moderno vale vários vapores de madeira. A qualidade sobe com tecnologia e manutenção e cai com perdas e navios velhos. Longe das bases e sem carvão, a força cai.',
+    priority: 'Ordem do ministro da Marinha:<ul><li>mares que tocam a sua costa e estão ameaçados;</li><li>mares que o plano precisa (bloqueio, desembarque);</li><li>pedidos de aliados;</li><li>mares distantes, só com navios de sobra e carvão no caminho.</li></ul>',
+    joint: 'Só aparece quando o plano precisa das duas pastas: desembarque, ou bloqueio com tropas em terra.',
+    lens: 'Uma lente nova do mapa. Terra pintada pelo lado de cada país na guerra; ocupação em listras da cor de quem ocupa (listras pretas só para rebeldes); mares tingidos por quem os domina.',
+    commission: 'Conversa com os ministros da Guerra e da Marinha. Eles consultam o motor (guerra, comandantes, país, províncias suas, aliadas e inimigas, o inimigo com estimativas) e fecham uma proposta, que o motor confere antes de você adotar.',
+    oyama: 'Norte: força 342 (nós 308, Nanquim 34) contra 287 de Pequim; com +40 mil, 407 contra 287 (1,4×). Manchúria: 220 (nós e Coreia) contra 210 (Rússia 169, Pequim 41); com −20 mil, perto de 0,9×, o que basta na defensiva.',
+    saigo: 'Mar Amarelo: Pequim tem 36 navios contra os nossos 30, mas qualidade 40 contra 62. Força 43 contra 26 (80% de vitória). Com Tsushima fechada, os russos não chegam ao Mar Amarelo; por isso 4 navios bastam no Mar do Japão.',
+    evtNew: 'Nanquim entrou na guerra ao seu lado e faz fronteira com Pequim no Yangtzé: nova linha de contato, novo teatro. O ministro da Guerra pôs 20 mil da reserva pela regra do plano; você pode mudar aqui ou no Plano.<br><br>Um teatro <b>abre</b> com um desembarque, um país novo na guerra ou um avanço para outra região. <b>Fecha</b> quando um lado sai da linha (ocupação, paz separada, retirada) e fica um mês sem contato. Cada abertura e cada fechamento gera um alerta e entra na Crônica.',
+    evtClosed: 'Pequim recuou da Coreia do Norte para a Manchúria: um mês sem contato, o teatro fechou. Os 25 mil que estavam lá voltaram à reserva.',
+    whom: 'Cada inimigo decide por si. Quanto ele aceita ceder vem do placar nos teatros e mares onde vocês se enfrentam e da <b>vontade de lutar</b> dele, que cai com perdas, bloqueio, ocupação e crise interna. Quem não tem contato com você sai da guerra com paz branca em 3 meses.',
+    terms: 'Cada termo tem um custo. O inimigo aceita se o total couber no que ele aceita ceder hoje. Terra não ocupada custa 1,5×; capital, 2×. O que você cede desconta.',
+    coalition: 'Como líder, você assina pela Coreia e pelos aliados que lutam sob seu comando. Pedidos de aliados entram no preço. Deixar um pedido de fora custa relação com o aliado, e ele pode fazer paz separada.',
+    offer: 'Um inimigo propõe por conta própria quando a vontade de lutar cai abaixo de 45. Recusar não custa nada; a próxima oferta vem quando algo mudar (batalha, teatro, bloqueio).',
+    mutsuPEQ: 'Pequim aceita até 26 hoje: placar −2 e vontade 41 (perdeu Nanquim e Cantão; Tianjin bloqueada desde março). Com a vitória no Mar Amarelo e Port Arthur ocupada, Liaodong passa a custar 30 em vez de 45 e Pequim aceita até 58.',
+    mutsuRUS: 'Rússia: vontade 72, quase sem perdas. Hoje só sai se receber algo (8). Reconhecer o norte da Manchúria vale 10 para ela e libera os 130 mil que seguram a Manchúria.',
+    mutsuOUT: 'Áustria, Prússia, Espanha e outros 6 não alcançam você nem você a eles. A vontade deles não cai e a sua também não; saem com paz branca em 3 meses ou antes, se aceitarem agora.',
+    forecast: 'Baixas: ~38 mil nossas, ~61 mil deles. Navios: ~4 nossos, ~7 deles. Custo: −22 por mês.',
+  };
+  const pop = document.getElementById('pop');
+  let openBtn = null;
+  function closePop() { pop.hidden = true; openBtn = null; }
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-info]');
+    if (!b) { if (!e.target.closest('#pop')) closePop(); return; }
+    e.preventDefault();
+    e.stopPropagation();
+    if (openBtn === b) { closePop(); return; }
+    openBtn = b;
+    pop.innerHTML = INFO[b.dataset.info] ?? '';
+    pop.hidden = false;
+    const r = b.getBoundingClientRect();
+    const w = Math.min(320, window.innerWidth - 32);
+    pop.style.width = w + 'px';
+    pop.style.left = Math.max(16, Math.min(window.innerWidth - w - 16, r.left + window.scrollX - w / 2 + 11)) + 'px';
+    pop.style.top = r.bottom + window.scrollY + 8 + 'px';
+  });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closePop(); });
+
+  const tabs = [...document.querySelectorAll('[role=tab]')];
+  function show(id) {
+    for (const t of tabs) { const on = t.id === id; t.setAttribute('aria-selected', String(on)); document.getElementById(t.getAttribute('aria-controls')).hidden = !on; }
+    document.getElementById('footWar').hidden = id === 't-paz';
+    document.getElementById('footPeace').hidden = id !== 't-paz';
+    closePop();
+    window.scrollTo({ top: 0 });
+  }
+  tabs.forEach((t) => t.addEventListener('click', () => show(t.id)));
+  document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => show(b.dataset.tab)));
+  document.querySelector('[data-goto]').addEventListener('click', () => document.getElementById('th-yan')?.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+
+  function donut(el, legend, parts, center, unit) {
+    const total = parts.reduce((a, p) => a + p.v, 0) || 1;
+    const R = 46, C = 2 * Math.PI * R;
+    let off = 0;
+    el.innerHTML = parts.map((p) => {
+      const len = (p.v / total) * C;
+      const s = `<circle cx="60" cy="60" r="${R}" fill="none" stroke="${p.color}" stroke-width="18" stroke-dasharray="${len} ${C - len}" stroke-dashoffset="${-off}" transform="rotate(-90 60 60)"></circle>`;
+      off += len;
+      return s;
+    }).join('') + `<text class="c1" x="60" y="62" text-anchor="middle">${center}</text><text class="c2" x="60" y="77" text-anchor="middle">${unit}</text>`;
+    legend.innerHTML = parts.map((p) => `<div><i style="background:${p.color}"></i><span>${p.label}</span><b class="num">${p.v}</b></div>`).join('');
+  }
+
+  // ---------- land
+  const Q = { KOR: [34, 0.85], JAP: [64, 1.15], RUS: [55, 1.1], PEQ: [38, 0.9], NAN: [41, 0.95], CAN: [36, 0.9] };
+  const force = (id, k) => k * (Q[id][0] / 50) * Q[id][1];
+  const POOL = 435;
+  const theaters = [
+    { id: 'man', name: 'Manchúria', mine: { JAP: 130, KOR: 15 }, cmd: 'JAP', allies: [], foes: [['RUS', 140], ['PEQ', 60]], posture: 'hold' },
+    { id: 'nor', name: 'Norte da China', mine: { JAP: 190 }, cmd: 'JAP', allies: [['NAN', 40, 'given']], foes: [['PEQ', 420]], posture: 'attack' },
+    { id: 'yan', name: 'Rio Yangtzé', mine: { JAP: 20 }, cmd: 'NAN', me: 'own', allies: [['NAN', 110, 'lead'], ['CAN', 50, 'own']], foes: [['PEQ', 70]], posture: 'support' },
+  ];
+  const COLORS = ['var(--me)', 'var(--gilt)', 'var(--good)'];
+  const myTotal = (t) => Object.values(t.mine).reduce((a, v) => a + v, 0);
+  const reserve = () => POOL - theaters.reduce((a, t) => a + myTotal(t), 0);
+  const POSTURES = { attack: 'Atacar', hold: 'Segurar', support: 'Apoiar' };
+  const ST = { lead: ['comanda', 'ok'], given: ['entregou o comando', 'ok'], own: ['por conta própria', 'no'], forced: ['dependência', 'ok'] };
+  function renderArmy() {
+    const parts = theaters.map((t, i) => ({ label: t.name, v: myTotal(t), color: COLORS[i] }));
+    parts.push({ label: 'Reserva', v: reserve(), color: 'var(--paper-3)' });
+    donut(document.getElementById('armyDonut'), document.getElementById('armyLegend'), parts, String(POOL), 'mil homens');
+  }
+  function renderTheaters() {
+    const host = document.getElementById('theaters');
+    host.innerHTML = '';
+    const res = reserve();
+    theaters.forEach((t, idx) => {
+      const iCommand = t.cmd === 'JAP';
+      const unified = iCommand || t.me === 'given';
+      const ourF = Object.entries(t.mine).reduce((a, [id, k]) => a + force(id, k), 0) * (unified ? 1.1 : 1);
+      const allyF = t.allies.reduce((a, [id, k, st]) => a + force(id, k) * (st === 'own' ? 1 : 1.1), 0);
+      const foeF = t.foes.reduce((a, [id, k]) => a + force(id, k), 0);
+      const sideF = ourF + allyF;
+      const ratio = sideF / foeF;
+      const tone = ratio >= 1.3 ? ['good', 'vantagem'] : ratio >= 0.85 ? ['warn', 'equilíbrio'] : ['bad', 'desvantagem'];
+      const total = sideF + foeF;
+      const ourSide = ['JAP', ...Object.keys(t.mine), ...t.allies.map(([id]) => id)];
+      const foeIds = [...t.foes].sort((a, b) => force(b[0], b[1]) - force(a[0], a[1])).map(([id]) => id);
+      INFO['t-' + t.id] = `<b>Seu lado</b><ul>${Object.entries(t.mine).map(([id, k]) => `<li>${NAMES[id]}: ${k} mil, qualidade ${Q[id][0]}, força ${Math.round(force(id, k))}</li>`).join('')}${t.allies.map(([id, k, st]) => `<li>${NAMES[id]}: ${k} mil, qualidade ${Q[id][0]} (${ST[st][0]})</li>`).join('')}</ul><b>Inimigos</b><ul>${t.foes.map(([id, k]) => `<li>${NAMES[id]}: ${k} mil, qualidade ${Q[id][0]}, força ${Math.round(force(id, k))}</li>`).join('')}</ul>${unified ? 'Comando unificado: +10% de força.' : 'Sem comando unificado.'}`;
+      const contingents = [...Object.entries(t.mine).map(([id, k]) => [id, k, id === 'KOR' ? 'forced' : iCommand ? 'lead' : t.me]), ...t.allies];
+      const el = document.createElement('div');
+      el.className = 'block';
+      el.id = 'th-' + t.id;
+      el.innerHTML = `
+        <div class="row between wrapr"><h3><span style="color:${COLORS[idx]}">●</span> ${t.name}${t.id === 'yan' ? ' <span class="badge warn">novo</span>' : ''}</h3><span class="badge ${tone[0]}">${tone[1]} ${fmt(ratio)}×</span></div>
+        <div class="side"><span>${flagsOf(ourSide)} <b class="num">${Math.round(sideF)}</b></span><span class="vs">força</span><span class="r"><b class="num">${Math.round(foeF)}</b> ${flagsOf(foeIds)}</span></div>
+        <div class="bar" aria-hidden="true"><i class="us" style="width:${(ourF / total) * 100}%"></i><i class="ally" style="width:${(allyF / total) * 100}%"></i><i class="them" style="width:${(foeF / total) * 100}%"></i></div>
+        <div class="row between wrapr"><span class="small">Seus homens <button class="info" data-info="t-${t.id}" aria-label="Forças em ${t.name}">i</button></span>
+          <div class="step" role="group" aria-label="Tropas em ${t.name}"><button data-d="-10" aria-label="Tirar 10 mil" ${t.mine.JAP <= 0 ? 'disabled' : ''}>−</button><b>${myTotal(t)} mil</b><button data-d="10" aria-label="Pôr 10 mil" ${res < 10 ? 'disabled' : ''}>+</button></div></div>
+        <div class="row wrapr"><div class="seg" role="group" aria-label="Postura em ${t.name}">${Object.entries(POSTURES).map(([k, v]) => `<button data-p="${k}" aria-pressed="${t.posture === k}" ${iCommand ? '' : 'disabled'}>${v}</button>`).join('')}</div></div>
+        <details class="acc"><summary><span>${iCommand ? 'Você comanda' : `Comanda: ${who(t.cmd)}`}</span><span class="small quiet">${contingents.length} contingentes</span></summary>
+          ${contingents.map(([id, k, st]) => `<div class="contingent"><span>${who(id)} <span class="tag ${ST[st][1]}">${ST[st][0]}</span></span><span class="num">${k} mil</span></div>`).join('')}
+          ${!iCommand ? `<div class="row wrapr" style="padding:6px 0 10px"><button class="btn small" data-ask>Pedir o comando</button>${t.me === 'own' ? `<button class="btn small" data-offer>Entregar suas tropas a ${NAMES[t.cmd]}</button>` : ''}</div><p class="small quiet" data-out></p>` : ''}
+        </details>`;
+      host.appendChild(el);
+      el.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => { t.mine.JAP = Math.max(0, t.mine.JAP + Number(b.dataset.d)); renderTheaters(); renderArmy(); }));
+      el.querySelectorAll('[data-p]').forEach((b) => b.addEventListener('click', () => { t.posture = b.dataset.p; renderTheaters(); }));
+      el.querySelector('[data-ask]')?.addEventListener('click', () => { el.querySelector('[data-out]').textContent = `Pedido enviado a ${NAMES[t.cmd]}: aceita quando você tem mais tropas no teatro e boas relações.`; });
+      el.querySelector('[data-offer]')?.addEventListener('click', () => { t.me = 'given'; renderTheaters(); });
+    });
+    document.getElementById('noFront').innerHTML = flagsOf(['AUS', 'PRU', 'ESP', 'NLD'], 3, 5);
+  }
+
+  // ---------- seas
+  const FLEET = 48;
+  const seas = [
+    { id: 'yel', name: 'Mar Amarelo', ships: 22, cmd: 'JAP', ally: [], foe: [['PEQ', 36]], mission: 'battle', prio: 'o plano precisa', stake: 'Tianjin, Weihaiwei e Port Arthur' },
+    { id: 'tsu', name: 'Estreito de Tsushima', strait: true, ships: 10, cmd: 'JAP', ally: [], foe: [['RUS', 4]], mission: 'bar', prio: 'sua costa', stake: 'passagem entre o Mar Amarelo e o Mar do Japão' },
+    { id: 'jap', name: 'Mar do Japão', ships: 8, cmd: 'JAP', ally: [], foe: [['RUS', 16]], mission: 'coast', prio: 'sua costa, ameaçada', stake: 'costa oeste do Japão e Vladivostok' },
+    { id: 'eas', name: 'Mar da China Oriental', ships: 0, cmd: 'GBR', ally: [['GBR', 18]], foe: [['PEQ', 8]], mission: 'none', prio: 'aliado cuida', stake: 'Xangai' },
+  ];
+  const far = [
+    { name: 'Mar da China Meridional', ally: [['GBR', 30]], foe: [['NLD', 18]], effect: 'Hong Kong aberta.' },
+    { name: 'Mediterrâneo', ally: [['GBR', 20]], foe: [['ESP', 22], ['AUS', 16]], effect: 'Sua rota com a Europa perde 15%.' },
+    { name: 'Mar do Norte', ally: [['GBR', 40]], foe: [['NLD', 14], ['PRU', 10]], effect: 'Sem efeito para você.' },
+  ];
+  // naval quality and tech, like the army: a modern ironclad is worth several wooden steamers
+  const NQ = { JAP: [62, 1.15], PEQ: [40, 0.9], RUS: [55, 1.05], GBR: [74, 1.2], NLD: [50, 1], ESP: [45, 0.95], AUS: [52, 1], PRU: [48, 1] };
+  const nf = (id, n) => n * (NQ[id][0] / 50) * NQ[id][1];
+  const sideF = (arr) => arr.reduce((a, [id, n]) => a + nf(id, n), 0);
+  const ships = (arr) => arr.reduce((a, [, n]) => a + n, 0);
+  const avgQ = (arr) => { const n = ships(arr); return n ? Math.round(arr.reduce((a, [id, k]) => a + NQ[id][0] * k, 0) / n) : 0; };
+  const MISSIONS = { battle: 'Buscar batalha', bar: 'Barrar', coast: 'Defender a costa', block: 'Bloquear', escort: 'Escoltar' };
+  const SEA_COLORS = ['var(--me)', 'var(--gilt)', 'var(--good)', 'var(--ally)'];
+  function dominance(us, ally, foe) {
+    const side = us + ally;
+    if (side > 0 && side >= foe * 1.5) return us >= ally ? ['seu', 'good'] : ['de aliado', 'ally'];
+    if (foe > 0 && foe >= side * 1.5) return ['inimigo', 'bad'];
+    return ['disputado', 'warn'];
+  }
+  function renderSeas() {
+    const docked = FLEET - seas.reduce((a, s) => a + s.ships, 0);
+    const parts = seas.filter((s) => s.ships).map((s) => ({ label: s.name.replace('Estreito de ', ''), v: s.ships, color: SEA_COLORS[seas.indexOf(s)] }));
+    parts.push({ label: 'Porto', v: docked, color: 'var(--paper-3)' });
+    donut(document.getElementById('fleetDonut'), document.getElementById('fleetLegend'), parts, String(FLEET), 'navios');
+    const host = document.getElementById('seasNear');
+    host.innerHTML = '';
+    seas.forEach((s, idx) => {
+      const mine = s.ships ? [['JAP', s.ships]] : [];
+      const us = nf('JAP', s.ships), ally = sideF(s.ally), foe = sideF(s.foe);
+      const ourShips = s.ships + ships(s.ally), ourQ = avgQ([...mine, ...s.ally]);
+      const [word, tone] = dominance(us, ally, foe);
+      const total = us + ally + foe || 1;
+      const battle = s.mission === 'battle' && foe > 0 && s.ships > 0;
+      const p = battle ? Math.max(5, Math.min(95, Math.round(50 + ((us + ally - foe) / (us + ally + foe)) * 120))) : 0;
+      const effect = word === 'seu' || word === 'de aliado'
+        ? (s.id === 'yel' ? 'Tianjin bloqueada; desembarque possível' : s.id === 'tsu' ? 'passagem fechada para a Rússia' : s.id === 'jap' ? 'costa protegida' : 'rota aberta')
+        : word === 'inimigo' ? 'podem bloquear e desembarcar na sua costa' : 'ninguém bloqueia nem desembarca';
+      const ourSide = [...(s.ships ? ['JAP'] : []), ...s.ally.map(([id]) => id)];
+      INFO['s-' + s.id] = `<b>${s.name}</b>: ${s.stake}.<ul>${[...mine, ...s.ally, ...s.foe].map(([id, n]) => `<li>${NAMES[id]}: ${n} navios, qualidade ${NQ[id][0]}, força ${Math.round(nf(id, n))}</li>`).join('')}</ul>Comanda: ${NAMES[s.cmd]}. Prioridade do ministro: ${s.prio}.${battle ? `<br>Batalha no próximo mês: perdas esperadas ~${Math.max(1, Math.round(foe / 8))} navios nossos, ~${Math.max(1, Math.round(us / 6))} deles.` : ''}`;
+      const el = document.createElement('div');
+      el.className = 'block';
+      el.innerHTML = `
+        <div class="row between wrapr"><h3>${s.ships ? `<span style="color:${SEA_COLORS[idx]}">●</span> ` : ''}${s.strait ? '⇄ ' : ''}${s.name}</h3><span class="badge ${tone}">${word}</span></div>
+        <div class="side"><span>${ourSide.length ? flagsOf(ourSide) : '<span class="quiet small">ninguém</span>'} <b class="num">${Math.round(us + ally)}</b></span><span class="vs">força</span><span class="r"><b class="num">${Math.round(foe)}</b> ${flagsOf(s.foe.map(([id]) => id))}</span></div>
+        <div class="bar" aria-hidden="true"><i class="us" style="width:${(us / total) * 100}%"></i><i class="ally" style="width:${(ally / total) * 100}%"></i><i class="them" style="width:${(foe / total) * 100}%"></i></div>
+        <div class="side small quiet"><span>${ourShips ? `${ourShips} navios · q ${ourQ}` : ''}</span><span></span><span class="r">${ships(s.foe)} navios · q ${avgQ(s.foe)}</span></div>
+        <p class="small">${effect}${battle ? ` · <b>batalha: ${p}% de vitória</b>` : ''}</p>
+        <div class="row between wrapr"><span class="small">${s.cmd === 'JAP' ? 'Seus navios' : `Comanda: ${who(s.cmd)}`} <button class="info" data-info="s-${s.id}" aria-label="Detalhe de ${s.name}">i</button></span>
+          <div class="step" role="group" aria-label="Navios em ${s.name}"><button data-d="-2" aria-label="Tirar 2 navios" ${s.ships <= 0 ? 'disabled' : ''}>−</button><b>${s.ships}</b><button data-d="2" aria-label="Pôr 2 navios" ${docked < 2 ? 'disabled' : ''}>+</button></div></div>
+        ${s.ships ? `<div class="row wrapr"><div class="seg" role="group" aria-label="Missão em ${s.name}">${(s.strait ? ['bar', 'battle'] : ['battle', 'block', 'escort', 'coast']).map((k) => `<button data-m="${k}" aria-pressed="${s.mission === k}">${MISSIONS[k]}</button>`).join('')}</div></div>` : ''}`;
+      host.appendChild(el);
+      el.querySelectorAll('[data-d]').forEach((b) => b.addEventListener('click', () => {
+        s.ships = Math.max(0, s.ships + Number(b.dataset.d));
+        if (s.ships && s.mission === 'none') s.mission = 'coast';
+        if (!s.ships) s.mission = 'none';
+        renderSeas();
+      }));
+      el.querySelectorAll('[data-m]').forEach((b) => b.addEventListener('click', () => { s.mission = b.dataset.m; renderSeas(); }));
+    });
+    document.getElementById('seasFar').innerHTML = far.map((f) => {
+      const [word, tone] = dominance(0, sideF(f.ally), sideF(f.foe));
+      return `<div class="block"><div class="row between wrapr"><h3>${f.name}</h3><span class="badge ${tone}">${word}</span></div>
+        <div class="side"><span>${flagsOf(f.ally.map(([id]) => id))} <b class="num">${Math.round(sideF(f.ally))}</b></span><span class="vs">força</span><span class="r"><b class="num">${Math.round(sideF(f.foe))}</b> ${flagsOf(f.foe.map(([id]) => id))}</span></div>
+        <p class="small">${f.effect} <span class="quiet">Fora do seu alcance.</span></p></div>`;
+    }).join('');
+  }
+
+  // ---------- peace
+  const FOES = [
+    { id: 'PEQ', label: 'Pequim', will: 41, word: 'vacilando', now: 26, fut: 58, when: 'setembro', main: true, terms: [
+      { id: 'ind', name: 'Indenização de 1.200', d: '240 por ano, por 5 anos · objetivo', cost: 15, on: true },
+      { id: 'wei', name: 'Weihaiwei', d: 'ocupada por você', cost: 10, on: true },
+      { id: 'liao', name: 'Península de Liaodong', d: 'objetivo · 3 províncias, não ocupadas (×1,5)', cost: 45, on: false },
+    ], extra: [
+      ['Ocupadas por você', [['pes', 'Ilhas Pescadores', 'ocupadas por você', 8]]],
+      ['Perto dos seus teatros', [['muk', 'Mukden', 'não ocupada (×1,5)', 40], ['tia', 'Tianjin', 'não ocupada (×1,5)', 36]]],
+      ['Dinheiro e prestígio', [['ind2', 'Indenização de 2.400', 'no lugar da de 1.200', 30], ['hum', 'Humilhação', '+7 de prestígio', 10]]],
+      ['Limites e tratados', [['tp', 'Porto de tratado em Tianjin', 'comércio com tarifa baixa', 12], ['nav', 'Limite de marinha', 'até 20 navios por 15 anos', 15]]],
+    ] },
+    { id: 'RUS', label: 'Rússia', will: 72, word: 'firme', now: -8, fut: 4, when: 'outubro', terms: [
+      { id: 'sak', name: 'Sacalina do Sul', d: 'não ocupada (×1,5)', cost: 18, on: false },
+      { id: 'man', name: 'Você cede: norte da Manchúria', d: 'reconhece a Rússia ali', cost: -10, on: false },
+    ], extra: [['Dinheiro e prestígio', [['rind', 'Indenização de 500', '', 8]]], ['Você cede', [['rpay', 'Você paga 400', '', -6]]]] },
+    { id: 'OUT', label: '9 sem teatro', will: 80, word: 'fora de alcance', now: 0, fut: 0, when: '', terms: [], extra: [] },
+  ];
+  const ASKS = [
+    { id: 'NAN', ask: 'Jiangnan', d: 'ocupada por Nanquim', cost: 30, on: false },
+    { id: 'GBR', ask: 'porto de tratado em Xangai', d: '', cost: 12, on: false },
+  ];
+  let sel = FOES[0];
+  let sent = '';
+  const priceOf = (f) => f.terms.reduce((a, t) => a + (t.on ? t.cost : 0), 0) + (f.main ? ASKS.reduce((a, x) => a + (x.on ? x.cost : 0), 0) : 0);
+  const pos = (v) => Math.max(0, Math.min(100, ((v + 20) / 100) * 100));
+  function renderPeace() {
+    document.getElementById('foes').innerHTML = FOES.map((f) => `
+      <button class="foe" role="radio" aria-checked="${f === sel}" data-foe="${f.id}">
+        <span>${f.id === 'OUT' ? `${flagsOf(['AUS', 'PRU', 'ESP'], 3, 6)} <b>${f.label}</b>` : `${who(f.id)}`}<br><span class="will">${f.id === 'OUT' ? 'sem contato · saem em 3 meses' : `vontade ${f.will} · ${f.word}`}</span></span>
+        <span class="small num">${f.now >= 0 ? `cede até <b>${f.now}</b>` : `quer <b>${-f.now}</b>`}</span>
+      </button>`).join('');
+    document.querySelectorAll('[data-foe]').forEach((b) => b.addEventListener('click', () => { sel = FOES.find((f) => f.id === b.dataset.foe); sent = ''; renderPeace(); }));
+    document.getElementById('termsTitle').innerHTML = `Termos para ${sel.id === 'OUT' ? 'os 9' : NAMES[sel.id]} <button class="info" data-info="terms" aria-label="Como os termos são avaliados">i</button>`;
+    const price = priceOf(sel);
+    const ok = price <= sel.now;
+    const fill = document.querySelector('#meter .fill');
+    const z = pos(0), at = pos(price);
+    fill.style.left = Math.min(z, at) + '%';
+    fill.style.width = Math.abs(at - z) + '%';
+    fill.classList.toggle('over', !ok);
+    document.querySelector('#meter .now').style.left = pos(sel.now) + '%';
+    document.querySelector('#meter .fut').style.left = pos(sel.fut) + '%';
+    document.querySelector('#meter .fut').hidden = !sel.when;
+    document.getElementById('meterKey').innerHTML = `<span>Você pede <b class="num">${price}</b></span><span>▮ hoje ${String(sel.now).replace('-', '−')}${sel.when ? ` · <span style="color:var(--gilt)">▮</span> ${sel.fut} em ${sel.when}` : ''}</span>`;
+    const asks = sel.terms.filter((t) => t.cost >= 0), gives = sel.terms.filter((t) => t.cost < 0);
+    const row = (t) => `<label class="term"><input type="checkbox" data-t="${t.id}" ${t.on ? 'checked' : ''}><span>${t.name}${t.d ? `<span class="d">${t.d}</span>` : ''}</span><span class="c ${t.cost < 0 ? 'give' : ''}">${t.cost < 0 ? '−' + -t.cost : t.cost}</span></label>`;
+    document.getElementById('terms').innerHTML = sel.terms.length
+      ? `${asks.length ? `<p class="sub-h">Você pede</p>${asks.map(row).join('')}` : ''}${gives.length ? `<p class="sub-h">Você cede</p>${gives.map(row).join('')}` : ''}`
+      : '<p class="small quiet" style="padding:8px 0">Sem termos: paz branca, cada um com o que tinha.</p>';
+    document.querySelectorAll('[data-t]').forEach((c) => c.addEventListener('change', () => { sel.terms.find((t) => t.id === c.dataset.t).on = c.checked; sent = ''; renderPeace(); }));
+    document.getElementById('addTerm').hidden = !sel.extra.length;
+    document.getElementById('ourSide').innerHTML = `
+      <div class="contingent"><span>${who('KOR')} <span class="tag ok">dependência · assina com você</span></span><span></span></div>
+      ${ASKS.map((x) => `<label class="term"><input type="checkbox" data-ask="${x.id}" ${x.on ? 'checked' : ''} ${sel.main ? '' : 'disabled'}><span>${who(x.id)} pede ${x.ask}${x.d ? `<span class="d">${x.d}</span>` : ''}</span><span class="c">${x.cost}</span></label>`).join('')}
+      <div class="contingent"><span>${who('CAN')} <span class="tag">nada pede</span></span><span></span></div>`;
+    document.querySelectorAll('[data-ask]').forEach((c) => c.addEventListener('change', () => { ASKS.find((x) => x.id === c.dataset.ask).on = c.checked; sent = ''; renderPeace(); }));
+    const m = { PEQ: '<b>Mutsu Munemitsu, Estado:</b> hoje Pequim assina a indenização e Weihaiwei. Liaodong só depois de Port Arthur.', RUS: '<b>Mutsu Munemitsu, Estado:</b> a Rússia não sai de graça. Ceder o norte da Manchúria compra a paz separada.', OUT: '<b>Mutsu Munemitsu, Estado:</b> não há o que ganhar nem perder com eles. Paz branca agora, se quiser.' };
+    document.getElementById('mutsu').innerHTML = `${m[sel.id]} <button class="info" data-info="mutsu${sel.id}" aria-label="Os números do ministro do Estado">i</button>`;
+    const name = sel.id === 'OUT' ? 'Os 9' : NAMES[sel.id];
+    document.getElementById('verdict').innerHTML = sent || (ok ? `<b style="color:var(--good)">${name} ${sel.id === 'OUT' ? 'aceitam' : 'aceitaria'} hoje.</b>` : `<b style="color:var(--war)">${name} recusaria hoje</b>: ${sel.now >= 0 ? `você pede ${price}, cede até ${sel.now}` : `quer receber ${-sel.now}, você dá ${Math.max(0, -price)}`}.${sel.when ? ` Com o plano, cede até ${sel.fut} em ${sel.when}.` : ''}`);
+    document.getElementById('send').textContent = sel.id === 'OUT' ? 'Propor paz branca' : `Enviar a ${NAMES[sel.id]}`;
+    const off = document.getElementById('offer'); off.hidden = sel.id !== 'PEQ' || offerGone;
+  }
+  let offerGone = false;
+  document.getElementById('offerAccept').addEventListener('click', () => { offerGone = true; sent = '<b>Paz assinada com Pequim:</b> indenização de 600. A Rússia segue em guerra; a Manchúria continua aberta.'; renderPeace(); });
+  document.getElementById('offerBase').addEventListener('click', () => { offerGone = true; renderPeace(); document.getElementById('terms').scrollIntoView({ behavior: 'smooth', block: 'center' }); });
+  document.getElementById('send').addEventListener('click', () => {
+    const price = priceOf(sel), name = sel.id === 'OUT' ? 'Os 9' : NAMES[sel.id];
+    sent = price <= sel.now ? `<b>${name} ${sel.id === 'OUT' ? 'assinaram' : 'assinou'}.</b> ${sel.main ? 'Coreia e aliados sob seu comando saem junto.' : 'Paz separada; o resto da guerra segue.'}` : `<b>${name} recusou.</b> Nova proposta só no mês que vem.`;
+    renderPeace();
+  });
+  document.getElementById('envoy').addEventListener('click', () => { sent = 'Audiência com o enviado: conversa por IA, que fecha uma proposta que o motor confere.'; renderPeace(); });
+  const scrim = document.getElementById('scrim'), sheet = document.getElementById('sheet');
+  const closeSheet = () => { scrim.hidden = sheet.hidden = true; };
+  scrim.addEventListener('click', closeSheet);
+  document.getElementById('sheetClose').addEventListener('click', closeSheet);
+  document.getElementById('addTerm').addEventListener('click', () => {
+    const have = new Set(sel.terms.map((t) => t.id));
+    document.getElementById('sheetTitle').textContent = `Adicionar termo para ${NAMES[sel.id]}`;
+    document.getElementById('sheetBody').innerHTML = sel.extra.map(([g, items]) => `<p class="sub-h">${g}</p>${items.map(([id, n, d, c]) => `<button class="pick" data-pick="${id}" ${have.has(id) ? 'disabled' : ''}><span>${n}${d ? `<span class="d">${d}</span>` : ''}</span><b class="num">${c < 0 ? '−' + -c : c}</b></button>`).join('')}`).join('') + '<p class="sub-h">Outras regiões</p><button class="pick" disabled><span>Escolher no mapa<span class="d">abre o mapa com as regiões de Pequim</span></span><b></b></button>';
+    sheet.querySelectorAll('[data-pick]').forEach((b) => b.addEventListener('click', () => {
+      for (const [, items] of sel.extra) for (const [id, n, d, c] of items) if (id === b.dataset.pick) sel.terms.push({ id, name: n, d, cost: c, on: true });
+      closeSheet(); sent = ''; renderPeace();
+    }));
+    scrim.hidden = sheet.hidden = false;
+  });
+
+  const foot = document.getElementById('footTxt');
+  document.getElementById('approve').addEventListener('click', () => { foot.textContent = 'Plano aprovado: os ministros executam até junho'; });
+  document.getElementById('discuss').addEventListener('click', () => show('t-com'));
+  document.getElementById('adopt').addEventListener('click', () => { document.getElementById('adoptTxt').textContent = 'Adotada: substitui a proposta da aba Plano.'; foot.textContent = 'Plano da Comissão: decida até 30 de abril'; });
+
+  renderArmy();
+  renderTheaters();
+  renderSeas();
+  renderPeace();
+})();
+</script>
