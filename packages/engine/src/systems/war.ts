@@ -1560,6 +1560,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
   const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
   const { cost, transferred, unjust } = winnerSide === 'none' ? { cost: 0, transferred: [] as string[], unjust: 0 } : applyPeaceTerms(ctx, w, terms, winners, losers, wl, ll);
+  // a white peace in an enforcement war: the refuser keeps what it had (cgr-3; applyPeaceTerms does it otherwise)
+  if (winnerSide === 'none') for (const g of w.goals) if (g.kind === 'enforce' && g.congress) upholdDefiance(ctx, g.congress);
   // restore control, demobilize, truce, flags
   const all = [...w.attackers, ...w.defenders];
   for (const pid of ctx.provinceIds()) {

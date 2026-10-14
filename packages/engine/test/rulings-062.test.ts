@@ -150,6 +150,8 @@ describe('cgr: an imposed peace is contestable too', () => {
     const ctx = new Ctx(s);
     const w = startWar(ctx, 'AUS', 'SAR', { kind: 'conquer', by: 'AUS', target: 'SAR' }, 'none', true);
     w.warScore = 60;
+    // spec 0.18.0 paz-12: the congress grants what the score against the enemy allows — Austria holds Sardinia's land
+    for (const pid of ctx.provincesOf('SAR')) if (pid !== s.states.SAR.capital) s.provinces[pid].controller = 'AUS';
     expect(requestCongress(ctx, 'GBR', { warId: w.id }).ok).toBe(true);
     const c = s.diplomacy.congresses.find((x) => x.status === 'open' && x.warId === w.id)!;
     const terms = c.proposals[1];
