@@ -49,7 +49,7 @@ export function RightPanel() {
   );
 }
 
-function WarPanel({ id, tab }: { id: string; tab?: 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides' }) {
+function WarPanel({ id, tab }: { id: string; tab?: 'theaters' | 'seas' | 'plan' | 'commission' | 'peace' | 'sides' }) {
   const g = useGame();
   const w = g.views.wars.find((x) => x.id === id);
   if (!w)

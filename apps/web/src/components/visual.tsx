@@ -277,3 +277,40 @@ export function Lines(props: { series: { id: string; name: string; color: string
     </figure>
   );
 }
+
+/** spec 0.18.0 ui-2/ui-3: a ring split in parts (theaters and the reserve; seas and the port), the total in the middle
+ *  and the legend beside it */
+export function Donut({ parts, center, unit, label }: { parts: { key: string; label: string; value: number; color: string }[]; center: string; unit: string; label: string }) {
+  const total = parts.reduce((a, p) => a + Math.max(0, p.value), 0) || 1;
+  const R = 46;
+  const C = 2 * Math.PI * R;
+  let off = 0;
+  return (
+    <div className="vk-donut">
+      <svg viewBox="0 0 120 120" role="img" aria-label={label}>
+        <circle cx="60" cy="60" r={R} className="track" />
+        {parts.map((p) => {
+          const len = (Math.max(0, p.value) / total) * C;
+          const el = <circle key={p.key} cx="60" cy="60" r={R} fill="none" stroke={p.color} strokeWidth="18" strokeDasharray={`${len} ${C - len}`} strokeDashoffset={-off} transform="rotate(-90 60 60)" />;
+          off += len;
+          return el;
+        })}
+        <text className="c1" x="60" y="62" textAnchor="middle">
+          {center}
+        </text>
+        <text className="c2" x="60" y="77" textAnchor="middle">
+          {unit}
+        </text>
+      </svg>
+      <div className="vk-legend">
+        {parts.map((p) => (
+          <div key={p.key}>
+            <i style={{ background: p.color }} />
+            <span>{p.label}</span>
+            <b className="num">{Math.round(p.value)}</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}

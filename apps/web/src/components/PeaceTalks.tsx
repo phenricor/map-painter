@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { PeaceTerm } from '@mp/shared';
 import { useGame } from '../game/GameContext';
 import type { WarV } from '../game/types';
-import { keyOf, usePeaceTable } from './WarCard';
+import { keyOf, usePeaceTable } from './peaceTable';
 import { Info, Modal } from './ui';
 import { Icon } from './icons';
 
@@ -92,7 +92,7 @@ export function PeaceTalks({ war }: { war: WarV }) {
   };
 
   const sign = async () => {
-    const r = await g.act({ type: 'peace.propose', warId: war.id, terms, shift: talk.session, mode: P.opt?.isLeader ? undefined : P.mode });
+    const r = await g.act({ type: 'peace.propose', warId: war.id, terms, shift: talk.session });
     if (r.ok) P.clear();
   };
 

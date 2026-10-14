@@ -1,43 +1,74 @@
-import { useEffect, useState, type ReactNode } from 'react';
-import type { FrontPosture, PeaceTerm } from '@mp/shared';
-import { EMPTY_DRAFT, useGame } from '../game/GameContext';
-import type { FrontV, WarV } from '../game/types';
-import { POSTURE_PT, n0 } from '../lib/format';
-import { Accordion, Breakdown, Info, StickyFooter, SubTabs, Tip } from './ui';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { PeaceTerm, SeaMission, TheaterPosture } from '@mp/shared';
+import { useGame } from '../game/GameContext';
+import type { WarV } from '../game/types';
+import { n0 } from '../lib/format';
+import { Accordion, Info, Modal, StickyFooter, SubTabs } from './ui';
 import { Icon } from './icons';
-import { FlagStack } from './visual';
+import { Donut, FlagStack } from './visual';
+import { StateFlag } from './Flag';
 import { ConductBox } from './Punitive';
 import { PeaceTalks } from './PeaceTalks';
 import { CallAllies } from './AlliesCall';
-import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, OfferTable, PostureHelp, UltimatumBanner } from './WarFlows';
+import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, UltimatumBanner } from './WarFlows';
+import { isAbort, useLlmRequest, useModel } from './ModelPicker';
 
-type WarTab = 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides';
+type WarTab = 'theaters' | 'seas' | 'plan' | 'commission' | 'peace' | 'sides';
+type Page = NonNullable<WarV['war']>;
+type TheaterV = Page['theaters']['theaters'][number];
+type SeaV = Page['seas']['near'][number];
+type PeaceItemV = Page['peace']['terms'][string]['items'][number];
 
-/** spec 0.8.0 kit-2: a war is a page with fixed sub-tabs — Resumo · Frentes · Paz · Lados; it opens on Paz when an
- *  ultimatum waits, and the peace actions stay in a sticky footer however many fronts the war grows */
+const dec1 = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',');
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${-n}` : '0');
+const PALETTE = ['var(--wp-me)', 'var(--gilt)', 'var(--good)', 'var(--wp-ally)', 'var(--ink-2)', 'var(--warn)'];
+const POSTURES: { id: TheaterPosture; label: string }[] = [
+  { id: 'attack', label: 'Atacar' },
+  { id: 'hold', label: 'Segurar' },
+  { id: 'support', label: 'Apoiar' },
+];
+const STATUS_PT: Record<string, [string, 'ok' | 'no']> = { lead: ['comanda', 'ok'], given: ['entregou o comando', 'ok'], own: ['por conta própria', 'no'], forced: ['dependência', 'ok'] };
+
+/**
+ * spec 0.18.0 ui-1: a war is a page with fixed sub-tabs — Teatros · Mares · Plano · Comissão · Paz · Lados — the score
+ * and exhaustion in the header's ⓘ, and a sticky footer: the plan's deadline in the war tabs, the verdict in Paz.
+ * Someone else's war (or a civil war) shows its theaters as lines and its sides.
+ */
 export function WarCard({ war, interactive, initialTab }: { war: WarV; interactive: boolean; initialTab?: WarTab }) {
-  const g = useGame();
+  const page = war.war;
   const mine = !!war.playerSide && interactive;
-  const score = Math.round(war.myScore);
-  const scorePct = Math.max(0, Math.min(100, (score + 100) / 2));
-  const first = (): WarTab => initialTab ?? (mine && war.flow.ultimatums.length ? 'peace' : 'summary');
+  const first = (): WarTab => initialTab ?? (mine && page && (war.flow.ultimatums.length || page.peace.offers.length) ? 'peace' : page ? 'theaters' : 'sides');
   const [tab, setTab] = useState<WarTab>(first);
   useEffect(() => setTab(first()), [war.id, initialTab]);
-  const fronts = [...war.fronts].sort((a, b) => Number(b.mine) - Number(a.mine));
-  const tabs: { id: WarTab; label: string; count?: number; dot?: boolean }[] = [
-    { id: 'summary', label: 'Resumo' },
-    { id: 'fronts', label: 'Frentes', count: war.fronts.length || undefined, dot: war.fronts.some((f) => f.mine && war.flow.fronts[f.id]?.stalled) },
-    // spec 0.10.0 gue-6: Conduta — the order to devastate
-    ...(mine && !war.civil ? [{ id: 'conduct' as const, label: 'Conduta' }] : []),
-    ...(mine ? [{ id: 'peace' as const, label: 'Paz', dot: war.flow.ultimatums.length > 0 }] : []),
-    { id: 'sides', label: 'Lados' },
-  ];
+  const score = Math.round(war.myScore);
+  const tabs: { id: WarTab; label: string; count?: number; dot?: boolean }[] = page && mine
+    ? [
+        { id: 'theaters', label: 'Teatros', count: page.theaters.theaters.length || undefined, dot: !!page.theaters.alert.opened },
+        { id: 'seas', label: 'Mares' },
+        { id: 'plan', label: 'Plano', dot: page.plan.pending },
+        { id: 'commission', label: 'Comissão' },
+        { id: 'peace', label: 'Paz', dot: war.flow.ultimatums.length > 0 || page.peace.offers.length > 0 },
+        { id: 'sides', label: 'Lados' },
+      ]
+    : [
+        { id: 'theaters', label: 'Teatros', count: war.lines.length || undefined },
+        { id: 'sides', label: 'Lados' },
+      ];
   return (
-    <article className="war-card">
+    <article className="war-card wp">
       <header>
         <h3>{war.name}</h3>
         <p className="small quiet">
-          Desde {war.started} ({war.months} meses){war.civil ? ' · guerra civil' : ''}
+          Placar {signed(score)} · {war.months} {war.months === 1 ? 'mês' : 'meses'}
+          {war.civil ? ' · guerra civil' : ''}{' '}
+          <Info
+            label="Placar e exaustão"
+            tip={
+              <span>
+                Placar de guerra do {war.playerSide ? 'seu lado' : 'atacante'}: {signed(score)}, desde {war.started}. Exaustão: {war.flow.exhaustionList.map((x) => `${x.name} ${x.value}`).join(', ') || 'nenhuma'}; com {war.flow.exhaustionLimit}, um lado aceita a paz.
+              </span>
+            }
+          />
         </p>
         <p className="sides">
           <FlagStack ids={war.attackers.map((a) => a.id)} />
@@ -45,618 +76,989 @@ export function WarCard({ war, interactive, initialTab }: { war: WarV; interacti
           <FlagStack ids={war.defenders.map((a) => a.id)} />
         </p>
       </header>
-      <Tip
-        tip={
-          <span className="bd">
-            Placar de guerra do {war.playerSide ? 'seu lado' : 'atacante'}: {score > 0 ? '+' : ''}
-            {score}. Exaustão: {war.flow.exhaustionList.map((x) => `${x.name} ${x.value}`).join(', ')}
-          </span>
-        }
-      >
-        <div className="score">
-          <span className="score-bar">
-            <span className="score-mid" />
-            <span className={`score-fill ${score >= 0 ? 'pos' : 'neg'}`} style={score >= 0 ? { left: '50%', width: `${scorePct - 50}%` } : { left: `${scorePct}%`, width: `${50 - scorePct}%` }} />
-          </span>
-          <span className="num">
-            {score > 0 ? '+' : ''}
-            {score}
-          </span>
-        </div>
-      </Tip>
       <SubTabs tabs={tabs} value={tab} onChange={setTab} />
-      {tab === 'summary' && (
+      {page && mine ? (
         <>
-          {war.join && (
-            <div className="war-join">
-              {war.join.blocked ? (
-                <span className="small quiet">Entrar nesta guerra: {war.join.blocked}</span>
-              ) : (
-                <>
-                  <button className="btn small primary" data-primary onClick={() => void g.act({ type: 'war.join', war: war.id, side: war.join!.side })}>
-                    <Icon name="war" /> Entrar na guerra ao lado de {war.join.leaderName}
-                  </button>
-                  <Info tip={`Por ${war.join.why}. Suas tropas entram nas frentes; a paz segue as regras da guerra.`} />
-                </>
-              )}
-            </div>
-          )}
-          {!war.playerSide && <InterveneBox war={war} />}
-          <UltimatumBanner flow={war.flow} />
-          {war.playerSide && <ExhaustionBox flow={war.flow} />}
-          {mine && <MobilizeLever flow={war.flow} />}
-          {mine && <CivilTalksBox war={war} />}
+          {tab === 'theaters' && <TheatersTab war={war} page={page} />}
+          {tab === 'seas' && <SeasTab page={page} />}
+          {tab === 'plan' && <PlanTab war={war} page={page} />}
+          {tab === 'commission' && <CommissionTab war={war} />}
+          {tab === 'peace' && <PeaceTab war={war} page={page} />}
+          {tab === 'sides' && <SidesTab war={war} mine />}
+          {tab !== 'peace' && tab !== 'sides' && <PlanFooter page={page} onDiscuss={() => setTab('commission')} />}
         </>
-      )}
-      {tab === 'fronts' && (
-        <div className="fronts">
-          {fronts.map((f, i) => (
-            <Accordion
-              key={f.id}
-              open={i === 0}
-              summary={
-                <span className="front-head">
-                  <b>{f.name}</b>
-                  {f.naval && <span className="tag">naval</span>}
-                  {!f.mine && <span className="small quiet">aliado</span>}
-                  <span className={`forecast ${forecastTone(f)}`}>{f.forecast}</span>
-                </span>
-              }
-            >
-              <FrontCard war={war} f={f} interactive={mine && (f.mine || f.support)} />
-            </Accordion>
-          ))}
-          {war.fronts.length === 0 && <p className="quiet small">Sem frentes terrestres ativas.</p>}
-          {mine && war.fronts.some((f) => f.mine) && <PostureHelp />}
-        </div>
-      )}
-      {tab === 'conduct' && mine && <ConductBox warId={war.id} />}
-      {tab === 'peace' && mine && (
+      ) : (
         <>
-          <UltimatumBanner flow={war.flow} />
-          <PeaceBox war={war} />
+          {tab === 'theaters' && <LinesTab war={war} />}
+          {tab === 'sides' && <SidesTab war={war} mine={mine} />}
         </>
-      )}
-      {tab === 'sides' && mine && <CallAllies war={war} />}
-      {tab === 'sides' && (
-        <div className="war-sides">
-          {[
-            { label: 'Atacantes', list: war.attackers },
-            { label: 'Defensores', list: war.defenders },
-          ].map((side) => (
-            <div key={side.label}>
-              <span className="eyebrow">{side.label}</span>
-              <ul className="plain">
-                {side.list.map((x) => (
-                  <li key={x.id}>
-                    <button className="link" onClick={() => g.setPanel({ kind: 'state', id: x.id })}>
-                      <FlagStack ids={[x.id]} /> {x.name}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
       )}
     </article>
   );
 }
 
-const forecastTone = (f: FrontV) => (f.forecast.includes('vantagem') && !f.forecast.includes('des') ? 'good' : f.forecast === 'equilíbrio' ? 'neutral' : 'bad');
-
-function FrontCard({ war, f, interactive }: { war: WarV; f: FrontV; interactive: boolean }) {
+// ------------------------------------------------------------------ someone else's war, or a civil war
+function LinesTab({ war }: { war: WarV }) {
   const g = useGame();
-  const fl = war.flow.fronts[f.id];
-  const [share, setShare] = useState(fl?.weight ?? 1);
-  useEffect(() => setShare(fl?.weight ?? 1), [fl?.weight]);
-  const r = f.last;
-  const iAmAtt = war.playerSide === 'att';
-  const myF = r ? (iAmAtt ? r.attackerForce : r.defenderForce) : 0;
-  const thF = r ? (iAmAtt ? r.defenderForce : r.attackerForce) : 0;
-  const ratio = myF + thF > 0 ? myF / (myF + thF) : 0.5;
-  const commitShare = (v: number) => g.act({ type: 'war.front', warId: war.id, frontId: f.id, share: v }, { quiet: true });
+  const name = (id: string) => g.views.map.states[id]?.name ?? id;
+  const mine = !!war.playerSide;
   return (
-    <div className="front">
-      <p className="small quiet">
-        {f.attacker} ataca {f.defender} · {f.provinces} províncias na linha
-      </p>
-      {(f.attackerAllies.length > 0 || f.defenderAllies.length > 0) && (
-        <p className="small front-allies">
-          {f.attackerAllies.length > 0 && <span>Com {f.attacker}: {f.attackerAllies.map((x) => `${x.name} (${n0(x.troops)} mil)`).join(', ')}. </span>}
-          {f.defenderAllies.length > 0 && <span>Com {f.defender}: {f.defenderAllies.map((x) => `${x.name} (${n0(x.troops)} mil)`).join(', ')}.</span>}
+    <div className="wp-list">
+      {war.join && (
+        <div className="war-join">
+          {war.join.blocked ? (
+            <span className="small quiet">Entrar nesta guerra: {war.join.blocked}</span>
+          ) : (
+            <>
+              <button className="btn small primary" data-primary onClick={() => void g.act({ type: 'war.join', war: war.id, side: war.join!.side })}>
+                <Icon name="war" /> Entrar na guerra ao lado de {war.join.leaderName}
+              </button>
+              <Info tip={`Por ${war.join.why}. Suas tropas entram nos teatros; a paz segue as regras da guerra.`} />
+            </>
+          )}
+        </div>
+      )}
+      {!war.playerSide && <InterveneBox war={war} />}
+      {mine && <UltimatumBanner flow={war.flow} />}
+      {mine && <ExhaustionBox flow={war.flow} />}
+      {mine && <MobilizeLever flow={war.flow} />}
+      {mine && <CivilTalksBox war={war} />}
+      {war.lines.map((l) => {
+        const [a, d] = l.force;
+        const tot = a + d || 1;
+        return (
+          <div key={l.id} className="wp-block">
+            <div className="row between wrap">
+              <h4>{l.name}</h4>
+              <span className="small quiet">
+                comandam {name(l.command.att)} e {name(l.command.def)}
+              </span>
+            </div>
+            <div className="wp-side">
+              <span>
+                <FlagStack ids={war.attackers.map((x) => x.id)} max={2} /> <b className="num">{n0(a)}</b>
+              </span>
+              <span className="vs">força</span>
+              <span className="r">
+                <b className="num">{n0(d)}</b> <FlagStack ids={war.defenders.map((x) => x.id)} max={2} />
+              </span>
+            </div>
+            <div className="wp-bar" aria-hidden="true">
+              <i className="us" style={{ width: `${(a / tot) * 100}%` }} />
+              <i className="them" style={{ width: `${(d / tot) * 100}%` }} />
+            </div>
+          </div>
+        );
+      })}
+      {war.lines.length === 0 && <p className="quiet small">Sem linha de contato ativa.</p>}
+    </div>
+  );
+}
+
+function SidesTab({ war, mine }: { war: WarV; mine: boolean }) {
+  const g = useGame();
+  return (
+    <>
+      {mine && <CallAllies war={war} />}
+      <div className="war-sides">
+        {[
+          { label: 'Atacantes', list: war.attackers },
+          { label: 'Defensores', list: war.defenders },
+        ].map((side) => (
+          <div key={side.label}>
+            <span className="eyebrow">{side.label}</span>
+            <ul className="plain">
+              {side.list.map((x) => (
+                <li key={x.id}>
+                  <button className="link" onClick={() => g.setPanel({ kind: 'state', id: x.id })}>
+                    <FlagStack ids={[x.id]} /> {x.name}
+                    {war.exhaustion[x.id] !== undefined && <span className="small quiet"> · exaustão {war.exhaustion[x.id]}</span>}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// ------------------------------------------------------------------ Teatros (ui-2)
+function TheatersTab({ war, page }: { war: WarV; page: Page }) {
+  const g = useGame();
+  const T = page.theaters;
+  const name = (id: string) => g.views.map.states[id]?.name ?? id;
+  const color = (id: string) => PALETTE[Math.max(0, T.army.parts.findIndex((p) => p.id === id)) % PALETTE.length];
+  const parts = [...T.army.parts.map((p, i) => ({ key: p.id, label: p.name, value: p.troops, color: PALETTE[i % PALETTE.length] })), { key: 'reserve', label: 'Reserva', value: T.army.reserve, color: 'var(--paper-3)' }];
+  const goto = (id: string) => document.getElementById(`wp-th-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  return (
+    <div className="wp-list">
+      <UltimatumBanner flow={war.flow} />
+      {T.alert.opened && (
+        <div className="wp-alert evt">
+          <span className="ico" aria-hidden="true">
+            +
+          </span>
+          <div>
+            <h4>Abriu um teatro: {T.alert.opened.name}</h4>
+            <p className="small">
+              {T.alert.opened.month[0].toUpperCase() + T.alert.opened.month.slice(1)}.{T.alert.opened.troops ? ` ${n0(T.alert.opened.troops)} mil seus ali.` : ''}{' '}
+              <Info label="Por que o teatro abriu" tip="Um teatro abre com um desembarque, um país novo na guerra ou um avanço para outra região. Fecha quando um lado sai da linha e fica dois meses sem contato." />
+            </p>
+            <div className="row gap wrap">
+              <button className="btn small" onClick={() => goto(T.alert.opened!.id)}>
+                Ver teatro
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {T.alert.closed && (
+        <p className="small quiet">
+          Fechou em {T.alert.closed.month}: {T.alert.closed.name}{' '}
+          <Info label="Por que o teatro fechou" tip={`Um lado saiu da linha (ocupação, paz separada ou retirada) e ficou sem contato.${T.alert.closed.troops ? ` Os ${n0(T.alert.closed.troops)} mil que estavam lá voltaram à reserva.` : ''}`} />
         </p>
       )}
-      {r && (
-        <Tip
-          tip={
-            <span className="bd-pair">
-              <Breakdown title={`${war.playerSide ? 'Nossa força' : f.attacker} ${n0(iAmAtt || !war.playerSide ? r.attackerForce : r.defenderForce)}`} rows={iAmAtt || !war.playerSide ? r.attackerBreakdown : r.defenderBreakdown} multiplier />
-              <Breakdown title={`${war.playerSide ? 'Inimigo' : f.defender} ${n0(iAmAtt || !war.playerSide ? r.defenderForce : r.attackerForce)}`} rows={iAmAtt || !war.playerSide ? r.defenderBreakdown : r.attackerBreakdown} multiplier />
-              <span className="bd-note">
-                Tropas em milhares; os demais são multiplicadores. Sorte do mês ×{r.noise.toFixed(2)}.
-                {r.cap && (r.cap.attCapped || r.cap.defCapped) ? ` A linha comporta ${n0(r.cap.attCapped ? r.cap.att : r.cap.def)} mil por lado${r.cap.attCapped && r.cap.defCapped ? '' : ` (${r.cap.attCapped ? f.attacker : f.defender} bate no teto; o resto fica na reserva)`}.` : ''}
-              </span>
+      <span className="eyebrow">
+        Sob seu comando <Info label="Sobre o seu comando" tip="Seu exército e o das suas dependências, que lutam sob o seu comando por obrigação. Tropas de aliados que entregaram o comando contam só no teatro onde estão. Mudanças chegam em 1 a 2 meses." />
+      </span>
+      <Donut parts={parts} center={n0(T.army.total)} unit="mil homens" label="Distribuição das tropas sob seu comando" />
+      <span className="eyebrow">
+        Teatros <Info label="Sobre os teatros" tip="Teatro: linha de contato entre os dois lados numa região. Força = homens × qualidade × tecnologia, com terreno, fortalezas, suprimento e o comandante. Para pôr tropas, tire da reserva ou de outro teatro." />
+      </span>
+      {T.theaters.map((t) => (
+        <TheaterBlock key={t.id} war={war} t={t} color={color(t.id)} name={name} reserve={T.army.myReserve} />
+      ))}
+      {T.theaters.length === 0 && <p className="small quiet">Nenhuma linha de contato ainda: os exércitos se procuram.</p>}
+      {T.noTheater.length > 0 && (
+        <Accordion
+          summary={
+            <span>
+              <b>Sem teatro</b> · {T.noTheater.length} {T.noTheater.length === 1 ? 'inimigo' : 'inimigos'} <FlagStack ids={T.noTheater} max={3} />
             </span>
           }
         >
-          <span className="force">
-            <span className="force-bar">
-              <span className="mine" style={{ width: `${(war.playerSide ? ratio : r.attackerForce / Math.max(1, r.attackerForce + r.defenderForce)) * 100}%` }} />
-            </span>
-            <span className="small num">
-              {n0(war.playerSide ? myF : r.attackerForce)} × {n0(war.playerSide ? thF : r.defenderForce)}
-            </span>
-          </span>
-        </Tip>
+          <p className="small">{T.noTheater.map(name).join(', ')}. Sem fronteira nem mar dominado perto de você: saem da guerra com paz branca se ninguém tiver contato.</p>
+        </Accordion>
       )}
-      {interactive ? (
-        <div className="front-orders">
-          {f.support ? (
-            <span className="small quiet">Postura do aliado que comanda a frente: {POSTURE_PT[f.posture] ?? f.posture}</span>
-          ) : (
-          <label>
-            <span className="small">Postura</span>
-            <select value={f.posture} onChange={(e) => g.act({ type: 'war.front', warId: war.id, frontId: f.id, posture: e.target.value as FrontPosture })}>
-              {(['attack', 'hold', 'siege', 'raid'] as const).map((p) => (
-                <option key={p} value={p} title={POSTURE_HELP_SHORT[p]}>
-                  {POSTURE_PT[p]}
-                </option>
-              ))}
-            </select>
-          </label>
-          )}
-          <label className="grow">
-            <span className="small">Peso desta frente{fl && !fl.ordered ? ' (automático)' : ''}</span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={share}
-              onChange={(e) => setShare(Number(e.target.value))}
-              onPointerUp={(e) => commitShare(Number((e.target as HTMLInputElement).value))}
-              onKeyUp={(e) => commitShare(Number((e.target as HTMLInputElement).value))}
-            />
-          </label>
-        </div>
-      ) : (
-        <p className="small">Postura: {POSTURE_PT[f.posture] ?? f.posture}</p>
-      )}
-      {interactive && fl && (
-        <span className="small wf-share">
-          Recebe <b>{fl.pct}% do exército</b> (≈ {n0(fl.troops)} mil). {POSTURE_PT[f.posture] ?? f.posture}: {fl.postureFx}.
-        </span>
-      )}
-      {fl?.stalled && f.mine && <span className="small neg">Frente parada: os dois lados estão em Manter, e ninguém avança.</span>}
     </div>
   );
 }
 
-const POSTURE_HELP_SHORT: Record<string, string> = { attack: 'força ×1,0', hold: 'defende ×1,15, ataca ×0,8', siege: 'força ×0,9; cercos 2× mais rápidos', raid: 'força ×0,65; baixas do inimigo +30%' };
-
-type Pick = Record<string, PeaceTerm>;
-const LIMIT_KINDS: string[] = ['limit_army', 'limit_navy', 'demilitarize', 'reparations'];
-export const keyOf = (t: PeaceTerm) => (t.kind === 'province' ? `p:${t.province}` : t.kind === 'liberate' ? `l:${t.nation}` : t.kind === 'reform' ? `r:${t.reform}` : t.kind === 'annex' ? `a:${t.state}` : t.kind === 'restore' ? `g:${t.state}` : t.kind);
-
-/**
- * The peace table's state and rules, shared by the list (PeaceBox) and the map (PeaceMapDock): the draft lives in the
- * game context, so terms picked on the map show in the list and back.
- */
-export function usePeaceTable(war: WarV | undefined) {
+function TheaterBlock({ war, t, color, name, reserve }: { war: WarV; t: TheaterV; color: string; name: (id: string) => string; reserve: number }) {
   const g = useGame();
-  const opt = war?.peace;
-  const sug = war?.suggestedTerms;
-  const wid = war?.id ?? '';
-  const me = g.views.top.player;
-  const d = g.peaceDrafts[wid] ?? EMPTY_DRAFT;
-  const { pick, to, mode } = d;
-  const setPick = (f: (p: Pick) => Pick) => g.setPeaceDraft(wid, (x) => ({ ...x, pick: f(x.pick) }));
-  const setTo = (f: (t: Record<string, string>) => Record<string, string>) => g.setPeaceDraft(wid, (x) => ({ ...x, to: f(x.to) }));
-  const setMode = (m: 'coalition' | 'separate') => g.setPeaceDraft(wid, (x) => ({ ...x, pick: {}, to: {}, mode: m }));
-  const [sending, setSending] = useState(false);
-  const [verdict, setVerdict] = useState<{ leader: { ok: boolean; reason: string } | null; enemy: { accept: boolean; reason: string }; revanchism?: { name: string; value: number } } | null>(null);
-  const pickKey = Object.keys(pick).sort().join(',') + JSON.stringify(to) + mode;
-  // a member cannot keep land it cannot hold: by default such a province goes to the side leader
-  const defTo = (pid: string) => (opt && !opt.isLeader && !opt.provinces.find((p) => p.id === pid)?.holdable ? opt.leader.id : me);
-  const separate = !!opt && mode === 'separate' && !opt.isLeader;
-  const terms = Object.values(pick).map((t) => (t.kind === 'province' ? { ...t, to: separate ? me : (to[t.province] ?? defTo(t.province)) } : t));
-  useEffect(() => {
-    if (!wid || !terms.length) return setVerdict(null);
-    g.engine.peacePreview(wid, terms, mode).then((v) => setVerdict(v ? { leader: v.leader, enemy: v.enemy, revanchism: v.revanchism } : null));
-  }, [wid, pickKey, g.rev]);
-  const costOf = (t: PeaceTerm): number => {
-    if (!opt) return 0;
-    if (t.kind === 'province') return opt.provinces.find((p) => p.id === t.province)?.cost ?? 0;
-    if (t.kind === 'indemnity') return opt.indemnity?.cost ?? 0;
-    if (t.kind === 'debt_transfer') return opt.debtTransfer?.cost ?? 0;
-    if (t.kind === 'humiliate') return opt.humiliate?.cost ?? 0;
-    if (t.kind === 'vassalize') return opt.vassalize?.cost ?? 0;
-    if (t.kind === 'liberate') return opt.liberate.find((l) => l.nation === t.nation)?.cost ?? 0;
-    if (t.kind === 'reform') return opt.reforms.find((r) => r.reform === t.reform)?.cost ?? 0;
-    if (t.kind === 'annex') return opt.annex.find((a) => a.state === t.state)?.cost ?? 0;
-    if (t.kind === 'restore') return opt.restore?.find((r) => r.state === t.state)?.cost ?? 0;
-    // spec 0.10.0 gue-4/col-1: the limits by length (and share or percentage), the unequal treaty by its depth
-    if (t.kind === 'limit_army' || t.kind === 'limit_navy' || t.kind === 'demilitarize' || t.kind === 'reparations') {
-      const l = opt.limits?.find((x) => x.kind === t.kind);
-      const c = l?.costs.find((x) => x.years === t.years);
-      if (!l || !c) return 0;
-      if (t.kind === 'limit_army' && t.share === 0.25) return c.harsh ?? c.cost;
-      if (t.kind === 'reparations') return c.cost + (l.perPct ?? 0) * (t.pct - 2);
-      return c.cost;
-    }
-    if (t.kind === 'unequal') return t.extraterritoriality ? (opt.unequal?.full ?? 0) : (opt.unequal?.cost ?? 0);
-    return 0;
+  const [out, setOut] = useState('');
+  const tot = t.split.us + t.split.ally + t.split.foe || 1;
+  const set = (a: { delta?: number; posture?: TheaterPosture }) => void g.act({ type: 'war.troops', warId: war.id, theater: t.id, ...a }, { quiet: true });
+  const command = async (op: 'ask' | 'give' | 'keep') => {
+    const r = await g.act({ type: 'war.command', warId: war.id, theater: t.id, op }, { quiet: true });
+    setOut(r.text ?? '');
   };
-  // in a separate peace the indemnity is scaled by the member's weight, like its budget
-  const total = opt ? terms.reduce((a, t) => a + (separate && (t.kind === 'indemnity' || t.kind === 'debt_transfer') ? Math.round(costOf(t) * opt.share) : costOf(t)), 0) : 0;
-  const budget = opt ? Math.max(0, separate ? opt.separateBudget : opt.budget) : 0;
-  const fits = total <= budget;
-  const toggle = (t: PeaceTerm) =>
-    setPick((p) => {
-      const k = keyOf(t);
-      const n = { ...p };
-      if (n[k]) delete n[k];
-      else n[k] = t;
-      return n;
-    });
-  const has = (t: PeaceTerm) => !!pick[keyOf(t)];
-  /** spec 0.14.0 geo-2: a region whole — every province of it the enemy has; in a separate peace, only those you can hold */
-  const regionPids = (rid: string) => (opt?.regions.find((r) => r.id === rid)?.provinces ?? []).filter((pid) => !(separate && !opt?.provinces.find((p) => p.id === pid)?.holdable));
-  const hasRegion = (rid: string) => regionPids(rid).length > 0 && regionPids(rid).every((pid) => !!pick[`p:${pid}`]);
-  const toggleRegion = (rid: string) =>
-    setPick((p) => {
-      const n = { ...p };
-      const all = regionPids(rid);
-      const on = all.every((pid) => n[`p:${pid}`]);
-      for (const pid of all) {
-        if (on) delete n[`p:${pid}`];
-        else n[`p:${pid}`] = { kind: 'province', province: pid, to: me };
-      }
-      return n;
-    });
-  /** the term picked under this key (the length, share or depth the player set), else `t` */
-  const picked = <T extends PeaceTerm>(t: T): T => (pick[keyOf(t)] as T | undefined) ?? t;
-  const setTerm = (t: PeaceTerm) => setPick((p) => (p[keyOf(t)] ? { ...p, [keyOf(t)]: t } : p));
-  const useSuggestion = () => {
-    const n: Pick = {};
-    for (const t of (sug?.terms ?? []) as PeaceTerm[]) if (t.kind !== 'white_peace') n[keyOf(t.kind === 'province' ? { ...t, to: me } : t)] = t.kind === 'province' ? { ...t, to: me } : t;
-    setPick(() => n);
-  };
-  const clear = () => setPick(() => ({}));
-  const send = async (ts: PeaceTerm[]) => {
-    setSending(true);
-    try {
-      const r = await g.act({ type: 'peace.propose', warId: wid, terms: ts, mode: opt?.isLeader ? undefined : mode });
-      if (r.ok) clear();
-      return r;
-    } finally {
-      setSending(false);
-    }
-  };
-  return { opt, sug, me, pick, setPick, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, useSuggestion, clear, send, sending, verdict, defTo, costOf, hasRegion, toggleRegion, regionPids };
-}
-
-/** Peace table (docs/03 § 6.6): pick terms, see their cost against the war score the enemy will honour. */
-function PeaceBox({ war }: { war: WarV }) {
-  const g = useGame();
-  const P = usePeaceTable(war);
-  const { opt, sug, me, to, setTo, mode, setMode, separate, terms, total, budget, fits, toggle, has, picked, setTerm, costOf, useSuggestion, clear, send, sending, verdict, defTo, hasRegion, toggleRegion, regionPids } = P;
-  const [showAll, setShowAll] = useState(false);
-  const dir = g.peaceDrafts[war.id]?.dir ?? 'demand';
-  const setDir = (d: 'demand' | 'offer') => g.setPeaceDraft(war.id, (x) => ({ ...x, dir: d }));
-  // war-9: the terms that fulfil the declared goal come pre-marked (once, on a fresh table)
-  useEffect(() => {
-    const goal = war.peace?.goal;
-    if (!goal?.terms.length || g.peaceDrafts[war.id]) return;
-    g.setPeaceDraft(war.id, (x) => ({ ...x, pick: Object.fromEntries(goal.terms.map((t) => [keyOf(t), t])) }));
-  }, [war.id, war.peace?.goal?.terms.length]);
-  const [talks, setTalks] = useState(false);
-  if (!opt) return null;
-  const wp = war.flow.whitePeace;
-  // spec 0.10.0 gue-7: the same draft, negotiated face to face with the enemy's envoy
-  const talkSeg = (
-    <div className="seg wf-dir" role="tablist" aria-label="Como negociar">
-      <button role="tab" aria-selected={!talks} className={!talks ? 'on' : ''} onClick={() => setTalks(false)}>
-        Mesa de paz
-      </button>
-      <button role="tab" aria-selected={talks} className={talks ? 'on' : ''} onClick={() => setTalks(true)}>
-        Audiência com o enviado
-      </button>
-    </div>
-  );
-  if (talks)
-    return (
-      <div className="peace">
-        {talkSeg}
-        <PeaceTalks war={war} />
-      </div>
-    );
-  const provs = showAll ? opt.provinces : opt.provinces.filter((p) => p.occupied || p.claim || p.border).slice(0, 24);
-  const hidden = opt.provinces.length - provs.length;
-  const row = (t: PeaceTerm, label: ReactNode, cost: number, note?: string, disabled?: boolean, base?: number, extra?: ReactNode) => (
-    <li key={keyOf(t)} className={extra ? 'term-limit' : undefined}>
-      <label className={`term ${has(t) ? 'on' : ''} ${disabled ? 'off' : ''}`}>
-        <input type="checkbox" checked={has(t)} disabled={disabled} onChange={() => toggle(t)} />
-        <span className="term-label">
-          <Icon name={t.kind} /> {label}
-          {note && <span className="small quiet"> · {note}</span>}
-          {base !== undefined && <span className="tag wf-goal-tag">objetivo −{Math.round((1 - (opt.goal?.discount ?? 0.75)) * 100)}%</span>}
-        </span>
-        <span className="term-cost">
-          {base !== undefined && base !== cost && <s className="quiet">{base}</s>} {cost}
-        </span>
-      </label>
-      {extra && <span className="term-opts">{extra}</span>}
-    </li>
+  const detail = (
+    <span className="wp-tip">
+      <b>Seu lado</b>
+      <ul>
+        {t.detail
+          .filter((d) => d.side !== 'foe')
+          .map((d) => (
+            <li key={d.id}>
+              {name(d.id)}: {n0(d.troops)} mil, qualidade {Math.round(d.quality)}, força {n0(d.force)}
+            </li>
+          ))}
+      </ul>
+      <b>Inimigos</b>
+      <ul>
+        {t.detail
+          .filter((d) => d.side === 'foe')
+          .map((d) => (
+            <li key={d.id}>
+              {name(d.id)}: {n0(d.troops)} mil, qualidade {Math.round(d.quality)}, força {n0(d.force)}
+            </li>
+          ))}
+      </ul>
+      {t.unified ? 'Comando unificado: +10% de força.' : 'Sem comando unificado.'} A linha comporta {n0(t.cap)} mil por lado.
+    </span>
   );
   return (
-    <div className="peace">
-      {!separate && talkSeg}
-      <h4>Mesa de paz</h4>
-      {war.flow.offer && (
-        <div className="seg wf-dir" role="tablist">
-          <button className={dir === 'demand' ? 'on' : ''} onClick={() => setDir('demand')}>
-            Exigir
-          </button>
-          <button className={dir === 'offer' ? 'on' : ''} onClick={() => setDir('offer')}>
-            Oferecer
-          </button>
-        </div>
-      )}
-      {dir === 'offer' ? (
-        <OfferTable war={war} />
-      ) : (
-        <>
-      {opt.goal && (
-        <p className="small">
-          Seu objetivo: <b>{opt.goal.label}</b>. Termos do objetivo custam {Math.round((1 - opt.goal.discount) * 100)}% menos.
-        </p>
-      )}
-      {opt.provinces.length > 0 && (
-        <button className="btn small peace-map-btn" onClick={() => g.setPeaceMap(war.id)}>
-          <Icon name="map" /> Escolher as províncias no mapa
-        </button>
-      )}
-      {!opt.isLeader && (
-        <div className="seg peace-mode" role="tablist">
-          <button className={mode === 'coalition' ? 'on' : ''} onClick={() => setMode('coalition')}>
-            Pela coalizão
-          </button>
-          <button className={mode === 'separate' ? 'on' : ''} onClick={() => setMode('separate')}>
-            Paz separada
-          </button>
-        </div>
-      )}
-      {!opt.isLeader && (
-        <p className="small">
-          {separate ? (
-            <>
-              Só você sai da guerra; {opt.leader.name} e os demais seguem lutando e não vão gostar. Seu peso na coalizão é <b>{Math.round(opt.share * 100)}%</b>, e é isso que você pode cobrar: províncias e uma parte da indenização.
-            </>
-          ) : (
-            <>
-              A paz encerra a guerra para todos, e quem lidera o seu lado, <b>{opt.leader.name}</b>, precisa concordar: ele quer a parte dele dos ganhos (indenização, prestígio e províncias destinadas a ele).
-            </>
-          )}
-        </p>
-      )}
-      <p className="small quiet">
-        Cada exigência custa pontos de placar. {opt.enemies.map((e) => e.name).join(', ')} aceita{opt.enemies.length > 1 ? 'm' : ''} se o total couber em <b>{budget}</b>
-        {opt.budget > opt.score ? ' (o inimigo está exausto e cede um pouco mais)' : ''}. Terras não ocupadas custam 50% mais; capitais, o dobro.
-      </p>
-      <div className={`peace-meter ${fits ? '' : 'over'}`} aria-label={`Custo ${total} de ${budget}`}>
-        <span style={{ width: `${Math.min(100, budget ? (total / budget) * 100 : total ? 100 : 0)}%` }} />
+    <div className="wp-block" id={`wp-th-${t.id}`}>
+      <div className="row between wrap">
+        <h4>
+          <span style={{ color }} aria-hidden="true">
+            ●
+          </span>{' '}
+          {t.landing ? '⚓ ' : ''}
+          {t.name}
+          {t.isNew && <span className="k-badge warn">novo</span>}
+          {t.closing && <span className="k-badge">fechando</span>}
+        </h4>
+        <span className={`k-badge ${t.tone}`}>
+          {t.word} {t.ratioText}
+        </span>
       </div>
-      <p className={`small ${fits ? '' : 'neg'}`}>
-        Exigências: {total} de {budget}
-        {!fits && ' — será recusado'}
-      </p>
-      {total > 0 && opt.grievancePerCost > 0 && (
-        <p className="small quiet">
-          Deixa rancor de {Math.round(total * opt.grievancePerCost)} em {opt.enemies.map((e) => e.name).join(', ')} por {opt.grievanceYears} anos: a relação cai agora e demora a voltar.
-        </p>
-      )}
-      {verdict && (
-        <p className="small peace-verdict">
-          {verdict.leader?.reason && (
-            <span className={verdict.leader.ok ? 'pos' : 'neg'}>
-              <Icon name={verdict.leader.ok ? 'done' : 'break'} /> {verdict.leader.reason}.{' '}
-            </span>
-          )}
-          <span className={verdict.enemy.accept ? 'pos' : 'neg'}>
-            <Icon name={verdict.enemy.accept ? 'done' : 'break'} /> {verdict.enemy.reason}.
-          </span>
-          {verdict.revanchism && (
-            <span className="neg">
-              {' '}
-              {verdict.revanchism.name}: revanchismo +{verdict.revanchism.value}{' '}
-              <Info tip="Paz dura, limites, reparações e núcleos perdidos alimentam a vontade de revanche contra você. Cai 2 por ano; acima de 60, o perdedor rearma em segredo." label="Sobre o revanchismo" />
-            </span>
-          )}
-        </p>
-      )}
-      <div className="terms-scroll">
-        <Accordion open summary={<b>Dinheiro e prestígio</b>}>
-        <ul className="terms">
-          {opt.indemnity &&
-            row(
-              { kind: 'indemnity' },
-              'Indenização de guerra',
-              separate ? Math.round(opt.indemnity.cost * opt.share) : opt.indemnity.cost,
-              separate ? `≈ ${n0(opt.indemnity.amount * opt.share)} para o seu tesouro` : opt.isLeader ? `≈ ${n0(opt.indemnity.amount)} para o seu tesouro` : `≈ ${n0(opt.indemnity.amount)} para ${opt.leader.name}`,
-            )}
-          {opt.debtTransfer &&
-            row(
-              { kind: 'debt_transfer' },
-              'Assumir dívida',
-              separate ? Math.round(opt.debtTransfer.cost * opt.share) : opt.debtTransfer.cost,
-              separate ? `o inimigo assume ≈ ${n0(opt.debtTransfer.amount * opt.share)} da sua dívida` : `o inimigo assume ≈ ${n0(opt.debtTransfer.amount)} da dívida ${opt.isLeader ? 'sua' : `de ${opt.leader.name}`}`,
-            )}
-          {opt.humiliate && !separate && row({ kind: 'humiliate' }, 'Humilhação', opt.humiliate.cost, `+${opt.humiliate.prestige} de prestígio`, false, opt.humiliate.goal ? opt.humiliate.base : undefined)}
-          {opt.vassalize && !separate && row({ kind: 'vassalize' }, 'Vassalização', opt.vassalize.cost, 'passa a seguir sua política externa', false, opt.vassalize.goal ? opt.vassalize.base : undefined)}
-          {!separate && (opt.restore ?? []).map((r) => row({ kind: 'restore', state: r.state }, `Restaurar o governo de ${r.name}`, r.cost, `${r.government} de volta, deposto há ${r.years} ano(s)`))}
-        </ul>
-        </Accordion>
-        {opt.regions.length > 0 && (
-          <Accordion open={opt.regions.some((r) => hasRegion(r.id))} summary={<b>Regiões inteiras ({opt.regions.length})</b>}>
-            <ul className="terms">
-              {opt.regions.map((r) => {
-                const n = regionPids(r.id).length;
-                const left = r.provinces.length - n;
-                return (
-                  <li key={r.id}>
-                    <label className={`term ${hasRegion(r.id) ? 'on' : ''} ${n === 0 ? 'off' : ''}`}>
-                      <input type="checkbox" checked={hasRegion(r.id)} disabled={n === 0} onChange={() => toggleRegion(r.id)} />
-                      <span className="term-label">
-                        <Icon name="province" /> {r.name}
-                        <span className="small quiet">
-                          {' '}
-                          · {n} de {r.provinces.length} províncias{r.occupied ? `, ${r.occupied} ocupadas` : ''}
-                          {left > 0 ? ` · ${left} longe demais para você manter` : ''}
-                        </span>
-                      </span>
-                      <span className="term-cost">{regionPids(r.id).reduce((t, pid) => t + (opt.provinces.find((p) => p.id === pid)?.cost ?? 0), 0)}</span>
-                    </label>
-                  </li>
-                );
-              })}
-            </ul>
-          </Accordion>
-        )}
-        {opt.provinces.length > 0 && (
-          <Accordion open={provs.some((p) => has({ kind: 'province', province: p.id, to: me }))} summary={<b>Províncias ({opt.provinces.length})</b>}>
-            <ul className="terms">
-              {provs.map((p) =>
-                row(
-                  { kind: 'province', province: p.id, to: me },
-                  <>
-                    {p.name}
-                    {opt.enemies.length > 1 && <span className="small quiet"> ({p.ownerName})</span>}
-                    {!separate && opt.side.length > 1 && has({ kind: 'province', province: p.id, to: me }) && (
-                      <select className="term-to" value={to[p.id] ?? defTo(p.id)} onClick={(e) => e.stopPropagation()} onChange={(e) => setTo((x) => ({ ...x, [p.id]: e.target.value }))} aria-label={`Quem recebe ${p.name}`}>
-                        {opt.side.filter((m) => m.id !== me || p.holdable || opt.isLeader).map((m) => (
-                          <option key={m.id} value={m.id}>
-                            para {m.id === me ? 'você' : m.name}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-                  </>,
-                  p.cost,
-                  [p.occupied ? 'ocupada' : 'não ocupada', p.capital ? 'capital' : '', p.claim ? 'reivindicada' : '', p.border && !p.occupied ? 'fronteira' : '', !p.holdable && !opt.isLeader ? 'longe demais para você manter' : ''].filter(Boolean).join(', '),
-                  separate && !p.holdable,
-                  p.goal ? p.base : undefined,
-                ),
+      <div className="wp-side">
+        <span>
+          <FlagStack ids={t.ourFlags} max={2} /> <b className="num">{n0(t.force[0])}</b>
+        </span>
+        <span className="vs">força</span>
+        <span className="r">
+          <b className="num">{n0(t.force[1])}</b> <FlagStack ids={t.foeFlags} max={2} />
+        </span>
+      </div>
+      <div className="wp-bar" aria-hidden="true">
+        <i className="us" style={{ width: `${(t.split.us / tot) * 100}%` }} />
+        <i className="ally" style={{ width: `${(t.split.ally / tot) * 100}%` }} />
+        <i className="them" style={{ width: `${(t.split.foe / tot) * 100}%` }} />
+      </div>
+      <div className="row between wrap">
+        <span className="small">
+          Seus homens <Info label={`Forças em ${t.name}`} tip={detail} />
+        </span>
+        <span className="wp-step" role="group" aria-label={`Tropas em ${t.name}`}>
+          <button aria-label="Tirar 10 mil" disabled={!t.canRemove} onClick={() => set({ delta: -10 })}>
+            −
+          </button>
+          <b className="num">{n0(t.myTroops)} mil</b>
+          <button aria-label="Pôr 10 mil" disabled={!t.canAdd} onClick={() => set({ delta: 10 })} title={reserve < 10 ? 'Sem reserva' : undefined}>
+            +
+          </button>
+        </span>
+      </div>
+      <div className="seg" role="group" aria-label={`Postura em ${t.name}`}>
+        {POSTURES.map((p) => (
+          <button key={p.id} className={t.posture === p.id ? 'on' : ''} aria-pressed={t.posture === p.id} disabled={!t.iCommand} onClick={() => set({ posture: p.id })}>
+            {p.label}
+          </button>
+        ))}
+      </div>
+      <Accordion
+        summary={
+          <span className="row between grow">
+            <span>
+              {t.iCommand ? (
+                'Você comanda'
+              ) : (
+                <>
+                  Comanda: <StateFlag id={t.commander} size={12} /> {name(t.commander)}
+                </>
               )}
-            </ul>
-            {hidden > 0 && !showAll && (
-              <button className="link small" onClick={() => setShowAll(true)}>
-                Mostrar todas as {opt.provinces.length} províncias
+            </span>
+            <span className="small quiet">
+              {t.contingents.length} {t.contingents.length === 1 ? 'contingente' : 'contingentes'}
+            </span>
+          </span>
+        }
+      >
+        {t.contingents.map((c) => (
+          <div key={c.id} className="wp-contingent">
+            <span>
+              <StateFlag id={c.id} size={12} /> {name(c.id)} <span className={`wp-tag ${STATUS_PT[c.status]?.[1] ?? ''}`}>{STATUS_PT[c.status]?.[0] ?? ''}</span>
+            </span>
+            <span className="num">{n0(c.troops)} mil</span>
+          </div>
+        ))}
+        {!t.iCommand && (
+          <div className="row gap wrap wp-acts">
+            <button className="btn small" onClick={() => void command('ask')}>
+              Pedir o comando
+            </button>
+            {t.myStatus === 'own' && (
+              <button className="btn small" onClick={() => void command('give')}>
+                Entregar suas tropas a {name(t.commander)}
               </button>
             )}
-          </Accordion>
+            {t.myStatus === 'given' && (
+              <button className="btn small ghost" onClick={() => void command('keep')}>
+                Retomar o comando das suas tropas
+              </button>
+            )}
+          </div>
         )}
-        {opt.annex.length > 0 && !separate && (
-          <Accordion summary={<b>Anexação total</b>}>
-            <ul className="terms">
-              {opt.annex.map((a) =>
-                row(
-                  { kind: 'annex', state: a.state },
-                  <>Anexar {a.name} inteiro</>,
-                  a.cost,
-                  a.blocked ? `${a.blocked}` : `infâmia +${a.infamy}; as potências reagem e a resistência nacional nasce forte`,
-                  !!a.blocked,
-                ),
-              )}
-            </ul>
-          </Accordion>
-        )}
-        {(opt.limits.length > 0 || opt.unequal) && !separate && (
-          <Accordion open={terms.some((t) => LIMIT_KINDS.includes(t.kind) || t.kind === 'unequal')} summary={<b>Limites e tratados</b>}>
-            <ul className="terms">
-              {opt.limits.map((l) => {
-                const base = { limit_army: { kind: 'limit_army', share: 0.5, years: 10 }, limit_navy: { kind: 'limit_navy', years: 10 }, demilitarize: { kind: 'demilitarize', years: 10 }, reparations: { kind: 'reparations', pct: 2, years: 10 } }[l.kind] as Extract<PeaceTerm, { years: number }>;
-                const t = picked(base);
-                return row(
-                  t,
-                  l.label,
-                  costOf(t),
-                  l.note,
-                  false,
-                  undefined,
-                  <>
-                      <select aria-label={`Duração: ${l.label}`} value={t.years} onChange={(e) => setTerm({ ...t, years: Number(e.target.value) as 10 | 15 | 20 })}>
-                        {l.costs.map((c) => (
-                          <option key={c.years} value={c.years}>
-                            {c.years} anos
-                          </option>
-                        ))}
-                      </select>
-                      {t.kind === 'limit_army' && (
-                        <select aria-label="Teto do exército" value={t.share} onChange={(e) => setTerm({ ...t, share: Number(e.target.value) as 0.25 | 0.5 })}>
-                          <option value={0.5}>metade</option>
-                          <option value={0.25}>um quarto</option>
-                        </select>
-                      )}
-                      {t.kind === 'reparations' && (
-                        <select aria-label="Reparações por ano" value={t.pct} onChange={(e) => setTerm({ ...t, pct: Number(e.target.value) })}>
-                          {[1, 2, 3, 4, 5].map((x) => (
-                            <option key={x} value={x}>
-                              {x}% do PIB
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </>,
-                );
-              })}
-              {opt.unequal &&
-                (() => {
-                  const t = picked<Extract<PeaceTerm, { kind: 'unequal' }>>({ kind: 'unequal', ports: opt.unequal.ports, tariffCap: true });
-                  return row(t, 'Tratado desigual', costOf(t), `portos de tratado em ${opt.unequal.candidates.join(' e ')}; a tarifa fica no mínimo`, false, undefined, <>
-                        <select aria-label="Termos do tratado desigual" value={t.extraterritoriality ? 'full' : 'ports'} onChange={(e) => setTerm(e.target.value === 'full' ? { ...t, extraterritoriality: true, indemnity: true } : { kind: 'unequal', ports: t.ports, tariffCap: true })}>
-                          <option value="ports">portos e tarifa</option>
-                          <option value="full">com extraterritorialidade e indenização</option>
-                        </select>
-                      </>);
-                })()}
-            </ul>
-          </Accordion>
-        )}
-        {(opt.liberate.length > 0 || opt.reforms.length > 0) && !separate && (
-          <Accordion summary={<b>Imposições</b>}>
-            <ul className="terms">
-              {opt.liberate.map((l) => row({ kind: 'liberate', nation: l.nation }, `Libertar ${l.name}`, l.cost, `${l.provinces} províncias viram Estado independente`))}
-              {opt.reforms.map((r) => row({ kind: 'reform', reform: r.reform }, `Impor: ${r.name}`, r.cost))}
-            </ul>
-          </Accordion>
-        )}
+        {out && <p className="small quiet">{out}</p>}
+      </Accordion>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Mares (ui-3)
+function SeasTab({ page }: { page: Page }) {
+  const S = page.seas;
+  const color = (id: string) => PALETTE[Math.max(0, S.fleet.parts.findIndex((p) => p.id === id)) % PALETTE.length];
+  const parts = [...S.fleet.parts.map((p, i) => ({ key: p.id, label: p.name, value: p.ships, color: PALETTE[i % PALETTE.length] })), { key: 'port', label: 'Porto', value: S.fleet.port, color: 'var(--paper-3)' }];
+  return (
+    <div className="wp-list">
+      <span className="eyebrow">
+        Frota sob seu comando{' '}
+        <Info label="Sobre a frota" tip={`Sua frota: ${S.fleet.total} navios, qualidade ${S.fleet.quality}. Força = navios × qualidade × tecnologia naval; longe das bases e sem carvão, a força cai. Domínio: 1,5 vez a força do outro lado.`} />
+      </span>
+      <Donut parts={parts} center={String(S.fleet.total)} unit="navios" label="Distribuição dos navios" />
+      <span className="eyebrow">
+        Perto de você{' '}
+        <Info label="Como o ministro da Marinha prioriza" tip="Primeiro os mares da sua costa ameaçados; depois os que o plano precisa (bloqueio, desembarque); os pedidos de aliados; por último os distantes, só com navios de sobra e carvão no caminho." />
+      </span>
+      {S.near.map((z) => (
+        <SeaBlock key={z.id} z={z} color={color(z.id)} port={S.fleet.port} missionPt={S.missionPt} />
+      ))}
+      {S.near.length === 0 && <p className="small quiet">Nenhum mar ao seu alcance nesta guerra.</p>}
+      {S.far.length > 0 && (
+        <Accordion
+          summary={
+            <span>
+              <b>Longe da guerra</b> · {S.far.length} {S.far.length === 1 ? 'mar' : 'mares'}
+            </span>
+          }
+        >
+          {S.far.map((z) => (
+            <SeaBlock key={z.id} z={z} color="" port={0} missionPt={S.missionPt} readOnly />
+          ))}
+        </Accordion>
+      )}
+    </div>
+  );
+}
+
+function SeaBlock({ z, color, port, missionPt, readOnly }: { z: SeaV; color: string; port: number; missionPt: Record<string, string>; readOnly?: boolean }) {
+  const g = useGame();
+  const name = (id: string) => g.views.map.states[id]?.name ?? id;
+  const tot = z.split.us + z.split.ally + z.split.foe || 1;
+  const set = (a: { delta?: number; mission?: SeaMission }) => void g.act({ type: 'war.ships', zone: z.id, ...a }, { quiet: true });
+  const detail = (
+    <span className="wp-tip">
+      <b>{z.name}</b>
+      <ul>
+        {z.detail.map((d) => (
+          <li key={d.id + d.side}>
+            {name(d.id)}: {d.ships} navios, qualidade {Math.round(d.quality)}, força {n0(d.force)}
+            {d.mission ? ` (${d.mission.toLowerCase()})` : ''}
+          </li>
+        ))}
+      </ul>
+      {z.commander ? `Comanda: ${name(z.commander)}.` : ''} Cada navio seu vale {dec1(z.perShip)} de força aqui.
+      {z.battle ? ` Última batalha: ${z.battle.won ? 'vitória' : 'derrota'}, ${z.battle.lost} navios nossos e ${z.battle.sunk} deles.` : ''}
+    </span>
+  );
+  return (
+    <div className="wp-block">
+      <div className="row between wrap">
+        <h4>
+          {z.myShips > 0 && color && (
+            <span style={{ color }} aria-hidden="true">
+              ●{' '}
+            </span>
+          )}
+          {z.strait ? '⇄ ' : ''}
+          {z.name}
+        </h4>
+        <span className={`k-badge ${z.tone}`}>{z.word}</span>
       </div>
-      <StickyFooter>
-        <button className="btn small primary" data-primary disabled={!terms.length || sending} onClick={() => void send(terms)}>
-          {separate ? 'Propor paz separada' : 'Propor'} {terms.length ? `${terms.length} termo${terms.length > 1 ? 's' : ''}` : 'termos'}
-        </button>
-        {sug && sug.terms.length > 0 && !separate && (
-          <button className="btn small ghost" onClick={useSuggestion} title={sug.text}>
-            Usar sugestão ({sug.cost})
-          </button>
+      <div className="wp-side">
+        <span>
+          {z.ourFlags.length ? <FlagStack ids={z.ourFlags} max={2} /> : <span className="quiet small">ninguém</span>} <b className="num">{n0(z.force[0])}</b>
+        </span>
+        <span className="vs">força</span>
+        <span className="r">
+          <b className="num">{n0(z.force[1])}</b> <FlagStack ids={z.foeFlags} max={2} />
+        </span>
+      </div>
+      <div className="wp-bar" aria-hidden="true">
+        <i className="us" style={{ width: `${(z.split.us / tot) * 100}%` }} />
+        <i className="ally" style={{ width: `${(z.split.ally / tot) * 100}%` }} />
+        <i className="them" style={{ width: `${(z.split.foe / tot) * 100}%` }} />
+      </div>
+      <div className="wp-side small quiet">
+        <span>{z.ships[0] ? `${z.ships[0]} navios · q ${z.quality[0]}` : ''}</span>
+        <span />
+        <span className="r">{z.ships[1] ? `${z.ships[1]} navios · q ${z.quality[1]}` : ''}</span>
+      </div>
+      <p className="small">
+        {z.effect}
+        {z.odds !== undefined && (
+          <>
+            {' '}
+            · <b>batalha: {z.odds}% de vitória</b>
+          </>
         )}
-        <button className="btn small ghost" disabled={sending} onClick={() => void send([{ kind: 'white_peace' }])}>
-          {separate ? 'Sair com paz branca' : 'Paz branca'}
-        </button>
-        {terms.length > 0 && (
-          <button className="link small" onClick={clear}>
-            Limpar
-          </button>
-        )}
-      </StickyFooter>
-      {wp && !separate && (
-        <p className="small quiet wf-white">
-          Paz branca: <span className={wp.enemy.accept && (!wp.leader || wp.leader.ok) ? 'pos' : 'neg'}>{wp.enemy.accept && (!wp.leader || wp.leader.ok) ? 'aceita' : 'recusada'}</span>. {wp.enemy.reason}.{wp.leader && !wp.leader.ok ? ` ${wp.leader.reason}.` : ''}
+      </p>
+      {!readOnly && (
+        <>
+          <div className="row between wrap">
+            <span className="small">
+              Seus navios <Info label={`Detalhe de ${z.name}`} tip={detail} />
+            </span>
+            <span className="wp-step" role="group" aria-label={`Navios em ${z.name}`}>
+              <button aria-label="Tirar 2 navios" disabled={z.myShips <= 0} onClick={() => set({ delta: -2 })}>
+                −
+              </button>
+              <b className="num">{z.myShips}</b>
+              <button aria-label="Pôr 2 navios" disabled={port < 2} onClick={() => set({ delta: 2 })}>
+                +
+              </button>
+            </span>
+          </div>
+          {z.myShips > 0 && (
+            <div className="seg" role="group" aria-label={`Missão em ${z.name}`}>
+              {z.missions.map((m) => (
+                <button key={m} className={z.mission === m ? 'on' : ''} aria-pressed={z.mission === m} onClick={() => set({ mission: m as SeaMission })}>
+                  {missionPt[m]}
+                </button>
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Plano (ui-4, pla-1..pla-6)
+function Minister({ name, role, line, info }: { name?: string; role: string; line: string; info?: string }) {
+  const who = name ?? role;
+  return (
+    <div className="wp-minister">
+      <span className="wp-portrait" aria-hidden="true">
+        {who[0]}
+      </span>
+      <p className="small">
+        {line} {info && <Info label={`Os números do ministro da ${role}`} tip={info} />}
+      </p>
+    </div>
+  );
+}
+
+function PlanTab({ war, page }: { war: WarV; page: Page }) {
+  const P = page.plan;
+  const diff = (now: number, plan: number) => {
+    const d = Math.round(plan - now);
+    return d ? <span className={d > 0 ? 'pos' : 'neg'}> {signed(d)}</span> : null;
+  };
+  const f = P.forecast;
+  return (
+    <div className="wp-list">
+      {P.pending && (
+        <div className="wp-alert">
+          <span className="ico" aria-hidden="true">
+            !
+          </span>
+          <div>
+            <h4>Plano de guerra para {P.quarter}</h4>
+            <p className="small">Decida até {P.deadline}. Sem resposta, vale a proposta dos ministros.</p>
+          </div>
+        </div>
+      )}
+      {!P.pending && P.status === 'approved' && (
+        <p className="small quiet">
+          Plano {P.by === 'commission' ? 'da Comissão' : P.by === 'player' ? 'seu' : 'dos ministros'} em vigor para {P.quarter}.
         </p>
       )}
+      <span className="eyebrow">Objetivo de paz</span>
+      <p className="small">{P.objective}</p>
+      <span className="eyebrow">Terra</span>
+      <div className="hscroll">
+        <table className="wp-plan">
+          <thead>
+            <tr>
+              <th>Teatro</th>
+              <th>Agora</th>
+              <th>Plano</th>
+              <th>Postura</th>
+            </tr>
+          </thead>
+          <tbody>
+            {P.land.map((l) => (
+              <tr key={l.id}>
+                <td>{l.name}</td>
+                <td className="n">{n0(l.now)} mil</td>
+                <td className="n">
+                  {n0(l.plan)}
+                  {diff(l.now, l.plan)}
+                </td>
+                <td>{l.posture}</td>
+              </tr>
+            ))}
+            <tr>
+              <td>Reserva</td>
+              <td className="n">{n0(P.reserve.now)} mil</td>
+              <td className="n">
+                {n0(P.reserve.plan)}
+                {diff(P.reserve.now, P.reserve.plan)}
+              </td>
+              <td />
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      {P.lines && <Minister name={P.ministers.war?.name} role="Guerra" line={P.lines.war} info={P.lines.warInfo} />}
+      <span className="eyebrow">Mar</span>
+      {P.sea.length > 0 ? (
+        <div className="hscroll">
+          <table className="wp-plan">
+            <thead>
+              <tr>
+                <th>Mar</th>
+                <th>Agora</th>
+                <th>Plano</th>
+                <th>Missão</th>
+              </tr>
+            </thead>
+            <tbody>
+              {P.sea.map((s) => (
+                <tr key={s.id}>
+                  <td>{s.name}</td>
+                  <td className="n">{s.now}</td>
+                  <td className="n">
+                    {s.plan}
+                    {diff(s.now, s.plan)}
+                  </td>
+                  <td>{s.mission.toLowerCase()}</td>
+                </tr>
+              ))}
+              <tr>
+                <td>Porto</td>
+                <td className="n">{P.port.now}</td>
+                <td className="n">
+                  {P.port.plan}
+                  {diff(P.port.now, P.port.plan)}
+                </td>
+                <td />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <p className="small quiet">A frota fica no porto: {P.port.now} navios.</p>
+      )}
+      {P.lines && <Minister name={P.ministers.navy?.name} role="Marinha" line={P.lines.navy} info={P.lines.navyInfo} />}
+      {P.ops.length > 0 && (
+        <>
+          <span className="eyebrow">
+            Operação conjunta <Info label="Quando há operação conjunta" tip="Só aparece quando o plano precisa das duas pastas: desembarque, ou bloqueio com tropas em terra. Começa quando o mar do porto for nosso." />
+          </span>
+          {P.ops.map((o) => (
+            <div key={o.port} className="wp-block">
+              <div className="row between wrap">
+                <h4>Desembarque em {o.port}</h4>
+                <span className={`k-badge ${o.started ? 'good' : 'warn'}`}>{o.started ? 'em curso' : 'depende do mar'}</span>
+              </div>
+              <div className="wp-kv">
+                <span>Começa se</span>
+                <span>{o.zone} for nosso</span>
+                <span>Tropas da reserva</span>
+                <span className="num">{n0(o.troops)} mil</span>
+              </div>
+            </div>
+          ))}
         </>
+      )}
+      {f && (
+        <>
+          <span className="eyebrow">
+            Previsão · 6 meses{' '}
+            <Info label="Detalhe da previsão" tip={`Baixas: ~${n0(f.casualties[0])} mil nossas, ~${n0(f.casualties[1])} mil deles. Navios: ~${f.ships[0]} nossos, ~${f.ships[1]} deles. Custo: ${signed(Math.round(f.cost))} por mês.`} />
+          </span>
+          <div className="wp-kv">
+            <span>Placar</span>
+            <span className="num">
+              {signed(Math.round(f.score[0]))} → {signed(Math.round(f.score[1]))}
+            </span>
+            <span>Maior risco</span>
+            <span>{f.risk}</span>
+          </div>
+        </>
+      )}
+      <MobilizeLever flow={war.flow} />
+      <ExhaustionBox flow={war.flow} />
+      <CivilTalksBox war={war} />
+      {!war.civil && (
+        <Accordion summary={<b>Conduta</b>}>
+          <ConductBox warId={war.id} />
+        </Accordion>
+      )}
+    </div>
+  );
+}
+
+function PlanFooter({ page, onDiscuss }: { page: Page; onDiscuss: () => void }) {
+  const g = useGame();
+  const P = page.plan;
+  return (
+    <StickyFooter>
+      <span className="small wp-foot-txt">{P.pending ? `Plano ${P.quarter}: decida até ${P.deadline}` : P.status === 'approved' ? `Plano ${P.quarter} aprovado` : 'Sem plano neste trimestre'}</span>
+      <button className="btn small" onClick={onDiscuss}>
+        Discutir na Comissão
+      </button>
+      <button className="btn small primary" data-primary disabled={!P.pending} onClick={() => void g.act({ type: 'war.plan', op: 'approve' })}>
+        Aprovar plano
+      </button>
+    </StickyFooter>
+  );
+}
+
+// ------------------------------------------------------------------ Comissão (com-1..com-4)
+interface Proposal {
+  summary: string[];
+  terra: { teatro: string; tropas: number; postura?: string }[];
+  mar: { zona: string; navios: number; missao: string }[];
+  desembarques?: { zona: string; porto: string; tropas: number }[];
+}
+interface Msg {
+  who: 'me' | 'war' | 'navy' | 'foreign';
+  text: string;
+  tools?: string[];
+  proposal?: Proposal;
+  checked?: { errors: string[]; adopted?: boolean };
+}
+const SPEAKER_PT: Record<string, string> = { war: 'Guerra', navy: 'Marinha', foreign: 'Estado' };
+const TOOL_PT: Record<string, string> = { guerra_situacao: 'guerra', teatros: 'teatros', mares: 'mares', comandantes: 'comandantes', inimigo: 'inimigo', provincias_guerra: 'províncias', testar_plano: 'testar plano' };
+const QUESTIONS = ['Qual é o melhor plano para o trimestre?', 'Onde estamos mais fracos?', 'Vale buscar batalha no mar?'];
+
+function CommissionTab({ war }: { war: WarV }) {
+  const g = useGame();
+  const P = war.war!.plan;
+  const model = useModel('advisor');
+  const req = useLlmRequest();
+  const [chat, setChat] = useState<Msg[]>([]);
+  const [text, setText] = useState('');
+  const [busy, setBusy] = useState(false);
+  const endRef = useRef<HTMLDivElement>(null);
+  useEffect(() => endRef.current?.scrollIntoView({ block: 'end' }), [chat.length, busy]);
+  const minister = (who: Msg['who']) => (who === 'navy' ? P.ministers.navy?.name : who === 'foreign' ? P.ministers.foreign?.name : P.ministers.war?.name);
+  const ask = async (question: string) => {
+    const q = question.trim();
+    if (!q || busy) return;
+    setBusy(true);
+    setText('');
+    const signal = req.start();
+    const history = chat.slice(-6).map((m) => ({ who: m.who === 'me' ? 'me' : 'minister', text: m.text }));
+    setChat((c) => [...c, { who: 'me', text: q }]);
+    try {
+      const context = await g.engine.warCommissionContext(war.id);
+      const { data: j } = await g.aiFetch<{ text: string; speaker: 'war' | 'navy' | 'foreign'; tools?: string[]; proposal?: Proposal }>({
+        fn: 'war.commission',
+        url: '/api/llm/war/commission',
+        body: { context, question: q, history, model },
+        signal,
+        prompt: q,
+        tools: Object.keys(TOOL_PT),
+        toolArgs: (_name, input) => ({ ...input, guerra: war.id }),
+      });
+      // com-3: the engine checks the proposal before the player can adopt it
+      const checked = j.proposal ? { errors: (await g.engine.commissionPreview(war.id, j.proposal)).errors } : undefined;
+      const said = await g.engine.humanizeIds(String(j.text ?? ''));
+      setChat((c) => [...c, { who: j.speaker ?? 'war', text: said, tools: j.tools, proposal: j.proposal, checked }]);
+    } catch (e) {
+      setChat((c) => c.slice(0, -1));
+      setText(q);
+      if (!isAbort(e)) g.toast(`A Comissão não respondeu: ${(e as Error).message}`, 'bad');
+    } finally {
+      req.done();
+      setBusy(false);
+    }
+  };
+  const adopt = async (i: number, p: Proposal) => {
+    const v = await g.engine.commissionPreview(war.id, p);
+    if (!v.orders || v.errors.length) {
+      setChat((c) => c.map((m, k) => (k === i ? { ...m, checked: { errors: v.errors } } : m)));
+      return;
+    }
+    const r = await g.act({ type: 'war.plan', op: 'adopt', orders: v.orders, ops: v.ops });
+    if (r.ok) setChat((c) => c.map((m, k) => (k === i ? { ...m, checked: { errors: [], adopted: true } } : m)));
+  };
+  if (!g.llm.online)
+    return (
+      <div className="wp-list">
+        <p className="small">
+          A Comissão de Guerra precisa da IA, que não está ligada. O plano dos ministros e as ordens nos Teatros e Mares continuam funcionando.{' '}
+          <Info label="Sobre a Comissão" tip="Conversa com os ministros da Guerra e da Marinha. Eles consultam o motor e fecham uma proposta, que o motor confere antes de você adotar." />
+        </p>
+      </div>
+    );
+  return (
+    <div className="wp-list">
+      <span className="eyebrow">
+        Comissão de Guerra <Info label="Sobre a Comissão" tip="Conversa com os ministros da Guerra e da Marinha. Eles consultam o motor (guerra, teatros, mares, comandantes, o inimigo com estimativas, províncias suas, aliadas e inimigas) e fecham uma proposta, que o motor confere antes de você adotar." />
+      </span>
+      <div className="wp-chat">
+        {chat.length === 0 && <p className="small quiet">Pergunte aos ministros sobre a guerra ou peça um plano. A proposta deles substitui a da aba Plano se você adotar.</p>}
+        {chat.map((m, i) => (
+          <div key={i} className={`wp-msg ${m.who === 'me' ? 'me' : ''}`}>
+            <span className={`wp-portrait ${m.who === 'me' ? 'me' : ''}`} aria-hidden="true">
+              {m.who === 'me' ? 'V' : (minister(m.who) ?? SPEAKER_PT[m.who])[0]}
+            </span>
+            <div className="body">
+              <div className="name">{m.who === 'me' ? 'Você' : `${minister(m.who) ?? 'Ministro'} · ${SPEAKER_PT[m.who]}`}</div>
+              {m.text}
+              {m.tools && m.tools.length > 0 && (
+                <div className="wp-tools">
+                  {m.tools.map((t) => (
+                    <span key={t} className="wp-tool">
+                      {TOOL_PT[t] ?? t}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {m.proposal && (
+                <div className="wp-proposal">
+                  <div className="row between wrap">
+                    <h4>Proposta da Comissão</h4>
+                    <span className={`k-badge ${m.checked?.errors.length ? 'bad' : 'good'}`}>{m.checked?.errors.length ? 'recusada pelo motor' : 'conferida pelo motor'}</span>
+                  </div>
+                  <ul>
+                    {m.proposal.summary.map((s, k) => (
+                      <li key={k}>{s}</li>
+                    ))}
+                  </ul>
+                  {m.checked?.errors.length ? <p className="small neg">{m.checked.errors.join('; ')}.</p> : null}
+                  <div className="row gap wrap">
+                    <button className="btn small primary" disabled={!!m.checked?.errors.length || m.checked?.adopted} onClick={() => void adopt(i, m.proposal!)}>
+                      Adotar como plano
+                    </button>
+                    {m.checked?.adopted && <span className="small quiet">Adotada: substitui a proposta da aba Plano.</span>}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        ))}
+        {busy && <p className="small quiet">A Comissão consulta os mapas…</p>}
+        <div ref={endRef} />
+      </div>
+      <ul className="plain advisor-qs hscroll">
+        {QUESTIONS.map((q) => (
+          <li key={q}>
+            <button className="qchip" disabled={busy} onClick={() => void ask(q)}>
+              {q}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <div className="wp-input">
+        <input aria-label="Perguntar à Comissão" placeholder="Pergunte ou proponha à Comissão…" value={text} disabled={busy} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && void ask(text)} />
+        <button className="btn small" disabled={busy || !text.trim()} onClick={() => void ask(text)}>
+          Enviar
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Paz (ui-5, paz-5..paz-10)
+function PeaceTab({ war, page }: { war: WarV; page: Page }) {
+  const g = useGame();
+  const V = page.peace;
+  const name = (id: string) => g.views.map.states[id]?.name ?? id;
+  const choices = V.enemies.filter((e) => V.terms[e.id]);
+  const [sel, setSel] = useState<string>(() => choices.find((e) => e.isLeader)?.id ?? choices[0]?.id ?? V.enemyLeader);
+  useEffect(() => {
+    if (!V.terms[sel] && choices[0]) setSel(choices[0].id);
+  }, [war.id, choices.length]);
+  const E = V.enemies.find((e) => e.id === sel);
+  const T = V.terms[sel];
+  // the picked terms per enemy: the minister's suggestion first (paz-9)
+  const [picked, setPicked] = useState<Record<string, Record<string, boolean>>>({});
+  const [asks, setAsks] = useState<Record<string, boolean>>({});
+  const [adding, setAdding] = useState(false);
+  const [talks, setTalks] = useState(false);
+  const [sent, setSent] = useState('');
+  const on = (it: PeaceItemV) => picked[sel]?.[it.key] ?? !!it.suggested;
+  const toggle = (it: PeaceItemV) => {
+    setSent('');
+    setPicked((p) => ({ ...p, [sel]: { ...(p[sel] ?? {}), [it.key]: !on(it) } }));
+  };
+  const shown = useMemo(() => (T ? T.items.filter((it) => it.group === 'goal' || it.suggested || picked[sel]?.[it.key] !== undefined) : []), [T, sel, picked]);
+  const chosen = shown.filter(on);
+  const askList = T?.asks ?? [];
+  const askOn = (a: { ally: string }) => !!asks[a.ally];
+  const price = chosen.reduce((a, it) => a + (it.group === 'give' ? -it.price : it.price), 0) + (V.leader ? askList.filter(askOn).reduce((a, x) => a + x.price, 0) : 0);
+  const cedes = E?.cedes ?? 0;
+  const ok = price <= cedes;
+  const pos = (v: number) => Math.max(0, Math.min(100, ((v + 20) / 120) * 100));
+  const send = async () => {
+    if (!E) return;
+    const terms = chosen.filter((x) => x.group !== 'give').map((x) => x.term as PeaceTerm);
+    const give = chosen.filter((x) => x.group === 'give').map((x) => x.term as PeaceTerm);
+    const r = await g.act({ type: 'peace.propose', warId: war.id, enemy: E.id, terms: terms.length || give.length ? terms : [{ kind: 'white_peace' }], give, asks: askList.filter(askOn).map((a) => a.ally) });
+    setSent(r.text ?? '');
+  };
+  const reply = async (id: string, accept: boolean) => {
+    const r = await g.act({ type: 'diplo.reply', messageId: id, accept });
+    setSent(r.text ?? '');
+  };
+  const verdict = sent || (E ? (ok ? `${name(E.id)} aceitaria hoje.` : cedes >= 0 ? `${name(E.id)} recusaria hoje: você pede ${price}, cede até ${cedes}.${V.hasPlan && E.fut > cedes ? ` Com o plano, cede até ${E.fut} em ${V.futWhen}.` : ''}` : `${name(E.id)} recusaria hoje: quer receber ${-cedes}, você dá ${Math.max(0, -price)}.`) : '');
+  const groups: [string, PeaceItemV['group'][]][] = [
+    ['Seu objetivo', ['goal']],
+    ['Ocupadas pelo seu lado', ['occupied']],
+    ['Perto dos teatros', ['near']],
+    ['Dinheiro e prestígio', ['money']],
+    ['Limites e tratados', ['treaty']],
+    ['Você cede', ['give']],
+  ];
+  const termRow = (it: PeaceItemV) => (
+    <label key={it.key} className="wp-term">
+      <input type="checkbox" checked={on(it)} onChange={() => toggle(it)} />
+      <span>
+        {it.label}
+        {it.detail && <span className="d">{it.detail}</span>}
+      </span>
+      <span className={`c num ${it.group === 'give' ? 'give' : ''}`}>{it.group === 'give' ? `−${it.price}` : it.price}</span>
+    </label>
+  );
+  return (
+    <div className="wp-list">
+      <UltimatumBanner flow={war.flow} />
+      {V.offers.map((o) => (
+        <div key={o.id} className="wp-alert evt">
+          <span className="ico" aria-hidden="true">
+            ✉
+          </span>
+          <div>
+            <h4>{o.offer ? `${name(o.enemy)} oferece a paz` : `${name(o.enemy)} propõe a paz`}</h4>
+            <p className="small">
+              Vale por {o.expiresIn} {o.expiresIn === 1 ? 'mês' : 'meses'}. <Info label={`A proposta de ${name(o.enemy)}`} tip={o.text} />
+            </p>
+            <div className="row gap wrap">
+              <button className="btn small" onClick={() => void reply(o.id, true)}>
+                Aceitar
+              </button>
+              <button className="btn small ghost" onClick={() => void reply(o.id, false)}>
+                Recusar
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
+      <span className="eyebrow">
+        Com quem negociar{' '}
+        <Info label="Como cada inimigo decide" tip="Cada inimigo decide por si. Quanto ele aceita ceder vem do placar contra ele e da vontade de lutar, que cai com perdas, bloqueio, ocupação e crise. Quem não tem contato com você sai da guerra com paz branca em 3 meses." />
+      </span>
+      <div role="radiogroup" aria-label="Inimigo">
+        {V.enemies.map((e) => (
+          <button key={e.id} role="radio" aria-checked={e.id === sel} className="wp-foe" disabled={!V.terms[e.id]} onClick={() => (setSel(e.id), setSent(''))}>
+            <span>
+              <StateFlag id={e.id} size={13} /> {name(e.id)}
+              {e.bloc.length > 1 && <span className="small quiet"> +{e.bloc.length - 1}</span>}
+              <br />
+              <span className="will">
+                vontade {e.will} · {e.word}
+                {!V.terms[e.id] ? ' · só o líder negocia' : ''}
+              </span>
+            </span>
+            <span className="small num">{e.cedes >= 0 ? <>cede até <b>{e.cedes}</b></> : <>quer <b>{-e.cedes}</b></>}</span>
+          </button>
+        ))}
+        {V.noContact.length > 0 && (
+          <div className="wp-foe static">
+            <span>
+              <FlagStack ids={V.noContact.map((e) => e.id)} max={3} /> <b>{V.noContact.length} sem teatro</b>
+              <br />
+              <span className="will">sem contato · saem em até {Math.max(...V.noContact.map((e) => e.leavesIn ?? 0))} meses</span>
+            </span>
+            <span />
+          </div>
+        )}
+      </div>
+      {E && T && (
+        <>
+          <span className="eyebrow">
+            Termos para {name(E.id)} <Info label="Como os termos são avaliados" tip="Cada termo tem um preço, em proporção ao tamanho de quem perde. O inimigo aceita se o total couber no que ele cede hoje. Terra não ocupada custa 1,5×; capital, 2×. O que você cede desconta." />
+          </span>
+          <div className="wp-meter" aria-hidden="true">
+            <i className={`fill ${ok ? '' : 'over'}`} style={{ left: `${Math.min(pos(0), pos(price))}%`, width: `${Math.abs(pos(price) - pos(0))}%` }} />
+            <i className="mark" style={{ left: `${pos(cedes)}%` }} />
+            {V.hasPlan && <i className="mark fut" style={{ left: `${pos(E.fut)}%` }} />}
+          </div>
+          <div className="row between small quiet">
+            <span>
+              Você pede <b className="num">{price}</b>
+            </span>
+            <span>
+              ▮ hoje {signed(cedes)}
+              {V.hasPlan && (
+                <>
+                  {' '}
+                  · <span className="gilt">▮</span> {E.fut} em {V.futWhen}
+                </>
+              )}
+            </span>
+          </div>
+          {shown.length === 0 && <p className="small quiet">Sem termos: paz branca, cada um com o que tinha.</p>}
+          {shown.some((x) => x.group !== 'give') && <p className="wp-subh">Você pede</p>}
+          {shown.filter((x) => x.group !== 'give').map(termRow)}
+          {shown.some((x) => x.group === 'give') && <p className="wp-subh">Você cede</p>}
+          {shown.filter((x) => x.group === 'give').map(termRow)}
+          <div className="row gap wrap">
+            <button className="btn small" onClick={() => setAdding(true)}>
+              Adicionar termo
+            </button>
+          </div>
+          <span className="eyebrow">
+            Seu lado <Info label="Como a coalizão assina" tip={V.leader ? 'Como líder, você assina pelas suas dependências e pelos aliados que lutam sob seu comando. Pedidos de aliados entram no preço; deixar um de fora custa relação, e o aliado pode fazer paz separada.' : 'Você não lidera o lado: a sua paz é separada, só com o líder inimigo, e só você e as suas dependências saem da guerra.'} />
+          </span>
+          {V.deps.map((d) => (
+            <div key={d} className="wp-contingent">
+              <span>
+                <StateFlag id={d} size={12} /> {name(d)} <span className="wp-tag ok">dependência · assina com você</span>
+              </span>
+              <span />
+            </div>
+          ))}
+          {V.leader &&
+            askList.map((a) => (
+              <label key={a.ally} className="wp-term">
+                <input type="checkbox" checked={askOn(a)} onChange={() => (setAsks((x) => ({ ...x, [a.ally]: !x[a.ally] })), setSent(''))} />
+                <span>
+                  <StateFlag id={a.ally} size={12} /> {name(a.ally)} pede {a.label}
+                </span>
+                <span className="c num">{a.price}</span>
+              </label>
+            ))}
+          {V.deps.length === 0 && askList.length === 0 && <p className="small quiet">Ninguém do seu lado pede nada nesta paz.</p>}
+          <Minister name={V.minister} role="Estado" line={`${V.minister}, Estado: ${T.line}`} info={T.info} />
+        </>
+      )}
+      <StickyFooter>
+        <span className={`small wp-foot-txt ${sent ? '' : ok ? 'pos' : 'neg'}`}>{verdict}</span>
+        <button className="btn small" onClick={() => setTalks(true)}>
+          Falar com o enviado
+        </button>
+        <button className="btn small primary" data-primary disabled={!E} onClick={() => void send()}>
+          {E ? `Enviar a ${name(E.id)}` : 'Enviar'}
+        </button>
+      </StickyFooter>
+      {adding && T && E && (
+        <Modal title={`Adicionar termo para ${name(E.id)}`} onClose={() => setAdding(false)}>
+          {groups.map(([label, gs]) => {
+            const list = T.items.filter((it) => gs.includes(it.group));
+            if (!list.length) return null;
+            return (
+              <div key={label}>
+                <p className="wp-subh">{label}</p>
+                {list.map((it) => (
+                  <button
+                    key={it.key}
+                    className="wp-pick"
+                    disabled={on(it) && shown.includes(it)}
+                    onClick={() => {
+                      setPicked((p) => ({ ...p, [sel]: { ...(p[sel] ?? {}), [it.key]: true } }));
+                      setSent('');
+                      setAdding(false);
+                    }}
+                  >
+                    <span>
+                      {it.label}
+                      {it.detail && <span className="d">{it.detail}</span>}
+                    </span>
+                    <b className="num">{it.group === 'give' ? `−${it.price}` : it.price}</b>
+                  </button>
+                ))}
+              </div>
+            );
+          })}
+        </Modal>
+      )}
+      {talks && (
+        <Modal title={`Audiência com o enviado de ${name(V.enemyLeader)}`} onClose={() => setTalks(false)} wide>
+          <PeaceTalks war={war} />
+        </Modal>
       )}
     </div>
   );

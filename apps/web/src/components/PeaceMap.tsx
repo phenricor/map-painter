@@ -7,7 +7,7 @@ import { useGame } from '../game/GameContext';
 import type { WarV } from '../game/types';
 import { DARK, LIGHT, mix, type MapPalette } from '../lib/color';
 import { n0 } from '../lib/format';
-import { keyOf, usePeaceTable } from './WarCard';
+import { keyOf, usePeaceTable } from './peaceTable';
 import { Icon } from './icons';
 
 type Table = ReturnType<typeof usePeaceTable>;

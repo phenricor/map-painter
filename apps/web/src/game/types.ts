@@ -10,7 +10,6 @@ export type EventV = ReturnType<typeof E.eventsView>[number];
 export type IncomingV = ReturnType<typeof E.incomingView>[number];
 export type AmbitionV = ReturnType<typeof E.ambitionView>[number];
 export type WarV = ReturnType<typeof E.warsView>[number];
-export type FrontV = WarV['fronts'][number];
 export type CongressV = ReturnType<typeof E.congressesView>[number];
 export type DiploRowV = ReturnType<typeof E.diplomacyOverview>[number];
 export type DiploOptionV = ReturnType<typeof E.diplomacyOptions>[number];
@@ -49,7 +48,7 @@ export type StateTab = 'overview' | 'court' | 'rise' | 'research' | 'government'
 export type Panel =
   | { kind: 'province'; id: string }
   | { kind: 'state'; id: string; tab?: StateTab; target?: string; law?: string }
-  | { kind: 'war'; id: string; tab?: 'summary' | 'fronts' | 'conduct' | 'peace' | 'sides' }
+  | { kind: 'war'; id: string; tab?: 'theaters' | 'seas' | 'plan' | 'commission' | 'peace' | 'sides' }
   | { kind: 'congress'; id: string }
   | { kind: 'editor' }
   | { kind: 'powers' }

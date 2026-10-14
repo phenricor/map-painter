@@ -1055,7 +1055,7 @@ function Military({ s }: { s: StateV }) {
                 <FlagStack ids={w.attackers.map((a) => a.id)} />
                 <span className="war-row-name">
                   <b>{w.name}</b>
-                  <span className="small quiet">{plural(w.fronts.length, 'frente', 'frentes')}</span>
+                  <span className="small quiet">{plural(w.lines.length, 'teatro', 'teatros')}</span>
                 </span>
                 {w.flow.ultimatums.length > 0 && <Badge tone="warn">ultimato</Badge>}
                 <span className={`num ${sc > 0 ? 'pos' : sc < 0 ? 'neg' : ''}`}>{signed(sc, 0)}</span>
