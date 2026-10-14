@@ -30,6 +30,7 @@ import { programLines } from './systems/orders';
 const RANK_KEY_PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
 const RANK_PT_KEY: Record<string, string> = Object.fromEntries(Object.entries(RANK_KEY_PT).map(([k, v]) => [v, k]));
 import { DIPLO_ACTION_PT, diplomacyOptions } from './views';
+import { WAR_TOOLS, runWarTool } from './llm-war-tools';
 
 export interface LlmToolDef {
   name: string;
@@ -741,6 +742,15 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
     case 'retirar_termo':
     case 'avaliar_minuta':
       return peaceTool(ctx, name, a);
+    // spec 0.18.0 com-2: the War Commission
+    case 'guerra_situacao':
+    case 'teatros':
+    case 'mares':
+    case 'comandantes':
+    case 'inimigo':
+    case 'provincias_guerra':
+    case 'testar_plano':
+      return runWarTool(ctx, name, a);
     default:
       return { erro: `tool desconhecida: ${name}` };
   }
@@ -748,7 +758,7 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
 
 /** The tool definitions an LLM function gets (all of them by default), in the shape the API wants. */
 export function llmToolDefs(names?: string[]): Omit<LlmToolDef, 'kind'>[] {
-  return LLM_TOOLS.filter((t) => !names || names.includes(t.name)).map(({ kind: _kind, ...d }) => d);
+  return [...LLM_TOOLS, ...WAR_TOOLS].filter((t) => !names || names.includes(t.name)).map(({ kind: _kind, ...d }) => d);
 }
 
 /** gue-7: the peace audience's control tools. `minuta` (the draft), `marcadas` (the provinces the player marked) and

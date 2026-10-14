@@ -6,7 +6,7 @@ import type * as z from 'zod/v4';
 import { LlmCallError, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type PendingTools } from './client';
 import { DIRECTOR_LOOKUP_TOOLS, WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { EditionSchema, type Edition, LivesChapterSchema, type LivesChapter, SceneSchema, type SceneText, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
+import { EditionSchema, type Edition, LivesChapterSchema, type LivesChapter, SceneSchema, type SceneText, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, WarCommissionSchema, type WarCommission, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
@@ -15,6 +15,7 @@ import { buildChapterPrompt, type ChapterPayload } from './prompts/chronicle';
 import { buildEditionPrompt, buildLivesPrompt, buildScenePrompt, type EditionPayload, type LivesPayload, type ScenePayload } from './prompts/press';
 import { buildBlocsPrompt, type BlocsPayload } from './prompts/blocs';
 import { buildCabinetPrompt, type CabinetPayload } from './prompts/cabinet';
+import { buildWarCommissionPrompt, type WarCommissionPayload } from './prompts/war';
 import { buildCompilePrompt, type CompileContext } from './prompts/compile';
 import { buildDirectorPrompt } from './prompts/director';
 import { buildRetconPrompt } from './prompts/retcon';
@@ -43,6 +44,7 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'chronicle.chapter': { effort: 'medium', thinking: false, maxTokens: 8000, timeoutMs: 180_000 },
   'director.blocs': { effort: 'medium', thinking: false, maxTokens: 6000 },
   'cabinet.minutes': { effort: 'medium', thinking: false, maxTokens: 3000, timeoutMs: 180_000 },
+  'war.commission': { effort: 'medium', thinking: false, maxTokens: 4000, timeoutMs: 180_000 },
   // spec 0.16.0: the yearly papers and lives, and the scenes (text only: the engine decided everything)
   'press.edition': { effort: 'medium', thinking: false, maxTokens: 8000, timeoutMs: 180_000 },
   'lives.chapter': { effort: 'low', thinking: false, maxTokens: 4000, timeoutMs: 180_000 },
@@ -208,6 +210,12 @@ export async function directorBlocs(backend: LlmBackend, req: { turn?: number; p
 export async function cabinetMinutes(backend: LlmBackend, req: { turn?: number; payload: CabinetPayload }, meta: Meta = {}): Promise<FnResult<CabinetMinutes>> {
   if (!req?.payload?.briefing) throw new LlmCallError('schema', 'pedido de ata sem briefing', 400);
   return runStructured(backend, 'cabinet.minutes', buildCabinetPrompt(req.payload), CabinetMinutesSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+
+// ------------------------------------------------------------------ the War Commission (spec 0.18.0 § 5)
+export async function warCommission(backend: LlmBackend, input: WarCommissionPayload & { clientTools?: ClientTools }, meta: Meta = {}): Promise<FnResult<WarCommission>> {
+  if (!input?.context || !input.question) throw new LlmCallError('schema', 'Comissão sem contexto ou pergunta', 400);
+  return runStructured(backend, 'war.commission', buildWarCommissionPrompt({ ...input, tools: !!input.clientTools }), WarCommissionSchema, pickModel(input.model), meta, 1, undefined, input.clientTools);
 }
 
 // ------------------------------------------------------------------ advisor

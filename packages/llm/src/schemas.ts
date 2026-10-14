@@ -291,6 +291,22 @@ export const AdvisorSchema = z
   })
   .refine((a) => (a.actions?.length ?? 0) + (a.orders?.length ?? 0) <= 3, { message: 'no máximo 3 cartões (conselhos + ordens)' });
 
+/** spec 0.18.0 com-1..com-3: the War Commission — the ministers answer; the conversation may end with a plan */
+export const WarCommissionSchema = z.strictObject({
+  text: z.string().min(1).refine((t) => wordCount(t) <= 180, { message: 'resposta longa demais' }),
+  speaker: z.enum(['war', 'navy', 'foreign']),
+  tools: z.array(z.string()).max(6).optional(),
+  proposal: z
+    .strictObject({
+      summary: z.array(z.string().min(1).max(160)).min(1).max(4),
+      terra: z.array(z.strictObject({ teatro: z.string(), tropas: z.number().min(0), postura: z.enum(['attack', 'hold', 'support']).optional() })).max(12),
+      mar: z.array(z.strictObject({ zona: z.string(), navios: z.number().min(0), missao: z.enum(['battle', 'block', 'escort', 'coast', 'bar']) })).max(12),
+      desembarques: z.array(z.strictObject({ zona: z.string(), porto: z.string(), tropas: z.number().min(0) })).max(2).optional(),
+    })
+    .optional(),
+});
+export type WarCommission = z.infer<typeof WarCommissionSchema>;
+
 export const RetconSchema = z.strictObject({
   narration: z.string().min(1).refine((t) => wordCount(t) <= 150, { message: 'narração > 120 palavras' }),
   complications: z.array(ProposalItemSchema).max(2),
@@ -453,6 +469,7 @@ export const SCHEMAS = {
   'chronicle.chapter': ChapterSchema,
   'director.blocs': BlocsAgendaSchema,
   'cabinet.minutes': CabinetMinutesSchema,
+  'war.commission': WarCommissionSchema,
   'press.edition': EditionSchema,
   'lives.chapter': LivesChapterSchema,
   'scene.text': SceneSchema,
