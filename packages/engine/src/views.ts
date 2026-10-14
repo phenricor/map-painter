@@ -41,6 +41,7 @@ import { AXIS, PARTY_PT, backCost, cabinetName, cabinetSeats, coalitionOptions, 
 import { GROUP_TYPE_PT, PRESSES, approvalTarget, conspiracyRisk, dealCheck, electorateShare, governors, groupById,  lawIdeal, lawLevel, lawWeight, lawLevelName, lawMax, lawMin, lawName, lawVeto, lawVote, partyById, partyLabel, vetoMode, warBlocked, warVeto } from './systems/factions';
 import { describeTerms, desiredTerms, joinWarCheck, peaceOptions, proposalTermCost, sideOf } from './systems/war';
 import { contactLines, planView, seasView, theatersView } from './views-theaters';
+import { peaceView } from './views-peace';
 import { audienceAvailable, interlocutors, positionLabel } from './systems/audience';
 import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
@@ -1011,7 +1012,7 @@ export function warsView(s: GameState) {
       /** a vassal of the player fights here (for the alert) */
       myVassal: [...w.attackers, ...w.defenders].find((x) => s.states[x]?.overlord === player),
       /** spec 0.18.0: Teatros, Mares and Plano */
-      war: side && !w.civil ? { theaters: theatersView(ctx, w, player)!, seas: seasView(ctx, w, player)!, plan: planView(ctx, w, player)! } : undefined,
+      war: side && !w.civil ? { theaters: theatersView(ctx, w, player)!, seas: seasView(ctx, w, player)!, plan: planView(ctx, w, player)!, peace: peaceView(ctx, w, player)! } : undefined,
       /** the civil war and the wars of others: the theaters as lines */
       lines: w.theaters.filter((t) => t.attProvinces.length || t.defProvinces.length).map((t) => ({ id: t.id, name: t.name, force: t.last?.force ?? [0, 0], winner: t.last?.winner ?? 'none', command: t.command })),
       peace: side ? peaceOptions(ctx, w, player) : undefined,

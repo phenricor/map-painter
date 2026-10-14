@@ -9,6 +9,7 @@ import { civilTalksView, debtTransferAmount, describeTerms, evaluatePeaceProposa
 import { compromiseOffer, concedeLosses, sidePower } from './systems/plays';
 import { callRows } from './systems/allies';
 import { warBlocked } from './systems/factions';
+import { evaluateEnemyPeace } from './systems/peace';
 import { deadlineLabel, quarterLabel } from './systems/warplan';
 
 const n0 = (x: number) => String(Math.round(x));
@@ -73,7 +74,11 @@ export function warFlowView(ctx: Ctx, w: War, player: StateId) {
   // war-10: the white peace verdict before the click (the same function the action uses)
   const whitePeace =
     side && !w.civil
-      ? { enemy: evaluatePeaceProposal(ctx, w, player, [{ kind: 'white_peace' }]), leader: sideLeader(w, side) === player ? null : leaderConsent(ctx, w, player, [{ kind: 'white_peace' }]) }
+      ? (() => {
+          // spec 0.18.0: the white peace with the enemy leader (a member's is a separate peace)
+          const r = evaluateEnemyPeace(ctx, w, player, sideLeader(w, side === 'att' ? 'def' : 'att'), []);
+          return { enemy: { accept: r.accept, reason: r.reason, cost: r.price, budget: r.budget }, leader: null };
+        })()
       : undefined;
   // spec 0.15.0 ali-2: the treaty partners the player can call, with their will; and the calls made in this war
   const calls = side ? callRows(ctx, w, player).map((r) => ({ id: r.id, name: ctx.stateName(r.id), why: r.why, state: r.state, retry: r.retry, will: r.will })) : [];

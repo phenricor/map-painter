@@ -536,7 +536,7 @@ describe('battle noise', () => {
     for (let m = 0; m < 240; m++) {
       stepInPlace(s);
       for (const w of Object.values(s.wars))
-        for (const f of w.fronts) {
+        for (const f of w.theaters) {
           if (!f.last) continue;
           resolutions++;
           expect(f.last.noise).toBeGreaterThanOrEqual(0.8);

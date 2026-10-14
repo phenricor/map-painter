@@ -67,7 +67,7 @@ describe('ui-barra: Mobilizar', () => {
     expect(topBar(s).enemyMobilized).toBe(false);
     const model = Object.values(s.wars)[0];
     expect(model).toBeTruthy(); // 1840 starts with wars running
-    s.wars.wtest = { ...structuredClone(model), id: 'wtest', attackers: ['AUS'], defenders: ['SAR'], fronts: [] };
+    s.wars.wtest = { ...structuredClone(model), id: 'wtest', attackers: ['AUS'], defenders: ['SAR'], theaters: [], seas: [] };
     s.states.AUS.army.mobilized = true;
     s.states.SAR.army.mobilized = false;
     expect(topBar(s).enemyMobilized).toBe(true);

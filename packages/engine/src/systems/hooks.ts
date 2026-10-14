@@ -12,6 +12,7 @@ import type { Choice, GameEvent, StateId } from '@mp/shared';
 import { sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { joinWar, concludePeace, sideOf } from './war';
+import { concludePeaceWith } from './peace';
 import { answerCall } from './allies';
 import { resolveRestructuring } from './economy';
 import { resolveCabinetEvent } from './parliament';
@@ -154,7 +155,10 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       const w = ctx.s.wars[ev.anchors[0]];
       const pt = w?.pendingTerms?.kind === 'capitulation' ? w.pendingTerms : undefined;
       if (!w || !pt) return;
-      if (choice.id === 'sign') concludePeace(ctx, w, pt.terms, pt.winner);
+      if (choice.id === 'sign') {
+        if (pt.enemy && pt.signer && sideOf(w, pt.enemy) && sideOf(w, pt.signer)) concludePeaceWith(ctx, w, pt.signer, pt.enemy, pt.terms);
+        else concludePeace(ctx, w, pt.terms, pt.winner);
+      }
       // "fight to the end": new, harsher terms two months from now
       else pt.turn = ctx.turn - 3;
       return;

@@ -20,7 +20,8 @@ import { AUTONOMY_PT, autonomyOf, enterSphere, influenceOf, leaveSphere, mission
 import { hasInterestIn, interestsOf, isSubregion, regionOf, subregionName, subregionProvinces, subregionsOf } from './regions';
 import { PURPOSE_PT, laborShortage, preferList } from './population';
 import { actAlone, dropThirdPartyTreaties, treatyBond } from './loyalty';
-import { declareWar, evaluatePeaceProposal, sideOf } from './war';
+import { declareWar, sideOf } from './war';
+import { blocHead, evaluateEnemyPeace, scoreAgainst, willOf } from './peace';
 import { favorsMonthly, resolveFavor } from './favors';
 import { LINKED_ACTIONS, canReach, linkRules, recordMarriage } from './links';
 import { commonRivals, isRival } from './rivals';
@@ -405,21 +406,17 @@ function peaceAcceptance(ctx: Ctx, from: StateId, to: StateId, params: Record<st
   const out = (reason: string): Acceptance => ({ S: 0, T: 999, parts: {}, impossible: true, reason });
   if (!w) return out(`Não há guerra entre ${ctx.stateName(from)} e ${ctx.stateName(to)}.`);
   if (w.civil) return out('Numa guerra civil, negocia-se no cartão da guerra.');
+  // spec 0.18.0 paz-12: the same measure as the peace page, with this enemy's bloc only
   const side = sideOf(w, from)!;
-  const score = Math.round(side === 'att' ? w.warScore : -w.warScore);
-  const other = side === 'att' ? w.leaders[1] : w.leaders[0];
-  const tired = (w.exhaustion[other] ?? 0) > ctx.bal.war.aiPeaceExhaustion;
-  const terms = Array.isArray(params.terms) && params.terms.length ? (params.terms as PeaceTerm[]) : ([{ kind: 'white_peace' }] as PeaceTerm[]);
-  const white = terms.every((t) => t.kind === 'white_peace');
+  const x = blocHead(ctx, w, to);
+  const terms = (Array.isArray(params.terms) ? (params.terms as PeaceTerm[]) : []).filter((t) => t.kind !== 'white_peace');
+  const r = evaluateEnemyPeace(ctx, w, from, x, terms);
+  if (!r.accept && /não|Só|só|isolada|repetido/.test(r.reason) && r.price === 0 && r.budget === 0) return out(r.reason);
   const offset = ctx.s.audiences.sOffsets[`${from}:${to}:propose_peace`] ?? 0;
-  let T = -10;
-  const parts: Record<string, number> = { placar: score, exaustao: tired ? 15 : 0 };
-  if (!white) {
-    const r = evaluatePeaceProposal(ctx, w, from, terms);
-    if (!r.accept && r.cost === 0) return out(r.reason);
-    T = r.cost;
-  } else if ((w.exhaustion[other] ?? 0) > 60) parts.exaustao = 30;
-  const cap = Math.max(2, Math.round(Math.abs(T) * 0.1));
+  const score = scoreAgainst(ctx, w, side, x);
+  const parts: Record<string, number> = { placar: score, vontade: Math.max(0, ctx.bal.peace.willPivot - willOf(w, x)) * ctx.bal.peace.willWeight };
+  const T = Math.max(0, r.price);
+  const cap = Math.max(2, Math.round(Math.max(10, T) * 0.1));
   parts.audiencia = clamp(offset, -cap, cap);
   return { S: Math.round(Object.values(parts).reduce((a, b) => a + b, 0)), T, parts };
 }

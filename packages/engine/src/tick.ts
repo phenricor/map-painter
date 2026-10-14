@@ -20,7 +20,7 @@ import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
-import type { CommitmentAct, GameState, PlayerAction, Ambition } from '@mp/shared';
+import type { CommitmentAct, GameState, PlayerAction, Ambition, PeaceTerm } from '@mp/shared';
 import { regionOf } from './systems/regions';
 import { addMonths, REFORM_IDS, sortedIds, type ReformId } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
@@ -30,8 +30,9 @@ import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluate
 import { askCommand, resetTheaterMemo, theaterCapacity, theatersByState } from './systems/theaters';
 import { isStraitId, seaDistance, seaName } from './systems/seas';
 import { adoptPlan, approvePlan, planTick, takeOrders } from './systems/warplan';
+import { concludePeaceWith, evaluateEnemyPeace } from './systems/peace';
 import { callAlly } from './systems/allies';
-import { applyOffer, civilTalks, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
+import { applyOffer, civilTalks, clampTalksShift, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, convictionOf, MINISTRY_PT, setPortfolio } from './systems/cabinet';
 import { validatePath } from './systems/road';
 import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
@@ -479,6 +480,14 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
         if (!w) return fail(a.type, 'A guerra já terminou.');
         // spec 0.5.0 war-7: refusing while losing badly has a price
         if (!a.accept) return ok(a.type, `Proposta de paz recusada.${refusePeaceLetter(ctx, w, me)}`);
+        // spec 0.18.0 paz-10: a peace with one enemy bloc — its offer (it cedes) or its leader's demand on ours
+        if (msg.params?.perEnemy) {
+          const enemy = String(msg.params.enemy ?? msg.from);
+          const terms = (msg.params.terms ?? []) as PeaceTerm[];
+          if (!sideOf(w, enemy) || !sideOf(w, me)) return fail(a.type, 'Esse inimigo já saiu da guerra.');
+          const text = msg.params.offer ? concludePeaceWith(ctx, w, me, enemy, terms) : concludePeaceWith(ctx, w, msg.from, enemy, terms);
+          return ok(a.type, text);
+        }
         // the letter says who gains: the AI winner's demands, or the AI loser's offer (spec 0.5.0 usr-2)
         const side = (msg.params?.winner as 'att' | 'def' | undefined) ?? sideOf(w, msg.from);
         concludePeace(ctx, w, msg.params?.terms as never, side ?? 'none');
@@ -660,20 +669,18 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'peace.propose': {
       const w = s.wars[a.warId];
       if (!w) return fail(a.type, 'Guerra inexistente.');
-      // a member that does not lead its side leaves alone (separate peace)
-      if (sideOf(w, me) && sideLeader(w, sideOf(w, me)!) !== me) {
-        const sp = evaluateSeparatePeace(ctx, w, me, a.terms);
-        if (!sp.accept) return fail(a.type, sp.reason);
-        return ok(a.type, separatePeace(ctx, w, me, a.terms));
-      }
-      const consent = leaderConsent(ctx, w, me, a.terms);
-      if (!consent.ok) return fail(a.type, consent.reason);
-      const r = evaluatePeaceProposal(ctx, w, me, a.terms, a.shift);
-      if (!r.accept) return fail(a.type, r.reason);
       const side = sideOf(w, me);
-      const white = a.terms.every((t) => t.kind === 'white_peace');
-      concludePeace(ctx, w, a.terms, white ? 'none' : side ?? 'none');
-      return ok(a.type, 'Paz assinada.');
+      if (!side) return fail(a.type, 'Você não está nesta guerra.');
+      // spec 0.18.0 paz-6: with one enemy bloc; a member leaves alone through the enemy leader
+      const enemy = a.enemy ?? sideLeader(w, side === 'att' ? 'def' : 'att');
+      const wait = w.peaceWait?.[enemy];
+      if (wait !== undefined && ctx.turn < wait) return fail(a.type, `${ctx.stateName(enemy)} acabou de recusar; nova proposta no mês que vem.`);
+      const r = evaluateEnemyPeace(ctx, w, me, enemy, a.terms, a.give ?? [], a.asks ?? [], clampTalksShift(ctx, a.shift));
+      if (!r.accept) {
+        if (r.price !== 0 || r.budget !== 0) (w.peaceWait ??= {})[enemy] = ctx.turn + 1;
+        return fail(a.type, r.reason);
+      }
+      return ok(a.type, concludePeaceWith(ctx, w, me, enemy, a.terms, a.give ?? [], a.asks ?? []));
     }
     case 'nation.form': {
       const r = canFormNation(ctx, me, a.nation);

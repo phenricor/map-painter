@@ -14,6 +14,7 @@ import { addPressure } from './tech';
 import { landingPossible, reachZones, transportCapacity } from './naval';
 import { aiLandings, landAllocations, rebuildTheaters, resetTheaterMemo, resolveTheater, updateLandings } from './theaters';
 import { allFleetOrders, blockadedShare, resetBlockadeMemo, resolveSeas } from './seas';
+import { peaceMonthly } from './peace';
 import { techBonus } from './research';
 import { hasInterestIn, interestsOf, neighbourhoodShare, regionOf, subregionName, subregionOf } from './regions';
 import type { CasusBelliType, Movement, PeaceTerm, ReformId, StateId, Theater, War, WarGoal } from '@mp/shared';
@@ -321,6 +322,7 @@ function callAllies(ctx: Ctx, w: War, side: 'att' | 'def'): Joined[] {
     list.push(c.id);
     ctx.warsChanged();
     w.exhaustion[c.id] = 0;
+    (w.contact ??= {})[c.id] = ctx.turn;
     joined.push({ id: c.id, why: c.why, side });
   }
   return joined;
@@ -424,6 +426,8 @@ export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'de
   (side === 'att' ? w.attackers : w.defenders).push(who);
   ctx.warsChanged();
   w.exhaustion[who] = 0;
+  // paz-11: a newcomer has noContactMonths to reach the enemy
+  (w.contact ??= {})[who] = ctx.turn;
   rebuildFronts(ctx, w);
   ctx.chronicle('war.declared', [who, ...w.leaders], `${ctx.stateName(who)} entra na ${w.name.toLowerCase()}.`, { war: warId }, 2);
   if (!ctx.isPlayer(who)) notifyJoiners(ctx, w, [{ id: who, why: why ?? 'intervenção', side }]);
@@ -790,11 +794,15 @@ export function warsMonthly(ctx: Ctx): void {
     if (ultimatumsDue(ctx, w)) continue;
     aiCalls(ctx, w);
     const months = ctx.turn - w.startTurn;
-    if (months >= ctx.bal.war.maxMonths && !w.exhaustionPeaceOffered) {
+    // spec 0.18.0 paz-11: the exhaustion peace at 72 months, and again every exhaustionRepeat months
+    const lastEx = ctx.s.worldFlags[`exhpeace:${w.id}`] as number | undefined;
+    if (months >= ctx.bal.war.maxMonths && (lastEx === undefined ? !w.exhaustionPeaceOffered : ctx.turn - lastEx >= ctx.bal.peace.exhaustionRepeat)) {
+      ctx.s.worldFlags[`exhpeace:${w.id}`] = ctx.turn;
       exhaustionPeace(ctx, w);
       continue;
     }
-    aiPeace(ctx, w);
+    if (w.civil) aiPeace(ctx, w);
+    else peaceMonthly(ctx, w);
   }
 }
 
@@ -879,6 +887,9 @@ function exhaustionPeace(ctx: Ctx, w: War): void {
 }
 
 export function termCost(ctx: Ctx, t: PeaceTerm): number {
+  return termCostOf(ctx, t);
+}
+function termCostOf(ctx: Ctx, t: PeaceTerm): number {
   const c = ctx.bal.war.peaceCost;
   switch (t.kind) {
     case 'province': {
@@ -1073,9 +1084,12 @@ function recipient(ctx: Ctx, pid: string, winner: StateId, gaining?: Map<StateId
   return c && c !== winner && canHold(ctx, pid, c, gaining?.get(c)) ? c : winner;
 }
 
-export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget: number): PeaceTerm[] {
+/** Terms the winner wants within a budget. spec 0.18.0: `losers` narrows them to one enemy bloc, and `price` prices
+ *  them in that enemy's units (paz-4); without them, the whole enemy side at the old prices. */
+export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget: number, losers?: StateId[], price?: (t: PeaceTerm) => number): PeaceTerm[] {
+  const termCost = (_c: Ctx, t: PeaceTerm) => (price ? price(t) : termCostOf(ctx, t));
   const winner = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
-  const loserSide = winnerSide === 'att' ? w.defenders : w.attackers;
+  const loserSide = losers ?? (winnerSide === 'att' ? w.defenders : w.attackers);
   const winners = winnerSide === 'att' ? w.attackers : w.defenders;
   const terms: PeaceTerm[] = [];
   let spent = 0;
@@ -1306,11 +1320,11 @@ function capitulationDue(ctx: Ctx, w: War, winner: 'att' | 'def', terms: PeaceTe
   return last === undefined || ctx.turn - last >= 3 + 2;
 }
 
-function capitulate(ctx: Ctx, w: War, winner: 'att' | 'def', terms: PeaceTerm[]): void {
+export function capitulate(ctx: Ctx, w: War, winner: 'att' | 'def', terms: PeaceTerm[], bloc?: { signer: StateId; enemy: StateId }): void {
   const me = ctx.player;
-  const wl = winner === 'att' ? w.leaders[0] : w.leaders[1];
+  const wl = bloc?.signer ?? (winner === 'att' ? w.leaders[0] : w.leaders[1]);
   const L = ctx.s.states[me];
-  w.pendingTerms = { kind: 'capitulation', terms, winner, turn: ctx.turn };
+  w.pendingTerms = { kind: 'capitulation', terms, winner, turn: ctx.turn, ...(bloc ?? {}) };
   const f = ctx.bal.warFlow;
   const lost = terms.filter((t): t is Extract<PeaceTerm, { kind: 'province' }> => t.kind === 'province' && ctx.s.provinces[t.province]?.owner === me).map((t) => ctx.provinceName(t.province));
   const money = terms.some((t) => t.kind === 'indemnity') ? Math.round(Math.max(5, L.income * 12)) : 0;
@@ -1378,12 +1392,11 @@ export function describeTerms(ctx: Ctx, terms: PeaceTerm[]): string {
     .join('; ');
 }
 
-/** Applies a peace. winnerSide: 'att' | 'def' | 'none' (white peace). */
-export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 'att' | 'def' | 'none'): void {
-  const winners = winnerSide === 'att' ? w.attackers : winnerSide === 'def' ? w.defenders : [];
-  const losers = winnerSide === 'att' ? w.defenders : winnerSide === 'def' ? w.attackers : [];
-  const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
-  const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
+/**
+ * spec 0.18.0: applies a peace's terms between `winners` (led by `wl`) and `losers` (led by `ll`) — cessions, money,
+ * limits, grievances — without ending anything. The whole-war peace and the peace with one enemy both use it.
+ */
+export function applyPeaceTerms(ctx: Ctx, w: War, terms: PeaceTerm[], winners: StateId[], losers: StateId[], wl: StateId, ll: StateId): { cost: number; transferred: string[]; unjust: number } {
   // spec 0.16.0 est-1: a war won or lost stays in the ruler's esteem for three years
   if (!w.civil) warEsteem(ctx, winners, losers, w.name);
   // defeat by a great power is the external shock that pushes toward modernization (docs/11 § 8.3)
@@ -1481,7 +1494,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
       case 'indemnity': {
         wrong(ll, wl, t, 'indenização');
         const lp = ctx.s.states[ll];
-        const amount = Math.max(5, lp.income * 12);
+        const amount = Math.max(5, lp.income * 12 * (t.years ?? 1));
         lp.treasury -= amount;
         if (lp.treasury < 0) {
           lp.debt += -lp.treasury;
@@ -1527,7 +1540,7 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
     }
   }
   // spec 0.10.0 gue-4/gue-5: the limits become a treaty guaranteed by the winners; the loser's revanchism
-  if (winnerSide !== 'none' && ll && wl && !w.civil) {
+  if (ll && wl && !w.civil) {
     applyLimitTerms(ctx, terms, winners.filter((x) => ctx.exists(x)), ll, armyBefore, navyBefore);
     const rv = peaceRevanchism(ctx, terms.filter((t) => t.kind !== 'limit_army' && t.kind !== 'limit_navy' && t.kind !== 'demilitarize' && t.kind !== 'reparations'), ll, cost);
     if (rv) addRevanchism(ctx, ll, wl, rv);
@@ -1537,6 +1550,16 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   for (const x of wrongs.values()) if (x.what.some((n) => transferred.includes(n))) commitmentAct(ctx, x.to, 'take_province', x.from);
   // an enforcement war the coalition did not win: the refuser keeps what it had (cgr-3)
   for (const g of w.goals) if (g.kind === 'enforce' && g.congress && !(winners.includes(g.by) && terms.some((t) => t.kind === 'enforce'))) upholdDefiance(ctx, g.congress);
+  return { cost, transferred, unjust };
+}
+
+/** Applies a peace. winnerSide: 'att' | 'def' | 'none' (white peace). */
+export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 'att' | 'def' | 'none', opts: { silent?: boolean } = {}): void {
+  const winners = winnerSide === 'att' ? w.attackers : winnerSide === 'def' ? w.defenders : [];
+  const losers = winnerSide === 'att' ? w.defenders : winnerSide === 'def' ? w.attackers : [];
+  const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
+  const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
+  const { cost, transferred, unjust } = winnerSide === 'none' ? { cost: 0, transferred: [] as string[], unjust: 0 } : applyPeaceTerms(ctx, w, terms, winners, losers, wl, ll);
   // restore control, demobilize, truce, flags
   const all = [...w.attackers, ...w.defenders];
   for (const pid of ctx.provinceIds()) {
@@ -1587,17 +1610,17 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   if (winnerSide !== 'none' && !w.civil && ll && wl) ctx.s.worldFlags[`beaten:${ll}:${wl}`] = ctx.turn;
   delete ctx.s.wars[w.id];
   ctx.warsChanged();
-  for (const k of Object.keys(ctx.s.worldFlags)) if (k.startsWith(`siege:${w.id}:`) || k.startsWith(`occ:${w.id}:`) || k === `peaceoffer:${w.id}`) delete ctx.s.worldFlags[k];
+  for (const k of Object.keys(ctx.s.worldFlags)) if (k.startsWith(`siege:${w.id}:`) || k.startsWith(`occ:${w.id}:`) || k === `peaceoffer:${w.id}` || k === `exhpeace:${w.id}` || k.startsWith(`peaceask:${w.id}:`) || k.startsWith(`cmdask:${w.id}:`)) delete ctx.s.worldFlags[k];
   const text =
     winnerSide === 'none'
       ? `Paz branca encerra a ${w.name.toLowerCase()}.`
       : terms.some((t) => t.kind === 'annex')
         ? `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()} e anexa ${terms.filter((t): t is Extract<PeaceTerm, { kind: 'annex' }> => t.kind === 'annex').map((t) => ctx.stateName(t.state)).join(' e ')} por inteiro.`
         : `${ctx.stateName(wl)} vence a ${w.name.toLowerCase()}${transferred.length ? `; ${ctx.stateName(ll)} cede ${transferred.join(', ')}` : ''}${terms.some((t) => t.kind === 'indemnity') ? (transferred.length ? ' e paga indenização' : `; ${ctx.stateName(ll)} paga indenização`) : ''}.`;
-  ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide, winners, losers, name: w.name }, 3);
+  if (!opts.silent) ctx.chronicle('war.peace', all, text, { war: w.id, terms, winnerSide, winners, losers, name: w.name }, 3);
   // land taken: the concert takes note (unjust gains erode it); a revision congress is the powers' call (spec 0.5.0 bug-5)
   if (transferred.length && !w.civil && winnerSide !== 'none') injustice(ctx, wl, unjust);
-  if (all.includes(ctx.player)) {
+  if (all.includes(ctx.player) && !opts.silent) {
     ctx.out.interrupts.push('Paz');
     ctx.s.director.pendingTriggers.push({ kind: 'peace', turn: ctx.turn, detail: winnerSide === 'none' ? 'white' : winners.includes(ctx.player) ? 'won' : 'lost' });
   }

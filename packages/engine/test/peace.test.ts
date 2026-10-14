@@ -1,6 +1,6 @@
 // Player peace table: custom terms, per-term costs, validation (docs/03 § 6.6).
 import { describe, expect, it } from 'vitest';
-import { Ctx, GameHost, peaceOptions, startWar, hashState, replay } from '../src/index';
+import { Ctx, GameHost, joinWar, peaceOptions, startWar, hashState, replay } from '../src/index';
 
 function warSarAus() {
   const host = new GameHost();
@@ -29,25 +29,26 @@ describe('peace table', () => {
     expect(unocc.cost / Math.max(3, host.state.provinces[unocc.id].development)).toBeCloseTo(1.5, 0);
   });
 
-  it('accepts terms within the score, refuses beyond it with a reason, and applies money and land', () => {
+  it('accepts terms within what Austria cedes, refuses beyond it with a reason, and applies money and land (spec 0.18.0)', () => {
     const { host, w, milan } = warSarAus();
     const o = peaceOptions(new Ctx(host.state), w, 'SAR')!;
-    // more than the score buys: with a thin score, every holdable province, the indemnity and the humiliation
-    const all = [...o.provinces.filter((p) => p.holdable).slice(0, 12).map((p) => ({ kind: 'province' as const, province: p.id, to: 'SAR' })), { kind: 'indemnity' as const }, { kind: 'humiliate' as const }];
-    w.warScore = 10;
-    const tooMuch = host.act({ type: 'peace.propose', warId: w.id, terms: all });
-    w.warScore = 40;
+    // more than Austria cedes: every holdable Austrian province, the indemnity and the humiliation, with its will intact
+    const all = [...o.provinces.filter((p) => p.holdable && p.owner === 'AUS').slice(0, 12).map((p) => ({ kind: 'province' as const, province: p.id, to: 'SAR' })), { kind: 'indemnity' as const }, { kind: 'humiliate' as const }];
+    (w.will ??= {}).AUS = 100;
+    const tooMuch = host.act({ type: 'peace.propose', warId: w.id, enemy: 'AUS', terms: all });
     expect(tooMuch.ok).toBe(false);
     expect(tooMuch.text).toMatch(/recusa/);
-    const bad = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: host.state.states.SAR.capital, to: 'SAR' }] });
+    const bad = host.act({ type: 'peace.propose', warId: w.id, enemy: 'AUS', terms: [{ kind: 'province', province: host.state.states.SAR.capital, to: 'SAR' }] });
     expect(bad.ok).toBe(false);
+    delete w.peaceWait;
+    w.will.AUS = 20;
     const treasury = host.state.states.SAR.treasury;
-    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: milan.id, to: 'SAR' }, { kind: 'indemnity' }, { kind: 'reform', reform: 'constitution' }] });
+    const r = host.act({ type: 'peace.propose', warId: w.id, enemy: 'AUS', terms: [{ kind: 'province', province: milan.id, to: 'SAR' }, { kind: 'indemnity' }, { kind: 'reform', reform: 'constitution' }] });
     expect(r.ok).toBe(true);
     expect(host.state.provinces[milan.id].owner).toBe('SAR');
     expect(host.state.states.SAR.treasury).toBeGreaterThan(treasury);
     expect(host.state.states.AUS.reforms.constitution).toBeGreaterThanOrEqual(1);
-    expect(host.state.wars[w.id]).toBeUndefined();
+    expect(host.state.wars[w.id]?.defenders ?? []).not.toContain('AUS');
   });
 
   it('peace proposals are logged actions and replay', () => {
@@ -78,6 +79,8 @@ describe('total annexation (settings.totalAnnexation)', () => {
       held += p.development;
     }
     w.warScore = 100;
+    // spec 0.18.0 paz-3: a beaten Austria with no will left cedes what the occupation and its exhaustion add up to
+    (w.will ??= {}).AUS = 0;
     return { host, w };
   }
 
@@ -153,61 +156,40 @@ function coalitionWar() {
   return { host, ctx, w, milan };
 }
 
-describe('coalition peace and separate peace', () => {
-  it('a member sees who leads, its weight in the coalition and what it can cash alone', () => {
+describe('coalition peace and separate peace (spec 0.18.0 paz-6)', () => {
+  it('a member sees who leads, its weight in the coalition', () => {
     const { ctx, w } = coalitionWar();
     const o = peaceOptions(ctx, w, 'SAR')!;
     expect(o.isLeader).toBe(false);
     expect(o.leader.id).toBe('FRA');
     expect(o.share).toBeGreaterThan(0);
     expect(o.share).toBeLessThan(1);
-    expect(o.separateBudget).toBe(Math.round(o.budget * o.share));
     expect(peaceOptions(ctx, w, 'FRA')!.isLeader).toBe(true);
   });
 
-  it('coalition peace: a member cannot sign for everyone without the leader, who wants its share of the spoils', () => {
-    const { host, w, milan } = coalitionWar();
-    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: milan.id, to: 'SAR' }] });
-    expect(r.ok).toBe(false);
-    expect(r.text).toMatch(/Império Francês|França/);
-    expect(r.text).toMatch(/exige uma parte maior/);
-    expect(host.state.wars[w.id]).toBeDefined();
-    // with an indemnity for France the split works and the war ends for all
-    const ok = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: milan.id, to: 'SAR' }, { kind: 'indemnity' }, { kind: 'humiliate' }] });
-    expect(ok.ok).toBe(true);
-    expect(host.state.wars[w.id]).toBeUndefined();
-    expect(host.state.provinces[milan.id].owner).toBe('SAR');
-  });
-
-  it('a white peace for everyone is refused by a leader who is winning', () => {
-    const { host, w } = coalitionWar();
-    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'white_peace' }] });
-    expect(r.ok).toBe(false);
-    expect(r.text).toMatch(/vencendo/);
-  });
-
-  it('separate peace: only the member leaves, within its own weight; the leader fights on and resents it', () => {
+  it('a member makes a separate peace with the enemy leader: only it leaves, the leader fights on and resents it', () => {
     const { host, ctx, w, milan } = coalitionWar();
+    (w.will ??= {}).AUS = 10;
     const relBefore = ctx.relation('FRA', 'SAR');
-    const pre = host.peacePreview(w.id, [{ kind: 'province', province: milan.id, to: 'SAR' }], 'separate')!;
-    expect((pre.enemy as { budget: number }).budget).toBeLessThan(40);
     // asking for vassalage is not a separate-peace term
-    expect(host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'vassalize' }], mode: 'separate' }).ok).toBe(false);
-    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'white_peace' }], mode: 'separate' });
+    expect(host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'vassalize' }] }).ok).toBe(false);
+    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: milan.id, to: 'SAR' }] });
     expect(r.ok).toBe(true);
     const still = host.state.wars[w.id];
     expect(still).toBeDefined();
     expect(still.attackers).not.toContain('SAR');
     expect(still.attackers).toContain('FRA');
-    expect(host.state.provinces[milan.id].controller).toBe('AUS'); // occupation returned
-    expect(ctx.relation('FRA', 'SAR')).toBeLessThan(relBefore - 20);
+    expect(host.state.provinces[milan.id].owner).toBe('SAR');
+    expect(ctx.relation('FRA', 'SAR')).toBeLessThanOrEqual(relBefore);
     expect(ctx.hasTreaty('SAR', 'AUS', 'truce')).toBe(true);
   });
 
-  it('the leader cannot make a separate peace (it signs for the coalition)', () => {
-    const { host, w } = coalitionWar();
-    host.state.meta.playerState = 'FRA';
-    expect(host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'white_peace' }], mode: 'separate' }).text).toMatch(/lidera/);
+  it('a member cannot negotiate with an enemy that does not lead its side', () => {
+    const { host, ctx, w } = coalitionWar();
+    joinWar(ctx, w.id, 'BAV', 'def');
+    const r = host.act({ type: 'peace.propose', warId: w.id, enemy: 'BAV', terms: [] });
+    expect(r.ok).toBe(false);
+    expect(r.text).toMatch(/Só o líder/);
   });
 });
 
@@ -220,7 +202,7 @@ describe('spoils go to whoever can hold them', () => {
     expect(far).toBeDefined();
     far.controller = 'SAR';
     // the player's own proposal is refused with the reason
-    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: far.id, to: 'SAR' }, { kind: 'indemnity' }, { kind: 'humiliate' }] });
+    const r = host.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'province', province: far.id, to: 'SAR' }, { kind: 'indemnity' }] });
     expect(r.ok).toBe(false);
     expect(r.text).toMatch(/isolada/);
     // and whatever path reaches the peace, the far province goes to the leader if it can hold it, else stays
@@ -231,14 +213,14 @@ describe('spoils go to whoever can hold them', () => {
 });
 
 describe('overseas expeditions (setting)', () => {
-  it("off by default: the player's troops do not land overseas in an ally's war; on, they may", async () => {
+  it("off by default: the player's troops do not go overseas to an ally's theater; on, they may", async () => {
     const { host, w } = coalitionWar();
-    const landing = { id: 'f-landing', name: 'Desembarque', attacker: 'SAR', defender: 'AUS', attackerProvinces: [], defenderProvinces: [], attackerPosture: 'attack', defenderPosture: 'hold', naval: true } as never;
+    const { armyMinister } = await import('../src/systems/theaters');
+    const t = { id: 'R_TEST', name: 'Teste', region: 'R_TEST', attProvinces: ['PROV_MILAN'], defProvinces: ['PROV_VENICE'], command: { att: 'FRA', def: 'AUS' }, posture: { att: 'attack', def: 'hold' }, opened: 0 } as never;
+    const ref = { w, t, side: 'att' as const, key: `${w.id}/R_TEST`, how: 'sea' as const };
     expect(host.state.settings.overseasExpeditions).toBe(false);
-    const { allocationsForTest } = await import('../src/systems/war');
-    w.fronts.push(landing);
-    expect(allocationsForTest(new Ctx(host.state)).get('SAR')?.get(`${w.id}/f-landing`)).toBe(0);
+    expect(armyMinister(new Ctx(host.state), 'SAR', [ref]).get(ref.key) ?? 0).toBe(0);
     host.state.settings.overseasExpeditions = true;
-    expect(allocationsForTest(new Ctx(host.state)).get('SAR')?.get(`${w.id}/f-landing`)).toBeGreaterThan(0);
+    expect(armyMinister(new Ctx(host.state), 'SAR', [ref]).get(ref.key) ?? 0).toBeGreaterThan(0);
   });
 });

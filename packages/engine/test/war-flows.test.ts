@@ -13,7 +13,9 @@ import {
   canHold,
   evaluatePeaceProposal,
   exhaustionTerms,
-  frontAllocation,
+  landAllocations,
+  theaterCapacity,
+  theatersByState,
   hashState,
   interestedPowers,
   joinWar,
@@ -42,38 +44,35 @@ const host = (player: StateId, seed = `wf-${player}`) => {
 
 afterEach(() => setBalanceOverride({}));
 
-describe('war-1 front weights', () => {
-  it('a front without an order keeps the automatic weight; the shares shown add up to the engine allocation', () => {
+describe('tea-5 troops per theater (spec 0.18.0)', () => {
+  it("an order sets a theater's troops; the theaters it does not name keep the minister's share from the reserve", () => {
     const h = host('PRU');
+    h.state.settings.autoWar = false;
     const ctx = new Ctx(h.state);
     const w = startWar(ctx, 'PRU', 'AUS', { kind: 'conquer', by: 'PRU', target: 'AUS' }, 'core', true);
     joinWar(ctx, w.id, 'RUS', 'def');
-    const mine = w.fronts.filter((f) => f.attacker === 'PRU' && !f.naval);
-    expect(mine.length).toBeGreaterThanOrEqual(2);
-    const [f1, f2] = mine;
-    expect(h.act({ type: 'war.front', warId: w.id, frontId: f1.id, share: 0.4 }).ok).toBe(true);
-    const a = frontAllocation(new Ctx(h.state), 'PRU');
-    expect(a.get(`${w.id}/${f2.id}`)!.troops).toBeGreaterThan(0);
-    expect(a.get(`${w.id}/${f2.id}`)!.ordered).toBe(false);
-    // the view: the share each front gets, summing to 100 (±1) and matching the engine's troops
+    const refs = theatersByState(new Ctx(h.state)).get('PRU') ?? [];
+    expect(refs.length).toBeGreaterThanOrEqual(1);
+    const t = refs[0].t;
+    expect(h.act({ type: 'war.troops', warId: w.id, theater: t.id, troops: 40 }).ok).toBe(true);
+    const a = landAllocations(new Ctx(h.state)).get('PRU')!;
+    expect(a.get(`${w.id}/${t.id}`)).toBeCloseTo(Math.min(h.state.states.PRU.warOrders!.land[`${w.id}/${t.id}`].troops, theaterCapacity(new Ctx(h.state), t, 'att')), 0);
+    const used = [...a.values()].reduce((x, y) => x + y, 0);
+    expect(used).toBeLessThanOrEqual(h.state.states.PRU.army.size + 0.5);
+    // the view shows the same troops
     const v = warsView(h.state).find((x) => x.id === w.id)!;
-    const shown = mine.map((f) => v.flow.fronts[f.id].pct);
-    const army = h.state.states.PRU.army.size;
-    const allPlayerFronts = [...a.values()].reduce((t, x) => t + x.troops, 0);
-    expect(Math.abs(shown.reduce((t, x) => t + x, 0) - Math.round((allPlayerFronts / army) * 100))).toBeLessThanOrEqual(mine.length);
-    for (const f of mine) expect(v.flow.fronts[f.id].troops).toBe(Math.round(a.get(`${w.id}/${f.id}`)!.troops));
-    // next month the unordered front fights with troops
-    run(h.state, 1);
-    const f2After = h.state.wars[w.id]?.fronts.find((f) => f.id === f2.id);
-    if (f2After?.last) expect(f2After.last.attackerBreakdown.tropas).toBeGreaterThan(0);
+    expect(v.war!.theaters.theaters.find((x) => x.id === t.id)!.myTroops).toBe(Math.round(a.get(`${w.id}/${t.id}`)!));
   });
 
-  it('changing only the posture does not create a weight', () => {
-    const h = host('PRU');
-    const w = startWar(new Ctx(h.state), 'PRU', 'AUS', { kind: 'conquer', by: 'PRU', target: 'AUS' }, 'core', true);
-    const f = w.fronts.find((x) => x.attacker === 'PRU')!;
-    h.act({ type: 'war.front', warId: w.id, frontId: f.id, posture: 'hold' });
-    expect(h.state.states.PRU.frontOrders?.[`${w.id}/${f.id}`]?.share).toBeUndefined();
+  it("the posture is the commander's: a theater commanded by someone else refuses it", () => {
+    const h = host('SAR');
+    h.state.settings.autoWar = false;
+    const ctx = new Ctx(h.state);
+    const w = startWar(ctx, 'FRA', 'AUS', { kind: 'conquer', by: 'FRA', target: 'AUS' }, 'core', true);
+    joinWar(ctx, w.id, 'SAR', 'att');
+    const t = w.theaters.find((x) => x.command.att !== 'SAR');
+    if (!t) return;
+    expect(h.act({ type: 'war.troops', warId: w.id, theater: t.id, posture: 'hold' }).ok).toBe(false);
   });
 });
 
@@ -491,11 +490,14 @@ describe('war-10 white peace and exhaustion', () => {
     const h = host('SAR', 'wf-white');
     const ctx = new Ctx(h.state);
     const w = startWar(ctx, 'SAR', 'AUS', { kind: 'conquer', by: 'SAR', target: 'AUS' }, 'core', true);
-    for (const score of [-35, 0]) {
-      w.warScore = score;
+    // spec 0.18.0: Austria ahead (Sardinia's land held) refuses; tired, it accepts — the screen says it first
+    const sarProv = ctx.provincesOf('SAR').filter((p) => !h.state.provinces[p].capitalOf).slice(0, 3);
+    for (const p of sarProv) h.state.provinces[p].controller = 'AUS';
+    for (const will of [100, 0]) {
+      (w.will ??= {}).AUS = will;
+      delete w.peaceWait;
       const v = warsView(h.state).find((x) => x.id === w.id)!;
       const pre = v.flow.whitePeace!.enemy;
-      if (score < 0) expect(pre.reason).toMatch(/vence por 35/);
       const r = h.act({ type: 'peace.propose', warId: w.id, terms: [{ kind: 'white_peace' }] });
       expect(r.ok).toBe(pre.accept);
       if (!r.ok) expect(r.text).toBe(pre.reason);
@@ -533,15 +535,14 @@ describe('war-11 mobilize at the right time', () => {
 });
 
 describe('war-12 postures explained', () => {
-  it('four descriptions, and a stalled front shows and alerts', () => {
-    expect(Object.keys(POSTURE_FX).sort()).toEqual(['attack', 'hold', 'raid', 'siege']);
+  it('three descriptions, and a stalled theater alerts', () => {
+    expect(Object.keys(POSTURE_FX).sort()).toEqual(['attack', 'hold', 'support']);
     const h = host('SAR', 'wf-stall');
     const w = startWar(new Ctx(h.state), 'SAR', 'AUS', { kind: 'conquer', by: 'SAR', target: 'AUS' }, 'core', true);
-    const f = w.fronts.find((x) => x.attacker === 'SAR')!;
-    f.attackerPosture = 'hold';
-    f.defenderPosture = 'hold';
-    const v = warsView(h.state).find((x) => x.id === w.id)!;
-    expect(v.flow.fronts[f.id].stalled).toBe(true);
+    const t = w.theaters[0];
+    expect(t).toBeTruthy();
+    t.posture = { att: 'hold', def: 'hold' };
+    t.last = { att: [{ id: 'SAR', troops: 10, force: 10, quality: 50, under: true, posture: 'hold' }], def: [{ id: 'AUS', troops: 10, force: 10, quality: 50, under: true, posture: 'hold' }], force: [10, 10], breakdown: [{}, {}], unified: [true, true], cap: [100, 100], noise: 1, winner: 'none', occupied: [], casualties: [0, 0] };
     expect(warAttention(new Ctx(h.state), 'SAR').some((a) => a.key === `stalled:${w.id}`)).toBe(true);
   });
 });
@@ -611,7 +612,8 @@ describe('usr-2 the peace table: demand or offer', () => {
     // accepting makes the player the winner
     expect(h.act({ type: 'diplo.reply', messageId: letter!.id, accept: true }).ok).toBe(true);
     const peace = h.state.chronicle.filter((e) => e.kind === 'war.peace' && (e.data as { war?: string }).war === w.id).at(-1)!;
-    expect((peace.data as { winnerSide?: string }).winnerSide).toBe('att');
+    expect((peace.data as { enemy?: string }).enemy).toBe('DEN');
+    expect(h.state.wars[w.id]?.defenders ?? []).not.toContain('DEN');
   });
 });
 
@@ -621,8 +623,8 @@ describe('replay', () => {
     h.act({ type: 'war.declare', target: 'DEN', goal: { kind: 'conquer', by: 'PRU', target: 'DEN' } });
     const w = Object.values(h.state.wars).find((x) => x.attackers.includes('PRU'));
     if (w) {
-      const f = w.fronts.find((x) => x.attacker === 'PRU');
-      if (f) h.act({ type: 'war.front', warId: w.id, frontId: f.id, posture: 'siege' });
+      const t = w.theaters.find((x) => x.command.att === 'PRU');
+      if (t) h.act({ type: 'war.troops', warId: w.id, theater: t.id, posture: 'hold', delta: 10 });
       h.act({ type: 'peace.offer', warId: w.id, terms: [{ kind: 'indemnity' }] });
     }
     h.advance(3);

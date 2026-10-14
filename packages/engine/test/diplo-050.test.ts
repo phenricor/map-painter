@@ -250,9 +250,9 @@ describe('dip-7 — military access lets armies through', () => {
   }
   it('with access through a neighbour of the enemy, a land front opens; without it, none', () => {
     const on = transitWar(true);
-    expect(on.fronts.some((f) => !f.naval)).toBe(true);
+    expect(on.theaters.some((t) => !t.landing)).toBe(true);
     const off = transitWar(false);
-    expect(off.fronts.some((f) => !f.naval)).toBe(false);
+    expect(off.theaters.some((t) => !t.landing)).toBe(false);
   });
   it('the treaty text explains the effect', () => {
     const h = game('ESP');

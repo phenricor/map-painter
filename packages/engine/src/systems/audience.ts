@@ -9,7 +9,8 @@ import { addMemoryNotes } from './memory';
 import type { Ctx } from '../ctx';
 import { acceptance, addGoodwill, addTreaty, breakTreaty, diploBlocked, executeAction, refuseSubjection, warBetween } from './diplomacy';
 import { transferProvince } from './territory';
-import { concludePeace, joinWar, leaderConsent, sideOf } from './war';
+import { joinWar, sideOf } from './war';
+import { blocHead, concludePeaceWith, evaluateEnemyPeace } from './peace';
 import { evaluate } from '../rules/evaluate';
 import { TREATY_PT } from '../rules/describe';
 import { INTEGRATION_LEVELS } from './integration';
@@ -223,11 +224,11 @@ export function concludeTopic(ctx: Ctx, target: StateId, topic: DiploActionKind,
     const w = warBetween(ctx, ctx.player, target);
     if (!w) return 'A guerra já terminou.';
     const terms = Array.isArray(params.terms) && params.terms.length ? (params.terms as PeaceTerm[]) : ([{ kind: 'white_peace' }] as PeaceTerm[]);
-    const consent = leaderConsent(ctx, w, ctx.player, terms);
-    if (!consent.ok) return consent.reason;
-    const white = terms.every((t) => t.kind === 'white_peace');
-    concludePeace(ctx, w, terms, white ? 'none' : sideOf(w, ctx.player) ?? 'none');
-    return 'Paz assinada.';
+    // spec 0.18.0 paz-12: the audience negotiates with this enemy's bloc only (a member's audience is a separate peace)
+    const x = blocHead(ctx, w, target);
+    const r = evaluateEnemyPeace(ctx, w, ctx.player, x, terms.filter((t) => t.kind !== 'white_peace'));
+    if (!r.accept) return r.reason;
+    return concludePeaceWith(ctx, w, ctx.player, x, terms.filter((t) => t.kind !== 'white_peace'));
   }
   if (topic === 'join_war') {
     const w = ctx.warsOf(ctx.player).find((x) => !sideOf(x, target));

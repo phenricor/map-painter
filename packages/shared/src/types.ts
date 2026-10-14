@@ -1943,7 +1943,7 @@ export interface War {
   /** spec 0.5.0 war-6: great powers that will join the defenders unless peace is made by `deadline` (a turn) */
   ultimatums?: WarUltimatum[];
   /** spec 0.5.0 war-7: the terms of a pending capitulation or exhaustion peace offered to the player */
-  pendingTerms?: { kind: 'capitulation' | 'exhaustion'; terms: PeaceTerm[]; winner: 'att' | 'def' | 'none'; turn: number };
+  pendingTerms?: { kind: 'capitulation' | 'exhaustion'; terms: PeaceTerm[]; winner: 'att' | 'def' | 'none'; turn: number; /** spec 0.18.0: a capitulation of one enemy bloc to `signer` */ enemy?: StateId; signer?: StateId };
   /** spec 0.10.0 gue-1: the devastation orders of each side's state (all its occupied land, or the provinces named) */
   devastate?: Record<StateId, { all?: boolean; provinces?: ProvinceId[] }>;
   /** gue-1/gue-2: the provinces each state devastated in this war (retaliation, revanchism) and the loot it took */
@@ -2453,7 +2453,8 @@ export type PeaceTerm =
   | { kind: 'release'; state: StateId }
   | { kind: 'vassalize' }
   | { kind: 'humiliate' }
-  | { kind: 'indemnity' }
+  /** spec 0.18.0 paz-4: years of the loser's income (default 1) */
+  | { kind: 'indemnity'; years?: number }
   | { kind: 'debt_transfer' }
   | { kind: 'reform'; reform: ReformId }
   | { kind: 'white_peace' }

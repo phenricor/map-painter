@@ -1,4 +1,5 @@
 // Concert of Europe and congresses (docs/03 § 5.4, docs/05 § 4) — menu version, no LLM required.
+import { blocIn, priceOf, scoreAgainst } from './peace';
 import type { Congress, CongressGuarantee, CongressProposal, DiploPlay, EffectExpr, StateId, War } from '@mp/shared';
 import { CONTINENTS, CONTINENT_PT, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -299,11 +300,16 @@ function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
   } else if (c.kind === 'war' && c.warId && ctx.s.wars[c.warId]) {
     const w = ctx.s.wars[c.warId];
     add(c.convokedBy, `Paz branca na ${w.name.toLowerCase()}`, [['chronicle.note', `O Congresso de ${c.city} impõe a paz branca.`]], true);
+    // spec 0.18.0 paz-12: concessions only as far as the score against the beaten leader goes (no floor)
     const side = w.warScore >= 0 ? 'att' : 'def';
-    const terms = desiredTerms(ctx, w, side, Math.max(10, Math.abs(w.warScore) * 0.7));
-    // concessions to the victim restore the balance; concessions to the aggressor reward the war
-    add(side === 'att' ? w.leaders[0] : w.leaders[1], `Paz com concessões: ${describeTerms(ctx, terms)}`, [['chronicle.note', `O Congresso de ${c.city} sanciona concessões.`]], side === 'def');
-    (props[1] as CongressProposal & { terms?: unknown }).terms = terms;
+    const loser = side === 'att' ? w.leaders[1] : w.leaders[0];
+    const budget = Math.round(Math.max(0, scoreAgainst(ctx, w, side, loser)) * 0.7);
+    const terms = budget > 0 ? desiredTerms(ctx, w, side, budget, blocIn(ctx, w, loser), (t) => priceOf(ctx, w, side, loser, t)) : [];
+    if (terms.length && !terms.every((t) => t.kind === 'white_peace')) {
+      // concessions to the victim restore the balance; concessions to the aggressor reward the war
+      add(side === 'att' ? w.leaders[0] : w.leaders[1], `Paz com concessões: ${describeTerms(ctx, terms)}`, [['chronicle.note', `O Congresso de ${c.city} sanciona concessões.`]], side === 'def');
+      (props[1] as CongressProposal & { terms?: unknown }).terms = terms;
+    }
   } else if (c.kind === 'oriental_crisis') {
     add('GBR', 'A Síria, a Palestina e Creta voltam à Porta; o Egito fica hereditário para Muhammad Ali', [
       ['province.transfer', 'PROV_DAMASCUS', 'OTT'],
