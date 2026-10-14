@@ -4468,12 +4468,44 @@ input[type='radio'] {
   color: var(--ink-3);
 }
 .power-row .pr-name {
+  display: grid;
+  min-width: 0;
+}
+.power-row .pr-title {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.power-row .pr-name small {
+.power-row .pr-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-3);
+  font-size: 12px;
+}
+.power-row .pr-sub .num {
   color: var(--gilt);
+}
+/* 0.18.0: the great powers stand out in the single ordered list */
+.power-row.gp {
+  box-shadow: inset 3px 0 0 var(--gilt);
+}
+.power-row.gp .pr-title {
+  font-weight: 600;
+}
+.powers-cut {
+  list-style: none;
+  text-align: center;
+  padding: 6px 0;
+  border-bottom: 1px dashed var(--gilt);
+  letter-spacing: 0.04em;
+}
+.rank-tier {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0 0 10px;
 }
 .power-row .pr-delta.up {
   color: var(--good);

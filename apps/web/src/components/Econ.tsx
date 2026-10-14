@@ -318,7 +318,7 @@ export function PlaceLine({ id }: { id?: string }) {
   );
 }
 
-export function PlaceDetail({ id }: { id?: string }) {
+export function PlaceDetail({ id, embedded }: { id?: string; embedded?: boolean }) {
   const g = useGame();
   const v = useView((e) => e.place(id), [id]);
   const why = useView((e) => (v ? e.powerWhy(v.id) : Promise.resolve(undefined)), [v?.id]);
@@ -375,9 +375,11 @@ export function PlaceDetail({ id }: { id?: string }) {
           <p className="small quiet">Na média geométrica, uma nota muito baixa puxa o Poder inteiro para baixo.</p>
         </>
       )}
-      <button className="btn small" onClick={() => g.setPanel({ kind: 'powers' })}>
-        Ver os rankings
-      </button>
+      {!embedded && (
+        <button className="btn small" onClick={() => g.setPanel({ kind: 'powers' })}>
+          Ver os rankings
+        </button>
+      )}
     </div>
   );
 }
