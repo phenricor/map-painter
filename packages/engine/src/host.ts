@@ -53,6 +53,7 @@ import { evaluateOffer, evaluatePeaceProposal, evaluateSeparatePeace, leaderCons
 import { humanizeIds, interventionMenu, previewIntervention, type InterventionBundle } from './systems/intervention';
 import { ageAt, formatDatePt } from '@mp/shared';
 import { llmToolDefs, runLlmTool } from './llm-tools';
+import { commissionPreview, warCommissionContext } from './llm-war-tools';
 import { campaignPreview, draftPreview, movementSupportPreview } from './views-bills';
 import { orderPreview, programsView } from './views-orders';
 
@@ -196,6 +197,15 @@ export class GameHost {
   /** runs one tool the model asked for, against the live state (never mutates) */
   llmTool(name: string, args: Record<string, unknown>) {
     return runLlmTool(this.state, name, args);
+  }
+
+  /** spec 0.18.0 com-1: the war's snapshot for the War Commission */
+  warCommissionContext(warId: string) {
+    return warCommissionContext(new Ctx(this.state), warId);
+  }
+  /** spec 0.18.0 com-3: a Commission proposal checked by the engine (adopted with war.plan adopt) */
+  commissionPreview(warId: string, proposal: Parameters<typeof commissionPreview>[2]) {
+    return commissionPreview(new Ctx(this.state), warId, proposal);
   }
 
   // ------------------------------------------------------------ views

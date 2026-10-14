@@ -1,0 +1,19 @@
+{
+  "request": {
+    "context": "Guerra de Sardenha-Piemonte [SAR] contra o Império Austríaco [AUS].",
+    "question": "Qual é o melhor plano para o trimestre?"
+  },
+  "response": {
+    "text": "Majestade, o grosso do exército austríaco está na Lombardia. Proponho segurar a linha onde estamos mais fracos, concentrar onde a razão de forças nos favorece e manter a frota na costa até termos domínio. Antes de atacar, testei o plano: a previsão do motor mostra a linha estável por seis meses.",
+    "speaker": "war",
+    "tools": ["teatros", "testar_plano"],
+    "proposal": {
+      "summary": ["Segurar onde somos mais fracos", "Frota na costa até ter domínio"],
+      "terra": [],
+      "mar": []
+    }
+  },
+  "model": "hand-authored",
+  "recordedAt": "2026-10-14T00:00:00Z",
+  "note": "hand-authored placeholder — re-record with pnpm llm:record"
+}

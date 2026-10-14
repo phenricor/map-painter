@@ -21,6 +21,7 @@ import {
   sceneText,
   directorBlocs,
   cabinetMinutes,
+  warCommission,
   directorAdvisor,
   directorIntervene,
   directorCompile,
@@ -337,6 +338,24 @@ export function createApp(opts: AppOptions = {}) {
       const r = await cabinetMinutes(backend!, b.request as never, meta(c, b));
       usageHeaders(c, r, t0);
       return c.json({ result: r.value, model: r.model, attempts: r.attempts });
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // spec 0.18.0 com-1..com-3: the War Commission (client tool loop like the advisor; the engine validates the plan)
+  app.post('/api/llm/war/commission', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const history = Array.isArray(b.history) ? (b.history as { who: string; text: string }[]).slice(-6).map((t) => ({ who: t.who === 'me' ? ('me' as const) : ('minister' as const), text: String(t.text ?? '').slice(0, 1200) })) : [];
+      const t0 = Date.now();
+      const r = await warCommission(backend!, { context: String(b.context ?? '').slice(0, 20000), question: String(b.question ?? '').slice(0, 1200), history, model: typeof b.model === 'string' ? b.model : undefined, clientTools: clientTools(b) }, meta(c, b));
+      usageHeaders(c, r, t0);
+      const p = pendingReply(c, r);
+      if (p) return p;
+      return c.json(r.value);
     } catch (e) {
       return fail(c, e);
     }

@@ -72,12 +72,13 @@ const POSTURES: TheaterPosture[] = ['attack', 'hold', 'support'];
  *  keeping the player's orders for other wars */
 export function commissionOrders(ctx: Ctx, w: War, me: StateId, p: { terra?: { teatro: string; tropas: number; postura?: string }[]; mar?: { zona: string; navios: number; missao?: string }[]; desembarques?: { zona: string; porto: string; tropas: number }[] }): { orders: WarOrders; ops: WarPlan['ops'] } {
   const cur = ctx.s.states[me]?.warOrders ?? { land: {}, sea: {} };
-  const land: WarOrders['land'] = Object.fromEntries(Object.entries(cur.land).filter(([k]) => !k.startsWith(`${w.id}/`)));
+  // a proposal silent on land (or sea) keeps the orders in force there
+  const land: WarOrders['land'] = p.terra?.length ? Object.fromEntries(Object.entries(cur.land).filter(([k]) => !k.startsWith(`${w.id}/`))) : { ...cur.land };
   for (const t of p.terra ?? []) {
     const key = `${w.id}/${t.teatro}`;
     land[key] = { troops: Math.max(0, Number(t.tropas) || 0), ...(POSTURES.includes(t.postura as TheaterPosture) ? { posture: t.postura as TheaterPosture } : {}) };
   }
-  const sea: WarOrders['sea'] = {};
+  const sea: WarOrders['sea'] = p.mar?.length ? {} : { ...cur.sea };
   for (const z of p.mar ?? []) if ((Number(z.navios) || 0) > 0) sea[z.zona] = { ships: Math.round(Number(z.navios)), mission: (['battle', 'block', 'escort', 'coast', 'bar'].includes(String(z.missao)) ? z.missao : 'coast') as WarOrders['sea'][string]['mission'] };
   const side = sideOf(w, me) ?? 'att';
   const ops = (p.desembarques ?? []).map((o) => ({ warId: w.id, side, zone: o.zona, port: o.porto, troops: Math.max(0, Number(o.tropas) || 0) }));
@@ -149,4 +150,29 @@ export function runWarTool(ctx: Ctx, name: string, a: Record<string, unknown>): 
     default:
       return { erro: `tool desconhecida: ${name}` };
   }
+}
+
+/** com-1: the war's snapshot for the Commission's prompt (the same facts its read tools give) */
+export function warCommissionContext(ctx: Ctx, warId: string): string {
+  const me = ctx.s.meta.playerState;
+  const st = ctx.s.states[me];
+  const part = (name: string) => JSON.stringify(runWarTool(ctx, name, { guerra: warId }));
+  const plan = st?.warPlan;
+  return [
+    `Estado do jogador: ${st?.name} [${me}]. Data: ${ctx.date.month}/${ctx.date.year}. Exército ${Math.round(st?.army.size ?? 0)} mil, qualidade ${Math.round(st?.army.quality ?? 0)}; frota ${Math.round(st?.navy.ships ?? 0)} navios, qualidade ${Math.round(st?.navy.quality ?? 0)}.`,
+    `Guerra: ${part('guerra_situacao')}`,
+    `Teatros: ${part('teatros')}`,
+    `Mares: ${part('mares')}`,
+    plan ? `Plano em vigor (${plan.status === 'approved' ? 'aprovado' : 'proposto'}): ${plan.lines.warInfo || 'sem teatro'} | ${plan.lines.navyInfo || 'frota no porto'}. Previsão: placar ${plan.forecast.score.join(' → ')}, risco: ${plan.forecast.risk}.` : 'Sem plano em vigor.',
+  ].join('\n');
+}
+
+/** com-3: a Commission proposal as the engine's orders, its errors and its forecast (nothing applied) */
+export function commissionPreview(ctx: Ctx, warId: string, p: Parameters<typeof commissionOrders>[3]) {
+  const me = ctx.s.meta.playerState;
+  const w = ctx.s.wars[warId];
+  if (!w || !sideOf(w, me)) return { errors: ['guerra inexistente ou sem o jogador'], orders: undefined, ops: [] as WarPlan['ops'], forecast: undefined };
+  const { orders, ops } = commissionOrders(ctx, w, me, p);
+  const errors = validatePlan(ctx, me, orders, ops);
+  return { errors, orders, ops, forecast: errors.length ? undefined : planForecast(ctx, me, orders, ops) };
 }
