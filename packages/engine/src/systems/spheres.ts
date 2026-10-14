@@ -156,8 +156,39 @@ export function setAutonomy(ctx: Ctx, overlord: StateId, subject: StateId, level
 }
 
 // ------------------------------------------------------------------ monthly
+/**
+ * 0.17.6: a sphere treaty and the protected state's sphereOf say the same thing. Older saves could hold a record
+ * without the bond (a Cronista or audience treaty): the bond is made when it is legal, else the record goes; a bond
+ * without its record gets one back.
+ */
+export function reconcileSpheres(ctx: Ctx): void {
+  let changed = false;
+  for (const t of [...ctx.s.diplomacy.treaties]) {
+    if (t.type !== 'sphere' || t.members.length !== 2) continue;
+    const [g, x] = t.members;
+    const G = ctx.s.states[g];
+    const X = ctx.s.states[x];
+    if (X?.sphereOf === g) continue;
+    const legal = G && X && ctx.exists(g) && ctx.exists(x) && G.tier === 'great_power' && X.tier !== 'great_power' && !X.overlord && !X.sphereOf;
+    if (legal) X.sphereOf = g;
+    else ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((y) => y !== t);
+    changed = true;
+  }
+  for (const x of ctx.liveStates()) {
+    const X = ctx.s.states[x];
+    const g = X.sphereOf;
+    if (!g || ctx.hasTreaty(g, x, 'sphere')) continue;
+    // a protector gone or no longer a great power leaves no sphere behind
+    if (!ctx.exists(g) || ctx.s.states[g].tier !== 'great_power') X.sphereOf = undefined;
+    else ctx.s.diplomacy.treaties.push({ id: ctx.uid('tr'), type: 'sphere', members: [g, x], started: { ...ctx.date } });
+    changed = true;
+  }
+  if (changed) ctx.treatiesChanged();
+}
+
 export function spheresMonthly(ctx: Ctx): void {
   const b = ctx.bal.spheres;
+  reconcileSpheres(ctx);
   const live = ctx.liveStates();
   const gps = live.filter((g) => ctx.s.states[g].tier === 'great_power' && !ctx.s.states[g].flags.rebel);
   const contactOf = new Map(gps.map((g) => [g, new Set(ctx.horizon(g))]));

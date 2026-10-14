@@ -210,6 +210,8 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       ctx.treatiesChanged();
       // a vassalage or personal union ends the bond itself, not only its record (spec 0.5.0 bug-3)
       if ((t.type === 'vassalage' || t.type === 'personal_union') && t.members.length === 2) endBond(ctx, t.members[0], t.members[1]);
+      // 0.17.6: likewise a sphere: the protected state leaves it
+      if (t.type === 'sphere' && t.members.length === 2 && s.states[t.members[1]]?.sphereOf === t.members[0]) s.states[t.members[1]].sphereOf = undefined;
       diff = `desfez-se ${treatyWords(ctx, t)}`;
       break;
     }

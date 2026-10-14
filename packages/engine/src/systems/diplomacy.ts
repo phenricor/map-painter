@@ -41,6 +41,16 @@ export function addTreaty(ctx: Ctx, type: TreatyType, members: StateId[], expire
       return existing;
     }
   }
+  // 0.17.6: a sphere is a bond, not only a record: the protected state's sphereOf is what the engine reads
+  // (deterrence, release, the views); the Cronista or an audience asking for one goes through enterSphere
+  if (type === 'sphere') {
+    const [g, x] = members;
+    const G = ctx.s.states[g];
+    const X = ctx.s.states[x];
+    if (members.length !== 2 || G.tier !== 'great_power' || X.tier === 'great_power' || X.overlord) return undefined;
+    enterSphere(ctx, g, x);
+    return ctx.s.diplomacy.treaties.find((t) => t.type === 'sphere' && t.members[0] === g && t.members[1] === x);
+  }
   const t: Treaty = { id: ctx.uid('tr'), type, members: [...members], started: { ...ctx.date }, expires, name, leader: leader ?? (type === 'customs_union' ? members[0] : undefined) };
   ctx.s.diplomacy.treaties.push(t);
   if (type === 'vassalage' || type === 'personal_union') {
