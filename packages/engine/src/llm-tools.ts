@@ -324,6 +324,12 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   tech: 'estado',
   territory: 'provincia',
   war: 'guerras',
+  // spec 0.18.0 com-2: theaters, seas, the war plan and peace per enemy answer through the War Commission's own
+  // tools (llm-war-tools.ts: teatros, mares, guerra_situacao, testar_plano), offered with the war's context
+  theaters: null,
+  seas: null,
+  warplan: null,
+  peace: null,
   peaceTalks: 'guerras',
 };
 
