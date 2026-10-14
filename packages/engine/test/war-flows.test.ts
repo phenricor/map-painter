@@ -426,8 +426,9 @@ describe('war-7 losing has consequences', () => {
     }
     expect(seen).toBe(true);
     expect(h.state.wars[w.id]).toBeUndefined();
+    // spec 0.18.0: Denmark's bloc signed with Prussia (the peace names the enemy that capitulated)
     const peace = h.state.chronicle.filter((e) => e.kind === 'war.peace' && (e.data as { war?: string }).war === w.id).at(-1)!;
-    expect((peace.data as { winnerSide?: string }).winnerSide).toBe('att');
+    expect((peace.data as { enemy?: string }).enemy).toBe('DEN');
   });
 
   it('a 72-month war with a score of 35 ends with terms, not a white peace', () => {
