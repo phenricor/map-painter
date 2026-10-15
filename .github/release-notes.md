@@ -14,6 +14,12 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.18.4: comando dos teatros
+- **A tática muda na hora:** ao escolher Atacar, Segurar ou Apoiar num teatro que você comanda, a escolha aparece já marcada, sem esperar o mês virar.
+- **O "+" diz por que não dá:** quando não se pode pôr mais tropas num teatro, uma linha explica o motivo: seu exército inteiro já está nos teatros e a reserva é das dependências, a linha está cheia ou a frota não leva mais gente por mar.
+- **Suas mudanças valem no plano:** se você mexe nas tropas e não aprova o plano trimestral, no fim do prazo vale o plano com as suas mudanças, não a proposta antiga dos ministros.
+- **O prazo do plano está certo:** o plano do trimestre chega no primeiro mês do trimestre, com esse mês para decidir. Antes ele chegava um mês depois, com um prazo que já tinha passado.
+
 ## Novidades da 0.18.3: decisões de congresso recusáveis
 - **Nenhuma decisão é imposta sem consentimento:** a paz branca ou com termos de um congresso precisa do aceite dos dois líderes da guerra. O primeiro consultado é quem mais perde; se ele acata, a pergunta passa ao outro. Revisões e restituições esperam quem perde as terras.
 - **Recusar** traz sanções, dá casus belli a quem votou e permite uma coalizão, se as potências decidirem formá-la.

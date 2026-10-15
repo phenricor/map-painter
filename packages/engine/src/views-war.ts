@@ -155,7 +155,7 @@ export function warAttention(ctx: Ctx, id: StateId) {
     if (!side) continue;
     // spec 0.18.0 pla-2: the quarterly plan waiting for an answer
     const plan = ctx.s.states[id]?.warPlan;
-    if (plan?.status === 'proposed' && ctx.isPlayer(id) && !ctx.s.settings.autoWar) out.push({ key: `plan:${plan.from}`, tone: 'gilt', icon: 'war', title: `Plano de guerra para ${quarterLabel(ctx.date.month - ((ctx.turn - plan.from) % 12))}`, value: deadlineLabel(ctx, plan.deadline - 1), text: `Decida até ${deadlineLabel(ctx, plan.deadline - 1)}. Sem resposta, vale a proposta dos ministros.`, tab: 'military' });
+    if (plan?.status === 'proposed' && ctx.isPlayer(id) && !ctx.s.settings.autoWar) out.push({ key: `plan:${plan.from}`, tone: 'gilt', icon: 'war', title: `Plano de guerra para ${quarterLabel(ctx.date.month - ((ctx.turn - plan.from) % 12))}`, value: deadlineLabel(ctx, plan.deadline), text: `Decida até ${deadlineLabel(ctx, plan.deadline)}. Sem resposta, vale a proposta dos ministros.`, tab: 'military' });
     // tea-7: a theater opened or closed this month
     for (const x of (w.theaterLog ?? []).filter((x) => x.turn === ctx.turn)) out.push({ key: `theater:${wid}:${x.id}:${x.kind}`, tone: x.kind === 'open' ? 'warn' : 'gilt', icon: 'war', title: x.kind === 'open' ? `Abriu um teatro: ${x.name}` : `Fechou um teatro: ${x.name}`, text: x.kind === 'open' ? 'O ministro da Guerra pôs tropas da reserva; você pode mudar.' : `${x.troops ? `Os ${x.troops} mil que estavam lá voltaram à reserva.` : 'Nenhuma tropa sua estava lá.'}`, tab: 'military' });
     const stalled = w.theaters.filter((t) => t.last && [...t.last.att, ...t.last.def].some((c) => c.id === id) && t.posture.att !== 'attack' && t.posture.def !== 'attack');

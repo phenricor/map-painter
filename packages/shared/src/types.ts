@@ -1884,6 +1884,8 @@ export interface WarPlan {
   deadline: number;
   status: 'proposed' | 'approved';
   by: 'ministers' | 'commission' | 'player';
+  /** the player changed the orders while the plan waited: the deadline keeps those changes (pla-4) */
+  edited?: boolean;
   orders: WarOrders;
   ops: { warId: string; side: 'att' | 'def'; zone: string; port: ProvinceId; troops: number }[];
   /** the ministers' lines (pt-BR) and the numbers behind them */

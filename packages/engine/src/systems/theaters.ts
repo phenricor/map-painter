@@ -273,7 +273,7 @@ export function theaterCapacity(ctx: Ctx, t: Theater, side: Side): number {
 }
 
 /** what the sea lets a state carry to a theater: the fleet's lift, never more than landingArmyShare of the army */
-function seaCap(ctx: Ctx, s: StateId, how: TheaterRef['how']): number {
+export function seaCap(ctx: Ctx, s: StateId, how: TheaterRef['how']): number {
   const army = ctx.s.states[s]?.army.size ?? 0;
   if (how !== 'sea' && how !== 'landing') return Infinity;
   const lift = transportCapacity(ctx, s) * (how === 'sea' ? ctx.bal.war.allySeaLift : 1);
