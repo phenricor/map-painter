@@ -241,12 +241,13 @@ function demandText(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): stri
 }
 
 /** Starts a play. Returns it, or null (with no side effect) when it cannot be made. */
-export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal): DiploPlay | null {
+export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal, opts: { scripted?: boolean } = {}): DiploPlay | null {
   if (!ctx.exists(by) || !ctx.exists(target) || by === target || ctx.atWarWith(by, target) || playOf(ctx, by, target)) return null;
   const T = ctx.s.states[target];
   if (T.tier === 'insurgent' || isRebel(ctx, target)) return null;
   // spec 0.19.0 tre-1: the AI keeps a truce; only the player may push a crisis that ends in breaking one
-  if (!ctx.isPlayer(by) && ctx.hasTreaty(by, target, 'truce')) return null;
+  // (a scripted crisis — a treaty violated, a rearmament found out — has its own cause and opens anyway)
+  if (!opts.scripted && !ctx.isPlayer(by) && ctx.hasTreaty(by, target, 'truce')) return null;
   const play: DiploPlay = {
     id: ctx.uid('play'),
     by,

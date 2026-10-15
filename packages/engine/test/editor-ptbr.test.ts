@@ -82,6 +82,8 @@ describe('evt-14 — the Intervention writes the Chronicle in pt-BR', () => {
       { op: 'release_dominion', nation: 'philippines', from: 'ESP', rung: 'dominion' },
       { op: 'commitment_add', bound: 'ESP', party: 'POR', text: 'Não atacar Portugal', clauses: [{ on: 'war', then: [['state.infamy', 10]], text: 'infâmia +10' }] },
       { op: 'commitment_remove', id: 'Não atacar Portugal' },
+      { op: 'transfer_region', region: 'rus_far_east', to: 'JAP', from: 'RUS' },
+      { op: 'payment', from: 'GBR', to: 'FRA', amount: 50 },
       { op: 'group_remove', state: P, group: group2 },
       { op: 'party_remove', state: P, party: pol.parties[pol.parties.length - 1].id },
     ];

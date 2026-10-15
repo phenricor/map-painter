@@ -1701,3 +1701,7 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Modo assinatura:** `claude -p` passa a rodar com `--output-format stream-json --verbose`. O resultado continua sendo o último evento `result`.
 - **Paz geral (paz-14):** o líder inimigo assina pelo lado. Somar os orçamentos de todos foi escolhido em vez de exigir que cada um aceite sozinho, que travava a paz por causa do menor membro.
 - **Trégua (tre-1):** a trégua passa a barrar a entrada na guerra (`joinWar`) e as coalizões de congresso, e não só a declaração. Romper ficou mais caro: de infâmia +10 para +20, mais estabilidade, prestígio e relação.
+- **Teste pol-8 (política das IAs):**
+  - Com a trégua segurando a paz, a semente `pol050-ai` passou 20 anos sem conspiração de IA, com 29 vetos.
+  - As sementes `pol050-ai-2` e `pol050-ai-3` tiveram 4 e 5 conspirações. O teste passa a usar `pol050-ai-2`, e as garantias continuam as mesmas.
+- **Crises roteiradas** (tratado violado, rearmamento descoberto) abrem mesmo com trégua: têm causa própria. A trava da trégua vale só para a jogada que a IA escolhe.

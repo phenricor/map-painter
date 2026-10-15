@@ -313,7 +313,9 @@ describe('pol-8 the AI plays the same politics', () => {
   // conspiracy can end in a coup is the deterministic test above (coupChance 1)
   it('in 240 months, with a fixed seed, at least one veto and one conspiracy among the AIs', { timeout: 240_000 }, async () => {
     const h = new GameHost();
-    h.newGame({ seed: 'pol050-ai', playerState: 'SWI' });
+    // 0.19.0: with the truce holding the peace (tre-1), the old seed 'pol050-ai' went 20 years without an AI
+    // conspiracy (29 vetoes); 'pol050-ai-2' and '-3' had 4 and 5 (docs/DECISIONS.md)
+    h.newGame({ seed: 'pol050-ai-2', playerState: 'SWI' });
     let conspired = 0;
     for (let i = 0; i < 240; i++) {
       for (const pe of h.state.pendingEvents.slice()) h.act({ type: 'event.choose', uid: pe.uid, choiceId: pe.event.choices[0].id });

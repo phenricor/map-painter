@@ -375,7 +375,7 @@ export function supportLean(ctx: Ctx, g: StateId, play: DiploPlay): number {
 /** cri-7: a crisis opened by an event or the Director (an incident, a succession, a colonial clash, the oriental one) */
 export function openScriptedCrisis(ctx: Ctx, origin: NonNullable<DiploPlay['origin']>, by: StateId | undefined, target: StateId | undefined): DiploPlay | null {
   if (!crisesOn(ctx) || !by || !target || !ctx.exists(by) || !ctx.exists(target)) return null;
-  const play = startPlay(ctx, by, target, { kind: 'humiliate', by, target });
+  const play = startPlay(ctx, by, target, { kind: 'humiliate', by, target }, { scripted: true });
   if (play) play.origin = origin;
   return play;
 }
