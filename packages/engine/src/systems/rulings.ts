@@ -6,6 +6,7 @@ import type { Congress, CongressProposal, CongressRuling, PeaceTerm, StateId } f
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
 import { militaryStrength } from './rank';
+import { callCandidates, callWill } from './allies';
 import { grantCb } from './diplomacy';
 import { addCohesion, adoptCongress, closeEvent, recentAcquisitions } from './congress';
 import { joinWar, startWar, termCost } from './war';
@@ -20,28 +21,43 @@ export function rulingOf(ctx: Ctx, id: string): { c: Congress; p: CongressPropos
   return c && p ? { c, p } : undefined;
 }
 
-/** who must accept an adopted proposal: the loser of an imposed peace, or the state that gives up the most provinces */
-export function obligatedOf(ctx: Ctx, c: Congress, p: CongressProposal): StateId | undefined {
+/** spec 0.18.3 cgr-5: every party a decision binds must consent — both leaders of a war the congress closes (the one
+ *  that gives up the most first), whoever loses provinces, and a state the decision itself punishes */
+export function consentsOf(ctx: Ctx, c: Congress, p: CongressProposal): StateId[] {
   const wp = p as WarProposal;
   if (c.kind === 'war' && c.warId) {
     const w = ctx.s.wars[c.warId];
-    if (!w || !wp.terms?.length || wp.terms.every((t) => t.kind === 'white_peace')) return undefined;
-    const side = wp.termsSide ?? (w.warScore >= 0 ? 'att' : 'def');
-    return side === 'att' ? w.leaders[1] : w.leaders[0];
+    if (!w) return [];
+    const terms = (wp.terms ?? []).filter((t) => t.kind !== 'white_peace');
+    // with terms, the beaten leader gives up the most; in a white peace, the leader ahead gives up its gains
+    const side = terms.length ? (wp.termsSide ?? (w.warScore >= 0 ? 'att' : 'def')) : w.warScore >= 0 ? 'def' : 'att';
+    const first = side === 'att' ? w.leaders[1] : w.leaders[0];
+    return [first, ...w.leaders.filter((x) => x !== first)];
   }
   const losers = new Map<StateId, number>();
   for (const e of p.effects) {
-    if (e[0] !== 'province.transfer') continue;
-    const owner = ctx.s.provinces[String(e[1])]?.owner;
-    if (owner && owner !== e[2]) losers.set(owner, (losers.get(owner) ?? 0) + 1);
+    if (e[0] === 'province.transfer') {
+      const owner = ctx.s.provinces[String(e[1])]?.owner;
+      if (owner && owner !== e[2]) losers.set(owner, (losers.get(owner) ?? 0) + 2);
+    } else if (e[0] === 'as' && typeof e[1] === 'string') {
+      // ['as', X, ['state.prestige', -n], …]: the decision punishes X
+      const hurts = (e.slice(2) as unknown[]).some((x) => Array.isArray(x) && (x[0] === 'state.prestige' || x[0] === 'state.stability') && Number(x[1]) < 0);
+      if (hurts) losers.set(e[1], (losers.get(e[1]) ?? 0) + 1);
+    }
   }
-  return [...losers].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+  if (c.kind === 'union' && c.subject) losers.set(c.subject, (losers.get(c.subject) ?? 0) + 1);
+  return [...losers].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map((x) => x[0]);
 }
 
-/** the ruling an adopted proposal opens, or null when it takes nothing from anyone who did not vote for it */
+/** who must still accept an adopted proposal (the first that has not consented) */
+export function obligatedOf(ctx: Ctx, c: Congress, p: CongressProposal): StateId | undefined {
+  return consentsOf(ctx, c, p).find((x) => ctx.exists(x) && p.votes[x] !== 'yes' && ctx.s.states[x].tier !== 'insurgent');
+}
+
+/** the ruling an adopted proposal opens, or null when everyone it binds has consented (voted for it, or accepted) */
 export function rulingFor(ctx: Ctx, c: Congress, p: CongressProposal): CongressRuling | null {
   const ob = obligatedOf(ctx, c, p);
-  if (!ob || !ctx.exists(ob) || p.votes[ob] === 'yes' || ctx.s.states[ob].tier === 'insurgent') return null;
+  if (!ob) return null;
   const yes = c.members.filter((m) => m !== ob && p.votes[m] === 'yes' && ctx.exists(m)).sort();
   return { proposal: p.id, obligated: ob, yes, deadline: ctx.turn + ctx.bal.rulings.answerMonths };
 }
@@ -68,20 +84,28 @@ export function rulingOutlook(ctx: Ctx, c: Congress, ruling: CongressRuling) {
       const rel = ctx.relation(m, ob);
       return { id: m, name: ctx.stateName(m), delta: -(rel >= b.friendAt ? b.relFriend : rel <= b.hostileAt ? b.relHostile : b.relNeutral) };
     });
-  const allies = ctx.allies(ob).filter((x) => ctx.exists(x));
   const willing = coalitionCandidates(ctx, ruling, true);
+  // spec 0.18.3 cgr-6: the obliged party sounds out its allies — only those that would answer its call count
+  const consulted = consultAllies(ctx, ob, willing);
+  const allies = consulted.filter((x) => x.joins).map((x) => x.id);
   const power = willing.reduce((t, m) => t + militaryStrength(ctx, m), 0);
   const theirs = militaryStrength(ctx, ob) + allies.reduce((t, x) => t + militaryStrength(ctx, x), 0);
   const ratio = Math.round((power / Math.max(1, theirs)) * 10) / 10;
-  const loses = rulingTerms(ctx, c, p);
+  // what this party gives up: the terms when it is the one that pays; in a peace, the gains of its war score
+  const w = c.kind === 'war' && c.warId ? ctx.s.wars[c.warId] : undefined;
+  const pays = !w || consentsOf(ctx, c, p)[0] === ob;
+  const loses = pays ? rulingTerms(ctx, c, p) : [];
+  const myScore = w ? (w.attackers.includes(ob) ? w.warScore : -w.warScore) : 0;
   const lose = loses.length
     ? loses.map((t) => (t.kind === 'province' ? ctx.provinceName(t.province) : t.kind === 'indemnity' ? 'indenização' : t.kind === 'vassalize' ? 'vassalagem' : t.kind === 'humiliate' ? 'humilhação' : t.kind === 'reform' ? 'reforma imposta' : t.kind))
-    : [p.description];
+    : w
+      ? [myScore > 0 ? `os ganhos da guerra (placar ${Math.round(myScore)})` : 'a guerra, como está']
+      : [p.description];
   // the AI weighs the risk of a coalition and the sanctions against what it would give up, and its ruler's temper
   const ruler = ctx.s.characters[ctx.s.states[ob]?.ruler ?? ''];
   const temper = (ruler?.traits.includes('proud') ? -b.proud : 0) + (ruler?.traits.includes('cautious') ? b.cautious : 0);
   const risk = ratio >= b.coalitionRatio ? clamp((ratio - 1) * b.riskStep, 0, b.riskMax) : 0;
-  const loss = loses.reduce((t, x) => t + termCost(ctx, x), 0) * b.lossWeight;
+  const loss = (loses.reduce((t, x) => t + termCost(ctx, x), 0) + (w && !loses.length ? Math.max(0, myScore) : 0)) * b.lossWeight;
   const score = risk + b.sanctionWeight + temper - loss;
   const accept = clamp(1 / (1 + Math.exp(-score / 10)), 0.05, 0.95);
   return {
@@ -91,8 +115,21 @@ export function rulingOutlook(ctx: Ctx, c: Congress, ruling: CongressRuling) {
     embargo: Math.round(b.embargoIncome * 100),
     months: b.embargoMonths,
     coalition: { ids: willing, power: Math.round(power), theirs: Math.round(theirs), ratio, enough: ratio >= b.coalitionRatio },
+    allies: consulted,
     acceptChance: Math.round(accept * 100) / 100,
   };
+}
+
+/** spec 0.18.3 cgr-6: whether each treaty partner of `ob` would enter a war the congress coalition brings (the same
+ *  reckoning as a call to arms, so the answer on the screen is the one the call would get) */
+export function consultAllies(ctx: Ctx, ob: StateId, coalition: StateId[]): { id: StateId; name: string; joins: boolean; S: number; T: number; why: string }[] {
+  const lead = coalition.slice().sort((a, b) => militaryStrength(ctx, b) - militaryStrength(ctx, a) || (a < b ? -1 : 1))[0];
+  if (!lead) return [];
+  return callCandidates(ctx, ob, lead, 'def', coalition).map((cand) => {
+    const v = callWill(ctx, cand.id, ob, lead, 'def', cand.treaty, { mine: [ob], theirs: coalition });
+    const top = Object.entries(v.parts).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]))[0];
+    return { id: cand.id, name: ctx.stateName(cand.id), joins: v.joins, S: v.S, T: v.T, why: top ? v.notes[top[0]] : '' };
+  });
 }
 
 /** powers that voted the ruling and could take up arms for it: not allied to the refuser, not its friends */
@@ -116,11 +153,12 @@ export function openRuling(ctx: Ctx, c: Congress, p: CongressProposal, ruling: C
   if (ctx.isPlayer(ob) && !ctx.s.meta.observer) {
     const o = rulingOutlook(ctx, c, ruling);
     const sanc = o.sanctions.map((x) => `${x.name} ${x.delta}`).join(', ');
+    const sounded = o.allies.length ? ` Seus aliados, consultados: ${o.allies.map((a) => `${a.name} ${a.joins ? 'entraria' : 'não entraria'} (${a.why})`).join('; ')}.` : ' Você não tem aliados a consultar.';
     pushSystemEvent(ctx, ob, {
       id: 'system.congress_ruling',
       kind: 'complication',
       title: `O Congresso de ${c.city} decide contra você`,
-      text: `${p.description}. Acatar: você entrega ${o.lose.join(', ')}. Recusar: relações ${sanc || 'sem mudança'}; infâmia +${o.infamy}; embargo de ${o.months} meses (renda −${o.embargo}%); ${o.coalition.ids.length ? `${o.coalition.ids.map((x) => ctx.stateName(x)).join(', ')} ganham o direito de impor a decisão pela guerra (força somada ${o.coalition.ratio}× a sua com os aliados)` : 'ninguém em condições de impor a decisão pela guerra'}. Sem resposta em ${months} meses, a decisão vale como acatada.`,
+      text: `${p.description}. Acatar: você entrega ${o.lose.join(', ')}. Recusar: relações ${sanc || 'sem mudança'}; infâmia +${o.infamy}; embargo de ${o.months} meses (renda −${o.embargo}%); ${o.coalition.ids.length ? `${o.coalition.ids.map((x) => ctx.stateName(x)).join(', ')} ganham o direito de impor a decisão pela guerra (força somada ${o.coalition.ratio}× a sua com os aliados)` : 'ninguém em condições de impor a decisão pela guerra'}. Sem resposta em ${months} meses, a decisão vale como acatada.${o.coalition.ids.length ? sounded : ''}`,
       image: 'palace',
       choices: [
         { id: 'accept', label: 'Acatar a decisão', effects: [], fx: `entrega ${o.lose.join(', ')}`, default: true },
@@ -138,7 +176,11 @@ export function acceptRuling(ctx: Ctx, c: Congress, silence = false): void {
   if (!r || !p || c.status !== 'awaiting') return;
   r.decided = 'accepted';
   ctx.chronicle('congress', [r.obligated, ...r.yes], `${ctx.stateName(r.obligated)} acata a decisão do Congresso de ${c.city}${silence ? ' (sem responder no prazo)' : ''}.`, { congress: c.id }, 2);
-  adoptCongress(ctx, c, p);
+  // cgr-5: the acceptance is its consent; the next party the decision binds is asked in turn
+  p.votes[r.obligated] = 'yes';
+  const next = rulingFor(ctx, c, p);
+  if (next) openRuling(ctx, c, p, next);
+  else adoptCongress(ctx, c, p);
 }
 
 export function defyRuling(ctx: Ctx, c: Congress): void {
@@ -217,6 +259,8 @@ function formCoalition(ctx: Ctx, c: Congress, r: CongressRuling, members: StateI
     warId = w.id;
   }
   r.war = warId;
+  // cgr-7: the concert at war with one of its own is the concert breaking
+  addCohesion(ctx, c.area ?? 'europe', -ctx.bal.rulings.cohesionEnforced);
   const w = ctx.s.wars[warId];
   ctx.chronicle('war.declared', [...sorted, ob], `Uma coalizão (${sorted.map((m) => ctx.stateName(m)).join(', ')}) toma as armas para impor a decisão do Congresso de ${c.city} a ${ctx.stateName(ob)}.`, { congress: c.id, war: warId }, 3);
   // the player who voted it is invited (cgr-3 / aceite 6)
@@ -284,6 +328,7 @@ export function joinEnforcers(ctx: Ctx, warId: string, congress: string): void {
   const w = ctx.s.wars[warId];
   if (!x || !w || !x.c.ruling) return;
   x.c.ruling.war = warId;
+  addCohesion(ctx, x.c.area ?? 'europe', -ctx.bal.rulings.cohesionEnforced);
   for (const m of coalitionCandidates(ctx, x.c.ruling, false)) {
     if (w.attackers.includes(m) || w.defenders.includes(m) || ctx.atWarWith(m, x.c.ruling.obligated)) continue;
     if (ctx.rng(`enforce-join/${warId}/${m}`).chance(0.6)) joinWar(ctx, warId, m, 'att', `Congresso de ${x.c.city}`);

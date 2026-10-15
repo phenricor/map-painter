@@ -14,6 +14,12 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.18.3: decisões de congresso recusáveis
+- **Nenhuma decisão é imposta sem consentimento:** a paz branca ou com termos de um congresso precisa do aceite dos dois líderes da guerra. O primeiro consultado é quem mais perde; se ele acata, a pergunta passa ao outro. Revisões e restituições esperam quem perde as terras.
+- **Recusar** traz sanções, dá casus belli a quem votou e permite uma coalizão, se as potências decidirem formá-la.
+- **Consulta aos aliados:** antes de decidir, quem é obrigado sabe quais aliados entrariam na guerra. Para a IA, só esses contam na força que dissuade a coalizão.
+- **Coesão:** a recusa derruba a coesão do concerto, e a guerra para impor a decisão derruba mais.
+
 ## Novidades da 0.18.2: congressos de revisão sem vingança
 - **Tratado assinado vale:** quem perdeu a guerra, e os aliados dele, não convocam a revisão da paz que assinaram. As exceções são uma paz dura ou um vencedor com infâmia alta. Uma revisão que não passa custa prestígio e relação com o vencedor.
 - **Voto por interesse:** os aliados do vencedor votam contra e os da vítima a favor. Rivais pesam, e quem também tomou terras teme o precedente. Os neutros só apoiam quando o vencedor cresceu demais ou a vítima perdeu muito.

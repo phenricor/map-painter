@@ -1885,6 +1885,8 @@ export const DEFAULT_BALANCE = {
     embargoIncome: 0.05,
     cbMonths: 24,
     cohesionDefied: 8,
+    /** spec 0.18.3 cgr-7: a coalition war to enforce a decision costs the concert this much more */
+    cohesionEnforced: 6,
     /** a coalition forms only when its strength passes the refuser's (with its allies) by this ratio */
     coalitionRatio: 1.2,
     /** powers this friendly with the refuser do not join a coalition against it */

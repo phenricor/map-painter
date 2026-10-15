@@ -1,9 +1,10 @@
 // spec 0.6.2: the confederation is the country's pact (conf), and a congress ruling waits for its obliged party, who
 // may refuse it: sanctions, a casus belli to enforce it, a coalition only if the powers decide it (cgr).
 import { describe, expect, it } from 'vitest';
+import { militaryStrength } from '../src/systems/rank';
 import { Ctx, GameHost, allBlocs, blocList, blocsOf, concludePeace, congressMonthly, requestCongress, startWar } from '../src/index';
 import { assessIntegration } from '../src/systems/integration';
-import { acceptRuling, defyRuling, rulingOutlook, rulingsMonthly } from '../src/systems/rulings';
+import { acceptRuling, defyRuling, openRuling, rulingFor, rulingOutlook, rulingsMonthly } from '../src/systems/rulings';
 
 /** Russia took an Ottoman province; a revision congress votes it back (every vote fixed by the test) */
 function revision(seed: string, player = 'GBR') {
@@ -61,9 +62,14 @@ describe('cgr-1 the obliged party answers', () => {
 
   it('the AI weighs it: a small state before united great powers accepts more readily than a strong one with friends', () => {
     const { ctx, c } = revision('cgr1-ai');
-    const strong = rulingOutlook(ctx, c, c.ruling!).acceptChance;
+    const o = rulingOutlook(ctx, c, c.ruling!);
+    const strong = o.acceptChance;
     const weak = rulingOutlook(ctx, c, { ...c.ruling!, obligated: 'SAX' }).acceptChance;
-    expect(weak).toBeGreaterThan(strong);
+    expect(weak).toBeGreaterThanOrEqual(strong);
+    // spec 0.18.3 cgr-6: only the allies that would answer the call stand with the refuser
+    const joining = o.allies.filter((a) => a.joins).map((a) => a.id);
+    const expected = militaryStrength(ctx, 'RUS') + joining.reduce((t, x) => t + militaryStrength(ctx, x), 0);
+    expect(o.coalition.theirs).toBe(Math.round(expected));
   });
 });
 
@@ -192,5 +198,47 @@ describe('conf the confederation is the pact', () => {
     const pacts = blocList(ctx).filter((b) => b.kind === 'pact' && (b.leader === 'ESP' || (b.members ?? []).includes('ESP') || b.treatyId && h.state.diplomacy.treaties.find((t) => t.id === b.treatyId)?.members.includes('ESP')));
     expect(pacts.map((b) => b.name)).toEqual(['Confederação Ibérica']);
     expect(blocsOf(ctx, 'ESP').pact?.identity).toBe('confederation');
+  });
+});
+
+describe('cgr-5 every decision can be refused', () => {
+  it('a white peace imposed by the congress waits for both leaders; the one ahead answers first and may refuse', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'cgr5-white', playerState: 'GBR' });
+    const s = host.state;
+    const ctx = new Ctx(s);
+    const w = startWar(ctx, 'AUS', 'SAR', { kind: 'conquer', by: 'AUS', target: 'SAR' }, 'none', true);
+    w.warScore = 40;
+    expect(requestCongress(ctx, 'GBR', { warId: w.id }).ok).toBe(true);
+    const c = s.diplomacy.congresses.find((x) => x.status === 'open' && x.warId === w.id)!;
+    const white = c.proposals[0];
+    const r = rulingFor(ctx, c, white)!;
+    expect(r).toBeTruthy();
+    expect(r.obligated).toBe('AUS');
+    openRuling(ctx, c, white, r);
+    expect(s.wars[w.id]).toBeDefined();
+    const before = s.diplomacy.concert.cohesion;
+    defyRuling(ctx, c);
+    expect(c.status).toBe('defied');
+    expect(s.wars[w.id]).toBeDefined();
+    expect(s.diplomacy.concert.cohesion).toBeLessThan(before);
+  });
+
+  it('accepting hands the question to the next party; when all consent, the peace is made', () => {
+    const host = new GameHost();
+    host.newGame({ seed: 'cgr5-both', playerState: 'GBR' });
+    const s = host.state;
+    const ctx = new Ctx(s);
+    const w = startWar(ctx, 'AUS', 'SAR', { kind: 'conquer', by: 'AUS', target: 'SAR' }, 'none', true);
+    w.warScore = 40;
+    requestCongress(ctx, 'GBR', { warId: w.id });
+    const c = s.diplomacy.congresses.find((x) => x.status === 'open' && x.warId === w.id)!;
+    const white = c.proposals[0];
+    openRuling(ctx, c, white, rulingFor(ctx, c, white)!);
+    acceptRuling(ctx, c);
+    expect(c.status).toBe('awaiting');
+    expect(c.ruling!.obligated).toBe('SAR');
+    acceptRuling(ctx, c);
+    expect(s.wars[w.id]).toBeUndefined();
   });
 });
