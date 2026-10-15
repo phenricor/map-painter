@@ -1023,6 +1023,9 @@ export function warsView(s: GameState) {
       months: s.meta.turn - w.startTurn,
       attackers: w.attackers.map((a) => ({ id: a, name: s.states[a]?.name ?? a })),
       defenders: w.defenders.map((a) => ({ id: a, name: s.states[a]?.name ?? a })),
+      // spec 0.19.1 lid-1/lid-2: who leads each side (signs the general peace), and to whom the player may hand it
+      leaders: [w.leaders[0], w.leaders[1]] as [string, string],
+      handTo: side && (side === 'att' ? w.leaders[0] : w.leaders[1]) === player ? (side === 'att' ? w.attackers : w.defenders).filter((x) => x !== player && s.states[x] && !s.states[x].dead && s.states[x].overlord !== player) : [],
       warScore: w.warScore,
       myScore,
       playerSide: side,

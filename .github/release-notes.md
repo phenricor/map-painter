@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.1: rota por aliados e liderança da guerra
+- **Tropas por terra através dos aliados:** um teatro passa a ser alcançável pelo território que o seu lado controla (o país de um aliado é estrada), até 25 províncias. Antes, sem fronteira própria nem porto amigo na região, como no Tibete sem litoral, não havia como mandar ninguém.
+- **O motivo à vista:** quando o "+" não funciona, a linha embaixo diz por quê, inclusive quando o teatro está fora de alcance. A Comissão de Guerra recebe quais teatros você alcança e, quando erra, a recusa vem com o nome do teatro e o motivo, não com um código.
+- **Líder da guerra:** a aba Lados marca quem lidera cada lado, e é ele quem faz a paz geral. Quem lidera pode passar a liderança a um aliado. Uma dependência atacada passa a liderança ao suserano assim que ele entra na guerra; numa guerra que a dependência começou, a liderança fica com ela.
+
 ## Novidades da 0.19.0: IA que trabalha enquanto você sai, lupa do processo, nova tela inicial e paz mais firme
 - **A Crônica não depende mais de você esperar.** O pedido vira uma tarefa no servidor, com a mensagem marcada como pendente. Pode sair da tela ou do app: quando a resposta chega, um aviso ("O cronista respondeu · Abrir") leva de volta à sessão. Se falhar, há "Tentar de novo".
 - **Lupa do processo da IA:** em cada resposta da Crônica, da Comissão de Guerra e do Registro da IA. Mostra o pensamento, cada ferramenta chamada com a resposta, o tamanho e o tempo de cada etapa, e destaca a mais lenta.

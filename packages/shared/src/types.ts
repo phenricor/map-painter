@@ -2336,6 +2336,8 @@ export type PlayerAction =
   /** spec 0.18.0 paz-13: the general peace — the side leader proposes to every enemy bloc at once, each with its own
    *  terms; it is signed only when every one accepts, and the war ends */
   | { type: 'peace.general'; warId: WarId; deals: { enemy: StateId; terms: PeaceTerm[]; give?: PeaceTerm[] }[]; asks?: StateId[] }
+  /** spec 0.19.1 lid-2: the side leader hands the leadership (and the general peace) to an ally on its side */
+  | { type: 'war.leader'; warId: WarId; to: StateId }
   | { type: 'nation.form'; nation: NationId }
   | { type: 'ambition.set'; ambition: Ambition }
   | { type: 'ambition.abandon'; id: AmbitionId }

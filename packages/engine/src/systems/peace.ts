@@ -423,7 +423,12 @@ export function leaveWarBloc(ctx: Ctx, w: War, bloc: StateId[], foes: StateId[])
   for (const sd of ['att', 'def'] as const) {
     const list = members(w, sd);
     const i = sd === 'att' ? 0 : 1;
-    if (list.length && !list.includes(w.leaders[i])) w.leaders[i] = [...list].sort((a, b) => (ctx.s.states[b]?.army.size ?? 0) - (ctx.s.states[a]?.army.size ?? 0) || (a < b ? -1 : 1))[0];
+    if (list.length && !list.includes(w.leaders[i])) {
+      const next = [...list].sort((a, b) => (ctx.s.states[b]?.army.size ?? 0) - (ctx.s.states[a]?.army.size ?? 0) || (a < b ? -1 : 1))[0];
+      // spec 0.19.1 lid-1: a dependent does not lead its overlord
+      const ov = ctx.s.states[next]?.overlord;
+      w.leaders[i] = ov && list.includes(ov) ? ov : next;
+    }
   }
   ctx.invalidate();
   if (w.attackers.length && w.defenders.length) {

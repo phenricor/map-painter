@@ -26,7 +26,7 @@ import { addMonths, REFORM_IDS, sortedIds, type ReformId } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
-import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideLeader, sideOf } from './systems/war';
+import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, setSideLeader, sideLeader, sideOf } from './systems/war';
 import { askCommand, landAllocations, resetTheaterMemo, seaCap, theaterCapacity, theatersByState } from './systems/theaters';
 import { fleetOrders, isStraitId, seaDistance, seaName } from './systems/seas';
 import { adoptPlan, approvePlan, planTick, takeOrders } from './systems/warplan';
@@ -694,6 +694,18 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
         return fail(a.type, r.reason);
       }
       return ok(a.type, concludePeaceWith(ctx, w, me, enemy, a.terms, a.give ?? [], a.asks ?? []));
+    }
+    case 'war.leader': {
+      // spec 0.19.1 lid-2: the leader hands its side to an ally
+      const w = s.wars[a.warId];
+      if (!w) return fail(a.type, 'Guerra inexistente.');
+      const side = sideOf(w, me);
+      if (!side) return fail(a.type, 'Você não está nesta guerra.');
+      if (sideLeader(w, side) !== me) return fail(a.type, 'Só quem lidera o lado passa a liderança.');
+      if (a.to === me || sideOf(w, a.to) !== side || !ctx.exists(a.to)) return fail(a.type, `${ctx.stateName(a.to)} não luta do seu lado.`);
+      if (s.states[a.to]?.overlord === me) return fail(a.type, `${ctx.stateName(a.to)} é sua dependência: a liderança fica com o suserano.`);
+      setSideLeader(ctx, w, side, a.to, `passada por ${ctx.stateName(me)}`);
+      return ok(a.type, `${ctx.stateName(a.to)} lidera agora o seu lado: faz a paz geral e assina por ele.`);
     }
     case 'peace.general': {
       // spec 0.18.0 paz-13 / 0.19.0 paz-14: one treaty with every enemy bloc. The enemy leader signs for its side and

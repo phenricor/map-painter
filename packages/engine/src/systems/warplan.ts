@@ -112,7 +112,10 @@ export function validatePlan(ctx: Ctx, me: StateId, orders: WarOrders, ops: WarP
   for (const [k, o] of Object.entries(orders.land ?? {})) {
     const r = refs.get(k);
     if (!r) {
-      errs.push(`teatro inexistente ou fora de alcance: ${k}`);
+      // the name, never the id: the player reads this
+      const [wid, tid] = k.split('/');
+      const t = ctx.s.wars[wid]?.theaters.find((x) => x.id === tid);
+      errs.push(t ? `suas tropas não chegam a ${t.name} (sem fronteira, sem território do seu lado até a linha e sem porto amigo nela)` : 'teatro que não existe mais');
       continue;
     }
     if (!(o.troops >= 0)) errs.push(`tropas inválidas em ${r.t.name}`);

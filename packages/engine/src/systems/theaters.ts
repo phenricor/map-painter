@@ -201,7 +201,8 @@ export interface TheaterRef {
   t: Theater;
   side: Side;
   key: string;
-  how: 'line' | 'land' | 'sea' | 'landing';
+  /** route (0.19.1): by land through the territory its side holds, from its own provinces to the line */
+  how: 'line' | 'land' | 'route' | 'sea' | 'landing';
 }
 
 const refsMemo = new WeakMap<Ctx, Map<StateId, TheaterRef[]>>();
@@ -222,6 +223,30 @@ export function theatersByState(ctx: Ctx): Map<StateId, TheaterRef[]> {
         const line = side === 'att' ? t.attProvinces : t.defProvinces;
         const lineSet = new Set(line);
         const holders = new Set(line.map((p) => ctx.s.provinces[p].controller));
+        // 0.19.1 rot-1: who reaches the line by land through the territory the side holds (an ally's country is a
+        // road), within landRouteHops provinces; computed once per side of a theater, when someone needs it
+        let route: Set<StateId> | undefined;
+        const routeReach = () => {
+          if (route) return route;
+          const friends = new Set(members(w, side));
+          route = new Set<StateId>();
+          let frontier = line.slice();
+          const seen = new Set(line);
+          for (let hop = 0; hop < ctx.bal.war.landRouteHops && frontier.length; hop++) {
+            const next: string[] = [];
+            for (const p of frontier)
+              for (const n of ctx.adjacency(p)) {
+                if (seen.has(n)) continue;
+                seen.add(n);
+                const c = ctx.s.provinces[n]?.controller;
+                if (!c || !friends.has(c)) continue;
+                route.add(c);
+                next.push(n);
+              }
+            frontier = next;
+          }
+          return route;
+        };
         for (const x of members(w, side)) {
           if (!ctx.exists(x)) continue;
           const key = theaterKey(w, t);
@@ -237,6 +262,10 @@ export function theatersByState(ctx: Ctx): Map<StateId, TheaterRef[]> {
           const near = ctx.provincesOf(x).some((p) => ctx.s.provinces[p].controller === x && (subregionOf(ctx, p) === t.region || ctx.adjacency(p).some((n) => lineSet.has(n))));
           if (near) {
             push(x, { w, t, side, key, how: 'land' });
+            continue;
+          }
+          if (routeReach().has(x)) {
+            push(x, { w, t, side, key, how: 'route' });
             continue;
           }
           // by sea: a friendly port of the region in a zone it reaches and the enemy does not dominate

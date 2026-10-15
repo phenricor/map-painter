@@ -191,6 +191,9 @@ export function startWar(ctx: Ctx, attacker: StateId, defender: StateId, goal: W
       ctx.s.director.pendingTriggers.push({ kind: 'war_declared', turn: ctx.turn, detail: id });
     }
   }
+  // spec 0.19.1 lid-1: an attacked dependent whose overlord defends with it is led by the overlord
+  const ov = ctx.s.states[w.leaders[1]]?.overlord;
+  if (ov && w.defenders.includes(ov)) w.leaders[1] = ov;
   return w;
 }
 
@@ -432,6 +435,23 @@ export function breakTruce(ctx: Ctx, who: StateId, partner: StateId): void {
   ctx.chronicle('news', [who, partner], `${ctx.stateName(who)} rompe a trégua com ${ctx.stateName(partner)}: infâmia +${T.infamy}, estabilidade −${T.stability}, prestígio −${T.prestige}.`, { truceBroken: partner }, 2);
 }
 
+/** spec 0.19.1 lid-1: the side's leadership changes hands (it signs the general peace for the side) */
+export function setSideLeader(ctx: Ctx, w: War, side: 'att' | 'def', to: StateId, why: string): void {
+  const i = side === 'att' ? 0 : 1;
+  if (w.leaders[i] === to || !(side === 'att' ? w.attackers : w.defenders).includes(to)) return;
+  const from = w.leaders[i];
+  w.leaders[i] = to;
+  ctx.warsChanged();
+  ctx.chronicle('news', [to, from], `${ctx.stateName(to)} assume a liderança do lado ${side === 'att' ? 'atacante' : 'defensor'} na ${w.name.toLowerCase()}, no lugar de ${ctx.stateName(from)} (${why}).`, { war: w.id, leader: to }, 2);
+}
+
+/** lid-1: a dependent leading a defensive war hands it to its overlord as soon as the overlord fights beside it;
+ *  a war the dependent started (the attacking side) stays its own */
+function overlordTakesLead(ctx: Ctx, w: War, side: 'att' | 'def', who: StateId): void {
+  const lead = sideLeader(w, side);
+  if (side === 'def' && ctx.s.states[lead]?.overlord === who) setSideLeader(ctx, w, side, who, 'suserano de quem liderava');
+}
+
 /** tre-1: the truce partners `who` would fight by joining `side` of `w` */
 export function trucesAgainst(ctx: Ctx, w: War, who: StateId, side: 'att' | 'def'): StateId[] {
   return (side === 'att' ? w.defenders : w.attackers).filter((e) => ctx.hasTreaty(who, e, 'truce'));
@@ -453,6 +473,7 @@ export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'de
   (w.contact ??= {})[who] = ctx.turn;
   rebuildFronts(ctx, w);
   ctx.chronicle('war.declared', [who, ...w.leaders], `${ctx.stateName(who)} entra na ${w.name.toLowerCase()}.`, { war: warId }, 2);
+  overlordTakesLead(ctx, w, side, who);
   if (!ctx.isPlayer(who)) notifyJoiners(ctx, w, [{ id: who, why: why ?? 'intervenção', side }]);
 }
 

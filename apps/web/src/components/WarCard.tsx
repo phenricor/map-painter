@@ -3,7 +3,7 @@ import type { PeaceTerm, SeaMission, TheaterPosture } from '@mp/shared';
 import { useGame } from '../game/GameContext';
 import type { WarV } from '../game/types';
 import { n0 } from '../lib/format';
-import { Accordion, Info, Modal, StickyFooter, SubTabs } from './ui';
+import { Accordion, ConfirmButton, Info, Modal, StickyFooter, SubTabs } from './ui';
 import { Icon } from './icons';
 import { Donut, FlagStack } from './visual';
 import { StateFlag } from './Flag';
@@ -158,9 +158,28 @@ function LinesTab({ war }: { war: WarV }) {
 
 function SidesTab({ war, mine }: { war: WarV; mine: boolean }) {
   const g = useGame();
+  const [to, setTo] = useState('');
   return (
     <>
       {mine && <CallAllies war={war} />}
+      {/* spec 0.19.1 lid-2: the leader of the side signs the general peace; it can hand that to an ally */}
+      {mine && war.handTo.length > 0 && (
+        <div className="row gap wrap">
+          <span className="small">
+            Você lidera o seu lado{' '}
+            <Info label="Sobre a liderança" tip="Quem lidera o lado faz a paz geral e assina por todos. Passar a liderança a um aliado deixa a ele a paz geral; você só pode fazer a sua paz separada. Uma dependência não lidera: numa guerra defensiva, a liderança vai sempre ao suserano." />
+          </span>
+          <select aria-label="Passar a liderança a" value={to} onChange={(e) => setTo(e.target.value)}>
+            <option value="">Passar a liderança a…</option>
+            {war.handTo.map((x) => (
+              <option key={x} value={x}>
+                {g.views.map.states[x]?.name ?? x}
+              </option>
+            ))}
+          </select>
+          <ConfirmButton className="btn small" disabled={!to} label="Passar" confirm={`Passar a liderança a ${g.views.map.states[to]?.name ?? to}`} warn="Ele passa a fazer a paz geral pelo lado." onConfirm={() => void g.act({ type: 'war.leader', warId: war.id, to })} />
+        </div>
+      )}
       <div className="war-sides">
         {[
           { label: 'Atacantes', list: war.attackers },
@@ -173,6 +192,7 @@ function SidesTab({ war, mine }: { war: WarV; mine: boolean }) {
                 <li key={x.id}>
                   <button className="link" onClick={() => g.setPanel({ kind: 'state', id: x.id })}>
                     <FlagStack ids={[x.id]} /> {x.name}
+                    {war.leaders.includes(x.id) && <span className="k-badge">líder</span>}
                     {war.exhaustion[x.id] !== undefined && <span className="small quiet"> · exaustão {war.exhaustion[x.id]}</span>}
                   </button>
                 </li>
@@ -325,7 +345,7 @@ function TheaterBlock({ war, t, color, name }: { war: WarV; t: TheaterV; color: 
           </button>
         </span>
       </div>
-      {t.addWhy && t.reachable && <p className="small quiet">{t.addWhy}</p>}
+      {t.addWhy && <p className="small quiet">{t.addWhy}</p>}
       <div className="seg" role="group" aria-label={`Postura em ${t.name}`}>
         {POSTURES.map((p) => (
           <button key={p.id} className={t.posture === p.id ? 'on' : ''} aria-pressed={t.posture === p.id} disabled={!t.iCommand} onClick={() => set({ posture: p.id })}>

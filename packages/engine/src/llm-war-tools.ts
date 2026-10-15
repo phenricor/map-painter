@@ -111,7 +111,7 @@ export function runWarTool(ctx: Ctx, name: string, a: Record<string, unknown>): 
     }
     case 'teatros': {
       const v = theatersView(ctx, w, me);
-      return v?.theaters.map((t) => ({ id: t.id, nome: t.name, forca: { nos: t.force[0], inimigo: t.force[1] }, razao: t.ratio, comanda: t.commander, eu_comando: t.iCommand, postura: t.posture, minhas_tropas: t.myTroops, limite: t.cap, contingentes: t.detail.map((d) => ({ estado: d.id, lado: d.side, homens: d.troops, qualidade: d.quality, forca: d.force })) }));
+      return v?.theaters.map((t) => ({ id: t.id, nome: t.name, forca: { nos: t.force[0], inimigo: t.force[1] }, razao: t.ratio, comanda: t.commander, eu_comando: t.iCommand, postura: t.posture, minhas_tropas: t.myTroops, limite: t.cap, alcanca: t.reachable, ...(t.addWhy ? { por_que_nao_mais: t.addWhy } : {}), contingentes: t.detail.map((d) => ({ estado: d.id, lado: d.side, homens: d.troops, qualidade: d.quality, forca: d.force })) }));
     }
     case 'mares': {
       const v = seasView(ctx, w, me);

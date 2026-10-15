@@ -1232,6 +1232,8 @@ export const DEFAULT_BALANCE = {
     /** spec 0.12.1 fra-2: to an ally's port the fleet carries this many times what it lands on a hostile coast */
     allySeaLift: 4,
     /** spec 0.12.1 tet-1: thousands of soldiers a side fits per province on the line, and the rails' bonus */
+    /** spec 0.19.1 rot-1: how many provinces of the side's territory a land route to a theater may cross */
+    landRouteHops: 25,
     frontPerProvince: 50,
     frontRailBonus: 0.5,
     noise: 0.2,

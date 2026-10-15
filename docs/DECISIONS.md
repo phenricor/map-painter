@@ -1705,3 +1705,9 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - Com a trégua segurando a paz, a semente `pol050-ai` passou 20 anos sem conspiração de IA, com 29 vetos.
   - As sementes `pol050-ai-2` e `pol050-ai-3` tiveram 4 e 5 conspirações. O teste passa a usar `pol050-ai-2`, e as garantias continuam as mesmas.
 - **Crises roteiradas** (tratado violado, rearmamento descoberto) abrem mesmo com trégua: têm causa própria. A trava da trégua vale só para a jogada que a IA escolhe.
+
+## 0.19.1 — Rota por aliados e liderança
+
+- **Rota por terra:** a rota só cruza território controlado por membros do lado; acesso militar ainda não conta. O limite de 25 províncias evita expedições transcontinentais por terra. A rota tem a mesma prioridade do mar na divisão das tropas da IA (depois de ameaça, objetivo, suserano e linha).
+- **"Guerra ofensiva da dependência":** quer dizer que ela está do lado atacante, por ter declarado a guerra ou entrado nele. A liderança só passa sozinha ao suserano no lado defensor.
+- **Passar a liderança:** o aliado aceita sempre. Liderar é o poder de assinar a paz por todos, e nenhum Estado o recusa.

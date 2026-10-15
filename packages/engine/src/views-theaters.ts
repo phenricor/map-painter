@@ -57,7 +57,7 @@ export function theatersView(ctx: Ctx, w: War, me: StateId) {
       const lift = ref ? seaCap(ctx, me, ref.how) : 0;
       const blocReserve = [...bloc].reduce((a, x) => a + Math.max(0, (ctx.s.states[x]?.army.size ?? 0) - [...(alloc.get(x)?.values() ?? [])].reduce((b, v) => b + v, 0)), 0);
       const addWhy = !ref
-        ? `Suas tropas não alcançam ${t.name}.`
+        ? `Suas tropas não chegam a ${t.name}: nenhuma província sua na região, nenhum território do seu lado ligando você à linha e nenhum porto amigo nela que a sua frota alcance.`
         : reserve < 10
           ? blocReserve - reserve >= 10
             ? `Seu exército inteiro já está nos teatros. Os ${Math.round(blocReserve - reserve)} mil da reserva são das suas dependências: o ministro delas os põe onde elas alcançam.`
