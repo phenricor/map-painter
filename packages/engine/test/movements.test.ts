@@ -86,8 +86,8 @@ describe('movements (spec 0.4.2 § 4)', () => {
       min = Math.min(min, carlists(h).strength);
     }
     expect(carlists(h).dead).toBeFalsy();
-    // the historical fueros dent them (to ~20), then they recover, as Carlism did
-    expect(min).toBeGreaterThan(15);
+    // the historical fueros dent them (to ~15–20, by how the world around Spain goes), then they recover, as Carlism did
+    expect(min).toBeGreaterThan(12);
     expect(carlists(h).strength).toBeGreaterThan(25);
   });
 

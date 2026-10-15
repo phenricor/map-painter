@@ -1688,3 +1688,4 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Teste de progressão (Piemonte pacifista):** o limite do Poder relativo caiu de 0,9× para 0,75× o inicial.
   - Com a revisão de tratados restrita, as conquistas dos outros ficam, e o teto mundial das notas sobe.
   - O Piemonte manteve as 6 províncias, não entrou em guerra e cresceu (PIB > 1,3×, prestígio +10, top 18 da Europa, não vira Estado menor). Essas garantias continuam no teste.
+- **0.18.3, teste dos carlistas deixados à própria sorte:** o piso da queda baixou de 15 para 12. Com as pazes de congresso recusáveis, o mundo em volta da Espanha muda, e a queda chegou a 14,9. As garantias do teste continuam: o movimento sobrevive à década e volta acima de 25.
