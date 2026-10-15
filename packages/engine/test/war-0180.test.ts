@@ -7,7 +7,7 @@ import { rebuildTheaters, landAllocations, theatersByState, underCommand, startL
 import { navyMinister, resolveSeas, squadronForce, blockadedPorts, blockadedShare, resetBlockadeMemo } from '../src/systems/seas';
 import { closedStraits, reachZones } from '../src/systems/naval';
 import { adoptPlan, planTick, takeOrders } from '../src/systems/warplan';
-import { cedes, concludePeaceWith, peaceMonthly, priceOf, scoreAgainst } from '../src/systems/peace';
+import { cedes, concludePeaceWith, enemyHeads, evaluateEnemyPeace, peaceMonthly, priceOf, scoreAgainst } from '../src/systems/peace';
 import { subregionOf } from '../src/systems/regions';
 
 const hosts = new Map<string, GameState>();
@@ -299,5 +299,31 @@ describe('paz-13 general peace', () => {
     const yes = h.act({ type: 'peace.general', warId: w.id, deals: heads.map((x) => ({ enemy: x, terms: [{ kind: 'white_peace' }] })) });
     expect(yes.ok, yes.text).toBe(true);
     expect(h.state.wars[w.id]).toBeUndefined();
+  });
+
+  it('paz-14: the enemy leader signs for its side; a member that would refuse alone is carried, and resents it', () => {
+    const h = game('FRA');
+    const ctx = new Ctx(h.state);
+    const w = startWar(ctx, 'FRA', 'AUS', { kind: 'conquer', by: 'FRA', target: 'AUS' }, 'core', true);
+    joinWar(ctx, w.id, 'PRU', 'def');
+    // Austria exhausted, Prussia firm: Prussia alone cedes nothing, the side cedes a lot
+    w.will = { ...(w.will ?? {}), AUS: 0, PRU: 100 };
+    const heads = enemyHeads(ctx, w, 'att');
+    let years = 0;
+    let carried = false;
+    for (years = 1; years <= 20 && !carried; years++) {
+      const terms = [{ kind: 'indemnity' as const, years }];
+      const rp = evaluateEnemyPeace(ctx, w, 'FRA', 'PRU', terms);
+      const others = heads.filter((x) => x !== 'PRU').map((x) => evaluateEnemyPeace(ctx, w, 'FRA', x, [{ kind: 'white_peace' }]));
+      carried = !rp.accept && !rp.invalid && rp.price + others.reduce((t, r) => t + r.price, 0) <= rp.budget + others.reduce((t, r) => t + r.budget, 0);
+      if (carried) {
+        const rel = ctx.relation('PRU', 'AUS');
+        const r = h.act({ type: 'peace.general', warId: w.id, deals: heads.map((x) => ({ enemy: x, terms: x === 'PRU' ? terms : [{ kind: 'white_peace' as const }] })) });
+        expect(r.ok, r.text).toBe(true);
+        expect(h.state.wars[w.id]).toBeUndefined();
+        expect(ctx.relation('PRU', 'AUS')).toBeLessThan(rel);
+      }
+    }
+    expect(carried).toBe(true);
   });
 });

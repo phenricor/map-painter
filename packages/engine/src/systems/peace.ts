@@ -270,13 +270,15 @@ export interface EnemyPeaceResult {
   reason: string;
   price: number;
   budget: number;
+  /** the terms cannot be signed at all (not a matter of price) */
+  invalid?: boolean;
 }
 
 /** paz-9: does enemy `x` sign with `me` on these terms (`terms` it cedes, `give` the proposer cedes, `asks` the allies
  *  whose asks are included)? A member that does not lead its side makes a separate peace with the enemy leader. */
 export function evaluateEnemyPeace(ctx: Ctx, w: War, me: StateId, x: StateId, terms: PeaceTerm[], give: PeaceTerm[] = [], asks: StateId[] = [], shift = 0): EnemyPeaceResult {
   const side = sideOf(w, me);
-  const no = (reason: string, price = 0, budget = 0): EnemyPeaceResult => ({ accept: false, reason, price, budget });
+  const no = (reason: string, price?: number, budget?: number): EnemyPeaceResult => ({ accept: false, reason, price: price ?? 0, budget: budget ?? 0, ...(price === undefined ? { invalid: true } : {}) });
   if (!side) return no('Você não está nesta guerra.');
   if (sideOf(w, x) !== other(side)) return no(`${ctx.stateName(x)} não está do outro lado.`);
   if (blocHead(ctx, w, x) !== x) return no(`${ctx.stateName(x)} segue ${ctx.stateName(blocHead(ctx, w, x))}: negocie com ele.`);

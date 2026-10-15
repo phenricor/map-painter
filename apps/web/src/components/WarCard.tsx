@@ -899,12 +899,16 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
     const r = await g.act({ type: 'peace.propose', warId: war.id, enemy: E.id, ...dealOf(E.id), asks: askList.filter(askOn).map((a) => a.ally) });
     setSent(r.text ?? '');
   };
+  // paz-14: the enemy leader signs for the side, weighing what all are asked against what all would cede
   const refusing = heads.filter((e) => priceFor(e.id) > cedesFor(e.id));
+  const allPrice = heads.reduce((a, e) => a + priceFor(e.id), 0);
+  const allCedes = heads.reduce((a, e) => a + cedesFor(e.id), 0);
+  const allOk = allPrice <= allCedes;
   const reply = async (id: string, accept: boolean) => {
     const r = await g.act({ type: 'diplo.reply', messageId: id, accept });
     setSent(r.text ?? '');
   };
-  const verdict = sent || (sel === ALL ? (refusing.length ? `Recusariam hoje: ${refusing.map((e) => `${name(e.id)} (pede ${priceFor(e.id)}, cede ${e.cedes})`).join(', ')}.` : 'Todos aceitariam hoje: a guerra acaba.') : E ? (ok ? `${name(E.id)} aceitaria hoje.` : cedes >= 0 ? `${name(E.id)} recusaria hoje: você pede ${price}, cede até ${cedes}.${V.hasPlan && E.fut > cedes ? ` Com o plano, cede até ${E.fut} em ${V.futWhen}.` : ''}` : `${name(E.id)} recusaria hoje: quer receber ${-cedes}, você dá ${Math.max(0, -price)}.`) : '');
+  const verdict = sent || (sel === ALL ? (!allOk ? `${name(V.enemyLeader)} recusaria hoje pelo lado: você pede ${allPrice} ao todo, o lado cede até ${allCedes}.` : refusing.length ? `${name(V.enemyLeader)} assinaria pelo lado; ${refusing.map((e) => name(e.id)).join(', ')} a contragosto. A guerra acaba.` : 'Todos aceitariam hoje: a guerra acaba.') : E ? (ok ? `${name(E.id)} aceitaria hoje.` : cedes >= 0 ? `${name(E.id)} recusaria hoje: você pede ${price}, cede até ${cedes}.${V.hasPlan && E.fut > cedes ? ` Com o plano, cede até ${E.fut} em ${V.futWhen}.` : ''}` : `${name(E.id)} recusaria hoje: quer receber ${-cedes}, você dá ${Math.max(0, -price)}.`) : '');
   const groups: [string, PeaceItemV['group'][]][] = [
     ['Seu objetivo', ['goal']],
     ['Ocupadas pelo seu lado', ['occupied']],
@@ -959,7 +963,7 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
               <br />
               <span className="will">um tratado com cada inimigo; a guerra acaba se todos aceitarem</span>
             </span>
-            <span className="small num">{refusing.length ? <>recusam <b>{refusing.length}</b></> : <b>aceitam</b>}</span>
+            <span className="small num">{!allOk ? <b>recusa</b> : refusing.length ? <>aceita · <b>{refusing.length}</b> a contragosto</> : <b>aceitam</b>}</span>
           </button>
         )}
         {V.enemies.map((e) => (
@@ -1071,7 +1075,7 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
         </>
       )}
       <StickyFooter>
-        <span className={`small wp-foot-txt ${sent ? '' : (sel === ALL ? !refusing.length : ok) ? 'pos' : 'neg'}`}>{verdict}</span>
+        <span className={`small wp-foot-txt ${sent ? '' : (sel === ALL ? allOk : ok) ? 'pos' : 'neg'}`}>{verdict}</span>
         <button className="btn small" onClick={() => setTalks(true)}>
           Falar com o enviado
         </button>

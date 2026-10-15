@@ -1278,6 +1278,8 @@ export const DEFAULT_BALANCE = {
   },
   /** spec 0.18.0 § 6: peace with each enemy [AJUSTÁVEL] */
   peace: {
+    /** spec 0.19.0 paz-14: a member signed in by its leader against its will: the relation it loses with that leader */
+    draggedRelation: 15,
     /** paz-3: below this will, each point of will lost adds willWeight to what the enemy cedes */
     willPivot: 70,
     willWeight: 1,

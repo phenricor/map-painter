@@ -696,7 +696,9 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       return ok(a.type, concludePeaceWith(ctx, w, me, enemy, a.terms, a.give ?? [], a.asks ?? []));
     }
     case 'peace.general': {
-      // spec 0.18.0 paz-13: one treaty with every enemy bloc; each judges its own terms, and all must accept
+      // spec 0.18.0 paz-13 / 0.19.0 paz-14: one treaty with every enemy bloc. The enemy leader signs for its side and
+      // weighs the whole package: what all of them are asked against what all of them would cede. A member that
+      // alone would refuse is carried along, and resents the leader that signed for it.
       const w = s.wars[a.warId];
       if (!w) return fail(a.type, 'Guerra inexistente.');
       const side = sideOf(w, me);
@@ -708,19 +710,23 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const termsOf = (x: StateId) => (deal(x)?.terms.length || deal(x)?.give?.length ? deal(x)!.terms : [{ kind: 'white_peace' as const }]);
       const waiting = heads.filter((x) => w.peaceWait?.[x] !== undefined && ctx.turn < w.peaceWait[x]);
       if (waiting.length) return fail(a.type, `${waiting.map((x) => ctx.stateName(x)).join(', ')} acabou de recusar; nova proposta no mês que vem.`);
-      const refusals: string[] = [];
-      for (const x of heads) {
-        const r = evaluateEnemyPeace(ctx, w, me, x, termsOf(x), deal(x)?.give ?? [], x === foeLeader ? (a.asks ?? []) : []);
-        if (!r.accept) {
-          refusals.push(`${ctx.stateName(x)}: ${r.reason}`);
-          if (r.price !== 0 || r.budget !== 0) (w.peaceWait ??= {})[x] = ctx.turn + 1;
-        }
+      const evals = heads.map((x) => ({ x, r: evaluateEnemyPeace(ctx, w, me, x, termsOf(x), deal(x)?.give ?? [], x === foeLeader ? (a.asks ?? []) : []) }));
+      const invalid = evals.filter((e) => e.r.invalid);
+      if (invalid.length) return fail(a.type, `A paz geral não sai. ${invalid.map((e) => `${ctx.stateName(e.x)}: ${e.r.reason}`).join(' ')}`);
+      const price = evals.reduce((t, e) => t + e.r.price, 0);
+      const budget = evals.reduce((t, e) => t + e.r.budget, 0);
+      if (price > budget) {
+        (w.peaceWait ??= {})[foeLeader] = ctx.turn + 1;
+        for (const e of evals) if (!e.r.accept) (w.peaceWait ??= {})[e.x] = ctx.turn + 1;
+        return fail(a.type, `${ctx.stateName(foeLeader)} recusa pelo seu lado: você pede ${price} ao todo, o lado cede até ${budget}.`);
       }
-      if (refusals.length) return fail(a.type, `A paz geral não sai. ${refusals.join(' ')}`);
+      const dragged = evals.filter((e) => !e.r.accept && e.x !== foeLeader).map((e) => e.x);
+      for (const x of dragged) ctx.addRelation(x, foeLeader, -ctx.bal.peace.draggedRelation);
       // the enemy leader signs last, so the treaty closes the war with it
       const order = [...heads.filter((x) => x !== foeLeader), ...heads.filter((x) => x === foeLeader)];
       const texts: string[] = [];
       for (const x of order) if (s.wars[w.id] && sideOf(w, x)) texts.push(concludePeaceWith(ctx, w, me, x, termsOf(x), deal(x)?.give ?? [], x === foeLeader ? (a.asks ?? []) : []));
+      if (dragged.length) texts.push(`${dragged.map((x) => ctx.stateName(x)).join(', ')} assina${dragged.length > 1 ? 'm' : ''} a contragosto: ${ctx.stateName(foeLeader)} assinou pelo lado.`);
       return ok(a.type, texts.join(' '));
     }
     case 'nation.form': {
