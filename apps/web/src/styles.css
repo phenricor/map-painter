@@ -9145,3 +9145,5 @@ table.wp-plan td.n { text-align: right; font-variant-numeric: tabular-nums; whit
 .title-item:disabled { opacity: 0.6; cursor: default; }
 .title-card .saved-games { text-align: left; }
 .start-head .link { justify-self: start; }
+/* spec 0.19.0 crs-1: each way out of a crisis, with what it changes */
+.crisis-outcomes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); overflow-wrap: anywhere; }

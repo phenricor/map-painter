@@ -56,6 +56,7 @@ import { llmToolDefs, runLlmTool } from './llm-tools';
 import { commissionPreview, warCommissionContext } from './llm-war-tools';
 import { campaignPreview, draftPreview, movementSupportPreview } from './views-bills';
 import { orderPreview, programsView } from './views-orders';
+import { crisisOutcomes } from './systems/crises';
 
 export interface AdvanceResult {
   months: number;
@@ -332,6 +333,10 @@ export class GameHost {
   }
   plays() {
     return V.playsView(this.state);
+  }
+  /** spec 0.19.0 crs-1: what ceding and the compromise would change, before answering a crisis */
+  crisisOutcomes(playId: string) {
+    return crisisOutcomes(this.state, playId, this.state.meta.playerState);
   }
   interestOptions() {
     return V.interestOptions(this.state);

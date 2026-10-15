@@ -1,7 +1,7 @@
 // Spec 0.10.0 cri-8: a strip at the top of the map for each crisis the player is a party to (the step and the
 // tension), and the crisis page: the ladder, the balance, the supporters, what backing down costs now, the Foreign
 // minister's advice and the four moves, in a fixed footer.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { CrisisChoice } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import { StateFlag } from './Flag';
@@ -43,6 +43,15 @@ export function CrisisModal({ playId, onClose }: { playId: string; onClose: () =
   const act = async (choice: CrisisChoice) => {
     await g.act({ type: 'crisis.act', playId, choice });
   };
+  // spec 0.19.0 crs-1: what each way out changes, measured by the engine before the answer
+  const [out, setOut] = useState<Awaited<ReturnType<typeof g.engine.crisisOutcomes>>>(null);
+  useEffect(() => {
+    let alive = true;
+    void g.engine.crisisOutcomes(playId).then((x) => alive && setOut(x));
+    return () => {
+      alive = false;
+    };
+  }, [playId, g.rev]);
   return (
     <Modal
       title={`Crise com ${c.other}`}
@@ -92,6 +101,18 @@ export function CrisisModal({ playId, onClose }: { playId: string; onClose: () =
       <p className="small crisis-advice">
         <Icon name="diplomacy" /> <b>Exterior:</b> {c.advice}
       </p>
+      <Sec icon="balance">O que cada saída muda</Sec>
+      <ul className="crisis-outcomes small">
+        {c.moves.map((m) => {
+          const lines = m.id === 'concede' ? out?.concede : m.id === 'compromise' ? out?.compromise.lines : undefined;
+          return (
+            <li key={m.id}>
+              <b>{m.label}:</b> {lines?.length ? lines.join('; ') : m.fx}
+              {m.id === 'compromise' && out && <span className={out.compromise.accepts ? 'pos' : 'neg'}> · {c.other} {out.compromise.accepts ? 'aceitaria hoje' : 'recusaria hoje'}</span>}
+            </li>
+          );
+        })}
+      </ul>
     </Modal>
   );
 }

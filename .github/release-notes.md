@@ -14,6 +14,16 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.0: IA que trabalha enquanto você sai, lupa do processo, nova tela inicial e paz mais firme
+- **A Crônica não depende mais de você esperar.** O pedido vira uma tarefa no servidor, com a mensagem marcada como pendente. Pode sair da tela ou do app: quando a resposta chega, um aviso ("O cronista respondeu · Abrir") leva de volta à sessão. Se falhar, há "Tentar de novo".
+- **Lupa do processo da IA:** em cada resposta da Crônica, da Comissão de Guerra e do Registro da IA. Mostra o pensamento, cada ferramenta chamada com a resposta, o tamanho e o tempo de cada etapa, e destaca a mais lenta.
+- **Tela inicial nova:** "Novo jogo" e "Carregar jogo". Abrir o app volta direto ao último jogo. Nas configurações, "Carregar outro jogo" e "Menu inicial". Sair do app salva o que mudou, mesmo sem virar o mês.
+- **Paz do cronista corrigida:** ceder regiões inteiras (Alasca, Sibéria Oriental) agora funciona, com uma operação por região, e o pagamento passa de um tesouro ao outro. Uma compra a preço justo não gera infâmia. Uma proposta que o motor recusa em parte sai inteira, com o aviso à vista.
+- **Trégua de verdade:** quem assinou a paz com você não volta à guerra por chamado de aliado, coalizão de congresso ou jogada diplomática. Romper a trégua custa infâmia +20, estabilidade −10, prestígio −10 e relação −30.
+- **Paz geral pelo lado:** o líder inimigo assina pelo lado inteiro, pesando o que todos cedem juntos. Quem recusaria sozinho entra a contragosto.
+- **Tropas nos teatros:** o "+" e o "−" partem do que está em cada teatro, e não zeram mais quando o plano antigo passava do exército.
+- **Crises:** antes de responder, cada saída mostra o que muda (províncias, tesouro, prestígio, trégua, rancor) e se o outro lado aceitaria hoje.
+
 ## Novidades da 0.18.4: comando dos teatros
 - **A tática muda na hora:** ao escolher Atacar, Segurar ou Apoiar num teatro que você comanda, a escolha aparece já marcada, sem esperar o mês virar.
 - **O "+" diz por que não dá:** quando não se pode pôr mais tropas num teatro, uma linha explica o motivo: seu exército inteiro já está nos teatros e a reserva é das dependências, a linha está cheia ou a frota não leva mais gente por mar.

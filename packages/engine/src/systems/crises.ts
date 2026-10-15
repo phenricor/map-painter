@@ -4,8 +4,8 @@
 // own; and a crisis with no decision ends in 12 months. The weight of a demand (the share of the target asked, up to
 // the whole state) sets its infamy, its tension and how hard the target resists. No parallel system: `plays.ts` keeps
 // the sides, the protector and the outcomes; this file is the ladder.
-import type { CrisisChoice, DiploPlay, StateId, WarGoal } from '@mp/shared';
-import type { Ctx } from '../ctx';
+import type { CrisisChoice, DiploPlay, GameState, StateId, WarGoal } from '@mp/shared';
+import { Ctx as CtxClass, type Ctx } from '../ctx';
 import { provinceProduction } from './economy';
 import { effectiveOpinion, moveOpinion, retreatMult } from './opinion';
 import { demandInfamyMult, isRival } from './rivals';
@@ -378,4 +378,48 @@ export function openScriptedCrisis(ctx: Ctx, origin: NonNullable<DiploPlay['orig
   const play = startPlay(ctx, by, target, { kind: 'humiliate', by, target });
   if (play) play.origin = origin;
   return play;
+}
+
+// ------------------------------------------------------------------ spec 0.19.0 crs-1: what each way out changes
+/**
+ * Before the player answers a crisis: what ceding and what the compromise would actually do, side by side — the
+ * provinces, the money, the prestige, the treaties — measured by running them on a copy of the world. Pure.
+ */
+export function crisisOutcomes(s: GameState, playId: string, player: StateId): { concede: string[]; compromise: { lines: string[]; accepts: boolean } } | null {
+  const ctx0 = new CtxClass(s);
+  const play0 = s.diplomacy.plays?.find((p) => p.id === playId);
+  if (!play0 || play0.status !== 'open') return null;
+  const other = player === play0.by ? play0.target : play0.by;
+  const run = (partial: boolean): string[] => {
+    const copy = structuredClone(s);
+    const ctx = new CtxClass(copy);
+    const play = copy.diplomacy.plays!.find((p) => p.id === playId)!;
+    concedePlay(ctx, play, partial);
+    const out: string[] = [];
+    const name = (id: StateId) => ctx0.stateName(id);
+    // land, by who loses it
+    const moved = Object.keys(s.provinces)
+      .sort()
+      .filter((p) => copy.provinces[p]?.owner !== s.provinces[p].owner);
+    if (moved.length) out.push(`${name(s.provinces[moved[0]].owner)} cede ${moved.map((p) => ctx0.provinceName(p)).join(', ')} a ${name(copy.provinces[moved[0]].owner)}`);
+    for (const id of [play0.target, play0.by]) {
+      const a = s.states[id];
+      const b = copy.states[id];
+      if (!a || !b) continue;
+      const dt = Math.round(b.treasury - a.treasury);
+      if (dt) out.push(`${name(id)}: tesouro ${dt > 0 ? '+' : '−'}${Math.abs(dt)}`);
+      const dp = Math.round(b.prestige - a.prestige);
+      if (dp) out.push(`${name(id)}: prestígio ${dp > 0 ? '+' : '−'}${Math.abs(dp)}`);
+      if (b.overlord && b.overlord !== a.overlord) out.push(`${name(id)} vira protetorado de ${name(b.overlord)}`);
+    }
+    const before = new Set(s.diplomacy.treaties.map((t) => t.id));
+    for (const t of copy.diplomacy.treaties) if (!before.has(t.id) && t.members.includes(play0.by) && t.members.includes(play0.target)) out.push(t.type === 'truce' ? 'trégua de 5 anos entre os dois' : t.type === 'unequal' ? 'tratado desigual (portos de tratado)' : `tratado: ${t.type}`);
+    // the grudge the loser keeps
+    const grudge = (x: GameState) => (x.diplomacy.grievances ?? []).reduce((t, g) => t + (g.from === play0.target && g.to === play0.by ? g.value : 0), 0);
+    const g0 = grudge(s);
+    const g1 = grudge(copy);
+    if (g1 - g0 >= 1) out.push(`${name(play0.target)} guarda rancor de ${name(play0.by)} (+${Math.round(g1 - g0)})`);
+    return out;
+  };
+  return { concede: player === play0.target ? run(false) : [], compromise: { lines: run(true), accepts: acceptsCompromise(ctx0, play0, other) } };
 }

@@ -1689,3 +1689,15 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - Com a revisão de tratados restrita, as conquistas dos outros ficam, e o teto mundial das notas sobe.
   - O Piemonte manteve as 6 províncias, não entrou em guerra e cresceu (PIB > 1,3×, prestígio +10, top 18 da Europa, não vira Estado menor). Essas garantias continuam no teste.
 - **0.18.3, teste dos carlistas deixados à própria sorte:** o piso da queda baixou de 15 para 12. Com as pazes de congresso recusáveis, o mundo em volta da Espanha muda, e a queda chegou a 14,9. As garantias do teste continuam: o movimento sobrevive à década e volta acima de 25.
+
+## 0.19.0 — Tarefas de IA no servidor, lupa e paz
+
+- **Tarefas de IA no servidor:**
+  - As ferramentas do motor rodam no servidor, sobre o estado que o aparelho manda com a tarefa (2,5 a 3,5 MB de JSON).
+  - Isso é o que deixa o jogador sair da tela ou do app enquanto a IA trabalha.
+  - O motor continua puro: o servidor só lê o estado e nunca aplica nada. A resposta volta ao aparelho, que testa e aplica.
+- **Só a Crônica usa tarefas por enquanto.** As outras chamadas (audiência, Comissão, Conselheiro) continuam na espera direta com retomada (ia-1..3), mas já guardam o processo para a lupa.
+- **O processo fica no banco dos saves** (`llm_traces`, 500 mais recentes), com o conteúdo de cada etapa cortado em 4 mil caracteres.
+- **Modo assinatura:** `claude -p` passa a rodar com `--output-format stream-json --verbose`. O resultado continua sendo o último evento `result`.
+- **Paz geral (paz-14):** o líder inimigo assina pelo lado. Somar os orçamentos de todos foi escolhido em vez de exigir que cada um aceite sozinho, que travava a paz por causa do menor membro.
+- **Trégua (tre-1):** a trégua passa a barrar a entrada na guerra (`joinWar`) e as coalizões de congresso, e não só a declaração. Romper ficou mais caro: de infâmia +10 para +20, mais estabilidade, prestígio e relação.
