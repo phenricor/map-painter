@@ -4,7 +4,7 @@
 // as author; the convener pays in prestige when its congress fails (the player too).
 import type { Congress, StateId, War } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { areaOfState, cohesionOf, congressMembers, disputeRegion, specRegion, draftCongress, isStateWar, recentAcquisitions, requestCongress, revisionWait } from './congress';
+import { areaOfState, cohesionOf, congressMembers, disputeRegion, specRegion, draftCongress, isStateWar, recentAcquisitions, requestCongress, revisionBlocked, revisionWait } from './congress';
 import { forecastCongress } from './congress-floor';
 import { interestIn, levelRank } from './regions';
 
@@ -63,6 +63,8 @@ export function conveneCandidates(ctx: Ctx, t: ConveneTopic): StateId[] {
   const pool = new Set([...congressMembers(ctx, t.area, [], t.region), ...(t.victims ?? [])]);
   return [...pool]
     .filter((x) => ctx.exists(x) && x !== t.subject && !parties.includes(x) && !ctx.s.states[x].flags.rebel && ctx.s.states[x].flags.native === undefined && ctx.s.states[x].tier !== 'insurgent')
+    // spec 0.18.2 rev-1: a signed peace binds — the loser and its allies do not call its revision
+    .filter((x) => t.kind !== 'settlement' || !t.subject || !revisionBlocked(ctx, x, t.subject))
     .sort();
 }
 

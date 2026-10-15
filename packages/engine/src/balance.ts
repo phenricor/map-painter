@@ -1830,6 +1830,21 @@ export const DEFAULT_BALANCE = {
     revisionChance: 0.5,
     /** months before a failed revision of the same conquests can be called again */
     revisionCooldown: 24,
+    /** spec 0.18.2 rev-1..rev-4: a signed peace binds [AJUSTÁVEL] */
+    revision: {
+      /** the loser (or its ally) may call the revision only against a winner this infamous, or after a hard peace */
+      infamy: 40,
+      /** a revision that fails costs its convener this much relation with the winner */
+      failRelation: 15,
+      /** the vote: allies of either side, rivals, the precedent, the balance of power */
+      ally: 30,
+      rival: 20,
+      precedent: 15,
+      /** the winner grew by at least this share of its development: the neutrals worry */
+      growth: 0.15,
+      growthFear: 15,
+      growthCalm: 10,
+    },
     /** spec 0.4.2 § 3: a divided concert recovers toward the floor when no great powers fight each other [AJUSTÁVEL] */
     floorRecovery: 3,
     /** "Reafirmar o concerto": gain if adopted (more when below the floor), cost and wait for who convenes [AJUSTÁVEL] */

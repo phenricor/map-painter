@@ -1670,3 +1670,18 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
   - A lente mostra a guerra do jogador que tem mais teatros.
 - **Audiência com o enviado (rodapé da Paz):** continua sobre a minuta antiga e fala com o enviado do líder inimigo. A negociação com os outros inimigos é a da aba Paz.
 - **Kit:** entram o componente `Donut` (`visual.tsx`), para uma rosca dividida em partes com a legenda, e as classes `.wp-*` da página da guerra.
+
+## 0.18.2 — Revisão de tratados: tratado assinado vale, voto por interesse
+
+- **Contexto:** o perdedor de uma guerra abria um congresso de revisão logo depois da paz, e quase todos votavam a favor, inclusive os aliados do vencedor. As causas:
+  - a proposta vinha sempre marcada como "justa", o que dava a todos o bônus de coesão;
+  - o voto não pesava alianças, precedente nem equilíbrio;
+  - a vítima constava entre os candidatos a convocar.
+- **Decisão:** spec 0.18.0 § 6c (rev-1 a rev-4).
+  - Quem assinou a paz, e os aliados dele, não convocam, salvo paz dura ou vencedor infame.
+  - O voto pesa alianças, rivalidades, precedente e equilíbrio.
+  - "Justa" só quando a anexação foi injusta.
+  - Terra da cultura do vencedor não é revista.
+- **Testes ajustados (`bug-convene.test.ts`):**
+  - a vítima só convoca contra um vencedor com infâmia ≥ 40;
+  - no teste da vontade de convocar, a Rússia recebe infâmia 45, porque três províncias tomadas por uma potência grande, sem infâmia, deixaram de ser excesso.

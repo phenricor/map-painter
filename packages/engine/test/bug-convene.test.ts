@@ -31,7 +31,9 @@ function conquest(seed: string, player = 'ESP') {
 
 describe('bug-5: the will to convene', () => {
   it('a power hostile to the conqueror wants the revision at least 3× more than a friendly one', () => {
-    const { ctx, t } = conquest('bug5-hostile');
+    const { s, ctx, t } = conquest('bug5-hostile');
+    // spec 0.18.2 rev-3: the concert revises an excessive winner — here an infamous one
+    s.states.RUS.infamy = 45;
     // no protector of Russia at the table, and since spec 0.10.0 con-2 only the powers with interest sit: the great
     // powers cool to Russia make the revision winnable
     for (const g of ['AUS', 'PRU']) ctx.setRelation(g, 'RUS', -20);
@@ -46,8 +48,12 @@ describe('bug-5: the will to convene', () => {
     expect(hostile.will).toBeGreaterThanOrEqual(3 * friendly.will);
   });
 
-  it('the victim may call the revision, with the strongest motive', () => {
-    const { ctx, t } = conquest('bug5-victim');
+  it('the victim may call the revision only against an infamous winner (spec 0.18.2 rev-1), then with the strongest motive', () => {
+    const { s, ctx, t } = conquest('bug5-victim');
+    // a signed peace binds: the loser does not reopen it
+    expect(conveneCandidates(ctx, t)).not.toContain('OTT');
+    expect(requestCongress(ctx, 'OTT', { subject: 'RUS' }).ok).toBe(false);
+    s.states.RUS.infamy = 50;
     expect(conveneCandidates(ctx, t)).toContain('OTT');
     expect(conveneMotive(ctx, 'OTT', t)).toBeGreaterThanOrEqual(1);
     expect(requestCongress(ctx, 'OTT', { subject: 'RUS' }).ok).toBe(true);

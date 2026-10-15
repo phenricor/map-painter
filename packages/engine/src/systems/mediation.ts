@@ -7,7 +7,7 @@ import { sortedIds } from '@mp/shared';
 import { pendingCongress } from './rulings';
 import type { Ctx } from '../ctx';
 import { concedePlay, openPlays } from './plays';
-import { areaOfState, convokeCongress, recentAcquisitions, revisionWait } from './congress';
+import { areaOfState, convokeCongress, recentAcquisitions, revisionBlocked, revisionWait } from './congress';
 
 /** a war between sovereign states (civil wars and native lands do not go to congress) */
 function stateWar(ctx: Ctx, w: War): boolean {
@@ -142,6 +142,7 @@ export function mediate(ctx: Ctx, mediator: StateId, a: StateId, b: StateId): bo
     ctx.chronicle('news', [mediator, d.play.by, d.play.target], `${ctx.stateName(mediator)} medeia entre ${ctx.stateName(d.play.by)} e ${ctx.stateName(d.play.target)}: a exigência termina em acordo.`, { play: d.play.id, mediator }, 2);
     return true;
   }
+  if (revisionBlocked(ctx, mediator, d.subject)) return false;
   const acq = recentAcquisitions(ctx, d.subject).filter((x) => x.from !== d.subject);
   const parties = [d.subject, ...new Set(acq.map((x) => x.from))].sort();
   return !!convokePlanned(ctx, { kind: 'settlement', topic: `O tratado imposto por ${ctx.stateName(d.subject)}`, subject: d.subject, parties, area: areaOfState(ctx, d.subject) }, mediator, [mediator]);

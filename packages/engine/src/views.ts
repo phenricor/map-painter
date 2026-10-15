@@ -8,7 +8,7 @@ import { purposeOptions } from './populationViews';
 import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
 import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
 import { comparable, declareBlock, powerRatio, removeBlock, rivalSlots, rivalledBy, rivalsOf, rivalsOfRivals } from './systems/rivals';
-import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionWait } from './systems/congress';
+import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionBlocked, revisionWait } from './systems/congress';
 import { playerConveneOutlook, topicFor } from './systems/convene';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
 import { colonizations, colonizeBlocked, colonyCost, colonyMonths, colonyTech, isNativeLand, resistChance } from './systems/colonize';
@@ -1370,7 +1370,7 @@ export function concertView(s: GameState) {
       title: `As conquistas de ${ctx.stateName(id)}`,
       detail: `${acq.length} província(s) tomada(s) de ${from.join(', ')}: ${acq.slice(0, 4).map((a) => ctx.provinceName(a.pid)).join(', ')}${acq.length > 4 ? '…' : ''}.`,
       subject: id,
-      blocked: openOn((c) => c.subject === id) ? 'Já há um congresso sobre isso.' : revisionWait(ctx, id) > 0 ? `Um congresso fracassou sobre isso; nova revisão em ${revisionWait(ctx, id)} mês(es).` : blockedIn(area),
+      blocked: openOn((c) => c.subject === id) ? 'Já há um congresso sobre isso.' : revisionWait(ctx, id) > 0 ? `Um congresso fracassou sobre isso; nova revisão em ${revisionWait(ctx, id)} mês(es).` : (revisionBlocked(ctx, me, id) ?? blockedIn(area)),
       involvesMe: id === me || acq.some((a) => a.from === me),
     });
   }

@@ -6,11 +6,12 @@ import type { Ctx } from '../ctx';
 import { openRuling, pendingCongress, rulingFor, rulingsMonthly } from './rulings';
 import { applyEffects } from '../rules/effects';
 import { concludePeace, desiredTerms, describeTerms, joinWar, sideOf } from './war';
-import { interestIn, levelRank, regionOf, regionsHeld } from './regions';
+import { interestIn, interestsAtLeast, interestsOf, levelRank, regionOf, regionsHeld } from './regions';
 import { pushSystemEvent } from './events';
 import { congressTemplates, proposeTemplate } from './congress-floor';
 import { grantCb } from './diplomacy';
 import { aiConvene } from './convene';
+import { rivalsOf } from './rivals';
 
 // ------------------------------------------------------------------ concert areas and cohesion
 /** concert area of a region of interest: since 0.14.0 each continent has its concert */
@@ -269,6 +270,45 @@ export function recentAcquisitions(ctx: Ctx, subject: StateId): { pid: string; f
   return out;
 }
 
+/** spec 0.18.2 rev-4: what a revision may give back — never land of the winner's own culture (a core is never
+ *  counted as an acquisition) */
+export function revisableAcquisitions(ctx: Ctx, subject: StateId): { pid: string; from: StateId }[] {
+  const culture = ctx.s.states[subject]?.primaryCulture;
+  return recentAcquisitions(ctx, subject).filter((a) => ctx.s.provinces[a.pid]?.culture !== culture);
+}
+
+/** spec 0.18.2 rev-3: an annexation the concert may call unjust — another people's land outside the winner's regions
+ *  of interest, or taken by a winner already infamous */
+export function unjustAcquisition(ctx: Ctx, subject: StateId, pid: string): boolean {
+  const st = ctx.s.states[subject];
+  const p = ctx.s.provinces[pid];
+  if (!st || !p || p.culture === st.primaryCulture) return false;
+  return !interestsOf(ctx, subject).has(regionOf(ctx, pid)) || st.infamy >= ctx.bal.congress.revision.infamy;
+}
+
+/** spec 0.18.2 rev-1: a signed peace binds. Who lost the land (or is its ally, overlord or dependency) may not call its
+ *  revision, unless the winner is infamous or the peace was a hard one; a third party needs a stake in the region
+ *  (a great power of the concert always has one) */
+export function revisionBlocked(ctx: Ctx, by: StateId, subject: StateId): string | null {
+  const acq = revisableAcquisitions(ctx, subject);
+  if (!acq.length) return `Nada a rever: o que ${ctx.stateName(subject)} tomou é terra da própria cultura ou já reconhecida.`;
+  if (by === subject) return null;
+  const victims = [...new Set(acq.map((a) => a.from))];
+  const tied = (v: StateId) => v === by || ctx.s.states[by]?.overlord === v || ctx.s.states[v]?.overlord === by || ctx.hasTreaty(by, v, 'alliance');
+  const party = victims.find(tied);
+  if (party) {
+    const b = ctx.bal.congress.revision;
+    const hard = victims.some((v) => (ctx.s.states[v]?.revanchism?.[subject] ?? 0) >= ctx.bal.limits.revanchism.hardPeace);
+    if (ctx.s.states[subject].infamy >= b.infamy || hard) return null;
+    return `${party === by ? 'Você assinou' : `${ctx.stateName(party)}, seu aliado, assinou`} a paz com ${ctx.stateName(subject)}: um tratado assinado vale. A revisão só cabe a terceiros, salvo paz dura ou infâmia de ${ctx.stateName(subject)} acima de ${b.infamy}.`;
+  }
+  // a great power of the concert always has a voice; another third party needs a stake in the region
+  if (ctx.s.states[by]?.tier === 'great_power') return null;
+  const stake = interestsAtLeast(ctx, by, 'medium');
+  if (!acq.some((a) => stake.has(regionOf(ctx, a.pid)))) return `Sem interesse na região, ${ctx.stateName(by)} não tem voz para pedir a revisão.`;
+  return null;
+}
+
 function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
   const props: CongressProposal[] = [];
   const add = (by: StateId, description: string, effects: EffectExpr[], just = false, motion = false) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {}, just, motion: motion || undefined });
@@ -281,16 +321,16 @@ function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
     ], true, true);
   } else if (c.kind === 'settlement' && c.subject) {
     // one question: revise the treaty, or let it stand (docs/DECISIONS "Congressos de revisão: uma pergunta")
-    const acq = recentAcquisitions(ctx, c.subject).filter((a) => c.parties?.includes(a.from));
+    const acq = revisableAcquisitions(ctx, c.subject).filter((a) => c.parties?.includes(a.from));
     const by = c.convokedBy !== c.subject ? c.convokedBy : acq[0]?.from ?? c.convokedBy;
     if (acq.length)
       add(by, `Rever o tratado: ${ctx.stateName(c.subject)} devolve ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}, e a nova fronteira fica garantida`, [
         ...acq.map((a) => ['province.transfer', a.pid, a.from] as EffectExpr),
         ['as', c.subject, ['state.infamy', -20], ['state.prestige', -8]] as EffectExpr,
-      ], true, true);
+      ], acq.some((a) => unjustAcquisition(ctx, c.subject!, a.pid)), true);
     else add(c.subject, `As potências reconhecem o tratado de paz e o colocam sob sua garantia`, [['chronicle.note', `O Congresso de ${c.city} sanciona a paz e a garante.`]], true, true);
   } else if (c.kind === 'infamy' && c.subject) {
-    const acq = recentAcquisitions(ctx, c.subject);
+    const acq = revisableAcquisitions(ctx, c.subject);
     if (acq.length)
       add(c.convokedBy, `${ctx.stateName(c.subject)} restitui ${acq.map((a) => ctx.provinceName(a.pid)).join(', ')}`, [
         ...acq.map((a) => ['province.transfer', a.pid, a.from] as EffectExpr),
@@ -373,6 +413,28 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
     if (member === c.subject) return harmsSubject ? -99 : 99;
     u += harmsSubject ? -relS / 2 + (st.strategy?.contain.includes(c.subject) ? 25 : 0) : relS / 3;
     if (harmsSubject && p.effects.some((e) => e[0] === 'province.transfer' && e[2] === member)) u += 50;
+    // spec 0.18.2 rev-2: a revision of conquests is weighed by interest — whose ally, whose rival, the precedent it sets
+    // for one's own conquests, and how much the winner grew
+    const back = p.effects.filter((e) => e[0] === 'province.transfer').map((e) => ({ pid: String(e[1]), to: String(e[2]) }));
+    if ((c.kind === 'settlement' || c.kind === 'infamy') && back.length) {
+      const r = ctx.bal.congress.revision;
+      const lean = harmsSubject ? 1 : -1;
+      const victims = [...new Set(back.map((x) => x.to))];
+      const tied = (a: StateId, b: StateId) => ctx.hasTreaty(a, b, 'alliance') || ctx.hasTreaty(a, b, 'defensive_pact') || ctx.s.states[a]?.overlord === b || ctx.s.states[b]?.overlord === a;
+      if (tied(member, c.subject)) u -= r.ally * lean;
+      if (victims.some((v) => tied(member, v))) u += r.ally * lean;
+      const rivals = rivalsOf(ctx, member);
+      if (rivals.includes(c.subject)) u += r.rival * lean;
+      if (victims.some((v) => rivals.includes(v))) u -= r.rival * lean;
+      if (member !== c.subject && recentAcquisitions(ctx, member).length) u -= r.precedent * lean;
+      const dev = (pid: string) => ctx.s.provinces[pid]?.development ?? 0;
+      const devOf = (x: StateId) => ctx.provincesOf(x).reduce((a, pid) => a + dev(pid), 0);
+      const taken = (v?: StateId) => back.filter((x) => !v || x.to === v).reduce((a, x) => a + dev(x.pid), 0);
+      const total = devOf(c.subject);
+      // the excess: what the winner gained for its size, or what a victim lost of its own (San Stefano)
+      const grew = Math.max(total > 0 ? taken() / total : 0, ...victims.map((v) => taken(v) / Math.max(1, devOf(v) + taken(v))));
+      u += (grew >= r.growth ? r.growthFear : -r.growthCalm) * lean;
+    }
   }
   if (c.kind === 'oriental_crisis') {
     const toOtt = p.effects.some((e) => e[0] === 'province.transfer');
@@ -509,6 +571,8 @@ export function congressMonthly(ctx: Ctx): void {
     if ((c.kind === 'war' || c.kind === 'settlement') && !c.refound && c.convokedBy !== c.subject && ctx.exists(c.convokedBy) && !best) {
       const conv = ctx.s.states[c.convokedBy];
       conv.prestige = Math.max(0, conv.prestige - ctx.bal.convene.failPrestige);
+      // spec 0.18.2 rev-1: a revision that does not carry leaves the winner offended
+      if (c.kind === 'settlement' && c.subject && ctx.exists(c.subject)) ctx.addRelation(c.convokedBy, c.subject, -ctx.bal.congress.revision.failRelation);
       ctx.chronicle('congress', [c.convokedBy], `${conv.name} perde prestígio com o fracasso do Congresso de ${c.city}.`, { congress: c.id }, 1);
       if (c.kind === 'war' && c.warId) ctx.s.worldFlags[`medfail:${c.warId}`] = ctx.turn;
     }
@@ -855,6 +919,8 @@ export function requestCongress(ctx: Ctx, by: StateId, opts: { warId?: string; s
   if (!subject || !ctx.exists(subject)) return { ok: false, text: 'Estado inexistente.' };
   const acq = recentAcquisitions(ctx, subject).filter((a) => a.from !== subject);
   if (!acq.length) return { ok: false, text: `${ctx.stateName(subject)} não tomou terras recentemente.` };
+  const blocked = revisionBlocked(ctx, by, subject);
+  if (blocked) return { ok: false, text: blocked };
   const area = areaOfState(ctx, subject);
   if (cohesionOf(ctx, area) < ctx.bal.congress.minCohesion) return { ok: false, text: `O concerto está dividido demais para se reunir (coesão ${Math.round(cohesionOf(ctx, area))}).` };
   if (ctx.s.diplomacy.congresses.some((c) => pendingCongress(ctx, c) && c.subject === subject)) return { ok: false, text: 'Já há um congresso sobre isso.' };

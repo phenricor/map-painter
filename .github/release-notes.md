@@ -14,6 +14,12 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.18.2: congressos de revisão sem vingança
+- **Tratado assinado vale:** quem perdeu a guerra, e os aliados dele, não convocam a revisão da paz que assinaram. As exceções são uma paz dura ou um vencedor com infâmia alta. Uma revisão que não passa custa prestígio e relação com o vencedor.
+- **Voto por interesse:** os aliados do vencedor votam contra e os da vítima a favor. Rivais pesam, e quem também tomou terras teme o precedente. Os neutros só apoiam quando o vencedor cresceu demais ou a vítima perdeu muito.
+- **Justiça de verdade:** uma revisão só conta como "justa" quando a anexação foi de outro povo, fora das regiões de interesse do vencedor ou com infâmia alta. Terra da cultura do vencedor não é revista.
+- Na tela do concerto, quem não pode convocar vê o motivo.
+
 ## Novidades da 0.18.1: paz geral
 - **Paz geral:** quem lidera o lado pode fechar a guerra com todos os inimigos numa proposta só.
   - Na aba Paz, a linha "Todos · paz geral" mostra cada inimigo com os termos dele e se aceita ou recusa. Cada um julga só o que lhe é pedido.
