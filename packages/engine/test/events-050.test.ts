@@ -259,7 +259,8 @@ describe('con-1 / con-2 / con-3: the readable congress', () => {
       stepInPlace(h.state);
       const done = h.state.diplomacy.congresses.find((x) => x.id === c.id)!;
       if (winner) {
-        expect(done.status, seed).toBe('succeeded');
+        // spec 0.18.3 cgr-5: the adopted decision either applies (everyone it binds voted for it) or waits for consent
+        expect(['succeeded', 'awaiting'], seed).toContain(done.status);
         expect(h.state.chronicle.some((e) => e.text.includes(winner))).toBe(true);
       } else expect(done.status, seed).toBe('failed');
     }
