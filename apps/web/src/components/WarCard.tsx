@@ -12,6 +12,7 @@ import { PeaceTalks } from './PeaceTalks';
 import { CallAllies } from './AlliesCall';
 import { CivilTalksBox, ExhaustionBox, InterveneBox, MobilizeLever, UltimatumBanner } from './WarFlows';
 import { isAbort, useLlmRequest, useModel } from './ModelPicker';
+import { AuditButton } from './ProcessAudit';
 
 type WarTab = 'theaters' | 'seas' | 'plan' | 'commission' | 'peace' | 'sides';
 type Page = NonNullable<WarV['war']>;
@@ -707,6 +708,8 @@ interface Msg {
   tools?: string[];
   proposal?: Proposal;
   checked?: { errors: string[]; adopted?: boolean };
+  /** aud-1: the call behind this reply (the magnifier) */
+  trace?: string;
 }
 const SPEAKER_PT: Record<string, string> = { war: 'Guerra', navy: 'Marinha', foreign: 'Estado' };
 const TOOL_PT: Record<string, string> = { guerra_situacao: 'guerra', teatros: 'teatros', mares: 'mares', comandantes: 'comandantes', inimigo: 'inimigo', provincias_guerra: 'províncias', testar_plano: 'testar plano' };
@@ -733,7 +736,7 @@ function CommissionTab({ war }: { war: WarV }) {
     setChat((c) => [...c, { who: 'me', text: q }]);
     try {
       const context = await g.engine.warCommissionContext(war.id);
-      const { data: j } = await g.aiFetch<{ text: string; speaker: 'war' | 'navy' | 'foreign'; tools?: string[]; proposal?: Proposal }>({
+      const { data: j, trace } = await g.aiFetch<{ text: string; speaker: 'war' | 'navy' | 'foreign'; tools?: string[]; proposal?: Proposal }>({
         fn: 'war.commission',
         url: '/api/llm/war/commission',
         body: { context, question: q, history, model },
@@ -745,7 +748,7 @@ function CommissionTab({ war }: { war: WarV }) {
       // com-3: the engine checks the proposal before the player can adopt it
       const checked = j.proposal ? { errors: (await g.engine.commissionPreview(war.id, j.proposal)).errors } : undefined;
       const said = await g.engine.humanizeIds(String(j.text ?? ''));
-      setChat((c) => [...c, { who: j.speaker ?? 'war', text: said, tools: j.tools, proposal: j.proposal, checked }]);
+      setChat((c) => [...c, { who: j.speaker ?? 'war', text: said, tools: j.tools, proposal: j.proposal, checked, trace }]);
     } catch (e) {
       setChat((c) => c.slice(0, -1));
       setText(q);
@@ -786,7 +789,10 @@ function CommissionTab({ war }: { war: WarV }) {
               {m.who === 'me' ? 'V' : (minister(m.who) ?? SPEAKER_PT[m.who])[0]}
             </span>
             <div className="body">
-              <div className="name">{m.who === 'me' ? 'Você' : `${minister(m.who) ?? 'Ministro'} · ${SPEAKER_PT[m.who]}`}</div>
+              <div className="name row between">
+                <span>{m.who === 'me' ? 'Você' : `${minister(m.who) ?? 'Ministro'} · ${SPEAKER_PT[m.who]}`}</span>
+                {m.trace && <AuditButton trace={m.trace} />}
+              </div>
               {m.text}
               {m.tools && m.tools.length > 0 && (
                 <div className="wp-tools">

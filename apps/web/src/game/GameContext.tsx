@@ -4,7 +4,8 @@ import type { Engine } from '../engineClient';
 import { AI_LOG_MAX, clip, sumUsage, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
 import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
 import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
-import { readUi, rollMonth, openConversations, type Conversation, type UiFile } from './conversations';
+import { readUi, rollMonth, openConversations, type Conversation, type JobRef, type UiFile } from './conversations';
+import { deliverStory, type AiJobFn, type StoryDeps } from './storyJobs';
 import { keepSession, trimStory, type StorySession } from './story';
 import { isMobileNow } from '../lib/mobile';
 import { browserEnv, postResumable, requestId } from '../lib/resumable';
@@ -108,7 +109,17 @@ interface GameCtx {
   /** spec 0.15.0 cro-2: the Crônica's sessions (in the save) */
   story: StoryApi;
   storyRev: number;
-  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }) => Promise<{ data: T; id: string }>;
+  aiFetch: <T>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }) => Promise<{ data: T; id: string; trace: string }>;
+  /** spec 0.19.0 ses-1: an AI call run to the end on the server (the player may leave); its answer comes by `onJob` */
+  aiJob: AiJobFn;
+  /** the story deps (Crônica) for asking from the screen */
+  storyDeps: StoryDeps;
+  /** ses-2: answers that arrived while the player was elsewhere ("O cronista respondeu · Abrir") */
+  readyNotices: { id: string; title: string; text: string; open: () => void }[];
+  dismissReady: (id: string) => void;
+  /** the Crônica session open in the panel (a notice reopens it) */
+  storyOpen: string | null;
+  setStoryOpen: (id: string | null) => void;
   toasts: Toast[];
   toast: (text: string, tone?: Toast['tone'], action?: ToastAction) => void;
   editorPickRef: React.MutableRefObject<((pid: string) => void) | null>;
@@ -451,7 +462,10 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     }),
     [],
   );
-  const uiFile = useCallback((): UiFile => ({ version: 1, conversations: convRef.current, endSeen: endSeenRef.current || undefined, ...(storyRef.current.length ? { story: storyRef.current } : {}) }), []);
+  // spec 0.19.0 ses-1: AI jobs still awaited, kept in the save so a reload resumes them
+  const jobsRef = useRef<JobRef[]>(props.ui?.jobs ?? []);
+  const [jobsRev, setJobsRev] = useState(0);
+  const uiFile = useCallback((): UiFile => ({ version: 1, conversations: convRef.current, endSeen: endSeenRef.current || undefined, ...(storyRef.current.length ? { story: storyRef.current } : {}), ...(jobsRef.current.length ? { jobs: jobsRef.current } : {}) }), []);
   const failsRef = useRef(0);
   const [llmDown, setLlmDown] = useState(false);
   const toastRef = useRef<((text: string, tone?: Toast['tone'], action?: ToastAction) => void) | null>(null);
@@ -472,12 +486,13 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
    * spec 0.10.0 llm-3: with `tools`, the engine's tools go with the request; when the model asks for some, the
    * engine (in its worker) answers them and the call goes again, up to the server's limit of rounds. */
   const aiFetch = useCallback(
-    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }): Promise<{ data: T; id: string }> => {
+    async <T,>(o: { fn: string; url: string; body: unknown; signal?: AbortSignal; prompt?: string; target?: string; topic?: string; started?: number; tools?: boolean | string[]; toolArgs?: (name: string, input: Record<string, unknown>) => Record<string, unknown>; onTool?: (name: string, content: string) => void }): Promise<{ data: T; id: string; trace: string }> => {
       const t0 = o.started ?? Date.now();
       const base = { fn: o.fn, at: new Date(t0).toISOString(), prompt: o.prompt, target: o.target, topic: o.topic };
       let meta: Partial<AiLogEntry> = {};
       let failed: string | undefined;
       const calls: string[] = [];
+      let callIdRef: string | undefined;
       try {
         let body = o.body as Record<string, unknown>;
         // the claude -p backend cannot call back into the client: it keeps the old snapshot tools
@@ -485,6 +500,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         // spec 0.10.1 ia-2: one id per call and round; a call cut off by the phone switching apps is repeated with
         // the same id when the page is back, and the server hands over the answer it kept
         const callId = requestId();
+        callIdRef = callId;
         for (let round = 0; ; round++) {
           const { res: r, text } = await postResumable(o.url, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify(body), signal: o.signal }, `${callId}-${round}`, browserEnv(), () =>
             toastRef.current?.('Retomando a resposta da IA…', 'neutral'),
@@ -505,19 +521,25 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const data = parsed as T & { pending?: { calls: { id: string; name: string; input: Record<string, unknown> }[]; transcript: unknown[] } };
           if (data.pending && body.clientTools && round < 6) {
             const results: { id: string; content: string }[] = [];
+            const s0 = Date.now();
+            const steps: unknown[] = [];
             for (const c of data.pending.calls) {
               calls.push(c.name);
               // spec 0.10.0 gue-7: the client fills in what the model must not hold (the peace draft) and hears the answer
+              const c0 = Date.now();
               const content = await engine.llmTool(c.name, o.toolArgs ? o.toolArgs(c.name, c.input ?? {}) : (c.input ?? {}));
+              steps.push({ kind: 'tool_result', t: c0 - s0, ms: Date.now() - c0, name: c.name, chars: content.length, text: content.slice(0, 4000) });
               o.onTool?.(c.name, content);
               results.push({ id: c.id, content });
             }
+            // aud-1: the engine's answers, timed here, join the call's process on the server
+            void fetch(`/api/llm/trace/${encodeURIComponent(callId)}/steps`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify({ at: s0, steps }) }).catch(() => undefined);
             body = { ...body, clientTools: { ...(body.clientTools as object), transcript: data.pending.transcript, results } };
             continue;
           }
           failsRef.current = 0;
           setLlmDown(false);
-          return { data, id: logAi({ ...base, ms: Date.now() - t0, ...meta, ...(calls.length ? { hops: round, toolCalls: calls } : {}), outcome: 'ok' }) };
+          return { data, trace: callId, id: logAi({ ...base, ms: Date.now() - t0, ...meta, ...(calls.length ? { hops: round, toolCalls: calls } : {}), outcome: 'ok', trace: callId }) };
         }
       } catch (e) {
         const aborted = (e as { name?: string }).name === 'AbortError';
@@ -528,7 +550,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           setLlmDown(true);
           toastRef.current?.('A IA caiu: duas chamadas seguidas falharam. Os eventos de reserva assumem até ela voltar.', 'bad', { label: 'Reconectar', run: () => void reconnectRef.current?.() });
         }
-        const id = logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: aborted ? 'aborted' : 'error', error: aborted ? undefined : (failed ?? (e as Error).message) });
+        const id = logAi({ ...base, ms: Date.now() - t0, ...meta, outcome: aborted ? 'aborted' : 'error', error: aborted ? undefined : (failed ?? (e as Error).message), trace: callIdRef });
         if (e && typeof e === 'object') (e as { aiLogId?: string }).aiLogId = id;
         throw e;
       }
@@ -536,6 +558,100 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     [logAi, engine],
   );
   const aiLogFile = useCallback(() => ({ version: 1 as const, entries: aiLogRef.current }), []);
+
+  // ------------------------------------------------------------------ spec 0.19.0 ses-1/ses-2: AI jobs
+  const aiJob = useCallback<AiJobFn>(
+    async (o) => {
+      let body: Record<string, unknown> = o.body;
+      const tools = !!o.tools && llmRef.current.mode !== 'claude-cli';
+      if (tools) body = { ...body, clientTools: { defs: await engine.llmToolDefs(o.tools) } };
+      // the engine tools run on the server, on the state as it is now
+      const state = tools ? (await engine.save()).state : undefined;
+      const r = await fetch('/api/llm/jobs', { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-game': gameKey.current }, body: JSON.stringify({ route: o.url, body, kind: o.kind, ref: o.ref, label: o.label, ...(state ? { state } : {}) }) });
+      const j = (await r.json().catch(() => ({}))) as { id?: string; message?: string };
+      if (!r.ok || !j.id) throw new Error(j.message ?? `servidor respondeu ${r.status}`);
+      const logId = logAi({ fn: o.fn, prompt: o.prompt, topic: o.topic, outcome: 'ok', pending: true, trace: j.id });
+      jobsRef.current = [...jobsRef.current, { id: j.id, kind: o.kind, ref: o.ref, label: o.label, logId, at: Date.now() }];
+      setJobsRev((x) => x + 1);
+      return { jobId: j.id, logId };
+    },
+    [engine, logAi],
+  );
+  const [storyOpen, setStoryOpen] = useState<string | null>(null);
+  const storyOpenRef = useRef<string | null>(null);
+  storyOpenRef.current = panel?.kind === 'editor' ? storyOpen : null;
+  const [readyNotices, setReady] = useState<{ id: string; title: string; text: string; open: () => void }[]>([]);
+  const dismissReady = useCallback((id: string) => setReady((r) => r.filter((x) => x.id !== id)), []);
+  const storyDeps = useMemo<StoryDeps>(
+    () => ({ engine, get: (id) => story.get(id), put: (s) => story.put(s), top: () => viewsRef.current.top, llmMode: () => llmRef.current.mode ?? '', aiJob, patchAi: (id, extra) => patchAi(id, extra as Partial<AiLogEntry>) }),
+    [engine, story, aiJob, patchAi],
+  );
+  // the poller: while a job is awaited and the page is visible, every 3 s; and at once when the page comes back
+  const hasJobs = jobsRef.current.length > 0;
+  void jobsRev;
+  useEffect(() => {
+    if (!jobsRef.current.length) return;
+    let stop = false;
+    let busy = false;
+    const tick = async () => {
+      if (busy || stop || document.visibilityState !== 'visible' || !jobsRef.current.length) return;
+      busy = true;
+      try {
+        const ids = jobsRef.current.map((j) => j.id);
+        const r = await fetch(`/api/llm/jobs?ids=${ids.map(encodeURIComponent).join(',')}`, { headers: { 'x-mp-game': gameKey.current } });
+        if (!r.ok) return;
+        const list = (await r.json()) as { id: string; status: string; error?: string; ms: number }[];
+        for (const ref of [...jobsRef.current]) {
+          const info = list.find((x) => x.id === ref.id);
+          // a job the server lost (another server, a wiped database) fails like a server error
+          const status = info?.status ?? 'failed';
+          if (status === 'pending' || status === 'running') continue;
+          let data: unknown;
+          let error = info?.error ?? (info ? undefined : 'o servidor perdeu a tarefa');
+          if (status === 'delivered' || status === 'seen') {
+            const jr = await fetch(`/api/llm/jobs/${encodeURIComponent(ref.id)}`);
+            data = jr.ok ? ((await jr.json()) as { result?: unknown }).result : undefined;
+            if (data === undefined) error = 'resposta perdida';
+          }
+          jobsRef.current = jobsRef.current.filter((x) => x.id !== ref.id);
+          if (ref.logId) patchAi(ref.logId, { pending: false, ms: info?.ms, ...(error ? { outcome: 'error' as const, error } : {}) });
+          if (ref.kind === 'story') {
+            const done = await deliverStory(storyDeps, { id: ref.id, ref: ref.ref, logId: ref.logId }, data, error);
+            // ses-2: a notice outside the alerts, unless the player is reading that session
+            if (done && storyOpenRef.current !== done.session)
+              setReady((n) => [
+                ...n.filter((x) => x.id !== done.session),
+                {
+                  id: done.session,
+                  title: done.title,
+                  text: error ? 'O cronista não conseguiu responder' : 'O cronista respondeu',
+                  open: () => {
+                    setStoryOpen(done.session);
+                    setPanelT({ kind: 'editor' });
+                    setReady((x) => x.filter((y) => y.id !== done.session));
+                  },
+                },
+              ]);
+          }
+          void fetch(`/api/llm/jobs/${encodeURIComponent(ref.id)}/seen`, { method: 'POST' }).catch(() => undefined);
+        }
+      } catch {
+        /* the next tick tries again */
+      } finally {
+        busy = false;
+        setJobsRev((x) => x + 1);
+      }
+    };
+    void tick();
+    const iv = setInterval(() => void tick(), 3000);
+    const vis = () => document.visibilityState === 'visible' && void tick();
+    document.addEventListener('visibilitychange', vis);
+    return () => {
+      stop = true;
+      clearInterval(iv);
+      document.removeEventListener('visibilitychange', vis);
+    };
+  }, [hasJobs, storyDeps, patchAi, setPanelT]);
 
   const toast = useCallback((text: string, tone: Toast['tone'] = 'neutral', action?: ToastAction) => {
     if (!text) return;
@@ -1152,6 +1268,12 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       logAi,
       patchAi,
       aiFetch,
+      aiJob,
+      storyDeps,
+      readyNotices,
+      dismissReady,
+      storyOpen,
+      setStoryOpen,
       toasts,
       toast,
       editorPickRef,
@@ -1201,7 +1323,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
       pendingBreak,
       resolveBreak,
     }),
-    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, showOnMap, internal, conv, convRev, story, storyRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak],
+    [engine, views, rev, props.playable, props.onExit, refresh, act, advance, stopAdvance, advancing, ticker, panel, overlay, mode, eventOpen, postponeEvent, audience, recent, setPanelT, openAudienceT, llm, thinking, waitingLlm, skipLlmWait, aiRev, logAi, patchAi, aiFetch, toasts, toast, editorSelection, peaceDrafts, setPeaceDraft, peaceMap, theme, setTheme, dark, save, exportFile, exitToMenu, sheet, setSheet, back, goBack, mapFocus, centerOn, showOnMap, internal, conv, convRev, story, storyRev, confirmAdvance, resolveAdvance, dismissed, dismiss, saveStatus, campaignSaves, reload, reconnect, llmDown, endOpen, setEndOpen, diaryTab, confirmExit, pendingBreak, resolveBreak, aiJob, storyDeps, readyNotices, dismissReady, storyOpen],
   );
 
   return <Ctx.Provider value={value}>{props.children}</Ctx.Provider>;

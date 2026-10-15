@@ -256,6 +256,20 @@ function Toasts() {
   const g = useGame();
   return (
     <div className="toasts" aria-live="polite">
+      {/* spec 0.19.0 ses-2: an AI answer that arrived elsewhere, outside the alerts, until opened or dismissed */}
+      {g.readyNotices.map((n) => (
+        <p key={n.id} className="toast ready">
+          <span>
+            {n.text}: <b>{n.title}</b>
+          </span>
+          <button className="btn tiny primary toast-act" onClick={n.open}>
+            Abrir
+          </button>
+          <button className="btn tiny ghost toast-act" aria-label="Dispensar o aviso" onClick={() => g.dismissReady(n.id)}>
+            ×
+          </button>
+        </p>
+      ))}
       {g.toasts.map((t) => (
         <p key={t.id} className={`toast ${t.tone}`}>
           {t.text}

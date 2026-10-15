@@ -75,7 +75,8 @@ describe('claude -p backend', () => {
     expect(r.value.memory?.[0].scope).toBe('thread');
     const [call] = log();
     for (const f of ['-p', '--no-session-persistence', '--strict-mcp-config', '--disable-slash-commands']) expect(call.args).toContain(f);
-    expect(call.args[call.args.indexOf('--output-format') + 1]).toBe('json');
+    expect(call.args[call.args.indexOf('--output-format') + 1]).toBe('stream-json');
+    expect(call.args).toContain('--verbose');
     expect(call.args[call.args.indexOf('--tools') + 1]).toBe('');
     expect(JSON.parse(call.args[call.args.indexOf('--json-schema') + 1]).type).toBe('object');
     // the harness travels with the call: system prompt replaced, campaign memory inside it

@@ -41,6 +41,17 @@ export interface UiFile {
   endSeen?: boolean;
   /** spec 0.15.0 cro-2: the Crônica's sessions */
   story?: StorySession[];
+  /** spec 0.19.0 ses-1: AI jobs still awaited (resumed after a reload) */
+  jobs?: JobRef[];
+}
+
+export interface JobRef {
+  id: string;
+  kind: string;
+  ref: string;
+  label: string;
+  logId?: string;
+  at: number;
 }
 
 export const CONV_KEEP = 120;

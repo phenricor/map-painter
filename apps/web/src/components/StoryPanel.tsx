@@ -4,44 +4,18 @@
 // (untick items; the price is recomputed and cannot be unticked), Recusar. Returning to a session opens with what
 // changed since. Nothing changes until "Aplicar".
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { EditorOp, MemoryNoteInput, OrderDraft } from '@mp/shared';
 import { useGame } from '../game/GameContext';
 import { KIND_PT, sessionText, storyFresh, type StoryMessage, type StoryProposal, type StorySession } from '../game/story';
 import { ConfirmButton, Empty, Info, Modal, Tip } from './ui';
 import { Chip, FlagStack, Sec } from './visual';
-import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
+import { ModelPicker, SlowNotice, useModel, useSetModel } from './ModelPicker';
+import { askStory, bundleOf, storyUid } from '../game/storyJobs';
+import { AuditButton } from './ProcessAudit';
 
 type Test = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['testProposal']>>;
 type OrderCheck = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['checkStoryOrder']>>;
 type Recap = Awaited<ReturnType<ReturnType<typeof useGame>['engine']['storyRecap']>>;
-interface ReplyProposal {
-  title: string;
-  kind: 'decree' | 'nudge' | 'order' | 'program';
-  ops?: EditorOp[];
-  effects?: unknown[];
-  order?: OrderDraft;
-  narration: string;
-  consequences?: unknown[];
-  harsher?: unknown[];
-}
-interface Reply {
-  reply: string;
-  question: boolean;
-  proposals: ReplyProposal[];
-  title?: string;
-  memory?: MemoryNoteInput[];
-}
-
-const TOOLS = ['estado', 'provincia', 'provincias', 'personagens', 'relacoes', 'guerras', 'regiao', 'regioes', 'rankings', 'potencias', 'economia', 'vocabulario', 'validar_condicao', 'validar_efeitos', 'testar_proposta', 'vontade_de_entrar'];
-const uid = () => `st${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
-const bundleOf = (p: StoryProposal, keep?: { ops: number[]; effects: number[]; cons: number[] }) => ({
-  mode: (p.kind === 'decree' ? 'decree' : 'nudge') as 'decree' | 'nudge',
-  request: p.title,
-  narration: p.narration,
-  ops: keep ? p.ops.filter((_, i) => keep.ops.includes(i)) : p.ops,
-  effects: [...(keep ? p.effects.filter((_, i) => keep.effects.includes(i)) : p.effects), ...p.harsher],
-  consequences: keep ? p.consequences.filter((_, i) => keep.cons.includes(i)) : p.consequences,
-});
+const uid = storyUid;
 const sign = (n: number) => (n > 0 ? `+${n}` : String(n).replace('-', '−'));
 const fmt = (n: number) => String(n).replace('.', ',');
 
@@ -52,7 +26,8 @@ export function storyNews(sessions: StorySession[]): number {
 
 export function StoryPanel() {
   const g = useGame();
-  const [open, setOpen] = useState<string | null>(null);
+  const open = g.storyOpen;
+  const setOpen = g.setStoryOpen;
   // a new session lives here until the player writes in it: an empty one is never saved
   const [draft, setDraft] = useState<StorySession | null>(null);
   void g.storyRev;
@@ -138,11 +113,9 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
   const g = useGame();
   const t = g.views.top;
   const [text, setText] = useState('');
-  const [busy, setBusy] = useState(false);
   const [chips, setChips] = useState<string[]>([]);
   const model = useModel('director');
   const setModel = useSetModel();
-  const req = useLlmRequest();
   const scroller = useRef<HTMLDivElement>(null);
   const inflight = useRef(false);
   // a deleted session is not written back (a late reply, the leaving below)
@@ -172,7 +145,7 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
   }, [sess.id]);
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
-  }, [s.messages.length, busy]);
+  }, [s.messages.length, s.messages.some((m) => m.status === 'pending')]);
 
   const recapLine = (recap: Recap) => recap.changes.map((c) => `${c.name}: ${c.gone ? 'desapareceu' : c.rows.map((r) => `${r.label} ${r.before}→${r.after}`).join(', ')}`).join('; ');
   /** cro-7: "Desde a última conversa" only when the player writes again in a later month, with something applied */
@@ -184,71 +157,12 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
     return r.changes.length || r.relations.length || r.programs.length ? r : null;
   };
 
-  /** asks the chronicler; tests every proposal; one more round with the refusals if any */
-  const ask = async (q: string, useModelId: string, recapText = '') => {
-    const signal = req.start();
-    const history = s.messages.filter((m) => m.who !== 'note').slice(-8).map((m) => ({ who: m.who === 'player' ? 'player' : 'director', text: m.text }));
-    // 0.17.5: in the subscription mode the map goes along for the server's lookups (the engine tools stay home)
-    const world = g.llm.mode === 'claude-cli' ? await g.engine.worldFacts() : undefined;
-    const ctx = await g.engine.interventionContext([...s.messages.filter((m) => m.who === 'player').map((m) => m.text), q].join(' '));
-    const call = async (request: string) =>
-      g.aiFetch<Reply>({ fn: 'director.intervene', url: '/api/llm/director/intervene', body: { briefing: ctx.briefing, menu: ctx.menu, request, history, session: sessionText(s, recapText), model: useModelId, ...(world ? { world } : {}) }, signal, prompt: request, topic: 'crônica', tools: TOOLS });
-    let { data: rep, id: logId } = await call(q);
-    let refusals = await refusedOf(rep);
-    let trace = '';
-    if (refusals.length) {
-      trace = `Na primeira tentativa o motor recusou: ${refusals.join('; ')}. O cronista refez.`;
-      ({ data: rep, id: logId } = await call(`${q}\n\n[O MOTOR RECUSOU] ${refusals.join('; ')}. Refaça só com o que o motor aceita.`));
-      refusals = await refusedOf(rep);
-    }
-    g.patchAi(logId, { reply: rep.reply, result: `${rep.proposals.length} proposta(s)${rep.question ? '; pergunta de volta' : ''}` });
-    rep.reply = await g.engine.humanizeIds(rep.reply);
-    const props: StoryProposal[] = [];
-    // a proposal is a deal: what the engine still refuses after the retry takes the whole proposal out, and says so
-    const dropped: string[] = [];
-    for (const p of rep.proposals) {
-      const prop: StoryProposal = { id: uid(), title: p.title, kind: p.kind, ops: p.ops ?? [], effects: p.effects ?? [], order: p.order, narration: await g.engine.humanizeIds(p.narration), consequences: p.consequences ?? [], harsher: p.harsher ?? [], memory: rep.memory, turn: g.views.top.turn, status: 'pending' };
-      // what the engine still refuses is left out of the card (said in the trace)
-      if (p.kind === 'decree' || p.kind === 'nudge') {
-        const test = await g.engine.testProposal(bundleOf(prop));
-        const bad = test.items.filter((x) => x.invalid);
-        if (bad.length) {
-          dropped.push(`${p.title}: ${bad.map((x) => `${x.label} (${x.invalid})`).join('; ')}`);
-          continue;
-        }
-        if (!prop.ops.length && !prop.effects.length) continue;
-      } else if (p.order) {
-        const chk = await g.engine.checkStoryOrder({ ...p.order, kind: p.kind === 'program' ? 'program' : 'action' });
-        if (!chk.ok) {
-          dropped.push(`${p.title}: ${chk.text}`);
-          continue;
-        }
-      } else continue;
-      props.push(prop);
-    }
-    const states = new Set(s.states);
-    for (const p of props) if (p.kind === 'decree' || p.kind === 'nudge') for (const d of (await g.engine.testProposal(bundleOf(p))).diffs.slice(0, 3)) states.add(d.id);
-    const msg: StoryMessage = { who: 'chronicler', text: rep.reply, turn: g.views.top.turn, date: g.views.top.date, proposals: props.map((p) => p.id), ...(trace ? { trace } : {}), ...(dropped.length ? { dropped } : {}) };
-    put((x) => ({ ...x, title: x.title === 'Nova sessão' && rep.title ? rep.title : x.title, states: [...states].slice(0, 6), messages: [...x.messages, msg], proposals: [...x.proposals, ...props], updated: { turn: g.views.top.turn, date: g.views.top.date } }));
-  };
-  const refusedOf = async (rep: Reply): Promise<string[]> => {
-    const out: string[] = [];
-    for (const p of rep.proposals) {
-      if (p.kind === 'decree' || p.kind === 'nudge') {
-        const tt = await g.engine.testProposal({ mode: p.kind, request: p.title, narration: p.narration, ops: p.ops ?? [], effects: [...(p.effects ?? []), ...(p.harsher ?? [])], consequences: p.consequences ?? [] });
-        for (const x of tt.items) if (x.invalid) out.push(`${p.title} › ${x.label}: ${x.invalid}`);
-      } else if (p.order) {
-        const chk = await g.engine.checkStoryOrder({ ...p.order, kind: p.kind === 'program' ? 'program' : 'action' });
-        if (!chk.ok) out.push(`${p.title}: ${chk.text}`);
-      }
-    }
-    return out;
-  };
+  /** spec 0.19.0 ses-1: asking puts a pending message in the session and starts a job on the server; the reply
+   *  comes back whether or not this screen (or the app) is still open */
   const send = async (again?: { text: string; model: string }) => {
     const q = (again?.text ?? text).trim();
-    if (!q || inflight.current) return;
+    if (!q || inflight.current || pending) return;
     inflight.current = true;
-    setBusy(true);
     setText('');
     setChips([]);
     try {
@@ -257,21 +171,27 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
         const note: StoryMessage[] = recap ? [{ who: 'note', text: `Desde a última conversa: ${recapLine(recap)}`, turn: t.turn, date: t.date, recap }] : [];
         put((x) => ({ ...x, messages: [...x.messages, ...note, { who: 'player', text: q, turn: t.turn, date: t.date }], title: x.title === 'Nova sessão' ? q.slice(0, 48) : x.title }));
       }
-      await ask(q, again?.model ?? model, recap ? recapLine(recap) : '');
+      if (!deleted.current) await askStory(g.storyDeps, sess.id, q, again?.model ?? model, recap ? recapLine(recap) : '');
     } catch (e) {
-      if (!isAbort(e)) g.toast(`O cronista não respondeu: ${(e as Error).message}`, 'bad');
+      g.toast(`O cronista não respondeu: ${(e as Error).message}`, 'bad');
     } finally {
-      req.done();
-      setBusy(false);
       inflight.current = false;
     }
   };
-  const retryFaster = async (faster: string) => {
-    const last = [...s.messages].reverse().find((m) => m.who === 'player');
-    req.cancel();
-    await setModel('director', faster);
-    if (last) void send({ text: last.text, model: faster });
+  /** the pending reply is dropped (its job, if it ever lands, finds no message) and asked again */
+  const askAgain = async (m: StoryMessage, useModel?: string) => {
+    put((x) => ({ ...x, messages: x.messages.filter((y) => y !== m && !(m.jobId && y.jobId === m.jobId)) }));
+    if (useModel) await setModel('director', useModel);
+    if (m.ask) void send({ text: m.ask.q, model: useModel ?? m.ask.model });
   };
+  const pending = s.messages.find((m) => m.status === 'pending');
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => {
+    if (!pending) return;
+    const iv = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(iv);
+  }, [!!pending]);
+  const busy = !!pending;
 
   const applied = s.proposals.filter((p) => p.status === 'applied');
   return (
@@ -295,7 +215,6 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
           confirm="Apagar a sessão"
           onConfirm={() => {
             deleted.current = true;
-            req.cancel();
             g.story.remove(s.id);
             onBack();
           }}
@@ -303,14 +222,29 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
       </div>
       <div className="story-scroll" ref={scroller}>
         {s.archived && <p className="small quiet">{s.summary}</p>}
-        {s.messages.map((m, i) => (
-          <MessageRow key={i} m={m} session={s} />
-        ))}
-        {busy && (
-          <div className="story-ai quiet small">
-            O cronista pesquisa e testa no motor…
-            <SlowNotice elapsed={req.elapsed} model={model} onCancel={req.cancel} onFaster={retryFaster} />
-          </div>
+        {s.messages.map((m, i) =>
+          m.status === 'pending' ? (
+            <div key={i} className="story-ai quiet small" role="status">
+              <span>
+                O cronista pesquisa e testa no motor… <Info label="Pode sair" tip="A resposta é escrita no servidor. Pode sair desta tela ou do app: quando ela chegar, um aviso leva de volta a esta sessão." />
+              </span>
+              <SlowNotice elapsed={Math.round((now - (m.since ?? now)) / 1000)} model={m.ask?.model ?? model} after={45} onCancel={() => put((x) => ({ ...x, messages: x.messages.filter((y) => y !== m) }))} onFaster={(f) => void askAgain(m, f)} />
+            </div>
+          ) : m.status === 'failed' ? (
+            <div key={i} className="story-ai">
+              <p className="small">{m.text}</p>
+              <div className="row gap wrap">
+                {m.ask && (
+                  <button className="btn small" onClick={() => void askAgain(m)}>
+                    Tentar de novo
+                  </button>
+                )}
+                <AuditButton trace={m.audit} />
+              </div>
+            </div>
+          ) : (
+            <MessageRow key={i} m={m} session={s} />
+          ),
         )}
       </div>
       {chips.length > 0 && (
@@ -376,7 +310,10 @@ function MessageRow({ m, session }: { m: StoryMessage; session: StorySession }) 
   if (m.who === 'player') return <p className="story-me">{m.text}</p>;
   return (
     <div className="story-ai">
-      <span className="eyebrow gilt">Cronista · {m.date}</span>
+      <div className="row between">
+        <span className="eyebrow gilt">Cronista · {m.date}</span>
+        <AuditButton trace={m.audit} />
+      </div>
       <p className="serif">{m.text}</p>
       {m.trace && (
         <Tip tip={m.trace}>

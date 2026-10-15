@@ -39,6 +39,10 @@ export interface AiLogEntry {
   /** spec 0.10.0 llm-1: rounds of engine tools before the answer, and which tools were called */
   hops?: number;
   toolCalls?: string[];
+  /** spec 0.19.0 aud-1: the id of the call's process on the server (the magnifier) */
+  trace?: string;
+  /** ses-1: a server job still running */
+  pending?: boolean;
 }
 
 export interface AiLogFile {

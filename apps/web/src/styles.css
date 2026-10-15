@@ -9109,3 +9109,19 @@ table.wp-plan td.n { text-align: right; font-variant-numeric: tabular-nums; whit
 @media (prefers-color-scheme: dark) { :root:not([data-theme='light']) .k-badge.ally { color: var(--paper); } }
 :root[data-theme='dark'] .k-badge.ally { color: var(--paper); }
 .legend b.hatch-key { background: repeating-linear-gradient(45deg, var(--war) 0 3px, var(--wp-ally) 3px 6px); }
+
+/* spec 0.19.0 aud-1: the process of an AI call (the magnifier) */
+.audit-btn { width: 32px; height: 32px; color: var(--ink-3); }
+.audit { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); }
+.audit-sum { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s4); }
+.audit-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); }
+.audit-step { display: grid; grid-template-columns: 4.2em minmax(0, 1fr); gap: var(--s2); border-top: 1px solid var(--rule); padding-top: var(--s2); }
+.audit-step.slow { background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.audit-t { color: var(--ink-3); font-size: 12px; padding-top: 2px; }
+.audit-main { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; overflow-wrap: anywhere; }
+.audit-bar { display: block; height: 4px; background: var(--paper-3); border-radius: 2px; overflow: hidden; }
+.audit-bar i { display: block; height: 100%; background: var(--gilt); }
+.audit-step.slow .audit-bar i { background: var(--warn); }
+.audit-pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 40vh; overflow-y: auto; overflow-x: hidden; margin: 0; padding: var(--s2); background: var(--paper-2); border-radius: 3px; }
+/* spec 0.19.0 ses-2: "O cronista respondeu · Abrir" — stays until opened or dismissed */
+.toast.ready { border-left-color: var(--gilt); pointer-events: auto; display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap; }

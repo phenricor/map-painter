@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import { summarize, type AiLogEntry } from '../lib/aiLog';
 import { Empty } from './ui';
+import { AuditButton } from './ProcessAudit';
 
 const FN_PT: Record<string, string> = {
   'director.propose': 'Diretor (eventos)',
@@ -132,6 +133,11 @@ function Entry({ e, open, onToggle }: { e: AiLogEntry; open: boolean; onToggle: 
             </p>
           )}
           {e.error && <p className="neg">Erro: {e.error}</p>}
+          {e.trace && (
+            <p className="row gap">
+              <AuditButton trace={e.trace} /> <span className="quiet">Processo: pensamento, ferramentas, tempos e tamanhos</span>
+            </p>
+          )}
           <p className="quiet">
             {new Date(e.at).toLocaleString('pt-BR')} · turno {e.turn}
             {e.serverMs !== undefined ? ` · servidor ${sec(e.serverMs)}` : ''}

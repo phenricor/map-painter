@@ -7,13 +7,14 @@
 //   --system-prompt-file   replaces the default coding-assistant prompt with the game's prompt
 //   --no-session-persistence, isolated empty cwd   no transcript, no CLAUDE.md, no project settings
 //   --tools "" / --disallowedTools mcp__* / --strict-mcp-config   no tools, no MCP servers
-//   --json-schema + --output-format json   structured output, validated again with zod upstream
+//   --json-schema + --output-format stream-json --verbose   structured output (validated again with zod upstream);
+//      the stream's events (thoughts, tool calls and results, each timed on arrival) feed the audit (0.19.0 aud-1)
 // Flags an older CLI does not know are dropped once (feature detection by rejection) and the call retried.
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { LlmCallError, supportsAdaptiveThinking, supportsEffort, type CallSpec, type LlmBackend, type RawResult } from '../client';
+import { LlmCallError, clipStep, stepsOfContent, supportsAdaptiveThinking, supportsEffort, type CallSpec, type LlmBackend, type LlmStep, type RawResult } from '../client';
 import { toOutputSchema } from '../json-schema';
 import type { UsageRecord } from '../pricing';
 import type { ChatMessage } from '../prompts/types';
@@ -123,7 +124,8 @@ export class ClaudeCliBackend implements LlmBackend {
     const model = this.opts.modelFor ? this.opts.modelFor(spec.model) : spec.model;
     const args: [string, ...string[]][] = [
       ['-p'],
-      ['--output-format', 'json'],
+      ['--output-format', 'stream-json'],
+      ['--verbose'],
       ['--json-schema', JSON.stringify(toOutputSchema(spec.schema))],
       ['--system-prompt-file', systemFile],
       ['--model', model],
@@ -175,7 +177,7 @@ export class ClaudeCliBackend implements LlmBackend {
     return env;
   }
 
-  private run(args: string[], stdin: string, spec?: CallSpec): Promise<{ code: number | null; stdout: string; stderr: string }> {
+  private run(args: string[], stdin: string, spec?: CallSpec): Promise<{ code: number | null; stdout: string; stderr: string; lines: { t: number; line: string }[] }> {
     return new Promise((resolvePromise, reject) => {
       let child: ChildProcessWithoutNullStreams;
       try {
@@ -187,6 +189,10 @@ export class ClaudeCliBackend implements LlmBackend {
       let stdout = '';
       let stderr = '';
       let done = false;
+      // aud-1: each stream event with the time it arrived
+      const t0 = Date.now();
+      const lines: { t: number; line: string }[] = [];
+      let partial = '';
       const timer = setTimeout(() => {
         if (done) return;
         done = true;
@@ -194,7 +200,13 @@ export class ClaudeCliBackend implements LlmBackend {
         setTimeout(() => child.kill('SIGTERM'), 2000).unref?.();
         reject(new LlmCallError('timeout', `claude -p não respondeu em ${Math.round(this.timeoutMs / 1000)} s`));
       }, this.timeoutMs);
-      child.stdout.on('data', (d: Buffer) => (stdout += d.toString('utf8')));
+      child.stdout.on('data', (d: Buffer) => {
+        const text = d.toString('utf8');
+        stdout += text;
+        const parts = (partial + text).split('\n');
+        partial = parts.pop() ?? '';
+        for (const l of parts) if (l.trim()) lines.push({ t: Date.now() - t0, line: l });
+      });
       child.stderr.on('data', (d: Buffer) => (stderr += d.toString('utf8')));
       child.on('error', (e: NodeJS.ErrnoException) => {
         if (done) return;
@@ -206,7 +218,8 @@ export class ClaudeCliBackend implements LlmBackend {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        resolvePromise({ code, stdout, stderr });
+        if (partial.trim()) lines.push({ t: Date.now() - t0, line: partial });
+        resolvePromise({ code, stdout, stderr, lines });
       });
       child.stdin.on('error', () => undefined);
       child.stdin.end(stdin);
@@ -239,10 +252,45 @@ export class ClaudeCliBackend implements LlmBackend {
     }
   }
 
-  private parse(spec: CallSpec, r: { code: number | null; stdout: string; stderr: string }, ms?: number): RawResult {
+  /** aud-1: the stream's events as audit steps — a model turn timed from the event before it, a tool from its call */
+  private traceOf(lines: { t: number; line: string }[]): LlmStep[] {
+    const out: LlmStep[] = [];
+    let prev = 0;
+    const calls = new Map<string, { name: string; t: number }>();
+    for (const { t, line } of lines) {
+      let ev: { type?: string; message?: { content?: unknown; usage?: { input_tokens?: number; output_tokens?: number; cache_read_input_tokens?: number }; model?: string } };
+      try {
+        ev = JSON.parse(line);
+      } catch {
+        continue;
+      }
+      const content = Array.isArray(ev.message?.content) ? (ev.message!.content as { type: string; [k: string]: unknown }[]) : [];
+      if (ev.type === 'system' && !out.length) out.push({ kind: 'note', t: 0, ms: t, name: 'claude -p iniciado' });
+      else if (ev.type === 'assistant') {
+        const u = ev.message?.usage;
+        out.push({ kind: 'model', t: prev, ms: t - prev, name: ev.message?.model, ...(u ? { tokens: { in: u.input_tokens ?? 0, out: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0 } } : {}) });
+        out.push(...stepsOfContent(content, t));
+        for (const b of content) if (b.type === 'tool_use') calls.set(String(b.id), { name: String(b.name), t });
+      } else if (ev.type === 'user') {
+        for (const b of content) {
+          if (b.type !== 'tool_result') continue;
+          const c = calls.get(String(b.tool_use_id));
+          const text = typeof b.content === 'string' ? b.content : Array.isArray(b.content) ? (b.content as { text?: string }[]).map((x) => x.text ?? '').join('') : JSON.stringify(b.content ?? '');
+          out.push({ kind: 'tool_result', t: c?.t ?? t, ms: c ? t - c.t : undefined, name: c?.name, chars: text.length, text: clipStep(text) });
+        }
+      }
+      prev = t;
+    }
+    return out;
+  }
+
+  private parse(spec: CallSpec, r: { code: number | null; stdout: string; stderr: string; lines?: { t: number; line: string }[] }, ms?: number): RawResult {
     let res: CliResult;
     try {
-      res = JSON.parse(r.stdout.trim().split('\n').filter(Boolean).pop() ?? '') as CliResult;
+      // the stream's last "result" event (with --output-format json, the only line)
+      const all = r.stdout.trim().split('\n').filter(Boolean);
+      const last = [...all].reverse().find((l) => /"type"\s*:\s*"result"/.test(l)) ?? all.pop() ?? '';
+      res = JSON.parse(last) as CliResult;
     } catch {
       const why = (r.stderr || r.stdout).trim().split('\n').slice(-3).join(' ').slice(0, 400);
       throw new LlmCallError('api', `claude -p saiu com código ${r.code}: ${why || 'sem saída'}`);
@@ -255,12 +303,13 @@ export class ClaudeCliBackend implements LlmBackend {
       throw new LlmCallError('api', `claude -p: ${msg.slice(0, 300)}`);
     }
     const model = Object.keys(res.modelUsage ?? {})[0] ?? spec.model;
-    if (res.structured_output !== undefined && res.structured_output !== null) return { output: res.structured_output, model, usage };
+    const trace = this.traceOf(r.lines ?? []);
+    if (res.structured_output !== undefined && res.structured_output !== null) return { output: res.structured_output, model, usage, trace };
     if (typeof res.result === 'string' && res.result.trim()) {
       try {
-        return { output: extractJson(res.result), model, usage };
+        return { output: extractJson(res.result), model, usage, trace };
       } catch {
-        return { output: res.result, unparsed: true, model, usage };
+        return { output: res.result, unparsed: true, model, usage, trace };
       }
     }
     throw new LlmCallError('no_output', 'claude -p respondeu sem conteúdo');

@@ -239,3 +239,44 @@ describe('ia-1 a call with an id runs once (spec 0.10.1)', () => {
     expect(calls).toBe(one * 2);
   });
 });
+
+describe('ses-1/aud-1 jobs and the process of a call (spec 0.19.0)', () => {
+  it('a job runs on the server to the end — the engine tools on the state it carried — and keeps its process', async () => {
+    const fake = new FakeBackend(loadFixtures());
+    let asked = 0;
+    // the model asks for one engine tool, then answers with the recorded reply
+    const be: LlmBackend = {
+      kind: 'fake',
+      call: async (spec) => {
+        asked++;
+        if (spec.clientTools && !spec.clientTools.results?.length)
+          return { output: null, model: 'm', usage: { ts: '', fn: spec.fn, model: 'm', input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 0, cache_creation_input_tokens: 0, usd: 0 }, pending: { calls: [{ id: 't1', name: 'estado', input: { estado: 'FRA' } }], transcript: [], hop: 1 }, trace: [{ kind: 'tool_call', t: 0, name: 'estado' }] };
+        expect(spec.clientTools?.results?.[0].content).toMatch(/FRA|França/);
+        return fake.call(spec);
+      },
+    };
+    const { app } = createApp({ backend: be, webDist: '/nonexistent' });
+    const ctx = host.interventionContext('Quero Milão');
+    const r = await post(app, '/api/llm/jobs', { route: '/api/llm/director/intervene', kind: 'story', ref: 's1', label: 'Milão', body: { briefing: ctx.briefing, menu: ctx.menu, request: 'Quero Milão', clientTools: { defs: host.llmToolDefs(['estado']) } }, state: host.state });
+    const job = await js(r);
+    expect(job.status).toBe('pending');
+    let info: any;
+    for (let i = 0; i < 100; i++) {
+      [info] = await js(app.request(`/api/llm/jobs?ids=${job.id}`));
+      if (info.status === 'delivered' || info.status === 'failed') break;
+      await new Promise((res) => setTimeout(res, 20));
+    }
+    expect(info.status, info.error).toBe('delivered');
+    expect(asked).toBe(2);
+    const full = await js(app.request(`/api/llm/jobs/${job.id}`));
+    expect(full.result.reply).toBeTruthy();
+    // the process: the model's call, the engine's answer (run here), the output
+    const tr = await js(app.request(`/api/llm/trace/${job.id}`));
+    const kinds = tr.rounds.flatMap((x: any) => x.steps.map((s: any) => s.kind));
+    expect(kinds).toContain('tool_call');
+    expect(kinds).toContain('tool_result');
+    expect(kinds).toContain('output');
+    await post(app, `/api/llm/jobs/${job.id}/seen`, {});
+    expect((await js(app.request(`/api/llm/jobs/${job.id}`))).status).toBe('seen');
+  });
+});

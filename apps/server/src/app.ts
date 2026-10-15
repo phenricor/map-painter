@@ -33,6 +33,9 @@ import {
 } from '@mp/llm';
 import { appendFeatureRequest, appendUsage, ClaudeCliBackend, featureRequestsPath, loadFixtures, readFeatureRequests, readUsage } from '@mp/llm/node';
 import { deleteSave, listSaves, readSave, writeSave } from './saves';
+import { runLlmTool } from '@mp/engine';
+import type { GameState } from '@mp/shared';
+import { appendTrace, createJob, failInterruptedJobs, listJobs, readJob, readTrace, traceIdOf, updateJob } from './llm-store';
 
 export const VERSION = process.env.MP_VERSION ?? '0.1.0';
 
@@ -86,7 +89,19 @@ async function body(c: Context): Promise<Body> {
 }
 const meta = (c: Context, b: Body) => ({ game: (typeof b.game === 'string' ? b.game : undefined) ?? c.req.header('x-mp-game') ?? undefined });
 
+/** spec 0.19.0 aud-1: a failed call leaves its error in the process too */
+function traceFailure(c: Context, e: unknown) {
+  const req = c.req.header('x-mp-req');
+  if (!req) return;
+  try {
+    appendTrace(traceIdOf(req), c.req.header('x-mp-game') ?? '', { at: Date.now(), fn: c.req.path.replace('/api/llm/', ''), steps: [{ kind: 'note', t: 0, name: 'erro', text: String((e as Error).message ?? e).slice(0, 2000) }] });
+  } catch {
+    /* the audit never breaks a call */
+  }
+}
+
 function fail(c: Context, e: unknown) {
+  traceFailure(c, e);
   if (e instanceof LlmCallError) {
     console.warn(`[llm] ${c.req.path}: ${e.code} — ${e.message}`);
     return c.json({ error: e.code, message: e.message }, e.status as 400 | 502 | 503);
@@ -101,7 +116,17 @@ export function createApp(opts: AppOptions = {}) {
   const app = new Hono();
 
   /** Telemetry for the client's AI log (kept in the save): model, cost, tokens, attempts and server time of a call. */
-  const usageHeaders = (c: Context, r: { model: string; attempts: number; usage: { usd: number; estimatedUsd?: number; input_tokens: number; output_tokens: number }[] }, t0: number) => {
+  const usageHeaders = (c: Context, r: { model: string; attempts: number; usage: { usd: number; estimatedUsd?: number; input_tokens: number; output_tokens: number }[]; trace?: unknown[] }, t0: number) => {
+    // spec 0.19.0 aud-1: the call's process, under its id without the round (the magnifier reads it)
+    const req = c.req.header('x-mp-req');
+    if (req && r.trace) {
+      try {
+        appendTrace(traceIdOf(req), c.req.header('x-mp-game') ?? '', { at: t0, fn: c.req.path.replace('/api/llm/', ''), steps: r.trace });
+        c.header('x-mp-trace', traceIdOf(req));
+      } catch {
+        /* the audit never breaks a call */
+      }
+    }
     const sum = (k: 'usd' | 'input_tokens' | 'output_tokens') => r.usage.reduce((a, u) => a + (Number(u[k]) || 0), 0);
     const est = r.usage.reduce((a, u) => a + (Number(u.estimatedUsd) || 0), 0);
     c.header('x-mp-model', r.model);
@@ -110,7 +135,7 @@ export function createApp(opts: AppOptions = {}) {
     if (est) c.header('x-mp-usd-est', est.toFixed(6));
     c.header('x-mp-tokens', `${sum('input_tokens')}/${sum('output_tokens')}`);
     c.header('x-mp-ms', String(Date.now() - t0));
-    c.header('access-control-expose-headers', 'x-mp-model, x-mp-attempts, x-mp-usd, x-mp-usd-est, x-mp-tokens, x-mp-ms');
+    c.header('access-control-expose-headers', 'x-mp-model, x-mp-attempts, x-mp-usd, x-mp-usd-est, x-mp-tokens, x-mp-ms, x-mp-trace');
   };
   const needLlm = (c: Context) => (backend ? null : c.json({ error: 'no_llm', message: 'Servidor sem ANTHROPIC_API_KEY (ou MP_FAKE_LLM=1).' }, 503));
   /** spec 0.10.0 llm-3: engine tools the client runs; the claude -p backend has no way back to the client */
@@ -409,6 +434,118 @@ export function createApp(opts: AppOptions = {}) {
       return c.json(r.value);
     } catch (e) {
       return fail(c, e);
+    }
+  });
+
+  // ------------------------------------------------------------------ process audit (spec 0.19.0 aud-1)
+  app.get('/api/llm/trace/:id', (c) => {
+    try {
+      const t = readTrace(c.req.param('id'));
+      return t ? c.json(t) : c.json({ error: 'not_found' }, 404);
+    } catch (e) {
+      return c.json({ error: 'internal', message: (e as Error).message }, 500);
+    }
+  });
+  /** the client's own steps (the engine tools it ran between rounds) */
+  app.post('/api/llm/trace/:id/steps', async (c) => {
+    const b = await body(c);
+    try {
+      appendTrace(c.req.param('id'), c.req.header('x-mp-game') ?? '', { at: Number(b.at) || Date.now(), fn: 'motor (no aparelho)', steps: Array.isArray(b.steps) ? (b.steps as unknown[]).slice(0, 40) : [] });
+      return c.json({ ok: true });
+    } catch (e) {
+      return c.json({ error: 'internal', message: (e as Error).message }, 500);
+    }
+  });
+
+  // ------------------------------------------------------------------ jobs (spec 0.19.0 ses-1)
+  // A job is one AI call that runs here to the end, tool rounds included (the engine tools run on the state the
+  // client sent), so the player can leave the screen or the app. Pending → running → delivered | failed → seen.
+  let swept = false;
+  const sweep = () => {
+    if (swept) return;
+    swept = true;
+    failInterruptedJobs();
+  };
+  const runJob = async (id: string, game: string, route: string, first: Record<string, unknown>, state: GameState | undefined) => {
+    const t0 = Date.now();
+    let reqBody = first;
+    try {
+      updateJob(id, { status: 'running' });
+      for (let round = 0; ; round++) {
+        const res = await app.request(route, { method: 'POST', headers: { 'content-type': 'application/json', 'x-mp-req': `${id}-${round}`, 'x-mp-game': game }, body: JSON.stringify(reqBody) });
+        const text = await res.text();
+        let data: Record<string, unknown> | undefined;
+        try {
+          data = JSON.parse(text) as Record<string, unknown>;
+        } catch {
+          data = undefined;
+        }
+        if (!res.ok || !data) throw new Error((data?.message as string | undefined) ?? `servidor respondeu ${res.status}`);
+        const pending = data.pending as { calls: { id: string; name: string; input: Record<string, unknown> }[]; transcript: unknown[] } | undefined;
+        if (pending && reqBody.clientTools && state && round < 6) {
+          const s0 = Date.now();
+          const steps: unknown[] = [];
+          const results = pending.calls.map((call) => {
+            const c0 = Date.now();
+            const content = runLlmTool(state, call.name, call.input ?? {});
+            steps.push({ kind: 'tool_result', t: c0 - s0, ms: Date.now() - c0, name: call.name, chars: content.length, text: content.slice(0, 4000) });
+            return { id: call.id, content };
+          });
+          appendTrace(id, game, { at: s0, fn: 'motor (no servidor)', steps });
+          reqBody = { ...reqBody, clientTools: { ...(reqBody.clientTools as object), transcript: pending.transcript, results } };
+          continue;
+        }
+        updateJob(id, { status: 'delivered', result: data, ms: Date.now() - t0 });
+        return;
+      }
+    } catch (e) {
+      updateJob(id, { status: 'failed', error: (e as Error).message.slice(0, 500), ms: Date.now() - t0 });
+    }
+  };
+  app.post('/api/llm/jobs', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    const route = String(b.route ?? '');
+    if (!/^\/api\/llm\/[a-z.\/]+$/.test(route) || route.startsWith('/api/llm/jobs') || route.startsWith('/api/llm/trace')) return c.json({ error: 'bad_request', message: 'rota inválida' }, 400);
+    if (!b.body || typeof b.body !== 'object') return c.json({ error: 'bad_request', message: 'pedido sem corpo' }, 400);
+    try {
+      sweep();
+      const game = c.req.header('x-mp-game') ?? String(b.game ?? '');
+      const id = `job${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+      const job = createJob({ id, game, kind: String(b.kind ?? 'llm'), ref: String(b.ref ?? ''), label: String(b.label ?? '') });
+      const state = b.state && typeof b.state === 'object' ? (b.state as GameState) : undefined;
+      void runJob(id, game, route, b.body as Record<string, unknown>, state);
+      return c.json(job);
+    } catch (e) {
+      return c.json({ error: 'internal', message: (e as Error).message }, 500);
+    }
+  });
+  app.get('/api/llm/jobs', (c) => {
+    try {
+      sweep();
+      const ids = (c.req.query('ids') ?? '').split(',').filter(Boolean);
+      return c.json(listJobs(c.req.query('game') ?? c.req.header('x-mp-game') ?? '', ids));
+    } catch (e) {
+      return c.json({ error: 'internal', message: (e as Error).message }, 500);
+    }
+  });
+  app.get('/api/llm/jobs/:id', (c) => {
+    try {
+      const j = readJob(c.req.param('id'));
+      return j ? c.json(j) : c.json({ error: 'not_found' }, 404);
+    } catch (e) {
+      return c.json({ error: 'internal', message: (e as Error).message }, 500);
+    }
+  });
+  app.post('/api/llm/jobs/:id/seen', (c) => {
+    try {
+      const j = readJob(c.req.param('id'));
+      if (!j) return c.json({ error: 'not_found' }, 404);
+      if (j.status === 'delivered') updateJob(j.id, { status: 'seen' });
+      return c.json({ ok: true });
+    } catch (e) {
+      return c.json({ error: 'internal', message: (e as Error).message }, 500);
     }
   });
 

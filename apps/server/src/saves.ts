@@ -15,7 +15,7 @@ interface Stmt {
   get(...a: unknown[]): Row | undefined;
   all(...a: unknown[]): Row[];
 }
-interface Db {
+export interface Db {
   exec(sql: string): void;
   prepare(sql: string): Stmt;
   close(): void;
@@ -59,6 +59,11 @@ function sqlite(): { DatabaseSync: new (path: string) => Db } {
   } catch {
     throw new Error(`Os saves usam o SQLite embutido no Node 22.13 ou mais novo; este é o ${process.version}. Atualize em https://nodejs.org.`);
   }
+}
+
+/** spec 0.19.0: the same database keeps the AI's jobs and traces (llm-store.ts) */
+export function openDb(): Db {
+  return open();
 }
 
 function open(): Db {

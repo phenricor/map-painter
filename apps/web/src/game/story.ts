@@ -37,6 +37,16 @@ export interface StoryMessage {
   trace?: string;
   /** proposals the engine still refused after the retry: left out whole, never in part (a deal is all or nothing) */
   dropped?: string[];
+  /** spec 0.19.0 ses-1: a reply still being written on the server ('pending'), or one that failed */
+  status?: 'pending' | 'failed';
+  /** the server job writing it */
+  jobId?: string;
+  /** when it was asked (epoch ms), for "há 40 s" */
+  since?: number;
+  /** what was asked, to ask again (a retry with the engine's refusals, another model, "Tentar de novo") */
+  ask?: { q: string; model: string; recap: string; retried?: boolean };
+  /** aud-1: the ids of the calls behind this reply (the magnifier) */
+  audit?: string[];
   /** a note "Desde a última conversa": the engine's recap, taken when the player wrote again in a later month */
   recap?: unknown;
 }
