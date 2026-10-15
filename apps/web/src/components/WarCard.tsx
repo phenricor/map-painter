@@ -847,9 +847,13 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
   const V = page.peace;
   const name = (id: string) => g.views.map.states[id]?.name ?? id;
   const choices = V.enemies.filter((e) => V.terms[e.id]);
-  const [sel, setSel] = useState<string>(() => choices.find((e) => e.isLeader)?.id ?? choices[0]?.id ?? V.enemyLeader);
+  // spec 0.18.0 paz-13: the side leader may sign one general peace with every enemy bloc
+  const ALL = '*';
+  const heads = [...V.enemies, ...V.noContact];
+  const general = V.leader && heads.length > 1;
+  const [sel, setSel] = useState<string>(() => (general ? ALL : (choices.find((e) => e.isLeader)?.id ?? choices[0]?.id ?? V.enemyLeader)));
   useEffect(() => {
-    if (!V.terms[sel] && choices[0]) setSel(choices[0].id);
+    if (sel !== ALL && !V.terms[sel] && choices[0]) setSel(general ? ALL : choices[0].id);
   }, [war.id, choices.length]);
   const E = V.enemies.find((e) => e.id === sel);
   const T = V.terms[sel];
@@ -859,31 +863,47 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
   const [adding, setAdding] = useState(false);
   const [talks, setTalks] = useState(false);
   const [sent, setSent] = useState('');
-  const on = (it: PeaceItemV) => picked[sel]?.[it.key] ?? !!it.suggested;
+  const onFor = (id: string, it: PeaceItemV) => picked[id]?.[it.key] ?? !!it.suggested;
+  const on = (it: PeaceItemV) => onFor(sel, it);
   const toggle = (it: PeaceItemV) => {
     setSent('');
     setPicked((p) => ({ ...p, [sel]: { ...(p[sel] ?? {}), [it.key]: !on(it) } }));
   };
-  const shown = useMemo(() => (T ? T.items.filter((it) => it.group === 'goal' || it.suggested || picked[sel]?.[it.key] !== undefined) : []), [T, sel, picked]);
+  const shownFor = (id: string) => (V.terms[id] ? V.terms[id].items.filter((it) => it.group === 'goal' || it.suggested || picked[id]?.[it.key] !== undefined) : []);
+  const shown = useMemo(() => shownFor(sel), [T, sel, picked]);
+  const chosenFor = (id: string) => shownFor(id).filter((it) => onFor(id, it));
   const chosen = shown.filter(on);
   const askList = T?.asks ?? [];
   const askOn = (a: { ally: string }) => !!asks[a.ally];
-  const price = chosen.reduce((a, it) => a + (it.group === 'give' ? -it.price : it.price), 0) + (V.leader ? askList.filter(askOn).reduce((a, x) => a + x.price, 0) : 0);
+  const askPrice = (id: string) => (V.leader && id === V.enemyLeader ? (V.terms[id]?.asks ?? []).filter(askOn).reduce((a, x) => a + x.price, 0) : 0);
+  const priceFor = (id: string) => chosenFor(id).reduce((a, it) => a + (it.group === 'give' ? -it.price : it.price), 0) + askPrice(id);
+  const cedesFor = (id: string) => heads.find((e) => e.id === id)?.cedes ?? 0;
+  const price = priceFor(sel);
   const cedes = E?.cedes ?? 0;
   const ok = price <= cedes;
   const pos = (v: number) => Math.max(0, Math.min(100, ((v + 20) / 120) * 100));
+  const dealOf = (id: string) => {
+    const c = chosenFor(id);
+    const terms = c.filter((x) => x.group !== 'give').map((x) => x.term as PeaceTerm);
+    const give = c.filter((x) => x.group === 'give').map((x) => x.term as PeaceTerm);
+    return { terms: terms.length || give.length ? terms : [{ kind: 'white_peace' } as PeaceTerm], give };
+  };
   const send = async () => {
+    if (sel === ALL) {
+      const r = await g.act({ type: 'peace.general', warId: war.id, deals: heads.map((e) => ({ enemy: e.id, ...dealOf(e.id) })), asks: (V.terms[V.enemyLeader]?.asks ?? []).filter(askOn).map((a) => a.ally) });
+      setSent(r.text ?? '');
+      return;
+    }
     if (!E) return;
-    const terms = chosen.filter((x) => x.group !== 'give').map((x) => x.term as PeaceTerm);
-    const give = chosen.filter((x) => x.group === 'give').map((x) => x.term as PeaceTerm);
-    const r = await g.act({ type: 'peace.propose', warId: war.id, enemy: E.id, terms: terms.length || give.length ? terms : [{ kind: 'white_peace' }], give, asks: askList.filter(askOn).map((a) => a.ally) });
+    const r = await g.act({ type: 'peace.propose', warId: war.id, enemy: E.id, ...dealOf(E.id), asks: askList.filter(askOn).map((a) => a.ally) });
     setSent(r.text ?? '');
   };
+  const refusing = heads.filter((e) => priceFor(e.id) > cedesFor(e.id));
   const reply = async (id: string, accept: boolean) => {
     const r = await g.act({ type: 'diplo.reply', messageId: id, accept });
     setSent(r.text ?? '');
   };
-  const verdict = sent || (E ? (ok ? `${name(E.id)} aceitaria hoje.` : cedes >= 0 ? `${name(E.id)} recusaria hoje: você pede ${price}, cede até ${cedes}.${V.hasPlan && E.fut > cedes ? ` Com o plano, cede até ${E.fut} em ${V.futWhen}.` : ''}` : `${name(E.id)} recusaria hoje: quer receber ${-cedes}, você dá ${Math.max(0, -price)}.`) : '');
+  const verdict = sent || (sel === ALL ? (refusing.length ? `Recusariam hoje: ${refusing.map((e) => `${name(e.id)} (pede ${priceFor(e.id)}, cede ${e.cedes})`).join(', ')}.` : 'Todos aceitariam hoje: a guerra acaba.') : E ? (ok ? `${name(E.id)} aceitaria hoje.` : cedes >= 0 ? `${name(E.id)} recusaria hoje: você pede ${price}, cede até ${cedes}.${V.hasPlan && E.fut > cedes ? ` Com o plano, cede até ${E.fut} em ${V.futWhen}.` : ''}` : `${name(E.id)} recusaria hoje: quer receber ${-cedes}, você dá ${Math.max(0, -price)}.`) : '');
   const groups: [string, PeaceItemV['group'][]][] = [
     ['Seu objetivo', ['goal']],
     ['Ocupadas pelo seu lado', ['occupied']],
@@ -931,6 +951,16 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
         <Info label="Como cada inimigo decide" tip="Cada inimigo decide por si. Quanto ele aceita ceder vem do placar contra ele e da vontade de lutar, que cai com perdas, bloqueio, ocupação e crise. Quem não tem contato com você sai da guerra com paz branca em 3 meses." />
       </span>
       <div role="radiogroup" aria-label="Inimigo">
+        {general && (
+          <button role="radio" aria-checked={sel === ALL} className="wp-foe" onClick={() => (setSel(ALL), setSent(''))}>
+            <span>
+              <FlagStack ids={heads.map((e) => e.id)} max={3} /> <b>Todos · paz geral</b>
+              <br />
+              <span className="will">um tratado com cada inimigo; a guerra acaba se todos aceitarem</span>
+            </span>
+            <span className="small num">{refusing.length ? <>recusam <b>{refusing.length}</b></> : <b>aceitam</b>}</span>
+          </button>
+        )}
         {V.enemies.map((e) => (
           <button key={e.id} role="radio" aria-checked={e.id === sel} className="wp-foe" disabled={!V.terms[e.id]} onClick={() => (setSel(e.id), setSent(''))}>
             <span>
@@ -956,6 +986,30 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
           </div>
         )}
       </div>
+      {sel === ALL && (
+        <>
+          <span className="eyebrow">
+            Paz geral{' '}
+            <Info label="Como a paz geral é assinada" tip="Cada inimigo julga só os termos dele, contra o que ele cede hoje. A paz sai quando todos aceitam, e a guerra acaba com uma assinatura. Quem não tem termos assina a paz branca. Toque num inimigo para montar os termos dele." />
+          </span>
+          {heads.map((e) => {
+            const p = priceFor(e.id);
+            const n = chosenFor(e.id).length;
+            const fits = p <= e.cedes;
+            return (
+              <button key={e.id} className="wp-pick" disabled={!V.terms[e.id]} onClick={() => (setSel(e.id), setSent(''))}>
+                <span>
+                  <StateFlag id={e.id} size={12} /> {name(e.id)}
+                  <span className="d">
+                    {n ? `${n} ${n === 1 ? 'termo' : 'termos'} · pede ${p}` : 'paz branca'} · {e.cedes >= 0 ? `cede até ${e.cedes}` : `quer ${-e.cedes}`}
+                  </span>
+                </span>
+                <span className={`k-badge ${fits ? 'good' : 'bad'}`}>{fits ? 'aceita' : 'recusa'}</span>
+              </button>
+            );
+          })}
+        </>
+      )}
       {E && T && (
         <>
           <span className="eyebrow">
@@ -1016,12 +1070,12 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
         </>
       )}
       <StickyFooter>
-        <span className={`small wp-foot-txt ${sent ? '' : ok ? 'pos' : 'neg'}`}>{verdict}</span>
+        <span className={`small wp-foot-txt ${sent ? '' : (sel === ALL ? !refusing.length : ok) ? 'pos' : 'neg'}`}>{verdict}</span>
         <button className="btn small" onClick={() => setTalks(true)}>
           Falar com o enviado
         </button>
-        <button className="btn small primary" data-primary disabled={!E} onClick={() => void send()}>
-          {E ? `Enviar a ${name(E.id)}` : 'Enviar'}
+        <button className="btn small primary" data-primary disabled={!E && sel !== ALL} onClick={() => void send()}>
+          {sel === ALL ? 'Propor paz geral' : E ? `Enviar a ${name(E.id)}` : 'Enviar'}
         </button>
       </StickyFooter>
       {adding && T && E && (

@@ -14,6 +14,12 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.18.1: paz geral
+- **Paz geral:** quem lidera o lado pode fechar a guerra com todos os inimigos numa proposta só.
+  - Na aba Paz, a linha "Todos · paz geral" mostra cada inimigo com os termos dele e se aceita ou recusa. Cada um julga só o que lhe é pedido.
+  - Se todos aceitam, a guerra acaba com uma assinatura; basta um recusar para ninguém assinar.
+  - A paz separada com um inimigo continua disponível.
+
 ## Novidades da 0.18.0: guerra por teatros e mares, plano trimestral e paz com cada inimigo
 - **Teatros:** a guerra se divide em teatros, um por região da linha de contato, no lugar das frentes por par.
   - Cada teatro tem um comando por lado, posturas (atacar, segurar, apoiar) e ±10 mil homens por toque.

@@ -20,7 +20,7 @@ import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
-import type { CommitmentAct, GameState, PlayerAction, Ambition, PeaceTerm } from '@mp/shared';
+import type { CommitmentAct, GameState, PlayerAction, Ambition, PeaceTerm, StateId } from '@mp/shared';
 import { regionOf } from './systems/regions';
 import { addMonths, REFORM_IDS, sortedIds, type ReformId } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
@@ -30,7 +30,7 @@ import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluate
 import { askCommand, resetTheaterMemo, theaterCapacity, theatersByState } from './systems/theaters';
 import { isStraitId, seaDistance, seaName } from './systems/seas';
 import { adoptPlan, approvePlan, planTick, takeOrders } from './systems/warplan';
-import { concludePeaceWith, evaluateEnemyPeace } from './systems/peace';
+import { concludePeaceWith, enemyHeads, evaluateEnemyPeace } from './systems/peace';
 import { callAlly } from './systems/allies';
 import { applyOffer, civilTalks, clampTalksShift, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, convictionOf, MINISTRY_PT, setPortfolio } from './systems/cabinet';
@@ -272,9 +272,10 @@ export function actsOf(ctx: Ctx, a: PlayerAction): [CommitmentAct, string][] {
       }
     }
     case 'peace.propose':
-    case 'peace.offer': {
+    case 'peace.offer':
+    case 'peace.general': {
       const out: [CommitmentAct, string][] = [];
-      for (const t of a.terms) {
+      for (const t of a.type === 'peace.general' ? a.deals.flatMap((d) => d.terms) : a.terms) {
         if (t.kind === 'province') {
           const owner = ctx.s.provinces[t.province]?.owner;
           if (owner && owner !== me && !out.some((x) => x[0] === 'take_province' && x[1] === owner)) out.push(['take_province', owner]);
@@ -681,6 +682,34 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
         return fail(a.type, r.reason);
       }
       return ok(a.type, concludePeaceWith(ctx, w, me, enemy, a.terms, a.give ?? [], a.asks ?? []));
+    }
+    case 'peace.general': {
+      // spec 0.18.0 paz-13: one treaty with every enemy bloc; each judges its own terms, and all must accept
+      const w = s.wars[a.warId];
+      if (!w) return fail(a.type, 'Guerra inexistente.');
+      const side = sideOf(w, me);
+      if (!side) return fail(a.type, 'Você não está nesta guerra.');
+      if (sideLeader(w, side) !== me) return fail(a.type, 'Só quem lidera o lado propõe a paz geral; você pode fazer a sua paz separada.');
+      const foeLeader = sideLeader(w, side === 'att' ? 'def' : 'att');
+      const heads = enemyHeads(ctx, w, side);
+      const deal = (x: StateId) => a.deals.find((d) => d.enemy === x);
+      const termsOf = (x: StateId) => (deal(x)?.terms.length || deal(x)?.give?.length ? deal(x)!.terms : [{ kind: 'white_peace' as const }]);
+      const waiting = heads.filter((x) => w.peaceWait?.[x] !== undefined && ctx.turn < w.peaceWait[x]);
+      if (waiting.length) return fail(a.type, `${waiting.map((x) => ctx.stateName(x)).join(', ')} acabou de recusar; nova proposta no mês que vem.`);
+      const refusals: string[] = [];
+      for (const x of heads) {
+        const r = evaluateEnemyPeace(ctx, w, me, x, termsOf(x), deal(x)?.give ?? [], x === foeLeader ? (a.asks ?? []) : []);
+        if (!r.accept) {
+          refusals.push(`${ctx.stateName(x)}: ${r.reason}`);
+          if (r.price !== 0 || r.budget !== 0) (w.peaceWait ??= {})[x] = ctx.turn + 1;
+        }
+      }
+      if (refusals.length) return fail(a.type, `A paz geral não sai. ${refusals.join(' ')}`);
+      // the enemy leader signs last, so the treaty closes the war with it
+      const order = [...heads.filter((x) => x !== foeLeader), ...heads.filter((x) => x === foeLeader)];
+      const texts: string[] = [];
+      for (const x of order) if (s.wars[w.id] && sideOf(w, x)) texts.push(concludePeaceWith(ctx, w, me, x, termsOf(x), deal(x)?.give ?? [], x === foeLeader ? (a.asks ?? []) : []));
+      return ok(a.type, texts.join(' '));
     }
     case 'nation.form': {
       const r = canFormNation(ctx, me, a.nation);

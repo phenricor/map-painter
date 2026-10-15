@@ -276,3 +276,24 @@ describe('paz-3 what an enemy cedes grows as its will falls', () => {
 void theatersByState;
 void subregionOf;
 void ({} as War);
+
+describe('paz-13 general peace', () => {
+  it('the side leader signs with every enemy bloc at once; one refusal and nobody signs', () => {
+    const h = game('FRA');
+    const ctx = new Ctx(h.state);
+    const w = startWar(ctx, 'FRA', 'AUS', { kind: 'conquer', by: 'FRA', target: 'AUS' }, 'core', true);
+    joinWar(ctx, w.id, 'PRU', 'def');
+    const heads = [...new Set(w.defenders.map((x) => (h.state.states[x].overlord && w.defenders.includes(h.state.states[x].overlord!) ? h.state.states[x].overlord! : x)))];
+    // Prussia untouched: it will not cede a province it still holds, so the general peace fails for everyone
+    const pru = ctx.provincesOf('PRU').find((p) => p !== h.state.states.PRU.capital)!;
+    const no = h.act({ type: 'peace.general', warId: w.id, deals: [{ enemy: 'PRU', terms: [{ kind: 'province', province: pru, to: 'FRA' }] }] });
+    expect(no.ok).toBe(false);
+    expect(h.state.wars[w.id].defenders).toContain('AUS');
+    expect(h.state.wars[w.id].defenders).toContain('PRU');
+    // white peace with all: everyone accepts and the war ends in one act
+    h.state.meta.turn += 1;
+    const yes = h.act({ type: 'peace.general', warId: w.id, deals: heads.map((x) => ({ enemy: x, terms: [{ kind: 'white_peace' }] })) });
+    expect(yes.ok, yes.text).toBe(true);
+    expect(h.state.wars[w.id]).toBeUndefined();
+  });
+});
