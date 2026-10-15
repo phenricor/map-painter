@@ -137,7 +137,7 @@ interface GameCtx {
   save: () => Promise<void>;
   /** downloads the game as a .json file */
   exportFile: () => Promise<void>;
-  exitToMenu: () => void;
+  exitToMenu: (to?: 'home' | 'load') => void;
   // ---- 0.5.0 session and interface (spec § 7)
   sheet: SheetKind;
   setSheet: (s: SheetKind) => void;
@@ -170,8 +170,9 @@ interface GameCtx {
   setEndOpen: (b: boolean) => void;
   diaryTab: string | null;
   openDiary: (tab?: string) => void;
-  confirmExit: boolean;
-  setConfirmExit: (b: boolean) => void;
+  /** "Voltar ao menu?" open; 'load' leaves to the list of saved games (0.19.0 ini-3) */
+  confirmExit: boolean | 'load';
+  setConfirmExit: (b: boolean | 'load') => void;
   /** spec 0.7.0 cmp-3: an action that would break commitments, waiting for "Romper o compromisso" */
   pendingBreak: { action: PlayerAction; breaks: NonNullable<ActionResult['breaks']> } | null;
   resolveBreak: (go: boolean) => void;
@@ -271,7 +272,7 @@ export interface StoryApi {
   remove: (id: string) => void;
 }
 
-export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; aiLog?: AiLogEntry[]; ui?: UiFile; onExit: () => void; onLoadSave?: (id: number) => void; children: ReactNode }) {
+export function GameProvider(props: { engine: Engine; initial: Views; playable: PlayableV[]; aiLog?: AiLogEntry[]; ui?: UiFile; onExit: (to?: 'home' | 'load') => void; onLoadSave?: (id: number) => void; children: ReactNode }) {
   const { engine } = props;
   const [views, setViews] = useState<Views>(props.initial);
   const [rev, setRev] = useState(0);
@@ -395,7 +396,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const [dismissed, setDismissed] = useState<Set<string>>(() => new Set());
   const dismiss = useCallback((key: string) => setDismissed((d) => new Set([...d, key])), []);
   const [diaryTab, setDiaryTab] = useState<string | null>(null);
-  const [confirmExit, setConfirmExit] = useState(false);
+  const [confirmExit, setConfirmExit] = useState<boolean | 'load'>(false);
   const [pendingBreak, setPendingBreak] = useState<{ action: PlayerAction; breaks: NonNullable<ActionResult['breaks']> } | null>(null);
   const openAudienceT = useCallback(
     (t: string | null) => {
@@ -1007,10 +1008,13 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
     }
   }, [postSave, exportFile, toast]);
 
-  const exitToMenu = useCallback(async () => {
-    await autosave();
-    props.onExit();
-  }, [autosave, props.onExit]);
+  const exitToMenu = useCallback(
+    async (to: 'home' | 'load' = 'home') => {
+      await autosave();
+      props.onExit(to);
+    },
+    [autosave, props.onExit],
+  );
 
   // The save grows with the campaign (≈2 MB by 1900): writing it after every month made late turns slow. Autosave
   // every 6 game months or 2 minutes, and whenever the page is hidden (phone locked, tab switched) or left.
@@ -1027,7 +1031,9 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   turnRef.current = views.top.turn;
   useEffect(() => {
     const onHide = () => {
-      if (document.visibilityState === 'hidden' && turnRef.current !== lastAuto.current.turn) maybeAutosave(turnRef.current, true);
+      // 0.19.0 ini-4: leaving the app saves whatever changed (an order, a reply of the Crônica), not only a new month;
+      // the phone may close the page while it is in the background
+      if (document.visibilityState === 'hidden' && (turnRef.current !== lastAuto.current.turn || Date.now() - lastAuto.current.at > 5000)) maybeAutosave(turnRef.current, true);
     };
     document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', onHide);

@@ -156,7 +156,7 @@ export function ExitConfirm() {
   if (!g.confirmExit) return null;
   const s = g.saveStatus;
   return (
-    <Modal title="Voltar ao menu?" onClose={() => g.setConfirmExit(false)} className="exit-confirm">
+    <Modal title={g.confirmExit === 'load' ? 'Carregar outro jogo?' : 'Voltar ao menu?'} onClose={() => g.setConfirmExit(false)} className="exit-confirm">
       <div className="box">
         <span className="small">
           {s.at ? `Salvo ${agoMin(s.at)}. ` : ''}A partida é salva agora, ao sair. Nada se perde.
@@ -165,11 +165,12 @@ export function ExitConfirm() {
           <button
             className="btn small primary"
             onClick={() => {
+              const to = g.confirmExit === 'load' ? 'load' : 'home';
               g.setConfirmExit(false);
-              g.exitToMenu();
+              g.exitToMenu(to);
             }}
           >
-            Voltar ao menu
+            {g.confirmExit === 'load' ? 'Ver as partidas salvas' : 'Voltar ao menu'}
           </button>
           <button className="link small" onClick={() => g.setConfirmExit(false)}>
             Ficar

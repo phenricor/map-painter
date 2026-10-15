@@ -35,7 +35,7 @@ function randomSeed(): string {
 
 const CONTINENTS = ['Europa', 'Américas', 'Ásia e Oceania', 'África'];
 
-export function StartScreen(props: {
+type StartProps = {
   geo: Geometry;
   map: MapData;
   playable: PlayableV[];
@@ -46,12 +46,89 @@ export function StartScreen(props: {
   onLoad: (file: File) => void;
   onContinue?: () => void;
   onLoadSave: (id: number) => void;
-}) {
+  /** spec 0.19.0 ini-1: which screen opens (the game's "Carregar outro jogo" opens the list) */
+  view?: StartView;
+};
+export type StartView = 'home' | 'new' | 'load';
+
+/** spec 0.19.0 ini-1: the title screen — Novo jogo, Carregar jogo — over the map of 1840 */
+export function StartScreen(props: StartProps) {
+  const [view, setView] = useState<StartView>(props.view ?? 'home');
+  if (view === 'new') return <NewGame {...props} onBack={() => setView('home')} />;
+  if (view === 'load') return <LoadGame {...props} onBack={() => setView('home')} />;
+  return (
+    <div className="title-screen">
+      <StartMap geo={props.geo} map={props.map} selected="" dark={props.dark} onPick={() => undefined} />
+      <div className="title-veil" aria-hidden="true" />
+      <main className="title-card">
+        <p className="title-era">1840 · 1914</p>
+        <h1>Map Painter</h1>
+        <p className="title-sub">Grande estratégia no século do concerto das potências</p>
+        <span className="title-rule" aria-hidden="true" />
+        <nav className="title-menu" aria-label="Menu inicial">
+          <button className="title-item" onClick={() => setView('new')} disabled={props.busy}>
+            <b>Novo jogo</b>
+            <span>Escolha um trono em janeiro de 1840</span>
+          </button>
+          <button className="title-item" onClick={() => setView('load')} disabled={props.busy}>
+            <b>Carregar jogo</b>
+            <span>Partidas salvas e arquivos</span>
+          </button>
+        </nav>
+        {props.error && <p className="neg small">{props.error}</p>}
+      </main>
+    </div>
+  );
+}
+
+/** ini-1: the saved games, the file import and the browser's copy */
+function LoadGame(props: StartProps & { onBack: () => void }) {
+  const fileRef = useRef<HTMLInputElement>(null);
+  const hasAutosave = !!storageGet('mp.autosave');
+  return (
+    <div className="title-screen">
+      <StartMap geo={props.geo} map={props.map} selected="" dark={props.dark} onPick={() => undefined} />
+      <div className="title-veil" aria-hidden="true" />
+      <main className="title-card wide">
+        <div className="row between">
+          <button className="link small" onClick={props.onBack}>
+            ‹ Menu inicial
+          </button>
+        </div>
+        <h2 className="title-h2">Carregar jogo</h2>
+        <SavedGames busy={props.busy} onLoad={props.onLoadSave} all />
+        <div className="row gap wrap">
+          <button className="btn" onClick={() => fileRef.current?.click()} disabled={props.busy}>
+            Importar arquivo
+          </button>
+          {hasAutosave && props.onContinue && (
+            <button className="btn ghost" onClick={props.onContinue} disabled={props.busy} title="Cópia guardada no navegador quando o servidor de saves não respondeu">
+              Cópia do navegador
+            </button>
+          )}
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".json,application/json"
+            hidden
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) props.onLoad(f);
+              e.target.value = '';
+            }}
+          />
+        </div>
+        {props.error && <p className="neg small">{props.error}</p>}
+      </main>
+    </div>
+  );
+}
+
+function NewGame(props: StartProps & { onBack: () => void }) {
   const [sel, setSel] = useState('SAR');
   const [preset, setPreset] = useState(PRESETS[1]);
   const [seed, setSeed] = useState(randomSeed);
   const [amb, setAmb] = useState<string | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
   const groups = useMemo(() => {
     const m = new Map<string, PlayableV[]>();
     // by continent (docs/11: the whole world), great powers first inside each
@@ -67,7 +144,6 @@ export function StartScreen(props: {
   const regions = useMemo(() => [...groups.map(([c]) => c), 'Grandes potências'], [groups]);
   const [region, setRegion] = useState(() => cur?.continent ?? 'Europa');
   const seats = region === 'Grandes potências' ? props.playable.filter((p) => p.tier === 'great_power') : (groups.find(([c]) => c === region)?.[1] ?? []);
-  const hasAutosave = !!storageGet('mp.autosave');
   const mobile = useIsMobile();
   useEffect(() => {
     document.getElementById(`st-${sel}`)?.scrollIntoView({ block: 'nearest' });
@@ -80,10 +156,12 @@ export function StartScreen(props: {
       <StartMap geo={props.geo} map={props.map} selected={sel} dark={props.dark} onPick={(id) => props.playable.some((p) => p.id === id) && setSel(id)} />
       <section className="start-sheet">
         <header className="start-head">
-          <h1>Map Painter</h1>
+          <button className="link small" onClick={props.onBack}>
+            ‹ Menu inicial
+          </button>
+          <h1>Novo jogo</h1>
           <p className="start-sub">O mundo, janeiro de 1840. Escolha um trono e declare o que ele há de ser.</p>
         </header>
-        <SavedGames busy={props.busy} onLoad={props.onLoadSave} />
         <div className="start-cols">
           {mobile ? (
             <>
@@ -215,25 +293,6 @@ export function StartScreen(props: {
               <button className="btn primary big" disabled={props.busy || !cur} onClick={() => props.onStart({ playerState: sel, seed: seed.trim() || randomSeed(), preset, name: `${cur?.name ?? sel}, ${seed}`, ambition: amb && cur?.ambitions.some((a) => a.id === amb) ? amb : undefined })}>
                 {props.busy ? 'Preparando a Europa…' : `Começar como ${cur?.name ?? sel}`}
               </button>
-              <button className="btn" onClick={() => fileRef.current?.click()} disabled={props.busy}>
-                Importar arquivo
-              </button>
-              {hasAutosave && props.onContinue && (
-                <button className="btn ghost" onClick={props.onContinue} disabled={props.busy} title="Cópia guardada no navegador quando o servidor de saves não respondeu">
-                  Continuar (cópia do navegador)
-                </button>
-              )}
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json,application/json"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) props.onLoad(f);
-                  e.target.value = '';
-                }}
-              />
             </div>
       </section>
     </div>
@@ -260,7 +319,7 @@ function ago(iso: string): string {
 }
 
 /** Saves kept in the server's SQLite database, most recent first. */
-function SavedGames(props: { busy: boolean; onLoad: (id: number) => void }) {
+function SavedGames(props: { busy: boolean; onLoad: (id: number) => void; all?: boolean }) {
   const [saves, setSaves] = useState<SaveInfo[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [confirm, setConfirm] = useState<number | null>(null);
@@ -274,8 +333,9 @@ function SavedGames(props: { busy: boolean; onLoad: (id: number) => void }) {
     void load();
   }, []);
   if (failed) return <p className="small quiet">Saves indisponíveis: o servidor não respondeu.</p>;
-  if (!saves?.length) return null;
-  const shown = all ? saves : saves.slice(0, 4);
+  if (!saves) return <p className="small quiet">Carregando…</p>;
+  if (!saves.length) return <p className="small quiet">Nenhuma partida salva ainda.</p>;
+  const shown = all || props.all ? saves : saves.slice(0, 4);
   return (
     <div className="saved-games">
       <p className="small">
@@ -315,7 +375,7 @@ function SavedGames(props: { busy: boolean; onLoad: (id: number) => void }) {
           </li>
         ))}
       </ul>
-      {saves.length > 4 && (
+      {saves.length > 4 && !props.all && (
         <button className="link small" onClick={() => setAll((x) => !x)}>
           {all ? 'Mostrar menos' : `Ver todas (${saves.length})`}
         </button>
@@ -336,7 +396,8 @@ function StartMap(props: { geo: Geometry; map: MapData; selected: string; dark: 
       const owner = props.map.owner[id];
       const st = props.map.states[owner];
       const base = st ? P.tint(st.color) : P.land;
-      p.setAttribute('fill', owner === props.selected ? base : mix(base, P.paper, 0.55));
+      // the title screen (nothing selected): every state in its colour, softened
+      p.setAttribute('fill', !props.selected ? mix(base, P.paper, 0.25) : owner === props.selected ? base : mix(base, P.paper, 0.55));
       p.setAttribute('class', owner === props.selected ? 'sel' : '');
     });
   }, [props.map, props.selected, P]);
@@ -346,8 +407,10 @@ function StartMap(props: { geo: Geometry; map: MapData; selected: string; dark: 
     let sx = 0;
     let sy = 0;
     let n = 0;
+    // nothing selected: Europe, around Vienna
+    const focus = props.selected || 'AUS';
     for (const [pid, owner] of Object.entries(props.map.owner)) {
-      if (owner !== props.selected) continue;
+      if (owner !== focus) continue;
       const c = props.geo.centroids[pid];
       if (!c) continue;
       sx += c[0];
@@ -358,7 +421,7 @@ function StartMap(props: { geo: Geometry; map: MapData; selected: string; dark: 
     const cy = n ? sy / n : H / 2;
     const vw = window.innerWidth;
     const vh = window.innerHeight;
-    const sheet = Math.min(816, vw * 0.6);
+    const sheet = props.selected ? Math.min(816, vw * 0.6) : 0;
     const free = Math.max(300, vw - sheet);
     const kmWide = 3000; // km visible across the free area
     const scale = free / kmWide; // px per km

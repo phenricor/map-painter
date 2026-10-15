@@ -147,8 +147,11 @@ export function SettingsModal() {
       <FeatureRequestForm />
       <footer className="row gap between">
         <span className="row gap">
+          <button className="btn small ghost" onClick={() => (g.setOverlay(null), g.setConfirmExit('load'))}>
+            Carregar outro jogo
+          </button>
           <button className="btn small ghost" onClick={() => (g.setOverlay(null), g.setConfirmExit(true))}>
-            Voltar ao menu
+            Menu inicial
           </button>
           <button className="btn small ghost" onClick={() => void g.exportFile()} title="Baixa a partida como arquivo .json (para guardar ou levar a outro computador)">
             Exportar arquivo

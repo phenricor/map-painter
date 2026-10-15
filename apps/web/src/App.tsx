@@ -4,12 +4,12 @@ import { GameProvider, fetchViews, storageGet, type Views } from './game/GameCon
 import type { MapData, PlayableV } from './game/types';
 import { loadGeometry, type Geometry } from './lib/geometry';
 import { Game } from './components/Game';
-import { StartScreen, type StartOptions } from './components/StartScreen';
+import { StartScreen, type StartOptions, type StartView } from './components/StartScreen';
 import { readAiLog, type AiLogEntry } from './lib/aiLog';
 import { readUi, type UiFile } from './game/conversations';
 import { ambitionFromContent } from './lib/content';
 
-type Phase = { kind: 'loading' } | { kind: 'start' } | { kind: 'game'; views: Views; playable: PlayableV[]; aiLog: AiLogEntry[]; ui?: UiFile; n: number };
+type Phase = { kind: 'loading' } | { kind: 'start'; view?: StartView } | { kind: 'game'; views: Views; playable: PlayableV[]; aiLog: AiLogEntry[]; ui?: UiFile; n: number };
 
 function usePrefersDark(): boolean {
   const [d, setD] = useState(() => {
@@ -45,16 +45,48 @@ export function App() {
     setMenuMap(md);
   }, [engine]);
 
+  // spec 0.19.0 ini-2: opening the app goes straight back to the last game (the most recent save on the server, or
+  // the browser's copy); the title screen only when there is none, it fails, or the player left to the menu in this tab
   useEffect(() => {
-    Promise.all([loadGeometry(), prepareMenu()])
-      .then(([g]) => {
+    const resume = async (): Promise<boolean> => {
+      if (sessionStorage.getItem('mp.menu') === '1') return false;
+      try {
+        const r = await fetch('/api/saves');
+        const list = r.ok ? ((await r.json()) as { id: number; updatedAt: string }[]) : [];
+        const last = [...list].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1))[0];
+        let file: unknown;
+        if (last) {
+          const s = await fetch(`/api/saves/${last.id}`);
+          if (s.ok) file = await s.json();
+        }
+        if (!file) {
+          const local = storageGet('mp.autosave');
+          if (local) file = JSON.parse(local);
+        }
+        if (!file) return false;
+        await engine.load(file);
+        await enter(readAiLog(file), readUi(file));
+        return true;
+      } catch {
+        return false;
+      }
+    };
+    Promise.all([loadGeometry(), resume()])
+      .then(async ([g, resumed]) => {
         setGeo(g);
+        if (resumed) return;
+        await prepareMenu();
         setPhase({ kind: 'start' });
       })
       .catch((e) => setError(String((e as Error).message ?? e)));
   }, [prepareMenu]);
 
   const enter = useCallback(async (aiLog: AiLogEntry[] = [], ui?: UiFile) => {
+    try {
+      sessionStorage.removeItem('mp.menu');
+    } catch {
+      /* private mode */
+    }
     const [views, pl] = await Promise.all([fetchViews(engine), engine.playable()]);
     setPhase((p) => ({ kind: 'game', views, playable: pl.length ? pl : playable, aiLog, ui, n: (p.kind === 'game' ? p.n : 0) + 1 }));
   }, [engine, playable]);
@@ -108,20 +140,29 @@ export function App() {
     if (s) void loadJson(JSON.parse(s));
   };
 
-  const exit = useCallback(async () => {
-    setPhase({ kind: 'loading' });
-    await prepareMenu();
-    setPhase({ kind: 'start' });
-  }, [prepareMenu]);
+  const exit = useCallback(
+    async (to: 'home' | 'load' = 'home') => {
+      // the player chose the menu: a reload of this tab does not jump back into the game
+      try {
+        sessionStorage.setItem('mp.menu', '1');
+      } catch {
+        /* private mode */
+      }
+      setPhase({ kind: 'loading' });
+      await prepareMenu();
+      setPhase({ kind: 'start', view: to === 'load' ? 'load' : 'home' });
+    },
+    [prepareMenu],
+  );
 
-  if (phase.kind === 'loading' || !geo || !menuMap)
+  if (phase.kind === 'loading' || !geo || (phase.kind === 'start' && !menuMap))
     return (
       <div className="loading">
         <p className="serif">{error ? error : 'Desenhando a Europa de 1840…'}</p>
       </div>
     );
   if (phase.kind === 'start')
-    return <StartScreen geo={geo} map={menuMap} playable={playable} dark={dark} busy={busy} error={error} onStart={start} onLoad={load} onContinue={cont} onLoadSave={(id) => void loadSave(id)} />;
+    return <StartScreen key={phase.view ?? 'home'} view={phase.view} geo={geo} map={menuMap!} playable={playable} dark={dark} busy={busy} error={error} onStart={start} onLoad={load} onContinue={cont} onLoadSave={(id) => void loadSave(id)} />;
   return (
     <GameProvider key={phase.n} engine={engine} initial={phase.views} playable={phase.playable} aiLog={phase.aiLog} ui={phase.ui} onExit={exit} onLoadSave={(id) => void loadSave(id)}>
       <Game geo={geo} />
