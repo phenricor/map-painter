@@ -82,7 +82,9 @@ describe('prestige without war', () => {
     // rank is relative (everyone grows, and wars elsewhere reshuffle it). Since 0.10.0 Power is a grade against the
     // world (rnk-2), so it holds while the economy grows: the absolute measure is the GDP
     expect(gdpMoney(ctx, 'SAR')).toBeGreaterThan(start.gdp * 1.3);
-    expect(powerScore(ctx, 'SAR')).toBeGreaterThan(start.power * 0.9);
+    // 0.18.2 rev-1..rev-4: conquests that stand (no more revenge revisions) raise the world's maxima, so a Piedmont
+    // that keeps its land grades lower against them; its place (below) is the measure that matters
+    expect(powerScore(ctx, 'SAR')).toBeGreaterThan(start.power * 0.75);
     // the ranking covers the whole world since W5: the old bound (top 18) applies among the European states
     expect(euRank(ctx)).toBeLessThanOrEqual(18);
     expect(h.state.states.SAR.tier).not.toBe('minor');

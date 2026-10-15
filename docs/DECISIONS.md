@@ -1685,3 +1685,6 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Testes ajustados (`bug-convene.test.ts`):**
   - a vítima só convoca contra um vencedor com infâmia ≥ 40;
   - no teste da vontade de convocar, a Rússia recebe infâmia 45, porque três províncias tomadas por uma potência grande, sem infâmia, deixaram de ser excesso.
+- **Teste de progressão (Piemonte pacifista):** o limite do Poder relativo caiu de 0,9× para 0,75× o inicial.
+  - Com a revisão de tratados restrita, as conquistas dos outros ficam, e o teto mundial das notas sobe.
+  - O Piemonte manteve as 6 províncias, não entrou em guerra e cresceu (PIB > 1,3×, prestígio +10, top 18 da Europa, não vira Estado menor). Essas garantias continuam no teste.
