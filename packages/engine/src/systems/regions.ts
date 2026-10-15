@@ -532,6 +532,14 @@ export function subregionProvinces(ctx: Ctx, id: string): string[] {
 export function isSubregion(ctx: Ctx, id: string): boolean {
   return subregions(ctx).name.has(id);
 }
+/** a region by its id or its name (accents and case ignored) */
+export function findSubregion(ctx: Ctx, key: string): string | undefined {
+  const t = subregions(ctx);
+  if (t.name.has(key)) return key;
+  const norm = (x: string) => x.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const k = norm(key);
+  return [...t.name.entries()].sort((a, b) => (a[0] < b[0] ? -1 : 1)).find(([, n]) => norm(n) === k)?.[0];
+}
 /** the regions a state holds land in, with how many of their provinces it holds */
 export function subregionsOf(ctx: Ctx, id: StateId): { id: string; name: string; mine: number; total: number }[] {
   const count = new Map<string, number>();

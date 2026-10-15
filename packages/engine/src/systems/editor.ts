@@ -8,6 +8,7 @@ import { cabinetName, formCabinet, holdElection } from './parliament';
 import type { Ctx } from '../ctx';
 import { checkDraft, findBill, openBill, swayBill } from './bills';
 import { transferProvince, createStateFromProvinces, annexState } from './territory';
+import { findSubregion, subregionName, subregionProvinces } from './regions';
 import { dissolveMovement, setGovernment } from './politics';
 import { killCharacter, generateCharacter } from './characters';
 import { addTreaty, endBond } from './diplomacy';
@@ -39,6 +40,8 @@ const FIELD_PT: Record<string, string> = {
 /** the editor operations in words, for previews and refusals */
 export const EDITOR_OP_PT: Record<string, string> = {
   transfer_province: 'transferir província',
+  transfer_region: 'ceder região',
+  payment: 'pagamento',
   state_religion: 'religião oficial',
   province_religion: 'religião da província',
   province_culture: 'cultura da província',
@@ -113,6 +116,28 @@ export function applyEditorOp(ctx: Ctx, op: EditorOp): string | null {
       transferProvince(ctx, op.province, op.to);
       if (op.controller && s.states[op.controller]) p.controller = op.controller;
       diff = `${p.name} passou de ${ctx.stateName(from)} para ${ctx.stateName(op.to)}`;
+      break;
+    }
+    case 'transfer_region': {
+      if (!s.states[op.to] || s.states[op.to].dead) return 'Estado de destino inexistente';
+      if (op.from && !s.states[op.from]) return 'Estado de origem inexistente';
+      const region = findSubregion(ctx, op.region);
+      if (!region) return `Região inexistente: ${op.region}`;
+      const provs = subregionProvinces(ctx, region).filter((p) => s.provinces[p] && s.provinces[p].owner !== op.to && (!op.from || s.provinces[p].owner === op.from));
+      if (!provs.length) return `${subregionName(ctx, region)}: nenhuma província a ceder${op.from ? ` de ${ctx.stateName(op.from)}` : ''}`;
+      const from = op.from ?? s.provinces[provs[0]].owner;
+      for (const p of provs) transferProvince(ctx, p, op.to);
+      diff = `${subregionName(ctx, region)} (${provs.length} província${provs.length > 1 ? 's' : ''}) passou de ${ctx.stateName(from)} para ${ctx.stateName(op.to)}`;
+      post = () => (provs.some((p) => s.provinces[p].owner !== op.to) ? 'a região não mudou de dono' : null);
+      break;
+    }
+    case 'payment': {
+      if (!live(ctx, op.from) || !live(ctx, op.to)) return 'Estado inexistente';
+      if (!(op.amount > 0) || !Number.isFinite(op.amount)) return 'Valor inválido';
+      if (op.from === op.to) return 'Pagamento para si mesmo';
+      s.states[op.from].treasury -= op.amount;
+      s.states[op.to].treasury += op.amount;
+      diff = `${ctx.stateName(op.from)} pagou ${Math.round(op.amount)} a ${ctx.stateName(op.to)}`;
       break;
     }
     case 'state_religion': {

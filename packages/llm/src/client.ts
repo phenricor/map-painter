@@ -64,6 +64,37 @@ export interface CallTools {
   run: (name: string, input: Record<string, unknown>) => string;
 }
 
+/** spec 0.19.0 aud-1: one step of a call's process, for the audit (the magnifier): what the model did, how big, how long */
+export interface LlmStep {
+  kind: 'model' | 'thinking' | 'text' | 'tool_call' | 'tool_result' | 'output' | 'note';
+  /** ms since the call started */
+  t: number;
+  /** how long it took (a model request, a tool run) */
+  ms?: number;
+  /** size in characters (a tool's input or output, a thought, the answer) */
+  chars?: number;
+  tokens?: { in: number; out: number; cacheRead?: number };
+  name?: string;
+  /** the content, clipped */
+  text?: string;
+}
+export const STEP_TEXT_MAX = 4000;
+export const clipStep = (s: string) => (s.length > STEP_TEXT_MAX ? `${s.slice(0, STEP_TEXT_MAX)}… [+${s.length - STEP_TEXT_MAX}]` : s);
+/** the blocks of one model message as audit steps (thinking, text, tool calls) */
+export function stepsOfContent(content: { type: string; [k: string]: unknown }[], t: number): LlmStep[] {
+  const out: LlmStep[] = [];
+  for (const b of content) {
+    if (b.type === 'thinking' && typeof b.thinking === 'string') out.push({ kind: 'thinking', t, chars: b.thinking.length, text: clipStep(b.thinking) });
+    else if (b.type === 'redacted_thinking') out.push({ kind: 'thinking', t, text: '[pensamento cifrado]' });
+    else if (b.type === 'text' && typeof b.text === 'string') out.push({ kind: 'text', t, chars: b.text.length, text: clipStep(b.text) });
+    else if (b.type === 'tool_use') {
+      const input = JSON.stringify(b.input ?? {});
+      out.push({ kind: 'tool_call', t, name: String(b.name), chars: input.length, text: clipStep(input) });
+    }
+  }
+  return out;
+}
+
 export interface RawResult {
   /** the structured payload (object) or, if the structured text was not valid JSON, the raw text */
   output: unknown;
@@ -73,6 +104,8 @@ export interface RawResult {
   usage: UsageRecord;
   /** the model asked for client tools: run them and call again (llm-3) */
   pending?: PendingTools;
+  /** aud-1: the steps of this call */
+  trace?: LlmStep[];
 }
 
 export interface LlmBackend {
@@ -153,6 +186,14 @@ export class AnthropicBackend implements LlmBackend {
   async call(spec: CallSpec): Promise<RawResult> {
     let mode = this.disabled.has('output_config') ? 'tool' : this.structured;
     const timeout = spec.timeoutMs ?? this.timeoutMs;
+    const t0 = Date.now();
+    const trace: LlmStep[] = [];
+    const record = (msg: Anthropic.Message) => {
+      const ms = this.ms.get(msg);
+      const u = msg.usage;
+      trace.push({ kind: 'model', t: Date.now() - t0 - (ms ?? 0), ms, name: msg.model, tokens: { in: u.input_tokens ?? 0, out: u.output_tokens ?? 0, cacheRead: u.cache_read_input_tokens ?? 0 } });
+      trace.push(...stepsOfContent(msg.content as never, Date.now() - t0));
+    };
     for (let attempt = 0; attempt < 3; attempt++) {
       const params = this.buildParams(spec, mode);
       let msg!: Anthropic.Message;
@@ -168,24 +209,28 @@ export class AnthropicBackend implements LlmBackend {
           // the last round: no more tools, the model must answer
           if (hop >= MAX_CLIENT_HOPS && stepParams.tools) stepParams.tool_choice = mode === 'tool' ? { type: 'tool', name: TOOL_NAME } : { type: 'none' };
           msg = await this.timed(stepParams, timeout);
+          record(msg);
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (uses.length && !msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME)) {
             const usage = this.recordUsage(spec, msg);
-            return { output: null, model: msg.model, usage, pending: { calls: uses.map((u) => ({ id: u.id, name: u.name, input: (u.input ?? {}) as Record<string, unknown> })), transcript: [...transcript, { role: 'assistant', content: msg.content }], hop: hop + 1 } };
+            return { output: null, model: msg.model, usage, trace, pending: { calls: uses.map((u) => ({ id: u.id, name: u.name, input: (u.input ?? {}) as Record<string, unknown> })), transcript: [...transcript, { role: 'assistant', content: msg.content }], hop: hop + 1 } };
           }
         }
         // lookup tools (docs/05): run what the model asks, hand the answers back, until it answers
         let messages = params.messages;
         for (let hop = 0; !spec.clientTools; hop++) {
           msg = await this.timed({ ...params, messages }, timeout);
+          record(msg);
           const uses = msg.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name !== TOOL_NAME);
           if (!spec.tools || !uses.length || msg.content.some((b) => b.type === 'tool_use' && b.name === TOOL_NAME) || hop >= MAX_TOOL_HOPS) break;
           usages.push(this.recordUsage(spec, msg));
-          messages = [
-            ...messages,
-            { role: 'assistant', content: msg.content },
-            { role: 'user', content: uses.map((u) => ({ type: 'tool_result' as const, tool_use_id: u.id, content: spec.tools!.run(u.name, (u.input ?? {}) as Record<string, unknown>) })) },
-          ];
+          const results = uses.map((u) => {
+            const s0 = Date.now();
+            const content = spec.tools!.run(u.name, (u.input ?? {}) as Record<string, unknown>);
+            trace.push({ kind: 'tool_result', t: s0 - t0, ms: Date.now() - s0, name: u.name, chars: content.length, text: clipStep(content) });
+            return { type: 'tool_result' as const, tool_use_id: u.id, content };
+          });
+          messages = [...messages, { role: 'assistant', content: msg.content }, { role: 'user', content: results }];
         }
       } catch (e) {
         if (e instanceof Anthropic.APIConnectionTimeoutError) throw new LlmCallError('timeout', `tempo esgotado (${Math.round(timeout / 1000)} s)`);
@@ -210,7 +255,7 @@ export class AnthropicBackend implements LlmBackend {
       if (mode === 'tool') {
         const tu = msg.content.find((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use' && b.name === TOOL_NAME);
         if (!tu) throw new LlmCallError('no_output', 'sem chamada da ferramenta de saída');
-        return { output: tu.input, model: msg.model, usage };
+        return { output: tu.input, model: msg.model, usage, trace };
       }
       const text = msg.content
         .filter((b): b is Anthropic.TextBlock => b.type === 'text')
@@ -218,9 +263,9 @@ export class AnthropicBackend implements LlmBackend {
         .join('');
       if (!text) throw new LlmCallError('no_output', 'resposta sem bloco de texto estruturado');
       try {
-        return { output: JSON.parse(text), model: msg.model, usage };
+        return { output: JSON.parse(text), model: msg.model, usage, trace };
       } catch {
-        return { output: text, unparsed: true, model: msg.model, usage };
+        return { output: text, unparsed: true, model: msg.model, usage, trace };
       }
     }
     throw new LlmCallError('api', 'parâmetros recusados pela API');

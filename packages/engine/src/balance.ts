@@ -1120,6 +1120,8 @@ export const DEFAULT_BALANCE = {
     infamyHostile: 50,
     infamyCongress: 75,
     truceMonths: 60,
+    /** spec 0.19.0 tre-1: breaking a truce (declaring on a truce partner): infamy, stability, prestige and the relation */
+    truceBreak: { infamy: 20, stability: 10, prestige: 10, relation: 30 },
     aiActionIntervalMonths: 3,
     /** a freed nation and its liberator: relations on release, baseline bonus (fading over 60 years to the floor) */
     liberatorRelation: 75,

@@ -2486,6 +2486,10 @@ export type PeaceTerm =
 
 export type EditorOp =
   | { op: 'transfer_province'; province: ProvinceId; to: StateId; controller?: StateId }
+  /** a whole region (subregion id or name) in one operation; only the provinces `from` owns when given */
+  | { op: 'transfer_region'; region: string; to: StateId; from?: StateId }
+  /** money from one treasury to another (a price, an indemnity) */
+  | { op: 'payment'; from: StateId; to: StateId; amount: number }
   | { op: 'state_religion'; state: StateId; religion: ReligionId }
   | { op: 'province_religion'; province: ProvinceId; religion: ReligionId; share: number }
   | { op: 'province_culture'; province: ProvinceId; culture: CultureId; share: number }

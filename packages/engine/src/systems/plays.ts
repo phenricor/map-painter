@@ -245,6 +245,8 @@ export function startPlay(ctx: Ctx, by: StateId, target: StateId, goal: WarGoal)
   if (!ctx.exists(by) || !ctx.exists(target) || by === target || ctx.atWarWith(by, target) || playOf(ctx, by, target)) return null;
   const T = ctx.s.states[target];
   if (T.tier === 'insurgent' || isRebel(ctx, target)) return null;
+  // spec 0.19.0 tre-1: the AI keeps a truce; only the player may push a crisis that ends in breaking one
+  if (!ctx.isPlayer(by) && ctx.hasTreaty(by, target, 'truce')) return null;
   const play: DiploPlay = {
     id: ctx.uid('play'),
     by,

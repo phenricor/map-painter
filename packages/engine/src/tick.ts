@@ -27,8 +27,8 @@ import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, sideLeader, sideOf } from './systems/war';
-import { askCommand, resetTheaterMemo, theaterCapacity, theatersByState } from './systems/theaters';
-import { isStraitId, seaDistance, seaName } from './systems/seas';
+import { askCommand, landAllocations, resetTheaterMemo, seaCap, theaterCapacity, theatersByState } from './systems/theaters';
+import { fleetOrders, isStraitId, seaDistance, seaName } from './systems/seas';
 import { adoptPlan, approvePlan, planTick, takeOrders } from './systems/warplan';
 import { concludePeaceWith, enemyHeads, evaluateEnemyPeace } from './systems/peace';
 import { callAlly } from './systems/allies';
@@ -618,12 +618,17 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const ref = (theatersByState(ctx).get(me) ?? []).find((r) => r.key === key);
       if (!ref) return fail(a.type, `Suas tropas não alcançam ${t.name}.`);
       if (a.posture && t.command[side] !== me) return fail(a.type, `A postura em ${t.name} é de ${ctx.stateName(t.command[side])}, que comanda o teatro.`);
+      // 0.19.0: the ± works on the troops as they stand (the screen's numbers), never on old orders that losses or a
+      // plan left above the army: those are frozen to what each theater really gets before the change
+      const effective = new Map(landAllocations(ctx).get(me) ?? []);
       const o = takeOrders(ctx, me);
       ctx.s.settings.autoWar = false;
       setPortfolio(ctx, 'war.fronts', 'advise');
-      const cur = o.land[key]?.troops ?? 0;
-      const others = Object.entries(o.land).reduce((n, [k, v]) => n + (k === key ? 0 : v.troops), 0);
-      const max = Math.min(Math.max(0, st.army.size - others), theaterCapacity(ctx, t, side));
+      for (const r of theatersByState(ctx).get(me) ?? []) if (r.key !== key) o.land[r.key] = { ...(o.land[r.key] ?? {}), troops: Math.round((effective.get(r.key) ?? 0) * 10) / 10 };
+      for (const k of Object.keys(o.land)) if (k !== key && !effective.has(k)) delete o.land[k];
+      const cur = effective.get(key) ?? 0;
+      const others = [...effective.entries()].reduce((n, [k, v]) => n + (k === key ? 0 : v), 0);
+      const max = Math.max(cur, Math.min(Math.max(0, st.army.size - others), theaterCapacity(ctx, t, side), seaCap(ctx, me, ref.how)));
       const want = a.troops !== undefined ? a.troops : cur + (a.delta ?? 0);
       o.land[key] = { ...(o.land[key] ?? {}), troops: Math.round(Math.max(0, Math.min(max, want)) * 10) / 10 };
       if (a.posture) o.land[key].posture = a.posture;
@@ -635,11 +640,18 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       if (seaDistance(ctx, me, a.zone) === undefined) return fail(a.type, `${seaName(ctx, a.zone)} está fora do alcance da frota.`);
       const strait = isStraitId(ctx, a.zone);
       if (a.mission === 'bar' && !strait) return fail(a.type, 'Só se barra um estreito.');
+      // 0.19.0: as with the troops, the squadrons as they stand (fleetOrders), not old orders above the fleet
+      const effective = fleetOrders(ctx, me);
       const o = takeOrders(ctx, me);
       ctx.s.settings.autoWar = false;
       setPortfolio(ctx, 'war.fronts', 'advise');
-      const cur = o.sea[a.zone]?.ships ?? 0;
-      const others = Object.entries(o.sea).reduce((n, [k, v]) => n + (k === a.zone ? 0 : v.ships), 0);
+      for (const z of Object.keys(o.sea)) {
+        if (z === a.zone) continue;
+        if (effective[z]) o.sea[z] = { ...o.sea[z], ships: effective[z].ships };
+        else delete o.sea[z];
+      }
+      const cur = effective[a.zone]?.ships ?? 0;
+      const others = Object.entries(effective).reduce((n, [k, v]) => n + (k === a.zone ? 0 : v.ships), 0);
       const want = a.ships !== undefined ? a.ships : cur + (a.delta ?? 0);
       const ships = Math.max(0, Math.min(st.navy.ships - others, Math.round(want)));
       const mission = a.mission ?? o.sea[a.zone]?.mission ?? (strait ? 'bar' : ctx.seaZonesOf(me).has(a.zone) ? 'coast' : 'escort');

@@ -72,7 +72,7 @@ export function declarationInfamy(ctx: Ctx, attacker: StateId, defender: StateId
   const T = ctx.s.states[defender];
   const cb = findCb(ctx, attacker, defender);
   if (!cb) parts.push({ label: 'sem casus belli', value: ctx.bal.diplomacy.infamyNoCb });
-  if (ctx.hasTreaty(attacker, defender, 'truce')) parts.push({ label: 'rompe a trégua', value: 10 });
+  if (ctx.hasTreaty(attacker, defender, 'truce')) parts.push({ label: `rompe a trégua (estabilidade −${ctx.bal.diplomacy.truceBreak.stability}, prestígio −${ctx.bal.diplomacy.truceBreak.prestige})`, value: ctx.bal.diplomacy.truceBreak.infamy });
   if (surprise && T && T.tier !== 'insurgent') {
     if (!T.flags.rebel) parts.push({ label: 'ataque surpresa', value: ctx.bal.plays.surpriseInfamy });
     if (!hasInterestIn(ctx, attacker, defender)) parts.push({ label: 'fora dos seus continentes de interesse', value: ctx.bal.diplomacy.infamyNoCb });
@@ -93,9 +93,10 @@ export function declareWar(ctx: Ctx, attacker: StateId, defender: StateId, goal:
   if (ctx.s.states[defender].flags.native !== undefined || ctx.s.states[attacker].flags.native !== undefined) return undefined;
   const infamy0 = ctx.s.states[attacker].infamy;
   if (extraInfamy) ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + extraInfamy, 0, 100);
-  if (ctx.hasTreaty(attacker, defender, 'truce') && cbHint !== 'director') {
-    // breaking a truce: heavy infamy
-    ctx.s.states[attacker].infamy = clamp(ctx.s.states[attacker].infamy + 10, 0, 100);
+  if (ctx.hasTreaty(attacker, defender, 'truce')) {
+    // tre-1: the Director does not break a peace just signed; a state that does pays dearly
+    if (cbHint === 'director' || cbHint === 'scripted') return undefined;
+    breakTruce(ctx, attacker, defender);
   }
   const cb = findCb(ctx, attacker, defender);
   let cbType: CasusBelliType | 'none' = cb ? cb.type : 'none';
@@ -418,9 +419,31 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
   return out;
 }
 
-export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'def', why?: string): void {
+/** spec 0.19.0 tre-1: breaking a truce — infamy, stability, prestige, the relation, and the treaty gone */
+export function breakTruce(ctx: Ctx, who: StateId, partner: StateId): void {
+  const T = ctx.bal.diplomacy.truceBreak;
+  const st = ctx.s.states[who];
+  if (!st) return;
+  st.infamy = clamp(st.infamy + T.infamy, 0, 100);
+  st.stability = clamp(st.stability - T.stability, -100, 100);
+  st.prestige = Math.max(0, st.prestige - T.prestige);
+  ctx.addRelation(who, partner, -T.relation);
+  ctx.s.diplomacy.treaties = ctx.s.diplomacy.treaties.filter((t) => !(t.type === 'truce' && t.members.includes(who) && t.members.includes(partner)));
+  ctx.chronicle('news', [who, partner], `${ctx.stateName(who)} rompe a trégua com ${ctx.stateName(partner)}: infâmia +${T.infamy}, estabilidade −${T.stability}, prestígio −${T.prestige}.`, { truceBroken: partner }, 2);
+}
+
+/** tre-1: the truce partners `who` would fight by joining `side` of `w` */
+export function trucesAgainst(ctx: Ctx, w: War, who: StateId, side: 'att' | 'def'): StateId[] {
+  return (side === 'att' ? w.defenders : w.attackers).filter((e) => ctx.hasTreaty(who, e, 'truce'));
+}
+
+export function joinWar(ctx: Ctx, warId: string, who: StateId, side: 'att' | 'def', why?: string, opts: { breakTruce?: boolean } = {}): void {
   const w = ctx.s.wars[warId];
   if (!w || sideOf(w, who)) return;
+  // tre-1: a peace just signed holds — nobody joins a war against a truce partner unless it chooses to break it
+  const truces = trucesAgainst(ctx, w, who, side);
+  if (truces.length && !opts.breakTruce) return;
+  for (const e of truces) breakTruce(ctx, who, e);
   // spec 0.10.0 tra-2: a neutrality clause keeps `who` out of a war against its co-signatory
   if (neutralityBars(ctx, who, side === 'att' ? w.defenders : w.attackers)) return;
   (side === 'att' ? w.attackers : w.defenders).push(who);
@@ -568,6 +591,8 @@ export function joinWarCheck(ctx: Ctx, me: StateId, w: War, side: 'att' | 'def')
   const friends = side === 'att' ? w.attackers : w.defenders;
   const enemies = side === 'att' ? w.defenders : w.attackers;
   if (enemies.some((e) => ctx.allies(me).includes(e))) return { blocked: 'Você é aliado de quem está do outro lado.' };
+  const truce = enemies.find((e) => ctx.hasTreaty(me, e, 'truce'));
+  if (truce) return { blocked: `Há trégua com ${ctx.stateName(truce)}: declare guerra a ele para rompê-la (custa caro).` };
   for (const f of friends) {
     if (isRebel(ctx, f)) continue;
     const F = ctx.s.states[f];

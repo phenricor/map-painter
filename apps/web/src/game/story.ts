@@ -35,6 +35,8 @@ export interface StoryMessage {
   proposals?: string[];
   /** "Testado no motor": what was refused and redone */
   trace?: string;
+  /** proposals the engine still refused after the retry: left out whole, never in part (a deal is all or nothing) */
+  dropped?: string[];
   /** a note "Desde a última conversa": the engine's recap, taken when the player wrote again in a later month */
   recap?: unknown;
 }

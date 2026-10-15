@@ -75,6 +75,28 @@ describe('tea-5 troops per theater (spec 0.18.0)', () => {
     expect(full.addWhy).not.toBe('');
   });
 
+  it('0.19.0: with old orders above the army (losses, a plan), ± moves from the troops shown, never to zero', () => {
+    const h = host('PRU');
+    h.state.settings.autoWar = false;
+    const ctx = new Ctx(h.state);
+    const w = startWar(ctx, 'PRU', 'AUS', { kind: 'conquer', by: 'PRU', target: 'AUS' }, 'core', true);
+    joinWar(ctx, w.id, 'RUS', 'def');
+    const refs = theatersByState(new Ctx(h.state)).get('PRU') ?? [];
+    if (!refs.length) return;
+    // every theater ordered the whole army: the orders sum far above it
+    h.act({ type: 'war.troops', warId: w.id, theater: refs[0].t.id, troops: 1 });
+    for (const r of refs) h.state.states.PRU.warOrders!.land[r.key] = { troops: h.state.states.PRU.army.size };
+    const shown = () => warsView(h.state).find((x) => x.id === w.id)!.war!.theaters.theaters.find((x) => x.id === refs[0].t.id)!.myTroops;
+    const before = shown();
+    expect(before).toBeGreaterThan(10);
+    h.act({ type: 'war.troops', warId: w.id, theater: refs[0].t.id, delta: -10 });
+    expect(shown()).toBeCloseTo(before - 10, -1);
+    h.act({ type: 'war.troops', warId: w.id, theater: refs[0].t.id, delta: 10 });
+    expect(shown()).toBeGreaterThanOrEqual(before - 10);
+    const sum = [...landAllocations(new Ctx(h.state)).get('PRU')!.values()].reduce((a, v) => a + v, 0);
+    expect(sum).toBeLessThanOrEqual(h.state.states.PRU.army.size + 0.5);
+  });
+
   it("the posture is the commander's: a theater commanded by someone else refuses it", () => {
     const h = host('SAR');
     h.state.settings.autoWar = false;

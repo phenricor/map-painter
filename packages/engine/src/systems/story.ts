@@ -13,7 +13,7 @@ import { previewIntervention, type InterventionBundle } from './intervention';
 import { provinceInfamy, termCost } from './war';
 import { interestsOf, regionOf } from './regions';
 import { addGrievance } from './grievance';
-import { grantCb } from './diplomacy';
+import { grantCb, provincePrice } from './diplomacy';
 import { CONTINENT_PT, type Continent } from '@mp/shared';
 
 const r1 = (n: number) => Math.round(n * 10) / 10;
@@ -104,17 +104,29 @@ export function priceOf(before: Ctx, after: Ctx, b: InterventionBundle): PriceIt
     gained.get(o1)!.push({ pid, from: o0 });
   }
   const gps = before.s.diplomacy.concert.members.filter((g) => before.exists(g));
+  // a purchase is not a conquest: what the gainer pays the loser (op payment) against the land's price
+  // (provincePrice, as in a negotiated cession) takes that share off the infamy and the revanchism
+  const paidShare = (g: StateId, from: StateId, list: { pid: string; from: StateId }[]) => {
+    const paid = (b.ops ?? []).reduce((t, op) => t + (op.op === 'payment' && op.from === g && op.to === from ? Math.max(0, op.amount) : 0), 0);
+    if (paid <= 0) return 0;
+    const fair = list.filter((x) => x.from === from).reduce((t, x) => t + provincePrice(before, x.pid), 0);
+    return fair > 0 ? Math.min(1, paid / fair) : 1;
+  };
   for (const [g, list] of [...gained.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
     if (!after.exists(g)) continue;
     let infamy = 0;
     const lost = new Map<StateId, number>();
     const continents = new Set<string>();
+    const share = new Map<StateId, number>();
     for (const { pid, from } of list) {
       const p = before.s.provinces[pid];
+      if (!share.has(from)) share.set(from, paidShare(g, from, list));
+      const unpaid = 1 - share.get(from)!;
       continents.add(regionOf(before, pid));
-      infamy += provinceInfamy(before, p, g, before.s.states[from]?.primaryCulture, !interestsOf(before, g).has(regionOf(before, pid)));
-      if (before.exists(from) && from !== g) lost.set(from, (lost.get(from) ?? 0) + termCost(before, { kind: 'province', province: pid, to: g } as never));
+      infamy += unpaid * provinceInfamy(before, p, g, before.s.states[from]?.primaryCulture, !interestsOf(before, g).has(regionOf(before, pid)));
+      if (before.exists(from) && from !== g) lost.set(from, (lost.get(from) ?? 0) + unpaid * termCost(before, { kind: 'province', province: pid, to: g } as never));
     }
+    if (infamy <= 0 && [...lost.values()].every((v) => v <= 0)) continue;
     infamy = r1(infamy * P.priceInfamyMult);
     if (infamy > 0) out.push({ kind: 'infamy', state: g, value: infamy, text: `Infâmia de ${name(g)} +${String(infamy).replace('.', ',')}`, flags: [g] });
     for (const [from, cost] of [...lost.entries()].sort((x, y) => (x[0] < y[0] ? -1 : 1))) {
@@ -139,8 +151,10 @@ export function priceOf(before: Ctx, after: Ctx, b: InterventionBundle): PriceIt
     const z = indicatorsOf(after, id);
     if (!a || !z) continue;
     const st = before.s.states[id];
+    // money paid by another state (op payment) is a price, not a fortune from nowhere
+    const received = (b.ops ?? []).reduce((t, op) => t + (op.op === 'payment' && op.to === id ? Math.max(0, op.amount) : 0), 0);
     const g =
-      Math.max(0, z.treasury - a.treasury) / Math.max(1, Math.abs(st.income) * 12) +
+      Math.max(0, z.treasury - a.treasury - received) / Math.max(1, Math.abs(st.income) * 12) +
       Math.max(0, z.army - a.army) / Math.max(1, a.army) +
       Math.max(0, z.ships - a.ships) / Math.max(5, a.ships) +
       Math.max(0, z.prestige - a.prestige) / 50 +

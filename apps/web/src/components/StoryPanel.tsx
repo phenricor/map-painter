@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EditorOp, MemoryNoteInput, OrderDraft } from '@mp/shared';
 import { useGame } from '../game/GameContext';
 import { KIND_PT, sessionText, storyFresh, type StoryMessage, type StoryProposal, type StorySession } from '../game/story';
-import { ConfirmButton, Empty, Modal, Tip } from './ui';
+import { ConfirmButton, Empty, Info, Modal, Tip } from './ui';
 import { Chip, FlagStack, Sec } from './visual';
 import { ModelPicker, SlowNotice, isAbort, useLlmRequest, useModel, useSetModel } from './ModelPicker';
 
@@ -204,6 +204,8 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
     g.patchAi(logId, { reply: rep.reply, result: `${rep.proposals.length} proposta(s)${rep.question ? '; pergunta de volta' : ''}` });
     rep.reply = await g.engine.humanizeIds(rep.reply);
     const props: StoryProposal[] = [];
+    // a proposal is a deal: what the engine still refuses after the retry takes the whole proposal out, and says so
+    const dropped: string[] = [];
     for (const p of rep.proposals) {
       const prop: StoryProposal = { id: uid(), title: p.title, kind: p.kind, ops: p.ops ?? [], effects: p.effects ?? [], order: p.order, narration: await g.engine.humanizeIds(p.narration), consequences: p.consequences ?? [], harsher: p.harsher ?? [], memory: rep.memory, turn: g.views.top.turn, status: 'pending' };
       // what the engine still refuses is left out of the card (said in the trace)
@@ -211,21 +213,22 @@ function StoryChat({ sess, onBack }: { sess: StorySession; onBack: () => void })
         const test = await g.engine.testProposal(bundleOf(prop));
         const bad = test.items.filter((x) => x.invalid);
         if (bad.length) {
-          prop.refused = bad.map((x) => `${x.label}: ${x.invalid}`);
-          prop.ops = prop.ops.filter((_, i) => !bad.some((b) => b.kind === 'op' && b.index === i));
-          prop.effects = prop.effects.filter((_, i) => !bad.some((b) => b.kind === 'effect' && b.index === i));
-          prop.consequences = prop.consequences.filter((_, i) => !bad.some((b) => b.kind === 'consequence' && b.index === i));
+          dropped.push(`${p.title}: ${bad.map((x) => `${x.label} (${x.invalid})`).join('; ')}`);
+          continue;
         }
         if (!prop.ops.length && !prop.effects.length) continue;
       } else if (p.order) {
         const chk = await g.engine.checkStoryOrder({ ...p.order, kind: p.kind === 'program' ? 'program' : 'action' });
-        if (!chk.ok) continue;
+        if (!chk.ok) {
+          dropped.push(`${p.title}: ${chk.text}`);
+          continue;
+        }
       } else continue;
       props.push(prop);
     }
     const states = new Set(s.states);
     for (const p of props) if (p.kind === 'decree' || p.kind === 'nudge') for (const d of (await g.engine.testProposal(bundleOf(p))).diffs.slice(0, 3)) states.add(d.id);
-    const msg: StoryMessage = { who: 'chronicler', text: rep.reply, turn: g.views.top.turn, date: g.views.top.date, proposals: props.map((p) => p.id), ...(trace || props.some((p) => p.refused) ? { trace: [trace, ...props.flatMap((p) => p.refused ?? [])].filter(Boolean).join(' ') } : {}) };
+    const msg: StoryMessage = { who: 'chronicler', text: rep.reply, turn: g.views.top.turn, date: g.views.top.date, proposals: props.map((p) => p.id), ...(trace ? { trace } : {}), ...(dropped.length ? { dropped } : {}) };
     put((x) => ({ ...x, title: x.title === 'Nova sessão' && rep.title ? rep.title : x.title, states: [...states].slice(0, 6), messages: [...x.messages, msg], proposals: [...x.proposals, ...props], updated: { turn: g.views.top.turn, date: g.views.top.date } }));
   };
   const refusedOf = async (rep: Reply): Promise<string[]> => {
@@ -379,6 +382,13 @@ function MessageRow({ m, session }: { m: StoryMessage; session: StorySession }) 
         <Tip tip={m.trace}>
           <span className="small quiet">Testado no motor ⓘ</span>
         </Tip>
+      )}
+      {!!m.dropped?.length && (
+        <div className="pl-risk">
+          <span className="pl-risk-l">Recusada pelo motor</span>
+          {m.dropped.length === 1 ? 'Uma proposta não passou e ficou de fora inteira' : `${m.dropped.length} propostas não passaram e ficaram de fora inteiras`}: nada dela é aplicado.{' '}
+          <Info label="Por que o motor recusou" tip={m.dropped.join(' · ')} />
+        </div>
       )}
       {(m.proposals ?? []).map((id) => {
         const p = session.proposals.find((x) => x.id === id);

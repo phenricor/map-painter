@@ -243,8 +243,11 @@ export function rulingsMonthly(ctx: Ctx): void {
   }
 }
 
-function formCoalition(ctx: Ctx, c: Congress, r: CongressRuling, members: StateId[]): void {
+function formCoalition(ctx: Ctx, c: Congress, r: CongressRuling, all: StateId[]): void {
   const ob = r.obligated;
+  // tre-1: a state in truce with the refuser keeps the peace it signed
+  const members = all.filter((m) => !ctx.hasTreaty(m, ob, 'truce'));
+  if (!members.length) return;
   const sorted = members.slice().sort((a, b) => militaryStrength(ctx, b) - militaryStrength(ctx, a) || (a < b ? -1 : 1));
   // an imposed peace refused: the coalition joins the war still under way against the refuser
   const ongoing = c.kind === 'war' && c.warId ? ctx.s.wars[c.warId] : undefined;

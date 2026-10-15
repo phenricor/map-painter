@@ -326,6 +326,8 @@ const RungEnum = z.enum(['sphere', 'dominion', 'protected', 'protectorate', 'vas
 /** The editor's closed vocabulary (packages/shared EditorOp); the engine re-validates every id and value. */
 export const EditorOpSchema = z.discriminatedUnion('op', [
   z.strictObject({ op: z.literal('transfer_province'), province: z.string(), to: z.string(), controller: z.string().optional() }),
+  z.strictObject({ op: z.literal('transfer_region'), region: z.string(), to: z.string(), from: z.string().optional() }),
+  z.strictObject({ op: z.literal('payment'), from: z.string(), to: z.string(), amount: z.number().positive() }),
   z.strictObject({ op: z.literal('state_religion'), state: z.string(), religion: z.string() }),
   z.strictObject({ op: z.literal('province_religion'), province: z.string(), religion: z.string(), share: z.number().min(0).max(1) }),
   z.strictObject({ op: z.literal('province_culture'), province: z.string(), culture: z.string(), share: z.number().min(0).max(1) }),

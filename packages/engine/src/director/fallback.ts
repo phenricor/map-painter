@@ -65,7 +65,7 @@ export function triggerFamily(t: Pick<DirectorTrigger, 'kind' | 'detail'> | unde
       return 'succession';
     case 'editor': {
       const op = String(t.detail ?? '').split(':')[0];
-      if (['transfer_province', 'create_state', 'dissolve_state', 'treaty_add', 'treaty_remove', 'force_peace'].includes(op)) return 'editor_borders';
+      if (['transfer_province', 'transfer_region', 'create_state', 'dissolve_state', 'treaty_add', 'treaty_remove', 'force_peace'].includes(op)) return 'editor_borders';
       if (['government', 'ideology', 'set_ruler', 'state_religion', 'reform', 'law', 'cabinet', 'election', 'seats', 'demand', 'pledge', 'party_set', 'party_create', 'party_remove', 'group_set', 'group_create', 'group_remove', 'state_identity'].includes(op)) return 'editor_regime';
       return 'editor';
     }

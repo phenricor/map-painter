@@ -3,7 +3,7 @@
 // the engine validates and decides (docs/04 § 1, docs/05 § 2).
 import type { Ambition, Milestone, Theme, WorldFacts } from '@mp/shared';
 import type * as z from 'zod/v4';
-import { LlmCallError, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type PendingTools } from './client';
+import { LlmCallError, clipStep, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type LlmStep, type PendingTools } from './client';
 import { DIRECTOR_LOOKUP_TOOLS, WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
 import { EditionSchema, type Edition, LivesChapterSchema, type LivesChapter, SceneSchema, type SceneText, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, WarCommissionSchema, type WarCommission, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type Chapter, type DirectorProposalOut, type LlmFn } from './schemas';
@@ -69,6 +69,8 @@ export interface FnResult<T> {
   usage: UsageRecord[];
   /** llm-3: the model asked for client tools; `value` is empty until the client calls again with the results */
   pending?: PendingTools;
+  /** spec 0.19.0 aud-1: the steps of the call (every attempt), for the audit */
+  trace?: LlmStep[];
 }
 
 /** Calls the backend and validates with zod; on failure retries once with the rejection reason appended. */
@@ -77,13 +79,20 @@ export async function runStructured<T>(backend: LlmBackend, fn: LlmFn, prompt: B
   const usage: UsageRecord[] = [];
   let p = prompt;
   let lastReason = '';
+  const t0 = Date.now();
+  const promptChars = prompt.system.reduce((a, b) => a + b.text.length, 0) + prompt.messages.reduce((a, m) => a + m.content.length, 0);
+  const trace: LlmStep[] = clientTools?.results?.length ? [] : [{ kind: 'note', t: 0, name: 'prompt', chars: promptChars, text: `${fn} · ${model}` }];
   for (let attempt = 0; attempt <= retries; attempt++) {
     const spec: CallSpec = { fn, model, prompt: p, schema, maxTokens: cfg.maxTokens, effort: cfg.effort, thinking: cfg.thinking, meta, ...(cfg.timeoutMs ? { timeoutMs: cfg.timeoutMs } : {}), ...(tools ? { tools } : {}), ...(clientTools ? { clientTools } : {}) };
+    const a0 = Date.now() - t0;
     const r = await backend.call(spec);
     usage.push(r.usage);
-    if (r.pending) return { value: undefined as T, model: r.model, attempts: attempt + 1, usage, pending: r.pending };
+    trace.push(...(r.trace ?? [{ kind: 'model' as const, t: a0, ms: r.usage.ms ?? Date.now() - t0 - a0, name: r.model, tokens: { in: r.usage.input_tokens, out: r.usage.output_tokens } }]).map((s) => ({ ...s, t: s.t + a0 })));
+    if (r.pending) return { value: undefined as T, model: r.model, attempts: attempt + 1, usage, pending: r.pending, trace };
     const parsed = r.unparsed ? ({ ok: false, reason: 'JSON inválido ou truncado' } as const) : parseOutput(schema, r.output);
-    if (parsed.ok) return { value: parsed.value, model: r.model, attempts: attempt + 1, usage };
+    const outText = typeof r.output === 'string' ? r.output : JSON.stringify(r.output ?? null);
+    trace.push({ kind: 'output', t: Date.now() - t0, chars: outText.length, text: clipStep(outText), ...(parsed.ok ? {} : { name: `rejeitada: ${parsed.reason}`.slice(0, 200) }) });
+    if (parsed.ok) return { value: parsed.value, model: r.model, attempts: attempt + 1, usage, trace };
     lastReason = parsed.reason;
     const msgs = p.messages.map((m) => ({ ...m }));
     const last = msgs[msgs.length - 1];

@@ -69,6 +69,8 @@ export function callCandidates(ctx: Ctx, caller: StateId, enemy: StateId, side: 
   for (const p of pactCallers(ctx, caller, enemy)) push(p.id, 'pact', blocName(ctx, p.bloc), p.bloc.id);
   return out.filter((c) => {
     if (c.id === caller || c.id === enemy || exclude.includes(c.id) || !ctx.exists(c.id)) return false;
+    // spec 0.19.0 tre-1: a truce with the enemy keeps it out of the call
+    if (ctx.hasTreaty(c.id, enemy, 'truce')) return false;
     const st = ctx.s.states[c.id];
     // a vassal is called only by its overlord (vas-1); a dominion keeps its own pacts (blk-3)
     if (st.overlord && !(c.bloc && autonomyOf(ctx, c.id) === 'dominion')) return false;
