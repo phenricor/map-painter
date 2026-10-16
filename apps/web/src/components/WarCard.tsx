@@ -267,9 +267,25 @@ function TheatersTab({ war, page }: { war: WarV; page: Page }) {
   );
 }
 
+/** gen-4: the force factors, in the order the engine multiplies them, and what each answers to */
+const FACTORS: { k: string; label: string; how: string }[] = [
+  { k: 'qualidade', label: 'Qualidade e doutrina', how: 'treino, manobras e tecnologia militar' },
+  { k: 'general', label: 'General', how: 'quem você põe à frente dos seus homens' },
+  { k: 'suprimento', label: 'Suprimento', how: 'infraestrutura e ferrovia nas províncias da linha' },
+  { k: 'moral', label: 'Moral', how: 'estabilidade e cansaço da guerra' },
+  { k: 'terreno', label: 'Terreno', how: 'só para quem segura ou apoia' },
+  { k: 'fortaleza', label: 'Fortalezas', how: 'só para quem segura ou apoia' },
+  { k: 'postura', label: 'Postura', how: 'Segurar ×1,15 na defesa; Apoiar ×0,9' },
+];
+const x2 = (v: number | undefined) => (v === undefined ? '—' : `×${String(Math.round(v * 100) / 100).replace('.', ',')}`);
+const pct = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}%`;
+
 function TheaterBlock({ war, t, color, name }: { war: WarV; t: TheaterV; color: string; name: (id: string) => string }) {
   const g = useGame();
   const [out, setOut] = useState('');
+  const [why, setWhy] = useState(false);
+  const [pickGen, setPickGen] = useState<string | null | false>(false);
+  const [genOut, setGenOut] = useState('');
   const tot = t.split.us + t.split.ally + t.split.foe || 1;
   const set = (a: { delta?: number; posture?: TheaterPosture }) => void g.act({ type: 'war.troops', warId: war.id, theater: t.id, ...a }, { quiet: true });
   const command = async (op: 'ask' | 'give' | 'keep') => {
@@ -353,6 +369,29 @@ function TheaterBlock({ war, t, color, name }: { war: WarV; t: TheaterV; color: 
           </button>
         ))}
       </div>
+      {t.attack && (
+        <div className="row between wrap">
+          <span className="small">{t.attack.enough ? `Atacando, seu lado avança: ${n0(t.attack.force)} contra ${n0(t.force[1])}.` : `Para avançar atacando faltam ${t.attack.short}% de força.`}</span>
+          <button className="btn small ghost" onClick={() => setWhy(true)}>
+            Por quê
+          </button>
+        </div>
+      )}
+      {t.general && (
+        <div className="row between wrap">
+          <span className="small">
+            General{' '}
+            <Info
+              label="Sobre os generais"
+              tip="O general à frente dos seus homens multiplica a força deles no teatro: militar 1 vale −10%, 6 vale +15%; sem general, −5%. Cada general comanda um teatro só. Novos generais surgem a cada ano, mais em guerra e com o Estado-maior geral; vitórias dão experiência."
+            />
+          </span>
+          <button className="btn small ghost" disabled={!t.generals.length} onClick={() => setPickGen(t.general?.chosen ? t.general.id : null)}>
+            {t.general.id ? `${t.general.name} · militar ${t.general.mil} (${pct(t.general.factor)})` : `Nenhum (${pct(t.general.factor)})`}
+          </button>
+        </div>
+      )}
+      {genOut && <p className="small quiet">{genOut}</p>}
       <Accordion
         summary={
           <span className="row between grow">
@@ -398,6 +437,86 @@ function TheaterBlock({ war, t, color, name }: { war: WarV; t: TheaterV; color: 
         )}
         {out && <p className="small quiet">{out}</p>}
       </Accordion>
+      {why && t.factors && (
+        <Modal title={`A força em ${t.name}`} onClose={() => setWhy(false)}>
+          <p className="small">
+            Força = homens × cada fator abaixo. Os números são do comandante de cada lado no mês passado.
+          </p>
+          <div className="wp-contingent">
+            <b>Fator</b>
+            <span className="small quiet">nós · eles</span>
+          </div>
+          <div className="wp-contingent">
+            <span>Homens na linha</span>
+            <span className="num">
+              {n0(t.factors.ours.tropas ?? 0)} · {n0(t.factors.theirs.tropas ?? 0)} mil
+            </span>
+          </div>
+          {FACTORS.map((f) => (
+            <div key={f.k} className="wp-contingent">
+              <span>
+                {f.label}
+                <br />
+                <span className="small quiet">
+                  {f.k === 'general' ? `${t.factors!.ourGeneral.name || 'nenhum'} · ${t.factors!.theirGeneral.name || 'nenhum'}` : f.how}
+                </span>
+              </span>
+              <span className="num">
+                {x2(t.factors!.ours[f.k])} · {x2(t.factors!.theirs[f.k])}
+              </span>
+            </div>
+          ))}
+          <p className="small">
+            {t.factors.unified ? 'Comando unificado: +10% para o seu lado. ' : ''}Sorte do mês: {x2(t.factors.noise)} (varia até 20% para cada lado).
+          </p>
+          {t.attack && (
+            <p className="small">
+              Atacando, seu lado teria {n0(t.attack.force)} contra {n0(t.force[1])}. Para avançar, precisa de 12% a mais que o inimigo: {n0(t.attack.need)}
+              {t.attack.enough ? '. Hoje basta.' : `; faltam ${t.attack.short}%.`} Ao atacar, perde-se o bônus de terreno, fortalezas e postura de quem segura.
+            </p>
+          )}
+          <p className="small quiet">Mais homens só contam até o limite da linha ({n0(t.cap)} mil por lado); ferrovias nas províncias da linha aumentam esse limite em até 50%.</p>
+        </Modal>
+      )}
+      {pickGen !== false && (
+        <Modal
+          title={`General em ${t.name}`}
+          onClose={() => setPickGen(false)}
+          footer={
+            <button
+              className="btn primary"
+              onClick={() => {
+                void g.act({ type: 'war.general', warId: war.id, theater: t.id, general: pickGen }, { quiet: true }).then((r) => setGenOut(r.text ?? ''));
+                setPickGen(false);
+              }}
+            >
+              Confirmar
+            </button>
+          }
+        >
+          <ul className="pl-options">
+            <li>
+              <button className={`pl-opt${pickGen === null ? ' on' : ''}`} onClick={() => setPickGen(null)}>
+                <b>Deixar com o ministro da Guerra</b>
+                <span className="small quiet">ele põe os melhores generais onde estão mais homens</span>
+              </button>
+            </li>
+            {t.generals.map((x) => (
+              <li key={x.id}>
+                <button className={`pl-opt${pickGen === x.id ? ' on' : ''}`} onClick={() => setPickGen(x.id)}>
+                  <span className="pl-opt-h">
+                    <b>{x.name}</b>
+                    <span className="num">
+                      militar {x.mil} ({pct(x.factor)})
+                    </span>
+                  </span>
+                  <span className="small quiet">{x.at ? (x.at === t.name ? 'já está aqui' : `hoje em ${x.at}; sai de lá`) : 'sem teatro'}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Modal>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@
 // engine's own functions, so the page and the month agree.
 import type { StateId, Theater, War, WarSea } from '@mp/shared';
 import type { Ctx } from './ctx';
-import { landAllocations, seaCap, theaterCapacity, theatersByState, underCommand, warSide } from './systems/theaters';
+import { generalFactor, landAllocations, livingGenerals, NO_GENERAL, seaCap, theaterCapacity, theaterGenerals, theatersByState, underCommand, warSide } from './systems/theaters';
 import { battleOdds, fleetOrders, isStraitId, seaDistance, seaName, squadronForce, zonesOfSea } from './systems/seas';
 import { reachZones } from './systems/naval';
 import { deadlineLabel, quarterLabel } from './systems/warplan';
@@ -26,6 +26,20 @@ export function theatersView(ctx: Ctx, w: War, me: StateId) {
   const myAlloc = alloc.get(me) ?? new Map<string, number>();
   const usedAll = [...myAlloc.values()].reduce((a, v) => a + v, 0);
   const reserve = Math.max(0, (st?.army.size ?? 0) - usedAll);
+  // gen-3: who leads the player's men in each theater, and where each of its generals is
+  const myGens = theaterGenerals(ctx, me, alloc);
+  const keyName = new Map<string, string>();
+  for (const x of Object.values(ctx.s.wars)) for (const t of x.theaters) keyName.set(`${x.id}/${t.id}`, t.name);
+  const chosen = st?.theaterGenerals ?? {};
+  const genOf = (id: string | null | undefined) => {
+    const c = id ? ctx.s.characters[id] : undefined;
+    const mil = c && !c.died ? c.competence.mil : NO_GENERAL.mil;
+    return { id: c && !c.died ? c.id : null, name: c && !c.died ? c.name : '', mil, factor: Math.round((generalFactor(mil) - 1) * 100) };
+  };
+  const roster = livingGenerals(ctx, me).map((g) => {
+    const at = [...myGens.entries()].find(([, v]) => v === g)?.[0];
+    return { ...genOf(g), at: at ? keyName.get(at) ?? '' : '', atKey: at ?? '' };
+  });
   const theaters = w.theaters
     .filter((t) => t.attProvinces.length || t.defProvinces.length)
     .map((t) => {
@@ -70,10 +84,23 @@ export function theatersView(ctx: Ctx, w: War, me: StateId) {
       // the posture the player ordered shows now; the month applies it (resolveTheater)
       const manual = ctx.isPlayer(me) && !ctx.s.settings.autoWar && !ctx.s.meta.observer;
       const ordered = iCommand && manual ? st?.warOrders?.land?.[key]?.posture : undefined;
+      // gen-4: what the force is made of, and what "Atacar" would bring against the enemy as it stands
+      const si = side === 'att' ? 0 : 1;
+      const atkF = r?.attack?.[si];
+      const need = Math.round(enemyF * 1.12);
+      const attack =
+        r && atkF !== undefined && enemyF > 0
+          ? { force: atkF, need, short: Math.max(0, Math.round((need / Math.max(1, atkF) - 1) * 100)), enough: atkF >= need }
+          : undefined;
+      const gen = genOf(myGens.get(key));
       return {
         id: t.id,
         name: t.name,
         landing: !!t.landing,
+        general: myTroops > 0 || chosen[key] ? { ...gen, chosen: !!chosen[key] && chosen[key] === gen.id } : undefined,
+        generals: roster,
+        factors: r ? { ours: r.breakdown[si], theirs: r.breakdown[1 - si], ourGeneral: genOf(r.generals?.[si]), theirGeneral: genOf(r.generals?.[1 - si]), unified: r.unified[si], noise: r.noise } : undefined,
+        attack,
         isNew: ctx.turn - t.opened <= 2 && t.opened > w.startTurn,
         closing: (t.idle ?? 0) > 0,
         ratio: Math.round(ratio * 100) / 100,

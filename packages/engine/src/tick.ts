@@ -27,7 +27,7 @@ import { Ctx, type StepOutput } from './ctx';
 import { aiMonthly } from './ai/ai';
 import { diplomacyMonthly, playerDiplomacy, renameBloc, replyToMessage } from './systems/diplomacy';
 import { warsMonthly, declareWar, concludePeace, evaluatePeaceProposal, evaluateSeparatePeace, leaderConsent, mobilize, playerJoinWar, separatePeace, setSideLeader, sideLeader, sideOf } from './systems/war';
-import { askCommand, landAllocations, resetTheaterMemo, seaCap, theaterCapacity, theatersByState } from './systems/theaters';
+import { askCommand, landAllocations, livingGenerals, resetTheaterMemo, seaCap, theaterCapacity, theatersByState } from './systems/theaters';
 import { fleetOrders, isStraitId, seaDistance, seaName } from './systems/seas';
 import { adoptPlan, approvePlan, planTick, takeOrders } from './systems/warplan';
 import { concludePeaceWith, enemyHeads, evaluateEnemyPeace } from './systems/peace';
@@ -706,6 +706,28 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       if (s.states[a.to]?.overlord === me) return fail(a.type, `${ctx.stateName(a.to)} é sua dependência: a liderança fica com o suserano.`);
       setSideLeader(ctx, w, side, a.to, `passada por ${ctx.stateName(me)}`);
       return ok(a.type, `${ctx.stateName(a.to)} lidera agora o seu lado: faz a paz geral e assina por ele.`);
+    }
+    case 'war.general': {
+      // spec 0.19.3 gen-3: a general at the head of one's men in a theater (null: the War minister chooses)
+      const w = s.wars[a.warId];
+      if (!w) return fail(a.type, 'Guerra inexistente.');
+      if (!sideOf(w, me)) return fail(a.type, 'Você não está nesta guerra.');
+      const t = w.theaters.find((x) => x.id === a.theater);
+      if (!t) return fail(a.type, 'Teatro inexistente.');
+      const key = `${w.id}/${t.id}`;
+      const st = s.states[me];
+      const chosen = (st.theaterGenerals ??= {});
+      if (a.general === null) {
+        delete chosen[key];
+        resetTheaterMemo(ctx);
+        return ok(a.type, `O ministro da Guerra escolhe quem comanda seus homens em ${t.name}.`);
+      }
+      const c = s.characters[a.general];
+      if (!c || c.died || !livingGenerals(ctx, me).includes(c.id)) return fail(a.type, 'Esse general não serve no seu exército.');
+      for (const k of Object.keys(chosen)) if (chosen[k] === c.id) delete chosen[k];
+      chosen[key] = c.id;
+      resetTheaterMemo(ctx);
+      return ok(a.type, `${c.name} assume seus homens em ${t.name}. A força muda no próximo mês.`);
     }
     case 'peace.general': {
       // spec 0.18.0 paz-13 / 0.19.0 paz-14: one treaty with every enemy bloc. The enemy leader signs for its side and

@@ -1270,6 +1270,9 @@ export const DEFAULT_BALANCE = {
     /** tea-4: the relation an AI ally needs to give (or grant) the command, and the unified command bonus */
     commandRelation: 30,
     unifiedCommand: 0.1,
+    /** spec 0.19.3 gen-1/gen-2: generals — how many a state keeps by tier, the yearly chance of a new one (more at war
+     *  and with a general staff), and the chance a commander's victory teaches him (+1 military, up to 6) */
+    generals: { target: { great_power: 3, secondary: 2, minor: 1, insurgent: 0 } as Record<string, number>, minArmy: 20, chance: 0.45, warChance: 0.25, staffChance: 0.15, battleGain: 0.15 },
     /** tea-5: Apoiar — force and own losses */
     supportForce: 0.9,
     supportLosses: 0.6,

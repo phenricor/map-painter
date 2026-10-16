@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.3: generais
+- **Generais de verdade:** o exército forma generais novos a cada ano, mais em guerra e com o Estado-maior geral, e vitórias dão experiência. Antes só existiam os generais históricos de 1840, que morriam sem substitutos.
+- **Um general por teatro:** cada teatro mostra quem comanda os seus homens, com a competência e o efeito na força (sem general, −5%; militar 6, +15%). Toque para escolher outro ou deixar com o ministro da Guerra.
+- **A força explicada:** cada teatro diz quanto falta para avançar atacando. "Por quê" abre a conta inteira dos dois lados: homens, qualidade, general, suprimento, moral, terreno, fortalezas e postura.
+
 ## Novidades da 0.19.2: paz geral com termos
 - **A paz geral deixa de ser sempre branca.** O ministro monta os termos pelo que o lado inimigo cede no total (o líder assina por todos), começando pelo líder inimigo, que tem o objetivo da guerra. Antes, cada inimigo só recebia os termos que aceitaria sozinho, e quem não cedia nada sozinho ficava com paz branca.
 - **Termos de cada inimigo na própria paz geral:** cada inimigo abre os termos dele, com marcar, desmarcar e "Adicionar termo", sem sair da proposta geral. A dica mostra quanto o lado cede no total.

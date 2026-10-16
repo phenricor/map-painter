@@ -7,6 +7,7 @@ import { namePool } from './names';
 import { evaluate } from '../rules/evaluate';
 import { successionCrisisEvent } from './statecraft';
 import { afterSuccession, onRoyalDeath } from './court';
+import { hasTech } from './research';
 
 export interface CharSpec {
   state: StateId;
@@ -184,6 +185,29 @@ export function charactersMonthly(ctx: Ctx): void {
   }
   if (ctx.date.month === 1 || ctx.date.month === 7) waitingCharacters(ctx);
   if (ctx.date.month === 1) rotateGovernments(ctx);
+  if (ctx.date.month === 1) generalsYearly(ctx);
+}
+
+/** spec 0.19.3 gen-1: the army raises its own generals. Each January a state short of its tier's number may get one;
+ *  war and a general staff make it likelier and the man better (military 1–4, +1 with the staff, +1 half the time at
+ *  war; at most 6). */
+export function generalsYearly(ctx: Ctx): void {
+  const B = ctx.bal.war.generals;
+  const rng = ctx.rng('generals');
+  const atWar = new Set(Object.values(ctx.s.wars).flatMap((w) => [...w.attackers, ...w.defenders]));
+  for (const id of ctx.liveStates()) {
+    const st = ctx.s.states[id];
+    if (st.flags.rebel || st.army.size < B.minArmy) continue;
+    const alive = st.army.generals.filter((g) => ctx.s.characters[g] && !ctx.s.characters[g].died).length;
+    if (alive >= (B.target[st.tier] ?? 0)) continue;
+    const staff = hasTech(ctx, id, 'general_staff');
+    const war = atWar.has(id);
+    if (!rng.chance(B.chance + (war ? B.warChance : 0) + (staff ? B.staffChance : 0))) continue;
+    const c = generateCharacter(ctx, { state: id, role: 'general', culture: st.primaryCulture, religion: st.stateReligion, ideology: st.rulingIdeology, minAge: 38, maxAge: 58 });
+    c.competence.mil = Math.min(6, 1 + rng.int(4) + (staff ? 1 : 0) + (war && rng.chance(0.5) ? 1 : 0));
+    st.army.generals.push(c.id);
+    if (ctx.isPlayer(id)) ctx.chronicle('succession', [id], `Novo general no exército de ${st.name}: ${c.name} (militar ${c.competence.mil}).`, { id: c.id }, 1);
+  }
 }
 
 function waitingCharacters(ctx: Ctx): void {

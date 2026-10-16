@@ -1084,6 +1084,9 @@ export interface State {
   stabilityBreakdown?: Record<string, number>;
   /** spec 0.18.0: the orders in force for troops and ships (player; the AI recomputes them monthly) */
   warOrders?: WarOrders;
+  /** spec 0.19.3 gen-3: the general the player put at the head of its men in a theater (`war/theater` → character);
+   *  the theaters left out get one from the War minister */
+  theaterGenerals?: Record<string, string>;
   /** spec 0.18.0 pla-1: the player's quarterly war plan */
   warPlan?: WarPlan;
   // ---- docs/11 §§ 5 and 7: interests, spheres, dependencies
@@ -1840,6 +1843,10 @@ export interface TheaterResolution {
   winner: 'att' | 'def' | 'none';
   occupied: ProvinceId[];
   casualties: [number, number];
+  /** spec 0.19.3 gen-4: each side's force had its commander attacked (what "Atacar" would bring) */
+  attack?: [number, number];
+  /** spec 0.19.3 gen-3: the general at the head of each commander's men (character id) */
+  generals?: [string | null, string | null];
 }
 /** spec 0.18.0 mar-3 */
 export type SeaMission = 'battle' | 'block' | 'escort' | 'coast' | 'bar';
@@ -2338,6 +2345,8 @@ export type PlayerAction =
   | { type: 'peace.general'; warId: WarId; deals: { enemy: StateId; terms: PeaceTerm[]; give?: PeaceTerm[] }[]; asks?: StateId[] }
   /** spec 0.19.1 lid-2: the side leader hands the leadership (and the general peace) to an ally on its side */
   | { type: 'war.leader'; warId: WarId; to: StateId }
+  /** spec 0.19.3 gen-3: put a general at the head of one's men in a theater (null: leave it to the War minister) */
+  | { type: 'war.general'; warId: WarId; theater: string; general: string | null }
   | { type: 'nation.form'; nation: NationId }
   | { type: 'ambition.set'; ambition: Ambition }
   | { type: 'ambition.abandon'; id: AmbitionId }

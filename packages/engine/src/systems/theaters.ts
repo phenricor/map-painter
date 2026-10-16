@@ -311,9 +311,12 @@ export function seaCap(ctx: Ctx, s: StateId, how: TheaterRef['how']): number {
 
 // ------------------------------------------------------------------ force (tea-6)
 
+/** no general at the head of the men: a colonel's worth */
+export const NO_GENERAL = { name: '', mil: 2 };
+
 function bestGeneral(ctx: Ctx, id: StateId): { name: string; mil: number } {
   const st = ctx.s.states[id];
-  let best = { name: '', mil: 2 };
+  let best = NO_GENERAL;
   for (const g of st.army.generals) {
     const c = ctx.s.characters[g];
     if (c && !c.died && c.competence.mil > best.mil) best = { name: c.name, mil: c.competence.mil };
@@ -321,10 +324,57 @@ function bestGeneral(ctx: Ctx, id: StateId): { name: string; mil: number } {
   return best;
 }
 
-export function contingentForce(ctx: Ctx, w: War, s: StateId, troops: number, ownProvs: string[], defending: boolean, posture: TheaterPosture, enemyProvs: string[]): { force: number; breakdown: Record<string, number> } {
+/** the force factor of a general (docs/03 § 2.7): 0.85 + 0.05 × military competence */
+export const generalFactor = (mil: number) => 0.85 + 0.05 * mil;
+
+/** a state's living generals, best first */
+export function livingGenerals(ctx: Ctx, s: StateId): string[] {
   const st = ctx.s.states[s];
-  const gen = bestGeneral(ctx, s);
-  const genF = 0.85 + 0.05 * gen.mil;
+  if (!st) return [];
+  const mil = (g: string) => ctx.s.characters[g].competence.mil;
+  return st.army.generals.filter((g, i, a) => a.indexOf(g) === i && ctx.s.characters[g] && !ctx.s.characters[g].died).sort((a, b) => mil(b) - mil(a) || (a < b ? -1 : 1));
+}
+
+const genMemo = new WeakMap<Map<StateId, Map<string, number>>, Map<StateId, Map<string, string>>>();
+/** spec 0.19.3 gen-3: the general at the head of a state's men in each theater where it has men this month. The
+ *  player's choices first; the War minister puts the best of the rest where the most men are. One general, one
+ *  theater: a theater left without one fights with a colonel's worth (NO_GENERAL). */
+export function theaterGenerals(ctx: Ctx, s: StateId, alloc: Map<StateId, Map<string, number>>): Map<string, string> {
+  let m = genMemo.get(alloc);
+  if (!m) genMemo.set(alloc, (m = new Map()));
+  const hit = m.get(s);
+  if (hit) return hit;
+  const out = new Map<string, string>();
+  m.set(s, out);
+  const alive = livingGenerals(ctx, s);
+  const keys = [...(alloc.get(s)?.entries() ?? [])]
+    .filter(([, v]) => v > 0.05)
+    .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+    .map(([k]) => k);
+  const used = new Set<string>();
+  const chosen = ctx.s.states[s]?.theaterGenerals ?? {};
+  for (const k of Object.keys(chosen).sort()) {
+    const g = chosen[k];
+    if (keys.includes(k) && alive.includes(g) && !used.has(g)) {
+      out.set(k, g);
+      used.add(g);
+    }
+  }
+  const free = alive.filter((g) => !used.has(g));
+  for (const k of keys) if (!out.has(k) && free.length) out.set(k, free.shift()!);
+  return out;
+}
+
+function generalAt(ctx: Ctx, s: StateId, key: string, alloc: Map<StateId, Map<string, number>>): { id: string | null; name: string; mil: number } {
+  const id = theaterGenerals(ctx, s, alloc).get(key);
+  const c = id ? ctx.s.characters[id] : undefined;
+  return c ? { id: c.id, name: c.name, mil: c.competence.mil } : { id: null, ...NO_GENERAL };
+}
+
+export function contingentForce(ctx: Ctx, w: War, s: StateId, troops: number, ownProvs: string[], defending: boolean, posture: TheaterPosture, enemyProvs: string[], general?: { name: string; mil: number }): { force: number; breakdown: Record<string, number> } {
+  const st = ctx.s.states[s];
+  const gen = general ?? bestGeneral(ctx, s);
+  const genF = generalFactor(gen.mil);
   const qual = st.army.quality / 50;
   const doctrine = DOCTRINE[st.army.doctrine] ?? 1;
   const own = ownProvs.filter((p) => ctx.s.provinces[p]);
@@ -585,12 +635,13 @@ export function resolveTheater(ctx: Ctx, w: War, t: Theater, alloc: Map<StateId,
     const o = manual ? ctx.s.states[c]?.warOrders?.land?.[key]?.posture : undefined;
     t.posture[side] = o ?? (manual ? normPosture(t.posture[side]) : aiPosture(side === 'att' ? rA : rD, side === 'att' ? rD : rA, goalOf(side)));
   }
-  const build = (tm: typeof A, side: Side): { list: TheaterContingent[]; force: number; breakdown: Record<string, number>; unified: boolean } => {
+  // `as`: the commander's posture to price instead of the real one (gen-4: what "Atacar" would bring)
+  const build = (tm: typeof A, side: Side, as?: TheaterPosture): { list: TheaterContingent[]; force: number; breakdown: Record<string, number>; unified: boolean } => {
     const own = side === 'att' ? t.attProvinces : t.defProvinces;
     const enemy = side === 'att' ? t.defProvinces : t.attProvinces;
     const c = t.command[side];
     const troopsC = tm.list.find((x) => x.id === c)?.troops ?? 0;
-    const cmdPost = t.posture[side];
+    const cmdPost = as ?? t.posture[side];
     let force = 0;
     let breakdown: Record<string, number> = {};
     const list: TheaterContingent[] = [];
@@ -602,7 +653,7 @@ export function resolveTheater(ctx: Ctx, w: War, t: Theater, alloc: Map<StateId,
         post = manual ? normPosture(ctx.s.states[x.id]?.warOrders?.land?.[key]?.posture ?? 'hold') : cmdPost === 'attack' ? 'support' : 'hold';
       }
       const defending = post !== 'attack';
-      const f = contingentForce(ctx, w, x.id, x.troops, own, defending, post, enemy);
+      const f = contingentForce(ctx, w, x.id, x.troops, own, defending, post, enemy, generalAt(ctx, x.id, key, alloc));
       force += f.force;
       if (x.id === c || !Object.keys(breakdown).length) breakdown = f.breakdown;
       list.push({ id: x.id, troops: round1(x.troops), force: Math.round(f.force), quality: Math.round(ctx.s.states[x.id].army.quality), under, posture: post });
@@ -616,8 +667,10 @@ export function resolveTheater(ctx: Ctx, w: War, t: Theater, alloc: Map<StateId,
   const d = build(D, 'def');
   const fpA = techBonus(ctx, t.command.att, 'firepower');
   const fpD = techBonus(ctx, t.command.def, 'firepower');
-  if (fpA > fpD) a.force *= 1 + fpA - fpD;
-  else if (fpD > fpA) d.force *= 1 + fpD - fpA;
+  const fire = (fa: number, fd: number): [number, number] => (fpA > fpD ? [fa * (1 + fpA - fpD), fd] : fpD > fpA ? [fa, fd * (1 + fpD - fpA)] : [fa, fd]);
+  [a.force, d.force] = fire(a.force, d.force);
+  // gen-4: each side's force had its commander attacked, against the other's real force (the screen's "para avançar")
+  const attack: [number, number] = [fire(build(A, 'att', 'attack').force, d.force)[0], fire(a.force, build(D, 'def', 'attack').force)[1]];
   const noise = rng.noise(bal.noise); // INVARIANT: ±20% max
   const res: TheaterResolution = {
     att: a.list,
@@ -630,6 +683,8 @@ export function resolveTheater(ctx: Ctx, w: War, t: Theater, alloc: Map<StateId,
     winner: 'none',
     occupied: [],
     casualties: [0, 0],
+    attack: [Math.round(attack[0]), Math.round(attack[1])],
+    generals: [generalAt(ctx, t.command.att, key, alloc).id, generalAt(ctx, t.command.def, key, alloc).id],
   };
   t.last = res;
   // contact (paz-11): both sides have men on the line
@@ -670,6 +725,12 @@ export function resolveTheater(ctx: Ctx, w: War, t: Theater, alloc: Map<StateId,
     return sum;
   };
   res.casualties = [round1(bleed(A, a.list, cas[0])), round1(bleed(D, d.list, cas[1]))];
+  // gen-2: a victory teaches the winning commander's general (its own stream: the month's draws stay as they were)
+  if (res.winner !== 'none' && A.total + D.total > 40) {
+    const g = res.generals?.[res.winner === 'att' ? 0 : 1];
+    const c = g ? ctx.s.characters[g] : undefined;
+    if (c && c.competence.mil < 6 && ctx.rng(`general/${key}`).chance(ctx.bal.war.generals.battleGain)) c.competence.mil++;
+  }
   const big = A.total + D.total > 120 && res.winner !== 'none' && rng.chance(0.25);
   if (big) {
     const place = ctx.provinceName(res.occupied[0] ?? lineProvs[0]);
