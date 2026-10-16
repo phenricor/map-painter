@@ -1,5 +1,5 @@
 // One headless simulation 1840→until with no player (observer) or a heuristic player.
-import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs, gdpMoney } from '@mp/engine';
+import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs, gdpMoney, nationCores, nationDef, canFormNation } from '@mp/engine';
 import type { GameState, Settings, StateId } from '@mp/shared';
 import { heuristicPlayerActions, type HeuristicSpec } from './heuristic-player';
 import { injectSyntheticWorld } from './synthetic-world';
@@ -101,6 +101,54 @@ export interface RunResult {
     /** spec 0.10.0 § 9.5: the report's charts — every 10 years (and 1913) */
     series?: { year: number; gdp: Record<string, number>; pop: Record<string, number>; prices: Record<string, number>; crises: number; wars: number }[];
   };
+  /** the plausibility gates (W-P, docs/09 § 5.1), sampled each January */
+  plausibility: Plausibility;
+}
+
+export interface Plausibility {
+  /** first year Germany / Italy was formed, held (one state ≥ UNIFIED_SHARE of the cores) or formable, and how */
+  unification: Record<string, { year: number; by: StateId; how: 'formed' | 'dominant' | 'formable' } | undefined>;
+  /** great powers alive each January from 1841 */
+  greatPowers: number[];
+  /** the 1840 great powers, and those of them gone by the end (annexed or destroyed; a rename is not an end) */
+  gp1840: StateId[];
+  gpDestroyed: StateId[];
+  /** share of the provinces whose owner at the end is not the 1840 owner (renames followed back) */
+  netChangedOwner: number;
+}
+
+/** the arcs W-P1 and W-P2 follow: the nation measured, and the nations whose formation counts */
+export const UNIFICATIONS: Record<string, string[]> = { germany: ['germany', 'greater_germany'], italy: ['italy'] };
+/** [AJUSTÁVEL] one state holding this share of the nation's cores counts as unified (the formation threshold, 60%) */
+export const UNIFIED_SHARE = 0.6;
+
+function unificationOf(ctx: Ctx, nation: string): Plausibility['unification'][string] {
+  const forms = UNIFICATIONS[nation];
+  for (const id of ctx.liveStates()) if (forms.includes(ctx.s.states[id].formedNation ?? '')) return { year: ctx.date.year, by: id, how: 'formed' };
+  const cores = nationCores(ctx, nation);
+  const held: Record<string, number> = {};
+  for (const p of cores) held[ctx.s.provinces[p].owner] = (held[ctx.s.provinces[p].owner] ?? 0) + 1;
+  for (const [id, n] of Object.entries(held).sort()) if (n / Math.max(1, cores.length) >= UNIFIED_SHARE) return { year: ctx.date.year, by: id, how: 'dominant' };
+  for (const n of forms) {
+    const def = nationDef(ctx, n);
+    if (!def) continue;
+    for (const id of ctx.liveStates()) {
+      const X = ctx.s.states[id];
+      if (X.tier === 'insurgent' || X.flags.rebel || !(def.formableBy.includes(id) || def.cultures.includes(X.primaryCulture))) continue;
+      if (canFormNation(ctx, id, n).ok) return { year: ctx.date.year, by: id, how: 'formable' };
+    }
+  }
+  return undefined;
+}
+
+/** the state an id became (renames followed forward), and the 1840 state an id came from (followed back) */
+function successor(s: GameState, id: StateId): StateId {
+  for (let i = 0; i < 20 && typeof s.states[id]?.flags.renamed_to === 'string'; i++) id = s.states[id].flags.renamed_to as StateId;
+  return id;
+}
+function origin(s: GameState, id: StateId): StateId {
+  for (let i = 0; i < 20 && typeof s.states[id]?.flags.renamed_from === 'string'; i++) id = s.states[id].flags.renamed_from as StateId;
+  return id;
 }
 
 /** spec 0.9.0 § 7.1: the 1840 states the targets name */
@@ -208,6 +256,7 @@ export function simulate(opts: RunOptions): RunResult {
   const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } }, observer: !opts.player });
   const startHoldings = holdings(s);
   const owner1840: Record<string, StateId> = Object.fromEntries(Object.entries(s.provinces).map(([pid, p]) => [pid, p.owner]));
+  const plaus: Plausibility = { unification: {}, greatPowers: [], gp1840: Object.values(s.states).filter((x) => !x.dead && x.tier === 'great_power').map((x) => x.id).sort(), gpDestroyed: [], netChangedOwner: 0 };
   const initialOwners = Object.fromEntries(Object.values(s.provinces).map((p) => [p.id, p.owner]));
   const decades: DecadeSnapshot[] = [];
   const warStart: Record<string, number> = {};
@@ -344,6 +393,11 @@ export function simulate(opts: RunOptions): RunResult {
         equatorial.y1900 = equatorialShare(s);
         parity = techParity(s);
       }
+      {
+        const ctx = new Ctx(s);
+        plaus.greatPowers.push(ctx.liveStates().filter((x) => s.states[x].tier === 'great_power').length);
+        for (const n of Object.keys(UNIFICATIONS)) if (!plaus.unification[n]) plaus.unification[n] = unificationOf(ctx, n);
+      }
       if (s.meta.date.year % 10 === 0) decades.push({ year: s.meta.date.year, largest: l, states: new Set(Object.values(s.provinces).map((p) => p.owner)).size });
     }
     if (opts.player && ambitionAchievedYear === undefined && s.ambitions.player.some((a) => a.status === 'achieved')) ambitionAchievedYear = s.meta.date.year;
@@ -363,6 +417,12 @@ export function simulate(opts: RunOptions): RunResult {
   const changed = s.stats.provincesChangedOwner.length / Object.keys(s.provinces).length;
   const identical = Object.values(s.provinces).every((p) => initialOwners[p.id] === p.owner);
   const amb = s.ambitions.player[0];
+  {
+    const ctx = new Ctx(s);
+    plaus.gpDestroyed = plaus.gp1840.filter((g) => !ctx.exists(successor(s, g)));
+    const pids = Object.keys(s.provinces);
+    plaus.netChangedOwner = Math.round((pids.filter((p) => origin(s, s.provinces[p].owner) !== owner1840[p]).length / Math.max(1, pids.length)) * 1000) / 1000;
+  }
   return {
     seed: opts.seed,
     wars: s.stats.wars,
@@ -414,5 +474,6 @@ export function simulate(opts: RunOptions): RunResult {
     unchecked: s.meta.date.year >= 1900 ? unchecked(s, startHoldings) : [],
     gate,
     econ,
+    plausibility: plaus,
   };
 }

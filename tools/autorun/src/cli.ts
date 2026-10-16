@@ -1,4 +1,5 @@
-// pnpm autorun --runs 20 --seed-base 1000 --until 1914 --player none|heuristic:SAR:<ambition> --resistance 50 [--world synthetic] [--check]
+// pnpm autorun --runs 20 --seed-base 1000 --until 1914 --player none|heuristic:SAR:<ambition> --resistance 50 [--world synthetic] [--plausibility] [--check]
+// --plausibility: the W-P gates (docs/09 § 5.1), until 1910 unless --until is given
 import { spawn } from 'node:child_process';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,6 +9,7 @@ import { cpus } from 'node:os';
 import type { RunOptions, RunResult } from './simulate';
 import { TECH_TARGETS } from './simulate';
 import { AMBITION_FIXTURES } from './fixtures';
+import { plausibilityTable } from './plausibility';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, '..', '..', '..');
@@ -16,9 +18,10 @@ const arg = (k: string, d?: string) => {
   const i = args.indexOf(`--${k}`);
   return i >= 0 ? args[i + 1] : d;
 };
+const plausibility = args.includes('--plausibility');
 const runs = Number(arg('runs', '20'));
 const seedBase = Number(arg('seed-base', '1000'));
-const until = Number(arg('until', '1914'));
+const until = Number(arg('until', plausibility ? '1910' : '1914'));
 const resistance = Number(arg('resistance', '50'));
 const fidelity = Number(arg('fidelity', '60'));
 const volatility = Number(arg('volatility', '50'));
@@ -107,6 +110,7 @@ const POP = !full || (Math.abs(popAvg((r) => r.population.world) / 1800 - 1) <= 
 const ambitionRate = player ? results.filter((r) => r.ambitionAchieved).length / results.length : undefined;
 const avg = (f: (r: RunResult) => number) => Math.round((results.reduce((t, r) => t + f(r), 0) / Math.max(1, results.length)) * 10) / 10;
 const date = new Date().toISOString().slice(0, 10);
+const plaus = plausibility ? plausibilityTable(results) : undefined;
 const md = [
   `# Autorun ${date}${label ? ` — ${label}` : ''}`,
   '',
@@ -128,6 +132,7 @@ const md = [
   `| 0.9.0 população em 1914 (mundo 1,8 bi ±10%; China, França, EUA ±15%; Brasil ±20%; Argentina ±25%) | ${!full ? '— (até 1914)' : POP ? 'OK' : 'FALHA'} (mundo ${String(popAvg((r) => r.population.world / 1000)).replace('.', ',')} bi; ${POP_TARGETS.map(([id]) => `${id} ${popAvg((r) => r.population.states[id] ?? 0)}`).join(', ')}; Europa→Novo Mundo ${popAvg((r) => r.population.europeToNewWorld)} mi) |`,
   ambitionRate !== undefined ? `| Ambição do jogador-heurístico atingida | ${(ambitionRate * 100).toFixed(0)}% |` : '',
   '',
+  ...(plaus ? [`## Portões de plausibilidade (1840→${until})`, '', plaus.md, ''] : []),
   '## Médias',
   '',
   `Guerras ${avg((r) => r.wars)} (duração média ${avg((r) => (r.warDurations.length ? r.warDurations.reduce((a, b) => a + b, 0) / r.warDurations.length : 0))} meses) · revoluções ${avg((r) => r.revolutions)} · ondas ${avg((r) => r.revolutionWaves)} · unificações ${avg((r) => r.unifications)} · dissoluções ${avg((r) => r.dissolutions)} · mudanças de regime ${avg((r) => r.regimeChanges)} · congressos ${avg((r) => r.congresses)} (bem-sucedidos ${avg((r) => r.congressesSucceeded)}; mediações ${avg((r) => r.mediations)}, guerras encerradas por congresso ${avg((r) => r.congressPeace)}) · guerras começadas na Europa ${avg((r) => r.europeWars)} · partidos fundados ${avg((r) => r.partiesFounded)} e dissolvidos ${avg((r) => r.partiesDissolved)} · golpes ${avg((r) => r.coups)} · falências ${avg((r) => r.bankruptcies)} · províncias que trocaram de dono ${avg((r) => r.changedOwnerShare * 100)}% · ${avg((r) => r.msPerTurnAvg)} ms/turno`,
@@ -150,4 +155,5 @@ mkdirSync(join(root, 'reports'), { recursive: true });
 writeFileSync(join(root, 'reports', `autorun-${date}${label ? '-' + label : ''}.json`), JSON.stringify({ args, results }, null, 1));
 writeFileSync(join(root, 'reports', label ? `latest-${label}.md` : 'latest.md'), md + '\n');
 console.log(md.split('\n').slice(0, 20).join('\n'));
-if (check && !(A2 && A3 && A4 && A9 && WA4 && WA8 && W4 && (WA2 || !!player) && (world === 'synthetic' || (WA5 && WA6 && WA7)))) process.exit(1);
+if (plaus) console.log(`\n## Portões de plausibilidade (1840→${until})\n\n${plaus.md}\n\nFalhas: ${plaus.failed.join(', ') || 'nenhuma'}`);
+if (check && !(A2 && A3 && A4 && A9 && WA4 && WA8 && W4 && (WA2 || !!player) && (world === 'synthetic' || (WA5 && WA6 && WA7)) && !plaus?.failed.length)) process.exit(1);

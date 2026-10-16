@@ -78,6 +78,23 @@ Desde a 0.9.0, o resumo traz também a população de 1914 por área e pelos Est
 
 `pnpm autorun:check` falha se A2, A3, A4, A9 ou A10 não valem. Rodar após toda mudança em `balance.json` ou em `systems/`. O relatório mais recente fica commitado em `reports/latest.md` para que a calibração seja rastreável.
 
+### 5.1 Portões de plausibilidade (W-P)
+
+`pnpm autorun --runs 12 --plausibility --label plausibility` mede os arcos históricos de 1840 a 1910 (até 1910, salvo `--until`), em várias sementes e sem jogador. O resumo ganha a tabela dos portões e uma linha por execução; com `--check`, uma falha W-P também falha.
+
+As medidas são feitas no laço do autorun (`tools/autorun/src/simulate.ts`), a cada janeiro, sobre o estado do motor (Estados, províncias, guerras, níveis). O motor não muda. As faixas são **[AJUSTÁVEL]** e ficam em `tools/autorun/src/plausibility.ts`, como as dos portões W-A em `cli.ts`.
+
+| ID | Critério | Faixa inicial |
+|---|---|---|
+| W-P1 | **Unificação alemã:** a Alemanha (ou a Grande Alemanha) é formada, um só Estado detém ≥ 60% das províncias-núcleo da Alemanha, ou algum Estado pode formá-la. Mostra o ano mediano (história: 1871). | em 50–90% das execuções |
+| W-P2 | **Unificação italiana:** idem para a Itália (história: 1861). | em 50–90% das execuções |
+| W-P3 | **Grandes potências:** de 4 a 7 em toda amostra anual. Mostra mínimo, máximo e mediana por execução. | ≤ 20% das execuções saem da faixa |
+| W-P4 | **Duração das guerras:** mediana das guerras encerradas, somando as execuções. Mostra o p90. | mediana < 30 meses |
+| W-P5 | **Potências de 1840 anexadas ou destruídas** até o fim. Trocar de nome (Prússia → Alemanha) não conta. | ≤ 10% das potências |
+| W-P6 | **Províncias com outro dono no fim:** o dono final não é o de 1840. A troca de nome é seguida até o Estado de origem. | mediana entre 25% e 55% |
+
+Uma falha é relatório para calibrar, não motivo para roteirizar a história.
+
 ## 6. Jogador-heurístico
 
 `tools/autorun/heuristic-player.ts`: joga um Estado seguindo a ambição de forma gananciosa — escolhe a opção de evento que mais avança marcos (avaliando efeitos contra as condições), aceita oportunidades, recusa complicações pela saída mais barata, aloca frentes proporcionalmente à ameaça, propõe paz ao atingir objetivos, investe por prioridade derivada dos marcos, faz audiências por menu (sem LLM). Usado para A8 com LLM gravado: fixtures de uma partida completa por Estado-teste (SAR "Itália até 1870", OTT "Tanzimat triunfante", PRU "Alemanha"), em 3 níveis de resistência (10, 50, 90), 20 seeds cada.
