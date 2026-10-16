@@ -1711,3 +1711,9 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Rota por terra:** a rota só cruza território controlado por membros do lado; acesso militar ainda não conta. O limite de 25 províncias evita expedições transcontinentais por terra. A rota tem a mesma prioridade do mar na divisão das tropas da IA (depois de ameaça, objetivo, suserano e linha).
 - **"Guerra ofensiva da dependência":** quer dizer que ela está do lado atacante, por ter declarado a guerra ou entrado nele. A liderança só passa sozinha ao suserano no lado defensor.
 - **Passar a liderança:** o aliado aceita sempre. Liderar é o poder de assinar a paz por todos, e nenhum Estado o recusa.
+
+## Portões de plausibilidade (W-P1..W-P6)
+
+- **Onde medem:** no laço do autorun, a cada janeiro, sobre o estado do motor. O motor não muda, e as faixas ficam em `tools/autorun/src/plausibility.ts`. A primeira medição (12 sementes, 1840→1910) está em `reports/latest-plausibility.md`.
+- **Unificação "formável" conta** como unificada para W-P1/W-P2: o mundo chegou ao ponto em que alguém pode formar a nação. A medida é generosa de propósito, e a tabela por semente mostra se foi formada, dominante ou só formável.
+- **Primeira medição falha em W-P1, W-P2 e W-P6.** A Alemanha aparece em 12 de 12 execuções (cedo demais), a Itália em nenhuma, e 21% das províncias mudam de dono. Fica como relatório para calibrar; nenhuma faixa foi afrouxada para passar.
