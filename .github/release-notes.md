@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.2: paz geral com termos
+- **A paz geral deixa de ser sempre branca.** O ministro monta os termos pelo que o lado inimigo cede no total (o líder assina por todos), começando pelo líder inimigo, que tem o objetivo da guerra. Antes, cada inimigo só recebia os termos que aceitaria sozinho, e quem não cedia nada sozinho ficava com paz branca.
+- **Termos de cada inimigo na própria paz geral:** cada inimigo abre os termos dele, com marcar, desmarcar e "Adicionar termo", sem sair da proposta geral. A dica mostra quanto o lado cede no total.
+
 ## Novidades da 0.19.1: rota por aliados e liderança da guerra
 - **Tropas por terra através dos aliados:** um teatro passa a ser alcançável pelo território que o seu lado controla (o país de um aliado é estrada), até 25 províncias. Antes, sem fronteira própria nem porto amigo na região, como no Tibete sem litoral, não havia como mandar ninguém.
 - **O motivo à vista:** quando o "+" não funciona, a linha embaixo diz por quê, inclusive quando o teatro está fora de alcance. A Comissão de Guerra recebe quais teatros você alcança e, quando erra, a recusa vem com o nome do teatro e o motivo, não com um código.

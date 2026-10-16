@@ -887,16 +887,21 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
   // the picked terms per enemy: the minister's suggestion first (paz-9)
   const [picked, setPicked] = useState<Record<string, Record<string, boolean>>>({});
   const [asks, setAsks] = useState<Record<string, boolean>>({});
-  const [adding, setAdding] = useState(false);
+  // the enemy whose terms are being added to (in the general peace, any of them)
+  const [adding, setAddingFor] = useState<string | null>(null);
+  const setAdding = (b: boolean) => setAddingFor(b ? sel : null);
   const [talks, setTalks] = useState(false);
   const [sent, setSent] = useState('');
-  const onFor = (id: string, it: PeaceItemV) => picked[id]?.[it.key] ?? !!it.suggested;
+  // spec 0.19.2 paz-15: in the general peace the minister's draft is the pooled one (the enemy leader signs for all)
+  const generalPick = (id: string, it: PeaceItemV) => !!V.general?.picks[id]?.includes(it.key);
+  const onFor = (id: string, it: PeaceItemV) => picked[id]?.[it.key] ?? (sel === ALL && V.general ? generalPick(id, it) : !!it.suggested);
   const on = (it: PeaceItemV) => onFor(sel, it);
-  const toggle = (it: PeaceItemV) => {
+  const toggleFor = (id: string, it: PeaceItemV) => {
     setSent('');
-    setPicked((p) => ({ ...p, [sel]: { ...(p[sel] ?? {}), [it.key]: !on(it) } }));
+    setPicked((p) => ({ ...p, [id]: { ...(p[id] ?? {}), [it.key]: !onFor(id, it) } }));
   };
-  const shownFor = (id: string) => (V.terms[id] ? V.terms[id].items.filter((it) => it.group === 'goal' || it.suggested || picked[id]?.[it.key] !== undefined) : []);
+  const toggle = (it: PeaceItemV) => toggleFor(sel, it);
+  const shownFor = (id: string) => (V.terms[id] ? V.terms[id].items.filter((it) => it.group === 'goal' || it.suggested || generalPick(id, it) || picked[id]?.[it.key] !== undefined) : []);
   const shown = useMemo(() => shownFor(sel), [T, sel, picked]);
   const chosenFor = (id: string) => shownFor(id).filter((it) => onFor(id, it));
   const chosen = shown.filter(on);
@@ -943,6 +948,16 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
     ['Limites e tratados', ['treaty']],
     ['Você cede', ['give']],
   ];
+  const termRowFor = (id: string) => (it: PeaceItemV) => (
+    <label key={it.key} className="wp-term">
+      <input type="checkbox" checked={onFor(id, it)} onChange={() => toggleFor(id, it)} />
+      <span>
+        {it.label}
+        {it.detail && <span className="d">{it.detail}</span>}
+      </span>
+      <span className={`c num ${it.group === 'give' ? 'give' : ''}`}>{it.group === 'give' ? `−${it.price}` : it.price}</span>
+    </label>
+  );
   const termRow = (it: PeaceItemV) => (
     <label key={it.key} className="wp-term">
       <input type="checkbox" checked={on(it)} onChange={() => toggle(it)} />
@@ -1021,22 +1036,42 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
         <>
           <span className="eyebrow">
             Paz geral{' '}
-            <Info label="Como a paz geral é assinada" tip="Cada inimigo julga só os termos dele, contra o que ele cede hoje. A paz sai quando todos aceitam, e a guerra acaba com uma assinatura. Quem não tem termos assina a paz branca. Toque num inimigo para montar os termos dele." />
+            <Info label="Como a paz geral é assinada" tip={`${name(V.enemyLeader)} assina pelo lado e pesa o pacote inteiro: tudo o que você pede a todos contra o que todos juntos cedem${V.general ? ` (hoje, ${V.general.budget})` : ''}. Quem recusaria sozinho entra a contragosto. O ministro já distribuiu os termos por esse total; abra um inimigo para mudar os dele.`} />
           </span>
           {heads.map((e) => {
             const p = priceFor(e.id);
             const n = chosenFor(e.id).length;
             const fits = p <= e.cedes;
+            const items = shownFor(e.id);
             return (
-              <button key={e.id} className="wp-pick" disabled={!V.terms[e.id]} onClick={() => (setSel(e.id), setSent(''))}>
-                <span>
-                  <StateFlag id={e.id} size={12} /> {name(e.id)}
-                  <span className="d">
-                    {n ? `${n} ${n === 1 ? 'termo' : 'termos'} · pede ${p}` : 'paz branca'} · {e.cedes >= 0 ? `cede até ${e.cedes}` : `quer ${-e.cedes}`}
+              <Accordion
+                key={e.id}
+                summary={
+                  <span className="row between grow">
+                    <span>
+                      <StateFlag id={e.id} size={12} /> {name(e.id)}
+                      <span className="d small quiet">
+                        {' '}
+                        · {n ? `${n} ${n === 1 ? 'termo' : 'termos'} · pede ${p}` : 'paz branca'} · {e.cedes >= 0 ? `sozinho cede até ${e.cedes}` : `sozinho quer ${-e.cedes}`}
+                      </span>
+                    </span>
+                    {n > 0 && <span className={`k-badge ${fits ? 'good' : 'warn'}`}>{fits ? 'aceita' : 'a contragosto'}</span>}
                   </span>
-                </span>
-                <span className={`k-badge ${fits ? 'good' : 'bad'}`}>{fits ? 'aceita' : 'recusa'}</span>
-              </button>
+                }
+              >
+                {V.terms[e.id] ? (
+                  <>
+                    {items.filter((x) => x.group !== 'give').map(termRowFor(e.id))}
+                    {items.some((x) => x.group === 'give') && <p className="wp-subh">Você cede</p>}
+                    {items.filter((x) => x.group === 'give').map(termRowFor(e.id))}
+                    <button className="btn small" onClick={() => setAddingFor(e.id)}>
+                      Adicionar termo
+                    </button>
+                  </>
+                ) : (
+                  <p className="small quiet">Sem contato: sai com a paz branca.</p>
+                )}
+              </Accordion>
             );
           })}
         </>
@@ -1109,10 +1144,10 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
           {sel === ALL ? 'Propor paz geral' : E ? `Enviar a ${name(E.id)}` : 'Enviar'}
         </button>
       </StickyFooter>
-      {adding && T && E && (
-        <Modal title={`Adicionar termo para ${name(E.id)}`} onClose={() => setAdding(false)}>
+      {adding && V.terms[adding] && (
+        <Modal title={`Adicionar termo para ${name(adding)}`} onClose={() => setAdding(false)}>
           {groups.map(([label, gs]) => {
-            const list = T.items.filter((it) => gs.includes(it.group));
+            const list = V.terms[adding].items.filter((it) => gs.includes(it.group));
             if (!list.length) return null;
             return (
               <div key={label}>
@@ -1121,9 +1156,9 @@ function PeaceTab({ war, page }: { war: WarV; page: Page }) {
                   <button
                     key={it.key}
                     className="wp-pick"
-                    disabled={on(it) && shown.includes(it)}
+                    disabled={onFor(adding, it) && shownFor(adding).includes(it)}
                     onClick={() => {
-                      setPicked((p) => ({ ...p, [sel]: { ...(p[sel] ?? {}), [it.key]: true } }));
+                      setPicked((p) => ({ ...p, [adding]: { ...(p[adding] ?? {}), [it.key]: true } }));
                       setSent('');
                       setAdding(false);
                     }}

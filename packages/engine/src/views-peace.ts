@@ -60,9 +60,28 @@ export function peaceView(ctx: Ctx, w: War, me: StateId) {
   const offers = ctx.s.diplomacy.incoming
     .filter((m) => m.action === 'propose_peace' && m.params?.war === w.id && m.params?.perEnemy)
     .map((m) => ({ id: m.id, from: m.from, enemy: String(m.params?.enemy ?? m.from), offer: !!m.params?.offer, text: m.text, terms: (m.params?.terms ?? []) as PeaceTerm[], expiresIn: m.expiresTurn - ctx.turn }));
+  // spec 0.19.2 paz-15: the general peace, as the minister would draft it — the enemy leader signs for the side and
+  // weighs what all are asked against what all would cede (paz-14), so the terms are filled from the pooled budget,
+  // the enemy leader first (it holds the war goal), then the others
+  const general = (() => {
+    if (!leader || enemies.length < 2) return undefined;
+    const pooled = enemies.reduce((t, e) => t + e.cedes, 0);
+    const picks: Record<string, string[]> = {};
+    let left = pooled;
+    for (const e of [...enemies].sort((a, b) => (a.isLeader === b.isLeader ? (a.id < b.id ? -1 : 1) : a.isLeader ? -1 : 1))) {
+      if (left <= 0) break;
+      const price = (t: PeaceTerm) => priceOf(ctx, w, side, e.id, t);
+      const fit = desiredTerms(ctx, w, side, left, e.bloc, price);
+      if (!fit.length) continue;
+      picks[e.id] = fit.map(termKey);
+      left -= fit.reduce((t, x) => t + price(x), 0);
+    }
+    return { budget: Math.round(pooled), picks };
+  })();
   return {
     leader,
     enemyLeader,
+    general,
     futWhen,
     hasPlan: !!plan,
     enemies: enemies.filter((e) => e.contact || e.isLeader),

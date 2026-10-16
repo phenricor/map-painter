@@ -9,6 +9,7 @@ import { closedStraits, reachZones } from '../src/systems/naval';
 import { adoptPlan, planTick, takeOrders } from '../src/systems/warplan';
 import { cedes, concludePeaceWith, enemyHeads, evaluateEnemyPeace, peaceMonthly, priceOf, scoreAgainst } from '../src/systems/peace';
 import { subregionOf } from '../src/systems/regions';
+import { peaceView } from '../src/views-peace';
 
 const hosts = new Map<string, GameState>();
 function game(player: string, seed = 'w0180'): GameHost {
@@ -309,6 +310,10 @@ describe('paz-13 general peace', () => {
     // Austria exhausted, Prussia firm: Prussia alone cedes nothing, the side cedes a lot
     w.will = { ...(w.will ?? {}), AUS: 0, PRU: 100 };
     const heads = enemyHeads(ctx, w, 'att');
+    // paz-15: the minister drafts the general peace from the pooled budget, not a white peace for whoever cedes nothing
+    const pv = peaceView(ctx, w, 'FRA')!;
+    expect(pv.general).toBeTruthy();
+    expect(Object.values(pv.general!.picks).flat().length).toBeGreaterThan(0);
     let years = 0;
     let carried = false;
     for (years = 1; years <= 20 && !carried; years++) {
