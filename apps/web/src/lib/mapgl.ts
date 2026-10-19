@@ -49,7 +49,12 @@ export interface LineStyle {
   color: string;
   alpha: number;
   width: number; // css px
-  dash?: [number, number]; // css px
+  /** css px: [on, off] or [on, off, on, off] (the 1840 sheet's dash-and-dot borders) */
+  dash?: number[];
+  /** the colour comes from each province's band colour (setBand), not `color` */
+  band?: boolean;
+  /** drawn before the fills: only what lies outside the land shows (the coast's water-lines) */
+  under?: boolean;
 }
 
 export interface View {
@@ -130,6 +135,7 @@ uniform vec3 u_view;
 uniform float u_width;
 uniform float u_dpr;
 uniform sampler2D u_flags;
+uniform sampler2D u_band;
 uniform int u_perProvince;
 uniform vec3 u_color;
 uniform vec3 u_ally;
@@ -145,6 +151,9 @@ void main() {
     int f = int(texelFetch(u_flags, ivec2(p % ${TEX_W}, p / ${TEX_W}), 0).r * 255.0 + 0.5);
     if ((f & 16) != 0) { w = 1.2; col = vec4(u_ally, 1.0); }
     else if ((f & 32) != 0) { w = 1.2; col = vec4(u_rival, 1.0); }
+  } else if (u_perProvince == 2) {
+    int p = int(a_prov);
+    col = vec4(texelFetch(u_band, ivec2(p % ${TEX_W}, p / ${TEX_W}), 0).rgb, u_alpha);
   }
   vec2 px = a_pos * u_view.z + u_view.xy + a_nrm * (w * 0.5 + 0.35);
   v_dist = a_dist * u_view.z;
@@ -157,10 +166,13 @@ const LINE_FS = `#version 300 es
 precision mediump float;
 in float v_dist;
 in vec4 v_color;
-uniform vec2 u_dash;
+uniform vec4 u_dash;
 out vec4 o;
 void main() {
-  if (u_dash.x > 0.0 && mod(v_dist, u_dash.x + u_dash.y) > u_dash.x) discard;
+  if (u_dash.x > 0.0) {
+    float m = mod(v_dist, u_dash.x + u_dash.y + u_dash.z + u_dash.w);
+    if (!(m < u_dash.x || (m >= u_dash.x + u_dash.y && m < u_dash.x + u_dash.y + u_dash.z))) discard;
+  }
   o = vec4(v_color.rgb * v_color.a, v_color.a);
 }`;
 
@@ -173,30 +185,61 @@ interface LineBuffer {
 /** CPU line geometry: each segment becomes a quad (two triangles) with an outward unit normal per vertex. */
 export class LineBuilder {
   data: number[] = [];
-  /** points: flat [x0,y0,x1,y1,...] in world units; prov: province index (or -1) */
-  polyline(pts: ArrayLike<number>, prov = -1, closed = false): void {
+  /** points: flat [x0,y0,x1,y1,...] in world units; prov: province index (or -1). `oneSided`: the line grows only
+   *  to the left of its direction (the inner band of a ring wound so that its inside is on the left) */
+  polyline(pts: ArrayLike<number>, prov = -1, closed = false, oneSided = false): void {
     const n = pts.length / 2;
     if (n < 2) return;
-    let dist = 0;
     const segs = closed ? n : n - 1;
+    // each segment's unit normal, then a mitred normal at each joint so neighbouring quads meet (no comb of gaps
+    // and overlaps along curves); sharp turns keep the plain normal
+    const sn = new Float64Array(segs * 2);
+    for (let i = 0; i < segs; i++) {
+      const j = (i + 1) % n;
+      const dx = pts[2 * j] - pts[2 * i];
+      const dy = pts[2 * j + 1] - pts[2 * i + 1];
+      const len = Math.hypot(dx, dy) || 1;
+      sn[2 * i] = -dy / len;
+      sn[2 * i + 1] = dx / len;
+    }
+    const joint = (v: number, seg: number): [number, number] => {
+      // v: the vertex; seg: the segment drawn; the segments before and after v (or seg itself at an open end)
+      const prev = v > 0 ? v - 1 : closed ? segs - 1 : -1;
+      const next = v < segs ? v : closed ? 0 : -1;
+      const a = prev >= 0 ? prev : seg;
+      const b = next >= 0 ? next : seg;
+      let mx = sn[2 * a] + sn[2 * b];
+      let my = sn[2 * a + 1] + sn[2 * b + 1];
+      const ml = Math.hypot(mx, my);
+      if (ml < 1e-6) return [sn[2 * seg], sn[2 * seg + 1]];
+      mx /= ml;
+      my /= ml;
+      // a sharp turn would throw a long spike: keep the segment's own normal there
+      const c = mx * sn[2 * seg] + my * sn[2 * seg + 1];
+      if (c < 0.7) return [sn[2 * seg], sn[2 * seg + 1]];
+      return [mx / c, my / c];
+    };
+    let dist = 0;
     for (let i = 0; i < segs; i++) {
       const j = (i + 1) % n;
       const x0 = pts[2 * i];
       const y0 = pts[2 * i + 1];
       const x1 = pts[2 * j];
       const y1 = pts[2 * j + 1];
-      const dx = x1 - x0;
-      const dy = y1 - y0;
-      const len = Math.hypot(dx, dy);
+      const len = Math.hypot(x1 - x0, y1 - y0);
       if (len === 0) continue;
-      const nx = -dy / len;
-      const ny = dx / len;
+      const [ax, ay] = joint(i, i);
+      const [bx, by] = joint(j, i);
       const d0 = dist;
       const d1 = dist + len;
       dist = d1;
-      // two triangles: (0+,0-,1+) (1+,0-,1-)
-      this.data.push(x0, y0, nx, ny, d0, prov, x0, y0, -nx, -ny, d0, prov, x1, y1, nx, ny, d1, prov);
-      this.data.push(x1, y1, nx, ny, d1, prov, x0, y0, -nx, -ny, d0, prov, x1, y1, -nx, -ny, d1, prov);
+      // two triangles: (0+,0-,1+) (1+,0-,1-); one-sided, the minus side stays on the line
+      const amx = oneSided ? 0 : -ax;
+      const amy = oneSided ? 0 : -ay;
+      const bmx = oneSided ? 0 : -bx;
+      const bmy = oneSided ? 0 : -by;
+      this.data.push(x0, y0, ax, ay, d0, prov, x0, y0, amx, amy, d0, prov, x1, y1, bx, by, d1, prov);
+      this.data.push(x1, y1, bx, by, d1, prov, x0, y0, amx, amy, d0, prov, x1, y1, bmx, bmy, d1, prov);
     }
   }
 }
@@ -219,11 +262,13 @@ export class MapRenderer {
   private colorTex: WebGLTexture;
   private flagTex: WebGLTexture;
   private hatchTex: WebGLTexture;
+  private bandTex: WebGLTexture;
   private colors: Uint8Array;
   private hatch: Uint8Array;
+  private band: Uint8Array;
   readonly flags: Uint8Array;
   private outlines: LineBuffer;
-  private layers = new Map<string, { buf: LineBuffer; style: LineStyle }>();
+  private layers = new Map<string, { buf: LineBuffer; style: LineStyle; styles: LineStyle[] }>();
   private order: string[] = [];
   private grid: { cell: number; cols: number; rows: number; minX: number; minY: number; cells: Int32Array[] };
   private dirty = true;
@@ -231,6 +276,8 @@ export class MapRenderer {
   view: View = { x: 0, y: 0, k: 1 };
   ink: string = '#2b2117';
   provStroke: [string, number] = ['#2b2117', 0.26];
+  /** the province outlines' dash (the 1840 sheet dots them) */
+  provDash: number[] | undefined;
   good = '#4d6b3c';
   war = '#8e2a1f';
   gilt = '#94721f';
@@ -278,6 +325,8 @@ export class MapRenderer {
     this.flagTex = this.makeTex(gl.R8, gl.RED, this.flags, rows);
     this.hatch = new Uint8Array(TEX_W * rows * 4);
     this.hatchTex = this.makeTex(gl.RGBA8, gl.RGBA, this.hatch, rows);
+    this.band = new Uint8Array(TEX_W * rows * 4);
+    this.bandTex = this.makeTex(gl.RGBA8, gl.RGBA, this.band, rows);
     // province outlines (every ring, with its province index for ally/rival outlines)
     const lb = new LineBuilder();
     geo.ids.forEach((id, p) => {
@@ -324,12 +373,22 @@ export class MapRenderer {
     return { vao, buf, count: lb.data.length / 6 };
   }
 
-  /** set (or replace) a named line layer; layers draw in insertion order after the outlines */
-  setLayer(name: string, lb: LineBuilder, style: LineStyle): void {
+  /** set (or replace) a named line layer; layers draw in insertion order after the outlines. Several styles draw
+   *  the same lines several times, in order (the coast's water-lines) */
+  setLayer(name: string, lb: LineBuilder, style: LineStyle | LineStyle[]): void {
     const cur = this.layers.get(name);
     const buf = this.makeLineBuffer(lb, cur?.buf);
-    this.layers.set(name, { buf, style });
+    const styles = Array.isArray(style) ? style : [style];
+    this.layers.set(name, { buf, style: styles[0], styles });
     if (!this.order.includes(name)) this.order.push(name);
+    this.invalidate();
+  }
+  /** change a layer's styles without rebuilding its lines (widths that follow the zoom) */
+  restyle(name: string, style: LineStyle | LineStyle[]): void {
+    const l = this.layers.get(name);
+    if (!l) return;
+    l.styles = Array.isArray(style) ? style : [style];
+    l.style = l.styles[0];
     this.invalidate();
   }
   setLayerOrder(names: string[]): void {
@@ -362,6 +421,16 @@ export class MapRenderer {
     gl.bindTexture(gl.TEXTURE_2D, this.hatchTex);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TEX_W, this.hatch.length / 4 / TEX_W, gl.RGBA, gl.UNSIGNED_BYTE, this.hatch);
+    this.invalidate();
+  }
+
+  /** the colour of each province's inner border band (LineStyle.band) */
+  setBand(colorOf: (p: number) => string): void {
+    for (let p = 0; p < this.mesh.provinces; p++) this.band.set([...hexToRgb(colorOf(p)), 255], p * 4);
+    const gl = this.gl;
+    gl.bindTexture(gl.TEXTURE_2D, this.bandTex);
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, TEX_W, this.band.length / 4 / TEX_W, gl.RGBA, gl.UNSIGNED_BYTE, this.band);
     this.invalidate();
   }
 
@@ -435,6 +504,41 @@ export class MapRenderer {
     const view = [this.view.x * dpr, this.view.y * dpr, this.view.k * dpr];
     const copies = this.copies();
     const rgb = (h: string) => hexToRgb(h).map((x) => x / 255);
+    // lines (set up once; drawn under and over the fills)
+    gl.useProgram(this.lineProg);
+    const lu = (n: string) => gl.getUniformLocation(this.lineProg, n);
+    gl.uniform1i(lu('u_flags'), 1);
+    gl.uniform1i(lu('u_band'), 3);
+    gl.uniform2fv(lu('u_res'), res);
+    gl.uniform3fv(lu('u_view'), view);
+    gl.uniform1f(lu('u_dpr'), dpr);
+    gl.uniform3fv(lu('u_ally'), rgb(this.good));
+    gl.uniform3fv(lu('u_rival'), rgb(this.war));
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.flagTex);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.bandTex);
+    const drawLines = (lb: LineBuffer, st: LineStyle, perProvince: boolean, alpha = st.alpha) => {
+      if (!lb.count) return;
+      gl.uniform1i(lu('u_perProvince'), st.band ? 2 : perProvince ? 1 : 0);
+      gl.uniform3fv(lu('u_color'), rgb(st.color));
+      gl.uniform1f(lu('u_alpha'), alpha);
+      gl.uniform1f(lu('u_width'), st.width * dpr);
+      const d = st.dash ?? [];
+      gl.uniform4fv(lu('u_dash'), [0, 1, 2, 3].map((i) => (d[i] ?? 0) * dpr));
+      gl.bindVertexArray(lb.vao);
+      gl.drawArrays(gl.TRIANGLES, 0, lb.count);
+    };
+    const under = this.order.filter((n) => this.layers.get(n)?.style.under);
+    if (under.length) {
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      for (const cx of copies) {
+        gl.uniform3fv(lu('u_view'), [cx * dpr, view[1], view[2]]);
+        for (const name of under) for (const st of this.layers.get(name)!.styles) drawLines(this.layers.get(name)!.buf, st, false);
+      }
+      gl.disable(gl.BLEND);
+    }
     // fills
     gl.useProgram(this.fillProg);
     gl.activeTexture(gl.TEXTURE0);
@@ -457,35 +561,24 @@ export class MapRenderer {
       gl.uniform3fv(fu('u_view'), [cx * dpr, view[1], view[2]]);
       gl.drawElements(gl.TRIANGLES, this.mesh.indices.length, gl.UNSIGNED_INT, 0);
     }
-    // lines
+    // lines over the fills
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     gl.useProgram(this.lineProg);
-    const lu = (n: string) => gl.getUniformLocation(this.lineProg, n);
-    gl.uniform1i(lu('u_flags'), 1);
-    gl.uniform2fv(lu('u_res'), res);
-    gl.uniform3fv(lu('u_view'), view);
-    gl.uniform1f(lu('u_dpr'), dpr);
-    gl.uniform3fv(lu('u_ally'), rgb(this.good));
-    gl.uniform3fv(lu('u_rival'), rgb(this.war));
-    const drawLines = (lb: LineBuffer, st: LineStyle, perProvince: boolean, alpha = st.alpha) => {
-      if (!lb.count) return;
-      gl.uniform1i(lu('u_perProvince'), perProvince ? 1 : 0);
-      gl.uniform3fv(lu('u_color'), rgb(st.color));
-      gl.uniform1f(lu('u_alpha'), alpha);
-      gl.uniform1f(lu('u_width'), st.width * dpr);
-      gl.uniform2fv(lu('u_dash'), st.dash ? [st.dash[0] * dpr, st.dash[1] * dpr] : [0, 0]);
-      gl.bindVertexArray(lb.vao);
-      gl.drawArrays(gl.TRIANGLES, 0, lb.count);
-    };
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, this.flagTex);
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, this.bandTex);
     for (const cx of copies) {
       gl.uniform3fv(lu('u_view'), [cx * dpr, view[1], view[2]]);
-      drawLines(this.outlines, { color: this.provStroke[0], alpha: this.provStroke[1], width: 0.5 }, true);
+      drawLines(this.outlines, { color: this.provStroke[0], alpha: this.provStroke[1], width: 0.5, dash: this.provDash }, true);
       for (const name of this.order) {
         const l = this.layers.get(name);
-        if (!l) continue;
-        const a = name === this.pulse ? l.style.alpha * (0.72 + 0.28 * Math.cos((time / 1600) * Math.PI)) : l.style.alpha;
-        drawLines(l.buf, l.style, false, a);
+        if (!l || l.style.under) continue;
+        for (const st of l.styles) {
+          const a = name === this.pulse ? st.alpha * (0.72 + 0.28 * Math.cos((time / 1600) * Math.PI)) : st.alpha;
+          drawLines(l.buf, st, false, a);
+        }
       }
     }
     gl.disable(gl.BLEND);

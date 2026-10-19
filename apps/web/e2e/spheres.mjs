@@ -53,9 +53,9 @@ for (const [name, opts] of [['desktop', { viewport: { width: 1440, height: 900 }
   if (await page.$('.sheet .sheet-close, .right.panel .close')) await page.click('.sheet .sheet-close, .right.panel .close').catch(() => {});
   await page.keyboard.press('Escape');
   for (const [mode, label] of [['spheres', 'Esferas'], ['interests', 'Interesses']]) {
-    const sel = await page.$('.map-modes select');
-    if (sel) await page.selectOption('.map-modes select', mode);
-    else await page.click(`.map-modes button:has-text("${label}")`);
+    void mode;
+    await page.click('.map-fabs-left .map-fab-row .fab');
+    await page.click(`.layer-item:has-text("${label}")`);
     await page.waitForTimeout(400);
     r[mode] = !!(await page.$(`.map-wrap.mode-${mode}, .map-gl, .legend`));
     await page.screenshot({ path: `${out}/spheres-${name}-04-${mode}.png` });

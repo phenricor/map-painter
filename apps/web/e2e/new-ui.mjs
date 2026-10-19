@@ -27,7 +27,7 @@ for (let i = 0; i < 4; i++) {
   await page.click('[aria-label="Aproximar"]');
   await page.waitForTimeout(250);
 }
-r.zoom = (await page.textContent('.map-zoom, .zoom-level').catch(() => '')) || null;
+r.zoom = !!(await page.$('.map-zoom-fab'));
 await page.screenshot({ path: `${out}/ui-02-zoom.png` });
 await page.click('.country-strip .cs-open');
 await page.waitForSelector('.sheet', { timeout: 10000 });

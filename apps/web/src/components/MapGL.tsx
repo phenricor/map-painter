@@ -5,12 +5,14 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type { Geometry } from '../lib/geometry';
 import { edgeKey } from '../lib/geometry';
 import { content } from '../lib/content';
-import { DARK, LIGHT, mix } from '../lib/color';
+import { LIGHT, mix, sheetBand, sheetWash } from '../lib/color';
 import type { MapData, MapMode } from '../game/types';
 import { MAP_MODES } from '../game/types';
 import { useIsMobile } from '../lib/mobile';
-import { computeLabels, hatchColor, hatched, MapLegend, MapView, provinceFill, tipText, type Focus, type Label } from './MapView';
+import { computeLabels, hatchColor, hatched, MapLegend, MapView, politicalBase, provinceFill, tipText, type Focus, type Label } from './MapView';
 import { FLAG, LineBuilder, loadMesh, MapRenderer, parsePath, supportsWebGL2 } from '../lib/mapgl';
+import { bandLines, coastLines, countryOutline, graticule, gridStep, latToY, lonToX, scaleBar, SEAS, sheetRings, xToLon } from '../lib/sheet';
+import { MapControls } from './MapControls';
 
 interface Props {
   geo: Geometry;
@@ -33,14 +35,30 @@ interface Props {
   focus?: Focus;
   /** spec 0.10.2 map-5: pick the culture (religion) the map follows */
   onFocusKey?: (k: string) => void;
+  /** 0.19.4: province names on and taps pick provinces (off: country names only, taps open the country) */
+  provinceMode?: boolean;
+  onProvinceMode?: (on: boolean) => void;
+  /** the country open in the panel, outlined */
+  selectedState?: string | null;
+  /** floats at the top right of the map (the crisis) */
+  fabs?: React.ReactNode;
 }
 
 const MIN_Z = 1;
 /** 48× on the world map ≈ the 12× of the Europe-only map (Europe is about a quarter of the world's width) */
 const MAX_Z = 48;
 const LABEL_ZOOM = 2.5;
-/** province names appear from this zoom on (country names before) */
-const PROVINCE_LABEL_ZOOM = 12;
+/** line layers, bottom to top */
+const LAYER_ORDER = ['coast', 'graticule', 'band', 'borders', 'coastline', 'fronts', 'selstate', 'picks', 'selected', 'hover'];
+/** province names appear from this zoom on, in province mode (country names before) */
+const PROVINCE_LABEL_ZOOM = 6;
+
+/** the coast's water-lines: rings of ink and sea, `f` scaling their widths */
+function coastStyles(el: Element, f: number) {
+  const [water] = cssColor(el, '--sheet-water', '#46607a');
+  const [sea] = cssColor(el, '--sheet-sea', '#d3dbd2');
+  return [19, 17, 12.5, 10.8, 7, 5.6].map((w, i) => ({ color: i % 2 ? sea : water, alpha: i % 2 ? 1 : [0.2, 0.28, 0.4][i / 2], width: w * f, under: true }));
+}
 
 /** the WebGL map when it can run, the SVG map otherwise */
 export function MapAny(props: Props) {
@@ -82,11 +100,16 @@ export function MapGL(props: Props & { onFail: () => void }) {
   const view = useRef({ x: 0, y: 0, z: 1, base: 1 });
   const [zoomed, setZoomed] = useState(false);
   const [zoomPct, setZoomPct] = useState(1);
+  const [scale, setScale] = useState<{ miles: number; px: number } | undefined>(undefined);
+  const provModeRef = useRef(!!props.provinceMode);
+  provModeRef.current = !!props.provinceMode;
   const drag = useRef<{ x: number; y: number; moved: boolean; id: number; samples: { x: number; y: number; t: number }[] } | null>(null);
   const inertia = useRef<number>(0);
   const hovered = useRef<number>(-1);
   const suppressClick = useRef(false);
-  const P = dark ? DARK : LIGHT;
+  // 0.19.4: the map is a printed sheet of 1840 in both themes (the dark theme dims it in CSS)
+  const P = LIGHT;
+  void dark;
   const index = useMemo(() => new Map(geo.ids.map((id, i) => [id, i])), [geo]);
   const dataRef = useRef(data);
   dataRef.current = data;
@@ -125,11 +148,13 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const r = rRef.current;
     const el = wrapRef.current;
     if (!r || !el) return;
-    r.ink = cssColor(el, '--ink', P.ink)[0];
-    r.provStroke = cssColor(el, '--prov-stroke', P.ink);
-    r.war = cssColor(el, '--war', P.war)[0];
-    r.gilt = cssColor(el, '--gilt', P.gilt)[0];
-    r.good = cssColor(el, '--good', P.good)[0];
+    r.ink = cssColor(el, '--sheet-ink', P.ink)[0];
+    r.provStroke = cssColor(el, '--sheet-prov', P.ink);
+    r.war = cssColor(el, '--sheet-war', P.war)[0];
+    r.gilt = cssColor(el, '--sheet-gilt', P.gilt)[0];
+    r.good = cssColor(el, '--sheet-good', P.good)[0];
+    // the 1840 sheet dots the province lines
+    r.provDash = [1, 2.2];
     r.invalidate();
   }, [ready, dark, P]);
 
@@ -146,8 +171,14 @@ export function MapGL(props: Props & { onFail: () => void }) {
   const hits = useRef<Hit[]>([]);
   // canvas fonts cannot read CSS variables: resolve --serif once
   const serif = useRef('Georgia, serif');
+  const fell = useRef('Georgia, serif');
+  const fellSC = useRef('Georgia, serif');
   useLayoutEffect(() => {
-    if (wrapRef.current) serif.current = getComputedStyle(wrapRef.current).getPropertyValue('--serif').trim() || 'Georgia, serif';
+    if (!wrapRef.current) return;
+    const cs = getComputedStyle(wrapRef.current);
+    serif.current = cs.getPropertyValue('--serif').trim() || 'Georgia, serif';
+    fell.current = cs.getPropertyValue('--fell').trim() || serif.current;
+    fellSC.current = cs.getPropertyValue('--fell-sc').trim() || serif.current;
   }, []);
   const capHits = useRef<{ state: string; x: number; y: number; r: number }[]>([]);
   const visibleLabels = useRef<Set<string> | null>(null);
@@ -169,9 +200,9 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const minPx = l.state === player ? 12 : l.major ? 10 : 9;
     const maxPx = l.major ? 30 : 22;
     const px = Math.max(minPx, Math.min(maxPx, l.size * k));
-    ctx.font = `500 ${px}px ${serif.current}`;
+    ctx.font = `400 ${px}px ${fellSC.current}`;
     const text = l.name.toUpperCase();
-    const spacing = px * 0.16;
+    const spacing = px * 0.24;
     const w = ctx.measureText(text).width + spacing * text.length;
     return { px, text, spacing, w };
   };
@@ -228,8 +259,8 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const v = view.current;
     const k = v.base * v.z;
     const zoomedNow = v.z >= LABEL_ZOOM;
-    const [ink] = cssColor(el, '--ink', '#2b2117');
-    const [paper] = cssColor(el, '--paper', '#ece4d2');
+    const [ink] = cssColor(el, '--sheet-ink', '#2b2117');
+    const [paper] = cssColor(el, '--sheet-paper', '#ece4d2');
     // capitals
     capHits.current = [];
     for (const c of capitalsRef.current) {
@@ -248,9 +279,9 @@ export function MapGL(props: Props & { onFail: () => void }) {
       capHits.current.push({ state: c.sid, x, y, r: r + 6 });
     }
     // province names, close in: centred on each province, skipped where they would collide
-    if (v.z >= PROVINCE_LABEL_ZOOM) {
-      const px = Math.min(13, 9 + (v.z - PROVINCE_LABEL_ZOOM) / 6);
-      ctx.font = `400 ${px}px ${serif.current}`;
+    if (provModeRef.current && v.z >= PROVINCE_LABEL_ZOOM) {
+      const px = Math.min(13.5, 10 + (v.z - PROVINCE_LABEL_ZOOM) / 8);
+      ctx.font = `italic 400 ${px}px ${fell.current}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.lineJoin = 'round';
@@ -308,6 +339,54 @@ export function MapGL(props: Props & { onFail: () => void }) {
         ctx.fillText(name, x, y);
       }
     }
+    // the sheet: sea names and the graticule's degrees along the top and right edges
+    const [water] = cssColor(el, '--sheet-water', '#46607a');
+    ctx.fillStyle = water;
+    ctx.textBaseline = 'middle';
+    for (const s of SEAS) {
+      if (v.z < s.z) continue;
+      const x = screenX(lonToX(s.lon), k, v.x);
+      const y = latToY(s.lat) * k + v.y;
+      if (x < -200 || y < -40 || x > w + 200 || y > h + 40) continue;
+      const px = s.z <= 1.6 ? 14 : 11.5;
+      ctx.font = `italic 400 ${px}px ${fell.current}`;
+      const text = s.name.toUpperCase();
+      const sp = px * 0.36;
+      const ws = [...text].map((ch) => ctx.measureText(ch).width);
+      const tw = ws.reduce((a, b) => a + b, 0) + sp * (ws.length - 1);
+      ctx.save();
+      ctx.translate(x, y);
+      if (s.angle) ctx.rotate((s.angle * Math.PI) / 180);
+      ctx.globalAlpha = 0.8;
+      let sx = -tw / 2;
+      ctx.textAlign = 'left';
+      [...text].forEach((ch, i) => {
+        ctx.fillText(ch, sx, 0);
+        sx += ws[i] + sp;
+      });
+      ctx.restore();
+    }
+    {
+      const step = gridStep(v.z);
+      ctx.font = `400 10px ${fell.current}`;
+      ctx.globalAlpha = 0.75;
+      ctx.textAlign = 'left';
+      const lon0 = Math.ceil(xToLon((0 - v.x) / k) / step) * step;
+      for (let lon = lon0, n = 0; n < 60; lon += step, n++) {
+        const x = screenX(lonToX(((((lon + 180) % 360) + 360) % 360) - 180), k, v.x);
+        if (x > w - 30) break;
+        if (x < 40) continue;
+        const L = ((((lon + 180) % 360) + 360) % 360) - 180;
+        ctx.fillText(`${Math.abs(L)}°${L > 0 ? ' L' : L < 0 ? ' O' : ''}`, x + 3, 12);
+      }
+      ctx.textAlign = 'right';
+      for (let lat = -50; lat <= 70; lat += step) {
+        const y = latToY(lat) * k + v.y;
+        if (y < 30 || y > h - 30) continue;
+        ctx.fillText(`${Math.abs(lat)}°${lat > 0 ? ' N' : lat < 0 ? ' S' : ''}`, w - 6, y - 7);
+      }
+      ctx.globalAlpha = 1;
+    }
     // labels
     hits.current = [];
     const player = dataRef.current.player;
@@ -337,7 +416,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
         cx += widths[i] + b.spacing;
       });
       cx = -b.w / 2 + b.spacing / 2;
-      ctx.globalAlpha = 0.86;
+      ctx.globalAlpha = provModeRef.current ? 0.5 : 0.86;
       ctx.fillStyle = ink;
       chars.forEach((ch, i) => {
         ctx.fillText(ch, cx + widths[i] / 2, 0);
@@ -360,6 +439,11 @@ export function MapGL(props: Props & { onFail: () => void }) {
     const z = v.z >= LABEL_ZOOM;
     setZoomed((p) => (p === z ? p : z));
     setZoomPct(Math.round(v.z * 10) / 10);
+    const el = wrapRef.current;
+    if (el) {
+      const sb = scaleBar(v.base * v.z, (el.clientHeight / 2 - v.y) / (v.base * v.z));
+      setScale((p) => (p && p.miles === sb.miles && Math.abs(p.px - sb.px) < 2 ? p : sb));
+    }
     clearTimeout(settleTimer.current);
     settleTimer.current = window.setTimeout(declutter, 140);
   }, [declutter, drawOverlay]);
@@ -724,7 +808,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     }
     const pt = localPoint(e.clientX, e.clientY);
     const sid = stateAt(pt.x, pt.y);
-    if (sid && !props.provincesOnly) return props.onState(sid);
+    if (sid && !props.provincesOnly && !props.provinceMode) return props.onState(sid);
     const id = provinceAt(pt.x, pt.y);
     if (id) props.onProvince(id);
   };
@@ -761,7 +845,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
       picks: { color: r.gilt, alpha: 1, width: 2 },
     };
     r.setLayer(name, lb, styles[name]);
-    r.setLayerOrder(['borders', 'fronts', 'picks', 'selected', 'hover']);
+    r.setLayerOrder(LAYER_ORDER);
   };
 
   // fills + flags (recolour on data / mode / theme)
@@ -795,9 +879,75 @@ export function MapGL(props: Props & { onFail: () => void }) {
     if (!r) return;
     const lb = new LineBuilder();
     for (const [a, b] of geo.edges) if (data.owner[a] !== data.owner[b]) for (const pts of edgePts.get(edgeKey(a, b)) ?? []) lb.polyline(pts);
-    r.setLayer('borders', lb, { color: r.ink, alpha: mode === 'culture' || mode === 'religion' ? 0.5 : 0.72, width: 1.3 });
-    r.setLayerOrder(['borders', 'fronts', 'picks', 'selected', 'hover']);
+    // the 1840 sheet: borders in dash and dot
+    r.setLayer('borders', lb, { color: r.ink, alpha: mode === 'culture' || mode === 'religion' ? 0.55 : 0.85, width: 1.3, dash: [7, 2.5, 1.2, 2.5] });
+    r.setLayerOrder(LAYER_ORDER);
   }, [ready, ownerSig, mode, dark]);
+
+  // ---------------------------------------------------------------- the 1840 sheet (docs/08-ui § 10)
+  const rings = useMemo(() => (ready ? sheetRings(geo) : []), [ready, geo]);
+  const ownerOfP = useCallback((p: number) => dataRef.current.owner[geo.ids[p]] || undefined, [geo]);
+  // the coast's water-lines: rings of ink and sea drawn under the land, which covers their inner half
+  useLayoutEffect(() => {
+    const r = rRef.current;
+    const el = wrapRef.current;
+    if (!r || !el || !rings.length) return;
+    const lb = coastLines(rings);
+    r.setLayer('coast', lb, coastStyles(el, 1));
+    r.setLayer('coastline', lb, { color: r.ink, alpha: 0.8, width: 1 });
+    r.setLayerOrder(LAYER_ORDER);
+  }, [ready, rings]);
+  // far out, thinner water-lines and bands (small states would drown in them)
+  const tier = zoomPct < 3 ? 0.55 : zoomPct < 8 ? 0.8 : 1;
+  useLayoutEffect(() => {
+    const r = rRef.current;
+    const el = wrapRef.current;
+    if (!r || !el) return;
+    r.restyle('coast', coastStyles(el, tier));
+    r.restyle('band', { color: '#000000', alpha: 1, width: 11 * tier, band: true });
+  }, [ready, rings, tier, ownerSig, mode]);
+  // the band the colourist laid inside each border (the political map)
+  useLayoutEffect(() => {
+    const r = rRef.current;
+    if (!r || !rings.length) return;
+    r.setBand((p) => {
+      const b = politicalBase(geo.ids[p], data);
+      // opaque, already mixed toward the wash: overlapping segment ends do not darken
+      return b ? mix(sheetBand(b), sheetWash(b), 0.35) : '#b9ad94';
+    });
+    const on = mode === 'political' && !props.fillOverride;
+    r.setLayer('band', on ? bandLines(rings, ownerOfP) : new LineBuilder(), { color: '#000000', alpha: 1, width: 11 * tier, band: true });
+    r.setLayerOrder(LAYER_ORDER);
+  }, [ready, rings, ownerSig, mode, data.states, props.fillOverride]);
+  // meridians and parallels, finer as the view closes in
+  const step = gridStep(zoomPct);
+  useLayoutEffect(() => {
+    const r = rRef.current;
+    const el = wrapRef.current;
+    if (!r || !el) return;
+    r.setLayer('graticule', graticule(step), { color: cssColor(el, '--sheet-water', '#46607a')[0], alpha: 0.16, width: 0.7 });
+    r.setLayerOrder(LAYER_ORDER);
+  }, [ready, step]);
+  // the country open in the panel (country mode)
+  useLayoutEffect(() => {
+    const r = rRef.current;
+    if (!r || !rings.length) return;
+    const sid = props.provinceMode ? null : props.selectedState;
+    r.setLayer('selstate', sid ? countryOutline(rings, ownerOfP, sid) : new LineBuilder(), { color: r.war, alpha: 1, width: 2.4 });
+    r.setLayerOrder(LAYER_ORDER);
+  }, [ready, rings, props.selectedState, props.provinceMode, ownerSig]);
+  // the lettering waits for the engraved faces
+  useEffect(() => {
+    let live = true;
+    void document.fonts?.ready.then(() => live && declutter());
+    return () => {
+      live = false;
+    };
+  }, [declutter]);
+  // the province mode turns the province names on and off
+  useEffect(() => {
+    drawOverlay();
+  }, [props.provinceMode, drawOverlay]);
 
   // war fronts (dashed, pulsing unless reduced motion)
   useLayoutEffect(() => {
@@ -814,7 +964,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     r.setLayer('fronts', lb, { color: r.war, alpha: 1, width: 3, dash: [6, 4] });
     const reduce = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     r.pulse = seen.size && !reduce ? 'fronts' : null;
-    r.setLayerOrder(['borders', 'fronts', 'picks', 'selected', 'hover']);
+    r.setLayerOrder(LAYER_ORDER);
   }, [ready, data.warFronts, dark]);
 
   // selection and picks outlines
@@ -845,52 +995,22 @@ export function MapGL(props: Props & { onFail: () => void }) {
       <canvas className="map-canvas" ref={glRef} aria-label="Mapa político" role="img" />
       <canvas className="map-overlay" ref={ovRef} aria-hidden="true" />
       <div className="map-tip" ref={tipRef} role="tooltip" />
-      <div className="map-modes" role="toolbar" aria-label="Modos de mapa" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        {mobile ? (
-          <label className="map-mode-select">
-            <span className="sr-only">Modo de mapa</span>
-            <select value={mode} onChange={(e) => props.onMode(e.target.value as typeof mode)}>
-              {MAP_MODES.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          MAP_MODES.map((m) => (
-            <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => props.onMode(m.id)} title={`${m.label} (tecla ${m.key})`}>
-              <kbd>{m.key}</kbd>
-              {m.label}
-            </button>
-          ))
-        )}
-        <MapLegend mode={mode} P={P2} d={data} f={props.focus} onKey={props.onFocusKey} />
-      </div>
-      <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <button
-          aria-label="Aproximar"
-          onClick={() => {
-            const el = wrapRef.current!;
-            zoomAt(1.5, el.clientWidth / 2, el.clientHeight / 2);
-          }}
-        >
-          +
-        </button>
-        <span className="z">{zoomPct.toLocaleString('pt-BR')}×</span>
-        <button
-          aria-label="Afastar"
-          onClick={() => {
-            const el = wrapRef.current!;
-            zoomAt(1 / 1.5, el.clientWidth / 2, el.clientHeight / 2);
-          }}
-        >
-          −
-        </button>
-        <button aria-label="Enquadrar o mapa" title="Enquadrar o mapa" onClick={fit}>
-          ⌂
-        </button>
-      </div>
+      <MapControls
+        mode={mode}
+        onMode={props.onMode}
+        provinceMode={props.provinceMode}
+        onProvinceMode={props.onProvinceMode}
+        zoom={zoomPct}
+        onZoom={(f) => {
+          const el = wrapRef.current!;
+          zoomAt(f, el.clientWidth / 2, el.clientHeight / 2);
+        }}
+        onFit={fit}
+        scale={scale}
+        keys={!mobile}
+        right={props.fabs}
+        legend={<MapLegend mode={mode} P={P2} d={data} f={props.focus} onKey={props.onFocusKey} />}
+      />
     </div>
   );
 }

@@ -2,12 +2,13 @@ import { Fragment, memo, useCallback, useEffect, useLayoutEffect, useMemo, useRe
 import type { Geometry } from '../lib/geometry';
 import { edgeKey } from '../lib/geometry';
 import { content } from '../lib/content';
-import { DARK, LIGHT, desaturate, mix, ramp, type MapPalette } from '../lib/color';
+import { LIGHT, desaturate, mix, ramp, sheetWash, type MapPalette } from '../lib/color';
 import type { MapData, MapFocus, MapMode } from '../game/types';
 import { techScale, techShare } from '../lib/techScale';
 import { Icon } from './icons';
 import { useIsMobile } from '../lib/mobile';
 import { MAP_MODES } from '../game/types';
+import { MapControls } from './MapControls';
 
 interface Props {
   geo: Geometry;
@@ -30,6 +31,11 @@ interface Props {
   onState: (id: string) => void;
   onContext: (id: string, x: number, y: number) => void;
   onMode: (m: MapMode) => void;
+  /** 0.19.4: see MapGL */
+  provinceMode?: boolean;
+  onProvinceMode?: (on: boolean) => void;
+  selectedState?: string | null;
+  fabs?: React.ReactNode;
 }
 
 const MIN_Z = 1;
@@ -277,15 +283,23 @@ export function hatched(id: string, d: MapData, mode: MapMode): boolean {
   return !!st && (!!st.contested || st.autonomy === 'protectorate' || st.autonomy === 'vassal');
 }
 
+/** the colour a province is painted with on the political map: its owner's, lighter for a dependency (its overlord's) */
+export function politicalBase(id: string, d: MapData): string | undefined {
+  const st = d.states[d.owner[id]];
+  if (!st) return undefined;
+  if (st.overlord && d.states[st.overlord]) return mix(d.states[st.overlord].color, '#ffffff', 0.42);
+  return st.color;
+}
+
 export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalette, f?: Focus): string {
   const c = content();
   const owner = d.owner[id];
   const st = d.states[owner];
   switch (mode) {
     case 'political': {
-      if (!st) return P.tint(P.land);
-      if (st.overlord && d.states[st.overlord]) return P.tint(mix(d.states[st.overlord].color, '#ffffff', 0.42));
-      return P.tint(st.color);
+      // 0.19.4: the 1840 sheet's watercolour wash
+      const base = politicalBase(id, d);
+      return base ? sheetWash(base) : P.tint(P.land);
     }
     case 'culture':
     case 'religion': {
@@ -439,7 +453,9 @@ export function MapView(props: Props) {
   const inertia = useRef<number>(0);
   const hovered = useRef<string | null>(null);
   const suppressClick = useRef(false);
-  const P = dark ? DARK : LIGHT;
+  // 0.19.4: the printed sheet in both themes
+  const P = LIGHT;
+  void dark;
 
   // ---------------------------------------------------------------- label declutter (screen space, after zoom settles)
   const declutterTimer = useRef<number>(0);
@@ -788,7 +804,7 @@ export function MapView(props: Props) {
     }
     const t = e.target as Element;
     const sid = t.closest('[data-state]')?.getAttribute('data-state');
-    if (sid && !props.provincesOnly) return props.onState(sid);
+    if (sid && !props.provincesOnly && !props.provinceMode) return props.onState(sid);
     const id = t.getAttribute('data-id');
     if (id) props.onProvince(id);
   };
@@ -913,52 +929,21 @@ export function MapView(props: Props) {
         </g>
       </svg>
       <div className="map-tip" ref={tipRef} role="tooltip" />
-      <div className="map-modes" role="toolbar" aria-label="Modos de mapa" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        {mobile ? (
-          <label className="map-mode-select">
-            <span className="sr-only">Modo de mapa</span>
-            <select value={mode} onChange={(e) => props.onMode(e.target.value as typeof mode)}>
-              {MAP_MODES.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          MAP_MODES.map((m) => (
-            <button key={m.id} className={mode === m.id ? 'on' : ''} onClick={() => props.onMode(m.id)} title={`${m.label} (tecla ${m.key})`}>
-              <kbd>{m.key}</kbd>
-              {m.label}
-            </button>
-          ))
-        )}
-        <MapLegend mode={mode} P={P} d={data} f={props.focus} onKey={props.onFocusKey} />
-      </div>
-      <div className="map-zoom" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
-        <button
-          aria-label="Aproximar"
-          onClick={() => {
-            const el = wrapRef.current!;
-            zoomAt(1.5, el.clientWidth / 2, el.clientHeight / 2);
-          }}
-        >
-          +
-        </button>
-        <span className="z">{zoomPct.toLocaleString('pt-BR')}×</span>
-        <button
-          aria-label="Afastar"
-          onClick={() => {
-            const el = wrapRef.current!;
-            zoomAt(1 / 1.5, el.clientWidth / 2, el.clientHeight / 2);
-          }}
-        >
-          −
-        </button>
-        <button aria-label="Enquadrar a Europa" title="Enquadrar a Europa" onClick={fit}>
-          ⌂
-        </button>
-      </div>
+      <MapControls
+        mode={mode}
+        onMode={props.onMode}
+        provinceMode={props.provinceMode}
+        onProvinceMode={props.onProvinceMode}
+        zoom={zoomPct}
+        onZoom={(f) => {
+          const el = wrapRef.current!;
+          zoomAt(f, el.clientWidth / 2, el.clientHeight / 2);
+        }}
+        onFit={fit}
+        keys={!mobile}
+        right={props.fabs}
+        legend={<MapLegend mode={mode} P={P} d={data} f={props.focus} onKey={props.onFocusKey} />}
+      />
     </div>
   );
 }

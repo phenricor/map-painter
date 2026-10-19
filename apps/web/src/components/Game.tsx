@@ -1,4 +1,4 @@
-import { CrisisStrip } from './Crisis';
+import { CrisisFab } from './Crisis';
 import { useEffect, useMemo, useState } from 'react';
 import { useGame } from '../game/GameContext';
 import type { Geometry } from '../lib/geometry';
@@ -37,10 +37,28 @@ export function Game({ geo }: { geo: Geometry }) {
     if (g.peaceMap && !pm) g.setPeaceMap(null);
   }, [g.peaceMap, !pm]);
 
+  // 0.19.4: the province mode (names on, taps pick provinces); off, a tap opens the country (remembered per browser)
+  const [provinceMode, setProvinceMode] = useState(() => {
+    try {
+      return localStorage.getItem('mp.provinceMode') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleProvinceMode = (on: boolean) => {
+    setProvinceMode(on);
+    try {
+      localStorage.setItem('mp.provinceMode', on ? '1' : '0');
+    } catch {
+      /* private mode */
+    }
+  };
   const onProvince = (id: string) => {
     setMenu(null);
     if (pm) return pm.setFocus(id);
     if (g.editorPickRef.current) return g.editorPickRef.current(id);
+    const owner = g.views.map.owner[id];
+    if (!provinceMode && owner && g.views.map.states[owner]) return g.setPanel({ kind: 'state', id: owner }, { root: true });
     g.setPanel({ kind: 'province', id }, { root: true });
   };
   const onContext = (id: string, x: number, y: number) => {
@@ -94,6 +112,10 @@ export function Game({ geo }: { geo: Geometry }) {
                 : undefined
           }
           provincesOnly={!!pm}
+          provinceMode={!!pm || provinceMode}
+          onProvinceMode={pm ? undefined : toggleProvinceMode}
+          selectedState={!pm && g.panel?.kind === 'state' ? g.panel.id : null}
+          fabs={pm ? undefined : <CrisisFab />}
           focus={focus}
           onFocusKey={(k) => focusProv && setFocusKey({ province: focusProv, mode: g.mode, key: k })}
           onProvince={onProvince}
@@ -105,7 +127,6 @@ export function Game({ geo }: { geo: Geometry }) {
           onContext={onContext}
           onMode={g.setMode}
         />
-        <CrisisStrip />
         {menu && (
           <div className="ctx-menu" style={{ left: menu.x, top: menu.y }} role="menu" onPointerDown={(e) => e.stopPropagation()}>
             <p className="ctx-title">

@@ -323,3 +323,55 @@ export function Capped<T>(props: { items: T[]; n: number; render: (x: T, i: numb
     </>
   );
 }
+
+/**
+ * Fab (kit, 0.19.4): a round floating button over the map — icon only, solid paper, the name as its label and tooltip.
+ * `pressed` makes it a toggle (ink when on); `badge` puts a count in the corner; `tone="war"` for what is urgent.
+ */
+export function Fab(props: { label: string; children: ReactNode; onClick: () => void; pressed?: boolean; expanded?: boolean; badge?: number; tone?: 'war'; pulse?: boolean; className?: string }) {
+  return (
+    <button
+      type="button"
+      className={`fab ${props.tone === 'war' ? 'war' : ''} ${props.pulse ? 'pulse' : ''} ${props.className ?? ''}`}
+      aria-label={props.label}
+      title={props.label}
+      aria-pressed={props.pressed}
+      aria-expanded={props.expanded}
+      aria-haspopup={props.expanded !== undefined ? 'true' : undefined}
+      onClick={(e) => {
+        e.stopPropagation();
+        props.onClick();
+      }}
+    >
+      {props.children}
+      {props.badge ? <span className="fab-badge">{props.badge}</span> : null}
+    </button>
+  );
+}
+
+/**
+ * FabMenu (kit, 0.19.4): the panel a Fab opens, anchored beside it; closes on a tap outside or Escape. `side` is
+ * where it opens from the button.
+ */
+export function FabMenu(props: { title?: string; onClose: () => void; children: ReactNode; side?: 'right' | 'left' | 'below'; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const out = (e: PointerEvent) => {
+      const t = e.target as Node;
+      if (ref.current && !ref.current.contains(t) && !(t instanceof Element && t.closest('.fab'))) props.onClose();
+    };
+    const esc = (e: KeyboardEvent) => e.key === 'Escape' && props.onClose();
+    document.addEventListener('pointerdown', out, true);
+    document.addEventListener('keydown', esc);
+    return () => {
+      document.removeEventListener('pointerdown', out, true);
+      document.removeEventListener('keydown', esc);
+    };
+  }, [props.onClose]);
+  return (
+    <div ref={ref} className={`fab-menu at-${props.side ?? 'below'} ${props.className ?? ''}`} role="dialog" aria-label={props.title} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => e.stopPropagation()}>
+      {props.title && <h3 className="fab-menu-h">{props.title}</h3>}
+      {props.children}
+    </div>
+  );
+}

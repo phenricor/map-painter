@@ -23,6 +23,18 @@
   --shadow: 0 1px 0 rgba(43, 33, 23, 0.05), 0 8px 24px rgba(43, 33, 23, 0.16);
   --serif: 'EB Garamond', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  /* the 1840 sheet (docs/08-ui § 10): the map is printed paper in both themes */
+  --sheet-paper: #f0e4c4;
+  --sheet-sea: #d3dbd2;
+  --sheet-ink: #3b2c1c;
+  --sheet-ink-2: #6b5638;
+  --sheet-water: #46607a;
+  --sheet-prov: rgba(59, 44, 28, 0.45);
+  --sheet-war: #8e2a1f;
+  --sheet-gilt: #94721f;
+  --sheet-good: #4d6b3c;
+  --fell: 'IM Fell English', 'EB Garamond', Georgia, serif;
+  --fell-sc: 'IM Fell English SC', 'EB Garamond', Georgia, serif;
   --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .17  0 0 0 0 .13  0 0 0 0 .09  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
   color-scheme: light;
 }
@@ -474,8 +486,7 @@ kbd {
 .map-wrap {
   position: absolute;
   inset: 0;
-  background-color: var(--sea);
-  background-image: var(--grain), repeating-linear-gradient(0deg, var(--sea-line) 0 1px, transparent 1px 6px), radial-gradient(ellipse at 50% 45%, transparent 50%, rgba(20, 30, 30, 0.22));
+  background-color: var(--sheet-sea);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -8224,9 +8235,6 @@ div.bk-slot { cursor: default; }
 .rivals-list .rivals-name { flex: 1 1 auto; min-width: 0; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* spec 0.10.0 cri-8: the crisis strip and page */
-.crisis-strip { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 20; display: flex; gap: 6px; max-width: calc(100% - 32px); overflow-x: auto; }
-.crisis-chip { white-space: nowrap; font-size: 13px; padding: 4px 10px; border-radius: 3px; border: 1px solid var(--war, #8e2a1f); background: var(--paper, #ece4d2); color: var(--ink, #2b2117); cursor: pointer; }
-.crisis-chip.hot { background: var(--war, #8e2a1f); color: var(--paper, #ece4d2); }
 .crisis-ladder { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 0; margin: 8px 0; }
 .crisis-ladder li { text-align: center; font-size: 12px; padding: 4px 2px; border: 1px solid var(--rule, #c9bfa6); border-radius: 3px; opacity: 0.6; min-width: 0; overflow-wrap: anywhere; }
 .crisis-ladder li.done { opacity: 0.85; }
@@ -9147,3 +9155,324 @@ table.wp-plan td.n { text-align: right; font-variant-numeric: tabular-nums; whit
 .start-head .link { justify-self: start; }
 /* spec 0.19.0 crs-1: each way out of a crisis, with what it changes */
 .crisis-outcomes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s2); overflow-wrap: anywhere; }
+
+/* ---------------------------------------------------------------- 0.19.4: the 1840 sheet and the map's floating
+   controls (docs/08-ui § 10: Fab, FabMenu, "Controles do mapa", "Folha de 1840") */
+.map-wrap::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background: var(--grain), radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(110, 76, 30, 0.16) 100%);
+  box-shadow: inset 0 0 0 3px var(--sheet-paper), inset 0 0 0 4px var(--sheet-ink), inset 0 0 0 7px var(--sheet-paper), inset 0 0 0 7.6px var(--sheet-ink-2);
+}
+/* the dark theme dims the printed sheet instead of inverting it */
+.is-dark .map-wrap::after {
+  background: var(--grain), linear-gradient(rgba(20, 14, 8, 0.16), rgba(20, 14, 8, 0.16)), radial-gradient(120% 90% at 50% 45%, transparent 60%, rgba(0, 0, 0, 0.28) 100%);
+}
+/* the SVG map (no WebGL) draws with the sheet's ink too */
+.map-wrap:not(.map-gl) {
+  --ink: var(--sheet-ink);
+  --prov-stroke: var(--sheet-prov);
+}
+
+.fab {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--rule-2);
+  background: var(--paper);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+}
+.fab svg {
+  width: 21px;
+  height: 21px;
+}
+.fab:hover {
+  background: var(--paper-2);
+}
+.fab[aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.fab:focus-visible {
+  outline: 2px solid var(--gilt);
+  outline-offset: 2px;
+}
+.fab.war {
+  color: var(--war);
+  border-color: var(--war);
+}
+.fab.war.hot {
+  background: var(--war);
+  color: var(--paper);
+}
+.fab.pulse::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid var(--war);
+  opacity: 0;
+  animation: fab-ring 2.4s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes fab-ring {
+  0% {
+    transform: scale(0.85);
+    opacity: 0.55;
+  }
+  80%,
+  100% {
+    transform: scale(1.35);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab.pulse::before {
+    animation: none;
+  }
+}
+.fab-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--war);
+  color: #fff;
+  font: 600 11px/18px var(--sans);
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.fab-menu {
+  position: absolute;
+  z-index: 30;
+  top: 0;
+  width: min(330px, calc(100vw - 84px));
+  max-height: min(70vh, 520px);
+  overflow: auto;
+  padding: 6px;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule-2);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+}
+.fab-menu.at-right {
+  left: 52px;
+}
+.fab-menu.at-left {
+  right: 52px;
+}
+.fab-menu.at-below {
+  top: 52px;
+}
+.fab-menu-h {
+  margin: 4px 8px 6px;
+  font: 600 11px var(--sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* the map's controls */
+.map-fabs {
+  position: absolute;
+  z-index: 14;
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.map-fabs-left {
+  left: 324px;
+  top: 12px;
+}
+.stage:has(.left-tab) .map-fabs-left {
+  left: 52px;
+}
+.map-fabs-right {
+  right: 12px;
+  top: 12px;
+  justify-items: end;
+}
+.stage:has(.right.panel) .map-fabs-right,
+.stage:has(.right.panel) .map-zoom-fab {
+  right: 424px;
+}
+.map-fab-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fab-flash {
+  font: 500 12px var(--sans);
+  color: var(--ink-2);
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 6px;
+  padding: 2px 8px;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+  pointer-events: none;
+}
+.map-fabs .legend {
+  position: static;
+  margin: 0;
+  max-width: min(330px, calc(100vw - 32px));
+  flex-wrap: wrap;
+  border-left: 1px solid var(--rule-2);
+}
+.layer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px;
+}
+.layer-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 8px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: inherit;
+  font: 12.5px var(--sans);
+  text-align: left;
+  cursor: pointer;
+}
+.layer-item svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+}
+.layer-item span {
+  min-width: 0;
+}
+.layer-item kbd {
+  margin-left: auto;
+  border-color: var(--rule-2);
+}
+.layer-item:hover {
+  background: var(--paper-2);
+}
+.layer-item.on {
+  background: var(--ink);
+  color: var(--paper);
+}
+.map-zoom-fab {
+  position: absolute;
+  z-index: 12;
+  right: 12px;
+  bottom: 64px;
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+.zoom-pill {
+  display: grid;
+  justify-items: center;
+  background: var(--paper);
+  border: 1px solid var(--rule-2);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.zoom-pill button {
+  width: 42px;
+  height: 40px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 19px;
+  cursor: pointer;
+}
+.zoom-pill button + button,
+.zoom-pill .z + button {
+  border-top: 1px solid var(--rule);
+}
+.zoom-pill .z {
+  padding: 2px 0;
+  font: 11px var(--sans);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+.map-scale {
+  display: grid;
+  gap: 2px;
+  font: italic 11px var(--fell);
+  color: var(--sheet-ink);
+  pointer-events: none;
+  text-shadow: 0 0 3px var(--sheet-paper);
+}
+.map-scale .nums {
+  display: flex;
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.map-scale .bar {
+  display: flex;
+  height: 5px;
+  border: 1px solid var(--sheet-ink);
+}
+.map-scale .bar i {
+  flex: 1;
+}
+.map-scale .bar i:nth-child(odd) {
+  background: var(--sheet-ink);
+}
+.crisis-menu {
+  display: grid;
+  gap: 10px;
+  width: min(300px, calc(100vw - 84px));
+}
+.crisis-row {
+  display: grid;
+  gap: 5px;
+  padding: 6px 8px;
+}
+.crisis-row + .crisis-row {
+  border-top: 1px solid var(--rule);
+  padding-top: 12px;
+}
+.crisis-row b {
+  font: 500 16px var(--serif);
+}
+.crisis-row .btn {
+  justify-self: end;
+}
+
+/* phones: under the ambition chip, above the news */
+.is-mobile .map-fabs-left {
+  left: 10px;
+  top: 58px;
+}
+.is-mobile .map-fabs-right {
+  right: 10px;
+  top: 10px;
+}
+.is-mobile .stage:has(> .urgent-strip) .map-fabs-left {
+  top: 106px;
+}
+.is-mobile .stage:has(> .urgent-strip) .map-fabs-right {
+  top: 58px;
+}
+.is-mobile .map-zoom-fab {
+  right: 10px;
+  bottom: calc(var(--bb-h) + 12px);
+}
+.is-mobile .stage:has(.ticker) .map-zoom-fab {
+  bottom: calc(var(--bb-h) + 128px);
+}

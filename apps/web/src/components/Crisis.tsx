@@ -1,4 +1,4 @@
-// Spec 0.10.0 cri-8: a strip at the top of the map for each crisis the player is a party to (the step and the
+// Spec 0.10.0 cri-8 (0.19.4: a floating button, CrisisFab): the crises the player is a party to (the step and the
 // tension), and the crisis page: the ladder, the balance, the supporters, what backing down costs now, the Foreign
 // minister's advice and the four moves, in a fixed footer.
 import { useEffect, useState } from 'react';
@@ -6,23 +6,52 @@ import type { CrisisChoice } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import { StateFlag } from './Flag';
 import { Icon } from './icons';
-import { Info, Modal } from './ui';
+import { Fab, FabMenu, Info, Meter, Modal } from './ui';
 import { Gauge, Sec } from './visual';
 
-export function CrisisStrip() {
+/** 0.19.4: the crises the player is a party to, as a floating button at the top right of the map (a strip there
+ *  covered the other banners). The count is on the button; a tap lists each crisis with its step and tension. */
+export function CrisisFab() {
   const plays = useView((e) => e.plays(), []);
+  const [list, setList] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const mine = (plays ?? []).filter((p) => p.crisis);
-  if (!mine.length) return null;
+  if (!mine.length) return open ? <CrisisModal playId={open} onClose={() => setOpen(null)} /> : null;
+  const hot = mine.some((p) => (p.crisis!.tension ?? 0) > 80);
   return (
     <>
-      <div className="crisis-strip" role="list" aria-label="Crises em curso">
-        {mine.map((p) => (
-          <button key={p.id} role="listitem" className={`crisis-chip ${(p.crisis!.tension ?? 0) > 80 ? 'hot' : ''}`} onClick={() => setOpen(p.id)}>
-            <Icon name="crisis" /> {p.crisis!.other} · {p.crisis!.steps.find((s) => s.on)?.name} · tensão {p.crisis!.tension} ›
-          </button>
-        ))}
-      </div>
+      <Fab label={`Crises em curso: ${mine.length}`} tone="war" pulse badge={mine.length} expanded={list} onClick={() => setList((x) => !x)} className={hot ? 'hot' : ''}>
+        <Icon name="crisis" />
+      </Fab>
+      {list && (
+        <FabMenu title="Crises em curso" side="left" onClose={() => setList(false)} className="crisis-menu">
+          {mine.map((p) => {
+            const c = p.crisis!;
+            return (
+              <div key={p.id} className="crisis-row">
+                <b>
+                  {c.other} · {c.steps.find((s) => s.on)?.name}
+                </b>
+                <span className="row between small">
+                  <span>tensão</span>
+                  <span className="num">{c.tension} de 100</span>
+                </span>
+                <Meter value={c.tension ?? 0} max={100} tone="bad" />
+                <button
+                  type="button"
+                  className="btn primary small"
+                  onClick={() => {
+                    setList(false);
+                    setOpen(p.id);
+                  }}
+                >
+                  Abrir ›
+                </button>
+              </div>
+            );
+          })}
+        </FabMenu>
+      )}
       {open && <CrisisModal playId={open} onClose={() => setOpen(null)} />}
     </>
   );

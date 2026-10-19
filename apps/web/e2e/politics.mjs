@@ -56,13 +56,9 @@ async function play(kind) {
   if (await overflow('.railnet')) errors.push(`${kind}: rail section overflows`);
   await page.click('.railnet button:has-text("Ver no mapa")');
   await page.waitForTimeout(400);
-  if (kind === 'desktop') {
-    const on = await page.textContent('.map-modes button.on');
-    if (!/Ferrovias/.test(on ?? '')) errors.push('map mode not switched to Ferrovias');
-  } else {
-    const v = await page.$eval('.map-mode-select select', (s) => s.value);
-    if (v !== 'rail') errors.push('phone map mode not switched to rail');
-  }
+  // 0.19.4: the layer button carries the active layer's name
+  const lbl = await page.getAttribute('.map-fabs-left .map-fab-row .fab', 'aria-label');
+  if (!/Ferrovias/.test(lbl ?? '')) errors.push(`${kind}: map mode not switched to Ferrovias`);
   await page.screenshot({ path: `${out}/railmap-${kind}.png` });
   await ctx.close();
 }

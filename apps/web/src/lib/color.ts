@@ -74,3 +74,34 @@ export const DARK: MapPalette = {
   diverging: ['#b2493a', '#7a4b3d', '#3d382f', '#4f6b5c', '#6f9a83'],
   tint: (h) => desaturate(mix(h, '#14120e', 0.45), 0.32),
 };
+
+// ---------------------------------------------------------------- the 1840 sheet (docs/08-ui § 10, "Folha de 1840")
+function toHsl(hex: string): [number, number, number] {
+  const [r, g, b] = hexToRgb(hex).map((x) => x / 255);
+  const mx = Math.max(r, g, b);
+  const mn = Math.min(r, g, b);
+  const l = (mx + mn) / 2;
+  const d = mx - mn;
+  if (!d) return [0, 0, l];
+  const s = d / (1 - Math.abs(2 * l - 1));
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  h *= 60;
+  return [h < 0 ? h + 360 : h, s, l];
+}
+function fromHsl(h: number, s: number, l: number): string {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return rgbToHex([(r + m) * 255, (g + m) * 255, (b + m) * 255]);
+}
+/** a country's watercolour wash on the paper: its hue, little pigment, light */
+export function sheetWash(hex: string): string {
+  const [h, s] = toHsl(hex);
+  return fromHsl((h + 4) % 360, Math.min(s, 0.5) * 0.7, 0.83);
+}
+/** the stronger band the colourist laid inside each border */
+export function sheetBand(hex: string): string {
+  const [h, s] = toHsl(hex);
+  return fromHsl(h, Math.min(0.55, s * 0.95), 0.62);
+}

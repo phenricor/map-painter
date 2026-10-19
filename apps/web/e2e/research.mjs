@@ -25,7 +25,8 @@ const r = { branches: (await page.$$('.research-branch')).length, chosen: await 
 await page.screenshot({ path: `${out}/research-01.png` });
 await page.keyboard.press('Escape');
 for (const [mode, label] of [['tech', 'Tecnologia'], ['reach', 'Alcance naval']]) {
-  await page.click(`.map-modes button:has-text("${label}")`);
+  await page.click('.map-fabs-left .map-fab-row .fab');
+  await page.click(`.layer-item:has-text("${label}")`);
   await page.waitForTimeout(400);
   r[mode] = (await page.textContent('.legend').catch(() => '')).trim().slice(0, 60);
   await page.screenshot({ path: `${out}/research-${mode}.png` });

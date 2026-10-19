@@ -14,7 +14,11 @@ page.on('pageerror', (e) => errors.push(e.message));
 const shot = (n) => page.screenshot({ path: `${out}/m-${n}.png` });
 const cdp = await ctx.newCDPSession(page);
 const touch = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], i) => ({ x, y, id: i })) });
-const zoomText = () => page.textContent('.map-zoom .z');
+// 0.19.4: the zoom level shows when the magnifier is open
+const zoomText = async () => {
+  if (!(await page.$('.zoom-pill'))) await page.tap('.map-zoom-fab .fab');
+  return page.textContent('.zoom-pill .z');
+};
 
 await page.goto(base);
 await page.waitForSelector('.start-sheet', { timeout: 60000 });

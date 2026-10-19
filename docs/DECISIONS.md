@@ -1725,3 +1725,13 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **"Para avançar atacando"** compara a força do seu lado atacando com a força real do inimigo no mês passado, com a mesma margem de 12% que decide o avanço. A sorte do mês (até ±20%) não entra no número; a modal a cita.
 - **Sorteios novos em fluxos próprios** (`generals`, `general/<teatro>`): o sorteio compartilhado do mês não muda de ordem.
 
+## 0.19.4 — Mapa de 1840 e controles do mapa
+
+- **O mapa é papel nos dois temas.** No tema escuro, a folha de 1840 escurece em vez de inverter (como no protótipo aprovado). O mapa usa os tokens `--sheet-*`, e os botões sobre ele seguem o tema.
+- **Modo província começa desligado:** o toque abre o país, e o país aberto ganha contorno. A escolha fica no navegador (`mp.provinceMode`). O editor e a mesa da paz no mapa sempre escolhem províncias.
+- **Quadrícula e escala sempre à vista.** A quadrícula fica mais fina conforme o mapa se aproxima (20°, 10°, 5°, 2°). A escala usa milhas geográficas alemãs (15 ao grau, 7,42 km), a unidade dos atlas da época.
+- **Faixa de cor só na camada Política.** Nas outras camadas, a cor é o dado. As linhas d'água, a quadrícula e as letras valem para todas.
+- **Costa e faixas vêm das bordas compartilhadas:** cada segmento de província sem vizinho do outro lado é costa. As bordas casam ponto a ponto com os anéis (72% dos segmentos). A projeção da quadrícula é a Miller do pipeline (`tools/map-pipeline`, estágio 3), com os deslocamentos medidos nas 2.231 províncias.
+- **O mapa SVG (sem WebGL)** ganha os controles novos, a aquarela e as letras, mas não as linhas d'água nem as faixas.
+- **Versão 0.19.4, e não 0.20.0:** a 0.20.0 continua reservada à proposta das crises com relógio.
+

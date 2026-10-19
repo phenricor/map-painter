@@ -67,36 +67,23 @@ async function run(name, ctxOpts, throttle) {
   }, { box });
   // recolour timing: switch modes through the toolbar
   r.modes = {};
-  const modes = await page.$$eval('.map-modes button, .map-modes option', (els) => els.map((e) => e.textContent.trim()));
-  if (await page.$('.map-modes select')) {
-    const values = await page.$$eval('.map-modes option', (els) => els.map((e) => e.value));
-    for (const v of values) {
-      const t = await page.evaluate(async (v) => {
-        const sel = document.querySelector('.map-modes select');
-        const t0 = performance.now();
-        sel.value = v;
-        sel.dispatchEvent(new Event('change', { bubbles: true }));
-        await new Promise((res) => setTimeout(res, 50));
-        return window.__mapgl.stats().recolor;
-      }, v);
-      r.modes[v] = +t.toFixed(1);
-    }
-  } else {
-    const n = (await page.$$('.map-modes button')).length;
-    for (let i = 0; i < n; i++) {
-      const t = await page.evaluate(async (i) => {
-        const b = document.querySelectorAll('.map-modes button')[i];
-        const t0 = performance.now();
-        b.click();
-        await new Promise((res) => setTimeout(res, 50));
-        return window.__mapgl.stats().recolor;
-      }, i);
-      r.modes[modes[i]] = +t.toFixed(1);
-      await page.screenshot({ path: `${out}/gl-${name}-mode-${i}.png` });
-    }
+  // 0.19.4: the layer button opens the list of layers
+  await page.click('.map-fabs-left .map-fab-row .fab');
+  const modes = await page.$$eval('.layer-item', (els) => els.map((e) => e.textContent.trim()));
+  await page.keyboard.press('Escape');
+  for (let i = 0; i < modes.length; i++) {
+    await page.click('.map-fabs-left .map-fab-row .fab');
+    const t = await page.evaluate(async (i) => {
+      document.querySelectorAll('.layer-item')[i].click();
+      await new Promise((res) => setTimeout(res, 50));
+      return window.__mapgl.stats().recolor;
+    }, i);
+    r.modes[modes[i]] = +t.toFixed(1);
+    await page.screenshot({ path: `${out}/gl-${name}-mode-${i}.png` });
   }
   // tap a province → province panel (re-frame first: the pan test moved the map)
-  await page.click('.map-zoom button[aria-label^="Enquadrar"]');
+  await page.click('.map-zoom-fab .fab');
+  await page.click('.zoom-pill button[aria-label^="Enquadrar"]');
   await page.waitForTimeout(300);
   const at = await page.evaluate(() => window.__mapgl.screenOf('PROV_TURIN') ?? window.__mapgl.screenOf('PROV_PIEDMONT'));
   if (at) await page.mouse.click(at.x, at.y);

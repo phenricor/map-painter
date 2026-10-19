@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.4: o mapa de 1840
+- **O mapa virou uma folha de atlas da época:** papel, aquarela clara por país com faixa mais forte junto à fronteira, fronteiras em traço e ponto, linhas d'água na costa, paralelos e meridianos, nomes de mares, letras de gravura, escala em milhas geográficas e moldura. Os contornos são os mesmos. No tema escuro, a folha só escurece.
+- **Controles que não tomam a tela:** a camada do mapa virou um ícone que abre a lista; o zoom virou uma lupa que se abre e fecha sozinha; a crise virou um botão vermelho no canto, sem cobrir os outros avisos.
+- **Modo província:** ligado, aparecem os nomes das províncias e o toque escolhe a província. Desligado, ficam só os países e o toque abre o país.
+
 ## Novidades da 0.19.3: generais
 - **Generais de verdade:** o exército forma generais novos a cada ano, mais em guerra e com o Estado-maior geral, e vitórias dão experiência. Antes só existiam os generais históricos de 1840, que morriam sem substitutos.
 - **Um general por teatro:** cada teatro mostra quem comanda os seus homens, com a competência e o efeito na força (sem general, −5%; militar 6, +15%). Toque para escolher outro ou deixar com o ministro da Guerra.
