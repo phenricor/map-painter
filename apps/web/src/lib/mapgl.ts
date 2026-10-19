@@ -55,6 +55,8 @@ export interface LineStyle {
   band?: boolean;
   /** drawn before the fills: only what lies outside the land shows (the coast's water-lines) */
   under?: boolean;
+  /** a ring line (built with side 'out'): drawn from `offset` px out of the line, `width` px thick */
+  offset?: number;
 }
 
 export interface View {
@@ -137,6 +139,8 @@ uniform float u_dpr;
 uniform sampler2D u_flags;
 uniform sampler2D u_band;
 uniform int u_perProvince;
+uniform int u_ring;
+uniform float u_off;
 uniform vec3 u_color;
 uniform vec3 u_ally;
 uniform vec3 u_rival;
@@ -155,7 +159,9 @@ void main() {
     int p = int(a_prov);
     col = vec4(texelFetch(u_band, ivec2(p % ${TEX_W}, p / ${TEX_W}), 0).rgb, u_alpha);
   }
-  vec2 px = a_pos * u_view.z + u_view.xy + a_nrm * (w * 0.5 + 0.35);
+  // a ring line: its base vertices (province -2) sit at the offset, the others a width further out
+  float ext = u_ring == 1 ? u_off + (a_prov < -1.5 ? 0.0 : w) : w * 0.5 + 0.35;
+  vec2 px = a_pos * u_view.z + u_view.xy + a_nrm * ext;
   v_dist = a_dist * u_view.z;
   v_color = col;
   gl_Position = vec4(px / u_res * 2.0 - 1.0, 0.0, 1.0);
@@ -180,14 +186,50 @@ interface LineBuffer {
   vao: WebGLVertexArrayObject;
   buf: WebGLBuffer;
   count: number;
+  /** vertices sorted by grid cell (CELLS_X × CELLS_Y, then the lines that span cells): first vertex and count of each */
+  starts: Int32Array;
+  counts: Int32Array;
+}
+
+/** the culling grid: the world in cells, so a frame draws only the cells in view (a phone at 16× sees ~1/250 of it) */
+const CELLS_X = 48;
+const CELLS_Y = 24;
+const SPAN = CELLS_X * CELLS_Y; // the bucket of what crosses cells (always drawn)
+
+/** sort quads (`per` floats each) into grid cells by their first and third points; returns the sorted data and the
+ *  start and count of each cell (in units of `unit` floats) */
+function bucket(data: ArrayLike<number>, per: number, unit: number, W: number, H: number, pt: (q: number, k: 0 | 1) => [number, number]) {
+  const n = Math.floor(data.length / per);
+  const cell = new Int32Array(n);
+  const counts = new Int32Array(SPAN + 1);
+  const cw = W / CELLS_X;
+  const ch = H / CELLS_Y;
+  for (let q = 0; q < n; q++) {
+    const [ax, ay] = pt(q, 0);
+    const [bx, by] = pt(q, 1);
+    const cx0 = Math.floor(Math.min(ax, bx) / cw);
+    const cx1 = Math.floor(Math.max(ax, bx) / cw);
+    const cy0 = Math.floor(Math.min(ay, by) / ch);
+    const cy1 = Math.floor(Math.max(ay, by) / ch);
+    const c = cx0 !== cx1 || cy0 !== cy1 || cx0 < 0 || cy0 < 0 || cx1 >= CELLS_X || cy1 >= CELLS_Y ? SPAN : cy0 * CELLS_X + cx0;
+    cell[q] = c;
+    counts[c]++;
+  }
+  const starts = new Int32Array(SPAN + 1);
+  for (let c = 1; c <= SPAN; c++) starts[c] = starts[c - 1] + counts[c - 1];
+  const fill = starts.slice();
+  return { cell, starts, counts, fill, n, unit };
 }
 
 /** CPU line geometry: each segment becomes a quad (two triangles) with an outward unit normal per vertex. */
 export class LineBuilder {
   data: number[] = [];
-  /** points: flat [x0,y0,x1,y1,...] in world units; prov: province index (or -1). `oneSided`: the line grows only
-   *  to the left of its direction (the inner band of a ring wound so that its inside is on the left) */
-  polyline(pts: ArrayLike<number>, prov = -1, closed = false, oneSided = false): void {
+  /** points: flat [x0,y0,x1,y1,...] in world units; prov: province index (or -1). `side`: 'both' grows to both
+   *  sides; 'in' only to the left of its direction (the inner band of a ring wound with its inside on the left);
+   *  'out' only to the right, as a ring line (LineStyle.offset: the coast's water-lines) */
+  polyline(pts: ArrayLike<number>, prov = -1, closed = false, side: boolean | 'both' | 'in' | 'out' = 'both'): void {
+    const oneSided = side === true || side === 'in';
+    const out = side === 'out';
     const n = pts.length / 2;
     if (n < 2) return;
     const segs = closed ? n : n - 1;
@@ -228,8 +270,16 @@ export class LineBuilder {
       const y1 = pts[2 * j + 1];
       const len = Math.hypot(x1 - x0, y1 - y0);
       if (len === 0) continue;
-      const [ax, ay] = joint(i, i);
-      const [bx, by] = joint(j, i);
+      let [ax, ay] = joint(i, i);
+      let [bx, by] = joint(j, i);
+      if (out) {
+        [ax, ay, bx, by] = [-ax, -ay, -bx, -by];
+        // the base vertices carry the normal too, marked by province -2
+        this.data.push(x0, y0, ax, ay, dist, -2, x0, y0, ax, ay, dist, prov, x1, y1, bx, by, dist + len, -2);
+        this.data.push(x1, y1, bx, by, dist + len, -2, x0, y0, ax, ay, dist, prov, x1, y1, bx, by, dist + len, prov);
+        dist += len;
+        continue;
+      }
       const d0 = dist;
       const d1 = dist + len;
       dist = d1;
@@ -259,6 +309,10 @@ export class MapRenderer {
   private fillProg: WebGLProgram;
   private lineProg: WebGLProgram;
   private fillVao: WebGLVertexArrayObject;
+  private fillStarts!: Int32Array;
+  private fillCounts!: Int32Array;
+  /** the screen x of the map copy being drawn (culling) */
+  private curCx = 0;
   private colorTex: WebGLTexture;
   private flagTex: WebGLTexture;
   private hatchTex: WebGLTexture;
@@ -285,6 +339,8 @@ export class MapRenderer {
   /** timings of the last frame (ms): GL draw (with gl.finish when `measure`), overlay callback */
   stats = { draw: 0, overlay: 0, recolor: 0 };
   measure = false;
+  /** e2e: layers left out of the draw ('fills' and 'outlines' too), to measure each one's cost */
+  hidden = new Set<string>();
   /** animate: a layer whose alpha pulses (war fronts); null when nothing animates */
   pulse: string | null = null;
 
@@ -315,7 +371,25 @@ export class MapRenderer {
     gl.vertexAttribPointer(lp, 1, gl.FLOAT, false, 0, 0);
     const ib = gl.createBuffer()!;
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+    // triangles sorted by grid cell, so a frame draws only those in view (the CPU picking keeps mesh.indices)
+    const I = mesh.indices;
+    const P = mesh.positions;
+    const fb = bucket(I, 3, 3, geo.viewBox[2], geo.viewBox[3], (t, k) => {
+      const a = I[t * 3] * 2;
+      const b = I[t * 3 + 1] * 2;
+      const c = I[t * 3 + 2] * 2;
+      return k ? [Math.max(P[a], P[b], P[c]), Math.max(P[a + 1], P[b + 1], P[c + 1])] : [Math.min(P[a], P[b], P[c]), Math.min(P[a + 1], P[b + 1], P[c + 1])];
+    });
+    const sortedIdx = new Uint32Array(I.length);
+    for (let t = 0; t < fb.n; t++) {
+      const at = fb.fill[fb.cell[t]]++ * 3;
+      sortedIdx[at] = I[t * 3];
+      sortedIdx[at + 1] = I[t * 3 + 1];
+      sortedIdx[at + 2] = I[t * 3 + 2];
+    }
+    this.fillStarts = fb.starts.map((x) => x * 3);
+    this.fillCounts = fb.counts.map((x) => x * 3);
+    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, sortedIdx, gl.STATIC_DRAW);
     gl.bindVertexArray(null);
     // per-province textures
     const rows = Math.ceil(mesh.provinces / TEX_W);
@@ -355,7 +429,15 @@ export class MapRenderer {
     const buf = prev?.buf ?? gl.createBuffer()!;
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(lb.data), gl.STATIC_DRAW);
+    // sort the quads (6 vertices × 6 floats) into cells by their two ends (vertices 0 and 2)
+    const d = lb.data;
+    const b = bucket(d, 36, 6, this.geo.viewBox[2], this.geo.viewBox[3], (q, k) => (k ? [d[q * 36 + 12], d[q * 36 + 13]] : [d[q * 36], d[q * 36 + 1]]));
+    const sorted = new Float32Array(d.length);
+    for (let q = 0; q < b.n; q++) {
+      const at = b.fill[b.cell[q]]++ * 36;
+      for (let i = 0; i < 36; i++) sorted[at + i] = d[q * 36 + i];
+    }
+    gl.bufferData(gl.ARRAY_BUFFER, sorted, gl.STATIC_DRAW);
     if (!prev) {
       const stride = 6 * 4;
       const at = (name: string, size: number, off: number) => {
@@ -370,7 +452,32 @@ export class MapRenderer {
       at('a_prov', 1, 5);
     }
     gl.bindVertexArray(null);
-    return { vao, buf, count: lb.data.length / 6 };
+    return { vao, buf, count: lb.data.length / 6, starts: b.starts.map((x) => x * 6), counts: b.counts.map((x) => x * 6) };
+  }
+
+  /** the vertex (or index) ranges of the cells in view, row by row, plus the cells-spanning bucket; `margin` css px */
+  private visibleRanges(starts: Int32Array, counts: Int32Array, cx: number, margin: number): [number, number][] {
+    const { k, y } = this.view;
+    const [, , W, H] = this.geo.viewBox;
+    const m = margin / k;
+    const x0 = -cx / k - m;
+    const x1 = (this.canvas.clientWidth - cx) / k + m;
+    const y0 = -y / k - m;
+    const y1 = (this.canvas.clientHeight - y) / k + m;
+    const out: [number, number][] = [];
+    if (counts[SPAN]) out.push([starts[SPAN], counts[SPAN]]);
+    if (x1 < 0 || x0 > W || y1 < 0 || y0 > H) return out;
+    const ix0 = Math.max(0, Math.floor(x0 / (W / CELLS_X)));
+    const ix1 = Math.min(CELLS_X - 1, Math.floor(x1 / (W / CELLS_X)));
+    const iy0 = Math.max(0, Math.floor(y0 / (H / CELLS_Y)));
+    const iy1 = Math.min(CELLS_Y - 1, Math.floor(y1 / (H / CELLS_Y)));
+    for (let iy = iy0; iy <= iy1; iy++) {
+      const a = iy * CELLS_X + ix0;
+      const z = iy * CELLS_X + ix1;
+      const n = starts[z] + counts[z] - starts[a];
+      if (n > 0) out.push([starts[a], n]);
+    }
+    return out;
   }
 
   /** set (or replace) a named line layer; layers draw in insertion order after the outlines. Several styles draw
@@ -521,19 +628,23 @@ export class MapRenderer {
     const drawLines = (lb: LineBuffer, st: LineStyle, perProvince: boolean, alpha = st.alpha) => {
       if (!lb.count) return;
       gl.uniform1i(lu('u_perProvince'), st.band ? 2 : perProvince ? 1 : 0);
+      gl.uniform1i(lu('u_ring'), st.offset !== undefined ? 1 : 0);
+      gl.uniform1f(lu('u_off'), (st.offset ?? 0) * dpr);
       gl.uniform3fv(lu('u_color'), rgb(st.color));
       gl.uniform1f(lu('u_alpha'), alpha);
       gl.uniform1f(lu('u_width'), st.width * dpr);
       const d = st.dash ?? [];
       gl.uniform4fv(lu('u_dash'), [0, 1, 2, 3].map((i) => (d[i] ?? 0) * dpr));
       gl.bindVertexArray(lb.vao);
-      gl.drawArrays(gl.TRIANGLES, 0, lb.count);
+      // only the cells in view (40 px of margin for widths and the water-lines' offsets)
+      for (const [first, n] of this.visibleRanges(lb.starts, lb.counts, this.curCx, 40)) gl.drawArrays(gl.TRIANGLES, first, n);
     };
-    const under = this.order.filter((n) => this.layers.get(n)?.style.under);
+    const under = this.order.filter((n) => this.layers.get(n)?.style.under && !this.hidden.has(n));
     if (under.length) {
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
       for (const cx of copies) {
+        this.curCx = cx;
         gl.uniform3fv(lu('u_view'), [cx * dpr, view[1], view[2]]);
         for (const name of under) for (const st of this.layers.get(name)!.styles) drawLines(this.layers.get(name)!.buf, st, false);
       }
@@ -558,8 +669,9 @@ export class MapRenderer {
     gl.uniform1f(fu('u_dpr'), dpr);
     gl.bindVertexArray(this.fillVao);
     for (const cx of copies) {
+      if (this.hidden.has('fills')) break;
       gl.uniform3fv(fu('u_view'), [cx * dpr, view[1], view[2]]);
-      gl.drawElements(gl.TRIANGLES, this.mesh.indices.length, gl.UNSIGNED_INT, 0);
+      for (const [first, n] of this.visibleRanges(this.fillStarts, this.fillCounts, cx, 2)) gl.drawElements(gl.TRIANGLES, n, gl.UNSIGNED_INT, first * 4);
     }
     // lines over the fills
     gl.enable(gl.BLEND);
@@ -570,11 +682,12 @@ export class MapRenderer {
     gl.activeTexture(gl.TEXTURE3);
     gl.bindTexture(gl.TEXTURE_2D, this.bandTex);
     for (const cx of copies) {
+      this.curCx = cx;
       gl.uniform3fv(lu('u_view'), [cx * dpr, view[1], view[2]]);
-      drawLines(this.outlines, { color: this.provStroke[0], alpha: this.provStroke[1], width: 0.5, dash: this.provDash }, true);
+      if (!this.hidden.has('outlines')) drawLines(this.outlines, { color: this.provStroke[0], alpha: this.provStroke[1], width: 0.5, dash: this.provDash }, true);
       for (const name of this.order) {
         const l = this.layers.get(name);
-        if (!l || l.style.under) continue;
+        if (!l || l.style.under || this.hidden.has(name)) continue;
         for (const st of l.styles) {
           const a = name === this.pulse ? st.alpha * (0.72 + 0.28 * Math.cos((time / 1600) * Math.PI)) : st.alpha;
           drawLines(l.buf, st, false, a);

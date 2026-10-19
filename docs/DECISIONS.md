@@ -1735,3 +1735,9 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **O mapa SVG (sem WebGL)** ganha os controles novos, a aquarela e as letras, mas não as linhas d'água nem as faixas.
 - **Versão 0.19.4, e não 0.20.0:** a 0.20.0 continua reservada à proposta das crises com relógio.
 
+## 0.19.5 — Mapa mais leve de perto
+
+- **Recorte por células:** as linhas e os triângulos do mapa ficam ordenados numa grade de 48 × 24 células do mundo. Cada quadro desenha só as células à vista, mais o que cruza células (a quadrícula, províncias enormes). Em zoom 16× no celular, o quadro passou de ~305 ms para ~65 ms no navegador de teste (sem GPU); `e2e/map-layers-perf.mjs` mede cada camada.
+- **Linhas d'água como anéis:** três linhas finas deslocadas para o mar (`LineStyle.offset`), no lugar de seis traços largos alternando tinta e mar. A aparência é a mesma, com uma fração dos pixels.
+- **Nomes de província:** a largura de cada nome fica guardada por tamanho, em vez de ser medida a cada quadro.
+

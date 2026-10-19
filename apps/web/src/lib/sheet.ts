@@ -100,10 +100,10 @@ function runs(r: SheetRing, keep: (nb: number) => boolean, emit: (pts: number[],
   if (cur.length) emit(cur, false);
 }
 
-/** the coastline (segments with the sea across) */
+/** the coastline (segments with the sea across), as ring lines facing the sea (LineStyle.offset) */
 export function coastLines(rings: SheetRing[]): LineBuilder {
   const lb = new LineBuilder();
-  for (const r of rings) runs(r, (nb) => nb < 0, (pts, closed) => lb.polyline(pts, -1, closed));
+  for (const r of rings) runs(r, (nb) => nb < 0, (pts, closed) => lb.polyline(pts, -1, closed, 'out'));
   return lb;
 }
 

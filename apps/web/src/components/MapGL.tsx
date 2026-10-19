@@ -53,11 +53,14 @@ const LAYER_ORDER = ['coast', 'graticule', 'band', 'borders', 'coastline', 'fron
 /** province names appear from this zoom on, in province mode (country names before) */
 const PROVINCE_LABEL_ZOOM = 6;
 
-/** the coast's water-lines: rings of ink and sea, `f` scaling their widths */
+/** the coast's water-lines: three thin rings out at sea, `f` scaling how far they reach */
 function coastStyles(el: Element, f: number) {
   const [water] = cssColor(el, '--sheet-water', '#46607a');
-  const [sea] = cssColor(el, '--sheet-sea', '#d3dbd2');
-  return [19, 17, 12.5, 10.8, 7, 5.6].map((w, i) => ({ color: i % 2 ? sea : water, alpha: i % 2 ? 1 : [0.2, 0.28, 0.4][i / 2], width: w * f, under: true }));
+  return [
+    { offset: 2 * f, width: 1.1, alpha: 0.45 },
+    { offset: 5 * f, width: 1, alpha: 0.3 },
+    { offset: 8.5 * f, width: 0.9, alpha: 0.2 },
+  ].map((x) => ({ ...x, color: water, under: true }));
 }
 
 /** the WebGL map when it can run, the SVG map otherwise */
@@ -181,6 +184,8 @@ export function MapGL(props: Props & { onFail: () => void }) {
     fellSC.current = cs.getPropertyValue('--fell-sc').trim() || serif.current;
   }, []);
   const capHits = useRef<{ state: string; x: number; y: number; r: number }[]>([]);
+  /** province name widths by size (measuring text every frame showed in province mode, close in) */
+  const nameWidth = useRef(new Map<string, number>());
   const visibleLabels = useRef<Set<string> | null>(null);
   const settleTimer = useRef(0);
   const labelsRef = useRef<Label[]>(labels);
@@ -280,7 +285,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     }
     // province names, close in: centred on each province, skipped where they would collide
     if (provModeRef.current && v.z >= PROVINCE_LABEL_ZOOM) {
-      const px = Math.min(13.5, 10 + (v.z - PROVINCE_LABEL_ZOOM) / 8);
+      const px = Math.round(Math.min(13.5, 10 + (v.z - PROVINCE_LABEL_ZOOM) / 8) * 2) / 2;
       ctx.font = `italic 400 ${px}px ${fell.current}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -295,7 +300,9 @@ export function MapGL(props: Props & { onFail: () => void }) {
         if (x < -60 || y < -20 || x > w + 60 || y > h + 20) continue;
         const name = names.get(id)?.name;
         if (!name) continue;
-        const tw = ctx.measureText(name).width;
+        const wk = `${px}|${name}`;
+        let tw = nameWidth.current.get(wk);
+        if (tw === undefined) nameWidth.current.set(wk, (tw = ctx.measureText(name).width));
         const box: [number, number, number, number] = [x - tw / 2 - 2, y - px / 2 - 1, x + tw / 2 + 2, y + px / 2 + 1];
         if (kept.some((b) => box[0] < b[2] && box[2] > b[0] && box[1] < b[3] && box[3] > b[1])) continue;
         kept.push(box);
@@ -608,6 +615,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
       stats: () => rRef.current?.stats,
       measure: (on: boolean) => rRef.current && (rRef.current.measure = on),
       redraw: () => rRef.current?.draw(performance.now()),
+      hide: (names: string[]) => rRef.current && (rRef.current.hidden = new Set(names)),
       screenOf: (id: string) => {
         const c = geo.centroids[id];
         const v = view.current;
@@ -894,7 +902,7 @@ export function MapGL(props: Props & { onFail: () => void }) {
     if (!r || !el || !rings.length) return;
     const lb = coastLines(rings);
     r.setLayer('coast', lb, coastStyles(el, 1));
-    r.setLayer('coastline', lb, { color: r.ink, alpha: 0.8, width: 1 });
+    r.setLayer('coastline', lb, { color: r.ink, alpha: 0.8, width: 1, offset: -0.5 });
     r.setLayerOrder(LAYER_ORDER);
   }, [ready, rings]);
   // far out, thinner water-lines and bands (small states would drown in them)

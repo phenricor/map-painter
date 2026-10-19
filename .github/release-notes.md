@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.5: mapa leve de perto
+- **O mapa desenha só o que está na tela.** Com zoom alto (16× ou mais), sobretudo no modo província, o mapa ficava lento porque desenhava o mundo inteiro a cada quadro. Agora desenha só o trecho visível: no teste, cada quadro ficou cerca de 4,7 vezes mais rápido de perto e duas vezes mais rápido na visão inicial.
+- **Linhas d'água mais leves:** as linhas da costa ficaram iguais, com bem menos trabalho para a placa de vídeo.
+
 ## Novidades da 0.19.4: o mapa de 1840
 - **O mapa virou uma folha de atlas da época:** papel, aquarela clara por país com faixa mais forte junto à fronteira, fronteiras em traço e ponto, linhas d'água na costa, paralelos e meridianos, nomes de mares, letras de gravura, escala em milhas geográficas e moldura. Os contornos são os mesmos. No tema escuro, a folha só escurece.
 - **Controles que não tomam a tela:** a camada do mapa virou um ícone que abre a lista; o zoom virou uma lupa que se abre e fecha sozinha; a crise virou um botão vermelho no canto, sem cobrir os outros avisos.
