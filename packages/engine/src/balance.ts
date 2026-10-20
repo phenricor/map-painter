@@ -392,6 +392,28 @@ export const DEFAULT_BALANCE = {
     negotiateUnrest: -25,
   },
   /** spec 0.10.0 rnk-1..rnk-3: the rankings [AJUSTÁVEL] */
+  /** spec 0.20.0 Balanço do ano */
+  review: {
+    on: true,
+    /** bal-3: a cost this much over the preview makes a decision "Saiu caro" */
+    costOver: 0.3,
+    /** bal-3: under this many months of effect, "Cedo para dizer" */
+    earlyMonths: 6,
+    /** bal-3: the smallest change (in common units) that counts as an effect */
+    minEffect: 1,
+    /** bal-3: the common units — what one point of each number is worth against a point of stability */
+    weights: { treasury: 0.02, debt: -0.01, stability: 1, legitimacy: 1, prestige: 0.5, exhaustion: -0.5, esteem: 0.5, army: 0.1, navy: 0.2, group: 0.1, relation: 0.1 } as Record<string, number>,
+    /** bal-5: whole reviews kept; the older keep the top, the highlights and the sentence */
+    keepFull: 10,
+    /** bal-1: decisions kept this many months unless something still points to them */
+    keepMonths: 24,
+    /** bal-2: a finished work's yield is claimed from the taxes this many months */
+    yieldMonths: 120,
+    /** bal-5 hooks */
+    interestShare: 0.1,
+    lowApproval: -30,
+    lowRelation: -50,
+  },
   rankings: {
     /** rnk-2: the weights of the hard grades in Power (a weighted geometric mean) */
     power: { gdp: 0.2, industry: 0.2, army: 0.2, navy: 0.15, influence: 0.15, stability: 0.1 } as Record<string, number>,

@@ -4,6 +4,7 @@
 // where it starts (the platform, the stances), the base's mood with the government, the campaigns, the movements of
 // its family and the month's noise. At the end the chamber votes, and the ruler sanctions or vetoes (when it passed)
 // or accepts or imposes it (when it failed). No political capital anywhere: the votes decide.
+import { note, within } from './review';
 import { governmentBillFailed } from './internal';
 import { addCohesion, disciplineOf, forceVote, HARD_SUFFIX, leaderTerm, partyAnswer, platformValue, ruptureRisk, wingSeats } from './parties';
 import type { Bill, BillCampaign, BillDraft, BillOrigin, InterestGroup, LawId, Party, StateId } from '@mp/shared';
@@ -887,6 +888,16 @@ function hurt(v: BillVoter, n: number): void {
 
 /** a bill becomes law: the law moves (setLaw) or the effects apply, and the groups take the stances to heart */
 function applyBill(ctx: Ctx, id: StateId, b: Bill, how: string): void {
+  // spec 0.20.0 bal-2: a law the player put on the agenda is the player's decision; any other, the Chamber's
+  if (!ctx.isPlayer(id)) return applyBillNow(ctx, id, b, how);
+  const mine = b.law ? [...(ctx.s.review?.decisions ?? [])].reverse().find((d) => d.ref === `law:${b.law}` && d.turn >= ctx.turn - 36) : undefined;
+  if (mine) return void within(ctx, `d:${mine.id}`, () => applyBillNow(ctx, id, b, how), true);
+  const key = `bill:${b.id}`;
+  note(ctx, key, 'stability', 0, `Lei aprovada: ${b.title}`);
+  within(ctx, key, () => applyBillNow(ctx, id, b, how));
+}
+
+function applyBillNow(ctx: Ctx, id: StateId, b: Bill, how: string): void {
   const st = ctx.s.states[id];
   ctx.s.stats.billsPassed = (ctx.s.stats.billsPassed ?? 0) + 1;
   if (b.law && b.dir) {

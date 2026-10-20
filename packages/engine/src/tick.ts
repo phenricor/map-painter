@@ -1,4 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
+import { ensureLedger, phase, recordAction, reviewMonthly } from './systems/review';
 import { defuse, grudgeMonthly } from './systems/grudge';
 import { cooptLeader, factionsYearly, setFavor } from './systems/subgroups';
 import { typeIdeal } from './systems/lawbook';
@@ -99,99 +100,112 @@ export function step(state: GameState, actions: PlayerAction[] = []): StepResult
 export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepResult {
   const ctx = new Ctx(s);
   const results: ActionResult[] = [];
+  // spec 0.20.0 bal-2: every system of the turn runs as a cause of what it changes
+  const P = (name: string, fn: () => void) => phase(ctx, name, fn);
+  ensureLedger(ctx);
   // 1. input
   for (const a of actions) {
     s.log.push({ turn: s.meta.turn, kind: 'player', action: a });
     results.push(applyAction(ctx, a));
   }
   // spec 0.10.0 con-1: the interest levels of the year and of this map
-  refreshInterests(ctx);
+  P('interests', () => refreshInterests(ctx));
   // 2–13 systems
   if (s.meta.date.month === 1) {
-    interestsYearly(ctx);
-    containmentYearly(ctx);
+    P('interests', () => interestsYearly(ctx));
+    P('containment', () => containmentYearly(ctx));
   }
-  aiMonthly(ctx);
-  diplomacyMonthly(ctx);
-  rivalsMonthly(ctx);
-  opinionMonthly(ctx);
-  treatiesMonthly(ctx);
-  commitmentsMonthly(ctx);
-  spheresMonthly(ctx);
-  blocsMonthly(ctx);
-  playsMonthly(ctx);
-  capitalsMonthly(ctx);
-  colonizeMonthly(ctx);
-  exteriorMonthly(ctx);
+  P('ai', () => aiMonthly(ctx));
+  P('diplomacy', () => diplomacyMonthly(ctx));
+  P('rivals', () => rivalsMonthly(ctx));
+  P('opinion', () => opinionMonthly(ctx));
+  P('treaties', () => treatiesMonthly(ctx));
+  P('commitments', () => commitmentsMonthly(ctx));
+  P('spheres', () => spheresMonthly(ctx));
+  P('blocs', () => blocsMonthly(ctx));
+  P('plays', () => playsMonthly(ctx));
+  P('capitals', () => capitalsMonthly(ctx));
+  P('colonize', () => colonizeMonthly(ctx));
+  P('exterior', () => exteriorMonthly(ctx));
   // spec 0.10.0 col-1..col-5: unequal treaties and colonial rule
-  unequalMonthly(ctx);
-  colonialMonthly(ctx);
-  congressMonthly(ctx);
-  warsMonthly(ctx);
-  planTick(ctx);
+  P('unequal', () => unequalMonthly(ctx));
+  P('colonial', () => colonialMonthly(ctx));
+  P('congress', () => congressMonthly(ctx));
+  P('wars', () => warsMonthly(ctx));
+  P('plan', () => planTick(ctx));
   // gue-1: the devastation ordered in each war
-  devastationMonthly(ctx);
+  P('devastation', () => devastationMonthly(ctx));
   ctx.invalidate();
-  economyCycles(ctx);
+  P('economy', () => economyCycles(ctx));
   // spec 0.10.0 pib-4: each state's rate on its GDP, the first time; pib-7: the world market of the month
-  ensureFiscal(ctx);
-  marketsMonthly(ctx);
-  computeEconomy(ctx);
-  gdpMonthly(ctx);
-  fundYearly(ctx);
-  automationMonthly(ctx);
+  P('economy', () => ensureFiscal(ctx));
+  P('markets', () => marketsMonthly(ctx));
+  P('economy', () => computeEconomy(ctx));
+  P('gdp', () => gdpMonthly(ctx));
+  P('fund', () => fundYearly(ctx));
+  P('automation', () => automationMonthly(ctx));
   // spec 0.8.0 § 4: the cabinets, then the player's council (after the economy, so its numbers are this month's)
-  cabinetMonthly(ctx);
-  councilMonthly(ctx, (x) => applyAction(ctx, x));
-  opportunitiesMonthly(ctx);
-  factionsMonthly(ctx);
+  P('cabinet', () => cabinetMonthly(ctx));
+  P('council', () => councilMonthly(ctx, (x) => applyAction(ctx, x)));
+  P('opportunities', () => opportunitiesMonthly(ctx));
+  P('factions', () => factionsMonthly(ctx));
   // spec 0.17.0 sub-3: the subgroups' shares, births, deaths and hegemony move once a year
-  if (ctx.date.month === 1) factionsYearly(ctx, (t, law) => typeIdeal(t, law)[0], (id, m) => {
-    const c = ctx.s.characters[ctx.s.states[id].cabinet?.ministers[m] ?? ''];
-    return c && !c.died ? convictionOf(c, m) : undefined;
-  });
+  if (ctx.date.month === 1)
+    P('factions', () =>
+      factionsYearly(ctx, (t, law) => typeIdeal(t, law)[0], (id, m) => {
+        const c = ctx.s.characters[ctx.s.states[id].cabinet?.ministers[m] ?? ''];
+        return c && !c.died ? convictionOf(c, m) : undefined;
+      }),
+    );
   // spec 0.17.0 Parte A: the parties' wings, cohesion, splits, leaders and yearly review
-  partiesMonthly(ctx);
+  P('parties', () => partiesMonthly(ctx));
   // spec 0.17.0 Parte C: grudge, the ladders, threats and actions
-  grudgeMonthly(ctx);
-  internalMonthly(ctx);
+  P('grudge', () => grudgeMonthly(ctx));
+  P('internal', () => internalMonthly(ctx));
   // spec 0.11.0 pau-3/pau-5: the bills in debate walk, and those that end are voted
-  for (const id of ctx.liveStates()) billsMonthly(ctx, id);
+  P('bills', () => {
+    for (const id of ctx.liveStates()) billsMonthly(ctx, id);
+  });
   // spec 0.12.0 prg-2: the government's programs walk a month
-  for (const id of ctx.liveStates()) programsMonthly(ctx, id);
-  politicsMonthly(ctx);
-  parliamentMonthly(ctx);
-  charactersMonthly(ctx);
+  P('programs', () => {
+    for (const id of ctx.liveStates()) programsMonthly(ctx, id);
+  });
+  P('politics', () => politicsMonthly(ctx));
+  P('parliament', () => parliamentMonthly(ctx));
+  P('characters', () => charactersMonthly(ctx));
   // spec 0.16.0 est-1..esc-1: the court (esteem, family, ties, scandals)
-  courtMonthly(ctx);
-  promisesMonthly(ctx);
-  researchMonthly(ctx);
+  P('court', () => courtMonthly(ctx));
+  P('promises', () => promisesMonthly(ctx));
+  P('research', () => researchMonthly(ctx));
   if (s.meta.date.month === 1) {
-    techYearly(ctx);
-    exteriorYearly(ctx);
-    nationsYearly(ctx);
+    P('tech', () => techYearly(ctx));
+    P('exterior', () => exteriorYearly(ctx));
+    P('nations', () => nationsYearly(ctx));
     // spec 0.10.0 gue-3..gue-5 and col-2..col-6
-    peaksYearly(ctx);
-    limitsYearly(ctx);
-    revanchismYearly(ctx);
-    unequalYearly(ctx);
-    colonialYearly(ctx);
+    P('peaks', () => peaksYearly(ctx));
+    P('limits', () => limitsYearly(ctx));
+    P('revanchism', () => revanchismYearly(ctx));
+    P('unequal', () => unequalYearly(ctx));
+    P('colonial', () => colonialYearly(ctx));
   }
-  scriptedEventsMonthly(ctx);
-  ambitionsMonthly(ctx);
-  directorMonthly(ctx);
-  expirePending(ctx);
-  if (s.meta.date.month === 12) chronicleYearly(ctx);
-  if (s.meta.date.month === 1) prestigeYearly(ctx);
+  P('events', () => scriptedEventsMonthly(ctx));
+  P('ambitions', () => ambitionsMonthly(ctx));
+  P('director', () => directorMonthly(ctx));
+  P('events', () => expirePending(ctx));
+  if (s.meta.date.month === 12) P('chronicle', () => chronicleYearly(ctx));
+  if (s.meta.date.month === 1) P('prestige', () => prestigeYearly(ctx));
   // spec 0.10.0 rnk-1: the rankings at the end of January, just before the tiers they decide
-  if (s.meta.date.month === 1 || s.worldFlags.ranks === undefined) rankingsYearly(ctx);
+  if (s.meta.date.month === 1 || s.worldFlags.ranks === undefined) P('rankings', () => rankingsYearly(ctx));
   // spec 0.16.0 jor-3..jor-5: the yearly editions (after the year's numbers are in)
-  pressMonthly(ctx);
+  P('press', () => pressMonthly(ctx));
   // spec 0.16.0 vid-1..let-1: the common lives, the petitions and the letters
-  livesMonthly(ctx);
+  P('lives', () => livesMonthly(ctx));
   // spec 0.16.0 cen-1: the month's great moment, illustrated
-  scenesMonthly(ctx);
-  if (s.meta.date.month === 1) recalcTiers(ctx);
+  P('scenes', () => scenesMonthly(ctx));
+  if (s.meta.date.month === 1) P('tiers', () => recalcTiers(ctx));
+  // spec 0.20.0 bal-5: January (and July, half-yearly) closes the period's review
+  reviewMonthly(ctx);
+  ctx.rev = undefined;
   // advance time
   s.meta.turn += 1;
   s.meta.date = addMonths(s.meta.date, 1);
@@ -227,7 +241,8 @@ export function applyAction(ctx: Ctx, a: PlayerAction): ActionResult {
     const breaks = breaksOf(ctx, a);
     if (breaks.length) return { action: a.type, ok: false, text: `Isso rompe ${breaks.length === 1 ? 'um compromisso' : `${breaks.length} compromissos`}: ${breaks.map((b) => `${b.commitment} (com ${b.with}) — ${b.consequence}`).join('; ')}.`, breaks };
   }
-  const r = applyActionInner(ctx, a);
+  // spec 0.20.0 bal-1: the action is a decision (the player's, or the minister's who applies it)
+  const r = recordAction(ctx, a, () => applyActionInner(ctx, a));
   if (r.ok) syncBlocs(ctx);
   return r;
 }

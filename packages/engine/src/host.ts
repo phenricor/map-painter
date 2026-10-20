@@ -14,6 +14,7 @@ import type { Ambition, BillDraft, EditorOp, GameState, LawId, LlmRequest, Order
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
 import { taxPreview, worksPlanner } from './economyViews';
+import { reviewList, reviewView } from './views-review';
 import { playPreview } from './systems/plays';
 import { applyAction, stepInPlace, type ActionResult } from './tick';
 import { createInitialState } from './state/create';
@@ -353,6 +354,13 @@ export class GameHost {
   /** 0.19.6: every work the player can start, for "Onde investir" */
   worksPlanner() {
     return worksPlanner(this.state);
+  }
+  /** spec 0.20.0 bal-6: the reviews kept, and one of them */
+  reviews() {
+    return reviewList(this.state);
+  }
+  review(id?: string) {
+    return reviewView(this.state, id);
   }
   /** spec 0.5.0 eco-7: taxes and tariff with gains and losses per level */
   taxPreview() {

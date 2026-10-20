@@ -1,4 +1,5 @@
 // Events (docs/04 § 9): scripted events with condition + MTTH, system events, pending events and choices.
+import { decide } from './review';
 import { makeCommitment } from './commitments';
 import type { Choice, GameEvent, PendingEvent, ScriptedEventDef, StateId } from '@mp/shared';
 import { MONTHS_PT } from '@mp/shared';
@@ -128,7 +129,10 @@ export function expirePending(ctx: Ctx): void {
       const binds = (pe.bindings as Bindings | undefined) ?? bindingsFor(ctx, pe.event.target);
       const usable = (c: Choice) => !c.requires || evaluate(c.requires, ctx, binds);
       const def = [pe.event.choices.find((c) => c.default), ...pe.event.choices].find((c) => c && usable(c));
-      if (!def || chooseEvent(ctx, pe.uid, def.id, true)) ctx.s.pendingEvents = ctx.s.pendingEvents.filter((x) => x !== pe);
+      // spec 0.20.0 bal-1: the deadline decided for the player
+      const pick = () => !def || chooseEvent(ctx, pe.uid, def.id, true);
+      const mine = pe.event.target === ctx.player || pe.event.target === undefined;
+      if (mine && def ? decide(ctx, { area: 'event', who: 'auto', by: 'Prazo do evento', title: `${pe.event.title}: ${def.label}` }, pick) : pick()) ctx.s.pendingEvents = ctx.s.pendingEvents.filter((x) => x !== pe);
     }
   }
 }

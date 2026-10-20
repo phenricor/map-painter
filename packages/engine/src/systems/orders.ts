@@ -3,6 +3,7 @@
 // order may never do (ord-2), prices it by weight, scales it by the state's efficacy (ord-3) and adds the reactions
 // that follow from the effects themselves (ord-4), the same numbers in the preview and in the application.
 // A program is an order repeated every month for a term.
+import { decisionFor, within } from './review';
 import type { AutonomyLevel, GroupType, Ministry, OrderDraft, Program, StateId } from '@mp/shared';
 import { EFFECT_ORDERS, EFFECTS } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -566,7 +567,10 @@ export function programsMonthly(ctx: Ctx, id: StateId): void {
       if (ctx.isPlayer(id)) ctx.ticker(`Programa pausado por falta de dinheiro: ${pr.title}.`, undefined, 2);
       continue;
     }
-    applyChecked(ctx, id, pv, pr.title);
+    // spec 0.20.0 bal-1: a program is a decision of its own, judged month by month
+    const dec = ctx.isPlayer(id) ? decisionFor(ctx, `prog:${pr.id}`, { area: 'eco', who: 'program', by: pr.title, title: pr.title }) : undefined;
+    if (dec) within(ctx, `d:${dec.id}`, () => applyChecked(ctx, id, pv, pr.title));
+    else applyChecked(ctx, id, pv, pr.title);
     pr.done += 1;
     pr.spent = r1(pr.spent + pv.cost);
     pr.history = [{ turn: ctx.turn, text: `${Math.round(pv.efficacy * 100)}% do pedido, custo ${Math.round(pv.cost)}` }, ...(pr.history ?? [])].slice(0, 12);

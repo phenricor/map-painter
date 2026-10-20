@@ -2,6 +2,7 @@
 // identities); states with a chamber also have parties, coalitions of group types. Whoever governs (the cabinet, or
 // the circle of power at court) demands laws and vetoes others; how hard a veto binds depends on the regime. The
 // player is the State: laws pass by bills (systems/bills.ts), deals with leaders, bans; no political capital.
+import { noteDrift } from './review';
 import { hegemonOf, hegemonyFxOf, hegemonyParts } from './subgroups';
 import { addGrudge, grudgeFxOf, grudgeOnLaw, ladderSteps } from './grudge';
 import { demandOutcome, governmentAsks } from './government';
@@ -1557,7 +1558,12 @@ export function factionsMonthly(ctx: Ctx): void {
     const rate = ctx.bal.factions.approvalRate;
     const gov = governors(ctx, id);
     const levels = Object.fromEntries(LAW_IDS.map((l) => [l, lawLevel(ctx, id, l)])) as Record<LawId, number>;
-    for (const g of P.groups) g.approval = r1(g.approval + (approvalTarget(ctx, id, g, gov, levels).value - g.approval) * rate);
+    for (const g of P.groups) {
+      const t = approvalTarget(ctx, id, g, gov, levels);
+      const before = g.approval;
+      g.approval = r1(g.approval + (t.value - g.approval) * rate);
+      if (ctx.isPlayer(id)) noteDrift(ctx, `grp:${g.id}`, g.approval - before, t.parts);
+    }
     if (ctx.isPlayer(id)) {
       agendaMonthly(ctx, id);
       // the preferred party warms to the Crown, slowly (spec 0.5.0 pol-4)

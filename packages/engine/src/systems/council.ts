@@ -3,6 +3,7 @@
 // and decide — an empty minutes is normal. At the meeting the engine validates the answer (or decides by rule when
 // none came), never spends below the reserve unless the ruler lets the cabinet borrow, applies what is autonomous and
 // puts the rest before the ruler as an event of the month: what is not decided by the end of the month lapses.
+import { decide, describeAction } from './review';
 import { rivalAdvice } from './rivals';
 import type { CouncilLlmAnswer, CouncilMinutes, CouncilOption, Directive, DirectiveKind, GameState, Ministry, MinutesItem, PlayerAction, PortfolioId, StateId } from '@mp/shared';
 import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
@@ -626,7 +627,8 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
     const mode = cab.portfolios[o.portfolio];
     const m = portfolioMinistry(o.portfolio);
     if (mode === 'auto') {
-      const r = applyAll(apply, o);
+      // spec 0.20.0 bal-1: the minister's own decision
+      const r = ctx.isPlayer(id) ? decide(ctx, { area: describeAction(ctx, o.action)?.area ?? 'eco', who: 'cabinet', by: ctx.s.characters[cab.ministers[m]]?.name, ministry: MINISTRY_PT[m], title: o.label, action: o.action.type }, () => applyAll(apply, o)) : applyAll(apply, o);
       const item = newItem(ctx, id, o, 'done', [o], p.text, p.error);
       item.result = r.text;
       item.decided = r.ok ? 'minister' : 'failed';

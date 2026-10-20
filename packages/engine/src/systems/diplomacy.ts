@@ -1,5 +1,6 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
+import { note, noteDrift, warKey } from './review';
 import { affinityBlock, governmentAffinity } from './government';
 import { joinWarLock, lawLock } from './lawbook';
 import { applyTerms, termParts } from './treaties';
@@ -1163,13 +1164,24 @@ export function diplomacyMonthly(ctx: Ctx): void {
     for (const b of ctx.horizon(a)) {
       if (b <= a || !liveSet.has(b)) continue;
       if (ctx.atWarWith(a, b)) {
+        const r0 = ctx.relation(a, b);
         ctx.addRelation(a, b, -2);
+        if (ctx.rev && (ctx.isPlayer(a) || ctx.isPlayer(b))) {
+          const other = ctx.isPlayer(a) ? b : a;
+          const w = Object.values(ctx.s.wars).find((x) => (x.attackers.includes(a) && x.defenders.includes(b)) || (x.attackers.includes(b) && x.defenders.includes(a)));
+          if (w) note(ctx, warKey(ctx, w.id), `rel:${other}`, ctx.relation(a, b) - r0);
+        }
         continue;
       }
       const r = ctx.relation(a, b);
       const base = baseline(ctx, a, b);
       if (Math.abs(r - base) < 0.5) continue;
       ctx.setRelation(a, b, r + Math.sign(base - r) * Math.min(2, Math.abs(base - r)));
+      // spec 0.20.0 bal-2: the player's drift, with the parts of the baseline
+      if (ctx.rev && (ctx.isPlayer(a) || ctx.isPlayer(b))) {
+        const other = ctx.isPlayer(a) ? b : a;
+        noteDrift(ctx, `rel:${other}`, ctx.relation(a, b) - r, Object.fromEntries(baselineParts(ctx, ctx.player, other).parts.map((p) => [p.text, p.value])));
+      }
     }
   }
   // expired repeat limits

@@ -1,6 +1,7 @@
 // Spec 0.7.0 § 5: the player's government on its own — standing diplomatic orders (aut-1) and the budget, taxes and
 // tariff balanced by themselves (aut-2), like the automatic war. Every step is an ordinary action with its ordinary
 // rules and cost; only the player is concerned.
+import { decide } from './review';
 import { rivalsOf, rivalsOfRivals } from './rivals';
 import type { Automation, BudgetPriorities, StandingOrder, StandingOrderKind, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -70,7 +71,7 @@ function ordersMonthly(ctx: Ctx): void {
         continue;
       }
     }
-    const r = playerDiplomacy(ctx, o.target, action, params);
+    const r = decide(ctx, { area: 'diplo', who: 'auto', by: 'Ordens permanentes', title: `${ORDER_PT[o.kind]}: ${name}` }, () => playerDiplomacy(ctx, o.target, action, params));
     o.last = { turn: ctx.turn, text: r.text };
     if (r.ok) ctx.ticker(`Ordem permanente: ${ORDER_PT[o.kind].toLowerCase()} — ${name} (${now} → meta ${o.goal}).`, { kind: 'state', id: o.target }, 1);
   }
@@ -173,7 +174,8 @@ function foreignRelationsMonthly(ctx: Ctx): void {
   for (const t of relationsPriorities(ctx, me)) {
     if (n >= ctx.bal.cabinet.foreignSlots) break;
     if (diploBlocked(ctx, me, t.id, 'improve_relations', {})) continue;
-    const r = playerDiplomacy(ctx, t.id, 'improve_relations', {});
+    const minister = ctx.s.characters[cab.ministers.foreign]?.name;
+    const r = decide(ctx, { area: 'diplo', who: 'cabinet', by: minister, ministry: 'Exterior', title: `Melhorar relações: ${ctx.stateName(t.id)}` }, () => playerDiplomacy(ctx, t.id, 'improve_relations', {}));
     if (!r.ok) continue;
     n++;
     record(ctx, me, 'foreign', `Melhorou relações com ${ctx.stateName(t.id)} (${t.why}).`);
@@ -185,7 +187,7 @@ export function automationMonthly(ctx: Ctx): void {
   ordersMonthly(ctx);
   foreignRelationsMonthly(ctx);
   // spec 0.8.0 gab-4: with a cabinet, the Finance minister balances the budget at the council
-  if (ctx.s.settings.autoEconomy && !ctx.s.states[ctx.player].cabinet && ctx.date.month % 3 === 1) economyQuarterly(ctx);
+  if (ctx.s.settings.autoEconomy && !ctx.s.states[ctx.player].cabinet && ctx.date.month % 3 === 1) decide(ctx, { area: 'eco', who: 'auto', by: 'Orçamento automático', title: 'Ajuste do orçamento, impostos e tarifa' }, () => economyQuarterly(ctx));
 }
 
 /** the screen: the orders with where each stands, the kinds open toward a target, and the budget's log */

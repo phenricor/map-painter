@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { noteDrift } from './review';
 import { hegemonyFxOf, hegemonyParts } from './subgroups';
 import { grudgeActions, grudgeFx, grudgeFxOf } from './grudge';
 import { programRuralCalm } from './government';
@@ -113,8 +114,10 @@ export function politicsMonthly(ctx: Ctx): void {
       p.unrest = Math.round(clamp(p.unrest + (target - p.unrest) * 0.08 + rng.range(-0.5, 0.5), 0, 100) * 10) / 10;
     }
     // legitimacy (its parts: legitimacyBreakdown, spec 0.5.0 pol-3)
-    const legTarget = legitimacyBreakdown(ctx, id).target;
-    st.legitimacy = clamp(st.legitimacy + clamp((legTarget - st.legitimacy) * 0.05, -1, 1), 0, 100);
+    const leg = legitimacyBreakdown(ctx, id);
+    const legBefore = st.legitimacy;
+    st.legitimacy = clamp(st.legitimacy + clamp((leg.target - st.legitimacy) * 0.05, -1, 1), 0, 100);
+    if (ctx.isPlayer(id)) noteDrift(ctx, 'legitimacy', st.legitimacy - legBefore, leg.parts);
     // stability (INVARIANT: +2/month recovery when negative and at peace)
     const unrest = avgUnrest(ctx, id);
     let movementPressure = 0;
@@ -142,8 +145,10 @@ export function politicsMonthly(ctx: Ctx): void {
     const target = Object.values(breakdown).reduce((a, b) => a + b, 0);
     let delta = clamp((target - st.stability) * 0.06, -3, 3);
     if (st.stability < 0 && !atWar) delta = Math.max(delta, ctx.bal.politics.stabilityRecovery);
+    const stabBefore = st.stability;
     st.stability = Math.round(clamp(st.stability + delta, -100, 100) * 10) / 10;
     st.stabilityBreakdown = Object.fromEntries(Object.entries(breakdown).map(([k, v]) => [k, Math.round(v * 10) / 10]));
+    if (ctx.isPlayer(id)) noteDrift(ctx, 'stability', st.stability - stabBefore, st.stabilityBreakdown);
     if (!atWar) st.warExhaustion = Math.max(0, st.warExhaustion - 1.5);
     // movements
     for (const mid of st.movements.slice()) {

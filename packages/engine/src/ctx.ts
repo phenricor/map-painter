@@ -1,6 +1,7 @@
 // Per-step context: state access helpers, cached indexes, output collection.
 import { navalReach } from './systems/naval';
 import type {
+  DecisionWho,
   ChronicleEntry,
   ChronicleKind,
   GameState,
@@ -56,6 +57,10 @@ export class Ctx {
   private treatyIdx?: { ref: Treaty[]; len: number; m: Map<StateId, Treaty[]> };
   private keyMemo = new Map<StateId, Map<StateId, string>>();
   readonly out: StepOutput;
+  /** spec 0.20.0 bal-2: the running cause frames of the turn (review.ts) */
+  rev?: { frames: { key: string; before: Record<string, number>; inner: Record<string, number>; deep?: Record<string, number> }[]; rel: Record<string, number> };
+  /** spec 0.20.0 bal-1: who applies the actions now (a minister, the automation); absent: the player */
+  actor?: { who: DecisionWho; by?: string; ministry?: string };
 
   constructor(
     public s: GameState,
@@ -442,7 +447,14 @@ export class Ctx {
   }
   setRelation(a: StateId, b: StateId, v: number): void {
     if (a === b) return;
-    this.s.diplomacy.relations[this.pairKeyOf(a, b)] = Math.max(-100, Math.min(100, Math.round(v * 10) / 10));
+    const k = this.pairKeyOf(a, b);
+    const next = Math.max(-100, Math.min(100, Math.round(v * 10) / 10));
+    // spec 0.20.0 bal-2: the player's relations, as running sums the cause frames can read cheaply
+    if (this.rev && (a === this.s.meta.playerState || b === this.s.meta.playerState)) {
+      const o = a === this.s.meta.playerState ? b : a;
+      this.rev.rel[o] = (this.rev.rel[o] ?? 0) + next - (this.s.diplomacy.relations[k] ?? 0);
+    }
+    this.s.diplomacy.relations[k] = next;
   }
   addRelation(a: StateId, b: StateId, d: number): void {
     this.setRelation(a, b, this.relation(a, b) + d);

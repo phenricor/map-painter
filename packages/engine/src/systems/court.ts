@@ -1,6 +1,7 @@
 // Spec 0.16.0 est-1..esc-1: the court — the ruler's public esteem (how the people see the person, apart from the right
 // to rule), the reigning family (consort, children, siblings, with births, deaths and marriages), the ties between
 // houses, the public agenda and the scandals. Everything is decided here, deterministically; the AI only writes text.
+import { noteDrift } from './review';
 import type { Character, CourtState, EsteemMod, GameDate, Ideology, Scandal, StateId } from '@mp/shared';
 import { ageAt, dateToIndex, parseYearMonth, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -446,9 +447,11 @@ export function courtMonthly(ctx: Ctx): void {
     if (!st.court?.seeded && wantsFamily(ctx, id)) seedFamily(ctx, id);
     const court = courtOf(ctx, id);
     court.mods = court.mods.filter((m) => m.until > ctx.turn);
-    const { target } = esteemParts(ctx, id);
-    const d = target - court.esteem;
+    const ep = esteemParts(ctx, id);
+    const d = ep.target - court.esteem;
+    const before = court.esteem;
     court.esteem = r1(clamp(court.esteem + Math.sign(d) * Math.min(Math.abs(d), b.esteemStep), 0, 100));
+    if (ctx.isPlayer(id)) noteDrift(ctx, 'esteem', court.esteem - before, Object.fromEntries(ep.parts.map((p) => [p.text, p.value])));
     court.log = [...(court.log ?? []), court.esteem].slice(-12);
     // what the esteem does
     // (the legitimacy: a part of its target, in legitimacyBreakdown)

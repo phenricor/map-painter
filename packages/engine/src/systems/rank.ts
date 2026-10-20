@@ -1,4 +1,5 @@
 // Prestige ranking and tiers (docs/03 § 1.2 step 13).
+import { note } from './review';
 import { saltpeterShort } from './markets';
 import { sortedIds } from '@mp/shared';
 import type { StateId, Tier } from '@mp/shared';
@@ -113,10 +114,17 @@ export function prestigeSources(ctx: Ctx, id: StateId, maxInd = maxIndustry(ctx)
 export function prestigeYearly(ctx: Ctx): void {
   if (ctx.date.year <= 1840) return;
   const mx = maxIndustry(ctx);
-  const deltas = ctx.liveStates().map((id) => [id, Object.values(prestigeSources(ctx, id, mx)).reduce((a, v) => a + v, 0)] as const);
-  for (const [id, d] of deltas) {
+  const sources = new Map(ctx.liveStates().map((id) => [id, prestigeSources(ctx, id, mx)] as const));
+  for (const [id, src] of sources) {
     const st = ctx.s.states[id];
-    st.prestige = Math.max(0, Math.round((st.prestige + d) * 10) / 10);
+    const before = st.prestige;
+    st.prestige = Math.max(0, Math.round((st.prestige + Object.values(src).reduce((a, v) => a + v, 0)) * 10) / 10);
+    // spec 0.20.0 bal-2: the player's yearly prestige, by source
+    if (ctx.isPlayer(id) && ctx.rev) {
+      const tot = Object.values(src).reduce((a, v) => a + v, 0);
+      const k = Math.abs(tot) > 1e-6 ? (st.prestige - before) / tot : 0;
+      for (const [label, v] of Object.entries(src)) note(ctx, `p:prestige:${label}`, 'prestige', v * k, label.charAt(0).toUpperCase() + label.slice(1));
+    }
   }
 }
 

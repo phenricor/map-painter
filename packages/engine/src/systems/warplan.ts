@@ -1,6 +1,7 @@
 // The quarterly war plan (spec 0.18.0 § 4): the ministers of War and Navy propose troops per theater, ships per sea
 // and the joint operations the plan needs; the player approves, changes it or adopts the Commission's; with no answer
 // by the deadline, the ministers' proposal stands. Orders in force live in `state.warOrders`.
+import { decide } from './review';
 import type { StateId, TheaterPosture, War, WarOrders, WarPlan } from '@mp/shared';
 import { MONTHS_PT, addMonths, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -279,7 +280,11 @@ export function planTick(ctx: Ctx): void {
     p.status = 'approved';
     // pla-4: the player's changes since the proposal stand, as with "Aprovar plano"
     if (!auto && p.edited && st.warOrders) p.orders = structuredClone(st.warOrders);
-    if (!auto) applyPlan(ctx, me, p);
+    // spec 0.20.0 bal-1: the deadline let the ministers' plan stand
+    decide(ctx, { area: 'war', who: 'cabinet', by: 'Ministros da Guerra e da Marinha', ministry: 'Guerra', title: `Plano de guerra ${quarterLabel(monthOfTurn(ctx, p.from))}`, ref: `plan:${p.from}` }, (d) => {
+      if (d) p.decision = d.id;
+      if (!auto) applyPlan(ctx, me, p);
+    });
     ctx.chronicle('news', [me], p.edited ? `Sem resposta até ${deadlineLabel(ctx, p.deadline)}, vale o plano de guerra com as suas mudanças.` : `Sem resposta até ${deadlineLabel(ctx, p.deadline)}, vale o plano de guerra dos ministros.`, { plan: p.from }, 1);
   }
   // the player reads this tick's result in the next month: the quarter's plan comes as that quarter opens, with that
@@ -298,6 +303,9 @@ export function planTick(ctx: Ctx): void {
   st.warPlan = plan;
   if (auto) {
     plan.status = 'approved';
+    decide(ctx, { area: 'war', who: 'auto', by: 'Guerra automática', title: `Plano de guerra ${quarterLabel(monthOfTurn(ctx, plan.from))}`, ref: `plan:${plan.from}` }, (d) => {
+      if (d) plan.decision = d.id;
+    });
     return;
   }
   // a new war: the ministers act at once; the player has the month to change it
@@ -347,4 +355,9 @@ export function pruneOrders(ctx: Ctx, me: StateId, w: War): void {
   const st = ctx.s.states[me];
   if (!st?.warOrders) return;
   for (const k of Object.keys(st.warOrders.land)) if (k.startsWith(`${w.id}/`)) delete st.warOrders.land[k];
+}
+
+/** the calendar month of a turn of this campaign */
+function monthOfTurn(ctx: Ctx, turn: number): number {
+  return (((ctx.date.month - 1 + (turn - ctx.turn)) % 12) + 12) % 12 + 1;
 }

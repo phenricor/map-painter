@@ -332,6 +332,9 @@ export interface Settings {
   councilEvery?: 3 | 6;
   /** spec 0.8.0 gab-11: the cabinet may take the state into debt (off: never below the reserve, never a loan) */
   cabinetMayBorrow?: boolean;
+  /** spec 0.20.0 bal-6: the review every 12 months (January) or 6 (January and July); and whether it opens by itself */
+  reviewEvery?: 6 | 12;
+  reviewOpen?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -456,6 +459,8 @@ export interface Investment {
   auto?: boolean;
   /** spec 0.10.0 pib-8: built by the private fund, not by the state */
   private?: boolean;
+  /** spec 0.20.0 bal-1: the decision that started it */
+  decision?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -1892,6 +1897,8 @@ export interface WarPlan {
   deadline: number;
   status: 'proposed' | 'approved';
   by: 'ministers' | 'commission' | 'player';
+  /** spec 0.20.0 bal-1: the decision that put it in force (its quarter's war is judged on it) */
+  decision?: number;
   /** the player changed the orders while the plan waited: the deadline keeps those changes (pla-4) */
   edited?: boolean;
   orders: WarOrders;
@@ -1929,6 +1936,8 @@ export interface War {
   name: string;
   started: GameDate;
   startTurn: number;
+  /** spec 0.20.0 bal-1: the player's decision that started it */
+  decision?: number;
   attackers: StateId[];
   defenders: StateId[];
   leaders: [StateId, StateId];
@@ -2798,6 +2807,10 @@ export interface GameState {
   /** spec 0.10.0 rnk-1: January's largest value of each ranking category (a state born during the year is graded
    *  against them) */
   rankTops?: Record<string, number>;
+  /** spec 0.20.0 bal-1/bal-2: the player's decisions and the causes of the period's changes */
+  review?: ReviewState;
+  /** spec 0.20.0 bal-5: the reviews of the past periods, newest last */
+  reviews?: Review[];
   interestCache?: { epoch: string; levels: Record<StateId, Record<string, { points: number; parts: Record<string, number> }>>; dirty?: StateId[] };
   /** campaign memory (save v2+) */
   memory: { notes: MemoryNote[]; seq: number };
@@ -2861,4 +2874,117 @@ export interface WorldFacts {
   provinces: [string, string, string, StateId, StateId | '', string, number?, number?][];
   /** states that no longer exist: id → name */
   gone: Record<StateId, string>;
+}
+
+// ---------------------------------------------------------------------------
+// spec 0.20.0 — Balanço do ano: decisions with an author, the causes of the numbers, the review of a period
+// ---------------------------------------------------------------------------
+export type DecisionArea = 'law' | 'diplo' | 'war' | 'eco' | 'army' | 'event';
+/** who decided: the player, a minister within the portfolio's autonomy, the War Commission, the automation (works,
+ *  budget, standing orders, an event's deadline) or a program of the Administration */
+export type DecisionWho = 'player' | 'cabinet' | 'commission' | 'auto' | 'program';
+export interface Decision {
+  id: number;
+  turn: number;
+  area: DecisionArea;
+  who: DecisionWho;
+  /** the minister, the program, the standing order (pt-BR) */
+  by?: string;
+  /** the portfolio of a minister's decision */
+  ministry?: string;
+  /** pt-BR, built by the engine */
+  title: string;
+  /** the action type, when it came from one */
+  action?: string;
+  /** what the game showed before the decision: metric → expected change */
+  preview?: Record<string, number>;
+  /** the lasting thing it made: "inv:<id>", "war:<id>", "law:<law>" */
+  ref?: string;
+  /** bal-2: what it moved in the targets the numbers drift to ("stability:leis" → points) */
+  impulse?: Record<string, number>;
+}
+/** the period being recorded: the numbers at its start and every change by cause (key → metric → amount) */
+export interface ReviewLedger {
+  from: number;
+  start: Record<string, number>;
+  causes: Record<string, Record<string, number>>;
+  /** the decisions' changes month by month (key → metric → amount per month of the period) */
+  months: Record<string, Record<string, number[]>>;
+  /** the targets the numbers drift to: their parts at the start and now (metric → part → value) */
+  parts0: Record<string, Record<string, number>>;
+  parts1: Record<string, Record<string, number>>;
+  /** pt-BR names of the keys that are not decisions */
+  labels: Record<string, string>;
+  /** the ranks at the start of the period (the January ones) */
+  ranks0?: Record<string, number>;
+}
+export interface ReviewState {
+  seq: number;
+  decisions: Decision[];
+  ledger?: ReviewLedger;
+  /** the finished works' monthly yield, claimed from the taxes (bal-2), and how much each has paid back */
+  yields?: { decision: number; gain: number; until: number; paid?: number }[];
+}
+export type Verdict = 'paid' | 'costly' | 'yielding' | 'early' | 'none';
+export interface ReviewDecision {
+  id: number;
+  turn: number;
+  area: DecisionArea;
+  who: DecisionWho;
+  by?: string;
+  ministry?: string;
+  title: string;
+  /** metric → change in the period */
+  fx: Record<string, number>;
+  /** the main metric month by month (cumulative) */
+  curve?: { metric: string; points: number[] };
+  preview?: Record<string, number>;
+  verdict: Verdict;
+  why: string;
+  /** made in an earlier period */
+  old?: boolean;
+}
+export interface ReviewCause {
+  key: string;
+  label: string;
+  who: DecisionWho | 'world';
+  value: number;
+  decision?: number;
+}
+export interface ReviewRank {
+  key: string;
+  from?: number;
+  to: number;
+  noteFrom?: number;
+  noteTo: number;
+  causes: ReviewCause[];
+  passed: StateId[];
+  passedBy: StateId[];
+}
+export interface Review {
+  /** "1855" or "1855-2" */
+  id: string;
+  year: number;
+  half?: 1 | 2;
+  from: number;
+  to: number;
+  state: StateId;
+  top: { key: string; label: string; from: number; to: number }[];
+  /** metric → causes, biggest first */
+  numbers: Record<string, ReviewCause[]>;
+  decisions: ReviewDecision[];
+  world: { label: string; fx: Record<string, number> }[];
+  /** share of the changes explained by decisions, 0..1 */
+  explained: number;
+  ranks: ReviewRank[];
+  authors: { who: DecisionWho; by?: string; ministry?: string; decisions: number[]; fx: Record<string, number> }[];
+  best?: number;
+  worst?: number;
+  hooks: string[];
+  /** the names of the metrics this review mentions (pt-BR) */
+  metrics: Record<string, string>;
+  /** the opening sentence (the chronicler's, or the engine's) */
+  verdict?: string;
+  /** only the top numbers, the highlights and the sentence are kept */
+  slim?: boolean;
 }

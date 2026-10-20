@@ -1,4 +1,5 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { decide, noteBudget, noteDebtRoll, workYield } from './review';
 import { grudgeFx, grudgeFxOf } from './grudge';
 import { programEfficiency, programInterest, programMobilization } from './government';
 import { lawFxOf } from './lawbook';
@@ -451,15 +452,20 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     // what investors project: a smoothed monthly net, so one bad month does not scare them off
     st.netTrend = round2(st.netTrend === undefined ? net : st.netTrend * 0.8 + net * 0.2);
     st.treasury += net;
+    // spec 0.20.0 bal-2: the player's month, line by line
+    if (ctx.isPlayer(id)) noteBudget(ctx, st.incomeBreakdown, st.expenseBreakdown);
     if (st.treasury < 0) {
       // insurgents live off levies and plunder: no credit market
-      if (st.tier !== 'insurgent') st.debt += -st.treasury;
+      const roll = -st.treasury;
+      if (st.tier !== 'insurgent') st.debt += roll;
       st.treasury = 0;
+      if (ctx.isPlayer(id)) noteDebtRoll(ctx, 'deficit', roll, st.tier !== 'insurgent' ? roll : 0);
     } else if (st.debt > 0 && (!ctx.isPlayer(id) || ctx.s.settings.autoRepay) && st.treasury > Math.max(10, income * b.autoRepayAboveMonths)) {
       // the AI pays its debt down by itself; the player only with the setting on (spec 0.5.0 eco-1)
       const pay = Math.min(st.debt, st.treasury - income * b.autoRepayKeepMonths);
       st.debt -= pay;
       st.treasury -= pay;
+      if (ctx.isPlayer(id)) noteDebtRoll(ctx, 'repay', -pay, -pay);
     }
     // the defaulter's mark fades (spec 0.5.0 eco-3)
     if (st.defaulted || st.flags.repudiated !== undefined) {
@@ -777,6 +783,8 @@ function progressInvestments(ctx: Ctx, id: StateId): void {
   }
   for (const inv of done) {
     const p = ctx.s.provinces[inv.province];
+    // spec 0.20.0 bal-2: what the finished work adds to the treasury, claimed for its decision from now on
+    if (p && p.owner === id && ctx.isPlayer(id) && inv.decision !== undefined) workYield(ctx, inv.decision, investmentGain(ctx, id, inv.kind, inv.province));
     if (p && p.owner === id) {
       switch (inv.kind) {
         case 'railway':
@@ -873,7 +881,8 @@ function autoInvest(ctx: Ctx, id: StateId, net: number): void {
     pid = pool.map((c) => [c, worksGain(ctx, id, 'railway', [c]) / Math.max(1, investmentCost(ctx, id, 'railway', c))] as const).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0][0];
   }
   const cost = investmentCost(ctx, id, kind, pid);
-  if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare) && !startInvestment(ctx, id, kind, pid, true) && ctx.isPlayer(id))
+  const start = () => startInvestment(ctx, id, kind, pid, true);
+  if (st.treasury - cost >= reserve * (1 - ctx.bal.economy.autoInvestShare) && !(ctx.isPlayer(id) ? decide(ctx, { area: 'eco', who: 'auto', by: 'Obras automáticas', title: `${investmentName(kind)} em ${ctx.provinceName(pid)}` }, start) : start()) && ctx.isPlayer(id))
     // simple mode: the government spends the player's treasury, and says so (spec 0.5.0 eco-12)
     ctx.ticker(`O governo iniciou: ${investmentName(kind)} em ${ctx.provinceName(pid)} (custo ${Math.round(cost)}).`, { kind: 'province', id: pid }, 1);
 }
