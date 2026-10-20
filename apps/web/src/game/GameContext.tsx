@@ -801,7 +801,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
   const runLlm = useCallback(
     async (req: LlmRequest, signal: AbortSignal, started: number) => {
       const payload = req.payload as { trigger?: string; model?: string };
-      const prompt = req.fn === 'director.propose' ? `gatilho: ${payload.trigger ?? 'agenda'}` : req.fn === 'scene.text' ? 'cena' : undefined;
+      const prompt = req.fn === 'director.propose' ? `gatilho: ${payload.trigger ?? 'agenda'}` : req.fn === 'scene.text' ? 'cena' : req.fn === 'review.verdict' ? 'balanço' : undefined;
       try {
         const { data: j, id } = await aiFetch<{ proposal?: { opportunities?: { title?: string }[]; complications?: { title?: string }[] }; result?: unknown }>({
           fn: req.fn,
@@ -831,6 +831,11 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
           const sc = j as unknown as { title?: string; text?: string };
           reply = sc.title ?? '';
           if (sc.text) result = (await engine.act({ type: 'scene.text', id: req.id, title: sc.title ?? '', text: sc.text })).text;
+        } else if (req.fn === 'review.verdict') {
+          // spec 0.20.0 bal-7: the chronicler's sentence replaces the engine's
+          const rv = j as unknown as { text?: string };
+          reply = rv.text ?? '';
+          if (rv.text) result = (await engine.act({ type: 'review.text', id: req.id, text: rv.text })).text;
         }
         reqLogId.current.set(req.id, id);
         patchAi(id, { reply, result, blockedMs: blockedMs.current.get(req.id) });

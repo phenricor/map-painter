@@ -125,14 +125,16 @@ Igual ao de audiência, com acréscimo:
 Contexto: Congresso de {city} sobre "{topic}", rodada {n}/{total}. Propostas na mesa: {proposals}. O que você sabe que {playerState} propôs a outras delegações: {leaks}. Sua instrução pública (1 parágrafo, ≤ 80 palavras) já foi dada: "{publicStance}". Mantenha coerência com ela, salvo se algo novo justificar mudança.
 ```
 
-## 4. Crônica anual (`chronicle.chapter`, v1)
+## 4. Frase do Balanço (`review.verdict`, v1)
+
+Desde a 0.20.0 o capítulo anual (`chronicle.chapter`) saiu do jogo. Em janeiro, o Balanço do ano pede ao modelo de rotina uma frase de abertura; sem LLM, fica a frase montada pelo motor (o maior ganho e a maior perda).
 
 ```
-Você é o autor de uma história alternativa da Europa, escrita décadas depois dos fatos. Escreva o capítulo sobre o ano de {year}, em português do Brasil, com 400 a 900 palavras e um título de capítulo.
-Fontes (use somente estas; não invente acontecimentos): {log do ano em frases}. Capítulo anterior, resumido: {summary}. O fio condutor desta história é {state} e sua ambição: "{ambitionTitle}" (progresso: {progress}).
-Pode interpretar motivos, ligar causas e consequências, dar voz a pessoas presentes nas fontes e comentar com ironia ou gravidade conforme o tom pedido: {tone}. Não mencione jogo, jogador ou qualquer sistema. Não use conceitos ou palavras posteriores ao ano narrado, exceto no tom de quem escreve depois ("ninguém então sabia que…" é permitido).
-Instrução adicional do leitor, se houver: {instruction}.
+Você é o cronista de um país num jogo de estratégia do século XIX. Escreva, em português do Brasil, a frase de abertura do balanço do período: o que ele foi para o país, em até 50 palavras, uma ou duas frases, no tom de um cronista da época. Use só os números e fatos fornecidos, sem inventar outros; cite o acerto e o que saiu caro quando houver. Não mencione jogo, jogador ou sistema.
+Saída: { "text" }.
 ```
+
+Entrada: o país, o período, os números do topo (início → fim), o acerto e o que saiu mais caro (com os dois maiores efeitos), as posições que mudaram nos rankings e o que veio de fora.
 
 ## 5. Rotina (modelo barato)
 

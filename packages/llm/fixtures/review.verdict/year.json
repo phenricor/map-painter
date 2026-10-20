@@ -1,0 +1,31 @@
+{
+  "request": {
+    "id": "rev_fixture",
+    "fn": "review.verdict",
+    "turn": 192,
+    "payload": {
+      "state": "Sardenha-Piemonte",
+      "period": "ano de 1855",
+      "numbers": [
+        "Tesouro: 610 → 240",
+        "Estabilidade: 58 → 51",
+        "Prestígio: 41 → 62"
+      ],
+      "best": "Entrar na Guerra da Crimeia (Prestígio +14)",
+      "worst": "Lei dos conventos (Estabilidade −4)",
+      "ranks": [
+        "Poder: 9º → 8º",
+        "Influência: 10º → 7º"
+      ],
+      "world": [
+        "Cólera: Estabilidade −2"
+      ]
+    }
+  },
+  "response": {
+    "text": "Ano de pólvora e de sinos: a Sardenha pagou em ouro e em sangue o lugar que ganhou entre as potências, subindo a oitava em Poder, mas a lei dos conventos dividiu o reino mais do que se esperava."
+  },
+  "model": "claude-opus-5-5",
+  "recordedAt": "2026-10-20T00:00:00Z",
+  "note": "placeholder written to the schema by hand (pnpm llm:record to refresh)"
+}

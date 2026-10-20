@@ -6,12 +6,13 @@ import type * as z from 'zod/v4';
 import { LlmCallError, clipStep, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type LlmStep, type PendingTools } from './client';
 import { DIRECTOR_LOOKUP_TOOLS, WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { SceneSchema, type SceneText, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, WarCommissionSchema, type WarCommission, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type DirectorProposalOut, type LlmFn } from './schemas';
+import { SceneSchema, type SceneText, ReviewVerdictSchema, type ReviewVerdict, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, WarCommissionSchema, type WarCommission, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
 import { buildAgendaFramePrompt } from './prompts/agenda';
 import { buildScenePrompt, type ScenePayload } from './prompts/scene';
+import { buildReviewPrompt, type ReviewPayload } from './prompts/review';
 import { buildBlocsPrompt, type BlocsPayload } from './prompts/blocs';
 import { buildCabinetPrompt, type CabinetPayload } from './prompts/cabinet';
 import { buildWarCommissionPrompt, type WarCommissionPayload } from './prompts/war';
@@ -45,6 +46,7 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   'war.commission': { effort: 'medium', thinking: false, maxTokens: 4000, timeoutMs: 180_000 },
   // spec 0.16.0: the scenes (text only: the engine decided everything)
   'scene.text': { effort: 'low', thinking: false, maxTokens: 1500 },
+  'review.verdict': { effort: 'low', thinking: false, maxTokens: 600 },
 };
 
 /** The model for a call. 'off' (the player turned this function off) is refused, never silently upgraded to the
@@ -189,6 +191,12 @@ export async function audienceFrame(backend: LlmBackend, input: { context: Audie
 export async function sceneText(backend: LlmBackend, req: { turn?: number; payload: ScenePayload }, meta: Meta = {}): Promise<FnResult<SceneText>> {
   if (!req?.payload?.kind) throw new LlmCallError('schema', 'pedido de cena sem tipo', 400);
   return runStructured(backend, 'scene.text', buildScenePrompt(req.payload), SceneSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
+}
+
+// ------------------------------------------------------------------ spec 0.20.0 bal-7: the review's sentence
+export async function reviewVerdict(backend: LlmBackend, req: { turn?: number; payload: ReviewPayload }, meta: Meta = {}): Promise<FnResult<ReviewVerdict>> {
+  if (!req?.payload?.state) throw new LlmCallError('schema', 'pedido de balanço sem país', 400);
+  return runStructured(backend, 'review.verdict', buildReviewPrompt(req.payload), ReviewVerdictSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
 }
 
 // ------------------------------------------------------------------ the AI blocs' agenda (spec 0.6.0 blk-12)

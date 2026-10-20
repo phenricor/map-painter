@@ -23,6 +23,7 @@ import { AudiencesSheet, EndTurnConfirm } from './Audiences';
 import { BreakConfirm, EndScreen, ExitConfirm, LostState } from './Session';
 import { InternalAudience } from './InternalAudience';
 import { MinutesWatcher } from './MinutesModal';
+import { ReviewWatcher } from './Review';
 import { BillVoteWatcher } from './Bills';
 import { SceneOverlay } from './Immersion';
 
@@ -192,6 +193,7 @@ export function Game({ geo }: { geo: Geometry }) {
       <EventModal />
       <SceneOverlay />
       <MinutesWatcher />
+      <ReviewWatcher />
       <BillVoteWatcher />
       <EndTurnConfirm />
       <ExitConfirm />

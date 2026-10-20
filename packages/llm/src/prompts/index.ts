@@ -15,6 +15,7 @@ export { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './
 export { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './politics';
 export { buildAgendaFramePrompt } from './agenda';
 export { buildScenePrompt, type ScenePayload } from './scene';
+export { buildReviewPrompt, type ReviewPayload } from './review';
 export { buildBlocsPrompt, type BlocsPayload } from './blocs';
 export { buildCabinetPrompt, type CabinetPayload } from './cabinet';
 export { buildWarCommissionPrompt, type WarCommissionPayload } from './war';
@@ -33,4 +34,5 @@ import { PROMPT_VERSION as BL } from './blocs';
 import { PROMPT_VERSION as CM } from './cabinet';
 import { PROMPT_VERSION as WC } from './war';
 import { PROMPT_VERSION as SC } from './scene';
-export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'director.blocs': BL, 'cabinet.minutes': CM, 'war.commission': WC, 'scene.text': SC } as const;
+import { PROMPT_VERSION as RV } from './review';
+export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'director.blocs': BL, 'cabinet.minutes': CM, 'war.commission': WC, 'scene.text': SC, 'review.verdict': RV } as const;

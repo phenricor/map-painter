@@ -7,17 +7,19 @@ import { Icon } from './icons';
 import { AiLogView } from './AiLogView';
 import { AudiencesDiary } from './Audiences';
 import { PetitionsPage } from './Immersion';
+import { ReviewsPage } from './Review';
 
-type DTab = 'timeline' | 'petitions' | 'congresses' | 'memory' | 'ai' | 'audiences';
-const DTABS: DTab[] = ['timeline', 'petitions', 'congresses', 'memory', 'ai', 'audiences'];
+type DTab = 'reviews' | 'timeline' | 'petitions' | 'congresses' | 'memory' | 'ai' | 'audiences';
+const DTABS: DTab[] = ['reviews', 'timeline', 'petitions', 'congresses', 'memory', 'ai', 'audiences'];
 
 export function Diary() {
   const g = useGame();
-  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'timeline'));
+  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'reviews'));
   return (
     <Modal title="Diário" onClose={() => g.setOverlay(null)} wide className="diary">
       <Tabs
         tabs={[
+          { id: 'reviews', label: 'Balanços', icon: 'calendar' },
           { id: 'timeline', label: 'Linha do tempo' },
           { id: 'petitions', label: 'Petições', icon: 'people' },
           { id: 'congresses', label: 'Congressos' },
@@ -29,6 +31,7 @@ export function Diary() {
         onChange={setTab}
       />
       <div className="diary-body">
+        {tab === 'reviews' && <ReviewsPage />}
         {tab === 'timeline' && <Timeline />}
         {tab === 'petitions' && <PetitionsPage />}
         {tab === 'congresses' && <Congresses />}

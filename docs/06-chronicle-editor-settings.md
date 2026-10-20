@@ -8,11 +8,9 @@ Toda mudança relevante gera `ChronicleEntry { date, kind, actors, summaryTempla
 
 O template renderiza uma frase em pt-BR sem LLM ("Em março de 1848, Viena se levanta: Metternich foge para Londres."). O Diário mostra o log em linha do tempo filtrável.
 
-### 1.2 Capítulo anual (LLM, dezembro)
+### 1.2 Balanço do ano (no lugar do capítulo anual, desde a 0.20.0)
 
-O modelo recebe: log do ano (texto dos templates), resumo do capítulo anterior (≤ 200 palavras), ambição e progresso, lista de personagens em cena. Escreve **400–900 palavras** em tom de livro de história alternativa, com título de capítulo, em pt-BR. Regras no prompt (`PROMPTS.md § 4`): só fatos do log, nenhuma invenção de eventos, pode interpretar motivos e consequências, pode citar pessoas reais em cena, nunca menciona "jogador", "jogo" ou "Diretor".
-
-Pode ser regenerado com instruções ("mais foco na Itália", "tom irônico", "mais curto"). Cada regeneração substitui o `prose` da entrada `chapter` e custa normalmente.
+O capítulo anual (os Anais) saiu do jogo na 0.20.0. Em janeiro, o **Balanço do ano** (`docs/specs/0.20.0-balanco-do-ano.md`) mostra as decisões do ano com o autor, o que cada uma custou e rendeu, as causas de cada número e os rankings. O cronista escreve só a frase de abertura (`PROMPTS.md § 4`).
 
 ### 1.3 Jornais (modelo de rotina, trimestral, opcional)
 

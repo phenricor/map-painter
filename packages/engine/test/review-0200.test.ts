@@ -85,6 +85,18 @@ describe('bal — a year of Sardinia', () => {
     expect(now.periodo).toBe('em curso');
   });
 
+  it('bal-7: with the AI on, the review asks the chronicler for the sentence, which replaces the engine\'s', () => {
+    const x = fresh('rev-3', 'SAR');
+    x.worldFlags.llm_available = 1;
+    x.settings.models.routine = 'claude-sonnet-5-5' as never;
+    let req: { id: string; fn: string } | undefined;
+    for (let i = 0; i < 13; i++) req = stepInPlace(x).out.llmRequests.find((r) => r.fn === 'review.verdict') ?? req;
+    expect(req?.id).toBe('rev_1840');
+    const r = stepInPlace(x, [{ type: 'review.text', id: req!.id, text: 'Um ano de espera.' } as PlayerAction]);
+    expect(r.out.results[0].ok).toBe(true);
+    expect(x.reviews![0]).toMatchObject({ verdict: 'Um ano de espera.', verdictLlm: true });
+  });
+
   it('bal-2c: the ledger does not change the game', () => {
     const run = (on: boolean) => {
       setBalanceOverride({ review: { on } });

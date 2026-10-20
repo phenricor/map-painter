@@ -16,6 +16,7 @@ import {
   politicsAudience,
   audienceFrame,
   sceneText,
+  reviewVerdict,
   directorBlocs,
   cabinetMinutes,
   warCommission,
@@ -283,6 +284,21 @@ export function createApp(opts: AppOptions = {}) {
     try {
       const t0 = Date.now();
       const r = await sceneText(backend!, b.request as never, meta(c, b));
+      usageHeaders(c, r, t0);
+      return c.json(r.value);
+    } catch (e) {
+      return fail(c, e);
+    }
+  });
+
+  // spec 0.20.0 bal-7: the review's opening sentence
+  app.post('/api/llm/review/verdict', async (c) => {
+    const no = needLlm(c);
+    if (no) return no;
+    const b = await body(c);
+    try {
+      const t0 = Date.now();
+      const r = await reviewVerdict(backend!, b.request as never, meta(c, b));
       usageHeaders(c, r, t0);
       return c.json(r.value);
     } catch (e) {

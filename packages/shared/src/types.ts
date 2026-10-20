@@ -2363,6 +2363,8 @@ export type PlayerAction =
   | { type: 'petition.answer'; petition: string; answer: 'grant' | 'receive' | 'chamber' | 'file' }
   /** spec 0.16.0 cen-2: the chronicler's text for a scene */
   | { type: 'scene.text'; id: string; title: string; text: string }
+  /** spec 0.20.0 bal-7: the chronicler's opening sentence of a review */
+  | { type: 'review.text'; id: string; text: string }
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
   | { type: 'politics.unrepress'; group: string }
@@ -2498,7 +2500,7 @@ export type EditorNumberField =
 // LLM requests emitted by the engine ---------------------------------------
 export interface LlmRequest {
   id: string;
-  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'routine.headlines' | 'routine.eventText' | 'scene.text';
+  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'routine.headlines' | 'routine.eventText' | 'scene.text' | 'review.verdict';
   turn: number;
   payload: Record<string, unknown>;
 }
@@ -2839,6 +2841,8 @@ export interface Review {
   metrics: Record<string, string>;
   /** the opening sentence (the chronicler's, or the engine's) */
   verdict?: string;
+  /** the sentence is the chronicler's (the LLM's), not the engine's */
+  verdictLlm?: boolean;
   /** only the top numbers, the highlights and the sentence are kept */
   slim?: boolean;
 }

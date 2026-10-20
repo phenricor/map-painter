@@ -427,6 +427,12 @@ export const SceneSchema = z.strictObject({
 });
 export type SceneText = z.infer<typeof SceneSchema>;
 
+/** spec 0.20.0 bal-7: the chronicler's opening sentence of a review */
+export const ReviewVerdictSchema = z.strictObject({
+  text: z.string().min(1).refine(maxWords(60), { message: 'frase longa demais' }),
+});
+export type ReviewVerdict = z.infer<typeof ReviewVerdictSchema>;
+
 export const SCHEMAS = {
   'director.propose': DirectorProposalSchema,
   'director.compile': AmbitionDraftSchema,
@@ -440,6 +446,7 @@ export const SCHEMAS = {
   'cabinet.minutes': CabinetMinutesSchema,
   'war.commission': WarCommissionSchema,
   'scene.text': SceneSchema,
+  'review.verdict': ReviewVerdictSchema,
 } as const;
 export type LlmFn = keyof typeof SCHEMAS;
 export const LLM_FNS = Object.keys(SCHEMAS) as LlmFn[];

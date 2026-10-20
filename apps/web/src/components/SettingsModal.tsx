@@ -87,6 +87,22 @@ export function SettingsModal() {
         <span>Cenas ilustradas</span>
         <span className="small quiet"> — nos grandes momentos do seu país, uma gravura com um texto curto</span>
       </label>
+      <div className="field-row">
+        <span>Balanço</span>
+        <span className="seg">
+          <button className={(s.reviewEvery ?? 12) === 12 ? 'on' : ''} onClick={() => set('reviewEvery', 12)}>
+            Anual
+          </button>
+          <button className={s.reviewEvery === 6 ? 'on' : ''} onClick={() => set('reviewEvery', 6)}>
+            Semestral
+          </button>
+        </span>
+      </div>
+      <label className="toggle">
+        <input type="checkbox" checked={s.reviewOpen !== false} onChange={(e) => set('reviewOpen', e.target.checked)} />
+        <span>Abrir o balanço sozinho</span>
+        <span className="small quiet"> — em janeiro (e em julho, no semestral), o que cada decisão custou e rendeu; os antigos ficam no Diário</span>
+      </label>
       <Sec>IA</Sec>
       {g.llm.online && (
         <fieldset className="models">

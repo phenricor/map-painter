@@ -1,5 +1,5 @@
 // The turn loop (docs/03 § 1.2). step(state, actions) → new state + outputs. Pure and deterministic.
-import { ensureLedger, phase, recordAction, reviewMonthly } from './systems/review';
+import { ensureLedger, phase, recordAction, reviewMonthly, setReviewText } from './systems/review';
 import { defuse, grudgeMonthly } from './systems/grudge';
 import { cooptLeader, factionsYearly, setFavor } from './systems/subgroups';
 import { typeIdeal } from './systems/lawbook';
@@ -933,6 +933,10 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'petition.answer': {
       const err = answerPetition(ctx, me, a.petition, a.answer);
       return err ? fail(a.type, err) : ok(a.type, 'Petição respondida.');
+    }
+    case 'review.text': {
+      const err = setReviewText(ctx, a.id, a.text);
+      return err ? fail(a.type, err) : ok(a.type, 'Frase do balanço escrita.');
     }
     case 'scene.text': {
       const err = setSceneText(ctx, a.id, a.title, a.text);

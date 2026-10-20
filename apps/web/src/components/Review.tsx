@@ -183,7 +183,12 @@ function Summary({ rv, onOpen, onTab, onMetric, onWho }: { rv: RV; onOpen: (d: n
   const cab = rv.decisions.filter((d) => !d.old && d.who === 'cabinet');
   return (
     <div className="rv-body">
-      {rv.verdict && <p className="rv-verdict">{rv.verdict}</p>}
+      {rv.verdict && (
+        <p className="rv-verdict">
+          {rv.verdict}
+          {rv.verdictLlm && <span className="small quiet"> — o cronista</span>}
+        </p>
+      )}
       <div className="rv-kpis">
         {rv.top.map((t) => (
           <button key={t.key} type="button" className="rv-kpi" disabled={!rv.numbers[t.key]} onClick={() => onMetric(t.key)}>

@@ -782,6 +782,25 @@ export function compileReview(ctx: Ctx, half?: 1 | 2): Review | undefined {
   };
   for (const m of new Set([...Object.keys(numbers), ...decisions.flatMap((d) => Object.keys(d.fx)), ...[...world.values()].flatMap((fx) => Object.keys(fx))])) review.metrics[m] = m === 'budget' ? 'Orçamento' : metricLabel(ctx, m);
   review.verdict = verdictSentence(ctx, review);
+  // bal-7: the chronicler writes the sentence, on the routine model; the engine's stays until it comes
+  if (ctx.s.settings.models.routine !== 'off' && ctx.s.worldFlags.llm_available !== undefined) {
+    const fx = (d?: ReviewDecision) => (d ? `${d.title} (${Object.entries(d.fx).slice(0, 2).map(([m, v]) => `${review.metrics[m] ?? m} ${v > 0 ? '+' : ''}${v}`).join(', ')})` : undefined);
+    ctx.out.llmRequests.push({
+      id: `rev_${review.id}`,
+      fn: 'review.verdict',
+      turn: ctx.turn,
+      payload: {
+        state: ctx.stateName(ctx.player),
+        period: half ? `${half}º semestre de ${year}` : `ano de ${year}`,
+        numbers: review.top.map((t) => `${t.label}: ${Math.round(t.from)} → ${Math.round(t.to)}`),
+        best: fx(decisions.find((d) => d.id === review.best)),
+        worst: fx(decisions.find((d) => d.id === review.worst)),
+        ranks: review.ranks.filter((x) => x.from !== undefined && x.from !== x.to).slice(0, 4).map((x) => `${x.key === 'power' ? 'Poder' : x.key === 'score' ? 'Pontuação' : (RANK_CAT_PT[x.key as keyof typeof RANK_CAT_PT] ?? x.key)}: ${x.from}º → ${x.to}º`),
+        world: review.world.slice(0, 3).map((w) => w.label),
+        model: ctx.s.settings.models.routine,
+      },
+    });
+  }
   const reviews = (ctx.s.reviews ??= []);
   reviews.push(review);
   // the old ones keep the top, the highlights and the sentence
@@ -794,6 +813,17 @@ export function compileReview(ctx: Ctx, half?: 1 | 2): Review | undefined {
   ctx.s.review.decisions = ctx.s.review.decisions.filter((d) => d.turn > ctx.turn - ctx.bal.review.keepMonths || keep.has(d.id));
   ctx.ticker(`Balanço de ${review.id.replace('-1', ' (1º semestre)').replace('-2', ' (2º semestre)')} pronto.`, undefined, 2);
   return review;
+}
+
+/** bal-7: the chronicler's sentence arrived */
+export function setReviewText(ctx: Ctx, requestId: string, text: string): string | null {
+  const r = ctx.s.reviews?.find((x) => `rev_${x.id}` === requestId);
+  if (!r) return 'Balanço não encontrado.';
+  if (text?.trim()) {
+    r.verdict = String(text).trim().slice(0, 400);
+    r.verdictLlm = true;
+  }
+  return null;
 }
 
 function slim(r: Review): void {

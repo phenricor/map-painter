@@ -14,6 +14,7 @@ const FN_PT: Record<string, string> = {
   'director.intervene': 'Crônica',
   'director.retcon': 'Diretor (narrar intervenção)',
   'scene.text': 'Cena',
+  'review.verdict': 'Balanço',
   audience: 'Audiência',
   'audience.frame': 'Audiência (montar pauta)',
   'audience.close': 'Audiência (desfecho)',
