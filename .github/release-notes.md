@@ -14,6 +14,14 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.20.0: o balanço do ano
+- **Um balanço em janeiro:** abre sozinho e mostra o que foi decidido no ano, quem decidiu (você, um ministro do gabinete, a Comissão de Guerra, a gestão automática ou um programa), o que cada decisão custou e rendeu e um veredito: valeu, saiu caro, rendendo, cedo para dizer ou sem efeito.
+- **Por que cada número mudou:** tesouro, estabilidade, legitimidade, prestígio, dívida e relações, com as causas em barras ("Estabilidade 58 → 51: lei X −4, cansaço da guerra −3, cólera −2…") e o que veio de fora, sem decisão sua.
+- **Rankings comparados:** Poder, Pontuação e as dez categorias de janeiro a janeiro, com a causa que mais pesou e quem você passou ou quem passou você.
+- **Anual ou semestral:** nas Configurações, e dá para não abrir sozinho. Os balanços antigos ficam no Diário › Balanços. O Conselheiro e a Crônica consultam o balanço para responder "o que deu errado em 1855?", e o cronista escreve a frase de abertura quando a IA está ligada.
+- **Rankings mais claros:** as posições atualizam uma vez por ano, em janeiro, e a tela agora diz isso. O detalhe de "Seu lugar no mundo" mostra a evolução de cada categoria, com a mudança desde o primeiro ano registrado.
+- **Saíram** o Jornal de Ano-Novo, as vidas comuns, os Anais e as cartas de emigrantes, junto com os efeitos do jornal no jogo. O balanço ocupa o lugar deles. As petições continuam, no Diário › Petições. Saves antigos abrem normalmente.
+
 ## Novidades da 0.19.6: onde investir
 - **Todas as obras do país numa tela:** em Economia › Investimentos, "Onde investir" mostra as cinco obras que se pagam mais rápido. "Ver todas as obras" abre a lista inteira de ferrovias, indústrias, portos, minas, escolas e as demais em todas as províncias, sem ir uma a uma.
 - **Ordenada por ganho:** melhor retorno (o que se paga mais rápido), maior ganho por mês ou mais barata, com filtro por tipo de obra. Cada linha tem o botão de investir e, quando falta dinheiro, o atalho do empréstimo. "Ver no mapa" mostra onde ficam as melhores.

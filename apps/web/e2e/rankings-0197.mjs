@@ -20,6 +20,8 @@ const closeEvents = async () => {
     await page.tap('.modal.event .choice >> nth=0').catch(() => {});
     await page.waitForTimeout(300);
   }
+  // 0.20.0: the January review opens by itself
+  if (await page.$('.rv-modal')) await page.click('.rv-modal .x').catch(() => {});
 };
 for (let y = 0; y < 2; y++) {
   await page.tap('.sbar-item[data-item="more"]');
