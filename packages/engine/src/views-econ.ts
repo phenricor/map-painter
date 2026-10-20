@@ -82,14 +82,19 @@ export function placeView(s: GameState, id: StateId = s.meta.playerState) {
   const at = ranked.indexOf(id);
   const near = [ranked[at - 1], ranked[at + 1], ranked[at - 2], ranked[at + 2]].filter((x): x is StateId => !!x);
   const others = [...rivalsOf(ctx, id), ...near].filter((x, i, a) => a.indexOf(x) === i && x !== id && s.states[x]).slice(0, 2);
-  const series = (x: StateId) => ({ id: x, name: s.states[x].name, color: s.states[x].color, points: (s.states[x].rankHistory ?? []).map((h) => ({ year: h.year, power: h.power, score: h.score })) });
+  const series = (x: StateId) => ({ id: x, name: s.states[x].name, color: s.states[x].color, points: (s.states[x].rankHistory ?? []).map((h) => ({ year: h.year, power: h.power, score: h.score, pos: h.pos })) });
+  // 0.19.7: the change since the first year on record, Power and Score from the start, the ten since their places are kept
+  const hist = st.rankHistory ?? [];
+  const firstCats = hist.find((h) => h.pos);
+  const since = (now: number, then: number | undefined, year: number | undefined) => (then && year !== undefined && year < r.year ? { year, delta: then - now } : undefined);
   return {
     id,
     name: st.name,
     year: r.year,
-    power: { pos: r.pos.power, value: r1(r.power), delta: d('power') },
-    score: { pos: r.pos.score, value: r.score, delta: d('score') },
-    ten: RANK_CATS.map((c) => ({ key: c, label: RANK_CAT_PT[c], pos: r.pos[c], note: Math.round(r.note[c]), delta: d(c) })),
+    next: r.year + 1,
+    power: { pos: r.pos.power, value: r1(r.power), delta: d('power'), since: since(r.pos.power, hist[0]?.power, hist[0]?.year) },
+    score: { pos: r.pos.score, value: r.score, delta: d('score'), since: since(r.pos.score, hist[0]?.scorePos, hist[0]?.year) },
+    ten: RANK_CATS.map((c, i) => ({ key: c, label: RANK_CAT_PT[c], pos: r.pos[c], note: Math.round(r.note[c]), delta: d(c), since: since(r.pos[c], firstCats?.pos?.[i], firstCats?.year) })),
     history: [series(id), ...others.map(series)],
     since1840: st.rankHistory?.length ? st.rankHistory[0].score : undefined,
   };

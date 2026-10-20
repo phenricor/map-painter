@@ -8285,6 +8285,10 @@ div.bk-slot { cursor: default; }
 .gdp-goods li > .num { text-align: right; }
 .place-list li { display: grid; grid-template-columns: minmax(0, 120px) minmax(40px, 1fr) 36px 30px; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--rule); font-size: 13px; }
 .place-list li > .num, .place-list li > .small { text-align: right; }
+.place-cats li { display: block; padding: 0; }
+.place-cats button { display: grid; grid-template-columns: minmax(0, 120px) minmax(40px, 1fr) 36px 30px; gap: 8px; align-items: center; width: 100%; min-height: 32px; padding: 4px 4px; border: 0; border-radius: 3px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.place-cats button > .num, .place-cats button > .small { text-align: right; }
+.place-cats button.on { background: var(--paper-2); box-shadow: inset 3px 0 0 var(--gilt); }
 .vk-lines { margin: 4px 0 8px; min-width: 0; }
 .vk-lines svg { width: 100%; height: 90px; display: block; background: var(--paper-2); border-radius: 3px; }
 .vk-lines polyline { fill: none; }

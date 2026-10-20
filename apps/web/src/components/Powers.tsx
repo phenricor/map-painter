@@ -66,7 +66,8 @@ export function PowersPanel() {
   return (
     <div className="powers pad">
       <h2>
-        <Icon name="crown" /> Rankings <span className="small quiet">janeiro de {v.year}</span>
+        <Icon name="crown" /> Rankings <span className="small quiet">janeiro de {v.year}</span>{' '}
+        <Info label="Quando os rankings mudam" tip={`As posições são medidas uma vez por ano, em janeiro, e ficam até o janeiro seguinte (o próximo: janeiro de ${v.year + 1}). A seta compara com o janeiro anterior. Toque num país para ver a evolução de cada categoria.`} />
       </h2>
       <div className="seg rank-cats" role="tablist" aria-label="Categoria">
         {v.keys.map((k) => (

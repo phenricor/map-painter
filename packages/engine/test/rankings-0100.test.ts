@@ -4,6 +4,7 @@ import { Ctx, stepInPlace } from '../src/index';
 import { computeRanks, RANK_CATS, rankingsYearly } from '../src/systems/rankings';
 import { evaluate } from '../src/rules/evaluate';
 import { runLlmTool } from '../src/llm-tools';
+import { placeView } from '../src/views-econ';
 import { fresh, run } from './helpers';
 
 describe('rnk-1/rnk-2 — the world of 1840', () => {
@@ -65,6 +66,17 @@ describe('rnk-3/rnk-4 — history, the DSL and the tool', () => {
     expect(st.ranks?.year).toBe(1841);
     expect(st.rankHistory?.map((h) => h.year)).toEqual([1840, 1841]);
     expect(st.rankHistory?.[1].notes?.length).toBe(RANK_CATS.length);
+  });
+
+  it('0.19.7: every state keeps its place in each category a year, and the place view shows the change since then', () => {
+    const me = s.states.SAR;
+    const last = me.rankHistory!.at(-1)!;
+    expect(last.pos).toEqual(RANK_CATS.map((c) => me.ranks!.pos[c]));
+    const v = placeView(s, 'SAR')!;
+    expect(v.next).toBe(1842);
+    const first = me.rankHistory![0];
+    v.ten.forEach((t, i) => expect(t.since).toEqual({ year: 1840, delta: first.pos![i] - t.pos }));
+    expect(v.history[0].points.map((p) => p.pos?.length)).toEqual([RANK_CATS.length, RANK_CATS.length]);
   });
 
   it('the DSL reads the places kept in January', () => {

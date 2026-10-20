@@ -1014,8 +1014,9 @@ export interface State {
   colonialRule?: Record<string, ColonialRule>;
   /** spec 0.10.0 rnk-1..rnk-3: the ranks kept in January (values, grades, places, Power and Score) */
   ranks?: StateRanks;
-  /** rnk-3: one line a year (Power place, Score and its place; the grades for the top of the Power ranking) */
-  rankHistory?: { year: number; power: number; score: number; scorePos: number; notes?: number[] }[];
+  /** rnk-3: one line a year (Power place, Score and its place; the grades for the top of the Power ranking; 0.19.7 the
+   *  place in each of the ten categories, in RANK_CATS order) */
+  rankHistory?: { year: number; power: number; score: number; scorePos: number; notes?: number[]; pos?: number[] }[];
   prestige: number;
   infamy: number; // 0..100
   warExhaustion: number; // 0..100

@@ -297,6 +297,7 @@ export function PlaceLine({ id }: { id?: string }) {
   if (!v) return null;
   const tip = (
     <span className="place-ten">
+      <span className="quiet">Atualizam todo janeiro (o próximo: janeiro de {v.next}); a seta compara com o janeiro anterior.</span>
       {v.ten.map((t) => (
         <span key={t.key}>
           {t.label} <b className="num">{t.pos}º</b> {delta(t.delta)}
@@ -318,11 +319,18 @@ export function PlaceLine({ id }: { id?: string }) {
   );
 }
 
+/** 0.19.7: the change since the first year on record */
+const sinceTxt = (x?: { year: number; delta: number }) => (x ? <span className="small">{delta(x.delta)} desde {x.year}</span> : null);
+
 export function PlaceDetail({ id, embedded }: { id?: string; embedded?: boolean }) {
   const g = useGame();
   const v = useView((e) => e.place(id), [id]);
   const why = useView((e) => (v ? e.powerWhy(v.id) : Promise.resolve(undefined)), [v?.id]);
+  const [cat, setCat] = useState('gdp');
   if (!v) return <p className="quiet">Carregando…</p>;
+  const ci = Math.max(0, v.ten.findIndex((t) => t.key === cat));
+  const sel = v.ten[ci];
+  const catSeries = v.history.map((s) => ({ id: s.id, name: s.name, color: s.color, points: s.points.flatMap((p) => (p.pos?.[ci] ? [{ year: p.year, v: p.pos[ci] }] : [])) }));
   return (
     <div className="place-detail">
       <div className="kpis-2">
@@ -335,27 +343,45 @@ export function PlaceDetail({ id, embedded }: { id?: string; embedded?: boolean 
           <span className="k">em Pontuação · {v.score.value}</span>
         </span>
       </div>
-      <p className="small quiet">Poder é a força (PIB, indústria, exército, marinha, influência, estabilidade, em média geométrica) e decide a categoria. Pontuação é o país inteiro, com riqueza, liberdade e educação.</p>
+      <p className="small quiet">
+        Atualizam todo janeiro; o próximo é janeiro de {v.next}.{' '}
+        <Info
+          label="Sobre os rankings"
+          tip="Poder é a força (PIB, indústria, exército, marinha, influência, estabilidade, em média geométrica) e decide a categoria. Pontuação é o país inteiro, com riqueza, liberdade e educação. As posições são medidas uma vez por ano, em janeiro, e ficam até o janeiro seguinte; a seta compara com o janeiro anterior."
+        />
+      </p>
       <>
 <Sec>Poder ao longo dos anos</Sec>
+        {sinceTxt(v.power.since)}
         <Lines invert label={`Posição em Poder de ${v.name} e de dois rivais`} series={v.history.map((s) => ({ id: s.id, name: s.name, color: s.color, points: s.points.map((p) => ({ year: p.year, v: p.power })) }))} />
       </>
       <>
 <Sec>Pontuação ao longo dos anos</Sec>
+        {sinceTxt(v.score.since)}
         <Lines label={`Pontuação de ${v.name} e de dois rivais`} series={v.history.map((s) => ({ id: s.id, name: s.name, color: s.color, points: s.points.map((p) => ({ year: p.year, v: p.score })) }))} />
       </>
       <>
 <Sec>As dez posições</Sec>
-        <ul className="place-list">
+        <p className="small quiet">Toque numa categoria para ver como ela evoluiu.</p>
+        <ul className="place-list place-cats">
           {v.ten.map((t) => (
             <li key={t.key}>
-              <span>{t.label}</span>
-              <Meter value={t.note} max={100} tone="gilt" label={`${t.label}: nota ${t.note}`} />
-              <b className="num">{t.pos}º</b>
-              <span className="small">{delta(t.delta)}</span>
+              <button type="button" className={t.key === sel.key ? 'on' : ''} aria-pressed={t.key === sel.key} onClick={() => setCat(t.key)}>
+                <span>{t.label}</span>
+                <Meter value={t.note} max={100} tone="gilt" label={`${t.label}: nota ${t.note}`} />
+                <b className="num">{t.pos}º</b>
+                <span className="small">{delta(t.delta)}</span>
+              </button>
             </li>
           ))}
         </ul>
+        <Sec>{sel.label} ao longo dos anos</Sec>
+        {sinceTxt(sel.since)}
+        {catSeries.some((s) => s.points.length > 1) ? (
+          <Lines invert label={`Posição em ${sel.label} de ${v.name} e de dois rivais`} series={catSeries} />
+        ) : (
+          <p className="small quiet">As posições por categoria começam a ser guardadas agora; o gráfico ganha um ponto a cada janeiro.</p>
+        )}
       </>
       {why && (
         <>

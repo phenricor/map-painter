@@ -291,6 +291,8 @@ export function rankingsYearly(ctx: Ctx): void {
     if (h.some((x) => x.year === ctx.date.year)) continue;
     const line: NonNullable<typeof st.rankHistory>[number] = { year: ctx.date.year, power: r.pos.power!, score: r.score, scorePos: r.pos.score! };
     if (r.pos.power! <= keepNotes) line.notes = RANK_CATS.map((c) => Math.round(r.note[c]));
+    // 0.19.7: the place in each category, for every state (the evolution of each one on the screen)
+    line.pos = RANK_CATS.map((c) => r.pos[c] ?? 0);
     h.push(line);
     if (h.length > 80) h.splice(0, h.length - 80);
   }
