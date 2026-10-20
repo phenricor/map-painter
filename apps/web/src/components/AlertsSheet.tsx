@@ -134,19 +134,19 @@ export function useAlerts(): { rows: AlertRow[]; decide: AlertRow[]; war: AlertR
       el: <AgentsCard key={`ag${ag.id}`} a={ag} />,
     });
   }
-  // spec 0.16.0 jor-5 / pet-1: the yearly edition, and the petitions that ask for an answer
+  // spec 0.16.0 pet-1: the petitions that ask for an answer
   for (const a of immersion ?? []) {
     rows.push({
       key: `im${a.kind}${a.id}`,
-      group: a.kind === 'petition' ? 'decide' : 'notice',
+      group: 'decide',
       due: a.months,
       title: a.title,
       sub: a.sub,
       el: (
-        <li key={`im${a.kind}${a.id}`} className={`alert ${a.kind === 'petition' ? 'event' : 'news'}`}>
-          <button className="link alert-row" onClick={() => g.openDiary(a.kind === 'petition' ? 'letters' : 'press')}>
+        <li key={`im${a.kind}${a.id}`} className="alert event">
+          <button className="link alert-row" onClick={() => g.openDiary('petitions')}>
             <span className="ov-ico gilt">
-              <Icon name={a.kind === 'petition' ? 'people' : 'news'} />
+              <Icon name="people" />
             </span>
             <span>
               <b>{a.title}</b>

@@ -1003,25 +1003,7 @@ export const DEFAULT_BALANCE = {
     mortalityDoublingYears: 9,
     historicalDeathFactor: 8,
   },
-  /** spec 0.16.0 vid-1..vid-3, pet-1, let-1: common lives, petitions and letters [AJUSTÁVEL] */
-  lives: {
-    conscript: 0.35,
-    wounded: 0.15,
-    killed: 0.06,
-    emigrate: 0.12,
-    emigratePoverty: 45,
-    poorer: 0.3,
-    poorerPoverty: 50,
-    richer: 0.2,
-    richerPoverty: 25,
-    factory: 0.15,
-    literate: 0.15,
-    marry: 0.25,
-    child: 0.3,
-    sick: 0.3,
-    jobless: 0.3,
-    epidemicDeath: 0.04,
-  },
+  /** spec 0.16.0 pet-1: petitions [AJUSTÁVEL] */
   petitions: {
     /** a month's chance of a new petition, while fewer than `open` are open */
     chance: 0.15,
@@ -1041,34 +1023,8 @@ export const DEFAULT_BALANCE = {
     fileUnrest: 3,
     fileEsteem: 1,
   },
-  letters: {
-    /** good letters home pull more people from that origin; bad ones fewer */
-    pull: 0.04,
-    povertyGap: 3,
-  },
   /** spec 0.16.0 cen-1: a month of mass deaths (thousands) opens a scene [AJUSTÁVEL] */
   scenes: { deaths: 8 },
-  /** spec 0.16.0 jor-1..jor-5: the press [AJUSTÁVEL] */
-  press: {
-    /** a group can lead the opposition paper at court from this clout */
-    oppositionClout: 12,
-    reachBase: { gov: 0.55, opp: 0.45, radical: 0.3 } as Record<string, number>,
-    reachLit: 0.3,
-    reachMax: 0.8,
-    /** by the press law: censura, censura branda, vigiada, livre */
-    pressByLevel: [0.4, 0.7, 0.9, 1] as number[],
-    factsMax: 8,
-    opinionK: 10,
-    leanK: 0.12,
-    leanMax: 0.1,
-    voteK: 14,
-    esteemK: 4,
-    seizeUnrest: 2,
-    seizeApproval: 3,
-    impactMax: { opinion: 8, esteem: 5 },
-    editionsKeep: 20,
-    months: 12,
-  },
   /** spec 0.16.0 est-1..esc-1: the court — public esteem, the family, the agenda and the scandals [AJUSTÁVEL] */
   court: {
     /** families are generated for great powers, secondary powers and the player (the rest keep ruler and heir) */

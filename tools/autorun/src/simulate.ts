@@ -253,7 +253,7 @@ export function simulate(opts: RunOptions): RunResult {
   if (opts.balance) setBalanceOverride(opts.balance);
   if (opts.world === 'synthetic') injectSyntheticWorld();
   const playerState = opts.player?.state ?? 'LUX';
-  const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } }, observer: !opts.player });
+  const s = createInitialState({ seed: opts.seed, playerState, settings: { ...opts.settings, models: { director: 'off', audience: 'off', routine: 'off' } }, observer: !opts.player });
   const startHoldings = holdings(s);
   const owner1840: Record<string, StateId> = Object.fromEntries(Object.entries(s.provinces).map(([pid, p]) => [pid, p.owner]));
   const plaus: Plausibility = { unification: {}, greatPowers: [], gp1840: Object.values(s.states).filter((x) => !x.dead && x.tier === 'great_power').map((x) => x.id).sort(), gpDestroyed: [], netChangedOwner: 0 };

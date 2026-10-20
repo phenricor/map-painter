@@ -311,7 +311,7 @@ export interface Settings {
   volatility: number; // 0..100
   directorPace: DirectorPace;
   /** model per LLM function; advisor (Conselheiro) falls back to the director's when unset */
-  models: { director: ModelChoice; audience: ModelChoice; chronicle: ModelChoice; routine: ModelChoice; advisor?: ModelChoice };
+  models: { director: ModelChoice; audience: ModelChoice; routine: ModelChoice; advisor?: ModelChoice };
   economyDetail: 'simple' | 'full';
   /** spec 0.16.0 cen-1: illustrated scenes at the great moments (default on) */
   scenes?: boolean;
@@ -1128,92 +1128,9 @@ export interface State {
   infamyByRegion?: Record<string, number>;
   /** spec 0.16.0 est-1..esc-1: the court — public esteem, its fading parts, the public agenda and the scandals */
   court?: CourtState;
-  /** spec 0.16.0 jor-1..jor-5: the newspapers, the yearly editions (the player's) and the year's press effects */
-  press?: PressState;
 }
 
-/** spec 0.16.0 jor-1: a newspaper and its line */
-export type PressLine = 'gov' | 'opp' | 'radical';
-export interface PressPaper {
-  id: string;
-  line: PressLine;
-  /** pt-BR name and motto */
-  name: string;
-  motto: string;
-  /** the party, group or movement it speaks for */
-  by: string;
-  kind: 'party' | 'group' | 'movement';
-  family?: Ideology;
-  founded: number;
-}
-export type PressFactKind = 'war' | 'peace' | 'territory' | 'law' | 'poverty' | 'shock' | 'migration' | 'court' | 'scandal' | 'revolt' | 'regime' | 'treaty' | 'petition' | 'world' | 'prices';
-/** jor-3: a fact of the year, chosen by the engine */
-export interface PressFact {
-  id: string;
-  kind: PressFactKind;
-  /** pt-BR, what happened (the engine's words; the chronicler rewrites them) */
-  text: string;
-  /** magnitude 0..1 */
-  m: number;
-  /** the number behind it ("pobreza 35 → 41") */
-  num?: string;
-  ref?: { kind: 'province' | 'state' | 'war' | 'character' | 'region'; id: string };
-  /** an act of the government; good (+1) or bad (−1) news for it */
-  gov?: boolean;
-  good?: number;
-  law?: LawId;
-  dir?: 1 | -1;
-  groups?: GroupType[];
-  /** a war fact: our war */
-  war?: boolean;
-  /** news about the ruler and the family: + good, − bad */
-  crown?: number;
-  foreign?: boolean;
-}
-/** jor-4: one effect of an edition, as the screen shows it */
-export interface PressImpact {
-  kind: 'opinion' | 'lean' | 'vote' | 'esteem' | 'seizure';
-  text: string;
-  note?: string;
-  value: number;
-}
-export interface PressPaperEdition {
-  paper: string;
-  reach: number;
-  /** printed copies (display only) */
-  copies: number;
-  why: string;
-  seized?: boolean;
-  /** stance on each fact, −1..1 (favourable to the government > 0) */
-  stances: Record<string, number>;
-  impact: PressImpact[];
-  voices: { group: string; who: string; approval: number }[];
-  ads: string[];
-}
-/** what the chronicler wrote (or the fallback), per paper */
-export interface PressText {
-  papers: Record<string, { head: string; deck: string; sections: { name: string; items: { h: string; body: string; fact?: string }[] }[]; voices: { who: string; q: string }[]; ads: { title: string; body: string }[] }>;
-  fallback?: boolean;
-}
-export interface PressEdition {
-  year: number;
-  turn: number;
-  facts: PressFact[];
-  papers: PressPaperEdition[];
-  prices: { good: string; change: number; series: number[] }[];
-  text?: PressText;
-}
-export interface PressState {
-  papers: PressPaper[];
-  /** the player's editions, newest last */
-  editions?: PressEdition[];
-  /** jor-4: a group type leaning toward a party, for a year */
-  leanMods?: { party: string; type: GroupType; value: number; until: number }[];
-  /** jor-4: the part "Imprensa" in the vote on a law, for a year */
-  voteMods?: { law: LawId; dir: 1 | -1; party: string; value: number; until: number; paper: string }[];
-}
-
-/** spec 0.16.0 est-1: a part of the public esteem that fades (agenda, scandal, press, events) */
+/** spec 0.16.0 est-1: a part of the public esteem that fades (agenda, scandal, events) */
 export interface EsteemMod {
   key: string;
   /** pt-BR, what the screen shows ("Viagem às províncias do Norte") */
@@ -2214,8 +2131,7 @@ export type ChronicleKind =
   | 'exterior'
   | 'news'
   /** spec 0.16.0: births, deaths, weddings and scandals of a reigning family */
-  | 'court'
-  | 'chapter';
+  | 'court';
 export interface ChronicleEntry {
   date: GameDate;
   turn: number;
@@ -2224,7 +2140,7 @@ export interface ChronicleEntry {
   summaryTemplate: string;
   data: Record<string, unknown>;
   text: string; // rendered pt-BR sentence
-  prose?: string;
+  /** written by the engine's fallback, not by the Director */
   fallback?: boolean;
   importance: 1 | 2 | 3;
 }
@@ -2396,7 +2312,6 @@ export type PlayerAction =
   | { type: 'colony.claim'; colony: ColonyId }
   | { type: 'colony.establish'; province: ProvinceId }
   | { type: 'colony.abandon'; province: ProvinceId }
-  | { type: 'chronicle.prose'; year: number; prose: string; memory?: MemoryNoteInput[] }
   | { type: 'director.retcon'; requestId: string; narration: string; proposal?: unknown }
   /** spec 0.6.0 blk-12: the Director's yearly agendas for the AI blocs */
   | { type: 'director.blocs'; requestId: string; response: unknown }
@@ -2444,12 +2359,8 @@ export type PlayerAction =
   | { type: 'court.agenda'; action: string; region?: string }
   /** spec 0.16.0 fam-3: choose the match for a child (the marriage is then negotiated with that house) */
   | { type: 'court.match'; ours: CharacterId; theirs: CharacterId }
-  /** spec 0.16.0 jor-5: the chronicler's text for a yearly edition */
-  | { type: 'press.text'; year: number; text: PressText }
   /** spec 0.16.0 pet-1: answer a petition */
   | { type: 'petition.answer'; petition: string; answer: 'grant' | 'receive' | 'chamber' | 'file' }
-  /** spec 0.16.0 vid-2 / let-2: the chronicler's chapters and letters of the year */
-  | { type: 'lives.text'; year: number; entries: { life: string; text: string; letter?: string }[] }
   /** spec 0.16.0 cen-2: the chronicler's text for a scene */
   | { type: 'scene.text'; id: string; title: string; text: string }
   | { type: 'court.abdicate' }
@@ -2587,7 +2498,7 @@ export type EditorNumberField =
 // LLM requests emitted by the engine ---------------------------------------
 export interface LlmRequest {
   id: string;
-  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'chronicle.chapter' | 'routine.headlines' | 'routine.eventText' | 'press.edition' | 'lives.chapter' | 'scene.text';
+  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'routine.headlines' | 'routine.eventText' | 'scene.text';
   turn: number;
   payload: Record<string, unknown>;
 }
@@ -2700,45 +2611,6 @@ export interface MemoryNoteInput {
   text: string;
 }
 
-/** spec 0.16.0 vid-1: a common life the player follows */
-export type LifeRole = 'poor' | 'middle' | 'outsider';
-export interface LifeEvent {
-  year: number;
-  key: string;
-  /** pt-BR */
-  text: string;
-}
-export interface CommonLife {
-  id: string;
-  role: LifeRole;
-  name: string;
-  sex: 'm' | 'f';
-  born: GameDate;
-  province: ProvinceId;
-  /** the country the life is told from (the player's), and where the person lives now */
-  home: StateId;
-  state: StateId;
-  culture: CultureId;
-  religion: ReligionId;
-  /** occupation key (lives.json) and its pt-BR label */
-  job: string;
-  jobPt: string;
-  dress: string;
-  status: 'alive' | 'conscripted' | 'abroad' | 'dead' | 'gone';
-  /** −2 (miserable) .. 2 (comfortable) */
-  wealth: number;
-  literate: boolean;
-  married: boolean;
-  children: number;
-  /** an immigrant: the country of origin */
-  from?: StateId;
-  events: LifeEvent[];
-  /** the chronicler's chapter of each year, and the letter home */
-  chapters?: { year: number; text: string }[];
-  letters?: { year: number; to: string; text: string }[];
-  successorOf?: string;
-  ended?: number;
-}
 /** spec 0.16.0 pet-1: a petition to the government */
 export type PetitionAsk =
   | { kind: 'relief'; region: string }
@@ -2762,19 +2634,6 @@ export interface Petition {
   /** the chronicler's petition text, if any */
   text?: string;
 }
-/** spec 0.16.0 let-1: a letter that travels (an emigrant writing home, a life writing to family) */
-export interface Letter {
-  id: string;
-  year: number;
-  kind: 'emigrant' | 'life';
-  from: string;
-  to: string;
-  /** +1 good news (pulls people), −1 bad */
-  tone: 1 | -1;
-  flow?: { dest: StateId; src: StateId };
-  text?: string;
-}
-
 /** spec 0.16.0 cen-1: an illustrated scene of a great moment of the player */
 export interface Scene {
   id: string;
@@ -2792,13 +2651,8 @@ export interface Scene {
 
 export interface GameState {
   meta: GameMeta;
-  /** spec 0.16.0 vid-1..vid-3: the three common lives of the player's country (and the ended ones) */
-  lives?: CommonLife[];
   /** spec 0.16.0 pet-1: the petitions to the player's government */
   petitions?: Petition[];
-  /** spec 0.16.0 let-1: letters of the year (the player's) and the chain-migration factor by "dest|src" */
-  letters?: Letter[];
-  chain?: Record<string, number>;
   /** spec 0.16.0 cen-1: the scenes of the player, newest last (at most one a month) */
   scenes?: Scene[];
   /** spec 0.10.0 pib-7: the world market — prices, the 1840 normalization of demand, the yearly prices */

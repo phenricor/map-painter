@@ -1150,7 +1150,7 @@ export function chronicleView(s: GameState, opts: { kind?: string; state?: strin
   if (opts.kind) list = list.filter((e) => e.kind.startsWith(opts.kind!));
   if (opts.state) list = list.filter((e) => e.actors.includes(opts.state!));
   if (opts.minImportance) list = list.filter((e) => e.importance >= opts.minImportance!);
-  return list.slice(-(opts.limit ?? 400)).map((e) => ({ date: formatDatePt(e.date), year: e.date.year, month: e.date.month, kind: e.kind, text: e.text, importance: e.importance, prose: e.prose, fallback: e.fallback, actors: e.actors }));
+  return list.slice(-(opts.limit ?? 400)).map((e) => ({ date: formatDatePt(e.date), year: e.date.year, month: e.date.month, kind: e.kind, text: e.text, importance: e.importance, fallback: e.fallback, actors: e.actors }));
 }
 
 /** spec 0.10.0 con-5 preview: relation per backer with a high or critical stake if the player votes yes or no */

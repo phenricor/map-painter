@@ -48,8 +48,7 @@ import { abdicate, acceptCulture, appointHeadOfGovernment, changeIdeology, decid
 import { politicsMonthly, proposeReform, repressMovement, repressCooldown, REFORM_COOLDOWN, reformCooldown } from './systems/politics';
 import { charactersMonthly } from './systems/characters';
 import { courtMonthly, doAgenda, setMatch } from './systems/court';
-import { pressMonthly, setEditionText } from './systems/press';
-import { answerPetition, livesMonthly, setLivesText } from './systems/lives';
+import { answerPetition, petitionsMonthly } from './systems/petitions';
 import { scenesMonthly, setSceneText } from './systems/scenes';
 import { techYearly, takeDecision } from './systems/tech';
 import { chooseResearch, researchMonthly } from './systems/research';
@@ -71,7 +70,7 @@ import { congressMonthly, playerPropose, playerVote, playerWithdraw } from './sy
 import { proposeTemplate, withdrawProposal } from './systems/congress-floor';
 import { applyAudience, promisesMonthly, remember } from './systems/audience';
 import { applyEditorOp } from './systems/editor';
-import { chronicleYearly } from './systems/chronicle';
+import { pruneChronicle } from './systems/chronicle';
 import { addMemoryNotes, forgetMemory } from './systems/memory';
 import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
 import { playsMonthly, startPlay, backDown, playerConcede } from './systems/plays';
@@ -192,14 +191,12 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   P('ambitions', () => ambitionsMonthly(ctx));
   P('director', () => directorMonthly(ctx));
   P('events', () => expirePending(ctx));
-  if (s.meta.date.month === 12) P('chronicle', () => chronicleYearly(ctx));
+  if (s.meta.date.month === 12) pruneChronicle(ctx);
   if (s.meta.date.month === 1) P('prestige', () => prestigeYearly(ctx));
   // spec 0.10.0 rnk-1: the rankings at the end of January, just before the tiers they decide
   if (s.meta.date.month === 1 || s.worldFlags.ranks === undefined) P('rankings', () => rankingsYearly(ctx));
-  // spec 0.16.0 jor-3..jor-5: the yearly editions (after the year's numbers are in)
-  P('press', () => pressMonthly(ctx));
-  // spec 0.16.0 vid-1..let-1: the common lives, the petitions and the letters
-  P('lives', () => livesMonthly(ctx));
+  // spec 0.16.0 pet-1: the petitions
+  P('petitions', () => petitionsMonthly(ctx));
   // spec 0.16.0 cen-1: the month's great moment, illustrated
   P('scenes', () => scenesMonthly(ctx));
   if (s.meta.date.month === 1) P('tiers', () => recalcTiers(ctx));
@@ -933,17 +930,9 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       const err = doAgenda(ctx, me, a.action, a.region);
       return err ? fail(a.type, err) : ok(a.type, 'Ação da agenda pública marcada.');
     }
-    case 'press.text': {
-      const err = setEditionText(ctx, me, a.year, a.text);
-      return err ? fail(a.type, err) : ok(a.type, 'Edição publicada.');
-    }
     case 'petition.answer': {
       const err = answerPetition(ctx, me, a.petition, a.answer);
       return err ? fail(a.type, err) : ok(a.type, 'Petição respondida.');
-    }
-    case 'lives.text': {
-      const err = setLivesText(ctx, a.year, a.entries);
-      return err ? fail(a.type, err) : ok(a.type, 'Vidas do ano registradas.');
     }
     case 'scene.text': {
       const err = setSceneText(ctx, a.id, a.title, a.text);
@@ -1016,13 +1005,6 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       if (why) return fail(a.type, why);
       claimColony(ctx, me, a.colony);
       return ok(a.type, `${s.exterior.colonies[a.colony].name} reivindicada (custou ${ctx.bal.concertPaths.claimCost}).`);
-    }
-    case 'chronicle.prose': {
-      const ch = s.chronicle.find((e) => e.kind === 'chapter' && e.date.year === a.year);
-      if (!ch) return fail(a.type, 'Capítulo inexistente.');
-      ch.prose = String(a.prose).slice(0, 12000);
-      if (a.memory?.length) addMemoryNotes(ctx, a.memory, 'chronicle', { allowedScopes: (sc) => sc === 'world' || sc === 'thread' || sc.startsWith('state:') });
-      return ok(a.type, `Capítulo de ${a.year} escrito.`);
     }
     case 'memory.note': {
       const src = a.source && a.source !== 'engine' ? a.source : 'player';

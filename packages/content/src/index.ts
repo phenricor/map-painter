@@ -153,33 +153,8 @@ export interface ContentBundle {
   court: CourtContent;
   /** spec 0.17.0 Parte J: law groups with options */
   laws: LawsContent;
-  /** spec 0.16.0 jor-1, jor-6: newspaper names, voices and advertisements */
-  press: PressContent;
-  /** spec 0.16.0 vid-1, pet-1, let-1: jobs, names, the events of a life, petitions and letters */
-  lives: LivesContent;
-}
-
-export interface LivesJob {
-  id: string;
-  m: string;
-  f: string;
-  dress: string;
-  port?: boolean;
-}
-export interface LivesContent {
-  jobs: Record<string, Record<'rural' | 'urban', LivesJob[]>>;
-  femaleNames: Record<string, string[]>;
-  surnames?: Record<string, string[]>;
-  events: Record<string, string>;
+  /** spec 0.16.0 pet-1: petition titles by ask */
   petitions: Record<string, string>;
-  letters: Record<string, string>;
-}
-
-export interface PressContent {
-  names: Record<string, string[]>;
-  mottos: Record<string, string[]>;
-  voices: Record<string, string>;
-  ads: { id: string; title: string; body: string; requires?: 'port' | 'immigration' | 'literacy' | 'railway' | 'telegraph' | 'industry' }[];
 }
 
 /** spec 0.16.0 fam-1, est-2, esc-1 */
@@ -387,8 +362,7 @@ export function loadContent(): ContentBundle {
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },
     laws: (gen.lawsData as LawsContent | undefined) ?? { pillars: {}, order: {}, laws: {} },
     court: (gen.courtData as CourtContent | undefined) ?? { succession: {}, families: {}, agenda: [], scandals: [] },
-    press: (gen.pressData as PressContent | undefined) ?? { names: {}, mottos: {}, voices: {}, ads: [] },
-    lives: (gen.livesData as LivesContent | undefined) ?? { jobs: {}, femaleNames: {}, events: {}, petitions: {}, letters: {} },
+    petitions: (gen.petitionsData as Record<string, string> | undefined) ?? {},
     flags: { keys: gen.flagKeys, variants: {}, names: {}, ...((gen.flagsData as Partial<FlagsContent> | undefined) ?? {}) },
   };
   // spec 0.14.0 geo-1: the region and the continent of every province (regions.json rules stay for content that has them)

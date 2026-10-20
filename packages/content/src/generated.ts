@@ -281,8 +281,7 @@ import techsJson from '../techs.json';
 import politicsJson from '../politics.json';
 import lawsJson from '../laws.json';
 import courtJson from '../court.json';
-import pressJson from '../press.json';
-import livesJson from '../lives.json';
+import petitionsJson from '../petitions.json';
 import flagsJson from '../flags/flags.json';
 
 export const statesFiles: Record<string, unknown> = {
@@ -575,7 +574,6 @@ export const techsData: unknown = techsJson;
 export const politicsData: unknown = politicsJson;
 export const lawsData: unknown = lawsJson;
 export const courtData: unknown = courtJson;
-export const pressData: unknown = pressJson;
-export const livesData: unknown = livesJson;
+export const petitionsData: unknown = petitionsJson;
 export const flagsData: unknown = flagsJson;
 export const flagKeys: string[] = ["ALB","ANH","ARA","ARG","ARM","AUS","BAV","BEL","BOL","BRA","BRA@empire2","BRA@republic","BRE","BRT","BRU","BUK","BUL","CAM","CAT","CHL","CHN","DEN","DEU","DEU@republic","EGY","EIC","ESP","ESP@republic","EUR","FIN","FRA","GBR","GRE","HAI","HAM","HAN","HBC","HED","HEK","HEL","IDR","ISR","ITA","ITA@republic","JAP","KBO","KOK","KOR","KUR","LUB","LUX","MEX","NAS","NEP","NGR","NLD","NOR","OMA","OTT","PGY","POL","POR","POR@republic","ROM","RUS","SAR","SAR@statuto","SIA","SND","SWI","SWR","TEX","UKR","UNL","URU","USA","WUR"];

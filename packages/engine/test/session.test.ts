@@ -23,17 +23,6 @@ describe('ui-8: losing the state', () => {
     expect(topBar(h.state).observer).toBe(true);
   });
 
-  it('in exile the yearly chapter still asks the AI for its prose', () => {
-    const h = lose('session-chapter');
-    if (!h.state.pendingEvents.some((p) => p.event.id === 'system.continuity')) h.advance(1);
-    const ev = h.state.pendingEvents.find((p) => p.event.id === 'system.continuity')!;
-    h.act({ type: 'event.choose', uid: ev.uid, choiceId: 'exile' });
-    h.act({ type: 'llm.available', on: true });
-    let asked = false;
-    for (let m = 0; m < 13 && !asked; m++) asked = h.advance(1).llmRequests.some((r) => r.fn === 'chronicle.chapter');
-    expect(asked).toBe(true);
-  });
-
   it('"Assumir outro Estado" is a logged action: refused while the state lives, then switches and replays', () => {
     const live = new GameHost();
     live.newGame({ seed: 'session-switch-live', playerState: 'SAR' });

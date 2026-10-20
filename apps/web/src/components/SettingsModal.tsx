@@ -97,7 +97,6 @@ export function SettingsModal() {
               ['director', 'Diretor e Crônica'],
               ['advisor', 'Sessão de governo'],
               ['audience', 'Audiências'],
-              ['chronicle', 'Anais (capítulo do ano)'],
               ['routine', 'Rotina (textos curtos)'],
             ] as const
           ).map(([fn, label]) => (

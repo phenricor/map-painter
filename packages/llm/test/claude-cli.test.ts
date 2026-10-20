@@ -4,7 +4,7 @@ import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { LlmCallError, audienceReply, chronicleChapter, type CallSpec } from '../src';
+import { LlmCallError, audienceReply, sceneText, type CallSpec } from '../src';
 import { ClaudeCliBackend, extractJson, flattenMessages, systemText } from '../src/node/claude-cli';
 import { AudienceReplySchema } from '../src/schemas';
 import { newHost } from './helpers';
@@ -38,7 +38,7 @@ process.stdin.on('end', () => {
     process.exit(1);
   }
   if (mode === 'text') {
-    process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'Aqui está:\\n\`\`\`json\\n' + JSON.stringify({ title: 'O ano das barricadas', prose: 'Texto do capítulo.', memory: [] }) + '\\n\`\`\`', total_cost_usd: 0.02, usage }));
+    process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: 'Aqui está:\\n\`\`\`json\\n' + JSON.stringify({ title: 'O ano das barricadas', text: 'Texto da cena.' }) + '\\n\`\`\`', total_cost_usd: 0.02, usage }));
     return;
   }
   process.stdout.write(JSON.stringify({ type: 'result', subtype: 'success', is_error: false, result: '', structured_output: reply, total_cost_usd: 0.031, usage, modelUsage: { 'claude-sonnet-5-5': {} } }));
@@ -96,9 +96,7 @@ describe('claude -p backend', () => {
 
   it('falls back to the JSON inside the text result when there is no structured output', async () => {
     process.env.FAKE_CLAUDE_MODE = 'text';
-    const host = newHost('SAR');
-    host.advance(12);
-    const r = await chronicleChapter(backend(), { payload: { year: 1840, log: ['jan 1840: algo'], state: 'Sardenha-Piemonte' } });
+    const r = await sceneText(backend(), { payload: { kind: 'revolution', where: 'Turim', date: 'março de 1848', state: 'Sardenha-Piemonte', facts: ['barricadas em Turim'] } });
     expect(r.value.title).toBe('O ano das barricadas');
   });
 

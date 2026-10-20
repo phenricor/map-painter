@@ -22,7 +22,7 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
-import { immersionAlerts, lettersView, livesView, pressView, royalView, scenesView } from './views-immersion';
+import { immersionAlerts, petitionsView, royalView, scenesView } from './views-immersion';
 import * as R from './views-resources';
 import * as T from './views-research';
 import { gdpDetailView, gdpLineView, placeView, powerWhy, rankingsView } from './views-econ';
@@ -442,18 +442,12 @@ export class GameHost {
   events() {
     return V.eventsView(this.state);
   }
-  // spec 0.16.0: the court, the newspapers, the lives, the letters and petitions, the scenes
+  // spec 0.16.0: the court, the petitions, the scenes
   royal(id?: StateId) {
     return royalView(this.state, id ?? this.state.meta.playerState);
   }
-  press(id?: StateId) {
-    return pressView(this.state, id ?? this.state.meta.playerState);
-  }
-  lives() {
-    return livesView(this.state);
-  }
-  letters() {
-    return lettersView(this.state);
+  petitions() {
+    return petitionsView(this.state);
   }
   scenes() {
     return scenesView(this.state);

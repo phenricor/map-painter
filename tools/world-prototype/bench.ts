@@ -149,7 +149,7 @@ if (scenario !== 'baseline') {
 // --- run ---
 const t0 = performance.now();
 const s = createInitialState({ seed, playerState: 'LUX', observer: true,
-  settings: { models: { director: 'off', audience: 'off', chronicle: 'off', routine: 'off' } } as never });
+  settings: { models: { director: 'off', audience: 'off', routine: 'off' } } as never });
 const createMs = performance.now() - t0;
 
 const turns: number[] = [];

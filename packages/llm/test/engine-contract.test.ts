@@ -180,19 +180,6 @@ describe('audience fixtures → engine', () => {
   });
 });
 
-describe('chronicle fixture → engine', () => {
-  it('prose lands in the chapter entry via chronicle.prose', () => {
-    const h = newHost('SAR');
-    // advance stops at every LLM request (the bloc agenda in January, spec 0.6.0 blk-12): one month at a time
-    const start = h.state.meta.date.year;
-    for (let m = 0; m < 14 && h.state.meta.date.year === start; m++) h.advance(1);
-    const year = h.state.meta.date.year - 1;
-    const prose = (fx('chronicle.chapter', 'sar-1840').response as { prose: string }).prose;
-    expect(h.act({ type: 'chronicle.prose', year, prose }).ok).toBe(true);
-    expect(h.state.chronicle.find((e) => e.kind === 'chapter' && e.date.year === year)?.prose).toBe(prose);
-  });
-});
-
 describe('open agenda fixtures → engine', () => {
   it('the framed asks become a package the engine judges: an unready annexation is refused with its reason, a league is negotiable', () => {
     const h = newHost('SAR');

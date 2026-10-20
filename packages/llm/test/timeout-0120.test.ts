@@ -4,8 +4,8 @@ import * as z from 'zod/v4';
 import { AnthropicBackend, FN_CONFIG } from '../src';
 
 describe('ia-4 — a wait per function', () => {
-  it('the Director, the chronicle, the minutes and the Session wait 180 s; the others keep the default', () => {
-    for (const fn of ['director.propose', 'chronicle.chapter', 'cabinet.minutes', 'director.advisor'] as const) expect(FN_CONFIG[fn].timeoutMs).toBe(180_000);
+  it('the Director, the war commission, the minutes and the Session wait 180 s; the others keep the default', () => {
+    for (const fn of ['director.propose', 'war.commission', 'cabinet.minutes', 'director.advisor'] as const) expect(FN_CONFIG[fn].timeoutMs).toBe(180_000);
     expect(FN_CONFIG.audience.timeoutMs).toBeUndefined();
   });
 

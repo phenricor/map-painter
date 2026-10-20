@@ -89,6 +89,7 @@ const SYS_PT: Record<string, string> = {
   events: 'Eventos',
   director: 'Eventos',
   prestige: 'Prestígio do ano',
+  petitions: 'Petições',
   actions: 'Outras ordens suas',
 };
 

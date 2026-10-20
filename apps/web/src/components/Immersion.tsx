@@ -1,18 +1,15 @@
-// Spec 0.16.0 cor-1, jor-7, pov-1, cen-1: the court tab, the newspapers, the letters and petitions, the common lives and
-// the illustrated scene. The engine decides; these screens only show (and send the player's choices as actions).
+// Spec 0.16.0 cor-1, pet-1, cen-1: the court tab, the petitions and the illustrated scene. The engine decides; these
+// screens only show (and send the player's choices as actions).
 import { useEffect, useMemo, useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import type { Engine } from '../engineClient';
 import { Portrait } from './Portrait';
 import { Vignette } from './Vignettes';
-import { Badge, Empty, Info, Meter, Modal, SubTabs, Tip } from './ui';
-import { Icon } from './icons';
+import { Badge, Empty, Info, Meter, Modal, Tip } from './ui';
 import { plural } from '../lib/format';
 
 type RoyalV = NonNullable<Awaited<ReturnType<Engine['royal']>>>;
-type PressV = NonNullable<Awaited<ReturnType<Engine['press']>>>;
-type LivesV = Awaited<ReturnType<Engine['lives']>>;
-type LettersV = Awaited<ReturnType<Engine['letters']>>;
+type PetitionV = Awaited<ReturnType<Engine['petitions']>>[number];
 type SceneV = Awaited<ReturnType<Engine['scenes']>>[number];
 
 const signedN = (v: number) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v)}`;
@@ -293,270 +290,15 @@ function MarriageModal({ m, onClose }: { m: RoyalV['marriages'][number]; onClose
   );
 }
 
-// ------------------------------------------------------------------------------------------------ jor-7 the newspaper
-export function PressPage() {
-  const g = useGame();
-  const v = useView((e) => e.press(), []);
-  const [yi, setYi] = useState(0);
-  const [pi, setPi] = useState(0);
-  const [facts, setFacts] = useState(false);
-  if (!v) return <p className="quiet">Abrindo os jornais…</p>;
-  if (!v.editions.length) return <Empty>A primeira edição de Ano-Novo sai em janeiro, sobre o ano que passou.</Empty>;
-  const ed = v.editions[Math.min(yi, v.editions.length - 1)];
-  const pe = ed.papers[Math.min(pi, ed.papers.length - 1)];
-  const t = pe.text;
-  const goFact = (fid?: string) => {
-    const f = ed.facts.find((x) => x.id === fid);
-    if (!f?.ref) return;
-    if (f.ref.kind === 'province') g.setPanel({ kind: 'province', id: f.ref.id });
-    else if (f.ref.kind === 'state') g.setPanel({ kind: 'state', id: f.ref.id });
-    else if (f.ref.kind === 'war') g.setPanel({ kind: 'war', id: f.ref.id });
-  };
+// ------------------------------------------------------------------------------------------------ pet-1 petitions
+export function PetitionsPage() {
+  const v = useView((e) => e.petitions(), []);
+  const [open, setOpen] = useState<PetitionV | null>(null);
+  if (!v) return <p className="quiet">Abrindo as petições…</p>;
+  const openP = v.filter((p) => p.status === 'open');
+  const done = v.filter((p) => p.status !== 'open');
   return (
-    <div className="press-page">
-      {v.editions.length > 1 && (
-        <SubTabs tabs={v.editions.slice(0, 8).map((x, i) => ({ id: String(i), label: String(x.year) }))} value={String(Math.min(yi, v.editions.length - 1))} onChange={(x) => setYi(Number(x))} />
-      )}
-      <div className="paperpick" role="group" aria-label="Jornal">
-        {ed.papers.map((p, i) => (
-          <button key={p.id} className={i === pi ? 'on' : ''} aria-pressed={i === pi} onClick={() => setPi(i)}>
-            {p.name}
-            <small>{p.linePt}</small>
-          </button>
-        ))}
-      </div>
-      <article className="news">
-        <header className="news-mast">
-          <div className="news-name">{pe.name}</div>
-          <div className="news-motto">{pe.motto}</div>
-        </header>
-        <div className="news-dateline">
-          <span>Edição de Ano-Novo</span>
-          <span>
-            {v.capital}, janeiro de {ed.year + 1}
-          </span>
-        </div>
-        {pe.seized ? (
-          <>
-            <div className="news-seized">
-              Apreendido pela polícia
-              <small>A lei de imprensa não deixou circular.</small>
-            </div>
-            {t && <h2 className="news-head ghosted">{t.head}</h2>}
-          </>
-        ) : t ? (
-          <>
-            <h2 className="news-head">{t.head}</h2>
-            <p className="news-deck">{t.deck}</p>
-            {ed.facts[0] && <Engraving theme={themeOfFact(ed.facts[0].kind)} seed={`${ed.year}${pe.id}`} />}
-            {t.sections.map((s) => (
-              <section key={s.name}>
-                <div className="news-sect">{s.name}</div>
-                {s.items.map((it, i) => {
-                  const f = ed.facts.find((x) => x.id === it.fact);
-                  return (
-                    <div key={i} className="news-item">
-                      <h4>{it.h}</h4>
-                      <p>{it.body}</p>
-                      {f?.num && (
-                        <button className="fact-chip" onClick={() => goFact(f.id)} disabled={!f.ref}>
-                          {f.num} {f.ref ? '›' : ''}
-                        </button>
-                      )}
-                    </div>
-                  );
-                })}
-              </section>
-            ))}
-            {t.voices.length > 0 && (
-              <section>
-                <div className="news-sect">O que se diz nas ruas</div>
-                {t.voices.map((x, i) => (
-                  <p key={i} className="news-voice">
-                    <q>{x.q}</q> <span className="small">{x.who}</span>
-                  </p>
-                ))}
-              </section>
-            )}
-            {ed.prices.length > 0 && (
-              <section>
-                <div className="news-sect">Preços correntes</div>
-                <table className="news-prices">
-                  <tbody>
-                    {ed.prices.map((p) => (
-                      <tr key={p.good}>
-                        <td>{p.good}</td>
-                        <td className={p.change > 0 ? 'bad' : p.change < 0 ? 'good' : ''}>{signedN(Math.round(p.change))}%</td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </section>
-            )}
-            {t.ads.length > 0 && (
-              <section>
-                <div className="news-sect">Anúncios</div>
-                <div className="news-ads">
-                  {t.ads.map((a, i) => (
-                    <div key={i} className="news-ad">
-                      <b>{a.title}</b>
-                      <span>{a.body}</span>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            )}
-          </>
-        ) : (
-          <p className="quiet">A edição está sendo impressa…</p>
-        )}
-      </article>
-      <div className="box">
-        <span className="box-head">
-          <b>Impacto desta edição</b>
-          <span className="small quiet">{pe.seized ? 'apreendido' : `circula ${pe.copies.toLocaleString('pt-BR')} · alcance ${Math.round(pe.reach * 100)}%`}</span>
-        </span>
-        <span className="small quiet">{pe.why}</span>
-        {pe.impact.length ? (
-          <ul className="parts">
-            {pe.impact.map((x, i) => (
-              <li key={i}>
-                <span>
-                  {x.text}
-                  {x.note && <span className="small quiet"> · {x.note}</span>}
-                </span>
-                <span className={`num ${x.value > 0 ? 'good' : x.value < 0 ? 'bad' : ''}`}>
-                  {x.kind === 'lean' ? `${signedN(x.value)}%` : x.kind === 'vote' ? `${signedN(x.value)} no voto` : signedN(x.value)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <span className="small quiet">Sem efeito este ano.</span>
-        )}
-      </div>
-      <button className="btn small" onClick={() => setFacts(true)}>
-        Fatos do motor nesta edição
-      </button>
-      {facts && (
-        <Modal title={`Fatos de ${ed.year}`} onClose={() => setFacts(false)}>
-          <p className="small quiet">O motor escolhe os fatos pelo tamanho da mudança. O cronista escreve; sem IA, saem frases-modelo.</p>
-          <ol className="ed-facts">
-            {ed.facts.map((f) => (
-              <li key={f.id}>
-                {f.text}
-                {f.num ? ` (${f.num})` : ''}
-                <span className="small quiet"> · peso {Math.round(f.m * 100)}%</span>
-              </li>
-            ))}
-          </ol>
-        </Modal>
-      )}
-    </div>
-  );
-}
-
-function themeOfFact(kind: string): string {
-  return { war: 'embark', peace: 'peace_signing', revolt: 'revolution', regime: 'revolution', court: 'coronation', scandal: 'parliament', poverty: 'famine', shock: 'epidemic', migration: 'port', law: 'parliament', territory: 'crowd', treaty: 'peace_signing', world: 'port', prices: 'port' }[kind] ?? 'parliament';
-}
-
-// ------------------------------------------------------------------------------------------------ pov-1 lives
-export function LivesPage() {
-  const v = useView((e) => e.lives(), []);
-  const [open, setOpen] = useState<LivesV['live'][number] | null>(null);
-  if (!v) return <p className="quiet">Abrindo as vidas…</p>;
-  if (!v.live.length) return <Empty>As vidas começam com a campanha.</Empty>;
-  const row = (l: LivesV['live'][number]) => (
-    <button key={l.id} className="box tap life-row" onClick={() => setOpen(l)}>
-      <Portrait person={{ id: l.id, name: l.name, culture: l.culture, sex: l.sex, role: l.dress === 'rural' ? 'agitator' : 'none' }} size={44} />
-      <span>
-        <b className="serif">{l.name}</b>
-        <span className="small quiet">
-          {l.age} anos · {l.job} · {l.abroad ?? l.provinceName}
-        </span>
-      </span>
-      <span>{l.fresh ? <Badge tone="good">novo</Badge> : '›'}</span>
-    </button>
-  );
-  return (
-    <div className="lives-page">
-      <p className="small quiet">Três pessoas comuns do seu país: uma pobre, uma do meio, uma de fora. Cada uma ganha um capítulo em janeiro.</p>
-      {v.live.map(row)}
-      {v.ended.length > 0 && (
-        <>
-          <h4 className="sec">Vidas encerradas</h4>
-          {v.ended.slice(0, 6).map(row)}
-        </>
-      )}
-      {open && <LifeModal l={open} onClose={() => setOpen(null)} />}
-    </div>
-  );
-}
-
-function LifeModal({ l, onClose }: { l: LivesV['live'][number]; onClose: () => void }) {
-  const chapter = l.chapters.at(-1);
-  return (
-    <Modal title={l.name} onClose={onClose}>
-      <div className="life-hd">
-        <Portrait person={{ id: l.id, name: l.name, culture: l.culture, sex: l.sex, role: l.dress === 'rural' ? 'agitator' : 'none' }} size={72} />
-        <span>
-          <b className="serif">{l.name}</b>
-          <span className="small quiet">
-            {l.age} anos · {l.job} · {l.provinceName}
-            {l.abroad ? ` · agora em ${l.abroad}` : ''}
-          </span>
-          <span className="small quiet">
-            {l.literate ? 'sabe ler' : 'não sabe ler'} · {l.married ? (l.sex === 'f' ? 'casada' : 'casado') : l.sex === 'f' ? 'solteira' : 'solteiro'}
-            {l.children ? ` · ${plural(l.children, 'filho', 'filhos')}` : ''}
-          </span>
-        </span>
-      </div>
-      {chapter && (
-        <div className="prose serif">
-          <p>{chapter.text}</p>
-        </div>
-      )}
-      <h4 className="sec">Os números por trás</h4>
-      <ul className="parts">
-        {l.numbers.map((n) => (
-          <li key={n.text}>
-            <span>{n.text}</span>
-            <span className="num">{n.value}</span>
-          </li>
-        ))}
-      </ul>
-      <h4 className="sec">A vida</h4>
-      <ol className="timeline">
-        {l.events.map((e, i) => (
-          <li key={i}>
-            <span className="num">{e.year}</span> {e.text}
-          </li>
-        ))}
-      </ol>
-      {l.letters.length > 0 && (
-        <>
-          <h4 className="sec">Cartas</h4>
-          {l.letters.map((x) => (
-            <blockquote key={x.year} className="letter-paper serif">
-              {x.text}
-            </blockquote>
-          ))}
-        </>
-      )}
-    </Modal>
-  );
-}
-
-// ------------------------------------------------------------------------------------------------ pet-1 / let-1 letters
-export function LettersPage() {
-  const v = useView((e) => e.letters(), []);
-  const [open, setOpen] = useState<LettersV['petitions'][number] | null>(null);
-  if (!v) return <p className="quiet">Abrindo as cartas…</p>;
-  const openP = v.petitions.filter((p) => p.status === 'open');
-  const done = v.petitions.filter((p) => p.status !== 'open');
-  return (
-    <div className="letters-page">
-      <h4 className="sec">Ao governo</h4>
+    <div className="petitions-page">
       {openP.length || done.length ? null : <Empty>Nenhuma petição por enquanto.</Empty>}
       {openP.map((p) => (
         <button key={p.id} className="box tap row-between petition-row" onClick={() => setOpen(p)}>
@@ -577,26 +319,12 @@ export function LettersPage() {
           </span>
         </div>
       ))}
-      <h4 className="sec">Interceptadas e de longe</h4>
-      {v.letters.length ? (
-        v.letters.slice(0, 10).map((l) => (
-          <div key={l.id} className="box letter-row">
-            <span className="small quiet">
-              {l.year} · de {l.from} para {l.to}
-            </span>
-            <blockquote className="letter-paper serif">{l.text}</blockquote>
-            {l.effect && <span className="small">{l.effect}</span>}
-          </div>
-        ))
-      ) : (
-        <Empty>Ainda não há cartas.</Empty>
-      )}
       {open && <PetitionModal p={open} onClose={() => setOpen(null)} />}
     </div>
   );
 }
 
-export function PetitionModal({ p, onClose }: { p: LettersV['petitions'][number]; onClose: () => void }) {
+function PetitionModal({ p, onClose }: { p: PetitionV; onClose: () => void }) {
   const g = useGame();
   const [pick, setPick] = useState<string>('');
   const opt = p.options.find((o) => o.answer === pick);
@@ -723,9 +451,3 @@ export function SceneOverlay() {
   );
 }
 
-/** the alerts these screens add (for useAlerts) */
-export function useImmersionAlerts() {
-  return useView((e) => e.immersionAlerts(), []);
-}
-
-export const NewsIcon = () => <Icon name="news" />;

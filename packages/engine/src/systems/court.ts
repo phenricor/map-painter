@@ -428,7 +428,7 @@ export function esteemWord(v: number): string {
   return v >= 75 ? 'adorado' : v >= 60 ? 'querido' : v >= 45 ? 'respeitado' : v >= 30 ? 'tolerado' : v >= 15 ? 'malquisto' : 'odiado';
 }
 
-/** a fading part of the esteem (agenda, scandal, press, a birth, a war) */
+/** a fading part of the esteem (agenda, scandal, a birth, a war) */
 export function addEsteemMod(ctx: Ctx, id: StateId, key: string, text: string, value: number, months: number = ctx.bal.court.modMonths): void {
   const st = ctx.s.states[id];
   if (!st || !value) return;
@@ -536,7 +536,7 @@ export function afterSuccession(ctx: Ctx, id: StateId): void {
   const st = ctx.s.states[id];
   if (!st.court) return;
   st.court.esteem = r1(50 + (st.court.esteem - 50) / 2);
-  st.court.mods = st.court.mods.filter((m) => m.key.startsWith('press') || m.key.startsWith('war'));
+  st.court.mods = st.court.mods.filter((m) => m.key.startsWith('war'));
   const ruler = ctx.s.characters[st.ruler];
   if (ruler) {
     ruler.house ??= id;
