@@ -1,5 +1,5 @@
-// Spec 0.16.0 cor-1, jor-7, pov-1, cen-1: what the screens of the court, the newspapers, the lives, the letters and the
-// petitions read. Pure views over the state (the screens never compute rules).
+// Spec 0.16.0 cor-1, pet-1, cen-1: what the screens of the court, the petitions and the scenes read. Pure views over the
+// state (the screens never compute rules).
 import type { CharacterRole, GameState, StateId } from '@mp/shared';
 import { ageAt } from '@mp/shared';
 import { Ctx } from './ctx';
@@ -20,8 +20,7 @@ import {
   suitorsFor,
   tieBetween,
 } from './systems/court';
-import { fallbackText, PRESS_LINE_PT } from './systems/press';
-import { lifeNumbers, petitionOptions, ROLE_PT } from './systems/lives';
+import { petitionOptions } from './systems/petitions';
 import { subregionsOf } from './systems/regions';
 
 const person = (ctx: Ctx, id: StateId, c: { id: string; name: string; culture: string; sex?: 'm' | 'f'; born: { year: number; month: number }; role: CharacterRole; health?: number }) => ({
@@ -127,102 +126,18 @@ export function royalView(s: GameState, id: StateId) {
   };
 }
 
-/** jor-7: the newspapers and the editions */
-export function pressView(s: GameState, id: StateId) {
-  const ctx = new Ctx(s);
-  const st = s.states[id];
-  if (!st) return null;
-  const press = st.press;
-  const papers = press?.papers ?? [];
-  const goodName = (g: string) => g;
-  const editions = (press?.editions ?? [])
-    .slice()
-    .reverse()
-    .map((ed) => {
-      const text = ed.text ?? fallbackText(ctx, id, ed);
-      return {
-        year: ed.year,
-        turn: ed.turn,
-        written: !!ed.text && !ed.text.fallback,
-        facts: ed.facts,
-        prices: ed.prices.map((p) => ({ ...p, good: goodName(p.good) })),
-        papers: ed.papers.map((pe) => {
-          const p = papers.find((x) => x.id === pe.paper);
-          return {
-            id: pe.paper,
-            name: p?.name ?? pe.paper,
-            motto: p?.motto ?? '',
-            line: p?.line ?? 'opp',
-            linePt: PRESS_LINE_PT[p?.line ?? 'opp'],
-            reach: pe.reach,
-            copies: pe.copies,
-            why: pe.why,
-            seized: !!pe.seized,
-            impact: pe.impact,
-            voices: pe.voices,
-            stances: pe.stances,
-            text: text.papers[pe.paper],
-          };
-        }),
-      };
-    });
-  return { papers: papers.map((p) => ({ ...p, linePt: PRESS_LINE_PT[p.line] })), editions, capital: ctx.provinceName(st.capital) };
-}
-
-/** pov-1: the three lives and the ended ones */
-export function livesView(s: GameState) {
-  const ctx = new Ctx(s);
-  const id = s.meta.playerState;
-  const list = (s.lives ?? []).filter((l) => l.home === id);
-  const map = (l: (typeof list)[number]) => ({
-    id: l.id,
-    role: l.role,
-    rolePt: ROLE_PT[l.role],
-    name: l.name,
-    sex: l.sex,
-    age: ageAt(l.born, ctx.date),
-    culture: l.culture,
-    job: l.jobPt,
-    dress: l.dress,
-    province: l.province,
-    provinceName: ctx.provinceName(l.province),
-    abroad: l.state !== l.home ? ctx.stateName(l.state) : undefined,
-    status: l.status,
-    wealth: l.wealth,
-    literate: l.literate,
-    married: l.married,
-    children: l.children,
-    events: l.events,
-    chapters: l.chapters ?? [],
-    letters: l.letters ?? [],
-    numbers: lifeNumbers(ctx, l),
-    ended: l.ended !== undefined,
-    last: l.events.at(-1)?.text ?? '',
-    fresh: l.events.some((e) => e.year === ctx.date.year - 1) && ctx.date.month <= 3,
-  });
-  return { live: list.filter((l) => !l.ended).map(map), ended: list.filter((l) => l.ended).map(map).reverse() };
-}
-
-/** pet-1 / let-1: petitions (open first) and letters */
-export function lettersView(s: GameState) {
+/** pet-1: petitions, open first */
+export function petitionsView(s: GameState) {
   const ctx = new Ctx(s);
   const id = s.meta.playerState;
   const pts = (s.petitions ?? []).slice().sort((a, b) => (a.status === 'open' ? 0 : 1) - (b.status === 'open' ? 0 : 1) || b.turn - a.turn);
   const STATUS: Record<string, string> = { open: 'pede resposta', granted: 'atendida', received: 'comissão recebida', chamber: 'levada à Câmara', filed: 'arquivada', expired: 'venceu sem resposta' };
-  return {
-    petitions: pts.map((p) => ({
-      ...p,
-      statusPt: STATUS[p.status] ?? p.status,
-      monthsLeft: Math.max(0, p.until - ctx.turn),
-      options: p.status === 'open' ? petitionOptions(ctx, id, p) : [],
-    })),
-    letters: [
-      ...(s.letters ?? []).map((l) => ({ id: l.id, year: l.year, kind: l.kind, from: l.from, to: l.to, tone: l.tone, text: l.text ?? (l.tone > 0 ? ctx.content.lives.letters.emigrant_good : ctx.content.lives.letters.emigrant_bad), effect: l.flow ? `${l.tone > 0 ? 'mais' : 'menos'} gente de ${ctx.stateName(l.flow.src)} para ${ctx.stateName(l.flow.dest)} (${l.tone > 0 ? '+' : '−'}${Math.round(ctx.bal.letters.pull * 100)}%)` : undefined })),
-      ...(s.lives ?? [])
-        .filter((l) => l.home === id)
-        .flatMap((l) => (l.letters ?? []).map((x) => ({ id: `${l.id}_${x.year}`, year: x.year, kind: 'life' as const, from: l.name, to: x.to, tone: 1 as const, text: x.text, effect: undefined }))),
-    ].sort((a, b) => b.year - a.year),
-  };
+  return pts.map((p) => ({
+    ...p,
+    statusPt: STATUS[p.status] ?? p.status,
+    monthsLeft: Math.max(0, p.until - ctx.turn),
+    options: p.status === 'open' ? petitionOptions(ctx, id, p) : [],
+  }));
 }
 
 /** cen-1: the scene of a turn (the month just played) */
@@ -230,13 +145,10 @@ export function scenesView(s: GameState) {
   return (s.scenes ?? []).slice().reverse();
 }
 
-/** the alerts these screens add: a new edition, open petitions, an unanswered scandal */
+/** the alerts these screens add: the open petitions */
 export function immersionAlerts(s: GameState) {
   const ctx = new Ctx(s);
-  const id = s.meta.playerState;
-  const ed = s.states[id]?.press?.editions?.at(-1);
-  const out: { kind: 'edition' | 'petition'; id: string; title: string; sub: string; months?: number }[] = [];
-  if (ed && ctx.turn - ed.turn < 3) out.push({ kind: 'edition', id: String(ed.year), title: 'Saiu a edição de Ano-Novo', sub: `${(s.states[id].press?.papers ?? []).map((p) => p.name).join(', ')} · o ano de ${ed.year}` });
+  const out: { kind: 'petition'; id: string; title: string; sub: string; months?: number }[] = [];
   for (const p of s.petitions ?? []) if (p.status === 'open') out.push({ kind: 'petition', id: p.id, title: p.title, sub: `${p.signatures.toLocaleString('pt-BR')} assinaturas · ${Math.max(0, p.until - ctx.turn)} ${p.until - ctx.turn === 1 ? 'mês' : 'meses'}`, months: Math.max(0, p.until - ctx.turn) });
   return out;
 }

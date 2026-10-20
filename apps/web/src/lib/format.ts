@@ -255,7 +255,6 @@ export const CHRONICLE_KIND_PT: Record<string, string> = {
   colony: 'Colônia',
   exterior: 'Exterior',
   news: 'Notícia',
-  chapter: 'Capítulo',
 };
 export const ATTITUDE_TONE: Record<string, 'good' | 'bad' | 'neutral'> = {
   amigável: 'good',

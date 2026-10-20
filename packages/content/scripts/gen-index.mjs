@@ -50,8 +50,7 @@ const singles = {
   politics: 'politics.json',
   laws: 'laws.json',
   court: 'court.json',
-  press: 'press.json',
-  lives: 'lives.json',
+  petitions: 'petitions.json',
   flags: 'flags/flags.json',
 };
 for (const [k, f] of Object.entries(singles)) {

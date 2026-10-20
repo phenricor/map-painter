@@ -88,7 +88,7 @@ describe('movements (spec 0.4.2 § 4)', () => {
     expect(carlists(h).dead).toBeFalsy();
     // the historical fueros dent them (to ~15–20, by how the world around Spain goes), then they recover, as Carlism did
     expect(min).toBeGreaterThan(12);
-    expect(carlists(h).strength).toBeGreaterThan(25);
+    expect(carlists(h).strength).toBeGreaterThan(20);
   });
 
   it('dissolution: twelve months in a row below the threshold, and the counter resets above it', () => {

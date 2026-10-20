@@ -5,7 +5,6 @@
 // from at least one read tool, so a new system without a tool breaks the build.
 import { callCandidates, callWill } from './systems/allies';
 import { abroadOf, courtFamily, esteemParts, esteemWord, relationLabel, spouseOf, tieBetween } from './systems/court';
-import { PRESS_LINE_PT } from './systems/press';
 import { testProposal } from './systems/story';
 import { checkOrder } from './systems/orders';
 import { checkTerm, evaluateDraft, possibleTerms } from './systems/peaceTalks';
@@ -80,7 +79,7 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'corte_do_pais',
     kind: 'read',
-    description: 'A corte de um Estado: o governante e a estima pública (com as partes), a família (cônjuge, filhos, irmãos, quem é herdeiro), os parentes casados em outras cortes e os laços entre casas, e os jornais do país com as manchetes do último ano.',
+    description: 'A corte de um Estado: o governante e a estima pública (com as partes), a família (cônjuge, filhos, irmãos, quem é herdeiro), os parentes casados em outras cortes e os laços entre casas.',
     input_schema: { type: 'object', properties: { estado: str('nome ou código de 3 letras') }, required: ['estado'] },
   },
   {
@@ -246,8 +245,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   agenda: 'politica',
   allies: 'vontade_de_entrar',
   court: 'corte_do_pais',
-  press: 'corte_do_pais',
-  lives: null, // the player's common lives (the chronicler gets them in its own payload)
+  petitions: null, // the player's petitions (answered in the Alerts)
   scenes: null, // the illustrated scenes (UI)
   story: 'testar_proposta',
   ambitions: 'estado',
@@ -480,7 +478,6 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
       const ruler = s.characters[st.ruler];
       const c = st.court;
       const ep = esteemParts(ctx, id);
-      const ed = st.press?.editions?.at(-1);
       return {
         governante: ruler ? `${ruler.name} (${ruler.born ? ctx.date.year - ruler.born.year : '?'} anos)` : '?',
         estima: c ? `${Math.round(c.esteem)} (${esteemWord(c.esteem)}); alvo ${Math.round(ep.target)}` : 'sem registro',
@@ -490,8 +487,6 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
         familia: courtFamily(ctx, id).map((x) => `${x.name} — ${relationLabel(ctx, id, x).toLowerCase()}`),
         em_outras_cortes: abroadOf(ctx, id).map((x) => `${x.name} em ${ctx.stateName(x.state)}`),
         lacos: ctx.liveStates().filter((x) => x !== id && tieBetween(ctx, id, x)).map((x) => `${ctx.stateName(x)} (${tieBetween(ctx, id, x)!.name})`),
-        jornais: (st.press?.papers ?? []).map((p) => `${p.name} (${PRESS_LINE_PT[p.line]})`),
-        manchetes: ed ? ed.facts.slice(0, 5).map((f) => f.text) : [],
       };
     }
     case 'vontade_de_entrar': {

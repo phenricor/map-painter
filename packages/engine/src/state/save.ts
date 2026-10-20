@@ -269,7 +269,24 @@ export function deserialize(file: unknown): GameState {
     const ctx = new Ctx(g);
     for (const w of Object.values(g.wars)) rebuildFronts(ctx, w);
   }
+  dropYearlyImmersion(g);
   return g;
+}
+
+/** 0.20.0: the newspapers, the common lives, the emigrants' letters and the yearly chapter of the Anais are gone; a
+ * save from before drops them (and the esteem parts the papers left, and the chapter's model choice) */
+function dropYearlyImmersion(g: GameState): void {
+  const old = g as GameState & { lives?: unknown; letters?: unknown; chain?: unknown };
+  delete old.lives;
+  delete old.letters;
+  delete old.chain;
+  for (const st of Object.values(g.states)) {
+    delete (st as typeof st & { press?: unknown }).press;
+    if (st.court) st.court.mods = st.court.mods.filter((m) => !m.key.startsWith('press:'));
+  }
+  g.chronicle = g.chronicle.filter((e) => (e.kind as string) !== 'chapter');
+  for (const e of g.chronicle) delete (e as typeof e & { prose?: unknown }).prose;
+  for (const m of [g.settings?.models, g.meta.createSettings?.models]) if (m) delete (m as typeof m & { chronicle?: unknown }).chronicle;
 }
 
 /** the strategic regions until 0.13.0, by the continent that holds them now */

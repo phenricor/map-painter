@@ -1,6 +1,5 @@
 // Spec 0.16.0 on a phone: the Corte tab (esteem modal, a marriage when there is one), a war declared in the third month
-// opens its scene (Esc or Continuar closes it), a year later the New Year edition is in the Diário (Jornal, a paper
-// switch, the facts), the Cartas (a petition modal when one came) and the Vidas (a life's modal); the edition and the
+// opens its scene (Esc or Continuar closes it), a year later the Diário › Petições (a petition modal when one came); the
 // petitions are in the alerts. No screen scrolls sideways and no page error.
 // Usage: BASE_URL=… node e2e/immersion-0160.mjs [outDir]
 import { chromium, devices } from '@playwright/test';
@@ -17,7 +16,7 @@ page.on('pageerror', (e) => errors.push(e.message));
 const shot = (n) => (process.env.SHOTS ? page.screenshot({ path: `${out}/imm-${n}.png` }).catch(() => {}) : undefined);
 
 // the same rule as no-hscroll.mjs, over the scene too
-const ALLOWED = ['tabs', 'hscroll', 'k-subtabs', 'paperpick'];
+const ALLOWED = ['tabs', 'hscroll', 'k-subtabs'];
 async function check(where) {
   await page.waitForTimeout(250);
   const bad = await page.evaluate((ALLOWED) => {
@@ -149,69 +148,24 @@ try {
   if (!scene) errors.push('scene: the declaration of war opened no scene');
   else if (!scene.title || scene.text < 60 || !/declara guerra/.test(scene.facts ?? '')) errors.push(`scene: not the declaration's (${JSON.stringify(scene)})`);
 
-  // jor-5: past the next January, when the edition comes out
+  // a year on: the petitions of the year
   for (let k = 0; k < 16 && !/fevereiro de 1841/.test(await date()); k++) await month();
   if (!/fevereiro de 1841/.test(await date())) errors.push(`month: did not reach February 1841 (${await date()})`);
   await closeModals();
 
-  // the alerts list the edition (and any petition)
-  await page.click('.bottombar [data-item="alerts"]').catch(() => {});
-  await page.waitForTimeout(400);
-  const alerts = await page.$$eval('.alert', (xs) => xs.map((x) => x.textContent ?? ''));
-  if (!alerts.some((t) => /edi[çc][ãa]o|jornal/i.test(t))) errors.push(`alerts: the edition is not there (${alerts.length} alerts)`);
-  await closeModals();
-
-  // pov-1 / jor-5: the Diário opens on the Jornal; the edition, another paper, the facts
-  await closeModals();
-  await page.click('.bottombar [aria-label="Diário"]');
-  await page.waitForSelector('.modal.diary', { timeout: 10000 });
-  await page.waitForTimeout(400);
-  if (!(await page.$('.modal.diary .tabs [role="tab"][aria-selected="true"]:has-text("Jornal")'))) errors.push('press: the Diário does not open on the Jornal');
-  if (!(await page.$('.press-page .news-head'))) errors.push('press: no headline');
-  const papers = (await page.$$('.press-page .paperpick button')).length;
-  if (papers < 2) errors.push(`press: ${papers} paper(s)`);
-  await check('Diário › Jornal');
-  await shot('press');
-  if (papers > 1) {
-    const h1 = await page.textContent('.press-page .news-name');
-    await page.click('.press-page .paperpick button >> nth=1');
-    await page.waitForTimeout(300);
-    if ((await page.textContent('.press-page .news-name')) === h1) errors.push('press: switching papers did not change the masthead');
-    await check('Diário › Jornal › outro');
-  }
-  const factBtn = await page.$('.press-page button:has-text("fatos"), .press-page button:has-text("Fatos")');
-  if (factBtn) {
-    await factBtn.click();
-    await page.waitForTimeout(300);
-    await check('Diário › Jornal › fatos');
-  }
-
-  // let-1 / pet-1: the Cartas; a petition opens its modal
-  await diary('Cartas');
-  if (!(await page.$('.letters-page'))) errors.push('letters: the page did not render');
-  await check('Diário › Cartas');
-  await shot('letters');
-  if (await page.$('.letters-page .petition-row')) {
-    await page.click('.letters-page .petition-row >> nth=0');
+  // pet-1: the Diário › Petições; a petition opens its modal
+  await diary('Petições');
+  if (!(await page.$('.petitions-page'))) errors.push('petitions: the page did not render');
+  await check('Diário › Petições');
+  await shot('petitions');
+  if (await page.$('.petitions-page .petition-row')) {
+    await page.click('.petitions-page .petition-row >> nth=0');
     await page.waitForSelector('.modal .purpose-opts', { timeout: 10000 }).catch(() => errors.push('petition: the modal has no answers'));
-    await check('Diário › Cartas › petição');
+    await check('Diário › Petições › petição');
     await shot('petition');
     await page.keyboard.press('Escape');
     await page.waitForTimeout(250);
-  } else notes.push('letters: no petition came this year');
-
-  // vid-1: the Vidas, three people, a life's modal
-  await diary('Vidas');
-  const lives = (await page.$$('.lives-page .life-row')).length;
-  if (lives < 3) errors.push(`lives: ${lives} lives listed`);
-  await check('Diário › Vidas');
-  await shot('lives');
-  if (lives) {
-    await page.click('.lives-page .life-row >> nth=0');
-    await page.waitForTimeout(400);
-    await check('Diário › Vidas › vida');
-    await shot('life');
-  }
+  } else notes.push('petitions: no petition came this year');
 } catch (e) {
   errors.push(`aborted: ${String(e.message).split('\n')[0]}`);
   await page.screenshot({ path: `${out}/imm-abort.png` });

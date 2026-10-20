@@ -216,7 +216,6 @@ export function LostState() {
 export function EndScreen() {
   const g = useGame();
   const t = g.views.top;
-  const chapters = useView((e) => e.chronicle({ kind: 'chapter' }), []);
   const wars = useView((e) => e.chronicle({ kind: 'war.', state: g.views.top.player, limit: 2000 }), []);
   const c = content();
   const me = t.player;
@@ -264,18 +263,16 @@ export function EndScreen() {
           </span>
           <span>guerras declaradas</span>
           <span className="num">{declared}</span>
-          <span>capítulos dos anais</span>
-          <span className="num">{chapters?.length ?? '…'}</span>
         </div>
         <div className="row gap wrap end-actions">
           <button
             className="btn primary"
             onClick={() => {
               g.setEndOpen(false);
-              g.openDiary('chronicle');
+              g.openDiary('timeline');
             }}
           >
-            Ler a crônica
+            Ver a linha do tempo
           </button>
           <button className="btn" onClick={() => void g.exportFile()}>
             Exportar

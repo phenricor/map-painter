@@ -1,6 +1,6 @@
 // Contract tests on fixtures only (docs/09 § 3): the zod schemas accept valid outputs and reject malformed ones.
 import { describe, expect, it } from 'vitest';
-import { AdvisorSchema, AmbitionDraftSchema, AudienceReplySchema, ChapterSchema, DirectorProposalSchema, RetconSchema, SCHEMAS, parseJsonOutput, parseOutput, toOutputSchema } from '../src';
+import { AdvisorSchema, AmbitionDraftSchema, AudienceReplySchema, DirectorProposalSchema, RetconSchema, SCHEMAS, parseJsonOutput, parseOutput, toOutputSchema } from '../src';
 import { FIXTURES, byFn, fx } from './helpers';
 
 describe('fixtures', () => {
@@ -8,7 +8,7 @@ describe('fixtures', () => {
     expect(byFn('director.propose').filter((f) => f.expect === 'valid').length).toBeGreaterThanOrEqual(2);
     expect(byFn('director.compile').length).toBeGreaterThanOrEqual(3);
     expect(byFn('audience').length).toBeGreaterThanOrEqual(4);
-    expect(byFn('chronicle.chapter').length).toBeGreaterThanOrEqual(1);
+    expect(byFn('scene.text').length).toBeGreaterThanOrEqual(1);
     for (const f of FIXTURES) {
       expect(f.request, f.name).toBeTruthy();
       expect(f.recordedAt, f.name).toBeTruthy();
@@ -83,14 +83,10 @@ describe('AudienceReply schema', () => {
   });
 });
 
-describe('chapter / advisor / retcon schemas', () => {
+describe('advisor / retcon schemas', () => {
   it('accept their fixtures', () => {
-    expect(parseOutput(ChapterSchema, fx('chronicle.chapter', 'sar-1840').response).ok).toBe(true);
     expect(parseOutput(AdvisorSchema, fx('director.advisor', 'sar-austria').response).ok).toBe(true);
     expect(parseOutput(RetconSchema, fx('director.retcon', 'sar-savoy-transfer').response).ok).toBe(true);
-  });
-  it('chapter needs a title', () => {
-    expect(parseOutput(ChapterSchema, { prose: 'abc' }).ok).toBe(false);
   });
 });
 

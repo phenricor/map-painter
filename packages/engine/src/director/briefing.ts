@@ -26,7 +26,6 @@ import { evaluatePath, pathOf } from '../systems/road';
 import { LAW_PERMITS } from '../systems/laws';
 import { lawLevel, LAW_PT } from '../systems/factions';
 import { courtLine } from '../systems/court';
-import { pressLine } from '../systems/press';
 import { governmentAgenda } from '../systems/govagenda';
 
 /** World summary: rebuilt each January (stable for a year → prompt cache). */
@@ -176,8 +175,8 @@ export function deltaSince(ctx: Ctx, sinceTurn: number, player: StateId): string
     `Situação de ${st.name}: tesouro ${Math.round(st.treasury)}, receita ${st.income.toFixed(1)}/mês, dívida ${Math.round(st.debt)}, estabilidade ${Math.round(st.stability)}, legitimidade ${Math.round(st.legitimacy)}, prestígio ${Math.round(st.prestige)}, infâmia ${Math.round(st.infamy)}, exército ${Math.round(st.army.size)} mil.${parliamentLine(ctx, st.parliament)}`,
     ...politicsLines(ctx, player),
     ...powersPoliticsLines(ctx, player),
-    // spec 0.16.0 ia-2: the court and the press of the year
-    ...[courtLine(ctx, player), pressLine(ctx, player)].filter(Boolean),
+    // spec 0.16.0 ia-2: the court
+    ...[courtLine(ctx, player)].filter(Boolean),
     `Relações principais: ${rel.join('; ')}.`,
     ...spheresLines(ctx, player),
     `Acontecimentos desde a última chamada:\n${recentEntries(entries, player).map((e) => `- ${formatDatePt(e.date)}: ${e.text}`).join('\n') || '- nada relevante'}`,

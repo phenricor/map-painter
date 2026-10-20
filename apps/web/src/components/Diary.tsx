@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { useGame, useView } from '../game/GameContext';
 import { CHRONICLE_KIND_PT, CHRONICLE_KIND_ICON } from '../lib/format';
 import { CongressCard } from './RightPanel';
@@ -6,24 +6,20 @@ import { Empty, Modal, Tabs } from './ui';
 import { Icon } from './icons';
 import { AiLogView } from './AiLogView';
 import { AudiencesDiary } from './Audiences';
-import { LettersPage, LivesPage, PressPage } from './Immersion';
+import { PetitionsPage } from './Immersion';
 
-type DTab = 'press' | 'letters' | 'lives' | 'chronicle' | 'timeline' | 'congresses' | 'memory' | 'ai' | 'audiences';
-const DTABS: DTab[] = ['press', 'letters', 'lives', 'chronicle', 'timeline', 'congresses', 'memory', 'ai', 'audiences'];
+type DTab = 'timeline' | 'petitions' | 'congresses' | 'memory' | 'ai' | 'audiences';
+const DTABS: DTab[] = ['timeline', 'petitions', 'congresses', 'memory', 'ai', 'audiences'];
 
 export function Diary() {
   const g = useGame();
-  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'press'));
+  const [tab, setTab] = useState<DTab>(() => (DTABS.includes(g.diaryTab as DTab) ? (g.diaryTab as DTab) : 'timeline'));
   return (
     <Modal title="Diário" onClose={() => g.setOverlay(null)} wide className="diary">
       <Tabs
         tabs={[
-          // spec 0.16.0 pov-1: Jornal · Cartas · Vidas · Anais
-          { id: 'press', label: 'Jornal', icon: 'news' },
-          { id: 'letters', label: 'Cartas' },
-          { id: 'lives', label: 'Vidas', icon: 'people' },
-          { id: 'chronicle', label: 'Anais' },
           { id: 'timeline', label: 'Linha do tempo' },
+          { id: 'petitions', label: 'Petições', icon: 'people' },
           { id: 'congresses', label: 'Congressos' },
           { id: 'memory', label: 'Memória' },
           { id: 'audiences', label: 'Audiências', icon: 'audience' },
@@ -33,11 +29,8 @@ export function Diary() {
         onChange={setTab}
       />
       <div className="diary-body">
-        {tab === 'press' && <PressPage />}
-        {tab === 'letters' && <LettersPage />}
-        {tab === 'lives' && <LivesPage />}
-        {tab === 'chronicle' && <Chronicle />}
         {tab === 'timeline' && <Timeline />}
+        {tab === 'petitions' && <PetitionsPage />}
         {tab === 'congresses' && <Congresses />}
         {tab === 'memory' && <Memory />}
         {tab === 'ai' && <AiLogView />}
@@ -45,67 +38,6 @@ export function Diary() {
       </div>
     </Modal>
   );
-}
-
-function Chronicle() {
-  const chapters = useView((e) => e.chronicle({ kind: 'chapter' }), []);
-  const entries = useView((e) => e.chronicle({ minImportance: 2 }), []);
-  const g = useGame();
-  const year = g.views.top.dateShort.year;
-  const byYear = useMemo(() => {
-    const m = new Map<number, NonNullable<typeof entries>>();
-    for (const e of entries ?? []) {
-      if (e.kind === 'chapter') continue;
-      if (!m.has(e.year)) m.set(e.year, []);
-      m.get(e.year)!.push(e);
-    }
-    return m;
-  }, [entries]);
-  if (!chapters || !entries) return <p className="quiet">Abrindo o Diário…</p>;
-  const years = [...new Set([...chapters.map((c) => c.year), ...byYear.keys()])].sort((a, b) => b - a);
-  if (!years.length) return <Empty>A história ainda não começou. O primeiro capítulo é escrito em dezembro.</Empty>;
-  return (
-    <div className="chronicle">
-      {years.map((y) => {
-        const ch = chapters.find((c) => c.year === y);
-        const list = byYear.get(y) ?? [];
-        return (
-          <section key={y} className="chapter">
-            <h3>
-              {y}
-              {y === year && !ch ? <span className="small quiet"> — em curso</span> : null}
-            </h3>
-            {ch && !ch.fallback && ch.prose && ch.prose !== templateSummary(entries, y) ? (
-              <div className="prose serif">
-                {ch.prose.split(/\n+/).map((p, i) => (
-                  <p key={i}>{p}</p>
-                ))}
-              </div>
-            ) : ch ? (
-              <p className="quiet small">Capítulo sem prosa (LLM desligado).</p>
-            ) : null}
-            <ul className="entries">
-              {list.map((e, i) => (
-                <li key={i}>
-                  <span className="when">{e.date}</span>
-                  <span className="serif">{e.text}</span>
-                </li>
-              ))}
-            </ul>
-          </section>
-        );
-      })}
-    </div>
-  );
-}
-
-/** The engine pre-fills a chapter with the year's headlines when no LLM wrote it (systems/chronicle.ts). */
-function templateSummary(entries: { year: number; kind: string; importance: number; text: string }[], year: number): string {
-  return entries
-    .filter((e) => e.year === year && e.kind !== 'chapter' && e.importance >= 2)
-    .slice(0, 12)
-    .map((e) => e.text)
-    .join(' ');
 }
 
 function Timeline() {
@@ -122,13 +54,11 @@ function Timeline() {
           <span>Tipo</span>
           <select value={kind} onChange={(e) => setKind(e.target.value)}>
             <option value="">todos</option>
-            {Object.entries(CHRONICLE_KIND_PT)
-              .filter(([k]) => k !== 'chapter')
-              .map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
+            {Object.entries(CHRONICLE_KIND_PT).map(([k, v]) => (
+              <option key={k} value={k}>
+                {v}
+              </option>
+            ))}
           </select>
         </label>
         <label className="field inline">
@@ -157,18 +87,15 @@ function Timeline() {
         <Empty>Nada registrado com esses filtros.</Empty>
       ) : (
         <ol className="entries tl">
-          {[...list]
-            .reverse()
-            .filter((e) => e.kind !== 'chapter')
-            .map((e, i) => (
-              <li key={i} className={`imp${e.importance}`}>
-                <span className="when">{e.date}</span>
-                <span className="kind">
-                  <Icon name={CHRONICLE_KIND_ICON[e.kind] ?? 'dot'} /> {CHRONICLE_KIND_PT[e.kind] ?? e.kind}
-                </span>
-                <span className="serif">{e.text}</span>
-              </li>
-            ))}
+          {[...list].reverse().map((e, i) => (
+            <li key={i} className={`imp${e.importance}`}>
+              <span className="when">{e.date}</span>
+              <span className="kind">
+                <Icon name={CHRONICLE_KIND_ICON[e.kind] ?? 'dot'} /> {CHRONICLE_KIND_PT[e.kind] ?? e.kind}
+              </span>
+              <span className="serif">{e.text}</span>
+            </li>
+          ))}
         </ol>
       )}
     </div>

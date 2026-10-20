@@ -2,7 +2,7 @@
 // Performs a LIVE call (needs ANTHROPIC_API_KEY) and writes packages/llm/fixtures/<fn>/<name>.json
 // with { request, response, model, recordedAt, note, usage }. Tests only ever read fixtures (docs/09 § 3).
 //
-// fns: director.propose | director.compile | director.advisor | director.retcon | audience | chronicle.chapter
+// fns: director.propose | director.compile | director.advisor | director.retcon | audience
 // options:
 //   --state SAR              player state for the generated request (default SAR)
 //   --request file.json      use this request body instead of generating one from a fresh game
@@ -17,7 +17,7 @@
 import { readFileSync } from 'node:fs';
 import { Ctx, GameHost } from '@mp/engine';
 import type { Ambition, DiploActionKind } from '@mp/shared';
-import { AnthropicBackend, LlmCallError, audienceReply, chronicleChapter, directorAdvisor, directorCompile, directorPropose, directorRetcon, draftToAmbition, LLM_FNS } from '../src';
+import { AnthropicBackend, LlmCallError, audienceReply, directorAdvisor, directorCompile, directorPropose, directorRetcon, draftToAmbition, LLM_FNS } from '../src';
 import { appendUsage, writeFixture } from '../src/node/store';
 import type { UsageRecord } from '../src/pricing';
 
@@ -106,21 +106,6 @@ async function main() {
         const ch = opt.character ?? h.state.states[target]?.ruler;
         request = fileReq ?? { context: { ...h.audienceContext(target, topic, ch), ...(model ? { model } : {}) }, history: [], message: opt.message ?? 'Majestade, venho propor uma aliança.' };
         const r = await audienceReply(be, request as never);
-        response = r.value;
-        usedModel = r.model;
-        break;
-      }
-      case 'chronicle.chapter': {
-        if (!fileReq) h.advance(Math.max(0, 12 - h.state.meta.turn));
-        const year = h.state.meta.date.year - 1;
-        const amb = h.state.ambitions.player.find((a) => a.status === 'active');
-        request = fileReq ?? {
-          id: `rec_${name}`,
-          fn,
-          turn: h.state.meta.turn,
-          payload: { year, log: h.state.chronicle.filter((e) => e.date.year === year && e.kind !== 'chapter' && e.importance >= 1).map((e) => e.text), previous: '', state: h.state.states[h.state.meta.playerState].name, ambition: amb?.title ?? '', progress: amb?.progress ?? 0, model: model ?? 'claude-opus-5-5' },
-        };
-        const r = await chronicleChapter(be, request as never);
         response = r.value;
         usedModel = r.model;
         break;

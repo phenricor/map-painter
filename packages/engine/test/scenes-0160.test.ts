@@ -1,8 +1,6 @@
 // Spec 0.16.0 cen-1, cen-2 and ia-1: the illustrated scenes, and the chronicler's text coming back as logged actions.
 import { describe, expect, it } from 'vitest';
-import type { PressText } from '@mp/shared';
 import { Ctx, GameHost } from '../src/index';
-import { pressMonthly } from '../src/systems/press';
 import { scenesMonthly } from '../src/systems/scenes';
 import { fresh, run } from './helpers';
 
@@ -51,19 +49,10 @@ describe('cen-1 — scenes', () => {
 });
 
 describe('ia-1 — the chronicler\'s text comes back as logged actions', () => {
-  it('press.text replaces the fallback; a paper left out keeps the engine\'s words; scene.text rewrites a scene', () => {
+  it('scene.text rewrites a scene', () => {
     const h = new GameHost();
     h.newGame({ seed: 'scenes-ia', playerState: 'FRA' });
     h.state = run(fresh('scenes-ia', 'FRA'), 12);
-    pressMonthly(new Ctx(h.state));
-    const ed = h.state.states.FRA.press!.editions!.at(-1)!;
-    const first = ed.papers[0].paper;
-    const text: PressText = { papers: { [first]: { head: 'Manchete do cronista', deck: 'Linha fina.', sections: [], voices: [], ads: [] } } };
-    const r = h.act({ type: 'press.text', year: ed.year, text });
-    expect(r.ok, r.text).toBe(true);
-    const now = h.state.states.FRA.press!.editions!.at(-1)!;
-    expect(now.text!.papers[first].head).toBe('Manchete do cronista');
-    for (const pe of now.papers) expect(now.text!.papers[pe.paper]).toBeDefined();
     const ctx = new Ctx(h.state);
     ctx.chronicle('war.declared', ['FRA', 'SAR'], 'França declara guerra.', {}, 3);
     scenesMonthly(ctx);

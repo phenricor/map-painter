@@ -195,11 +195,11 @@ describe('AnthropicBackend (stub fetch, no network)', () => {
     expect((usage[0] as { usd: number }).usd).toBeCloseTo(0.0452, 6);
   });
   it('haiku: no effort / thinking params', async () => {
-    const { f, calls } = stub(okBody([{ type: 'text', text: JSON.stringify(fx('chronicle.chapter', 'sar-1840').response) }]));
+    const { f, calls } = stub(okBody([{ type: 'text', text: JSON.stringify(fx('scene.text', 'war').response) }]));
     const be = new AnthropicBackend({ apiKey: 'test', fetch: f });
-    const c = fx('chronicle.chapter', 'sar-1840').request as { payload: Record<string, unknown> };
-    const { chronicleChapter } = await import('../src');
-    await chronicleChapter(be, { payload: { ...c.payload, model: 'claude-haiku-4-5' } as never });
+    const c = fx('scene.text', 'war').request as { payload: Record<string, unknown> };
+    const { sceneText } = await import('../src');
+    await sceneText(be, { payload: { ...c.payload, model: 'claude-haiku-4-5' } as never });
     const p = calls[0] as { output_config: { effort?: string }; thinking?: unknown };
     expect(p.output_config.effort).toBeUndefined();
     expect(p.thinking).toBeUndefined();

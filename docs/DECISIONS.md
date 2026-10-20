@@ -1748,3 +1748,20 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Só entra o que pode começar agora:** obras em andamento, no máximo ou proibidas naquela província ficam fora da lista. Falta de dinheiro não tira a obra da lista: ela aparece com o atalho do empréstimo.
 - **Custo:** a Rússia de 1840 tem ~1.200 obras possíveis, calculadas em ~90 ms no motor, sob demanda.
 
+## 0.20.0 — Saem o jornal, as vidas comuns, as cartas de emigrantes e os Anais
+
+- **Pedido do jogador (2026-10-20):** a nova tela "Balanço do ano" substitui os quatro textos anuais de imersão. Eles saem por inteiro, com os efeitos no jogo:
+  - o **Jornal de Ano-Novo** (0.16.0 Parte A, jor-1..jor-7): os jornais de cada Estado, a edição de janeiro, os fatos do ano, o alerta "Saiu a edição de Ano-Novo", o Diário › Jornal e a função `press.edition`;
+  - as **vidas comuns** (vid-1..vid-3, let-2): as três vidas, o capítulo do ano, as cartas delas, o Diário › Vidas e a função `lives.chapter`;
+  - os **Anais**: o capítulo do ano (`chronicle.chapter`, a ação `chronicle.prose`, o tipo `chapter` do registro), o Diário › Anais e o modelo próprio deles nas Configurações;
+  - as **cartas de emigrantes** (let-1): as duas cartas do ano e o fator `letterPull` na migração em cadeia.
+- **Os efeitos da imprensa saem junto com ela:** a opinião pública sobre a guerra, a inclinação dos grupos para o partido do jornal, a parte "Imprensa" no voto dos deputados, a parte "Jornais de Ano-Novo" da estima, e a agitação e a perda de aprovação da apreensão. Sem o jornal, nenhuma tela explicaria esses efeitos. O equilíbrio político (votos, inclinações, estima) muda e será recalibrado pelo `tools/autorun`.
+- **Saem também** `packages/content/press.json`, `lives.json`, `balance.press`, `balance.lives` e `balance.letters`. Os títulos das petições passam para `packages/content/petitions.json`.
+- **Ficam:**
+  - as petições (pet-1), agora no Diário › Petições, e ainda nos Alertas;
+  - a Corte e a estima, sem a parte da imprensa;
+  - as cenas ilustradas (cen-*), que não dependiam do jornal;
+  - o registro da Crônica (`s.chronicle`), usado pela linha do tempo, pelo Diretor e pelas ferramentas, e ainda podado a cada dezembro;
+  - a Crônica de conversa (0.15.0);
+  - a fonte IM Fell, porque o mapa a usa.
+- **Saves antigos abrem:** `deserialize` descarta `lives`, `letters`, `chain`, o `press` de cada Estado, as partes `press:` da estima, os capítulos dos Anais (e a `prose` das entradas) e `models.chronicle` das configurações. No replay, ações antigas (`press.text`, `lives.text`, `chronicle.prose`) são recusadas sem erro.

@@ -71,10 +71,7 @@ describe('server (fake LLM)', () => {
     expect(rep).not.toHaveProperty('accepted');
   });
 
-  it('chapter / advisor / retcon', async () => {
-    const ch = await js(post(app, '/api/llm/chronicle/chapter', { request: { payload: { year: 1840, log: [], state: 'Sardenha' } } }));
-    expect(ch.title).toBeTruthy();
-    expect(ch.prose.length).toBeGreaterThan(100);
+  it('advisor / retcon', async () => {
     const adv = await js(post(app, '/api/llm/director/advisor', { briefing: host.briefing(), question: 'E agora?' }));
     expect(adv.text).toBeTruthy();
     const rc = await js(post(app, '/api/llm/director/retcon', { request: { payload: { diff: 'x', briefing: host.briefing() } } }));

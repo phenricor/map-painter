@@ -1,0 +1,8 @@
+{
+  "_comment": "Spec 0.16.0 pet-1: petition titles by ask. All player-facing (pt-BR). {GROUP} {LAW} {REGION} {CULTURE} are filled by the engine.",
+  "relief": "Lavradores pedem alívio contra a fome e a carestia ({REGION})",
+  "law": "{GROUP} pedem {LAW}",
+  "troops": "Pedido de tropas na fronteira ({REGION})",
+  "unrepress": "{GROUP} pedem o fim da repressão",
+  "culture": "Pedido de reconhecimento do povo {CULTURE} ({REGION})"
+}

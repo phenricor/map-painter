@@ -448,11 +448,9 @@ function pull(ctx: Ctx, src: StateId, dest: StateAgg, overseasOf: StateId | unde
   // spec 0.13.0 imi-1/imi-2: whom the destination prefers, and the passage it pays to its focus provinces
   const prefer = own ? 1 : preferFactor(ctx, dest.id, src);
   const focus = dest.focus ? ctx.bal.population.policy.focusPull : 1;
-  // spec 0.16.0 let-1: last year's letters home from this destination
-  const letters = own ? 1 : (ctx.s.chain?.[`${dest.id}|${src}`] ?? 1);
-  const value = wage * land * size * climate * tolerance * law * sameGroup * sameRel * realm * near * dest.mult * prefer * focus * letters;
+  const value = wage * land * size * climate * tolerance * law * sameGroup * sameRel * realm * near * dest.mult * prefer * focus;
   if (!withParts) return { value, parts: {} };
-  const parts: Record<string, number> = { salário: wage, terra: land, tamanho: size, clima: climate, tolerância: tolerance, 'lei de imigração': law, língua: sameGroup, fé: sameRel, laços: realm, distância: near, 'corrida do ouro': dest.mult, preferência: prefer, 'foco de imigração': focus, cartas: letters };
+  const parts: Record<string, number> = { salário: wage, terra: land, tamanho: size, clima: climate, tolerância: tolerance, 'lei de imigração': law, língua: sameGroup, fé: sameRel, laços: realm, distância: near, 'corrida do ouro': dest.mult, preferência: prefer, 'foco de imigração': focus };
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 100) / 100;
   return { value, parts };
 }
