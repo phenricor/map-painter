@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.19.6: onde investir
+- **Todas as obras do país numa tela:** em Economia › Investimentos, "Onde investir" mostra as cinco obras que se pagam mais rápido. "Ver todas as obras" abre a lista inteira de ferrovias, indústrias, portos, minas, escolas e as demais em todas as províncias, sem ir uma a uma.
+- **Ordenada por ganho:** melhor retorno (o que se paga mais rápido), maior ganho por mês ou mais barata, com filtro por tipo de obra. Cada linha tem o botão de investir e, quando falta dinheiro, o atalho do empréstimo. "Ver no mapa" mostra onde ficam as melhores.
+
 ## Novidades da 0.19.5: mapa leve de perto
 - **O mapa desenha só o que está na tela.** Com zoom alto (16× ou mais), sobretudo no modo província, o mapa ficava lento porque desenhava o mundo inteiro a cada quadro. Agora desenha só o trecho visível: no teste, cada quadro ficou cerca de 4,7 vezes mais rápido de perto e duas vezes mais rápido na visão inicial.
 - **Linhas d'água mais leves:** as linhas da costa ficaram iguais, com bem menos trabalho para a placa de vídeo.

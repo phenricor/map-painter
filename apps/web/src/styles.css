@@ -4004,22 +4004,26 @@ input[type='radio'] {
 }
 
 /* --- diplomacy list: filters + one-tap gestures beside each state */
-.diplo-filter {
+.diplo-filter,
+.seg-filter {
   display: flex;
   width: 100%;
   margin: 0 0 var(--s2);
   overflow-x: auto;
   scrollbar-width: none;
 }
-.diplo-filter button {
+.diplo-filter button,
+.seg-filter button {
   flex: 1 0 auto;
   padding: 0 8px;
 }
-.diplo-filter .n {
+.diplo-filter .n,
+.seg-filter .n {
   color: var(--ink-3);
   font-weight: 400;
 }
-.diplo-filter button.on .n {
+.diplo-filter button.on .n,
+.seg-filter button.on .n {
   color: var(--paper-3);
 }
 .diplo-item {
@@ -9475,4 +9479,51 @@ table.wp-plan td.n { text-align: right; font-variant-numeric: tabular-nums; whit
 }
 .is-mobile .stage:has(.ticker) .map-zoom-fab {
   bottom: calc(var(--bb-h) + 128px);
+}
+
+/* 0.19.6 "Onde investir": one work per row — icon, province and what it gives, the button on the right (stacks on phones) */
+.wk-top {
+  display: grid;
+  gap: 6px;
+}
+.wk-top > .btn {
+  justify-self: start;
+}
+.wk-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr) auto;
+  gap: 4px 10px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.wk-ic {
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+}
+.wk-main {
+  min-width: 0;
+}
+.wk-prov {
+  font: 500 15px var(--serif);
+  color: var(--ink);
+  text-align: left;
+}
+.wk-what {
+  display: block;
+  color: var(--ink-2);
+}
+.wk-act {
+  display: grid;
+  justify-items: end;
+  gap: 2px;
+}
+.wk-tools {
+  margin: 4px 0 6px;
+  gap: 8px;
+}
+.wk-act .link {
+  text-align: right;
+  max-width: 9em;
 }

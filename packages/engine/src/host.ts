@@ -13,7 +13,7 @@ import { automationView } from './systems/automation';
 import type { Ambition, BillDraft, EditorOp, GameState, LawId, LlmRequest, OrderDraft, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
-import { taxPreview } from './economyViews';
+import { taxPreview, worksPlanner } from './economyViews';
 import { playPreview } from './systems/plays';
 import { applyAction, stepInPlace, type ActionResult } from './tick';
 import { createInitialState } from './state/create';
@@ -349,6 +349,10 @@ export class GameHost {
   }
   budgetPreview() {
     return V.budgetPreview(this.state);
+  }
+  /** 0.19.6: every work the player can start, for "Onde investir" */
+  worksPlanner() {
+    return worksPlanner(this.state);
   }
   /** spec 0.5.0 eco-7: taxes and tariff with gains and losses per level */
   taxPreview() {

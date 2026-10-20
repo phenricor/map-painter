@@ -18,6 +18,7 @@ import { ForecastCost, PlayFlow } from './WarFlows';
 import { Blocs, TreatiesWithBox, VassalBond, defyFlag, diploIcon } from './Blocs';
 import { Opportunities } from './Opportunities';
 import { ConcessionsList, DebtBox, EconomyModeNote, TaxTariff, WorksInProgress } from './EconomyParts';
+import { WorksTop } from './WorksPlanner';
 import { Parliament } from './Parliament';
 import { PoliticsPanel } from './Politics';
 import { CourtActions, MovementGauge, NationalWays, RevoltRule } from './Politics050';
@@ -724,6 +725,7 @@ function Economy({ s }: { s: StateV }) {
       )}
       {ecoTab === 'invest' && (
         <>
+          <WorksTop />
           <Opportunities />
           {s.railNetwork && <RailNetwork r={s.railNetwork} />}
           <h4>Obras em andamento{works ? ` (${works})` : ''}</h4>

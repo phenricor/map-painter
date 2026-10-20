@@ -10,6 +10,7 @@ import { GOOD_PT, type Good } from './systems/markets';
 import { approvalTarget, lawLevel } from './systems/factions';
 import { investmentClimate } from './systems/opportunities';
 import { researchPoints } from './systems/research';
+import { subregionName, subregionOf } from './systems/regions';
 
 const r1 = (x: number) => Math.round(x * 10) / 10;
 const f1 = (x: number) => String(r1(x)).replace('.', ',');
@@ -85,6 +86,59 @@ export function provinceWorks(ctx: Ctx, player: StateId, pid: string) {
       months: mine ? investmentMonths(ctx, player, k, pid) : undefined,
     };
   });
+}
+
+/** 0.19.6: the works that pay (their gain is money a month); the others deliver what worksEffect says */
+const PAYING: InvestmentKind[] = ['railway', 'industry', 'port', 'mine'];
+const PLANNER_KINDS: InvestmentKind[] = ['railway', 'industry', 'port', 'mine', 'schools', 'university', 'fortress', 'barracks', 'police', 'naval_base', 'arsenal'];
+
+/** 0.19.6 "Onde investir": every work the player can start in any of its provinces, with cost, months, the gain a
+ *  month (works that pay) or the effect (the rest), how long it takes to pay back, and what the treasury lacks with
+ *  the loan shortcut. Works already under way, at their maximum or not allowed there are left out. */
+export function worksPlanner(s: GameState) {
+  const id = s.meta.playerState;
+  const st = s.states[id];
+  if (!st) return null;
+  const ctx = new Ctx(s);
+  const rows: {
+    province: string;
+    name: string;
+    region: string;
+    kind: InvestmentKind;
+    cost: number;
+    months: number;
+    gain?: number;
+    paybackYears: number | null;
+    effect?: string;
+    missing?: number;
+    borrow?: number;
+  }[] = [];
+  for (const pid of ctx.provincesOf(id)) {
+    const p = s.provinces[pid];
+    for (const k of PLANNER_KINDS) {
+      if (k === 'mine' && !oreOf(ctx, pid).length) continue;
+      if (investmentAllowed(ctx, id, k, pid)) continue;
+      const cost = investmentCost(ctx, id, k, pid);
+      const pays = PAYING.includes(k);
+      const gain = pays ? Math.round(investmentGain(ctx, id, k, pid) * 100) / 100 : undefined;
+      const missing = Math.ceil(Math.max(0, cost - st.treasury));
+      const sr = subregionOf(ctx, pid);
+      rows.push({
+        province: pid,
+        name: p.name,
+        region: sr ? subregionName(ctx, sr) : '',
+        kind: k,
+        cost,
+        months: investmentMonths(ctx, id, k, pid),
+        gain,
+        paybackYears: gain !== undefined && gain > 0 ? r1(cost / gain / 12) : null,
+        effect: pays ? undefined : worksEffect(ctx, id, k, pid),
+        missing: missing || undefined,
+        borrow: missing > 0 && !borrowBlocked(ctx, id, missing + 1) ? missing : undefined,
+      });
+    }
+  }
+  return { treasury: Math.round(st.treasury), inProgress: st.investments.length, rows };
 }
 
 /** One work in progress: time done and total (for the ring), and cancelling with its gain and loss (spec 0.5.0 eco-5). */

@@ -1741,3 +1741,10 @@ Spec: `docs/specs/0.10.0-diplomacia-e-mundo.md`.
 - **Linhas d'água como anéis:** três linhas finas deslocadas para o mar (`LineStyle.offset`), no lugar de seis traços largos alternando tinta e mar. A aparência é a mesma, com uma fração dos pixels.
 - **Nomes de província:** a largura de cada nome fica guardada por tamanho, em vez de ser medida a cada quadro.
 
+## 0.19.6 — Onde investir
+
+- **Fica na aba Investimentos, não numa aba nova:** o bloco mostra as 5 melhores obras e a lista completa abre numa modal, pela regra do kit (o bloco mostra o essencial e um gancho).
+- **"Melhor retorno" é o padrão:** ganho por mês dividido pelo custo, ou seja, as obras que se pagam mais rápido. "Maior ganho" e "Mais barata" são as outras ordens. Obras que não rendem dinheiro (escolas, universidade, fortaleza, quartel, Guarda Civil, base naval, arsenal) ficam nos filtros próprios, das mais baratas às mais caras, com o efeito em palavras.
+- **Só entra o que pode começar agora:** obras em andamento, no máximo ou proibidas naquela província ficam fora da lista. Falta de dinheiro não tira a obra da lista: ela aparece com o atalho do empréstimo.
+- **Custo:** a Rússia de 1840 tem ~1.200 obras possíveis, calculadas em ~90 ms no motor, sob demanda.
+
