@@ -1,6 +1,6 @@
 // 0.20.0 the Balanço: twelve months on a phone, the review opens by itself in January; its five tabs, a decision and a
 // ranking; the Diário › Balanços list; the rankings' evolution by category (0.19.7). No horizontal scroll.
-// Usage: BASE_URL=… node e2e/review-0200.mjs [outDir]
+// Usage: MP_DB=<empty file> server, then BASE_URL=… node e2e/review-0200.mjs [outDir]
 import { chromium, devices } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
 const out = process.argv[2] ?? 'test-results';
@@ -13,6 +13,13 @@ const ctx = await browser.newContext({ ...devices['iPhone 13'] });
 const page = await ctx.newPage();
 page.on('pageerror', (e) => errors.push(e.message));
 await page.goto(base);
+// a fresh server (MP_DB empty) opens on the title: a new game; one with a save resumes it, and is refused here
+await page.waitForSelector('.title-item, .start-sheet, .topbar.is-mobile', { timeout: 90000 });
+if (await page.$('.topbar.is-mobile')) throw new Error('the server resumed a saved game: run it with an empty MP_DB');
+if (await page.$('.title-item')) await page.click('.title-item >> nth=0');
+await page.waitForSelector('.start-sheet', { timeout: 30000 });
+await page.click('#st-SAR').catch(() => {});
+await page.click('.start-actions .btn.primary');
 await page.waitForSelector('.topbar.is-mobile', { timeout: 90000 });
 if (await page.$('.tutorial')) await page.tap('.tutorial .link');
 const hscroll = () => page.evaluate(() => [...document.querySelectorAll('.modal *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0).map((e) => e.className).slice(0, 3));
