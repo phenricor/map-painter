@@ -2,7 +2,7 @@
 // (ReviewWatcher) and lives in the Diário › Balanços. Five tabs: Resumo, Decisões, Rankings, Quem decidiu, Números.
 // Kit pieces born here (docs/08-ui § 10): the cascade of causes (Causes), the "who decided" bar (WhoBar) and the
 // verdict badge (VerdictBadge).
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { DecisionWho, ReviewCause, ReviewDecision, ReviewRank, Verdict } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
 import { n0, n1 } from '../lib/format';
@@ -555,19 +555,26 @@ function Numbers({ rv, metric, setMetric, onOpen }: { rv: RV; metric: string; se
   );
 }
 
+/** the reviews already seen in this page (the watcher mounts again whenever the council's minutes close) */
+const seenReviews = new Set<string>();
+let baseline: string | null | undefined;
+/** a game opened (a new one, or a save): what it already has is not news */
+export function resetReviewWatch(): void {
+  seenReviews.clear();
+  baseline = undefined;
+}
+
 /** January (and July, half-yearly): the new review opens by itself, unless turned off in the settings */
 export function ReviewWatcher() {
   const g = useGame();
   const list = useView((e) => e.reviews(), []);
   const s = useView((e) => e.settings(), []);
-  // the reviews that already existed when the game opened are not news
-  const [seen, setSeen] = useState<string | null | undefined>(undefined);
+  const [, bump] = useState(0);
   const last = list?.[list.length - 1];
-  useEffect(() => {
-    if (list && seen === undefined) setSeen(last?.id ?? null);
-  }, [list, seen, last?.id]);
-  if (seen === undefined || !last || last.id === seen || s?.reviewOpen === false || g.eventOpen || g.overlay) return null;
-  return <ReviewModal id={last.id} onClose={() => setSeen(last.id)} />;
+  // the reviews that already existed when the game opened are not news
+  if (list && baseline === undefined) baseline = last?.id ?? null;
+  if (!last || last.id === baseline || seenReviews.has(last.id) || s?.reviewOpen === false || g.eventOpen || g.overlay) return null;
+  return <ReviewModal id={last.id} onClose={() => (seenReviews.add(last.id), bump((x) => x + 1))} />;
 }
 
 /** Diário › Balanços: the kept reviews, newest first */

@@ -23,7 +23,7 @@ import { AudiencesSheet, EndTurnConfirm } from './Audiences';
 import { BreakConfirm, EndScreen, ExitConfirm, LostState } from './Session';
 import { InternalAudience } from './InternalAudience';
 import { MinutesWatcher } from './MinutesModal';
-import { ReviewWatcher } from './Review';
+import { resetReviewWatch, ReviewWatcher } from './Review';
 import { BillVoteWatcher } from './Bills';
 import { SceneOverlay } from './Immersion';
 
@@ -33,6 +33,7 @@ export function Game({ geo }: { geo: Geometry }) {
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
   useKeyboard(() => setMenu(null), !!menu);
   const pm = usePeaceMap();
+  useMemo(resetReviewWatch, []);
   // the war ended (or the peace table vanished) while it was open on the map
   useEffect(() => {
     if (g.peaceMap && !pm) g.setPeaceMap(null);
@@ -192,8 +193,7 @@ export function Game({ geo }: { geo: Geometry }) {
       {g.internal && <InternalAudience key={`${g.internal.with.party ?? ''}:${g.internal.with.group ?? ''}`} with={g.internal.with} initial={g.internal.initial} onClose={() => g.openInternal(null)} />}
       <EventModal />
       <SceneOverlay />
-      <MinutesWatcher />
-      <ReviewWatcher />
+      <MinutesWatcher after={<ReviewWatcher />} />
       <BillVoteWatcher />
       <EndTurnConfirm />
       <ExitConfirm />

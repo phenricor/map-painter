@@ -21,6 +21,7 @@ const closeEvents = async () => {
     await page.waitForTimeout(300);
   }
   // 0.20.0: the January review opens by itself
+  if (await page.$('.modal.minutes')) await page.click('.modal.minutes .x').catch(() => {});
   if (await page.$('.rv-modal')) await page.click('.rv-modal .x').catch(() => {});
 };
 for (let y = 0; y < 2; y++) {

@@ -216,11 +216,13 @@ export function MinutesModal({ minutes: m, directives, onClose }: { minutes: Min
 }
 
 /** gab-9: an open minutes shows once, as the month's event, after the event cards; the Ata button reopens it */
-export function MinutesWatcher() {
+/** `after`: what opens once the minutes are read (0.20.0: the January review waits for them) */
+export function MinutesWatcher({ after }: { after?: ReactNode }) {
   const g = useGame();
   const m = useView((e) => e.openMinutes(), []);
   const c = useView((e) => (m ? e.cabinet() : Promise.resolve(null)), [m?.id]);
   const [seen, setSeen] = useState<string | null>(null);
-  if (!m || seen === m.id || g.eventOpen || g.overlay) return null;
+  if (g.eventOpen || g.overlay) return null;
+  if (!m || seen === m.id) return <>{after}</>;
   return <MinutesModal minutes={m} directives={c?.directives} onClose={() => setSeen(m.id)} />;
 }
