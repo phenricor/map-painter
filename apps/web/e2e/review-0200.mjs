@@ -21,7 +21,8 @@ await page.waitForSelector('.start-sheet', { timeout: 30000 });
 await page.click('#st-SAR').catch(() => {});
 await page.click('.start-actions .btn.primary');
 await page.waitForSelector('.topbar.is-mobile', { timeout: 90000 });
-if (await page.$('.tutorial')) await page.tap('.tutorial .link');
+await page.waitForTimeout(2000);
+if (await page.$('.tutorial')) await page.click('.tutorial .link');
 const hscroll = () => page.evaluate(() => [...document.querySelectorAll('.modal *')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflowX === 'visible' && e.clientWidth > 0).map((e) => e.className).slice(0, 3));
 const closeEvents = async () => {
   for (let k = 0; k < 8 && (await page.$('.modal.event')); k++) {
@@ -30,9 +31,9 @@ const closeEvents = async () => {
   }
 };
 // twelve months: the January review opens by itself
-await page.tap('.sbar-item[data-item="more"]');
+await page.click('.sbar-item[data-item="more"]');
 await page.waitForSelector('.more-sheet');
-await page.tap('.more-sheet button:has-text("Avançar 12 meses")');
+await page.click('.more-sheet button:has-text("Avançar 12 meses")', { noWaitAfter: true });
 for (let t = 0; t < 240 && !(await page.$('.rv-modal')); t++) {
   await closeEvents();
   // January's council minutes come first; the review waits for them
