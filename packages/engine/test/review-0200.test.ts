@@ -3,6 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState, PlayerAction } from '@mp/shared';
 import { setBalanceOverride, stepInPlace } from '../src/index';
+import { runLlmTool } from '../src/llm-tools';
 import { fresh } from './helpers';
 
 function year(seed: string, acts: Record<number, PlayerAction[]>, turns = 13, setup?: (s: GameState) => void): GameState {
@@ -74,6 +75,14 @@ describe('bal — a year of Sardinia', () => {
       // the places lost are the ones who passed us minus the ones we passed
       expect(r.to - r.from, r.key).toBe(r.passedBy.length - r.passed.length);
     }
+  });
+
+  it('bal-7: the Advisor and the Chronicle read the review through a tool', () => {
+    const r = JSON.parse(runLlmTool(t, 'balanco_do_ano', {})) as { ano: string; decisoes: { titulo: string; quem: string }[] };
+    expect(r.ano).toBe('1840');
+    expect(r.decisoes.some((d) => d.titulo === 'Impostos: altos' && d.quem === 'player')).toBe(true);
+    const now = JSON.parse(runLlmTool(t, 'balanco_do_ano', { ano: 'atual' })) as { periodo: string };
+    expect(now.periodo).toBe('em curso');
   });
 
   it('bal-2c: the ledger does not change the game', () => {

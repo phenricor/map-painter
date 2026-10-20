@@ -3,6 +3,8 @@
 // (they never apply anything: the LLM proposes, the engine validates and applies). The loop runs in the client,
 // next to the engine (llm-3). A coverage test (llm-tools-0100.test.ts) requires every system to be reachable
 // from at least one read tool, so a new system without a tool breaks the build.
+import { runningCauses } from './systems/review';
+import { reviewView } from './views-review';
 import { callCandidates, callWill } from './systems/allies';
 import { abroadOf, courtFamily, esteemParts, esteemWord, relationLabel, spouseOf, tieBetween } from './systems/court';
 import { PRESS_LINE_PT } from './systems/press';
@@ -164,6 +166,13 @@ export const LLM_TOOLS: LlmToolDef[] = [
     },
   },
   {
+    name: 'balanco_do_ano',
+    kind: 'read',
+    description:
+      'O balanço de um ano do jogador (spec 0.20.0): os números do topo de janeiro a janeiro, as causas de cada um, as decisões do ano com quem decidiu (o jogador, um ministro, a Comissão de Guerra, a gestão automática, um programa), os efeitos e o veredito (valeu, saiu caro, rendendo, cedo para dizer, sem efeito), o que veio de fora e os rankings. Use para responder "o que deu errado em 1855?" ou "por que a estabilidade caiu?". Sem ano: o último balanço; com ano="atual": o ano em curso, até agora.',
+    input_schema: { type: 'object', properties: { ano: str('ano (ex.: 1855), "1855-2" para um semestre, ou "atual"; padrão: o último') }, required: [] },
+  },
+  {
     name: 'historia',
     kind: 'read',
     description: 'A crônica recente: fatos importantes desde um ano, opcionalmente de um Estado.',
@@ -303,6 +312,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   population: 'provincia',
   rank: 'potencias',
   rankings: 'rankings',
+  review: 'balanco_do_ano',
   bills: 'politica',
   orders: 'politica',
   punitive: 'guerras',
@@ -691,6 +701,8 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
           return { pos: pos(id), id, nome: s.states[id].name, categoria: s.states[id].tier, valor: v, nota: cat === 'power' || cat === 'score' ? undefined : r.note[cat], variacao: r.prevPos?.[cat] !== undefined ? r.prevPos[cat] - pos(id) : undefined };
         });
     }
+    case 'balanco_do_ano':
+      return reviewTool(s, a.ano === undefined ? undefined : String(a.ano));
     case 'historia': {
       const from = Number(a.desde) || s.meta.date.year - 10;
       const id = a.estado ? findState(s, a.estado) : undefined;
@@ -834,5 +846,27 @@ function rankHistoryTool(s: GameState, cat: string, a: Record<string, unknown>) 
   return {
     categoria: cat === 'power' ? 'poder (posição)' : cat === 'score' ? 'pontuação' : `${PT_OF[cat]} (nota 0–100)`,
     estados: top.map((st) => ({ id: st.id, nome: st.name, serie: st.rankHistory!.filter((h) => h.year >= from && pick(h) !== undefined).map((h) => [h.year, pick(h)]) })),
+  };
+}
+
+/** spec 0.20.0 bal-7: a review, short — what the Advisor and the Chronicle read */
+function reviewTool(s: GameState, ano?: string) {
+  if (ano === 'atual') {
+    const top = ['treasury', 'stability', 'legitimacy', 'prestige', 'debt'];
+    return { periodo: 'em curso', causas: Object.fromEntries(top.map((m) => [m, runningCauses(s, m).sort((a, b) => Math.abs(b.value) - Math.abs(a.value)).slice(0, 6).map((c) => `${c.label} (${c.who}): ${c.value}`)])) };
+  }
+  const rv = reviewView(s, ano);
+  if (!rv) return { erro: 'Ainda não há balanço: o primeiro sai em janeiro.' };
+  const label = (m: string) => rv.metrics[m] ?? m;
+  const fx = (f: Record<string, number>) => Object.entries(f).map(([m, v]) => `${label(m)} ${v > 0 ? '+' : ''}${v}`).join(', ');
+  return {
+    ano: rv.id,
+    frase: rv.verdict,
+    numeros: rv.top.map((t) => `${t.label}: ${t.from} → ${t.to}`),
+    causas: Object.fromEntries(Object.entries(rv.numbers).filter(([m]) => m !== 'budget').map(([m, cs]) => [label(m), cs.slice(0, 6).map((c) => `${c.label} (${c.who}): ${c.value}`)])),
+    decisoes: rv.decisions.slice(0, 30).map((d) => ({ titulo: d.title, quem: d.who === 'cabinet' ? `${d.by ?? 'ministro'} (${d.ministry ?? 'gabinete'})` : d.who, efeitos: fx(d.fx), veredito: d.verdict, porque: d.why, antiga: d.old || undefined })),
+    de_fora: rv.world.map((w) => `${w.label}: ${fx(w.fx)}`),
+    rankings: rv.ranks.filter((r) => r.from !== undefined && r.from !== r.to).map((r) => `${rv.rankLabels[r.key] ?? r.key}: ${r.from}º → ${r.to}º`),
+    explicado: `${Math.round(rv.explained * 100)}% das mudanças vieram de decisões`,
   };
 }
