@@ -225,8 +225,14 @@ export function note(ctx: Ctx, key: string, metric: string, amount: number, labe
 }
 
 /** a number moved toward its target: the drift, and the target's parts (split in the review by how each part moved) */
-export function noteDrift(ctx: Ctx, metric: string, amount: number, parts: Record<string, number>): void {
+export function noteDrift(ctx: Ctx, metric: string, amount: number, raw: Record<string, number>): void {
   if (!ctx.rev || !reviewOn(ctx)) return;
+  // some parts carry their value in the name ("prestígio 41"): the same part across the year, by its name without numbers
+  const parts: Record<string, number> = {};
+  for (const [k, v] of Object.entries(raw)) {
+    const name = k.replace(/[−+-]?\d+([.,]\d+)?%?/g, '').replace(/\s+/g, ' ').replace(/[\s:(),·-]+$/, '').trim() || k;
+    parts[name] = (parts[name] ?? 0) + v;
+  }
   const L = ledger(ctx);
   L.parts0[metric] ??= { ...parts };
   L.parts1[metric] = { ...parts };

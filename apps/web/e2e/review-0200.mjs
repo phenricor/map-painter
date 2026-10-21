@@ -6,7 +6,7 @@ import { mkdirSync } from 'node:fs';
 const out = process.argv[2] ?? 'test-results';
 const base = process.env.BASE_URL ?? 'http://localhost:8787/';
 mkdirSync(out, { recursive: true });
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const browser = await chromium.launch();
 const errors = [];
 const r = {};
 const ctx = await browser.newContext({ ...devices['iPhone 13'] });
@@ -31,20 +31,38 @@ const closeEvents = async () => {
   }
 };
 // twelve months: the January review opens by itself
+// a new game asks for an ambition first (as in e2e/mobile.mjs)
+if (!(await page.$('.amb-choice'))) await page.click('.amb-chip').catch(() => {});
+await page.waitForSelector('.amb-choice', { timeout: 10000 });
+await page.click('.amb-choice >> nth=0');
+await page.waitForSelector('.amb-title');
+await page.click('.sheet-x');
+await page.waitForTimeout(400);
 await page.click('.sbar-item[data-item="more"]');
 await page.waitForSelector('.more-sheet');
 await page.click('.more-sheet button:has-text("Avançar 12 meses")', { noWaitAfter: true });
-for (let t = 0; t < 240 && !(await page.$('.rv-modal')); t++) {
+// the advance stops on congresses, crises and events: answer and press ▶ again, until January's review opens
+for (let t = 0; t < 600 && !(await page.$('.rv-modal')); t++) {
   await closeEvents();
   // January's council minutes come first; the review waits for them
   if (await page.$('.modal.minutes')) {
     r.minutesFirst = true;
     await page.click('.modal.minutes .x').catch(() => {});
   }
-  await page.waitForTimeout(500);
+  if (await page.$('.modal.end-confirm')) await page.click('.modal.end-confirm .btn.primary').catch(() => {});
+  for (const m of await page.$$('.modal:not(.rv-modal):not(.event):not(.minutes):not(.end-confirm) .x')) await m.click().catch(() => {});
+  if (await page.$('.sheet-x')) await page.click('.sheet-x').catch(() => {});
+  const turn = (await page.textContent('.bb-turn').catch(() => '')) ?? '';
+  if (!turn.includes('Parar') && !(await page.$('.rv-modal'))) await page.click('.bb-turn').catch(() => {});
+  await page.waitForTimeout(600);
 }
 r.opened = !!(await page.$('.rv-modal'));
-await page.waitForTimeout(500);
+r.date = await page.textContent('.topbar').catch(() => '');
+if (!r.opened) {
+  await page.screenshot({ path: `${out}/rv-00-not-opened.png` });
+  console.log(JSON.stringify(r));
+  process.exit(1);
+}
 r.title = (await page.textContent('.rv-modal h2').catch(() => ''))?.trim();
 r.stacked = await page.$$eval('.modal', (e) => e.length);
 r.verdict = (await page.textContent('.rv-verdict').catch(() => ''))?.slice(0, 120);
@@ -73,6 +91,22 @@ await page.click('.rv-tabs button >> nth=2');
 await page.click('.rv-rank >> nth=0');
 await page.waitForSelector('.rv-detail');
 await page.screenshot({ path: `${out}/rv-07-rank.png` });
+// the Diário › Balanços list, then the rankings' evolution by category (0.19.7)
+await page.click('.rv-detail .x').catch(() => {});
+await page.click('.rv-modal .x').catch(() => {});
+await page.waitForTimeout(300);
+await page.click('.sbar-item[data-item="more"]');
+await page.click('[role="menuitem"]:has-text("Potências")');
+await page.waitForSelector('.power-row', { timeout: 10000 });
+r.rankHead = (await page.textContent('.powers h2')).trim();
+await page.click('.power-row.mine');
+await page.waitForSelector('.place-cats', { timeout: 10000 });
+await page.click('.place-cats button:has-text("Exército")');
+await page.waitForTimeout(300);
+r.placeCharts = await page.$$eval('.place-detail .vk-lines', (e) => e.length);
+r.h.place = await hscroll();
+await page.$eval('.place-cats', (e) => e.scrollIntoView());
+await page.screenshot({ path: `${out}/rv-08-place.png` });
 console.log(JSON.stringify({ r, errors }, null, 1));
 await browser.close();
 if (errors.length || !r.opened) process.exit(1);

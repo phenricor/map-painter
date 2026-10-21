@@ -145,13 +145,21 @@ export function ReviewModal({ id, onClose }: { id?: string; onClose: () => void 
   return (
     <Modal title={title} onClose={onClose} wide className="rv-modal">
       <div className="row between rv-nav">
-        <button type="button" className="link small" disabled={!rv.prev} onClick={() => (setCur(rv.prev), setTab('summary'))}>
-          ‹ anterior
-        </button>
+        {rv.prev ? (
+          <button type="button" className="link small" onClick={() => (setCur(rv.prev), setTab('summary'))}>
+            ‹ anterior
+          </button>
+        ) : (
+          <span />
+        )}
         <span className="small quiet">{rv.date}</span>
-        <button type="button" className="link small" disabled={!rv.next} onClick={() => (setCur(rv.next), setTab('summary'))}>
-          seguinte ›
-        </button>
+        {rv.next ? (
+          <button type="button" className="link small" onClick={() => (setCur(rv.next), setTab('summary'))}>
+            seguinte ›
+          </button>
+        ) : (
+          <span />
+        )}
       </div>
       {TABS.length > 1 && (
         <div className="seg seg-filter rv-tabs" role="tablist" aria-label="Partes do balanço">
