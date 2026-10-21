@@ -155,8 +155,9 @@ function snap(ctx: Ctx, full = false): Snap {
   if (st.court) o.esteem = st.court.esteem;
   for (const g of st.politics?.groups ?? []) o[`grp:${g.id}`] = g.approval;
   // the relations: in full at the ends of a period; inside the turn, the running sums of their changes (ctx.setRelation)
-  if (full) for (const b of ctx.liveStates()) if (b !== id) o[`rel:${b}`] = ctx.relation(id, b);
-  else if (ctx.rev) for (const [b, v] of Object.entries(ctx.rev.rel)) o[`rel:${b}`] = v;
+  if (full) {
+    for (const b of ctx.liveStates()) if (b !== id) o[`rel:${b}`] = ctx.relation(id, b);
+  } else if (ctx.rev) for (const [b, v] of Object.entries(ctx.rev.rel)) o[`rel:${b}`] = v;
   return o;
 }
 
@@ -242,6 +243,8 @@ export function noteDrift(ctx: Ctx, metric: string, amount: number, raw: Record<
 /** runs `fn` as the cause `key`: what it changes and no inner frame claims is the key's */
 export function within<T>(ctx: Ctx, key: string, fn: () => T, deep = false): T {
   if (!reviewOn(ctx)) return fn();
+  // the period starts before anything is measured (an action applied outside a turn, as the replay applies it)
+  ledger(ctx);
   ctx.rev ??= { frames: [], rel: {} };
   const f: Frame = { key, before: snap(ctx), inner: {}, deep: deep ? deepSnap(ctx) : undefined };
   ctx.rev.frames.push(f);
