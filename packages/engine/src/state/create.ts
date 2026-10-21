@@ -19,6 +19,7 @@ import { startWar } from '../systems/war';
 import { recalcTiers } from '../systems/rank';
 import { syncBlocs } from '../systems/blocs';
 import { worldSummary } from '../director/briefing';
+import { ensureLedger } from '../systems/review';
 
 export const SAVE_VERSION = 6;
 
@@ -423,6 +424,8 @@ export function createInitialState(opts: NewGameOptions): GameState {
   state.chronicle = [];
   // the Director's world summary is frozen per year (prompt cache); computed once here and each January
   worldSummary(ctx);
+  // spec 0.20.0: the first period opens with the game, before any action is measured
+  ensureLedger(ctx);
   return state;
 }
 

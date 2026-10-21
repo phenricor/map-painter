@@ -243,8 +243,6 @@ export function noteDrift(ctx: Ctx, metric: string, amount: number, raw: Record<
 /** runs `fn` as the cause `key`: what it changes and no inner frame claims is the key's */
 export function within<T>(ctx: Ctx, key: string, fn: () => T, deep = false): T {
   if (!reviewOn(ctx)) return fn();
-  // the period starts before anything is measured (an action applied outside a turn, as the replay applies it)
-  ledger(ctx);
   ctx.rev ??= { frames: [], rel: {} };
   const f: Frame = { key, before: snap(ctx), inner: {}, deep: deep ? deepSnap(ctx) : undefined };
   ctx.rev.frames.push(f);

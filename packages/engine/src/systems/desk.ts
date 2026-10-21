@@ -96,6 +96,8 @@ export class Desk {
       stats: structuredClone(s.stats),
       director: { ...s.director, pendingTriggers: [] },
       worldFlags: { ...s.worldFlags },
+      // the year's record (spec 0.20.0) is the real game's: a preview keeps its own
+      review: undefined,
     };
   }
 

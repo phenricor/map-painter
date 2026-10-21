@@ -10,6 +10,8 @@ function year(seed: string, acts: Record<number, PlayerAction[]>, turns = 13, se
   const s = fresh(seed, 'SAR');
   s.states.SAR.treasury = 600;
   setup?.(s);
+  // the setup edits the game from outside: the period opens after it
+  delete s.review;
   for (let t = 0; t < turns; t++) stepInPlace(s, acts[t] ?? []);
   return s;
 }
