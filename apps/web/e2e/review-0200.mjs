@@ -53,6 +53,7 @@ for (let t = 0; t < 600 && !(await page.$('.rv-modal')); t++) {
   for (const m of await page.$$('.modal:not(.rv-modal):not(.event):not(.minutes):not(.end-confirm) .x')) await m.click().catch(() => {});
   if (await page.$('.sheet-x')) await page.click('.sheet-x').catch(() => {});
   const turn = (await page.textContent('.bb-turn').catch(() => '')) ?? '';
+  if (t % 25 === 0) console.log(t, (await page.textContent('.topbar').catch(() => '')).slice(0, 20), JSON.stringify(turn), await page.$$eval('.modal, .sheet', (e) => e.map((x) => x.className).join(' + ')));
   if (!turn.includes('Parar') && !(await page.$('.rv-modal'))) await page.click('.bb-turn').catch(() => {});
   await page.waitForTimeout(600);
 }
