@@ -24,7 +24,7 @@ import { COMMON_NAMES } from '../stateNames';
 import { applyPrice, testProposal } from './story';
 
 export type InterventionMode = 'decree' | 'nudge';
-export const INTERVENTION_LIMITS = { ops: 10, effects: 8, consequences: 2, narration: 1200, request: 400 };
+export const INTERVENTION_LIMITS = { ops: 10, effects: 8, harsher: 4, consequences: 2, narration: 1200, request: 400 };
 
 export interface InterventionBundle {
   mode: InterventionMode;
@@ -33,6 +33,8 @@ export interface InterventionBundle {
   ops: EditorOp[];
   effects: unknown[];
   consequences: unknown[];
+  /** the chronicler's harsher price (capped DSL effects): in either mode, apart from the nudge's effects */
+  harsher?: unknown[];
   memory?: MemoryNoteInput[];
   /** spec 0.15.0 cro-5: a Crônica proposal pays its price (the logged actions of older saves did not) */
   priced?: boolean;
@@ -46,6 +48,7 @@ export interface PreviewItem {
 export interface InterventionPreview {
   ops: PreviewItem[];
   effects: PreviewItem[];
+  harsher: PreviewItem[];
   consequences: (PreviewItem & { title: string; text: string; choices: string[]; kind: string })[];
   narration: string;
 }
@@ -59,7 +62,7 @@ export function previewIntervention(s: GameState, b: InterventionBundle): Interv
   const copy = structuredClone(s);
   const ctx = new Ctx(copy);
   const player = s.meta.playerState;
-  const out: InterventionPreview = { ops: [], effects: [], consequences: [], narration: String(b.narration ?? '').slice(0, INTERVENTION_LIMITS.narration) };
+  const out: InterventionPreview = { ops: [], effects: [], harsher: [], consequences: [], narration: String(b.narration ?? '').slice(0, INTERVENTION_LIMITS.narration) };
   (b.ops ?? []).forEach((op, i) => {
     if (i >= INTERVENTION_LIMITS.ops) return out.ops.push({ index: i, label: opLabel(op), invalid: `no máximo ${INTERVENTION_LIMITS.ops} operações` });
     if (b.mode !== 'decree') return out.ops.push({ index: i, label: opLabel(op), invalid: 'operações diretas só no modo decreto' });
@@ -76,22 +79,24 @@ export function previewIntervention(s: GameState, b: InterventionBundle): Interv
   });
   const idx = worldIndex(new Ctx(s));
   const real = new Ctx(s);
-  (b.effects ?? []).forEach((e, i) => {
+  const effectItem = (e: unknown, i: number, max: number, what: string, modeOk: boolean): PreviewItem => {
     let label = 'efeito';
     try {
       label = describeEffects([e], real, player, { $THIS: player, $PLAYER: player });
     } catch {
       /* described below as invalid */
     }
-    if (i >= INTERVENTION_LIMITS.effects) return out.effects.push({ index: i, label, invalid: `no máximo ${INTERVENTION_LIMITS.effects} efeitos` });
-    if (b.mode !== 'nudge') return out.effects.push({ index: i, label, invalid: 'efeitos de empurrão só no modo empurrão' });
+    if (i >= max) return { index: i, label, invalid: `no máximo ${max} ${what}` };
+    if (!modeOk) return { index: i, label, invalid: 'efeitos de empurrão só no modo empurrão' };
     try {
       compileEffects([e], idx, { director: true, enforceCaps: true });
-      out.effects.push({ index: i, label });
+      return { index: i, label };
     } catch (err) {
-      out.effects.push({ index: i, label, invalid: dslErrorPt((err as DslError).message, (err as DslError).code) });
+      return { index: i, label, invalid: dslErrorPt((err as DslError).message, (err as DslError).code) };
     }
-  });
+  };
+  (b.effects ?? []).forEach((e, i) => out.effects.push(effectItem(e, i, INTERVENTION_LIMITS.effects, 'efeitos', b.mode === 'nudge')));
+  (b.harsher ?? []).forEach((e, i) => out.harsher.push(effectItem(e, i, INTERVENTION_LIMITS.harsher, 'agravantes', true)));
   (b.consequences ?? []).forEach((raw, i) => {
     const item = raw as ProposalItem;
     const kind = item?.kind === 'opportunity' ? 'opportunity' : 'complication';
@@ -112,7 +117,7 @@ export function applyIntervention(ctx: Ctx, requestId: string, b: InterventionBu
   const consequences = (b.consequences ?? []).slice();
   if (!ops.length && !effects.length && !consequences.length) return { ok: false, text: 'Nada a aplicar.' };
   const pv = previewIntervention(ctx.s, b);
-  const bad = [...pv.ops, ...pv.effects, ...pv.consequences].find((x) => x.invalid);
+  const bad = [...pv.ops, ...pv.effects, ...pv.harsher, ...pv.consequences].find((x) => x.invalid);
   if (bad) return { ok: false, text: `Item inválido (${bad.label}): ${bad.invalid}` };
   const player = ctx.player;
   const request = String(b.request ?? '').replace(/\s+/g, ' ').trim().slice(0, INTERVENTION_LIMITS.request);
@@ -130,6 +135,10 @@ export function applyIntervention(ctx: Ctx, requestId: string, b: InterventionBu
   }
   if (effects.length) {
     applyEffects(effects, ctx, player, { $THIS: player, $PLAYER: player }, { source: 'editor', label: 'Intervenção' });
+    ctx.invalidate();
+  }
+  if (b.harsher?.length) {
+    applyEffects(b.harsher, ctx, player, { $THIS: player, $PLAYER: player }, { source: 'editor', label: 'Intervenção' });
     ctx.invalidate();
   }
   // the structured log keeps what the player decreed or nudged, already narrated (no separate retcon)

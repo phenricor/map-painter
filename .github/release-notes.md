@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.20.1: a Crônica testa o que entrega
+- **Menos propostas recusadas:** o cronista testava a proposta no motor e o jogo ainda a recusava ao chegar. O teste agora usa as mesmas regras da entrega: confere também as consequências, os agravantes do preço e os tetos de efeito do Diretor.
+- **Decretos com agravante:** um decreto que vinha com um preço mais duro era sempre recusado. Agora vale.
+
 ## Novidades da 0.20.0: o balanço do ano
 - **Um balanço em janeiro:** abre sozinho e mostra o que foi decidido no ano, quem decidiu (você, um ministro do gabinete, a Comissão de Guerra, a gestão automática ou um programa), o que cada decisão custou e rendeu e um veredito: valeu, saiu caro, rendendo, cedo para dizer ou sem efeito.
 - **Por que cada número mudou:** tesouro, estabilidade, legitimidade, prestígio, dívida e relações, com as causas em barras ("Estabilidade 58 → 51: lei X −4, cansaço da guerra −3, cólera −2…") e o que veio de fora, sem decisão sua.

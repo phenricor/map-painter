@@ -2326,6 +2326,8 @@ export type PlayerAction =
       effects: unknown[];
       /** consequences the player confirmed one by one (Director event specs) */
       consequences: unknown[];
+      /** the chronicler's harsher price: capped DSL effects, in either mode */
+      harsher?: unknown[];
       memory?: MemoryNoteInput[];
       /** spec 0.15.0 cro-5: a Crônica proposal — the engine applies its price with it */
       priced?: boolean;

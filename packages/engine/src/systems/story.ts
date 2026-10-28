@@ -207,7 +207,7 @@ export function applyPrice(ctx: Ctx, items: PriceItem[]): void {
 // ------------------------------------------------------------------ test
 export interface ProposalTest {
   ok: boolean;
-  items: { index: number; kind: 'op' | 'effect' | 'consequence'; label: string; invalid?: string }[];
+  items: { index: number; kind: 'op' | 'effect' | 'harsher' | 'consequence'; label: string; invalid?: string }[];
   diffs: StateDiff[];
   price: PriceItem[];
 }
@@ -218,11 +218,13 @@ export function testProposal(s: GameState, b: InterventionBundle): ProposalTest 
   const items: ProposalTest['items'] = [
     ...pv.ops.map((x) => ({ index: x.index, kind: 'op' as const, label: x.label, ...(x.invalid ? { invalid: x.invalid } : {}) })),
     ...pv.effects.map((x) => ({ index: x.index, kind: 'effect' as const, label: x.label, ...(x.invalid ? { invalid: x.invalid } : {}) })),
+    ...pv.harsher.map((x) => ({ index: x.index, kind: 'harsher' as const, label: x.label, ...(x.invalid ? { invalid: x.invalid } : {}) })),
     ...pv.consequences.map((x) => ({ index: x.index, kind: 'consequence' as const, label: x.label, ...(x.invalid ? { invalid: x.invalid } : {}) })),
   ];
   const okOps = (b.ops ?? []).filter((_, i) => !pv.ops[i]?.invalid);
   const okEffects = (b.effects ?? []).filter((_, i) => !pv.effects[i]?.invalid);
-  const kept: InterventionBundle = { ...b, ops: okOps, effects: okEffects };
+  const okHarsher = (b.harsher ?? []).filter((_, i) => !pv.harsher[i]?.invalid);
+  const kept: InterventionBundle = { ...b, ops: okOps, effects: okEffects, harsher: okHarsher };
   const before = new Ctx(s);
   const after = new Ctx(structuredClone(s));
   applyBundle(after, kept);
@@ -246,9 +248,10 @@ export function applyBundle(ctx: Ctx, b: InterventionBundle): void {
     }
     ctx.invalidate();
   }
-  if (b.mode === 'nudge' && b.effects?.length) {
+  const effects = [...(b.mode === 'nudge' ? b.effects ?? [] : []), ...(b.harsher ?? [])];
+  if (effects.length) {
     try {
-      applyEffects(b.effects, ctx, player, { $THIS: player, $PLAYER: player }, { source: 'editor', label: 'Crônica' });
+      applyEffects(effects, ctx, player, { $THIS: player, $PLAYER: player }, { source: 'editor', label: 'Crônica' });
     } catch {
       /* the preview refuses what would throw */
     }

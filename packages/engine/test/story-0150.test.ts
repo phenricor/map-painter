@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import type { EditorOp } from '@mp/shared';
 import { Ctx, GameHost } from '../src/index';
 import { storyRecap, storySnapshot, storySuggestions, testProposal } from '../src/systems/story';
+import { runLlmTool } from '../src/llm-tools';
 import { fresh } from './helpers';
 
 function china(n: number) {
@@ -26,6 +27,21 @@ describe('cro-4 — testing a proposal', () => {
     expect(gbr.rows.find((r) => r.key === 'provinces')!.after).toBe(gbr.rows.find((r) => r.key === 'provinces')!.before + 1);
     // nothing was applied
     expect(new Ctx(s).provincesOf('GBR').includes(ops[0].op === 'transfer_province' ? ops[0].province : '')).toBe(false);
+  });
+});
+
+describe('cro-4 — the test is the delivery', () => {
+  it('a decree keeps its harsher price; the tool tests the proposal as it goes in the reply, consequences and caps included', () => {
+    const { s, ops } = china(1);
+    // the chronicler's harsher price rides on a decree too
+    expect(testProposal(s, { ...bundle(ops), harsher: [['state.treasury', -10]] }).ok).toBe(true);
+    const tool = (name: string, a: Record<string, unknown>) => JSON.parse(runLlmTool(s, name, a)) as Record<string, unknown>;
+    const bad = { kind: 'complication', title: 'Revolta', text: 'Uma revolta.', anchors: ['NOWHERE'], choices: [{ id: 'a', label: 'Ceder', effects: [] }] };
+    const r = tool('testar_proposta', { proposta: { kind: 'decree', title: 'Cessão', ops, harsher: [['state.treasury', -10]], consequences: [bad], narration: '' } });
+    expect(r.aceita).toBe(false);
+    expect((r.recusados as string[]).every((x) => x.startsWith('consequence'))).toBe(true);
+    // the effects check uses the Director's caps, as every proposal does
+    expect(tool('validar_efeitos', { efeitos: [['state.stability', 40]] }).erro).toBeTruthy();
   });
 });
 

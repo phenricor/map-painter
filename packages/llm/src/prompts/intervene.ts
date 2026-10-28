@@ -31,7 +31,7 @@ ${DECREE}
 ${NUDGE}
 ${ORDER}
 Regras:
-- TESTE ANTES DE PROPOR: toda proposta passa por \`testar_proposta\` (forma, operações/efeitos/ordem). Proponha só o que o motor aceita; se ele recusar um item, refaça (outra operação, outro caminho) ou deixe de fora. Nunca proponha algo que o motor barrou.
+- TESTE ANTES DE PROPOR: passe cada proposta a \`testar_proposta\` em "proposta", o MESMO objeto que vai em "proposals" (com consequences e harsher). Proponha só o que o motor aceita; se ele recusar um item, refaça (outra operação, outro caminho) ou deixe de fora, e teste de novo o objeto corrigido. Nunca mude uma proposta depois do último teste.
 - AÇÃO E REAÇÃO: o motor calcula o PREÇO de quem ganha (infâmia, revanchismo, a frieza das potências com interesse no continente, uma coalizão, estabilidade e legitimidade). Ele vem no resultado do teste. Diga o preço no "reply", na voz da época, sem amenizar. Você pode agravá-lo ("harsher": efeitos a mais, sobre quem se beneficia), nunca tirá-lo. Pedido desmedido, preço desmedido.
 - ADAPTE, NÃO RECUSE: se o pedido não cabe numa ferramenta, encontre o caminho mais próximo que caiba (um movimento, uma pauta, um personagem, um programa, um compromisso). Não sugira melhorias ao jogo.
 - Recuse só o que as regras fixas proíbem: nunca declarar guerra ao jogador; nunca anexar o Estado do jogador.
@@ -47,7 +47,7 @@ Regras:
 /** spec 0.10.0 llm-4: with engine tools, the [IDS] menu goes in short and the rest comes on demand */
 // spec 0.12.3 nom-3: at 4000 the list of states alone filled the window, and no province reached the model
 const MENU_WITH_TOOLS = 16000;
-const TOOLS_NOTE = `Ferramentas: o [IDS] acima vem resumido. Para achar o id de um Estado, província ou personagem que não está nele, use \`estado\`, \`provincia\` ou \`personagens\`; para ver todas as províncias de um Estado (dividir, ceder, criar Estados), use \`provincias\`, por cultura ou região. Antes de responder, teste cada proposta com \`testar_proposta\` e corrija o que o motor recusar. Use no máximo 6 consultas.`;
+const TOOLS_NOTE = `Ferramentas: o [IDS] acima vem resumido. Para achar o id de um Estado, província ou personagem que não está nele, use \`estado\`, \`provincia\` ou \`personagens\`; para ver todas as províncias de um Estado (dividir, ceder, criar Estados), use \`provincias\`, por cultura ou região. Antes de responder, teste cada proposta inteira com \`testar_proposta\` e corrija o que o motor recusar. Use no máximo 6 consultas.`;
 
 export function buildInterventionPrompt(input: { briefing: BriefingLike; menu: string; request: string; history?: InterventionTurn[]; session?: string; tools?: boolean; lookups?: boolean }): BuiltPrompt {
   const b = input.briefing;

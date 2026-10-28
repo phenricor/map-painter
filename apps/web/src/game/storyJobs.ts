@@ -32,7 +32,8 @@ export const bundleOf = (p: StoryProposal, keep?: { ops: number[]; effects: numb
   request: p.title,
   narration: p.narration,
   ops: keep ? p.ops.filter((_, i) => keep.ops.includes(i)) : p.ops,
-  effects: [...(keep ? p.effects.filter((_, i) => keep.effects.includes(i)) : p.effects), ...p.harsher],
+  effects: keep ? p.effects.filter((_, i) => keep.effects.includes(i)) : p.effects,
+  harsher: p.harsher,
   consequences: keep ? p.consequences.filter((_, i) => keep.cons.includes(i)) : p.consequences,
 });
 
@@ -80,7 +81,7 @@ async function refusedOf(d: StoryDeps, rep: Reply): Promise<string[]> {
   const out: string[] = [];
   for (const p of rep.proposals) {
     if (p.kind === 'decree' || p.kind === 'nudge') {
-      const tt = await d.engine.testProposal({ mode: p.kind, request: p.title, narration: p.narration, ops: p.ops ?? [], effects: [...(p.effects ?? []), ...(p.harsher ?? [])], consequences: p.consequences ?? [] } as never);
+      const tt = await d.engine.testProposal({ mode: p.kind, request: p.title, narration: p.narration, ops: p.ops ?? [], effects: p.effects ?? [], harsher: p.harsher ?? [], consequences: p.consequences ?? [] } as never);
       for (const x of tt.items) if (x.invalid) out.push(`${p.title} › ${x.label}: ${x.invalid}`);
     } else if (p.order) {
       const chk = await d.engine.checkStoryOrder({ ...p.order, kind: p.kind === 'program' ? 'program' : 'action' } as never);

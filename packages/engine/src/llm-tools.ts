@@ -206,16 +206,17 @@ export const LLM_TOOLS: LlmToolDef[] = [
     name: 'testar_proposta',
     kind: 'control',
     description:
-      'Testa uma proposta da Crônica no motor, sem aplicar nada: para "decreto" (operações do editor) ou "empurrao" (efeitos do DSL) diz, item por item, o que o motor aceita e o que recusa (e por quê), os números de antes → depois de cada Estado tocado e o PREÇO que o motor cobra de quem ganha (infâmia, revanchismo, potências, coalizão, estabilidade, legitimidade); para "ordem" ou "programa" confere a ordem da Administração (custo, eficácia). Teste SEMPRE antes de propor e proponha só o que for aceito.',
+      'Testa uma proposta da Crônica no motor, sem aplicar nada, com as mesmas regras de quando o jogador a recebe. Passe em "proposta" o objeto EXATO que vai pôr em "proposals" (kind, ops, effects, order, consequences, harsher): o motor diz, item por item, o que aceita e o que recusa (e por quê), os números de antes → depois de cada Estado tocado e o PREÇO que cobra de quem ganha; para order/program confere a ordem da Administração (custo, eficácia). Teste SEMPRE o objeto final, inclusive consequências e agravantes, e proponha só o que for aceito.',
     input_schema: {
       type: 'object',
       properties: {
-        forma: { type: 'string', enum: ['decreto', 'empurrao', 'ordem', 'programa'] },
-        operacoes: { type: 'array', description: 'decreto: operações do editor' },
-        efeitos: { type: 'array', description: 'empurrão: efeitos do DSL' },
-        ordem: { type: 'object', description: 'ordem ou programa: { title, effects, months? (programa), ministry? }' },
+        proposta: { type: 'object', description: 'a proposta como vai em "proposals": { kind, title, ops?, effects?, order?, narration, consequences?, harsher? }' },
+        forma: { type: 'string', enum: ['decreto', 'empurrao', 'ordem', 'programa'], description: 'forma antiga, sem "proposta"' },
+        operacoes: { type: 'array', description: 'forma antiga, decreto: operações do editor' },
+        efeitos: { type: 'array', description: 'forma antiga, empurrão: efeitos do DSL' },
+        ordem: { type: 'object', description: 'forma antiga, ordem ou programa: { title, effects, months? (programa), ministry? }' },
       },
-      required: ['forma'],
+      required: [],
     },
   },
   // spec 0.10.0 gue-7: the peace audience. The draft travels in the arguments (the client fills it in); the tools
@@ -728,20 +729,28 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
     }
     case 'validar_efeitos': {
       try {
-        const w = compileEffects(Array.isArray(a.efeitos) ? a.efeitos : [], worldIndex(ctx));
+        // the Director's rules, as every proposal is checked: forbidden effects and the caps
+        const w = compileEffects(Array.isArray(a.efeitos) ? a.efeitos : [], worldIndex(ctx), { director: true, enforceCaps: true, allowPlaceholders: true });
         return { ok: true, peso: w };
       } catch (e) {
         return { erro: e instanceof DslError ? dslErrorPt(e.message, e.code) : (e as Error).message };
       }
     }
     case 'testar_proposta': {
-      const forma = String(a.forma ?? '');
+      // the proposal as it goes in the reply (the client tests the same object on delivery), or the older form
+      const p = (a.proposta && typeof a.proposta === 'object' ? a.proposta : {}) as Record<string, unknown>;
+      const list = (x: unknown) => (Array.isArray(x) ? x : []);
+      const KIND: Record<string, string> = { decree: 'decreto', nudge: 'empurrao', order: 'ordem', program: 'programa' };
+      const forma = a.proposta ? (KIND[String(p.kind)] ?? String(p.kind ?? '')) : String(a.forma ?? '');
       if (forma === 'ordem' || forma === 'programa') {
-        const o = (a.ordem ?? {}) as Record<string, unknown>;
+        const o = ((a.proposta ? p.order : a.ordem) ?? {}) as Record<string, unknown>;
         const r = checkOrder(ctx, ctx.player, { kind: forma === 'programa' ? 'program' : 'action', title: String(o.title ?? 'Ordem'), effects: Array.isArray(o.effects) ? o.effects : [], ...(o.months ? { months: Number(o.months) } : {}), ...(o.ministry ? { ministry: o.ministry as never } : {}) });
         return r.ok ? { aceita: true, texto: r.text, efeitos: r.effects.length, custo: (r as { cost?: number }).cost } : { aceita: false, motivo: r.text };
       }
-      const t = testProposal(s, { mode: forma === 'decreto' ? 'decree' : 'nudge', request: '', narration: '', ops: (Array.isArray(a.operacoes) ? a.operacoes : []) as never, effects: Array.isArray(a.efeitos) ? a.efeitos : [], consequences: [] });
+      if (forma !== 'decreto' && forma !== 'empurrao') return { aceita: false, motivo: `forma desconhecida: ${forma || '(vazia)'}; use kind decree, nudge, order ou program` };
+      const t = a.proposta
+        ? testProposal(s, { mode: forma === 'decreto' ? 'decree' : 'nudge', request: String(p.title ?? ''), narration: '', ops: list(p.ops) as never, effects: list(p.effects), harsher: list(p.harsher), consequences: list(p.consequences) })
+        : testProposal(s, { mode: forma === 'decreto' ? 'decree' : 'nudge', request: '', narration: '', ops: list(a.operacoes) as never, effects: list(a.efeitos), consequences: [] });
       return {
         aceita: t.ok,
         recusados: t.items.filter((x) => x.invalid).map((x) => `${x.kind} ${x.index}: ${x.invalid}`),
