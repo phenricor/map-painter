@@ -14,10 +14,18 @@ export function createEngine(): AsyncHost {
     if (e.data.ok) p.resolve(e.data.result);
     else p.reject(new Error(e.data.error));
   };
+  // the engine worker failed (it did not load, or the browser stopped it): every call says so instead of waiting forever
+  let dead: string | undefined;
+  worker.onerror = (e) => {
+    dead = `O motor do jogo parou: ${e.message || 'o navegador encerrou o processo'}.`;
+    for (const p of pending.values()) p.reject(new Error(dead));
+    pending.clear();
+  };
   return new Proxy({} as AsyncHost, {
     get(_t, method: string) {
       return (...args: unknown[]) =>
         new Promise((resolve, reject) => {
+          if (dead) return reject(new Error(dead));
           const id = next++;
           pending.set(id, { resolve, reject });
           worker.postMessage({ id, method, args });

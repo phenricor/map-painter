@@ -584,6 +584,8 @@ export function createApp(opts: AppOptions = {}) {
     if (!existsSync(join(dist, 'index.html'))) return c.text('Web app não compilada: rode `pnpm build` (ou use `pnpm dev`).', 404);
     const rel = normalize(decodeURIComponent(c.req.path)).replace(/^([/\\])+/, '');
     let file = join(dist, rel);
+    // a missing build file is a 404 (an old page asking for the assets of another version), not the page in its place
+    if (rel.startsWith('assets/') && (!file.startsWith(dist) || !existsSync(file))) return c.text('arquivo não encontrado', 404);
     if (!file.startsWith(dist) || !existsSync(file) || statSync(file).isDirectory()) file = join(dist, 'index.html');
     const type = MIME[extname(file)] ?? 'application/octet-stream';
     const cache = file.includes(`${join(dist, 'assets')}`) ? 'public, max-age=31536000, immutable' : 'no-cache';

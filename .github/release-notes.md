@@ -14,6 +14,10 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.20.2: o jogo abre no celular
+- **Sem página em branco:** no celular, quando o Google Fonts não respondia (por exemplo, pela rede do Tailscale), a página ficava branca. Agora o jogo abre mesmo sem as fontes, com as de reserva.
+- **Erros na tela:** se algo impedir o jogo de abrir, ou uma tela falhar, aparece a mensagem com "Recarregar" e "Abrir o menu", em vez de uma página vazia.
+
 ## Novidades da 0.20.1: a Crônica testa o que entrega
 - **Menos propostas recusadas:** o cronista testava a proposta no motor e o jogo ainda a recusava ao chegar. O teste agora usa as mesmas regras da entrega: confere também as consequências, os agravantes do preço e os tetos de efeito do Diretor.
 - **Decretos com agravante:** um decreto que vinha com um preço mais duro era sempre recusado. Agora vale.
