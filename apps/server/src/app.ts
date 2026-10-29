@@ -1,10 +1,11 @@
 // HTTP API (docs/01 § 1 "Servidor"): LLM proxy (keeps the API key), usage counter, saves, static web app.
 // INVARIANT (docs/04 § 1, docs/05 § 2): the server only returns proposals/inclinations. It never applies
 // effects and never decides diplomatic acceptance — the engine (in the browser Worker) does.
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Hono, type Context } from 'hono';
+import { compress } from 'hono/compress';
 import {
   AnthropicBackend,
   FakeBackend,
@@ -31,6 +32,7 @@ import {
 } from '@mp/llm';
 import { appendFeatureRequest, appendUsage, ClaudeCliBackend, featureRequestsPath, loadFixtures, readFeatureRequests, readUsage } from '@mp/llm/node';
 import { deleteSave, listSaves, readSave, writeSave } from './saves';
+import { diagHtml } from './diag';
 import { runLlmTool } from '@mp/engine';
 import type { GameState } from '@mp/shared';
 import { appendTrace, createJob, failInterruptedJobs, listJobs, readJob, readTrace, traceIdOf, updateJob } from './llm-store';
@@ -112,6 +114,9 @@ export function createApp(opts: AppOptions = {}) {
   const backend = backendFromEnv(opts);
   const mode = !backend ? 'off' : backend.kind === 'fake' ? 'fake' : backend.kind === 'claude-cli' ? 'claude-cli' : 'live';
   const app = new Hono();
+  // the game's files and saves are several MB: compressed, a phone far from the server gets them ~4× faster (the
+  // AI's event streams are left alone)
+  app.use('*', compress({ contentTypeFilter: (t) => !/event-stream/.test(t) && /^(text\/|application\/(json|javascript|octet-stream)|image\/svg)/.test(t) }));
 
   /** Telemetry for the client's AI log (kept in the save): model, cost, tokens, attempts and server time of a call. */
   const usageHeaders = (c: Context, r: { model: string; attempts: number; usage: { usd: number; estimatedUsd?: number; input_tokens: number; output_tokens: number }[]; trace?: unknown[] }, t0: number) => {
@@ -578,8 +583,14 @@ export function createApp(opts: AppOptions = {}) {
 
   app.all('/api/*', (c) => c.json({ error: 'not_found' }, 404));
 
+  // a page that loads nothing else and measures each file of the game on the device that opens it
   // ------------------------------------------------------------------ static web app
   const dist = resolve(opts.webDist ?? join(fileURLToPath(new URL('.', import.meta.url)), '../../web/dist'));
+  app.get('/diag', (c) => {
+    const dir = join(dist, 'assets');
+    const assets = existsSync(dir) ? readdirSync(dir).filter((f) => /\.(js|css|json|bin)$/.test(f)).sort() : [];
+    return c.html(diagHtml(assets), 200, { 'cache-control': 'no-store' });
+  });
   app.get('*', (c) => {
     if (!existsSync(join(dist, 'index.html'))) return c.text('Web app não compilada: rode `pnpm build` (ou use `pnpm dev`).', 404);
     const rel = normalize(decodeURIComponent(c.req.path)).replace(/^([/\\])+/, '');

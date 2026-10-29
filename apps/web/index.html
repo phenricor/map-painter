@@ -23,7 +23,8 @@
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23ECE4D2'/%3E%3Cpath d='M3 12 L6 4 L9 9 L13 5' stroke='%232B2117' fill='none' stroke-width='1.5'/%3E%3C/svg%3E" />
   </head>
   <body>
-    <div id="root"></div>
+    <!-- said before any script arrives: a slow connection reads "carregando", never a blank page -->
+    <div id="root"><div class="loading" id="boot-loading"><div><p class="serif">Carregando o jogo…</p><p class="boot-msg" id="boot-slow"></p></div></div></div>
     <script>
       // a failure before the game draws (a script that did not load, an error on start) is said on the screen, never a
       // blank page; main.tsx says the errors after that
@@ -44,6 +45,11 @@
           };
         }
         window.__mpBootFail = show;
+        // still the page's own "carregando" after a while: the files are slow to arrive, and /diag measures them
+        setTimeout(function () {
+          var slow = document.getElementById('boot-slow');
+          if (slow && document.getElementById('boot-loading')) slow.textContent = 'Está demorando: o jogo ainda está chegando pela rede. Para medir a conexão, abra ' + location.origin + '/diag';
+        }, 25000);
         window.addEventListener('error', function (e) {
           var t = e.target;
           if (t && t.tagName === 'SCRIPT') show('Um arquivo do jogo não carregou (' + (t.src || 'script') + '). Recarregue a página.');

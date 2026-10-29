@@ -14,6 +14,11 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.20.3: o jogo chega mais rápido
+- **Cerca de 3× menos dados ao abrir:** o servidor agora comprime o que manda (o jogo, o mapa e os saves): de ~20 MB para ~6 MB. Faz diferença no celular longe de casa, pelo Tailscale.
+- **"Carregando o jogo…" desde o primeiro instante**, em vez de tela branca enquanto baixa.
+- **Diagnóstico:** abra `/diag` (ex.: `http://SEU-IP:8787/diag`) no aparelho para ver quanto tempo cada arquivo leva para chegar.
+
 ## Novidades da 0.20.2: o jogo abre no celular
 - **Sem página em branco:** no celular, quando o Google Fonts não respondia (por exemplo, pela rede do Tailscale), a página ficava branca. Agora o jogo abre mesmo sem as fontes, com as de reserva.
 - **Erros na tela:** se algo impedir o jogo de abrir, ou uma tela falhar, aparece a mensagem com "Recarregar" e "Abrir o menu", em vez de uma página vazia.
