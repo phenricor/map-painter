@@ -151,7 +151,18 @@ Mais de uma, limitada pela liga, e cada uma ativa tem um **custo de manutenção
 
 ## 3. Ligas (o ranking)
 
-> Sessão 3, em discussão (rodada 1).
+> Sessão 3, em discussão (rodada 2).
+>
+> **Decidido:**
+> - **H.** Ligas por continente: uma liga mundial (as grandes potências), uma liga regional para cada continente, e as demais.
+> - **I.** Pontuação por média geométrica (uma dimensão fraca puxa tudo), com piso por dimensão. Dimensões: economia, comércio, força militar, influência, ambições cumpridas, estabilidade.
+> - **Comércio sai na mesma versão** que Ambição, Ligas, Província e Administração. Não há medida provisória.
+> - **J.** Para entrar na liga mundial: pontuação acima do corte **e** uma prova **com mérito** (regras em discussão). Nas ligas regionais basta a pontuação.
+> - **K.** Corte relativo (fração do total mundial), histerese de 2 anos, estabilidade baixa dificulta a permanência.
+> - **L.** Mundial: Concerto, voto nos congressos, ambições em qualquer continente, 2 ambições gratuitas; exige obrigações do Concerto e custa mais ao fracassar. Regional: ambições no continente, 1 gratuita, voz nos congressos do continente. Demais: 1 gratuita, proteção mais barata.
+> - **M.** Ambição fora do alcance da liga custa o dobro e não usa a capacidade gratuita.
+> - **N.** Um **campeonato**: tabela da liga em janeiro, no Balanço do ano, com zona de promoção, zona de rebaixamento, distância até o corte e os vizinhos de tabela.
+> - **Congressos e Concerto entram nesta refatoração** (escopo novo; ver Sessão 3b).
 
 ### 3.1 Três ligas
 
