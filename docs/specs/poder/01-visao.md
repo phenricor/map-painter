@@ -70,7 +70,7 @@ Os principais casos:
 
 ## 2. Ambição
 
-> Sessão 2, em discussão (rodada 3).
+> **Sessão 2: fechada.**
 >
 > **Decidido:**
 > - **A.** Sem prazo fixo. Fracasso por renúncia forçada, derrota decisiva ou posição perdida para um rival, medido por um **termômetro** visível: distância até a meta e posição de cada rival na mesma escala.
@@ -86,7 +86,9 @@ Os principais casos:
 >   - campos usados: Territorial 214, Influência 122, Naval 31, Comercial 13, Colonial 5, Ascensão 5;
 >   - 22 ambições territoriais pedem províncias espalhadas por mais de uma região subnacional.
 >
-> **Em aberto:** destino das 24 ambições só internas; escala para as 22 territoriais espalhadas; conteúdo fraco em Comercial e Colonial.
+> - **Fechamento:** as ambições só internas com espírito de subir no mundo (Meiji, Otomanos, Rússia, EUA, Mauá) viram **Ascensão**, com reforma e indústria como caminho; as de modelo interno puro viram objetivo de desenvolvimento (Sessões 4 e 5). Nova escala de região: **área histórica nomeada** (lista de províncias com nome próprio, no conteúdo). Comercial e Colonial vêm da **tabela anual** de onde ambicionar, não do conteúdo; o conteúdo só dá o ponto de partida de 1840.
+>
+> O texto abaixo (2.1–2.7) é o rascunho original; onde ele diverge das decisões acima, valem as decisões.
 
 ### 2.1 O que é uma ambição
 
@@ -148,6 +150,8 @@ Mais de uma, limitada pela liga, e cada uma ativa tem um **custo de manutenção
 ---
 
 ## 3. Ligas (o ranking)
+
+> Sessão 3, em discussão (rodada 1).
 
 ### 3.1 Três ligas
 
