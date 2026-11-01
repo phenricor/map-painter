@@ -151,18 +151,20 @@ Mais de uma, limitada pela liga, e cada uma ativa tem um **custo de manutenção
 
 ## 3. Ligas (o ranking)
 
-> Sessão 3, em discussão (rodada 2).
+> **Sessão 3: fechada.**
 >
 > **Decidido:**
 > - **H.** Ligas por continente: uma liga mundial (as grandes potências), uma liga regional para cada continente, e as demais.
 > - **I.** Pontuação por média geométrica (uma dimensão fraca puxa tudo), com piso por dimensão. Dimensões: economia, comércio, força militar, influência, ambições cumpridas, estabilidade.
 > - **Comércio sai na mesma versão** que Ambição, Ligas, Província e Administração. Não há medida provisória.
-> - **J.** Para entrar na liga mundial: pontuação acima do corte **e** uma prova **com mérito** (regras em discussão). Nas ligas regionais basta a pontuação.
+> - **J.** Para entrar na liga mundial: pontuação acima do corte **e** uma prova com mérito, por um de três caminhos: (1) vitória sobre um membro da mundial sendo líder ou principal combatente no teatro, com parcela mínima do esforço do lado e contra parte relevante da força inimiga; (2) tratado entre iguais (obrigações dos dois lados, ao menos metade da força do parceiro); (3) domínio incontestado do próprio continente por N anos. Nas ligas regionais basta a pontuação.
 > - **K.** Corte relativo (fração do total mundial), histerese de 2 anos, estabilidade baixa dificulta a permanência.
 > - **L.** Mundial: Concerto, voto nos congressos, ambições em qualquer continente, 2 ambições gratuitas; exige obrigações do Concerto e custa mais ao fracassar. Regional: ambições no continente, 1 gratuita, voz nos congressos do continente. Demais: 1 gratuita, proteção mais barata.
 > - **M.** Ambição fora do alcance da liga custa o dobro e não usa a capacidade gratuita.
 > - **N.** Um **campeonato**: tabela da liga em janeiro, no Balanço do ano, com zona de promoção, zona de rebaixamento, distância até o corte e os vizinhos de tabela.
-> - **Congressos e Concerto entram nesta refatoração** (escopo novo; ver Sessão 3b).
+> - **Congressos e Concerto entram nesta refatoração** (escopo novo; ver Sessão 3b, logo abaixo).
+
+> O texto abaixo (3.1–3.2) é o rascunho original; onde ele diverge das decisões acima, valem as decisões.
 
 ### 3.1 Três ligas
 
@@ -181,6 +183,10 @@ A liga vira a régua de **quem concorre com quem**. As tabelas e os prêmios com
 - **Cortes com histerese**, para não oscilar todo ano: sobe quem passa o corte de promoção; cai quem fica abaixo do corte de rebaixamento por 2 anos seguidos. **[AJUSTÁVEL]**
 - **Recomendação: corte relativo, não absoluto.** A pontuação é a fração do total mundial, ou um percentil, porque o PIB cresce no século e um corte fixo deixaria todo mundo subir em 1900.
 - **Alternativa:** vagas fixas (8 Grandes Potências, como hoje); o 9º só sobe derrubando o 8º. É mais dramático, porém mais duro com a ascensão (*Itália e Japão*).
+
+### 3b. Congressos e Concerto
+
+> Sessão 3b, em discussão (rodada 1).
 
 ---
 
