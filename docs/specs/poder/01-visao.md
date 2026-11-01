@@ -4,7 +4,7 @@ Ainda não há regras neste documento: ele organiza a visão do responsável de 
 
 ## 0. A ideia em uma frase
 
-> Sessão 1, em discussão (rodada 3).
+> **Sessão 1: fechada.** Ciclo, seis contextos (Província e Administração separadas; Política entra pelas portas), estabilidade como um dos fatores da liga, voz política por estamento, refatorar consumidores em vez de adaptar.
 
 **A província produz. O comércio transforma produção em riqueza. A política decide como essa riqueza é tributada, protegida e distribuída, e quem governa. A administração executa essas decisões no território e colhe estabilidade. A liga mede o poder do país em várias dimensões; a estabilidade é uma delas, e pesa na subida e na queda. A liga permite perseguir ambições sobre regiões; ambições iguais na mesma região geram rivalidade, e o abandono negociado gera parceria.**
 
@@ -69,6 +69,8 @@ Os principais casos:
 ---
 
 ## 2. Ambição
+
+> Sessão 2, em discussão (rodada 1).
 
 ### 2.1 O que é uma ambição
 
