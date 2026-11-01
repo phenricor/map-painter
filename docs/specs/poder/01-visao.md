@@ -70,7 +70,14 @@ Os principais casos:
 
 ## 2. Ambição
 
-> Sessão 2, em discussão (rodada 1).
+> Sessão 2, em discussão (rodada 2).
+>
+> **Decidido:**
+> - **A.** Sem prazo fixo. Fracasso por renúncia forçada, derrota decisiva ou posição perdida para um rival, medido por um **termômetro** visível: distância até a meta e posição de cada rival na mesma escala.
+> - **B.** Reforma e Industrialização saem da ambição e viram desenvolvimento interno. Dinástico e Religião viram pretexto de Influência. Independência vira Territorial sobre a própria região. Neutralidade vira postura diplomática.
+> - **F.** A rivalidade declarada (`rivals.ts`) é eliminada: toda rivalidade nasce de ambição.
+>
+> **Em aberto:** C (limite × custo crescente), D (o que conta como troca de governo), E (mecânicas de cada saída), G (cobertura de campo + região).
 
 ### 2.1 O que é uma ambição
 
