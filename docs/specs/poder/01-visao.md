@@ -4,20 +4,33 @@ Ainda não há regras neste documento: ele organiza a visão do responsável de 
 
 ## 0. A ideia em uma frase
 
-**A província produz, o comércio transforma produção em riqueza, a administração transforma riqueza em estabilidade, e estabilidade e riqueza dão poder (a liga). O poder permite perseguir ambições sobre regiões, e ambições iguais na mesma região geram rivalidade.**
+> Sessão 1, em discussão (rodada 2).
+
+**A província produz. O comércio transforma produção em riqueza. A política decide como essa riqueza é tributada, protegida e distribuída, e quem governa. A administração executa essas decisões no território e colhe estabilidade. A liga mede o poder do país em várias dimensões, e a estabilidade é o fator que mais pesa para subir e para cair. A liga permite perseguir ambições sobre regiões; ambições iguais na mesma região geram rivalidade, e o abandono negociado gera parceria.**
 
 ```
  Província ──produção──▶ Comércio ──riqueza──▶ Estado (receita, PIB)
-    ▲  │                    │                       │
-    │  └─necessidades◀──────┘ (importa/exporta)     ▼
-    │                                         Estabilidade ──┐
-    └──── investimento ◀── Administração ◀──────────────────┤
-                                                             ▼
-                        Ambições (campo × região) ◀──── Liga (pontuação anual)
+   │  ▲  ▲                  │                       │
+   │  │  └─necessidades◀────┘ (importa/exporta)     │
+   │  │                                             ▼
+   │  └── investimento ◀── Administração ◀── Política (leis: imposto, tarifa,
+   │                         │      ▲          investimento; partido no poder)
+   │                         │      └── alinhamento parlamento ↔ governo local
+   └─classes──▶ grupos de interesse ──▶ Política
+                             │
+                             ▼
+                       Estabilidade ──(fator decisivo para subir e cair)──┐
+                                                                          ▼
+   Economia · Comércio · Força militar · Influência · Ambições cumpridas ──▶ Liga
+                                                                          │
+                        Ambições (campo × região) ◀───────────────────────┘
                               │
                               └──▶ conflito na mesma região = Rivalidade
                                    abandono negociado = Parceria
 ```
+
+- **Liga:** não depende só de riqueza e estabilidade. A pontuação junta várias dimensões (economia, comércio, força militar, influência, ambições cumpridas). A estabilidade é o fator determinante: com ela o país sobe com mais força; sem ela, cai. O número de ligas pode passar de três; isso é decidido na Sessão 3.
+- **Política:** entra no ciclo como o elo que transforma riqueza em decisão (leis de imposto, tarifa, investimento, quem governa) e como a origem da legitimidade. Ela recebe as classes da Província (grupos de interesse) e entrega à Administração o partido no poder, cujo alinhamento com os governos locais é o índice de sucesso.
 
 Toda métrica precisa alimentar algo que o jogador e a IA querem. Se uma métrica não mexe em nada, ela não entra no jogo.
 
@@ -25,7 +38,7 @@ Toda métrica precisa alimentar algo que o jogador e a IA querem. Se uma métric
 
 ## 1. Contextos (bounded contexts)
 
-São cinco contextos novos ou refeitos. Cada um tem **dono único dos seus dados** e publica **leituras** (portas) para os outros. Nenhum contexto escreve nos dados de outro.
+São cinco contextos novos ou refeitos, mais a Política, que já existe e entra pelas suas portas. Cada um tem **dono único dos seus dados** e publica **leituras** (portas) para os outros. Nenhum contexto escreve nos dados de outro.
 
 | Contexto | Dono de | Publica (porta de leitura) | Substitui hoje |
 |---|---|---|---|
@@ -34,6 +47,7 @@ São cinco contextos novos ou refeitos. Cada um tem **dono único dos seus dados
 | **C. Província** | métricas da província, composição (etnia, religião, classe), necessidades | `provinceMetrics(p)`, `classSatisfaction(p)`, `taxBase(p)`, `manpower(p)` | partes de `gdp.ts`, `population.ts`, `economy.ts` |
 | **D. Administração** | governo local, relação centro↔local↔povo, estabilidade | `stability(estado)`, `localGov(região)`, `fiscalEfficiency(estado)` | cálculo de estabilidade, `unrest` |
 | **E. Comércio** | regiões comerciais, participações, fluxos, domínio | `tradeShare(estado, regiãoComercial)`, `tradeIncome(estado)`, `dominantIn(região)` | `markets.ts` (mercado mundial) |
+| **F. Política** (já existe; será refeita na vez dela) | partidos, parlamento, leis, grupos de interesse, governo | `rulingParty(estado)`, `law(estado, lei)`, `legitimacy(estado)`, `groupClout(estado, grupo)` | nada por enquanto; só recebe o peso dos grupos a partir das classes e expõe as portas acima |
 
 ### Regra de convivência com o resto do jogo
 
