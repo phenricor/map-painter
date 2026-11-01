@@ -1,0 +1,254 @@
+# Estruturas de poder: visão de alto nível (rascunho para discussão)
+
+Ainda não há regras neste documento: ele organiza a visão do responsável de produto, propõe como cada ideia vira mecânica e marca as decisões que precisam ser tomadas antes de escrever regras.
+
+## 0. A ideia em uma frase
+
+**A província produz, o comércio transforma produção em riqueza, a administração transforma riqueza em estabilidade, e estabilidade e riqueza dão poder (a liga). O poder permite perseguir ambições sobre regiões, e ambições iguais na mesma região geram rivalidade.**
+
+```
+ Província ──produção──▶ Comércio ──riqueza──▶ Estado (receita, PIB)
+    ▲  │                    │                       │
+    │  └─necessidades◀──────┘ (importa/exporta)     ▼
+    │                                         Estabilidade ──┐
+    └──── investimento ◀── Administração ◀──────────────────┤
+                                                             ▼
+                        Ambições (campo × região) ◀──── Liga (pontuação anual)
+                              │
+                              └──▶ conflito na mesma região = Rivalidade
+                                   abandono negociado = Parceria
+```
+
+Toda métrica precisa alimentar algo que o jogador e a IA querem. Se uma métrica não mexe em nada, ela não entra no jogo.
+
+---
+
+## 1. Contextos (bounded contexts)
+
+São cinco contextos novos ou refeitos. Cada um tem **dono único dos seus dados** e publica **leituras** (portas) para os outros. Nenhum contexto escreve nos dados de outro.
+
+| Contexto | Dono de | Publica (porta de leitura) | Substitui hoje |
+|---|---|---|---|
+| **A. Ambição** | ambições, campos, conflitos | `ambitionsOf(estado)`, `rivalryOf(a,b)`, `contestedRegions()` | `ambitions.ts`, `road.ts`, DSL de marcos, `strategy.align/contain` derivados |
+| **B. Liga** | pontuação de poder, liga, promoção e rebaixamento | `leagueOf(estado)`, `powerScore(estado)`, `leagueStanding(estado)` | `rank.ts`, `recalcTiers`, parte de `rankings.ts` |
+| **C. Província** | métricas da província, composição (etnia, religião, classe), necessidades | `provinceMetrics(p)`, `classSatisfaction(p)`, `taxBase(p)`, `manpower(p)` | partes de `gdp.ts`, `population.ts`, `economy.ts` |
+| **D. Administração** | governo local, relação centro↔local↔povo, estabilidade | `stability(estado)`, `localGov(região)`, `fiscalEfficiency(estado)` | cálculo de estabilidade, `unrest` |
+| **E. Comércio** | regiões comerciais, participações, fluxos, domínio | `tradeShare(estado, regiãoComercial)`, `tradeIncome(estado)`, `dominantIn(região)` | `markets.ts` (mercado mundial) |
+
+### Regra de convivência com o resto do jogo
+
+Os outros sistemas (guerra, Diretor, gabinete, telas antigas, congressos, IA de guerra) continuam lendo os campos antigos. Cada contexto novo **escreve, como adaptador, os campos legados** que eles leem, até que cada consumidor seja migrado. Os principais casos:
+
+| Campo legado | Quem lê hoje | Quem passa a escrevê-lo |
+|---|---|---|
+| `state.tier` | concerto, congressos, IA, telas (~40 usos) | Liga: `great_power`, `secondary` ou `minor` conforme a liga |
+| `state.strategy.align/contain` | aceitação diplomática, atitude, guerra, regiões | Ambição: `contain` = donos de ambições em conflito; `align` = donos de ambições compatíveis |
+| `ambitions.ai[id]`, `redLines` | briefing do Diretor, guerra, compra de províncias, plebiscitos | Ambição: visão compatível gerada a partir das ambições novas |
+| `province.unrest`, `state.stability` | revoltas, movimentos, eventos | Administração |
+| `province.literacy`, `poverty`, `development`, `industry`, `infrastructure` | PIB, pesquisa, investimentos, telas | Província (as métricas novas usam esses campos ou os substituem um a um) |
+
+O adaptador é o que garante que o que está fora do contexto continue funcionando. Cada fase só termina quando os testes de invariantes e de determinismo passam com o adaptador ligado.
+
+---
+
+## 2. Ambição
+
+### 2.1 O que é uma ambição
+
+> **Ambição = quem + campo + região + meta mensurável (+ prazo).**
+> Ex.: *Alemanha · Naval · Mar do Norte · frota ≥ 2/3 da britânica nesse mar · até 1914.*
+
+Ela deixa de ser uma lista de marcos escritos em DSL. **O progresso é um número que o motor calcula do mesmo jeito para todo mundo.** Isso a torna determinística, comparável entre nações e legível ("62% da meta").
+
+### 2.2 Campos (os grupos de interesse da ambição)
+
+Proposta de 6 campos. Cada um define vantagens enquanto é perseguido, desvantagens (o custo de manter), como mede sucesso e com quem conflita.
+
+| Campo | Alvo | Vantagem enquanto persegue | Desvantagem (custo) | Mede sucesso por | Conflita com |
+|---|---|---|---|---|---|
+| **Territorial** | região terrestre | reivindicação (CB) sobre províncias da região; nacionalismo dá estabilidade | infâmia, vizinhos alarmados, orçamento militar | % das províncias da região controladas | Territorial e Influência de outro na mesma região |
+| **Influência** | região com Estados menores | aceitação diplomática maior ali; tributo e esfera | dever de proteção (arrasta para guerras); subsídios | nº de Estados da região na esfera, aliança ou garantia | Influência e Territorial de outro na mesma região |
+| **Comercial** | região comercial | renda de comércio, preços melhores para importar | gasto com portos e marinha mercante; vulnerável a bloqueio | participação no comércio da região | Comercial de outro na mesma região |
+| **Colonial** | região colonial | recursos, produtos tropicais, prestígio | custo administrativo, doenças antes da medicina tropical, revoltas | províncias coloniais controladas na região | Colonial de outro na mesma região |
+| **Naval** | mar ou zona marítima | protege o comércio próprio e permite bloquear; prestígio | o orçamento naval mais pesado do jogo; corrida armamentista | razão de frota contra o segundo colocado naquele mar | Naval de outro no mesmo mar (o caso anglo-alemão) |
+| **Ascensão** | a liga acima | bônus de pontuação de liga; atenção do gabinete | expectativa: falhar custa prestígio diante de todos | chegar à liga-alvo | todos que disputam a mesma vaga de corte |
+
+**Otimização sugerida:** Reforma e Industrialização, que hoje são temas de ambição, **saem das ambições** e viram desenvolvimento da Província e da Administração. Elas não acontecem "sobre uma região" e não geram rivalidade. A ambição fica só para o que se disputa com outros.
+
+**Compatibilidades** também contam, não só conflitos: Comercial + Naval no mesmo espaço se reforçam no mesmo país; Comercial de A e Influência de B na mesma região podem coexistir (*ex.: o Reino Unido comerciando no Prata enquanto o Brasil disputa a influência ali*).
+
+### 2.3 Quantas ambições
+
+Mais de uma, limitada pela liga, e cada uma ativa tem um **custo de manutenção** (atenção do Estado) para impedir colecionar ambições.
+
+- Grandes potências: até 3. Potências regionais: até 2. Demais: 1. **[AJUSTÁVEL]**
+- **Alternativa:** um "orçamento de atenção" de 100 pontos, em que cada campo custa pontos diferentes (Naval 50, Comercial 25…). É mais flexível, porém mais difícil de explicar na tela.
+
+### 2.4 De onde vêm e como mudam
+
+- **Início:** as ambições históricas do conteúdo atual são traduzidas para campo × região, usando a Fidelidade Histórica como hoje. As 257 ambições prontas viram a semente.
+- **IA:** reavalia uma vez por ano com uma **tabela de utilidade por campo × região**, calculada da situação real: costa, produção, vizinhos fracos, comércio já existente, liga. **O jogador vê a mesma tabela** ("onde vale ambicionar") e escolhe por ela, o que é justo.
+- **Mudança forçada:**
+  - termo de paz "renunciar à ambição X na região Y" (*Fachoda, 1898: a França desiste do Nilo*);
+  - ultimato aceito;
+  - derrota decisiva;
+  - perder a liga necessária para aquele campo.
+
+### 2.5 Sucesso, fracasso e abandono
+
+| Saída | Efeito |
+|---|---|
+| **Sucesso** | bônus permanente ligado ao campo (ex.: Comercial cumprida = renda maior na região enquanto mantiver a participação), pontuação de liga, prestígio |
+| **Fracasso** (prazo, derrota, renúncia forçada) | **dano real**: estabilidade cai, a pontuação de liga cai, o rival ganha pontuação, e o campo fica bloqueado naquela região por N anos |
+| **Abandono voluntário** | custo menor que o fracasso (prestígio) |
+| **Abandono negociado com o rival** | sem custo, a rivalidade termina e os dois ganham um bônus de relação e aceitação (*Entente Cordiale, 1904: a França larga o Egito, o Reino Unido larga o Marrocos*) |
+
+### 2.6 Rivalidade
+
+- **Mesmo campo + mesma região** gera rivalidade automática. Ela não é declarada: é consequência.
+- A **intensidade** cresce com o progresso dos dois. Duas ambições navais pequenas mal se notam; uma frota que se aproxima da outra vira corrida armamentista (*Reino Unido × Alemanha depois de 1898: não havia rivalidade antes da Lei Naval de Tirpitz*).
+- Efeitos: as relações caem com o tempo, a aceitação diplomática fica menor, um gasto extra no campo disputado, e a rivalidade entra como fator de guerra na IA.
+- Substitui as rivalidades declaradas de hoje (`rivals.ts`, até 3 por Estado). **Ponto de decisão:** manter a declaração manual como complemento ou eliminar.
+
+---
+
+## 3. Ligas (o ranking)
+
+### 3.1 Três ligas
+
+| Liga | Hoje | O que dá | O que exige |
+|---|---|---|---|
+| **Grandes Potências** | `great_power` (~8) | assento no concerto e nos congressos; campos globais (Naval em qualquer mar, Colonial em qualquer continente); 3 ambições | manter a pontuação e a estabilidade; ser alvo de rivalidades |
+| **Potências Regionais** | `secondary` | campos no próprio continente; 2 ambições; pode disputar Influência regional | idem, num corte menor |
+| **Demais** | `minor` | 1 ambição, Territorial ou Comercial vizinha; proteção mais fácil de conseguir | — |
+
+A liga vira a régua de **quem concorre com quem**. As tabelas e os prêmios comparam cada nação com as da sua liga.
+
+### 3.2 Promoção e rebaixamento anual
+
+- **Pontuação de poder**, calculada em janeiro, a partir dos contextos: produção, comércio, força militar, ambições cumpridas e estabilidade.
+- **A estabilidade multiplica a pontuação**: um país em crise interna perde força na tabela mesmo rico. É o sinal pedido para "problemas internos dificultam manter a liga".
+- **Cortes com histerese**, para não oscilar todo ano: sobe quem passa o corte de promoção; cai quem fica abaixo do corte de rebaixamento por 2 anos seguidos. **[AJUSTÁVEL]**
+- **Recomendação: corte relativo, não absoluto.** A pontuação é a fração do total mundial, ou um percentil, porque o PIB cresce no século e um corte fixo deixaria todo mundo subir em 1900.
+- **Alternativa:** vagas fixas (8 Grandes Potências, como hoje); o 9º só sobe derrubando o 8º. É mais dramático, porém mais duro com a ascensão (*Itália e Japão*).
+
+---
+
+## 4. Província e Administração
+
+### 4.1 A província como unidade econômica
+
+Cada província tem três saídas, como no Victoria 2:
+
+- **Produção:** o valor que gera. Já existe no PIB por setores (`gdp.ts`).
+- **Tributação:** quanto da produção vira receita. Depende da lei fiscal, da eficiência do governo local e da escolaridade (burocracia).
+- **Mão de obra (manpower):** quanto pode ser recrutado. Depende da população, da classe camponesa e da cultura aceita.
+
+### 4.2 Composição: etnia, religião e classe
+
+- Etnia e religião por província **já existem** (`cultures`, `religions`) e continuam.
+- **Classe é nova na província.** Sugestão de 5 classes: Aristocracia e proprietários, Clero, Burguesia (comércio e indústria), Camponeses, Operários.
+  - **Ponte com a Política:** os 8 grupos de interesse nacionais que já existem (`landed`, `clergy`, `capital`, `industry`, `peasantry`, `workers`, `military`, `intelligentsia`) **passam a tirar seu peso da soma das classes nas províncias**. A Política continua funcionando e fica ancorada no território.
+
+### 4.3 Necessidades e insatisfação
+
+- Cada classe tem uma cesta em 3 níveis: **básico** (grão, roupa), **cotidiano** (manufaturas, carvão) e **luxo** (café, açúcar, manufaturas finas).
+- A cesta é atendida pela produção nacional ou por importação. Essa é a ligação direta com o Comércio.
+- A **satisfação** de cada classe vira insatisfação, que vira estabilidade.
+- **Otimização:** poucos bens, agrupados (os bens de `markets.ts` já existem), em vez das dezenas do Victoria 2. O jogador precisa entender em uma linha por que os operários de Lyon estão insatisfeitos.
+
+### 4.4 Governo local
+
+- Cada **região subnacional** tem um governo local. **Recomendação: são as 394 regiões que já existem, não as 2.231 províncias**, porque fica legível no mapa e leve no celular.
+- O governo local tem: **partido**, **relação com o governo central** e **relação com a população**.
+- **Troca periódica**, conforme o regime:
+  - eleito onde a lei permite (*conselhos gerais na França, condados britânicos*);
+  - nomeado onde não permite (*governadores na Rússia, prefeitos napoleônicos*).
+  - Nomear dá controle, mas piora a relação com a população; eleger dá o contrário. Essa é a decisão.
+- **Alinhamento parlamento ↔ governo local** é o índice de sucesso: alinhado arrecada melhor e cumpre ordens; desalinhado resiste.
+- **Mapa:** uma lente "Governo local" pintada pelo partido de cada região, com a borda indicando o alinhamento.
+
+### 4.5 Métricas da província e o que cada uma dá à nação
+
+Cada métrica **tem que** puxar um índice que o jogador e a IA queiram.
+
+| Métrica | Hoje | Dá à nação | Custo ou tensão |
+|---|---|---|---|
+| **Infraestrutura** | `infrastructure`, ferrovias | participação no comércio (custo de frete), mobilização mais rápida, eficiência fiscal | investimento caro |
+| **Produção** | PIB por setor, `industry` | receita, base de comércio, pontuação de liga | a indústria cria operários, que exigem mais |
+| **Qualidade de vida** | não existe (derivar) | crescimento populacional, imigração, estabilidade | exige bens importados ou produzidos |
+| **Miséria** | `poverty` | (métrica negativa) baixar reduz emigração, radicalismo e revoltas | — |
+| **Escolaridade** | `literacy` | pesquisa, produtividade industrial, burocracia (tributação) | **eleva a demanda por sufrágio e liberdade de imprensa** (realista e interessante) |
+
+**Otimização:** guardar poucas métricas e derivar o resto. A qualidade de vida pode ser calculada da satisfação das cestas menos a miséria, em vez de ser outro número guardado.
+
+### 4.6 Estabilidade como medida da Administração
+
+- **Estabilidade nacional** = a média ponderada (por população) da estabilidade das regiões, mais o efeito do governo central.
+- **Estabilidade regional** = satisfação das classes + relação do governo local com a população + alinhamento com o centro − tensões étnicas e religiosas.
+- Ela já é a régua da Liga (multiplicador), então tudo se conecta.
+
+---
+
+## 5. Comércio
+
+### 5.1 O que evitar do EU4
+
+- Nós de comércio abstratos.
+- Fluxo "rio abaixo" arbitrário.
+- Poder de comércio comprado com prédios sem relação com a produção.
+
+### 5.2 Proposta: regiões comerciais como mercados
+
+- **Regiões comerciais** com base geográfica e histórica, de 25 a 35 no mundo. Exemplos: Báltico, Mar do Norte, Mediterrâneo Ocidental, Levante, Mar Negro, Caribe, Rio da Prata, Costa da China, Índico.
+  - **Opção:** reaproveitar os agrupamentos que já existem de regiões e mares.
+- **O que circula é produção real**: o excedente das províncias da região, e o que elas precisam importar para atender as cestas.
+- **Participação (share) de cada nação na região**, por fatores concretos:
+  - **produção própria** vendida ali (preço competitivo: quem industrializa vende mais barato);
+  - **frota mercante e portos** (infraestrutura);
+  - **tratados** (união aduaneira, nação mais favorecida, portos de tratado e concessões que já existem);
+  - **controle do mar** (ambição Naval cumprida protege a rota; bloqueio corta).
+- **Renda de comércio** = participação × valor negociado na região × margem.
+- **Domínio:** participação ≥ 50% **[AJUSTÁVEL]** dá preço preferencial, influência sobre os Estados da região e mais aceitação. **Atrai rivalidade comercial.**
+
+### 5.3 Alavancas históricas que viram decisões
+
+- **Livre-comércio × protecionismo:** tarifa alta protege a indústria nascente e eleva a receita, mas reduz a participação externa e encarece as cestas. *Cobden-Chevalier, 1860, a era do livre-comércio; virada protecionista depois da crise de 1873 (tarifa de Bismarck, 1879).*
+- **Abertura forçada de mercados:** portos de tratado na China e no Japão. Já existe e passa a gerar participação.
+- **Canal de Suez (1869):** muda o custo de chegar ao Índico e à China. É um evento que altera os fatores de participação.
+
+### 5.4 Ligação com o resto
+
+- **Província:** a produção abastece o comércio; as importações abastecem as cestas.
+- **Ambição:** o campo Comercial mede a participação; o campo Naval protege as rotas.
+- **Liga:** a renda de comércio entra na pontuação de poder.
+- **Otimização:** não simular navios nem rotas. A participação é uma fórmula fechada, recalculada a cada trimestre.
+
+---
+
+## 6. Ordem de construção sugerida
+
+As especificações são escritas na ordem pedida (Ambição primeiro), mas a **implementação** depende dos dados:
+
+1. **Ambição + Liga** com os dados que já existem. A Comercial é medida provisoriamente pelas exportações de `markets.ts`; o resto já é mensurável hoje (províncias, esferas, frotas, colônias).
+2. **Província + Administração**: classes, cestas, governo local, estabilidade nova.
+3. **Comércio**: regiões comerciais. A medida da Comercial troca a provisória pela definitiva.
+
+Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
+
+---
+
+## 7. Decisões para o responsável de produto
+
+1. **Ambição livre do jogador (P1 da visão).** Hoje o jogador escreve qualquer ambição e a LLM compila. Com campos determinísticos:
+   - **(a, recomendado)** a ambição é sempre campo × região, e a LLM só dá título e narrativa;
+   - (b) manter os marcos em DSL como camada narrativa opcional por cima.
+2. **Liga limita campos?** Ex.: Luxemburgo não pode ter ambição Naval. Isso conflita com o critério B8 ("ambição absurda" aceita).
+   - **Recomendo:** permitir fora da liga com custo e manutenção dobrados, em vez de proibir.
+3. **Número de ambições:** limite por liga (3/2/1) ou orçamento de atenção.
+4. **Rivalidade declarada (`rivals.ts`):** eliminar ou manter como complemento.
+5. **Corte das ligas:** relativo com histerese (recomendado) ou vagas fixas.
+6. **Granularidade do governo local:** região subnacional (recomendado) ou província.
+7. **Classes:** as 5 sugeridas, ou outro recorte.
+8. **Regiões comerciais:** mapa novo de 25 a 35 regiões, ou reaproveitar os agrupamentos existentes.
+9. **Escopo das próximas estruturas:** Diplomacia e Política ainda serão revistas. Proposta: nelas, só ajustar as interfaces descritas aqui (rivalidade, aceitação, partido do governo local, peso dos grupos) até chegar a vez delas.
