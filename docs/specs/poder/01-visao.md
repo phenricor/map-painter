@@ -186,11 +186,19 @@ A liga vira a régua de **quem concorre com quem**. As tabelas e os prêmios com
 
 ### 3b. Congressos e Concerto
 
-> Sessão 3b, em discussão (rodada 1).
+> **Sessão 3b: fechada.**
+>
+> - **O.** Dois níveis: congresso mundial (o Concerto) quando o assunto envolve um membro da liga mundial ou uma região onde um deles tem ambição; congresso regional entre a liga do continente e menores, aberto a membros da mundial com ambição na região. **A ambição é o critério de assento** e absorve o sistema de interesses declarados.
+> - **P.** Só membros da liga do nível votam; as outras partes propõem, negociam nos corredores e aceitam ou recusam o resultado. Peso do voto = pontuação de poder, com bônus para quem tem ambição na região.
+> - **Q.** Veto só por interesse vital: um membro da mundial veta apenas o que mexe na sua própria ambição naquela região. Substitui as linhas vermelhas escritas à mão.
+> - **R.** Decisões novas: partilha (acordo de esferas multilateral), renúncia imposta (conta como fracasso da ambição), neutralização de uma região (bloqueia ambições ali). Os tipos atuais continuam.
+> - **S.** A vontade de convocar continua, com o motivo vindo das ambições (rivalidade intensa em região disputada). A invariante da infâmia continua. Decisão adotada vincula: membro da mundial que não ajuda a executar perde pontos de liga e a coesão do Concerto cai.
 
 ---
 
 ## 4. Província e Administração
+
+> Sessão 4 (Província), em discussão (rodada 1).
 
 ### 4.1 A província como unidade econômica
 
