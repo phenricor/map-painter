@@ -4,9 +4,9 @@ Ainda não há regras neste documento: ele organiza a visão do responsável de 
 
 ## 0. A ideia em uma frase
 
-> Sessão 1, em discussão (rodada 2).
+> Sessão 1, em discussão (rodada 3).
 
-**A província produz. O comércio transforma produção em riqueza. A política decide como essa riqueza é tributada, protegida e distribuída, e quem governa. A administração executa essas decisões no território e colhe estabilidade. A liga mede o poder do país em várias dimensões, e a estabilidade é o fator que mais pesa para subir e para cair. A liga permite perseguir ambições sobre regiões; ambições iguais na mesma região geram rivalidade, e o abandono negociado gera parceria.**
+**A província produz. O comércio transforma produção em riqueza. A política decide como essa riqueza é tributada, protegida e distribuída, e quem governa. A administração executa essas decisões no território e colhe estabilidade. A liga mede o poder do país em várias dimensões; a estabilidade é uma delas, e pesa na subida e na queda. A liga permite perseguir ambições sobre regiões; ambições iguais na mesma região geram rivalidade, e o abandono negociado gera parceria.**
 
 ```
  Província ──produção──▶ Comércio ──riqueza──▶ Estado (receita, PIB)
@@ -16,12 +16,10 @@ Ainda não há regras neste documento: ele organiza a visão do responsável de 
    │  └── investimento ◀── Administração ◀── Política (leis: imposto, tarifa,
    │                         │      ▲          investimento; partido no poder)
    │                         │      └── alinhamento parlamento ↔ governo local
-   └─classes──▶ grupos de interesse ──▶ Política
-                             │
-                             ▼
-                       Estabilidade ──(fator decisivo para subir e cair)──┐
-                                                                          ▼
-   Economia · Comércio · Força militar · Influência · Ambições cumpridas ──▶ Liga
+   └─classes ─▶ estamentos ─▶ voz (pesa conforme o regime) ─▶ Política
+                          └─▶ força (revolta, pesa sempre) ─▶ Estabilidade
+                                                                 │
+   Economia · Comércio · Força militar · Influência · Ambições ·  Estabilidade ──▶ Liga
                                                                           │
                         Ambições (campo × região) ◀───────────────────────┘
                               │
@@ -29,8 +27,9 @@ Ainda não há regras neste documento: ele organiza a visão do responsável de 
                                    abandono negociado = Parceria
 ```
 
-- **Liga:** não depende só de riqueza e estabilidade. A pontuação junta várias dimensões (economia, comércio, força militar, influência, ambições cumpridas). A estabilidade é o fator determinante: com ela o país sobe com mais força; sem ela, cai. O número de ligas pode passar de três; isso é decidido na Sessão 3.
+- **Liga:** a pontuação junta várias dimensões: economia, comércio, força militar, influência, ambições cumpridas e estabilidade. A estabilidade é **um dos fatores**, não o decisivo: a Suíça é estável e não é grande potência. Ela pesa na subida e na queda (instabilidade dificulta manter a liga). O número de ligas pode passar de três; isso é decidido na Sessão 3.
 - **Política:** entra no ciclo como o elo que transforma riqueza em decisão (leis de imposto, tarifa, investimento, quem governa) e como a origem da legitimidade. Ela recebe as classes da Província (grupos de interesse) e entrega à Administração o partido no poder, cujo alinhamento com os governos locais é o índice de sucesso.
+- **Quem conta politicamente (voz × força):** popularidade não é o critério em todo regime. Num regime fechado, o partido preferido pelos camponeses não muda nada; o preferido pela elite muda. Cada classe pertence a um **estamento** (ex.: elite, camadas médias, camadas baixas), e o regime e as leis (sufrágio, imprensa, constituição) dão a cada estamento um **peso político**. A popularidade de um partido numa província é medida só sobre a **população politicamente ativa**, ponderada por esse peso. Quem não tem voz continua tendo **força**: a insatisfação das camadas baixas pesa sempre na estabilidade, por revolta e agitação, mesmo sem voto. Os detalhes (quantos estamentos, pesos por regime) ficam para as Sessões 4 e 5.
 
 Toda métrica precisa alimentar algo que o jogador e a IA querem. Se uma métrica não mexe em nada, ela não entra no jogo.
 
@@ -49,19 +48,23 @@ São cinco contextos novos ou refeitos, mais a Política, que já existe e entra
 | **E. Comércio** | regiões comerciais, participações, fluxos, domínio | `tradeShare(estado, regiãoComercial)`, `tradeIncome(estado)`, `dominantIn(região)` | `markets.ts` (mercado mundial) |
 | **F. Política** (já existe; será refeita na vez dela) | partidos, parlamento, leis, grupos de interesse, governo | `rulingParty(estado)`, `law(estado, lei)`, `legitimacy(estado)`, `groupClout(estado, grupo)` | nada por enquanto; só recebe o peso dos grupos a partir das classes e expõe as portas acima |
 
-### Regra de convivência com o resto do jogo
+### Regra de convivência com o resto do jogo: refatorar, não adaptar
 
-Os outros sistemas (guerra, Diretor, gabinete, telas antigas, congressos, IA de guerra) continuam lendo os campos antigos. Cada contexto novo **escreve, como adaptador, os campos legados** que eles leem, até que cada consumidor seja migrado. Os principais casos:
+Os outros sistemas (guerra, Diretor, gabinete, telas, congressos, IA de guerra) leem hoje os campos antigos. **Decisão:** quando um contexto novo entra, **os consumidores desses campos são refatorados na mesma fase** para ler as portas novas, e o campo antigo é removido. Não fica adaptador permanente reescrevendo campo legado.
 
-| Campo legado | Quem lê hoje | Quem passa a escrevê-lo |
+- Cada fase começa com a lista de consumidores do que ela substitui (o inventário). Todos entram no escopo da fase.
+- Um consumidor fora do contexto só muda o necessário para ler a porta nova; a lógica dele continua a mesma.
+- Uma fase só termina quando os testes de invariantes e de determinismo passam sem o campo antigo.
+
+Os principais casos:
+
+| Campo antigo | Quem lê hoje | Passa a ler |
 |---|---|---|
-| `state.tier` | concerto, congressos, IA, telas (~40 usos) | Liga: `great_power`, `secondary` ou `minor` conforme a liga |
-| `state.strategy.align/contain` | aceitação diplomática, atitude, guerra, regiões | Ambição: `contain` = donos de ambições em conflito; `align` = donos de ambições compatíveis |
-| `ambitions.ai[id]`, `redLines` | briefing do Diretor, guerra, compra de províncias, plebiscitos | Ambição: visão compatível gerada a partir das ambições novas |
-| `province.unrest`, `state.stability` | revoltas, movimentos, eventos | Administração |
-| `province.literacy`, `poverty`, `development`, `industry`, `infrastructure` | PIB, pesquisa, investimentos, telas | Província (as métricas novas usam esses campos ou os substituem um a um) |
-
-O adaptador é o que garante que o que está fora do contexto continue funcionando. Cada fase só termina quando os testes de invariantes e de determinismo passam com o adaptador ligado.
+| `state.tier` | concerto, congressos, IA, telas (~40 usos) | `leagueOf(estado)` (Liga) |
+| `state.strategy.align/contain` | aceitação diplomática, atitude, guerra, regiões | `rivalryOf` e compatibilidades (Ambição) |
+| `ambitions.ai[id]`, `redLines` | briefing do Diretor, guerra, compra de províncias, plebiscitos | `ambitionsOf(estado)` (Ambição) |
+| `province.unrest`, `state.stability` | revoltas, movimentos, eventos | `stability(...)` (Administração) |
+| `province.literacy`, `poverty`, `development`, `industry`, `infrastructure` | PIB, pesquisa, investimentos, telas | `provinceMetrics(p)` (Província) |
 
 ---
 
