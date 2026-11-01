@@ -70,14 +70,23 @@ Os principais casos:
 
 ## 2. Ambição
 
-> Sessão 2, em discussão (rodada 2).
+> Sessão 2, em discussão (rodada 3).
 >
 > **Decidido:**
 > - **A.** Sem prazo fixo. Fracasso por renúncia forçada, derrota decisiva ou posição perdida para um rival, medido por um **termômetro** visível: distância até a meta e posição de cada rival na mesma escala.
 > - **B.** Reforma e Industrialização saem da ambição e viram desenvolvimento interno. Dinástico e Religião viram pretexto de Influência. Independência vira Territorial sobre a própria região. Neutralidade vira postura diplomática.
 > - **F.** A rivalidade declarada (`rivals.ts`) é eliminada: toda rivalidade nasce de ambição.
 >
-> **Em aberto:** C (limite × custo crescente), D (o que conta como troca de governo), E (mecânicas de cada saída), G (cobertura de campo + região).
+> - **C.** Híbrido: a liga dá capacidade gratuita de ambições; acima dela não há proibição, mas o custo cresce mais rápido que o número de ambições e vale o efeito dominó (fracassar esticado custa mais e pode derrubar outra).
+> - **D.** Revisão das ambições só anual. A troca de governo não dispara revisão.
+> - **E.** Três mecânicas: tabela de resultado por campo (sucesso, fracasso, revanche); sinal de crise de governo para a Política; **acordo de esferas** com renúncia compensada, troca e partilha (as três ficam).
+> - **G.** Região com escalas fixas, variante "manter", pretextos (dinástico, religioso, ideológico, étnico); o que não é disputa vira desenvolvimento interno ou evento. Teste de conversão das 257 ambições prontas:
+>   - 233 (91%) têm ao menos uma parte que vira campo + região; 24 (9%) são só internas (reforma, indústria, educação);
+>   - das 233, 177 também têm partes internas, que saem da ambição;
+>   - campos usados: Territorial 214, Influência 122, Naval 31, Comercial 13, Colonial 5, Ascensão 5;
+>   - 22 ambições territoriais pedem províncias espalhadas por mais de uma região subnacional.
+>
+> **Em aberto:** destino das 24 ambições só internas; escala para as 22 territoriais espalhadas; conteúdo fraco em Comercial e Colonial.
 
 ### 2.1 O que é uma ambição
 
