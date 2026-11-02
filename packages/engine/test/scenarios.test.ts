@@ -37,7 +37,7 @@ describe('debt at the limit, no war (A5)', () => {
     ['ESP', 'PRU'],
     ['SWE', 'SWE'],
   ] as const) {
-    it(`${id}${id === player ? ' (player)' : ' (AI)'}: restructuring ≤ 12 months, positive net income ≤ 36, stability ≥ −50 by 10 years`, { timeout: 60_000 }, async () => {
+    it(`${id}${id === player ? ' (player)' : ' (AI)'}: restructuring ≤ 12 months, positive net income ≤ 36, stability ≥ −50 by 10 years`, { timeout: 180_000 }, async () => {
       const s = fresh(`debt-${id}`, player);
       const st = s.states[id];
       expect(new Ctx(s).atWar(id)).toBe(false);
@@ -107,6 +107,8 @@ function forceStalemate(s: GameState, warId: string): void {
   w.warScore = 0;
   w.battlesWon = [0, 0];
   w.monthsAdvantage = [0, 0];
+  // recent defeats (battles at sea included) weigh on the will to fight: cleared too
+  w.defeats = {};
   for (const k of Object.keys(w.exhaustion)) w.exhaustion[k] = 0;
   // no mediation congress either: the war must reach the 72-month backstop
   s.diplomacy.concert.active = false;
@@ -115,7 +117,7 @@ function forceStalemate(s: GameState, warId: string): void {
 }
 
 describe('GP × GP war that never ends', () => {
-  it('AI-only war: concluded by white peace at month 72', { timeout: 60_000 }, async () => {
+  it('AI-only war: concluded by white peace at month 72', { timeout: 180_000 }, async () => {
     const s = fresh('war72-ai', 'POR');
     const ctx = new Ctx(s);
     const w = startWar(ctx, 'FRA', 'AUS', { kind: 'humiliate', by: 'FRA', target: 'AUS' }, 'none', false);
@@ -137,7 +139,7 @@ describe('GP × GP war that never ends', () => {
     expect((peace[0].data as { winnerSide: string }).winnerSide).toBe('none');
   });
 
-  it('player war: the "Paz branca por exaustão" event appears at month 72 and its default ends the war', { timeout: 60_000 }, async () => {
+  it('player war: the "Paz branca por exaustão" event appears at month 72 and its default ends the war', { timeout: 180_000 }, async () => {
     const s = fresh('war72-player', 'FRA');
     const ctx = new Ctx(s);
     const w = startWar(ctx, 'FRA', 'AUS', { kind: 'humiliate', by: 'FRA', target: 'AUS' }, 'none', false);

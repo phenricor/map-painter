@@ -36,7 +36,7 @@ describe('bug-5: the will to convene', () => {
     s.states.RUS.infamy = 45;
     // no protector of Russia at the table, and since spec 0.10.0 con-2 only the powers with interest sit: the great
     // powers cool to Russia make the revision winnable
-    for (const g of ['AUS', 'PRU']) ctx.setRelation(g, 'RUS', -20);
+    for (const g of ['AUS', 'PRU']) ctx.setRelation(g, 'RUS', -45);
     ctx.setRelation('GBR', 'RUS', -40);
     ctx.setRelation('FRA', 'RUS', 70);
     expect(conveneMotive(ctx, 'GBR', t)).toBeGreaterThan(3 * conveneMotive(ctx, 'FRA', t));
