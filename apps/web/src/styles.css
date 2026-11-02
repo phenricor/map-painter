@@ -9575,3 +9575,229 @@ button.c-row:hover { background: color-mix(in srgb, var(--paper-3) 45%, transpar
 .rv-passed > div { display: grid; gap: 3px; align-content: start; }
 .rv-passed .h { font: 600 10.5px var(--sans); letter-spacing: 0.06em; text-transform: uppercase; }
 .rv-budget summary { cursor: pointer; padding: 4px 0; }
+
+/* ---------------------------------------------------------------- spec 0.30.0: structures of power (Power.tsx) */
+.pw-amb,
+.pw-league {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.pw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pw-head h3 {
+  margin: 0;
+}
+.pw-effort {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pw-eff {
+  display: flex;
+  gap: 3px;
+  flex: 1;
+  min-width: 60px;
+}
+.pw-eff i {
+  flex: 1;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--paper-3);
+}
+.pw-eff i.on {
+  background: var(--ink-2);
+}
+.pw-eff i.over {
+  background: var(--warn);
+}
+.pw-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  width: 100%;
+  padding: 10px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.pw-row-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pw-row-head b {
+  flex: 1;
+  min-width: 0;
+}
+.pw-chev {
+  color: var(--ink-3);
+  margin-left: auto;
+}
+.pw-thermo {
+  position: relative;
+  height: 26px;
+}
+.pw-track,
+.pw-fill {
+  position: absolute;
+  left: 0;
+  top: 10px;
+  height: 6px;
+  border-radius: 3px;
+}
+.pw-track {
+  right: 0;
+  background: var(--paper-3);
+}
+.pw-fill {
+  background: var(--ink-2);
+}
+.pw-goal {
+  position: absolute;
+  top: 2px;
+  width: 2px;
+  height: 22px;
+  background: var(--ink);
+}
+.pw-mk {
+  position: absolute;
+  top: 5px;
+  transform: translateX(-50%);
+  line-height: 0;
+  box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px var(--war);
+  border-radius: 2px;
+}
+.pw-sub {
+  margin: 12px 0 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pw-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pw-list > li {
+  min-width: 0;
+}
+.pw-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pw-line.static {
+  cursor: default;
+}
+.pw-line.me,
+.pw-table li.me .pw-line {
+  font-weight: 600;
+}
+.pw-grow {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pw-decl {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.pw-occ {
+  display: inline-flex;
+  gap: 3px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.pw-hist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+}
+.pw-hist li,
+.pw-dim {
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) 3em;
+  align-items: center;
+  gap: 8px;
+}
+.pw-dim {
+  grid-template-columns: minmax(6em, 9em) minmax(0, 1fr) 3em;
+  padding: 3px 0;
+}
+.pw-table {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.pw-table li.member .num:first-child {
+  color: var(--gilt);
+}
+.pw-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  vertical-align: middle;
+}
+.pw-grid {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.pw-grid th,
+.pw-grid td {
+  padding: 4px 6px;
+  border-bottom: 1px solid var(--rule);
+  text-align: center;
+}
+.pw-grid th:first-child,
+.pw-grid td:first-child {
+  text-align: left;
+}
+.pw-actions {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.pw-actions li {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.pw-actions select {
+  max-width: 100%;
+}

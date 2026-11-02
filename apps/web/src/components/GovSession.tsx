@@ -35,15 +35,15 @@ export function SessionModal() {
 
 function SessionChat({ onClose }: { onClose: () => void }) {
   const g = useGame();
-  const amb = g.views.ambitions.find((a) => a.status === 'active');
-  const current = amb?.milestones.find((m) => m.current);
-  // ready questions follow the moment: deficit, unrest, war, the current milestone; the general ones fill the rest
+  // the most advanced ambition (the one the Director serves)
+  const amb = g.views.ambitions.list.slice().sort((a, b) => b.progress - a.progress)[0];
+  // ready questions follow the moment: deficit, unrest, war, the lead ambition; the general ones fill the rest
   const t = g.views.top;
   const qs = [
     t.monthlyNet < 0 ? 'Como saio do déficit?' : '',
     t.stability < 0 ? 'Como acalmo o país?' : '',
     t.atWar ? 'Como termino a guerra com vantagem?' : '',
-    current ? `Como avanço em "${current.title}"?` : 'Que ambição combina com meu país?',
+    amb ? `Como avanço em "${amb.title}"?` : 'Que ambição combina com meu país?',
     'O que podemos fazer nos nossos dependentes?',
     'Quem me ameaça?',
     'O que está acontecendo?',
@@ -154,11 +154,6 @@ function SessionChat({ onClose }: { onClose: () => void }) {
         <>
           <p className="serif">A Sessão é o governo reunido: responde, aconselha e escreve ordens para o seu Estado e os seus dependentes.</p>
           <p className="note">Ela precisa do servidor de IA, que não respondeu.</p>
-          {current?.hint && (
-            <p className="small">
-              <b>Dica do marco atual</b> ({current.title}): {current.hint}
-            </p>
-          )}
         </>
       ) : (
         <>

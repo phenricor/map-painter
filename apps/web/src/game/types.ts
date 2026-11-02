@@ -8,7 +8,7 @@ export type ProvinceV = NonNullable<ReturnType<typeof E.provinceView>>;
 export type StateV = NonNullable<ReturnType<typeof E.stateView>>;
 export type EventV = ReturnType<typeof E.eventsView>[number];
 export type IncomingV = ReturnType<typeof E.incomingView>[number];
-export type AmbitionV = ReturnType<typeof E.ambitionView>[number];
+export type AmbitionsV = ReturnType<typeof E.ambitionsView>;
 export type WarV = ReturnType<typeof E.warsView>[number];
 export type CongressV = ReturnType<typeof E.congressesView>[number];
 export type DiploRowV = ReturnType<typeof E.diplomacyOverview>[number];
@@ -23,7 +23,9 @@ export type AdvanceResult = E.AdvanceResult;
 export type TickerItem = E.TickerItem;
 export type ActionResult = E.ActionResult;
 
-export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail' | 'spheres' | 'interests' | 'tech' | 'reach' | 'rivals' | 'gdp' | 'resources' | 'regions' | 'war';
+export type MapMode = 'political' | 'culture' | 'religion' | 'development' | 'unrest' | 'diplomatic' | 'ambition' | 'rail' | 'spheres' | 'interests' | 'tech' | 'reach' | 'rivals' | 'gdp' | 'resources' | 'regions' | 'war' | 'localgov' | 'trade';
+/** spec 0.30.0: the lenses fetched on demand (local government, trade) */
+export type LensV = ReturnType<typeof E.localGovLens> | ReturnType<typeof E.tradeLens>;
 export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'political', label: 'Político', key: '1' },
   { id: 'culture', label: 'Cultura', key: '2' },
@@ -42,6 +44,8 @@ export const MAP_MODES: { id: MapMode; label: string; key: string }[] = [
   { id: 'resources', label: 'Recursos', key: 'k' },
   { id: 'regions', label: 'Regiões', key: 'g' },
   { id: 'war', label: 'Guerra', key: 'w' },
+  { id: 'localgov', label: 'Governo local', key: 'l' },
+  { id: 'trade', label: 'Comércio', key: 'c' },
 ];
 
 export type StateTab = 'overview' | 'court' | 'rise' | 'research' | 'government' | 'movements' | 'economy' | 'military' | 'population' | 'diplomacy' | 'characters' | 'colonies' | 'nations';
@@ -61,4 +65,3 @@ export type CabinetV = E.CabinetV;
 export type MinutesV = E.MinutesV;
 export type PersonV = E.PersonV;
 export type LawDetailV = NonNullable<ReturnType<typeof E.lawDetailView>>;
-export type AmbitionPathV = NonNullable<ReturnType<typeof E.ambitionPathView>>;

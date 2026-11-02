@@ -264,10 +264,10 @@ export function regionView(s: GameState, region: string, owner?: StateId) {
   const L = b.localgov;
   const avgUnrest = avg(unrest);
   const causes = [
+    { label: 'Base', value: L.regionBase },
     { label: 'Agitação', value: Math.round(-L.regionUnrest * avgUnrest) },
     { label: 'Relação com a população', value: lg ? Math.round(lg.relPop * L.regionRelPop) : 0 },
     { label: lg && aligned(ctx, lg) ? 'Alinhada ao governo' : 'Desalinhada do governo', value: lg ? (aligned(ctx, lg) ? L.regionAligned : -L.regionAligned) : 0 },
-    { label: 'Insatisfação das classes (força)', value: -Math.round(L.forceUnrest * avg(force) * L.regionUnrest / 2) },
   ].filter((c) => c.value !== 0);
   const cultures = new Map<string, number>();
   for (const pid of mine) for (const [c, sh] of Object.entries(s.provinces[pid].cultures)) cultures.set(c, (cultures.get(c) ?? 0) + sh * s.provinces[pid].population);

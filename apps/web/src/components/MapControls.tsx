@@ -3,7 +3,7 @@
 // by itself), the scale in geographic miles, and a slot at the top right for what floats there (the crisis).
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { LucideIcon } from 'lucide-react';
-import { Anchor, ChartColumn, Church, Coins, Compass, Crosshair, Flag, Flame, FlaskConical, Grid2x2, Handshake, Map as MapIcon, Orbit, Pickaxe, Star, Swords, TrainFront, Users, ZoomIn } from 'lucide-react';
+import { Anchor, ChartColumn, Church, Coins, Compass, Crosshair, Flag, Flame, FlaskConical, Grid2x2, Handshake, Landmark, Map as MapIcon, Orbit, Pickaxe, Ship, Star, Swords, TrainFront, Users, ZoomIn } from 'lucide-react';
 import type { MapMode } from '../game/types';
 import { MAP_MODES } from '../game/types';
 import { Fab, FabMenu } from './ui';
@@ -26,6 +26,8 @@ export const MODE_ICON: Record<MapMode, LucideIcon> = {
   resources: Pickaxe,
   regions: MapIcon,
   war: Swords,
+  localgov: Landmark,
+  trade: Ship,
 };
 
 interface Props {

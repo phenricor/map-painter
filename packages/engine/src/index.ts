@@ -57,6 +57,7 @@ export * from './systems/colonize';
 export * from './views-war';
 export * from './views-diplo';
 export * from './views-blocs';
+export * from './views-power';
 export * from './systems/loyalty';
 export * from './economyViews';
 export * from './systems/concessions';

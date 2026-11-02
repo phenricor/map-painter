@@ -6,7 +6,8 @@ import { Fragment, useState } from 'react';
 import { PlaceDetail } from './Econ';
 import { useGame, useView } from '../game/GameContext';
 import { n0, n1 } from '../lib/format';
-import { Info, Meter, Modal } from './ui';
+import { Info, Meter, Modal, SubTabs } from './ui';
+import { LeagueBlock } from './Power';
 import { Icon } from './icons';
 import { StateFlag } from './Flag';
 
@@ -27,13 +28,23 @@ export function PowersPanel() {
   const [key, setKey] = useState('power');
   const [continent, setContinent] = useState<string | null>(null);
   const [detail, setDetail] = useState<string | null>(null);
+  // spec 0.30.0: the championship of the leagues first; the rankings are its raw material
+  const [view, setView] = useState<'league' | 'rankings'>('league');
+  const head = <SubTabs tabs={[{ id: 'league', label: 'Campeonato' }, { id: 'rankings', label: 'Rankings' }]} value={view} onChange={setView} />;
+  if (view === 'league')
+    return (
+      <div className="powers pad">
+        {head}
+        <LeagueBlock />
+      </div>
+    );
   if (!v) return <div className="quiet pad">Carregando…</div>;
   const pos = (r: Row) => r.pos[key] ?? 999;
   const rows = v.rows.filter((r) => !continent || r.continent === continent).sort((a, b) => pos(a) - pos(b));
   const top = v.tops[key] ?? 1;
   const grade = (r: Row) => (key === 'power' || key === 'score' ? ((r.value[key] ?? 0) / top) * 100 : (r.note[key] ?? 0));
   const label = v.keys.find((k) => k.key === key)?.label ?? key;
-  const TIER_PT: Record<string, string> = { great_power: 'grande potência', secondary: 'secundária', minor: 'menor' };
+  const TIER_PT: Record<string, string> = { great_power: 'liga mundial', secondary: 'liga regional', minor: 'demais' };
   const row = (r: Row) => {
     const d = r.delta[key] ?? 0;
     const gp = r.tier === 'great_power';
@@ -65,6 +76,7 @@ export function PowersPanel() {
   const meOutside = me && !shown.includes(me) && rows.includes(me);
   return (
     <div className="powers pad">
+      {head}
       <h2>
         <Icon name="crown" /> Rankings <span className="small quiet">janeiro de {v.year}</span>{' '}
         <Info label="Quando os rankings mudam" tip={`As posições são medidas uma vez por ano, em janeiro, e ficam até o janeiro seguinte (o próximo: janeiro de ${v.year + 1}). A seta compara com o janeiro anterior. Toque num país para ver a evolução de cada categoria.`} />
@@ -88,7 +100,7 @@ export function PowersPanel() {
       </div>
       {key === 'power' && (
         <p className="small quiet">
-          Em ordem de Poder; a coroa marca as grandes potências <Info tip={`Os ${v.gpTop} primeiros por dois anos seguidos viram grandes potências e mantêm o posto até o ${v.gpKeep}º; secundárias vão até o ${v.secondaryTop}º. Poder é a média geométrica das notas de PIB, indústria, exército, marinha, influência e estabilidade. Toque num país para ver o detalhe.`} label="Como o Poder decide" />
+          Em ordem de Poder; a coroa marca a liga mundial <Info tip="As ligas são decididas pelo campeonato (aba Campeonato): pontuação acima do corte e uma prova de mérito para subir, dois anos abaixo do corte de permanência para cair. Poder é a média geométrica das notas de PIB, indústria, exército, marinha, influência e estabilidade. Toque num país para ver o detalhe." label="Como as ligas se decidem" />
         </p>
       )}
       <ul className="powers-list">
@@ -96,7 +108,7 @@ export function PowersPanel() {
           <Fragment key={r.id}>
             {key === 'power' && !continent && i > 0 && pos(shown[i - 1]) <= v.gpTop && pos(r) > v.gpTop && (
               <li key={`cut-${r.id}`} className="powers-cut small quiet" aria-hidden="true">
-                linha das grandes potências ({v.gpTop} primeiras)
+                as {v.gpTop} primeiras em Poder
               </li>
             )}
             {row(r)}

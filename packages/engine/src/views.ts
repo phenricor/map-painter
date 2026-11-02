@@ -1,4 +1,8 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { keepCut, leagueScore, promotionCut } from './systems/league';
+import { aligned, localGovOf, loyaltyName } from './systems/localgov';
+import { dominantIn, tradeRegionOf } from './systems/trade';
+import { tradeRegionName } from './systems/areas';
 import { applyPowerAction } from './systems/powerops';
 import { COMMON_NAMES } from './stateNames';
 import { ladderSteps } from './systems/grudge';
@@ -11,7 +15,6 @@ import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
 import { rivalsOf, rivalsOfRivals } from './systems/rivals';
 import { ambitionsOf, ambitionContinents, rivalAmbitions, rivalryOf, territorialTargets } from './systems/ambitions';
 import { areaProvinces } from './systems/areas';
-import { ambitionsView } from './views-power';
 import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionBlocked, revisionWait } from './systems/congress';
 import { playerConveneOutlook, topicFor } from './systems/convene';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
@@ -383,7 +386,18 @@ export function provinceView(s: GameState, pid: string) {
     hasRails: p.infrastructure >= ctx.bal.railways.level,
     bonus: net.has(pid) ? Math.round(railBonus(ctx, net.size) * 100) : 0,
   };
+  // spec 0.30.0: the region's local government and the trade region, as hooks to their screens
+  const sub = subregionOf(ctx, pid);
+  const lg = ctx.s.power ? localGovOf(ctx, p.owner, sub) : undefined;
+  const tr = ctx.s.power ? tradeRegionOf(ctx, pid) : undefined;
+  const power = {
+    region: sub,
+    regionName: subregionName(ctx, sub),
+    localGov: lg ? { loyalty: loyaltyName(ctx, p.owner, lg.loyalty), aligned: aligned(ctx, lg) } : undefined,
+    trade: tr ? { id: tr, name: tradeRegionName(ctx, tr), dominant: dominantIn(ctx, tr) ? ctx.stateName(dominantIn(ctx, tr)!) : undefined } : undefined,
+  };
   return {
+    power,
     id: pid,
     name: p.name,
     modernName: p.modernName,
@@ -772,16 +786,14 @@ export function progressionView(s: GameState) {
         indústria: Math.round(ctx.industryTotal(id) * 1.5),
         população: Math.round(ctx.population(id) / 1000),
       };
-  const fifth = ranking[4];
-  const lastSecondary = ranking[SECONDARY_TOP - 1];
+  // spec 0.30.0 LIG: rising is the championship — the league's cut with stability, and the proof of merit
+  const sc = leagueScore(ctx, id).score;
+  const up = st.tier === 'great_power' ? undefined : promotionCut(ctx, id);
+  const keepAt = st.tier === 'minor' ? undefined : keepCut(ctx, id);
   const tierGoal =
     st.tier === 'great_power'
-      ? { text: 'Grande potência. Mantém o status enquanto estiver entre os 8 primeiros.', gap: 0 }
-      : st.tier === 'secondary'
-        ? power
-          ? { text: `Para grande potência: ficar entre os 5 primeiros em Poder por dois anos seguidos. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, Math.round((score(fifth) - score(id)) * 10) / 10) }
-          : { text: `Para grande potência: ficar entre os 5 primeiros em poder por dois anos seguidos e ter prestígio ≥ 50. O 5º (${s.states[fifth]?.name}) tem ${score(fifth)}.`, gap: Math.max(0, score(fifth) - score(id)), prestigeGap: Math.max(0, 50 - Math.round(st.prestige)) }
-        : { text: `Para potência secundária: ficar entre os ${SECONDARY_TOP} primeiros em Poder. O ${SECONDARY_TOP}º (${s.states[lastSecondary]?.name}) tem ${score(lastSecondary)}.`, gap: Math.max(0, Math.round((score(lastSecondary) - score(id)) * 10) / 10) };
+      ? { text: `Liga mundial. Fica enquanto a pontuação (${sc}) não cair abaixo do corte de permanência (${keepAt}) por dois anos seguidos.`, gap: 0 }
+      : { text: `Para subir à ${st.tier === 'secondary' ? 'liga mundial' : 'liga regional'}: pontuação acima do corte (${up}) e uma prova de mérito (vitória, domínio comercial ou árbitro de congresso). Hoje: ${sc}.`, gap: Math.max(0, Math.round(((up ?? 0) - sc) * 10) / 10) };
   // nations within peaceful reach
   const nations = ctx.content.nations
     .filter((n) => n.formable && !ctx.exists(n.newStateId) && (n.formableBy.includes(id) || n.cultures.includes(st.primaryCulture)))
@@ -807,7 +819,8 @@ export function progressionView(s: GameState) {
   // what the unifier itself lacks is the same for every kin state: shown once
   const kinMine = kin.length ? unionConditions(ctx, id, kin[0].id).conds.filter((c) => c.of === 'me') : [];
   // the ladder: the top, the bar to clear, whoever is just above and below you, and you — with the real distances
-  const bar = st.tier === 'great_power' ? 8 : st.tier === 'secondary' ? 5 : SECONDARY_TOP;
+  // spec 0.30.0: the leagues have cuts by score, not by rank — the ladder shows the neighbours, no rank bar
+  const bar = 0;
   const keep = [...new Set([1, bar, rank - 1, rank, rank + 1].filter((r) => r >= 1 && r <= ranking.length))].sort((a, b) => a - b);
   const top = Math.max(1, score(ranking[0]));
   const ladder = keep.map((r) => ({ rank: r, id: ranking[r - 1], name: s.states[ranking[r - 1]]?.shortName ?? s.states[ranking[r - 1]]?.name ?? '', power: score(ranking[r - 1]), pct: Math.round((score(ranking[r - 1]) / top) * 100), me: r === rank, bar: r === bar }));
@@ -1033,8 +1046,6 @@ export function warsView(s: GameState) {
   });
 }
 
-/** spec 0.30.0: the Ambition sheet (ambitions by field and area) */
-export const ambitionView = ambitionsView;
 
 export function eventsView(s: GameState) {
   const ctx = new Ctx(s);

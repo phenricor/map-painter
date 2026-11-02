@@ -4,7 +4,8 @@ import { StateSearch } from './StateSearch';
 import { AudiencesLink } from './Audiences';
 import type { AutonomyLevel, BudgetPriorities, DiploActionKind, LawId, ReformId, WarGoalKind } from '@mp/shared';
 import { useGame, useView } from '../game/GameContext';
-import type { AmbitionPathV, StateTab, StateV } from '../game/types';
+import type { StateTab, StateV } from '../game/types';
+import { LeagueBlock } from './Power';
 import { BUDGET_PT, DOCTRINE_PT, MOVEMENT_GOAL_PT, MOVEMENT_KIND_PT, ROLE_PT, TIER_PT_ONE, months, n0, n1, nm, plural, pop, signed, toneOf } from '../lib/format';
 import { Accordion, Badge, Breakdown, Empty, Info, Meter, STBar, SubTabs, Swatch, Tabs, Tip } from './ui';
 import { Icon } from './icons';
@@ -1278,7 +1279,6 @@ function DiplomacyTab({ initialTarget }: { initialTarget?: string }) {
       <OrdersBox />
       <ConcertBox />
       <PlaysBox />
-      <InterestsBox />
       <DependenciesBox />
       <StateSearch />
       <AudiencesLink />
@@ -1380,8 +1380,8 @@ function DiploTarget({ target, onBack }: { target: string; onBack: () => void })
   const restore = useView((e) => e.restoreOption(target), [target]);
   const openPlay = plays?.find((p) => p.open && ((p.by === g.views.top.player && p.target === target) || (p.target === g.views.top.player && p.by === target)));
   const me = g.views.top.player;
-  const myInterests = useView((e) => e.interestOptions(), []);
-  const outside = !!info && !!myInterests && !info.sphere.interests.some((r) => r.held && myInterests.regions.some((x) => x.id === r.id && x.has));
+  // spec 0.30.0: the continents of interest come from the ambitions and the land held
+  const outside = !!info && !info.sphere.interests.some((r) => r.held && g.views.map.interests.includes(r.id));
   const run = (action: DiploActionKind) => {
     const params: Record<string, unknown> = {};
     if (action === 'support_movement') {
@@ -1785,41 +1785,6 @@ function Characters({ s }: { s: StateV }) {
 
 /** How to rise without war: rank, the next tier, yearly prestige, nations and kin states within peaceful reach. */
 const POWER_COLOR: Record<string, string> = { prestígio: 'var(--gilt)', 'força militar': '#a8322d', indústria: '#6f7c8a', população: '#5d7a45' };
-// spec 0.8.0 amb-5: the road to the active ambition, one line per step with today's number and the screen that solves it
-const ROAD_TAB: Record<AmbitionPathV['steps'][number]['screen'], StateTab> = { laws: 'government', groups: 'government', research: 'research', diplomacy: 'diplomacy', province: 'economy' };
-export function AmbitionRoad({ go }: { go: (tab: StateTab) => void }) {
-  const a = useView((e) => e.ambitionPath(), []);
-  if (!a || !a.steps.length) return null;
-  const done = a.steps.filter((x) => x.done).length;
-  return (
-    <>
-      <p className="ov-eyebrow">
-        Para chegar lá · {done}/{a.steps.length}{' '}
-        <Info tip={`${a.title}. ${a.derived ? 'Caminho deduzido dos temas da ambição.' : 'Caminho escrito com a ambição.'} O gabinete e a IA seguem estes passos quando você não dá diretrizes.`} />
-      </p>
-      <ul className="road">
-        {a.steps.map((x, i) => (
-          <li key={i} className={x.done ? 'done' : ''}>
-            <span className="road-mark" aria-hidden>
-              {x.done ? '✓' : i + 1}
-            </span>
-            <span className="road-main">
-              <span>{x.label}</span>
-              <span className="small quiet num">{x.now}</span>
-            </span>
-            {x.against && !x.done && <Info tip={x.against} label="Quem se opõe" />}
-            {!x.done && (
-              <button className="btn small" onClick={() => go(ROAD_TAB[x.screen])} aria-label={`Resolver: ${x.label}`}>
-                ›
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
-    </>
-  );
-}
-
 function Rise() {
   const g = useGame();
   const r = useView((e) => e.progression(), []);
@@ -1848,13 +1813,13 @@ function Rise() {
           <span className="small">{r.tierGoal.text}</span>
           {r.tierGoal.gap > 0 && (
             <span className="small quiet">
-              Faltam {r.tierGoal.gap} de poder{r.tierGoal.prestigeGap ? ` e ${r.tierGoal.prestigeGap} de prestígio` : ''}.
+              Faltam {r.tierGoal.gap} pontos de liga.
             </span>
           )}
         </span>
       </div>
       <PlaceLine />
-      <AmbitionRoad go={(tab) => go({ tab })} />
+      <LeagueBlock />
       <p className="ov-eyebrow">A escada</p>
       <ul className="ladder">
         {r.ladder.map((x, i) => {
@@ -2336,52 +2301,6 @@ function PlaysBox() {
           {all ? 'Só as nossas e as em curso' : 'Todas as do mundo'}
         </button>
       ) : null}
-    </div>
-  );
-}
-
-function InterestsBox() {
-  const g = useGame();
-  const o = useView((e) => e.interestOptions(), []);
-  const [pick, setPick] = useState('');
-  if (!o || o.quota === 0) return null;
-  const declared = o.regions.filter((r) => r.declared || r.pending);
-  const free = o.regions.filter((r) => !r.has && !r.pending);
-  return (
-    <div className="interests-box">
-      <h4>
-        <Icon name="interest" /> Regiões de interesse
-      </h4>
-      <p className="small">
-        {o.regions.filter((r) => r.has).length} regiões, {o.used}/{o.quota} declaradas.{' '}
-        {declared.map((r) => (
-          <span key={r.id} className="tag">
-            {r.name}
-            {r.pending ? ' (em curso)' : ''}
-            {r.declared && (
-              <button className="link small" aria-label={`Retirar interesse em ${r.name}`} onClick={() => void g.act({ type: 'interest.withdraw', region: r.id })}>
-                ×
-              </button>
-            )}
-          </span>
-        ))}
-      </p>
-      {o.used < o.quota && (
-        <span className="row gap">
-          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Região a declarar">
-            <option value="">declarar interesse em…</option>
-            {free.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name}
-                {r.exterior ? ' (ultramar)' : ''}
-              </option>
-            ))}
-          </select>
-          <button className="btn tiny" disabled={!pick} title={`Custa ${o.cost} de prestígio e vale em ${o.months} meses`} onClick={() => void g.act({ type: 'interest.declare', region: pick }).then(() => setPick(''))}>
-            Declarar
-          </button>
-        </span>
-      )}
     </div>
   );
 }

@@ -666,7 +666,7 @@ function councilRevision(ctx: Ctx): void {
 
 // ---------------------------------------------------------------- AMB-14: the 1840 ambitions
 /** AMB-14: the starting ambitions from the content (fidelity picks the historical one or an alternative) */
-export function initAmbitions(ctx: Ctx, rng: { chance(p: number): boolean; weighted<T>(xs: T[], w: (x: T) => number): T | undefined }, fidelity: number): void {
+export function initAmbitions(ctx: Ctx, rng: { chance(p: number): boolean; weighted<T>(xs: T[], w: (x: T) => number): T | undefined }, fidelity: number, picked?: Record<StateId, string>): void {
   const byState = new Map<StateId, AmbitionDef[]>();
   for (const d of ctx.content.ambitions) {
     if (!byState.has(d.state)) byState.set(d.state, []);
@@ -679,7 +679,8 @@ export function initAmbitions(ctx: Ctx, rng: { chance(p: number): boolean; weigh
     const hist = defs.filter((d) => d.historical);
     const alts = defs.filter((d) => !d.historical);
     const useHist = rng.chance(fidelity / 100) || !alts.length;
-    const def = useHist && hist.length ? hist[0] : rng.weighted(alts, (d) => d.weight) ?? defs[0];
+    const chosen = picked?.[id] ? defs.find((d) => d.id === picked[id]) : undefined;
+    const def = chosen ?? (useHist && hist.length ? hist[0] : rng.weighted(alts, (d) => d.weight) ?? defs[0]);
     st.disposition = { ...def.disposition };
     const go = (field: AmbitionField, area: AreaRef, variant: 'gain' | 'keep', title: string) => {
       const a: AreaRef = area.scale === 'league' ? { scale: 'league', id: nextLeague(ctx, id) } : area;

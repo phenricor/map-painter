@@ -3,7 +3,9 @@ import type { Geometry } from '../lib/geometry';
 import { edgeKey } from '../lib/geometry';
 import { content } from '../lib/content';
 import { LIGHT, desaturate, mix, ramp, sheetWash, type MapPalette } from '../lib/color';
-import type { MapData, MapFocus, MapMode } from '../game/types';
+import type { LensV, MapData as MapDataE, MapFocus, MapMode } from '../game/types';
+/** spec 0.30.0: the map data with the lens fetched on demand (local government, trade) */
+type MapData = MapDataE & { lens?: LensV };
 import { techScale, techShare } from '../lib/techScale';
 import { Icon } from './icons';
 import { useIsMobile } from '../lib/mobile';
@@ -196,6 +198,15 @@ export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): strin
     const th = L.theaters.find((t) => t.provinces.includes(id));
     return `${name}, ${owner}${ctl} — ${side === 'me' ? 'seu lado' : side === 'ally' ? 'aliado' : side === 'enemy' ? 'inimigo' : 'fora da guerra'}${th ? ` · teatro ${th.name}` : ''}`;
   }
+  // spec 0.30.0: who governs the region, and the trade region with its dominant trader
+  if (mode === 'localgov' && d.lens && 'provinces' in d.lens) {
+    const e = d.lens.provinces[id];
+    return `${name}, ${owner}${ctl} — ${d.subregionNames[d.subregion[id]] ?? ''}${e ? (e[1] ? ' · alinhada ao governo' : ' · desalinhada') : ''}`;
+  }
+  if (mode === 'trade' && d.lens && 'regions' in d.lens) {
+    const r = d.lens.regions.find((x) => x.id === (d.lens as { regionOf: Record<string, string> }).regionOf[id]);
+    return `${name}, ${owner}${ctl} — ${r ? `${r.name}${r.dominant ? `: domina ${r.dominant.name}` : ': disputada'}${r.mine > 0.01 ? ` · sua parte ${Math.round(r.mine * 100)}%` : ''}` : 'fora das rotas'}`;
+  }
   // spec 0.14.0 geo-1: the region and its continent
   if (mode === 'regions') return `${name}, ${owner}${ctl} — ${d.subregionNames[d.subregion[id]] ?? ''}`;
   if (mode === 'tech' && st) {
@@ -218,7 +229,7 @@ export function tipText(id: string, d: MapData, mode: MapMode, f?: Focus): strin
       const r = d.region[id];
       const rn = c.bundle.regions.find((x) => x.id === r)?.name ?? r;
       const lv = fs.interests[r];
-      return `${name}, ${owner}${ctl} — ${rn}${lv ? `: interesse ${INTEREST_LEVEL_PT[lv]} de ${who}` : fs.pendingInterests.includes(r) ? `: ${who} declara interesse` : ''}`;
+      return `${name}, ${owner}${ctl} — ${rn}${lv ? `: interesse ${INTEREST_LEVEL_PT[lv]} de ${who}` : ''}`;
     }
     if (mode === 'rivals') {
       const tag = fs.rivals.includes(o) ? ` — rival de ${who}` : fs.rivalledBy.includes(o) ? ` — rivaliza com ${who}` : fs.rivalsOfRivals.includes(o) ? ` — rival dos rivais de ${who}` : '';
@@ -357,12 +368,10 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
         const r = d.region[id];
         const lv = fs.interests[r] ?? 0;
         if (lv) return P.tint(mix(P.gilt, P.land, [0.85, 0.82, 0.62, 0.4, 0.15][lv]));
-        if (fs.pendingInterests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.88));
         return P.tint(P.land);
       }
       if (owner === d.player) return P.tint(P.gilt);
       const r = d.region[id];
-      if (d.pendingInterests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.8));
       if (d.interests.includes(r)) return P.tint(mix(P.gilt, P.land, 0.55));
       return P.tint(P.land);
     }
@@ -423,6 +432,21 @@ export function provinceFill(id: string, d: MapData, mode: MapMode, P: MapPalett
       const t = d.resources[id]?.[0];
       if (!t) return P.tint(mix(P.land, '#ffffff', 0.2));
       return P.tint(RESOURCE_COLOR(P)[t] ?? P.land);
+    }
+    case 'localgov': {
+      // spec 0.30.0 ADM: the loyalty's colour; a misaligned region is washed out
+      const e = d.lens && 'provinces' in d.lens ? d.lens.provinces[id] : undefined;
+      if (!e) return P.tint(mix(P.land, '#ffffff', 0.2));
+      return P.tint(e[1] ? mix(e[0], P.land, 0.15) : mix(e[0], P.land, 0.65));
+    }
+    case 'trade': {
+      // spec 0.30.0 COM: the trade region in its dominant trader's colour; the player's regions in gilt; disputed pale
+      const L = d.lens && 'regions' in d.lens ? d.lens : undefined;
+      const r = L ? L.regions.find((x) => x.id === L.regionOf[id]) : undefined;
+      if (!r) return P.tint(mix(P.land, '#ffffff', 0.2));
+      if (r.dominant?.id === d.player) return P.tint(P.gilt);
+      if (r.color) return P.tint(mix(r.color, P.land, 0.3));
+      return P.tint(mix(P.land, '#ffffff', 0.1));
     }
     case 'ambition': {
       if (d.ambitionTargets.includes(id)) return P.tint(P.gilt);
@@ -1069,6 +1093,31 @@ function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
           <span>rivais deles</span>
           <b style={{ background: P.tint(mix(P.war, P.gilt, 0.5)) }} />
           <span>{f?.state ? `rivalizam com ${f.state.name}` : 'rivalizam com você'}</span>
+        </div>
+      );
+    case 'localgov': {
+      const L = d?.lens && 'legend' in d.lens ? d.lens.legend : [];
+      return (
+        <div className="legend">
+          {L.slice(0, 6).map((x) => (
+            <Fragment key={x.name}>
+              <b style={{ background: P.tint(x.color) }} />
+              <span>{x.name}</span>
+            </Fragment>
+          ))}
+          <span className="quiet">cor clara = desalinhado do governo</span>
+        </div>
+      );
+    }
+    case 'trade':
+      return (
+        <div className="legend">
+          <b style={{ background: P.tint(P.gilt) }} />
+          <span>você domina</span>
+          <b style={{ background: P.tint(mix(P.war, P.land, 0.3)) }} />
+          <span>outro domina (cor dele)</span>
+          <b style={{ background: P.tint(mix(P.land, '#ffffff', 0.1)) }} />
+          <span>disputada</span>
         </div>
       );
     case 'gdp':

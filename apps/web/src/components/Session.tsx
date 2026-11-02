@@ -222,8 +222,9 @@ export function EndScreen() {
   const then = useMemo(() => c.bundle.provinces.filter((p) => p.owner === me).map((p) => p.id), [me]);
   const now = useMemo(() => Object.keys(g.views.map.owner).filter((p) => g.views.map.owner[p] === me), [g.views.map.owner, me]);
   const prestige0 = c.bundle.states.find((s) => s.id === me)?.prestige;
-  const amb = g.views.ambitions.find((a) => a.status === 'active') ?? g.views.ambitions.find((a) => a.status === 'achieved');
-  const done = amb ? amb.milestones.filter((m) => m.achieved).length : 0;
+  // spec 0.30.0: the ambitions achieved and the lead one still active
+  const achieved = g.views.ambitions.ended.filter((a) => a.status === 'achieved');
+  const amb = achieved[0] ?? g.views.ambitions.list.slice().sort((a, b) => b.progress - a.progress)[0];
   const focus = [...new Set([...then, ...now])];
   const declared = (wars ?? []).filter((w) => w.kind === 'war.declared').length;
   const color = g.views.map.states[me]?.color ?? t.color;
@@ -236,7 +237,7 @@ export function EndScreen() {
         </h2>
         {amb ? (
           <p className="serif">
-            “{amb.title}”: <b>{amb.status === 'achieved' ? 'cumprida' : done ? 'em curso' : 'por cumprir'}</b>, {done} de {amb.milestones.length} marcos.
+            “{amb.title}”: <b>{amb.status === 'achieved' ? 'cumprida' : 'em curso'}</b>{amb.status === 'achieved' ? '' : `, ${Math.round(amb.progress * 100)}% da meta`}. Ambições cumpridas: {achieved.length}.
           </p>
         ) : (
           <p className="serif">Sem ambição declarada: a história seguiu seu próprio curso.</p>

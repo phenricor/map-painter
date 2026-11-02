@@ -1,6 +1,7 @@
 import { CrisisFab } from './Crisis';
 import { useEffect, useMemo, useState } from 'react';
-import { useGame } from '../game/GameContext';
+import { useGame, useView } from '../game/GameContext';
+import type { LensV } from '../game/types';
 import type { Geometry } from '../lib/geometry';
 import { MAP_MODES, type MapFocus } from '../game/types';
 import { MapAny } from './MapGL';
@@ -93,6 +94,9 @@ export function Game({ geo }: { geo: Geometry }) {
     () => (pm || !FOCUS_MODES.includes(g.mode) || !focusProv ? undefined : { province: focusProv, state: focusData && focusData.id === focusState ? focusData : null, key }),
     [pm, g.mode, focusProv, focusState, focusData, key],
   );
+  // spec 0.30.0: the local-government and trade lenses are fetched only while shown
+  const lens = useView<LensV | null>((e) => (g.mode === 'localgov' ? e.localGovLens() : g.mode === 'trade' ? e.tradeLens() : Promise.resolve(null)), [g.mode]);
+  const mapData = useMemo(() => (lens && (g.mode === 'localgov' || g.mode === 'trade') ? { ...g.views.map, lens } : g.views.map), [g.views.map, lens, g.mode]);
   const menuOwner = menu ? g.views.map.owner[menu.id] : '';
   return (
     <div className={`game ${g.dark ? 'is-dark' : ''} ${mobile ? 'is-mobile' : ''}`}>
@@ -100,7 +104,7 @@ export function Game({ geo }: { geo: Geometry }) {
       <main className="stage" onPointerDown={() => menu && setMenu(null)}>
         <MapAny
           geo={geo}
-          data={g.views.map}
+          data={mapData}
           mode={g.mode}
           dark={g.dark}
           selected={sel}

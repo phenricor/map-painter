@@ -6,16 +6,21 @@ import { ProvinceRuin } from './Punitive';
 import { ProvinceWorks } from './EconomyParts';
 import { GoodModal, MineButton } from './Econ';
 import { Badge, Info, Meter, ShareBar, SubTabs, Tip } from './ui';
+import { RegionModal, TradeRegionModal } from './Power';
 
 export function ProvincePanel({ id }: { id: string }) {
   const g = useGame();
   const p = useView((e) => e.province(id), [id]);
   const pp = useView((e) => e.provincePopulation(id), [id]);
   const [tab, setTab] = useState<'summary' | 'invest'>('summary');
+  const [region, setRegion] = useState(false);
+  const [trade, setTrade] = useState(false);
   if (!p) return <div className="pad quiet">Carregando província…</div>;
   const occupied = p.controller !== p.owner;
   return (
     <div className="province">
+      {region && <RegionModal region={p.power.region} owner={p.owner} onClose={() => setRegion(false)} />}
+      {trade && p.power.trade && <TradeRegionModal id={p.power.trade.id} onClose={() => setTrade(false)} />}
       <header className="ph">
         <h2>{p.name}</h2>
         <p className="modern">{p.modernName}</p>
@@ -70,6 +75,27 @@ export function ProvincePanel({ id }: { id: string }) {
               <dt>Região</dt>
               <dd>
                 {pp.region.name} · {pp.region.continent}
+              </dd>
+            </div>
+          )}
+          {p.power.localGov && (
+            <div>
+              <dt>Governo local</dt>
+              <dd>
+                <button className="link" onClick={() => setRegion(true)}>
+                  {p.power.localGov.loyalty} · {p.power.localGov.aligned ? 'alinhado' : 'desalinhado'} ›
+                </button>
+              </dd>
+            </div>
+          )}
+          {p.power.trade && (
+            <div>
+              <dt>Comércio</dt>
+              <dd>
+                <button className="link" onClick={() => setTrade(true)}>
+                  {p.power.trade.name}
+                  {p.power.trade.dominant ? ` · domina ${p.power.trade.dominant}` : ''} ›
+                </button>
               </dd>
             </div>
           )}

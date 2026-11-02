@@ -53,6 +53,8 @@ export interface NewGameOptions {
   settings?: Partial<Settings>;
   observer?: boolean;
   gameName?: string;
+  /** spec 0.30.0: the content ambition the player picked on the start screen (its first ambitions) */
+  ambition?: string;
 }
 
 
@@ -366,7 +368,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // historical one or an alternative); rivals sour their relations, partners warm them
   initClasses(ctx);
   assignTradeRegions(ctx);
-  initAmbitions(ctx, rng, settings.historicalFidelity);
+  initAmbitions(ctx, rng, settings.historicalFidelity, opts.ambition ? { [opts.playerState]: opts.ambition } : undefined);
   for (let i = 0; i < ids.length; i++)
     for (let j = i + 1; j < ids.length; j++) {
       const a = ids[i];

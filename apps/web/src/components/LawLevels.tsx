@@ -142,9 +142,6 @@ export function LawLevelsModal({
                   {l.steps === 1 ? "1 votação" : `${l.steps} votações`}
                 </span>
               )}
-              {l.path && (
-                <Badge tip="Um passo do caminho da sua ambição.">ambição</Badge>
-              )}
             </span>
           }
         >

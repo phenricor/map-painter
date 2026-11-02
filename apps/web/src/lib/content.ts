@@ -1,6 +1,5 @@
 // Static content (1840 scenario) used on the main thread: names, colors, ambition definitions.
 import { loadContent } from '@mp/content';
-import type { Ambition } from '@mp/shared';
 
 type Bundle = ReturnType<typeof loadContent>;
 
@@ -25,26 +24,4 @@ export function content(): UiContent {
     seaZone: new Map(bundle.provinces.filter((p) => p.seaZone).map((p) => [p.id, p.seaZone as string])),
   };
   return cache;
-}
-
-/** Builds an Ambition object from a ready-made content definition (docs/04 § 2). */
-export function ambitionFromContent(id: string, owner: string, date: { year: number; month: number }): Ambition | null {
-  const def = content().bundle.ambitions.find((a) => a.id === id);
-  if (!def) return null;
-  return {
-    id: def.id,
-    owner,
-    text: def.text,
-    title: def.title,
-    plausibility: def.historical ? 70 : 40,
-    milestones: def.milestones.map((m) => ({ id: m.id, title: m.title, description: m.description, condition: m.condition as Ambition['milestones'][number]['condition'], requires: m.requires, hint: m.hint })),
-    antagonists: def.antagonists.map((s) => ({ state: s, why: '' })),
-    themes: def.themes as Ambition['themes'],
-    status: 'active',
-    progress: 0,
-    createdOn: { year: date.year, month: date.month as Ambition['createdOn']['month'] },
-    historical: def.historical,
-    strategy: { ...def.strategy } as Ambition['strategy'],
-    redLines: def.redLines.map((r) => ({ description: r.description, condition: r.condition as never, against: r.against })),
-  };
 }

@@ -7,7 +7,6 @@ import { Game } from './components/Game';
 import { StartScreen, type StartOptions, type StartView } from './components/StartScreen';
 import { readAiLog, type AiLogEntry } from './lib/aiLog';
 import { readUi, type UiFile } from './game/conversations';
-import { ambitionFromContent } from './lib/content';
 
 type Phase = { kind: 'loading' } | { kind: 'start'; view?: StartView } | { kind: 'game'; views: Views; playable: PlayableV[]; aiLog: AiLogEntry[]; ui?: UiFile; n: number };
 
@@ -95,10 +94,8 @@ export function App() {
     setBusy(true);
     setError(undefined);
     try {
-      await engine.newGame({ seed: o.seed, playerState: o.playerState, name: o.name, settings: { resistance: o.preset.r, historicalFidelity: o.preset.f, volatility: o.preset.v } });
-      // spec 0.5.0 ui-11: the ambition picked on the start screen is active at turn 0 (a logged action)
-      const amb = o.ambition ? ambitionFromContent(o.ambition, o.playerState, { year: 1840, month: 1 }) : null;
-      if (amb) await engine.act({ type: 'ambition.set', ambition: amb });
+      // spec 0.30.0: the ambition picked on the start screen gives the player's first ambitions (in the new game itself)
+      await engine.newGame({ seed: o.seed, playerState: o.playerState, name: o.name, ambition: o.ambition, settings: { resistance: o.preset.r, historicalFidelity: o.preset.f, volatility: o.preset.v } });
       await enter();
     } catch (e) {
       setError(`Não foi possível iniciar: ${(e as Error).message}`);

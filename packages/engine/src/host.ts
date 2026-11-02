@@ -74,8 +74,8 @@ export class GameHost {
   /** snapshot before the last editor intervention (undo) */
   private beforeEditor?: GameState;
 
-  newGame(opts: { seed: string; playerState: StateId; settings?: Partial<Settings>; name?: string }): void {
-    this.state = createInitialState({ seed: opts.seed, playerState: opts.playerState, settings: opts.settings, gameName: opts.name });
+  newGame(opts: { seed: string; playerState: StateId; settings?: Partial<Settings>; name?: string; ambition?: string }): void {
+    this.state = createInitialState({ seed: opts.seed, playerState: opts.playerState, settings: opts.settings, gameName: opts.name, ambition: opts.ambition });
     this.beforeEditor = undefined;
   }
 

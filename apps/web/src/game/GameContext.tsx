@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { LlmRequest, PeaceTerm, PlayerAction } from '@mp/shared';
 import type { Engine } from '../engineClient';
 import { AI_LOG_MAX, clip, sumUsage, usageFromHeaders, type AiLogEntry } from '../lib/aiLog';
-import type { ActionResult, AmbitionV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
+import type { ActionResult, AmbitionsV, CongressV, EventV, IncomingV, MapData, MapMode, Overlay, Panel, PlayableV, TickerItem, TopBarView, WarV } from './types';
 import { reachedEnd, startOf, stopReason, type AdvanceMode } from '../lib/advance';
 import { readUi, rollMonth, openConversations, type Conversation, type JobRef, type UiFile } from './conversations';
 import { deliverStory, type AiJobFn, type StoryDeps } from './storyJobs';
@@ -15,7 +15,7 @@ export interface Views {
   map: MapData;
   events: EventV[];
   incoming: IncomingV[];
-  ambitions: AmbitionV[];
+  ambitions: AmbitionsV;
   wars: WarV[];
   congresses: CongressV[];
 }
@@ -1087,7 +1087,7 @@ export function GameProvider(props: { engine: Engine; initial: Views; playable: 
         return;
       }
       // ui-11: without an ambition the first turn opens the choice (once; advancing again goes on without one)
-      if (views.top.turn === 0 && !ambitionAsked.current && !views.top.gameOver && !views.ambitions.some((a) => a.status === 'active')) {
+      if (views.top.turn === 0 && !ambitionAsked.current && !views.top.gameOver && !views.ambitions.list.length) {
         ambitionAsked.current = true;
         setSheet('ambition');
         toast('Declare uma ambição antes do primeiro mês, ou avance de novo sem ela.');
