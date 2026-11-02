@@ -2109,7 +2109,7 @@ export const DEFAULT_BALANCE = {
       centerAligned: 40, centerUnaligned: -30,
       forceUnrest: 30, voiceLegitimacy: 20, unrestPerRelPop: 0.1,
       // ADM-5: the efficiency that leaves the state's capacity as it was before 0.30, and the factor's bounds
-      effRef: 0.8, effFloor: 0.45, effCeil: 1.2,
+      effRef: 0.92, effFloor: 0.45, effCeil: 1.15,
       regionBase: 60, regionUnrest: 1.2, regionRelPop: 0.2, regionAligned: 8,
       nationalWeight: 0.4, nationalShift: 24,
       dealRelCenter: 30, dealYears: 5, dealCost: 3,
@@ -2124,7 +2124,8 @@ export const DEFAULT_BALANCE = {
       wIndustry: 6, wPresence: 10, wFleet: 4, wPort: 1, wTreaty: 3, wTreatyMax: 6, wTreatyPort: 2, wSea: 3,
       subsidy: 3, bounty: 1.5, charterStart: 2, charterMax: 6, charterYears: 5, loanPer1000: 2, loanMax: 6, coaling: 1.5,
       tariffDrag: 0.25, tariffWarCut: 0.5, minForce: 0.5,
-      marginStart: 0.06, marginEnd: 0.04, telegraphCut: 0.005,
+      // calibrated (0.30.0): trade income ~12–20% of a power's revenue in 1840, on top of the customs
+      marginStart: 0.006, marginEnd: 0.004, telegraphCut: 0.0005,
       dominance: 0.5, dominanceIncome: 0.05, dominanceAcceptance: 10,
       subsidyCost: 0.03, bountyCost: 0.02, charterCapital: 2, charterFail: 0.08, bountyRetaliation: 0.25,
       loanDefault: 0.05, loanInfluence: 10, tariffWarRelation: -20, tariffWarYears: 3, retaliateLoss: 0.1,
@@ -2146,7 +2147,10 @@ export const DEFAULT_BALANCE = {
     league: {
       weights: { economy: 0.25, trade: 0.12, military: 0.25, influence: 0.15, ambitions: 0.08, stability: 0.15 },
       floor: 15, refTop: 30,
-      worldUp: 0.065, worldKeep: 0.05, regionalUp: 0.08, regionalKeep: 0.05, unstableKeep: 0.01,
+      // calibrated (0.30.0): the Pentarchy keeps its seats in the 1840s (Russia ~4.9% of the sum); a wide band
+      worldUp: 0.065, worldKeep: 0.04, regionalUp: 0.08, regionalKeep: 0.05, unstableKeep: 0.01,
+      // a regional league is for states of weight: a floor on the score, and no native polities
+      regionalFloor: 22, regionalRefTop: 12,
       proofYears: 10, meritShare: 0.4, engagedShare: 0.3, treatyRatio: 0.5, domainYears: 5,
       protectionAcceptance: 10,
     },

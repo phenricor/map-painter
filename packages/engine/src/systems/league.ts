@@ -73,11 +73,15 @@ function sums(ctx: Ctx): { world: number; cont: Map<string, number> } {
   const ids = ranked(ctx);
   const scores = ids.map((id) => leagueScore(ctx, id).score).sort((a, b) => b - a);
   const world = scores.slice(0, ctx.bal.power.league.refTop).reduce((a, b) => a + b, 0) || 1;
-  const cont = new Map<string, number>();
+  // a continent's reference: the top scores of its states outside the world league (the regional table's field)
+  const byCont = new Map<string, number[]>();
   for (const id of ids) {
+    if (ctx.s.states[id].tier === 'great_power') continue;
     const c = continentOf(ctx, id);
-    cont.set(c, (cont.get(c) ?? 0) + leagueScore(ctx, id).score);
+    (byCont.get(c) ?? byCont.set(c, []).get(c)!).push(leagueScore(ctx, id).score);
   }
+  const cont = new Map<string, number>();
+  for (const [c, xs] of byCont) cont.set(c, xs.sort((a, b) => b - a).slice(0, ctx.bal.power.league.regionalRefTop).reduce((a, b) => a + b, 0));
   const out = { world, cont };
   sumMemo.set(ctx, out);
   return out;
@@ -237,7 +241,7 @@ export function leagueYearly(ctx: Ctx): void {
           setTier(ctx, id, 'minor');
         }
       } else if (st.tier === 'minor') {
-        if (continentShare(ctx, id) >= b.regionalUp && !blocked) setTier(ctx, id, 'secondary');
+        if (continentShare(ctx, id) >= b.regionalUp && !blocked && st.flags.native === undefined && !st.flags.rebel && leagueScore(ctx, id).score >= b.regionalFloor) setTier(ctx, id, 'secondary');
       }
     }
   }
