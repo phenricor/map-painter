@@ -333,7 +333,7 @@ Cada métrica **tem que** puxar um índice que o jogador e a IA queiram.
 
 ## 6. Ordem de construção sugerida
 
-> Sessão 7, em discussão (rodada 1).
+> **Sessão 7: fechada.** Regras escritas de baixo para cima (Província → Administração → Comércio → Ambição → Liga → Congressos); implementação nas mesmas fases, cada uma jogável e refatorando seus consumidores; Política e Diplomacia só no mínimo (as leis já existentes ganham efeitos: `tariff`, `slavery`, `citizenship`, `bureaucracy`, `press_freedom`, `policing`, `welfare`; saem rivalidades declaradas, interesses declarados e linhas vermelhas); saves antigos não abrem (aviso claro); lotes de conteúdo de 1840 com aproximações declaradas e revisão por amostragem; protótipos de tela antes da fase 7; calibração com metas históricas; tudo sai na **0.30.0**, sem releases intermediárias.
 
 As especificações são escritas na ordem pedida (Ambição primeiro), mas a **implementação** depende dos dados:
 
@@ -392,4 +392,48 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 | Administração | estabilidade | (agregada) | (agregada) | — | ✅ |
 | Comércio | participação numa região | subsídio a linha, prêmio de exportação, tratado | portos, frota, companhia com carta régia, empréstimo | abrir cedo demais, guerra tarifária | ✅ |
 | Comércio | domínio | acordo de esferas comercial | participação acumulada | — | ✅ |
+
+---
+
+## 9. Poderes da IA (ferramentas)
+
+> Em discussão (rodada 1).
+
+**Princípio:** tudo o que o jogador pode fazer nestas estruturas, a IA também pode, pelo mesmo caminho do motor. Cada alavanca da matriz (seção 8) existe em quatro formas:
+
+| Forma | Quem usa | Como |
+|---|---|---|
+| **Ação do motor** | jogador, IA dos países, gabinete, Conselheiro (com confirmação), automação | a mesma ação, com o mesmo custo e a mesma validação |
+| **Efeito do DSL** | Diretor, Crônica, Intervenção (decreto e empurrão), pautas | dentro dos tetos do Diretor e com preço, como hoje |
+| **Leitura** | todas as IAs (LLM) | ferramenta que mostra o estado: termômetro, campeonato, governo local, região comercial, cestas |
+| **Prévia** | todas as IAs (LLM) | `testar_acao`: o antes → depois de qualquer alavanca, sem aplicar, nas mesmas regras de quando o jogador decide |
+
+**Regra de integridade:** efeitos tocam **insumos**, nunca **resultados**. O progresso de uma ambição, a participação comercial, a pontuação de liga, a estabilidade nacional e a intensidade de uma rivalidade são sempre calculados. "Aumentar o comércio" é aplicado como um **modificador temporário** num fator de participação (ex.: +N de presença numa região por M meses), nunca escrevendo a participação. Assim a IA não fura o determinismo nem o termômetro.
+
+### Ações e efeitos por contexto
+
+| Contexto | Alavanca | Ação | Efeito (Diretor, Crônica, Intervenção) | Pasta do gabinete |
+|---|---|---|---|---|
+| Ambição | declarar, abandonar | `ambition.declare`, `ambition.abandon` | `ambition.offer` (o jogador aceita ou recusa num evento; nunca imposta) | — |
+| Ambição | acordo de esferas (renúncia, troca, partilha) | `spheres.propose` | `spheres.offer` (uma potência oferece um acordo) | Estado |
+| Congressos | convocar, propor, votar, corredores, boicotar | já existem; ganham as decisões novas (partilha, renúncia imposta, neutralização) | `congress.convene` | Estado |
+| Província | obras públicas (começar, encerrar) | `province.works.start`, `province.works.stop` | `province.works` | Interior |
+| Província | socorro e subsídio de alimentos | `province.relief` | `province.relief` | Interior |
+| Província | métricas | (investimentos que já existem) | `province.metric` (infraestrutura, produção, miséria, escolaridade, com teto) | Finanças |
+| Província | status de etnia e religião, abolição | leis (`citizenship`, `slavery`) | (pautas) | — |
+| Administração | trocar governador | `localgov.replace` | `localgov.party` (eleição local, queda) | Interior |
+| Administração | negociar com notáveis | `localgov.deal` | `localgov.relation` (centro, população) | Interior |
+| Administração | estado de sítio | `localgov.siege` | `localgov.siege` | Interior / Guerra |
+| Administração | concessão local, visita oficial | `localgov.concession`, `localgov.visit` | `localgov.relation` | Interior |
+| Administração | modo do governo local | lei (`bureaucracy`) | (pautas) | — |
+| Comércio | subsidiar linha | `trade.subsidy` | `trade.factor` (temporário) | Finanças |
+| Comércio | companhia com carta régia | `trade.charter` | `trade.charter.crisis` (falência, revolta, escândalo) | Finanças |
+| Comércio | empréstimo a um país | `trade.loan` | `trade.default` (calote) | Finanças |
+| Comércio | prêmio de exportação | `trade.bounty` | `trade.factor` | Finanças |
+| Comércio | tarifa e guerra tarifária | lei (`tariff`), `trade.tariffWar` | `trade.tariffWar` | Finanças |
+| Comércio | estação de carvão | (obra que já existe) | — | Marinha |
+
+### Ferramentas de leitura novas
+
+`ambicoes` (termômetro de um país ou de uma região, com rivais), `campeonato` (tabelas das ligas, zonas, prova de mérito), `governo_local` (partido, modo, alinhamento, relação com a população), `regiao_comercial` (volume, participações, fatores, domínio), `cestas` (satisfação por classe e estamento numa região). Todas entram em `TOOL_COVERAGE`, que já obriga cada sistema a ter uma ferramenta ou um motivo para não ter.
 
