@@ -131,10 +131,23 @@ export function stateCapacity(ctx: Ctx, id: StateId): number {
 }
 
 /** spec 0.30.0 ADM-5: the local governments' efficiency, relative to its reference (1 = as before 0.30) */
+const effMemo = new WeakMap<Ctx, Map<StateId, number>>();
+/** memoized per Ctx (one month, one answer; each action runs on its own Ctx): the capacity reads it for every state
+ *  many times a month */
 export function efficiencyFactor(ctx: Ctx, id: StateId): number {
-  if (!ctx.s.power || !Object.keys(ctx.s.power.localGov).length) return 1;
+  let m = effMemo.get(ctx);
+  if (!m) effMemo.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit !== undefined) return hit;
+  let any = false;
+  for (const _ in ctx.s.power?.localGov ?? {}) {
+    any = true;
+    break;
+  }
   const L = ctx.bal.power.localgov;
-  return Math.max(L.effFloor, Math.min(L.effCeil, stateEfficiency(ctx, id) / L.effRef));
+  const v = any ? Math.max(L.effFloor, Math.min(L.effCeil, stateEfficiency(ctx, id) / L.effRef)) : 1;
+  m.set(id, v);
+  return v;
 }
 
 /** spec 0.30.0 PRV-8: the elite's exempt share of the tax base, weighed by people */

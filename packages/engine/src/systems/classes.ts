@@ -124,7 +124,18 @@ export function religionStatus(ctx: Ctx, id: StateId, religion: string): Culture
 }
 
 /** PRV-7: the province's people weighed by status — the voice factor, the levies' trust, the tension (unrest) */
+const mixMemo = new WeakMap<Ctx, Map<string, { voice: number; trust: number; tension: number }>>();
+/** memoized per Ctx (one month, one answer): politics, the baskets and the screens read it for every province */
 export function statusMix(ctx: Ctx, pid: string): { voice: number; trust: number; tension: number } {
+  let m = mixMemo.get(ctx);
+  if (!m) mixMemo.set(ctx, (m = new Map()));
+  const hit = m.get(pid);
+  if (hit) return hit;
+  const v = computeMix(ctx, pid);
+  m.set(pid, v);
+  return v;
+}
+function computeMix(ctx: Ctx, pid: string): { voice: number; trust: number; tension: number } {
   const p = ctx.s.provinces[pid];
   const b = ctx.bal.power.classes;
   let voice = 0;

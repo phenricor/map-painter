@@ -286,5 +286,3 @@ describe('mov-1 — supporting a movement', () => {
   });
 });
 
-describe('cap-1 — no political capital', () => {
-});

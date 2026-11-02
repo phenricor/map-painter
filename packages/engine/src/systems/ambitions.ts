@@ -202,9 +202,23 @@ export function rivalAmbitions(ctx: Ctx, a: PowerAmbition): PowerAmbition[] {
   if (!m) rivalAmbCache.set(ctx, (m = new Map()));
   const hit = a.status === 'active' ? m.get(a.id) : undefined;
   if (hit) return hit;
-  const out = activeAmbitions(ctx).filter((b) => b.id !== a.id && b.owner !== a.owner && b.field === a.field && areasOverlap(ctx, a.area, b.area));
+  const out = activeByField(ctx, a.field).filter((b) => b.status === 'active' && b.id !== a.id && b.owner !== a.owner && areasOverlap(ctx, a.area, b.area));
   if (a.status === 'active') m.set(a.id, out);
   return out;
+}
+/** the active ambitions of one field, per Ctx (cleared with the rivalry) */
+const byFieldMemo = new WeakMap<Ctx, Map<AmbitionField, PowerAmbition[]>>();
+function activeByField(ctx: Ctx, field: AmbitionField): PowerAmbition[] {
+  let m = byFieldMemo.get(ctx);
+  if (!m) {
+    byFieldMemo.set(ctx, (m = new Map()));
+    for (const a of activeAmbitions(ctx)) {
+      const l = m.get(a.field);
+      if (l) l.push(a);
+      else m.set(a.field, [a]);
+    }
+  }
+  return m.get(field) ?? [];
 }
 
 function cultureFamily(ctx: Ctx, culture: string): string {
@@ -243,6 +257,7 @@ export function rivalryOf(ctx: Ctx, x: StateId, y: StateId): number {
 export function invalidateRivalry(ctx: Ctx): void {
   rivalCache.delete(ctx);
   rivalAmbCache.delete(ctx);
+  byFieldMemo.delete(ctx);
   rivalsMemo.delete(ctx);
   alignMemo.delete(ctx);
   byOwnerMemo.delete(ctx);

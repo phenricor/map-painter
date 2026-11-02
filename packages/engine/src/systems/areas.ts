@@ -105,11 +105,15 @@ export function areasOverlap(ctx: Ctx, a: AreaRef, b: AreaRef): boolean {
   if (water(a) || water(b)) return water(a) && water(b) && a.id === b.id;
   if (a.scale === 'league' || b.scale === 'league') return a.scale === b.scale;
   // land areas never change their provinces (custom zones are created once): the answer is kept per game
-  const key = a.scale < b.scale || (a.scale === b.scale && a.id < b.id) ? `${a.scale}:${a.id}|${b.scale}:${b.id}` : `${b.scale}:${b.id}|${a.scale}:${a.id}`;
+  let ka = areaKeyOf(a);
+  let kb = areaKeyOf(b);
+  if (kb < ka) [ka, kb] = [kb, ka];
   const holder = (ctx.s.power ?? ctx.content) as object;
   let m = overlapCache.get(holder);
   if (!m) overlapCache.set(holder, (m = new Map()));
-  const hit = m.get(key);
+  let row = m.get(ka);
+  if (!row) m.set(ka, (row = new Map()));
+  const hit = row.get(kb);
   if (hit !== undefined) return hit;
   const sa = new Set(areaProvinces(ctx, a));
   let v = false;
@@ -118,10 +122,16 @@ export function areasOverlap(ctx: Ctx, a: AreaRef, b: AreaRef): boolean {
       v = true;
       break;
     }
-  m.set(key, v);
+  row.set(kb, v);
   return v;
 }
-const overlapCache = new WeakMap<object, Map<string, boolean>>();
+const overlapCache = new WeakMap<object, Map<string, Map<string, boolean>>>();
+const areaKeys = new WeakMap<AreaRef, string>();
+function areaKeyOf(a: AreaRef): string {
+  let k = areaKeys.get(a);
+  if (k === undefined) areaKeys.set(a, (k = `${a.scale}:${a.id}`));
+  return k;
+}
 
 /** the live states that hold land in an area, in id order */
 export function areaOwners(ctx: Ctx, a: AreaRef): StateId[] {
