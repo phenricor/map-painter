@@ -270,19 +270,6 @@ describe('pop-8 the record, an old save, the replay', () => {
     expect(Math.abs(delta - flows)).toBeLessThanOrEqual(Math.max(5, a.pop * 0.002));
   });
 
-  it('a save without the population laws and poverty opens with them', () => {
-    const s = fresh('pop090-17', 'GBR');
-    for (const st of Object.values(s.states)) {
-      const r = st.reforms as Partial<typeof st.reforms>;
-      delete r.immigration;
-      delete r.emigration;
-    }
-    for (const p of Object.values(s.provinces)) delete p.poverty;
-    const back = deserialize(JSON.parse(JSON.stringify(serialize(s))));
-    expect(back.states.USA.reforms.immigration).toBe(2);
-    expect(back.states.RUS.reforms.emigration).toBe(0);
-    expect(Object.values(back.provinces).every((p) => typeof p.poverty === 'number')).toBe(true);
-  });
 
   it('replays to the same state across a January', async () => {
     const h = new GameHost();

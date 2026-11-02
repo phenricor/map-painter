@@ -1,6 +1,7 @@
 // Concert of Europe and congresses (docs/03 § 5.4, docs/05 § 4) — menu version, no LLM required.
 import { ambitionsAt, rivalryCrises, seatByLeague, sphereProposals, vitalVeto, voteWeight } from './congress-power';
 import { areaContinent, areaName } from './areas';
+import { leagueScore } from './league';
 import { contains } from './ambitions';
 import { blocIn, priceOf, scoreAgainst } from './peace';
 import type { Congress, CongressGuarantee, CongressProposal, DiploPlay, EffectExpr, StateId, War } from '@mp/shared';
@@ -129,10 +130,17 @@ export function congressMembers(ctx: Ctx, area: string, parties: StateId[], regi
 export function delegationWeight(ctx: Ctx, m: StateId, c?: Pick<Congress, 'parties' | 'subject'> & Partial<Congress>): number {
   const st = ctx.s.states[m];
   if (!st) return 0;
-  // spec 0.30.0 CON-3: the league decides who votes and with what weight
-  if (ctx.s.power && c?.members && c.id) return voteWeight(ctx, c as Congress, m);
-  let w = Math.max(5, st.prestige);
   const folded = new Set([...(c?.parties ?? []), ...(c?.subject ? [c.subject] : [])]);
+  // spec 0.30.0 CON-3: the league decides who votes and with what weight; a seated vassal's share still goes to its
+  // overlord (spec 0.5.0 vas-3)
+  if (ctx.s.power && c?.members && c.id) {
+    const base = voteWeight(ctx, c as Congress, m);
+    if (!base) return 0;
+    let extra = 0;
+    for (const v of folded) if (v !== m && ctx.s.states[v]?.overlord === m && ctx.exists(v)) extra += leagueScore(ctx, v).score * ctx.bal.bonds.vassalPowerShare;
+    return base + extra;
+  }
+  let w = Math.max(5, st.prestige);
   for (const v of folded) if (v !== m && ctx.s.states[v]?.overlord === m && ctx.exists(v)) w += Math.max(5, ctx.s.states[v].prestige) * ctx.bal.bonds.vassalPowerShare;
   return w;
 }

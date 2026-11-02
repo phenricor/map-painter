@@ -695,7 +695,8 @@ function councilRevision(ctx: Ctx): void {
         // hopeless: lost band and far behind for two years
         if (a.lostYears >= 1 && a.progress < 0.3 && a.field !== 'ascent') abandonAmbition(ctx, id, a.id);
       }
-    if (player && mine.length) continue;
+    // the player's council only fills an empty slate, and only after the first year (time to choose from the table)
+    if (player && (mine.length || ctx.turn < 12)) continue;
     const free = freeCapacity(ctx, id) - ambitionsOf(ctx, id).filter((a) => inReach(ctx, id, a.area) && !(a.freeUntil && a.freeUntil > ctx.turn)).length;
     if (free <= 0) continue;
     const table = ambitionTable(ctx, id).filter((r) => r.reach);
@@ -710,7 +711,7 @@ function councilRevision(ctx: Ctx): void {
 
 // ---------------------------------------------------------------- AMB-14: the 1840 ambitions
 /** AMB-14: the starting ambitions from the content (fidelity picks the historical one or an alternative) */
-export function initAmbitions(ctx: Ctx, rng: { chance(p: number): boolean; weighted<T>(xs: T[], w: (x: T) => number): T | undefined }, fidelity: number, picked?: Record<StateId, string>): void {
+export function initAmbitions(ctx: Ctx, rng: { chance(p: number): boolean; weighted<T>(xs: T[], w: (x: T) => number): T | undefined }, fidelity: number, picked?: Record<StateId, string>, skip?: StateId): void {
   const byState = new Map<StateId, AmbitionDef[]>();
   for (const d of ctx.content.ambitions) {
     if (!byState.has(d.state)) byState.set(d.state, []);
@@ -726,6 +727,8 @@ export function initAmbitions(ctx: Ctx, rng: { chance(p: number): boolean; weigh
     const chosen = picked?.[id] ? defs.find((d) => d.id === picked[id]) : undefined;
     const def = chosen ?? (useHist && hist.length ? hist[0] : rng.weighted(alts, (d) => d.weight) ?? defs[0]);
     st.disposition = { ...def.disposition };
+    // the player without a pick on the start screen declares from the table (the Director waits for it)
+    if (id === skip) continue;
     const go = (field: AmbitionField, area: AreaRef, variant: 'gain' | 'keep', title: string) => {
       const a: AreaRef = area.scale === 'league' ? { scale: 'league', id: nextLeague(ctx, id) } : area;
       declareAmbition(ctx, id, field, a, variant, { title, text: def.text, historical: def.historical, pretext: def.pretext, quiet: true });

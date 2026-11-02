@@ -44,8 +44,9 @@ describe('bug-5: the will to convene', () => {
     ctx.setRelation('FRA', 'RUS', 55);
     const hostile = conveneWill(ctx, 'GBR', t);
     const friendly = conveneWill(ctx, 'FRA', t);
-    expect(hostile.will).toBeGreaterThan(0);
-    expect(hostile.will).toBeGreaterThanOrEqual(3 * friendly.will);
+    // spec 0.30.0 CON-3: the vote is weighed by the league, so the odds move; the hostile one still wants it more
+    expect(hostile.motive).toBeGreaterThanOrEqual(3 * friendly.motive);
+    expect(hostile.will).toBeGreaterThanOrEqual(friendly.will);
   });
 
   it('the victim may call the revision only against an infamous winner (spec 0.18.2 rev-1), then with the strongest motive', () => {
@@ -65,15 +66,13 @@ describe('bug-5: the will to convene', () => {
     expect(conveneAvailability(ctx, 'AUS', t)).toBeLessThanOrEqual(0.1);
   });
 
-  it('a veto in the forecast leaves no hope, and the state does not call', () => {
+  it("spec 0.30.0 CON-4: friendship is no veto — a revision of the subject's conquests is never vetoed by its friends", () => {
     const { ctx, t } = conquest('bug5-veto');
     ctx.setRelation('GBR', 'RUS', -40);
     ctx.setRelation('AUS', 'RUS', 85);
     ctx.setRelation('AUS', 'GBR', -20);
     const h = conveneHope(ctx, 'GBR', t);
-    expect(h.veto).toBe(true);
-    expect(h.hope).toBe(0);
-    expect(conveneWill(ctx, 'GBR', t).will).toBe(0);
+    expect(h.veto).toBe(false);
   });
 
   it("a failed congress costs its convener prestige (the player too); the open question shows the chance and the cost", () => {

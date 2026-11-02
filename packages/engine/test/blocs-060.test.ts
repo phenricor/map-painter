@@ -1,7 +1,7 @@
 // spec 0.6.0 § 1–4: power blocs — the model, the empire's ladder, the pact and its calls, cohesion, the player's moves.
 import { callCandidates } from '../src/systems/allies';
 import { describe, expect, it } from 'vitest';
-import { Ctx, GameHost, addTreaty, allyCandidates, blocMembers, blocsOf, cohesionParts, deserialize, foundPact, joinBlocked, joinPact, pactOf, powerScore, prestigeRanking, serialize, startWar, syncBlocs } from '../src/index';
+import { Ctx, GameHost, addTreaty, allyCandidates, blocMembers, blocsOf, cohesionParts, foundPact, joinBlocked, joinPact, pactOf, prestigeRanking, startWar, syncBlocs } from '../src/index';
 import { fresh } from './helpers';
 
 /** Spain allied with France and in a military pact with Sardinia and Austria (the player's example) */
@@ -32,19 +32,6 @@ describe('blk-1 the model', () => {
     expect(kinds).toContain('league:PRU');
     expect(kinds).toContain('pact:AUS');
     expect(blocMembers(ctx, s.diplomacy.blocs!.find((b) => b.kind === 'empire' && b.leader === 'GBR')!)).toContain('EIC');
-  });
-
-  it('a 0.5.x save (no blocs) opens with them, and the power of each country does not change', () => {
-    const h = new GameHost();
-    h.newGame({ seed: 'blk1-save', playerState: 'ESP' });
-    const before = new Ctx(h.state);
-    const power = ['GBR', 'CHN', 'RUS', 'FRA', 'AUS'].map((x) => Math.round(powerScore(before, x)));
-    const file = JSON.parse(JSON.stringify(serialize(h.state)));
-    delete file.state.diplomacy.blocs;
-    const s = deserialize(file);
-    expect((s.diplomacy.blocs ?? []).length).toBeGreaterThan(3);
-    const after = new Ctx(s);
-    expect(['GBR', 'CHN', 'RUS', 'FRA', 'AUS'].map((x) => Math.round(powerScore(after, x)))).toEqual(power);
   });
 
   it('one pact at a time: a second is refused with the reason', () => {

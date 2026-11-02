@@ -123,11 +123,11 @@ export function stateCapacity(ctx: Ctx, id: StateId): number {
   const provs = ctx.provincesOf(id).length;
   const admin = ctx.s.states[id]?.tech.admin ?? 0;
   const hit = m.get(id);
-  if (hit && hit.rail === rail && hit.provs === provs && hit.admin === admin) return hit.v;
-  // spec 0.30.0 ADM-5: the capacity is carried by the local governments (efficiency relative to its reference)
-  const v = Math.max(0.05, Math.min(1, stateCapacityParts(ctx, id).value * efficiencyFactor(ctx, id)));
-  m.set(id, { v, rail, provs, admin });
-  return v;
+  // spec 0.30.0 ADM-5: the capacity is carried by the local governments (efficiency relative to its reference); the
+  // efficiency moves every month, so it is applied outside the memo (its own cache is dropped when it changes)
+  const base = hit && hit.rail === rail && hit.provs === provs && hit.admin === admin ? hit.v : stateCapacityParts(ctx, id).value;
+  if (!(hit && hit.v === base)) m.set(id, { v: base, rail, provs, admin });
+  return Math.max(0.05, Math.min(1, base * efficiencyFactor(ctx, id)));
 }
 
 /** spec 0.30.0 ADM-5: the local governments' efficiency, relative to its reference (1 = as before 0.30) */

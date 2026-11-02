@@ -49,15 +49,14 @@ describe('state identity', () => {
     expect(applyEditorOp(new Ctx(s), { op: 'state_identity', state: 'BRA', flag: 'not a flag' })).toMatch(/inválida/);
   });
 
-  it('a save from before short names (v5) gets them', () => {
+  it('spec 0.30.0: a save from before the structures of power is refused with the reason', () => {
     const h = new GameHost();
     h.newGame({ seed: 'id-save', playerState: 'BRA' });
     const old = JSON.parse(JSON.stringify(h.state));
-    for (const id of Object.keys(old.states)) delete old.states[id].shortName;
-    old.meta.version = 5;
-    const back = deserialize({ format: 'map-painter-save', version: 5, state: old });
-    expect(back.meta.version).toBe(6);
-    expect(back.states.BRA.shortName).toBe('Brasil');
-    expect(serialize(back).version).toBe(6);
+    old.meta.version = 6;
+    delete old.power;
+    expect(() => deserialize({ format: 'map-painter-save', version: 6, state: old })).toThrow(/0\.30/);
+    expect(deserialize(JSON.parse(JSON.stringify(serialize(h.state)))).meta.version).toBe(7);
   });
+
 });

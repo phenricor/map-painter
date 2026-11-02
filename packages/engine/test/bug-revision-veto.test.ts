@@ -48,15 +48,6 @@ describe('bug-2: a revision that wins the vote is adopted', () => {
     expect(s.provinces[pid].owner).toBe('OTT');
   });
 
-  it('a great power close to the judged party vetoes, and the close names it', () => {
-    const { s, ctx, c, pid, cast, run, closing } = revision('bug2-veto');
-    ctx.setRelation('AUS', 'RUS', 80);
-    cast((m) => (m === 'RUS' || m === 'AUS' ? 'no' : 'yes'));
-    run();
-    expect(s.provinces[pid].owner).toBe('RUS');
-    expect(closing()).toMatch(/é mantido/);
-    expect(closing()).toContain(`Vetado por ${ctx.stateName('AUS')}`);
-  });
 
   it('upheld without a veto, the close shows the count', () => {
     const { s, c, pid, cast, run, closing } = revision('bug2-count');

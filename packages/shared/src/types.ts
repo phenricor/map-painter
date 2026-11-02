@@ -2487,6 +2487,8 @@ export interface GameMeta {
   nextUid: number;
   /** settings at creation, for replay */
   createSettings?: Partial<Settings>;
+  /** spec 0.30.0: the content ambition picked on the start screen (replay rebuilds the same first ambitions) */
+  createAmbition?: string;
   /** heuristic player: the AI also takes decisions for the player state (autorun A8) */
   autopilot?: boolean;
   /** player state at creation (the id may change after forming a nation) */

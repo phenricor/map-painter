@@ -262,6 +262,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
       nextUid: 1,
       gameName: opts.gameName,
       createSettings: opts.settings ? { ...opts.settings } : undefined,
+      ...(opts.ambition ? { createAmbition: opts.ambition } : {}),
       log0Player: opts.playerState,
     },
     settings,
@@ -368,7 +369,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
   // historical one or an alternative); rivals sour their relations, partners warm them
   initClasses(ctx);
   assignTradeRegions(ctx);
-  initAmbitions(ctx, rng, settings.historicalFidelity, opts.ambition ? { [opts.playerState]: opts.ambition } : undefined);
+  initAmbitions(ctx, rng, settings.historicalFidelity, opts.ambition ? { [opts.playerState]: opts.ambition } : undefined, opts.ambition || opts.observer ? undefined : opts.playerState);
   for (let i = 0; i < ids.length; i++)
     for (let j = i + 1; j < ids.length; j++) {
       const a = ids[i];

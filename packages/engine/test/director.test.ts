@@ -10,6 +10,9 @@ const P = 'SAR';
 function setup(seed = 'director'): { s: GameState; ctx: Ctx; prov: string } {
   const s = fresh(seed, P);
   playerAmbition(s, P);
+  // the player's ambition alone (no rival ahead: the budget is the base) and no trigger left from the setup
+  s.power.ambitions = s.power.ambitions.filter((a) => a.owner === P);
+  s.director.pendingTriggers = [];
   const ctx = new Ctx(s);
   const prov = ctx.provincesOf(P).find((p) => !s.provinces[p].capitalOf)!;
   return { s, ctx, prov };

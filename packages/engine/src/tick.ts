@@ -109,9 +109,13 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   const P = (name: string, fn: () => void) => phase(ctx, name, fn);
   ensureLedger(ctx);
   // 1. input
+  // each action on its own context, as the host applies them between turns: what an action reads (and caches) is never
+  // carried into the month (replay = live play)
   for (const a of actions) {
     s.log.push({ turn: s.meta.turn, kind: 'player', action: a });
-    results.push(applyAction(ctx, a));
+    const actx = new Ctx(s);
+    results.push(applyAction(actx, a));
+    for (const k of Object.keys(actx.out) as (keyof typeof actx.out)[]) (ctx.out[k] as unknown[]).push(...(actx.out[k] as unknown[]));
   }
   // spec 0.10.0 con-1: the interest levels of the year and of this map
   P('interests', () => refreshInterests(ctx));

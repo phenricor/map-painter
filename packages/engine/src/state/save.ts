@@ -7,6 +7,7 @@ import { stepInPlace } from '../tick';
 import { applyEditorOp } from '../systems/editor';
 import { Ctx } from '../ctx';
 import { hashState } from './hash';
+import { dedupeNames } from '../systems/characters';
 
 export interface SaveFile {
   format: 'map-painter-save';
@@ -28,7 +29,10 @@ export function deserialize(file: unknown): GameState {
   const v = Number((f.state.meta as { version?: number })?.version ?? 0);
   if (v < SAVE_VERSION || !(f.state as { power?: unknown }).power) throw new Error(OLD_SAVE_TEXT);
   if (v > SAVE_VERSION) throw new Error('Este jogo foi salvo numa versão mais nova do jogo.');
-  return f.state as unknown as GameState;
+  const g = f.state as unknown as GameState;
+  // 0.8.1: two living people with one name (a generated name equal to another's) — the generated one is renamed
+  dedupeNames(new Ctx(g));
+  return g;
 }
 
 /** Rebuilds a game from seed + log (docs/01 § 3 Replay) and returns the reconstructed state. */
@@ -39,6 +43,7 @@ export function replay(save: GameState): GameState {
     settings: save.meta.createSettings,
     observer: save.meta.observer,
     gameName: save.meta.gameName,
+    ambition: save.meta.createAmbition,
   });
   const byTurn = new Map<number, GameState['log']>();
   for (const e of save.log) {

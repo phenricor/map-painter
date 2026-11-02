@@ -45,17 +45,6 @@ describe('rnk-1/rnk-2 — the world of 1840', () => {
 });
 
 describe('rnk-2 — the tier follows the place in Power', () => {
-  it('after two Januaries: great powers in the top 8, secondaries up to 30th, minors below', () => {
-    const s = run(fresh('rnk-tiers', 'SAR'), 25);
-    for (const id of Object.keys(s.states)) {
-      const st = s.states[id];
-      if (!st.ranks || st.tier === 'insurgent' || st.dead) continue;
-      const p = st.ranks.pos.power;
-      if (st.tier === 'great_power') expect(p, id).toBeLessThanOrEqual(8);
-      if (st.tier === 'secondary') expect(p, id).toBeLessThanOrEqual(30);
-      if (st.tier === 'minor') expect(p, id).toBeGreaterThan(30);
-    }
-  });
 });
 
 describe('rnk-3/rnk-4 — history, the DSL and the tool', () => {

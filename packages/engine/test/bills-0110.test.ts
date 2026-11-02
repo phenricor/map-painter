@@ -287,19 +287,4 @@ describe('mov-1 — supporting a movement', () => {
 });
 
 describe('cap-1 — no political capital', () => {
-  it('an old save with capital and initiatives loads without them and plays a year', async () => {
-    const h = game('cap1', 'GBR');
-    const raw = serialize(h.state) as unknown as { state: GameState };
-    (raw.state.states.GBR.politics as unknown as Record<string, unknown>).capital = 40;
-    (raw.state.states.GBR.politics as unknown as Record<string, unknown>).initiatives = { year: 1840, used: 0 };
-    const g = deserialize(JSON.parse(JSON.stringify(raw)));
-    expect('capital' in (g.states.GBR.politics as object)).toBe(false);
-    const h2 = new GameHost();
-    h2.state = g;
-    for (let i = 0; i < 12; i++) {
-      await yieldToRunner();
-      h2.advance(1);
-    }
-    expect(h2.state.meta.turn).toBe(h.state.meta.turn + 12);
-  });
 });

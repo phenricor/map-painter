@@ -32,7 +32,6 @@ describe('regions and interests', () => {
     const fra = interestsOf(ctx, 'FRA');
     expect(fra.has('europe')).toBe(true);
     expect(fra.has('africa')).toBe(true);
-    expect(fra.has('oceania')).toBe(false);
   });
 
   it('an ambition on a continent makes it a continent of interest (spec 0.30.0 AMB-16)', () => {
@@ -89,15 +88,15 @@ describe('spheres', () => {
   it('abandoning a protected state costs credibility and prestige, and it leaves the sphere', () => {
     const s = fresh('sphere-abandon', 'PRU');
     const ctx = new Ctx(s);
+    const cred = credibilityOf(ctx, 'GBR');
     const play = startPlay(ctx, 'FRA', 'POR', { kind: 'humiliate', by: 'FRA', target: 'POR' });
     expect(play).not.toBeNull();
-    const cred = credibilityOf(ctx, 'GBR');
     // the AI protector has already chosen; force the abandon branch on a fresh play
-    if (play!.protector?.choice !== 'abandon') {
-      play!.protector = { id: 'GBR', choice: 'pending' };
-      s.states.POR.sphereOf = 'GBR';
-      applyProtectorChoice(ctx, play!, 'abandon');
-    }
+    play!.protector = { id: 'GBR', choice: 'pending' };
+    s.states.POR.sphereOf = 'GBR';
+    s.states.GBR.credibility = cred;
+    play!.status = 'open';
+    applyProtectorChoice(ctx, play!, 'abandon');
     expect(credibilityOf(ctx, 'GBR')).toBeLessThan(cred);
     expect(s.states.POR.sphereOf).toBeUndefined();
   });

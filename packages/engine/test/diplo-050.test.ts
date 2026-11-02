@@ -13,6 +13,7 @@ import {
   convokeCongress,
   declareWar,
   delegationWeight,
+  leagueScore,
   diplomacyOptions,
   executeAction,
   incomingView,
@@ -466,8 +467,10 @@ describe('vas-3 — power counts the vassals; vassals do not vote', () => {
     expect(c).toBeTruthy();
     expect(c.members).not.toContain('EIC');
     expect(c.members).toContain('GBR');
-    expect(delegationWeight(ctx, 'GBR', c)).toBeGreaterThan(delegationWeight(ctx, 'GBR'));
-    expect(delegationWeight(ctx, 'GBR', c) - delegationWeight(ctx, 'GBR')).toBeCloseTo(Math.max(5, h.state.states.EIC.prestige) * ctx.bal.bonds.vassalPowerShare, 5);
+    expect(delegationWeight(ctx, 'GBR', c)).toBeGreaterThan(delegationWeight(ctx, 'GBR', { ...c, parties: [] }));
+    // spec 0.30.0 CON-3: the weight is the league score, and the seated vassal's share is added to it
+    const plain = delegationWeight(ctx, 'GBR', { ...c, parties: [] });
+    expect(delegationWeight(ctx, 'GBR', c) - plain).toBeCloseTo(leagueScore(ctx, 'EIC').score * ctx.bal.bonds.vassalPowerShare, 5);
   });
 });
 

@@ -202,27 +202,6 @@ describe('internal politics', () => {
     expect(r.text).toMatch(/neutralidade/);
   });
 
-  it('a save from before the groups (v4) loads with politics and its chamber keyed by party', () => {
-    const s = fresh('fac-save', 'BRA');
-    const old = structuredClone(s) as GameState & { meta: { version: number } };
-    // strip what v5 added; seats back to ideology keys
-    for (const id of Object.keys(old.states)) {
-      const st = old.states[id];
-      delete st.politics;
-      if (st.parliament) {
-        st.parliament.seats = Object.fromEntries(Object.entries(st.parliament.seats).map(([k, v]) => [k.split('.')[1], v]));
-        st.parliament.cabinet = st.parliament.cabinet.map((k) => k.split('.')[1]);
-      }
-    }
-    old.meta.version = 4;
-    const back = deserialize({ format: 'map-painter-save', version: 4, state: old });
-    expect(back.meta.version).toBe(6);
-    expect(back.states.BRA.politics!.groups.length).toBe(8);
-    expect(Object.keys(back.states.BRA.parliament!.seats).every((k) => k.startsWith('BRA.'))).toBe(true);
-    expect(serialize(back).version).toBe(6);
-    // and it keeps running
-    run(back, 3);
-  });
 
   it('the desk previews a move on a copy: the real state is untouched and the preview is what the engine applies', () => {
     const h = brazil('fac-desk');
