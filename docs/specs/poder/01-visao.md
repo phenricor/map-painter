@@ -228,7 +228,14 @@ Cada província tem três saídas, como no Victoria 2:
 - A **satisfação** de cada classe vira insatisfação, que vira estabilidade.
 - **Otimização:** poucos bens, agrupados (os bens de `markets.ts` já existem), em vez das dezenas do Victoria 2. O jogador precisa entender em uma linha por que os operários de Lyon estão insatisfeitos.
 
-> Sessão 5 (Administração), em discussão (rodada 1): cobre 4.4 e 4.6.
+> **Sessão 5 (Administração): fechada.** Cobre 4.4 e 4.6.
+>
+> - **A.** Governo local em cada uma das 394 regiões subnacionais, com partido (ou facção), relação com o centro e relação com a população. Centro = quem governa (partido no poder ou Coroa).
+> - **B.** Três modos de formação, conforme regime e lei: nomeado (alinhado, mas visto como estrangeiro e caro), eleito (aceito, alinhamento variável), notáveis (barato e estável para a elite, arrecada pouco, trava reformas, alinhamento por acordo).
+> - **C.** Troca: eleito no ciclo eleitoral; nomeado quando o centro quer (demitir custa relação); notáveis devagar ou por negociação. Lente "Governo local" no mapa (cor do partido, borda pelo alinhamento).
+> - **D.** O alinhamento centro ↔ local afeta arrecadação, cumprimento das ordens, recrutamento e aplicação das leis por região. A capacidade do Estado passa a ser a soma da eficiência dos governos locais.
+> - **E.** Estabilidade regional = satisfação das classes (força de todas, voz ponderada pelo regime) + relação local ↔ população + alinhamento − tensões de etnia e religião. Nacional = média ponderada por população + legitimidade, cansaço de guerra e fracassos de ambição. Alimenta arrecadação, liga, movimentos e revoltas.
+> - **F.** Ações: trocar governador, negociar com notáveis, estado de sítio (estabilidade imediata, rancor depois), investir na província, mudar o modo do governo local (pela Política).
 
 ### 4.4 Governo local
 
@@ -264,6 +271,8 @@ Cada métrica **tem que** puxar um índice que o jogador e a IA queiram.
 ---
 
 ## 5. Comércio
+
+> Sessão 6 (Comércio), em discussão (rodada 1).
 
 ### 5.1 O que evitar do EU4
 
