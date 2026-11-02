@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { ensureFiscal } from '../src/systems/economy';
 import type { GameState, InvestOffer } from '@mp/shared';
 import { Ctx, GameHost, Rng, acceptance, acceptOffer, computeEconomy, contractPayments, drawOffer, investmentAllowed, investmentClimate, investmentGain, offerPayback, opportunitiesMonthly, stepInPlace } from '../src/index';
-import { fresh, run } from './helpers';
+import { fresh, run, runAsync } from './helpers';
 // long synchronous loops yield, so the vitest worker answers its runner (RPC timeout on CI)
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
@@ -52,7 +52,7 @@ describe('investment offers', () => {
     }
   });
 
-  it('[INVARIANTE] an offer never asks more than the country can raise before it expires', () => {
+  it('[INVARIANTE] an offer never asks more than the country can raise before it expires', async () => {
     for (const [seed, id] of [
       ['opp-a', 'SAR'],
       ['opp-b', 'BAV'],
@@ -60,7 +60,7 @@ describe('investment offers', () => {
       ['opp-d', 'POR'],
       ['opp-e', 'TUS'],
     ] as const) {
-      const s = run(fresh(seed, id), 14);
+      const s = await runAsync(fresh(seed, id), 14);
       const st = s.states[id];
       st.netTrend = Math.max(0.5, st.netTrend ?? 1);
       const b = new Ctx(s).bal.opportunities;
@@ -190,8 +190,8 @@ describe('investment offers', () => {
     expect(h.opportunities().climate?.factors.some((f) => /recusadas/.test(f.label))).toBe(true);
   });
 
-  it('over a decade the player is offered works and the AI signs some', () => {
-    const s = run(fresh('opp-decade', P), 120);
+  it('over a decade the player is offered works and the AI signs some', async () => {
+    const s = await runAsync(fresh('opp-decade', P), 120);
     const ctx = new Ctx(s);
     const signed = ctx.liveStates().filter((id) => id !== P && ((s.states[id].contracts?.length ?? 0) > 0 || s.states[id].investments.some((i) => i.offer)));
     expect(signed.length).toBeGreaterThan(3);

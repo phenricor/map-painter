@@ -12,7 +12,7 @@ import { debtLimit } from '../src/systems/debt';
 import { sidePower, warChest } from '../src/systems/plays';
 import { transferProvince } from '../src/systems/territory';
 import { povertyTarget } from '../src/systems/population';
-import { fresh, run } from './helpers';
+import { fresh, run, runAsync } from './helpers';
 
 const share = (ctx: Ctx, id: string) => {
   const g = stateGdp(ctx, id);
@@ -203,8 +203,8 @@ describe('pib-15 — the GDP moves the numbers unseen', () => {
 });
 
 describe('pib-8 — the private fund', () => {
-  it('Britain builds on its own within a few years', () => {
-    const s = run(fresh('pib-8', 'SAR'), 49);
+  it('Britain builds on its own within a few years', async () => {
+    const s = await runAsync(fresh('pib-8', 'SAR'), 49);
     expect(s.states.GBR.economy?.fund).toBeGreaterThan(0);
     expect(Object.values(s.states.GBR.investments ?? []).some((i) => i.private) || (s.states.GBR.economy?.built?.length ?? 0) > 0).toBe(true);
   });

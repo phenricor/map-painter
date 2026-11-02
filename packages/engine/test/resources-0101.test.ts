@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { Ctx, GameHost, stepInPlace } from '../src/index';
 import { oreOf } from '../src/systems/economy';
 import { provinceGdp } from '../src/systems/gdp';
+import { runAsync } from './helpers';
 
 function game(player = 'GBR') {
   const h = new GameHost();
@@ -76,9 +77,9 @@ describe('rec-2 and rec-4 where goods come from', () => {
 });
 
 describe('pib-16 the GDP compared', () => {
-  it('growth over 1 and 10 years and since the first year, with rivals and neighbours by default', () => {
+  it('growth over 1 and 10 years and since the first year, with rivals and neighbours by default', async () => {
     const h = game('FRA');
-    for (let i = 0; i < 12 * 11 + 1; i++) stepInPlace(h.state, []);
+    await runAsync(h.state, 12 * 11 + 1);
     const v = h.gdpCompare()!;
     expect(v.growth10).toBeDefined();
     expect(v.since).toBeLessThanOrEqual(h.state.meta.date.year - 10);

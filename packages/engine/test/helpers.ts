@@ -12,6 +12,16 @@ export function run(s: GameState, turns: number): GameState {
   return s;
 }
 
+/** run for long stretches: yields to the runner every few turns, or a block of more than a minute starves the worker
+ *  RPC on CI ("Timeout calling onTaskUpdate") */
+export async function runAsync(s: GameState, turns: number): Promise<GameState> {
+  for (let i = 0; i < turns; i++) {
+    if (i % 6 === 0) await new Promise<void>((r) => setImmediate(r));
+    stepInPlace(s);
+  }
+  return s;
+}
+
 export function ctxOf(s: GameState): Ctx {
   return new Ctx(s);
 }

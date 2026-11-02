@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@mp/shared';
 import { GameHost, hashState, serialize, deserialize, replay, verifyReplay, Rng, turnRng, investmentAllowed, Ctx } from '../src/index';
-import { fresh, run, reorderDeep, reversed, shuffledBy } from './helpers';
+import { fresh, run, runAsync, reorderDeep, reversed, shuffledBy } from './helpers';
 
 /** long synchronous loops starve the vitest worker RPC; yield now and then */
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
@@ -27,7 +27,7 @@ describe('determinism: same seed → same state (short)', () => {
 
 describe('save / load', () => {
   it('save → JSON → load → 120 turns ≡ 120 turns without save', { timeout: 120_000 }, async () => {
-    const base = run(fresh('save-load', 'FRA'), 60);
+    const base = await runAsync(fresh('save-load', 'FRA'), 60);
     await yieldToRunner();
     const direct = structuredClone(base);
     const file = JSON.parse(JSON.stringify(serialize(base)));

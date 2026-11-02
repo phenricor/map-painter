@@ -12,7 +12,7 @@ import { subregionOf, subregionProvinces } from '../src/systems/regions';
 import { acceptance, executeAction } from '../src/systems/diplomacy';
 import { computeEconomy } from '../src/systems/economy';
 import { politicsMonthly } from '../src/systems/politics';
-import { fresh } from './helpers';
+import { fresh, runAsync } from './helpers';
 
 const homeOf = (ctx: Ctx, id: string) => destinations(ctx).find((d) => d.id === id && !d.overseas)!;
 const regionsOfBra = (ctx: Ctx) => [...new Set(ctx.provincesOf('BRA').map((p) => subregionOf(ctx, p)))].sort();
@@ -109,7 +109,7 @@ describe('imi-7 — focus regions', () => {
 });
 
 describe('imi-8 — the immigration treaty', () => {
-  it('more emigration from the origin to the destination, arrivals in the treaty region, the subsidy paid; it ends when it expires', () => {
+  it('more emigration from the origin to the destination, arrivals in the treaty region, the subsidy paid; it ends when it expires', async () => {
     const h = new GameHost();
     h.newGame({ seed: 'imi8', playerState: 'BRA' });
     const s = h.state;
@@ -146,7 +146,7 @@ describe('imi-8 — the immigration treaty', () => {
     expect(t.immigration!.arrived).toBeGreaterThan(0);
     expect(southPop(s)).toBeGreaterThan(g0);
     // expiry
-    for (let i = 0; i < 12 * 5 + 1; i++) stepInPlace(s);
+    await runAsync(s, 12 * 5 + 1);
     expect(s.diplomacy.treaties.some((x) => x.type === 'immigration' && x.members[0] === 'BRA' && x.members[1] === 'PRU' && x.id === t.id)).toBe(false);
   });
 
