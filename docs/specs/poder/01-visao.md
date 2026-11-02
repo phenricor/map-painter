@@ -397,7 +397,7 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 
 ## 9. Poderes da IA (ferramentas)
 
-> Em discussão (rodada 1).
+> **Aprovado.** Inclui a regra de integridade (efeitos tocam insumos, nunca resultados) e o operador por ministério (9.1).
 
 **Princípio:** tudo o que o jogador pode fazer nestas estruturas, a IA também pode, pelo mesmo caminho do motor. Cada alavanca da matriz (seção 8) existe em quatro formas:
 
@@ -433,6 +433,33 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 | Comércio | tarifa e guerra tarifária | lei (`tariff`), `trade.tariffWar` | `trade.tariffWar` | Finanças |
 | Comércio | estação de carvão | (obra que já existe) | — | Marinha |
 
+### 9.1 O operador é um ministro (porta)
+
+> Aprovado.
+
+**A priori, tudo é operado de forma autônoma pelo ministério responsável.** O jogador pode intervir a qualquer momento, mas não precisa.
+
+- **Porta `operatorOf(alavanca) → pasta`:** cada alavanca tem uma pasta do gabinete como operadora. As pastas e os três níveis de autonomia já existem no motor (`auto`: o ministro decide e age; `ask`: propõe e o governante aprova; `advise`: recomenda e o governante escolhe). **O padrão destas estruturas é `auto`.**
+- **Porta `autonomyOf(pasta)`:** o jogador muda o nível por pasta, como já faz hoje.
+- **Intervenção do jogador**, sem tirar a autonomia:
+  - **decidir no lugar:** o jogador executa a ação; ela fica registrada como "você" (o `WhoBar` do Balanço já separa autores);
+  - **vetar** uma decisão do ministro antes de ela valer (no mês em que é anunciada);
+  - **diretriz:** orientar a pasta (as diretrizes do gabinete já existem), por exemplo "não usar estado de sítio" ou "priorizar o Levante".
+- **O ministro usa as mesmas quatro formas** da seção 9 (ação, leitura, prévia; o efeito fica com Diretor, Crônica e Intervenção) e responde pela decisão no Balanço do ano e na ata do conselho.
+- **A IA dos outros países** opera pelo mesmo caminho: o "ministro" dela é a heurística, com as mesmas pastas.
+
+| Alavanca | Pasta operadora (nova ou existente) |
+|---|---|
+| revisão anual das ambições | **Conselho de ministros** (a ata do conselho, que já existe) |
+| acordo de esferas, congressos | `foreign.spheres` (nova), `foreign.congress` |
+| obras públicas, socorro | `interior.relief` (nova) |
+| governo local: trocar governador, notáveis, concessão, visita, estado de sítio | `interior.localgov` (nova); estado de sítio pede `war.army` junto |
+| investimentos nas métricas da província | `finance.works` |
+| subsídio a linha, prêmio de exportação, empréstimo, companhia com carta régia | `finance.trade` |
+| tarifa e guerra tarifária | `finance.tariff` |
+| estação de carvão | `navy.coaling` |
+| leis (status, abolição, modo do governo local, imprensa) | continuam com o parlamento e as pautas (Política) |
+
 ### Ferramentas de leitura novas
 
 `ambicoes` (termômetro de um país ou de uma região, com rivais), `campeonato` (tabelas das ligas, zonas, prova de mérito), `governo_local` (partido, modo, alinhamento, relação com a população), `regiao_comercial` (volume, participações, fatores, domínio), `cestas` (satisfação por classe e estamento numa região). Todas entram em `TOOL_COVERAGE`, que já obriga cada sistema a ter uma ferramenta ou um motivo para não ter.
@@ -442,6 +469,6 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 
 ## 10. Protótipos de tela (0.30.0)
 
-> Em revisão. Canvas: https://claude.ai/artifact/3aUPasqVL9W8eoCL94Dpf2 · fontes em `docs/specs/poder/prototipo-0.30.0/`.
+> **Aprovados.** Canvas: https://claude.ai/artifact/3aUPasqVL9W8eoCL94Dpf2 · fontes em `docs/specs/poder/prototipo-0.30.0/`.
 
 Dez telas de celular no kit (`docs/08-ui.md` § 10): campeonato da liga mundial; liga de um país com a prova de mérito; congresso mundial (partilha, veto vital, peso por poder); folha de ambições (termômetro, esforço, rivalidades, onde ambicionar); detalhe de uma ambição (faixas, "por que mudou", alavancas, custo do fracasso); acordo de esferas (renúncia, troca, partilha, aceitação); lente do governo local; painel da região (governo local, estabilidade em cascata, métricas, cestas por classe, ações com custo à vista); lente das regiões comerciais; região comercial (participações, fatores, alavancas com risco).
