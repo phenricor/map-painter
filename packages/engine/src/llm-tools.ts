@@ -311,6 +311,7 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   trade: 'comercio',
   league: 'campeonato',
   powerops: 'testar_acao_poder',
+  'congress-power': 'congressos',
   audience: 'personagens',
   automation: 'gabinete',
   'bloc-editor': null, // the player's editor of a bloc's terms (UI)

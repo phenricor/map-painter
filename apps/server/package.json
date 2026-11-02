@@ -1,6 +1,6 @@
 {
   "name": "@mp/server",
-  "version": "0.20.3",
+  "version": "0.30.0",
   "private": true,
   "type": "module",
   "scripts": {

@@ -14,6 +14,19 @@ Versão baixável: não precisa clonar o repositório, nem pnpm, nem `node_modul
 
 No Windows, defina a variável antes com `set NOME=valor` e rode `start.cmd`.
 
+## Novidades da 0.30.0: as estruturas de poder
+Saves de versões anteriores não abrem nesta versão: comece um jogo novo.
+
+- **Ambições por campo e área:** territorial, influência, comercial, colonial, naval ou subir de liga, sempre sobre uma área do mapa. Um termômetro mostra o progresso medido pelo motor e os rivais na mesma área. Várias ao mesmo tempo, com custo crescente acima da capacidade. Fracassar dói: estabilidade, prestígio, pontos de liga e, às vezes, o gabinete.
+- **Rivalidades nascem das ambições:** ninguém declara rival. Quem disputa a mesma área no mesmo campo vira rival. Um **acordo de esferas** (renúncia, troca ou partilha em zonas) encerra a rivalidade sem fracasso.
+- **O campeonato das potências:** liga mundial, ligas regionais por continente e as demais. Pontuação anual com cortes de promoção e de permanência. Para subir à mundial é preciso uma prova de mérito: vitória com peso, tratado entre iguais ou domínio do continente.
+- **Governos locais:** cada região tem um governo eleito, nomeado ou de notáveis, alinhado ou não ao governo central. A eficiência dele pesa na arrecadação, nas ordens, no recrutamento e na escola. Ações: trocar o governador, acordo com notáveis, concessão, visita oficial, estado de sítio.
+- **Classes e cestas:** nove classes por província, com o consumo básico, cotidiano e de luxo. Cesta não atendida vira agitação e, onde a classe vota, pressão na legitimidade. Obras públicas e socorro do pão por região.
+- **Comércio em 25 regiões:** participação pela produção, frota, portos, tratados e controle do mar; renda comercial no orçamento. Alavancas: linha subsidiada, prêmio de exportação, companhia com carta régia, empréstimo, guerra tarifária.
+- **Congressos com a liga:** votam os membros da liga do congresso, com peso pela pontuação; o veto só protege a própria ambição; rivalidades fortes entre grandes potências levam a congressos com partilha ou neutralização na mesa.
+- **Telas novas:** Ambições (com detalhe e acordo de esferas), Campeonato em Potências e na Ascensão, a Região (governo local, sociedade e ações) e a Região comercial pelo painel da província, e as lentes "Governo local" e "Comércio" no mapa.
+- **Ministros e IA:** as pastas de esferas, socorro e governo local começam no automático; o Conselheiro sugere qualquer dessas ações, e as IAs leem ambições, campeonato, governos locais e comércio por ferramentas.
+
 ## Novidades da 0.20.3: o jogo chega mais rápido
 - **Cerca de 3× menos dados ao abrir:** o servidor agora comprime o que manda (o jogo, o mapa e os saves): de ~20 MB para ~6 MB. Faz diferença no celular longe de casa, pelo Tailscale.
 - **"Carregando o jogo…" desde o primeiro instante**, em vez de tela branca enquanto baixa.
