@@ -62,5 +62,37 @@
    "reform": 0.2,
    "riskTolerance": 0.65
   }
+ },
+ {
+  "id": "RUS.alt.central_asia",
+  "state": "RUS",
+  "historical": false,
+  "weight": 1,
+  "title": "O Grande Jogo na Ásia Central",
+  "text": "Além da estepe cazaque, os canatos de Kokand, Bucara e Khiva vivem de escravos e caravanas. A linha de fortes deve descer até o Sir Dária, e o algodão do Turquestão vestirá a Rússia antes que os ingleses cheguem do Hindu Kush.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "kgz"
+  },
+  "variant": "gain",
+  "pretext": "ideological",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "subregion",
+     "id": "tjk"
+    },
+    "variant": "gain",
+    "title": "O emir de Bucara sob protetorado"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.35,
+   "reform": 0.15,
+   "riskTolerance": 0.5
+  }
  }
 ]

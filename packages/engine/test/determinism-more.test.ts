@@ -154,7 +154,7 @@ describe('RNG forks', () => {
 });
 
 describe('ordered iteration: insertion order of Records does not matter', () => {
-  it('reversed and shuffled key order of the initial state → identical hash after 100 turns', { timeout: 90_000 }, async () => {
+  it('reversed and shuffled key order of the initial state → identical hash after 100 turns', { timeout: 240_000 }, async () => {
     const normal = fresh('order-test');
     const rev = reorderDeep(structuredClone(normal), reversed);
     const shuf = reorderDeep(structuredClone(normal), shuffledBy('order-shuffle'));

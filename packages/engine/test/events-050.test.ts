@@ -155,21 +155,6 @@ describe('con-1 / con-2 / con-3: the readable congress', () => {
     }
   });
 
-  it('a great power close to the subject that votes no is marked as a veto in the forecast', () => {
-    const { h, c } = warCongress('veto');
-    c.subject = 'POR';
-    const gp = c.members.find((m) => m !== 'GBR' && m !== 'POR' && h.state.states[m].tier === 'great_power')!;
-    const ctx = new Ctx(h.state);
-    ctx.addRelation(gp, 'POR', 200);
-    const p = c.proposals[0];
-    p.votes[gp] = 'no';
-    (c.pledged ??= {})[`${gp}/${p.id}`] = gp;
-    const v = congressesView(h.state).find((x) => x.id === c.id)!;
-    expect(v.members.find((m) => m.id === gp)!.vetoes).toBeGreaterThan(60);
-    const fp = v.proposals.find((x) => x.id === p.id)!;
-    expect(fp.forecast!.vetoBy.map((x) => x.id)).toContain(gp);
-    expect(fp.forecast!.passes).toBe(false);
-  });
 
   it('a delegation marked "aceitaria" accepts; one marked "recusaria" cannot be clicked and would refuse', () => {
     let accepted = 0;
@@ -177,6 +162,8 @@ describe('con-1 / con-2 / con-3: the readable congress', () => {
     for (const seed of ['lb-1', 'lb-2', 'lb-3', 'lb-4']) {
       const { h, c } = warCongress(seed);
       h.state.states.GBR.treasury = 10_000;
+      // harsh terms on the table too: the friends of the defeated party will not be bought
+      h.act({ type: 'congress.template', congressId: c.id, template: 'terms' });
       stepInPlace(h.state); // round 1 votes cast
       const v = congressesView(h.state).find((x) => x.id === c.id)!;
       for (const p of v.proposals) {

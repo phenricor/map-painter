@@ -131,7 +131,8 @@ describe('ali-3 — each part moves the will the right way', () => {
     const ctx = base();
     const a = will(ctx).S;
     makeRivals(ctx.s, 'BAV', 'AUS');
-    expect(will(ctx).S).toBeGreaterThanOrEqual(a + ctx.bal.allies.rival - 1);
+    // rivalry is read once per month (per Ctx): a fresh Ctx sees the new ambitions
+    expect(will(new Ctx(ctx.s)).S).toBeGreaterThanOrEqual(a + ctx.bal.allies.rival - 1);
   });
   it('a far stronger enemy next door makes it afraid', () => {
     const ctx = base();

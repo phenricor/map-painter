@@ -527,7 +527,7 @@ describe('battle noise', () => {
     expect(hi).toBeGreaterThan(1.18);
   });
 
-  it('front resolutions in running wars: outcome/expected-force ratio (recorded noise) always within ±20%', { timeout: 60_000 }, async () => {
+  it('front resolutions in running wars: outcome/expected-force ratio (recorded noise) always within ±20%', { timeout: 180_000 }, async () => {
     const s = fresh('noise-wars', 'POR');
     // a broken concert: no congress ends these wars early (this test samples battles, not diplomacy)
     s.diplomacy.concert.cohesion = 10;

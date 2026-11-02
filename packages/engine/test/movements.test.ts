@@ -56,7 +56,10 @@ describe('movements (spec 0.4.2 § 4)', () => {
   it('a player can beat them: fueros, two successful repressions, no new liberal reforms → dispersed within 10 years', async () => {
     const h = new GameHost();
     h.newGame({ seed: 'mv-beat', playerState: 'ESP' });
-    const libBefore = JSON.stringify(h.state.states.ESP.reforms);
+    // the liberal reforms only (politics.ts LIBERAL_REFORMS): regional autonomy is what the fueros ask for
+    const LIB = ['suffrage', 'press_freedom', 'association', 'constitution', 'religious_tolerance', 'serfdom_abolition'] as const;
+    const liberal = () => JSON.stringify(LIB.map((r) => h.state.states.ESP.reforms[r] ?? 0));
+    const libBefore = liberal();
     let repressions = 0;
     let deadAt = 0;
     for (let i = 0; i < 120 && !deadAt; i++) {
@@ -71,7 +74,7 @@ describe('movements (spec 0.4.2 § 4)', () => {
       if (carlists(h).dead) deadAt = i + 1;
     }
     expect(repressions).toBe(2);
-    expect(JSON.stringify(h.state.states.ESP.reforms)).toBe(libBefore);
+    expect(liberal()).toBe(libBefore);
     expect(deadAt).toBeGreaterThan(0);
     expect(h.state.chronicle.some((e) => e.text.includes('Carlistas: o movimento se dispersa'))).toBe(true);
   });

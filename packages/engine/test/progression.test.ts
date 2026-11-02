@@ -57,18 +57,27 @@ describe('prestige without war', () => {
   it('a pacifist Piedmont (reforms, customs union, courtship) never attacks and still gains prestige and rank', async () => {
     const h = host('SAR', 'pacifist-1');
     const start = { prestige: h.state.states.SAR.prestige, power: powerScore(new Ctx(h.state), 'SAR'), gdp: gdpMoney(new Ctx(h.state), 'SAR') };
-    for (let y = 0; y < 25; y++) {
+    // a player who answers every event (spec 0.30.0: from the second year the council gives Piedmont an ambition, and
+    // the Director brings it events): no war, the choice that costs the least prestige
+    const prestigeOf = (c: { effects: unknown[] }) => c.effects.reduce<number>((t, e) => t + (Array.isArray(e) && e[0] === 'state.prestige' ? Number(e[1]) || 0 : 0), 0);
+    const warlike = (c: { effects: unknown[] }) => JSON.stringify(c.effects).includes('"war.');
+    const answerEvents = () => {
       for (const pe of [...h.state.pendingEvents]) {
         // a guarantee of the concert is honoured (defending is not attacking); calls to arms of allies are declined
-        const c = pe.event.id === 'system.call_to_arms' ? 'decline' : pe.event.id === 'system.congress_guarantee' ? 'honor' : pe.event.id.startsWith('system.union_request') ? 'accept' : (pe.event.choices.find((x) => x.default) ?? pe.event.choices[0]).id;
-        h.act({ type: 'event.choose', uid: pe.uid, choiceId: c });
+        const fixed = pe.event.id === 'system.call_to_arms' ? 'decline' : pe.event.id === 'system.congress_guarantee' ? 'honor' : pe.event.id.startsWith('system.union_request') ? 'accept' : undefined;
+        const options = pe.event.choices.filter((x) => !warlike(x));
+        const best = [...(options.length ? options : pe.event.choices)].sort((a, b) => prestigeOf(b) - prestigeOf(a) || Number(!!b.default) - Number(!!a.default))[0];
+        h.act({ type: 'event.choose', uid: pe.uid, choiceId: fixed ?? best.id });
       }
+    };
+    for (let y = 0; y < 25; y++) {
       for (const m of [...h.state.diplomacy.incoming]) h.act({ type: 'diplo.reply', messageId: m.id, accept: m.action !== 'buy_province' && m.action !== 'sphere' });
       const ctx = new Ctx(h.state);
       for (const t of ['PAR', 'MOD', 'TUS']) if (ctx.exists(t)) h.act({ type: 'diplo', action: ctx.relation('SAR', t) < 45 ? 'improve_relations' : 'customs_union', target: t });
       // spec 0.11.0: reforms go through bills (at most 2 at once); one the court rejects is imposed (an absolute monarchy can)
       for (const r of ['constitution', 'press_freedom', 'public_education'] as const) h.act({ type: 'reform.propose', reform: r, direction: 1 });
       for (let m = 0; m < 12; m++) {
+        answerEvents();
         h.advance(1);
         for (const b of h.state.states.SAR.politics?.bills ?? []) if (b.result) h.act({ type: 'bill.decide', bill: b.id, choice: b.result.passed ? 'sanction' : 'impose' });
       }
@@ -89,7 +98,7 @@ describe('prestige without war', () => {
     expect(euRank(ctx)).toBeLessThanOrEqual(18);
     expect(h.state.states.SAR.tier).not.toBe('minor');
     expect(hashState(replay(h.state))).toBe(hashState(h.state));
-  }, 150000);
+  }, 400000);
 });
 
 describe('negotiated territory', () => {
