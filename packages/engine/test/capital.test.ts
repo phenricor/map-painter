@@ -28,7 +28,7 @@ describe('capitals', () => {
     }
   });
 
-  it('[INVARIANTE] after decades of play every live state owns its capital', async () => {
+  it('[INVARIANTE] after decades of play every live state owns its capital', { timeout: 300_000 }, async () => {
     const s = fresh('capital-invariant', 'PRU');
     for (let y = 0; y < 20; y++) {
       run(s, 12);

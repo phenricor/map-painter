@@ -44,9 +44,6 @@ describe('rnk-1/rnk-2 — the world of 1840', () => {
   });
 });
 
-describe('rnk-2 — the tier follows the place in Power', () => {
-});
-
 describe('rnk-3/rnk-4 — history, the DSL and the tool', () => {
   const s = run(fresh('rnk-use', 'SAR'), 13);
 
