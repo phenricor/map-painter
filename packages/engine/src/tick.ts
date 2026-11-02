@@ -107,7 +107,6 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   const ctx = new Ctx(s);
   const results: ActionResult[] = [];
   const P = (name: string, fn: () => void) => phase(ctx, name, fn);
-  const P = (name: string, fn: () => void) => { const t0 = performance.now(); phase(ctx, name, fn); const g = globalThis as unknown as { __ph?: Record<string, number> }; (g.__ph ??= {})[name] = (g.__ph[name] ?? 0) + performance.now() - t0; };
   ensureLedger(ctx);
   // 1. input
   for (const a of actions) {
