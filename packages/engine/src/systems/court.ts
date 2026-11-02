@@ -1,6 +1,7 @@
 // Spec 0.16.0 est-1..esc-1: the court — the ruler's public esteem (how the people see the person, apart from the right
 // to rule), the reigning family (consort, children, siblings, with births, deaths and marriages), the ties between
 // houses, the public agenda and the scandals. Everything is decided here, deterministically; the AI only writes text.
+import { rivalsOf } from './rivals';
 import { noteDrift } from './review';
 import type { Character, CourtState, EsteemMod, GameDate, Ideology, Scandal, StateId } from '@mp/shared';
 import { ageAt, dateToIndex, parseYearMonth, sortedIds } from '@mp/shared';
@@ -610,7 +611,7 @@ export function suitorsFor(ctx: Ctx, id: StateId, ourId: string): Suitor[] {
       if (ctx.s.states[h].stateReligion !== st.stateReligion) fx.push({ text: 'outra religião', value: -b.otherReligion });
       else fx.push({ text: 'estima', value: 2 });
       if (c.culture === st.primaryCulture) fx.push({ text: 'mesma cultura', value: b.ownCulture });
-      if ((st.rivals ?? []).includes(h)) fx.push({ text: 'casa rival', value: -4 });
+      if (rivalsOf(ctx, id).includes(h)) fx.push({ text: 'casa rival', value: -4 });
       if (tieBetween(ctx, id, h)) fx.push({ text: 'já há laço', value: -1 });
       out.push({ id: c.id, name: c.name, house: h, age, effects: fx });
     }

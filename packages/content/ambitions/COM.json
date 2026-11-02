@@ -1,269 +1,65 @@
 [
-  {
-    "id": "COM.historical.free_comancheria",
-    "state": "COM",
-    "historical": true,
-    "weight": 1,
-    "title": "A Comanchería livre",
-    "text": "As planícies do sul são dos Numunuu. Os texanos querem as terras de caça, e os bisões são a vida do povo: o império dos cavalos não recuará.",
-    "themes": [
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "horses",
-        "title": "O império dos cavalos",
-        "description": "Grandes rebanhos e guerreiros montados.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.COM.army.size"
-          ],
-          8
-        ],
-        "requires": [],
-        "hint": "As incursões ao México trazem cavalos e cativos."
-      },
-      {
-        "id": "treaty",
-        "title": "Um tratado com os brancos",
-        "description": "Paz com o Texas ou com Washington.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "COM",
-            "TEX",
-            "non_aggression"
-          ],
-          [
-            "treaty",
-            "COM",
-            "USA",
-            "non_aggression"
-          ],
-          [
-            "relations",
-            "COM",
-            "USA",
-            20
-          ]
-        ],
-        "requires": [],
-        "hint": "Depois da Casa do Conselho, os chefes desconfiam de qualquer convite."
-      },
-      {
-        "id": "homeland",
-        "title": "As planícies mantidas",
-        "description": "O Llano Estacado e o alto Arkansas comanches.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "COM",
-            [
-              "PROV_COMANCHERIA",
-              "PROV_COLORADO_1_2",
-              "PROV_COLORADO_2_2"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1860-01"
-          ]
-        ],
-        "requires": [
-          "horses"
-        ],
-        "hint": "Os colonos avançam a cada estação."
-      },
-      {
-        "id": "palo_duro",
-        "title": "Palo Duro nunca cai",
-        "description": "A Comanchería livre na era das ferrovias.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "COM"
-          ],
-          [
-            "owns",
-            "COM",
-            "PROV_COMANCHERIA"
-          ],
-          [
-            "dateAfter",
-            "1876-01"
-          ]
-        ],
-        "requires": [
-          "homeland",
-          "treaty"
-        ],
-        "hint": "Quanah Parker resiste enquanto houver bisões."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "LAK"
-      ],
-      "contain": [
-        "TEX",
-        "USA"
-      ],
-      "expand": 0.1,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum forte no Llano Estacado",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "TEX",
-              "PROV_COMANCHERIA"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "USA",
-              "PROV_COMANCHERIA"
-            ]
-          ]
-        ],
-        "against": [
-          "TEX",
-          "USA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "TEX",
-      "USA",
-      "MEX"
-    ],
-    "targets": []
+ {
+  "id": "COM.historical.free_comancheria",
+  "state": "COM",
+  "historical": true,
+  "weight": 1,
+  "title": "A Comanchería livre",
+  "text": "As planícies do sul são dos Numunuu. Os texanos querem as terras de caça, e os bisões são a vida do povo: o império dos cavalos não recuará.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.COM.historical.free_comancheria.inf"
   },
-  {
-    "id": "COM.alt.plains_alliance",
-    "state": "COM",
-    "historical": false,
-    "weight": 1,
-    "title": "A grande aliança das planícies",
-    "text": "A Grande Paz de 1840 com os cheyennes e os arapahos mostrou o caminho. Juntos, os povos das planícies podem fechar o caminho aos colonos.",
-    "themes": [
-      "unification",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "great_peace",
-        "title": "A Grande Paz",
-        "description": "Os povos do norte são amigos.",
-        "condition": [
-          "relations",
-          "COM",
-          "LAK",
-          30
-        ],
-        "requires": [],
-        "hint": "Trocas de cavalos selam a paz no rio Arkansas."
-      },
-      {
-        "id": "alliance",
-        "title": "Aliança das planícies",
-        "description": "Comanches e lakotas lutam juntos.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "COM",
-            "LAK",
-            "alliance"
-          ],
-          [
-            "treaty",
-            "COM",
-            "LAK",
-            "defensive_pact"
-          ]
-        ],
-        "requires": [
-          "great_peace"
-        ],
-        "hint": "Um inimigo comum vale mais que velhas rivalidades."
-      },
-      {
-        "id": "warriors",
-        "title": "Mil lanças",
-        "description": "Um exército de guerreiros montados.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.COM.army.size"
-          ],
-          12
-        ],
-        "requires": [
-          "alliance"
-        ],
-        "hint": "Rifles comprados aos comancheros do Novo México."
-      },
-      {
-        "id": "free_plains",
-        "title": "As planícies livres",
-        "description": "Comanchería e Paha Sapa ainda livres.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "COM",
-            "PROV_COMANCHERIA"
-          ],
-          [
-            "owns",
-            "LAK",
-            "PROV_PAHA_SAPA"
-          ],
-          [
-            "dateAfter",
-            "1875-01"
-          ]
-        ],
-        "requires": [
-          "warriors"
-        ],
-        "hint": "Atacar as linhas de abastecimento, não os fortes."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "LAK"
-      ],
-      "contain": [
-        "USA",
-        "TEX"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.55
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.COM.historical.free_comancheria.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "USA",
-      "TEX"
-    ],
-    "targets": []
+    "variant": "keep",
+    "title": "As planícies mantidas"
+   }
+  ],
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "COM.alt.plains_alliance",
+  "state": "COM",
+  "historical": false,
+  "weight": 1,
+  "title": "A grande aliança das planícies",
+  "text": "A Grande Paz de 1840 com os cheyennes e os arapahos mostrou o caminho. Juntos, os povos das planícies podem fechar o caminho aos colonos.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "usa_plains"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.COM.alt.plains_alliance.inf"
+    },
+    "variant": "gain",
+    "title": "A Grande Paz"
+   }
+  ],
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.55
+  }
+ }
 ]

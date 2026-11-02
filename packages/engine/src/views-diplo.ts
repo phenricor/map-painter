@@ -1,6 +1,7 @@
 // Read-only views for spec 0.5.0 § 2 (diplomacy and vassals): what each unilateral action costs, the treaties with a
 // state and how to leave them, the blocs (spheres, customs unions, confederations), the proposals the player
 // receives with their effects, and foreign agents. Pure: nothing here changes the state.
+import { rivalsOf } from './systems/rivals';
 import { CLAUSE_PT, leakChance, treatiesOn, visibleClauses } from './systems/treaties';
 import type { DiploActionKind, DiploMessage, GameState, StateId, Treaty } from '@mp/shared';
 import { Ctx } from './ctx';
@@ -210,7 +211,7 @@ export function blocsView(s: GameState) {
   const unionGain = Math.max(0, P.income) * ctx.bal.economy.customsUnionBonus;
   // the sphere the player is in, or leads
   const protector = P.sphereOf && ctx.exists(P.sphereOf) ? P.sphereOf : undefined;
-  const rivals = protector ? (s.states[protector].strategy?.contain ?? []).filter((x) => ctx.exists(x)).map((x) => ctx.stateName(x)) : [];
+  const rivals = protector ? rivalsOf(ctx, protector).map((x) => ctx.stateName(x)) : [];
   const sphere = protector
     ? {
         protector,
@@ -348,7 +349,7 @@ export function proposalDetails(ctx: Ctx, m: DiploMessage) {
       break;
     }
     case 'sphere': {
-      const rivals = (F?.strategy?.contain ?? []).filter((x) => ctx.exists(x)).map((x) => ctx.stateName(x));
+      const rivals = F ? rivalsOf(ctx, from).map((x) => ctx.stateName(x)) : [];
       gains.push(`proteção de ${name}`, `capital de ${name} mais disposto (×1,3)`);
       losses.push(`não pode se aliar a rivais de ${name}${rivals.length ? ` (${rivals.join(', ')})` : ''}`);
       confirm = `Entrar na esfera de ${name}? Você deixa de poder se aliar a ${rivals.length ? rivals.join(', ') : 'rivais dela'}. Dá para sair depois, com relações −${b.leaveSphereRelations} com ${name}.`;

@@ -172,10 +172,6 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
     if (o.overlord === oldId) o.overlord = newId;
     o.vassals = o.vassals.map((v) => (v === oldId ? newId : v));
     if (o.sphereOf === oldId) o.sphereOf = newId;
-    if (o.strategy) {
-      o.strategy.align = o.strategy.align.map((x) => (x === oldId ? newId : x));
-      o.strategy.contain = o.strategy.contain.map((x) => (x === oldId ? newId : x));
-    }
   }
   const rel = s.diplomacy.relations;
   for (const k of Object.keys(rel).sort()) {
@@ -208,11 +204,30 @@ export function renameState(ctx: Ctx, oldId: StateId, newId: StateId): void {
       if (g.target === oldId) g.target = newId;
     }
   }
-  if (s.ambitions.ai[oldId]) {
-    s.ambitions.ai[newId] = { ...s.ambitions.ai[oldId], owner: newId };
-    delete s.ambitions.ai[oldId];
+  // spec 0.30.0: the structures of power follow the new name (ambitions, local governments, programs, trade, league)
+  const P = s.power;
+  for (const a of P.ambitions) if (a.owner === oldId) a.owner = newId;
+  for (const b of P.blocks) if (b.owner === oldId) b.owner = newId;
+  for (const m of [P.localGov, P.programs] as Record<string, unknown>[])
+    for (const k of Object.keys(m))
+      if (k.startsWith(`${oldId}|`)) {
+        const v = m[k] as { owner?: string };
+        if (v.owner === oldId) v.owner = newId;
+        m[`${newId}|${k.slice(oldId.length + 1)}`] = v;
+        delete m[k];
+      }
+  for (const l of P.trade.levers) {
+    if (l.by === oldId) l.by = newId;
+    if (l.to === oldId) l.to = newId;
   }
-  for (const a of s.ambitions.player) if (a.owner === oldId) a.owner = newId;
+  for (const w of P.trade.tariffWars) {
+    if (w.a === oldId) w.a = newId;
+    if (w.b === oldId) w.b = newId;
+  }
+  if (P.standing[oldId]) {
+    P.standing[newId] = P.standing[oldId];
+    delete P.standing[oldId];
+  }
   for (const c of Object.values(s.exterior.colonies)) if (c.owner === oldId) c.owner = newId;
   if (s.meta.playerState === oldId) s.meta.playerState = newId;
   for (const m of s.diplomacy.incoming) {
@@ -301,7 +316,7 @@ export function createStateFromProvinces(ctx: Ctx, spec: NewStateSpec): State | 
     vassals: [],
     flags: {},
     investments: [],
-    strategy: { expand: 0.3, industrialize: 0.5, reform: 0.5, align: [], contain: spec.from ? [spec.from] : [], riskTolerance: 0.4 },
+    disposition: { expand: 0.3, industrialize: 0.5, reform: 0.5, riskTolerance: 0.4 },
   };
   ctx.s.states[id] = st;
   ctx.statesAdded();

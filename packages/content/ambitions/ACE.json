@@ -1,197 +1,65 @@
 [
-  {
-    "id": "ACE.historical.serambi_mekkah",
-    "state": "ACE",
-    "historical": true,
-    "weight": 1,
-    "title": "A varanda de Meca",
-    "text": "Achém é o portal dos peregrinos e o maior produtor de pimenta do mundo. O Tratado de Londres garante sua independência — enquanto Londres quiser.",
-    "themes": [
-      "independence",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "pepper",
-        "title": "O comércio da pimenta",
-        "description": "Comércio próspero e amizade britânica.",
-        "condition": [
-          "relations",
-          "ACE",
-          "GBR",
-          30
-        ],
-        "requires": [],
-        "hint": "Os navios americanos e de Penang compram a pimenta."
-      },
-      {
-        "id": "caliph",
-        "title": "A proteção do califa",
-        "description": "Istambul reconhece Achém.",
-        "condition": [
-          "relations",
-          "ACE",
-          "OTT",
-          40
-        ],
-        "requires": [],
-        "hint": "Selim II enviou canhões em 1566; o sultão pode enviar de novo."
-      },
-      {
-        "id": "north_sumatra",
-        "title": "Os rajás de Sumatra",
-        "description": "A costa setentrional de Sumatra tributária.",
-        "condition": [
-          "owns",
-          "ACE",
-          "PROV_SUMATERA_UTARA"
-        ],
-        "requires": [
-          "pepper"
-        ],
-        "hint": "Os holandeses avançam a partir de Padang."
-      },
-      {
-        "id": "unconquered",
-        "title": "Achém jamais conquistado",
-        "description": "O sultanato livre depois da guerra holandesa.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "ACE"
-          ],
-          [
-            "owns",
-            "ACE",
-            "PROV_ACEH"
-          ],
-          [
-            "dateAfter",
-            "1904-01"
-          ]
-        ],
-        "requires": [
-          "caliph"
-        ],
-        "hint": "Os ulemás e os uleebalang devem lutar juntos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT",
-        "GBR"
-      ],
-      "contain": [
-        "NLD"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum holandês em Kutaraja",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "NLD",
-            "PROV_ACEH"
-          ]
-        ],
-        "against": [
-          "NLD"
-        ]
-      }
-    ],
-    "antagonists": [
-      "NLD"
-    ],
-    "targets": [
-      "PROV_SUMATERA_UTARA"
-    ]
+ {
+  "id": "ACE.historical.serambi_mekkah",
+  "state": "ACE",
+  "historical": true,
+  "weight": 1,
+  "title": "A varanda de Meca",
+  "text": "Achém é o portal dos peregrinos e o maior produtor de pimenta do mundo. O Tratado de Londres garante sua independência — enquanto Londres quiser.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "idn_sumatra"
   },
-  {
-    "id": "ACE.alt.pesisir",
-    "state": "ACE",
-    "historical": false,
-    "weight": 1,
-    "title": "A costa de Sumatra",
-    "text": "No século XVII, Achém dominava as duas costas de Sumatra e a península malaia. A frota pode devolver ao sultão os portos da pimenta e do estanho.",
-    "themes": [
-      "naval",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "fleet",
-        "title": "A frota do sultão",
-        "description": "Navios para o estreito de Malaca.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.ACE.navy.ships"
-          ],
-          10
-        ],
-        "requires": [],
-        "hint": "Os piratas de Achém já são temidos."
-      },
-      {
-        "id": "west_coast",
-        "title": "A costa oeste",
-        "description": "Os portos da pimenta até Padang.",
-        "condition": [
-          "owns",
-          "ACE",
-          "PROV_SUMATERA_BARAT"
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "Os holandeses lutam contra os padri no interior."
-      },
-      {
-        "id": "strait",
-        "title": "O estreito",
-        "description": "Riau e a costa leste de Sumatra.",
-        "condition": [
-          "ownsAll",
-          "ACE",
-          [
-            "PROV_SUMATERA_UTARA",
-            "PROV_RIAU"
-          ]
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "Siak e Deli preferem Achém aos holandeses."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "NLD"
-      ],
-      "expand": 0.55,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.55
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.ACE.historical.serambi_mekkah.inf"
     },
-    "redLines": [],
-    "antagonists": [
-      "NLD"
-    ],
-    "targets": [
-      "PROV_SUMATERA_UTARA",
-      "PROV_SUMATERA_BARAT",
-      "PROV_RIAU"
-    ]
+    "variant": "gain",
+    "title": "O comércio da pimenta"
+   }
+  ],
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "ACE.alt.pesisir",
+  "state": "ACE",
+  "historical": false,
+  "weight": 1,
+  "title": "A costa de Sumatra",
+  "text": "No século XVII, Achém dominava as duas costas de Sumatra e a península malaia. A frota pode devolver ao sultão os portos da pimenta e do estanho.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "idn_sumatra"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "malacca"
+    },
+    "variant": "gain",
+    "title": "A frota do sultão"
+   }
+  ],
+  "disposition": {
+   "expand": 0.55,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.55
+  }
+ }
 ]

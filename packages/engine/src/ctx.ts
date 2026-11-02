@@ -411,7 +411,15 @@ export class Ctx {
       }
       for (const z of zones) for (const y of byZone.get(z) ?? []) link(x, y);
     }
-    // treaties, wars, subordination, strategy, congresses
+    // treaties, wars, subordination, rival ambitions (spec 0.30.0: the same field on the same area), congresses
+    const amb = (this.s.power?.ambitions ?? []).filter((a) => a.status === 'active');
+    const byArea = new Map<string, StateId[]>();
+    for (const a of amb) {
+      const k = `${a.field}|${a.area.scale}:${a.area.id}`;
+      if (!byArea.has(k)) byArea.set(k, []);
+      byArea.get(k)!.push(a.owner);
+    }
+    for (const owners of byArea.values()) for (let i = 0; i < owners.length; i++) for (let j = i + 1; j < owners.length; j++) link(owners[i], owners[j]);
     for (const t of this.s.diplomacy.treaties) for (let i = 0; i < t.members.length; i++) for (let j = i + 1; j < t.members.length; j++) link(t.members[i], t.members[j]);
     for (const wid in this.s.wars) {
       const w = this.s.wars[wid];
@@ -425,8 +433,6 @@ export class Ctx {
       if (st.overlord) link(x, st.overlord);
       for (const v of st.vassals) link(x, v);
       if (st.sphereOf) link(x, st.sphereOf);
-      for (const y of st.strategy?.align ?? []) link(x, y);
-      for (const y of st.strategy?.contain ?? []) link(x, y);
       for (const g of gps) link(x, g);
     }
     return new Map([...sets.entries()].map(([k, v]) => [k, [...v].sort()]));

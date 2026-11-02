@@ -3,6 +3,7 @@
 // state. The empire's members are read from overlord/autonomy/sphereOf and the league's from its treaty, so the rules
 // that already run them stay where they are; a Bloc record adds the name, cohesion and the agenda. Only the pact keeps
 // its own list of members.
+import { rivalsOf } from './rivals';
 import { commitmentAct } from './commitments';
 import type { AutonomyLevel, Bloc, BlocAgenda, BlocKind, BlocRung, EditorOp, BlocStance, Government, PactIdentity, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -269,8 +270,8 @@ export function joinOutlook(ctx: Ctx, b: Bloc, x: StateId): { chance: number; re
   const rel = ctx.relation(x, b.leader);
   let score = rel / 2;
   reasons.push({ text: `relação ${rel > 0 ? '+' : ''}${Math.round(rel)}`, good: rel > 0 });
-  const myRivals = new Set(X.strategy?.contain ?? []);
-  const theirs = [b.leader, ...blocMembers(ctx, b)].flatMap((m) => ctx.s.states[m]?.strategy?.contain ?? []);
+  const myRivals = new Set(rivalsOf(ctx, x));
+  const theirs = [b.leader, ...blocMembers(ctx, b)].flatMap((m) => rivalsOf(ctx, m));
   const common = theirs.find((r) => myRivals.has(r) && ctx.exists(r));
   if (common) {
     score += bal.joinCommonRival;
@@ -473,7 +474,7 @@ export function cohesionParts(ctx: Ctx, b: Bloc): { parts: Record<string, number
   const parts: Record<string, number> = { base: 40 };
   const all = [b.leader, ...blocMembers(ctx, b)];
   const rivals = new Map<StateId, number>();
-  for (const m of all) for (const r of ctx.s.states[m]?.strategy?.contain ?? []) if (ctx.exists(r) && !all.includes(r)) rivals.set(r, (rivals.get(r) ?? 0) + 1);
+  for (const m of all) for (const r of rivalsOf(ctx, m)) if (ctx.exists(r) && !all.includes(r)) rivals.set(r, (rivals.get(r) ?? 0) + 1);
   const common = [...rivals].sort((a, c) => c[1] - a[1] || (a[0] < c[0] ? -1 : 1))[0];
   if (common && common[1] >= 2) parts[`rival em comum (${ctx.stateName(common[0])})`] = bal.cohesionCommonRival;
   const rank = prestigeRanking(ctx).indexOf(b.leader) + 1;
@@ -583,7 +584,7 @@ export function blocBriefing(ctx: Ctx): string {
   for (const b of blocList(ctx)) {
     const members = blocMembers(ctx, b);
     const player = ctx.isPlayer(b.leader) && !ctx.s.meta.autopilot;
-    const rivals = [...new Set([b.leader, ...members].flatMap((m) => ctx.s.states[m]?.strategy?.contain ?? []))].filter((r) => ctx.exists(r)).slice(0, 4);
+    const rivals = [...new Set([b.leader, ...members].flatMap((m) => rivalsOf(ctx, m)))].filter((r) => ctx.exists(r)).slice(0, 4);
     const wars = [b.leader, ...members].filter((m) => ctx.atWar(m)).map((m) => ctx.stateName(m));
     lines.push(
       `- ${b.id} "${blocName(ctx, b)}" (${KIND_PT[b.kind]}${b.identity ? ` ${IDENTITY_PT[b.identity]}` : ''}${player ? ', DO JOGADOR: não proponha agenda' : ''}); líder ${name(b.leader)}; membros: ${members.map((m) => (b.kind === 'empire' ? `${name(m)} ${RUNG_PT[rungOf(ctx, m) ?? 'sphere']}` : name(m))).join(', ') || 'nenhum'}${b.cohesion !== undefined ? `; coesão ${Math.round(b.cohesion)}` : ''}${rivals.length ? `; rivais: ${rivals.map(name).join(', ')}` : ''}${wars.length ? `; em guerra: ${wars.join(', ')}` : ''}${b.agenda ? `; agenda atual: ${STANCE_PT[b.agenda.stance]} (${b.agenda.why})` : ''}.`,
@@ -673,7 +674,7 @@ function aiBlocs(ctx: Ctx): void {
     if (ctx.isPlayer(x) || foundBlocked(ctx, x)) continue;
     if (!ctx.rng(`bloc-found/${x}/${ctx.date.year}`).chance(bal.foundChance)) continue;
     const X = ctx.s.states[x];
-    const identity: PactIdentity = X.strategy?.contain.length ? 'military' : regimeFamily(X.government) === 'autocracy' ? 'ideological' : 'military';
+    const identity: PactIdentity = rivalsOf(ctx, x).length ? 'military' : regimeFamily(X.government) === 'autocracy' ? 'ideological' : 'military';
     const probe: Bloc = { id: 'probe', kind: 'pact', identity, leader: x, members: [], founded: { ...ctx.date }, cohesion: bal.cohesionStart };
     const partners = inviteCandidates(ctx, probe)
       .map((y) => ({ y, c: joinOutlook(ctx, probe, y).chance }))
@@ -699,7 +700,7 @@ export function inviteCandidates(ctx: Ctx, b: Bloc): StateId[] {
 export function engineAgenda(ctx: Ctx, b: Bloc): BlocAgenda {
   const until = ctx.turn + ctx.bal.blocs.agendaMonths;
   const all = [b.leader, ...blocMembers(ctx, b)];
-  const rivals = [...new Set(all.flatMap((m) => ctx.s.states[m]?.strategy?.contain ?? []))].filter((r) => ctx.exists(r) && !all.includes(r)).slice(0, 3);
+  const rivals = [...new Set(all.flatMap((m) => rivalsOf(ctx, m)))].filter((r) => ctx.exists(r) && !all.includes(r)).slice(0, 3);
   const threatened = all.some((m) => ctx.atWar(m));
   const coh = b.cohesion ?? 60;
   let stance: BlocStance;

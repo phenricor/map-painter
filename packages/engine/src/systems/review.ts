@@ -441,10 +441,29 @@ export function describeAction(ctx: Ctx, a: PlayerAction): { area: DecisionArea;
       return { area: 'diplo', title: 'Exigência retirada' };
     case 'crisis.act':
       return { area: 'diplo', title: 'Lance numa crise' };
-    case 'rival.declare':
-      return { area: 'diplo', title: `Rival declarado: ${name(String(x.target ?? x.rival))}` };
-    case 'interest.declare':
-      return { area: 'diplo', title: 'Interesse declarado' };
+    case 'ambition.declare':
+      return { area: 'diplo', title: 'Ambição declarada' };
+    case 'ambition.abandon':
+      return { area: 'diplo', title: 'Ambição abandonada' };
+    case 'spheres.propose':
+      return { area: 'diplo', title: `Acordo de esferas proposto a ${name(String(x.target))}` };
+    case 'region.works':
+      return { area: 'eco', title: x.on ? 'Obras públicas abertas' : 'Obras públicas encerradas' };
+    case 'region.relief':
+      return { area: 'eco', title: x.on ? 'Socorro na região' : 'Socorro encerrado' };
+    case 'localgov.replace':
+    case 'localgov.deal':
+    case 'localgov.concession':
+    case 'localgov.visit':
+    case 'localgov.siege':
+      return { area: 'law', title: 'Governo local' };
+    case 'trade.subsidy':
+    case 'trade.bounty':
+    case 'trade.charter':
+    case 'trade.loan':
+      return { area: 'eco', title: 'Comércio' };
+    case 'trade.tariffWar':
+      return { area: 'diplo', title: `Guerra tarifária: ${name(String(x.target))}` };
     case 'bloc.found':
     case 'bloc.invite':
     case 'bloc.leave':

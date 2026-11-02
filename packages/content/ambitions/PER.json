@@ -1,337 +1,86 @@
 [
-  {
-    "id": "PER.historical.recover_caucasus",
-    "state": "PER",
-    "historical": true,
-    "weight": 1,
-    "title": "Recuperar o Cáucaso",
-    "text": "Turkmenchay foi uma humilhação. Erivan, Nakhichevan e os canatos do Cáucaso são persas por direito; um dia o xá os retomará.",
-    "themes": [
-      "expansion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "nezam",
-        "title": "O Nezam-e Jadid",
-        "description": "Um exército regular treinado à europeia.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.PER.army.size"
-            ],
-            100
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.PER.army.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [],
-        "hint": "Oficiais franceses e britânicos disputam o treinamento."
-      },
-      {
-        "id": "british_backing",
-        "title": "O apoio britânico",
-        "description": "Londres vê a Pérsia como barreira contra a Rússia.",
-        "condition": [
-          "relations",
-          "PER",
-          "GBR",
-          40
-        ],
-        "requires": [
-          "nezam"
-        ],
-        "hint": "Esquecer Herat, por ora."
-      },
-      {
-        "id": "erivan",
-        "title": "Erivan",
-        "description": "A planície do Ararat volta à Pérsia.",
-        "condition": [
-          "owns",
-          "PER",
-          "PROV_ERIVAN"
-        ],
-        "requires": [
-          "british_backing"
-        ],
-        "hint": "Somente com a Rússia em guerra no Ocidente."
-      },
-      {
-        "id": "caucasus",
-        "title": "Os canatos recuperados",
-        "description": "Erivan, Shemakha e Baku sob o xá.",
-        "condition": [
-          "ownsAll",
-          "PER",
-          [
-            "PROV_ERIVAN",
-            "PROV_SHEMAKHA",
-            "PROV_BAKU"
-          ]
-        ],
-        "requires": [
-          "erivan"
-        ],
-        "hint": "Os muçulmanos do Cáucaso podem acolher os persas."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "OTT"
-      ],
-      "contain": [
-        "RUS"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.2,
-      "reform": 0.3,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Tabriz jamais será russa",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "RUS",
-            "PROV_TABRIZ"
-          ]
-        ],
-        "against": [
-          "RUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "RUS"
-    ],
-    "targets": [
-      "PROV_ERIVAN",
-      "PROV_SHEMAKHA",
-      "PROV_BAKU",
-      "PROV_TIFLIS"
-    ]
+ {
+  "id": "PER.historical.recover_caucasus",
+  "state": "PER",
+  "historical": true,
+  "weight": 1,
+  "title": "Recuperar o Cáucaso",
+  "text": "Turkmenchay foi uma humilhação. Erivan, Nakhichevan e os canatos do Cáucaso são persas por direito; um dia o xá os retomará.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.PER.historical.recover_caucasus"
   },
-  {
-    "id": "PER.alt.amir_kabir_modernization",
-    "state": "PER",
-    "historical": false,
-    "weight": 1,
-    "title": "Modernização de Amir Kabir",
-    "text": "A Pérsia precisa de escolas, fábricas e um tesouro honesto antes de qualquer guerra. O Dar ul-Funun será o começo.",
-    "themes": [
-      "reform",
-      "industrialization"
-    ],
-    "milestones": [
-      {
-        "id": "dar_ul_funun",
-        "title": "O Dar ul-Funun",
-        "description": "A primeira escola politécnica.",
-        "condition": [
-          "reform",
-          "PER",
-          "public_education",
-          1
-        ],
-        "requires": [],
-        "hint": "Amir Kabir tem a confiança do jovem xá — por enquanto."
-      },
-      {
-        "id": "treasury",
-        "title": "Finanças sanadas",
-        "description": "Estabilidade e corte de pensões da corte.",
-        "condition": [
-          "stability",
-          "PER",
-          25
-        ],
-        "requires": [
-          "dar_ul_funun"
-        ],
-        "hint": "Os cortesãos e a rainha-mãe conspirarão."
-      },
-      {
-        "id": "factories",
-        "title": "As fábricas de Teerã",
-        "description": "Indústria nacional de armas e tecidos.",
-        "condition": [
-          "industryTotal",
-          "PER",
-          5
-        ],
-        "requires": [
-          "treasury"
-        ],
-        "hint": "Artesãos trazidos de Moscou e Viena."
-      },
-      {
-        "id": "modern_persia",
-        "title": "A Pérsia modernizada",
-        "description": "Um Estado reformado e respeitado.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "PER",
-            6
-          ],
-          [
-            "avgLiteracy",
-            "PER",
-            0.2
-          ],
-          [
-            "stability",
-            "PER",
-            30
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.PER.army.quality"
-            ],
-            45
-          ]
-        ],
-        "requires": [
-          "factories"
-        ],
-        "hint": "Manter vivo o reformador."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "FRA"
-      ],
-      "contain": [],
-      "expand": 0.05,
-      "industrialize": 0.75,
-      "reform": 0.75,
-      "riskTolerance": 0.2
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.PER.historical.recover_caucasus.inf"
     },
-    "redLines": [],
-    "antagonists": [
-      "RUS"
-    ],
-    "targets": []
-  },
-  {
-    "id": "PER.alt.shiite_mesopotamia",
-    "state": "PER",
-    "historical": false,
-    "weight": 0.6,
-    "title": "As cidades santas da Mesopotâmia",
-    "text": "Karbala e Najaf, os santuários dos imames, estão sob o sultão sunita. O xá, protetor dos xiitas, deve estender sua sombra sobre Bagdá.",
-    "themes": [
-      "religion",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Exército de campanha",
-        "description": "Um exército para a fronteira otomana.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.PER.army.size"
-          ],
-          100
-        ],
-        "requires": [],
-        "hint": "Os curdos da fronteira podem servir de auxiliares."
-      },
-      {
-        "id": "ulama",
-        "title": "A bênção dos ulemás",
-        "description": "O clero xiita apoia a causa.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "PER",
-            20
-          ],
-          [
-            "relations",
-            "PER",
-            "RUS",
-            20
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Garantir a retaguarda com São Petersburgo."
-      },
-      {
-        "id": "baghdad",
-        "title": "Bagdá",
-        "description": "A antiga capital abássida sob o xá.",
-        "condition": [
-          "owns",
-          "PER",
-          "PROV_BAGHDAD"
-        ],
-        "requires": [
-          "ulama"
-        ],
-        "hint": "O Tratado de Erzurum pode ser rasgado se a Porta estiver em guerra."
-      },
-      {
-        "id": "mesopotamia",
-        "title": "A Mesopotâmia persa",
-        "description": "Bagdá e Baçorá persas.",
-        "condition": [
-          "ownsAll",
-          "PER",
-          [
-            "PROV_BAGHDAD",
-            "PROV_BASRA"
-          ]
-        ],
-        "requires": [
-          "baghdad"
-        ],
-        "hint": "Londres se preocupará com o Golfo."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "RUS"
-      ],
-      "contain": [
-        "OTT"
-      ],
-      "expand": 0.5,
-      "industrialize": 0.2,
-      "reform": 0.15,
-      "riskTolerance": 0.5
-    },
-    "redLines": [],
-    "antagonists": [
-      "OTT"
-    ],
-    "targets": [
-      "PROV_BAGHDAD",
-      "PROV_BASRA",
-      "PROV_MOSUL"
-    ]
+    "variant": "gain",
+    "title": "O apoio britânico"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.2,
+   "reform": 0.3,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "PER.alt.amir_kabir_modernization",
+  "state": "PER",
+  "historical": false,
+  "weight": 1,
+  "title": "Modernização de Amir Kabir",
+  "text": "A Pérsia precisa de escolas, fábricas e um tesouro honesto antes de qualquer guerra. O Dar ul-Funun será o começo.",
+  "field": "ascent",
+  "area": {
+   "scale": "league",
+   "id": "next"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.75,
+   "reform": 0.75,
+   "riskTolerance": 0.2
+  }
+ },
+ {
+  "id": "PER.alt.shiite_mesopotamia",
+  "state": "PER",
+  "historical": false,
+  "weight": 0.6,
+  "title": "As cidades santas da Mesopotâmia",
+  "text": "Karbala e Najaf, os santuários dos imames, estão sob o sultão sunita. O xá, protetor dos xiitas, deve estender sua sombra sobre Bagdá.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "irq_sudeste"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.PER.alt.shiite_mesopotamia.inf"
+    },
+    "variant": "gain",
+    "title": "A bênção dos ulemás"
+   }
+  ],
+  "disposition": {
+   "expand": 0.5,
+   "industrialize": 0.2,
+   "reform": 0.15,
+   "riskTolerance": 0.5
+  }
+ }
 ]

@@ -1,262 +1,65 @@
 [
-  {
-    "id": "PEU.historical.guano_age",
-    "state": "PEU",
-    "historical": true,
-    "weight": 1,
-    "title": "A era do guano",
-    "text": "O guano das ilhas Chincha transformou o Peru no país mais rico do Pacífico. Com Castilla, essa riqueza deve virar ferrovias, uma marinha moderna e a primazia sobre o Chile.",
-    "themes": [
-      "industrialization",
-      "naval",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "castilla",
-        "title": "A ordem de Castilla",
-        "description": "Paz interna e abolição da escravidão.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "PEU",
-            15
-          ],
-          [
-            "reform",
-            "PEU",
-            "serfdom_abolition",
-            1
-          ]
-        ],
-        "requires": [],
-        "hint": "O tributo indígena e a escravidão abolidos em 1854."
-      },
-      {
-        "id": "railways",
-        "title": "As ferrovias de Meiggs",
-        "description": "Trilhos de Lima rumo aos Andes.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_LIMA.infrastructure"
-            ],
-            3
-          ],
-          [
-            "industryTotal",
-            "PEU",
-            3
-          ]
-        ],
-        "requires": [
-          "castilla"
-        ],
-        "hint": "A Ferrovia Central é uma façanha — e uma dívida enorme."
-      },
-      {
-        "id": "ironclads",
-        "title": "O Huáscar",
-        "description": "Uma esquadra blindada superior à chilena.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.PEU.navy.ships"
-            ],
-            10
-          ],
-          [
-            "gt",
-            [
-              "get",
-              "state.PEU.navy.ships"
-            ],
-            [
-              "get",
-              "state.CHL.navy.ships"
-            ]
-          ]
-        ],
-        "requires": [
-          "castilla"
-        ],
-        "hint": "Comprar blindados em Birkenhead antes de Santiago."
-      },
-      {
-        "id": "tarapaca",
-        "title": "Tarapacá",
-        "description": "As salitreiras do sul sob o Peru.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "PEU",
-            "PROV_TARAPACA"
-          ],
-          [
-            "owns",
-            "PEU",
-            "PROV_TACNA"
-          ]
-        ],
-        "requires": [
-          "ironclads"
-        ],
-        "hint": "Uma aliança secreta com a Bolívia contra o Chile."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "BOL",
-        "GBR"
-      ],
-      "contain": [
-        "CHL"
-      ],
-      "expand": 0.3,
-      "industrialize": 0.6,
-      "reform": 0.45,
-      "riskTolerance": 0.35
-    },
-    "redLines": [
-      {
-        "description": "Nenhum chileno em Lima",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "CHL",
-            "PROV_LIMA"
-          ]
-        ],
-        "against": [
-          "CHL"
-        ]
-      }
-    ],
-    "antagonists": [
-      "CHL",
-      "ECU"
-    ],
-    "targets": [
-      "PROV_TARAPACA"
-    ]
+ {
+  "id": "PEU.historical.guano_age",
+  "state": "PEU",
+  "historical": true,
+  "weight": 1,
+  "title": "A era do guano",
+  "text": "O guano das ilhas Chincha transformou o Peru no país mais rico do Pacífico. Com Castilla, essa riqueza deve virar ferrovias, uma marinha moderna e a primazia sobre o Chile.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "chl_norte"
   },
-  {
-    "id": "PEU.alt.confederation",
-    "state": "PEU",
-    "historical": false,
-    "weight": 1,
-    "title": "A Confederação Peru-Boliviana",
-    "text": "Santa Cruz quase conseguiu: um só Estado andino, com Lima, Cuzco, La Paz e Potosí. Separados, Peru e Bolívia são presas do Chile.",
-    "themes": [
-      "unification",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O Exército Confederado",
-        "description": "Forças capazes de cruzar o altiplano.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.PEU.army.size"
-          ],
-          25
-        ],
-        "requires": [],
-        "hint": "Os chilenos destruíram a primeira confederação em Yungay."
-      },
-      {
-        "id": "la_paz",
-        "title": "La Paz",
-        "description": "O altiplano boliviano unido ao Peru.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "PEU",
-            "PROV_LA_PAZ"
-          ],
-          [
-            "vassalOf",
-            "BOL",
-            "PEU"
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Os aimarás do lago Titicaca vivem dos dois lados."
-      },
-      {
-        "id": "confederation",
-        "title": "A Confederação restaurada",
-        "description": "Peru e Bolívia sob uma só bandeira.",
-        "condition": [
-          "or",
-          [
-            "ownsAll",
-            "PEU",
-            [
-              "PROV_LA_PAZ",
-              "PROV_POTOSI",
-              "PROV_SUCRE",
-              "PROV_COCHABAMBA"
-            ]
-          ],
-          [
-            "and",
-            [
-              "vassalOf",
-              "BOL",
-              "PEU"
-            ],
-            [
-              "dateAfter",
-              "1860-01"
-            ]
-          ]
-        ],
-        "requires": [
-          "la_paz"
-        ],
-        "hint": "Buenos Aires e Santiago vão se opor."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "CHL",
-        "ARG"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.25,
-      "reform": 0.2,
-      "riskTolerance": 0.55
+  "variant": "gain",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "pacific_sa"
     },
-    "redLines": [],
-    "antagonists": [
-      "CHL",
-      "BOL"
-    ],
-    "targets": [
-      "PROV_LA_PAZ",
-      "PROV_POTOSI",
-      "PROV_SUCRE",
-      "PROV_COCHABAMBA",
-      "PROV_ORURO"
-    ]
+    "variant": "gain",
+    "title": "O Huáscar"
+   }
+  ],
+  "disposition": {
+   "expand": 0.3,
+   "industrialize": 0.6,
+   "reform": 0.45,
+   "riskTolerance": 0.35
   }
+ },
+ {
+  "id": "PEU.alt.confederation",
+  "state": "PEU",
+  "historical": false,
+  "weight": 1,
+  "title": "A Confederação Peru-Boliviana",
+  "text": "Santa Cruz quase conseguiu: um só Estado andino, com Lima, Cuzco, La Paz e Potosí. Separados, Peru e Bolívia são presas do Chile.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.PEU.alt.confederation"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.PEU.alt.confederation.inf"
+    },
+    "variant": "gain",
+    "title": "La Paz"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.25,
+   "reform": 0.2,
+   "riskTolerance": 0.55
+  }
+ }
 ]

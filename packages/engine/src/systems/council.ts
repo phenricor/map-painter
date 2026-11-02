@@ -4,7 +4,8 @@
 // none came), never spends below the reserve unless the ruler lets the cabinet borrow, applies what is autonomous and
 // puts the rest before the ruler as an event of the month: what is not decided by the end of the month lapses.
 import { decide, describeAction } from './review';
-import { rivalAdvice } from './rivals';
+import { powerOptions } from './powerops';
+import { ambitionsOf } from './ambitions';
 import type { CouncilLlmAnswer, CouncilMinutes, CouncilOption, Directive, DirectiveKind, GameState, Ministry, MinutesItem, PlayerAction, PortfolioId, StateId } from '@mp/shared';
 import { MINISTRIES, PORTFOLIO_IDS } from '@mp/shared';
 import { programLines } from './orders';
@@ -22,7 +23,6 @@ import { computeEconomy, investmentAllowed, investmentCost, investmentGain, inve
 import { lawLevel, lawMax, LAW_PT } from './factions';
 import { billBlocked, openBills, previewLawBill } from './bills';
 import { changeLoyalty, CONVICTION_PT, convictionOf, ensureCabinet, MINISTRY_PT, MINISTRY_SKILL, MONTHLY_PORTFOLIOS, partyTrust, PORTFOLIO_PT, portfolioMinistry, record, tradeOf } from './cabinet';
-import { pathOf } from './road';
 import { repressCooldown } from './politics';
 import { relationsPriorities } from './automation';
 import { diploBlocked } from './diplomacy';
@@ -127,19 +127,13 @@ export function councilOptions(ctx: Ctx, id: StateId): CouncilOption[] {
     }
   }
 
-  // spec 0.10.0 min-2: the minister suggests a rival to declare or one to drop (never decides alone)
-  if (st.cabinet && st.cabinet.portfolios['foreign.rivals'] !== 'auto') {
-    const adv = rivalAdvice(ctx, id);
-    if (adv.declare)
-      out.push({ id: `foreign.rivals:declare_${adv.declare}`, portfolio: 'foreign.rivals', label: `Declarar ${ctx.stateName(adv.declare)} rival`, action: { type: 'rival.declare', target: adv.declare }, cost: 0, value: 22, effects: ['vitória sobre ele: prestígio +50%', 'relação com ele piora aos poucos'] });
-    if (adv.drop)
-      out.push({ id: `foreign.rivals:drop_${adv.drop}`, portfolio: 'foreign.rivals', label: `Desfazer a rivalidade com ${ctx.stateName(adv.drop)}`, action: { type: 'rival.remove', target: adv.drop }, cost: 0, value: 18, effects: [`prestígio −${ctx.bal.rivals.removePrestige}`, 'poder desigual: não rende mais prestígio'] });
-  }
+  // spec 0.30.0 MIN-2: the levers of the structures of power (works, relief, local governments, trade, accords)
+  out.push(...powerOptions(ctx, id));
 
   // ---- Navy
   const coastal = ctx.provincesOf(id).filter((p) => ctx.s.provinces[p].port).length;
   if (coastal > 0) {
-    const naval = st.colonies.length > 0 || (ctx.s.ambitions.player.at(-1)?.themes ?? []).some((t) => t === 'naval' || t === 'colonial');
+    const naval = st.colonies.length > 0 || ambitionsOf(ctx, id).some((a) => a.field === 'naval' || a.field === 'colonial');
     if ((naval || atWar) && pr.navy < 2 && !short) add(prioStep('navy.fleet', 'navy', 1, atWar ? 50 : 40, naval ? 'colônias e rotas a proteger' : 'em guerra'));
     else if (deficit && pr.navy > 0 && !atWar) add(prioStep('navy.fleet', 'navy', -1, short ? 55 : 35, 'déficit em tempo de paz'));
     const npid = !atWar ? bestProvince(ctx, id, 'naval_base', (pid) => ctx.s.provinces[pid].development + ctx.s.provinces[pid].industry) : undefined;
@@ -381,7 +375,6 @@ export function scoreOption(ctx: Ctx, id: StateId, o: CouncilOption): number {
   }
   const dirs = st.cabinet?.directives ?? [];
   for (const d of dirs) v += directiveShift(ctx, id, d, o);
-  if (!dirs.length) v += pathShift(ctx, o);
   return Math.round(v);
 }
 
@@ -424,17 +417,6 @@ function directiveShift(ctx: Ctx, id: StateId, d: Directive, o: CouncilOption): 
   return 0;
 }
 
-function pathShift(ctx: Ctx, o: CouncilOption): number {
-  const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
-  const path = pathOf(ctx, amb);
-  if (!path.length) return 0;
-  const k = ctx.bal.cabinet.pathShift;
-  for (const step of path) {
-    if (step.kind === 'law' && o.id === `interior.deals:${step.law}`) return k;
-    if (step.kind === 'build' && o.action.type === 'invest' && o.action.kind === step.investment) return k;
-  }
-  return 0;
-}
 
 /** the rule's pick (no LLM): per portfolio the best score if it reaches the threshold, misjudged by competence */
 function rulePicks(ctx: Ctx, id: StateId, opts: CouncilOption[]): { option: CouncilOption; score: number; error: boolean }[] {
@@ -483,29 +465,14 @@ export function councilBriefing(ctx: Ctx, id: StateId, opts: CouncilOption[]): s
   }
   if (cab.directives.length) L.push(`Diretrizes do governante: ${cab.directives.map((d) => directiveText(ctx, d)).join('; ')}.`);
   else {
-    const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
-    const path = pathOf(ctx, amb);
-    if (amb) L.push(`Sem diretrizes: siga a ambição "${amb.title}"${path.length ? ` (caminho: ${path.map((p) => pathStepText(p)).join('; ')})` : ''}.`);
+    const ambs = ambitionsOf(ctx, id);
+    if (ambs.length) L.push(`Sem diretrizes: sirvam às ambições ${ambs.map((a) => `"${a.title}" (${Math.round(a.progress * 100)}%)`).join(', ')}.`);
   }
   L.push('Opções (id: o que é · custo · efeitos · valor do motor 0–100):');
   for (const o of opts) L.push(`- ${o.id}: ${o.label} · ${o.cost ? `custa ${f1(o.cost)}` : o.monthly ? `${sign(o.monthly)}/mês` : 'sem custo em dinheiro'}${o.bill ? ' · abre pauta' : ''} · ${o.effects.join('; ')} · valor ${o.value} · pasta ${PORTFOLIO_PT[o.portfolio]} (${cab.portfolios[o.portfolio]})`);
   return L.join('\n');
 }
 
-export function pathStepText(p: NonNullable<GameState['ambitions']['player'][number]['path']>[number]): string {
-  switch (p.kind) {
-    case 'law':
-      return `${LAW_PT[p.law]} no nível ${p.level}`;
-    case 'group':
-      return `${p.group} com peso ${p.clout}`;
-    case 'tech':
-      return `tecnologia ${p.tech}`;
-    case 'tie':
-      return `${p.tie === 'alliance' ? 'aliança' : p.tie === 'guarantee' ? 'garantia' : 'esfera'} com ${p.anyOf.join(' ou ')}`;
-    case 'build':
-      return `${p.count} × ${investmentName(p.investment)}`;
-  }
-}
 
 export const DIRECTIVE_PT: Record<DirectiveKind, string> = {
   defeat: 'Vencer',
@@ -667,7 +634,7 @@ export function holdCouncil(ctx: Ctx, id: StateId, apply: Apply): CouncilMinutes
     return { ministry: m, minister: cab.ministers[m], text };
   });
   const dirs = cab.directives.map((d) => directiveText(ctx, d));
-  minutes.followed = dirs[0] ?? (ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1)?.title ? `a ambição` : undefined);
+  minutes.followed = dirs[0] ?? (ambitionsOf(ctx, id).length ? 'as ambições' : undefined);
   // spec 0.12.0 ses-4: the programs in course, one line each under their ministry
   const programs = programLines(ctx, id);
   if (programs.length) minutes.programs = programs;

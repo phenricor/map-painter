@@ -1,314 +1,86 @@
 [
-  {
-    "id": "SAX.historical.survive_in_confederation",
-    "state": "SAX",
-    "historical": true,
-    "weight": 1,
-    "title": "Sobreviver na Confederação",
-    "text": "Saxônia sobreviveu a 1815 com metade do território. Industriosa e culta, deve navegar entre Viena e Berlim sem jamais ser engolida pela Prússia outra vez.",
-    "themes": [
-      "dynastic",
-      "neutrality"
-    ],
-    "milestones": [
-      {
-        "id": "federal_loyalty",
-        "title": "Fiel à Dieta federal",
-        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
-        "condition": [
-          "and",
-          [
-            "treaty",
-            "SAX",
-            "AUS",
-            "confederation"
-          ],
-          [
-            "relations",
-            "SAX",
-            "AUS",
-            30
-          ],
-          [
-            "relations",
-            "SAX",
-            "PRU",
-            30
-          ]
-        ],
-        "requires": [],
-        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
-      },
-      {
-        "id": "domestic_order",
-        "title": "Ordem interna",
-        "description": "O governo é estável e as agitações contidas.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "SAX",
-            30
-          ],
-          [
-            "not",
-            [
-              "movementStrength",
-              "SAX",
-              "liberal",
-              60
-            ]
-          ]
-        ],
-        "requires": [
-          "federal_loyalty"
-        ],
-        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
-      },
-      {
-        "id": "prosperity",
-        "title": "A Manchester alemã",
-        "description": "A economia cresce com o comércio alemão.",
-        "condition": [
-          "industryTotal",
-          "SAX",
-          6
-        ],
-        "requires": [],
-        "hint": "Fiações de Chemnitz e a feira de Leipzig."
-      },
-      {
-        "id": "survive",
-        "title": "O Estado sobrevive",
-        "description": "Independente e soberano depois das guerras alemãs.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "SAX"
-          ],
-          [
-            "owns",
-            "SAX",
-            "PROV_DRESDEN"
-          ],
-          [
-            "dateAfter",
-            "1867-01"
-          ]
-        ],
-        "requires": [
-          "federal_loyalty",
-          "domestic_order"
-        ],
-        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "PRU"
-      ],
-      "contain": [],
-      "expand": 0.05,
-      "industrialize": 0.5,
-      "reform": 0.35,
-      "riskTolerance": 0.15
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+ {
+  "id": "SAX.historical.survive_in_confederation",
+  "state": "SAX",
+  "historical": true,
+  "weight": 1,
+  "title": "Sobreviver na Confederação",
+  "text": "Saxônia sobreviveu a 1815 com metade do território. Industriosa e culta, deve navegar entre Viena e Berlim sem jamais ser engolida pela Prússia outra vez.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.SAX.historical.survive_in_confederation.inf"
   },
-  {
-    "id": "SAX.alt.align_with_austria",
-    "state": "SAX",
-    "historical": false,
-    "weight": 1,
-    "title": "Alinhar com a Áustria (política de Beust)",
-    "text": "A Prússia já tentou anexar a Saxônia em 1815 e tentará de novo. Só Viena pode garantir a coroa dos Wettin.",
-    "themes": [
-      "dynastic",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "vienna_friendship",
-        "title": "Amizade com Viena",
-        "description": "Relações estreitas com a Áustria.",
-        "condition": [
-          "relations",
-          "SAX",
-          "AUS",
-          50
-        ],
-        "requires": [],
-        "hint": "Casamentos dinásticos e votos fiéis na Dieta."
-      },
-      {
-        "id": "austrian_pact",
-        "title": "O pacto com Viena",
-        "description": "Um tratado militar com a Áustria.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "SAX",
-            "AUS",
-            "alliance"
-          ],
-          [
-            "treaty",
-            "SAX",
-            "AUS",
-            "defensive_pact"
-          ]
-        ],
-        "requires": [
-          "vienna_friendship"
-        ],
-        "hint": "Uma crise na Confederação provocada por Berlim."
-      },
-      {
-        "id": "no_little_germany",
-        "title": "Nenhuma Pequena Alemanha",
-        "description": "A Prússia não unifica a Alemanha sozinha.",
-        "condition": [
-          "or",
-          [
-            "formed",
-            "germany",
-            "AUS"
-          ],
-          [
-            "and",
-            [
-              "independent",
-              "SAX"
-            ],
-            [
-              "relations",
-              "SAX",
-              "AUS",
-              60
-            ],
-            [
-              "not",
-              [
-                "formed",
-                "germany",
-                "PRU"
-              ]
-            ],
-            [
-              "dateAfter",
-              "1867-01"
-            ]
-          ]
-        ],
-        "requires": [
-          "austrian_pact"
-        ],
-        "hint": "Uma vitória austríaca na guerra alemã, ou uma Prússia contida pela França."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "BAV"
-      ],
-      "contain": [
-        "PRU"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.3,
-      "reform": 0.2,
-      "riskTolerance": 0.3
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "subregion",
+     "id": "deu_saxony"
     },
-    "redLines": [],
-    "antagonists": [
-      "PRU"
-    ],
-    "targets": []
-  },
-  {
-    "id": "SAX.alt.german_manchester",
-    "state": "SAX",
-    "historical": false,
-    "weight": 1,
-    "title": "O reino industrial",
-    "text": "A Saxônia é a região mais industrializada da Alemanha. Ferrovias, máquinas e escolas técnicas farão dela a oficina do Zollverein.",
-    "themes": [
-      "industrialization",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "leipzig_dresden",
-        "title": "A ferrovia Leipzig–Dresden",
-        "description": "A primeira grande ferrovia alemã é ampliada.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "province.PROV_LEIPZIG.infrastructure"
-          ],
-          4
-        ],
-        "requires": [],
-        "hint": "Friedrich List mostrou o caminho."
-      },
-      {
-        "id": "technical_schools",
-        "title": "Escolas técnicas",
-        "description": "A Saxônia tem a mão de obra mais qualificada da Alemanha.",
-        "condition": [
-          "avgLiteracy",
-          "SAX",
-          0.62
-        ],
-        "requires": [
-          "leipzig_dresden"
-        ],
-        "hint": "A Escola Politécnica de Dresden."
-      },
-      {
-        "id": "industrial_kingdom",
-        "title": "O reino industrial",
-        "description": "A indústria saxã dobra.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "SAX",
-            8
-          ],
-          [
-            "treaty",
-            "SAX",
-            "PRU",
-            "customs_union"
-          ]
-        ],
-        "requires": [
-          "leipzig_dresden",
-          "technical_schools"
-        ],
-        "hint": "Carvão de Zwickau e capital de Leipzig."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "PRU",
-        "BAV"
-      ],
-      "contain": [],
-      "expand": 0,
-      "industrialize": 0.9,
-      "reform": 0.5,
-      "riskTolerance": 0.15
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+    "variant": "keep",
+    "title": "O Estado sobrevive"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.5,
+   "reform": 0.35,
+   "riskTolerance": 0.15
   }
+ },
+ {
+  "id": "SAX.alt.align_with_austria",
+  "state": "SAX",
+  "historical": false,
+  "weight": 1,
+  "title": "Alinhar com a Áustria (política de Beust)",
+  "text": "A Prússia já tentou anexar a Saxônia em 1815 e tentará de novo. Só Viena pode garantir a coroa dos Wettin.",
+  "field": "territorial",
+  "area": {
+   "scale": "nation",
+   "id": "germany"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.SAX.alt.align_with_austria.inf"
+    },
+    "variant": "gain",
+    "title": "Amizade com Viena"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.3,
+   "reform": 0.2,
+   "riskTolerance": 0.3
+  }
+ },
+ {
+  "id": "SAX.alt.german_manchester",
+  "state": "SAX",
+  "historical": false,
+  "weight": 1,
+  "title": "O reino industrial",
+  "text": "A Saxônia é a região mais industrializada da Alemanha. Ferrovias, máquinas e escolas técnicas farão dela a oficina do Zollverein.",
+  "field": "commercial",
+  "area": {
+   "scale": "trade",
+   "id": "baltic"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.9,
+   "reform": 0.5,
+   "riskTolerance": 0.15
+  }
+ }
 ]

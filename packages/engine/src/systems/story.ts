@@ -4,6 +4,7 @@
 // coalition past a share of its own size, and lost stability or legitimacy for windfalls and decrees. The price comes
 // from the result alone, never from the request or the model, and is applied by the engine with the proposal.
 // Snapshots and recaps tell a session what changed since; suggestions open a new one. All pure but `applyPrice`.
+import { rivalsOf } from './rivals';
 import type { GameState, StateId } from '@mp/shared';
 import { formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from '../ctx';
@@ -316,7 +317,7 @@ export function storySuggestions(s: GameState): string[] {
   }
   const crisis = (s.diplomacy.plays ?? []).find((p) => p.status === 'open');
   if (crisis) out.push(`E se ${ctx.stateName(crisis.target)} cedesse a ${ctx.stateName(crisis.by)}?`);
-  const rival = (s.states[me]?.rivals ?? []).find((x) => ctx.exists(x));
+  const rival = rivalsOf(ctx, me)[0];
   if (rival) out.push(`Um escândalo na corte de ${ctx.stateName(rival)}`);
   if ((s.states[me]?.stability ?? 0) < 30) {
     const worst = ctx.provincesOf(me).sort((a, b) => s.provinces[b].unrest - s.provinces[a].unrest || (a < b ? -1 : 1))[0];

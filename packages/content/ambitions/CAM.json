@@ -1,261 +1,66 @@
 [
-  {
-    "id": "CAM.historical.federation",
-    "state": "CAM",
-    "historical": true,
-    "weight": 1,
-    "title": "A Pátria Grande centro-americana",
-    "text": "Morazán deu a vida pela Federação. Unida, a América Central resiste aos flibusteiros, aos britânicos da Costa dos Mosquitos e aos apetites do Norte — e ganha o canal interoceânico.",
-    "themes": [
-      "unification",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "federation",
-        "title": "A Federação mantida",
-        "description": "Guatemala, El Salvador, Honduras, Nicarágua e Costa Rica unidas.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "CAM",
-            [
-              "PROV_GUATEMALA",
-              "PROV_SAN_SALVADOR",
-              "PROV_OLANCHO",
-              "PROV_MATAGALPA",
-              "PROV_PUNTARENAS"
-            ]
-          ],
-          [
-            "stability",
-            "CAM",
-            10
-          ]
-        ],
-        "requires": [],
-        "hint": "Carrera e os conservadores guatemaltecos querem sair."
-      },
-      {
-        "id": "mosquito",
-        "title": "A Costa dos Mosquitos",
-        "description": "O litoral caribenho volta à Federação.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "CAM",
-            [
-              "PROV_ATLANTICO_NORTE",
-              "PROV_ATLANTICO_SUR"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "GBR",
-              "PROV_ATLANTICO_NORTE"
-            ]
-          ]
-        ],
-        "requires": [
-          "federation"
-        ],
-        "hint": "Os britânicos protegem o \"rei mosquito\"."
-      },
-      {
-        "id": "filibusters",
-        "title": "Contra os flibusteiros",
-        "description": "Nenhum aventureiro estrangeiro em Granada.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "CAM"
-          ],
-          [
-            "owns",
-            "CAM",
-            "PROV_RIO_SAN_JUAN"
-          ],
-          [
-            "dateAfter",
-            "1858-01"
-          ]
-        ],
-        "requires": [
-          "federation"
-        ],
-        "hint": "William Walker e seus \"imortais\" querem uma Nicarágua escravista."
-      },
-      {
-        "id": "canal",
-        "title": "O canal da Nicarágua",
-        "description": "O rio San Juan aberto à navegação interoceânica.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_RIO_SAN_JUAN.infrastructure"
-            ],
-            3
-          ],
-          [
-            "relations",
-            "CAM",
-            "USA",
-            30
-          ],
-          [
-            "relations",
-            "CAM",
-            "GBR",
-            30
-          ]
-        ],
-        "requires": [
-          "mosquito"
-        ],
-        "hint": "Clayton e Bulwer já discutem o canal sem perguntar a ninguém."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA"
-      ],
-      "contain": [
-        "GBR",
-        "USA"
-      ],
-      "expand": 0.1,
-      "industrialize": 0.35,
-      "reform": 0.4,
-      "riskTolerance": 0.3
-    },
-    "redLines": [
-      {
-        "description": "Nenhum flibusteiro em Granada",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "USA",
-            "PROV_RIO_SAN_JUAN"
-          ]
-        ],
-        "against": [
-          "USA",
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "GBR",
-      "MEX"
-    ],
-    "targets": [
-      "PROV_ATLANTICO_NORTE",
-      "PROV_ATLANTICO_SUR",
-      "PROV_CAYO"
-    ]
+ {
+  "id": "CAM.historical.federation",
+  "state": "CAM",
+  "historical": true,
+  "weight": 1,
+  "title": "A Pátria Grande centro-americana",
+  "text": "Morazán deu a vida pela Federação. Unida, a América Central resiste aos flibusteiros, aos britânicos da Costa dos Mosquitos e aos apetites do Norte — e ganha o canal interoceânico.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.CAM.historical.federation.inf"
   },
-  {
-    "id": "CAM.alt.carrera_order",
-    "state": "CAM",
-    "historical": false,
-    "weight": 1,
-    "title": "A ordem conservadora de Carrera",
-    "text": "A Federação liberal trouxe guerras e ateísmo. Rafael Carrera, o caudilho dos camponeses, oferece outra coisa: a Igreja, a ordem e a hegemonia da Guatemala.",
-    "themes": [
-      "religion",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "church",
-        "title": "A Igreja restaurada",
-        "description": "Os religiosos e os dízimos de volta.",
-        "condition": [
-          "and",
-          [
-            "stateReligion",
-            "CAM",
-            "catholic"
-          ],
-          [
-            "relations",
-            "CAM",
-            "PAP",
-            40
-          ]
-        ],
-        "requires": [],
-        "hint": "A Concordata de 1852 com a Santa Sé."
-      },
-      {
-        "id": "order",
-        "title": "A paz de Carrera",
-        "description": "Estabilidade e um exército leal.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "CAM",
-            30
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.CAM.army.size"
-            ],
-            12
-          ]
-        ],
-        "requires": [
-          "church"
-        ],
-        "hint": "Os índios da montanha seguem Carrera."
-      },
-      {
-        "id": "belize",
-        "title": "Belize",
-        "description": "Os britânicos fora das Honduras Britânicas.",
-        "condition": [
-          "owns",
-          "CAM",
-          "PROV_CAYO"
-        ],
-        "requires": [
-          "order"
-        ],
-        "hint": "O tratado de 1859 nunca foi cumprido por Londres."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "ESP",
-        "PAP"
-      ],
-      "contain": [
-        "MEX"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.15,
-      "reform": 0.05,
-      "riskTolerance": 0.3
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.CAM.historical.federation.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "MEX",
-      "GBR"
-    ],
-    "targets": [
-      "PROV_CAYO"
-    ]
+    "variant": "keep",
+    "title": "A Federação mantida"
+   }
+  ],
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.35,
+   "reform": 0.4,
+   "riskTolerance": 0.3
   }
+ },
+ {
+  "id": "CAM.alt.carrera_order",
+  "state": "CAM",
+  "historical": false,
+  "weight": 1,
+  "title": "A ordem conservadora de Carrera",
+  "text": "A Federação liberal trouxe guerras e ateísmo. Rafael Carrera, o caudilho dos camponeses, oferece outra coisa: a Igreja, a ordem e a hegemonia da Guatemala.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "blz"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.CAM.alt.carrera_order.inf"
+    },
+    "variant": "gain",
+    "title": "A Igreja restaurada"
+   }
+  ],
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.15,
+   "reform": 0.05,
+   "riskTolerance": 0.3
+  }
+ }
 ]

@@ -2,6 +2,7 @@
 // between states, someone's recent conquests — by Motive × Hope × Availability × Personality, and calls the congress
 // with the chance that follows. No yearly cap: only the numbers. Hope is the engine's own vote forecast with the state
 // as author; the convener pays in prestige when its congress fails (the player too).
+import { contains } from './ambitions';
 import type { Congress, StateId, War } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { areaOfState, cohesionOf, congressMembers, disputeRegion, specRegion, draftCongress, isStateWar, recentAcquisitions, requestCongress, revisionBlocked, revisionWait } from './congress';
@@ -79,7 +80,7 @@ export function conveneMotive(ctx: Ctx, x: StateId, t: ConveneTopic): number {
     const rel = ctx.relation(x, t.subject);
     const victim = t.victims?.includes(x) ?? false;
     m += clamp((50 - rel) / 100, 0, 1);
-    if (ctx.s.states[x].strategy?.contain.includes(t.subject)) m += b.rival;
+    if (contains(ctx, x, t.subject)) m += b.rival;
     if (victim) m += b.victim;
     else if ((t.victims ?? []).some((v) => ctx.allies(x).includes(v))) m += b.victimAlly;
     m += clamp((coh - 50) / 50, 0, 1) * b.guardianRevision;

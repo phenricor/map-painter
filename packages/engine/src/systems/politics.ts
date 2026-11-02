@@ -1,4 +1,5 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { ambitionsOf } from './ambitions';
 import { noteDrift } from './review';
 import { hegemonyFxOf, hegemonyParts } from './subgroups';
 import { grudgeActions, grudgeFx, grudgeFxOf } from './grudge';
@@ -331,7 +332,7 @@ export function movementConditionParts(ctx: Ctx, id: StateId, m: Movement): Reco
       if (m.culture === st.primaryCulture) {
         // unification nationalism inside a nation-state (e.g. German nationalists in Baden); the state that
         // champions the national cause (Prussia, Piedmont pursuing unification) channels it instead of facing it
-        const champion = ctx.content.nations.some((n) => n.formable && n.formableBy.includes(id) && n.cultures.includes(m.culture!)) && (ctx.s.ambitions.ai[id]?.themes.includes('unification') || ctx.isPlayer(id));
+        const champion = ctx.content.nations.some((n) => n.formable && n.formableBy.includes(id) && n.cultures.includes(m.culture!)) && (ambitionsOf(ctx, id).some((a) => a.field === 'territorial' && a.area.scale === 'nation') || ctx.isPlayer(id));
         p['base'] = 18;
         p[litPt] = 50 * lit;
         if (st.formedNation) p['nação já formada'] = -25;

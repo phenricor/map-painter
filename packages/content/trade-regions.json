@@ -1,0 +1,219 @@
+{
+ "_doc": "spec 0.30.0 COM-1: the trade regions, each a group of sea zones; inland provinces join the region of the nearest reachable port. [AJUSTÁVEL]",
+ "regions": [
+  {
+   "id": "north_sea",
+   "name": "Mar do Norte e Canal",
+   "zones": [
+    "SEA_NORTH",
+    "SEA_CHANNEL"
+   ]
+  },
+  {
+   "id": "baltic",
+   "name": "Báltico",
+   "zones": [
+    "SEA_BALTIC",
+    "SEA_WHITE"
+   ]
+  },
+  {
+   "id": "atlantic_europe",
+   "name": "Atlântico europeu",
+   "zones": [
+    "SEA_BISCAY",
+    "SEA_ATLANTIC"
+   ]
+  },
+  {
+   "id": "west_med",
+   "name": "Mediterrâneo Ocidental",
+   "zones": [
+    "SEA_WMED",
+    "SEA_TYRRHENIAN"
+   ]
+  },
+  {
+   "id": "adriatic",
+   "name": "Adriático e Jônico",
+   "zones": [
+    "SEA_ADRIATIC",
+    "SEA_IONIAN"
+   ]
+  },
+  {
+   "id": "levant",
+   "name": "Levante",
+   "zones": [
+    "SEA_AEGEAN",
+    "SEA_MARMARA",
+    "SEA_LEVANT"
+   ]
+  },
+  {
+   "id": "black_sea",
+   "name": "Mar Negro e Cáspio",
+   "zones": [
+    "SEA_BLACK",
+    "SEA_CASPIAN"
+   ]
+  },
+  {
+   "id": "persian_gulf",
+   "name": "Golfo Pérsico e Mar da Arábia",
+   "zones": [
+    "SEA_GULF",
+    "SEA_ARABIAN"
+   ]
+  },
+  {
+   "id": "caribbean",
+   "name": "Caribe e Golfo do México",
+   "zones": [
+    "SEA_CARIBBEAN",
+    "SEA_GULF_MEXICO"
+   ]
+  },
+  {
+   "id": "us_east",
+   "name": "Atlântico norte-americano",
+   "zones": [
+    "SEA_US_EAST",
+    "SEA_LABRADOR",
+    "SEA_HUDSON",
+    "SEA_ARCTIC_AMERICA"
+   ]
+  },
+  {
+   "id": "pacific_na",
+   "name": "Pacífico norte-americano",
+   "zones": [
+    "SEA_BERING",
+    "SEA_ALASKA",
+    "SEA_NE_PACIFIC",
+    "SEA_CALIFORNIA",
+    "SEA_C_AMERICA_PAC"
+   ]
+  },
+  {
+   "id": "pacific_sa",
+   "name": "Pacífico sul-americano",
+   "zones": [
+    "SEA_PERU",
+    "SEA_CAPE_HORN"
+   ]
+  },
+  {
+   "id": "plata",
+   "name": "Rio da Prata",
+   "zones": [
+    "SEA_PLATA",
+    "SEA_S_ATLANTIC"
+   ]
+  },
+  {
+   "id": "brazil",
+   "name": "Costa do Brasil",
+   "zones": [
+    "SEA_BRAZIL",
+    "SEA_GUIANA"
+   ]
+  },
+  {
+   "id": "west_africa",
+   "name": "África Ocidental",
+   "zones": [
+    "SEA_W_AFRICA",
+    "SEA_GUINEA"
+   ]
+  },
+  {
+   "id": "south_africa",
+   "name": "África Austral",
+   "zones": [
+    "SEA_ANGOLA",
+    "SEA_CAPE"
+   ]
+  },
+  {
+   "id": "east_africa",
+   "name": "África Oriental",
+   "zones": [
+    "SEA_MOZAMBIQUE",
+    "SEA_W_INDIAN",
+    "SEA_E_AFRICA"
+   ]
+  },
+  {
+   "id": "red_sea",
+   "name": "Mar Vermelho",
+   "zones": [
+    "SEA_RED",
+    "SEA_ADEN"
+   ]
+  },
+  {
+   "id": "india",
+   "name": "Índia",
+   "zones": [
+    "SEA_W_INDIA",
+    "SEA_BENGAL"
+   ]
+  },
+  {
+   "id": "malacca",
+   "name": "Malaca e Insulíndia",
+   "zones": [
+    "SEA_ANDAMAN",
+    "SEA_JAVA",
+    "SEA_CELEBES"
+   ]
+  },
+  {
+   "id": "south_china",
+   "name": "Mar da China Meridional",
+   "zones": [
+    "SEA_S_CHINA",
+    "SEA_PHILIPPINE"
+   ]
+  },
+  {
+   "id": "china_coast",
+   "name": "Costa da China",
+   "zones": [
+    "SEA_E_CHINA"
+   ]
+  },
+  {
+   "id": "japan",
+   "name": "Japão e Pacífico Norte",
+   "zones": [
+    "SEA_JAPAN",
+    "SEA_PACIFIC_JAPAN",
+    "SEA_OKHOTSK",
+    "SEA_ARCTIC_SIBERIA",
+    "SEA_N_PACIFIC"
+   ]
+  },
+  {
+   "id": "oceania",
+   "name": "Oceania",
+   "zones": [
+    "SEA_MICRONESIA",
+    "SEA_MELANESIA",
+    "SEA_POLYNESIA",
+    "SEA_ARAFURA",
+    "SEA_CORAL"
+   ]
+  },
+  {
+   "id": "australia",
+   "name": "Austrália",
+   "zones": [
+    "SEA_TASMAN",
+    "SEA_S_AUSTRALIA",
+    "SEA_W_AUSTRALIA"
+   ]
+  }
+ ]
+}

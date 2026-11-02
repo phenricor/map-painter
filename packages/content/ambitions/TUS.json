@@ -1,181 +1,66 @@
 [
-  {
-    "id": "TUS.historical.leopoldine_tuscany",
-    "state": "TUS",
-    "historical": true,
-    "weight": 1,
-    "title": "A Toscana leopoldina",
-    "text": "A Toscana é o Estado mais civilizado da Itália: tolerante, culto e bem administrado. O grão-duque deve conservá-lo assim, com Lucca e a estrada de ferro.",
-    "themes": [
-      "reform",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "lucca",
-        "title": "A reversão de Lucca",
-        "description": "O ducado de Lucca volta à Toscana.",
-        "condition": [
-          "owns",
-          "TUS",
-          "PROV_LUCCA"
-        ],
-        "requires": [],
-        "hint": "O tratado de Viena prevê a reversão; basta esperar ou apressar."
-      },
-      {
-        "id": "leopolda",
-        "title": "A ferrovia Leopolda",
-        "description": "Florença ligada a Livorno.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "province.PROV_FLORENCE.infrastructure"
-          ],
-          3
-        ],
-        "requires": [
-          "lucca"
-        ],
-        "hint": "Capital inglês e livornês."
-      },
-      {
-        "id": "liberties",
-        "title": "As liberdades toscanas",
-        "description": "Imprensa livre e uma guarda cívica.",
-        "condition": [
-          "reform",
-          "TUS",
-          "press_freedom",
-          2
-        ],
-        "requires": [
-          "leopolda"
-        ],
-        "hint": "Ceder antes que os democratas de Livorno exijam mais."
-      },
-      {
-        "id": "grand_duchy_endures",
-        "title": "O grão-ducado perdura",
-        "description": "A Toscana independente e próspera depois de 1865.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "TUS"
-          ],
-          [
-            "ownsAll",
-            "TUS",
-            [
-              "PROV_FLORENCE",
-              "PROV_SIENA",
-              "PROV_LUCCA"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1865-01"
-          ]
-        ],
-        "requires": [
-          "lucca",
-          "liberties"
-        ],
-        "hint": "Nem Viena, nem Turim devem ter motivo para entrar."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS"
-      ],
-      "contain": [],
-      "expand": 0.05,
-      "industrialize": 0.4,
-      "reform": 0.5,
-      "riskTolerance": 0.15
-    },
-    "redLines": [],
-    "antagonists": [
-      "SAR"
-    ],
-    "targets": [
-      "PROV_LUCCA"
-    ]
+ {
+  "id": "TUS.historical.leopoldine_tuscany",
+  "state": "TUS",
+  "historical": true,
+  "weight": 1,
+  "title": "A Toscana leopoldina",
+  "text": "A Toscana é o Estado mais civilizado da Itália: tolerante, culto e bem administrado. O grão-duque deve conservá-lo assim, com Lucca e a estrada de ferro.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "ita_tuscany"
   },
-  {
-    "id": "TUS.alt.fusion_with_piedmont",
-    "state": "TUS",
-    "historical": false,
-    "weight": 1,
-    "title": "Fusão com o Piemonte",
-    "text": "Os moderados toscanos de Ricasoli acreditam que a Toscana deve entregar-se à Itália. Melhor um plebiscito que uma revolução.",
-    "themes": [
-      "unification",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "turin_friendship",
-        "title": "Amizade com Turim",
-        "description": "Florença e Turim aproximam-se.",
-        "condition": [
-          "relations",
-          "TUS",
-          "SAR",
-          60
-        ],
-        "requires": [],
-        "hint": "A Sociedade Nacional italiana tem sócios em Florença."
-      },
-      {
-        "id": "customs_union",
-        "title": "União aduaneira",
-        "description": "Comércio livre com o Piemonte.",
-        "condition": [
-          "treaty",
-          "TUS",
-          "SAR",
-          "customs_union"
-        ],
-        "requires": [
-          "turin_friendship"
-        ],
-        "hint": "A liga aduaneira de 1847."
-      },
-      {
-        "id": "italy",
-        "title": "A Toscana na Itália",
-        "description": "O Reino da Itália é proclamado.",
-        "condition": [
-          "formed",
-          "italy",
-          "SAR"
-        ],
-        "requires": [
-          "customs_union"
-        ],
-        "hint": "Um plebiscito em março, depois da fuga do grão-duque."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "SAR",
-        "FRA"
-      ],
-      "contain": [
-        "AUS"
-      ],
-      "expand": 0,
-      "industrialize": 0.4,
-      "reform": 0.6,
-      "riskTolerance": 0.3
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "subregion",
+     "id": "ita_tuscany"
     },
-    "redLines": [],
-    "antagonists": [
-      "AUS"
-    ],
-    "targets": []
+    "variant": "keep",
+    "title": "O grão-ducado perdura"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.4,
+   "reform": 0.5,
+   "riskTolerance": 0.15
   }
+ },
+ {
+  "id": "TUS.alt.fusion_with_piedmont",
+  "state": "TUS",
+  "historical": false,
+  "weight": 1,
+  "title": "Fusão com o Piemonte",
+  "text": "Os moderados toscanos de Ricasoli acreditam que a Toscana deve entregar-se à Itália. Melhor um plebiscito que uma revolução.",
+  "field": "territorial",
+  "area": {
+   "scale": "nation",
+   "id": "italy"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.TUS.alt.fusion_with_piedmont.inf"
+    },
+    "variant": "gain",
+    "title": "Amizade com Turim"
+   }
+  ],
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.4,
+   "reform": 0.6,
+   "riskTolerance": 0.3
+  }
+ }
 ]

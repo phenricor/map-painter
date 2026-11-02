@@ -1,6 +1,7 @@
 // Spec 0.10.0 dip-1..dip-5: an action of rapprochement needs a real reason between the two states — a link — and the
 // distance between them weighs on the answer, less as the century shrinks the world. Without a link only the gestures
 // of contact remain. The AI goes through the same rules (acceptance).
+import { rivalsOf } from './rivals';
 import type { Bloc, DiploActionKind, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { interestMap, levelRank } from './regions';
@@ -33,9 +34,8 @@ export function recordMarriage(ctx: Ctx, a: StateId, b: StateId): void {
 }
 
 function sharedContain(ctx: Ctx, a: StateId, b: StateId): StateId | undefined {
-  const ca = new Set(ctx.s.states[a]?.strategy?.contain ?? []);
-  const declaredA = new Set(ctx.s.states[a]?.rivals ?? []);
-  for (const x of [...(ctx.s.states[b]?.rivals ?? []), ...(ctx.s.states[b]?.strategy?.contain ?? [])]) if ((ca.has(x) || declaredA.has(x)) && ctx.exists(x) && x !== a && x !== b) return x;
+  const ca = new Set(rivalsOf(ctx, a));
+  for (const x of rivalsOf(ctx, b)) if (ca.has(x) && ctx.exists(x) && x !== a && x !== b) return x;
   return undefined;
 }
 

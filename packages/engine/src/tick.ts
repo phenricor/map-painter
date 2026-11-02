@@ -7,7 +7,14 @@ import { internalMonthly } from './systems/internal';
 import { againstProgram, preferParty } from './systems/government';
 import { partiesMonthly } from './systems/parties';
 import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/automation';
-import { declareRival, removeRival, rivalsMonthly } from './systems/rivals';
+import { rivalsYearly } from './systems/rivals';
+import { classesYearly } from './systems/classes';
+import { localGovMonthly } from './systems/localgov';
+import { reliefMonthly } from './systems/relief';
+import { tradeQuarterly, tradeYearly } from './systems/trade';
+import { leagueYearly, warMeritMonthly } from './systems/league';
+import { aiPowerQuarterly, applyPowerAction } from './systems/powerops';
+import { aiAccordsYearly } from './systems/accords';
 import { opinionMonthly, setCensorship, setPressCampaign } from './systems/opinion';
 import { annexDemandBlock, playerCrisisAct } from './systems/crises';
 import { treatiesMonthly } from './systems/treaties';
@@ -21,7 +28,7 @@ import { offerDominion } from './systems/dominion';
 import { convokeConcert, lobbyVote, requestCongress } from './systems/congress';
 import { borrow, renegotiate, repayDebt } from './systems/debt';
 import { capitalsMonthly, startCapitalMove } from './systems/capital';
-import type { CommitmentAct, GameState, PlayerAction, Ambition, PeaceTerm, StateId } from '@mp/shared';
+import type { CommitmentAct, GameState, PlayerAction, PeaceTerm, StateId } from '@mp/shared';
 import { regionOf } from './systems/regions';
 import { addMonths, REFORM_IDS, sortedIds, type ReformId } from '@mp/shared';
 import { Ctx, type StepOutput } from './ctx';
@@ -35,7 +42,6 @@ import { concludePeaceWith, enemyHeads, evaluateEnemyPeace } from './systems/pea
 import { callAlly } from './systems/allies';
 import { applyOffer, civilTalks, clampTalksShift, declarationInfamy, evaluateOffer, interveneCheck, playerIntervene, refusePeaceLetter } from './systems/war';
 import { appointMinister, cabinetMonthly, convictionOf, MINISTRY_PT, setPortfolio } from './systems/cabinet';
-import { validatePath } from './systems/road';
 import { addDirective, councilMonthly, decideItem, intakeMinutes, removeDirective } from './systems/council';
 import { cancelInvestment, computeEconomy, ensureFiscal, holdManeuvers, investmentAllowed, investmentCost, startInvestment } from './systems/economy';
 import { acceptOffer, declineOffer, opportunitiesMonthly } from './systems/opportunities';
@@ -57,10 +63,10 @@ import { answerRevolt, askRevision, demandUnequal, colonialMonthly, colonialYear
 import { devastationMonthly, limitsYearly, peaksYearly, revanchismYearly, setDevastation, setSecretRearm } from './systems/punitive';
 import { abandonColony, colonizeMonthly, startColony } from './systems/colonize';
 import { scriptedEventsMonthly, chooseEvent, expirePending } from './systems/events';
-import { abandonActive, ambitionsMonthly, resolveImpossible } from './systems/ambitions';
+import { ambitionsMonthly, ambitionsOf, ambitionsYearly } from './systems/ambitions';
 import { directorMonthly, intakeProposal, applyRetcon } from './director/director';
 import { worldSummary } from './director/briefing';
-import { recalcTiers, prestigeYearly } from './systems/rank';
+import { prestigeYearly } from './systems/rank';
 import { rankingsYearly } from './systems/rankings';
 import { setCornLaws } from './systems/markets';
 import { setFundIncentive } from './systems/fund';
@@ -75,7 +81,7 @@ import { addMemoryNotes, forgetMemory } from './systems/memory';
 import { spheresMonthly, setAutonomy, AUTONOMY_PT } from './systems/spheres';
 import { playsMonthly, startPlay, backDown, playerConcede } from './systems/plays';
 import { actAlone, warBond } from './systems/loyalty';
-import { declareInterest, hasInterestIn, interestsYearly, containmentYearly, refreshInterests, regionName, withdrawInterest } from './systems/regions';
+import { hasInterestIn, refreshInterests, regionName } from './systems/regions';
 
 export interface ActionResult {
   action: PlayerAction['type'];
@@ -109,14 +115,19 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   }
   // spec 0.10.0 con-1: the interest levels of the year and of this map
   P('interests', () => refreshInterests(ctx));
-  // 2–13 systems
+  // spec 0.30.0: the structures of power — classes (January), local governments, regional programs, trade
   if (s.meta.date.month === 1) {
-    P('interests', () => interestsYearly(ctx));
-    P('containment', () => containmentYearly(ctx));
+    P('classes', () => classesYearly(ctx));
+    P('trade', () => tradeYearly(ctx));
   }
+  P('localgov', () => localGovMonthly(ctx));
+  P('relief', () => reliefMonthly(ctx));
+  if (s.meta.date.month % 3 === 1 || !Object.keys(s.power.trade.shares).length) P('trade', () => tradeQuarterly(ctx));
+  // 2–13 systems
   P('ai', () => aiMonthly(ctx));
+  // MIN-4: the AI countries' ministers on the levers of power
+  P('powerops', () => aiPowerQuarterly(ctx));
   P('diplomacy', () => diplomacyMonthly(ctx));
-  P('rivals', () => rivalsMonthly(ctx));
   P('opinion', () => opinionMonthly(ctx));
   P('treaties', () => treatiesMonthly(ctx));
   P('commitments', () => commitmentsMonthly(ctx));
@@ -189,6 +200,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   }
   P('events', () => scriptedEventsMonthly(ctx));
   P('ambitions', () => ambitionsMonthly(ctx));
+  P('war', () => warMeritMonthly(ctx));
   P('director', () => directorMonthly(ctx));
   P('events', () => expirePending(ctx));
   if (s.meta.date.month === 12) pruneChronicle(ctx);
@@ -199,7 +211,13 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
   P('petitions', () => petitionsMonthly(ctx));
   // spec 0.16.0 cen-1: the month's great moment, illustrated
   P('scenes', () => scenesMonthly(ctx));
-  if (s.meta.date.month === 1) P('tiers', () => recalcTiers(ctx));
+  // spec 0.30.0 LIG/AMB: the championship, then the ambitions' January (an ascent reads the new league), the accords
+  if (s.meta.date.month === 1) {
+    P('tiers', () => leagueYearly(ctx));
+    P('ambitions', () => ambitionsYearly(ctx));
+    P('accords', () => aiAccordsYearly(ctx));
+    P('rivals', () => rivalsYearly(ctx));
+  }
   // spec 0.20.0 bal-5: January (and July, half-yearly) closes the period's review
   reviewMonthly(ctx);
   ctx.rev = undefined;
@@ -340,14 +358,6 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
     case 'order.set': {
       const err = setOrder(ctx, a.kind, a.target, a.goal, a.amount);
       return err ? fail(a.type, err) : ok(a.type, `Ordem permanente: ${ORDER_PT[a.kind].toLowerCase()} — ${ctx.stateName(a.target)}, até ${a.goal}.`);
-    }
-    case 'rival.declare': {
-      const err = declareRival(ctx, ctx.player, a.target);
-      return err ? fail(a.type, err) : ok(a.type, `${ctx.stateName(a.target)} é agora sua rival declarada.`);
-    }
-    case 'rival.remove': {
-      const err = removeRival(ctx, ctx.player, a.target);
-      return err ? fail(a.type, err) : ok(a.type, `${ctx.stateName(a.target)} deixa de ser sua rival.`);
     }
     case 'crisis.act': {
       const r = playerCrisisAct(ctx, a.playId, a.choice);
@@ -564,12 +574,6 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       backDown(ctx, play);
       return ok(a.type, 'Retiramos a exigência.');
     }
-    case 'interest.declare': {
-      const why = declareInterest(ctx, me, a.region);
-      return why ? fail(a.type, why) : ok(a.type, `Interesse declarado em ${regionName(ctx, a.region)}; vale em ${ctx.bal.spheres.interestMatureMonths} meses.`);
-    }
-    case 'interest.withdraw':
-      return withdrawInterest(ctx, me, a.region) ? ok(a.type, `Retiramos o interesse em ${regionName(ctx, a.region)}.`) : fail(a.type, 'Não havia interesse declarado ali.');
     case 'congress.request': {
       const r = requestCongress(ctx, me, { warId: a.warId, subject: a.subject });
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
@@ -781,28 +785,23 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       formNation(ctx, me, a.nation);
       return ok(a.type, 'Nação proclamada!');
     }
-    case 'ambition.set': {
-      // ui-1 / evt-9: one ambition at a time — declaring a new one abandons the current one (noted in the chronicle)
-      abandonActive(ctx, me);
-      const amb: Ambition = { ...a.ambition, owner: me, status: 'active', progress: 0, createdOn: { ...s.meta.date } };
-      // spec 0.8.0 amb-2: the road the LLM (or the content) gave, validated; invalid steps are dropped
-      if (a.ambition.path !== undefined) {
-        const v = validatePath(ctx, a.ambition.path);
-        if (v.path.length) amb.path = v.path;
-        else delete amb.path;
-        if (v.dropped.length) ctx.ticker(`Ambição: ${v.dropped.length} passo(s) do caminho descartado(s) por não existirem no jogo.`, undefined, 1);
-      }
-      s.ambitions.player.push(amb);
-      ctx.chronicle('milestone', [me], `${st.name} declara uma ambição: ${amb.title}.`, { ambition: amb.id }, 3);
-      s.director.pendingTriggers.push({ kind: 'ambition_set', turn: s.meta.turn, detail: amb.id });
-      return ok(a.type, 'Ambição declarada.');
-    }
-    case 'ambition.abandon': {
-      if (!abandonActive(ctx, me, a.id)) return fail(a.type, 'Ambição não encontrada.');
-      return ok(a.type, 'Ambição abandonada. Sem ambição, o Diretor trabalha em modo reconstrução.');
-    }
-    case 'ambition.milestone': {
-      const r = resolveImpossible(ctx, a.ambition, a.milestone, a.op);
+    // spec 0.30.0: the levers of power (P-3: the same door for the player, the ministers and the AI)
+    case 'ambition.declare':
+    case 'ambition.abandon':
+    case 'spheres.propose':
+    case 'region.works':
+    case 'region.relief':
+    case 'localgov.replace':
+    case 'localgov.deal':
+    case 'localgov.concession':
+    case 'localgov.visit':
+    case 'localgov.siege':
+    case 'trade.subsidy':
+    case 'trade.bounty':
+    case 'trade.charter':
+    case 'trade.loan':
+    case 'trade.tariffWar': {
+      const r = applyPowerAction(ctx, me, a)!;
       return r.ok ? ok(a.type, r.text) : fail(a.type, r.text);
     }
     case 'bill.campaign': {
@@ -1113,7 +1112,10 @@ function applyActionInner(ctx: Ctx, a: PlayerAction): ActionResult {
       if (!next || !ctx.exists(a.state) || next.tier === 'insurgent' || next.flags.rebel !== undefined || next.flags.native !== undefined) return fail(a.type, 'Esse Estado não pode ser assumido.');
       s.meta.playerState = a.state;
       s.meta.observer = false;
-      for (const x of s.ambitions.player) if (x.status === 'active') x.status = 'abandoned';
+      for (const x of ambitionsOf(ctx, me)) {
+        x.status = 'abandoned';
+        x.ended = ctx.turn;
+      }
       // the continuity choice, if still open, no longer applies
       s.pendingEvents = s.pendingEvents.filter((p) => p.event.id !== 'system.continuity');
       ctx.chronicle('regime.change', [a.state], `A partir de agora, a história é contada de ${next.name}.`, { from: me }, 2);

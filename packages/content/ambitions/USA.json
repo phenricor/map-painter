@@ -1,421 +1,73 @@
 [
-  {
-    "id": "USA.historical.manifest_destiny",
-    "state": "USA",
-    "historical": true,
-    "weight": 1,
-    "title": "Destino Manifesto",
-    "text": "A Providência destinou este continente aos homens livres da União. Do Atlântico ao Pacífico, o Texas, o Oregon e a Califórnia serão estrelas da bandeira.",
-    "themes": [
-      "expansion",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "texas",
-        "title": "A anexação do Texas",
-        "description": "A República da Estrela Solitária entra na União.",
-        "condition": [
-          "ownsAll",
-          "USA",
-          [
-            "PROV_TEXAS_1_4",
-            "PROV_TEXAS_2_4",
-            "PROV_TEXAS_3_4",
-            "PROV_AUSTIN"
-          ]
-        ],
-        "requires": [],
-        "hint": "Tyler e Polk querem o Texas; o México avisa que a anexação é casus belli."
-      },
-      {
-        "id": "oregon",
-        "title": "54°40′ ou guerra!",
-        "description": "O território do Oregon é americano.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "USA",
-            "PROV_OREGON_1_2"
-          ],
-          [
-            "owns",
-            "USA",
-            "PROV_WASHINGTON_2"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os colonos da trilha do Oregon chegam aos milhares; Londres prefere negociar o paralelo 49."
-      },
-      {
-        "id": "california",
-        "title": "A Cessão Mexicana",
-        "description": "A Califórnia e o Novo México tomados ao México.",
-        "condition": [
-          "ownsAll",
-          "USA",
-          [
-            "PROV_SAN_FRANCISCO",
-            "PROV_CALIFORNIA_1_3",
-            "PROV_SANTA_FE"
-          ]
-        ],
-        "requires": [
-          "texas"
-        ],
-        "hint": "Um incidente no Rio Grande basta; Scott pode desembarcar em Veracruz."
-      },
-      {
-        "id": "sea_to_sea",
-        "title": "De mar a mar",
-        "description": "A União estende-se do Atlântico ao Pacífico, com um exército à altura.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "USA",
-            [
-              "PROV_SAN_FRANCISCO",
-              "PROV_UTAH",
-              "PROV_ARIZONA_1_2",
-              "PROV_NEVADA_1_2"
-            ]
-          ],
-          [
-            "or",
-            [
-              "owns",
-              "USA",
-              "PROV_OREGON_1_2"
-            ],
-            [
-              "owns",
-              "USA",
-              "PROV_WASHINGTON_2"
-            ]
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.USA.army.size"
-            ],
-            60
-          ]
-        ],
-        "requires": [
-          "california",
-          "oregon"
-        ],
-        "hint": "O ouro da Califórnia e uma ferrovia transcontinental selarão a conquista."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "MEX"
-      ],
-      "expand": 0.7,
-      "industrialize": 0.6,
-      "reform": 0.3,
-      "riskTolerance": 0.55
-    },
-    "redLines": [
-      {
-        "description": "Doutrina Monroe: nenhuma tropa europeia no México",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "FRA",
-              "PROV_MEXICO_CITY"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "ESP",
-              "PROV_MEXICO_CITY"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "GBR",
-              "PROV_MEXICO_CITY"
-            ]
-          ]
-        ],
-        "against": [
-          "FRA",
-          "ESP",
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "MEX",
-      "GBR"
-    ],
-    "targets": [
-      "PROV_TEXAS_1_4",
-      "PROV_TEXAS_2_4",
-      "PROV_TEXAS_3_4",
-      "PROV_AUSTIN",
-      "PROV_SAN_FRANCISCO",
-      "PROV_CALIFORNIA_1_3",
-      "PROV_CALIFORNIA_3_3",
-      "PROV_SANTA_FE",
-      "PROV_NEW_MEXICO_2_2",
-      "PROV_UTAH",
-      "PROV_ARIZONA_1_2",
-      "PROV_NEVADA_1_2"
-    ]
+ {
+  "id": "USA.historical.manifest_destiny",
+  "state": "USA",
+  "historical": true,
+  "weight": 1,
+  "title": "Destino Manifesto",
+  "text": "A Providência destinou este continente aos homens livres da União. Do Atlântico ao Pacífico, o Texas, o Oregon e a Califórnia serão estrelas da bandeira.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.USA.historical.manifest_destiny"
   },
-  {
-    "id": "USA.alt.caribbean_empire",
-    "state": "USA",
-    "historical": false,
-    "weight": 1,
-    "title": "O Império do Caribe",
-    "text": "O Manifesto de Ostende tem razão: Cuba cairá como uma fruta madura. Uma grande frota fará do Caribe e do Pacífico mares americanos.",
-    "themes": [
-      "colonial",
-      "naval",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "great_fleet",
-        "title": "A Grande Frota",
-        "description": "Uma marinha de guerra digna de uma potência.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.USA.navy.ships"
-            ],
-            90
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.USA.navy.quality"
-            ],
-            60
-          ]
-        ],
-        "requires": [],
-        "hint": "Mahan dirá que o poder marítimo decide a história."
-      },
-      {
-        "id": "cuba",
-        "title": "Cuba americana",
-        "description": "Havana sob a bandeira estrelada.",
-        "condition": [
-          "ownsAll",
-          "USA",
-          [
-            "PROV_HAVANA",
-            "PROV_CAMAGUEY",
-            "PROV_GRANMA"
-          ]
-        ],
-        "requires": [
-          "great_fleet"
-        ],
-        "hint": "Comprar a ilha à Espanha falida — ou tomá-la, se Madri recusar."
-      },
-      {
-        "id": "puerto_rico",
-        "title": "Porto Rico",
-        "description": "A chave do Caribe oriental.",
-        "condition": [
-          "owns",
-          "USA",
-          "PROV_SAN_JUAN"
-        ],
-        "requires": [
-          "cuba"
-        ],
-        "hint": "Uma guerra com a Espanha entregaria as duas ilhas de uma vez."
-      },
-      {
-        "id": "pacific",
-        "title": "Um império no Pacífico",
-        "description": "Havaí e Filipinas sob tutela americana.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "USA",
-            "PROV_HONOLULU"
-          ],
-          [
-            "owns",
-            "USA",
-            "PROV_MANILA"
-          ]
-        ],
-        "requires": [
-          "puerto_rico"
-        ],
-        "hint": "Os plantadores de açúcar de Honolulu já pedem a anexação."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "ESP"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.6,
-      "reform": 0.3,
-      "riskTolerance": 0.5
-    },
-    "redLines": [],
-    "antagonists": [
-      "ESP"
-    ],
-    "targets": [
-      "PROV_HAVANA",
-      "PROV_CAMAGUEY",
-      "PROV_GRANMA",
-      "PROV_SAN_JUAN",
-      "PROV_HONOLULU",
-      "PROV_MANILA"
-    ]
-  },
-  {
-    "id": "USA.alt.industrial_union",
-    "state": "USA",
-    "historical": false,
-    "weight": 1,
-    "title": "A União industrial",
-    "text": "Mais vale uma União livre, de ferrovias e fábricas, do que outro estado escravista no Sudoeste. Abolição, escolas e aço farão da América a primeira nação do mundo.",
-    "themes": [
-      "industrialization",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "railroads",
-        "title": "Ferrovias para o Oeste",
-        "description": "Nova York e Chicago ligadas por trilhos.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_NEW_YORK.infrastructure"
-            ],
-            3
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_ILLINOIS_1_4.infrastructure"
-            ],
-            3
-          ]
-        ],
-        "requires": [],
-        "hint": "Terras públicas para as companhias ferroviárias."
-      },
-      {
-        "id": "abolition",
-        "title": "Abolição",
-        "description": "A escravidão acaba sem dissolver a União.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "USA",
-            "serfdom_abolition",
-            1
-          ],
-          [
-            "stability",
-            "USA",
-            25
-          ]
-        ],
-        "requires": [],
-        "hint": "Compensar os senhores, como fez Londres em 1833, seria mais barato que uma guerra."
-      },
-      {
-        "id": "common_schools",
-        "title": "Escolas comuns",
-        "description": "Educação pública de Massachusetts a Illinois.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "USA",
-            "public_education",
-            2
-          ],
-          [
-            "avgLiteracy",
-            "USA",
-            0.75
-          ]
-        ],
-        "requires": [
-          "abolition"
-        ],
-        "hint": "Horace Mann mostrou o caminho."
-      },
-      {
-        "id": "first_economy",
-        "title": "A primeira economia do mundo",
-        "description": "Aço, petróleo e eletricidade americanos.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "USA",
-            45
-          ],
-          [
-            "prestigeRank",
-            "USA",
-            3
-          ]
-        ],
-        "requires": [
-          "railroads",
-          "common_schools"
-        ],
-        "hint": "Tarifas altas protegem a indústria nascente."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0.2,
-      "industrialize": 0.9,
-      "reform": 0.7,
-      "riskTolerance": 0.25
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.7,
+   "industrialize": 0.6,
+   "reform": 0.3,
+   "riskTolerance": 0.55
   }
+ },
+ {
+  "id": "USA.alt.caribbean_empire",
+  "state": "USA",
+  "historical": false,
+  "weight": 1,
+  "title": "O Império do Caribe",
+  "text": "O Manifesto de Ostende tem razão: Cuba cairá como uma fruta madura. Uma grande frota fará do Caribe e do Pacífico mares americanos.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.USA.alt.caribbean_empire"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "us_east"
+    },
+    "variant": "gain",
+    "title": "A Grande Frota"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.6,
+   "reform": 0.3,
+   "riskTolerance": 0.5
+  }
+ },
+ {
+  "id": "USA.alt.industrial_union",
+  "state": "USA",
+  "historical": false,
+  "weight": 1,
+  "title": "A União industrial",
+  "text": "Mais vale uma União livre, de ferrovias e fábricas, do que outro estado escravista no Sudoeste. Abolição, escolas e aço farão da América a primeira nação do mundo.",
+  "field": "ascent",
+  "area": {
+   "scale": "league",
+   "id": "next"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.9,
+   "reform": 0.7,
+   "riskTolerance": 0.25
+  }
+ }
 ]

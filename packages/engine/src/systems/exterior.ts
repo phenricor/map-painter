@@ -1,4 +1,5 @@
 // The world outside the map (docs/03 § 9): colonies as assets, scramble, external powers.
+import { ambitionsOf } from './ambitions';
 import { sortedIds } from '@mp/shared';
 import type { StateId } from '@mp/shared';
 import { grantCb } from './diplomacy';
@@ -69,7 +70,7 @@ export function exteriorYearly(ctx: Ctx): void {
       if (!free.length) break;
       if (ctx.isPlayer(id)) continue; // the player claims through the Colonies panel
       const st = ctx.s.states[id];
-      const colonial = ctx.s.ambitions.ai[id]?.themes.includes('colonial') ? 0.6 : 0.3;
+      const colonial = ambitionsOf(ctx, id).some((a) => a.field === 'colonial') ? 0.6 : 0.3;
       if (!rng.chance(colonial)) continue;
       const cid = free.splice(rng.int(free.length), 1)[0];
       claimColony(ctx, id, cid);
@@ -200,7 +201,7 @@ export function colonyBuyers(ctx: Ctx, seller: StateId, cid: string): { id: Stat
       if (ctx.atWarWith(x, seller) || ctx.relation(x, seller) < 0 || X.treasury < price) return false;
       // interested: a colonial ambition, colonies in the same region, or a fleet that can hold it
       const near = X.colonies.some((y) => ctx.s.exterior.colonies[y]?.region === c.region);
-      return !!ctx.s.ambitions.ai[x]?.themes.includes('colonial') || near || X.navy.ships >= ctx.bal.concertPaths.claimShips;
+      return ambitionsOf(ctx, x).some((a) => a.field === 'colonial') || near || X.navy.ships >= ctx.bal.concertPaths.claimShips;
     })
     .sort((a, b) => ctx.relation(seller, b) - ctx.relation(seller, a) || (a < b ? -1 : 1))
     .slice(0, 4)

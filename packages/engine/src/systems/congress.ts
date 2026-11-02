@@ -1,4 +1,5 @@
 // Concert of Europe and congresses (docs/03 § 5.4, docs/05 § 4) — menu version, no LLM required.
+import { contains } from './ambitions';
 import { blocIn, priceOf, scoreAgainst } from './peace';
 import type { Congress, CongressGuarantee, CongressProposal, DiploPlay, EffectExpr, StateId, War } from '@mp/shared';
 import { CONTINENTS, CONTINENT_PT, sortedIds } from '@mp/shared';
@@ -411,7 +412,7 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
     const relS = ctx.relation(member, c.subject);
     const harmsSubject = c.kind === 'union' || p.effects.some((e) => e[0] === 'province.transfer') || p.description.includes('restitui');
     if (member === c.subject) return harmsSubject ? -99 : 99;
-    u += harmsSubject ? -relS / 2 + (st.strategy?.contain.includes(c.subject) ? 25 : 0) : relS / 3;
+    u += harmsSubject ? -relS / 2 + (contains(ctx, member, c.subject) ? 25 : 0) : relS / 3;
     if (harmsSubject && p.effects.some((e) => e[0] === 'province.transfer' && e[2] === member)) u += 50;
     // spec 0.18.2 rev-2: a revision of conquests is weighed by interest — whose ally, whose rival, the precedent it sets
     // for one's own conquests, and how much the winner grew

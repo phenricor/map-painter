@@ -1,258 +1,65 @@
 [
-  {
-    "id": "VEN.historical.federation_progress",
-    "state": "VEN",
-    "historical": true,
-    "weight": 1,
-    "title": "Federação e progresso",
-    "text": "Depois da Guerra Federal, a Venezuela precisa de ordem: Guzmán Blanco promete ferrovias, escolas gratuitas e uma Caracas digna de Paris — e a defesa da Guayana contra os britânicos.",
-    "themes": [
-      "reform",
-      "industrialization",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "federal_peace",
-        "title": "Fim da Guerra Federal",
-        "description": "Paz entre federalistas e centralistas.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "VEN",
-            15
-          ],
-          [
-            "atPeace",
-            "VEN"
-          ],
-          [
-            "dateAfter",
-            "1864-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "O Tratado de Coche encerra cinco anos de guerra."
-      },
-      {
-        "id": "free_schools",
-        "title": "Instrução gratuita e obrigatória",
-        "description": "O decreto de 1870.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "VEN",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "VEN",
-            0.15
-          ]
-        ],
-        "requires": [
-          "federal_peace"
-        ],
-        "hint": "Guzmán Blanco precisa da classe média."
-      },
-      {
-        "id": "railways",
-        "title": "O Ilustre Americano",
-        "description": "Ferrovia La Guaira–Caracas e obras públicas.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_CARACAS.infrastructure"
-            ],
-            3
-          ],
-          [
-            "industryTotal",
-            "VEN",
-            2
-          ]
-        ],
-        "requires": [
-          "federal_peace"
-        ],
-        "hint": "Empréstimos em Londres — com cuidado."
-      },
-      {
-        "id": "guayana",
-        "title": "A Guayana Esequiba",
-        "description": "A fronteira do Essequibo defendida.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "VEN",
-            "PROV_POMEROON_SUPENAAM"
-          ],
-          [
-            "and",
-            [
-              "relations",
-              "VEN",
-              "USA",
-              50
-            ],
-            [
-              "dateAfter",
-              "1895-01"
-            ],
-            [
-              "owns",
-              "VEN",
-              "PROV_BOLIVAR_1_4"
-            ]
-          ]
-        ],
-        "requires": [
-          "federal_peace"
-        ],
-        "hint": "A Doutrina Monroe pode valer contra Londres."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "USA"
-      ],
-      "contain": [
-        "GBR"
-      ],
-      "expand": 0.1,
-      "industrialize": 0.5,
-      "reform": 0.6,
-      "riskTolerance": 0.25
-    },
-    "redLines": [
-      {
-        "description": "A Guayana venezuelana não se toca",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "GBR",
-            "PROV_BOLIVAR_1_4"
-          ]
-        ],
-        "against": [
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "GBR",
-      "NGR"
-    ],
-    "targets": [
-      "PROV_POMEROON_SUPENAAM"
-    ]
+ {
+  "id": "VEN.historical.federation_progress",
+  "state": "VEN",
+  "historical": true,
+  "weight": 1,
+  "title": "Federação e progresso",
+  "text": "Depois da Guerra Federal, a Venezuela precisa de ordem: Guzmán Blanco promete ferrovias, escolas gratuitas e uma Caracas digna de Paris — e a defesa da Guayana contra os britânicos.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "guy"
   },
-  {
-    "id": "VEN.alt.bolivarian",
-    "state": "VEN",
-    "historical": false,
-    "weight": 1,
-    "title": "O sonho bolivariano",
-    "text": "Bolívar era caraquenho. A grande Colômbia deve renascer — mas desta vez com a capital em Caracas.",
-    "themes": [
-      "unification",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "llaneros",
-        "title": "Os lanceiros dos llanos",
-        "description": "A cavalaria de Páez outra vez em marcha.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.VEN.army.size"
-          ],
-          20
-        ],
-        "requires": [],
-        "hint": "Os llaneros venceram em Las Queseras del Medio."
-      },
-      {
-        "id": "bogota",
-        "title": "Bogotá",
-        "description": "Nova Granada sob Caracas.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "VEN",
-            "PROV_BOGOTA"
-          ],
-          [
-            "vassalOf",
-            "NGR",
-            "VEN"
-          ]
-        ],
-        "requires": [
-          "llaneros"
-        ],
-        "hint": "As guerras civis de Nova Granada abrem a porta."
-      },
-      {
-        "id": "union",
-        "title": "A Colômbia de Bolívar",
-        "description": "Caracas, Bogotá e Quito reunidas.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "VEN",
-            "PROV_BOGOTA"
-          ],
-          [
-            "or",
-            [
-              "owns",
-              "VEN",
-              "PROV_QUITO"
-            ],
-            [
-              "vassalOf",
-              "ECU",
-              "VEN"
-            ]
-          ]
-        ],
-        "requires": [
-          "bogota"
-        ],
-        "hint": "Os Andes são o verdadeiro inimigo."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "NGR"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.15,
-      "reform": 0.15,
-      "riskTolerance": 0.6
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.VEN.historical.federation_progress.inf"
     },
-    "redLines": [],
-    "antagonists": [
-      "NGR"
-    ],
-    "targets": [
-      "PROV_BOGOTA",
-      "PROV_NORTE_DE_SANTANDER",
-      "PROV_QUITO"
-    ]
+    "variant": "gain",
+    "title": "A Guayana Esequiba"
+   }
+  ],
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.5,
+   "reform": 0.6,
+   "riskTolerance": 0.25
   }
+ },
+ {
+  "id": "VEN.alt.bolivarian",
+  "state": "VEN",
+  "historical": false,
+  "weight": 1,
+  "title": "O sonho bolivariano",
+  "text": "Bolívar era caraquenho. A grande Colômbia deve renascer — mas desta vez com a capital em Caracas.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.VEN.alt.bolivarian"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.VEN.alt.bolivarian.inf"
+    },
+    "variant": "gain",
+    "title": "Bogotá"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.15,
+   "reform": 0.15,
+   "riskTolerance": 0.6
+  }
+ }
 ]

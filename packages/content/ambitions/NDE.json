@@ -1,203 +1,42 @@
 [
-  {
-    "id": "NDE.historical.matabeleland",
-    "state": "NDE",
-    "historical": true,
-    "weight": 1,
-    "title": "Matabelelândia",
-    "text": "Mzilikazi levou o povo ndebele para o norte do Limpopo e fundou um reino guerreiro. Lobengula deve mantê-lo diante dos caçadores de ouro e das concessões.",
-    "themes": [
-      "independence",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "kingdom",
-        "title": "O reino de Mzilikazi",
-        "description": "Bulawayo e as terras centrais firmes.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "NDE",
-            [
-              "PROV_BULAWAYO",
-              "PROV_MATABELELAND_NORTH",
-              "PROV_MIDLANDS"
-            ]
-          ],
-          [
-            "stability",
-            "NDE",
-            10
-          ]
-        ],
-        "requires": [],
-        "hint": "Os regimentos devem lealdade ao rei."
-      },
-      {
-        "id": "amabutho",
-        "title": "Os amabutho",
-        "description": "Os regimentos em pé de guerra.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.NDE.army.size"
-          ],
-          20
-        ],
-        "requires": [],
-        "hint": "Os impis são temidos do Limpopo ao Zambeze."
-      },
-      {
-        "id": "mashona",
-        "title": "Os xonas tributários",
-        "description": "O planalto oriental paga tributo.",
-        "condition": [
-          "ownsAll",
-          "NDE",
-          [
-            "PROV_MASHONALAND_WEST",
-            "PROV_MASHONALAND_EAST",
-            "PROV_MASHONALAND_CENTRAL"
-          ]
-        ],
-        "requires": [
-          "amabutho"
-        ],
-        "hint": "Os ataques de gado mantêm os xonas submissos."
-      },
-      {
-        "id": "no_concession",
-        "title": "Nenhuma concessão Rudd",
-        "description": "O reino livre depois de 1893.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "NDE"
-          ],
-          [
-            "owns",
-            "NDE",
-            "PROV_BULAWAYO"
-          ],
-          [
-            "dateAfter",
-            "1894-01"
-          ]
-        ],
-        "requires": [
-          "kingdom",
-          "mashona"
-        ],
-        "hint": "Lobengula não sabe ler o que assina; os homens de Rhodes sabem."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "GBR"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum colono em Bulawayo",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "GBR",
-            "PROV_BULAWAYO"
-          ]
-        ],
-        "against": [
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "GBR"
-    ],
-    "targets": []
+ {
+  "id": "NDE.historical.matabeleland",
+  "state": "NDE",
+  "historical": true,
+  "weight": 1,
+  "title": "Matabelelândia",
+  "text": "Mzilikazi levou o povo ndebele para o norte do Limpopo e fundou um reino guerreiro. Lobengula deve mantê-lo diante dos caçadores de ouro e das concessões.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "zwe"
   },
-  {
-    "id": "NDE.alt.beyond_zambezi",
-    "state": "NDE",
-    "historical": false,
-    "weight": 1,
-    "title": "Além do Zambeze",
-    "text": "Os impis já cruzaram o Zambeze contra os lozis e os tongas. Ao norte há gado e terras longe dos boêres e dos ingleses.",
-    "themes": [
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "impis",
-        "title": "Os impis em marcha",
-        "description": "Um exército para campanhas longas.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.NDE.army.size"
-          ],
-          25
-        ],
-        "requires": [],
-        "hint": "As canoas do Zambeze são o obstáculo."
-      },
-      {
-        "id": "crossing",
-        "title": "A travessia",
-        "description": "As terras ao norte do rio.",
-        "condition": [
-          "owns",
-          "NDE",
-          "PROV_SOUTHERN_2"
-        ],
-        "requires": [
-          "impis"
-        ],
-        "hint": "A mosca tsé-tsé mata os bois."
-      },
-      {
-        "id": "north",
-        "title": "O novo reino do norte",
-        "description": "Do Limpopo ao Kafue.",
-        "condition": [
-          "ownsAll",
-          "NDE",
-          [
-            "PROV_SOUTHERN_2",
-            "PROV_CENTRAL_3"
-          ]
-        ],
-        "requires": [
-          "crossing"
-        ],
-        "hint": "Os lozis de Barotse são fortes."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [],
-      "expand": 0.6,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.55
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": [
-      "PROV_SOUTHERN_2",
-      "PROV_CENTRAL_3",
-      "PROV_WESTERN_4"
-    ]
+  "variant": "keep",
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "NDE.alt.beyond_zambezi",
+  "state": "NDE",
+  "historical": false,
+  "weight": 1,
+  "title": "Além do Zambeze",
+  "text": "Os impis já cruzaram o Zambeze contra os lozis e os tongas. Ao norte há gado e terras longe dos boêres e dos ingleses.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "zmb"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.55
+  }
+ }
 ]

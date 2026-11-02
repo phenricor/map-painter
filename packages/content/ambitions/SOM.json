@@ -1,248 +1,66 @@
 [
-  {
-    "id": "SOM.historical.free_clans",
-    "state": "SOM",
-    "historical": true,
-    "weight": 1,
-    "title": "Os clãs livres",
-    "text": "Os somalis nunca tiveram um só rei, mas também nunca tiveram senhores estrangeiros. Nem o sultão de Zanzibar, nem o negus, nem os europeus mandarão nas pastagens.",
-    "themes": [
-      "independence",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "benadir",
-        "title": "A costa do Benadir",
-        "description": "Mogadíscio livre de Zanzibar.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "SOM",
-            "PROV_MOGADISHU"
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "OMA",
-              "PROV_MOGADISHU"
-            ]
-          ]
-        ],
-        "requires": [],
-        "hint": "O sultão de Zanzibar reivindica os portos."
-      },
-      {
-        "id": "ogaden",
-        "title": "O Ogaden",
-        "description": "As pastagens do oeste somalis.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "SOM",
-            "PROV_SOMALI_1_2"
-          ],
-          [
-            "owns",
-            "SOM",
-            "PROV_SOMALI_2_2"
-          ]
-        ],
-        "requires": [],
-        "hint": "Menelik avança sobre Harar."
-      },
-      {
-        "id": "dervishes",
-        "title": "Os dervixes do Sayyid",
-        "description": "A resistência armada contra os infiéis.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.SOM.army.size"
-            ],
-            12
-          ],
-          [
-            "independent",
-            "SOM"
-          ],
-          [
-            "dateAfter",
-            "1899-01"
-          ]
-        ],
-        "requires": [
-          "benadir"
-        ],
-        "hint": "O \"mulá louco\" lutará vinte anos contra os britânicos."
-      },
-      {
-        "id": "free",
-        "title": "As pastagens livres",
-        "description": "O Chifre da África somali.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "SOM",
-            [
-              "PROV_SOMALILAND_1_3",
-              "PROV_MOGADISHU",
-              "PROV_BARI_2"
-            ]
-          ],
-          [
-            "independent",
-            "SOM"
-          ],
-          [
-            "dateAfter",
-            "1905-01"
-          ]
-        ],
-        "requires": [
-          "dervishes"
-        ],
-        "hint": "Taleh, a fortaleza do deserto."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT"
-      ],
-      "contain": [
-        "ETH",
-        "GBR"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum casaca-vermelha em Berbera",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "GBR",
-            "PROV_SOMALILAND_1_3"
-          ]
-        ],
-        "against": [
-          "GBR",
-          "ETH"
-        ]
-      }
-    ],
-    "antagonists": [
-      "ETH",
-      "GBR",
-      "OMA"
-    ],
-    "targets": [
-      "PROV_SOMALI_1_2",
-      "PROV_SOMALI_2_2"
-    ]
+ {
+  "id": "SOM.historical.free_clans",
+  "state": "SOM",
+  "historical": true,
+  "weight": 1,
+  "title": "Os clãs livres",
+  "text": "Os somalis nunca tiveram um só rei, mas também nunca tiveram senhores estrangeiros. Nem o sultão de Zanzibar, nem o negus, nem os europeus mandarão nas pastagens.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "eth_sudeste"
   },
-  {
-    "id": "SOM.alt.somali_sultanate",
-    "state": "SOM",
-    "historical": false,
-    "weight": 1,
-    "title": "Um sultanato somali",
-    "text": "Os sultões de Majerteen e de Geledi poderiam unir os clãs sob uma só bandeira, do golfo de Áden ao Juba.",
-    "themes": [
-      "unification",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "order",
-        "title": "A paz entre os clãs",
-        "description": "Os anciãos aceitam um sultão.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "SOM",
-            20
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.SOM.army.size"
-            ],
-            15
-          ]
-        ],
-        "requires": [],
-        "hint": "O xeer, a lei dos anciãos, deve ser respeitado."
-      },
-      {
-        "id": "djibouti",
-        "title": "Os portos do norte",
-        "description": "Dikhil e a costa do golfo.",
-        "condition": [
-          "ownsAll",
-          "SOM",
-          [
-            "PROV_DIKHIL",
-            "PROV_SOMALILAND_1_3",
-            "PROV_SOMALILAND_3_3"
-          ]
-        ],
-        "requires": [
-          "order"
-        ],
-        "hint": "Os franceses de Obock querem a mesma costa."
-      },
-      {
-        "id": "greater_somalia",
-        "title": "Todos os somalis",
-        "description": "O Ogaden e o Juba sob o sultão.",
-        "condition": [
-          "ownsAll",
-          "SOM",
-          [
-            "PROV_SOMALI_1_2",
-            "PROV_SOMALI_2_2",
-            "PROV_JUBBADA_HOOSE"
-          ]
-        ],
-        "requires": [
-          "order"
-        ],
-        "hint": "Os clãs do Ogaden obedecem a Harar."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT"
-      ],
-      "contain": [
-        "ETH"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.0,
-      "reform": 0.05,
-      "riskTolerance": 0.45
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.SOM.historical.free_clans.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "ETH"
-    ],
-    "targets": [
-      "PROV_SOMALI_1_2",
-      "PROV_SOMALI_2_2"
-    ]
+    "variant": "keep",
+    "title": "A costa do Benadir"
+   }
+  ],
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "SOM.alt.somali_sultanate",
+  "state": "SOM",
+  "historical": false,
+  "weight": 1,
+  "title": "Um sultanato somali",
+  "text": "Os sultões de Majerteen e de Geledi poderiam unir os clãs sob uma só bandeira, do golfo de Áden ao Juba.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.SOM.alt.somali_sultanate"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.SOM.alt.somali_sultanate.1"
+    },
+    "variant": "keep",
+    "title": "Os portos do norte"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.0,
+   "reform": 0.05,
+   "riskTolerance": 0.45
+  }
+ }
 ]

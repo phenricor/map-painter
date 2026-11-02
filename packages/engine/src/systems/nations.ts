@@ -1,4 +1,5 @@
 // Formable nations (docs/03 § 5.5): cores, formation, release.
+import { alignList, aligns, ambitionsOf } from './ambitions';
 import { officialName } from './identity';
 import type { NationDef } from '@mp/shared';
 import type { StateId, State } from '@mp/shared';
@@ -217,8 +218,7 @@ export function unionConditions(ctx: Ctx, x: StateId, m: StateId): UnionCheck {
   add({ key: 'nation', of: 'me', label: 'uma nação a unificar', have: nats.length ? nats.map((n) => n.name).join(', ') : 'nenhuma', ok: nats.length > 0 });
   add({ key: 'tier', of: 'me', label: 'você não é potência menor', have: X.tier === 'minor' ? 'menor' : 'sim', ok: X.tier !== 'insurgent' && !X.flags.rebel && X.tier !== 'minor' });
   add({ key: 'peace', of: 'me', label: 'você em paz e sem suserano', have: ctx.atWar(x) ? 'em guerra' : X.overlord ? `vassalo de ${ctx.stateName(X.overlord)}` : 'sim', ok: !ctx.atWar(x) && !X.overlord });
-  const amb = ctx.isPlayer(x) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[x];
-  const wants = !!amb?.themes.includes('unification');
+  const wants = ambitionsOf(ctx, x).some((a) => a.field === 'territorial' && a.area.scale === 'nation' && nats.some((n) => n.id === a.area.id));
   const designated = nats.some((n) => n.formableBy.includes(x));
   add({ key: 'will', of: 'me', label: 'ambição de unificação ou unificador designado', have: wants ? 'ambição' : designated ? 'designado (metade da chance)' : 'não', ok: wants || designated });
   add({ key: 'year', of: 'me', label: 'a partir de 1848', have: String(ctx.date.year), need: '1848', ok: ctx.date.year >= 1848 });
@@ -228,7 +228,7 @@ export function unionConditions(ctx: Ctx, x: StateId, m: StateId): UnionCheck {
   add({ key: 'kin', of: 'kin', label: 'da mesma nação', ok: nats.some((n) => n.cultures.includes(M.primaryCulture)) });
   add({ key: 'free', of: 'kin', label: `${M.name} em paz, soberana e sem rebeldes`, have: M.flags.rebel ? 'rebelde' : ctx.atWar(m) ? 'em guerra' : M.overlord ? `vassalo de ${ctx.stateName(M.overlord)}` : 'sim', ok: !M.flags.rebel && !ctx.atWar(m) && !M.overlord });
   add({ key: 'gov', of: 'kin', label: 'governo que pode votar a união', have: M.government === 'theocracy' ? 'teocracia' : M.government === 'confederation' ? 'confederação' : 'sim', ok: M.government !== 'theocracy' && M.government !== 'confederation' });
-  const rival = M.strategy?.align.find((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50 && ctx.relation(m, a) > ctx.relation(m, x));
+  const rival = alignList(ctx, m).find((a) => a !== x && ctx.exists(a) && ctx.relation(m, a) > 50 && ctx.relation(m, a) > ctx.relation(m, x));
   add({ key: 'align', of: 'kin', label: 'não prefere outra potência', have: rival ? `alinhada a ${ctx.stateName(rival)}` : 'sim', ok: !rival });
   const inUnion = ctx.s.diplomacy.treaties.some((t) => t.type === 'customs_union' && t.members.includes(x) && t.members.includes(m));
   const border = ctx.neighbors(x).includes(m);
@@ -244,7 +244,7 @@ export function unionConditions(ctx: Ctx, x: StateId, m: StateId): UnionCheck {
     if (mv && !mv.dead && (mv.kind === 'nationalist' || mv.kind === 'pan_national') && (!mv.culture || mv.culture === M.primaryCulture)) national = Math.max(national, mv.strength);
   }
   // a shared customs union (the Zollverein) makes the nation feel real: a lower bar, like alignment
-  const lower = !!M.strategy?.align.includes(x) || inUnion;
+  const lower = aligns(ctx, m, x) || inUnion;
   add({ key: 'national', of: 'kin', label: lower ? 'sentimento nacional (com união ou alinhamento)' : 'sentimento nacional', have: String(Math.round(national)), need: lower ? '35' : '50', ok: national >= 50 || (lower && national >= 35) });
   // a hostile great power guaranteeing the minor blocks the union
   const g = ctx.s.diplomacy.treaties.find((t) => t.type === 'guarantee' && t.members[1] === m && t.members[0] !== x && ctx.relation(t.members[0], x) < 0);
@@ -263,8 +263,7 @@ export function peacefulUnification(ctx: Ctx): void {
     if (X.tier === 'insurgent' || X.flags.rebel || X.tier === 'minor' || ctx.atWar(x) || X.overlord) continue;
     const nats = unifierNations(ctx, x);
     if (!nats.length) continue;
-    const amb = ctx.isPlayer(x) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[x];
-    const wants = !!amb?.themes.includes('unification');
+    const wants = ambitionsOf(ctx, x).some((a) => a.field === 'territorial' && a.area.scale === 'nation' && nats.some((n) => n.id === a.area.id));
     // the designated unifier (Prussia, Sardinia) attracts plebiscites even without the ambition, less often
     const designated = nats.some((n) => n.formableBy.includes(x));
     if ((!wants && !designated) || ctx.date.year < 1848) continue;

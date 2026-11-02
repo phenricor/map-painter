@@ -7,7 +7,10 @@ import { lawDef, lawLock, optionLocks } from './systems/lawbook';
 import { purposeOptions } from './populationViews';
 import { OPINION_PT, censorBlock, opinionOf, opinionWeight, retreatMult } from './systems/opinion';
 import { provinceWages, resourceTags, worldPerHead } from './systems/gdp';
-import { comparable, declareBlock, powerRatio, removeBlock, rivalSlots, rivalledBy, rivalsOf, rivalsOfRivals } from './systems/rivals';
+import { rivalsOf, rivalsOfRivals } from './systems/rivals';
+import { ambitionsOf, ambitionContinents, rivalAmbitions, rivalryOf, territorialTargets } from './systems/ambitions';
+import { areaProvinces } from './systems/areas';
+import { ambitionsView } from './views-power';
 import { AREA_PT as CONCERT_AREA_PT, areaOfState, cohesionForecast, cohesionOf, convokeConcertBlocked, delegationWeight, lobbyPrice, recentAcquisitions, revisionBlocked, revisionWait } from './systems/congress';
 import { playerConveneOutlook, topicFor } from './systems/convene';
 import { capitalMoveBlocked, capitalMoveCost } from './systems/capital';
@@ -54,7 +57,7 @@ import { congressTemplates, failureStakes, forecastCongress, proposalStakes } fr
 import { absenceCost, lobbyOffer } from './systems/congress';
 import { conditionGuide } from './systems/guide';
 
-import { INTEREST_PT, interestIn, interestMap, interestQuota, interestsOf, levelRank, regionName, regionOf, regionsHeld, subregionName, subregionOf } from './systems/regions';
+import { INTEREST_PT, interestIn, interestMap, interestsOf, levelRank, regionName, regionOf, regionsHeld, subregionName, subregionOf } from './systems/regions';
 import { AUTONOMY_PT, autonomyOf, credibilityOf, influenceOf, sphereBlock, sphereLoad, sphereMembers, tributeShare } from './systems/spheres';
 import { openPlays, sidePower } from './systems/plays';
 import { peaceLetterView, playFlowView, warAttention, warFlowView } from './views-war';
@@ -84,7 +87,6 @@ export interface MapData {
   subregion: Record<string, string>;
   subregionNames: Record<string, string>;
   interests: string[];
-  pendingInterests: string[];
   /** average tech level per state (Tecnologia mode) and the player's naval reach (Alcance naval mode, docs/11 § 10.2) */
   techLevel: Record<string, number>;
   reachZones: string[];
@@ -132,7 +134,7 @@ function warLens(ctx: Ctx, me: StateId): MapData['warLens'] {
 export function mapData(s: GameState): MapData {
   const ctx = new Ctx(s);
   const player = s.meta.playerState;
-  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, cultureMix: {}, religionMix: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalledBy(ctx, player), player, region: {}, subregion: {}, subregionNames: {}, interests: [], pendingInterests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
+  const md: MapData = { turn: s.meta.turn, owner: {}, controller: {}, culture: {}, religion: {}, dev: {}, unrest: {}, rail: {}, railNet: {}, railLevel: ctx.bal.railways.level, cultureShare: {}, religionShare: {}, cultureMix: {}, religionMix: {}, states: {}, warFronts: [], ambitionTargets: [], antagonists: [], rivals: rivalsOf(ctx, player), rivalsOfRivals: rivalsOfRivals(ctx, player).map((r) => r.id), rivalledBy: rivalsOf(ctx, player), player, region: {}, subregion: {}, subregionNames: {}, interests: [], techLevel: {}, reachZones: [], navalThreats: [], gdpHead: {}, resources: {} };
   const gdpOn = !!ctx.bal.features.gdp;
   const world = gdpOn ? Math.max(1e-9, worldPerHead(ctx)) : 1;
   for (const pid of sortedIds(s.provinces)) {
@@ -170,10 +172,9 @@ export function mapData(s: GameState): MapData {
       .filter((x) => x !== player && !ctx.allies(player).includes(x) && navalStrength(ctx, x) >= 10 && [...mine].some((z) => reachZones(ctx, x).has(z)))
       .sort();
     md.interests = [...interestsOf(ctx, player)].sort();
-    md.pendingInterests = (s.states[player].pendingInterests ?? []).map((p) => p.region);
   }
   const allies = new Set(ctx.allies(player));
-  const rivals = new Set(s.states[player]?.strategy?.contain ?? []);
+  const rivals = new Set(rivalsOf(ctx, player));
   for (const id of sortedIds(s.states)) {
     const st = s.states[id];
     if (st.dead && !ctx.exists(id) && !st.flags.rebel) continue;
@@ -189,7 +190,7 @@ export function mapData(s: GameState): MapData {
       relation: Math.round(ctx.relation(player, id)),
       atWarWithPlayer: ctx.atWarWith(player, id),
       ally: allies.has(id),
-      rival: rivals.has(id) || (s.states[id]?.strategy?.contain.includes(player) ?? false),
+      rival: rivals.has(id),
       sphereOf: st.sphereOf,
       /** stateless native land (docs/11 § 9.2): no capital marker, no diplomacy */
       native: st.flags.native !== undefined || undefined,
@@ -204,19 +205,12 @@ export function mapData(s: GameState): MapData {
   }
   md.warFronts.push(...contactLines(ctx));
   md.warLens = warLens(ctx, player);
-  const amb = s.ambitions.player.find((a) => a.status === 'active');
-  if (amb) {
-    const out = new Set<string>();
-    const walk = (c: unknown) => {
-      if (Array.isArray(c)) {
-        if ((c[0] === 'ownsShare' || c[0] === 'formed') && typeof c[c[0] === 'formed' ? 1 : 2] === 'string') for (const p of nationCores(ctx, c[0] === 'formed' ? (c[1] as string) : (c[2] as string))) out.add(p);
-        c.forEach(walk);
-      } else if (typeof c === 'string' && c.startsWith('PROV_')) out.add(ctx.resolveProvince(c));
-    };
-    for (const m of amb.milestones) if (!m.achievedOn) walk(m.condition);
-    md.ambitionTargets = [...out].sort();
-    md.antagonists = amb.antagonists.map((a) => a.state).filter((x): x is string => !!x);
-  }
+  // spec 0.30.0: the Ambition lens — the land of the player's active ambitions not yet held, and the rivals
+  const out = new Set<string>();
+  for (const a of ambitionsOf(ctx, player)) if (a.field === 'territorial' || a.field === 'influence' || a.field === 'colonial') for (const p of areaProvinces(ctx, a.area)) if (ctx.s.provinces[p]?.owner !== player) out.add(p);
+  if (out.size) md.ambitionTargets = [...out].sort();
+  const rv = rivalsOf(ctx, player);
+  if (rv.length) md.antagonists = rv;
   return md;
 }
 
@@ -231,7 +225,6 @@ export interface MapFocus {
   allies: string[];
   /** its interest level by region (1 low … 4 vital) and the declarations under way */
   interests: Record<string, number>;
-  pendingInterests: string[];
   rivals: string[];
   rivalledBy: string[];
   rivalsOfRivals: string[];
@@ -261,9 +254,8 @@ export function mapFocus(s: GameState, id: StateId): MapFocus | undefined {
     atWar: atWar.sort(),
     allies: [...allies].sort(),
     interests,
-    pendingInterests: (st.pendingInterests ?? []).map((p) => p.region),
     rivals: rivalsOf(ctx, id),
-    rivalledBy: rivalledBy(ctx, id),
+    rivalledBy: rivalsOf(ctx, id),
     rivalsOfRivals: rivalsOfRivals(ctx, id).map((r) => r.id),
     reachZones: [...reachZones(ctx, id).keys()].sort(),
     navalThreats: ctx
@@ -483,7 +475,7 @@ export function stateView(s: GameState, id: StateId) {
       opinionOfPlayer: Math.round(c.opinionOf[player] ?? 0),
     }));
   const visibility = isPlayer ? 3 : rel < 0 ? 1 : rel > 50 ? 3 : 2;
-  const amb = isPlayer ? undefined : s.ambitions.ai[id];
+  const amb = isPlayer ? undefined : ambitionsOf(ctx, id)[0];
   const treaties = ctx.treatiesOf(id).filter((t) => t.type !== 'truce' || isPlayer).map((t) => ({ id: t.id, type: t.type, typeName: TREATY_PT[t.type], name: t.name, members: t.members.map((m) => s.states[m]?.name ?? m), expires: t.expires ? formatDatePt(t.expires) : undefined }));
   const reforms = REFORM_IDS.map((r) => ({
     id: r,
@@ -639,10 +631,8 @@ function sphereInfo(ctx: Ctx, id: StateId) {
     /** for the player (a great power) looking at this state */
     playerInfluence: playerGp && id !== player ? Math.round(influenceOf(ctx, player, id)) : undefined,
     playerBlock: playerGp && id !== player ? sphereBlock(ctx, player, id) : undefined,
-    interests: [...interestsOf(ctx, id)].sort().map((r) => ({ id: r, name: regionName(ctx, r), held: held.has(r), declared: st.interests?.includes(r) ?? false })),
-    pendingInterests: (st.pendingInterests ?? []).map((p) => ({ id: p.region, name: regionName(ctx, p.region), months: Math.max(0, p.turn - ctx.turn) })),
-    quota: interestQuota(ctx, id),
-    used: (st.interests?.length ?? 0) + (st.pendingInterests?.length ?? 0),
+    // spec 0.30.0 AMB-16: the continents of interest are held, bordering or reached by an ambition (no declarations)
+    interests: [...interestsOf(ctx, id)].sort().map((r) => ({ id: r, name: regionName(ctx, r), held: held.has(r), declared: ambitionContinents(ctx, id).has(r) && !held.has(r) })),
   };
 }
 
@@ -680,21 +670,6 @@ export function playsView(s: GameState) {
       };
     })
     .sort((a, b) => Number(b.open) - Number(a.open) || Number(b.mine) - Number(a.mine) || (a.id < b.id ? 1 : -1));
-}
-
-/** Regions the player can declare interest in (docs/11 § 5.1) */
-export function interestOptions(s: GameState) {
-  const ctx = new Ctx(s);
-  const me = s.meta.playerState;
-  const mine = interestsOf(ctx, me);
-  const pending = new Set((s.states[me]?.pendingInterests ?? []).map((p) => p.region));
-  return {
-    quota: interestQuota(ctx, me),
-    used: (s.states[me]?.interests?.length ?? 0) + pending.size,
-    cost: ctx.bal.spheres.interestPrestige,
-    months: ctx.bal.spheres.interestMatureMonths,
-    regions: ctx.content.regions.map((r) => ({ id: r.id, name: r.name, exterior: !!r.exterior, has: mine.has(r.id), declared: s.states[me]?.interests?.includes(r.id) ?? false, pending: pending.has(r.id) })),
-  };
 }
 
 /** what a trait does in the rules (docs/03), as a chip: text and tone (+1 helps its holder's state, −1 hurts) */
@@ -1057,80 +1032,8 @@ export function warsView(s: GameState) {
   });
 }
 
-/** evt-12: the Director's dosage in plain words — behind or ahead of the expected pace, how hard the world pushes
- * back, and how much of the quarter's budget is already spent */
-function directorWords(ctx: Ctx, a: GameState['ambitions']['player'][number] | undefined) {
-  const s = ctx.s;
-  const qb = quarterBudget(ctx, a);
-  const exp = a ? expectedProgress(ctx, a) : 0;
-  const gap = a ? exp - a.progress : 0;
-  const pace = !a
-    ? 'Sem ambição ativa, o Diretor trabalha em modo reconstrução: oportunidades para se reerguer, sem marcos a seguir.'
-    : gap > 0.1
-      ? `Você está atrás do esperado para ${s.meta.date.year}: vêm mais oportunidades.`
-      : gap < -0.1
-        ? `Você está à frente do esperado para ${s.meta.date.year}: o Diretor não precisa acelerar.`
-        : `Você está em dia com o esperado para ${s.meta.date.year}: oportunidades no ritmo normal.`;
-  const r = s.settings.resistance;
-  const level = r < 35 ? 'baixa' : r <= 65 ? 'moderada' : 'alta';
-  const resist = `A resistência ao seu plano está ${level}: ${r < 35 ? 'complicações raras' : r <= 65 ? 'complicações de vez em quando' : 'complicações frequentes'}.`;
-  return {
-    pace,
-    behind: gap > 0.1,
-    resistance: resist,
-    resistanceLevel: level,
-    budget: qb.full.opportunities,
-    spent: qb.spent.opportunities,
-    left: qb.opportunities,
-    complications: { budget: qb.full.complications, spent: qb.spent.complications },
-    reconstruction: !a,
-  };
-}
-
-export function ambitionView(s: GameState) {
-  const ctx = new Ctx(s);
-  // ui-1: the most recent active ambition is the one the screen and the Director follow; the achieved, failed and
-  // abandoned ones come along for the history (evt-10)
-  const active = s.ambitions.player.filter((a) => a.status === 'active').at(-1);
-  const ended = s.ambitions.player.filter((a) => a.status !== 'active').slice(-6);
-  const amb = [...ended, ...(active ? [active] : [])];
-  return amb.map((a) => {
-    const next = a.milestones.find((m) => !m.achievedOn && m.requires.every((r) => a.milestones.find((x) => x.id === r)?.achievedOn));
-    return {
-      id: a.id,
-      title: a.title,
-      text: a.text,
-      status: a.status,
-      progress: a.progress,
-      expected: Math.round(expectedProgress(ctx, a) * 100) / 100,
-      plausibility: a.plausibility,
-      deadline: a.deadline ? formatDatePt(a.deadline) : undefined,
-      milestones: a.milestones.map((m) => ({
-        id: m.id,
-        title: m.title,
-        description: m.description,
-        hint: m.hint,
-        achieved: m.achievedOn ? formatDatePt(m.achievedOn) : undefined,
-        current: next?.id === m.id,
-        ready: evaluate(m.condition, ctx, { $THIS: s.meta.playerState }),
-        requires: m.requires.map((r) => a.milestones.find((x) => x.id === r)?.title ?? r).filter((_, i) => !a.milestones.find((x) => x.id === m.requires[i])?.achievedOn),
-        // "Como avançar": the condition as a checklist with one-click actions (only while it is still open)
-        guide: m.achievedOn || a.status !== 'active' ? [] : conditionGuide(ctx, m.condition, s.meta.playerState),
-        // evt-11: impossible as written, with the two ways out
-        impossible: a.status === 'active' && !m.achievedOn ? m.impossible : undefined,
-        final: a.milestones[a.milestones.length - 1]?.id === m.id,
-        skipped: !!m.skipped,
-        rewritten: m.rewritten,
-      })),
-      ended: a.endedOn ? formatDatePt(a.endedOn) : undefined,
-      endedYear: a.endedOn?.year,
-      skipCost: ctx.bal.ambitionFlow.skipPrestige,
-      antagonists: a.antagonists.map((x) => ({ ...x, name: x.state ? s.states[x.state]?.name : x.movement ? s.movements[x.movement]?.name : x.character ? s.characters[x.character]?.name : '', attitude: x.state && ctx.exists(x.state) ? attitude(ctx, x.state, s.meta.playerState).attitude : undefined })),
-      budget: quarterBudget(ctx, a),
-      director: a.status === 'active' ? directorWords(ctx, a) : undefined,
-    };
-  });
-}
+/** spec 0.30.0: the Ambition sheet (ambitions by field and area) */
+export const ambitionView = ambitionsView;
 
 export function eventsView(s: GameState) {
   const ctx = new Ctx(s);
@@ -1567,9 +1470,8 @@ export function playableStates(s: GameState) {
         ambitions: ctx.content.ambitions
           .filter((a) => a.state === id)
           .map((a) => {
-            // a play-style tag from the ambition's themes, so the player picks by how they want to play
-            const th = a.themes ?? [];
-            const style = th.includes('expansion') || th.includes('hegemony') ? 'guerra provável' : th.some((t) => ['industrialization', 'reform', 'neutrality'].includes(t)) ? 'sem guerra' : undefined;
+            // a play-style tag from the ambition's field, so the player picks by how they want to play
+            const style = a.field === 'territorial' && a.variant === 'gain' ? 'guerra provável' : a.field === 'commercial' || a.field === 'ascent' ? 'sem guerra' : undefined;
             return { id: a.id, title: a.title, text: a.text, historical: a.historical, style };
           }),
       };
@@ -1963,9 +1865,8 @@ export function advisorMenu(s: GameState): string {
   for (const pid of provs)
     for (const k of ['railway', 'industry', 'schools', 'port'] as InvestmentKind[]) if (!investmentAllowed(ctx, me, k, pid)) inv.push(`${k}@${pid} (${investmentCost(ctx, me, k, pid)})`);
   lines.push(`Investimentos possíveis: ${inv.slice(0, 16).join(', ') || 'nenhum'}.`);
-  const amb = s.ambitions.player.find((a) => a.status === 'active');
   const buys: string[] = [];
-  if (amb)
+  if (territorialTargets(ctx, me).size)
     for (const x of ctx.liveStates())
       if (x !== me)
         for (const pid of ctx.provincesOf(x))
@@ -2400,9 +2301,7 @@ export function militaryView(s: GameState, id: StateId) {
     const side = w.attackers.includes(id) ? w.defenders : w.defenders.includes(id) ? w.attackers : [];
     for (const x of side) if (ctx.exists(x) && !why.has(x)) why.set(x, 'em guerra');
   }
-  if (isPlayer)
-    for (const a of s.ambitions.player)
-      if (a.status === 'active') for (const x of a.antagonists) if (x.state && ctx.exists(x.state) && x.state !== id && !why.has(x.state)) why.set(x.state, 'rival da ambição');
+  for (const x of rivalsOf(ctx, id)) if (!why.has(x)) why.set(x, 'rival da ambição');
   // real neighbors first: those whose capital lies in the same part of the world, then colonial borders
   const home = areaOfState(ctx, id);
   const neigh = ctx.neighbors(id).filter((x) => ctx.exists(x) && !why.has(x) && !s.states[x].flags.native);
@@ -2444,7 +2343,7 @@ export function militaryView(s: GameState, id: StateId) {
         goals.push({ ambition: amb, milestone: ms, label: def.label, icon: def.icon, have: Math.round(have), need: Math.round(need), unit: def.unit, pct: Math.min(100, Math.round((have / need) * 100)), ok: have >= need });
       }
     };
-    for (const a of s.ambitions.player) if (a.status === 'active') for (const m of a.milestones) if (!m.achievedOn) walk(m.condition, a.title, m.title);
+    void walk;
   }
 
   // levers (player): mobilization and the army's priority, each with gain and cost before the click
@@ -2688,7 +2587,7 @@ export function researchView(s: GameState) {
   // dependents: the techs a tech is a prerequisite of
   const opensOf = (tid: string) => [...ix.byId.values()].filter((t) => t.requires.includes(tid)).map((t) => t.name);
   // what the player's active ambitions name (milestone conditions that mention a tech)
-  const ambText = s.ambitions.player.filter((a) => a.status === 'active').flatMap((a) => a.milestones.filter((m) => !m.achievedOn).map((m) => ({ title: m.title, json: JSON.stringify(m.condition) })));
+  const ambText: { title: string; json: string }[] = [];
   /** the recommended next tech in a branch, why, and what it delays (the automatic pick it would displace) */
   const nextPick = (b: TechBranch, curId?: string) => {
     const opts = availableTechs(ctx, me, b).filter((t) => t.id !== curId);
@@ -2896,35 +2795,19 @@ function tiesView(ctx: Ctx, id: StateId) {
   return groups;
 }
 
-/** spec 0.10.0 riv-5: the Rivals screen — yours, the rivals of your rivals (potential friends), who rivals you */
+/** spec 0.30.0 AMB-9: the Rivals screen — rivalry is born of ambitions in the same field on the same area: yours,
+ *  with the intensity and the ambitions in conflict, and the rivals of your rivals (potential friends) */
 export function rivalsView(s: GameState) {
   const ctx = new Ctx(s);
   const me = s.meta.playerState;
   if (!s.states[me]) return null;
-  const card = (id: string) => ({ id, name: ctx.stateName(id), flag: flagOf(ctx, id), relation: Math.round(ctx.relation(me, id)), power: Math.round(powerRatio(ctx, me, id) * 10) / 10 });
+  const card = (id: string) => ({ id, name: ctx.stateName(id), flag: flagOf(ctx, id), relation: Math.round(ctx.relation(me, id)), power: Math.round((militaryStrength(ctx, id) / Math.max(1, militaryStrength(ctx, me))) * 10) / 10 });
+  const mineAmb = ambitionsOf(ctx, me);
   return {
-    enabled: !!ctx.bal.features.rivals,
-    slots: rivalSlots(ctx, me),
-    mine: rivalsOf(ctx, me).map((id) => {
-      const since = s.states[me].rivalsSince?.[id];
-      return { ...card(id), comparable: comparable(ctx, me, id), since: since !== undefined ? since : undefined, removeBlock: removeBlock(ctx, me, id), theyToo: rivalsOf(ctx, id).includes(me) };
-    }),
+    enabled: true,
+    mine: rivalsOf(ctx, me).map((id) => ({ ...card(id), intensity: rivalryOf(ctx, me, id), over: mineAmb.filter((a) => rivalAmbitions(ctx, a).some((r) => r.owner === id)).map((a) => a.title) })),
     ofRivals: rivalsOfRivals(ctx, me).map((r) => ({ ...card(r.id), against: r.against.map((x) => ctx.stateName(x)) })),
-    by: rivalledBy(ctx, me).map(card),
-    removePrestige: ctx.bal.rivals.removePrestige,
   };
-}
-
-/** riv-1: the states the player may declare a rival now (the strongest first), and why a given one cannot */
-export function rivalCandidates(s: GameState) {
-  const ctx = new Ctx(s);
-  const me = s.meta.playerState;
-  return ctx
-    .liveStates()
-    .filter((id) => id !== me && s.states[id].tier !== 'insurgent' && !s.states[id].flags.rebel)
-    .map((id) => ({ id, name: ctx.stateName(id), power: Math.round(powerRatio(ctx, me, id) * 10) / 10, block: declareBlock(ctx, me, id) }))
-    .filter((c) => !c.block)
-    .sort((a, b) => b.power - a.power || (a.id < b.id ? -1 : 1));
 }
 
 /** spec 0.10.0 opi-6: the player's public opinion — the gauge, its weight, what moved it this year, and the press */

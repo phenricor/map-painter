@@ -1,244 +1,54 @@
 [
-  {
-    "id": "NEP.historical.gorkha_kingdom",
-    "state": "NEP",
-    "historical": true,
-    "weight": 1,
-    "title": "O reino gorkha",
-    "text": "O Nepal nunca foi conquistado. Entre a Companhia e a China, os gorkhas devem ser úteis a Calcutá, temidos em Lhasa e senhores em Catmandu.",
-    "themes": [
-      "independence",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "rana",
-        "title": "A ascensão de Jung Bahadur",
-        "description": "Um governo forte em Catmandu.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "NEP",
-            20
-          ],
-          [
-            "dateAfter",
-            "1846-10"
-          ]
-        ],
-        "requires": [],
-        "hint": "As intrigas do palácio terminam no pátio do Kot."
-      },
-      {
-        "id": "london",
-        "title": "A viagem a Londres",
-        "description": "Amizade com a Grã-Bretanha.",
-        "condition": [
-          "relations",
-          "NEP",
-          "GBR",
-          40
-        ],
-        "requires": [
-          "rana"
-        ],
-        "hint": "Os soldados gorkhas valem mais como aliados que como inimigos."
-      },
-      {
-        "id": "tibet",
-        "title": "O Tratado de Thapathali",
-        "description": "O Tibete paga tributo ao Nepal.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.NEP.army.size"
-            ],
-            30
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.NEP.prestige"
-            ],
-            15
-          ]
-        ],
-        "requires": [
-          "rana"
-        ],
-        "hint": "A guerra de 1855 com o Tibete abre o comércio de Lhasa."
-      },
-      {
-        "id": "never_colonized",
-        "title": "Nunca colonizado",
-        "description": "O Nepal independente e íntegro.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "NEP"
-          ],
-          [
-            "ownsAll",
-            "NEP",
-            [
-              "PROV_KATHMANDU",
-              "PROV_GANDAKI",
-              "PROV_JANAKPUR",
-              "PROV_LUMBINI"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1860-01"
-          ]
-        ],
-        "requires": [
-          "london"
-        ],
-        "hint": "Ajudar a Companhia em 1857 pode render as terras do Terai."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "CHN"
-      ],
-      "expand": 0.1,
-      "industrialize": 0.1,
-      "reform": 0.15,
-      "riskTolerance": 0.25
-    },
-    "redLines": [
-      {
-        "description": "Nenhum soldado estrangeiro em Catmandu",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "EIC",
-            "PROV_KATHMANDU"
-          ]
-        ],
-        "against": [
-          "EIC",
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "EIC"
-    ],
-    "targets": []
+ {
+  "id": "NEP.historical.gorkha_kingdom",
+  "state": "NEP",
+  "historical": true,
+  "weight": 1,
+  "title": "O reino gorkha",
+  "text": "O Nepal nunca foi conquistado. Entre a Companhia e a China, os gorkhas devem ser úteis a Calcutá, temidos em Lhasa e senhores em Catmandu.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.NEP.historical.gorkha_kingdom.inf"
   },
-  {
-    "id": "NEP.alt.greater_nepal",
-    "state": "NEP",
-    "historical": false,
-    "weight": 1,
-    "title": "O Grande Nepal",
-    "text": "O Tratado de Sugauli arrancou Kumaon, Garhwal e Sikkim ao reino. Os gorkhas lembram que suas fronteiras já foram do Sutlej ao Teesta.",
-    "themes": [
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Os gorkhas",
-        "description": "Um exército pronto para descer as colinas.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.NEP.army.size"
-            ],
-            35
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.NEP.army.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [],
-        "hint": "Os mosquetes de Catmandu precisam de oficiais europeus."
-      },
-      {
-        "id": "kumaon",
-        "title": "Kumaon e Garhwal",
-        "description": "As colinas a oeste voltam ao Nepal.",
-        "condition": [
-          "owns",
-          "NEP",
-          "PROV_UTTARAKHAND"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Só se a Companhia estiver em apuros no Punjab ou em 1857."
-      },
-      {
-        "id": "sikkim",
-        "title": "Sikkim",
-        "description": "O caminho para o Teesta.",
-        "condition": [
-          "owns",
-          "NEP",
-          "PROV_SIKKIM"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "O chogyal do Sikkim é fraco; Darjeeling atrai os britânicos."
-      },
-      {
-        "id": "greater_nepal",
-        "title": "Do Sutlej ao Teesta",
-        "description": "As fronteiras de antes de Sugauli.",
-        "condition": [
-          "ownsAll",
-          "NEP",
-          [
-            "PROV_UTTARAKHAND",
-            "PROV_SIKKIM"
-          ]
-        ],
-        "requires": [
-          "kumaon",
-          "sikkim"
-        ],
-        "hint": "Uma guerra longa com a Companhia arruinaria o reino."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "EIC"
-      ],
-      "expand": 0.55,
-      "industrialize": 0.1,
-      "reform": 0.05,
-      "riskTolerance": 0.55
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.NEP.historical.gorkha_kingdom.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "EIC"
-    ],
-    "targets": [
-      "PROV_UTTARAKHAND",
-      "PROV_SIKKIM"
-    ]
+    "variant": "keep",
+    "title": "Nunca colonizado"
+   }
+  ],
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.1,
+   "reform": 0.15,
+   "riskTolerance": 0.25
   }
+ },
+ {
+  "id": "NEP.alt.greater_nepal",
+  "state": "NEP",
+  "historical": false,
+  "weight": 1,
+  "title": "O Grande Nepal",
+  "text": "O Tratado de Sugauli arrancou Kumaon, Garhwal e Sikkim ao reino. Os gorkhas lembram que suas fronteiras já foram do Sutlej ao Teesta.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.NEP.alt.greater_nepal"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.55,
+   "industrialize": 0.1,
+   "reform": 0.05,
+   "riskTolerance": 0.55
+  }
+ }
 ]

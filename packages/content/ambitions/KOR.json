@@ -1,284 +1,43 @@
 [
-  {
-    "id": "KOR.historical.hermit_kingdom",
-    "state": "KOR",
-    "historical": true,
-    "weight": 1,
-    "title": "O Reino Eremita",
-    "text": "Joseon é fiel ao Filho do Céu e ao confucionismo. O Daewongun quer fechar o país aos franceses, americanos e japoneses — e restaurar a autoridade do trono.",
-    "themes": [
-      "independence",
-      "religion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "repel",
-        "title": "Repelir os bárbaros",
-        "description": "As expedições estrangeiras repelidas em Ganghwa.",
-        "condition": [
-          "and",
-          [
-            "flag",
-            "KOR",
-            "isolated"
-          ],
-          [
-            "dateAfter",
-            "1867-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os franceses em 1866 e os americanos em 1871."
-      },
-      {
-        "id": "ganghwa",
-        "title": "Os fortes de Ganghwa",
-        "description": "Um exército capaz de defender a capital.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.KOR.army.size"
-            ],
-            50
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.KOR.army.quality"
-            ],
-            30
-          ]
-        ],
-        "requires": [],
-        "hint": "Os tigres caçadores do norte servem como fuzileiros."
-      },
-      {
-        "id": "neither",
-        "title": "Nem Pequim nem Tóquio",
-        "description": "Joseon senhor de si mesmo.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "KOR"
-          ],
-          [
-            "not",
-            [
-              "vassalOf",
-              "KOR",
-              "JAP"
-            ]
-          ],
-          [
-            "not",
-            [
-              "vassalOf",
-              "KOR",
-              "CHN"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1895-06"
-          ]
-        ],
-        "requires": [
-          "ganghwa"
-        ],
-        "hint": "Jogar a China contra o Japão, e a Rússia contra os dois."
-      },
-      {
-        "id": "gwangmu",
-        "title": "O Império Coreano",
-        "description": "As reformas Gwangmu e a dignidade imperial.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "KOR",
-            3
-          ],
-          [
-            "stability",
-            "KOR",
-            20
-          ],
-          [
-            "dateAfter",
-            "1897-10"
-          ]
-        ],
-        "requires": [
-          "neither"
-        ],
-        "hint": "Gojong proclama-se imperador para ser igual aos vizinhos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "CHN"
-      ],
-      "contain": [
-        "JAP",
-        "FRA",
-        "USA"
-      ],
-      "expand": 0.0,
-      "industrialize": 0.2,
-      "reform": 0.15,
-      "riskTolerance": 0.25
-    },
-    "redLines": [
-      {
-        "description": "Nenhum japonês em Hanseong",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "JAP",
-            "PROV_HANSEONG"
-          ]
-        ],
-        "against": [
-          "JAP"
-        ]
-      }
-    ],
-    "antagonists": [
-      "JAP"
-    ],
-    "targets": []
+ {
+  "id": "KOR.historical.hermit_kingdom",
+  "state": "KOR",
+  "historical": true,
+  "weight": 1,
+  "title": "O Reino Eremita",
+  "text": "Joseon é fiel ao Filho do Céu e ao confucionismo. O Daewongun quer fechar o país aos franceses, americanos e japoneses — e restaurar a autoridade do trono.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.KOR.historical.hermit_kingdom"
   },
-  {
-    "id": "KOR.alt.gaehwa",
-    "state": "KOR",
-    "historical": false,
-    "weight": 1,
-    "title": "Gaehwa: a abertura iluminista",
-    "text": "Kim Ok-gyun e os jovens reformadores viram o Japão mudar em uma geração. Joseon pode abrir-se, reformar-se e deixar de ser vassalo de quem quer que seja.",
-    "themes": [
-      "reform",
-      "industrialization",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "opening",
-        "title": "Portos abertos",
-        "description": "O fim do isolamento.",
-        "condition": [
-          "not",
-          [
-            "flag",
-            "KOR",
-            "isolated"
-          ]
-        ],
-        "requires": [],
-        "hint": "O Tratado de Ganghwa de 1876 abriu três portos."
-      },
-      {
-        "id": "schools",
-        "title": "Escolas novas",
-        "description": "Escolas modernas e a escrita hangul.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "KOR",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "KOR",
-            0.35
-          ]
-        ],
-        "requires": [
-          "opening"
-        ],
-        "hint": "Missionários americanos fundam as primeiras escolas."
-      },
-      {
-        "id": "reforms",
-        "title": "As reformas Gabo",
-        "description": "Fim das castas e um governo moderno.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "KOR",
-            "serfdom_abolition",
-            1
-          ],
-          [
-            "reform",
-            "KOR",
-            "constitution",
-            1
-          ]
-        ],
-        "requires": [
-          "schools"
-        ],
-        "hint": "O golpe de Gapsin falhou em três dias por falta de apoio."
-      },
-      {
-        "id": "modern_korea",
-        "title": "Uma Coreia moderna",
-        "description": "Indústria e independência.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "KOR",
-            4
-          ],
-          [
-            "independent",
-            "KOR"
-          ],
-          [
-            "not",
-            [
-              "vassalOf",
-              "KOR",
-              "CHN"
-            ]
-          ]
-        ],
-        "requires": [
-          "reforms"
-        ],
-        "hint": "Ferrovia Seul–Incheon e um exército de conscritos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "USA",
-        "GBR"
-      ],
-      "contain": [
-        "CHN",
-        "JAP"
-      ],
-      "expand": 0.0,
-      "industrialize": 0.7,
-      "reform": 0.75,
-      "riskTolerance": 0.3
-    },
-    "redLines": [],
-    "antagonists": [
-      "JAP",
-      "CHN"
-    ],
-    "targets": []
+  "variant": "keep",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.0,
+   "industrialize": 0.2,
+   "reform": 0.15,
+   "riskTolerance": 0.25
   }
+ },
+ {
+  "id": "KOR.alt.gaehwa",
+  "state": "KOR",
+  "historical": false,
+  "weight": 1,
+  "title": "Gaehwa: a abertura iluminista",
+  "text": "Kim Ok-gyun e os jovens reformadores viram o Japão mudar em uma geração. Joseon pode abrir-se, reformar-se e deixar de ser vassalo de quem quer que seja.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.KOR.alt.gaehwa"
+  },
+  "variant": "keep",
+  "disposition": {
+   "expand": 0.0,
+   "industrialize": 0.7,
+   "reform": 0.75,
+   "riskTolerance": 0.3
+  }
+ }
 ]

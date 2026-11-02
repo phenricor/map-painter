@@ -1,214 +1,55 @@
 [
-  {
-    "id": "KBO.historical.kanemi_bornu",
-    "state": "KBO",
-    "historical": true,
-    "weight": 1,
-    "title": "O Bornu dos al-Kanemi",
-    "text": "Al-Kanemi salvou Bornu dos fulas; seu filho Umar pôs fim à velha dinastia Sayfawa. Bornu deve resistir a Uadai e a Socoto e manter viva a rota de Trípoli.",
-    "themes": [
-      "dynastic",
-      "religion",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "new_dynasty",
-        "title": "O fim dos Sayfawa",
-        "description": "Os al-Kanemi governam sozinhos.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "KBO",
-            15
-          ],
-          [
-            "dateAfter",
-            "1846-12"
-          ]
-        ],
-        "requires": [],
-        "hint": "Uadai invadirá em nome do último mai."
-      },
-      {
-        "id": "kanem",
-        "title": "Kanem",
-        "description": "A terra ancestral ao norte do lago Chade.",
-        "condition": [
-          "owns",
-          "KBO",
-          "PROV_KANEM"
-        ],
-        "requires": [
-          "new_dynasty"
-        ],
-        "hint": "Os uled sliman e os tubus disputam o Kanem."
-      },
-      {
-        "id": "tripoli_road",
-        "title": "A rota de Trípoli",
-        "description": "O comércio transaariano com os otomanos.",
-        "condition": [
-          "relations",
-          "KBO",
-          "OTT",
-          30
-        ],
-        "requires": [],
-        "hint": "Barth e os viajantes chegam por Murzuq."
-      },
-      {
-        "id": "rabih",
-        "title": "Rabih repelido",
-        "description": "Bornu livre depois das guerras do fim do século.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "KBO"
-          ],
-          [
-            "ownsAll",
-            "KBO",
-            [
-              "PROV_KUKAWA",
-              "PROV_YOBE"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1894-01"
-          ]
-        ],
-        "requires": [
-          "kanem"
-        ],
-        "hint": "Rabih az-Zubayr vem do Sudão com fuzis modernos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT"
-      ],
-      "contain": [
-        "SOK"
-      ],
-      "expand": 0.25,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Kukawa não cai",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "SOK",
-            "PROV_KUKAWA"
-          ]
-        ],
-        "against": [
-          "SOK"
-        ]
-      }
-    ],
-    "antagonists": [
-      "SOK"
-    ],
-    "targets": [
-      "PROV_KANEM"
-    ]
+ {
+  "id": "KBO.historical.kanemi_bornu",
+  "state": "KBO",
+  "historical": true,
+  "weight": 1,
+  "title": "O Bornu dos al-Kanemi",
+  "text": "Al-Kanemi salvou Bornu dos fulas; seu filho Umar pôs fim à velha dinastia Sayfawa. Bornu deve resistir a Uadai e a Socoto e manter viva a rota de Trípoli.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "tcd_norte"
   },
-  {
-    "id": "KBO.alt.kanem_bornu",
-    "state": "KBO",
-    "historical": false,
-    "weight": 1,
-    "title": "Kanem-Bornu restaurado",
-    "text": "O império de Kanem-Bornu ia do Fezã ao Baguirmi. Os al-Kanemi podem restaurar a grandeza dos mais antigos reis do Sudão.",
-    "themes": [
-      "expansion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Os cavaleiros encouraçados",
-        "description": "A cavalaria pesada de Bornu.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.KBO.army.size"
-          ],
-          20
-        ],
-        "requires": [],
-        "hint": "Cotas de malha e cavalos do Saara."
-      },
-      {
-        "id": "baguirmi",
-        "title": "Baguirmi",
-        "description": "O sultanato do Chari tributário.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "KBO",
-            "PROV_CHARI_BAGUIRMI"
-          ],
-          [
-            "owns",
-            "KBO",
-            "PROV_HADJER_LAMIS"
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Uadai também quer Baguirmi."
-      },
-      {
-        "id": "empire",
-        "title": "O império do Chade",
-        "description": "Kanem, Baguirmi e o Diffa sob Kukawa.",
-        "condition": [
-          "ownsAll",
-          "KBO",
-          [
-            "PROV_KANEM",
-            "PROV_CHARI_BAGUIRMI",
-            "PROV_DIFFA"
-          ]
-        ],
-        "requires": [
-          "baguirmi"
-        ],
-        "hint": "O lago Chade no centro do império."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT"
-      ],
-      "contain": [],
-      "expand": 0.6,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.5
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.KBO.historical.kanemi_bornu.inf"
     },
-    "redLines": [],
-    "antagonists": [
-      "SOK"
-    ],
-    "targets": [
-      "PROV_KANEM",
-      "PROV_CHARI_BAGUIRMI",
-      "PROV_HADJER_LAMIS",
-      "PROV_DIFFA"
-    ]
+    "variant": "gain",
+    "title": "A rota de Trípoli"
+   }
+  ],
+  "disposition": {
+   "expand": 0.25,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "KBO.alt.kanem_bornu",
+  "state": "KBO",
+  "historical": false,
+  "weight": 1,
+  "title": "Kanem-Bornu restaurado",
+  "text": "O império de Kanem-Bornu ia do Fezã ao Baguirmi. Os al-Kanemi podem restaurar a grandeza dos mais antigos reis do Sudão.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.KBO.alt.kanem_bornu"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.5
+  }
+ }
 ]

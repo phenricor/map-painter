@@ -3,6 +3,7 @@
 // interest in the region and has the technology the terrain asks for: the coast needs ocean sailing, the tropical
 // interior quinine, equatorial land tropical medicine (its coast quinine). It costs treasury, takes 12 to 36 months
 // and the natives resist. The new colony starts poor and restless and becomes a core only after 25 years.
+import { ambitionsOf } from './ambitions';
 import { lawFxOf, lawLock } from './lawbook';
 import { commitmentAct } from './commitments';
 import type { Colonization, StateId } from '@mp/shared';
@@ -310,11 +311,11 @@ function aiColonize(ctx: Ctx): void {
     if (st.tier === 'insurgent' || st.flags.rebel || st.flags.native !== undefined || st.flags.tribal !== undefined) continue;
     if (st.flags.isolated !== undefined || ctx.atWar(id) || st.treasury <= 0) continue;
     if (colonizations(ctx).filter((c) => c.state === id).length >= maxColonies(ctx, id)) continue;
-    const amb = ctx.s.ambitions.ai[id];
-    const eager = amb?.themes.includes('colonial') || st.flags.manifest_destiny !== undefined || (ctx.s.exterior.scramble && st.tier === 'great_power') ? 0.85 : st.tier === 'great_power' ? 0.6 : 0.4;
+    const colonialAmb = ambitionsOf(ctx, id).some((a) => a.field === 'colonial');
+    const eager = colonialAmb || st.flags.manifest_destiny !== undefined || (ctx.s.exterior.scramble && st.tier === 'great_power') ? 0.85 : st.tier === 'great_power' ? 0.6 : 0.4;
     if (!ctx.rng(`colonize-ai/${id}`).chance(eager)) continue;
     // fever: without tropical medicine only a colonial ambition risks equatorial land
-    const fever = !hasTech(ctx, id, 'tropical_medicine') && !amb?.themes.includes('colonial');
+    const fever = !hasTech(ctx, id, 'tropical_medicine') && !colonialAmb;
     for (const pid of colonyTargets(ctx, id, 6)) {
       if (fever && provinceDef(ctx, pid).equatorial) continue;
       // keep a reserve: never more than half the treasury on one colony

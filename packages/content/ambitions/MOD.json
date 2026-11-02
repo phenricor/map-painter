@@ -1,205 +1,66 @@
 [
-  {
-    "id": "MOD.historical.throne_and_altar",
-    "state": "MOD",
-    "historical": true,
-    "weight": 1,
-    "title": "Trono e altar",
-    "text": "Francisco IV não reconheceu a monarquia de Julho e enforcou Ciro Menotti. Modena é o bastião da legitimidade na Itália — e o será enquanto Viena quiser.",
-    "themes": [
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "austrian_shield",
-        "title": "O escudo austríaco",
-        "description": "Viena garante o trono.",
-        "condition": [
-          "relations",
-          "MOD",
-          "AUS",
-          60
-        ],
-        "requires": [],
-        "hint": "Tropas austríacas a um dia de marcha."
-      },
-      {
-        "id": "order",
-        "title": "Ordem no ducado",
-        "description": "Os carbonários são contidos.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "MOD",
-            30
-          ],
-          [
-            "not",
-            [
-              "movementStrength",
-              "MOD",
-              "nationalist",
-              50
-            ]
-          ]
-        ],
-        "requires": [
-          "austrian_shield"
-        ],
-        "hint": "Uma polícia vigilante e algumas concessões."
-      },
-      {
-        "id": "survive",
-        "title": "O ducado sobrevive",
-        "description": "Independente depois da tormenta italiana.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "MOD"
-          ],
-          [
-            "owns",
-            "MOD",
-            "PROV_MODENA"
-          ],
-          [
-            "dateAfter",
-            "1861-01"
-          ]
-        ],
-        "requires": [
-          "austrian_shield",
-          "order"
-        ],
-        "hint": "Que a Áustria vença na Lombardia."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS"
-      ],
-      "contain": [
-        "SAR"
-      ],
-      "expand": 0,
-      "industrialize": 0.2,
-      "reform": 0.1,
-      "riskTolerance": 0.1
-    },
-    "redLines": [],
-    "antagonists": [
-      "SAR"
-    ],
-    "targets": []
+ {
+  "id": "MOD.historical.throne_and_altar",
+  "state": "MOD",
+  "historical": true,
+  "weight": 1,
+  "title": "Trono e altar",
+  "text": "Francisco IV não reconheceu a monarquia de Julho e enforcou Ciro Menotti. Modena é o bastião da legitimidade na Itália — e o será enquanto Viena quiser.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.MOD.historical.throne_and_altar.inf"
   },
-  {
-    "id": "MOD.alt.king_of_upper_italy",
-    "state": "MOD",
-    "historical": false,
-    "weight": 0.6,
-    "title": "Rei da Alta Itália em Modena",
-    "text": "Francisco IV já sonhou, em 1831, com uma coroa italiana. Com a bênção de Viena, Modena pode absorver Parma e as Legações e tornar-se um reino.",
-    "themes": [
-      "expansion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "austrian_alliance",
-        "title": "Aliança com Viena",
-        "description": "Um tratado com a Áustria.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "MOD",
-            "AUS",
-            "alliance"
-          ],
-          [
-            "treaty",
-            "MOD",
-            "AUS",
-            "defensive_pact"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os Habsburgo-Este são da família."
-      },
-      {
-        "id": "army",
-        "title": "Um exército ducal",
-        "description": "Tropas para aproveitar a ocasião.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.MOD.army.size"
-          ],
-          10
-        ],
-        "requires": [
-          "austrian_alliance"
-        ],
-        "hint": "Mercenários suíços e voluntários legitimistas."
-      },
-      {
-        "id": "parma",
-        "title": "Parma",
-        "description": "O ducado vizinho é absorvido.",
-        "condition": [
-          "owns",
-          "MOD",
-          "PROV_PARMA"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Uma sucessão disputada após a morte de Maria Luísa."
-      },
-      {
-        "id": "upper_italy",
-        "title": "O reino da Emília",
-        "description": "Parma, Modena e Bolonha unidas sob os Este.",
-        "condition": [
-          "ownsAll",
-          "MOD",
-          [
-            "PROV_MODENA",
-            "PROV_PARMA",
-            "PROV_BOLOGNA"
-          ]
-        ],
-        "requires": [
-          "parma"
-        ],
-        "hint": "As Legações papais em revolta precisam de um senhor."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS"
-      ],
-      "contain": [
-        "SAR",
-        "PAP"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.1,
-      "reform": 0.05,
-      "riskTolerance": 0.45
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "subregion",
+     "id": "ita_emilia"
     },
-    "redLines": [],
-    "antagonists": [
-      "SAR",
-      "PAP"
-    ],
-    "targets": [
-      "PROV_PARMA",
-      "PROV_BOLOGNA",
-      "PROV_FERRARA"
-    ]
+    "variant": "keep",
+    "title": "O ducado sobrevive"
+   }
+  ],
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.2,
+   "reform": 0.1,
+   "riskTolerance": 0.1
   }
+ },
+ {
+  "id": "MOD.alt.king_of_upper_italy",
+  "state": "MOD",
+  "historical": false,
+  "weight": 0.6,
+  "title": "Rei da Alta Itália em Modena",
+  "text": "Francisco IV já sonhou, em 1831, com uma coroa italiana. Com a bênção de Viena, Modena pode absorver Parma e as Legações e tornar-se um reino.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "ita_emilia"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.MOD.alt.king_of_upper_italy.inf"
+    },
+    "variant": "gain",
+    "title": "Aliança com Viena"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.1,
+   "reform": 0.05,
+   "riskTolerance": 0.45
+  }
+ }
 ]

@@ -1,458 +1,95 @@
 [
-  {
-    "id": "JAP.historical.meiji",
-    "state": "JAP",
-    "historical": true,
-    "weight": 1,
-    "title": "Meiji: país rico, exército forte",
-    "text": "Os navios negros mostraram que o Japão está atrasado. Abrir o país, restaurar o imperador, aprender com o Ocidente e, até 1900, ser uma potência industrial que trata as outras como iguais.",
-    "themes": [
-      "reform",
-      "industrialization",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "opening",
-        "title": "A abertura do país",
-        "description": "O fim do sakoku.",
-        "condition": [
-          "not",
-          [
-            "flag",
-            "JAP",
-            "isolated"
-          ]
-        ],
-        "requires": [],
-        "hint": "Perry voltará com mais navios; melhor negociar do que ser bombardeado."
-      },
-      {
-        "id": "restoration",
-        "title": "A Restauração Meiji",
-        "description": "O poder volta ao imperador e o país se pacifica.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "JAP",
-            15
-          ],
-          [
-            "not",
-            [
-              "movementStrength",
-              "JAP",
-              "reactionary",
-              60
-            ]
-          ],
-          [
-            "dateAfter",
-            "1868-01"
-          ]
-        ],
-        "requires": [
-          "opening"
-        ],
-        "hint": "Satsuma e Choshu derrubam o xogunato; a Guerra Boshin deve ser curta."
-      },
-      {
-        "id": "gakusei",
-        "title": "O Gakusei",
-        "description": "Educação universal obrigatória.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "JAP",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "JAP",
-            0.5
-          ]
-        ],
-        "requires": [
-          "restoration"
-        ],
-        "hint": "Escolas em cada aldeia, como na Prússia."
-      },
-      {
-        "id": "fukoku_kyohei",
-        "title": "Fukoku kyōhei",
-        "description": "Um exército de conscritos e uma marinha moderna.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.army.quality"
-            ],
-            50
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.navy.ships"
-            ],
-            25
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.tech.military"
-            ],
-            0.9
-          ]
-        ],
-        "requires": [
-          "restoration"
-        ],
-        "hint": "Oficiais franceses e depois alemães para o exército; britânicos para a marinha."
-      },
-      {
-        "id": "industrial_power",
-        "title": "Uma potência industrial",
-        "description": "Fábricas, ferrovias e a revisão dos tratados desiguais.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "JAP",
-            18
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.tech.industry"
-            ],
-            1.0
-          ],
-          [
-            "prestigeRank",
-            "JAP",
-            8
-          ]
-        ],
-        "requires": [
-          "gakusei",
-          "fukoku_kyohei"
-        ],
-        "hint": "A Missão Iwakura viu o Ocidente; agora é copiar e superar."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "RUS",
-        "CHN"
-      ],
-      "expand": 0.3,
-      "industrialize": 0.9,
-      "reform": 0.75,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Nenhum estrangeiro em Edo",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "GBR",
-              "PROV_EDO"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "USA",
-              "PROV_EDO"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "RUS",
-              "PROV_EDO"
-            ]
-          ]
-        ],
-        "against": [
-          "GBR",
-          "USA",
-          "RUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "RUS",
-      "CHN"
-    ],
-    "targets": []
+ {
+  "id": "JAP.historical.meiji",
+  "state": "JAP",
+  "historical": true,
+  "weight": 1,
+  "title": "Meiji: país rico, exército forte",
+  "text": "Os navios negros mostraram que o Japão está atrasado. Abrir o país, restaurar o imperador, aprender com o Ocidente e, até 1900, ser uma potência industrial que trata as outras como iguais.",
+  "field": "naval",
+  "area": {
+   "scale": "sea",
+   "id": "japan"
   },
-  {
-    "id": "JAP.alt.sonno_joi",
-    "state": "JAP",
-    "historical": false,
-    "weight": 1,
-    "title": "Sonnō jōi",
-    "text": "\"Reverenciar o imperador, expulsar os bárbaros.\" Os tratados desiguais são uma humilhação; os samurais de Mito dizem que o Japão deve fechar seus portos e se armar para expulsar os estrangeiros.",
-    "themes": [
-      "religion",
-      "independence",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "closed",
-        "title": "Os portos fechados",
-        "description": "O sakoku mantido apesar dos navios negros.",
-        "condition": [
-          "and",
-          [
-            "flag",
-            "JAP",
-            "isolated"
-          ],
-          [
-            "dateAfter",
-            "1860-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os baluartes costeiros de Odaiba guardam Edo."
-      },
-      {
-        "id": "coastal_guns",
-        "title": "Os canhões da costa",
-        "description": "Uma frota e um exército capazes de repelir desembarques.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.navy.ships"
-            ],
-            15
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.army.size"
-            ],
-            180
-          ]
-        ],
-        "requires": [
-          "closed"
-        ],
-        "hint": "Os fornos reverberatórios de Saga fundem canhões."
-      },
-      {
-        "id": "throne",
-        "title": "O trono reverenciado",
-        "description": "Unidade nacional em torno do imperador.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "JAP",
-            30
-          ],
-          [
-            "not",
-            [
-              "movementStrength",
-              "JAP",
-              "liberal",
-              50
-            ]
-          ]
-        ],
-        "requires": [
-          "closed"
-        ],
-        "hint": "Os xoguns que negociarem com os bárbaros perderão o respeito."
-      },
-      {
-        "id": "unbowed",
-        "title": "O Japão invicto",
-        "description": "Nenhum tratado desigual, nenhum bárbaro em solo japonês.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "JAP"
-          ],
-          [
-            "flag",
-            "JAP",
-            "isolated"
-          ],
-          [
-            "dateAfter",
-            "1875-01"
-          ]
-        ],
-        "requires": [
-          "coastal_guns",
-          "throne"
-        ],
-        "hint": "Shimonoseki e Kagoshima mostraram o preço da resistência."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "USA",
-        "GBR",
-        "RUS"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.2,
-      "reform": 0.05,
-      "riskTolerance": 0.5
+  "variant": "gain",
+  "also": [
+   {
+    "field": "ascent",
+    "area": {
+     "scale": "league",
+     "id": "next"
     },
-    "redLines": [],
-    "antagonists": [
-      "USA",
-      "GBR",
-      "RUS"
-    ],
-    "targets": []
-  },
-  {
-    "id": "JAP.alt.seikanron",
-    "state": "JAP",
-    "historical": false,
-    "weight": 1,
-    "title": "Seikanron: um império continental",
-    "text": "Saigō Takamori defendia invadir a Coreia em 1873. Os expansionistas dizem que o Japão só será respeitado com um império: Coreia, Taiwan, as ilhas do norte.",
-    "themes": [
-      "expansion",
-      "naval",
-      "colonial"
-    ],
-    "milestones": [
-      {
-        "id": "fleet",
-        "title": "A Marinha Imperial",
-        "description": "Uma frota capaz de transportar exércitos.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.navy.ships"
-            ],
-            30
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.JAP.navy.quality"
-            ],
-            50
-          ]
-        ],
-        "requires": [],
-        "hint": "Couraçados de Armstrong e estaleiros em Yokosuka."
-      },
-      {
-        "id": "taiwan",
-        "title": "Taiwan",
-        "description": "A ilha formosa sob o Japão.",
-        "condition": [
-          "ownsAll",
-          "JAP",
-          [
-            "PROV_TAICHUNG_CITY",
-            "PROV_NANTOU"
-          ]
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "A expedição de 1874 já pisou na ilha."
-      },
-      {
-        "id": "korea",
-        "title": "A Coreia",
-        "description": "A península sob o Japão.",
-        "condition": [
-          "ownsAll",
-          "JAP",
-          [
-            "PROV_HANSEONG",
-            "PROV_SOUTH_GYEONGSANG",
-            "PROV_SOUTH_JEOLLA"
-          ]
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "Primeiro tirar a Coreia da órbita chinesa."
-      },
-      {
-        "id": "sakhalin",
-        "title": "Karafuto",
-        "description": "Sakhalin e as ilhas do norte.",
-        "condition": [
-          "owns",
-          "JAP",
-          "PROV_SAKHALIN"
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "Os russos já estão na ilha; uma guerra decidirá."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "CHN",
-        "RUS"
-      ],
-      "expand": 0.65,
-      "industrialize": 0.6,
-      "reform": 0.3,
-      "riskTolerance": 0.55
-    },
-    "redLines": [],
-    "antagonists": [
-      "CHN",
-      "RUS",
-      "KOR"
-    ],
-    "targets": [
-      "PROV_TAICHUNG_CITY",
-      "PROV_NANTOU",
-      "PROV_HUALIEN",
-      "PROV_HANSEONG",
-      "PROV_SOUTH_GYEONGSANG",
-      "PROV_SOUTH_JEOLLA",
-      "PROV_SAKHALIN"
-    ]
+    "variant": "gain",
+    "title": "Uma potência industrial"
+   }
+  ],
+  "disposition": {
+   "expand": 0.3,
+   "industrialize": 0.9,
+   "reform": 0.75,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "JAP.alt.sonno_joi",
+  "state": "JAP",
+  "historical": false,
+  "weight": 1,
+  "title": "Sonnō jōi",
+  "text": "\"Reverenciar o imperador, expulsar os bárbaros.\" Os tratados desiguais são uma humilhação; os samurais de Mito dizem que o Japão deve fechar seus portos e se armar para expulsar os estrangeiros.",
+  "field": "naval",
+  "area": {
+   "scale": "sea",
+   "id": "japan"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.JAP.alt.sonno_joi.1"
+    },
+    "variant": "keep",
+    "title": "O Japão invicto"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.2,
+   "reform": 0.05,
+   "riskTolerance": 0.5
+  }
+ },
+ {
+  "id": "JAP.alt.seikanron",
+  "state": "JAP",
+  "historical": false,
+  "weight": 1,
+  "title": "Seikanron: um império continental",
+  "text": "Saigō Takamori defendia invadir a Coreia em 1873. Os expansionistas dizem que o Japão só será respeitado com um império: Coreia, Taiwan, as ilhas do norte.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.JAP.alt.seikanron"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "japan"
+    },
+    "variant": "gain",
+    "title": "A Marinha Imperial"
+   }
+  ],
+  "disposition": {
+   "expand": 0.65,
+   "industrialize": 0.6,
+   "reform": 0.3,
+   "riskTolerance": 0.55
+  }
+ }
 ]

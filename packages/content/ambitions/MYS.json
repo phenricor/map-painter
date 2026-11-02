@@ -1,192 +1,54 @@
 [
-  {
-    "id": "MYS.historical.model_state",
-    "state": "MYS",
-    "historical": true,
-    "weight": 1,
-    "title": "A Mysore modelo",
-    "text": "Desde 1831 a Companhia administra Mysore em nome do marajá. Os Wodeyar precisam provar que sabem governar — e então fazer de Mysore o Estado mais moderno da Índia.",
-    "themes": [
-      "reform",
-      "industrialization",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "rendition",
-        "title": "A Restituição",
-        "description": "O marajá volta a governar.",
-        "condition": [
-          "and",
-          [
-            "vassalOf",
-            "MYS",
-            "GBR"
-          ],
-          [
-            "stability",
-            "MYS",
-            20
-          ],
-          [
-            "dateAfter",
-            "1881-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Krishnaraja Wodeyar III adota um herdeiro; Londres precisa aceitar."
-      },
-      {
-        "id": "dewans",
-        "title": "Os grandes diwans",
-        "description": "Administração moderna e escolas.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "MYS",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "MYS",
-            0.15
-          ]
-        ],
-        "requires": [
-          "rendition"
-        ],
-        "hint": "Rangacharlu e Seshadri Iyer."
-      },
-      {
-        "id": "electricity",
-        "title": "A luz de Shivasamudra",
-        "description": "Hidrelétrica e minas de ouro de Kolar.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "MYS",
-            3
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_MYSORE.infrastructure"
-            ],
-            3
-          ]
-        ],
-        "requires": [
-          "dewans"
-        ],
-        "hint": "A primeira usina hidrelétrica da Ásia, em 1902."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0.0,
-      "industrialize": 0.65,
-      "reform": 0.65,
-      "riskTolerance": 0.1
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+ {
+  "id": "MYS.historical.model_state",
+  "state": "MYS",
+  "historical": true,
+  "weight": 1,
+  "title": "A Mysore modelo",
+  "text": "Desde 1831 a Companhia administra Mysore em nome do marajá. Os Wodeyar precisam provar que sabem governar — e então fazer de Mysore o Estado mais moderno da Índia.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.MYS.historical.model_state"
   },
-  {
-    "id": "MYS.alt.tipu_legacy",
-    "state": "MYS",
-    "historical": false,
-    "weight": 1,
-    "title": "A herança de Tipu",
-    "text": "O Tigre de Mysore morreu em Seringapatam lutando contra os ingleses, com a França como aliada. Sua memória ainda vive no Malabar e nos quartéis.",
-    "themes": [
-      "independence",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Os foguetes de Mysore",
-        "description": "Um exército regular e artilharia de foguetes.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.MYS.army.size"
-          ],
-          25
-        ],
-        "requires": [],
-        "hint": "Os foguetes de Tipu inspiraram os de Congreve."
-      },
-      {
-        "id": "french",
-        "title": "A amizade francesa",
-        "description": "Paris como protetora.",
-        "condition": [
-          "relations",
-          "MYS",
-          "FRA",
-          35
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Pondicherry está perto."
-      },
-      {
-        "id": "free",
-        "title": "Mysore livre",
-        "description": "O fim da tutela britânica.",
-        "condition": [
-          "independent",
-          "MYS"
-        ],
-        "requires": [
-          "french"
-        ],
-        "hint": "Só com a Companhia em guerra no norte."
-      },
-      {
-        "id": "malabar",
-        "title": "O Malabar",
-        "description": "A costa que Tipu governou.",
-        "condition": [
-          "owns",
-          "MYS",
-          "PROV_KERALA"
-        ],
-        "requires": [
-          "free"
-        ],
-        "hint": "Os mappilas do Malabar odeiam os senhores da Companhia."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA"
-      ],
-      "contain": [
-        "EIC"
-      ],
-      "expand": 0.4,
-      "industrialize": 0.2,
-      "reform": 0.1,
-      "riskTolerance": 0.65
-    },
-    "redLines": [],
-    "antagonists": [
-      "EIC"
-    ],
-    "targets": [
-      "PROV_KERALA"
-    ]
+  "variant": "keep",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.0,
+   "industrialize": 0.65,
+   "reform": 0.65,
+   "riskTolerance": 0.1
   }
+ },
+ {
+  "id": "MYS.alt.tipu_legacy",
+  "state": "MYS",
+  "historical": false,
+  "weight": 1,
+  "title": "A herança de Tipu",
+  "text": "O Tigre de Mysore morreu em Seringapatam lutando contra os ingleses, com a França como aliada. Sua memória ainda vive no Malabar e nos quartéis.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "ind_south"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.MYS.alt.tipu_legacy.inf"
+    },
+    "variant": "gain",
+    "title": "A amizade francesa"
+   }
+  ],
+  "disposition": {
+   "expand": 0.4,
+   "industrialize": 0.2,
+   "reform": 0.1,
+   "riskTolerance": 0.65
+  }
+ }
 ]

@@ -29,8 +29,6 @@ export interface LawLevelDetail {
   vote?: LawVote | null;
   /** steps (votes) between today and this level */
   steps: number;
-  /** a step of the ambition's road */
-  path?: boolean;
   /** spec 0.17.0: what the option is, and why it cannot be asked for now */
   desc?: string;
   requires?: string;
@@ -62,7 +60,6 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
   const gov = P ? governors(ctx, id) : undefined;
   const levelsNow = () => Object.fromEntries(LAW_IDS.map((l) => [l, lawLevel(ctx, id, l)])) as Record<LawId, number>;
   const forecast = law === 'suffrage' && st.parliament && P ? new Desk(ctx.s, id).suffrageForecast() : [];
-  const amb = ctx.isPlayer(id) ? ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1) : undefined;
   const out: LawLevelDetail[] = [];
   for (let level = min; level <= max; level++) {
     const lines: LawLine[] = [];
@@ -184,7 +181,6 @@ export function lawDetail(ctx: Ctx, id: StateId, law: LawId): LawLevelDetail[] {
       det.groups.sort((a, c) => c.delta - a.delta || (a.id < c.id ? -1 : 1));
     }
     if (Math.abs(d) === 1 && st.parliament) det.vote = lawVote(ctx, id, law, d > 0 ? 1 : -1);
-    if (amb?.path?.some((p) => p.kind === 'law' && p.law === law && p.level === level)) det.path = true;
     out.push(det);
   }
   return out;

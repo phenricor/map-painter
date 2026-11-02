@@ -3,6 +3,7 @@
 // the tariff, an indemnity over five years. Accepting one ends the isolation; after 30 years or a key technology the
 // target may ask for revision. Each colony has a regime (indirect or direct) and an extraction level; unrest above
 // 70 for six months starts a revolt, which stops the income until the owner sends troops or negotiates.
+import { ambitionsOf } from './ambitions';
 import { lawFxOf } from './lawbook';
 import type { ColonialRule, PeaceTerm, ProvinceId, StateId, Treaty } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -514,7 +515,7 @@ function aiColonyChoice(ctx: Ctx, id: StateId, region: string, unrest: number): 
   const st = ctx.s.states[id];
   const r = ruleOf(ctx, id, region);
   if (unrest > 50 && r.regime === 'direct' && r.regimeChange === undefined) setColonyRegime(ctx, id, region, 'indirect');
-  const colonial = !!ctx.s.ambitions.ai[id]?.themes.includes('colonial');
+  const colonial = ambitionsOf(ctx, id).some((a) => a.field === 'colonial');
   const poor = st.treasury < Math.max(0, st.income) * 2;
   const liberal = st.rulingIdeology === 'liberal' || st.rulingIdeology === 'radical';
   const ex: Extraction = unrest > 50 ? 'mild' : poor && colonial && unrest < 30 && !(liberal && ctx.date.year >= ctx.bal.colonial.scandalFrom) ? 'harsh' : unrest > 40 ? 'mild' : 'normal';

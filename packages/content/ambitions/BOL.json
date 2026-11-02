@@ -1,251 +1,53 @@
 [
-  {
-    "id": "BOL.historical.litoral",
-    "state": "BOL",
-    "historical": true,
-    "weight": 1,
-    "title": "O Litoral",
-    "text": "Sem o mar, a Bolívia é prisioneira dos Andes. A costa do Pacífico e os portos do salitre são bolivianos por herança de Charcas — e devem ser defendidos.",
-    "themes": [
-      "expansion",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O exército do altiplano",
-        "description": "Tropas capazes de descer ao deserto.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.BOL.army.size"
-          ],
-          15
-        ],
-        "requires": [],
-        "hint": "Os caudilhos gastam o exército em golpes."
-      },
-      {
-        "id": "peru_alliance",
-        "title": "O tratado secreto",
-        "description": "Uma aliança defensiva com o Peru.",
-        "condition": [
-          "or",
-          [
-            "or",
-            [
-              "treaty",
-              "BOL",
-              "PEU",
-              "alliance"
-            ],
-            [
-              "treaty",
-              "BOL",
-              "PEU",
-              "defensive_pact"
-            ]
-          ],
-          [
-            "relations",
-            "BOL",
-            "PEU",
-            50
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Lima também teme o Chile."
-      },
-      {
-        "id": "cobija",
-        "title": "Cobija",
-        "description": "Um porto boliviano no Pacífico.",
-        "condition": [
-          "owns",
-          "BOL",
-          "PROV_ANTOFAGASTA_1_2"
-        ],
-        "requires": [
-          "peru_alliance"
-        ],
-        "hint": "O salitre de Antofagasta atrai capital chileno e britânico."
-      },
-      {
-        "id": "litoral",
-        "title": "O Departamento do Litoral",
-        "description": "Toda a costa de Atacama boliviana.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "BOL",
-            [
-              "PROV_ANTOFAGASTA_1_2",
-              "PROV_ANTOFAGASTA_2_2"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1880-01"
-          ]
-        ],
-        "requires": [
-          "cobija"
-        ],
-        "hint": "Uma esquadra é indispensável."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "PEU"
-      ],
-      "contain": [
-        "CHL"
-      ],
-      "expand": 0.4,
-      "industrialize": 0.2,
-      "reform": 0.2,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum chileno no altiplano",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "CHL",
-            "PROV_LA_PAZ"
-          ]
-        ],
-        "against": [
-          "CHL"
-        ]
-      }
-    ],
-    "antagonists": [
-      "CHL"
-    ],
-    "targets": [
-      "PROV_ANTOFAGASTA_1_2",
-      "PROV_ANTOFAGASTA_2_2",
-      "PROV_ATACAMA"
-    ]
+ {
+  "id": "BOL.historical.litoral",
+  "state": "BOL",
+  "historical": true,
+  "weight": 1,
+  "title": "O Litoral",
+  "text": "Sem o mar, a Bolívia é prisioneira dos Andes. A costa do Pacífico e os portos do salitre são bolivianos por herança de Charcas — e devem ser defendidos.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "chl_norte"
   },
-  {
-    "id": "BOL.alt.potosi_silver",
-    "state": "BOL",
-    "historical": false,
-    "weight": 1,
-    "title": "A prata de Potosí",
-    "text": "Menos guerras, mais minas. A prata de Potosí e de Huanchaca pode financiar ferrovias, escolas e um Estado que dure mais que um caudilho.",
-    "themes": [
-      "industrialization",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "order",
-        "title": "Fim dos caudilhos",
-        "description": "Governos que terminam o mandato.",
-        "condition": [
-          "stability",
-          "BOL",
-          20
-        ],
-        "requires": [],
-        "hint": "Belzu, Linares, Melgarejo: cada golpe custa uma geração."
-      },
-      {
-        "id": "mines",
-        "title": "As minas modernizadas",
-        "description": "Máquinas a vapor nas minas de prata.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "BOL",
-            2
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_POTOSI.infrastructure"
-            ],
-            2
-          ]
-        ],
-        "requires": [
-          "order"
-        ],
-        "hint": "Capital chileno e britânico para Huanchaca."
-      },
-      {
-        "id": "schools",
-        "title": "Escolas da república",
-        "description": "Educação pública nas cidades.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "BOL",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "BOL",
-            0.15
-          ]
-        ],
-        "requires": [
-          "order"
-        ],
-        "hint": "Sucre e La Paz disputam a capital."
-      },
-      {
-        "id": "railway",
-        "title": "A ferrovia ao Pacífico",
-        "description": "O altiplano ligado a um porto.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_LA_PAZ.infrastructure"
-            ],
-            3
-          ],
-          [
-            "industryTotal",
-            "BOL",
-            3
-          ]
-        ],
-        "requires": [
-          "mines"
-        ],
-        "hint": "Pelo Peru ou pelo Chile — a ferrovia exige um acordo com um dos dois."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "PEU",
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0.05,
-      "industrialize": 0.7,
-      "reform": 0.5,
-      "riskTolerance": 0.15
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.BOL.historical.litoral.inf"
     },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+    "variant": "gain",
+    "title": "O tratado secreto"
+   }
+  ],
+  "disposition": {
+   "expand": 0.4,
+   "industrialize": 0.2,
+   "reform": 0.2,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "BOL.alt.potosi_silver",
+  "state": "BOL",
+  "historical": false,
+  "weight": 1,
+  "title": "A prata de Potosí",
+  "text": "Menos guerras, mais minas. A prata de Potosí e de Huanchaca pode financiar ferrovias, escolas e um Estado que dure mais que um caudilho.",
+  "field": "ascent",
+  "area": {
+   "scale": "league",
+   "id": "next"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.7,
+   "reform": 0.5,
+   "riskTolerance": 0.15
+  }
+ }
 ]

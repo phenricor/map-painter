@@ -1,221 +1,65 @@
 [
-  {
-    "id": "TUA.historical.lords_of_sahara",
-    "state": "TUA",
-    "historical": true,
-    "weight": 1,
-    "title": "Os senhores do Saara",
-    "text": "Os tuaregues guardam as rotas das caravanas do Hoggar ao Aïr. Quem quiser atravessar o Saara paga — ou não chega.",
-    "themes": [
-      "independence",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "routes",
-        "title": "As rotas das caravanas",
-        "description": "O Hoggar e o Tassili sob os amenokal.",
-        "condition": [
-          "ownsAll",
-          "TUA",
-          [
-            "PROV_HOGGAR",
-            "PROV_TAMANGHASSET_1_8",
-            "PROV_ILLIZI_1_3"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os kel ahaggar e os kel ajjer rivalizam."
-      },
-      {
-        "id": "ghat",
-        "title": "Ghat",
-        "description": "O mercado do Fezã ocidental.",
-        "condition": [
-          "owns",
-          "TUA",
-          "PROV_GHAT"
-        ],
-        "requires": [
-          "routes"
-        ],
-        "hint": "Os otomanos guarnecem Ghat apenas no papel."
-      },
-      {
-        "id": "agadez",
-        "title": "O Aïr",
-        "description": "Agadez e os oásis do sul.",
-        "condition": [
-          "owns",
-          "TUA",
-          "PROV_AGADEZ_1_4"
-        ],
-        "requires": [
-          "routes"
-        ],
-        "hint": "O sultão de Agadez é escolhido pelos tuaregues."
-      },
-      {
-        "id": "flatters",
-        "title": "A expedição Flatters",
-        "description": "O Saara livre de ferrovias francesas.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "TUA"
-          ],
-          [
-            "owns",
-            "TUA",
-            "PROV_HOGGAR"
-          ],
-          [
-            "dateAfter",
-            "1882-01"
-          ]
-        ],
-        "requires": [
-          "routes"
-        ],
-        "hint": "Os franceses sonham com uma ferrovia transaariana."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT"
-      ],
-      "contain": [
-        "FRA"
-      ],
-      "expand": 0.25,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum forte francês no Hoggar",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "FRA",
-            "PROV_HOGGAR"
-          ]
-        ],
-        "against": [
-          "FRA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "FRA"
-    ],
-    "targets": [
-      "PROV_GHAT",
-      "PROV_AGADEZ_1_4",
-      "PROV_AGADEZ_2_4"
-    ]
+ {
+  "id": "TUA.historical.lords_of_sahara",
+  "state": "TUA",
+  "historical": true,
+  "weight": 1,
+  "title": "Os senhores do Saara",
+  "text": "Os tuaregues guardam as rotas das caravanas do Hoggar ao Aïr. Quem quiser atravessar o Saara paga — ou não chega.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.TUA.historical.lords_of_sahara"
   },
-  {
-    "id": "TUA.alt.sanusi",
-    "state": "TUA",
-    "historical": false,
-    "weight": 1,
-    "title": "A irmandade sanusi",
-    "text": "A Sanusiyya une as tribos do deserto numa irmandade de oração e guerra. Com ela e com o sultão em Istambul, o Saara pode se defender como um só.",
-    "themes": [
-      "religion",
-      "unification"
-    ],
-    "milestones": [
-      {
-        "id": "brotherhood",
-        "title": "As zawiyas",
-        "description": "A irmandade aceita entre os tuaregues.",
-        "condition": [
-          "and",
-          [
-            "relations",
-            "TUA",
-            "OTT",
-            30
-          ],
-          [
-            "stability",
-            "TUA",
-            10
-          ]
-        ],
-        "requires": [],
-        "hint": "As zawiyas sanusis são escolas, mercados e fortalezas."
-      },
-      {
-        "id": "fezzan",
-        "title": "O Fezã",
-        "description": "Murzuq e Ghat sob a confederação.",
-        "condition": [
-          "ownsAll",
-          "TUA",
-          [
-            "PROV_GHAT",
-            "PROV_MURZUQ_1_4"
-          ]
-        ],
-        "requires": [
-          "brotherhood"
-        ],
-        "hint": "O governo otomano em Murzuq é fraco."
-      },
-      {
-        "id": "jihad",
-        "title": "A guerra santa do deserto",
-        "description": "Um exército da fé.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.TUA.army.size"
-            ],
-            10
-          ],
-          [
-            "independent",
-            "TUA"
-          ],
-          [
-            "dateAfter",
-            "1900-01"
-          ]
-        ],
-        "requires": [
-          "fezzan"
-        ],
-        "hint": "Kaocen ag Mohammed lutará em Agadez."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT"
-      ],
-      "contain": [
-        "FRA"
-      ],
-      "expand": 0.4,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.5
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.TUA.historical.lords_of_sahara.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "FRA"
-    ],
-    "targets": [
-      "PROV_GHAT",
-      "PROV_MURZUQ_1_4"
-    ]
+    "variant": "keep",
+    "title": "As rotas das caravanas"
+   }
+  ],
+  "disposition": {
+   "expand": 0.25,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "TUA.alt.sanusi",
+  "state": "TUA",
+  "historical": false,
+  "weight": 1,
+  "title": "A irmandade sanusi",
+  "text": "A Sanusiyya une as tribos do deserto numa irmandade de oração e guerra. Com ela e com o sultão em Istambul, o Saara pode se defender como um só.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "lby_oeste"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.TUA.alt.sanusi.inf"
+    },
+    "variant": "gain",
+    "title": "As zawiyas"
+   }
+  ],
+  "disposition": {
+   "expand": 0.4,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.5
+  }
+ }
 ]

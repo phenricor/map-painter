@@ -1,3 +1,4 @@
+import type { AmbitionField, AreaRef, ClassId, Disposition, PowerState } from './power';
 // Core game types shared by engine, llm, server and web.
 // Mirrors docs/01-architecture.md § 4. Deviations are recorded in docs/DECISIONS.md.
 
@@ -411,6 +412,8 @@ export interface Province {
   devastation?: { war: WarId; by: StateId; months: number; dev: number; since: number };
   /** gue-1: the last turn it was devastated (mortality for a year; the screen) */
   devastatedAt?: number;
+  /** spec 0.30.0 PRV-1: the share of the people in each class (sums to 1) */
+  classes?: Partial<Record<ClassId, number>>;
 }
 
 // ---------------------------------------------------------------------------
@@ -484,7 +487,10 @@ export type PortfolioId =
   | 'finance.works'
   | 'finance.tariff'
   | 'foreign.relations'
-  | 'foreign.rivals'
+  /** spec 0.30.0 MIN-1: sphere accords, public works and relief, the local governments */
+  | 'foreign.spheres'
+  | 'interior.relief'
+  | 'interior.localgov'
   | 'foreign.crises'
   | 'interior.press'
   | 'finance.trade'
@@ -496,7 +502,7 @@ export type PortfolioId =
   | 'navy.colonies'
   | 'foreign.congress'
   | 'interior.groups';
-export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.rivals', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling', 'war.devastation', 'foreign.limitations', 'navy.colonies', 'interior.groups'];
+export const PORTFOLIO_IDS: PortfolioId[] = ['war.fronts', 'war.army', 'war.works', 'navy.war', 'navy.fleet', 'navy.works', 'interior.order', 'interior.deals', 'interior.elections', 'interior.schools', 'finance.budget', 'finance.works', 'finance.tariff', 'foreign.relations', 'foreign.spheres', 'interior.relief', 'interior.localgov', 'foreign.crises', 'foreign.congress', 'interior.press', 'finance.trade', 'finance.industry', 'navy.coaling', 'war.devastation', 'foreign.limitations', 'navy.colonies', 'interior.groups'];
 /** auto: the minister decides and acts; ask: he proposes and the ruler approves; advise: he recommends, the ruler picks */
 export type Autonomy = 'auto' | 'ask' | 'advise';
 export type DirectiveKind = 'defeat' | 'pacify' | 'contain' | 'balance_budget' | 'no_tax_rise' | 'expand_fleet' | 'industrialize' | 'reform' | 'free_trade' | 'protect_industry' | 'avoid_war' | 'never_yield' | 'open_markets';
@@ -928,14 +934,6 @@ export interface InvestContract {
   provinces: ProvinceId[];
 }
 
-export interface StrategyWeights {
-  expand: number;
-  industrialize: number;
-  reform: number;
-  align: StateId[];
-  contain: StateId[];
-  riskTolerance: number;
-}
 
 // ---------------------------------------------------------------------------
 // Research (docs/11 § 8)
@@ -1039,7 +1037,6 @@ export interface State {
   vassals: StateId[];
   sphereOf?: StateId;
   flags: Record<string, true | number | string>;
-  aiAmbition?: AmbitionId;
   investments: Investment[];
   /** elected chamber of a constitutional or parliamentary state (docs/03 § 3.6) */
   parliament?: Parliament;
@@ -1054,19 +1051,18 @@ export interface State {
   /** spec 0.5.0 eco-6: signed concessions (mines, national bank, telegraph, shipping company) */
   concessions?: InvestConcession[];
   /** strategy weights from the AI ambition */
-  strategy?: StrategyWeights;
+  /** spec 0.30.0 AMB-15: the country's temper (the old strategy weights); align/contain are derived from rivalry */
+  disposition?: Disposition;
   /** spec 0.10.0 riv-1: declared rivals (up to 3 by tier), with the turn each was declared */
-  rivals?: StateId[];
   /** spec 0.10.0 pib-3..pib-8: the economy of the GDP — the inputs industry found last month (0..1), the yearly record,
    *  the private fund and what it built this year */
-  economy?: { inputs?: number; fiscal?: number; perHead?: number; tariffFiscal?: number; trade?: { exports: number; imports: number; scarce?: string[]; opium?: number; opiumIn?: number }; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[]; incentive?: boolean };
+  economy?: { inputs?: number; fiscal?: number; perHead?: number; tariffFiscal?: number; trade?: { exports: number; imports: number; scarce?: string[]; opium?: number; opiumIn?: number }; /** spec 0.30.0 PRV-5: the availability of each good last month (0..1) */ avail?: Record<string, number>; gdp?: number; history?: { year: number; gdp: number; perHead: number }[]; fund?: number; built?: string[]; incentive?: boolean };
   /** spec 0.10.0 opi-1: public opinion, −100 (pacifist) .. +100 (belligerent), and what moved it in the last year */
   opinion?: number;
   opinionLog?: { turn: number; text: string; value: number }[];
   /** opi-5: a press campaign toward war (+1) or peace (−1) until a turn; censorship on */
   pressCampaign?: { dir: 1 | -1; until: number };
   censorship?: boolean;
-  rivalsSince?: Record<StateId, number>;
   /** spec 0.8.0 § 4: the cabinet (the player and the great powers) */
   cabinet?: Cabinet;
   /** spec 0.9.0 pop-6: the poor relief programme (monthly cost by population) */
@@ -1096,10 +1092,6 @@ export interface State {
   /** spec 0.18.0 pla-1: the player's quarterly war plan */
   warPlan?: WarPlan;
   // ---- docs/11 §§ 5 and 7: interests, spheres, dependencies
-  /** declared regions of interest (beyond its own and land-adjacent regions) */
-  interests?: string[];
-  /** declarations still maturing: active from `turn` */
-  pendingInterests?: { region: string; turn: number }[];
   /** influence of each great power over this state, 0..100 */
   influence?: Record<StateId, number>;
   /** great power: how much its protection is believed, 0..100 (default 60) */
@@ -1894,6 +1886,9 @@ export interface War {
   loot?: Record<StateId, number>;
   /** spec 0.15.0 ali-2: the calls to arms made in this war, and how each ended */
   calls?: WarCall[];
+  /** spec 0.30.0 LIG-4: each belligerent's merit (its forces engaged, month after month) and the largest share of its army it engaged */
+  merit?: Record<StateId, number>;
+  engaged?: Record<StateId, number>;
 }
 /** spec 0.15.0 ali-2: a call to arms from a member of a side to a treaty partner */
 export interface WarCall {
@@ -1964,55 +1959,7 @@ export interface Colonization {
 // ---------------------------------------------------------------------------
 // Ambitions
 // ---------------------------------------------------------------------------
-export interface Milestone {
-  id: string;
-  title: string;
-  description: string;
-  condition: ConditionExpr;
-  requires: string[];
-  hint: string;
-  achievedOn?: GameDate;
-  /** evt-11: why the map made it impossible as written (checked monthly; cleared if it becomes possible again) */
-  impossible?: string;
-  /** passed over by the player at a prestige cost (counts as reached for the milestones after it) */
-  skipped?: boolean;
-  /** rewritten by the Director's template after it became impossible: what changed */
-  rewritten?: string;
-}
-export interface AmbitionAntagonist {
-  state?: StateId;
-  movement?: MovementId;
-  character?: CharacterId;
-  why: string;
-}
-/** spec 0.8.0 amb-1: a step of the road to an ambition (laws, groups, techs, ties, works) */
-export type PathStep =
-  | { kind: 'law'; law: LawId; level: number; atMost?: boolean }
-  | { kind: 'group'; group: GroupType; clout: number }
-  | { kind: 'tech'; tech: string }
-  | { kind: 'tie'; anyOf: StateId[]; tie: 'alliance' | 'guarantee' | 'sphere' }
-  | { kind: 'build'; investment: InvestmentKind; count: number };
-export interface Ambition {
-  id: AmbitionId;
-  owner: StateId | MovementId;
-  text: string;
-  title: string;
-  plausibility: number;
-  deadline?: GameDate;
-  milestones: Milestone[];
-  antagonists: AmbitionAntagonist[];
-  themes: Theme[];
-  status: 'active' | 'achieved' | 'failed' | 'abandoned';
-  progress: number;
-  createdOn: GameDate;
-  historical?: boolean;
-  strategy?: StrategyWeights;
-  redLines?: { description: string; condition: ConditionExpr; against?: StateId[] }[];
-  /** when it stopped being active (achieved, failed or abandoned) */
-  endedOn?: GameDate;
-  /** spec 0.8.0 amb-1: what leads to it */
-  path?: PathStep[];
-}
+// spec 0.30.0: ambitions are field × area (power.ts: PowerAmbition)
 
 // ---------------------------------------------------------------------------
 // Events
@@ -2177,8 +2124,6 @@ export type PlayerAction =
   | { type: 'order.set'; kind: StandingOrderKind; target: StateId; goal: number; amount?: number }
   | { type: 'order.remove'; id: string }
   /** spec 0.10.0 riv-1: declare or drop a rival */
-  | { type: 'rival.declare'; target: StateId }
-  | { type: 'rival.remove'; target: StateId }
   /** spec 0.10.0 opi-5: a press campaign (toward war or peace, 6 months) or censorship */
   | { type: 'press.campaign'; dir: 1 | -1 | 0 }
   | { type: 'press.censor'; on: boolean }
@@ -2246,8 +2191,6 @@ export type PlayerAction =
   /** docs/11 § 5.3: demand with a deadline; war only if nobody yields */
   | { type: 'play.start'; target: StateId; goal: WarGoal; defy?: boolean }
   | { type: 'play.withdraw'; playId: string }
-  | { type: 'interest.declare'; region: string }
-  | { type: 'interest.withdraw'; region: string }
   /** change the autonomy of one of the player's dependencies (docs/11 § 7.7) */
   | { type: 'dependency.autonomy'; subject: StateId; level: AutonomyLevel }
   | { type: 'research.choose'; branch: TechBranch; tech: string | null }
@@ -2274,8 +2217,26 @@ export type PlayerAction =
   /** spec 0.19.3 gen-3: put a general at the head of one's men in a theater (null: leave it to the War minister) */
   | { type: 'war.general'; warId: WarId; theater: string; general: string | null }
   | { type: 'nation.form'; nation: NationId }
-  | { type: 'ambition.set'; ambition: Ambition }
-  | { type: 'ambition.abandon'; id: AmbitionId }
+  /** spec 0.30.0 AMB-8: declare an ambition from the table (field × area), abandon one */
+  | { type: 'ambition.declare'; field: AmbitionField; area: AreaRef; variant?: 'gain' | 'keep' }
+  | { type: 'ambition.abandon'; id: string }
+  /** AMB-13: a sphere accord with a rival */
+  | { type: 'spheres.propose'; target: StateId; form: 'renounce' | 'swap' | 'partition'; mine?: string; theirs?: string; pay?: number }
+  /** PRV-10/PRV-11: public works and relief in a region (`on` false ends them) */
+  | { type: 'region.works'; region: string; on: boolean }
+  | { type: 'region.relief'; region: string; on: boolean }
+  /** ADM-13: the local government's levers */
+  | { type: 'localgov.replace'; region: string; loyalty: string }
+  | { type: 'localgov.deal'; region: string }
+  | { type: 'localgov.concession'; region: string; revoke?: boolean }
+  | { type: 'localgov.visit'; region: string }
+  | { type: 'localgov.siege'; region: string; on: boolean }
+  /** COM-6/COM-7: the trade levers */
+  | { type: 'trade.subsidy'; region: string; on: boolean }
+  | { type: 'trade.bounty'; region: string; on: boolean }
+  | { type: 'trade.charter'; region: string }
+  | { type: 'trade.loan'; to: StateId; amount: number }
+  | { type: 'trade.tariffWar'; target: StateId; on: boolean }
   | { type: 'settings.set'; settings: Partial<Settings> }
   | { type: 'movement.repress'; movement: MovementId }
   | {
@@ -2370,8 +2331,6 @@ export type PlayerAction =
   | { type: 'court.abdicate' }
   /** lift the repression of a group early (pol-12) */
   | { type: 'politics.unrepress'; group: string }
-  /** evt-11: an impossible milestone — skip it (prestige cost) or have the Director's template rewrite it */
-  | { type: 'ambition.milestone'; ambition: AmbitionId; milestone: string; op: 'skip' | 'rewrite' }
   /** con-1: put an engine-built proposal template on the congress table */
   | { type: 'congress.template'; congressId: string; template: string }
   /** name the bloc the player leads (`treatyId`: a bloc id, or the treaty of a league or confederation) */
@@ -2682,7 +2641,8 @@ export interface GameState {
   diplomacy: DiplomacyState;
   wars: Record<WarId, War>;
   exterior: ExteriorState;
-  ambitions: { player: Ambition[]; ai: Record<StateId, Ambition> };
+  /** spec 0.30.0: the structures of power (local government, trade, ambitions, leagues) */
+  power: PowerState;
   director: DirectorState;
   chronicle: ChronicleEntry[];
   pendingEvents: PendingEvent[];

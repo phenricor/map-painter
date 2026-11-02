@@ -1,6 +1,8 @@
 // Content bundle for the 1840 scenario. Validates every file with Zod on load.
 import {
   AmbitionDefSchema,
+  NamedAreaSchema,
+  TradeRegionSchema,
   CharacterDefSchema,
   ColonyDefSchema,
   TechDefSchema,
@@ -13,7 +15,7 @@ import {
   TreatyDefSchema,
   WaitingCharacterDefSchema,
 } from '@mp/shared';
-import type { AmbitionDef, CharacterDef, NationDef, ScriptedEventDef, StateDef, TechDef, WaitingCharacterDef } from '@mp/shared';
+import type { AmbitionDef, NamedAreaDef, TradeRegionDef, CharacterDef, NationDef, ScriptedEventDef, StateDef, TechDef, WaitingCharacterDef } from '@mp/shared';
 import { z } from 'zod';
 import * as gen from './generated';
 
@@ -155,6 +157,10 @@ export interface ContentBundle {
   laws: LawsContent;
   /** spec 0.16.0 pet-1: petition titles by ask */
   petitions: Record<string, string>;
+  /** spec 0.30.0 COM-1: the trade regions (groups of sea zones) */
+  tradeRegions: TradeRegionDef[];
+  /** spec 0.30.0 AMB-2: the historical areas named by the claims */
+  areas: NamedAreaDef[];
 }
 
 /** spec 0.16.0 fam-1, est-2, esc-1 */
@@ -357,6 +363,8 @@ export function loadContent(): ContentBundle {
     coastal: (gen.coastalData as string[] | undefined) ?? [],
     generators: (gen.generatorsData as GeneratorTemplate[]) ?? [],
     regions: (gen.regionsData as RegionDef[] | undefined) ?? [],
+    tradeRegions: parseList(TradeRegionSchema, (gen.tradeRegionsData as { regions?: unknown[] } | undefined)?.regions ?? [], 'trade-regions.json'),
+    areas: parseList(NamedAreaSchema, (gen.areasData as { areas?: unknown[] } | undefined)?.areas ?? [], 'areas.json'),
     subregions: ((gen.provinceRegionsData as { regions?: SubregionDef[] } | undefined)?.regions ?? []).slice(),
     resources: (gen.resourcesData as { tags: Record<string, string[]> } | undefined) ?? { tags: {} },
     politics: (gen.politicsData as PoliticsContent | undefined) ?? { parties: {}, groups: {}, laws: {} },

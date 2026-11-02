@@ -1,271 +1,55 @@
 [
-  {
-    "id": "ETH.historical.solomonic_restoration",
-    "state": "ETH",
-    "historical": true,
-    "weight": 1,
-    "title": "O império salomônico restaurado",
-    "text": "A Era dos Príncipes dividiu o império entre senhores da guerra. Um novo negus deve reunir Gondar, Tigré e Xoa, armar o exército e enfrentar egípcios e europeus.",
-    "themes": [
-      "unification",
-      "religion",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "reunify",
-        "title": "O fim da Era dos Príncipes",
-        "description": "Gondar, Tigré e Xoa sob um só imperador.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "ETH",
-            [
-              "PROV_GONDAR",
-              "PROV_TIGRAY",
-              "PROV_ADDIS"
-            ]
-          ],
-          [
-            "stability",
-            "ETH",
-            10
-          ]
-        ],
-        "requires": [],
-        "hint": "Kassa Hailu de Quara será Tewodros II."
-      },
-      {
-        "id": "cannons",
-        "title": "Os canhões de Magdala",
-        "description": "Um exército com artilharia moderna.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.ETH.army.size"
-            ],
-            50
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.ETH.army.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [
-          "reunify"
-        ],
-        "hint": "Tewodros obrigou os missionários a fundir canhões."
-      },
-      {
-        "id": "gundet",
-        "title": "Gundet e Gura",
-        "description": "Os egípcios repelidos.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "ETH"
-          ],
-          [
-            "owns",
-            "ETH",
-            "PROV_GASH_BARKA"
-          ],
-          [
-            "dateAfter",
-            "1877-01"
-          ]
-        ],
-        "requires": [
-          "cannons"
-        ],
-        "hint": "O quediva Ismail quer as cabeceiras do Nilo."
-      },
-      {
-        "id": "menelik_south",
-        "title": "A expansão de Menelik",
-        "description": "Os reinos do sul incorporados.",
-        "condition": [
-          "ownsAll",
-          "ETH",
-          [
-            "PROV_SOUTHERN_NATIONS_NATIONALITIES_AND_PEOPLES",
-            "PROV_SOMALI_1_2"
-          ]
-        ],
-        "requires": [
-          "reunify"
-        ],
-        "hint": "Fuzis comprados aos franceses de Obock."
-      },
-      {
-        "id": "adwa",
-        "title": "Adwa",
-        "description": "A Etiópia independente na partilha da África.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "ETH"
-          ],
-          [
-            "owns",
-            "ETH",
-            "PROV_TIGRAY"
-          ],
-          [
-            "dateAfter",
-            "1896-03"
-          ]
-        ],
-        "requires": [
-          "gundet",
-          "menelik_south"
-        ],
-        "hint": "Nunca assinar um tratado de Wuchale."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA",
-        "RUS"
-      ],
-      "contain": [
-        "EGY"
-      ],
-      "expand": 0.4,
-      "industrialize": 0.15,
-      "reform": 0.2,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum estrangeiro no Tigré",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "EGY",
-              "PROV_TIGRAY"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "GBR",
-              "PROV_GONDAR"
-            ]
-          ]
-        ],
-        "against": [
-          "EGY",
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "EGY"
-    ],
-    "targets": [
-      "PROV_SOUTHERN_NATIONS_NATIONALITIES_AND_PEOPLES",
-      "PROV_SOMALI_1_2",
-      "PROV_AFAR",
-      "PROV_BENSHANGUL_GUMAZ"
-    ]
+ {
+  "id": "ETH.historical.solomonic_restoration",
+  "state": "ETH",
+  "historical": true,
+  "weight": 1,
+  "title": "O império salomônico restaurado",
+  "text": "A Era dos Príncipes dividiu o império entre senhores da guerra. Um novo negus deve reunir Gondar, Tigré e Xoa, armar o exército e enfrentar egípcios e europeus.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "eth_sudeste"
   },
-  {
-    "id": "ETH.alt.red_sea",
-    "state": "ETH",
-    "historical": false,
-    "weight": 1,
-    "title": "O Mar Vermelho",
-    "text": "Axum foi uma potência marítima. Sem Massawa, a Etiópia depende da boa vontade de turcos e egípcios para comprar uma única espingarda.",
-    "themes": [
-      "expansion",
-      "naval",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O exército imperial",
-        "description": "Tropas capazes de descer ao litoral.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.ETH.army.size"
-          ],
-          50
-        ],
-        "requires": [],
-        "hint": "O calor da costa é mortal para os montanheses."
-      },
-      {
-        "id": "massawa",
-        "title": "Massawa",
-        "description": "Um porto etíope no Mar Vermelho.",
-        "condition": [
-          "owns",
-          "ETH",
-          "PROV_SEMENAWI_KEYIH_BAHRI"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Os otomanos e depois os egípcios guardam a ilha."
-      },
-      {
-        "id": "coast",
-        "title": "A costa de Axum",
-        "description": "Todo o litoral eritreu.",
-        "condition": [
-          "ownsAll",
-          "ETH",
-          [
-            "PROV_SEMENAWI_KEYIH_BAHRI",
-            "PROV_DEBUBAWI_KEYIH_BAHRI"
-          ]
-        ],
-        "requires": [
-          "massawa"
-        ],
-        "hint": "Assab será disputada por italianos e franceses."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "FRA"
-      ],
-      "contain": [
-        "OTT",
-        "EGY"
-      ],
-      "expand": 0.55,
-      "industrialize": 0.1,
-      "reform": 0.1,
-      "riskTolerance": 0.5
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.ETH.historical.solomonic_restoration.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "OTT",
-      "EGY"
-    ],
-    "targets": [
-      "PROV_SEMENAWI_KEYIH_BAHRI",
-      "PROV_DEBUBAWI_KEYIH_BAHRI"
-    ]
+    "variant": "keep",
+    "title": "O fim da Era dos Príncipes"
+   }
+  ],
+  "disposition": {
+   "expand": 0.4,
+   "industrialize": 0.15,
+   "reform": 0.2,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "ETH.alt.red_sea",
+  "state": "ETH",
+  "historical": false,
+  "weight": 1,
+  "title": "O Mar Vermelho",
+  "text": "Axum foi uma potência marítima. Sem Massawa, a Etiópia depende da boa vontade de turcos e egípcios para comprar uma única espingarda.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "eri"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "disposition": {
+   "expand": 0.55,
+   "industrialize": 0.1,
+   "reform": 0.1,
+   "riskTolerance": 0.5
+  }
+ }
 ]

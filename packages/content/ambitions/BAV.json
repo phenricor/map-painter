@@ -1,407 +1,98 @@
 [
-  {
-    "id": "BAV.historical.third_germany",
-    "state": "BAV",
-    "historical": true,
-    "weight": 1,
-    "title": "A Terceira Alemanha (Trias)",
-    "text": "Entre Viena e Berlim há lugar para uma terceira força: os reinos médios sob a liderança de Munique. Nem prussianos, nem austríacos — alemães do sul.",
-    "themes": [
-      "hegemony",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "middle_states",
-        "title": "Os reinos médios",
-        "description": "Boas relações com Stuttgart e Dresden.",
-        "condition": [
-          "and",
-          [
-            "relations",
-            "BAV",
-            "WUR",
-            50
-          ],
-          [
-            "relations",
-            "BAV",
-            "SAX",
-            50
-          ]
-        ],
-        "requires": [],
-        "hint": "A Conferência de Würzburg reúne os Estados médios."
-      },
-      {
-        "id": "southern_pact",
-        "title": "O pacto do sul",
-        "description": "Um pacto defensivo com Württemberg.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "BAV",
-            "WUR",
-            "defensive_pact"
-          ],
-          [
-            "treaty",
-            "BAV",
-            "WUR",
-            "alliance"
-          ]
-        ],
-        "requires": [
-          "middle_states"
-        ],
-        "hint": "O medo comum da Prússia faz o resto."
-      },
-      {
-        "id": "industry",
-        "title": "Indústria bávara",
-        "description": "Nuremberg e Augsburgo crescem.",
-        "condition": [
-          "industryTotal",
-          "BAV",
-          7
-        ],
-        "requires": [
-          "southern_pact"
-        ],
-        "hint": "A Ludwigsbahn mostrou o caminho."
-      },
-      {
-        "id": "army",
-        "title": "Um exército de reino",
-        "description": "Um exército capaz de pesar na balança alemã.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.BAV.army.size"
-          ],
-          90
-        ],
-        "requires": [
-          "industry"
-        ],
-        "hint": "Von der Pfordten pede soldados, não monumentos."
-      },
-      {
-        "id": "trias",
-        "title": "A Trias realizada",
-        "description": "Munique lidera um bloco do sul independente.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "BAV"
-          ],
-          [
-            "treaty",
-            "BAV",
-            "WUR",
-            "defensive_pact"
-          ],
-          [
-            "treaty",
-            "BAV",
-            "SAX",
-            "defensive_pact"
-          ],
-          [
-            "prestigeRank",
-            "BAV",
-            10
-          ]
-        ],
-        "requires": [
-          "southern_pact",
-          "army"
-        ],
-        "hint": "Manter o equilíbrio entre Viena e Berlim, sem se submeter a nenhum."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "WUR",
-        "SAX",
-        "HAN"
-      ],
-      "contain": [
-        "PRU"
-      ],
-      "expand": 0.1,
-      "industrialize": 0.5,
-      "reform": 0.3,
-      "riskTolerance": 0.3
-    },
-    "redLines": [
-      {
-        "description": "O Palatinado permanece bávaro",
-        "condition": [
-          "owns",
-          "BAV",
-          "PROV_SPEYER"
-        ],
-        "against": [
-          "FRA",
-          "PRU"
-        ]
-      }
-    ],
-    "antagonists": [
-      "PRU"
-    ],
-    "targets": []
+ {
+  "id": "BAV.historical.third_germany",
+  "state": "BAV",
+  "historical": true,
+  "weight": 1,
+  "title": "A Terceira Alemanha (Trias)",
+  "text": "Entre Viena e Berlim há lugar para uma terceira força: os reinos médios sob a liderança de Munique. Nem prussianos, nem austríacos — alemães do sul.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.BAV.historical.third_germany.inf"
   },
-  {
-    "id": "BAV.alt.catholic_south",
-    "state": "BAV",
-    "historical": false,
-    "weight": 1,
-    "title": "Autonomia católica sul-alemã",
-    "text": "A Baviera é católica, monárquica e alemã do sul. Contra a Prússia protestante, o lugar natural de Munique é ao lado de Viena e de Roma.",
-    "themes": [
-      "religion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "vienna_friendship",
-        "title": "Amizade com Viena",
-        "description": "Relações estreitas com a Áustria.",
-        "condition": [
-          "relations",
-          "BAV",
-          "AUS",
-          50
-        ],
-        "requires": [],
-        "hint": "Os casamentos Wittelsbach–Habsburgo ajudam."
-      },
-      {
-        "id": "alliance",
-        "title": "Aliança austro-bávara",
-        "description": "Um pacto com a Áustria.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "BAV",
-            "AUS",
-            "alliance"
-          ],
-          [
-            "treaty",
-            "BAV",
-            "AUS",
-            "defensive_pact"
-          ]
-        ],
-        "requires": [
-          "vienna_friendship"
-        ],
-        "hint": "Uma crise na Confederação provocada pela Prússia."
-      },
-      {
-        "id": "stability",
-        "title": "O reino ordeiro",
-        "description": "Estabilidade e lealdade católica.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "BAV",
-            40
-          ],
-          [
-            "not",
-            [
-              "movementStrength",
-              "BAV",
-              "liberal",
-              50
-            ]
-          ]
-        ],
-        "requires": [
-          "alliance"
-        ],
-        "hint": "Afastar os escândalos da corte."
-      },
-      {
-        "id": "autonomous_south",
-        "title": "O sul autônomo",
-        "description": "A Baviera independente, sem Pequena Alemanha prussiana.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "BAV"
-          ],
-          [
-            "not",
-            [
-              "formed",
-              "germany",
-              "PRU"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1872-01"
-          ]
-        ],
-        "requires": [
-          "alliance"
-        ],
-        "hint": "Uma vitória austríaca na guerra alemã."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "WUR"
-      ],
-      "contain": [
-        "PRU"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.3,
-      "reform": 0.15,
-      "riskTolerance": 0.35
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "ascent",
+    "area": {
+     "scale": "league",
+     "id": "next"
     },
-    "redLines": [
-      {
-        "description": "Nenhuma Pequena Alemanha prussiana",
-        "condition": [
-          "not",
-          [
-            "formed",
-            "germany",
-            "PRU"
-          ]
-        ],
-        "against": [
-          "PRU"
-        ]
-      }
-    ],
-    "antagonists": [
-      "PRU"
-    ],
-    "targets": []
-  },
-  {
-    "id": "BAV.alt.palatinate_bridge",
-    "state": "BAV",
-    "historical": false,
-    "weight": 0.6,
-    "title": "A ponte para o Palatinado",
-    "text": "O Palatinado está separado da Baviera por Baden e Hesse. Uma ponte terrestre pelo Reno faria do reino a verdadeira potência do sul.",
-    "themes": [
-      "expansion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Rearmar",
-        "description": "Um exército capaz de impor-se aos vizinhos.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.BAV.army.size"
-          ],
-          85
-        ],
-        "requires": [],
-        "hint": "Os vizinhos são pequenos; os protetores deles, não."
-      },
-      {
-        "id": "patron",
-        "title": "Um patrono",
-        "description": "Uma grande potência apoia a reivindicação.",
-        "condition": [
-          "or",
-          [
-            "relations",
-            "BAV",
-            "AUS",
-            60
-          ],
-          [
-            "relations",
-            "BAV",
-            "FRA",
-            60
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Paris gosta de dividir os alemães; Viena precisa de aliados."
-      },
-      {
-        "id": "baden_palatinate",
-        "title": "O Palatinado de Baden",
-        "description": "Mannheim e Heidelberg são bávaras.",
-        "condition": [
-          "owns",
-          "BAV",
-          "PROV_KARLSRUHE"
-        ],
-        "requires": [
-          "patron"
-        ],
-        "hint": "A herança palatina dos Wittelsbach é o argumento jurídico."
-      },
-      {
-        "id": "rhine_bridge",
-        "title": "A ponte do Reno",
-        "description": "O Palatinado liga-se à Baviera.",
-        "condition": [
-          "ownsAll",
-          "BAV",
-          [
-            "PROV_SPEYER",
-            "PROV_KARLSRUHE",
-            "PROV_DARMSTADT"
-          ]
-        ],
-        "requires": [
-          "baden_palatinate"
-        ],
-        "hint": "Hesse-Darmstadt completa a ponte."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "FRA"
-      ],
-      "contain": [
-        "BAD",
-        "HED"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.3,
-      "reform": 0.2,
-      "riskTolerance": 0.5
-    },
-    "redLines": [],
-    "antagonists": [
-      "BAD",
-      "HED",
-      "PRU"
-    ],
-    "targets": [
-      "PROV_KARLSRUHE",
-      "PROV_DARMSTADT",
-      "PROV_MAINZ"
-    ]
+    "variant": "gain",
+    "title": "A Trias realizada"
+   }
+  ],
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.5,
+   "reform": 0.3,
+   "riskTolerance": 0.3
   }
+ },
+ {
+  "id": "BAV.alt.catholic_south",
+  "state": "BAV",
+  "historical": false,
+  "weight": 1,
+  "title": "Autonomia católica sul-alemã",
+  "text": "A Baviera é católica, monárquica e alemã do sul. Contra a Prússia protestante, o lugar natural de Munique é ao lado de Viena e de Roma.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.BAV.alt.catholic_south.inf"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.BAV.alt.catholic_south.1"
+    },
+    "variant": "keep",
+    "title": "O sul autônomo"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.3,
+   "reform": 0.15,
+   "riskTolerance": 0.35
+  }
+ },
+ {
+  "id": "BAV.alt.palatinate_bridge",
+  "state": "BAV",
+  "historical": false,
+  "weight": 0.6,
+  "title": "A ponte para o Palatinado",
+  "text": "O Palatinado está separado da Baviera por Baden e Hesse. Uma ponte terrestre pelo Reno faria do reino a verdadeira potência do sul.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.BAV.alt.palatinate_bridge"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.BAV.alt.palatinate_bridge.inf"
+    },
+    "variant": "gain",
+    "title": "Um patrono"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.3,
+   "reform": 0.2,
+   "riskTolerance": 0.5
+  }
+ }
 ]

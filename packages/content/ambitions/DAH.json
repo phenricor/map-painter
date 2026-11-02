@@ -1,204 +1,53 @@
 [
-  {
-    "id": "DAH.historical.gezo_dahomey",
-    "state": "DAH",
-    "historical": true,
-    "weight": 1,
-    "title": "O Daomé de Guezo",
-    "text": "Guezo libertou o Daomé do tributo de Oió. O reino vive da guerra e do comércio; com as Minon e o óleo de dendê, deve atravessar a era dos europeus.",
-    "themes": [
-      "independence",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "minon",
-        "title": "As Minon",
-        "description": "O exército de Guezo, com suas guerreiras.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.DAH.army.size"
-          ],
-          15
-        ],
-        "requires": [],
-        "hint": "As \"amazonas\" são a guarda de elite do rei."
-      },
-      {
-        "id": "palm_oil",
-        "title": "Do tráfico ao dendê",
-        "description": "Um acordo comercial com os britânicos.",
-        "condition": [
-          "and",
-          [
-            "relations",
-            "DAH",
-            "GBR",
-            20
-          ],
-          [
-            "dateAfter",
-            "1852-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "O bloqueio britânico força a mudança."
-      },
-      {
-        "id": "abeokuta",
-        "title": "Abeokuta",
-        "description": "Os egbas submetidos.",
-        "condition": [
-          "owns",
-          "DAH",
-          "PROV_LAGOS"
-        ],
-        "requires": [
-          "minon"
-        ],
-        "hint": "Os ataques de 1851 e 1864 fracassaram diante das muralhas."
-      },
-      {
-        "id": "behanzin",
-        "title": "Behanzin resiste",
-        "description": "Abomé livre depois da chegada dos franceses.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "DAH"
-          ],
-          [
-            "owns",
-            "DAH",
-            "PROV_ABOMEY"
-          ],
-          [
-            "dateAfter",
-            "1895-01"
-          ]
-        ],
-        "requires": [
-          "minon"
-        ],
-        "hint": "Os franceses de Porto-Novo e Cotonou são a maior ameaça."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "FRA"
-      ],
-      "expand": 0.3,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.5
-    },
-    "redLines": [
-      {
-        "description": "Nenhum francês em Abomé",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "FRA",
-            "PROV_ABOMEY"
-          ]
-        ],
-        "against": [
-          "FRA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "FRA"
-    ],
-    "targets": [
-      "PROV_LAGOS",
-      "PROV_BORGOU"
-    ]
+ {
+  "id": "DAH.historical.gezo_dahomey",
+  "state": "DAH",
+  "historical": true,
+  "weight": 1,
+  "title": "O Daomé de Guezo",
+  "text": "Guezo libertou o Daomé do tributo de Oió. O reino vive da guerra e do comércio; com as Minon e o óleo de dendê, deve atravessar a era dos europeus.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "nga_sudoeste"
   },
-  {
-    "id": "DAH.alt.slave_coast",
-    "state": "DAH",
-    "historical": false,
-    "weight": 1,
-    "title": "Senhor da Costa dos Escravos",
-    "text": "Ao norte, os baribas de Borgu; a leste, Oió em ruínas. O Daomé pode tornar-se o grande reino da costa entre o Volta e o Níger.",
-    "themes": [
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O grande exército",
-        "description": "Guerreiros e mosquetes para campanhas longas.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.DAH.army.size"
-          ],
-          20
-        ],
-        "requires": [],
-        "hint": "As campanhas da estação seca enchem o tesouro."
-      },
-      {
-        "id": "borgou",
-        "title": "Borgou",
-        "description": "O norte bariba.",
-        "condition": [
-          "owns",
-          "DAH",
-          "PROV_BORGOU"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Os cavaleiros baribas são difíceis de vencer na savana."
-      },
-      {
-        "id": "oyo",
-        "title": "As terras de Oió",
-        "description": "O antigo suserano agora vassalo.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "DAH",
-            "PROV_LAGOS"
-          ],
-          [
-            "owns",
-            "DAH",
-            "PROV_ATAKORA"
-          ]
-        ],
-        "requires": [
-          "borgou"
-        ],
-        "hint": "Ibadan também quer a herança de Oió."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [],
-      "expand": 0.6,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.55
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.DAH.historical.gezo_dahomey.inf"
     },
-    "redLines": [],
-    "antagonists": [],
-    "targets": [
-      "PROV_BORGOU",
-      "PROV_ATAKORA",
-      "PROV_LAGOS"
-    ]
+    "variant": "gain",
+    "title": "Do tráfico ao dendê"
+   }
+  ],
+  "disposition": {
+   "expand": 0.3,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.5
   }
+ },
+ {
+  "id": "DAH.alt.slave_coast",
+  "state": "DAH",
+  "historical": false,
+  "weight": 1,
+  "title": "Senhor da Costa dos Escravos",
+  "text": "Ao norte, os baribas de Borgu; a leste, Oió em ruínas. O Daomé pode tornar-se o grande reino da costa entre o Volta e o Níger.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.DAH.alt.slave_coast"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.55
+  }
+ }
 ]

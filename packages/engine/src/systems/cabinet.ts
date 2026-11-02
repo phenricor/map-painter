@@ -26,7 +26,9 @@ export const PORTFOLIO_PT: Record<PortfolioId, string> = {
   'finance.works': 'Obras civis (ferrovias, indústria, portos)',
   'finance.tariff': 'Tarifa (lei: vai à câmara)',
   'foreign.relations': 'Relações: manter aliados e aproximar (todo mês)',
-  'foreign.rivals': 'Rivais: declarar ou desfazer (conselho)',
+  'foreign.spheres': 'Acordos de esferas com os rivais (conselho)',
+  'interior.relief': 'Obras públicas e socorro nas regiões (conselho)',
+  'interior.localgov': 'Governos locais: governadores, notáveis, concessões, visitas (conselho)',
   'foreign.crises': 'Crises: subir, manter, recuar ou compromisso (todo mês)',
   'interior.press': 'Imprensa: campanha e censura (conselho)',
   'foreign.congress': 'Congressos: mandar ou não a delegação',
@@ -124,7 +126,9 @@ export function defaultPortfolios(ctx: Ctx, id: StateId): Record<PortfolioId, Au
   out['finance.works'] = 'auto';
   out['finance.tariff'] = 'ask';
   out['foreign.relations'] = 'auto';
-  out['foreign.rivals'] = 'advise';
+  out['foreign.spheres'] = 'auto';
+  out['interior.relief'] = 'auto';
+  out['interior.localgov'] = 'auto';
   out['foreign.crises'] = 'ask';
   out['interior.press'] = 'ask';
   out['foreign.congress'] = 'ask';

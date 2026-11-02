@@ -4,6 +4,7 @@
 // favours, the people, the worth of the alliance and a promise. The sum against a threshold decides, with no dice:
 // the forecast on the screen is the decision. A refusal in the caller's defensive war ends the treaty; in its
 // offensive war only the relation cools. Vassals, overlords and dominions keep coming as before (war.ts).
+import { rivalsOf } from './rivals';
 import { pacifistGovernment } from './government';
 import type { StateId, War, WarCall } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -110,7 +111,7 @@ export function callWill(ctx: Ctx, ally: StateId, caller: StateId, enemy: StateI
   set('relacao', clamp(Math.round(rel / A.relationDiv), -15, 15), `relação ${rel > 0 ? '+' : ''}${Math.round(rel)} com ${ctx.stateName(caller)}`);
   // the enemy: its relation, a rival, a state to contain, an interest where it lies
   const relE = ctx.relation(ally, enemy);
-  const rival = (st?.rivals ?? []).includes(enemy) || (st?.strategy?.contain ?? []).includes(enemy);
+  const rival = rivalsOf(ctx, ally).includes(enemy);
   const interest = ctx.exists(enemy) && interestsOf(ctx, ally).has(regionOf(ctx, ctx.s.states[enemy].capital));
   const enemyPart = clamp(Math.round(-relE / 10), -10, 10) + (rival ? A.rival : 0) + (interest ? A.interestInEnemy : 0);
   set('inimigo', enemyPart, [rival ? `${ctx.stateName(enemy)} é rival` : `relação ${relE > 0 ? '+' : ''}${Math.round(relE)} com ${ctx.stateName(enemy)}`, interest ? 'interesse no continente' : ''].filter(Boolean).join('; '));

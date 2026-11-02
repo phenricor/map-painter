@@ -52,6 +52,8 @@ const singles = {
   court: 'court.json',
   petitions: 'petitions.json',
   flags: 'flags/flags.json',
+  tradeRegions: 'trade-regions.json',
+  areas: 'areas.json',
 };
 for (const [k, f] of Object.entries(singles)) {
   if (existsSync(join(root, f))) {

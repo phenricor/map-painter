@@ -1,4 +1,7 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
+import { recordWarProof } from './league';
+import { areaProvinces } from './areas';
+import { aligns, ambitionsOf, contains, territorialTargets } from './ambitions';
 import { note, warKey } from './review';
 import { programExhaustion } from './government';
 import { neutralityBars, partitionCessions } from './treaties';
@@ -245,7 +248,7 @@ export function allyCandidates(ctx: Ctx, leader: StateId, enemy: StateId, side: 
     }
     if (c.why === 'intervenção') {
       const gs = ctx.s.states[c.id];
-      chance = !ctx.atWar(c.id) && ctx.relation(c.id, enemy) < 25 ? 0.35 + 0.4 * (gs.strategy?.riskTolerance ?? 0.4) : 0;
+      chance = !ctx.atWar(c.id) && ctx.relation(c.id, enemy) < 25 ? 0.35 + 0.4 * (gs.disposition?.riskTolerance ?? 0.4) : 0;
     }
     out.push({ ...c, chance, player: false });
   }
@@ -408,12 +411,10 @@ export function interestedPowers(ctx: Ctx, attacker: StateId, defender: StateId)
     // a vassal has no foreign policy of its own (spec 0.5.0 vas-1)
     if (gs.overlord) continue;
     if (ctx.allies(g).includes(attacker) || ctx.s.states[attacker]?.overlord === g) continue;
-    const amb = ctx.s.ambitions.ai[g];
-    const redLine = amb?.redLines?.some((r) => (r.against ?? []).includes(attacker)) ?? false;
+    // spec 0.30.0: partners of the victim and rivals of the attacker (by ambitions) feel concerned
     const interest =
-      (gs.strategy?.align.includes(defender) ? 1 : 0) +
-      (gs.strategy?.contain.includes(attacker) ? 1 : 0) +
-      (redLine ? 1 : 0) +
+      (aligns(ctx, g, defender) ? 1 : 0) +
+      (contains(ctx, g, attacker) ? 1 : 0) +
       (ctx.s.states[defender]?.tier !== 'great_power' && ctx.s.states[attacker]?.tier === 'great_power' && ctx.relation(g, defender) > 30 ? 1 : 0) +
       // balance of power: a conqueror with a record, or one far stronger than its victim, is checked by the others
       (dominant && interestsOf(ctx, g).has(region) ? 1 : 0) +
@@ -533,7 +534,6 @@ export function startCivilWar(ctx: Ctx, stateId: StateId, movementId: string): W
     flags: { rebel: movementId, rebelOf: stateId },
     army: { ...st.army, size: Math.round(Math.max(5, st.army.size * (m.strength / 100) * 0.6 + provs.length * 3)), quality: Math.round(st.army.quality * 0.75), generals: [], mobilized: false, mobilizedMonths: 0 },
     navy: { ships: 0, quality: 0, steam: false },
-    aiAmbition: undefined,
   };
   ctx.statesAdded();
   for (const p of provs) ctx.s.provinces[p].controller = rebelId;
@@ -664,10 +664,9 @@ function interveneInRevolt(ctx: Ctx, w: War, stateId: StateId, rebelId: StateId,
     const G = ctx.s.states[g];
     if (ctx.allies(g).includes(stateId) || G.overlord) continue;
     if (isSeparatist(m, st)) {
-      const amb = ctx.s.ambitions.ai[g];
       const motive =
-        (G.strategy?.contain.includes(stateId) ? 1 : 0) +
-        (amb?.themes.includes('independence') ? 1 : 0) +
+        (contains(ctx, g, stateId) ? 1 : 0) +
+        (ambitionsOf(ctx, g).some((a) => a.field === 'influence' && areaProvinces(ctx, a.area).some((p) => ctx.s.provinces[p]?.owner === stateId)) ? 1 : 0) +
         (rebelReligion && rebelReligion === G.stateReligion && rebelReligion !== st.stateReligion ? 1 : 0);
       if (!motive || ctx.relation(g, stateId) > 20 || !ctx.reachable(g, stateId)) continue;
       if (!rng.chance(0.2 + 0.15 * motive)) continue;
@@ -1143,8 +1142,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
   const terms: PeaceTerm[] = [];
   let spent = 0;
   if (w.civil) return [{ kind: 'white_peace' }];
-  const amb = ctx.s.ambitions.ai[winner];
-  const targets = new Set((ctx.content.ambitions.find((a) => a.id === amb?.id)?.targets ?? []).map((p) => ctx.resolveProvince(p)));
+  const targets = territorialTargets(ctx, winner);
   const goal = w.goals.find((g) => winners.includes(g.by));
   // spec 0.6.2 cgr-3: a coalition that wins imposes the congress ruling, nothing more
   if (goal?.kind === 'enforce' && goal.congress) return [{ kind: 'enforce', congress: goal.congress }];
@@ -1185,7 +1183,7 @@ export function desiredTerms(ctx: Ctx, w: War, winnerSide: 'att' | 'def', budget
       // a state cannot be "liberated" from its own nation (Piedmont is the Italian cause, not its oppressor)
       if (nd.formableBy.includes(l) || nd.cultures.includes(L.primaryCulture)) continue;
       const cost = termCost(ctx, { kind: 'liberate', nation: m.nation });
-      const motive = ws.strategy?.contain.includes(l) || ctx.s.ambitions.ai[winner]?.themes.includes('independence') || ctx.s.ambitions.ai[winner]?.themes.includes('hegemony');
+      const motive = contains(ctx, winner, l) || ambitionsOf(ctx, winner).some((a) => a.field === 'influence');
       if (motive && spent + cost <= budget && terms.length < 2) {
         terms.push({ kind: 'liberate', nation: m.nation });
         spent += cost;
@@ -1608,6 +1606,8 @@ export function concludePeace(ctx: Ctx, w: War, terms: PeaceTerm[], winnerSide: 
   const losers = winnerSide === 'att' ? w.defenders : winnerSide === 'def' ? w.attackers : [];
   const wl = winnerSide === 'att' ? w.leaders[0] : w.leaders[1];
   const ll = winnerSide === 'att' ? w.leaders[1] : w.leaders[0];
+  // spec 0.30.0 LIG-4: a peace won may prove the merit of a candidate to the world league
+  if (winnerSide !== 'none') recordWarProof(ctx, w, winnerSide);
   const { cost, transferred, unjust } = winnerSide === 'none' ? { cost: 0, transferred: [] as string[], unjust: 0 } : applyPeaceTerms(ctx, w, terms, winners, losers, wl, ll);
   // a white peace in an enforcement war: the refuser keeps what it had (cgr-3; applyPeaceTerms does it otherwise)
   if (winnerSide === 'none') for (const g of w.goals) if (g.kind === 'enforce' && g.congress) upholdDefiance(ctx, g.congress);
@@ -1924,9 +1924,7 @@ export function peaceOptions(ctx: Ctx, w: War, proposer: StateId): PeaceOptions 
   const slack = (w.exhaustion[other] ?? 0) > ctx.bal.war.aiPeaceExhaustion ? 15 : 0;
   const enemies = enemySide(w, side);
   const mine = new Set(side === 'att' ? w.attackers : w.defenders);
-  const amb = ctx.s.ambitions.player.find((a) => a.status === 'active');
-  const claimed = new Set<string>();
-  if (amb) for (const m of amb.milestones) if (!m.achievedOn) JSON.stringify(m.condition).replace(/"(PROV_[A-Z0-9_]+)"/g, (_x, id: string) => (claimed.add(ctx.resolveProvince(id)), ''));
+  const claimed = territorialTargets(ctx, ctx.player);
   const provinces: PeaceOptions['provinces'] = [];
   for (const e of enemies) {
     if (ctx.s.states[e]?.flags.rebel) continue;

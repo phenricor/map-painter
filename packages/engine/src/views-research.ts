@@ -121,8 +121,6 @@ export function techImpactView(s: GameState, techId: string, id: StateId = s.met
   if (st.income < st.expenses && b.income > a.income + 0.05) why.push(`O tesouro está no vermelho (${f1(st.income - st.expenses)} por mês): esta tecnologia traz ${f1(b.income - a.income)} por mês.`);
   const near = [...new Set([...rivalsOf(ctx, id), ...ctx.neighbors(id)])].filter((x) => ctx.exists(x) && hasTech(ctx, x, techId));
   if (near.length) why.push(`Já a têm: ${near.slice(0, 3).map((x) => ctx.stateName(x)).join(', ')}${near.length > 3 ? ` e mais ${near.length - 3}` : ''}. Por isso ela custa menos para você.`);
-  for (const amb of s.ambitions.player.filter((x) => x.status === 'active'))
-    for (const m of amb.milestones.filter((x) => !x.achievedOn)) if (JSON.stringify(m.condition).includes(`"${techId}"`)) why.push(`O marco "${m.title}" da sua ambição pede esta tecnologia.`);
   return {
     id: techId,
     name: t.name,

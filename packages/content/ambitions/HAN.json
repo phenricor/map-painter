@@ -1,337 +1,98 @@
 [
-  {
-    "id": "HAN.historical.survive_in_confederation",
-    "state": "HAN",
-    "historical": true,
-    "weight": 1,
-    "title": "Sobreviver na Confederação",
-    "text": "Ernesto Augusto aboliu a constituição e enfrentou os Sete de Göttingen. O reino guelfo precisa sobreviver entre a Prússia que o cerca e a Inglaterra que já não o governa.",
-    "themes": [
-      "dynastic",
-      "neutrality"
-    ],
-    "milestones": [
-      {
-        "id": "federal_loyalty",
-        "title": "Fiel à Dieta federal",
-        "description": "Boas relações com Viena e Berlim dentro da Confederação.",
-        "condition": [
-          "and",
-          [
-            "treaty",
-            "HAN",
-            "AUS",
-            "confederation"
-          ],
-          [
-            "relations",
-            "HAN",
-            "AUS",
-            30
-          ],
-          [
-            "relations",
-            "HAN",
-            "PRU",
-            30
-          ]
-        ],
-        "requires": [],
-        "hint": "Votar com a maioria em Frankfurt e nunca ficar sozinho contra uma das duas potências."
-      },
-      {
-        "id": "domestic_order",
-        "title": "Ordem interna",
-        "description": "O governo é estável e as agitações contidas.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "HAN",
-            30
-          ],
-          [
-            "not",
-            [
-              "movementStrength",
-              "HAN",
-              "liberal",
-              60
-            ]
-          ]
-        ],
-        "requires": [
-          "federal_loyalty"
-        ],
-        "hint": "Uma constituição moderada desarma os radicais melhor do que a polícia."
-      },
-      {
-        "id": "prosperity",
-        "title": "Comércio do Weser e do Elba",
-        "description": "A economia cresce com o comércio alemão.",
-        "condition": [
-          "industryTotal",
-          "HAN",
-          3
-        ],
-        "requires": [],
-        "hint": "Entrar no Zollverein trará receitas, mas também dependência."
-      },
-      {
-        "id": "survive",
-        "title": "O Estado sobrevive",
-        "description": "Independente e soberano depois das guerras alemãs.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "HAN"
-          ],
-          [
-            "owns",
-            "HAN",
-            "PROV_HANOVER"
-          ],
-          [
-            "dateAfter",
-            "1867-01"
-          ]
-        ],
-        "requires": [
-          "federal_loyalty",
-          "domestic_order"
-        ],
-        "hint": "Escolher o lado vencedor em 1866 — ou não escolher nenhum."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "PRU"
-      ],
-      "contain": [],
-      "expand": 0.05,
-      "industrialize": 0.5,
-      "reform": 0.35,
-      "riskTolerance": 0.15
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+ {
+  "id": "HAN.historical.survive_in_confederation",
+  "state": "HAN",
+  "historical": true,
+  "weight": 1,
+  "title": "Sobreviver na Confederação",
+  "text": "Ernesto Augusto aboliu a constituição e enfrentou os Sete de Göttingen. O reino guelfo precisa sobreviver entre a Prússia que o cerca e a Inglaterra que já não o governa.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.HAN.historical.survive_in_confederation.inf"
   },
-  {
-    "id": "HAN.alt.align_with_austria",
-    "state": "HAN",
-    "historical": false,
-    "weight": 1,
-    "title": "Os guelfos fiéis a Viena",
-    "text": "A Prússia cerca Hanôver por todos os lados. O rei cego Jorge V jamais será vassalo dos Hohenzollern: a aliança é com Viena.",
-    "themes": [
-      "dynastic",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "vienna_friendship",
-        "title": "Amizade com Viena",
-        "description": "Relações estreitas com a Áustria.",
-        "condition": [
-          "relations",
-          "HAN",
-          "AUS",
-          50
-        ],
-        "requires": [],
-        "hint": "Casamentos dinásticos e votos fiéis na Dieta."
-      },
-      {
-        "id": "austrian_pact",
-        "title": "O pacto com Viena",
-        "description": "Um tratado militar com a Áustria.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "HAN",
-            "AUS",
-            "alliance"
-          ],
-          [
-            "treaty",
-            "HAN",
-            "AUS",
-            "defensive_pact"
-          ]
-        ],
-        "requires": [
-          "vienna_friendship"
-        ],
-        "hint": "Uma crise na Confederação provocada por Berlim."
-      },
-      {
-        "id": "no_little_germany",
-        "title": "Nenhuma Pequena Alemanha",
-        "description": "A Prússia não unifica a Alemanha sozinha.",
-        "condition": [
-          "or",
-          [
-            "formed",
-            "germany",
-            "AUS"
-          ],
-          [
-            "and",
-            [
-              "independent",
-              "HAN"
-            ],
-            [
-              "relations",
-              "HAN",
-              "AUS",
-              60
-            ],
-            [
-              "not",
-              [
-                "formed",
-                "germany",
-                "PRU"
-              ]
-            ],
-            [
-              "dateAfter",
-              "1867-01"
-            ]
-          ]
-        ],
-        "requires": [
-          "austrian_pact"
-        ],
-        "hint": "Uma vitória austríaca na guerra alemã, ou uma Prússia contida pela França."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "BAV"
-      ],
-      "contain": [
-        "PRU"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.3,
-      "reform": 0.2,
-      "riskTolerance": 0.3
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "subregion",
+     "id": "deu_north"
     },
-    "redLines": [],
-    "antagonists": [
-      "PRU"
-    ],
-    "targets": []
-  },
-  {
-    "id": "HAN.alt.guelph_inheritance",
-    "state": "HAN",
-    "historical": false,
-    "weight": 0.7,
-    "title": "A herança guelfa",
-    "text": "Brunswick é terra guelfa e o duque Guilherme não tem herdeiros. Com o apoio de Londres, Hanôver pode reunir o patrimônio da Casa de Welf.",
-    "themes": [
-      "dynastic",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "british_cousins",
-        "title": "Os primos ingleses",
-        "description": "Londres apoia a casa de Hanôver.",
-        "condition": [
-          "relations",
-          "HAN",
-          "GBR",
-          50
-        ],
-        "requires": [],
-        "hint": "Ernesto Augusto é tio da rainha Vitória."
-      },
-      {
-        "id": "army",
-        "title": "O exército hanoveriano",
-        "description": "Um exército respeitável.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.HAN.army.size"
-          ],
-          30
-        ],
-        "requires": [
-          "british_cousins"
-        ],
-        "hint": "Os veteranos de Waterloo ainda servem."
-      },
-      {
-        "id": "brunswick",
-        "title": "Brunswick",
-        "description": "O ducado guelfo une-se ao reino.",
-        "condition": [
-          "owns",
-          "HAN",
-          "PROV_BRUNSWICK"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "A sucessão do duque Guilherme é o pretexto jurídico."
-      },
-      {
-        "id": "guelph_realm",
-        "title": "O reino guelfo",
-        "description": "Hanôver e Brunswick unidas e independentes.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "HAN"
-          ],
-          [
-            "ownsAll",
-            "HAN",
-            [
-              "PROV_HANOVER",
-              "PROV_BRUNSWICK",
-              "PROV_OSNABRUCK"
-            ]
-          ]
-        ],
-        "requires": [
-          "brunswick"
-        ],
-        "hint": "Sem dar à Prússia um pretexto."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "AUS"
-      ],
-      "contain": [
-        "PRU"
-      ],
-      "expand": 0.35,
-      "industrialize": 0.3,
-      "reform": 0.1,
-      "riskTolerance": 0.35
-    },
-    "redLines": [],
-    "antagonists": [
-      "PRU",
-      "BRU"
-    ],
-    "targets": [
-      "PROV_BRUNSWICK"
-    ]
+    "variant": "keep",
+    "title": "O Estado sobrevive"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.5,
+   "reform": 0.35,
+   "riskTolerance": 0.15
   }
+ },
+ {
+  "id": "HAN.alt.align_with_austria",
+  "state": "HAN",
+  "historical": false,
+  "weight": 1,
+  "title": "Os guelfos fiéis a Viena",
+  "text": "A Prússia cerca Hanôver por todos os lados. O rei cego Jorge V jamais será vassalo dos Hohenzollern: a aliança é com Viena.",
+  "field": "territorial",
+  "area": {
+   "scale": "nation",
+   "id": "germany"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.HAN.alt.align_with_austria.inf"
+    },
+    "variant": "gain",
+    "title": "Amizade com Viena"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.3,
+   "reform": 0.2,
+   "riskTolerance": 0.3
+  }
+ },
+ {
+  "id": "HAN.alt.guelph_inheritance",
+  "state": "HAN",
+  "historical": false,
+  "weight": 0.7,
+  "title": "A herança guelfa",
+  "text": "Brunswick é terra guelfa e o duque Guilherme não tem herdeiros. Com o apoio de Londres, Hanôver pode reunir o patrimônio da Casa de Welf.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "deu_north"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.HAN.alt.guelph_inheritance.inf"
+    },
+    "variant": "gain",
+    "title": "Os primos ingleses"
+   }
+  ],
+  "disposition": {
+   "expand": 0.35,
+   "industrialize": 0.3,
+   "reform": 0.1,
+   "riskTolerance": 0.35
+  }
+ }
 ]

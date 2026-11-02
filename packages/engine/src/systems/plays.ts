@@ -2,6 +2,7 @@
 // with a three-month deadline. The target, its protector and the powers with interest in the region take a side at
 // once (docs/11 § 4.3: nobody waits for its turn to react to a direct threat). At the deadline the weaker side usually
 // yields — the aggressor backs down or the target concedes — and only a standoff becomes a war, with the sides formed.
+import { alignList, containList, territorialTargets } from './ambitions';
 import { concedeColonial } from './colonial';
 import { moveOpinion, rivalGained } from './opinion';
 import { annexConsent, crisisMonth, openCrisis, openingCosts, supportLean } from './crises';
@@ -59,10 +60,7 @@ export function demandedProvinces(ctx: Ctx, by: StateId, target: StateId, goal: 
 
 /** provinces a state's ambition names (the AI's, or the player's active ones) */
 function wantedBy(ctx: Ctx, by: StateId): Set<string> {
-  const ids = ctx.isPlayer(by) ? ctx.s.ambitions.player.filter((a) => a.status === 'active').map((a) => a.id) : ctx.s.ambitions.ai[by] ? [ctx.s.ambitions.ai[by].id] : [];
-  const out = new Set<string>();
-  for (const id of ids) for (const p of ctx.content.ambitions.find((a) => a.id === id)?.targets ?? []) out.add(ctx.resolveProvince(p));
-  return out;
+  return territorialTargets(ctx, by);
 }
 
 /** indemnity the target pays when a demand falls back to money (`months` of its income, up to its treasury) */
@@ -418,8 +416,8 @@ function thirdPartiesReact(ctx: Ctx, play: DiploPlay): void {
 function aiSide(ctx: Ctx, g: StateId, play: DiploPlay): 'att' | 'def' | 'none' {
   const G = ctx.s.states[g];
   if (ctx.warsOf(g).length > 0) return 'none';
-  const contain = G.strategy?.contain ?? [];
-  const align = G.strategy?.align ?? [];
+  const contain = containList(ctx, g);
+  const align = alignList(ctx, g);
   const rb = ctx.relation(g, play.by);
   const rt = ctx.relation(g, play.target);
   let att = (contain.includes(play.target) ? 30 : 0) + (align.includes(play.by) ? 20 : 0) + rb / 2;

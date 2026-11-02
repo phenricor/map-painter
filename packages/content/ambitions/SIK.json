@@ -1,249 +1,43 @@
 [
-  {
-    "id": "SIK.historical.khalsa_raj",
-    "state": "SIK",
-    "historical": true,
-    "weight": 1,
-    "title": "O Khalsa Raj",
-    "text": "Ranjit Singh construiu um império do Sutlej ao Khyber. Seus herdeiros devem manter o Darbar unido e o Khalsa invencível, ou os ingleses atravessarão o Sutlej.",
-    "themes": [
-      "independence",
-      "dynastic",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "darbar",
-        "title": "Um Darbar unido",
-        "description": "Lahore governada sem assassinatos de palácio.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "SIK",
-            15
-          ],
-          [
-            "independent",
-            "SIK"
-          ]
-        ],
-        "requires": [],
-        "hint": "Kharak Singh, Nau Nihal Singh, Sher Singh: as sucessões são sangrentas."
-      },
-      {
-        "id": "fauj",
-        "title": "O Fauj-i-Ain",
-        "description": "O exército regular treinado à europeia.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.SIK.army.size"
-            ],
-            90
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.SIK.army.quality"
-            ],
-            50
-          ]
-        ],
-        "requires": [],
-        "hint": "Ventura e Allard formaram uma infantaria que impressiona a Companhia."
-      },
-      {
-        "id": "peshawar",
-        "title": "Peshawar",
-        "description": "A fronteira afegã firme.",
-        "condition": [
-          "ownsAll",
-          "SIK",
-          [
-            "PROV_K_P_1_2",
-            "PROV_K_P_2_2"
-          ]
-        ],
-        "requires": [
-          "fauj"
-        ],
-        "hint": "Hari Singh Nalwa morreu defendendo Jamrud."
-      },
-      {
-        "id": "sovereign",
-        "title": "O Punjab soberano",
-        "description": "Lahore, Amritsar e a Caxemira livres em 1850.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "SIK"
-          ],
-          [
-            "ownsAll",
-            "SIK",
-            [
-              "PROV_LAHORE",
-              "PROV_PUNJAB",
-              "PROV_JAMMU_AND_KASHMIR"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1850-01"
-          ]
-        ],
-        "requires": [
-          "darbar",
-          "fauj"
-        ],
-        "hint": "Nunca dar à Companhia um pretexto no Sutlej."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AFG"
-      ],
-      "contain": [
-        "EIC"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.2,
-      "reform": 0.2,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Nenhum casaca-vermelha além do Sutlej",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "EIC",
-            "PROV_LAHORE"
-          ]
-        ],
-        "against": [
-          "EIC",
-          "GBR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "EIC",
-      "AFG"
-    ],
-    "targets": []
+ {
+  "id": "SIK.historical.khalsa_raj",
+  "state": "SIK",
+  "historical": true,
+  "weight": 1,
+  "title": "O Khalsa Raj",
+  "text": "Ranjit Singh construiu um império do Sutlej ao Khyber. Seus herdeiros devem manter o Darbar unido e o Khalsa invencível, ou os ingleses atravessarão o Sutlej.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.SIK.historical.khalsa_raj"
   },
-  {
-    "id": "SIK.alt.roof_of_world",
-    "state": "SIK",
-    "historical": false,
-    "weight": 1,
-    "title": "Do Indo ao Tibete",
-    "text": "Zorawar Singh levou os Dogras até Ladakh. O Khalsa pode ir além: o Tibete ocidental ao norte, Shikarpur e o Sinde ao sul, e o império terá montanhas e mar.",
-    "themes": [
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O exército de campanha",
-        "description": "Tropas para o Himalaia e o deserto.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.SIK.army.size"
-          ],
-          100
-        ],
-        "requires": [],
-        "hint": "Os Dogras de Jammu conhecem as montanhas."
-      },
-      {
-        "id": "ngari",
-        "title": "A expedição de Zorawar Singh",
-        "description": "O Tibete ocidental sob Lahore.",
-        "condition": [
-          "owns",
-          "SIK",
-          "PROV_XIZANG_2_6"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "O inverno de Taklakot matou Zorawar em 1841; partir na primavera."
-      },
-      {
-        "id": "sindh",
-        "title": "Shikarpur e o Sinde",
-        "description": "O baixo Indo e o caminho para o mar.",
-        "condition": [
-          "owns",
-          "SIK",
-          "PROV_HYDERABAD_SINDH"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Os amires talpur estão divididos; a Companhia também quer o Sinde."
-      },
-      {
-        "id": "empire",
-        "title": "Um império das montanhas ao mar",
-        "description": "Do Tibete ocidental ao delta do Indo.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "SIK",
-            "PROV_XIZANG_2_6"
-          ],
-          [
-            "ownsAll",
-            "SIK",
-            [
-              "PROV_HYDERABAD_SINDH",
-              "PROV_SIND_1_3",
-              "PROV_SIND_3_3"
-            ]
-          ]
-        ],
-        "requires": [
-          "ngari",
-          "sindh"
-        ],
-        "hint": "Lutar contra a China e a Companhia ao mesmo tempo seria fatal."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "SND",
-        "EIC"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.15,
-      "reform": 0.1,
-      "riskTolerance": 0.6
-    },
-    "redLines": [],
-    "antagonists": [
-      "SND",
-      "EIC",
-      "CHN"
-    ],
-    "targets": [
-      "PROV_XIZANG_2_6",
-      "PROV_HYDERABAD_SINDH",
-      "PROV_SIND_1_3",
-      "PROV_SIND_3_3"
-    ]
+  "variant": "keep",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.2,
+   "reform": 0.2,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "SIK.alt.roof_of_world",
+  "state": "SIK",
+  "historical": false,
+  "weight": 1,
+  "title": "Do Indo ao Tibete",
+  "text": "Zorawar Singh levou os Dogras até Ladakh. O Khalsa pode ir além: o Tibete ocidental ao norte, Shikarpur e o Sinde ao sul, e o império terá montanhas e mar.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.SIK.alt.roof_of_world"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.15,
+   "reform": 0.1,
+   "riskTolerance": 0.6
+  }
+ }
 ]

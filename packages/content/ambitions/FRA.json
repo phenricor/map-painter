@@ -1,790 +1,115 @@
 [
-  {
-    "id": "FRA.historical.continental_primacy",
-    "state": "FRA",
-    "historical": true,
-    "weight": 1,
-    "title": "Primazia continental e prestígio",
-    "text": "A França de Julho não pode ser a humilhada de 1815. Argel, a Itália e o prestígio do pavilhão tricolor devem restaurar seu lugar à frente das nações.",
-    "themes": [
-      "hegemony",
-      "colonial",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "algeria_pacified",
-        "title": "Pacificar a Argélia",
-        "description": "Abd el-Kader é vencido e todo o litoral e o interior da Argélia são franceses.",
-        "condition": [
-          "ownsAll",
-          "FRA",
-          [
-            "PROV_ALGIERS",
-            "PROV_ORAN",
-            "PROV_CONSTANTINE",
-            "PROV_MASCARA"
-          ]
-        ],
-        "requires": [],
-        "hint": "Bugeaud e as colunas móveis podem acabar com o emir, mas Marrocos o abriga."
-      },
-      {
-        "id": "italy_freed",
-        "title": "Fora a Áustria da Lombardia",
-        "description": "Com apoio francês, a Áustria perde Milão e Turim torna-se cliente de Paris.",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "owns",
-              "AUS",
-              "PROV_MILAN"
-            ]
-          ],
-          [
-            "relations",
-            "FRA",
-            "SAR",
-            40
-          ]
-        ],
-        "requires": [
-          "algeria_pacified"
-        ],
-        "hint": "Um pacto secreto com Turim e uma guerra curta e gloriosa no Pó."
-      },
-      {
-        "id": "savoy_nice",
-        "title": "Saboia e Nice",
-        "description": "A França recupera as fronteiras naturais nos Alpes.",
-        "condition": [
-          "ownsAll",
-          "FRA",
-          [
-            "PROV_SAVOY",
-            "PROV_NICE"
-          ]
-        ],
-        "requires": [
-          "italy_freed"
-        ],
-        "hint": "Turim pagará por ajuda francesa contra a Áustria — o preço pode ser Saboia e Nice."
-      },
-      {
-        "id": "industrial_france",
-        "title": "A França dos engenheiros",
-        "description": "Ferrovias e indústria aproximam a França da Grã-Bretanha.",
-        "condition": [
-          "industryTotal",
-          "FRA",
-          40
-        ],
-        "requires": [
-          "savoy_nice"
-        ],
-        "hint": "Saint-simonianos, o Crédit Mobilier e a lei ferroviária de 1842."
-      },
-      {
-        "id": "first_nation",
-        "title": "A primeira nação do continente",
-        "description": "A França é reconhecida como a potência mais prestigiosa, com Estrasburgo e Metz seguras.",
-        "condition": [
-          "and",
-          [
-            "prestigeRank",
-            "FRA",
-            1
-          ],
-          [
-            "ownsAll",
-            "FRA",
-            [
-              "PROV_STRASBOURG",
-              "PROV_METZ"
-            ]
-          ]
-        ],
-        "requires": [
-          "industrial_france"
-        ],
-        "hint": "Um congresso em Paris coroaria o novo equilíbrio."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "SAR",
-        "GBR"
-      ],
-      "contain": [
-        "AUS",
-        "PRU"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.6,
-      "reform": 0.3,
-      "riskTolerance": 0.5
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma Alemanha unificada pela Prússia sem compensações à França",
-        "condition": [
-          "not",
-          [
-            "formed",
-            "germany",
-            "PRU"
-          ]
-        ],
-        "against": [
-          "PRU"
-        ]
-      },
-      {
-        "description": "Roma permanece do Papa, sob a proteção francesa",
-        "condition": [
-          "owns",
-          "PAP",
-          "PROV_ROME"
-        ],
-        "against": [
-          "SAR",
-          "SIC",
-          "AUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "AUS",
-      "PRU"
-    ],
-    "targets": [
-      "PROV_MASCARA",
-      "PROV_SAVOY",
-      "PROV_NICE"
-    ],
-    "path": [
-      {
-        "kind": "law",
-        "law": "conscription",
-        "level": 2
-      },
-      {
-        "kind": "build",
-        "investment": "arsenal",
-        "count": 1
-      },
-      {
-        "kind": "build",
-        "investment": "naval_base",
-        "count": 1
-      },
-      {
-        "kind": "tech",
-        "tech": "minie_rifle"
-      },
-      {
-        "kind": "tie",
-        "anyOf": [
-          "GBR",
-          "RUS"
-        ],
-        "tie": "alliance"
-      }
-    ]
+ {
+  "id": "FRA.historical.continental_primacy",
+  "state": "FRA",
+  "historical": true,
+  "weight": 1,
+  "title": "Primazia continental e prestígio",
+  "text": "A França de Julho não pode ser a humilhada de 1815. Argel, a Itália e o prestígio do pavilhão tricolor devem restaurar seu lugar à frente das nações.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.FRA.historical.continental_primacy"
   },
-  {
-    "id": "FRA.alt.latin_mediterranean_empire",
-    "state": "FRA",
-    "historical": false,
-    "weight": 1,
-    "title": "Império latino mediterrâneo",
-    "text": "O Mediterrâneo deve ser um lago francês. Os povos latinos, de Lisboa a Bucareste, encontrarão em Paris sua irmã mais velha.",
-    "themes": [
-      "colonial",
-      "naval",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "algeria_pacified",
-        "title": "Pacificar a Argélia",
-        "description": "Abd el-Kader é vencido e todo o litoral e o interior da Argélia são franceses.",
-        "condition": [
-          "ownsAll",
-          "FRA",
-          [
-            "PROV_ALGIERS",
-            "PROV_ORAN",
-            "PROV_CONSTANTINE",
-            "PROV_MASCARA"
-          ]
-        ],
-        "requires": [],
-        "hint": "Bugeaud e as colunas móveis podem acabar com o emir, mas Marrocos o abriga."
-      },
-      {
-        "id": "tunis",
-        "title": "Protetorado em Túnis",
-        "description": "O bei aceita a tutela francesa.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "FRA",
-            "PROV_TUNIS"
-          ],
-          [
-            "vassalOf",
-            "TUN",
-            "FRA"
-          ]
-        ],
-        "requires": [
-          "algeria_pacified"
-        ],
-        "hint": "O bei está endividado e teme a Porta mais do que Paris."
-      },
-      {
-        "id": "savoy_nice",
-        "title": "Saboia e Nice",
-        "description": "A França recupera as fronteiras naturais nos Alpes.",
-        "condition": [
-          "ownsAll",
-          "FRA",
-          [
-            "PROV_SAVOY",
-            "PROV_NICE"
-          ]
-        ],
-        "requires": [
-          "tunis"
-        ],
-        "hint": "Turim pagará por ajuda francesa contra a Áustria — o preço pode ser Saboia e Nice."
-      },
-      {
-        "id": "latin_alliance",
-        "title": "Aliança latina",
-        "description": "Madri e Turim ligam-se a Paris por tratado.",
-        "condition": [
-          "and",
-          [
-            "or",
-            [
-              "treaty",
-              "FRA",
-              "ESP",
-              "alliance"
-            ],
-            [
-              "treaty",
-              "FRA",
-              "ESP",
-              "defensive_pact"
-            ]
-          ],
-          [
-            "or",
-            [
-              "treaty",
-              "FRA",
-              "SAR",
-              "alliance"
-            ],
-            [
-              "treaty",
-              "FRA",
-              "SAR",
-              "defensive_pact"
-            ]
-          ]
-        ],
-        "requires": [
-          "savoy_nice"
-        ],
-        "hint": "Casamentos espanhóis e ajuda contra a Áustria compram aliados."
-      },
-      {
-        "id": "morocco",
-        "title": "O Marrocos sob tutela",
-        "description": "O sultão de Fez aceita a proteção francesa.",
-        "condition": [
-          "or",
-          [
-            "vassalOf",
-            "MOR",
-            "FRA"
-          ],
-          [
-            "owns",
-            "FRA",
-            "PROV_TANGIER"
-          ]
-        ],
-        "requires": [
-          "latin_alliance"
-        ],
-        "hint": "A vitória de Isly abriu o caminho; Londres vigiará Tânger."
-      },
-      {
-        "id": "mare_nostrum",
-        "title": "Mare nostrum",
-        "description": "A França domina o Magrebe e o mar.",
-        "condition": [
-          "or",
-          [
-            "formed",
-            "latin_empire",
-            "FRA"
-          ],
-          [
-            "and",
-            [
-              "ownsShare",
-              "FRA",
-              "maghreb",
-              0.6
-            ],
-            [
-              "gte",
-              [
-                "get",
-                "state.FRA.navy.ships"
-              ],
-              160
-            ],
-            [
-              "prestigeRank",
-              "FRA",
-              2
-            ]
-          ]
-        ],
-        "requires": [
-          "morocco"
-        ],
-        "hint": "Uma frota a vapor em Toulon e um congresso que reconheça o fato consumado."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "ESP",
-        "SAR"
-      ],
-      "contain": [
-        "GBR",
-        "AUS"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.4,
-      "reform": 0.2,
-      "riskTolerance": 0.6
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.FRA.historical.continental_primacy.inf"
     },
-    "redLines": [
-      {
-        "description": "Nenhuma potência europeia em Túnis além da França",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "GBR",
-              "PROV_TUNIS"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "SIC",
-              "PROV_TUNIS"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "SAR",
-              "PROV_TUNIS"
-            ]
-          ]
-        ],
-        "against": [
-          "GBR",
-          "SIC",
-          "SAR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "GBR",
-      "OTT"
-    ],
-    "targets": [
-      "PROV_MASCARA",
-      "PROV_TUNIS",
-      "PROV_TANGIER",
-      "PROV_FEZ",
-      "PROV_SAVOY",
-      "PROV_NICE",
-      "PROV_BRUSSELS",
-      "PROV_LIEGE"
-    ]
-  },
-  {
-    "id": "FRA.alt.revolutionary_republic",
-    "state": "FRA",
-    "historical": false,
-    "weight": 0.8,
-    "title": "República exportadora de revolução",
-    "text": "A República é a França verdadeira, e seus princípios não conhecem fronteiras. O Reno e a Polônia esperam os soldados do ano II.",
-    "themes": [
-      "reform",
-      "expansion",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "republic",
-        "title": "Proclamar a República",
-        "description": "A monarquia de Julho cai e a França volta a ser república.",
-        "condition": [
-          "government",
-          "FRA",
-          "republic"
-        ],
-        "requires": [],
-        "hint": "Uma crise econômica e um banquete proibido bastam em Paris."
-      },
-      {
-        "id": "universal_suffrage",
-        "title": "Sufrágio universal",
-        "description": "Todo francês adulto vota.",
-        "condition": [
-          "reform",
-          "FRA",
-          "suffrage",
-          3
-        ],
-        "requires": [
-          "republic"
-        ],
-        "hint": "O governo provisório pode decretá-lo na primeira semana."
-      },
-      {
-        "id": "sister_republics",
-        "title": "Repúblicas irmãs",
-        "description": "Ao menos uma república irmã nasce na Itália, na Espanha ou na Alemanha.",
-        "condition": [
-          "or",
-          [
-            "government",
-            "SAR",
-            "republic"
-          ],
-          [
-            "government",
-            "ESP",
-            "republic"
-          ],
-          [
-            "government",
-            "PAP",
-            "republic"
-          ],
-          [
-            "government",
-            "TUS",
-            "republic"
-          ],
-          [
-            "government",
-            "BAD",
-            "republic"
-          ]
-        ],
-        "requires": [
-          "universal_suffrage"
-        ],
-        "hint": "Mazzini em Roma, os radicais de Baden: basta não deixar a Áustria esmagá-los."
-      },
-      {
-        "id": "poland_restored",
-        "title": "A Polônia restaurada",
-        "description": "Varsóvia deixa de ser russa.",
-        "condition": [
-          "or",
-          [
-            "formed",
-            "poland",
-            "KRA"
-          ],
-          [
-            "not",
-            [
-              "owns",
-              "RUS",
-              "PROV_WARSAW"
-            ]
-          ]
-        ],
-        "requires": [
-          "sister_republics"
-        ],
-        "hint": "Uma insurreição polonesa e uma guerra contra o czar."
-      },
-      {
-        "id": "natural_frontiers",
-        "title": "O Reno, fronteira natural",
-        "description": "A República alcança o Reno.",
-        "condition": [
-          "and",
-          [
-            "government",
-            "FRA",
-            "republic"
-          ],
-          [
-            "ownsAll",
-            "FRA",
-            [
-              "PROV_SPEYER",
-              "PROV_TRIER",
-              "PROV_KOBLENZ",
-              "PROV_COLOGNE"
-            ]
-          ]
-        ],
-        "requires": [
-          "sister_republics"
-        ],
-        "hint": "A Renânia católica detesta Berlim; a guerra revolucionária pode fazer o resto."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "SAR",
-        "BEL"
-      ],
-      "contain": [
-        "AUS",
-        "RUS",
-        "PRU"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.3,
-      "reform": 0.9,
-      "riskTolerance": 0.75
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma intervenção estrangeira contra a República francesa",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "PRU",
-              "PROV_METZ"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "AUS",
-              "PROV_STRASBOURG"
-            ]
-          ]
-        ],
-        "against": [
-          "PRU",
-          "AUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "AUS",
-      "RUS",
-      "PRU"
-    ],
-    "targets": [
-      "PROV_SPEYER",
-      "PROV_TRIER",
-      "PROV_KOBLENZ",
-      "PROV_COLOGNE",
-      "PROV_AACHEN",
-      "PROV_SAVOY",
-      "PROV_NICE"
-    ]
-  },
-  {
-    "id": "FRA.alt.entente_cordiale",
-    "state": "FRA",
-    "historical": false,
-    "weight": 1,
-    "title": "Entente permanente com a Grã-Bretanha",
-    "text": "Guizot tem razão: a paz com Londres vale mais que todas as glórias. Juntas, as duas potências liberais podem conter o czar e enriquecer.",
-    "themes": [
-      "hegemony",
-      "industrialization"
-    ],
-    "milestones": [
-      {
-        "id": "entente",
-        "title": "A entente cordial",
-        "description": "Relações calorosas entre Paris e Londres.",
-        "condition": [
-          "relations",
-          "FRA",
-          "GBR",
-          40
-        ],
-        "requires": [],
-        "hint": "Visitas reais em Eu e Windsor e nenhuma provocação no Taiti."
-      },
-      {
-        "id": "free_trade_treaty",
-        "title": "Tratado de comércio",
-        "description": "Tarifas baixas com a Inglaterra alimentam a indústria.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "FRA",
-            33
-          ],
-          [
-            "relations",
-            "FRA",
-            "GBR",
-            60
-          ]
-        ],
-        "requires": [
-          "entente"
-        ],
-        "hint": "Um tratado Cobden–Chevalier antecipado."
-      },
-      {
-        "id": "western_alliance",
-        "title": "Aliança ocidental",
-        "description": "Paris e Londres assinam um pacto formal.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "FRA",
-            "GBR",
-            "alliance"
-          ],
-          [
-            "treaty",
-            "FRA",
-            "GBR",
-            "defensive_pact"
-          ]
-        ],
-        "requires": [
-          "free_trade_treaty"
-        ],
-        "hint": "Uma crise oriental com a Rússia é a ocasião perfeita."
-      },
-      {
-        "id": "straits_safe",
-        "title": "Os Estreitos protegidos",
-        "description": "A Rússia não chegou a Constantinopla.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "OTT",
-            "PROV_CONSTANTINOPLE"
-          ],
-          [
-            "not",
-            [
-              "owns",
-              "RUS",
-              "PROV_EDIRNE"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1860-01"
-          ]
-        ],
-        "requires": [
-          "western_alliance"
-        ],
-        "hint": "Uma guerra limitada na Crimeia, se necessário."
-      },
-      {
-        "id": "liberal_concert",
-        "title": "Concerto liberal",
-        "description": "A França é uma das duas primeiras potências, em paz e próspera.",
-        "condition": [
-          "and",
-          [
-            "prestigeRank",
-            "FRA",
-            2
-          ],
-          [
-            "industryTotal",
-            "FRA",
-            45
-          ],
-          [
-            "treaty",
-            "FRA",
-            "GBR",
-            "alliance"
-          ]
-        ],
-        "requires": [
-          "western_alliance",
-          "free_trade_treaty"
-        ],
-        "hint": "Manter a aliança mesmo quando a opinião pública pede revanche."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "BEL",
-        "OTT"
-      ],
-      "contain": [
-        "RUS"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.75,
-      "reform": 0.4,
-      "riskTolerance": 0.3
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma frota russa no Mediterrâneo",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "RUS",
-            "PROV_CONSTANTINOPLE"
-          ]
-        ],
-        "against": [
-          "RUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "RUS"
-    ],
-    "targets": []
+    "variant": "gain",
+    "title": "Fora a Áustria da Lombardia"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.6,
+   "reform": 0.3,
+   "riskTolerance": 0.5
   }
+ },
+ {
+  "id": "FRA.alt.latin_mediterranean_empire",
+  "state": "FRA",
+  "historical": false,
+  "weight": 1,
+  "title": "Império latino mediterrâneo",
+  "text": "O Mediterrâneo deve ser um lago francês. Os povos latinos, de Lisboa a Bucareste, encontrarão em Paris sua irmã mais velha.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.FRA.alt.latin_mediterranean_empire"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.FRA.alt.latin_mediterranean_empire.inf"
+    },
+    "variant": "gain",
+    "title": "Protetorado em Túnis"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.4,
+   "reform": 0.2,
+   "riskTolerance": 0.6
+  }
+ },
+ {
+  "id": "FRA.alt.revolutionary_republic",
+  "state": "FRA",
+  "historical": false,
+  "weight": 0.8,
+  "title": "República exportadora de revolução",
+  "text": "A República é a França verdadeira, e seus princípios não conhecem fronteiras. O Reno e a Polônia esperam os soldados do ano II.",
+  "field": "territorial",
+  "area": {
+   "scale": "nation",
+   "id": "poland"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.3,
+   "reform": 0.9,
+   "riskTolerance": 0.75
+  }
+ },
+ {
+  "id": "FRA.alt.entente_cordiale",
+  "state": "FRA",
+  "historical": false,
+  "weight": 1,
+  "title": "Entente permanente com a Grã-Bretanha",
+  "text": "Guizot tem razão: a paz com Londres vale mais que todas as glórias. Juntas, as duas potências liberais podem conter o czar e enriquecer.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "tur_thrace"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.FRA.alt.entente_cordiale.inf"
+    },
+    "variant": "gain",
+    "title": "A entente cordial"
+   }
+  ],
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.75,
+   "reform": 0.4,
+   "riskTolerance": 0.3
+  }
+ }
 ]

@@ -1,203 +1,54 @@
 [
-  {
-    "id": "MAL.historical.malay_sultanates",
-    "state": "MAL",
-    "historical": true,
-    "weight": 1,
-    "title": "Os sultanatos malaios",
-    "text": "Perak tem o estanho, Johor tem um sultão moderno, Pahang tem a selva. Os sultanatos devem enriquecer sem aceitar um residente britânico em cada corte.",
-    "themes": [
-      "independence",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "tin",
-        "title": "O estanho de Larut",
-        "description": "As minas trazem riqueza ao sultão.",
-        "condition": [
-          "industryTotal",
-          "MAL",
-          2
-        ],
-        "requires": [],
-        "hint": "As sociedades secretas chinesas das minas guerreiam entre si."
-      },
-      {
-        "id": "no_residents",
-        "title": "Nenhum residente",
-        "description": "Os sultões governam sem tutela.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "MAL"
-          ],
-          [
-            "ownsAll",
-            "MAL",
-            [
-              "PROV_PERAK",
-              "PROV_PAHANG",
-              "PROV_JOHOR"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1875-01"
-          ]
-        ],
-        "requires": [
-          "tin"
-        ],
-        "hint": "O Tratado de Pangkor de 1874 trouxe o primeiro residente."
-      },
-      {
-        "id": "johor",
-        "title": "A Constituição de Johor",
-        "description": "O sultanato moderno de Abu Bakar.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "MAL",
-            "constitution",
-            1
-          ],
-          [
-            "stability",
-            "MAL",
-            25
-          ],
-          [
-            "dateAfter",
-            "1895-01"
-          ]
-        ],
-        "requires": [
-          "tin"
-        ],
-        "hint": "Abu Bakar é o \"pai da Johor moderna\"."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0.05,
-      "industrialize": 0.5,
-      "reform": 0.5,
-      "riskTolerance": 0.2
-    },
-    "redLines": [],
-    "antagonists": [
-      "GBR",
-      "SIA"
-    ],
-    "targets": []
+ {
+  "id": "MAL.historical.malay_sultanates",
+  "state": "MAL",
+  "historical": true,
+  "weight": 1,
+  "title": "Os sultanatos malaios",
+  "text": "Perak tem o estanho, Johor tem um sultão moderno, Pahang tem a selva. Os sultanatos devem enriquecer sem aceitar um residente britânico em cada corte.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "mys_oeste"
   },
-  {
-    "id": "MAL.alt.johor_riau",
-    "state": "MAL",
-    "historical": false,
-    "weight": 1,
-    "title": "O sultanato de Johor-Riau",
-    "text": "Singapura e Riau pertenceram a Johor até 1819, quando ingleses e holandeses dividiram o sultanato. Malaca foi a capital dos malaios.",
-    "themes": [
-      "unification",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Os guerreiros malaios",
-        "description": "Tropas e barcos para a guerra.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.MAL.army.size"
-            ],
-            10
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.MAL.navy.ships"
-            ],
-            5
-          ]
-        ],
-        "requires": [],
-        "hint": "Os bugis de Riau são aliados naturais."
-      },
-      {
-        "id": "riau",
-        "title": "Riau",
-        "description": "As ilhas do estreito.",
-        "condition": [
-          "owns",
-          "MAL",
-          "PROV_KEPULAUAN_RIAU"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "O sultão de Riau está sob os holandeses."
-      },
-      {
-        "id": "malacca",
-        "title": "Malaca",
-        "description": "A velha capital dos malaios.",
-        "condition": [
-          "owns",
-          "MAL",
-          "PROV_MALACCA"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Os britânicos guarnecem mal os Estabelecimentos."
-      },
-      {
-        "id": "singapore",
-        "title": "Temasek",
-        "description": "Singapura volta ao sultão.",
-        "condition": [
-          "owns",
-          "MAL",
-          "PROV_SINGAPORE"
-        ],
-        "requires": [
-          "malacca"
-        ],
-        "hint": "Raffles comprou a ilha de um sultão fantoche."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "GBR",
-        "NLD"
-      ],
-      "expand": 0.55,
-      "industrialize": 0.1,
-      "reform": 0.05,
-      "riskTolerance": 0.55
-    },
-    "redLines": [],
-    "antagonists": [
-      "GBR",
-      "NLD"
-    ],
-    "targets": [
-      "PROV_KEPULAUAN_RIAU",
-      "PROV_MALACCA",
-      "PROV_SINGAPORE"
-    ]
+  "variant": "keep",
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.5,
+   "reform": 0.5,
+   "riskTolerance": 0.2
   }
+ },
+ {
+  "id": "MAL.alt.johor_riau",
+  "state": "MAL",
+  "historical": false,
+  "weight": 1,
+  "title": "O sultanato de Johor-Riau",
+  "text": "Singapura e Riau pertenceram a Johor até 1819, quando ingleses e holandeses dividiram o sultanato. Malaca foi a capital dos malaios.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.MAL.alt.johor_riau"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "malacca"
+    },
+    "variant": "gain",
+    "title": "Os guerreiros malaios"
+   }
+  ],
+  "disposition": {
+   "expand": 0.55,
+   "industrialize": 0.1,
+   "reform": 0.05,
+   "riskTolerance": 0.55
+  }
+ }
 ]

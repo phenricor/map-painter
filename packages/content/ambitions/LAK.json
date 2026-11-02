@@ -1,241 +1,65 @@
 [
-  {
-    "id": "LAK.historical.paha_sapa",
-    "state": "LAK",
-    "historical": true,
-    "weight": 1,
-    "title": "Paha Sapa",
-    "text": "As Colinas Negras são o coração do mundo. Os Oceti Sakowin não venderão a terra onde seus avós estão enterrados, nem deixarão as estradas dos brancos cortarem as terras de caça.",
-    "themes": [
-      "independence",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "powder_river",
-        "title": "A guerra de Nuvem Vermelha",
-        "description": "A trilha Bozeman fechada.",
-        "condition": [
-          "ownsAll",
-          "LAK",
-          [
-            "PROV_WYOMING_1_2",
-            "PROV_WYOMING_2_2"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os fortes do rio Powder podem ser sitiados."
-      },
-      {
-        "id": "laramie",
-        "title": "O Tratado de Fort Laramie",
-        "description": "Washington reconhece as terras lakotas.",
-        "condition": [
-          "and",
-          [
-            "or",
-            [
-              "treaty",
-              "LAK",
-              "USA",
-              "non_aggression"
-            ],
-            [
-              "treaty",
-              "LAK",
-              "USA",
-              "truce"
-            ],
-            [
-              "relations",
-              "LAK",
-              "USA",
-              20
-            ]
-          ],
-          [
-            "dateAfter",
-            "1851-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Um tratado só vale enquanto não houver ouro."
-      },
-      {
-        "id": "black_hills",
-        "title": "As Colinas Negras não estão à venda",
-        "description": "Paha Sapa lakota mesmo depois da corrida do ouro.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "LAK",
-            "PROV_PAHA_SAPA"
-          ],
-          [
-            "dateAfter",
-            "1877-01"
-          ]
-        ],
-        "requires": [
-          "powder_river",
-          "laramie"
-        ],
-        "hint": "Touro Sentado e Cavalo Louco unem os bandos."
-      },
-      {
-        "id": "free_plains",
-        "title": "As planícies livres",
-        "description": "As terras de caça do norte seguem lakotas.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "LAK",
-            [
-              "PROV_NEBRASKA",
-              "PROV_NORTH_DAKOTA",
-              "PROV_PAHA_SAPA",
-              "PROV_MONTANA_1_2"
-            ]
-          ],
-          [
-            "independent",
-            "LAK"
-          ],
-          [
-            "dateAfter",
-            "1890-01"
-          ]
-        ],
-        "requires": [
-          "black_hills"
-        ],
-        "hint": "Os bisões estão sumindo; o tempo corre contra o povo."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "COM"
-      ],
-      "contain": [
-        "USA"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.5
-    },
-    "redLines": [
-      {
-        "description": "Nenhum garimpeiro em Paha Sapa",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "USA",
-            "PROV_PAHA_SAPA"
-          ]
-        ],
-        "against": [
-          "USA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "USA"
-    ],
-    "targets": [
-      "PROV_WYOMING_1_2",
-      "PROV_WYOMING_2_2"
-    ]
+ {
+  "id": "LAK.historical.paha_sapa",
+  "state": "LAK",
+  "historical": true,
+  "weight": 1,
+  "title": "Paha Sapa",
+  "text": "As Colinas Negras são o coração do mundo. Os Oceti Sakowin não venderão a terra onde seus avós estão enterrados, nem deixarão as estradas dos brancos cortarem as terras de caça.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.LAK.historical.paha_sapa.inf"
   },
-  {
-    "id": "LAK.alt.grandmother_land",
-    "state": "LAK",
-    "historical": false,
-    "weight": 1,
-    "title": "A terra da Avó",
-    "text": "Ao norte, a Avó Rainha não deixa os soldados americanos atravessarem a linha. Comércio com os mestiços e a Companhia, e amizade com Londres, podem salvar o povo.",
-    "themes": [
-      "neutrality",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "traders",
-        "title": "Os mercadores do norte",
-        "description": "Comércio com a Companhia da Baía de Hudson.",
-        "condition": [
-          "relations",
-          "LAK",
-          "HBC",
-          40
-        ],
-        "requires": [],
-        "hint": "Os métis do Rio Vermelho caçam bisões com os lakotas."
-      },
-      {
-        "id": "grandmother",
-        "title": "A Avó Rainha",
-        "description": "Londres trata com os lakotas.",
-        "condition": [
-          "relations",
-          "LAK",
-          "GBR",
-          30
-        ],
-        "requires": [
-          "traders"
-        ],
-        "hint": "Os casacas-vermelhas da Polícia Montada cumprem a palavra."
-      },
-      {
-        "id": "refuge",
-        "title": "Um refúgio no norte",
-        "description": "As terras do Montana e do Missouri superior mantidas.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "LAK",
-            [
-              "PROV_MONTANA_1_2",
-              "PROV_NORTH_DAKOTA"
-            ]
-          ],
-          [
-            "independent",
-            "LAK"
-          ],
-          [
-            "dateAfter",
-            "1880-01"
-          ]
-        ],
-        "requires": [
-          "grandmother"
-        ],
-        "hint": "Touro Sentado cruzou a fronteira em 1877."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "HBC"
-      ],
-      "contain": [
-        "USA"
-      ],
-      "expand": 0.0,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.2
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.LAK.historical.paha_sapa.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "USA"
-    ],
-    "targets": []
+    "variant": "keep",
+    "title": "A guerra de Nuvem Vermelha"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.5
   }
+ },
+ {
+  "id": "LAK.alt.grandmother_land",
+  "state": "LAK",
+  "historical": false,
+  "weight": 1,
+  "title": "A terra da Avó",
+  "text": "Ao norte, a Avó Rainha não deixa os soldados americanos atravessarem a linha. Comércio com os mestiços e a Companhia, e amizade com Londres, podem salvar o povo.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.LAK.alt.grandmother_land.inf"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.LAK.alt.grandmother_land.1"
+    },
+    "variant": "keep",
+    "title": "Um refúgio no norte"
+   }
+  ],
+  "disposition": {
+   "expand": 0.0,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.2
+  }
+ }
 ]

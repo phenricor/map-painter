@@ -1,236 +1,66 @@
 [
-  {
-    "id": "PAP.historical.spiritual_primacy",
-    "state": "PAP",
-    "historical": true,
-    "weight": 1,
-    "title": "Primazia espiritual, resistir à Itália",
-    "text": "O poder temporal é a garantia da liberdade espiritual do Vigário de Cristo. Nenhuma revolução, nenhum Piemonte, nenhuma \"Itália\" tomará o Patrimônio de São Pedro.",
-    "themes": [
-      "religion",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "papal_army",
-        "title": "Os zuavos pontifícios",
-        "description": "Um exército de voluntários católicos de toda a Europa.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.PAP.army.size"
-          ],
-          22
-        ],
-        "requires": [],
-        "hint": "Voluntários franceses, belgas e irlandeses atenderão ao chamado."
-      },
-      {
-        "id": "french_shield",
-        "title": "O escudo francês",
-        "description": "Paris garante a proteção de Roma.",
-        "condition": [
-          "relations",
-          "PAP",
-          "FRA",
-          50
-        ],
-        "requires": [
-          "papal_army"
-        ],
-        "hint": "Os católicos franceses pesam nas eleições."
-      },
-      {
-        "id": "legations",
-        "title": "As Legações mantidas",
-        "description": "A Romanha e as Marcas permanecem papais.",
-        "condition": [
-          "ownsAll",
-          "PAP",
-          [
-            "PROV_BOLOGNA",
-            "PROV_FERRARA",
-            "PROV_RAVENNA",
-            "PROV_ANCONA"
-          ]
-        ],
-        "requires": [
-          "french_shield"
-        ],
-        "hint": "Guarnições austríacas, se for preciso."
-      },
-      {
-        "id": "rome_eternal",
-        "title": "Roma eterna",
-        "description": "O Papa ainda é rei em Roma depois de 1870.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "PAP",
-            "PROV_ROME"
-          ],
-          [
-            "government",
-            "PAP",
-            "theocracy"
-          ],
-          [
-            "dateAfter",
-            "1871-01"
-          ]
-        ],
-        "requires": [
-          "french_shield",
-          "legations"
-        ],
-        "hint": "Non possumus."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA",
-        "AUS",
-        "SIC"
-      ],
-      "contain": [
-        "SAR"
-      ],
-      "expand": 0,
-      "industrialize": 0.1,
-      "reform": 0.05,
-      "riskTolerance": 0.2
-    },
-    "redLines": [],
-    "antagonists": [
-      "SAR"
-    ],
-    "targets": []
+ {
+  "id": "PAP.historical.spiritual_primacy",
+  "state": "PAP",
+  "historical": true,
+  "weight": 1,
+  "title": "Primazia espiritual, resistir à Itália",
+  "text": "O poder temporal é a garantia da liberdade espiritual do Vigário de Cristo. Nenhuma revolução, nenhum Piemonte, nenhuma \"Itália\" tomará o Patrimônio de São Pedro.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.PAP.historical.spiritual_primacy.inf"
   },
-  {
-    "id": "PAP.alt.reconciliation_with_modernity",
-    "state": "PAP",
-    "historical": false,
-    "weight": 1,
-    "title": "Reconciliação com a modernidade",
-    "text": "Um papa liberal poderia ser o presidente de uma confederação italiana, como sonha Gioberti. Anistia, ferrovias, uma consulta de Estado — e Roma à frente da Itália.",
-    "themes": [
-      "reform",
-      "unification",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "amnesty",
-        "title": "A anistia",
-        "description": "Liberdade de imprensa moderada e perdão aos presos políticos.",
-        "condition": [
-          "reform",
-          "PAP",
-          "press_freedom",
-          1
-        ],
-        "requires": [],
-        "hint": "Um novo papa no conclave de 1846 pode surpreender a Europa."
-      },
-      {
-        "id": "statute",
-        "title": "O Estatuto Fundamental",
-        "description": "Uma constituição para os Estados da Igreja.",
-        "condition": [
-          "reform",
-          "PAP",
-          "constitution",
-          1
-        ],
-        "requires": [
-          "amnesty"
-        ],
-        "hint": "Pellegrino Rossi como ministro."
-      },
-      {
-        "id": "customs_league",
-        "title": "A liga aduaneira italiana",
-        "description": "União aduaneira com a Toscana e o Piemonte.",
-        "condition": [
-          "and",
-          [
-            "treaty",
-            "PAP",
-            "TUS",
-            "customs_union"
-          ],
-          [
-            "treaty",
-            "PAP",
-            "SAR",
-            "customs_union"
-          ]
-        ],
-        "requires": [
-          "statute"
-        ],
-        "hint": "O acordo de 1847 já foi esboçado."
-      },
-      {
-        "id": "papal_confederation",
-        "title": "O Papa à frente da Itália",
-        "description": "Uma confederação italiana presidida por Roma.",
-        "condition": [
-          "or",
-          [
-            "formed",
-            "italy",
-            "PAP"
-          ],
-          [
-            "and",
-            [
-              "owns",
-              "PAP",
-              "PROV_ROME"
-            ],
-            [
-              "treaty",
-              "PAP",
-              "SAR",
-              "alliance"
-            ],
-            [
-              "not",
-              [
-                "owns",
-                "AUS",
-                "PROV_MILAN"
-              ]
-            ]
-          ]
-        ],
-        "requires": [
-          "customs_league"
-        ],
-        "hint": "Abençoar a guerra nacional sem declarar guerra à católica Áustria — o dilema de 1848."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "SAR",
-        "TUS",
-        "FRA"
-      ],
-      "contain": [
-        "AUS"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.4,
-      "reform": 0.7,
-      "riskTolerance": 0.3
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.PAP.historical.spiritual_primacy.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "AUS"
-    ],
-    "targets": []
+    "variant": "keep",
+    "title": "As Legações mantidas"
+   }
+  ],
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.1,
+   "reform": 0.05,
+   "riskTolerance": 0.2
   }
+ },
+ {
+  "id": "PAP.alt.reconciliation_with_modernity",
+  "state": "PAP",
+  "historical": false,
+  "weight": 1,
+  "title": "Reconciliação com a modernidade",
+  "text": "Um papa liberal poderia ser o presidente de uma confederação italiana, como sonha Gioberti. Anistia, ferrovias, uma consulta de Estado — e Roma à frente da Itália.",
+  "field": "territorial",
+  "area": {
+   "scale": "nation",
+   "id": "italy"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.PAP.alt.reconciliation_with_modernity.inf"
+    },
+    "variant": "gain",
+    "title": "O Papa à frente da Itália"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.4,
+   "reform": 0.7,
+   "riskTolerance": 0.3
+  }
+ }
 ]

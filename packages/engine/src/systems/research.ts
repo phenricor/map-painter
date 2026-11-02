@@ -184,11 +184,6 @@ export function availableTechs(ctx: Ctx, id: StateId, branch: TechBranch): TechD
 export function autoPick(ctx: Ctx, id: StateId, branch: TechBranch, except?: string): TechDef | undefined {
   const st = ctx.s.states[id];
   const opts = availableTechs(ctx, id, branch).filter((t) => t.id !== except);
-  // spec 0.8.0 amb-3: a tech on the ambition's road comes first when it is open (only the order changes, not the pace)
-  const amb = ctx.isPlayer(id) ? ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1) : ctx.s.ambitions.ai[id];
-  const road = new Set((amb?.path ?? []).filter((p) => p.kind === 'tech').map((p) => (p as { tech: string }).tech));
-  const onRoad = opts.find((t) => road.has(t.id));
-  if (onRoad) return onRoad;
   const score = (t: TechDef) =>
     t.year - (t.area === 'naval' ? 4 * st.budgetPriorities.navy : t.area === 'military' ? 4 * st.budgetPriorities.army : 0) - (t.unlocks?.doctrine || t.unlocks?.steam ? ctx.bal.research.milestoneLead : 0);
   return opts.sort((a, b) => score(a) - score(b) || (a.id < b.id ? -1 : 1))[0];

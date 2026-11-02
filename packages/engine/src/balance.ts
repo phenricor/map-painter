@@ -2075,8 +2075,78 @@ export const DEFAULT_BALANCE = {
     { word: 'cinema', from: 1895 },
     { word: 'eletricidade pública', from: 1880 },
   ],
-  /** spec 0.5.0 § 5 (evt-10, evt-11): a failed ambition's choices and the cost of skipping an impossible milestone [AJUSTÁVEL] */
-  ambitionFlow: { extendYears: 5, extendPrestige: 10, skipPrestige: 10, revengeYears: 10, failStability: 2 },
+  /** spec 0.30.0 — the structures of power (docs/specs/poder/02-regras.md) [AJUSTÁVEL] */
+  /** costs are shares of the monthly revenue (taxes + tariffs), of the region's share of it for regional levers */
+  power: {
+    classes: {
+      // PRV-2: the starting composition
+      eliteBase: 0.025, eliteIndustry: 0.015, middleBase: 0.04, middleLiteracy: 0.1, middleIndustry: 0.04, workersPerIndustry: 0.03, workersMax: 0.4, bondedRural: 0.35,
+      // PRV-3: the yearly walk toward the target, and the abolition
+      walk: 0.15, abolitionFirst: 0.6,
+      // PRV-5: the weights of the basket levels
+      levelWeight: { basic: 0.6, daily: 0.3, luxury: 0.1 },
+      // PRV-7: status → voice, recruitment trust and tension
+      voice: { dominant: 1, accepted: 1, tolerated: 0.5, discriminated: 0 },
+      trust: { dominant: 1, accepted: 1, tolerated: 0.7, discriminated: 0.4 },
+      tension: { dominant: 0, accepted: 0, tolerated: 6, discriminated: 22 },
+      // PRV-8: the elite's exemption at taxation 0 (it shrinks to none at the top level)
+      exemption: 0.5,
+      // PRV-9: the manpower reference share of peasants and workers
+      laborRef: 0.7,
+    },
+    relief: {
+      worksCost: 0.12, worksPoverty: 0.4, worksPovertyMax: 12, worksProduction: 0.01, worksUnrest: 2, worksMinMonths: 6, worksEndUnrest: 12, worksEndMonths: 6,
+      reliefCost: 0.08, reliefBasic: 0.85, reliefCutUnrest: 8, reliefCutMonths: 6,
+    },
+    localgov: {
+      electedYears: 4, notablesYears: 10, replaceRelPop: -10,
+      effBase: 0.55, effAligned: 0.25, effCenter: 0.15, effPop: 0.05, effAppointed: 0.1, effNotables: -0.1, effMin: 0.3, effMax: 1,
+      walk: 0.05,
+      popTopLoyalty: 30, popSatisfaction: 20, popElected: 15, popForeignAppointee: -15,
+      centerAligned: 40, centerUnaligned: -30,
+      forceUnrest: 30, voiceLegitimacy: 20, unrestPerRelPop: 0.1,
+      regionBase: 60, regionUnrest: 1.2, regionRelPop: 0.2, regionAligned: 8,
+      nationalWeight: 0.4, nationalShift: 24,
+      dealRelCenter: 30, dealYears: 5, dealCost: 3,
+      concessionRelPop: 15, concessionRelCenter: -10, revokeRelPop: -25, revokeUnrest: 10,
+      visitRelPop: 6, visitMonths: 6, visitCost: 0.3, visitEveryYears: 2,
+      siegeUnrest: 30, siegeRelPop: -30, siegeGrudge: 15, siegeMonths: 12,
+      literacyVoiceFrom: 0.5,
+    },
+    trade: {
+      openness: { low: 0.35, medium: 0.28, high: 0.2, closed: 0.03 },
+      blockadeOpenness: 0.5, inlandHops: 6,
+      wIndustry: 6, wPresence: 10, wFleet: 4, wPort: 1, wTreaty: 3, wTreatyMax: 6, wTreatyPort: 2, wSea: 3,
+      subsidy: 3, bounty: 1.5, charterStart: 2, charterMax: 6, charterYears: 5, loanPer1000: 2, loanMax: 6, coaling: 1.5,
+      tariffDrag: 0.25, tariffWarCut: 0.5, minForce: 0.5,
+      marginStart: 0.06, marginEnd: 0.04, telegraphCut: 0.005,
+      dominance: 0.5, dominanceIncome: 0.05, dominanceAcceptance: 10,
+      subsidyCost: 0.03, bountyCost: 0.02, charterCapital: 2, charterFail: 0.08, bountyRetaliation: 0.25,
+      loanDefault: 0.05, loanInfluence: 10, tariffWarRelation: -20, tariffWarYears: 3, retaliateLoss: 0.1,
+      suezForce: 2, reeferVolume: 0.3,
+    },
+    ambition: {
+      target: { territorial: 0.8, influence: 0.5, commercial: 0.5, colonial: 0.5, naval: 1, ascent: 1 },
+      keepFail: 0.6, cap: 1.2,
+      capacity: { great_power: 2, secondary: 1, minor: 1, insurgent: 0 },
+      overCost: 0.03, overStability: 1, outOfReach: 2,
+      abandonPrestige: 5, abandonBlockYears: 5,
+      rivalryDamp: 0.5, rivalryRelation: 40, rivalryAcceptance: 4, rivalFrom: 20,
+      lostYears: 3, lostBelow: 0.5, riskRival: 0.9,
+      failStability: 8, failStabilityYears: 5, failLeague: 1, failLeagueYears: 10, failPrestige: 15, rivalPrestige: 5, failBlockYears: 10, revengeYears: 30, govFallStability: 20,
+      successPrestige: 10, successKeepYears: 20, achievedYears: 40,
+      accordThreshold: 50, accordRelation: 20, accordBlockYears: 20,
+      tableSize: 14,
+    },
+    league: {
+      weights: { economy: 0.25, trade: 0.12, military: 0.25, influence: 0.15, ambitions: 0.08, stability: 0.15 },
+      floor: 15, refTop: 30,
+      worldUp: 0.065, worldKeep: 0.05, regionalUp: 0.08, regionalKeep: 0.05, unstableKeep: 0.01,
+      proofYears: 10, meritShare: 0.4, engagedShare: 0.3, treatyRatio: 0.5, domainYears: 5,
+      protectionAcceptance: 10,
+    },
+    congress: { ambitionWeight: 1.25, crisisRivalry: 50, neutralYears: 20, enforceMonths: 12, omissionPts: 0.5, omissionYears: 5, omissionCohesion: 10 },
+  },
 };
 
 export type Balance = typeof DEFAULT_BALANCE;

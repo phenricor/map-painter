@@ -1,426 +1,85 @@
 [
-  {
-    "id": "MEX.historical.restored_republic",
-    "state": "MEX",
-    "historical": true,
-    "weight": 1,
-    "title": "A República restaurada",
-    "text": "O México perdeu o Texas por desordem e caudilhos. Um exército leal, as Leis de Reforma e uma república firme impedirão que os vizinhos o devorem.",
-    "themes": [
-      "reform",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Um exército para o Norte",
-        "description": "Tropas capazes de guarnecer a fronteira.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.MEX.army.size"
-          ],
-          60
-        ],
-        "requires": [],
-        "hint": "Santa Anna promete muito e entrega pouco."
-      },
-      {
-        "id": "the_north",
-        "title": "O Norte mantido",
-        "description": "Califórnia e Novo México seguem mexicanos.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "MEX",
-            [
-              "PROV_SAN_FRANCISCO",
-              "PROV_CALIFORNIA_1_3",
-              "PROV_SANTA_FE"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1850-01"
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Não dar a Polk o incidente que ele procura."
-      },
-      {
-        "id": "reforma",
-        "title": "As Leis de Reforma",
-        "description": "Constituição liberal e separação entre Igreja e Estado.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "MEX",
-            "constitution",
-            1
-          ],
-          [
-            "reform",
-            "MEX",
-            "religious_tolerance",
-            1
-          ]
-        ],
-        "requires": [],
-        "hint": "Juárez e Lerdo contra os conservadores e o clero."
-      },
-      {
-        "id": "no_emperor",
-        "title": "Nenhum imperador estrangeiro",
-        "description": "A república sobrevive às intervenções europeias.",
-        "condition": [
-          "and",
-          [
-            "government",
-            "MEX",
-            "republic"
-          ],
-          [
-            "independent",
-            "MEX"
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "FRA",
-              "PROV_MEXICO_CITY"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1868-01"
-          ]
-        ],
-        "requires": [
-          "reforma"
-        ],
-        "hint": "A Guerra de Secessão não durará para sempre; Washington voltará a olhar para o sul."
-      },
-      {
-        "id": "order_progress",
-        "title": "Ordem e progresso",
-        "description": "Ferrovias, estabilidade e investimento estrangeiro.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "MEX",
-            25
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_VERACRUZ.infrastructure"
-            ],
-            3
-          ],
-          [
-            "industryTotal",
-            "MEX",
-            8
-          ]
-        ],
-        "requires": [
-          "no_emperor"
-        ],
-        "hint": "A ferrovia Veracruz–Cidade do México é a espinha do país."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "USA"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.5,
-      "reform": 0.6,
-      "riskTolerance": 0.3
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma tropa estrangeira na capital",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "USA",
-              "PROV_MEXICO_CITY"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "FRA",
-              "PROV_MEXICO_CITY"
-            ]
-          ]
-        ],
-        "against": [
-          "USA",
-          "FRA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "USA",
-      "TEX"
-    ],
-    "targets": [
-      "PROV_TEXAS_1_4",
-      "PROV_TEXAS_2_4",
-      "PROV_TEXAS_3_4",
-      "PROV_AUSTIN"
-    ]
+ {
+  "id": "MEX.historical.restored_republic",
+  "state": "MEX",
+  "historical": true,
+  "weight": 1,
+  "title": "A República restaurada",
+  "text": "O México perdeu o Texas por desordem e caudilhos. Um exército leal, as Leis de Reforma e uma república firme impedirão que os vizinhos o devorem.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.MEX.historical.restored_republic"
   },
-  {
-    "id": "MEX.alt.reconquer_texas",
-    "state": "MEX",
-    "historical": false,
-    "weight": 1,
-    "title": "A reconquista do Texas",
-    "text": "San Jacinto foi uma emboscada, não uma derrota. Os colonos rebeldes devolverão o Texas antes que Washington o engula.",
-    "themes": [
-      "expansion",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O Exército do Norte",
-        "description": "Uma força de campanha na fronteira do Rio Grande.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.MEX.army.size"
-            ],
-            70
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.MEX.army.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [],
-        "hint": "Cavalaria do Norte e veteranos das guerras civis."
-      },
-      {
-        "id": "british_friend",
-        "title": "A amizade britânica",
-        "description": "Londres prefere um Texas mexicano a um Texas americano.",
-        "condition": [
-          "relations",
-          "MEX",
-          "GBR",
-          40
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "O algodão texano interessa a Manchester."
-      },
-      {
-        "id": "san_antonio",
-        "title": "Béxar retomada",
-        "description": "O exército volta a San Antonio e Austin.",
-        "condition": [
-          "owns",
-          "MEX",
-          "PROV_AUSTIN"
-        ],
-        "requires": [
-          "british_friend"
-        ],
-        "hint": "Atacar antes que a anexação seja votada em Washington."
-      },
-      {
-        "id": "texas_restored",
-        "title": "Coahuila y Tejas",
-        "description": "Todo o Texas devolvido ao México.",
-        "condition": [
-          "ownsAll",
-          "MEX",
-          [
-            "PROV_TEXAS_1_4",
-            "PROV_TEXAS_2_4",
-            "PROV_TEXAS_3_4",
-            "PROV_AUSTIN"
-          ]
-        ],
-        "requires": [
-          "san_antonio"
-        ],
-        "hint": "A Comanchería ao norte também ameaça os colonos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "TEX",
-        "USA"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.3,
-      "reform": 0.2,
-      "riskTolerance": 0.6
-    },
-    "redLines": [],
-    "antagonists": [
-      "TEX",
-      "USA"
-    ],
-    "targets": [
-      "PROV_TEXAS_1_4",
-      "PROV_TEXAS_2_4",
-      "PROV_TEXAS_3_4",
-      "PROV_AUSTIN"
-    ]
-  },
-  {
-    "id": "MEX.alt.mexican_empire",
-    "state": "MEX",
-    "historical": false,
-    "weight": 1,
-    "title": "O Império Mexicano",
-    "text": "A república só trouxe golpes e derrotas. Uma coroa católica, apoiada pela Europa, reunirá o México e a Guatemala como no Império de Iturbide.",
-    "themes": [
-      "dynastic",
-      "religion",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "crown",
-        "title": "Uma coroa para o México",
-        "description": "A monarquia substitui a república.",
-        "condition": [
-          "or",
-          [
-            "government",
-            "MEX",
-            "constitutional_monarchy"
-          ],
-          [
-            "government",
-            "MEX",
-            "absolute_monarchy"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os conservadores de Gutiérrez de Estrada procuram um príncipe na Europa."
-      },
-      {
-        "id": "european_backing",
-        "title": "Proteção europeia",
-        "description": "Paris ou Madri garantem o trono.",
-        "condition": [
-          "or",
-          [
-            "relations",
-            "MEX",
-            "FRA",
-            50
-          ],
-          [
-            "relations",
-            "MEX",
-            "ESP",
-            50
-          ]
-        ],
-        "requires": [
-          "crown"
-        ],
-        "hint": "Napoleão III sonha com um império latino nas Américas."
-      },
-      {
-        "id": "church",
-        "title": "Trono e altar",
-        "description": "A Igreja protegida e o país pacificado.",
-        "condition": [
-          "and",
-          [
-            "stateReligion",
-            "MEX",
-            "catholic"
-          ],
-          [
-            "stability",
-            "MEX",
-            30
-          ]
-        ],
-        "requires": [
-          "crown"
-        ],
-        "hint": "Devolver os bens do clero aos bispos."
-      },
-      {
-        "id": "iturbide",
-        "title": "O Império de Iturbide",
-        "description": "A Guatemala e El Salvador voltam ao México.",
-        "condition": [
-          "ownsAll",
-          "MEX",
-          [
-            "PROV_GUATEMALA",
-            "PROV_SAN_SALVADOR"
-          ]
-        ],
-        "requires": [
-          "european_backing",
-          "church"
-        ],
-        "hint": "Chiapas já escolheu o México; a Guatemala está dividida."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA",
-        "ESP",
-        "AUS"
-      ],
-      "contain": [
-        "USA"
-      ],
-      "expand": 0.4,
-      "industrialize": 0.3,
-      "reform": 0.1,
-      "riskTolerance": 0.5
-    },
-    "redLines": [],
-    "antagonists": [
-      "USA",
-      "CAM"
-    ],
-    "targets": [
-      "PROV_GUATEMALA",
-      "PROV_SAN_SALVADOR",
-      "PROV_PETEN"
-    ]
+  "variant": "keep",
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.5,
+   "reform": 0.6,
+   "riskTolerance": 0.3
   }
+ },
+ {
+  "id": "MEX.alt.reconquer_texas",
+  "state": "MEX",
+  "historical": false,
+  "weight": 1,
+  "title": "A reconquista do Texas",
+  "text": "San Jacinto foi uma emboscada, não uma derrota. Os colonos rebeldes devolverão o Texas antes que Washington o engula.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "usa_texas"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.MEX.alt.reconquer_texas.inf"
+    },
+    "variant": "gain",
+    "title": "A amizade britânica"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.3,
+   "reform": 0.2,
+   "riskTolerance": 0.6
+  }
+ },
+ {
+  "id": "MEX.alt.mexican_empire",
+  "state": "MEX",
+  "historical": false,
+  "weight": 1,
+  "title": "O Império Mexicano",
+  "text": "A república só trouxe golpes e derrotas. Uma coroa católica, apoiada pela Europa, reunirá o México e a Guatemala como no Império de Iturbide.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.MEX.alt.mexican_empire"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.MEX.alt.mexican_empire.inf"
+    },
+    "variant": "gain",
+    "title": "Proteção europeia"
+   }
+  ],
+  "disposition": {
+   "expand": 0.4,
+   "industrialize": 0.3,
+   "reform": 0.1,
+   "riskTolerance": 0.5
+  }
+ }
 ]

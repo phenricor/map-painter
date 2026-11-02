@@ -21,7 +21,8 @@ import { resolveDisloyal } from './loyalty';
 import { resolveConcession } from './politics';
 import { resolveSuccessionCrisis } from './statecraft';
 import { spawnPretenderMovement } from './characters';
-import { answerFailedAmbition } from './ambitions';
+import { ambitionsOf } from './ambitions';
+import { answerAccord } from './accords';
 import { acceptRuling, defyRuling } from './rulings';
 import { resolveScandal } from './court';
 
@@ -179,7 +180,10 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       const next = choice.id === 'successor' ? ev.anchors[0] : choice.id === 'kin' ? ev.anchors[1] : undefined;
       if (next && ctx.exists(next)) {
         ctx.s.meta.playerState = next;
-        for (const a of ctx.s.ambitions.player) if (a.status === 'active') a.status = 'abandoned';
+        for (const a of ambitionsOf(ctx, target)) {
+          a.status = 'abandoned';
+          a.ended = ctx.turn;
+        }
         ctx.chronicle('regime.change', [next], `A partir de agora, a história é contada de ${ctx.stateName(next)}.`, { from: target }, 2);
       } else {
         ctx.s.meta.observer = true;
@@ -188,7 +192,9 @@ export function onEventChosen(ctx: Ctx, ev: GameEvent, choice: Choice, target: S
       return;
     }
     case 'system.ambition_failed':
-      answerFailedAmbition(ctx, ev.anchors[0], choice.id);
+      return;
+    case 'system.accord_offer':
+      answerAccord(ctx, ev.anchors[0], choice.id);
       return;
     case 'system.ultimatum': {
       const from = ev.anchors[0];

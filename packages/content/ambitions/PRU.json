@@ -1,537 +1,96 @@
 [
-  {
-    "id": "PRU.historical.german_unification",
-    "state": "PRU",
-    "historical": true,
-    "weight": 1,
-    "title": "Unificação alemã sob a Prússia",
-    "text": "As grandes questões do tempo não se resolvem com discursos e votações de maioria, mas com ferro e sangue. A Prússia deve unir a Alemanha sem a Áustria.",
-    "themes": [
-      "unification",
-      "hegemony",
-      "industrialization"
-    ],
-    "milestones": [
-      {
-        "id": "zollverein_complete",
-        "title": "O Zollverein completo",
-        "description": "Hanôver e Oldemburgo entram na união aduaneira prussiana.",
-        "condition": [
-          "and",
-          [
-            "treaty",
-            "PRU",
-            "HAN",
-            "customs_union"
-          ],
-          [
-            "treaty",
-            "PRU",
-            "OLD",
-            "customs_union"
-          ],
-          [
-            "treaty",
-            "PRU",
-            "BAV",
-            "customs_union"
-          ]
-        ],
-        "requires": [],
-        "hint": "Tarifas baixas e a ameaça de isolamento comercial convencerão Hanôver."
-      },
-      {
-        "id": "army_reform",
-        "title": "A reforma do exército",
-        "description": "Um exército de massa, bem armado e servido por ferrovias.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.PRU.army.size"
-            ],
-            350
-          ],
-          [
-            "industryTotal",
-            "PRU",
-            28
-          ]
-        ],
-        "requires": [
-          "zollverein_complete"
-        ],
-        "hint": "Roon e Moltke precisam de um orçamento — mesmo contra a Câmara."
-      },
-      {
-        "id": "elbe_duchies",
-        "title": "Os Ducados do Elba",
-        "description": "Schleswig e Holstein passam às mãos prussianas.",
-        "condition": [
-          "ownsAll",
-          "PRU",
-          [
-            "PROV_SCHLESWIG",
-            "PROV_HOLSTEIN"
-          ]
-        ],
-        "requires": [
-          "army_reform"
-        ],
-        "hint": "Uma guerra contra a Dinamarca ao lado da Áustria, depois uma disputa pelos despojos."
-      },
-      {
-        "id": "exclude_austria",
-        "title": "Excluir a Áustria",
-        "description": "A Confederação Germânica é dissolvida e Viena fica fora da Alemanha.",
-        "condition": [
-          "not",
-          [
-            "treaty",
-            "PRU",
-            "AUS",
-            "confederation"
-          ]
-        ],
-        "requires": [
-          "elbe_duchies"
-        ],
-        "hint": "Uma guerra curta, decidida em uma batalha na Boêmia."
-      },
-      {
-        "id": "north_german_hegemony",
-        "title": "Confederação da Alemanha do Norte",
-        "description": "A Prússia domina o norte alemão.",
-        "condition": [
-          "ownsShare",
-          "PRU",
-          "north_germany",
-          0.7
-        ],
-        "requires": [
-          "exclude_austria"
-        ],
-        "hint": "Anexar Hanôver, Hesse-Kassel, Nassau e Frankfurt depois da vitória."
-      },
-      {
-        "id": "form_germany",
-        "title": "Proclamação do Império",
-        "description": "O rei da Prússia é imperador alemão.",
-        "condition": [
-          "formed",
-          "germany",
-          "PRU"
-        ],
-        "requires": [
-          "north_german_hegemony"
-        ],
-        "hint": "Uma guerra nacional contra a França levaria o sul a aderir."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "RUS"
-      ],
-      "contain": [
-        "AUS",
-        "FRA"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.8,
-      "reform": 0.3,
-      "riskTolerance": 0.5
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma potência estrangeira na Renânia",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "FRA",
-            "PROV_COLOGNE"
-          ]
-        ],
-        "against": [
-          "FRA"
-        ]
-      },
-      {
-        "description": "Nenhuma Grande Alemanha sob Viena",
-        "condition": [
-          "not",
-          [
-            "formed",
-            "germany",
-            "AUS"
-          ]
-        ],
-        "against": [
-          "AUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "AUS",
-      "FRA",
-      "DEN"
-    ],
-    "targets": [
-      "PROV_SCHLESWIG",
-      "PROV_HOLSTEIN",
-      "PROV_HANOVER",
-      "PROV_OSNABRUCK",
-      "PROV_KASSEL",
-      "PROV_WIESBADEN",
-      "PROV_FRANKFURT",
-      "PROV_STRASBOURG",
-      "PROV_METZ"
-    ],
-    "path": [
-      {
-        "kind": "law",
-        "law": "conscription",
-        "level": 3
-      },
-      {
-        "kind": "build",
-        "investment": "railway",
-        "count": 8
-      },
-      {
-        "kind": "tech",
-        "tech": "general_staff"
-      },
-      {
-        "kind": "tech",
-        "tech": "breech_loader"
-      },
-      {
-        "kind": "group",
-        "group": "military",
-        "clout": 22
-      }
-    ]
+ {
+  "id": "PRU.historical.german_unification",
+  "state": "PRU",
+  "historical": true,
+  "weight": 1,
+  "title": "Unificação alemã sob a Prússia",
+  "text": "As grandes questões do tempo não se resolvem com discursos e votações de maioria, mas com ferro e sangue. A Prússia deve unir a Alemanha sem a Áustria.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "deu_north"
   },
-  {
-    "id": "PRU.alt.baltic_hegemony",
-    "state": "PRU",
-    "historical": false,
-    "weight": 1,
-    "title": "Hegemonia báltica",
-    "text": "O futuro da Prússia está no mar: Kiel, Lübeck e as rotas do Báltico. Uma marinha alemã que faça a Dinamarca e a Suécia respeitarem a águia negra.",
-    "themes": [
-      "naval",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "fleet_founded",
-        "title": "Fundar a frota",
-        "description": "Uma marinha prussiana digna do nome.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.PRU.navy.ships"
-          ],
-          60
-        ],
-        "requires": [],
-        "hint": "O almirante Adalberto e o entusiasmo nacional de 1848 por uma frota alemã."
-      },
-      {
-        "id": "kiel",
-        "title": "O porto de Kiel",
-        "description": "Holstein e Schleswig sob a bandeira prussiana.",
-        "condition": [
-          "ownsAll",
-          "PRU",
-          [
-            "PROV_SCHLESWIG",
-            "PROV_HOLSTEIN"
-          ]
-        ],
-        "requires": [
-          "fleet_founded"
-        ],
-        "hint": "A questão dos Ducados é o pretexto ideal contra Copenhague."
-      },
-      {
-        "id": "hanseatic_ports",
-        "title": "Os portos hanseáticos",
-        "description": "Lübeck e Mecklemburgo entram na órbita prussiana.",
-        "condition": [
-          "ownsAll",
-          "PRU",
-          [
-            "PROV_LUBECK",
-            "PROV_SCHWERIN"
-          ]
-        ],
-        "requires": [
-          "kiel"
-        ],
-        "hint": "Pressão aduaneira e mediatização; Mecklemburgo é fraco."
-      },
-      {
-        "id": "russian_understanding",
-        "title": "Entendimento com São Petersburgo",
-        "description": "O czar aceita a Prússia como parceira no Báltico.",
-        "condition": [
-          "relations",
-          "PRU",
-          "RUS",
-          60
-        ],
-        "requires": [
-          "hanseatic_ports"
-        ],
-        "hint": "Ajudar a Rússia na Polônia compra a boa vontade do czar."
-      },
-      {
-        "id": "baltic_mistress",
-        "title": "Senhora do Báltico",
-        "description": "A Prússia é a primeira potência naval do Báltico.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.PRU.navy.ships"
-            ],
-            90
-          ],
-          [
-            "gt",
-            [
-              "get",
-              "state.PRU.navy.ships"
-            ],
-            [
-              "get",
-              "state.DEN.navy.ships"
-            ]
-          ],
-          [
-            "gt",
-            [
-              "get",
-              "state.PRU.navy.ships"
-            ],
-            [
-              "get",
-              "state.SWE.navy.ships"
-            ]
-          ],
-          [
-            "owns",
-            "PRU",
-            "PROV_HAMBURG"
-          ]
-        ],
-        "requires": [
-          "hanseatic_ports",
-          "russian_understanding"
-        ],
-        "hint": "Hamburgo é a joia final — e a Inglaterra não gostará."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "RUS"
-      ],
-      "contain": [
-        "DEN",
-        "SWE",
-        "GBR"
-      ],
-      "expand": 0.5,
-      "industrialize": 0.6,
-      "reform": 0.2,
-      "riskTolerance": 0.45
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "commercial",
+    "area": {
+     "scale": "trade",
+     "id": "baltic"
     },
-    "redLines": [
-      {
-        "description": "O Sund não será fechado por uma Escandinávia unida",
-        "condition": [
-          "not",
-          [
-            "formed",
-            "scandinavia",
-            "SWE"
-          ]
-        ],
-        "against": [
-          "SWE",
-          "DEN"
-        ]
-      }
-    ],
-    "antagonists": [
-      "DEN",
-      "SWE"
-    ],
-    "targets": [
-      "PROV_SCHLESWIG",
-      "PROV_HOLSTEIN",
-      "PROV_LUBECK",
-      "PROV_SCHWERIN",
-      "PROV_HAMBURG"
-    ]
-  },
-  {
-    "id": "PRU.alt.model_constitutional_monarchy",
-    "state": "PRU",
-    "historical": false,
-    "weight": 1,
-    "title": "Monarquia constitucional modelo",
-    "text": "A Prússia conquistará a Alemanha moralmente, não pela espada: uma constituição, imprensa livre e escolas exemplares farão os alemães olharem para Berlim.",
-    "themes": [
-      "reform",
-      "industrialization"
-    ],
-    "milestones": [
-      {
-        "id": "promise_kept",
-        "title": "Cumprir a promessa de 1815",
-        "description": "O rei concede uma constituição.",
-        "condition": [
-          "reform",
-          "PRU",
-          "constitution",
-          1
-        ],
-        "requires": [],
-        "hint": "Frederico Guilherme IV adora o romantismo, mas uma Dieta Unida pode prendê-lo à palavra."
-      },
-      {
-        "id": "constitutional_state",
-        "title": "Estado constitucional",
-        "description": "A Prússia é monarquia constitucional.",
-        "condition": [
-          "not",
-          [
-            "government",
-            "PRU",
-            "absolute_monarchy"
-          ]
-        ],
-        "requires": [
-          "promise_kept"
-        ],
-        "hint": "Os liberais renanos e a burguesia de Berlim pressionam."
-      },
-      {
-        "id": "free_press",
-        "title": "Imprensa livre",
-        "description": "Fim da censura prévia.",
-        "condition": [
-          "reform",
-          "PRU",
-          "press_freedom",
-          2
-        ],
-        "requires": [
-          "constitutional_state"
-        ],
-        "hint": "A Gazeta Renana mostrou o custo de reprimir."
-      },
-      {
-        "id": "schools_and_factories",
-        "title": "Escolas e fábricas",
-        "description": "A Prússia é a nação mais letrada e uma das mais industriais.",
-        "condition": [
-          "and",
-          [
-            "avgLiteracy",
-            "PRU",
-            0.75
-          ],
-          [
-            "industryTotal",
-            "PRU",
-            35
-          ]
-        ],
-        "requires": [
-          "free_press"
-        ],
-        "hint": "O sistema escolar já é o melhor da Europa; falta o capital renano."
-      },
-      {
-        "id": "moral_conquest",
-        "title": "Conquista moral da Alemanha",
-        "description": "Uma Prússia liberal e respeitada lidera os alemães pelo exemplo.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "PRU",
-            "suffrage",
-            2
-          ],
-          [
-            "prestigeRank",
-            "PRU",
-            3
-          ],
-          [
-            "treaty",
-            "PRU",
-            "SAX",
-            "customs_union"
-          ],
-          [
-            "treaty",
-            "PRU",
-            "HAN",
-            "customs_union"
-          ]
-        ],
-        "requires": [
-          "schools_and_factories"
-        ],
-        "hint": "Um herdeiro liberal casado com uma princesa inglesa ajudaria."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "SAX",
-        "BAD"
-      ],
-      "contain": [
-        "RUS"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.7,
-      "reform": 0.85,
-      "riskTolerance": 0.25
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma potência estrangeira na Renânia",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "FRA",
-            "PROV_COLOGNE"
-          ]
-        ],
-        "against": [
-          "FRA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "RUS",
-      "AUS"
-    ],
-    "targets": []
+    "variant": "gain",
+    "title": "O Zollverein completo"
+   }
+  ],
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.8,
+   "reform": 0.3,
+   "riskTolerance": 0.5
   }
+ },
+ {
+  "id": "PRU.alt.baltic_hegemony",
+  "state": "PRU",
+  "historical": false,
+  "weight": 1,
+  "title": "Hegemonia báltica",
+  "text": "O futuro da Prússia está no mar: Kiel, Lübeck e as rotas do Báltico. Uma marinha alemã que faça a Dinamarca e a Suécia respeitarem a águia negra.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "deu_north"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.PRU.alt.baltic_hegemony.inf"
+    },
+    "variant": "gain",
+    "title": "Entendimento com São Petersburgo"
+   }
+  ],
+  "disposition": {
+   "expand": 0.5,
+   "industrialize": 0.6,
+   "reform": 0.2,
+   "riskTolerance": 0.45
+  }
+ },
+ {
+  "id": "PRU.alt.model_constitutional_monarchy",
+  "state": "PRU",
+  "historical": false,
+  "weight": 1,
+  "title": "Monarquia constitucional modelo",
+  "text": "A Prússia conquistará a Alemanha moralmente, não pela espada: uma constituição, imprensa livre e escolas exemplares farão os alemães olharem para Berlim.",
+  "field": "commercial",
+  "area": {
+   "scale": "trade",
+   "id": "baltic"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "ascent",
+    "area": {
+     "scale": "league",
+     "id": "next"
+    },
+    "variant": "gain",
+    "title": "Conquista moral da Alemanha"
+   }
+  ],
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.7,
+   "reform": 0.85,
+   "riskTolerance": 0.25
+  }
+ }
 ]

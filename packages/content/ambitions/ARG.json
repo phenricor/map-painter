@@ -1,383 +1,75 @@
 [
-  {
-    "id": "ARG.historical.national_organization",
-    "state": "ARG",
-    "historical": true,
-    "weight": 1,
-    "title": "A organização nacional",
-    "text": "As províncias do Prata precisam de uma ordem: primeiro a mão de Rosas, depois uma constituição. Só então a nação poderá conquistar o Deserto e povoar os pampas.",
-    "themes": [
-      "unification",
-      "reform",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "federal_order",
-        "title": "A ordem federal",
-        "description": "Buenos Aires e o Litoral sob uma só autoridade.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "ARG",
-            [
-              "PROV_BUENOS_AIRES",
-              "PROV_ENTRE_RIOS",
-              "PROV_CORRIENTES",
-              "PROV_SANTA_FE_1_2"
-            ]
-          ],
-          [
-            "stability",
-            "ARG",
-            15
-          ]
-        ],
-        "requires": [],
-        "hint": "Os unitários exilados em Montevidéu conspiram com a França."
-      },
-      {
-        "id": "banda_oriental",
-        "title": "A Banda Oriental amiga",
-        "description": "Montevidéu deixa de abrigar os inimigos da Confederação.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "ARG",
-            "PROV_MONTEVIDEO"
-          ],
-          [
-            "or",
-            [
-              "treaty",
-              "ARG",
-              "URU",
-              "alliance"
-            ],
-            [
-              "treaty",
-              "ARG",
-              "URU",
-              "defensive_pact"
-            ]
-          ],
-          [
-            "vassalOf",
-            "URU",
-            "ARG"
-          ]
-        ],
-        "requires": [
-          "federal_order"
-        ],
-        "hint": "O sítio de Montevidéu por Oribe já dura anos."
-      },
-      {
-        "id": "constitution",
-        "title": "A Constituição de 1853",
-        "description": "Uma república federal com constituição escrita.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "ARG",
-            "constitution",
-            1
-          ],
-          [
-            "dateAfter",
-            "1853-01"
-          ]
-        ],
-        "requires": [
-          "federal_order"
-        ],
-        "hint": "Alberdi: governar é povoar."
-      },
-      {
-        "id": "desert",
-        "title": "A Conquista do Deserto",
-        "description": "Os pampas e a Patagônia setentrional incorporados.",
-        "condition": [
-          "ownsAll",
-          "ARG",
-          [
-            "PROV_LAS_PAMPAS",
-            "PROV_LA_PAMPA_1_2",
-            "PROV_NEUQUEN",
-            "PROV_RIO_NEGRO"
-          ]
-        ],
-        "requires": [
-          "constitution"
-        ],
-        "hint": "Os fuzis Remington e o telégrafo decidem a fronteira."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "BRA",
-        "MAP"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.35,
-      "reform": 0.45,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "O Brasil não atravessa o rio Uruguai",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "BRA",
-            "PROV_CORRIENTES"
-          ]
-        ],
-        "against": [
-          "BRA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "BRA",
-      "MAP"
-    ],
-    "targets": [
-      "PROV_LAS_PAMPAS",
-      "PROV_LA_PAMPA_1_2",
-      "PROV_NEUQUEN",
-      "PROV_RIO_NEGRO",
-      "PROV_CHACO",
-      "PROV_FORMOSA"
-    ]
+ {
+  "id": "ARG.historical.national_organization",
+  "state": "ARG",
+  "historical": true,
+  "weight": 1,
+  "title": "A organização nacional",
+  "text": "As províncias do Prata precisam de uma ordem: primeiro a mão de Rosas, depois uma constituição. Só então a nação poderá conquistar o Deserto e povoar os pampas.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.ARG.historical.national_organization"
   },
-  {
-    "id": "ARG.alt.viceroyalty",
-    "state": "ARG",
-    "historical": false,
-    "weight": 1,
-    "title": "O Vice-Reino do Prata",
-    "text": "Buenos Aires foi capital de um vice-reino que ia do Alto Peru ao Paraguai. O que Madri uniu, a revolução separou; a Confederação pode reunir.",
-    "themes": [
-      "unification",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "O Exército da Confederação",
-        "description": "Tropas de linha e milícias gaúchas.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.ARG.army.size"
-          ],
-          30
-        ],
-        "requires": [],
-        "hint": "Rosas tem a Mazorca; a Confederação precisa de soldados."
-      },
-      {
-        "id": "montevideo",
-        "title": "Montevidéu",
-        "description": "A margem oriental volta a Buenos Aires.",
-        "condition": [
-          "owns",
-          "ARG",
-          "PROV_MONTEVIDEO"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "A França e a Inglaterra bloqueiam o Prata."
-      },
-      {
-        "id": "asuncion",
-        "title": "Assunção",
-        "description": "O Paraguai reintegrado.",
-        "condition": [
-          "owns",
-          "ARG",
-          "PROV_ASUNCION"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Os López não aceitarão sem guerra."
-      },
-      {
-        "id": "upper_peru",
-        "title": "O Alto Peru",
-        "description": "Potosí e Tarija de volta ao Prata.",
-        "condition": [
-          "ownsAll",
-          "ARG",
-          [
-            "PROV_POTOSI",
-            "PROV_SUCRE"
-          ]
-        ],
-        "requires": [
-          "montevideo",
-          "asuncion"
-        ],
-        "hint": "A Bolívia está dividida entre caudilhos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "BRA",
-        "PGY",
-        "URU"
-      ],
-      "expand": 0.7,
-      "industrialize": 0.2,
-      "reform": 0.15,
-      "riskTolerance": 0.6
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "subregion",
+     "id": "ury"
     },
-    "redLines": [],
-    "antagonists": [
-      "BRA",
-      "PGY",
-      "URU",
-      "BOL"
-    ],
-    "targets": [
-      "PROV_MONTEVIDEO",
-      "PROV_ASUNCION",
-      "PROV_POTOSI",
-      "PROV_SUCRE"
-    ]
-  },
-  {
-    "id": "ARG.alt.granary",
-    "state": "ARG",
-    "historical": false,
-    "weight": 1,
-    "title": "O celeiro do mundo",
-    "text": "Lã, trigo e carne congelada farão da Argentina a nação mais rica da América do Sul. Imigrantes, ferrovias e escolas valem mais que qualquer conquista.",
-    "themes": [
-      "industrialization",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "peace",
-        "title": "Paz interna",
-        "description": "O fim das guerras civis entre Buenos Aires e as províncias.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "ARG",
-            25
-          ],
-          [
-            "atPeace",
-            "ARG"
-          ]
-        ],
-        "requires": [],
-        "hint": "Pavón e a unificação de 1862."
-      },
-      {
-        "id": "railways",
-        "title": "Os trilhos dos pampas",
-        "description": "O porto de Buenos Aires ligado ao interior.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_BUENOS_AIRES.infrastructure"
-            ],
-            3
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_CORDOBA_AR.infrastructure"
-            ],
-            3
-          ]
-        ],
-        "requires": [
-          "peace"
-        ],
-        "hint": "Capital britânico para a Ferrocarril Central Argentino."
-      },
-      {
-        "id": "sarmiento",
-        "title": "As escolas de Sarmiento",
-        "description": "Educação pública e imigração europeia.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "ARG",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "ARG",
-            0.3
-          ]
-        ],
-        "requires": [
-          "peace"
-        ],
-        "hint": "Professoras trazidas dos Estados Unidos."
-      },
-      {
-        "id": "rich_nation",
-        "title": "A nação mais rica do Sul",
-        "description": "Indústria e prosperidade platinas.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "ARG",
-            5
-          ],
-          [
-            "stability",
-            "ARG",
-            35
-          ]
-        ],
-        "requires": [
-          "railways",
-          "sarmiento"
-        ],
-        "hint": "O frigorífico abre os mercados da Europa."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0.1,
-      "industrialize": 0.75,
-      "reform": 0.65,
-      "riskTolerance": 0.2
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+    "variant": "gain",
+    "title": "A Banda Oriental amiga"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.35,
+   "reform": 0.45,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "ARG.alt.viceroyalty",
+  "state": "ARG",
+  "historical": false,
+  "weight": 1,
+  "title": "O Vice-Reino do Prata",
+  "text": "Buenos Aires foi capital de um vice-reino que ia do Alto Peru ao Paraguai. O que Madri uniu, a revolução separou; a Confederação pode reunir.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.ARG.alt.viceroyalty"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "disposition": {
+   "expand": 0.7,
+   "industrialize": 0.2,
+   "reform": 0.15,
+   "riskTolerance": 0.6
+  }
+ },
+ {
+  "id": "ARG.alt.granary",
+  "state": "ARG",
+  "historical": false,
+  "weight": 1,
+  "title": "O celeiro do mundo",
+  "text": "Lã, trigo e carne congelada farão da Argentina a nação mais rica da América do Sul. Imigrantes, ferrovias e escolas valem mais que qualquer conquista.",
+  "field": "ascent",
+  "area": {
+   "scale": "league",
+   "id": "next"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.75,
+   "reform": 0.65,
+   "riskTolerance": 0.2
+  }
+ }
 ]

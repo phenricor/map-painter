@@ -1,192 +1,65 @@
 [
-  {
-    "id": "KRA.historical.free_city",
-    "state": "KRA",
-    "historical": true,
-    "weight": 1,
-    "title": "A Cidade Livre sobrevive",
-    "text": "Último fragmento livre da Polônia, a República de Cracóvia vive sob três protetores desconfiados. Prudência é sobrevivência.",
-    "themes": [
-      "neutrality",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "quiet",
-        "title": "Nenhum pretexto",
-        "description": "Os conspiradores poloneses são mantidos sob controle.",
-        "condition": [
-          "not",
-          [
-            "movementStrength",
-            "KRA",
-            "nationalist",
-            60
-          ]
-        ],
-        "requires": [],
-        "hint": "Os residentes das três potências vigiam cada emigrado."
-      },
-      {
-        "id": "protectors",
-        "title": "Bons protetores",
-        "description": "Relações corretas com Viena e Berlim.",
-        "condition": [
-          "and",
-          [
-            "relations",
-            "KRA",
-            "AUS",
-            30
-          ],
-          [
-            "relations",
-            "KRA",
-            "PRU",
-            30
-          ]
-        ],
-        "requires": [
-          "quiet"
-        ],
-        "hint": "Comércio e silêncio."
-      },
-      {
-        "id": "survival",
-        "title": "A república sobrevive",
-        "description": "Cracóvia ainda é livre depois de 1850.",
-        "condition": [
-          "and",
-          [
-            "exists",
-            "KRA"
-          ],
-          [
-            "independent",
-            "KRA"
-          ],
-          [
-            "dateAfter",
-            "1850-01"
-          ]
-        ],
-        "requires": [
-          "protectors"
-        ],
-        "hint": "Evitar 1846 a qualquer custo."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "AUS",
-        "PRU"
-      ],
-      "contain": [],
-      "expand": 0,
-      "industrialize": 0.2,
-      "reform": 0.2,
-      "riskTolerance": 0.05
-    },
-    "redLines": [],
-    "antagonists": [
-      "AUS"
-    ],
-    "targets": []
+ {
+  "id": "KRA.historical.free_city",
+  "state": "KRA",
+  "historical": true,
+  "weight": 1,
+  "title": "A Cidade Livre sobrevive",
+  "text": "Último fragmento livre da Polônia, a República de Cracóvia vive sob três protetores desconfiados. Prudência é sobrevivência.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.KRA.historical.free_city.inf"
   },
-  {
-    "id": "KRA.alt.national_insurrection",
-    "state": "KRA",
-    "historical": false,
-    "weight": 1,
-    "title": "A insurreição nacional",
-    "text": "Cracóvia é a faísca que incendiará a Polônia. Os emigrados de Paris prometem: a Galícia, Posen e o Reino se levantarão juntos.",
-    "themes": [
-      "independence",
-      "unification"
-    ],
-    "milestones": [
-      {
-        "id": "conspiracy",
-        "title": "A conspiração",
-        "description": "O movimento nacional cresce.",
-        "condition": [
-          "movementStrength",
-          "KRA",
-          "nationalist",
-          50
-        ],
-        "requires": [],
-        "hint": "A Sociedade Democrática Polonesa de Paris envia emissários."
-      },
-      {
-        "id": "foreign_friend",
-        "title": "Um amigo estrangeiro",
-        "description": "Paris simpatiza com a causa.",
-        "condition": [
-          "relations",
-          "KRA",
-          "FRA",
-          50
-        ],
-        "requires": [
-          "conspiracy"
-        ],
-        "hint": "O Hôtel Lambert de Czartoryski."
-      },
-      {
-        "id": "galicia",
-        "title": "A Galícia levanta-se",
-        "description": "Tarnów cai nas mãos dos insurgentes.",
-        "condition": [
-          "owns",
-          "KRA",
-          "PROV_TARNOW"
-        ],
-        "requires": [
-          "foreign_friend"
-        ],
-        "hint": "Cuidado com os camponeses rutenos e com Szela."
-      },
-      {
-        "id": "poland",
-        "title": "A Polônia ressurge",
-        "description": "A Polônia é restaurada.",
-        "condition": [
-          "formed",
-          "poland",
-          "KRA"
-        ],
-        "requires": [
-          "galicia"
-        ],
-        "hint": "Só com as três potências em guerra entre si ou com o Ocidente."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA"
-      ],
-      "contain": [
-        "AUS",
-        "RUS",
-        "PRU"
-      ],
-      "expand": 0.5,
-      "industrialize": 0.05,
-      "reform": 0.4,
-      "riskTolerance": 0.9
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "subregion",
+     "id": "pol_lesser"
     },
-    "redLines": [],
-    "antagonists": [
-      "AUS",
-      "RUS",
-      "PRU"
-    ],
-    "targets": [
-      "PROV_TARNOW",
-      "PROV_LEMBERG",
-      "PROV_WARSAW",
-      "PROV_POSEN"
-    ]
+    "variant": "keep",
+    "title": "A república sobrevive"
+   }
+  ],
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.2,
+   "reform": 0.2,
+   "riskTolerance": 0.05
   }
+ },
+ {
+  "id": "KRA.alt.national_insurrection",
+  "state": "KRA",
+  "historical": false,
+  "weight": 1,
+  "title": "A insurreição nacional",
+  "text": "Cracóvia é a faísca que incendiará a Polônia. Os emigrados de Paris prometem: a Galícia, Posen e o Reino se levantarão juntos.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "pol_lesser"
+  },
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.KRA.alt.national_insurrection.inf"
+    },
+    "variant": "gain",
+    "title": "Um amigo estrangeiro"
+   }
+  ],
+  "disposition": {
+   "expand": 0.5,
+   "industrialize": 0.05,
+   "reform": 0.4,
+   "riskTolerance": 0.9
+  }
+ }
 ]

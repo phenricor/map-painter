@@ -3,15 +3,17 @@ import { seedCourts } from '../systems/court';
 import { defaultPopulationLaws, seedPoverty } from '../systems/population';
 import { ensureCabinets } from '../systems/cabinet';
 import { ensureResearch } from '../systems/tech';
-import type { Ambition, Character, GameState, Movement, Province, Settings, State, StateId, Treaty } from '@mp/shared';
+import type { Character, GameState, Movement, Province, Settings, State, StateId, Treaty } from '@mp/shared';
 import { parseYearMonth, REFORM_IDS, sortedIds, START_DATE, pairKey } from '@mp/shared';
-import type { AmbitionDef } from '@mp/shared';
 import { loadContent } from '@mp/content';
 import { Rng } from '../rng';
 import { Ctx } from '../ctx';
 import { computeEconomy, ensureFiscal } from '../systems/economy';
 import { initParliaments } from '../systems/parliament';
 import { ensureLeaders, initAllPolitics } from '../systems/factions';
+import { initClasses } from '../systems/classes';
+import { assignTradeRegions, emptyTrade } from '../systems/trade';
+import { aligns, contains, initAmbitions } from '../systems/ambitions';
 import { ensureLaws, initialLevel, lawDef, typeIdeal } from '../systems/lawbook';
 import { ensureFactionLeaders, ensureFactions } from '../systems/subgroups';
 import { shortNameOf } from '../systems/identity';
@@ -21,7 +23,7 @@ import { syncBlocs } from '../systems/blocs';
 import { worldSummary } from '../director/briefing';
 import { ensureLedger } from '../systems/review';
 
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 export const DEFAULT_SETTINGS: Settings = {
   resistance: 50,
@@ -53,25 +55,6 @@ export interface NewGameOptions {
   gameName?: string;
 }
 
-export function ambitionFromDef(def: AmbitionDef, owner: StateId): Ambition {
-  return {
-    id: def.id,
-    owner,
-    text: def.text,
-    title: def.title,
-    plausibility: def.historical ? 70 : 40,
-    milestones: def.milestones.map((m) => ({ id: m.id, title: m.title, description: m.description, condition: m.condition as never, requires: m.requires, hint: m.hint })),
-    antagonists: def.antagonists.map((a) => ({ state: a, why: '' })),
-    themes: def.themes as Ambition['themes'],
-    status: 'active',
-    progress: 0,
-    createdOn: { ...START_DATE },
-    historical: def.historical,
-    strategy: { ...def.strategy },
-    redLines: def.redLines.map((r) => ({ description: r.description, condition: r.condition as never, against: r.against })),
-    ...(def.path?.length ? { path: def.path as never } : {}),
-  };
-}
 
 export function createInitialState(opts: NewGameOptions): GameState {
   const c = loadContent();
@@ -296,7 +279,7 @@ export function createInitialState(opts: NewGameOptions): GameState {
     },
     wars: {},
     exterior: { colonies: {}, powers: {}, scramble: false },
-    ambitions: { player: [], ai: {} },
+    power: { localGov: {}, programs: {}, trade: emptyTrade(), ambitions: [], ambSeq: 0, blocks: [], leagues: [], standing: {}, neutralized: [], customAreas: {} },
     director: {
       nextScheduledTurn: 3,
       pendingTriggers: [],
@@ -334,20 +317,6 @@ export function createInitialState(opts: NewGameOptions): GameState {
   for (const col of c.colonies) state.exterior.colonies[col.id] = { id: col.id, name: col.name, owner: col.owner, region: col.region, value: col.value, unrest: 10, claimableFrom: col.claimableFrom };
   for (const p of c.externalPowers) state.exterior.powers[p.id] = { id: p.id, name: p.name, power: p.power, attitude: { ...p.attitude }, interests: [...p.interests] };
 
-  // AI ambitions (docs/04 § 3: historical with probability = fidelity) ------------
-  for (const id of sortedIds(states)) {
-    const defs = c.ambitions.filter((a) => a.state === id);
-    if (!defs.length) continue;
-    const hist = defs.filter((a) => a.historical);
-    const alts = defs.filter((a) => !a.historical);
-    const useHist = rng.chance(settings.historicalFidelity / 100) || alts.length === 0;
-    const chosen = useHist && hist.length ? hist[0] : rng.weighted(alts, (a) => a.weight) ?? defs[0];
-    const amb = ambitionFromDef(chosen, id);
-    state.ambitions.ai[id] = amb;
-    states[id].aiAmbition = amb.id;
-    states[id].strategy = { ...chosen.strategy, align: [...chosen.strategy.align], contain: [...chosen.strategy.contain] };
-  }
-
   // initial relations ---------------------------------------------------------
   const ids = sortedIds(states);
   const groupOf = new Map(c.cultures.map((x) => [x.id, x.group]));
@@ -359,10 +328,6 @@ export function createInitialState(opts: NewGameOptions): GameState {
       if (a.stateReligion === b.stateReligion) r += 10;
       if (groupOf.get(a.primaryCulture) === groupOf.get(b.primaryCulture)) r += 5;
       if (a.primaryCulture === b.primaryCulture) r += 10;
-      if (a.strategy?.align.includes(b.id)) r += 20;
-      if (b.strategy?.align.includes(a.id)) r += 20;
-      if (a.strategy?.contain.includes(b.id)) r -= 25;
-      if (b.strategy?.contain.includes(a.id)) r -= 25;
       if (a.overlord === b.id || b.overlord === a.id) r += 30;
       for (const t of treaties) if (t.members.includes(a.id) && t.members.includes(b.id)) r += t.type === 'alliance' || t.type === 'defensive_pact' ? 30 : 10;
       if (r !== 0) state.diplomacy.relations[pairKey(a.id, b.id)] = Math.max(-100, Math.min(100, r));
@@ -397,6 +362,18 @@ export function createInitialState(opts: NewGameOptions): GameState {
   ensureFactionLeaders(ctx, ctx.player);
   // spec 0.9.0 pop-2: each province starts at its poverty target
   seedPoverty(ctx);
+  // spec 0.30.0 PRV-2, COM-1, AMB-14: the classes, the trade regions and the ambitions of 1840 (fidelity picks the
+  // historical one or an alternative); rivals sour their relations, partners warm them
+  initClasses(ctx);
+  assignTradeRegions(ctx);
+  initAmbitions(ctx, rng, settings.historicalFidelity);
+  for (let i = 0; i < ids.length; i++)
+    for (let j = i + 1; j < ids.length; j++) {
+      const a = ids[i];
+      const b = ids[j];
+      if (contains(ctx, a, b)) ctx.addRelation(a, b, -25);
+      else if (aligns(ctx, a, b)) ctx.addRelation(a, b, 15);
+    }
   // the fiscal rate the first tick would store, stored now: before it, every province's production summed the country
   ensureFiscal(ctx);
   computeEconomy(ctx, true);

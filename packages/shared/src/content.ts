@@ -115,20 +115,12 @@ export const WaitingCharacterDefSchema = CharacterDefSchema.extend({
 });
 export type WaitingCharacterDef = z.infer<typeof WaitingCharacterDefSchema>;
 
-export const MilestoneDefSchema = z.object({
-  id: z.string(),
-  title: z.string(),
-  description: z.string().default(''),
-  condition: cond,
-  requires: z.array(z.string()).default([]),
-  hint: z.string().default(''),
-});
-export const StrategySchema = z.object({
+/** spec 0.30.0 AMB-14/AMB-15: a starting ambition (field × area), converted from the 1840 content; the disposition is
+ *  the country's temper (the old strategy weights) */
+export const DispositionSchema = z.object({
   expand: z.number().min(0).max(1),
   industrialize: z.number().min(0).max(1),
   reform: z.number().min(0).max(1),
-  align: z.array(stateId).default([]),
-  contain: z.array(stateId).default([]),
   riskTolerance: z.number().min(0).max(1),
 });
 export const AmbitionDefSchema = z.object({
@@ -138,19 +130,19 @@ export const AmbitionDefSchema = z.object({
   weight: z.number().min(0).default(1),
   title: z.string(),
   text: z.string().default(''),
-  themes: z.array(z.enum(THEMES as [string, ...string[]])).min(1),
-  milestones: z.array(MilestoneDefSchema).min(2).max(7),
-  strategy: StrategySchema,
-  redLines: z
-    .array(z.object({ description: z.string(), condition: cond, against: z.array(stateId).default([]) }))
+  field: z.enum(['territorial', 'influence', 'commercial', 'colonial', 'naval', 'ascent']),
+  area: z.object({ scale: z.enum(['subregion', 'nation', 'area', 'sea', 'trade', 'continent', 'league']), id: z.string() }),
+  variant: z.enum(['gain', 'keep']).default('gain'),
+  pretext: z.enum(['dynastic', 'religious', 'ideological', 'ethnic']).optional(),
+  /** a second ambition of the same starting choice (an old ambition with two disputable parts) */
+  also: z
+    .array(z.object({ field: z.enum(['territorial', 'influence', 'commercial', 'colonial', 'naval', 'ascent']), area: z.object({ scale: z.enum(['subregion', 'nation', 'area', 'sea', 'trade', 'continent', 'league']), id: z.string() }), variant: z.enum(['gain', 'keep']).default('gain'), title: z.string() }))
     .default([]),
-  antagonists: z.array(stateId).default([]),
-  /** war targets the AI pursues: provinces it wants (used by heuristic AI for CB/war goals) */
-  targets: z.array(provinceId).default([]),
-  /** spec 0.8.0 amb-2: the road to it (laws, groups, techs, ties, works); validated by the engine */
-  path: z.array(z.record(z.string(), z.unknown())).optional(),
+  disposition: DispositionSchema,
 });
 export type AmbitionDef = z.infer<typeof AmbitionDefSchema>;
+export const NamedAreaSchema = z.object({ id: z.string(), name: z.string(), provinces: z.array(provinceId).min(1) });
+export const TradeRegionSchema = z.object({ id: z.string(), name: z.string(), zones: z.array(z.string()).min(1) });
 
 export const ChoiceDefSchema = z.object({
   id: z.string(),

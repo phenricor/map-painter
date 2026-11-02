@@ -1,237 +1,54 @@
 [
-  {
-    "id": "HAI.historical.one_island",
-    "state": "HAI",
-    "historical": true,
-    "weight": 1,
-    "title": "A ilha una e indivisível",
-    "text": "A primeira república negra do mundo deve permanecer livre e inteira. A ilha é uma só desde Boyer: nenhum colono branco voltará a pisar no Haiti como senhor.",
-    "themes": [
-      "independence",
-      "unification"
-    ],
-    "milestones": [
-      {
-        "id": "recognition",
-        "title": "O reconhecimento francês",
-        "description": "Paris aceita a independência sem novas exigências.",
-        "condition": [
-          "relations",
-          "HAI",
-          "FRA",
-          20
-        ],
-        "requires": [],
-        "hint": "A indenização de 1825 ainda pesa no tesouro."
-      },
-      {
-        "id": "army",
-        "title": "O exército de Dessalines",
-        "description": "Tropas capazes de guarnecer a ilha.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.HAI.army.size"
-          ],
-          20
-        ],
-        "requires": [],
-        "hint": "Os dominicanos falam espanhol e desconfiam de Porto Príncipe."
-      },
-      {
-        "id": "island_held",
-        "title": "A ilha mantida",
-        "description": "Santo Domingo segue parte da república.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "HAI",
-            [
-              "PROV_PORT_AU_PRINCE",
-              "PROV_SANTO_DOMINGO",
-              "PROV_SAN_JUAN_3"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1845-01"
-          ]
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "A separação dominicana de 1844 pode ser evitada com autonomia."
-      },
-      {
-        "id": "sovereign",
-        "title": "Liberdade negra soberana",
-        "description": "O Haiti íntegro e independente.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "HAI"
-          ],
-          [
-            "ownsAll",
-            "HAI",
-            [
-              "PROV_PORT_AU_PRINCE",
-              "PROV_SANTO_DOMINGO",
-              "PROV_SAN_JUAN_3"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1870-01"
-          ]
-        ],
-        "requires": [
-          "island_held",
-          "recognition"
-        ],
-        "hint": "A Espanha tentará retomar Santo Domingo."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "FRA",
-        "ESP"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.2,
-      "reform": 0.25,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Nenhuma bandeira colonial na ilha",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "FRA",
-              "PROV_PORT_AU_PRINCE"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "ESP",
-              "PROV_SANTO_DOMINGO"
-            ]
-          ]
-        ],
-        "against": [
-          "FRA",
-          "ESP",
-          "USA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "FRA",
-      "ESP"
-    ],
-    "targets": []
+ {
+  "id": "HAI.historical.one_island",
+  "state": "HAI",
+  "historical": true,
+  "weight": 1,
+  "title": "A ilha una e indivisível",
+  "text": "A primeira república negra do mundo deve permanecer livre e inteira. A ilha é uma só desde Boyer: nenhum colono branco voltará a pisar no Haiti como senhor.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.HAI.historical.one_island.inf"
   },
-  {
-    "id": "HAI.alt.peasant_republic",
-    "state": "HAI",
-    "historical": false,
-    "weight": 1,
-    "title": "A república dos camponeses",
-    "text": "Menos generais, mais escolas. O café e os pequenos lavradores podem sustentar uma república estável, se o Estado parar de servir aos generais.",
-    "themes": [
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "peace",
-        "title": "Paz civil",
-        "description": "O fim dos golpes militares.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "HAI",
-            20
-          ],
-          [
-            "atPeace",
-            "HAI"
-          ]
-        ],
-        "requires": [],
-        "hint": "Cada presidente é derrubado pelo seguinte."
-      },
-      {
-        "id": "schools",
-        "title": "Escolas nacionais",
-        "description": "Instrução pública em crioulo e francês.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "HAI",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "HAI",
-            0.1
-          ]
-        ],
-        "requires": [
-          "peace"
-        ],
-        "hint": "A Concordata de 1860 traz professores religiosos."
-      },
-      {
-        "id": "coffee",
-        "title": "O café haitiano",
-        "description": "Comércio e uma pequena indústria.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "HAI",
-            1
-          ],
-          [
-            "stability",
-            "HAI",
-            30
-          ]
-        ],
-        "requires": [
-          "peace"
-        ],
-        "hint": "Os comerciantes alemães de Porto Príncipe emprestam a juros altos."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "FRA"
-      ],
-      "contain": [],
-      "expand": 0.0,
-      "industrialize": 0.45,
-      "reform": 0.65,
-      "riskTolerance": 0.15
+  "variant": "gain",
+  "pretext": "ethnic",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.HAI.historical.one_island.1"
     },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+    "variant": "keep",
+    "title": "A ilha mantida"
+   }
+  ],
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.2,
+   "reform": 0.25,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "HAI.alt.peasant_republic",
+  "state": "HAI",
+  "historical": false,
+  "weight": 1,
+  "title": "A república dos camponeses",
+  "text": "Menos generais, mais escolas. O café e os pequenos lavradores podem sustentar uma república estável, se o Estado parar de servir aos generais.",
+  "field": "ascent",
+  "area": {
+   "scale": "league",
+   "id": "next"
+  },
+  "variant": "gain",
+  "disposition": {
+   "expand": 0.0,
+   "industrialize": 0.45,
+   "reform": 0.65,
+   "riskTolerance": 0.15
+  }
+ }
 ]

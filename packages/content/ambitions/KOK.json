@@ -1,235 +1,43 @@
 [
-  {
-    "id": "KOK.historical.syr_darya",
-    "state": "KOK",
-    "historical": true,
-    "weight": 1,
-    "title": "O canato do Syr Darya",
-    "text": "Kokand governa o vale de Fergana, Tashkent e os fortes do Syr Darya. Os russos avançam pela estepe e Bucara espreita: é preciso resistir aos dois.",
-    "themes": [
-      "independence",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "free_of_bukhara",
-        "title": "Livre de Bucara",
-        "description": "O canato restaurado depois de 1842.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "KOK"
-          ],
-          [
-            "owns",
-            "KOK",
-            "PROV_KOKAND"
-          ],
-          [
-            "not",
-            [
-              "vassalOf",
-              "KOK",
-              "BUK"
-            ]
-          ]
-        ],
-        "requires": [],
-        "hint": "Os quipchaques ajudam a expulsar os bucaranos."
-      },
-      {
-        "id": "ak_mechet",
-        "title": "Ak-Mechet resiste",
-        "description": "O forte do Syr Darya ainda de Kokand.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "KOK",
-            "PROV_QYZYLORDA"
-          ],
-          [
-            "dateAfter",
-            "1854-01"
-          ]
-        ],
-        "requires": [
-          "free_of_bukhara"
-        ],
-        "hint": "Perovsky voltará, desta vez no verão."
-      },
-      {
-        "id": "tashkent",
-        "title": "Tashkent",
-        "description": "A maior cidade da Ásia Central mantida.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "KOK",
-            "PROV_TASHKENT"
-          ],
-          [
-            "dateAfter",
-            "1866-01"
-          ]
-        ],
-        "requires": [
-          "ak_mechet"
-        ],
-        "hint": "Tchernaiev não espera ordens de São Petersburgo."
-      },
-      {
-        "id": "fergana",
-        "title": "Fergana livre",
-        "description": "O canato sobrevive à conquista russa.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "KOK"
-          ],
-          [
-            "ownsAll",
-            "KOK",
-            [
-              "PROV_KOKAND",
-              "PROV_OSH",
-              "PROV_JALAL_ABAD"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1877-01"
-          ]
-        ],
-        "requires": [
-          "tashkent"
-        ],
-        "hint": "Khudoyar Khan é odiado; os quirguizes podem se rebelar."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "BUK"
-      ],
-      "contain": [
-        "RUS"
-      ],
-      "expand": 0.15,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Nenhum russo em Tashkent",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "RUS",
-            "PROV_TASHKENT"
-          ]
-        ],
-        "against": [
-          "RUS"
-        ]
-      }
-    ],
-    "antagonists": [
-      "RUS",
-      "BUK"
-    ],
-    "targets": []
+ {
+  "id": "KOK.historical.syr_darya",
+  "state": "KOK",
+  "historical": true,
+  "weight": 1,
+  "title": "O canato do Syr Darya",
+  "text": "Kokand governa o vale de Fergana, Tashkent e os fortes do Syr Darya. Os russos avançam pela estepe e Bucara espreita: é preciso resistir aos dois.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.KOK.historical.syr_darya"
   },
-  {
-    "id": "KOK.alt.yettishar",
-    "state": "KOK",
-    "historical": false,
-    "weight": 1,
-    "title": "Yettishar",
-    "text": "Yaqub Beg, um oficial de Kokand, fundou um reino em Kashgar quando os muçulmanos do Turquestão se rebelaram contra os Qing. Kokand pode reclamar a obra para si.",
-    "themes": [
-      "expansion",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "army",
-        "title": "Os andijanis",
-        "description": "Um exército para atravessar o Tian Shan.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.KOK.army.size"
-          ],
-          25
-        ],
-        "requires": [],
-        "hint": "Os comerciantes de Andijan conhecem as rotas."
-      },
-      {
-        "id": "kashgar",
-        "title": "Kashgar",
-        "description": "A cidade dos seis oásis.",
-        "condition": [
-          "owns",
-          "KOK",
-          "PROV_KASHGAR"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "A revolta dos dunganes de 1864 abre a porta."
-      },
-      {
-        "id": "seven_cities",
-        "title": "As sete cidades",
-        "description": "O Turquestão oriental sob Kokand.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "KOK",
-            "PROV_KASHGAR"
-          ],
-          [
-            "owns",
-            "KOK",
-            "PROV_XINJIANG_8_9"
-          ]
-        ],
-        "requires": [
-          "kashgar"
-        ],
-        "hint": "Os britânicos e os otomanos podem reconhecer o emirado."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "OTT",
-        "GBR"
-      ],
-      "contain": [
-        "CHN"
-      ],
-      "expand": 0.6,
-      "industrialize": 0.05,
-      "reform": 0.05,
-      "riskTolerance": 0.6
-    },
-    "redLines": [],
-    "antagonists": [
-      "CHN",
-      "RUS"
-    ],
-    "targets": [
-      "PROV_KASHGAR",
-      "PROV_XINJIANG_8_9",
-      "PROV_XINJIANG_7_9"
-    ]
+  "variant": "keep",
+  "disposition": {
+   "expand": 0.15,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "KOK.alt.yettishar",
+  "state": "KOK",
+  "historical": false,
+  "weight": 1,
+  "title": "Yettishar",
+  "text": "Yaqub Beg, um oficial de Kokand, fundou um reino em Kashgar quando os muçulmanos do Turquestão se rebelaram contra os Qing. Kokand pode reclamar a obra para si.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "chn_xinjiang"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "disposition": {
+   "expand": 0.6,
+   "industrialize": 0.05,
+   "reform": 0.05,
+   "riskTolerance": 0.6
+  }
+ }
 ]

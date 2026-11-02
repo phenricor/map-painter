@@ -319,6 +319,8 @@ export function marketsMonthly(ctx: Ctx): void {
     e.inputs = Math.round(Math.max(m.inputsFloor, Math.min(1, 0.4 + 0.6 * inputs)) * 1000) / 1000;
     const scarce = GOODS.filter((g) => row.ratio[g] < m.scarceBelow && need[g] > 0);
     e.trade = { exports: Math.round(row.exportsValue * 100) / 100, imports: Math.round(row.importsValue * 100) / 100, scarce: scarce.length ? scarce : undefined };
+    // spec 0.30.0 PRV-5: what the baskets of the classes find
+    e.avail = Object.fromEntries(GOODS.map((g) => [g, Math.round(Math.min(1, row.ratio[g]) * 1000) / 1000]));
     // pib-14: the opium sold and bought, at the world price
     const op = row.exports.opium * r.prices.opium;
     const opIn = row.imports.opium * r.prices.opium;

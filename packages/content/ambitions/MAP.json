@@ -1,256 +1,65 @@
 [
-  {
-    "id": "MAP.historical.wallmapu",
-    "state": "MAP",
-    "historical": true,
-    "weight": 1,
-    "title": "Wallmapu livre",
-    "text": "Os espanhóis nunca cruzaram o Bío-Bío; as repúblicas também não cruzarão. Dos Andes aos pampas, o país mapuche é livre e se defende com malones e parlamentos.",
-    "themes": [
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "calfucura",
-        "title": "A Confederação de Calfucurá",
-        "description": "Os pampas de Salinas Grandes sob os toquis.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "MAP",
-            [
-              "PROV_LAS_PAMPAS",
-              "PROV_LA_PAMPA_1_2"
-            ]
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.MAP.army.size"
-            ],
-            6
-          ]
-        ],
-        "requires": [],
-        "hint": "Os malones ao gado de Buenos Aires pagam as armas."
-      },
-      {
-        "id": "biobio",
-        "title": "A fronteira do Bío-Bío",
-        "description": "A Araucanía livre de fortes chilenos.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "MAP",
-            "PROV_ARAUCANIA"
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "CHL",
-              "PROV_ARAUCANIA"
-            ]
-          ]
-        ],
-        "requires": [],
-        "hint": "A \"pacificação\" chilena avança com fortes e colonos."
-      },
-      {
-        "id": "parliaments",
-        "title": "Os parlamentos",
-        "description": "Tratados com Santiago ou Buenos Aires.",
-        "condition": [
-          "or",
-          [
-            "treaty",
-            "MAP",
-            "CHL",
-            "non_aggression"
-          ],
-          [
-            "treaty",
-            "MAP",
-            "ARG",
-            "non_aggression"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os parlamentos coloniais eram respeitados; as repúblicas esqueceram."
-      },
-      {
-        "id": "free_wallmapu",
-        "title": "O país mapuche",
-        "description": "A Araucanía, Neuquén e os pampas livres.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "MAP",
-            [
-              "PROV_ARAUCANIA",
-              "PROV_NEUQUEN",
-              "PROV_LAS_PAMPAS"
-            ]
-          ],
-          [
-            "independent",
-            "MAP"
-          ],
-          [
-            "dateAfter",
-            "1884-01"
-          ]
-        ],
-        "requires": [
-          "calfucura",
-          "biobio"
-        ],
-        "hint": "Chile e Argentina não podem atacar ao mesmo tempo."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "CHL",
-        "ARG"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum forte além do Bío-Bío",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "CHL",
-              "PROV_ARAUCANIA"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "ARG",
-              "PROV_NEUQUEN"
-            ]
-          ]
-        ],
-        "against": [
-          "CHL",
-          "ARG"
-        ]
-      }
-    ],
-    "antagonists": [
-      "CHL",
-      "ARG"
-    ],
-    "targets": []
+ {
+  "id": "MAP.historical.wallmapu",
+  "state": "MAP",
+  "historical": true,
+  "weight": 1,
+  "title": "Wallmapu livre",
+  "text": "Os espanhóis nunca cruzaram o Bío-Bío; as repúblicas também não cruzarão. Dos Andes aos pampas, o país mapuche é livre e se defende com malones e parlamentos.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.MAP.historical.wallmapu.inf"
   },
-  {
-    "id": "MAP.alt.araucania_patagonia",
-    "state": "MAP",
-    "historical": false,
-    "weight": 1,
-    "title": "O Reino da Araucanía e Patagônia",
-    "text": "Um advogado francês, Orélie-Antoine, proclamou-se rei dos mapuches em 1860. Absurdo? Talvez. Mas com a França por trás, um reino reconhecido teria fronteiras.",
-    "themes": [
-      "dynastic",
-      "independence",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "french_friend",
-        "title": "Um amigo em Paris",
-        "description": "A França ouve a causa mapuche.",
-        "condition": [
-          "relations",
-          "MAP",
-          "FRA",
-          30
-        ],
-        "requires": [],
-        "hint": "Orélie-Antoine I busca apoio na corte de Napoleão III."
-      },
-      {
-        "id": "patagonia",
-        "title": "A Patagônia",
-        "description": "Rio Negro e Chubut sob o reino.",
-        "condition": [
-          "ownsAll",
-          "MAP",
-          [
-            "PROV_RIO_NEGRO",
-            "PROV_CHUBUT"
-          ]
-        ],
-        "requires": [
-          "french_friend"
-        ],
-        "hint": "Os tehuelches podem jurar lealdade."
-      },
-      {
-        "id": "kingdom",
-        "title": "Um reino reconhecido",
-        "description": "A Araucanía e a Patagônia independentes.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "MAP"
-          ],
-          [
-            "ownsAll",
-            "MAP",
-            [
-              "PROV_ARAUCANIA",
-              "PROV_NEUQUEN",
-              "PROV_RIO_NEGRO"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1870-01"
-          ]
-        ],
-        "requires": [
-          "patagonia"
-        ],
-        "hint": "Uma canhoneira francesa vale mais que mil lanças."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "FRA"
-      ],
-      "contain": [
-        "CHL",
-        "ARG"
-      ],
-      "expand": 0.4,
-      "industrialize": 0.0,
-      "reform": 0.05,
-      "riskTolerance": 0.5
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.MAP.historical.wallmapu.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "CHL",
-      "ARG"
-    ],
-    "targets": [
-      "PROV_RIO_NEGRO",
-      "PROV_CHUBUT"
-    ]
+    "variant": "keep",
+    "title": "A Confederação de Calfucurá"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "MAP.alt.araucania_patagonia",
+  "state": "MAP",
+  "historical": false,
+  "weight": 1,
+  "title": "O Reino da Araucanía e Patagônia",
+  "text": "Um advogado francês, Orélie-Antoine, proclamou-se rei dos mapuches em 1860. Absurdo? Talvez. Mas com a França por trás, um reino reconhecido teria fronteiras.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.MAP.alt.araucania_patagonia"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.MAP.alt.araucania_patagonia.inf"
+    },
+    "variant": "gain",
+    "title": "Um amigo em Paris"
+   }
+  ],
+  "disposition": {
+   "expand": 0.4,
+   "industrialize": 0.0,
+   "reform": 0.05,
+   "riskTolerance": 0.5
+  }
+ }
 ]

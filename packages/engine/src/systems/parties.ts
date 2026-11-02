@@ -4,6 +4,7 @@ import { warnSplit } from './internal';
 // a cohesion that splits it below a line, or merges two small ones (par-4); its discipline follows the cohesion and
 // each wing votes for itself (par-5); and the player's own party may refuse a bill against its platform (par-6).
 // Every state with a chamber plays by these rules (ai-1); the yearly parts run in January.
+import { rivalsOf } from './rivals';
 import { governmentYearly } from './government';
 import type { Bill, GroupType, Ideology, LawId, Party, PartyPlatform, StateId } from '@mp/shared';
 import { GROUP_TYPES, LAW_IDS } from '@mp/shared';
@@ -94,7 +95,7 @@ export function warIdeal(ctx: Ctx, id: StateId, p: Party): number {
 function startAffinity(ctx: Ctx, id: StateId, p: Party): Partial<Record<StateId, number>> {
   const st = ctx.s.states[id];
   const a = ctx.bal.parties.affinity;
-  const cands = new Set<StateId>([...ctx.neighbors(id), ...(st.rivals ?? []), ...Object.keys(st.revanchism ?? {})]);
+  const cands = new Set<StateId>([...ctx.neighbors(id), ...rivalsOf(ctx, id), ...Object.keys(st.revanchism ?? {})]);
   for (const x of ctx.liveStates()) if (ctx.s.states[x].tier === 'great_power') cands.add(x);
   cands.delete(id);
   const myGroup = groupOf(ctx, st.primaryCulture);
@@ -106,7 +107,7 @@ function startAffinity(ctx: Ctx, id: StateId, p: Party): Partial<Record<StateId,
     if (o.stateReligion === st.stateReligion) v += a.religion;
     if (myGroup && groupOf(ctx, o.primaryCulture) === myGroup) v += a.culture;
     if (o.rulingIdeology === p.ideology) v += a.family;
-    if ((st.rivals ?? []).includes(x)) v += a.rival;
+    if (rivalsOf(ctx, id).includes(x)) v += a.rival;
     if ((st.revanchism?.[x] ?? 0) > 0) v += a.lostLand;
     if ((p.ideology === 'conservative' || p.ideology === 'clerical' || p.ideology === 'reactionary') && o.tier === 'great_power' && o.stateReligion === st.stateReligion && o.rulingIdeology !== 'liberal' && o.rulingIdeology !== 'radical') v += a.protector / 2;
     if (Math.abs(v) >= 8) scores.push([x, clamp(v, -a.cap, a.cap)]);

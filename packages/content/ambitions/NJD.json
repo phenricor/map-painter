@@ -1,233 +1,55 @@
 [
-  {
-    "id": "NJD.historical.saudi_restoration",
-    "state": "NJD",
-    "historical": true,
-    "weight": 1,
-    "title": "O Estado saudita restaurado",
-    "text": "Os egípcios destruíram Diriyah em 1818, mas a casa de Saud voltou. Faisal bin Turki deve reconstruir o emirado: Riad, o al-Hasa, os xamares de Hail — e um dia as cidades santas.",
-    "themes": [
-      "religion",
-      "unification",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "riyadh",
-        "title": "Faisal em Riad",
-        "description": "O emirado livre dos egípcios.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "NJD",
-            "PROV_RIYADH"
-          ],
-          [
-            "independent",
-            "NJD"
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "EGY",
-              "PROV_RIYADH"
-            ]
-          ]
-        ],
-        "requires": [],
-        "hint": "Os egípcios retiram-se em 1840; Faisal escapa do Cairo em 1843."
-      },
-      {
-        "id": "hasa",
-        "title": "O al-Hasa",
-        "description": "A costa do Golfo e seus oásis.",
-        "condition": [
-          "ownsAll",
-          "NJD",
-          [
-            "PROV_ASH_SHARQIYAH_1_3",
-            "PROV_ASH_SHARQIYAH_2_3",
-            "PROV_ASH_SHARQIYAH_3_3"
-          ]
-        ],
-        "requires": [
-          "riyadh"
-        ],
-        "hint": "Os otomanos também olham para o al-Hasa."
-      },
-      {
-        "id": "shammar",
-        "title": "Os xamares de Hail",
-        "description": "Os Rashidi leais a Riad.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "NJD",
-            "PROV_JABAL_SHAMMAR_HAIL"
-          ],
-          [
-            "stability",
-            "NJD",
-            15
-          ]
-        ],
-        "requires": [
-          "riyadh"
-        ],
-        "hint": "Hail é aliada hoje, rival amanhã."
-      },
-      {
-        "id": "holy_cities",
-        "title": "As cidades santas",
-        "description": "O Hejaz sob a casa de Saud.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "NJD",
-            "PROV_MAKKAH"
-          ],
-          [
-            "formed",
-            "arabia",
-            "NJD"
-          ]
-        ],
-        "requires": [
-          "hasa",
-          "shammar"
-        ],
-        "hint": "Só com o sultão fraco e o Egito distraído."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "OTT",
-        "EGY"
-      ],
-      "expand": 0.45,
-      "industrialize": 0.0,
-      "reform": 0.05,
-      "riskTolerance": 0.45
-    },
-    "redLines": [
-      {
-        "description": "Nenhum turco ou egípcio em Riad",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "OTT",
-              "PROV_RIYADH"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "EGY",
-              "PROV_RIYADH"
-            ]
-          ]
-        ],
-        "against": [
-          "OTT",
-          "EGY"
-        ]
-      }
-    ],
-    "antagonists": [
-      "OTT",
-      "EGY"
-    ],
-    "targets": [
-      "PROV_MAKKAH",
-      "PROV_AL_MADINAH",
-      "PROV_ASIR"
-    ]
+ {
+  "id": "NJD.historical.saudi_restoration",
+  "state": "NJD",
+  "historical": true,
+  "weight": 1,
+  "title": "O Estado saudita restaurado",
+  "text": "Os egípcios destruíram Diriyah em 1818, mas a casa de Saud voltou. Faisal bin Turki deve reconstruir o emirado: Riad, o al-Hasa, os xamares de Hail — e um dia as cidades santas.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "sau_noroeste"
   },
-  {
-    "id": "NJD.alt.gulf_coast",
-    "state": "NJD",
-    "historical": false,
-    "weight": 1,
-    "title": "A costa do Golfo",
-    "text": "O oásis de Buraimi e a costa dos piratas pagavam zakat a Diriyah. O emirado pode estender-se do Négede ao mar de Omã.",
-    "themes": [
-      "expansion",
-      "religion"
-    ],
-    "milestones": [
-      {
-        "id": "ikhwan",
-        "title": "Os guerreiros da fé",
-        "description": "Um exército beduíno reunido.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.NJD.army.size"
-          ],
-          12
-        ],
-        "requires": [],
-        "hint": "As tribos seguem o emir enquanto houver saque."
-      },
-      {
-        "id": "abu_dhabi",
-        "title": "A costa da Trégua",
-        "description": "Abu Dhabi reconhece Riad.",
-        "condition": [
-          "owns",
-          "NJD",
-          "PROV_ABU_DHABI"
-        ],
-        "requires": [
-          "ikhwan"
-        ],
-        "hint": "Os britânicos patrulham a costa desde 1820."
-      },
-      {
-        "id": "buraimi",
-        "title": "Buraimi e o interior de Omã",
-        "description": "Os oásis entre o Golfo e Mascate.",
-        "condition": [
-          "owns",
-          "NJD",
-          "PROV_AD_DAKHLIYAH"
-        ],
-        "requires": [
-          "abu_dhabi"
-        ],
-        "hint": "O sultão de Mascate pedirá ajuda a Londres."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "OMA"
-      ],
-      "expand": 0.55,
-      "industrialize": 0.0,
-      "reform": 0.0,
-      "riskTolerance": 0.5
+  "variant": "gain",
+  "pretext": "religious",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.NJD.historical.saudi_restoration.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "OMA",
-      "GBR"
-    ],
-    "targets": [
-      "PROV_ABU_DHABI",
-      "PROV_AD_DAKHLIYAH"
-    ]
+    "variant": "keep",
+    "title": "Faisal em Riad"
+   }
+  ],
+  "disposition": {
+   "expand": 0.45,
+   "industrialize": 0.0,
+   "reform": 0.05,
+   "riskTolerance": 0.45
   }
+ },
+ {
+  "id": "NJD.alt.gulf_coast",
+  "state": "NJD",
+  "historical": false,
+  "weight": 1,
+  "title": "A costa do Golfo",
+  "text": "O oásis de Buraimi e a costa dos piratas pagavam zakat a Diriyah. O emirado pode estender-se do Négede ao mar de Omã.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.NJD.alt.gulf_coast"
+  },
+  "variant": "gain",
+  "pretext": "religious",
+  "disposition": {
+   "expand": 0.55,
+   "industrialize": 0.0,
+   "reform": 0.0,
+   "riskTolerance": 0.5
+  }
+ }
 ]

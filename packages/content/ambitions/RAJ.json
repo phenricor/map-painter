@@ -1,222 +1,44 @@
 [
-  {
-    "id": "RAJ.historical.rajput_honour",
-    "state": "RAJ",
-    "historical": true,
-    "weight": 1,
-    "title": "A honra rajput",
-    "text": "Os reinos de Rajputana nunca foram conquistados, apenas aliados — pelos mogóis, pelos maratas e agora pelos britânicos. Manter as cortes, os fortes e a honra é a ambição dos marajás.",
-    "themes": [
-      "dynastic",
-      "reform"
-    ],
-    "milestones": [
-      {
-        "id": "protection",
-        "title": "Os tratados de proteção",
-        "description": "Paz com a Coroa e os tronos garantidos.",
-        "condition": [
-          "and",
-          [
-            "vassalOf",
-            "RAJ",
-            "GBR"
-          ],
-          [
-            "stability",
-            "RAJ",
-            15
-          ]
-        ],
-        "requires": [],
-        "hint": "Não abrigar fugitivos de 1857."
-      },
-      {
-        "id": "mayo_college",
-        "title": "O Mayo College",
-        "description": "Os príncipes educados à maneira moderna.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "RAJ",
-            "public_education",
-            1
-          ],
-          [
-            "dateAfter",
-            "1875-01"
-          ]
-        ],
-        "requires": [
-          "protection"
-        ],
-        "hint": "O Eton dos marajás em Ajmer."
-      },
-      {
-        "id": "pink_city",
-        "title": "A Cidade Rosa",
-        "description": "Jaipur moderna e ligada por trilhos.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "province.PROV_JAIPUR.infrastructure"
-            ],
-            3
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.RAJ.prestige"
-            ],
-            15
-          ]
-        ],
-        "requires": [
-          "protection"
-        ],
-        "hint": "Jaipur pintada de rosa para o Príncipe de Gales."
-      },
-      {
-        "id": "honour",
-        "title": "Os reinos intactos",
-        "description": "Rajputana íntegra no novo século.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "RAJ",
-            [
-              "PROV_JAIPUR",
-              "PROV_RAJASTHAN_1_8",
-              "PROV_RAJASTHAN_2_8",
-              "PROV_RAJASTHAN_3_8",
-              "PROV_RAJASTHAN_4_8",
-              "PROV_RAJASTHAN_5_8",
-              "PROV_RAJASTHAN_7_8",
-              "PROV_RAJASTHAN_8_8"
-            ]
-          ],
-          [
-            "stability",
-            "RAJ",
-            25
-          ],
-          [
-            "dateAfter",
-            "1900-01"
-          ]
-        ],
-        "requires": [
-          "mayo_college",
-          "pink_city"
-        ],
-        "hint": "A fome de 1899 é a maior ameaça."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0.0,
-      "industrialize": 0.3,
-      "reform": 0.45,
-      "riskTolerance": 0.1
-    },
-    "redLines": [],
-    "antagonists": [],
-    "targets": []
+ {
+  "id": "RAJ.historical.rajput_honour",
+  "state": "RAJ",
+  "historical": true,
+  "weight": 1,
+  "title": "A honra rajput",
+  "text": "Os reinos de Rajputana nunca foram conquistados, apenas aliados — pelos mogóis, pelos maratas e agora pelos britânicos. Manter as cortes, os fortes e a honra é a ambição dos marajás.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.RAJ.historical.rajput_honour"
   },
-  {
-    "id": "RAJ.alt.united_rajputana",
-    "state": "RAJ",
-    "historical": false,
-    "weight": 1,
-    "title": "Uma Rajputana unida",
-    "text": "Mewar, Marwar, Amber: os reinos rajputs sempre lutaram entre si. Sob uma só coroa, seriam uma potência no noroeste da Índia.",
-    "themes": [
-      "unification",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "crown",
-        "title": "Uma só coroa",
-        "description": "Os reinos sob um marajá supremo.",
-        "condition": [
-          "or",
-          [
-            "government",
-            "RAJ",
-            "absolute_monarchy"
-          ],
-          [
-            "government",
-            "RAJ",
-            "constitutional_monarchy"
-          ]
-        ],
-        "requires": [],
-        "hint": "Udaipur reclama a primazia; Jodhpur e Jaipur discordam."
-      },
-      {
-        "id": "army",
-        "title": "O exército rajput",
-        "description": "Cavalaria e fortes reunidos.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.RAJ.army.size"
-            ],
-            35
-          ],
-          [
-            "stability",
-            "RAJ",
-            25
-          ]
-        ],
-        "requires": [
-          "crown"
-        ],
-        "hint": "Os thakurs só seguem um rei vitorioso."
-      },
-      {
-        "id": "free",
-        "title": "Rajputana livre",
-        "description": "Os rajputs governam por si mesmos.",
-        "condition": [
-          "independent",
-          "RAJ"
-        ],
-        "requires": [
-          "army"
-        ],
-        "hint": "Só numa crise geral do domínio britânico."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "EIC"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.15,
-      "reform": 0.15,
-      "riskTolerance": 0.45
-    },
-    "redLines": [],
-    "antagonists": [
-      "EIC"
-    ],
-    "targets": []
+  "variant": "keep",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.0,
+   "industrialize": 0.3,
+   "reform": 0.45,
+   "riskTolerance": 0.1
   }
+ },
+ {
+  "id": "RAJ.alt.united_rajputana",
+  "state": "RAJ",
+  "historical": false,
+  "weight": 1,
+  "title": "Uma Rajputana unida",
+  "text": "Mewar, Marwar, Amber: os reinos rajputs sempre lutaram entre si. Sob uma só coroa, seriam uma potência no noroeste da Índia.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.RAJ.alt.united_rajputana"
+  },
+  "variant": "keep",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.15,
+   "reform": 0.15,
+   "riskTolerance": 0.45
+  }
+ }
 ]

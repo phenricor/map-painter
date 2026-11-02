@@ -1,259 +1,54 @@
 [
-  {
-    "id": "VNM.historical.dai_nam",
-    "state": "VNM",
-    "historical": true,
-    "weight": 1,
-    "title": "O Grande Sul",
-    "text": "Minh Mạng fez do Đại Nam um império confuciano do delta do Rio Vermelho ao Mekong, com o Camboja como protetorado. Os franceses e seus missionários são a nova ameaça.",
-    "themes": [
-      "dynastic",
-      "hegemony",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "tran_tay",
-        "title": "A província de Trấn Tây",
-        "description": "O Camboja sob administração vietnamita.",
-        "condition": [
-          "ownsAll",
-          "VNM",
-          [
-            "PROV_KANDAL",
-            "PROV_KAMPONG_CHAM",
-            "PROV_POUTHISAT"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os cambojanos rebelam-se; o Sião os apoia."
-      },
-      {
-        "id": "confucian_order",
-        "title": "A ordem confuciana",
-        "description": "Estabilidade e um exército disciplinado.",
-        "condition": [
-          "and",
-          [
-            "stability",
-            "VNM",
-            20
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.VNM.army.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [],
-        "hint": "Os mandarins formados nos exames são a espinha do Estado."
-      },
-      {
-        "id": "tourane",
-        "title": "Tourane e Saigon",
-        "description": "Os portos defendidos dos franceses.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "VNM",
-            [
-              "PROV_QUANG_NAM",
-              "PROV_SAIGON"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1863-01"
-          ]
-        ],
-        "requires": [
-          "confucian_order"
-        ],
-        "hint": "Rigault de Genouilly atacará Tourane em 1858."
-      },
-      {
-        "id": "tonkin",
-        "title": "Tonkin livre",
-        "description": "Hanói e o delta do norte no império.",
-        "condition": [
-          "and",
-          [
-            "independent",
-            "VNM"
-          ],
-          [
-            "owns",
-            "VNM",
-            "PROV_HANOI"
-          ],
-          [
-            "dateAfter",
-            "1886-01"
-          ]
-        ],
-        "requires": [
-          "tourane"
-        ],
-        "hint": "Os Bandeiras Negras e a China podem ajudar contra a França."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "CHN"
-      ],
-      "contain": [
-        "FRA",
-        "SIA"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.15,
-      "reform": 0.1,
-      "riskTolerance": 0.4
-    },
-    "redLines": [
-      {
-        "description": "Nenhum francês em Saigon",
-        "condition": [
-          "not",
-          [
-            "controls",
-            "FRA",
-            "PROV_SAIGON"
-          ]
-        ],
-        "against": [
-          "FRA"
-        ]
-      }
-    ],
-    "antagonists": [
-      "FRA",
-      "SIA"
-    ],
-    "targets": []
+ {
+  "id": "VNM.historical.dai_nam",
+  "state": "VNM",
+  "historical": true,
+  "weight": 1,
+  "title": "O Grande Sul",
+  "text": "Minh Mạng fez do Đại Nam um império confuciano do delta do Rio Vermelho ao Mekong, com o Camboja como protetorado. Os franceses e seus missionários são a nova ameaça.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.VNM.historical.dai_nam"
   },
-  {
-    "id": "VNM.alt.truong_to_reform",
-    "state": "VNM",
-    "historical": false,
-    "weight": 1,
-    "title": "As memórias de Nguyễn Trường Tộ",
-    "text": "Um católico de Nghệ An escreveu dezenas de memoriais a Tự Đức: abrir o país, mandar estudantes à Europa, construir navios e fábricas. O imperador pode ouvi-lo.",
-    "themes": [
-      "reform",
-      "industrialization",
-      "naval"
-    ],
-    "milestones": [
-      {
-        "id": "students",
-        "title": "Estudantes no exterior",
-        "description": "Escolas modernas e missões à Europa.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "VNM",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "VNM",
-            0.25
-          ]
-        ],
-        "requires": [],
-        "hint": "Os mandarins acham que os bárbaros nada têm a ensinar."
-      },
-      {
-        "id": "tolerance",
-        "title": "Paz com os católicos",
-        "description": "Fim das perseguições que servem de pretexto à França.",
-        "condition": [
-          "reform",
-          "VNM",
-          "religious_tolerance",
-          1
-        ],
-        "requires": [],
-        "hint": "Cada missionário executado é um casus belli francês."
-      },
-      {
-        "id": "navy",
-        "title": "Uma marinha a vapor",
-        "description": "Navios modernos na costa.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.VNM.navy.ships"
-            ],
-            25
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.VNM.navy.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [
-          "students"
-        ],
-        "hint": "Comprar vapores em Hong Kong."
-      },
-      {
-        "id": "modern_annam",
-        "title": "O Đại Nam renovado",
-        "description": "Indústria e independência.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "VNM",
-            4
-          ],
-          [
-            "independent",
-            "VNM"
-          ],
-          [
-            "dateAfter",
-            "1880-01"
-          ]
-        ],
-        "requires": [
-          "navy",
-          "tolerance"
-        ],
-        "hint": "O Japão mostrará que é possível."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "FRA"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.7,
-      "reform": 0.7,
-      "riskTolerance": 0.25
-    },
-    "redLines": [],
-    "antagonists": [
-      "FRA"
-    ],
-    "targets": []
+  "variant": "keep",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.15,
+   "reform": 0.1,
+   "riskTolerance": 0.4
   }
+ },
+ {
+  "id": "VNM.alt.truong_to_reform",
+  "state": "VNM",
+  "historical": false,
+  "weight": 1,
+  "title": "As memórias de Nguyễn Trường Tộ",
+  "text": "Um católico de Nghệ An escreveu dezenas de memoriais a Tự Đức: abrir o país, mandar estudantes à Europa, construir navios e fábricas. O imperador pode ouvi-lo.",
+  "field": "naval",
+  "area": {
+   "scale": "sea",
+   "id": "south_china"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.VNM.alt.truong_to_reform.1"
+    },
+    "variant": "keep",
+    "title": "O Đại Nam renovado"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.7,
+   "reform": 0.7,
+   "riskTolerance": 0.25
+  }
+ }
 ]

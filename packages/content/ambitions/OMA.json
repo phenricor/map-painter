@@ -1,234 +1,65 @@
 [
-  {
-    "id": "OMA.historical.said_empire",
-    "state": "OMA",
-    "historical": true,
-    "weight": 1,
-    "title": "O império de Said bin Sultan",
-    "text": "De Mascate a Zanzibar, o sultão governa um império marítimo de cravo, marfim e monções. Mantê-lo unido depois de Said, e com Londres como amiga, é a tarefa da dinastia.",
-    "themes": [
-      "naval",
-      "dynastic",
-      "colonial"
-    ],
-    "milestones": [
-      {
-        "id": "fleet",
-        "title": "A frota do sultão",
-        "description": "Navios para as rotas das monções.",
-        "condition": [
-          "gte",
-          [
-            "get",
-            "state.OMA.navy.ships"
-          ],
-          18
-        ],
-        "requires": [],
-        "hint": "Fragatas construídas em Bombaim."
-      },
-      {
-        "id": "british",
-        "title": "A amizade britânica",
-        "description": "Londres garante o sultanato.",
-        "condition": [
-          "relations",
-          "OMA",
-          "GBR",
-          40
-        ],
-        "requires": [],
-        "hint": "O preço é limitar o tráfico de escravos."
-      },
-      {
-        "id": "one_sultan",
-        "title": "Um só sultão",
-        "description": "Mascate e Zanzibar unidas depois de Said.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "OMA",
-            [
-              "PROV_MUSCAT",
-              "PROV_ZANZIBAR",
-              "PROV_COAST",
-              "PROV_TANGA",
-              "PROV_LINDI"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1857-01"
-          ]
-        ],
-        "requires": [
-          "fleet",
-          "british"
-        ],
-        "hint": "Majid e Thuwaini disputarão a herança; Canning quer dividir."
-      },
-      {
-        "id": "caravans",
-        "title": "As caravanas de Tabora",
-        "description": "O interior da África Oriental tributário de Zanzibar.",
-        "condition": [
-          "owns",
-          "OMA",
-          "PROV_TABORA"
-        ],
-        "requires": [
-          "one_sultan"
-        ],
-        "hint": "Tippu Tip leva a bandeira vermelha até o Congo."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "FRA",
-        "POR"
-      ],
-      "expand": 0.35,
-      "industrialize": 0.15,
-      "reform": 0.1,
-      "riskTolerance": 0.3
-    },
-    "redLines": [
-      {
-        "description": "Zanzibar é do sultão",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "FRA",
-              "PROV_ZANZIBAR"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "POR",
-              "PROV_ZANZIBAR"
-            ]
-          ]
-        ],
-        "against": [
-          "FRA",
-          "POR"
-        ]
-      }
-    ],
-    "antagonists": [
-      "FRA",
-      "POR"
-    ],
-    "targets": [
-      "PROV_TABORA",
-      "PROV_KIGOMA",
-      "PROV_MOROGORO"
-    ]
+ {
+  "id": "OMA.historical.said_empire",
+  "state": "OMA",
+  "historical": true,
+  "weight": 1,
+  "title": "O império de Said bin Sultan",
+  "text": "De Mascate a Zanzibar, o sultão governa um império marítimo de cravo, marfim e monções. Mantê-lo unido depois de Said, e com Londres como amiga, é a tarefa da dinastia.",
+  "field": "territorial",
+  "area": {
+   "scale": "subregion",
+   "id": "tza_oeste"
   },
-  {
-    "id": "OMA.alt.hormuz",
-    "state": "OMA",
-    "historical": false,
-    "weight": 1,
-    "title": "O Estreito de Ormuz",
-    "text": "Bandar Abbas e Gwadar foram de Omã; quem controla Ormuz controla o Golfo. O sultão pode voltar a ser senhor das duas margens.",
-    "themes": [
-      "naval",
-      "expansion"
-    ],
-    "milestones": [
-      {
-        "id": "fleet",
-        "title": "A esquadra de Ormuz",
-        "description": "Domínio naval no Golfo de Omã.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.OMA.navy.ships"
-            ],
-            20
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.OMA.navy.quality"
-            ],
-            35
-          ]
-        ],
-        "requires": [],
-        "hint": "A Pérsia não tem marinha."
-      },
-      {
-        "id": "bandar_abbas",
-        "title": "Bandar Abbas",
-        "description": "O porto persa arrendado volta a Omã.",
-        "condition": [
-          "or",
-          [
-            "owns",
-            "OMA",
-            "PROV_HORMOZGAN_1_2"
-          ],
-          [
-            "owns",
-            "OMA",
-            "PROV_HORMOZGAN_2_2"
-          ]
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "O arrendamento expira em 1868."
-      },
-      {
-        "id": "gwadar",
-        "title": "Gwadar e o Makran",
-        "description": "A costa baluche sob o sultão.",
-        "condition": [
-          "owns",
-          "OMA",
-          "PROV_BALUCHISTAN_8_8"
-        ],
-        "requires": [
-          "fleet"
-        ],
-        "hint": "O cã de Kalat deu Gwadar a um príncipe omani."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [
-        "PER"
-      ],
-      "expand": 0.5,
-      "industrialize": 0.1,
-      "reform": 0.05,
-      "riskTolerance": 0.45
+  "variant": "gain",
+  "pretext": "dynastic",
+  "also": [
+   {
+    "field": "influence",
+    "area": {
+     "scale": "area",
+     "id": "area.OMA.historical.said_empire.inf"
     },
-    "redLines": [],
-    "antagonists": [
-      "PER"
-    ],
-    "targets": [
-      "PROV_HORMOZGAN_1_2",
-      "PROV_HORMOZGAN_2_2",
-      "PROV_BALUCHISTAN_8_8"
-    ]
+    "variant": "gain",
+    "title": "A amizade britânica"
+   }
+  ],
+  "disposition": {
+   "expand": 0.35,
+   "industrialize": 0.15,
+   "reform": 0.1,
+   "riskTolerance": 0.3
   }
+ },
+ {
+  "id": "OMA.alt.hormuz",
+  "state": "OMA",
+  "historical": false,
+  "weight": 1,
+  "title": "O Estreito de Ormuz",
+  "text": "Bandar Abbas e Gwadar foram de Omã; quem controla Ormuz controla o Golfo. O sultão pode voltar a ser senhor das duas margens.",
+  "field": "territorial",
+  "area": {
+   "scale": "area",
+   "id": "area.OMA.alt.hormuz"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "persian_gulf"
+    },
+    "variant": "gain",
+    "title": "A esquadra de Ormuz"
+   }
+  ],
+  "disposition": {
+   "expand": 0.5,
+   "industrialize": 0.1,
+   "reform": 0.05,
+   "riskTolerance": 0.45
+  }
+ }
 ]

@@ -1,9 +1,10 @@
 // Regions of interest and interests (docs/11 § 5.1). Since 0.14.0 (spec con-1) the region of interest is the continent;
 // the region inside a country (spec geo-1: Andaluzia, Sul do Brasil) is the `subregion`. A state always has interest in the
-// continents where it holds land and in those its land borders; declared interests add more, within a quota set by its
-// tier and navy.
+// continents where it holds land and in those its land borders; its ambitions (spec 0.30.0 AMB-16) add the continents they reach.
+import { rivalsOf } from './rivals';
 import type { StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
+import { ambitionContinents } from './ambitions';
 import { reachZones, zonePresence } from './naval';
 
 const adjCache = new WeakMap<object, Map<string, Set<string>>>();
@@ -64,17 +65,8 @@ export function regionsHeld(ctx: Ctx, id: StateId): Set<string> {
   return out;
 }
 
-/** declared-interest quota (docs/11 § 5.1) */
-export function interestQuota(ctx: Ctx, id: StateId): number {
-  const st = ctx.s.states[id];
-  if (!st) return 0;
-  const g = ctx.bal.geography;
-  if (st.tier === 'great_power') return Math.min(g.gpQuotaMax, 1 + Math.floor(st.navy.ships / g.gpQuotaShips));
-  if (st.tier === 'secondary') return g.secondaryQuota;
-  return 0;
-}
-
-/** every region the state has interest in: held, land-adjacent to held, declared */
+/** every region (continent) the state has interest in: held, land-adjacent to held, and (spec 0.30.0 AMB-16) the
+ *  continents its active ambitions reach */
 export function interestsOf(ctx: Ctx, id: StateId): Set<string> {
   const cache = turnCache(interestCache, ctx);
   const hit = cache.get(id);
@@ -83,7 +75,7 @@ export function interestsOf(ctx: Ctx, id: StateId): Set<string> {
   const out = new Set(held);
   cache.set(id, out);
   for (const r of borderRegions(ctx, id)) out.add(r);
-  for (const r of ctx.s.states[id]?.interests ?? []) out.add(r);
+  for (const r of ambitionContinents(ctx, id)) out.add(r);
   return out;
 }
 
@@ -136,110 +128,6 @@ function nativeShares(ctx: Ctx): Map<string, number> {
     if (ctx.s.states[ctx.s.provinces[pid].owner]?.flags.native !== undefined) n.set(r, (n.get(r) ?? 0) + 1);
   }
   return new Map([...n].map(([r, k]) => [r, k / (all.get(r) ?? 1)]));
-}
-
-/** declare an interest: costs prestige, matures in `matureMonths` (docs/11 § 5.1). Returns an error text or null. */
-export function declareInterest(ctx: Ctx, id: StateId, region: string): string | null {
-  const st = ctx.s.states[id];
-  if (!st) return 'Estado inválido.';
-  if (!ctx.content.regions.some((r) => r.id === region)) return 'Região inexistente.';
-  if (interestsOf(ctx, id).has(region)) return 'Já há interesse nesse continente.';
-  if ((st.pendingInterests ?? []).some((p) => p.region === region)) return 'A declaração já está em curso.';
-  const used = (st.interests?.length ?? 0) + (st.pendingInterests?.length ?? 0);
-  const quota = interestQuota(ctx, id);
-  if (used >= quota) return quota === 0 ? 'Só grandes potências e potências secundárias declaram interesses fora da própria vizinhança.' : `Cota de interesses esgotada (${quota}).`;
-  const cost = ctx.bal.spheres.interestPrestige;
-  if (st.prestige < cost) return `Exige prestígio ${cost}.`;
-  st.prestige -= cost;
-  (st.pendingInterests ??= []).push({ region, turn: ctx.turn + ctx.bal.spheres.interestMatureMonths });
-  interestCache.get(ctx)?.delete(id);
-  ctx.chronicle('news', [id], `${st.name} declara interesse em ${regionName(ctx, region)}.`, { region }, 1);
-  return null;
-}
-
-export function withdrawInterest(ctx: Ctx, id: StateId, region: string): boolean {
-  const st = ctx.s.states[id];
-  if (!st) return false;
-  const before = (st.interests?.length ?? 0) + (st.pendingInterests?.length ?? 0);
-  st.interests = (st.interests ?? []).filter((r) => r !== region);
-  st.pendingInterests = (st.pendingInterests ?? []).filter((p) => p.region !== region);
-  interestCache.get(ctx)?.delete(id);
-  return (st.interests.length + st.pendingInterests.length) < before;
-}
-
-/**
- * Yearly: pending declarations mature; AI great powers and secondaries declare interests where their ambition,
- * rivals and partners are (score by number of target provinces and strategic partners there).
- */
-export function interestsYearly(ctx: Ctx): void {
-  for (const id of ctx.liveStates()) {
-    const st = ctx.s.states[id];
-    if (st.pendingInterests?.length) {
-      const ready = st.pendingInterests.filter((p) => p.turn <= ctx.turn);
-      st.pendingInterests = st.pendingInterests.filter((p) => p.turn > ctx.turn);
-      for (const p of ready) if (!(st.interests ??= []).includes(p.region)) st.interests.push(p.region);
-      interestCache.get(ctx)?.delete(id);
-    }
-    // a declared interest that is now held or adjacent is implicit: free the slot
-    if (st.interests?.length) {
-      const near = new Set([...regionsHeld(ctx, id), ...borderRegions(ctx, id)]);
-      st.interests = st.interests.filter((r) => !near.has(r));
-    }
-    if (ctx.isPlayer(id) && !ctx.s.meta.autopilot) continue;
-    const quota = interestQuota(ctx, id);
-    const used = (st.interests?.length ?? 0) + (st.pendingInterests?.length ?? 0);
-    if (used >= quota || st.tier === 'insurgent' || st.flags.rebel) continue;
-    const mine = interestsOf(ctx, id);
-    const score = new Map<string, number>();
-    const add = (r: string, v: number) => {
-      if (mine.has(r) || r === 'other') return;
-      score.set(r, (score.get(r) ?? 0) + v);
-    };
-    const amb = ctx.s.ambitions.ai[id];
-    const def = amb ? ctx.content.ambitions.find((a) => a.id === amb.id) : undefined;
-    for (const p of def?.targets ?? []) add(regionOf(ctx, ctx.resolveProvince(p)), 3);
-    for (const x of [...(st.strategy?.contain ?? []), ...(st.strategy?.align ?? [])]) if (ctx.exists(x)) for (const r of regionsHeld(ctx, x)) add(r, 2);
-    // native lands to colonize (docs/11 § 9.2): the more of the region is still stateless, the stronger the pull
-    if (st.tier === 'great_power' && st.navy.ships >= 30) for (const [r, share] of nativeShares(ctx)) add(r, 1 + 2 * share);
-    const best = [...score.entries()].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0];
-    if (best && best[1] >= 2) declareInterest(ctx, id, best[0]);
-  }
-}
-
-/**
- * Yearly balance of power outside Europe (docs/11 § 12, W-A5): a state that has grown to more than a quarter of a
- * region (10 points or more above its first-year share) draws the containment of the strongest great power with interest there, unless that power already protects it or is
- * its ally. Containment feeds the AI's war and play choices; it is how a Brazil that swallows South America meets
- * resistance.
- */
-export function containmentYearly(ctx: Ctx): void {
-  const gps = ctx.liveStates().filter((g) => ctx.s.states[g].tier === 'great_power');
-  if (!gps.length) return;
-  const europe = new Set(ctx.content.regions.filter((r) => (r.area ?? 'europe') === 'europe').map((r) => r.id));
-  for (const id of ctx.liveStates()) {
-    const X = ctx.s.states[id];
-    if (X.tier === 'great_power' || X.tier === 'insurgent' || X.flags.rebel || X.flags.native !== undefined) continue;
-    if (europe.has(regionOf(ctx, X.capital))) continue;
-    // only growth counts: the share each state held the first year is remembered
-    const big = [...regionsHeld(ctx, id)].filter((r) => {
-      const share = regionShare(ctx, id, r);
-      const key = `hold0:${id}:${r}`;
-      if (ctx.s.worldFlags[key] === undefined) ctx.s.worldFlags[key] = Math.round(share * 100) / 100;
-      return share > 0.25 && share - Number(ctx.s.worldFlags[key]) >= 0.1;
-    });
-    if (!big.length) continue;
-    if (gps.some((g) => X.sphereOf === g || X.overlord === g || (ctx.s.states[g].strategy?.contain ?? []).includes(id))) continue;
-    const allies = new Set(ctx.allies(id));
-    const g = gps
-      .filter((x) => !allies.has(x) && !(ctx.isPlayer(x) && !ctx.s.meta.autopilot) && big.some((r) => interestsOf(ctx, x).has(r)))
-      .sort((a, b) => ctx.s.states[b].prestige - ctx.s.states[a].prestige || (a < b ? -1 : 1))[0];
-    if (!g) continue;
-    const G = ctx.s.states[g];
-    if (!G.strategy) continue;
-    G.strategy.contain = [...G.strategy.contain, id].slice(-6);
-    ctx.addRelation(g, id, -10);
-    ctx.chronicle('news', [g, id], `${G.name} passa a ver em ${X.name} uma ameaça ao equilíbrio de ${regionName(ctx, big[0])}.`, { region: big[0] }, 1);
-  }
 }
 
 // ------------------------------------------------------------------ spec 0.10.0 con-1: interest in levels
@@ -298,7 +186,7 @@ export function interestMap(ctx: Ctx, id: StateId): Map<string, InterestInfo> {
   // stake, without rivals, so two rivals never feed each other)
   const rv = ctx.bal.rivals.interestPoints;
   if (ctx.bal.features.rivals && rv > 0)
-    for (const r of ctx.s.states[id]?.rivals ?? []) {
+    for (const r of rivalsOf(ctx, id)) {
       if (!ctx.exists(r)) continue;
       for (const [reg, p] of baseParts(ctx, r)) {
         if (levelRank(levelOfPoints(ctx, sumParts(p))) < 3) continue;
@@ -438,7 +326,7 @@ function baseParts(ctx: Ctx, id: StateId): Map<string, Record<string, number>> {
   for (const r of W.partners.get(id) ?? []) add(r, 'vassalos e aliados', b.partner, b.partnerCap);
   for (const a of ctx.allies(id)) if (ctx.s.states[a]) add(regionOf(ctx, ctx.s.states[a].capital), 'vassalos e aliados', b.partner, b.partnerCap);
   // declared expansion
-  for (const r of st.interests ?? []) add(r, 'expansão declarada', b.declared, b.declared);
+  for (const r of ambitionContinents(ctx, id)) add(r, 'ambição', b.declared, b.declared);
   // a squadron that sails there (only a navy worth the name)
   if (st.navy.ships >= ctx.bal.interests.fleetMinShips) {
     const zr = zoneRegions(ctx);

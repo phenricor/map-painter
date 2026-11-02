@@ -1,456 +1,85 @@
 [
-  {
-    "id": "CHN.historical.self_strengthening",
-    "state": "CHN",
-    "historical": true,
-    "weight": 1,
-    "title": "O Mandato do Céu",
-    "text": "A dinastia Qing enfrenta bárbaros no mar e rebeldes no interior. Para conservar o Mandato do Céu, é preciso esmagar os rebeldes, aprender com o Ocidente as artes da guerra e não ceder nem mais uma polegada do império.",
-    "themes": [
-      "dynastic",
-      "reform",
-      "hegemony"
-    ],
-    "milestones": [
-      {
-        "id": "canton",
-        "title": "Cantão e Hong Kong",
-        "description": "Os portos do sul não caem nas mãos dos bárbaros.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "CHN",
-            [
-              "PROV_CANTON",
-              "PROV_HONG_KONG"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1843-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Lin Zexu queimou o ópio; a frota britânica responderá."
-      },
-      {
-        "id": "taiping",
-        "title": "O Reino Celestial esmagado",
-        "description": "Nanquim retomada e o império pacificado.",
-        "condition": [
-          "and",
-          [
-            "owns",
-            "CHN",
-            "PROV_NANJING"
-          ],
-          [
-            "stability",
-            "CHN",
-            10
-          ],
-          [
-            "dateAfter",
-            "1864-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Zeng Guofan e o Exército de Xiang, não as bandeiras manchus."
-      },
-      {
-        "id": "arsenals",
-        "title": "O Autofortalecimento",
-        "description": "Arsenais, estaleiros e um exército moderno.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "CHN",
-            40
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.CHN.army.quality"
-            ],
-            40
-          ]
-        ],
-        "requires": [
-          "taiping"
-        ],
-        "hint": "O Arsenal de Jiangnan e o estaleiro de Fuzhou."
-      },
-      {
-        "id": "beiyang",
-        "title": "A Frota de Beiyang",
-        "description": "Uma marinha moderna no mar Amarelo.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.CHN.navy.ships"
-            ],
-            60
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.CHN.navy.quality"
-            ],
-            50
-          ]
-        ],
-        "requires": [
-          "arsenals"
-        ],
-        "hint": "Li Hongzhang compra couraçados na Alemanha — se a imperatriz não gastar o dinheiro num palácio."
-      },
-      {
-        "id": "integrity",
-        "title": "O império íntegro",
-        "description": "Manchúria, o Amur e Taiwan ainda Qing.",
-        "condition": [
-          "and",
-          [
-            "ownsAll",
-            "CHN",
-            [
-              "PROV_MUKDEN",
-              "PROV_AMUR_1_2",
-              "PROV_PRIMOR_YE",
-              "PROV_TAICHUNG_CITY"
-            ]
-          ],
-          [
-            "dateAfter",
-            "1895-06"
-          ]
-        ],
-        "requires": [
-          "beiyang"
-        ],
-        "hint": "Os russos querem o Amur; os japoneses, Taiwan e a Coreia."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "GBR",
-        "RUS",
-        "JAP"
-      ],
-      "expand": 0.1,
-      "industrialize": 0.5,
-      "reform": 0.35,
-      "riskTolerance": 0.35
-    },
-    "redLines": [
-      {
-        "description": "Nenhum bárbaro em Pequim",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "controls",
-              "GBR",
-              "PROV_BEIJING"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "FRA",
-              "PROV_BEIJING"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "RUS",
-              "PROV_BEIJING"
-            ]
-          ],
-          [
-            "not",
-            [
-              "controls",
-              "JAP",
-              "PROV_BEIJING"
-            ]
-          ]
-        ],
-        "against": [
-          "GBR",
-          "FRA",
-          "RUS",
-          "JAP"
-        ]
-      }
-    ],
-    "antagonists": [
-      "GBR",
-      "RUS",
-      "JAP"
-    ],
-    "targets": []
+ {
+  "id": "CHN.historical.self_strengthening",
+  "state": "CHN",
+  "historical": true,
+  "weight": 1,
+  "title": "O Mandato do Céu",
+  "text": "A dinastia Qing enfrenta bárbaros no mar e rebeldes no interior. Para conservar o Mandato do Céu, é preciso esmagar os rebeldes, aprender com o Ocidente as artes da guerra e não ceder nem mais uma polegada do império.",
+  "field": "naval",
+  "area": {
+   "scale": "sea",
+   "id": "china_coast"
   },
-  {
-    "id": "CHN.alt.hundred_days",
-    "state": "CHN",
-    "historical": false,
-    "weight": 1,
-    "title": "A reforma dos Cem Dias",
-    "text": "Kang Youwei diz que o Japão mostrou o caminho: constituição, escolas modernas, fim dos exames clássicos. Uma China reformada de cima seria invencível.",
-    "themes": [
-      "reform",
-      "industrialization"
-    ],
-    "milestones": [
-      {
-        "id": "opening",
-        "title": "O país aberto",
-        "description": "Comércio e diplomacia com as potências.",
-        "condition": [
-          "and",
-          [
-            "not",
-            [
-              "flag",
-              "CHN",
-              "isolated"
-            ]
-          ],
-          [
-            "relations",
-            "CHN",
-            "GBR",
-            20
-          ]
-        ],
-        "requires": [],
-        "hint": "O Zongli Yamen é o primeiro ministério do exterior."
-      },
-      {
-        "id": "schools",
-        "title": "As escolas modernas",
-        "description": "O fim dos exames clássicos.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "CHN",
-            "public_education",
-            1
-          ],
-          [
-            "avgLiteracy",
-            "CHN",
-            0.25
-          ]
-        ],
-        "requires": [
-          "opening"
-        ],
-        "hint": "Os letrados da velha escola resistirão a cada passo."
-      },
-      {
-        "id": "constitution",
-        "title": "A monarquia constitucional",
-        "description": "Uma constituição e uma assembleia.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "CHN",
-            "constitution",
-            1
-          ],
-          [
-            "government",
-            "CHN",
-            "constitutional_monarchy"
-          ]
-        ],
-        "requires": [
-          "schools"
-        ],
-        "hint": "A imperatriz-viúva Cixi é o obstáculo."
-      },
-      {
-        "id": "modern_china",
-        "title": "A China renovada",
-        "description": "Indústria, estabilidade e respeito.",
-        "condition": [
-          "and",
-          [
-            "industryTotal",
-            "CHN",
-            45
-          ],
-          [
-            "stability",
-            "CHN",
-            25
-          ],
-          [
-            "prestigeRank",
-            "CHN",
-            6
-          ]
-        ],
-        "requires": [
-          "constitution"
-        ],
-        "hint": "Ferrovias de Pequim a Hankou."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "USA"
-      ],
-      "contain": [
-        "RUS",
-        "JAP"
-      ],
-      "expand": 0.05,
-      "industrialize": 0.75,
-      "reform": 0.8,
-      "riskTolerance": 0.25
+  "variant": "gain",
+  "also": [
+   {
+    "field": "territorial",
+    "area": {
+     "scale": "area",
+     "id": "area.CHN.historical.self_strengthening.1"
     },
-    "redLines": [],
-    "antagonists": [
-      "JAP",
-      "RUS"
-    ],
-    "targets": []
-  },
-  {
-    "id": "CHN.alt.tributary_order",
-    "state": "CHN",
-    "historical": false,
-    "weight": 1,
-    "title": "A ordem tributária",
-    "text": "O Imperador é o Filho do Céu e o centro do mundo civilizado. A Coreia, o Annam e as ilhas devem continuar a trazer tributo; os bárbaros do mar são uma praga passageira.",
-    "themes": [
-      "hegemony",
-      "dynastic"
-    ],
-    "milestones": [
-      {
-        "id": "closed",
-        "title": "As portas fechadas",
-        "description": "O comércio só em Cantão, nos termos do imperador.",
-        "condition": [
-          "and",
-          [
-            "flag",
-            "CHN",
-            "isolated"
-          ],
-          [
-            "dateAfter",
-            "1845-01"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os bárbaros devem ser mantidos à distância."
-      },
-      {
-        "id": "joseon",
-        "title": "Joseon tributário",
-        "description": "A Coreia fiel ao imperador.",
-        "condition": [
-          "or",
-          [
-            "vassalOf",
-            "KOR",
-            "CHN"
-          ],
-          [
-            "treaty",
-            "CHN",
-            "KOR",
-            "sphere"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os japoneses cobiçam a península."
-      },
-      {
-        "id": "annam",
-        "title": "Annam tributário",
-        "description": "O Vietnã reconhece a suserania.",
-        "condition": [
-          "or",
-          [
-            "vassalOf",
-            "VNM",
-            "CHN"
-          ],
-          [
-            "treaty",
-            "CHN",
-            "VNM",
-            "sphere"
-          ]
-        ],
-        "requires": [],
-        "hint": "Os franceses avançam da Cochinchina."
-      },
-      {
-        "id": "middle_kingdom",
-        "title": "O Reino do Meio",
-        "description": "O maior exército do mundo e os vassalos em ordem.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.CHN.army.size"
-            ],
-            850
-          ],
-          [
-            "stability",
-            "CHN",
-            20
-          ]
-        ],
-        "requires": [
-          "joseon",
-          "annam"
-        ],
-        "hint": "As bandeiras e o Exército do Estandarte Verde precisam de pagamento regular."
-      }
-    ],
-    "strategy": {
-      "align": [],
-      "contain": [
-        "JAP",
-        "FRA",
-        "GBR"
-      ],
-      "expand": 0.2,
-      "industrialize": 0.15,
-      "reform": 0.05,
-      "riskTolerance": 0.4
-    },
-    "redLines": [],
-    "antagonists": [
-      "JAP",
-      "FRA"
-    ],
-    "targets": []
+    "variant": "keep",
+    "title": "Cantão e Hong Kong"
+   }
+  ],
+  "disposition": {
+   "expand": 0.1,
+   "industrialize": 0.5,
+   "reform": 0.35,
+   "riskTolerance": 0.35
   }
+ },
+ {
+  "id": "CHN.alt.hundred_days",
+  "state": "CHN",
+  "historical": false,
+  "weight": 1,
+  "title": "A reforma dos Cem Dias",
+  "text": "Kang Youwei diz que o Japão mostrou o caminho: constituição, escolas modernas, fim dos exames clássicos. Uma China reformada de cima seria invencível.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.CHN.alt.hundred_days.inf"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "ascent",
+    "area": {
+     "scale": "league",
+     "id": "next"
+    },
+    "variant": "gain",
+    "title": "A China renovada"
+   }
+  ],
+  "disposition": {
+   "expand": 0.05,
+   "industrialize": 0.75,
+   "reform": 0.8,
+   "riskTolerance": 0.25
+  }
+ },
+ {
+  "id": "CHN.alt.tributary_order",
+  "state": "CHN",
+  "historical": false,
+  "weight": 1,
+  "title": "A ordem tributária",
+  "text": "O Imperador é o Filho do Céu e o centro do mundo civilizado. A Coreia, o Annam e as ilhas devem continuar a trazer tributo; os bárbaros do mar são uma praga passageira.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.CHN.alt.tributary_order.inf"
+  },
+  "variant": "gain",
+  "pretext": "dynastic",
+  "disposition": {
+   "expand": 0.2,
+   "industrialize": 0.15,
+   "reform": 0.05,
+   "riskTolerance": 0.4
+  }
+ }
 ]

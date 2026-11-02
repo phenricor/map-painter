@@ -1,206 +1,53 @@
 [
-  {
-    "id": "NOR.historical.autonomy_in_union",
-    "state": "NOR",
-    "historical": true,
-    "weight": 1,
-    "title": "Autonomia na união",
-    "text": "A Constituição de Eidsvoll é sagrada. A Noruega aceita o rei comum, mas o Storting governa a Noruega — e um dia governará sem veto real.",
-    "themes": [
-      "reform",
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "eidsvoll",
-        "title": "Defender Eidsvoll",
-        "description": "A autonomia norueguesa permanece intacta.",
-        "condition": [
-          "and",
-          [
-            "reform",
-            "NOR",
-            "regional_autonomy",
-            3
-          ],
-          [
-            "reform",
-            "NOR",
-            "constitution",
-            3
-          ]
-        ],
-        "requires": [],
-        "hint": "Resistir a toda tentativa sueca de reforçar a união."
-      },
-      {
-        "id": "schools",
-        "title": "Escolas populares",
-        "description": "A alfabetização mais alta da Europa.",
-        "condition": [
-          "avgLiteracy",
-          "NOR",
-          0.65
-        ],
-        "requires": [
-          "eidsvoll"
-        ],
-        "hint": "A lei escolar de 1860 e os professores rurais."
-      },
-      {
-        "id": "merchant_fleet",
-        "title": "A frota mercante",
-        "description": "Bergen e Cristiânia prosperam no frete mundial.",
-        "condition": [
-          "industryTotal",
-          "NOR",
-          1.5
-        ],
-        "requires": [
-          "schools"
-        ],
-        "hint": "O fim das Leis de Navegação britânicas abre os mares."
-      },
-      {
-        "id": "parliamentarism",
-        "title": "O parlamentarismo",
-        "description": "Ministros responsáveis perante o Storting.",
-        "condition": [
-          "and",
-          [
-            "government",
-            "NOR",
-            "parliamentary_monarchy"
-          ],
-          [
-            "reform",
-            "NOR",
-            "suffrage",
-            2
-          ]
-        ],
-        "requires": [
-          "eidsvoll",
-          "schools"
-        ],
-        "hint": "Johan Sverdrup e a disputa do veto."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR"
-      ],
-      "contain": [],
-      "expand": 0,
-      "industrialize": 0.5,
-      "reform": 0.7,
-      "riskTolerance": 0.15
-    },
-    "redLines": [],
-    "antagonists": [
-      "SWE"
-    ],
-    "targets": []
+ {
+  "id": "NOR.historical.autonomy_in_union",
+  "state": "NOR",
+  "historical": true,
+  "weight": 1,
+  "title": "Autonomia na união",
+  "text": "A Constituição de Eidsvoll é sagrada. A Noruega aceita o rei comum, mas o Storting governa a Noruega — e um dia governará sem veto real.",
+  "field": "ascent",
+  "area": {
+   "scale": "league",
+   "id": "next"
   },
-  {
-    "id": "NOR.alt.dissolve_the_union",
-    "state": "NOR",
-    "historical": false,
-    "weight": 1,
-    "title": "Dissolver a união",
-    "text": "Um povo livre não precisa de rei estrangeiro. A Noruega terá cônsules, bandeira e rei próprios.",
-    "themes": [
-      "independence"
-    ],
-    "milestones": [
-      {
-        "id": "national_movement",
-        "title": "O movimento nacional",
-        "description": "O nacionalismo norueguês ganha força.",
-        "condition": [
-          "movementStrength",
-          "NOR",
-          "nationalist",
-          50
-        ],
-        "requires": [],
-        "hint": "Wergeland, Ibsen e a língua nynorsk."
-      },
-      {
-        "id": "defense",
-        "title": "Defesa própria",
-        "description": "Fortalezas e uma pequena marinha.",
-        "condition": [
-          "and",
-          [
-            "gte",
-            [
-              "get",
-              "state.NOR.navy.ships"
-            ],
-            8
-          ],
-          [
-            "gte",
-            [
-              "get",
-              "state.NOR.army.size"
-            ],
-            18
-          ]
-        ],
-        "requires": [
-          "national_movement"
-        ],
-        "hint": "Kongsvinger e Fredrikstad diante da fronteira sueca."
-      },
-      {
-        "id": "british_sympathy",
-        "title": "A simpatia britânica",
-        "description": "Londres aceitaria uma Noruega independente.",
-        "condition": [
-          "relations",
-          "NOR",
-          "GBR",
-          50
-        ],
-        "requires": [
-          "defense"
-        ],
-        "hint": "Comércio e um príncipe aparentado à casa real inglesa."
-      },
-      {
-        "id": "independence",
-        "title": "Independência",
-        "description": "A união é dissolvida.",
-        "condition": [
-          "independent",
-          "NOR"
-        ],
-        "requires": [
-          "national_movement",
-          "defense"
-        ],
-        "hint": "Um plebiscito e a recusa de Estocolmo de ir à guerra."
-      }
-    ],
-    "strategy": {
-      "align": [
-        "GBR",
-        "DEN"
-      ],
-      "contain": [
-        "SWE"
-      ],
-      "expand": 0,
-      "industrialize": 0.4,
-      "reform": 0.5,
-      "riskTolerance": 0.4
-    },
-    "redLines": [],
-    "antagonists": [
-      "SWE"
-    ],
-    "targets": []
+  "variant": "gain",
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.5,
+   "reform": 0.7,
+   "riskTolerance": 0.15
   }
+ },
+ {
+  "id": "NOR.alt.dissolve_the_union",
+  "state": "NOR",
+  "historical": false,
+  "weight": 1,
+  "title": "Dissolver a união",
+  "text": "Um povo livre não precisa de rei estrangeiro. A Noruega terá cônsules, bandeira e rei próprios.",
+  "field": "influence",
+  "area": {
+   "scale": "area",
+   "id": "area.NOR.alt.dissolve_the_union.inf"
+  },
+  "variant": "gain",
+  "also": [
+   {
+    "field": "naval",
+    "area": {
+     "scale": "sea",
+     "id": "north_sea"
+    },
+    "variant": "gain",
+    "title": "Defesa própria"
+   }
+  ],
+  "disposition": {
+   "expand": 0,
+   "industrialize": 0.4,
+   "reform": 0.5,
+   "riskTolerance": 0.4
+  }
+ }
 ]

@@ -1,4 +1,4 @@
-// Spec 0.8.0 views: the cabinet (gab-12), the minutes (gab-9), the law detail (lei-2) and the ambition's road (amb-5).
+// Spec 0.8.0 views: the cabinet (gab-12), the minutes (gab-9) and the law detail (lei-2).
 // Reads only.
 import { factionLeader, favorCost, hegemonOf } from './systems/subgroups';
 import type { Character, CouncilMinutes, DirectiveKind, GameState, LawId, Ministry, StateId } from '@mp/shared';
@@ -9,7 +9,6 @@ import { appointBlocked, appointCost, AUTONOMY_PT, candidatesFor, CONVICTION_PT,
 import { directiveText, DIRECTIVE_PT, spendable } from './systems/council';
 import { GROUP_TYPE_PT, lawLevel, lawLevelName, lawMax, lawMin, LAW_PT } from './systems/factions';
 import { lawDetail } from './systems/laws';
-import { evaluatePath, pathOf } from './systems/road';
 import { llmEnabled } from './director/director';
 
 const SKILL_PT = { admin: 'administração', diplo: 'política', mil: 'militar' } as const;
@@ -193,11 +192,3 @@ export function lawDetailView(s: GameState, law: LawId) {
   return { law, name: LAW_PT[law], levels, parties };
 }
 
-/** amb-5: the road to the player's active ambition */
-export function ambitionPathView(s: GameState) {
-  const ctx = new Ctx(s);
-  const amb = s.ambitions.player.filter((a) => a.status === 'active').at(-1);
-  if (!amb) return null;
-  const path = pathOf(ctx, amb);
-  return { title: amb.title, derived: !amb.path?.length, steps: evaluatePath(ctx, ctx.player, path) };
-}

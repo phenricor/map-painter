@@ -1,5 +1,8 @@
 // Diplomacy mechanics (docs/03 § 5): relations, attitude, treaties, casus belli, infamy, acceptance S/T,
 // AI diplomatic actions and messages to the player.
+import { protectionBonus } from './league';
+import { dominanceAcceptance } from './trade';
+import { aligns, contains, provinceWanted as ambitionWants, rivalryAcceptance, rivalAreaName } from './ambitions';
 import { note, noteDrift, warKey } from './review';
 import { affinityBlock, governmentAffinity } from './government';
 import { joinWarLock, lawLock } from './lawbook';
@@ -219,8 +222,8 @@ export function diploBlocked(ctx: Ctx, from: StateId, to: StateId, action: Diplo
   // a protected state does not ally with its protector's rivals (docs/11 § 7.3)
   if (action === 'alliance' || action === 'defensive_pact') {
     const A = ctx.s.states[from];
-    if (B.sphereOf && ctx.s.states[B.sphereOf]?.strategy?.contain.includes(from)) return `${B.name} está na esfera de ${ctx.stateName(B.sphereOf)}, rival de vocês.`;
-    if (A?.sphereOf && ctx.s.states[A.sphereOf]?.strategy?.contain.includes(to)) return `${ctx.stateName(A.sphereOf)}, que nos protege, não admite essa aliança.`;
+    if (B.sphereOf && contains(ctx, B.sphereOf, from)) return `${B.name} está na esfera de ${ctx.stateName(B.sphereOf)}, rival de vocês.`;
+    if (A?.sphereOf && contains(ctx, A.sphereOf, to)) return `${ctx.stateName(A.sphereOf)}, que nos protege, não admite essa aliança.`;
   }
   if (action === 'fabricate_claim') {
     // spec 0.10.0 dip-5: a claim on land no army of ours can reach is worth nothing
@@ -339,7 +342,7 @@ export function attitude(ctx: Ctx, of: StateId, toward: StateId): { attitude: At
   if (ctx.atWarWith(of, toward)) return { attitude: 'hostil', why: 'Estão em guerra.' };
   if (b?.overlord === of || ctx.hasTreaty(of, toward, 'guarantee')) return { attitude: 'protetor', why: `${a.name} se vê como protetora de ${b.name}.` };
   if (a?.overlord === toward) return { attitude: 'cauteloso', why: `${a.name} é vassala de ${b.name}.` };
-  if (a?.strategy?.contain.includes(toward) && r < 0) return { attitude: 'hostil', why: `${b.name} atrapalha os planos de ${a.name}.` };
+  if (contains(ctx, of, toward) && r < 0) return { attitude: 'hostil', why: `${b.name} atrapalha os planos de ${a.name}.` };
   if (neighbor && sb > sa * 2 && r < 30) return { attitude: 'ameaçado', why: `O exército de ${b.name} é o dobro do seu, e na fronteira.` };
   if (neighbor && sa > sb * 3 && a.tier === 'great_power' && r < 20) return { attitude: 'dominador', why: `${a.name} vê ${b.name} como peça do seu tabuleiro.` };
   if (r >= 40) return { attitude: 'amigável', why: ctx.allies(of).includes(toward) ? 'Aliados de tratado.' : `Relações de ${Math.round(r)}.` };
@@ -358,11 +361,9 @@ export interface Acceptance {
   reason?: string;
 }
 
-function sharedRivals(ctx: Ctx, a: StateId, b: StateId): number {
-  const ca = new Set(ctx.s.states[a]?.strategy?.contain ?? []);
-  // a rival both declared counts once, in the open (riv-3), not again here
-  const declared = new Set(commonRivals(ctx, a, b));
-  return (ctx.s.states[b]?.strategy?.contain ?? []).filter((x) => ca.has(x) && ctx.exists(x) && !declared.has(x)).length;
+/** spec 0.30.0: rivals in common count once, in the open (riv-3, the `rival_comum` part); nothing hidden remains */
+function sharedRivals(_ctx: Ctx, _a: StateId, _b: StateId): number {
+  return 0;
 }
 
 const THRESHOLD: Partial<Record<DiploActionKind, number>> = {
@@ -434,14 +435,9 @@ export function provincePrice(ctx: Ctx, pid: string): number {
   return Math.max(8, Math.round(yearly * ctx.bal.progression.provincePriceYears * heart));
 }
 
-function mentions(ctx: Ctx, c: unknown, pid: string): boolean {
-  if (typeof c === 'string') return c.startsWith('PROV_') && ctx.resolveProvince(c) === pid;
-  return Array.isArray(c) && c.some((x) => mentions(ctx, x, pid));
-}
-/** The owner's own active ambition names this province: it is not for sale. */
+/** The owner's own territorial ambition names this province: it is not for sale (spec 0.30.0). */
 export function provinceWanted(ctx: Ctx, owner: StateId, pid: string): boolean {
-  const amb = ctx.isPlayer(owner) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[owner];
-  return !!amb?.milestones.some((m) => mentions(ctx, m.condition, pid));
+  return ambitionWants(ctx, owner, pid);
 }
 
 /** Why a cession cannot even be discussed (null = negotiable). */
@@ -488,7 +484,7 @@ export function subjectionParts(ctx: Ctx, from: StateId, to: StateId, params: Re
   parts.tributo = Math.round(t > usual ? -(t - usual) * b.tributeAbove : (usual - t) * b.tributeBelow);
   const year = Number(B.flags.independence);
   if (B.flags.metropole === from && Number.isFinite(year)) parts.independencia = -Math.max(b.memoryFloor, Math.round(b.memory - (ctx.date.year - year) * b.memoryFade));
-  const minders = ctx.liveStates().filter((g) => g !== from && ctx.s.states[g].tier === 'great_power' && ctx.s.states[g].strategy?.contain.includes(from) && hasInterestIn(ctx, g, to)).length;
+  const minders = ctx.liveStates().filter((g) => g !== from && ctx.s.states[g].tier === 'great_power' && contains(ctx, g, from) && hasInterestIn(ctx, g, to)).length;
   if (minders) parts.potencias = -Math.min(b.mindersMax, minders * b.minder);
   return parts;
 }
@@ -500,10 +496,13 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
   const B = ctx.s.states[to];
   const rel = ctx.relation(from, to);
   const parts: Record<string, number> = { relacoes: rel / 2 };
-  const strat = B.strategy;
   let interest = 0;
-  if (strat?.align.includes(from)) interest += 20;
-  if (strat?.contain.includes(from)) interest -= 30;
+  // spec 0.30.0 AMB-9/AMB-15: compatible ambitions lean in, rivals' asks cost the rivalry's weight; COM-5: a
+  // dominant trader is heard by the owners of its regions; LIG-6: a minor is protected more easily
+  if (aligns(ctx, to, from)) interest += 20;
+  if (contains(ctx, to, from)) interest += Math.min(-10, rivalryAcceptance(ctx, to, from));
+  interest += dominanceAcceptance(ctx, from, to);
+  if (action === 'guarantee') interest += protectionBonus(ctx, from);
   interest += 12 * sharedRivals(ctx, from, to);
   const sa = militaryStrength(ctx, from);
   const sb = militaryStrength(ctx, to);
@@ -542,7 +541,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     case 'defensive_pact':
       if (ctx.atWar(from) && !ctx.warsOf(from).some((w) => ctx.atWar(to) && w.attackers.concat(w.defenders).includes(to))) interest -= 15;
       if (sa > sb) interest += 10;
-      if (ctx.allies(to).some((x) => ctx.s.states[x]?.strategy?.contain.includes(from) || ctx.atWarWith(x, from))) interest -= 25;
+      if (ctx.allies(to).some((x) => contains(ctx, x, from) || ctx.atWarWith(x, from))) interest -= 25;
       parts.ameaca = 0;
       break;
     case 'non_aggression':
@@ -573,7 +572,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       // judged by the power (dip-9): it must be the stronger; influence, and rivals at the asker's door, weigh in
       if (powerScore(ctx, to) <= powerScore(ctx, from)) no(`${B.name} não é mais forte que ${A.name}.`);
       parts.influencia = Math.round((influenceOf(ctx, to, from) - 30) / 3);
-      for (const n of ctx.neighbors(from)) if (strat?.contain.includes(n) && ctx.exists(n)) interest += 10;
+      for (const n of ctx.neighbors(from)) if (contains(ctx, to, n) && ctx.exists(n)) interest += 10;
       if (!hasInterestIn(ctx, to, from)) interest -= 15;
       break;
     }
@@ -585,7 +584,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
     }
     case 'request_sphere': {
       parts.influencia = Math.round((influenceOf(ctx, to, from) - 30) / 2);
-      for (const n of ctx.neighbors(from)) if (strat?.contain.includes(n) && ctx.exists(n)) interest += 10;
+      for (const n of ctx.neighbors(from)) if (contains(ctx, to, n) && ctx.exists(n)) interest += 10;
       break;
     }
     case 'request_autonomy': {
@@ -623,7 +622,7 @@ export function acceptance(ctx: Ctx, from: StateId, to: StateId, action: DiploAc
       else {
         const foes = w.attackers.includes(from) ? w.defenders : w.attackers;
         if (foes.some((f) => ctx.allies(to).includes(f))) no('Ele é aliado do seu inimigo.');
-        if (foes.some((f) => strat?.contain.includes(f))) interest += 15;
+        if (foes.some((f) => contains(ctx, to, f))) interest += 15;
       }
       break;
     }
@@ -1116,13 +1115,10 @@ export function baselineParts(ctx: Ctx, a: StateId, b: StateId): { parts: { text
   const libA = ['liberal', 'radical', 'socialist'].includes(A.rulingIdeology);
   const libB = ['liberal', 'radical', 'socialist'].includes(B.rulingIdeology);
   add(libA === libB ? 'governos afins' : 'governos opostos', libA === libB ? 6 : -6);
-  if (A.strategy?.align.includes(b) || B.strategy?.align.includes(a)) add('interesses alinhados', 15);
-  // spec 0.10.0 riv-2: a declared rivalry takes the place of the hidden wish to contain
+  if (aligns(ctx, a, b)) add('interesses alinhados', 15);
+  // spec 0.30.0 AMB-9: rivalry is born of ambitions on the same area (no declarations)
   const rv = ctx.bal.rivals.baseline;
-  if (isRival(ctx, a, b)) add(`${A.name} declarou ${B.name} rival`, -rv);
-  else if (A.strategy?.contain.includes(b)) add(`${A.name} quer conter ${B.name}`, -20);
-  if (isRival(ctx, b, a)) add(`${B.name} declarou ${A.name} rival`, -rv);
-  else if (B.strategy?.contain.includes(a)) add(`${B.name} quer conter ${A.name}`, -20);
+  if (isRival(ctx, a, b)) add(`rivais em ${rivalAreaName(ctx, a, b)}`, -rv);
   if (ctx.allies(a).includes(b)) add('aliança', 30);
   if (A.overlord === b || B.overlord === a) add('suserania', 20);
   // gratitude of a freed nation: strong at first, fading over two generations to a lasting warmth

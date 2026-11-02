@@ -37,15 +37,12 @@ function lawItem(law: LawId, level: number, weight: number, source: AgendaItem['
   return { id: `law:${law}`, kind: 'law', law, level, weight, source, text: `${name}: ${lawLevelName(law, level)}` };
 }
 
-/** age-1: the agenda — the leading party's program, the open demands, the ambition and the directives; at most 6 */
+/** age-1: the agenda — the leading party's program, the open demands and the directives; at most 6 */
 export function governmentAgenda(ctx: Ctx, id: StateId): AgendaItem[] {
   const st = ctx.s.states[id];
   if (!st) return [];
   const P = st.politics;
   const out: AgendaItem[] = [];
-  // the ambition (weight 3)
-  const amb = ctx.isPlayer(id) ? ctx.s.ambitions.player.find((a) => a.status === 'active') : ctx.s.ambitions.ai[id];
-  for (const s of amb?.status === 'active' ? amb.path ?? [] : []) if (s.kind === 'law' && lawLevel(ctx, id, s.law) !== s.level) out.push({ ...lawItem(s.law, s.level, 3, 'ambition'), text: `${lawItem(s.law, s.level, 3, 'ambition').text} (ambição)` });
   // the open demands of the parties (weight 3)
   for (const a of P?.asks ?? []) {
     if (a.kind === 'budget' && a.key) out.push({ id: `budget:${a.key}`, kind: 'budget', key: a.key as keyof BudgetPriorities, weight: 3, source: 'ask', text: `Orçamento alto: ${BUDGET_PT[a.key] ?? a.key} (exigência)` });
