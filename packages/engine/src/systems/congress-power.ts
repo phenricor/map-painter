@@ -26,7 +26,18 @@ export function congressLevel(ctx: Ctx, c: Pick<Congress, 'region' | 'sphere' | 
   if (c.sphere) return 'world';
   const parties = [...(c.parties ?? []), ...(c.subject ? [c.subject] : [])];
   if (parties.some((p) => isWorld(ctx, p))) return 'world';
-  return ctx.liveStates().some((id) => isWorld(ctx, id) && ambitionsAt(ctx, id, c).length) ? 'world' : 'regional';
+  return worldInRegion(ctx, c.region ?? '') ? 'world' : 'regional';
+}
+const worldRegionMemo = new WeakMap<Ctx, Map<string, boolean>>();
+/** some world member has an ambition in the region (once per Ctx and region) */
+function worldInRegion(ctx: Ctx, region: string): boolean {
+  let m = worldRegionMemo.get(ctx);
+  if (!m) worldRegionMemo.set(ctx, (m = new Map()));
+  const hit = m.get(region);
+  if (hit !== undefined) return hit;
+  const v = ctx.liveStates().some((id) => isWorld(ctx, id) && ambitionsAt(ctx, id, { region }).length > 0);
+  m.set(region, v);
+  return v;
 }
 
 /** CON-2: may a state claim a seat (besides the parties) in a congress about `region`? */

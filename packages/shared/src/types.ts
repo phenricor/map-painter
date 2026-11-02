@@ -414,6 +414,8 @@ export interface Province {
   devastatedAt?: number;
   /** spec 0.30.0 PRV-1: the share of the people in each class (sums to 1) */
   classes?: Partial<Record<ClassId, number>>;
+  /** spec 0.30.0 ADM-6: the unsatisfied classes' force and voice, read every third month (staggered) */
+  unhappy?: { force: number; voice: number };
 }
 
 // ---------------------------------------------------------------------------

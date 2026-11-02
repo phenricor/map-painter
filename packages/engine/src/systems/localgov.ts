@@ -4,7 +4,7 @@
 import type { GroupType, LocalGov, LocalGovMode, StateId } from '@mp/shared';
 import { CLASS_ESTATE, CLASS_GROUPS, CLASS_IDS } from '@mp/shared';
 import type { Ctx } from '../ctx';
-import { basketOf, classesOf, statusMix } from './classes';
+import { basketOf, classesOf, statusMix, unhappyOf } from './classes';
 import { electorateShare, governors, groupSympathy, legalParties } from './factions';
 import { ensurePrograms, ownedIn, progKey, regionPrograms, regionsOf, revenueOf, popShare } from './relief';
 import { regionOf, subregionName, subregionOf } from './regions';
@@ -51,9 +51,17 @@ export function loyaltyColor(ctx: Ctx, owner: StateId, loyalty: string): string 
 const GROUP_COLOR: Record<GroupType, string> = { landed: '#4f7393', clergy: '#5e4f3c', military: '#6b6b6b', capital: '#c9a44e', industry: '#94721f', intelligentsia: '#8daa74', peasantry: '#7d9a4a', workers: '#b8312a' };
 
 /** the loyalties of those who govern (cabinet parties, court groups) */
+const govMemo = new WeakMap<Ctx, Map<StateId, Set<string>>>();
 export function governingLoyalties(ctx: Ctx, owner: StateId): Set<string> {
+  // once per Ctx and state (the government changes at most once a month, before the local governments are read)
+  let m = govMemo.get(ctx);
+  if (!m) govMemo.set(ctx, (m = new Map()));
+  const hit = m.get(owner);
+  if (hit) return hit;
   const g = governors(ctx, owner);
-  return new Set(g.kind === 'cabinet' ? g.parties.map((p) => p.id) : g.groups.map((x) => `group:${x.id}`));
+  const v = new Set(g.kind === 'cabinet' ? g.parties.map((p) => p.id) : g.groups.map((x) => `group:${x.id}`));
+  m.set(owner, v);
+  return v;
 }
 
 /** ADM-7: the popularity of each loyalty in a region (votes weighed by suffrage and status; court regimes: the
@@ -187,6 +195,7 @@ export function localGovMonthly(ctx: Ctx): void {
   for (const id of ctx.liveStates()) {
     const st = ctx.s.states[id];
     if (st.tier === 'insurgent' || st.flags.rebel !== undefined) continue;
+    const legal = loyaltiesOf(ctx, id);
     for (const region of regionsOf(ctx, id)) {
       const key = progKey(id, region);
       seen.add(key);
@@ -207,13 +216,15 @@ export function localGovMonthly(ctx: Ctx): void {
         lg.next = nextChange(ctx, mode, id, region) + (lg.mode === 'elected' ? 0 : 0);
         if (lg.loyalty !== before) lg.since = ctx.turn;
         if (lg.loyalty !== before && ctx.isPlayer(id) && lg.mode === 'elected') ctx.ticker(`${subregionName(ctx, region)}: o governo local passa a ${loyaltyName(ctx, id, lg.loyalty)}.`, undefined, 1, false);
-      } else if (!loyaltiesOf(ctx, id).includes(lg.loyalty) && lg.loyalty !== 'crown') {
+      } else if (lg.loyalty !== 'crown' && !legal.includes(lg.loyalty)) {
         // the party or group was banned or dissolved: the seat is filled again
         lg.loyalty = seatFor(ctx, id, region, mode);
         lg.since = ctx.turn;
       }
       lg.relCenter = r1(clamp(lg.relCenter + (centerTarget(ctx, lg) - lg.relCenter) * b.walk, -100, 100));
-      lg.relPop = r1(clamp(lg.relPop + (popTarget(ctx, lg) - lg.relPop) * b.walk, -100, 100));
+      // ADM-8 walks 5% a month; the target (the region's classes and baskets) is read every third month, staggered by
+      // region, with the three months' walk at once (the same path, a third of the cost)
+      if ((ctx.turn + key.length) % 3 === 0) lg.relPop = r1(clamp(lg.relPop + (popTarget(ctx, lg) - lg.relPop) * (1 - (1 - b.walk) ** 3), -100, 100));
     }
   }
   for (const key of Object.keys(all)) if (!seen.has(key)) delete all[key];
@@ -262,7 +273,7 @@ export function adminUnrest(ctx: Ctx, pid: string): number {
   const b = ctx.bal.power.localgov;
   const p = ctx.s.provinces[pid];
   const lg = localGovOf(ctx, p.owner, subregionOf(ctx, pid));
-  return b.forceUnrest * basketOf(ctx, pid).force - (lg ? lg.relPop * b.unrestPerRelPop : 0);
+  return b.forceUnrest * unhappyOf(ctx, pid).force - (lg ? lg.relPop * b.unrestPerRelPop : 0);
 }
 
 /** ADM-10: the stability of a region (−100..100) */
@@ -303,7 +314,7 @@ export function voicePressure(ctx: Ctx, id: StateId): number {
   for (const pid of ctx.provincesOf(id)) {
     const p = ctx.s.provinces[pid];
     w += p.population;
-    t += p.population * basketOf(ctx, pid).voice;
+    t += p.population * unhappyOf(ctx, pid).voice;
   }
   return w > 0 ? t / w : 0;
 }

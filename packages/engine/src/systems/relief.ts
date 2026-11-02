@@ -17,11 +17,27 @@ export function ensurePrograms(ctx: Ctx, owner: StateId, region: string): Region
 
 /** the provinces a state holds in a region */
 export function ownedIn(ctx: Ctx, owner: StateId, region: string): string[] {
-  return ctx.provincesOf(owner).filter((p) => subregionOf(ctx, p) === region);
+  return byRegion(ctx, owner).get(region) ?? [];
 }
 /** the regions a state holds land in, in id order */
 export function regionsOf(ctx: Ctx, owner: StateId): string[] {
-  return [...new Set(ctx.provincesOf(owner).map((p) => subregionOf(ctx, p)))].sort();
+  return [...byRegion(ctx, owner).keys()].sort();
+}
+const regionMemo = new WeakMap<Ctx, Map<StateId, { n: string[]; m: Map<string, string[]> }>>();
+/** a state's provinces by region, once per owner index (the Ctx rebuilds the index when land changes hands) */
+function byRegion(ctx: Ctx, owner: StateId): Map<string, string[]> {
+  let all = regionMemo.get(ctx);
+  if (!all) regionMemo.set(ctx, (all = new Map()));
+  const provs = ctx.provincesOf(owner);
+  const hit = all.get(owner);
+  if (hit && hit.n === provs) return hit.m;
+  const m = new Map<string, string[]>();
+  for (const p of provs) {
+    const r = subregionOf(ctx, p);
+    (m.get(r) ?? m.set(r, []).get(r)!).push(p);
+  }
+  all.set(owner, { n: provs, m });
+  return m;
 }
 
 /** the region's share of the state's people */

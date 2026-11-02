@@ -10,6 +10,7 @@ import { ORDER_PT, automationMonthly, removeOrder, setOrder } from './systems/au
 import { rivalsYearly } from './systems/rivals';
 import { classesYearly } from './systems/classes';
 import { localGovMonthly } from './systems/localgov';
+import { unhappyMonthly } from './systems/classes';
 import { reliefMonthly } from './systems/relief';
 import { tradeQuarterly, tradeYearly } from './systems/trade';
 import { leagueYearly, warMeritMonthly } from './systems/league';
@@ -105,8 +106,8 @@ export function step(state: GameState, actions: PlayerAction[] = []): StepResult
 export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepResult {
   const ctx = new Ctx(s);
   const results: ActionResult[] = [];
-  // spec 0.20.0 bal-2: every system of the turn runs as a cause of what it changes
   const P = (name: string, fn: () => void) => phase(ctx, name, fn);
+  const P = (name: string, fn: () => void) => { const t0 = performance.now(); phase(ctx, name, fn); const g = globalThis as unknown as { __ph?: Record<string, number> }; (g.__ph ??= {})[name] = (g.__ph[name] ?? 0) + performance.now() - t0; };
   ensureLedger(ctx);
   // 1. input
   for (const a of actions) {
@@ -120,7 +121,7 @@ export function stepInPlace(s: GameState, actions: PlayerAction[] = []): StepRes
     P('classes', () => classesYearly(ctx));
     P('trade', () => tradeYearly(ctx));
   }
-  P('localgov', () => localGovMonthly(ctx));
+  P('localgov', () => (unhappyMonthly(ctx), localGovMonthly(ctx)));
   P('relief', () => reliefMonthly(ctx));
   if (s.meta.date.month % 3 === 1 || !Object.keys(s.power.trade.shares).length) P('trade', () => tradeQuarterly(ctx));
   // 2–13 systems

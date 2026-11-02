@@ -54,8 +54,27 @@ function normalize(x: Record<ClassId, number>): Record<ClassId, number> {
 export function classesOf(ctx: Ctx, pid: string): Record<ClassId, number> {
   const p = ctx.s.provinces[pid];
   const c = p.classes;
-  if (c && Object.keys(c).length) return Object.fromEntries(CLASS_IDS.map((k) => [k, c[k] ?? 0])) as Record<ClassId, number>;
+  // stored complete (initClasses, classesYearly): read as is, without a copy
+  if (c && c.peasants !== undefined) return c as Record<ClassId, number>;
   return normalize(targetClasses(ctx, p));
+}
+
+/** ADM-6: the force and voice of a province's unsatisfied, as last read (the live basket when never read) */
+export function unhappyOf(ctx: Ctx, pid: string): { force: number; voice: number } {
+  const u = ctx.s.provinces[pid]?.unhappy;
+  if (u) return u;
+  const b = basketOf(ctx, pid);
+  return { force: b.force, voice: b.voice };
+}
+/** monthly: a third of the provinces read their baskets again (by index), so each one is read every three months */
+export function unhappyMonthly(ctx: Ctx): void {
+  const ids = ctx.provinceIds();
+  for (let i = ctx.turn % 3; i < ids.length; i += 3) {
+    const p = ctx.s.provinces[ids[i]];
+    if (!ctx.exists(p.owner)) continue;
+    const b = basketOf(ctx, ids[i]);
+    p.unhappy = { force: Math.round(b.force * 1000) / 1000, voice: Math.round(b.voice * 1000) / 1000 };
+  }
 }
 
 /** PRV-2: every province gets its starting composition */
@@ -163,7 +182,19 @@ function availability(ctx: Ctx, id: StateId, level: 'basic' | 'daily' | 'luxury'
 }
 
 /** PRV-5, ADM-6: the baskets of a province, the satisfaction of each class, the force and the voice of the unsatisfied */
+const basketMemo = new WeakMap<Ctx, Map<string, BasketView>>();
+/** memoized per Ctx (deterministic: the same month, the same answer): unrest, voice and the region screens read the
+ *  same province several times */
 export function basketOf(ctx: Ctx, pid: string): BasketView {
+  let m = basketMemo.get(ctx);
+  if (!m) basketMemo.set(ctx, (m = new Map()));
+  const hit = m.get(pid);
+  if (hit) return hit;
+  const v = computeBasket(ctx, pid);
+  m.set(pid, v);
+  return v;
+}
+function computeBasket(ctx: Ctx, pid: string): BasketView {
   const p = ctx.s.provinces[pid];
   const st = ctx.s.states[p.owner];
   const b = ctx.bal.power.classes;

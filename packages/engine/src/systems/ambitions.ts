@@ -20,8 +20,18 @@ import { pushSystemEvent } from './events';
 const r3 = (v: number) => Math.round(v * 1000) / 1000;
 const clamp = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v));
 
+const byOwnerMemo = new WeakMap<Ctx, { n: number; m: Map<StateId, PowerAmbition[]> }>();
 export function ambitionsOf(ctx: Ctx, id: StateId, all = false): PowerAmbition[] {
-  return (ctx.s.power?.ambitions ?? []).filter((a) => a.owner === id && (all || a.status === 'active'));
+  const list = ctx.s.power?.ambitions ?? [];
+  if (all) return list.filter((a) => a.owner === id);
+  // the active ones by owner, once per Ctx (rebuilt when the list grows or an ambition ends: invalidateRivalry)
+  let e = byOwnerMemo.get(ctx);
+  if (!e || e.n !== list.length) {
+    const m = new Map<StateId, PowerAmbition[]>();
+    for (const a of list) if (a.status === 'active') (m.get(a.owner) ?? m.set(a.owner, []).get(a.owner)!).push(a);
+    byOwnerMemo.set(ctx, (e = { n: list.length, m }));
+  }
+  return (e.m.get(id) ?? []).slice();
 }
 export function activeAmbitions(ctx: Ctx): PowerAmbition[] {
   return (ctx.s.power?.ambitions ?? []).filter((a) => a.status === 'active');
@@ -185,8 +195,16 @@ export function progressOf(ctx: Ctx, a: Pick<PowerAmbition, 'owner' | 'field' | 
 
 // ---------------------------------------------------------------- AMB-4/AMB-9: rivals and rivalry
 /** AMB-4: the other active ambitions in the same field on an overlapping area */
+const rivalAmbCache = new WeakMap<Ctx, Map<string, PowerAmbition[]>>();
 export function rivalAmbitions(ctx: Ctx, a: PowerAmbition): PowerAmbition[] {
-  return activeAmbitions(ctx).filter((b) => b.id !== a.id && b.owner !== a.owner && b.field === a.field && areasOverlap(ctx, a.area, b.area));
+  // cached per Ctx (cleared with the rivalry when an ambition is declared or ends); only active ambitions are cached
+  let m = rivalAmbCache.get(ctx);
+  if (!m) rivalAmbCache.set(ctx, (m = new Map()));
+  const hit = a.status === 'active' ? m.get(a.id) : undefined;
+  if (hit) return hit;
+  const out = activeAmbitions(ctx).filter((b) => b.id !== a.id && b.owner !== a.owner && b.field === a.field && areasOverlap(ctx, a.area, b.area));
+  if (a.status === 'active') m.set(a.id, out);
+  return out;
 }
 
 function cultureFamily(ctx: Ctx, culture: string): string {
@@ -224,6 +242,10 @@ export function rivalryOf(ctx: Ctx, x: StateId, y: StateId): number {
 }
 export function invalidateRivalry(ctx: Ctx): void {
   rivalCache.delete(ctx);
+  rivalAmbCache.delete(ctx);
+  rivalsMemo.delete(ctx);
+  alignMemo.delete(ctx);
+  byOwnerMemo.delete(ctx);
 }
 
 /** AMB-9: the area of the worst rivalry between two countries (for a relation's line) */
@@ -234,7 +256,17 @@ export function rivalAreaName(ctx: Ctx, x: StateId, y: StateId): string {
 }
 
 /** AMB-9: a country's rivals (intensity at or above the threshold), worst first */
+const rivalsMemo = new WeakMap<Ctx, Map<StateId, StateId[]>>();
 export function rivalsOf(ctx: Ctx, id: StateId): StateId[] {
+  let m = rivalsMemo.get(ctx);
+  if (!m) rivalsMemo.set(ctx, (m = new Map()));
+  const hit = m.get(id);
+  if (hit) return hit;
+  const v = computeRivals(ctx, id);
+  m.set(id, v);
+  return v;
+}
+function computeRivals(ctx: Ctx, id: StateId): StateId[] {
   const seen = new Set<StateId>();
   for (const a of ambitionsOf(ctx, id)) for (const b of rivalAmbitions(ctx, a)) seen.add(b.owner);
   return [...seen]
@@ -247,7 +279,18 @@ export function contains(ctx: Ctx, a: StateId, b: StateId): boolean {
   return rivalryOf(ctx, a, b) >= ctx.bal.power.ambition.rivalFrom;
 }
 /** AMB-15: `a` leans toward `b` — a rival in common, or compatible ambitions on the same area */
+const alignMemo = new WeakMap<Ctx, Map<string, boolean>>();
 export function aligns(ctx: Ctx, a: StateId, b: StateId): boolean {
+  let m = alignMemo.get(ctx);
+  if (!m) alignMemo.set(ctx, (m = new Map()));
+  const key = `${a}|${b}`;
+  const hit = m.get(key);
+  if (hit !== undefined) return hit;
+  const v = computeAligns(ctx, a, b);
+  m.set(key, v);
+  return v;
+}
+function computeAligns(ctx: Ctx, a: StateId, b: StateId): boolean {
   if (a === b || contains(ctx, a, b)) return false;
   const ra = new Set(rivalsOf(ctx, a));
   for (const r of rivalsOf(ctx, b)) if (ra.has(r)) return true;
@@ -452,14 +495,15 @@ export function achievedOn(ctx: Ctx, id: StateId, field: AmbitionField): PowerAm
 export function ambitionsMonthly(ctx: Ctx): void {
   const k = ctx.bal.power.ambition;
   invalidateRivalry(ctx);
-  for (const a of activeAmbitions(ctx)) {
+  // the thermometers are read every third month, staggered (January reads them all, AMB-5)
+  activeAmbitions(ctx).forEach((a, i) => {
     if (!ctx.exists(a.owner)) {
       a.status = 'abandoned';
       a.ended = ctx.turn;
-      continue;
+      return;
     }
-    a.progress = progressOf(ctx, a);
-  }
+    if ((i + ctx.turn) % 3 === 0) a.progress = progressOf(ctx, a);
+  });
   invalidateRivalry(ctx);
   const done = new Set<string>();
   for (const a of activeAmbitions(ctx))
