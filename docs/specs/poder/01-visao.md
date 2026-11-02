@@ -198,7 +198,14 @@ A liga vira a régua de **quem concorre com quem**. As tabelas e os prêmios com
 
 ## 4. Província e Administração
 
-> Sessão 4 (Província), em discussão (rodada 1).
+> **Sessão 4 (Província): fechada.**
+>
+> - **T.** Três saídas por província: produção (PIB por setor atual), tributação (lei fiscal, quem é taxado e isenções por classe, eficiência do governo local, escolaridade) e mão de obra (população, camponeses, lei de recrutamento, etnia de confiança, dispensa paga por classe).
+> - **U.** Três estamentos e nove classes: Elite (aristocracia e proprietários, alto clero, grande burguesia); Camadas médias (profissionais e intelectuais, funcionários e oficiais, pequena burguesia); Camadas baixas (camponeses, operários, cativos). Cativos não têm voz; a abolição os transforma em camponeses. Os grupos políticos tiram peso das classes; Militares continuam como instituição (detalhe na Política). A composição muda com indústria, escola, abolição e êxodo rural.
+> - **V.** Cesta por classe em três níveis (básico, cotidiano, luxo) com os bens atuais; atendida por produção ou importação; cesta não atendida gera força (sempre) e voz (conforme o regime).
+> - **W.** Guardar infraestrutura, produção, miséria e escolaridade; qualidade de vida é calculada (satisfação das cestas menos miséria). Cada métrica alimenta um ganho nacional; escolaridade também eleva a demanda por voto e imprensa.
+> - **X.** Cada etnia e religião tem status por país (dominante, aceita, tolerada, discriminada), que muda voz, confiança no recrutamento e tensão. O status é dado da Província; quem o muda é a Política.
+> - **Y.** A província produz bens; o excedente vai ao comércio; as cestas puxam importações (detalhe na Sessão 6).
 
 ### 4.1 A província como unidade econômica
 
@@ -220,6 +227,8 @@ Cada província tem três saídas, como no Victoria 2:
 - A cesta é atendida pela produção nacional ou por importação. Essa é a ligação direta com o Comércio.
 - A **satisfação** de cada classe vira insatisfação, que vira estabilidade.
 - **Otimização:** poucos bens, agrupados (os bens de `markets.ts` já existem), em vez das dezenas do Victoria 2. O jogador precisa entender em uma linha por que os operários de Lyon estão insatisfeitos.
+
+> Sessão 5 (Administração), em discussão (rodada 1): cobre 4.4 e 4.6.
 
 ### 4.4 Governo local
 
