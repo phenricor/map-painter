@@ -33,6 +33,18 @@ Ainda não há regras neste documento: ele organiza a visão do responsável de 
 
 Toda métrica precisa alimentar algo que o jogador e a IA querem. Se uma métrica não mexe em nada, ela não entra no jogo.
 
+### Regra de operabilidade (vale para todas as sessões)
+
+> Aprovada na Sessão 6.
+
+Toda métrica operável precisa de:
+1. pelo menos **uma alavanca rápida** (efeito em até 1 ano) e **uma lenta** (investimento);
+2. pelo menos **uma forma de piorar** por decisão do próprio jogador, não só por azar;
+3. uma **prévia** antes de decidir e um **"por que mudou"** depois (como no Balanço do ano);
+4. a **IA usando as mesmas alavancas**.
+
+Métricas agregadas (pontuação de liga, estabilidade nacional) não têm alavanca própria: são operadas pelas alavancas das métricas que as compõem. A matriz de alavancas está na seção 8.
+
 ---
 
 ## 1. Contextos (bounded contexts)
@@ -272,7 +284,18 @@ Cada métrica **tem que** puxar um índice que o jogador e a IA queiram.
 
 ## 5. Comércio
 
-> Sessão 6 (Comércio), em discussão (rodada 1).
+> **Sessão 6 (Comércio): fechada.**
+>
+> - **A.** Regiões comerciais = agrupamentos das 64 zonas marítimas, com as províncias costeiras e o interior ligado por ferrovia ou rio. A ferrovia pode mudar a região comercial de uma província.
+> - **B.** Circula produção real (excedentes saem, cestas puxam importações). Fórmula fechada, trimestral, sem navios nem rotas.
+> - **C.** Participação por produção competitiva, frota mercante e portos, tratados (união aduaneira, nação mais favorecida, portos de tratado, concessões), controle do mar, presença na região, e tarifas dos países da região. Renda = participação × volume × margem.
+> - **D.** Domínio a partir de 50% [AJUSTÁVEL]: preço preferencial, influência na região, conta para a ambição Comercial; atrai rivalidade comercial.
+> - **E.** Tarifa é lei (Política), com guerra tarifária contra país específico e retaliação. Os grupos de interesse disputam a tarifa.
+> - **F.** Abertura forçada, portos de tratado e concessões passam a gerar participação.
+> - **G.** Eventos que mudam fatores: Suez (1869), navio frigorífico, telégrafo submarino, Panamá (1914).
+> - **H.** Interfaces com Província, Liga, Ambição, Administração e Política.
+> - **Alavancas diretas novas:** subsidiar linha de navegação para uma região; companhia com carta régia para uma região (risco de falência, revolta, escândalo); empréstimo a um país da região (risco de calote); prêmio de exportação (retaliação); estação de carvão (já existe como obra; passa a dar participação e alcance).
+> - **Formas de piorar por decisão própria:** abrir o mercado cedo demais e perder a indústria; calote do devedor; guerra tarifária; bloqueio; companhia falida virando dívida do Estado; ser dominado no próprio mercado.
 
 ### 5.1 O que evitar do EU4
 
@@ -334,3 +357,35 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 7. **Classes:** as 5 sugeridas, ou outro recorte.
 8. **Regiões comerciais:** mapa novo de 25 a 35 regiões, ou reaproveitar os agrupamentos existentes.
 9. **Escopo das próximas estruturas:** Diplomacia e Política ainda serão revistas. Proposta: nelas, só ajustar as interfaces descritas aqui (rivalidade, aceitação, partido do governo local, peso dos grupos) até chegar a vez delas.
+
+---
+
+## 8. Matriz de alavancas (checagem da regra de operabilidade)
+
+> Em discussão. ✅ cumpre a regra; ⚠️ lacuna, com proposta.
+
+| Contexto | Métrica | Rápida (≤ 1 ano) | Lenta | Como piorar por decisão própria | |
+|---|---|---|---|---|---|
+| Ambição | progresso de uma ambição | tratados, subsídios, acordo de esferas | frota, exército, colonização, investimento | ambições demais (dominó), provocar o rival | ✅ |
+| Ambição | rivalidade | acordo de esferas (renúncia, troca, partilha) | — (a intensidade segue o progresso dos dois) | avançar sobre o rival | ✅ |
+| Ambição | esforço (capacidade) | abandonar uma ambição | subir de liga | acumular ambições | ✅ |
+| Liga | pontuação | (agregada) | (agregada) | instabilidade, fracasso de ambição | ✅ |
+| Liga | prova de mérito | tratado entre iguais | vitória com mérito, domínio do continente | — | ✅ |
+| Congressos | resultado de um congresso | corredores (favores, subsídios), propor, boicotar, convocar | pontuação de poder (peso do voto) | congresso convocado que fracassa, votar contra interesse vital alheio | ✅ |
+| Congressos | coesão do Concerto | executar decisões adotadas | — | omissão na execução | ✅ |
+| Província | produção | ⚠️ falta | investimento (indústria, minas, ferrovia) | tarifa errada, guerra | ⚠️ |
+| Província | tributação | alíquota e lei fiscal | burocracia, escolaridade, governo local | taxar demais, isentar a elite | ✅ |
+| Província | mão de obra | lei de recrutamento, mobilização | população, status de etnia | discriminar, recrutar demais | ✅ |
+| Província | cestas (satisfação) | importar (tarifa baixa) | produção, comércio | tarifa do grão, exportar grão na escassez | ⚠️ (falta alavanca rápida positiva direta) |
+| Província | miséria | ⚠️ falta | produção, qualidade de vida, emigração | impostos regressivos, tarifa do grão | ⚠️ |
+| Província | escolaridade | — (estrutural) | escolas, universidade, lei de educação | cortar o orçamento de educação | ⚠️ (só lenta) |
+| Província | infraestrutura | — (estrutural) | obras | abandonar a manutenção | ⚠️ (só lenta) |
+| Província | status de etnia e religião | lei (Política) | — | discriminar | ✅ |
+| Província | composição de classes | abolição (lei) | indústria, escolas, êxodo rural | — | ✅ |
+| Administração | alinhamento centro ↔ local | trocar governador, negociar com notáveis | mudar o modo do governo local | demitir um eleito, estado de sítio | ✅ |
+| Administração | relação local ↔ população | ⚠️ só negativa (estado de sítio) | modo eleito | estado de sítio, governador impopular | ⚠️ |
+| Administração | eficiência (capacidade do Estado) | acordo com notáveis | funcionários, modo nomeado | corrupção tolerada, notáveis em excesso | ✅ |
+| Administração | estabilidade | (agregada) | (agregada) | — | ✅ |
+| Comércio | participação numa região | subsídio a linha, prêmio de exportação, tratado | portos, frota, companhia com carta régia, empréstimo | abrir cedo demais, guerra tarifária | ✅ |
+| Comércio | domínio | acordo de esferas comercial | participação acumulada | — | ✅ |
+
