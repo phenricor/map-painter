@@ -437,3 +437,11 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 
 `ambicoes` (termômetro de um país ou de uma região, com rivais), `campeonato` (tabelas das ligas, zonas, prova de mérito), `governo_local` (partido, modo, alinhamento, relação com a população), `regiao_comercial` (volume, participações, fatores, domínio), `cestas` (satisfação por classe e estamento numa região). Todas entram em `TOOL_COVERAGE`, que já obriga cada sistema a ter uma ferramenta ou um motivo para não ter.
 
+
+---
+
+## 10. Protótipos de tela (0.30.0)
+
+> Em revisão. Canvas: https://claude.ai/artifact/3aUPasqVL9W8eoCL94Dpf2 · fontes em `docs/specs/poder/prototipo-0.30.0/`.
+
+Dez telas de celular no kit (`docs/08-ui.md` § 10): campeonato da liga mundial; liga de um país com a prova de mérito; congresso mundial (partilha, veto vital, peso por poder); folha de ambições (termômetro, esforço, rivalidades, onde ambicionar); detalhe de uma ambição (faixas, "por que mudou", alavancas, custo do fracasso); acordo de esferas (renúncia, troca, partilha, aceitação); lente do governo local; painel da região (governo local, estabilidade em cascata, métricas, cestas por classe, ações com custo à vista); lente das regiões comerciais; região comercial (participações, fatores, alavancas com risco).

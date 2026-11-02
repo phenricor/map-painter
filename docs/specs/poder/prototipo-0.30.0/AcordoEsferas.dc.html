@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Acordo de esferas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.good{background:#4d6b3c;color:#ece4d2}.badge.warn{background:#8a5214;color:#ece4d2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #b9a984;border-radius:3px;background:#ece4d2;color:#2b2117;font:500 15px 'IBM Plex Sans',sans-serif}
+.btn.primary{background:#2b2117;border-color:#2b2117;color:#ece4d2}.btn.small{min-height:34px;padding:5px 10px;font-size:13px}
+.flag{width:21px;height:14px;border-radius:1.5px;box-shadow:0 0 0 1px #b9a984;display:inline-block;flex:none}
+.opt{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;padding:12px;border:1px solid #b9a984;border-radius:3px;align-items:start}
+.opt.on{border-color:#2b2117;box-shadow:inset 0 0 0 1px #2b2117;background:#e3d9c3}
+.radio{width:16px;height:16px;border-radius:50%;border:1.5px solid #5e4f3c;margin-top:2px}
+.radio.on{background:radial-gradient(circle,#2b2117 0 4px,transparent 4.5px)}
+.give{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.side{padding:10px;border:1px solid #cdbf9f;border-radius:3px;display:grid;gap:6px;align-content:start}
+.deal{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center}
+.dealbar{position:relative;height:10px;border-radius:5px;background:#d6c9ad}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1240px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="padding:14px 16px 12px;border-bottom:1px solid #b9a984;display:flex;align-items:center;gap:10px">
+    <button class="btn" style="min-height:36px;padding:4px 10px" aria-label="Fechar">×</button>
+    <div style="min-width:0;flex:1"><div class="serif" style="font-size:22px;font-weight:600;line-height:1.1">Acordo de esferas</div><div class="small quiet" style="display:flex;align-items:center;gap:6px">com <span class="flag" style="background:#22396b"></span> Reino Unido</div></div>
+  </div>
+
+  <div style="padding:14px 16px;display:grid;gap:16px">
+    <div style="display:grid;gap:8px">
+      <div class="eyebrow">Forma</div>
+      <div class="opt"><span class="radio"></span><div><b>Renúncia compensada</b><div class="small quiet">Você larga uma ambição e recebe algo em troca.</div></div></div>
+      <div class="opt on"><span class="radio on"></span><div><b>Troca</b><div class="small quiet">Cada lado larga uma ambição.</div></div></div>
+      <div class="opt"><span class="radio"></span><div><b>Partilha</b><div class="small quiet">A região é dividida em zonas; os dois ficam com uma.</div></div></div>
+    </div>
+
+    <div style="display:grid;gap:8px">
+      <div class="eyebrow">Termos</div>
+      <div class="give">
+        <div class="side"><div class="small quiet" style="display:flex;align-items:center;gap:6px"><span class="flag" style="background:linear-gradient(#1b1b1b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span>Você larga</div><b>Naval · Mar do Norte</b><button class="btn small">Trocar</button></div>
+        <div class="side"><div class="small quiet" style="display:flex;align-items:center;gap:6px"><span class="flag" style="background:#22396b"></span>Reino Unido larga</div><b>Colonial · África Oriental</b><button class="btn small">Trocar</button></div>
+      </div>
+    </div>
+
+    <div style="display:grid;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px"><span class="eyebrow">Aceitação</span><span class="badge warn" style="margin-left:auto">faltam 7</span></div>
+      <div class="dealbar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="38" aria-label="Aceitação 38 de 45"><i style="position:absolute;left:0;top:0;height:10px;width:38%;border-radius:5px;background:#5e4f3c"></i><i style="position:absolute;left:45%;top:-4px;width:2px;height:18px;background:#2b2117"></i></div>
+      <div style="display:flex;justify-content:space-between" class="small num"><span>Hoje: 38</span><span>Precisa: 45</span></div>
+      <div class="deal small"><span>Naval do Mar do Norte vale muito para eles</span><span class="num" style="color:#4d6b3c">+22</span></div>
+      <div class="deal small"><span>Colonial da África Oriental vale muito para eles</span><span class="num" style="color:#8e2a1f">−18</span></div>
+      <div class="deal small"><span>Relações (−12)</span><span class="num" style="color:#8e2a1f">−6</span></div>
+      <div style="padding:8px 10px;background:#e3d9c3;border-radius:3px" class="small">Para fechar: acrescente <b>Heligolândia</b> (+9) ou um empréstimo de 1.500 (+8).</div>
+    </div>
+
+    <div style="display:grid;gap:6px">
+      <div class="eyebrow">Se aceitarem</div>
+      <div class="deal small"><span>Rivalidade com o Reino Unido</span><span class="badge good">termina</span></div>
+      <div class="deal small"><span>Relações</span><span class="num" style="color:#4d6b3c">+20</span></div>
+      <div class="deal small"><span>Naval · Mar do Norte</span><span>encerrada, <b>sem fracasso</b></span></div>
+      <div class="deal small"><span>Esforço</span><span>3 → 2 ativas (volta ao gratuito)</span></div>
+      <div class="deal small"><span>Colonial · África Oriental</span><span style="color:#4d6b3c">sem rival</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 16px 20px;border-top:1px solid #b9a984;display:flex;gap:8px">
+    <button class="btn" style="flex:1">Levar a uma audiência</button>
+    <button class="btn primary" style="flex:1">Propor</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

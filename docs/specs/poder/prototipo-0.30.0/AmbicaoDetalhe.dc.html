@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Ambição: Naval no Mar do Norte</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.good{background:#4d6b3c;color:#ece4d2}.badge.bad{background:#8e2a1f;color:#ece4d2}.badge.warn{background:#8a5214;color:#ece4d2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #b9a984;border-radius:3px;background:#ece4d2;color:#2b2117;font:500 15px 'IBM Plex Sans',sans-serif}
+.btn.primary{background:#2b2117;border-color:#2b2117;color:#ece4d2}.btn.small{min-height:34px;padding:5px 10px;font-size:13px}
+.flag{width:21px;height:14px;border-radius:1.5px;box-shadow:0 0 0 1px #b9a984;display:inline-block;flex:none}
+.zones{display:flex;height:8px;border-radius:4px;overflow:hidden}
+.cause{display:grid;grid-template-columns:minmax(0,1fr) 120px 40px;gap:8px;align-items:center;font-size:13.5px;padding:5px 0}
+.half{position:relative;height:10px}
+.half::before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#b9a984}
+.half i{position:absolute;top:0;height:10px;border-radius:2px}
+.lev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:12px 0;border-bottom:1px solid #cdbf9f}
+.pill{font:600 11px/1 'IBM Plex Sans',sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:3px;border:1px solid #b9a984;color:#5e4f3c}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1240px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="padding:14px 16px 12px;border-bottom:1px solid #b9a984;display:flex;align-items:center;gap:10px">
+    <button class="btn" style="min-height:36px;padding:4px 10px" aria-label="Fechar">×</button>
+    <div style="min-width:0;flex:1"><div class="serif" style="font-size:22px;font-weight:600;line-height:1.1">Naval · Mar do Norte</div><div class="small quiet">Meta: frota de 2/3 da maior frota nesse mar</div></div>
+    <span class="badge warn">em risco</span>
+  </div>
+
+  <div style="padding:14px 16px;display:grid;gap:16px">
+    <div style="display:grid;gap:8px">
+      <div class="eyebrow">Termômetro</div>
+      <div style="position:relative;height:62px">
+        <div style="position:absolute;left:0;right:0;top:26px;height:8px;border-radius:4px;background:#d6c9ad"></div>
+        <div style="position:absolute;left:0;width:62%;top:26px;height:8px;border-radius:4px;background:#5e4f3c"></div>
+        <div style="position:absolute;left:80%;top:12px;width:2px;height:36px;background:#2b2117"></div>
+        <div class="small" style="position:absolute;left:80%;top:-2px;transform:translateX(-50%);font-weight:600">meta</div>
+        <span class="flag" style="position:absolute;left:62%;top:44px;transform:translateX(-50%);background:linear-gradient(#1b1b1b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span>
+        <span class="flag" style="position:absolute;left:96%;top:44px;transform:translateX(-50%);background:#22396b"></span>
+        <span class="flag" style="position:absolute;left:24%;top:44px;transform:translateX(-50%);background:linear-gradient(90deg,#22396b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span>
+      </div>
+      <div class="zones" aria-hidden="true"><i style="flex:5;background:#4d6b3c"></i><i style="flex:3;background:#8a5214"></i><i style="flex:2;background:#8e2a1f"></i></div>
+      <div style="display:flex;justify-content:space-between" class="small quiet"><span>avançando</span><span>em risco</span><span>perdida</span></div>
+      <div class="small">O Reino Unido passou da meta. Se você ficar abaixo de 50% por 3 anos, a ambição é <b>perdida</b> (fracasso).</div>
+    </div>
+
+    <div style="display:grid;gap:2px">
+      <div class="eyebrow" style="margin-bottom:6px">Por que mudou no ano · <span style="color:#8e2a1f">−3</span></div>
+      <div class="cause"><span>Lei Naval: 2 couraçados</span><div class="half"><i style="left:50%;width:30%;background:#94721f"></i></div><span class="num" style="text-align:right;color:#4d6b3c">+6</span></div>
+      <div class="cause"><span>Reino Unido: 4 couraçados</span><div class="half"><i style="right:50%;width:45%;background:#22396b"></i></div><span class="num" style="text-align:right;color:#8e2a1f">−9</span></div>
+      <div class="cause"><span>Obsolescência da frota</span><div class="half"><i style="right:50%;width:5%;background:#6a5b46"></i></div><span class="num" style="text-align:right;color:#8e2a1f">−1</span></div>
+      <div class="cause"><span>Base naval em Kiel</span><div class="half"><i style="left:50%;width:5%;background:#94721f"></i></div><span class="num" style="text-align:right;color:#4d6b3c">+1</span></div>
+    </div>
+
+    <div style="display:grid;gap:0">
+      <div class="eyebrow" style="margin-bottom:2px">Alavancas</div>
+      <div class="lev">
+        <div style="display:flex;align-items:center;gap:6px"><b>Subsídio extra aos estaleiros</b><span class="pill">rápida</span></div>
+        <button class="btn small">Prévia</button>
+        <div class="small" style="grid-column:1/-1">−90 por mês · <span style="color:#4d6b3c">+5 no termômetro em 1 ano</span></div>
+      </div>
+      <div class="lev">
+        <div style="display:flex;align-items:center;gap:6px"><b>Nova Lei Naval</b><span class="pill">lenta</span></div>
+        <button class="btn small">Pauta</button>
+        <div class="small" style="grid-column:1/-1">Precisa do parlamento · <span style="color:#4d6b3c">+18 em 5 anos</span> · a rivalidade com o Reino Unido sobe</div>
+      </div>
+      <div class="lev" style="border-bottom:0">
+        <div style="display:flex;align-items:center;gap:6px"><b>Acordo de esferas</b><span class="pill">rápida</span></div>
+        <button class="btn small">Propor</button>
+        <div class="small" style="grid-column:1/-1">Renunciar, trocar ou partilhar com o Reino Unido · encerra a rivalidade sem fracasso</div>
+      </div>
+    </div>
+
+    <div style="padding:10px 12px;background:#efd9cf;border-radius:3px;display:grid;gap:4px">
+      <div class="eyebrow" style="color:#8e2a1f">Se fracassar</div>
+      <div class="small">Estabilidade −8 · pontos de liga −1,2 · o Reino Unido ganha +0,8 · Naval no Mar do Norte bloqueado por 10 anos. Esticado (3 ativas), o dano dobra.</div>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 16px 20px;border-top:1px solid #b9a984;display:grid;gap:6px">
+    <div style="display:flex;gap:8px">
+      <button class="btn" style="flex:1">Abandonar · prestígio −5</button>
+      <button class="btn primary" style="flex:1">Propor acordo</button>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1240}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

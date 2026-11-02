@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Região comercial: Levante</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.good{background:#4d6b3c;color:#ece4d2}.badge.bad{background:#8e2a1f;color:#ece4d2}.badge.warn{background:#8a5214;color:#ece4d2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #b9a984;border-radius:3px;background:#ece4d2;color:#2b2117;font:500 15px 'IBM Plex Sans',sans-serif}
+.btn.small{min-height:34px;padding:5px 10px;font-size:13px}
+.info{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #b9a984;color:#5e4f3c;font:italic 600 13px/1 'EB Garamond',serif;background:transparent;padding:0;flex:none}
+.flag{width:21px;height:14px;border-radius:1.5px;box-shadow:0 0 0 1px #b9a984;display:inline-block;flex:none}
+.share{display:grid;grid-template-columns:22px minmax(0,1fr) 44px;gap:8px;align-items:center;font-size:14px;padding:5px 0}
+.cause{display:grid;grid-template-columns:minmax(0,1fr) 110px 34px;gap:8px;align-items:center;font-size:13.5px;padding:4px 0}
+.half{position:relative;height:10px}
+.half::before{content:'';position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:#b9a984}
+.half i{position:absolute;top:0;height:10px;border-radius:2px}
+.lev{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 10px;align-items:center;padding:11px 0;border-bottom:1px solid #cdbf9f}
+.pill{font:600 11px/1 'IBM Plex Sans',sans-serif;letter-spacing:.05em;text-transform:uppercase;padding:3px 6px;border-radius:3px;border:1px solid #b9a984;color:#5e4f3c}
+.risk{color:#8e2a1f}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1300px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="padding:10px 16px 12px;display:grid;gap:6px;border-bottom:1px solid #b9a984">
+    <div style="width:40px;height:4px;border-radius:2px;background:#b9a984;justify-self:center"></div>
+    <div style="display:flex;align-items:center;gap:8px"><h1 class="serif" style="margin:0;font-size:26px;font-weight:600">Levante</h1><span class="small quiet">região comercial</span></div>
+    <div class="small">Volume <b class="num">4.800</b> por ano · algodão, seda, grãos, manufaturas</div>
+  </div>
+
+  <div style="padding:14px 16px 0;display:grid;gap:16px">
+    <div style="display:grid;gap:6px">
+      <div style="display:flex;align-items:center;gap:8px"><span class="eyebrow">Participações</span><button class="info" aria-label="Quem passa de 50% domina: preço preferencial, influência na região e mais aceitação. Atrai rivalidade.">i</button></div>
+      <div style="position:relative;display:flex;height:12px;border-radius:6px;overflow:hidden" role="img" aria-label="Reino Unido 58, Alemanha 22, França 14, outros 6"><i style="width:58%;background:#33507a"></i><i style="width:22%;background:#6b6b6b"></i><i style="width:14%;background:#b9a3c9"></i><i style="width:6%;background:#d6c9ad"></i><i style="position:absolute;left:50%;top:0;bottom:0;width:2px;background:#ece4d2"></i></div>
+      <div class="share"><span class="flag" style="background:#22396b"></span><span>Reino Unido <span class="badge" style="background:#33507a;color:#ece4d2">domina</span></span><span class="num" style="text-align:right">58%</span></div>
+      <div class="share"><span class="flag" style="background:linear-gradient(#1b1b1b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><b>Alemanha · você</b><span class="num" style="text-align:right"><b>22%</b></span></div>
+      <div class="share"><span class="flag" style="background:linear-gradient(90deg,#22396b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><span>França</span><span class="num" style="text-align:right">14%</span></div>
+      <div class="small">Sua renda aqui: <b class="num">+42</b> por mês · ambição Comercial: 22 de 50%</div>
+    </div>
+
+    <div style="display:grid;gap:2px">
+      <div class="eyebrow" style="margin-bottom:6px">Sua participação: de onde vem</div>
+      <div class="cause"><span>Produção competitiva</span><div class="half"><i style="left:50%;width:36%;background:#4d6b3c"></i></div><span class="num" style="text-align:right;color:#4d6b3c">+9</span></div>
+      <div class="cause"><span>Tratado (nação mais favorecida)</span><div class="half"><i style="left:50%;width:24%;background:#4d6b3c"></i></div><span class="num" style="text-align:right;color:#4d6b3c">+6</span></div>
+      <div class="cause"><span>Frota mercante e portos</span><div class="half"><i style="left:50%;width:20%;background:#4d6b3c"></i></div><span class="num" style="text-align:right;color:#4d6b3c">+5</span></div>
+      <div class="cause"><span>Linha subsidiada</span><div class="half"><i style="left:50%;width:16%;background:#94721f"></i></div><span class="num" style="text-align:right;color:#4d6b3c">+4</span></div>
+      <div class="cause"><span>Controle do mar</span><div class="half"></div><span class="num quiet" style="text-align:right">0</span></div>
+      <div class="cause"><span>Tarifa otomana</span><div class="half"><i style="right:50%;width:8%;background:#8e2a1f"></i></div><span class="num" style="text-align:right;color:#8e2a1f">−2</span></div>
+    </div>
+
+    <div style="display:grid;gap:0">
+      <div class="eyebrow" style="margin-bottom:2px">Alavancas</div>
+      <div class="lev"><div style="display:flex;align-items:center;gap:6px"><b>Subsidiar outra linha</b><span class="pill">rápida</span></div><button class="btn small">Prévia</button><span class="small" style="grid-column:1/-1">−40 por mês · <span style="color:#4d6b3c">+4 em 1 ano</span></span></div>
+      <div class="lev"><div style="display:flex;align-items:center;gap:6px"><b>Prêmio de exportação</b><span class="pill">rápida</span></div><button class="btn small">Prévia</button><span class="small" style="grid-column:1/-1">manufaturas · −25 por mês · <span style="color:#4d6b3c">+2</span> · <span class="risk">o Reino Unido pode retaliar</span></span></div>
+      <div class="lev"><div style="display:flex;align-items:center;gap:6px"><b>Empréstimo ao Império Otomano</b><span class="pill">média</span></div><button class="btn small">Prévia</button><span class="small" style="grid-column:1/-1">2.000 a 5% · <span style="color:#4d6b3c">+6 e influência</span> · <span class="risk">risco de calote médio</span></span></div>
+      <div class="lev"><div style="display:flex;align-items:center;gap:6px"><b>Companhia com carta régia</b><span class="pill">lenta</span></div><button class="btn small">Prévia</button><span class="small" style="grid-column:1/-1">capital 800 · <span style="color:#4d6b3c">+10 em 5 anos</span> · <span class="risk">falência 12% ao ano</span></span></div>
+      <div class="lev" style="border-bottom:0"><div style="display:flex;align-items:center;gap:6px"><b>Estação de carvão</b><span class="pill">lenta</span></div><button class="btn small" disabled>Sem porto</button><span class="small quiet" style="grid-column:1/-1">Precisa de um porto seu ou de um porto de tratado na região.</span></div>
+    </div>
+
+    <div style="padding:10px 12px;background:#e3d9c3;border-radius:3px;display:grid;gap:4px">
+      <div style="display:flex;align-items:center;gap:8px"><span class="eyebrow">Rivalidade comercial</span><span class="badge warn">média</span></div>
+      <div class="small">Acima de 30%, o Reino Unido passa a ver você como ameaça no Levante. Um acordo de esferas comercial pode garantir uma zona.</div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

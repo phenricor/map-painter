@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Campeonato das potências</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.good{background:#4d6b3c;color:#ece4d2}.badge.bad{background:#8e2a1f;color:#ece4d2}.badge.warn{background:#8a5214;color:#ece4d2}.badge.gilt{background:#94721f;color:#ece4d2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #b9a984;border-radius:3px;background:#ece4d2;color:#2b2117;font:500 15px 'IBM Plex Sans',sans-serif}
+.btn.primary{background:#2b2117;border-color:#2b2117;color:#ece4d2}.btn.small{min-height:34px;padding:5px 10px;font-size:13px}
+.info{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #b9a984;color:#5e4f3c;font:italic 600 13px/1 'EB Garamond',serif;background:transparent;padding:0;flex:none}
+.flag{width:21px;height:14px;border-radius:1.5px;box-shadow:0 0 0 1px #b9a984;display:inline-block;flex:none}
+.chip{font:500 13px 'IBM Plex Sans',sans-serif;padding:8px 12px;border:1px solid #b9a984;border-radius:3px;white-space:nowrap;background:#ece4d2;color:#5e4f3c}
+.chip.on{background:#2b2117;color:#ece4d2;border-color:#2b2117}
+.tr{display:grid;grid-template-columns:22px 26px minmax(0,1fr) 54px 46px 14px;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid #cdbf9f}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1060px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="padding:10px 16px 0;display:flex;flex-direction:column;gap:6px">
+    <div style="width:40px;height:4px;border-radius:2px;background:#b9a984;align-self:center"></div>
+    <div class="eyebrow" style="margin-top:6px">Balanço do ano · janeiro de 1885</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <h1 class="serif" style="margin:0;font-size:26px;font-weight:600">Campeonato das potências</h1>
+      <button class="info" aria-label="Como funciona a liga">i</button>
+    </div>
+    <div style="display:flex;gap:6px;overflow-x:auto;padding:6px 0 10px">
+      <span class="chip on">Mundial</span><span class="chip">Europa</span><span class="chip">Américas</span><span class="chip">Ásia</span><span class="chip">África</span><span class="chip">Oceania</span>
+    </div>
+  </div>
+
+  <div style="margin:0 16px;padding:12px;border:1px solid #b9a984;border-radius:3px;background:#e3d9c3;display:grid;gap:6px">
+    <div style="display:flex;align-items:center;gap:8px"><span class="flag" style="background:linear-gradient(#1b1b1b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><b>Alemanha</b><span class="badge gilt">2º</span><span class="badge good" style="margin-left:auto">sobe 1</span></div>
+    <div class="small">Faltam <b class="num">5,6</b> pontos para o 1º. Corte de permanência com folga de <b class="num">9,3</b>.</div>
+    <div class="small quiet">O que mais puxa para baixo: ambições cumpridas.</div>
+  </div>
+
+  <div style="padding:14px 16px 0">
+    <div class="tr eyebrow" style="padding:6px 0;border-bottom:1px solid #b9a984"><span>#</span><span></span><span>País</span><span style="text-align:right">Pontos</span><span style="text-align:right">Ano</span><span></span></div>
+    <div class="tr"><span class="num">1</span><span class="flag" style="background:#22396b"></span><span>Reino Unido</span><span class="num" style="text-align:right">21,4</span><span class="num" style="text-align:right;color:#4d6b3c">+0,2</span><span class="quiet">›</span></div>
+    <div class="tr" style="background:#e3d9c3;margin:0 -16px;padding-left:16px;padding-right:16px"><span class="num">2</span><span class="flag" style="background:linear-gradient(#1b1b1b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><b>Alemanha · você</b><span class="num" style="text-align:right"><b>15,8</b></span><span class="num" style="text-align:right;color:#4d6b3c">+0,6</span><span class="quiet">›</span></div>
+    <div class="tr"><span class="num">3</span><span class="flag" style="background:linear-gradient(90deg,#22396b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><span>França</span><span class="num" style="text-align:right">13,9</span><span class="num" style="text-align:right;color:#8e2a1f">−0,3</span><span class="quiet">›</span></div>
+    <div class="tr"><span class="num">4</span><span class="flag" style="background:linear-gradient(#f4f1ea 0 33%,#2d4f9a 33% 66%,#b8312a 66%)"></span><span>Rússia</span><span class="num" style="text-align:right">12,1</span><span class="num" style="text-align:right;color:#4d6b3c">+0,1</span><span class="quiet">›</span></div>
+    <div class="tr"><span class="num">5</span><span class="flag" style="background:linear-gradient(#1b1b1b 0 50%,#e3bd2c 50%)"></span><span>Áustria-Hungria</span><span class="num" style="text-align:right">8,2</span><span class="num" style="text-align:right;color:#8e2a1f">−0,4</span><span class="quiet">›</span></div>
+    <div style="display:flex;align-items:center;gap:8px;padding:8px 0"><span style="flex:1;border-top:2px dashed #8e2a1f"></span><span class="small" style="color:#8e2a1f;font-weight:600">corte de permanência · 6,5</span><span style="flex:1;border-top:2px dashed #8e2a1f"></span></div>
+    <div class="tr" style="background:#efd9cf;margin:0 -16px;padding-left:16px;padding-right:16px"><span class="num">6</span><span class="flag" style="background:linear-gradient(90deg,#2f7a3e 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><span>Itália <span class="badge bad">1º ano abaixo</span></span><span class="num" style="text-align:right">6,1</span><span class="num" style="text-align:right;color:#8e2a1f">−0,2</span><span class="quiet">›</span></div>
+    <div class="small quiet" style="padding:6px 0 0">Cai quem fica abaixo do corte por 2 anos seguidos. Estabilidade baixa aperta o corte.</div>
+  </div>
+
+  <div style="padding:18px 16px 0;display:grid;gap:4px">
+    <div style="display:flex;align-items:center;gap:8px"><div class="eyebrow">Candidatos à promoção</div><button class="info" aria-label="Como se sobe">i</button></div>
+    <div class="tr"><span class="num quiet">A1</span><span class="flag" style="background:repeating-linear-gradient(#b8312a 0 2px,#f4f1ea 2px 4px)"></span><span>Estados Unidos <span class="badge warn">prova 3/5</span></span><span class="num" style="text-align:right">9,8</span><span class="num" style="text-align:right;color:#4d6b3c">+0,9</span><span class="quiet">›</span></div>
+    <div class="tr"><span class="num quiet">E1</span><span class="flag" style="background:#b8312a"></span><span>Império Otomano <span class="badge">sem prova</span></span><span class="num" style="text-align:right">5,4</span><span class="num" style="text-align:right;color:#8e2a1f">−0,1</span><span class="quiet">›</span></div>
+    <div class="tr"><span class="num quiet">Á1</span><span class="flag" style="background:radial-gradient(circle,#b8312a 0 3.5px,#f4f1ea 4px)"></span><span>Japão <span class="badge">abaixo do corte</span></span><span class="num" style="text-align:right">4,2</span><span class="num" style="text-align:right;color:#4d6b3c">+0,7</span><span class="quiet">›</span></div>
+    <div class="small quiet">Sobe quem passa do corte de promoção (7,0) e tem uma prova de mérito.</div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 16px 20px;border-top:1px solid #b9a984;display:flex;gap:8px">
+    <button class="btn" style="flex:1">Histórico</button>
+    <button class="btn primary" style="flex:1">Seguir</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

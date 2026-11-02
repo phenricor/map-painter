@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Congresso mundial</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.good{background:#4d6b3c;color:#ece4d2}.badge.bad{background:#8e2a1f;color:#ece4d2}.badge.warn{background:#8a5214;color:#ece4d2}.badge.gilt{background:#94721f;color:#ece4d2}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 14px;border:1px solid #b9a984;border-radius:3px;background:#ece4d2;color:#2b2117;font:500 15px 'IBM Plex Sans',sans-serif}
+.btn.primary{background:#2b2117;border-color:#2b2117;color:#ece4d2}.btn.small{min-height:34px;padding:5px 10px;font-size:13px}
+.info{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;border:1px solid #b9a984;color:#5e4f3c;font:italic 600 13px/1 'EB Garamond',serif;background:transparent;padding:0;flex:none}
+.flag{width:21px;height:14px;border-radius:1.5px;box-shadow:0 0 0 1px #b9a984;display:inline-block;flex:none}
+.seg{display:flex;border:1px solid #b9a984;border-radius:3px;overflow:hidden}
+.seg span{flex:1;text-align:center;font:500 13px 'IBM Plex Sans',sans-serif;padding:10px 4px;color:#5e4f3c;border-right:1px solid #b9a984}
+.seg span:last-child{border-right:0}.seg span.on{background:#2b2117;color:#ece4d2}
+.seat{display:grid;grid-template-columns:22px minmax(0,1fr) 44px 56px;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #cdbf9f;font-size:14px}
+.tally{height:10px;border-radius:5px;background:#d6c9ad;overflow:hidden;display:flex;position:relative}
+.tally i{display:block;height:100%}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1060px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="padding:14px 16px 10px;display:grid;gap:6px;border-bottom:1px solid #b9a984">
+    <div style="display:flex;gap:6px;align-items:center"><span class="badge gilt">Mundial</span><span class="badge">Partilha</span><span class="small quiet" style="margin-left:auto">rodada 2 de 4</span></div>
+    <h1 class="serif" style="margin:0;font-size:24px;font-weight:600;line-height:1.15">Conferência de Berlim sobre a África Central</h1>
+    <div class="small quiet">Convocada pela Alemanha · novembro de 1884</div>
+  </div>
+
+  <div style="padding:10px 16px;display:grid;gap:10px">
+    <div class="seg"><span class="on">Propostas</span><span>Assentos</span><span>Partes</span></div>
+    <button class="btn primary" style="width:100%">Votar e negociar nos corredores</button>
+  </div>
+
+  <div style="padding:0 16px;display:grid;gap:14px">
+    <div style="padding:12px;border:1px solid #b9a984;border-radius:3px;display:grid;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px"><b>Partilha em zonas</b><span class="badge good" style="margin-left:auto">passa</span></div>
+      <div class="small">Bacia do Congo dividida: zona francesa ao norte, Estado Livre ao centro, zona portuguesa na foz.</div>
+      <div class="tally" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="58" aria-label="Votos a favor"><i style="width:58%;background:#4d6b3c"></i><i style="width:30%;background:#8e2a1f"></i></div>
+      <div style="display:flex;justify-content:space-between" class="small num"><span>Sim 58</span><span class="quiet">indecisos 12</span><span>Não 30</span></div>
+    </div>
+
+    <div style="padding:12px;border:1px solid #b9a984;border-radius:3px;display:grid;gap:8px">
+      <div style="display:flex;align-items:center;gap:8px"><b>Neutralização do Congo</b><span class="badge bad" style="margin-left:auto">vetada</span></div>
+      <div class="small">Livre comércio e navegação para todos; nenhuma ambição Colonial na bacia.</div>
+      <div class="tally"><i style="width:64%;background:#4d6b3c"></i><i style="width:24%;background:#8e2a1f"></i></div>
+      <div style="display:flex;justify-content:space-between" class="small num"><span>Sim 64</span><span class="quiet">indecisos 12</span><span>Não 24</span></div>
+      <div style="display:flex;align-items:center;gap:8px;padding:8px 10px;background:#efd9cf;border-radius:3px"><span class="flag" style="background:linear-gradient(90deg,#22396b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><span class="small"><b>Veto da França:</b> mexe na ambição Colonial dela no Congo.</span></div>
+    </div>
+
+    <div style="display:grid;gap:0">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:2px"><div class="eyebrow">Quem vota</div><button class="info" aria-label="Votam os membros da liga mundial com ambição na região. Peso = pontuação de poder, mais um bônus por ambição na região.">i</button></div>
+      <div class="seat eyebrow" style="padding:6px 0"><span></span><span>Delegação</span><span style="text-align:right">Peso</span><span style="text-align:right">Voto</span></div>
+      <div class="seat"><span class="flag" style="background:#22396b"></span><span>Reino Unido</span><span class="num" style="text-align:right">27</span><span style="text-align:right"><span class="badge good">sim</span></span></div>
+      <div class="seat"><span class="flag" style="background:linear-gradient(#1b1b1b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><b>Alemanha · você</b><span class="num" style="text-align:right">24</span><span style="text-align:right"><span class="badge good">sim</span></span></div>
+      <div class="seat"><span class="flag" style="background:linear-gradient(90deg,#22396b 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><span>França <span class="badge warn">veto vital</span></span><span class="num" style="text-align:right">22</span><span style="text-align:right"><span class="badge bad">não</span></span></div>
+      <div class="seat"><span class="flag" style="background:linear-gradient(90deg,#2f7a3e 0 33%,#f4f1ea 33% 66%,#b8312a 66%)"></span><span>Itália</span><span class="num" style="text-align:right">8</span><span style="text-align:right"><span class="badge bad">não</span></span></div>
+      <div class="seat"><span class="flag" style="background:linear-gradient(90deg,#1b1b1b 0 33%,#e3bd2c 33% 66%,#b8312a 66%)"></span><span>Bélgica <span class="small quiet">voz</span></span><span class="num quiet" style="text-align:right">—</span><span style="text-align:right" class="small quiet">propõe</span></div>
+      <div class="seat" style="border-bottom:0"><span class="flag" style="background:linear-gradient(90deg,#1f3a8a 0 50%,#f4f1ea 50%)"></span><span>Portugal <span class="small quiet">parte</span></span><span class="num quiet" style="text-align:right">—</span><span style="text-align:right" class="small quiet">aceita ou recusa</span></div>
+    </div>
+  </div>
+
+  <div style="margin-top:auto;padding:12px 16px 20px;border-top:1px solid #b9a984;display:grid;gap:6px">
+    <div class="small quiet">Decisão adotada vincula: quem não ajudar a executar perde pontos de liga.</div>
+    <div style="display:flex;gap:8px"><button class="btn" style="flex:1">Retirar delegação</button><button class="btn" style="flex:1">Nova proposta</button></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1060}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

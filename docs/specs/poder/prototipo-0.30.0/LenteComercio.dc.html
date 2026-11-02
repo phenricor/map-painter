@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lente: regiões comerciais</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IM+Fell+English+SC&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.warn{background:#8a5214;color:#ece4d2}
+.fab{width:42px;height:42px;border-radius:50%;border:1px solid #b9a984;background:#ece4d2;display:grid;place-items:center;box-shadow:0 2px 6px rgba(43,33,23,.18);padding:0}
+.fab.on{background:#2b2117;border-color:#2b2117}
+.lg{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.sw{width:14px;height:14px;border-radius:2px;box-shadow:0 0 0 1px #b9a984}
+.chip{font:500 13px 'IBM Plex Sans',sans-serif;padding:7px 10px;border:1px solid #b9a984;border-radius:3px;white-space:nowrap;background:#ece4d2;color:#2b2117;display:inline-flex;gap:6px;align-items:center}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1300px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="position:relative;height:600px;background:#c9d3d1;border-bottom:1px solid #b9a984;overflow:hidden">
+    <svg width="390" height="600" viewBox="0 0 390 600" role="img" aria-label="Mapa esquemático das regiões comerciais da Europa pelo país dominante">
+      <defs>
+        <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#b9a3c9"></rect><rect width="4" height="8" fill="#33507a"></rect></pattern>
+        <pattern id="hatch2" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="8" height="8" fill="#6b6b6b"></rect><rect width="4" height="8" fill="#8daa74"></rect></pattern>
+      </defs>
+      <path d="M60 40 L120 30 L150 60 L190 50 L230 70 L300 40 L380 60 L390 260 L340 300 L300 280 L260 330 L230 300 L190 330 L160 300 L120 320 L90 300 L70 330 L40 300 L50 230 L80 200 L70 150 L95 120 Z" fill="#e7dcc3" stroke="#6a5b46" stroke-width="1"></path>
+      <path d="M20 70 L45 60 L55 100 L40 140 L20 130 Z" fill="#e7dcc3" stroke="#6a5b46" stroke-width="1"></path>
+      <path d="M0 340 L60 360 L140 350 L220 380 L300 360 L390 380 L390 600 L0 600 Z" fill="#e7dcc3" stroke="#6a5b46" stroke-width="1"></path>
+      <g stroke="#2b2117" stroke-width="1.2" stroke-linejoin="round" opacity=".92">
+        <path d="M60 60 L110 50 L125 95 L95 120 L60 115 Z" fill="#33507a"></path>
+        <path d="M0 80 L18 70 L22 140 L45 160 L40 300 L0 310 Z" fill="#33507a"></path>
+        <path d="M150 70 L225 80 L250 120 L200 135 L160 110 Z" fill="url(#hatch2)"></path>
+        <path d="M45 310 L100 320 L150 330 L160 360 L100 365 L45 350 Z" fill="url(#hatch)"></path>
+        <path d="M165 335 L240 330 L250 365 L180 372 Z" fill="#b9a3c9"></path>
+        <path d="M255 320 L330 315 L345 360 L290 375 L255 368 Z" fill="#33507a"></path>
+        <path d="M300 255 L370 250 L375 290 L320 300 Z" fill="#8daa74"></path>
+      </g>
+      <polygon points="255,320 330,315 345,360 290,375 255,368" fill="none" stroke="#94721f" stroke-width="4"></polygon>
+      <g style="font:13px 'IM Fell English SC',serif;letter-spacing:.05em" fill="#f4f1ea">
+        <text x="66" y="90">Mar do Norte</text><text x="2" y="230">Atlântico</text><text x="172" y="103" fill="#2b2117">Báltico</text>
+        <text x="60" y="345" fill="#2b2117">Medit. Oc.</text><text x="176" y="357" fill="#2b2117">Adriático</text><text x="268" y="350">Levante</text><text x="308" y="280" fill="#2b2117">Mar Negro</text>
+      </g>
+    </svg>
+    <div style="position:absolute;left:12px;top:12px;display:grid;gap:10px">
+      <button class="fab on" aria-label="Camada: comércio" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ece4d2" stroke-width="1.8" aria-hidden="true"><path d="M3 17h18l-2 4H5zM12 3v14M12 3l6 9h-6M12 6L7 12h5"></path></svg></button>
+    </div>
+    <div style="position:absolute;right:12px;top:12px"><button class="fab" aria-label="Zoom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2b2117" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="M15 15l5 5"></path></svg></button></div>
+    <div style="position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#2b2117;color:#ece4d2;font:500 13px 'IBM Plex Sans',sans-serif;padding:6px 10px;border-radius:3px">Regiões comerciais</div>
+  </div>
+
+  <div style="padding:12px 16px;display:grid;gap:10px;border-bottom:1px solid #b9a984">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px">
+      <div class="lg"><span class="sw" style="background:#33507a"></span>Reino Unido domina</div>
+      <div class="lg"><span class="sw" style="background:#b9a3c9"></span>França domina</div>
+      <div class="lg"><span class="sw" style="background:#6b6b6b"></span>Alemanha (você)</div>
+      <div class="lg"><span class="sw" style="background:#8daa74"></span>Rússia domina</div>
+      <div class="lg" style="grid-column:1/-1"><span class="sw" style="background:repeating-linear-gradient(45deg,#33507a 0 4px,#b9a3c9 4px 8px)"></span>listras: disputada, ninguém passa de 50%</div>
+    </div>
+    <div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:2px">
+      <span class="small quiet" style="align-self:center;white-space:nowrap">Fora do mapa:</span>
+      <span class="chip">Índico <span class="badge">RU 71%</span></span><span class="chip">Costa da China <span class="badge">RU 44%</span></span><span class="chip">Prata <span class="badge">RU 63%</span></span><span class="chip">Caribe <span class="badge">EUA 39%</span></span>
+    </div>
+  </div>
+
+  <div style="margin:12px 16px;padding:12px;border:1px solid #b9a984;border-radius:3px;display:grid;gap:8px;box-shadow:0 -2px 10px rgba(43,33,23,.10)">
+    <div style="display:flex;align-items:center;gap:8px"><b class="serif" style="font-size:19px">Levante</b><span class="badge" style="background:#33507a;color:#ece4d2">RU domina · 58%</span><span class="quiet" style="margin-left:auto">›</span></div>
+    <div style="display:flex;height:10px;border-radius:5px;overflow:hidden;position:relative" role="img" aria-label="Participações: Reino Unido 58, Alemanha 22, França 14, outros 6"><i style="width:58%;background:#33507a"></i><i style="width:22%;background:#6b6b6b"></i><i style="width:14%;background:#b9a3c9"></i><i style="width:6%;background:#d6c9ad"></i><i style="position:absolute;left:50%;top:-3px;bottom:-3px;width:2px;background:#2b2117"></i></div>
+    <div class="small">Você: <b class="num">22%</b> <span style="color:#4d6b3c">+5 no ano</span> · rivalidade comercial com o Reino Unido <span class="badge warn">média</span></div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

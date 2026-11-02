@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Lente: governo local</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,500;0,600;1,500&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=IM+Fell+English+SC&amp;display=swap">
+<style>
+body{margin:0}
+.k{font:15px/1.45 'IBM Plex Sans',system-ui,sans-serif;color:#2b2117;background:#ece4d2}
+.serif{font-family:'EB Garamond',Garamond,serif}
+.eyebrow{font:600 11.5px/1 'IBM Plex Sans',sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#6a5b46}
+.quiet{color:#6a5b46}.small{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.badge{display:inline-flex;align-items:center;gap:4px;font:600 12px/1.4 'IBM Plex Sans',sans-serif;padding:1px 8px;border-radius:10px;white-space:nowrap;background:#d6c9ad;color:#2b2117}
+.badge.bad{background:#8e2a1f;color:#ece4d2}.badge.warn{background:#8a5214;color:#ece4d2}
+.fab{width:42px;height:42px;border-radius:50%;border:1px solid #b9a984;background:#ece4d2;display:grid;place-items:center;box-shadow:0 2px 6px rgba(43,33,23,.18);padding:0}
+.fab.on{background:#2b2117;border-color:#2b2117}
+.lg{display:grid;grid-template-columns:14px minmax(0,1fr);gap:8px;align-items:center;font-size:13px}
+.sw{width:14px;height:14px;border-radius:2px;box-shadow:0 0 0 1px #b9a984}
+</style>
+</helmet>
+<div class="k" style="width:390px;height:1560px;box-sizing:border-box;display:flex;flex-direction:column">
+  <div style="position:relative;height:620px;background:#e7dcc3;border-bottom:1px solid #b9a984;overflow:hidden">
+    <svg width="390" height="620" viewBox="-16 -60 390 620" role="img" aria-label="Mapa esquemático do Império Alemão por partido do governo local">
+      <rect x="-16" y="-60" width="390" height="620" fill="#c9d3d1"></rect>
+      <text x="-4" y="40" style="font:italic 13px 'EB Garamond',serif" fill="#4a5b60">Mar do Norte</text>
+      <text x="200" y="20" style="font:italic 13px 'EB Garamond',serif" fill="#4a5b60">Báltico</text>
+      <g stroke="#2b2117" stroke-width="1.2" stroke-linejoin="round">
+        <polygon points="120,10 150,10 160,60 130,75 115,50" fill="#8daa74"></polygon>
+        <polygon points="160,55 260,40 270,70 190,90 165,80" fill="#4f7393"></polygon>
+        <polygon points="270,30 345,25 350,80 280,85 268,65" fill="#4f7393"></polygon>
+        <polygon points="70,70 130,75 160,85 150,140 80,150 60,110" fill="#c9a44e"></polygon>
+        <polygon points="165,85 270,75 275,140 210,160 160,140" fill="#4f7393"></polygon>
+        <polygon points="40,140 80,150 110,150 105,195 50,200" fill="#6b5a45"></polygon>
+        <polygon points="150,140 210,160 230,200 160,210 130,190 105,195 110,150" fill="#c9a44e"></polygon>
+        <polygon points="230,165 280,165 345,160 330,230 250,230 230,200" fill="#6b5a45"></polygon>
+        <polygon points="60,200 105,195 130,190 135,250 70,255 60,250" fill="#c9a44e"></polygon>
+        <polygon points="100,258 150,262 150,360 105,360 105,330" fill="#8daa74"></polygon>
+        <polygon points="70,255 100,258 105,330 85,400 60,380 70,330 55,290 60,250" fill="#c9a44e"></polygon>
+        <polygon points="135,250 230,210 250,230 330,230 320,320 270,400 160,410 150,360 150,262" fill="#6b5a45"></polygon>
+      </g>
+      <g stroke="#8e2a1f" stroke-width="2.6" stroke-dasharray="6 4" stroke-linejoin="round">
+        <polygon points="275,85 350,85 345,160 280,165 275,140" fill="#b8312a"></polygon>
+        <polygon points="10,180 50,200 60,250 55,290 15,300 5,240" fill="#6b5a45"></polygon>
+        <polygon points="15,300 55,290 70,330 60,380 25,385 10,340" fill="#7a2f4b"></polygon>
+      </g>
+      <polygon points="10,180 50,200 60,250 55,290 15,300 5,240" fill="none" stroke="#94721f" stroke-width="4"></polygon>
+      <g style="font:13px 'IM Fell English SC',serif;letter-spacing:.06em" fill="#f4f1ea">
+        <text x="285" y="58">Pr. Oriental</text><text x="190" y="120">Brandemburgo</text><text x="290" y="125">Posen</text>
+        <text x="80" y="112">Hanôver</text><text x="150" y="182">Saxônia</text><text x="252" y="200">Silésia</text>
+        <text x="190" y="320">Baviera</text><text x="14" y="245">Renânia</text>
+      </g>
+    </svg>
+    <div style="position:absolute;left:12px;top:12px;display:grid;gap:10px">
+      <button class="fab on" aria-label="Camada: governo local" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ece4d2" stroke-width="1.8" aria-hidden="true"><path d="M4 20h16M6 20V10M10 20V10M14 20V10M18 20V10M3 10l9-6 9 6"></path></svg></button>
+      <button class="fab" aria-label="Modo província" aria-pressed="false"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2b2117" stroke-width="1.8" aria-hidden="true"><path d="M4 6l5-2 6 2 5-2v14l-5 2-6-2-5 2z M9 4v14M15 6v14"></path></svg></button>
+    </div>
+    <div style="position:absolute;right:12px;top:12px"><button class="fab" aria-label="Zoom"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2b2117" stroke-width="1.8" aria-hidden="true"><circle cx="10" cy="10" r="6"></circle><path d="M15 15l5 5"></path></svg></button></div>
+    <div style="position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#2b2117;color:#ece4d2;font:500 13px 'IBM Plex Sans',sans-serif;padding:6px 10px;border-radius:3px">Governo local</div>
+  </div>
+
+  <div style="padding:12px 16px;display:grid;gap:10px;border-bottom:1px solid #b9a984">
+    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 14px">
+      <div class="lg"><span class="sw" style="background:#4f7393"></span>Conservadores</div>
+      <div class="lg"><span class="sw" style="background:#c9a44e"></span>Nacional-Liberais</div>
+      <div class="lg"><span class="sw" style="background:#6b5a45"></span>Centro (católico)</div>
+      <div class="lg"><span class="sw" style="background:#8daa74"></span>Progressistas</div>
+      <div class="lg"><span class="sw" style="background:#b8312a"></span>Partido Polonês</div>
+      <div class="lg"><span class="sw" style="background:#7a2f4b"></span>Autonomistas</div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center" class="small">
+      <span style="display:flex;align-items:center;gap:6px"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="#2b2117" stroke-width="1.5"></line></svg>alinhado ao governo</span>
+      <span style="display:flex;align-items:center;gap:6px"><svg width="26" height="10" aria-hidden="true"><line x1="0" y1="5" x2="26" y2="5" stroke="#8e2a1f" stroke-width="2.6" stroke-dasharray="6 4"></line></svg>desalinhado</span>
+    </div>
+  </div>
+
+  <div style="margin:12px 16px;padding:12px;border:1px solid #b9a984;border-radius:3px;background:#ece4d2;display:grid;gap:8px;box-shadow:0 -2px 10px rgba(43,33,23,.10)">
+    <div style="display:flex;align-items:center;gap:8px"><b class="serif" style="font-size:19px">Renânia</b><span class="badge bad">desalinhada</span><span class="quiet" style="margin-left:auto">›</span></div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px"><span class="badge" style="background:#6b5a45;color:#ece4d2">Centro</span><span class="badge">nomeado</span><span class="badge warn">estabilidade 41</span></div>
+    <div class="small">Governador nacional-liberal nomeado; câmara regional do Centro. Arrecadação a 72%.</div>
+  </div>
+
+  <div style="padding:0 16px" class="small quiet">Próximas eleições locais: Saxônia (março), Württemberg (junho).</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
