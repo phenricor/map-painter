@@ -4,6 +4,8 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadContent } from '@mp/content';
 import { compileCondition, compileEffects, type WorldIndex } from '../src/rules/compile';
+import { AMBITION_FIELDS, type AreaRef } from '@mp/shared';
+import { Ctx, areaProvinces, createInitialState } from '../src/index';
 
 function keyplaceIds(): string[] {
   const csv = readFileSync(join(__dirname, '../../../tools/map-pipeline/keyplaces.csv'), 'utf8');
@@ -70,23 +72,15 @@ describe('content 1840', () => {
     for (const w of c.waiting) if (w.condition) compileCondition(w.condition, idx, { allowPlaceholders: true });
   });
 
-  it('ambitions compile and cover docs/07 § 4', () => {
+  it('ambitions name a valid field and an area the engine resolves (spec 0.30.0)', () => {
+    const ctx = new Ctx(createInitialState({ seed: 'amb-areas', playerState: 'PRU' }));
     for (const a of c.ambitions) {
       expect(idx.states.has(a.state), a.id).toBe(true);
-      for (const m of a.milestones) {
-        try {
-          compileCondition(m.condition, idx, { forbidRandom: true });
-        } catch (e) {
-          throw new Error(`${a.id}/${m.id}: ${(e as Error).message}`);
-        }
-        m.requires.forEach((r) => expect(a.milestones.some((x) => x.id === r), `${a.id}/${m.id} requires ${r}`).toBe(true));
-      }
-      for (const r of a.redLines) {
-        try {
-          compileCondition(r.condition, idx, { forbidRandom: true });
-        } catch (e) {
-          throw new Error(`${a.id} redLine: ${(e as Error).message}`);
-        }
+      expect(AMBITION_FIELDS, a.id).toContain(a.field);
+      for (const x of [{ area: a.area }, ...a.also]) {
+        const ar = x.area as AreaRef;
+        if (ar.scale === 'league' || ar.scale === 'trade' || ar.scale === 'sea') continue;
+        expect(areaProvinces(ctx, ar).length, `${a.id}: ${ar.scale}:${ar.id}`).toBeGreaterThan(0);
       }
     }
     for (const s of c.states.filter((x) => x.tier !== 'insurgent')) {

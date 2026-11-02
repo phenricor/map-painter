@@ -2,8 +2,8 @@
 // brings, may pick up to three provinces it can hold, and the text the target reads is the one previewed.
 import { describe, expect, it } from 'vitest';
 import { setBalanceOverride } from '../src/balance';
-import { Ctx, GameHost, canHold, playPreview } from '../src/index';
-import { playerAmbition } from './helpers';
+import { Ctx, GameHost, canHold, playPreview, territorialTargets } from '../src/index';
+import { giveAmbition } from './helpers';
 
 describe('demand preview', () => {
   it('the previewed demand is the one the target and the powers read', () => {
@@ -58,10 +58,9 @@ describe('demand preview', () => {
   it('the player’s ambition targets count (pre-picked), as they do for the AI', () => {
     const h = new GameHost();
     h.newGame({ seed: 'dem-amb', playerState: 'SAR' });
-    expect(h.act({ type: 'ambition.set', ambition: playerAmbition(h.state, 'SAR') }).ok).toBe(true);
+    giveAmbition(h.state, 'SAR', 'territorial', { scale: 'nation', id: 'italy' });
     const ctx = new Ctx(h.state);
-    const amb = ctx.content.ambitions.find((a) => a.id === h.state.ambitions.player.find((x) => x.status === 'active')!.id)!;
-    const targets = (amb.targets ?? []).map((p) => ctx.resolveProvince(p));
+    const targets = [...territorialTargets(ctx, 'SAR')];
     const owner = targets.map((p) => h.state.provinces[p]?.owner).find((o) => o && o !== 'SAR' && targets.some((t) => h.state.provinces[t]?.owner === o && canHold(ctx, t, 'SAR')));
     expect(owner).toBeTruthy();
     const p = playPreview(ctx, 'SAR', owner!, { kind: 'conquer', by: 'SAR', target: owner! });

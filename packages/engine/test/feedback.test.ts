@@ -1,7 +1,7 @@
 // Player feedback, 2026-10-07: guarantees only of weaker states, mobilization that stays, liberation only of
 // nations that can exist on their own, a "how to advance" checklist per milestone, and the Statuto path.
 import { describe, expect, it } from 'vitest';
-import { Ctx, GameHost, acceptance, ambitionFromDef, conditionGuide, isReleasable, nationDef, peaceOptions } from '../src/index';
+import { Ctx, GameHost, acceptance, conditionGuide, isReleasable, nationDef, peaceOptions } from '../src/index';
 import { loadContent } from '@mp/content';
 
 function host(player = 'SAR', seed = 'feedback') {
@@ -66,22 +66,9 @@ describe('the Statuto path', () => {
   });
 });
 
-describe('how to advance (milestone guide)', () => {
-  it('turns each milestone of the Italian ambition into checklist lines with current values and actions', () => {
+describe('condition guide (pure)', () => {
+  it('an or-condition becomes alternatives', () => {
     const h = host('SAR');
-    const def = loadContent().ambitions.find((a) => a.id === 'SAR.historical.italy')!;
-    h.act({ type: 'ambition.set', ambition: ambitionFromDef(def, 'SAR') });
-    const ms = h.ambitions()[0].milestones;
-    const statuto = ms.find((m) => m.id === 'statuto')!;
-    expect(statuto.guide[0].ok).toBe(false);
-    expect(statuto.guide[0].actions[0].action).toEqual({ type: 'reform.propose', reform: 'constitution', direction: 1 });
-    const cavour = ms.find((m) => m.id === 'cavour_program')!;
-    expect(cavour.guide.find((l) => l.text.startsWith('Indústria'))?.progress).toMatch(/agora: .*\/7/);
-    const lombardy = ms.find((m) => m.id === 'lombardy')!;
-    expect(lombardy.guide[0].actions.some((a) => a.label.startsWith('Comprar Milão'))).toBe(true);
-    const duchies = ms.find((m) => m.id === 'central_italy')!;
-    expect(duchies.guide[0].actions.some((a) => a.label.includes('plebiscito'))).toBe(true);
-    // pure
     const ctx = new Ctx(h.state);
     const or = conditionGuide(ctx, ['or', ['owns', '$THIS', 'PROV_MILAN'], ['relations', '$THIS', 'FRA', 99]], 'SAR');
     expect(or[0].any).toHaveLength(2);

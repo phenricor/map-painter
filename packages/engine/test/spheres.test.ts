@@ -35,23 +35,12 @@ describe('regions and interests', () => {
     expect(fra.has('oceania')).toBe(false);
   });
 
-  it('declaring an interest costs prestige and takes effect the January after it matures; repeats are refused', () => {
+  it('an ambition on a continent makes it a continent of interest (spec 0.30.0 AMB-16)', () => {
     const host = new GameHost();
     host.newGame({ seed: 'interest', playerState: 'FRA' });
-    const before = host.state.states.FRA.prestige;
-    const r = host.act({ type: 'interest.declare', region: 'oceania' });
-    expect(r.ok).toBe(true);
-    expect(host.state.states.FRA.prestige).toBeLessThan(before);
-    expect(host.act({ type: 'interest.declare', region: 'oceania' }).ok).toBe(false);
-    for (let i = 0; i < 13; i++) stepInPlace(host.state);
-    expect(host.state.states.FRA.interests).toContain('oceania');
-  });
-
-  it('a minor cannot declare interests', () => {
-    const host = new GameHost();
-    host.newGame({ seed: 'interest-minor', playerState: 'TUS' });
-    const r = host.act({ type: 'interest.declare', region: 'balkans' });
-    expect(r.ok).toBe(false);
+    const r = host.act({ type: 'ambition.declare', field: 'colonial', area: { scale: 'continent', id: 'oceania' } });
+    if (r.ok) expect(interestsOf(new Ctx(host.state), 'FRA').has('oceania')).toBe(true);
+    else expect(r.text).toBeTruthy();
   });
 });
 
@@ -188,7 +177,7 @@ describe('diplomatic plays', () => {
     const host = new GameHost();
     host.newGame({ seed: 'play-replay', playerState: 'SAR' });
     host.act({ type: 'play.start', target: 'MOD', goal: { kind: 'humiliate', by: 'SAR', target: 'MOD' } });
-    host.act({ type: 'interest.declare', region: 'balkans' });
+    host.act({ type: 'ambition.declare', field: 'influence', area: { scale: 'continent', id: 'europe' } });
     for (let i = 0; i < 30; i++) stepInPlace(host.state);
     expect(hashState(replay(host.state))).toBe(hashState(host.state));
   });

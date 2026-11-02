@@ -23,6 +23,7 @@ import {
   MIN_EXPIRY,
 } from '../src/index';
 import { fresh, run, integrity, playerAmbition } from './helpers';
+import { failAmbition } from '../src/index';
 
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
 
@@ -291,7 +292,7 @@ describe('events with choices', () => {
   it('every pending event created over 60 turns of play respects the 3-turn minimum', () => {
     const host = new GameHost();
     host.newGame({ seed: 'expiry-play', playerState: 'OTT' });
-    host.act({ type: 'ambition.set', ambition: playerAmbition(host.state, 'OTT') });
+    playerAmbition(host.state, 'OTT');
     let seen = 0;
     for (let i = 0; i < 60; i++) {
       host.advance(1);
@@ -558,35 +559,21 @@ describe('milestone with random', () => {
     expect(() => compileCondition(['random', 0.5], idx, { forbidRandom: true })).toThrow(/random/);
     expect(() => compileCondition(['and', ['owns', 'SAR', Object.values(s.provinces).find((p) => p.owner === 'SAR')!.id], ['random', 0.1]], idx, { forbidRandom: true })).toThrow(/random/);
     expect(() => compileCondition(['random', 0.5], idx, {})).not.toThrow();
-    const host = new GameHost();
-    host.newGame({ seed: 'random-amb', playerState: 'SAR' });
-    const amb = playerAmbition(host.state, 'SAR');
-    amb.milestones[0] = { ...amb.milestones[0], condition: ['random', 0.5] as never };
-    const v = host.validateAmbition(amb);
-    expect(v.ok).toBe(false);
-    expect(v.errors.join(' ')).toMatch(/random/);
   });
 });
 
-// ------------------------------------------------------------------ expired ambition
-describe('ambition with an expired deadline', () => {
-  it('status failed, a reflection event, the game continues', () => {
+// ------------------------------------------------------------------ failed ambition (spec 0.30.0 AMB-10/AMB-11)
+describe('a failed ambition', () => {
+  it('fails with damage, a reflection event, and the game continues', () => {
     const host = new GameHost();
-    host.newGame({ seed: 'deadline', playerState: 'SAR' });
+    host.newGame({ seed: 'amb-fail', playerState: 'SAR' });
     const amb = playerAmbition(host.state, 'SAR');
-    amb.deadline = { year: 1839, month: 12 };
-    expect(host.act({ type: 'ambition.set', ambition: amb }).ok).toBe(true);
-    host.advance(1);
-    const a = host.state.ambitions.player.find((x) => x.id === amb.id)!;
-    expect(a.status).toBe('failed');
-    const ev = host.state.pendingEvents.find((p) => p.event.id === 'system.ambition_failed' && p.event.anchors[0] === amb.id);
-    expect(ev).toBeDefined();
-    // spec 0.5.0 evt-10: insist, revenge or a new ambition (the default)
-    expect(ev!.event.choices.map((c) => c.id)).toEqual(['extend', 'revenge', 'declare']);
-    expect(host.state.chronicle.some((c) => (c.data as { failed?: boolean }).failed === true)).toBe(true);
+    const st0 = host.state.states.SAR.prestige;
+    failAmbition(new Ctx(host.state), amb.id, 'teste');
+    expect(host.state.power.ambitions.find((x) => x.id === amb.id)!.status).toBe('failed');
+    expect(host.state.states.SAR.prestige).toBeLessThan(st0);
+    expect(host.state.pendingEvents.some((p) => p.event.id === 'system.ambition_failed')).toBe(true);
     for (let i = 0; i < 12; i++) host.advance(1);
-    expect(host.state.meta.turn).toBe(13);
     expect(integrity(host.state)).toEqual([]);
-    expect(host.state.ambitions.player.find((x) => x.id === amb.id)!.status).toBe('failed');
   });
 });

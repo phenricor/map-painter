@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import type { StateId } from '@mp/shared';
 import { Ctx, GameHost } from '../src/index';
+import { makeRivals } from './helpers';
 import { aiCalls, callAlly, callRows, callWill } from '../src/systems/allies';
 import { addTreaty } from '../src/systems/diplomacy';
 import { startWar, warForecast } from '../src/systems/war';
@@ -129,7 +130,7 @@ describe('ali-3 — each part moves the will the right way', () => {
   it('a rival on the other side pushes it in', () => {
     const ctx = base();
     const a = will(ctx).S;
-    ctx.s.states.BAV.rivals = ['AUS'];
+    makeRivals(ctx.s, 'BAV', 'AUS');
     expect(will(ctx).S).toBeGreaterThanOrEqual(a + ctx.bal.allies.rival - 1);
   });
   it('a far stronger enemy next door makes it afraid', () => {

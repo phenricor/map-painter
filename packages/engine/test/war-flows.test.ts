@@ -2,6 +2,7 @@
 // table, ultimatums and interventions, losing with consequences, the call to arms, the goal at the peace table,
 // white peace and exhaustion, mobilization, postures, and the loser's offer.
 import { callAlly } from '../src/systems/allies';
+import { giveAmbition } from './helpers';
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, beforeAll, afterAll } from 'vitest';
 import type { GameState, PeaceTerm, StateId } from '@mp/shared';
@@ -342,9 +343,10 @@ describe('war-6 ultimatum and intervention', () => {
   function setup(seed: string) {
     const h = host('PRU', seed);
     const G = h.state.states.GBR;
-    G.strategy = { expand: 0, industrialize: 0, reform: 0, align: ['DEN'], contain: [], riskTolerance: 2, ...(G.strategy ? { expand: G.strategy.expand, industrialize: G.strategy.industrialize, reform: G.strategy.reform } : {}) };
-    G.strategy.align = ['DEN'];
-    G.strategy.riskTolerance = 2;
+    // spec 0.30.0: GBR leans toward DEN through compatible ambitions on the same area
+    G.disposition = { ...(G.disposition ?? { expand: 0, industrialize: 0, reform: 0, riskTolerance: 2 }), riskTolerance: 2 };
+    giveAmbition(h.state, 'GBR', 'commercial', { scale: 'continent', id: 'europe' });
+    giveAmbition(h.state, 'DEN', 'influence', { scale: 'continent', id: 'europe' });
     const ctx = new Ctx(h.state);
     ctx.setRelation('GBR', 'DEN', 50);
     ctx.setRelation('GBR', 'PRU', 0);

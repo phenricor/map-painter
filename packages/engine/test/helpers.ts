@@ -1,6 +1,6 @@
 // Shared helpers for the engine test suite (not a test file itself).
 import type { GameState, Settings, StateId } from '@mp/shared';
-import { createInitialState, stepInPlace, Ctx, Rng, integrityCheck, ambitionFromDef } from '../src/index';
+import { createInitialState, stepInPlace, Ctx, Rng, integrityCheck, declareAmbition, leadAmbition } from '../src/index';
 import { loadContent } from '@mp/content';
 
 export function fresh(seed: string, player: StateId = 'PRU', settings?: Partial<Settings>): GameState {
@@ -39,9 +39,27 @@ export function shuffledBy(seed: string) {
 }
 
 /** A content ambition for `state` (first historical one), owned by the player and created now. */
+/** spec 0.30.0: the state's lead ambition, declaring one of its content ambitions when it has none */
 export function playerAmbition(s: GameState, state: StateId) {
-  const def = loadContent().ambitions.find((a) => a.state === state && a.historical) ?? loadContent().ambitions.find((a) => a.state === state)!;
-  const amb = ambitionFromDef(def, state);
-  amb.createdOn = { ...s.meta.date };
-  return amb;
+  const ctx = new Ctx(s);
+  const have = leadAmbition(ctx, state);
+  if (have) return have;
+  for (const def of loadContent().ambitions.filter((a) => a.state === state)) {
+    const r = declareAmbition(ctx, state, def.field, def.area as never, def.variant, { title: def.title, quiet: true });
+    if (r.ok) return r.ambition!;
+  }
+  throw new Error(`no ambition for ${state}`);
+}
+
+/** spec 0.30.0: puts an active ambition straight into the state (tests that need rivals or interests set up) */
+export function giveAmbition(s: GameState, owner: StateId, field: import('@mp/shared').AmbitionField, area: import('@mp/shared').AreaRef, progress = 0.5) {
+  const P = s.power;
+  const a: import('@mp/shared').PowerAmbition = { id: `test.${++P.ambSeq}`, owner, field, area, variant: 'gain', title: `${field} ${area.id}`, status: 'active', since: s.meta.turn, progress, history: [], okYears: 0, lostYears: 0 };
+  P.ambitions.push(a);
+  return a;
+}
+/** two states rival on an area (same field, same area) */
+export function makeRivals(s: GameState, a: StateId, b: StateId, area: import('@mp/shared').AreaRef = { scale: 'continent', id: 'europe' }) {
+  giveAmbition(s, a, 'influence', area, 0.5);
+  giveAmbition(s, b, 'influence', area, 0.5);
 }

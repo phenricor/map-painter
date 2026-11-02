@@ -127,7 +127,6 @@ describe('host read-only calls', () => {
     host.editor({ op: 'government', state: 'SAR', government: 'republic' });
     const before = hashState(host.state);
     host.briefing();
-    host.compileContext('uma Itália unida');
     host.audienceContext('FRA', 'alliance', '');
     host.memory();
     host.retconRequest();

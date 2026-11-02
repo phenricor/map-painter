@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTINENTS } from '@mp/shared';
 import { Ctx, colonizeBlocked, colonyTech, concertView, declareWar, overseasProvinces, recentAcquisitions, startColony, stepInPlace } from '../src/index';
-import { fresh } from './helpers';
+import { fresh, giveAmbition } from './helpers';
 
 describe('colonization', () => {
   it('native land is not a war target', () => {
@@ -35,7 +35,7 @@ describe('colonization', () => {
   it('equatorial land needs quinine or tropical medicine; no money, no colony', () => {
     const s = fresh('col-tech', 'PRU');
     const ctx = new Ctx(s);
-    (s.states.GBR.interests ??= []).push('africa_central');
+    giveAmbition(s, 'GBR', 'colonial', { scale: 'continent', id: 'africa' });
     const need = colonyTech(ctx, 'PROV_KONGO');
     expect(need && ['Quinino', 'Medicina tropical']).toContain(need!.label);
     expect(colonizeBlocked(ctx, 'GBR', 'PROV_KONGO')).toMatch(/Quinino|Medicina tropical|alcance/);

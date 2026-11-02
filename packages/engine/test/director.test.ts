@@ -9,7 +9,7 @@ const P = 'SAR';
 
 function setup(seed = 'director'): { s: GameState; ctx: Ctx; prov: string } {
   const s = fresh(seed, P);
-  s.ambitions.player.push(playerAmbition(s, P));
+  playerAmbition(s, P);
   const ctx = new Ctx(s);
   const prov = ctx.provincesOf(P).find((p) => !s.provinces[p].capitalOf)!;
   return { s, ctx, prov };
@@ -47,7 +47,7 @@ describe('fallback Director (models off)', () => {
   it('produces ≥ 1 opportunity for a player with an ambition; every event honours the choice invariants', () => {
     const host = new GameHost();
     host.newGame({ seed: 'fallback', playerState: P, settings: { models: { ...DEFAULT_SETTINGS.models, director: 'off' } } });
-    expect(host.act({ type: 'ambition.set', ambition: playerAmbition(host.state, P) }).ok).toBe(true);
+    playerAmbition(host.state, P);
     const seen = new Map<string, GameState['pendingEvents'][number]>();
     for (let m = 0; m < 24; m++) {
       const r = host.advance(1);
@@ -75,6 +75,7 @@ describe('fallback Director (models off)', () => {
   it('no ambition → no Director events, but the game runs', () => {
     const host = new GameHost();
     host.newGame({ seed: 'fallback-none', playerState: P, settings: { models: { ...DEFAULT_SETTINGS.models, director: 'off' } } });
+    host.state.power.ambitions = host.state.power.ambitions.filter((a) => a.owner !== P);
     host.advance(6);
     expect(host.state.director.proposals).toEqual([]);
   });
@@ -83,7 +84,7 @@ describe('fallback Director (models off)', () => {
 describe('budget (docs/04 § 6)', () => {
   it('weights summing exactly to the budget are accepted; +1 is rejected with code budget', () => {
     const { ctx, prov } = setup('budget');
-    const B = directorBudget(ctx, ctx.s.ambitions.player[0]);
+    const B = directorBudget(ctx, undefined);
     expect(B.opportunities).toBe(12);
     const exact = opp(prov, { choices: [{ id: 'take', label: 'Aceitar', effects: [['province.addCore', prov, 'FRA'], ['state.reform', 'suffrage', 1]] }, { id: 'no', label: 'Recusar', effects: [] }] });
     const r1 = validateProposal(ctx, { opportunities: [exact] });

@@ -105,23 +105,6 @@ describe('con-1 — the continent is the region of interest', () => {
     expect(members).not.toContain('URU');
   });
 
-  it('a save from before 0.14.0 opens with its interests, colonial rule and concerts by continent', () => {
-    const s = fresh('con1-save', 'GBR');
-    const G = s.states.GBR;
-    G.interests = ['japan_korea', 'china'];
-    G.pendingInterests = [{ region: 'plata', turn: s.meta.turn + 6 }];
-    const rule = Object.values(G.colonialRule ?? {})[0] ?? ({ regime: 'protectorate', extraction: 'moderate' } as never);
-    G.colonialRule = { africa_west: rule, africa_east: rule };
-    s.diplomacy.concert.areas = { americas: 55, asia: 40 };
-    const g = deserialize(JSON.parse(JSON.stringify(serialize(s))));
-    expect(g.states.GBR.interests).toEqual(['asia']);
-    expect(g.states.GBR.pendingInterests).toEqual([{ region: 'south_america', turn: s.meta.turn + 6 }]);
-    expect(Object.keys(g.states.GBR.colonialRule!)).toEqual(['africa']);
-    expect(g.diplomacy.concert.areas).toEqual({ asia: 40, north_america: 55, south_america: 55 });
-  });
-});
-
-describe('geo-2 — the region as a scope', () => {
   it('a peace asks for a region whole: every province of it the enemy holds', () => {
     const ctx = new Ctx(fresh('geo2-peace', 'ARG'));
     const w = startWar(ctx, 'ARG', 'BRA', { kind: 'conquest' } as never, 'none', true);

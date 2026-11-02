@@ -3,7 +3,7 @@
 import { describe, expect, it } from 'vitest';
 import type { GameState } from '@mp/shared';
 import { GameHost, hashState, serialize, deserialize, replay, verifyReplay, Rng, turnRng, investmentAllowed, Ctx } from '../src/index';
-import { fresh, run, reorderDeep, reversed, shuffledBy, playerAmbition } from './helpers';
+import { fresh, run, reorderDeep, reversed, shuffledBy } from './helpers';
 
 /** long synchronous loops starve the vitest worker RPC; yield now and then */
 const yieldToRunner = () => new Promise<void>((r) => setImmediate(r));
@@ -60,8 +60,8 @@ describe('replay from seed + log', () => {
   it('replay(save) reproduces the final hash of a game with player actions, a recorded LLM response and an editor op', { timeout: 60_000 }, () => {
     const host = new GameHost();
     host.newGame({ seed: 'replay-1', playerState: 'SAR' });
-    const amb = playerAmbition(host.state, 'SAR');
-    expect(host.act({ type: 'ambition.set', ambition: amb }).ok).toBe(true);
+    const opt = host.ambitions().table.find((t) => t.reach) ?? host.ambitions().table[0];
+    if (opt) host.act({ type: 'ambition.declare', field: opt.field, area: opt.area, variant: opt.variant });
     expect(host.act({ type: 'budget.set', priorities: { army: 2, navy: 0, education: 2, infrastructure: 1, industry: 1 } }).ok).toBe(true);
     expect(host.act({ type: 'tax.set', level: 'high' }).ok).toBe(true);
     let invested = false;

@@ -102,7 +102,7 @@ describe('negotiated territory', () => {
     const price = provincePrice(ctx, pid);
     expect(price).toBeGreaterThan(0);
     // foreign-speaking province vs the seller's heartland (rivalry set aside so the interest is not clamped)
-    s.states.AUS.strategy = { ...s.states.AUS.strategy!, contain: [], align: [] };
+    s.power.ambitions = s.power.ambitions.filter((a) => a.owner !== 'AUS');
     const vienna = s.states.AUS.capital;
     // the heartland is far from Turin (no enclaves): compare with a neighbour that could hold it
     const heart = ctx.provincesOf('AUS').find((p) => s.provinces[p].culture === s.states.AUS.primaryCulture && p !== vienna && canHold(ctx, p, 'BAV'))!;
@@ -186,7 +186,7 @@ describe('the customs-union road to unification', () => {
       s.meta.turn++;
       const ctx = new Ctx(s);
       ctx.setRelation('SAR', 'TUS', 80);
-      s.states.TUS.strategy = { ...s.states.TUS.strategy!, align: [] };
+      s.power.ambitions = s.power.ambitions.filter((a) => a.owner !== 'TUS');
       for (const id of s.states.TUS.movements) {
         const m = s.movements[id];
         if (m && !m.dead && m.kind === 'nationalist') m.strength = 40;

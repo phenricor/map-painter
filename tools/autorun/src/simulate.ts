@@ -1,5 +1,5 @@
 // One headless simulation 1840→until with no player (observer) or a heuristic player.
-import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs, gdpMoney, nationCores, nationDef, canFormNation } from '@mp/engine';
+import { createInitialState, stepInPlace, hashState, setBalanceOverride, Ctx, homeArea, regionOf, knownTechs, gdpMoney, nationCores, nationDef, canFormNation, containList } from '@mp/engine';
 import type { GameState, Settings, StateId } from '@mp/shared';
 import { heuristicPlayerActions, type HeuristicSpec } from './heuristic-player';
 import { injectSyntheticWorld } from './synthetic-world';
@@ -49,7 +49,7 @@ export interface RunResult {
   finalHash: string;
   formedNations: string[];
   topPrestige: string[];
-  milestonesAchieved?: number;
+  ambitionProgress?: number;
   ambitionAchieved?: boolean;
   ambitionAchievedYear?: number;
   chronicleSample: string[];
@@ -234,7 +234,7 @@ function unchecked(s: GameState, start: Holdings): StateId[] {
     const big = [...held].some(([r, n]) => n / (size.get(r) ?? 1) > 0.25 && (n - (start.get(id)?.get(r) ?? 0)) / (size.get(r) ?? 1) >= 0.1);
     if (!big) continue;
     const checked = (X.sphereOf && gps.includes(X.sphereOf)) || (X.overlord && gps.includes(X.overlord)) ||
-      gps.some((g) => (s.states[g].strategy?.contain ?? []).includes(id) || (s.diplomacy.rivalries[g] ?? []).includes(id) || (s.diplomacy.rivalries[id] ?? []).includes(g));
+      gps.some((g) => containList(ctx, g).includes(id) || (s.diplomacy.rivalries[g] ?? []).includes(id) || (s.diplomacy.rivalries[id] ?? []).includes(g));
     if (!checked) out.push(id);
   }
   return out;
@@ -400,7 +400,7 @@ export function simulate(opts: RunOptions): RunResult {
       }
       if (s.meta.date.year % 10 === 0) decades.push({ year: s.meta.date.year, largest: l, states: new Set(Object.values(s.provinces).map((p) => p.owner)).size });
     }
-    if (opts.player && ambitionAchievedYear === undefined && s.ambitions.player.some((a) => a.status === 'achieved')) ambitionAchievedYear = s.meta.date.year;
+    if (opts.player && ambitionAchievedYear === undefined && s.power.ambitions.some((a) => a.owner === s.meta.playerState && a.status === 'achieved')) ambitionAchievedYear = s.meta.date.year;
   }
   const live = Object.values(s.states).filter((x) => !x.dead);
   gate.alliances1914 = alliances();
@@ -416,7 +416,7 @@ export function simulate(opts: RunOptions): RunResult {
   gate.colonies = Object.values(s.exterior?.colonies ?? {}).length + Object.values(s.provinces).filter((p) => s.states[p.owner]?.flags.colonial !== undefined).length;
   const changed = s.stats.provincesChangedOwner.length / Object.keys(s.provinces).length;
   const identical = Object.values(s.provinces).every((p) => initialOwners[p.id] === p.owner);
-  const amb = s.ambitions.player[0];
+  const amb = s.power.ambitions.find((a) => a.owner === s.meta.playerState);
   {
     const ctx = new Ctx(s);
     plaus.gpDestroyed = plaus.gp1840.filter((g) => !ctx.exists(successor(s, g)));
@@ -446,7 +446,7 @@ export function simulate(opts: RunOptions): RunResult {
     finalHash: hashState(s),
     formedNations: Object.values(s.states).filter((x) => x.formedNation && !x.dead).map((x) => `${x.formedNation}:${x.id}`),
     topPrestige: Object.values(s.states).filter((x) => !x.dead && Object.values(s.provinces).some((p) => p.owner === x.id)).sort((a, b) => b.prestige - a.prestige).slice(0, 6).map((x) => x.id),
-    milestonesAchieved: amb?.milestones.filter((m) => m.achievedOn).length,
+    ambitionProgress: amb ? Math.round(amb.progress * 100) / 100 : undefined,
     ambitionAchieved: amb ? amb.status === 'achieved' : undefined,
     ambitionAchievedYear,
     chronicleSample: s.chronicle.filter((e) => e.importance >= 3).map((e) => `${e.date.year}: ${e.text}`),

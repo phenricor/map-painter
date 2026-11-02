@@ -64,7 +64,7 @@ await Promise.all(
         });
         const onResult = (r: RunResult) => {
           results.push(r);
-          process.stderr.write(`  ${r.seed}: wars ${r.wars}, waves ${r.revolutionWaves}, uni/dis ${r.unifications}/${r.dissolutions}, regimes ${r.regimeChanges}, max ${(r.maxShare * 100).toFixed(1)}% ${r.maxShareState}, changed ${(r.changedOwnerShare * 100).toFixed(0)}%, ${r.msPerTurnAvg} ms/turn${r.ambitionAchieved !== undefined ? `, ambition ${r.ambitionAchieved ? 'OK ' + r.ambitionAchievedYear : 'no'} (${r.milestonesAchieved})` : ''}\n`);
+          process.stderr.write(`  ${r.seed}: wars ${r.wars}, waves ${r.revolutionWaves}, uni/dis ${r.unifications}/${r.dissolutions}, regimes ${r.regimeChanges}, max ${(r.maxShare * 100).toFixed(1)}% ${r.maxShareState}, changed ${(r.changedOwnerShare * 100).toFixed(0)}%, ${r.msPerTurnAvg} ms/turn${r.ambitionAchieved !== undefined ? `, ambition ${r.ambitionAchieved ? 'OK ' + r.ambitionAchievedYear : 'no'} (${r.ambitionProgress})` : ''}\n`);
         };
         w.on('error', reject);
         w.on('exit', (code) => (code === 0 ? resolve() : reject(new Error(`worker exit ${code}`))));
