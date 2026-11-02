@@ -1192,9 +1192,9 @@ function legendBody(mode: MapMode, P: MapPalette, d?: MapData, f?: Focus) {
       return (
         <div className="legend">
           <b style={{ background: P.tint(P.gilt) }} />
-          <span>alvos dos marcos</span>
+          <span>áreas das suas ambições</span>
           <b style={{ background: P.tint(mix(P.war, P.land, 0.35)) }} />
-          <span>antagonistas</span>
+          <span>rivais</span>
         </div>
       );
     default:

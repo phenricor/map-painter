@@ -3,7 +3,7 @@ import { storageGet, storageSet } from '../game/GameContext';
 import { useIsMobile } from '../lib/mobile';
 
 const CARDS: { title: string; text: string }[] = [
-  { title: 'Sua ambição é o roteiro', text: 'No painel à esquerda, declare o que seu Estado quer ser. Os marcos mostram o próximo passo, e o mundo reage a ele com oportunidades e complicações.' },
+  { title: 'Sua ambição é o roteiro', text: 'No painel à esquerda ficam suas ambições: um campo sobre uma área do mapa, com um termômetro e os rivais que disputam a mesma área. O mundo reage com oportunidades e complicações.' },
   { title: 'Um turno é um mês', text: 'Fim do turno (Espaço) avança um mês. Avançar até algo acontecer (Enter) corre o tempo e para quando algo exige você.' },
   { title: 'Eventos pedem decisões', text: 'Cada escolha mostra seus efeitos exatos. Esc adia a decisão; o prazo fica nos Alertas.' },
   { title: 'Diplomacia é conversa', text: 'Clique com o botão direito num país vizinho para pedir audiência ou abrir as ações diplomáticas. A barra mostra a posição deles contra o limiar de aceite.' },
@@ -12,7 +12,7 @@ const CARDS: { title: string; text: string }[] = [
 
 /** phones: the same five cards in touch words (spec 0.5.0 ui-11): no keyboard, no mouse */
 const TOUCH: { title: string; text: string }[] = [
-  { title: 'Sua ambição é o roteiro', text: 'Toque no selo da ambição, no alto do mapa, para declarar o que seu Estado quer ser. Os marcos mostram o próximo passo, e o mundo reage com oportunidades e complicações.' },
+  { title: 'Sua ambição é o roteiro', text: 'Toque no selo da ambição, no alto do mapa, para ver suas ambições: um campo sobre uma área, com um termômetro e os rivais na mesma área. A camada Ambição pinta essas áreas no mapa.' },
   { title: 'Eventos pedem decisões', text: 'Cada escolha mostra seus efeitos exatos. “Decidir depois” guarda o evento nos Alertas, o sino da barra de baixo, até perto do prazo.' },
   { title: 'O tempo', text: 'Toque em ▶, no canto direito da barra, para avançar um mês. Segure para avançar até algo acontecer ou um ano inteiro. A barra rola para os lados com o que importa agora.' },
   { title: 'Diplomacia é conversa', text: 'Toque longo num país para pedir audiência ou abrir as ações diplomáticas. A conversa fica aberta até o fim do mês; a barra mostra a posição deles contra o limiar de aceite.' },
