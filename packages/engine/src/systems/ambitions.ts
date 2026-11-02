@@ -202,23 +202,36 @@ export function rivalAmbitions(ctx: Ctx, a: PowerAmbition): PowerAmbition[] {
   if (!m) rivalAmbCache.set(ctx, (m = new Map()));
   const hit = a.status === 'active' ? m.get(a.id) : undefined;
   if (hit) return hit;
-  const out = activeByField(ctx, a.field).filter((b) => b.status === 'active' && b.id !== a.id && b.owner !== a.owner && areasOverlap(ctx, a.area, b.area));
+  const cands = rivalCandidates(ctx, a);
+  const out = cands ? cands.filter((b) => b.status === 'active') : activeAmbitions(ctx).filter((b) => b.id !== a.id && b.owner !== a.owner && b.field === a.field && areasOverlap(ctx, a.area, b.area));
   if (a.status === 'active') m.set(a.id, out);
   return out;
 }
-/** the active ambitions of one field, per Ctx (cleared with the rivalry) */
-const byFieldMemo = new WeakMap<Ctx, Map<AmbitionField, PowerAmbition[]>>();
-function activeByField(ctx: Ctx, field: AmbitionField): PowerAmbition[] {
-  let m = byFieldMemo.get(ctx);
-  if (!m) {
-    byFieldMemo.set(ctx, (m = new Map()));
-    for (const a of activeAmbitions(ctx)) {
-      const l = m.get(a.field);
-      if (l) l.push(a);
-      else m.set(a.field, [a]);
-    }
+/** the ambitions (any status) that would rival each one: field, owner and area never change, so the pairs are found
+ *  once per game as the list grows (a pure function of the list; a loaded or cloned game starts its own). An ambition
+ *  outside the list (a preview) gets undefined and is measured directly. */
+const candCache = new WeakMap<object, { arr: PowerAmbition[]; n: number; objs: Set<PowerAmbition>; lists: Map<string, PowerAmbition[]>; byField: Map<AmbitionField, PowerAmbition[]> }>();
+function rivalCandidates(ctx: Ctx, a: PowerAmbition): PowerAmbition[] | undefined {
+  const P = ctx.s.power;
+  if (!P) return [];
+  let c = candCache.get(P);
+  if (!c || c.arr !== P.ambitions) candCache.set(P, (c = { arr: P.ambitions, n: 0, objs: new Set(), lists: new Map(), byField: new Map() }));
+  while (c.n < c.arr.length) {
+    const x = c.arr[c.n++];
+    c.objs.add(x);
+    const mine = c.lists.get(x.id) ?? [];
+    c.lists.set(x.id, mine);
+    const same = c.byField.get(x.field);
+    for (const y of same ?? [])
+      if (y.owner !== x.owner && y.id !== x.id && areasOverlap(ctx, x.area, y.area)) {
+        mine.push(y);
+        c.lists.get(y.id)!.push(x);
+      }
+    if (same) same.push(x);
+    else c.byField.set(x.field, [x]);
   }
-  return m.get(field) ?? [];
+  const list = c.lists.get(a.id);
+  return list && c.objs.has(a) ? list : undefined;
 }
 
 function cultureFamily(ctx: Ctx, culture: string): string {
@@ -257,7 +270,6 @@ export function rivalryOf(ctx: Ctx, x: StateId, y: StateId): number {
 export function invalidateRivalry(ctx: Ctx): void {
   rivalCache.delete(ctx);
   rivalAmbCache.delete(ctx);
-  byFieldMemo.delete(ctx);
   rivalsMemo.delete(ctx);
   alignMemo.delete(ctx);
   byOwnerMemo.delete(ctx);
