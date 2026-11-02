@@ -112,7 +112,6 @@ export function signAccord(ctx: Ctx, t: AccordTerms): string {
   } else if (theirs) {
     const [a, b] = splitArea(ctx, mine)!;
     const P = ctx.s.power;
-    const base = `${mine.area.scale}:${mine.area.id}`;
     const name = areaName(ctx, mine.area);
     const za = `zone.${P.ambSeq + 1}.a`;
     const zb = `zone.${P.ambSeq + 1}.b`;
@@ -122,7 +121,6 @@ export function signAccord(ctx: Ctx, t: AccordTerms): string {
     endAmbition(ctx, theirs.id, 'renounced', k.accordBlockYears, why);
     declareAmbition(ctx, t.from, mine.field, { scale: 'area', id: za }, mine.variant, { quiet: true });
     declareAmbition(ctx, t.to, theirs.field, { scale: 'area', id: zb }, theirs.variant, { quiet: true });
-    void base;
   }
   ctx.addRelation(t.from, t.to, k.accordRelation);
   const text = t.form === 'partition' ? `${ctx.stateName(t.from)} e ${ctx.stateName(t.to)} partilham ${areaName(ctx, mine.area)} em zonas.` : t.form === 'swap' ? `${ctx.stateName(t.from)} e ${ctx.stateName(t.to)} trocam renúncias: ${mine.title} e ${theirs?.title}.` : `${ctx.stateName(t.from)} renuncia a ${mine.title} em favor de ${ctx.stateName(t.to)}.`;

@@ -7,7 +7,7 @@ import { ordersVocabulary } from './vocab';
 import type { BriefingLike, BuiltPrompt } from './types';
 import { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
-export const PROMPT_VERSION = 'director.advisor/v11';
+export const PROMPT_VERSION = 'director.advisor/v12';
 
 const EPHEMERAL = { type: 'ephemeral' as const };
 
@@ -39,7 +39,7 @@ const ADVISOR_FORMAT = `Formato de saída deste pedido: { "text": "…", "speake
 
 const TOOLS_NOTE = `Ferramentas: consulte o motor quando precisar de um fato que não está no briefing (\`estado\`, \`provincia\`, \`relacoes\`, \`guerras\`, \`economia\`, \`politica\`, \`personagens\`). Antes de sugerir uma ação diplomática, chame \`acoes_possiveis\` com o alvo: sugira só o que vier como possível. Use no máximo 3 consultas.`;
 
-export const ADVISOR_INSTRUCTION = `Responda ao jogador pela voz do governo, em português do Brasil, em até 200 palavras; em "speaker", diga a pasta que responde (sem ela, fala o chefe de governo). Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos de evento; não revele os marcos das ambições de outros Estados, apenas inclinações observáveis. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
+export const ADVISOR_INSTRUCTION = `Responda ao jogador pela voz do governo, em português do Brasil, em até 200 palavras; em "speaker", diga a pasta que responde (sem ela, fala o chefe de governo). Explique o que está acontecendo e o que você sugere, com base no briefing. Pode citar pessoas, Estados e tratados do briefing. Não proponha efeitos de evento; as ambições dos outros Estados são públicas (campo, área, progresso): use-as para explicar rivalidades e parcerias. Pode usar a palavra "Majestade", "Excelência" ou "Presidente" conforme o governo.
 
 Quando o conselho for algo que o jogador pode fazer agora, inclua até 3 itens em "actions" (o jogador decide com um clique; o motor valida e pode recusar). Use só ids que aparecem no briefing ou em [AÇÕES POSSÍVEIS]. Vocabulário:
 - {"kind":"diplo","action":<improve_relations|alliance|defensive_pact|non_aggression|guarantee|military_access|customs_union|dynastic_marriage|sphere|subsidy|recognize|buy_province|request_independence>,"target":<Estado>,"province"?:<id, para buy_province>,"price"?:<número>,"why":…}
@@ -55,6 +55,7 @@ Leis passam por PAUTA (não há capital político): a câmara, ou a corte, debat
 - {"kind":"bill","draft":{"title","summary","size":"small"|"medium"|"large","effects":[DSL do Diretor],"stances":[{"group":<tipo ou id de grupo>,"stance":−2..2,"why"}],"clauses"?:[{"id","label","effects","stanceShift"?:[{"group","delta":−1..1}]}],"months"?},"why":…} — abrir uma PAUTA NOVA para o que as leis não cobrem (abolir privilégios, reforma agrária, código civil). Os efeitos seguem os tetos do Diretor (×0,5 pequena, ×1 média, ×1,5 grande); proibidos: guerra, tratados, fronteiras, regime e leis. A posição de cada grupo vem de quem ganha e quem perde; uma emenda (ex.: indenização) muda posições.
 - {"kind":"campaign","bill":<id ou título da pauta>,"campaign":"speeches"|"patronage"|"crown","party"|"group"?:<id, para patronage>,"why":…} — fazer campanha numa pauta em debate
 - {"kind":"movement_support","movement":<id>,"why":…} — o governo apoia (financia) um movimento do próprio país
+- {"kind":"power","power":{ação},"why":…} — uma ação das estruturas de poder (teste antes com testar_acao_poder): ambition.declare {field, area:{scale,id}}, ambition.abandon {id}, spheres.propose {target, form, mine?, theirs?, pay?}, region.works/region.relief {region, on}, localgov.replace {region, loyalty}, localgov.deal/visit {region}, localgov.concession {region, revoke?}, localgov.siege {region, on}, trade.subsidy/trade.bounty {region, on}, trade.charter {region}, trade.loan {to, amount}, trade.tariffWar {target, on}
 - {"kind":"deal","party"|"group":<id>,"ask":<pedido>,"offers":[<até 4>],"why":…} — acordo pronto; {"kind":"politics_audience","party"|"group":<id>,"ask"?,"offers"?,"why":…} — abrir a conversa com o líder
 - {"kind":"cabinet","parties":[<ids>],"why":…} · {"kind":"dissolve","why":…} · {"kind":"back","party":<id>,"why":…} (candidatos oficiais) · {"kind":"prefer","party":<id>,"why":…}
 - {"kind":"repress","group":<id>,"why":…} · {"kind":"ban","party"|"group":<id>,"ban":true ou false,"why":…}

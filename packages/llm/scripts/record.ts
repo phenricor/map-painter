@@ -2,11 +2,10 @@
 // Performs a LIVE call (needs ANTHROPIC_API_KEY) and writes packages/llm/fixtures/<fn>/<name>.json
 // with { request, response, model, recordedAt, note, usage }. Tests only ever read fixtures (docs/09 § 3).
 //
-// fns: director.propose | director.compile | director.advisor | director.retcon | audience
+// fns: director.propose | director.advisor | director.retcon | audience
 // options:
 //   --state SAR              player state for the generated request (default SAR)
 //   --request file.json      use this request body instead of generating one from a fresh game
-//   --text "…"               ambition text (director.compile)
 //   --ambition <content id>  declare a content ambition before briefing (director.propose/advisor/retcon)
 //   --target FRA --topic alliance --message "…"   (audience)
 //   --question "…"           (director.advisor)
@@ -16,8 +15,8 @@
 //   --expect valid|schema|<engine code>
 import { readFileSync } from 'node:fs';
 import { Ctx, GameHost } from '@mp/engine';
-import type { Ambition, DiploActionKind } from '@mp/shared';
-import { AnthropicBackend, LlmCallError, audienceReply, directorAdvisor, directorCompile, directorPropose, directorRetcon, draftToAmbition, LLM_FNS } from '../src';
+import type { DiploActionKind } from '@mp/shared';
+import { AnthropicBackend, LlmCallError, audienceReply, directorAdvisor, directorPropose, directorRetcon, LLM_FNS } from '../src';
 import { appendUsage, writeFixture } from '../src/node/store';
 import type { UsageRecord } from '../src/pricing';
 
@@ -33,23 +32,9 @@ function args(argv: string[]) {
   return { pos, opt };
 }
 
-/** Same mapping as apps/web/src/lib/content.ts ambitionFromContent. */
-function contentAmbition(h: GameHost, id: string): Ambition | null {
-  const def = new Ctx(h.state).content.ambitions.find((a) => a.id === id);
-  if (!def) return null;
-  return {
-    id: def.id,
-    owner: h.state.meta.playerState,
-    text: def.text,
-    title: def.title,
-    plausibility: def.historical ? 70 : 40,
-    milestones: def.milestones.map((m) => ({ id: m.id, title: m.title, description: m.description, condition: m.condition as never, requires: m.requires, hint: m.hint })),
-    antagonists: def.antagonists.map((s) => ({ state: s, why: '' })),
-    themes: def.themes as Ambition['themes'],
-    status: 'active',
-    progress: 0,
-    createdOn: { ...h.state.meta.date },
-  };
+/** a content ambition of the player's state, as a declaration (spec 0.30.0) */
+function contentAmbition(h: GameHost, id: string) {
+  return new Ctx(h.state).content.ambitions.find((a) => a.id === id && a.state === h.state.meta.playerState) ?? null;
 }
 
 async function main() {
@@ -73,7 +58,7 @@ async function main() {
   if (opt.ambition) {
     const amb = contentAmbition(h, opt.ambition);
     if (!amb) throw new Error(`ambição ${opt.ambition} não existe no conteúdo`);
-    h.act({ type: 'ambition.set', ambition: amb });
+    h.act({ type: 'ambition.declare', field: amb.field, area: amb.area, variant: amb.variant });
   }
   if (opt.months) h.advance(Number(opt.months));
   const model = opt.model;
@@ -87,15 +72,6 @@ async function main() {
       case 'director.propose': {
         request = fileReq ?? { id: `rec_${name}`, fn, turn: h.state.meta.turn, payload: { briefing: h.briefing(), trigger: 'agenda', model: model ?? h.state.settings.models.director } };
         const r = await directorPropose(be, request as never);
-        response = r.value;
-        usedModel = r.model;
-        break;
-      }
-      case 'director.compile': {
-        request = fileReq ?? { context: { ...h.compileContext(opt.text ?? 'Quero unir a Itália até 1870.'), ...(model ? { model } : {}) } };
-        const r = await directorCompile(be, (request as { context: never }).context);
-        const v = h.validateAmbition(draftToAmbition(r.value, (request as { context: never }).context));
-        if (!v.ok) console.warn('aviso: o motor não compila a ambição gravada:', v.errors);
         response = r.value;
         usedModel = r.model;
         break;

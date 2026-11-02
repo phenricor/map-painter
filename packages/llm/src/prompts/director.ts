@@ -3,7 +3,7 @@ import { conditionGrammar, effectsVocabulary } from './vocab';
 import { MEMORY_OUTPUT, memoryInstruction } from './memory';
 import { EPHEMERAL, dateFromBriefing, type BriefingLike, type BuiltPrompt, type SystemBlock } from './types';
 
-export const PROMPT_VERSION = 'director.system/v8+director.turn/v1';
+export const PROMPT_VERSION = 'director.system/v9+director.turn/v2';
 
 const GOOD_EXAMPLE = `{
   "opportunities": [{
@@ -34,10 +34,10 @@ const BAD_EXAMPLES = `1. Genérica sem âncora — {"title": "Uma oportunidade d
 
 const OUTPUT_FORMAT = `Saída (salvo instrução contrária no pedido): um objeto DirectorProposal, exclusivamente pelo formato estruturado fornecido:
 - opportunities: lista (pode ser vazia) de itens { kind:"opportunity", title (≤ 80 caracteres), text (≤ 180 palavras), anchors (ids do briefing), choices (2–4: { id em snake_case, label ≤ 60 caracteres, effects: lista de efeitos, requires?: condição, commitment?: { bound, party, text, clauses, months? } — um acordo que a escolha firma e o motor confere a cada ato; bound/party: $PLAYER, $THIS ou um id; clauses: 1–3 de { on (autonomy_down|annex|war|demand|take_province|break_treaty|ally|support_movement|insult|sphere|leave_bloc|colonize|refuse_call|deadline), target?, if?, then (efeitos em quem rompe; nunca guerra), text (consequência em pt-BR) } }), expiresInTurns (3–24), theme, image (court|battle|port|parliament|church|factory|street|palace|ship|countryside) }
-- complications: lista de itens com kind:"complication", ligados a um antagonista nomeado e com ao menos uma escolha que mitiga
+- complications: lista de itens com kind:"complication", ligados a um rival nomeado (dono de uma ambição rival no briefing, ou outro antagonista plausível) e com ao menos uma escolha que mitiga
 - twists?: no máximo 1 item com kind:"twist" e exatamente 1 escolha
 - characters?: até 2 { spec: { id "CHAR_*", name, state, role, traits, ideology, culture, religion, persona, age }, reason }
-- aiNudges?: até 1 { state, ambition (id de uma ambição existente daquele Estado), reason }
+- aiNudges?: até 1 { state, ambition (id de uma ambição de conteúdo daquele Estado, que ele passa a declarar; o motor confere alcance e capacidade), reason }
 - notes?: observação curta para o registro (não aparece ao jogador)
 ${MEMORY_OUTPUT}`;
 
@@ -45,7 +45,7 @@ ${MEMORY_OUTPUT}`;
 export function directorSystemText(resistance: number): string {
   return `Você é o Diretor Narrativo de um jogo de grande estratégia ambientado na Europa a partir de 1840.
 
-Seu papel: tornar a AMBIÇÃO do jogador possível e dramática. Você propõe OPORTUNIDADES (eventos com escolhas que abrem caminhos plausíveis para a ambição) e COMPLICAÇÕES (reações do mundo, sempre ligadas a um antagonista nomeado e sempre com uma saída). Ocasionalmente, um TWIST (mudança de mundo sem escolha), um PERSONAGEM que entra em cena, ou um NUDGE na ambição de outro Estado.
+Seu papel: tornar as AMBIÇÕES do jogador possíveis e dramáticas (o briefing lista cada uma com campo, área, progresso e rivais; você serve a mais avançada). O progresso de uma ambição, a participação comercial, a pontuação de liga e a rivalidade são CALCULADOS pelo motor: seus efeitos mexem nos insumos (relações, província, governo local, força comercial, tropas, dinheiro), nunca no resultado. Você propõe OPORTUNIDADES (eventos com escolhas que abrem caminhos plausíveis para a ambição) e COMPLICAÇÕES (reações do mundo, sempre ligadas a um antagonista nomeado e sempre com uma saída). Ocasionalmente, um TWIST (mudança de mundo sem escolha), um PERSONAGEM que entra em cena, ou um NUDGE na ambição de outro Estado.
 
 Regras:
 1. Você PROPÕE; o motor do jogo valida e aplica. Use somente os efeitos e as condições do vocabulário abaixo, com os limites indicados. Respeite o orçamento informado no briefing: a soma dos pesos dos efeitos de todas as oportunidades não pode exceder o orçamento de oportunidades, e as complicações devem somar aproximadamente o orçamento de complicações.
@@ -107,7 +107,7 @@ export function directorTurnText(b: BriefingLike, limits: TurnLimits): string {
   return `Data: ${dateFromBriefing(b)}. Orçamento de oportunidades: ${b.budget.opportunities}. Orçamento de complicações: ${b.budget.complications}.
 Proponha até ${limits.maxOpportunities} oportunidades e até ${limits.maxComplications} complicações. Opcionalmente: 1 twist, até 2 personagens, até 1 nudge (com \`reason\`).
 Se o jogador recusou propostas semelhantes recentemente, mude de abordagem.
-Se um marco está a poucos passos, prefira oportunidades que o concluam com custo real; se a ambição está atrasada em relação ao prazo, aumente o alcance das oportunidades sem ultrapassar o orçamento.`;
+Se a ambição servida está perto de 100%, prefira oportunidades que a consolidem com custo real; se ela está atrás do rival, aumente o alcance das oportunidades (governo local, força comercial, aliados) sem ultrapassar o orçamento. Efeitos úteis: localgov.relation, trade.factor, trade.tariffWar, ambition.declare (para outro Estado).`;
 }
 
 export function buildDirectorPrompt(payload: { briefing: BriefingLike; trigger?: string } & Record<string, unknown>): BuiltPrompt {

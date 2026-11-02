@@ -9,7 +9,7 @@ import { ambitionById, ambitionCost, ambitionTable, ambitionsOf, bandOf, freeCap
 import { areaName, tradeRegionName } from './systems/areas';
 import { evaluateAccord, type AccordForm } from './systems/accords';
 import { continentShare, latestTables, leagueName, leagueScore, nextLeague, proofValid, promotionCut, keepCut, worldShare, standingOf } from './systems/league';
-import { aligned, dealCost, efficiency, governingLoyalties, localGovOf, loyaltiesOf, loyaltyColor, loyaltyName, regionEfficiency, regionPopularity, regionStability, visitCost } from './systems/localgov';
+import { aligned, dealCost, governingLoyalties, localGovOf, loyaltiesOf, loyaltyColor, loyaltyName, regionEfficiency, regionPopularity, regionStability, visitCost } from './systems/localgov';
 import { basketOf, classesOf, cultureStatus } from './systems/classes';
 import { ownedIn, popShare, regionPrograms, revenueOf } from './systems/relief';
 import { subregionName, subregionOf } from './systems/regions';
@@ -411,4 +411,3 @@ export function regionOfProvince(s: GameState, pid: string): string {
 }
 
 export type { AreaRef, ClassId };
-void efficiency;

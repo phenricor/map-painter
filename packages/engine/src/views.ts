@@ -1,4 +1,5 @@
 // Derived, serializable views for the UI (docs/01 § 3: the UI receives views, not the full state).
+import { applyPowerAction } from './systems/powerops';
 import { COMMON_NAMES } from './stateNames';
 import { ladderSteps } from './systems/grudge';
 import { lawSides, lawRowFit, politicsLive } from './views-politics';
@@ -1512,6 +1513,8 @@ export interface AdvisorSuggestion {
   parties?: string[];
   ban?: boolean;
   goal?: number | null;
+  /** spec 0.30.0: an action of the structures of power */
+  power?: Record<string, unknown>;
 }
 export interface AdvisorActionView {
   label: string;
@@ -1608,6 +1611,19 @@ export function advisorActions(s: GameState, list: AdvisorSuggestion[]): Advisor
         }
         const label = campaignOptions(ctx, me, b).find((o) => o.kind === k)?.label ?? 'Campanha';
         politic(`${label}: ${b.title}`, { type: 'bill.campaign', bill: b.id, kind: k, target: a.party ?? a.group });
+        break;
+      }
+      case 'power': {
+        // spec 0.30.0 P-3: one door — the action runs on a copy; a refusal is shown, not offered
+        const act = a.power as unknown as PlayerAction | undefined;
+        if (!act || typeof act.type !== 'string') {
+          bad('Ação', 'ação sem tipo');
+          break;
+        }
+        const r = applyPowerAction(new Ctx(structuredClone(s)), me, act);
+        if (!r) bad(act.type, 'não é uma ação das estruturas de poder');
+        else if (!r.ok) bad(r.text, r.text);
+        else out.push({ label: r.text, why, action: act });
         break;
       }
       case 'movement_support': {
@@ -2324,27 +2340,13 @@ export function militaryView(s: GameState, id: StateId) {
   const compare = rows.map((r) => ({ ...r, landPct: Math.min(100, Math.round((r.land / sl) * 100)), seaPct: Math.min(100, Math.round((r.sea / ss) * 100)), landOver: r.land > sl, seaOver: r.sea > ss }));
   const stronger = rows.filter((r) => r.threat && r.land > mine).map((r) => r.name);
 
-  // the military steps of the player's active ambitions: comparisons on the own army or navy, with where it stands
+  // spec 0.30.0: the player's naval and territorial ambitions, measured by the engine, as the military goals
   const goals: { ambition: string; milestone: string; label: string; icon: string; have: number; need: number; unit: string; pct: number; ok: boolean }[] = [];
-  if (isPlayer) {
-    const b = { $THIS: id, $PLAYER: player };
-    const walk = (c: unknown, amb: string, ms: string) => {
-      if (!Array.isArray(c) || typeof c[0] !== 'string') return;
-      const [op, ...a] = c as [string, ...unknown[]];
-      if (op === 'and' || op === 'or') return a.forEach((x) => walk(x, amb, ms));
-      if ((op === 'gte' || op === 'gt') && Array.isArray(a[0]) && a[0][0] === 'get') {
-        const parts = String(a[0][1]).split('.');
-        const f = parts.slice(2).join('.');
-        const def = MIL_GOAL_PT[f];
-        if (parts[0] !== 'state' || !def || bind(parts[1], b) !== id) return;
-        const have = Number(resolveValue(a[0], ctx, b));
-        const need = Number(resolveValue(a[1], ctx, b));
-        if (!Number.isFinite(have) || !Number.isFinite(need) || need <= 0) return;
-        goals.push({ ambition: amb, milestone: ms, label: def.label, icon: def.icon, have: Math.round(have), need: Math.round(need), unit: def.unit, pct: Math.min(100, Math.round((have / need) * 100)), ok: have >= need });
-      }
-    };
-    void walk;
-  }
+  if (isPlayer)
+    for (const a of ambitionsOf(ctx, id).filter((x) => x.field === 'naval' || x.field === 'territorial')) {
+      const pct = Math.min(100, Math.round(a.progress * 100));
+      goals.push({ ambition: a.title, milestone: a.title, label: a.title, icon: a.field === 'naval' ? 'navy' : 'army', have: pct, need: 100, unit: '%', pct, ok: pct >= 100 });
+    }
 
   // levers (player): mobilization and the army's priority, each with gain and cost before the click
   let levers: { maneuvers: { scope: 'general' | 'capital'; cost: number; quality: number; blocked?: string }[]; mobilize: { on: boolean; gains: string[]; losses: string[] }; quality: { now: number; target: number; targetHigh: number; years?: number } } | undefined;

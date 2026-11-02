@@ -1,8 +1,7 @@
 // Fixtures → engine (docs/09 § 3). The LLM only proposes; the engine validates, rejects, falls back.
 import { describe, expect, it } from 'vitest';
 import { Ctx, validateProposal, signature, type GameHost } from '@mp/engine';
-import { AgendaFrameSchema, AmbitionDraftSchema, AudienceReplySchema, DirectorProposalSchema, draftToAmbition, parseJsonOutput, parseOutput, type AmbitionDraft } from '../src';
-import type { CompileContext } from '../src/prompts/compile';
+import { AgendaFrameSchema, AudienceReplySchema, DirectorProposalSchema, parseJsonOutput, parseOutput } from '../src';
 import { byFn, fx, newHost } from './helpers';
 
 function stateOf(f: { request: unknown }): string {
@@ -10,40 +9,23 @@ function stateOf(f: { request: unknown }): string {
   return /\[([A-Z]{3})\]/.exec(b)![1];
 }
 
-/** Declares the compiled ambition so the Director (and its fallback) has something to serve. */
-function withAmbition(h: GameHost, compileName: string): void {
-  const f = fx('director.compile', compileName);
-  const draft = AmbitionDraftSchema.parse(f.response) as AmbitionDraft;
-  const ctx = (f.request as { context: CompileContext }).context;
-  const amb = draftToAmbition(draft, ctx);
-  expect(h.validateAmbition(amb)).toEqual({ ok: true, errors: [] });
-  expect(h.act({ type: 'ambition.set', ambition: amb }).ok).toBe(true);
+/** The player's state serves an ambition (spec 0.30.0: one of its content ambitions, declared if none is active). */
+function withAmbition(h: GameHost): void {
+  const ctx = new Ctx(h.state);
+  const me = h.state.meta.playerState;
+  if (h.state.power.ambitions.some((a) => a.owner === me && a.status === 'active')) return;
+  for (const def of ctx.content.ambitions.filter((a) => a.state === me)) if (h.act({ type: 'ambition.declare', field: def.field, area: def.area, variant: def.variant }).ok) return;
 }
-const ambitionFor: Record<string, string> = { SAR: 'sar-italy', OTT: 'ott-tanzimat', LUX: 'lux-naval-colonial' };
 
 const directorEvents = (h: GameHost) => h.state.pendingEvents.filter((p) => p.event.source === 'director');
 const fallbackEvents = (h: GameHost) => h.state.pendingEvents.filter((p) => p.event.source === 'fallback');
-
-describe('ambition compile fixtures → engine', () => {
-  for (const f of byFn('director.compile')) {
-    it(`${f.name}: compiles in the engine DSL and is accepted by ambition.set`, () => {
-      const ctx = (f.request as { context: CompileContext }).context;
-      const h = newHost(ctx.state);
-      withAmbition(h, f.name);
-      const a = h.state.ambitions.player.find((x) => x.status === 'active')!;
-      expect(a.id).toMatch(/^player\./);
-      expect(a.owner).toBe(ctx.state);
-      expect(a.milestones.length).toBeGreaterThanOrEqual(3);
-    });
-  }
-});
 
 describe('valid director proposals become pending events', () => {
   for (const f of byFn('director.propose').filter((x) => x.expect === 'valid')) {
     it(f.name, () => {
       const st = stateOf(f);
       const h = newHost(st);
-      withAmbition(h, ambitionFor[st]);
+      withAmbition(h);
       const proposal = DirectorProposalSchema.parse(f.response);
       const v = validateProposal(new Ctx(h.state), proposal);
       expect(v.rejections).toEqual([]);
@@ -68,7 +50,7 @@ describe('invalid proposals (docs/04 § 8.2) are rejected with the right code; n
     it(`${f.name} → ${f.expect}`, () => {
       const st = stateOf(f);
       const h = newHost(st);
-      withAmbition(h, ambitionFor[st]);
+      withAmbition(h);
       const proposal = DirectorProposalSchema.parse(f.response); // structurally valid: the engine is the one rejecting
       if (f.expect === 'dedupe') {
         const it0 = proposal.opportunities[0];
@@ -92,7 +74,7 @@ describe('invalid proposals (docs/04 § 8.2) are rejected with the right code; n
   it('the only state change from a rejected intake is the record + log + fallback (no effect applied)', () => {
     const f = fx('director.propose', 'reject-cap-stability40');
     const h = newHost('SAR');
-    withAmbition(h, 'sar-italy');
+    withAmbition(h);
     const st0 = structuredClone(h.state.states.SAR);
     h.act({ type: 'director.proposal', requestId: 'fixture', proposal: f.response });
     expect(h.state.states.SAR.stability).toBe(st0.stability);
@@ -102,7 +84,7 @@ describe('invalid proposals (docs/04 § 8.2) are rejected with the right code; n
   it('anachronism: effects kept, text rewritten by the engine', () => {
     const f = fx('director.propose', 'anachronism-telefone');
     const h = newHost('SAR');
-    withAmbition(h, 'sar-italy');
+    withAmbition(h);
     h.act({ type: 'director.proposal', requestId: 'fixture', proposal: DirectorProposalSchema.parse(f.response) });
     const evs = directorEvents(h);
     expect(evs).toHaveLength(1);
@@ -128,7 +110,7 @@ describe('schema-invalid outputs never reach the engine as proposals; the engine
 
   it('server failure → llm.timeout → fallback events next turn', () => {
     const h = newHost('SAR');
-    withAmbition(h, 'sar-italy');
+    withAmbition(h);
     const adv = h.advance(1);
     const req = adv.llmRequests.find((r) => r.fn === 'director.propose');
     expect(req).toBeTruthy();

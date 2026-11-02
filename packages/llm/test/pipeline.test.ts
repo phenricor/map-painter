@@ -10,12 +10,10 @@ import {
   buildAudiencePrompt,
   buildDirectorPrompt,
   costUsd,
-  directorCompile,
   directorPropose,
   directorRetcon,
   directorIntervene,
   buildInterventionPrompt,
-  draftToAmbition,
   type CallSpec,
   type LlmBackend,
   type RawResult,
@@ -110,13 +108,6 @@ describe('pipeline (runStructured)', () => {
     const bad = fx('audience', 'schema-delta-9');
     const be = new Scripted([bad.response, bad.response]);
     await expect(audienceReply(be, bad.request as never)).rejects.toBeInstanceOf(LlmCallError);
-  });
-  it('compile → Ambition with id player.<slug>, owner, status, progress, createdOn', async () => {
-    const f = fx('director.compile', 'ott-tanzimat');
-    const be = new FakeBackend(FIXTURES);
-    const r = await directorCompile(be, (f.request as { context: never }).context);
-    const a = draftToAmbition(r.value, (f.request as { context: never }).context);
-    expect(a).toMatchObject({ id: 'player.o_tanzimat_triunfante', owner: 'OTT', status: 'active', progress: 0, createdOn: { year: 1840, month: 1 } });
   });
   it('fake backend cycles deterministically through valid fixtures only and prefers the same state', async () => {
     const be = new FakeBackend(FIXTURES);

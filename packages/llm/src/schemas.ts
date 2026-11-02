@@ -12,7 +12,7 @@ const maxWords = (n: number) => (t: string) => wordCount(t) <= n;
 // fixed depth (6 levels is more than any milestone or effect in the docs uses).
 const Scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 
-/** Free-form spec objects used by character.spawn / ambition.addMilestone / ambition.addAntagonist. */
+/** Free-form spec objects used by character.spawn and ambition.declare. */
 function specObject(cond: z.ZodType) {
   return z.strictObject({
     id: z.string().optional(),
@@ -117,34 +117,6 @@ export const DirectorProposalSchema = z.strictObject({
 export type DirectorProposalOut = z.infer<typeof DirectorProposalSchema>;
 
 // ---------------------------------------------------------------- Ambition draft (docs/04 § 2)
-export const MilestoneSchema = z.strictObject({
-  id: z.string().regex(/^[a-z0-9_]+$/, 'id em snake_case'),
-  title: z.string().min(1).max(80),
-  description: z.string(),
-  condition: DslExpr,
-  requires: z.array(z.string()),
-  hint: z.string(),
-});
-
-export const AntagonistSchema = z
-  .strictObject({ state: z.string().optional(), movement: z.string().optional(), character: z.string().optional(), why: z.string().min(1) })
-  .refine((a) => [a.state, a.movement, a.character].filter(Boolean).length === 1, { message: 'antagonista precisa de exatamente um de state|movement|character' });
-
-export const AmbitionDraftSchema = z
-  .strictObject({
-    title: z.string().min(1).max(80),
-    plausibility: z.number().int().min(0).max(100),
-    themes: z.array(ThemeEnum).min(1).max(4),
-    deadline: GameDate.optional(),
-    antagonists: z.array(AntagonistSchema).min(1).max(6),
-    milestones: z.array(MilestoneSchema).min(3).max(7),
-    /** spec 0.8.0 amb-2: the road (validated and trimmed by the engine) */
-    path: z.array(z.record(z.string(), z.unknown())).max(8).optional(),
-  })
-  .refine((a) => a.milestones.every((m, i) => m.requires.every((r) => a.milestones.slice(0, i).some((p) => p.id === r))), {
-    message: '`requires` só pode citar marcos anteriores',
-  });
-export type AmbitionDraft = z.infer<typeof AmbitionDraftSchema>;
 
 // ---------------------------------------------------------------- feature requests (out of game)
 /** Something the player asked for that the game does not offer; the player may file it for the developer. */
@@ -231,7 +203,7 @@ export type BillDraftOut = z.infer<typeof BillDraftSchema>;
 
 /** A concrete move the Advisor suggests; the engine validates it and the player decides (one click). */
 export const AdvisorActionSchema = z.strictObject({
-  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget', 'law', 'decree', 'deal', 'politics_audience', 'cabinet', 'dissolve', 'back', 'prefer', 'repress', 'ban', 'agenda', 'debt', 'bill', 'campaign', 'movement_support']),
+  kind: z.enum(['diplo', 'audience', 'invest', 'reform', 'nation', 'colony', 'tax', 'tariff', 'budget', 'law', 'decree', 'deal', 'politics_audience', 'cabinet', 'dissolve', 'back', 'prefer', 'repress', 'ban', 'agenda', 'debt', 'bill', 'campaign', 'movement_support', 'power']),
   why: z.string().min(1).max(200),
   target: z.string().optional(),
   action: z.string().optional(),
@@ -260,6 +232,8 @@ export const AdvisorActionSchema = z.strictObject({
   bill: z.string().optional(),
   campaign: z.enum(['speeches', 'patronage', 'crown']).optional(),
   movement: z.string().optional(),
+  // spec 0.30.0: an action of the structures of power, with its "type" (the engine checks it on a copy)
+  power: z.record(z.string(), z.unknown()).optional(),
 });
 export type AdvisorAction = z.infer<typeof AdvisorActionSchema>;
 /** spec 0.12.0 ses-3: an order the Session writes (an action now, or a program by the month); the engine checks it */
@@ -435,7 +409,6 @@ export type ReviewVerdict = z.infer<typeof ReviewVerdictSchema>;
 
 export const SCHEMAS = {
   'director.propose': DirectorProposalSchema,
-  'director.compile': AmbitionDraftSchema,
   'director.advisor': AdvisorSchema,
   'director.retcon': RetconSchema,
   'director.intervene': InterventionSchema,

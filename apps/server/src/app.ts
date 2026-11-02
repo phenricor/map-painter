@@ -23,11 +23,8 @@ import {
   warCommission,
   directorAdvisor,
   directorIntervene,
-  directorCompile,
   directorPropose,
   directorRetcon,
-  draftToAmbition,
-  type CompileContext,
   type LlmBackend,
 } from '@mp/llm';
 import { appendFeatureRequest, appendUsage, ClaudeCliBackend, featureRequestsPath, loadFixtures, readFeatureRequests, readUsage } from '@mp/llm/node';
@@ -201,31 +198,6 @@ export function createApp(opts: AppOptions = {}) {
       const r = await directorPropose(backend!, b.request as never, meta(c, b));
       usageHeaders(c, r, t0);
       return c.json({ proposal: r.value, model: r.model, attempts: r.attempts });
-    } catch (e) {
-      return fail(c, e);
-    }
-  });
-
-  app.post('/api/llm/director/compile', async (c) => {
-    const no = needLlm(c);
-    if (no) return no;
-    const b = await body(c);
-    let context = b.context as CompileContext | undefined;
-    if (!context) {
-      // legacy body: { request: { payload: { text, state, date } } } — no briefing available
-      const p = (b.request as { payload?: { text?: string; state?: string; date?: { year: number; month: number } } } | undefined)?.payload;
-      if (p?.text && p.state) {
-        const d = p.date ?? { year: 1840, month: 1 };
-        context = { text: p.text, state: p.state, stateName: p.state, date: `${d.month}/${d.year}`, dateShort: d, worldSummary: '(resumo indisponível)', anchors: '(ids indisponíveis: use apenas ids que você conhece com certeza)' };
-      }
-    }
-    if (!context) return c.json({ error: 'bad_request', message: 'esperado { context } (GameHost.compileContext)' }, 400);
-    try {
-      const feedback = Array.isArray(b.feedback) ? (b.feedback as unknown[]).map(String) : undefined;
-      const t0 = Date.now();
-      const r = await directorCompile(backend!, context, { feedback, instruction: typeof b.instruction === 'string' ? b.instruction : undefined }, meta(c, b));
-      usageHeaders(c, r, t0);
-      return c.json({ ambition: draftToAmbition(r.value, context), draft: r.value, model: r.model });
     } catch (e) {
       return fail(c, e);
     }

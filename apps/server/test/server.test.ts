@@ -54,14 +54,6 @@ describe('server (fake LLM)', () => {
     expect(list.at(-1)).toMatchObject({ source: 'advisor', summary: fr!.summary, game: { state: 'SAR', turn: 0 } });
   });
 
-  it('director.compile → Ambition accepted by validateAmbition and ambition.set', async () => {
-    const r = await post(app, '/api/llm/director/compile', { context: host.compileContext('Quero a Itália') });
-    const { ambition } = await js(r);
-    expect(ambition).toMatchObject({ owner: 'SAR', status: 'active', progress: 0 });
-    expect(ambition.id).toMatch(/^player\./);
-    expect(host.validateAmbition(ambition).ok).toBe(true);
-  });
-
   it('audience → AudienceReply; the engine still clamps it', async () => {
     const ctx = host.audienceContext('FRA', 'alliance', host.state.states.FRA.ruler);
     const r = await post(app, '/api/llm/audience', { context: ctx, history: [], message: 'Saboia e Nice.' });

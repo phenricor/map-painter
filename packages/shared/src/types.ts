@@ -2465,7 +2465,7 @@ export type EditorNumberField =
 // LLM requests emitted by the engine ---------------------------------------
 export interface LlmRequest {
   id: string;
-  fn: 'director.propose' | 'director.compile' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'routine.headlines' | 'routine.eventText' | 'scene.text' | 'review.verdict';
+  fn: 'director.propose' | 'director.retcon' | 'director.advisor' | 'director.blocs' | 'cabinet.minutes' | 'routine.headlines' | 'routine.eventText' | 'scene.text' | 'review.verdict';
   turn: number;
   payload: Record<string, unknown>;
 }

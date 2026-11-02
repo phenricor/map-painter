@@ -1,13 +1,11 @@
 export * from './types';
 export * as director from './director';
-export * as compile from './compile';
 export * as advisor from './advisor';
 export * as retcon from './retcon';
 export * as intervene from './intervene';
 export * as audience from './audience';
 export * as agenda from './agenda';
 export { buildDirectorPrompt, directorSystemText, directorStableBlocks } from './director';
-export { buildCompilePrompt, type CompileContext } from './compile';
 export { buildAdvisorPrompt } from './advisor';
 export { buildRetconPrompt } from './retcon';
 export { buildInterventionPrompt, type InterventionTurn } from './intervene';
@@ -23,7 +21,6 @@ export { effectsVocabulary, conditionGrammar } from './vocab';
 export { FEATURE_REQUEST_INSTRUCTION } from './feature';
 
 import { PROMPT_VERSION as D } from './director';
-import { PROMPT_VERSION as C } from './compile';
 import { PROMPT_VERSION as A } from './advisor';
 import { PROMPT_VERSION as R } from './retcon';
 import { PROMPT_VERSION as I } from './intervene';
@@ -35,4 +32,4 @@ import { PROMPT_VERSION as CM } from './cabinet';
 import { PROMPT_VERSION as WC } from './war';
 import { PROMPT_VERSION as SC } from './scene';
 import { PROMPT_VERSION as RV } from './review';
-export const PROMPT_VERSIONS = { 'director.propose': D, 'director.compile': C, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'director.blocs': BL, 'cabinet.minutes': CM, 'war.commission': WC, 'scene.text': SC, 'review.verdict': RV } as const;
+export const PROMPT_VERSIONS = { 'director.propose': D, 'director.advisor': A, 'director.retcon': R, 'director.intervene': I, audience: U, 'audience.frame': G, 'politics.audience': PA, 'director.blocs': BL, 'cabinet.minutes': CM, 'war.commission': WC, 'scene.text': SC, 'review.verdict': RV } as const;

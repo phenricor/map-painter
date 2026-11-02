@@ -1,4 +1,5 @@
 // Formable nations (docs/03 § 5.5): cores, formation, release.
+import { declareAmbition } from './ambitions';
 import { alignList, aligns, ambitionsOf } from './ambitions';
 import { officialName } from './identity';
 import type { NationDef } from '@mp/shared';
@@ -165,6 +166,8 @@ export function releaseNation(ctx: Ctx, from: StateId, nationId: string): StateI
     created.formedNation = nationId;
     ctx.s.stats.dissolutions++;
     ctx.chronicle('nation.released', [id, from], `${def.name} conquista a independência de ${ctx.stateName(from)}.`, { nation: nationId, from }, 3);
+    // spec 0.30.0: a newborn state wants, above all, to keep what it has (a free territorial keep over its nation)
+    if (ctx.s.power && id) declareAmbition(ctx, id, 'territorial', { scale: 'nation', id: nationId }, 'keep', { freeUntil: ctx.turn + 12 * ctx.bal.power.ambition.successKeepYears, quiet: true });
   }
   return id;
 }

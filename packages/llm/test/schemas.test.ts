@@ -1,12 +1,11 @@
 // Contract tests on fixtures only (docs/09 § 3): the zod schemas accept valid outputs and reject malformed ones.
 import { describe, expect, it } from 'vitest';
-import { AdvisorSchema, AmbitionDraftSchema, AudienceReplySchema, DirectorProposalSchema, RetconSchema, SCHEMAS, parseJsonOutput, parseOutput, toOutputSchema } from '../src';
+import { AdvisorSchema, AudienceReplySchema, DirectorProposalSchema, RetconSchema, SCHEMAS, parseJsonOutput, parseOutput, toOutputSchema } from '../src';
 import { FIXTURES, byFn, fx } from './helpers';
 
 describe('fixtures', () => {
   it('are present and marked as placeholders', () => {
     expect(byFn('director.propose').filter((f) => f.expect === 'valid').length).toBeGreaterThanOrEqual(2);
-    expect(byFn('director.compile').length).toBeGreaterThanOrEqual(3);
     expect(byFn('audience').length).toBeGreaterThanOrEqual(4);
     expect(byFn('scene.text').length).toBeGreaterThanOrEqual(1);
     for (const f of FIXTURES) {
@@ -40,28 +39,6 @@ describe('DirectorProposal schema', () => {
     base.opportunities[0].title = 'ok';
     base.opportunities[0].choices[0].label = 'y'.repeat(61);
     expect(parseOutput(DirectorProposalSchema, base).ok).toBe(false);
-  });
-});
-
-describe('AmbitionDraft schema', () => {
-  it('accepts the three compile fixtures', () => {
-    for (const f of byFn('director.compile')) expect(parseOutput(AmbitionDraftSchema, f.response).ok, f.name).toBe(true);
-  });
-  it('plausibility is lower for the exotic ambition', () => {
-    const p = (n: string) => (fx('director.compile', n).response as { plausibility: number }).plausibility;
-    expect(p('lux-naval-colonial')).toBeLessThan(p('ott-tanzimat'));
-    expect(p('ott-tanzimat')).toBeLessThan(p('sar-italy'));
-  });
-  it('rejects < 3 milestones, two antagonist ids, and requires on later milestones', () => {
-    const base = fx('director.compile', 'sar-italy').response as { milestones: { requires: string[] }[]; antagonists: Record<string, string>[] };
-    const two = { ...base, milestones: base.milestones.slice(0, 2) };
-    expect(parseOutput(AmbitionDraftSchema, two).ok).toBe(false);
-    const ant = structuredClone(base);
-    ant.antagonists[0] = { state: 'AUS', movement: 'SAR.liberals', why: 'x' };
-    expect(parseOutput(AmbitionDraftSchema, ant).ok).toBe(false);
-    const fwd = structuredClone(base);
-    fwd.milestones[0].requires = ['italy'];
-    expect(parseOutput(AmbitionDraftSchema, fwd).ok).toBe(false);
   });
 });
 

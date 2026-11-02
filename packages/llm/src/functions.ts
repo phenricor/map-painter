@@ -1,12 +1,12 @@
 // High-level LLM functions used by the server and the record script. Each one: build prompt → call backend →
 // zod-validate → (1 retry with the reason appended) → typed result. They never touch game state:
 // the engine validates and decides (docs/04 § 1, docs/05 § 2).
-import type { Ambition, Milestone, Theme, WorldFacts } from '@mp/shared';
+import type { WorldFacts } from '@mp/shared';
 import type * as z from 'zod/v4';
 import { LlmCallError, clipStep, type CallSpec, type CallTools, type ClientTools, type Effort, type LlmBackend, type LlmStep, type PendingTools } from './client';
 import { DIRECTOR_LOOKUP_TOOLS, WORLD_TOOLS, runWorldTool } from './world-tools';
 import { DEFAULT_MODEL, MODELS, type UsageRecord } from './pricing';
-import { SceneSchema, type SceneText, ReviewVerdictSchema, type ReviewVerdict, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AmbitionDraftSchema, AudienceReplySchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, WarCommissionSchema, type WarCommission, DirectorProposalSchema, RetconSchema, parseOutput, type AmbitionDraft, type AudienceReply, type DirectorProposalOut, type LlmFn } from './schemas';
+import { SceneSchema, type SceneText, ReviewVerdictSchema, type ReviewVerdict, PoliticsReplySchema, type PoliticsReply, AgendaFrameSchema, type AgendaFrame, AdvisorSchema, InterventionSchema, type Intervention, type AdvisorAction, type OrderDraftOut, type FeatureRequest, AudienceReplySchema, BlocsAgendaSchema, type BlocsAgenda, CabinetMinutesSchema, type CabinetMinutes, WarCommissionSchema, type WarCommission, DirectorProposalSchema, RetconSchema, parseOutput, type AudienceReply, type DirectorProposalOut, type LlmFn } from './schemas';
 import { buildAdvisorPrompt } from './prompts/advisor';
 import { buildAudiencePrompt, type AudienceContext, type AudienceTurn } from './prompts/audience';
 import { buildPoliticsAudiencePrompt, type PoliticsAudienceContext, type PoliticsTurn } from './prompts/politics';
@@ -16,7 +16,6 @@ import { buildReviewPrompt, type ReviewPayload } from './prompts/review';
 import { buildBlocsPrompt, type BlocsPayload } from './prompts/blocs';
 import { buildCabinetPrompt, type CabinetPayload } from './prompts/cabinet';
 import { buildWarCommissionPrompt, type WarCommissionPayload } from './prompts/war';
-import { buildCompilePrompt, type CompileContext } from './prompts/compile';
 import { buildDirectorPrompt } from './prompts/director';
 import { buildRetconPrompt } from './prompts/retcon';
 import { buildInterventionPrompt, type InterventionTurn } from './prompts/intervene';
@@ -34,7 +33,6 @@ export const FN_CONFIG: Record<LlmFn, FnConfig> = {
   // spec 0.10.0 llm-5: the monthly events and the advisor at medium effort (the player waits on the advisor; the
   // events run in the background); intervention and compile keep high
   'director.propose': { effort: 'medium', thinking: true, maxTokens: 16000, timeoutMs: 180_000 },
-  'director.compile': { effort: 'high', thinking: true, maxTokens: 16000 },
   'director.advisor': { effort: 'medium', thinking: true, maxTokens: 8000, timeoutMs: 180_000 },
   'director.retcon': { effort: 'high', thinking: true, maxTokens: 12000 },
   'director.intervene': { effort: 'high', thinking: true, maxTokens: 14000 },
@@ -111,46 +109,6 @@ export async function directorPropose(backend: LlmBackend, req: ProposeRequest, 
   if (!req?.payload?.briefing) throw new LlmCallError('schema', 'pedido sem briefing', 400);
   const prompt = buildDirectorPrompt(req.payload);
   return runStructured(backend, 'director.propose', prompt, DirectorProposalSchema, pickModel(req.payload.model), { turn: req.turn, ...meta });
-}
-
-// ------------------------------------------------------------------ director.compile
-export async function directorCompile(backend: LlmBackend, context: CompileContext, opts: { feedback?: string[]; instruction?: string } = {}, meta: Meta = {}): Promise<FnResult<AmbitionDraft>> {
-  if (!context?.text || !context.state) throw new LlmCallError('schema', 'contexto de compilação incompleto', 400);
-  const prompt = buildCompilePrompt(context, opts);
-  return runStructured(backend, 'director.compile', prompt, AmbitionDraftSchema, pickModel(context.model), meta);
-}
-
-function slug(s: string): string {
-  return (
-    s
-      .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_|_$/g, '')
-      .slice(0, 40) || 'ambicao'
-  );
-}
-
-/** Draft → Ambition ready for `act({ type: 'ambition.set' })` (the engine re-sets owner/status/progress anyway). */
-export function draftToAmbition(d: AmbitionDraft, c: Pick<CompileContext, 'state' | 'text' | 'dateShort'>): Ambition {
-  const deadline = d.deadline ? { year: d.deadline.year, month: d.deadline.month as Ambition['createdOn']['month'] } : undefined;
-  return {
-    id: `player.${slug(d.title)}`,
-    owner: c.state,
-    text: c.text,
-    title: d.title,
-    plausibility: d.plausibility,
-    ...(deadline ? { deadline } : {}),
-    milestones: d.milestones.map((m) => ({ id: m.id, title: m.title, description: m.description, condition: m.condition as Milestone['condition'], requires: m.requires, hint: m.hint })),
-    antagonists: d.antagonists.map((a) => ({ ...(a.state ? { state: a.state } : {}), ...(a.movement ? { movement: a.movement } : {}), ...(a.character ? { character: a.character } : {}), why: a.why })),
-    themes: d.themes as Theme[],
-    status: 'active',
-    progress: 0,
-    createdOn: { year: c.dateShort.year, month: c.dateShort.month as Ambition['createdOn']['month'] },
-    // spec 0.8.0 amb-2: the road, raw; the engine validates it on ambition.set
-    ...(d.path?.length ? { path: d.path as unknown as Ambition['path'] } : {}),
-  };
 }
 
 // ------------------------------------------------------------------ audience
