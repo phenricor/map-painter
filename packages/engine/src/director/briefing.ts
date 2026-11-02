@@ -8,7 +8,9 @@ import { OPINION_PT, opinionOf, opinionWeight } from '../systems/opinion';
 import { rivalsOf } from '../systems/rivals';
 import { interestsOf } from '../systems/regions';
 import { openPlays } from '../systems/plays';
-import type { Ambition, StateId } from '@mp/shared';
+import type { PowerAmbition, StateId } from '@mp/shared';
+import { FIELD_PT } from '@mp/shared';
+import { ambitionsOf, areaLabel, bandOf, leadAmbition, rivalAmbitions } from '../systems/ambitions';
 import { formatDatePt, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { prestigeRanking } from '../systems/rank';
@@ -22,7 +24,6 @@ import { governors, lawName, partyLabel, politicsSignals } from '../systems/fact
 import { countBill, projectBill } from '../systems/bills';
 import type { Parliament } from '@mp/shared';
 import { LAW_IDS } from '@mp/shared';
-import { evaluatePath, pathOf } from '../systems/road';
 import { LAW_PERMITS } from '../systems/laws';
 import { lawLevel, LAW_PT } from '../systems/factions';
 import { courtLine } from '../systems/court';
@@ -37,10 +38,10 @@ export function worldSummary(ctx: Ctx): string {
   for (const id of ranking.filter((x) => ctx.s.states[x].tier === 'great_power')) {
     const st = ctx.s.states[id];
     const ruler = ctx.s.characters[st.ruler];
-    const amb = ctx.s.ambitions.ai[id];
+    const amb = leadAmbition(ctx, id);
     const strong = st.movements.map((m) => ctx.s.movements[m]).filter((m) => m && !m.dead && m.strength > 35).map((m) => `${m.name} [${m.id}] ${Math.round(m.strength)}`);
     lines.push(
-      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}${economyFacts(ctx, id)}; opinião pública ${OPINION_PT(opinionOf(ctx, id))} (${Math.round(opinionOf(ctx, id))}, peso ${opinionWeight(ctx, id)}); inclinação: ${amb?.title ?? 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
+      `${st.name} [${id}]: ${GOVERNMENT_PT[st.government]}, ideologia ${IDEOLOGY_PT[st.rulingIdeology]}, governante ${ruler?.name ?? '?'} [${st.ruler}]; estabilidade ${Math.round(st.stability)}, exército ${Math.round(st.army.size)} mil, marinha ${st.navy.ships}${economyFacts(ctx, id)}; opinião pública ${OPINION_PT(opinionOf(ctx, id))} (${Math.round(opinionOf(ctx, id))}, peso ${opinionWeight(ctx, id)}); inclinação: ${amb ? amb.title : 'incerta'}${strong.length ? `; movimentos fortes: ${strong.join(', ')}` : ''}.`,
     );
   }
   // spec 0.10.0 riv-6: the declared rivalries, for border incidents and colonial races
@@ -88,14 +89,15 @@ function economyFacts(ctx: Ctx, id: StateId): string {
   return out.length ? `; ${out.join('; ')}` : '';
 }
 
-function ambitionBlock(ctx: Ctx, a: Ambition | undefined): string {
-  if (!a) return 'Sem ambição ativa: modo reconstrução. Proponha oportunidades de recuperação (estabilidade, finanças, alianças, reformas) e poucas complicações; nada que dependa de marcos.';
-  const ms = a.milestones.map((m) => `- [${m.achievedOn ? 'x' : ' '}] ${m.id}: ${m.title} — condição ${JSON.stringify(m.condition)}${m.hint ? ` (dica: ${m.hint})` : ''}`).join('\n');
-  const ants = a.antagonists.map((x) => `${x.state ?? x.movement ?? x.character}: ${x.why}`).join('; ');
-  // spec 0.8.0 amb-4: the road and what is missing
-  const road = evaluatePath(ctx, a.owner, pathOf(ctx, a));
-  const roadText = road.length ? `\nCaminho (o gabinete e a IA seguem): ${road.map((r) => `[${r.done ? 'x' : ' '}] ${r.label} (${r.now})${r.against && !r.done ? `; contra: ${r.against}` : ''}`).join('; ')}.` : '';
-  return `Ambição "${a.title}" (${a.text}). Plausibilidade ${a.plausibility}. Progresso ${Math.round(a.progress * 100)}%${a.deadline ? `, prazo ${formatDatePt(a.deadline)}` : ''}.\nMarcos:\n${ms}\nAntagonistas: ${ants || 'nenhum'}.${roadText}`;
+function ambitionBlock(ctx: Ctx, a: PowerAmbition | undefined): string {
+  if (!a) return 'Sem ambição ativa: modo reconstrução. Proponha oportunidades de recuperação (estabilidade, finanças, alianças, reformas) e poucas complicações.';
+  // spec 0.30.0: every active ambition with its measure and its rivals; progress is computed by the engine (P-2)
+  const BAND = { advancing: 'avança', risk: 'em risco', lost: 'perdendo' } as const;
+  const rows = ambitionsOf(ctx, a.owner).map((x) => {
+    const rivals = rivalAmbitions(ctx, x).map((r) => `${ctx.stateName(r.owner)} [${r.owner}] ${Math.round(r.progress * 100)}%`);
+    return `- ${x.title} [${x.id}], campo ${FIELD_PT[x.field]}, área ${areaLabel(ctx, x.area)}: ${Math.round(x.progress * 100)}% (${BAND[bandOf(ctx, x)]})${rivals.length ? `; rivais: ${rivals.join(', ')}` : ''}`;
+  });
+  return `Ambições do jogador (o Diretor serve a mais avançada, ${a.title}; o progresso é medido pelo motor, efeitos só mexem em insumos):\n${rows.join('\n')}`;
 }
 
 /** spec 0.8.0 lei-3: what the player's laws allow and forbid today, from the same table the actions check */
@@ -275,18 +277,17 @@ export interface Briefing {
   resistance: number;
 }
 
-/** Campaign memory for the Director: the world, open threads, the player and the ambition's antagonists. */
-function campaignMemory(ctx: Ctx, amb: Ambition | undefined): string {
-  const scopes = ['world', 'thread', `state:${ctx.player}`, ...(amb?.antagonists ?? []).flatMap((a) => [a.state ? `state:${a.state}` : '', a.character ? `character:${a.character}` : '']).filter(Boolean)];
+/** Campaign memory for the Director: the world, open threads, the player and the rivals of its lead ambition. */
+function campaignMemory(ctx: Ctx, amb: PowerAmbition | undefined): string {
+  const scopes = ['world', 'thread', `state:${ctx.player}`, ...[...new Set(amb ? rivalAmbitions(ctx, amb).map((r) => r.owner) : [])].sort().map((x) => `state:${x}`)];
   const block = memoryBlock(ctx, scopes, 8);
   return `Memória da campanha (notas guardadas em chamadas anteriores; é a sua única memória):\n${block || '(vazia)'}`;
 }
 
 export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
   const player = ctx.player;
-  const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+  const amb = leadAmbition(ctx, player);
   const budget = quarterBudget(ctx, amb);
-  const impossible = amb?.milestones.filter((m) => m.impossible && !m.achievedOn) ?? [];
   return {
     stable: worldSummary(ctx),
     // 0.17.5: the ids change little from call to call: they go in the cached prefix, not in the dynamic part
@@ -299,7 +300,6 @@ export function buildBriefing(ctx: Ctx, sinceTurn: number): Briefing {
       campaignMemory(ctx, amb),
       `Propostas dos últimos 24 meses:\n${recentProposals(ctx)}`,
       deltaSince(ctx, sinceTurn, player),
-      impossible.length ? `Marcos impossíveis como estão (o jogador pode pular ou pedir reescrita): ${impossible.map((m) => `${m.id} — ${m.impossible}`).join('; ')}.` : '',
       `Orçamento de oportunidades restante no trimestre: ${budget.opportunities} (de ${budget.full.opportunities}). Orçamento de complicações: ${budget.complications} (de ${budget.full.complications}). Resistência do mundo: ${ctx.s.settings.resistance}/100.`,
     ]
       .filter(Boolean)

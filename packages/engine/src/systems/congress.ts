@@ -1,4 +1,6 @@
 // Concert of Europe and congresses (docs/03 § 5.4, docs/05 § 4) — menu version, no LLM required.
+import { ambitionsAt, rivalryCrises, seatByLeague, sphereProposals, vitalVeto, voteWeight } from './congress-power';
+import { areaContinent, areaName } from './areas';
 import { contains } from './ambitions';
 import { blocIn, priceOf, scoreAgainst } from './peace';
 import type { Congress, CongressGuarantee, CongressProposal, DiploPlay, EffectExpr, StateId, War } from '@mp/shared';
@@ -73,7 +75,7 @@ export function disputeRegion(ctx: Ctx, ids: (StateId | undefined)[]): string {
 /** spec 0.10.0 con-2: a peace or a revision is about a region; the concert's own congresses (re-founding,
  * infamy, a union, a generic declaration) seat the concert as before */
 export function regionalKind(kind: Congress['kind']): boolean {
-  return kind === 'war' || kind === 'settlement';
+  return kind === 'war' || kind === 'settlement' || kind === 'spheres';
 }
 
 /** the region of a congress spec: for a revision, where the taken land lies; otherwise the subject's or a party's */
@@ -95,6 +97,8 @@ export function hasSeatInterest(ctx: Ctx, x: StateId, area: string, region: stri
   const st = ctx.s.states[x];
   if (!st || !ctx.exists(x) || st.overlord || st.flags.rebel || st.tier === 'insurgent') return false;
   if (st.tier !== 'great_power' && st.tier !== 'secondary') return false;
+  // spec 0.30.0 CON-2: the world members with an ambition in the region; the regional league of its continent
+  if (ctx.s.power && seatByLeague(ctx, x, region)) return true;
   if (area === 'europe' && st.tier === 'great_power' && areaOfState(ctx, x) === 'europe') return true;
   const lv = levelRank(interestIn(ctx, x, region).level);
   // spec 0.14.0 con-1: a continent is wide — a great power sits where it holds land or has a high stake, not where a
@@ -122,9 +126,11 @@ export function congressMembers(ctx: Ctx, area: string, parties: StateId[], regi
 
 /** A delegation's weight in the vote: its prestige, plus the share of each vassal of it that the congress would
  * have seated (a party or the subject), whose seat it takes (spec 0.5.0 vas-3). */
-export function delegationWeight(ctx: Ctx, m: StateId, c?: Pick<Congress, 'parties' | 'subject'>): number {
+export function delegationWeight(ctx: Ctx, m: StateId, c?: Pick<Congress, 'parties' | 'subject'> & Partial<Congress>): number {
   const st = ctx.s.states[m];
   if (!st) return 0;
+  // spec 0.30.0 CON-3: the league decides who votes and with what weight
+  if (ctx.s.power && c?.members && c.id) return voteWeight(ctx, c as Congress, m);
   let w = Math.max(5, st.prestige);
   const folded = new Set([...(c?.parties ?? []), ...(c?.subject ? [c.subject] : [])]);
   for (const v of folded) if (v !== m && ctx.s.states[v]?.overlord === m && ctx.exists(v)) w += Math.max(5, ctx.s.states[v].prestige) * ctx.bal.bonds.vassalPowerShare;
@@ -155,6 +161,8 @@ export interface CongressSpec {
   refound?: boolean;
   /** kind 'union': the consented annexation under question (spec 0.5.0 con-6) */
   union?: Congress['union'];
+  /** kind 'spheres': the disputed area (spec 0.30.0 CON-6) */
+  sphere?: Congress['sphere'];
 }
 
 /** The congress a spec would open, built without storing anything (spec 0.5.0 bug-5: the AI forecasts it first) */
@@ -184,6 +192,7 @@ export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congres
     parties: spec.parties?.filter((p) => ctx.exists(p)).sort(),
     ...(spec.refound ? { refound: true } : {}),
     ...(spec.union ? { union: spec.union } : {}),
+    ...(spec.sphere ? { sphere: spec.sphere } : {}),
   };
   c.proposals = defaultProposals(ctx, c);
   return c;
@@ -191,6 +200,7 @@ export function draftCongress(ctx: Ctx, spec: CongressSpec, id: string): Congres
 
 export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefined {
   if (ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.kind === spec.kind && c.subject === spec.subject && c.topic === spec.topic)) return undefined;
+  if (spec.sphere && ctx.s.diplomacy.congresses.some((c) => c.status === 'open' && c.sphere && c.sphere.scale === spec.sphere!.scale && c.sphere.id === spec.sphere!.id)) return undefined;
   const area = spec.area ?? areaOfState(ctx, spec.subject ?? spec.parties?.[0] ?? spec.convokedBy);
   const region = regionalKind(spec.kind) ? spec.region ?? specRegion(ctx, spec) : undefined;
   if (congressMembers(ctx, area, [...spec.members, ...(spec.parties ?? []), ...(spec.subject ? [spec.subject] : []), ...(region && ctx.exists(spec.convokedBy) ? [spec.convokedBy] : [])], region).length < 2) return undefined;
@@ -223,7 +233,7 @@ export function convokeCongress(ctx: Ctx, spec: CongressSpec): Congress | undefi
       id: 'system.congress_open',
       kind: 'news',
       title: `Abre-se o Congresso de ${c.city}`,
-      text: `Sob a presidência de ${ctx.stateName(spec.convokedBy)}, as delegações de ${members.map((m) => ctx.stateName(m)).join(', ')} se reúnem em ${c.city} para tratar de "${spec.topic}". Na mesa: ${c.proposals.map((p) => p.description).join('; ')}. A decisão sai em ${c.rounds} meses, por maioria ponderada pelo prestígio; votos se negociam nos corredores (painel do congresso), e a delegação pode ser retirada a qualquer momento.${c.parties?.length ? ' O acordo adotado será garantido pelas potências por dez anos.' : ''} Coesão do concerto: ${Math.round(cohesionOf(ctx, area))}.`,
+      text: `Sob a presidência de ${ctx.stateName(spec.convokedBy)}, as delegações de ${members.map((m) => ctx.stateName(m)).join(', ')} se reúnem em ${c.city} para tratar de "${spec.topic}". Na mesa: ${c.proposals.map((p) => p.description).join('; ')}. A decisão sai em ${c.rounds} meses, por maioria ponderada pela pontuação de liga (só votam os membros da liga do congresso); votos se negociam nos corredores (painel do congresso), e a delegação pode ser retirada a qualquer momento.${c.parties?.length ? ' O acordo adotado será garantido pelas potências por dez anos.' : ''} Coesão do concerto: ${Math.round(cohesionOf(ctx, area))}.`,
       image: 'palace',
       choices: [
         { id: 'attend', label: 'Enviar a delegação', effects: [], default: true },
@@ -313,7 +323,10 @@ export function revisionBlocked(ctx: Ctx, by: StateId, subject: StateId): string
 function defaultProposals(ctx: Ctx, c: Congress): CongressProposal[] {
   const props: CongressProposal[] = [];
   const add = (by: StateId, description: string, effects: EffectExpr[], just = false, motion = false) => props.push({ id: `${c.id}_p${props.length + 1}`, by, description, effects, votes: {}, just, motion: motion || undefined });
-  if (c.kind === 'union' && c.subject && c.union) {
+  if (c.kind === 'spheres' && c.sphere) {
+    // spec 0.30.0 CON-5/CON-6: partition, neutralization, renunciation of the one behind — or nothing (status quo)
+    for (const p of sphereProposals(ctx, c)) add(p.by, p.description, p.effects, !!p.just);
+  } else if (c.kind === 'union' && c.subject && c.union) {
     // one question on a consented annexation (spec 0.5.0 con-6): condemn it, or the union stands recognized
     const b = ctx.bal.concertPaths;
     add(c.convokedBy, `Condenar a anexação de ${c.union.joined} por ${ctx.stateName(c.subject)}: ${ctx.stateName(c.subject)} perde ${b.unionCondemnPrestige} de prestígio e as potências que protestaram guardam o direito de agir (${b.unionCbMonths} meses)`, [
@@ -437,6 +450,14 @@ export function voteUtility(ctx: Ctx, c: Congress, member: StateId, p: CongressP
       u += (grew >= r.growth ? r.growthFear : -r.growthCalm) * lean;
     }
   }
+  if (c.kind === 'spheres' && c.sphere) {
+    // spec 0.30.0: a power with an ambition on the area defends it; the rest prefer the quarrel settled
+    const mine = ambitionsAt(ctx, member, c).length > 0;
+    const kind = String(p.effects[0]?.[0] ?? '');
+    if (kind === 'ambition.renounce') u += String(p.effects[0][1]) === member ? -99 : mine ? 30 : contains(ctx, member, String(p.effects[0][1])) ? 20 : -5;
+    else if (kind === 'ambition.neutralize') u += mine ? -25 : 12;
+    else if (kind === 'ambition.partition') u += mine ? 10 : 8;
+  }
   if (c.kind === 'oriental_crisis') {
     const toOtt = p.effects.some((e) => e[0] === 'province.transfer');
     const egy = ctx.relation(member, 'EGY');
@@ -486,8 +507,8 @@ export function tallyProposal(ctx: Ctx, c: Congress, p: CongressProposal): { yes
     if (v === 'yes') yes += w;
     if (v === 'no') {
       no += w;
-      // the judged party's own no is an ordinary vote, never a veto (spec 0.5.0 bug-2: its relation to itself is 100)
-      if (ctx.s.states[m].tier === 'great_power' && c.subject && m !== c.subject && ctx.relation(m, c.subject) > 60) vetoBy.push(m);
+      // spec 0.30.0 CON-4: a world member vetoes only what harms its ambition there; the judged party never vetoes
+      if (ctx.s.power ? vitalVeto(ctx, c, p, m) : ctx.s.states[m].tier === 'great_power' && c.subject && m !== c.subject && ctx.relation(m, c.subject) > 60) vetoBy.push(m);
     }
   }
   return { yes, no, margin: yes - no, veto: vetoBy.length > 0, vetoBy };
@@ -584,6 +605,7 @@ export function congressMonthly(ctx: Ctx): void {
   if (ctx.date.month === 12) cohesionYearly(ctx);
   ctx.s.diplomacy.congresses = ctx.s.diplomacy.congresses.slice(-30);
   infamyCongresses(ctx);
+  if (ctx.date.month === 1) rivalryCongresses(ctx);
 }
 
 
@@ -622,6 +644,19 @@ export function adoptCongress(ctx: Ctx, c: Congress, best: CongressProposal): vo
   // what was not given back is now recognized: the question leaves the table
   if ((c.kind === 'settlement' || c.kind === 'infamy') && c.subject) for (const a of recentAcquisitions(ctx, c.subject)) delete ctx.s.worldFlags[`acq:${a.pid}`];
   closeEvent(ctx, c, `O congresso adota: ${best.description}.`);
+}
+
+/** spec 0.30.0 CON-6: a rivalry crisis between world members (January) gathers the powers on the disputed area */
+export function rivalryCongresses(ctx: Ctx): void {
+  if (!ctx.s.power) return;
+  for (const x of rivalryCrises(ctx).slice(0, 1)) {
+    const key = `spheresCongress:${x.area.scale}:${x.area.id}`;
+    const last = ctx.s.worldFlags[key] as number | undefined;
+    if (last !== undefined && ctx.turn - last < 12 * 5) continue;
+    if (ctx.atWarWith(x.by, x.subject)) continue;
+    const c = convokeCongress(ctx, { topic: `As esferas em ${areaName(ctx, x.area)}`, members: [x.by, x.subject], convokedBy: x.by, kind: 'spheres', subject: x.subject, parties: [x.by, x.subject], region: areaContinent(ctx, x.area), sphere: x.area });
+    if (c) ctx.s.worldFlags[key] = ctx.turn;
+  }
 }
 
 /** INVARIANT (docs/03 § 5.3): infamy > 75 → congress within ≤ 6 months; never automatic war. */

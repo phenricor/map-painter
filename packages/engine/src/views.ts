@@ -51,7 +51,7 @@ import { bind, evaluate, resolveValue } from './rules/evaluate';
 import { GOVERNMENT_PT, IDEOLOGY_PT, TREATY_PT } from './rules/describe';
 import { reformName } from './rules/effects';
 import { currentEraName, maxIndustryFor } from './systems/tech';
-import { expectedProgress, quarterBudget } from './director/budget';
+import { quarterBudget } from './director/budget';
 import { choiceBlocked, bindingsFor } from './systems/events';
 import { congressTemplates, failureStakes, forecastCongress, proposalStakes } from './systems/congress-floor';
 import { absenceCost, lobbyOffer } from './systems/congress';

@@ -1,7 +1,7 @@
 // War by fronts (docs/03 § 6): declarations, alliances, fronts, monthly resolution, war score, peace.
 import { recordWarProof } from './league';
 import { areaProvinces } from './areas';
-import { aligns, ambitionsOf, contains, territorialTargets } from './ambitions';
+import { aligns, ambitionsOf, contains, failAmbition, rivalAmbitions, territorialTargets } from './ambitions';
 import { note, warKey } from './review';
 import { programExhaustion } from './government';
 import { neutralityBars, partitionCessions } from './treaties';
@@ -1529,6 +1529,9 @@ export function applyPeaceTerms(ctx: Ctx, w: War, terms: PeaceTerm[], winners: S
         const gain = Math.min(20, lp.prestige * 0.2);
         lp.prestige = Math.max(0, lp.prestige - gain);
         ctx.s.states[wl].prestige += gain * victoryMult(ctx, wl, [ll]);
+        // spec 0.30.0 AMB-10c: a humiliating peace imposes the renunciation of the loser's ambitions that rival the
+        // winner's (Olmütz, 1850: Prussia gives up the Erfurt Union)
+        for (const amb of ambitionsOf(ctx, ll)) if (rivalAmbitions(ctx, amb).some((r) => r.owner === wl)) failAmbition(ctx, amb.id, `renúncia imposta na paz com ${ctx.stateName(wl)}`, wl);
         break;
       }
       case 'debt_transfer': {

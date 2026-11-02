@@ -15,7 +15,7 @@ import { gdpGrowth, gdpMoney, gdpPerHeadMoney, stateGdp } from './systems/gdp';
 import { CLAUSE_PT, visibleClauses } from './systems/treaties';
 import { opinionOf, opinionWeight } from './systems/opinion';
 import { rivalledBy, rivalsOf } from './systems/rivals';
-import type { GameState, PeaceTerm, StateId } from '@mp/shared';
+import type { GameState, PeaceTerm, PlayerAction, StateId } from '@mp/shared';
 import { CONDITIONS, EFFECTS, formatDatePt, sortedIds } from '@mp/shared';
 import { Ctx } from './ctx';
 import { compileCondition, compileEffects, dslErrorPt, DslError } from './rules/compile';
@@ -27,6 +27,14 @@ import { computeRanks, RANK_CATS } from './systems/rankings';
 import { countBill, projectBill } from './systems/bills';
 import { COMMON_NAMES } from './stateNames';
 import { programLines } from './systems/orders';
+import { ambitionTable, ambitionsOf, bandOf, freeCapacity, rivalAmbitions } from './systems/ambitions';
+import { latestTables } from './systems/league';
+import { aligned, localGovOf, loyaltyName, regionEfficiency, regionStability } from './systems/localgov';
+import { regionsOf } from './systems/relief';
+import { dominantIn, regionForces, tradeIncome } from './systems/trade';
+import { tradeRegionName } from './systems/areas';
+import { applyPowerAction } from './systems/powerops';
+import { leagueCountryView, regionView } from './views-power';
 
 const RANK_KEY_PT: Record<string, string> = { poder: 'power', pontuacao: 'score', pib: 'gdp', riqueza: 'wealth', industria: 'industry', populacao: 'population', exercito: 'army', marinha: 'navy', influencia: 'influence', estabilidade: 'stability', liberdade: 'liberty', educacao: 'education' };
 const RANK_PT_KEY: Record<string, string> = Object.fromEntries(Object.entries(RANK_KEY_PT).map(([k, v]) => [v, k]));
@@ -144,8 +152,44 @@ export const LLM_TOOLS: LlmToolDef[] = [
   {
     name: 'potencias',
     kind: 'read',
-    description: 'O ranking de poder: posição, categoria (grande potência, secundária, menor) e pontos, dos primeiros colocados.',
+    description: 'O ranking de poder: posição, liga (mundial = grande potência, regional = secundária, demais = menor) e pontos, dos primeiros colocados.',
     input_schema: { type: 'object', properties: { quantos: { type: 'number', description: 'quantos (padrão 15)' } }, required: [] },
+  },
+  // spec 0.30.0 §9: the power structures, readable and testable by every AI (Director, Advisor, ministers)
+  {
+    name: 'ambicoes',
+    kind: 'read',
+    description:
+      'As ambições de um Estado (spec 0.30.0): campo (territorial, influência, comercial, colonial, naval, ascensão), área, progresso medido pelo motor, faixa (avança, em risco, perdendo) e as ambições rivais na mesma área. Com tabela=true, também as ambições disponíveis ao Estado (utilidade, alcance, quem já está lá) e a capacidade livre.',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código'), tabela: { type: 'boolean' } }, required: ['estado'] },
+  },
+  {
+    name: 'campeonato',
+    kind: 'read',
+    description:
+      'O campeonato das potências (spec 0.30.0): a liga mundial e as regionais de cada continente, com pontuação, corte de promoção e de permanência. Com estado: a liga dele, pontuação por dimensão (economia, comércio, força, influência, ambições, estabilidade), cortes e a prova de mérito.',
+    input_schema: { type: 'object', properties: { estado: str('opcional: um Estado'), liga: str('opcional: "mundial" ou um continente (europe, asia…)') }, required: [] },
+  },
+  {
+    name: 'governo_local',
+    kind: 'read',
+    description:
+      'Os governos locais de um Estado (spec 0.30.0): por região, a lealdade (partido ou grupo), o modo (eleito, nomeado, notáveis), se está alinhado com o governo central, a eficiência e a estabilidade regional. Com regiao: o detalhe (classes, cestas de consumo, métricas, programas, custos).',
+    input_schema: { type: 'object', properties: { estado: str('nome ou código'), regiao: str('opcional: id da região') }, required: ['estado'] },
+  },
+  {
+    name: 'comercio',
+    kind: 'read',
+    description:
+      'O comércio (spec 0.30.0): sem argumentos, as 25 regiões comerciais com volume e quem domina; com regiao, as participações e a força de cada parte; com estado, a renda comercial, as regiões onde tem participação e as alavancas ativas (subsídio, prêmio, companhia, empréstimo, guerra tarifária).',
+    input_schema: { type: 'object', properties: { regiao: str('opcional: id da região comercial'), estado: str('opcional: nome ou código') }, required: [] },
+  },
+  {
+    name: 'testar_acao_poder',
+    kind: 'control',
+    description:
+      'Testa uma ação das estruturas de poder do jogador sem aplicar (spec 0.30.0 P-3): ambition.declare {field, area:{scale,id}, variant?}, ambition.abandon {id}, spheres.propose {target, form: renounce|swap|partition, mine?, theirs?, pay?}, region.works|region.relief {region, on}, localgov.replace {region, loyalty}, localgov.deal|localgov.visit {region}, localgov.concession {region, revoke?}, localgov.siege {region, on}, trade.subsidy|trade.bounty {region, on}, trade.charter {region}, trade.loan {to, amount}, trade.tariffWar {target, on}. Devolve se o motor aceita e o texto.',
+    input_schema: { type: 'object', properties: { acao: { type: 'object', description: 'a ação, com "type"' } }, required: ['acao'] },
   },
   {
     name: 'rankings',
@@ -258,7 +302,15 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   petitions: null, // the player's petitions (answered in the Alerts)
   scenes: null, // the illustrated scenes (UI)
   story: 'testar_proposta',
-  ambitions: 'estado',
+  ambitions: 'ambicoes',
+  accords: 'testar_acao_poder',
+  areas: 'comercio',
+  classes: 'governo_local',
+  localgov: 'governo_local',
+  relief: 'governo_local',
+  trade: 'comercio',
+  league: 'campeonato',
+  powerops: 'testar_acao_poder',
   audience: 'personagens',
   automation: 'gabinete',
   'bloc-editor': null, // the player's editor of a bloc's terms (UI)
@@ -326,7 +378,6 @@ export const TOOL_COVERAGE: Record<string, string | null> = {
   links: 'relacoes',
   regions: 'regiao',
   research: 'estado',
-  road: null, // the ambition road (UI)
   rulings: 'congressos',
   spheres: 'relacoes',
   statecraft: 'personagens',
@@ -376,6 +427,7 @@ function findProvince(s: GameState, q: unknown): string | undefined {
 
 const r0 = (x: number) => Math.round(x);
 const r1 = (x: number) => Math.round(x * 10) / 10;
+const r2 = (x: number) => Math.round(x * 100) / 100;
 
 function notFound(what: string, q: unknown) {
   return { erro: `${what} não encontrado: "${String(q ?? '')}"` };
@@ -409,8 +461,7 @@ function stateParts(ctx: Ctx, id: StateId, parts: string[]) {
   if (want('diplomacia')) out.aliados = ctx.allies(id);
   if (want('colonias')) out.colonias = sortedIds(ctx.s.exterior.colonies).filter((c) => ctx.s.exterior.colonies[c].owner === id).map((c) => ctx.s.exterior.colonies[c].name);
   if (want('politica')) out.movimentos = st.movements.length;
-  const amb = ctx.s.ambitions.ai[id];
-  if (amb && want('governo')) out.inclinacao = amb.title;
+  if (want('governo')) out.ambicoes = ambitionsOf(ctx, id).map((x) => `${x.title} ${Math.round(x.progress * 100)}%`);
   return out;
 }
 
@@ -663,6 +714,57 @@ function run(ctx: Ctx, name: string, a: Record<string, unknown>): unknown {
           return `${r.id} ${r.name} · ${r.continent} · ${Object.entries(owners).map(([o, n]) => `${o} ${n}`).join(', ')}`;
         });
       return { total: rows.length, regioes: rows.slice(0, 160), ...(rows.length > 160 ? { nota: 'Lista cortada: filtre por continente ou estado.' } : {}) };
+    }
+    case 'ambicoes': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      const BAND: Record<string, string> = { advancing: 'avança', risk: 'em risco', lost: 'perdendo' };
+      const out: Record<string, unknown> = {
+        ativas: ambitionsOf(ctx, id).map((x) => ({ id: x.id, titulo: x.title, campo: x.field, area: `${x.area.scale}:${x.area.id}`, variante: x.variant, progresso: r2(x.progress), faixa: BAND[bandOf(ctx, x)], rivais: rivalAmbitions(ctx, x).map((r) => ({ estado: r.owner, progresso: r2(r.progress) })) })),
+        capacidade_livre: freeCapacity(ctx, id),
+      };
+      if (a.tabela) out.disponiveis = ambitionTable(ctx, id).filter((r) => r.reach).slice(0, 12).map((r) => ({ campo: r.field, area: `${r.area.scale}:${r.area.id}`, nome: r.name, utilidade: r0(r.utility), ocupantes: r.occupants, motivo: r.why }));
+      return out;
+    }
+    case 'campeonato': {
+      const id = a.estado ? findState(s, a.estado) : undefined;
+      if (a.estado && !id) return notFound('Estado', a.estado);
+      if (id) return leagueCountryView(s, id);
+      const want = String(a.liga ?? '').toLowerCase();
+      return latestTables(ctx)
+        .filter((t) => !want || (want === 'mundial' ? t.kind === 'world' : t.continent === want))
+        .map((t) => ({ liga: t.kind === 'world' ? 'mundial' : t.continent, corte_promocao: t.up, corte_permanencia: t.keep, tabela: t.rows.slice(0, 12).map((r, i) => ({ pos: i + 1, estado: r.id, pontos: r0(r.score) })) }));
+    }
+    case 'governo_local': {
+      const id = findState(s, a.estado);
+      if (!id) return notFound('Estado', a.estado);
+      if (a.regiao) return regionView(s, String(a.regiao), id) ?? { erro: 'Região sem províncias deste Estado.' };
+      return regionsOf(ctx, id).map((rg) => {
+        const lg = localGovOf(ctx, id, rg);
+        return { regiao: rg, nome: subregionName(ctx, rg), lealdade: lg ? loyaltyName(ctx, id, lg.loyalty) : undefined, modo: lg?.mode, alinhado: lg ? aligned(ctx, lg) : undefined, eficiencia: r2(regionEfficiency(ctx, id, rg)), estabilidade: r0(regionStability(ctx, id, rg)) };
+      });
+    }
+    case 'comercio': {
+      if (a.regiao) {
+        const rid = String(a.regiao);
+        if (!s.power.trade.shares[rid]) return { erro: `Região comercial desconhecida: "${rid}". Chame comercio sem argumentos para a lista.` };
+        const f = regionForces(ctx, rid);
+        return { regiao: rid, nome: tradeRegionName(ctx, rid), volume: r1(s.power.trade.volume[rid] ?? 0), domina: dominantIn(ctx, rid), participacoes: Object.entries(s.power.trade.shares[rid]).sort((x, y) => y[1] - x[1]).slice(0, 8).map(([k, v]) => ({ estado: k, parte: r2(v), forca: f.get(k) })) };
+      }
+      if (a.estado) {
+        const id = findState(s, a.estado);
+        if (!id) return notFound('Estado', a.estado);
+        const T = s.power.trade;
+        return { renda_comercial: r1(tradeIncome(ctx, id)), regioes: Object.keys(T.shares).filter((r) => (T.shares[r][id] ?? 0) > 0.01).map((r) => ({ regiao: r, parte: r2(T.shares[r][id]) })), alavancas: T.levers.filter((l) => l.by === id), guerras_tarifarias: T.tariffWars.filter((w) => w.a === id || w.b === id) };
+      }
+      return ctx.content.tradeRegions.map((r) => ({ regiao: r.id, nome: r.name, volume: r1(s.power.trade.volume[r.id] ?? 0), domina: dominantIn(ctx, r.id) }));
+    }
+    case 'testar_acao_poder': {
+      const act = (a.acao ?? {}) as PlayerAction;
+      if (!act || typeof act.type !== 'string') return { aceita: false, motivo: 'ação sem "type"' };
+      const copy = new Ctx(structuredClone(s));
+      const r = applyPowerAction(copy, copy.player, act);
+      return r ? { aceita: r.ok, texto: r.text } : { aceita: false, motivo: `não é uma ação das estruturas de poder: ${act.type}` };
     }
     case 'potencias': {
       const n = Math.max(1, Math.min(40, Number(a.quantos) || 15));

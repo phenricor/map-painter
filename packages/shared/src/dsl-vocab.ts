@@ -211,8 +211,20 @@ export const EFFECTS: Record<string, VocabEntry & { weight: number; cap?: number
   'diplo.declareWar': { args: ['state', 'state', 'warGoal'], description: 'AI→AI war, or player war only as explicit player choice', weight: 10 },
   'exterior.colonyValue': { args: ['colony', 'number'], description: 'colony value +/-n', weight: 1, cap: 5 },
   'exterior.power': { args: ['externalPower', 'state', 'number'], description: 'external power attitude toward state +/-n', weight: 0.2, cap: 20 },
-  'ambition.addMilestone': { args: ['object'], description: 'add milestone to the active ambition', weight: 2 },
-  'ambition.addAntagonist': { args: ['object'], description: 'add antagonist to the active ambition', weight: 2 },
+  /** spec 0.30.0 MIN-5: the local government of the province's region — relation with the centre and with the population +/-n */
+  'localgov.relation': { args: ['province', 'number', 'number'], description: 'local government of the province\'s region: relation with the centre +/-a, with the population +/-b', weight: 0.2, cap: 30 },
+  /** spec 0.30.0 MIN-5: martial law in the province's region for six months (scripted only) */
+  'localgov.siege': { args: ['province'], description: 'state of siege in the province\'s region for six months: unrest falls, voice and efficiency suffer', weight: 3, directorForbidden: true },
+  /** spec 0.30.0 MIN-5: a temporary trade force in a trade region (e.g. a new line, a treaty port) */
+  'trade.factor': { args: ['state', 'string', 'number', 'number'], description: 'trade force of the state in the trade region (id) +n for m months', weight: 0.5, cap: 20 },
+  /** spec 0.30.0 MIN-5: a tariff war between two states (AI→AI, or with the player only as its own choice) */
+  'trade.tariffWar': { args: ['state', 'state'], description: 'tariff war from the first state on the second for two years', weight: 4 },
+  /** spec 0.30.0 CON-5: the decisions of a congress on an area (scripted/congress only) */
+  'ambition.partition': { args: ['string', 'string'], description: 'partition the area (scale, id) in zones between the two strongest rival ambitions; the others end renounced', weight: 6, directorForbidden: true },
+  'ambition.neutralize': { args: ['string', 'string'], description: 'every ambition on the area (scale, id) ends neutralized; the area closes to ambitions for 20 years', weight: 6, directorForbidden: true },
+  'ambition.renounce': { args: ['state', 'string', 'string'], description: 'the state\'s ambition on the area (scale, id) fails (imposed renunciation)', weight: 6, directorForbidden: true },
+  /** spec 0.30.0 MIN-5: a state declares an ambition {field, area:{scale,id}} — the engine checks reach and capacity */
+  'ambition.declare': { args: ['state', 'object'], description: 'the state declares an ambition {field: commercial|territorial|influence|colonial|naval|hegemonic, area: {scale, id}} — rejected out of reach or over capacity', weight: 3 },
   'event.schedule': { args: ['eventId', 'number'], description: 'schedule scripted event in n months', weight: 1 },
   'chronicle.note': { args: ['string'], description: 'chronicle note', weight: 0 },
   /** spec 0.12.0 dsl-2: people of a state's culture and faith leave its core provinces and settle a province (thousands) */
@@ -401,8 +413,14 @@ export const EFFECT_ORDERS: Record<string, OrdersPolicy> = {
   'diplo.mediate': 'never',
   'exterior.colonyValue': 'never',
   'exterior.power': 'never',
-  'ambition.addMilestone': 'never',
-  'ambition.addAntagonist': 'never',
+  'localgov.relation': 'any',
+  'localgov.siege': 'never',
+  'trade.factor': 'any',
+  'trade.tariffWar': 'never',
+  'ambition.declare': 'never',
+  'ambition.partition': 'never',
+  'ambition.neutralize': 'never',
+  'ambition.renounce': 'never',
   'event.schedule': 'never',
   'chronicle.note': 'any',
   'bill.open': 'any',

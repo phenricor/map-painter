@@ -1,25 +1,26 @@
 // Director budget and resistance (docs/04 § 6).
-import type { Ambition } from '@mp/shared';
-import { dateToIndex, quarterKey } from '@mp/shared';
+import type { PowerAmbition } from '@mp/shared';
+import { quarterKey } from '@mp/shared';
+import { rivalAmbitions } from '../systems/ambitions';
 import type { Ctx } from '../ctx';
 
-export function expectedProgress(ctx: Ctx, a: Ambition): number {
-  const start = dateToIndex(a.createdOn);
-  const end = a.deadline ? dateToIndex(a.deadline) : start + 40 * 12;
-  const now = dateToIndex(ctx.date);
-  return Math.max(0, Math.min(1, (now - start) / Math.max(1, end - start)));
+/** spec 0.30.0: how far the player's most advanced ambition trails its strongest rival (0 without a rival) */
+export function ambitionLag(ctx: Ctx, a: PowerAmbition | undefined): number {
+  if (!a) return 0;
+  const best = Math.max(0, ...rivalAmbitions(ctx, a).map((r) => r.progress));
+  return Math.max(0, Math.min(1, best - a.progress));
 }
 
-export function directorBudget(ctx: Ctx, a: Ambition | undefined): { opportunities: number; complications: number; deficit: number } {
+export function directorBudget(ctx: Ctx, a: PowerAmbition | undefined): { opportunities: number; complications: number; deficit: number } {
   const base = ctx.bal.director.budgetBase;
-  const deficit = a ? Math.max(0, expectedProgress(ctx, a) - a.progress) : 0;
+  const deficit = ambitionLag(ctx, a);
   const B = base * (1 + deficit);
   const R = (B * ctx.s.settings.resistance) / 50;
   return { opportunities: Math.round(B * 10) / 10, complications: Math.round(R * 10) / 10, deficit: Math.round(deficit * 100) / 100 };
 }
 
 /** evt-12: the quarter's budget (docs/04 § 6, base per quarter) minus what the Director already spent in it */
-export function quarterBudget(ctx: Ctx, a: Ambition | undefined): { opportunities: number; complications: number; deficit: number; spent: { opportunities: number; complications: number }; full: { opportunities: number; complications: number } } {
+export function quarterBudget(ctx: Ctx, a: PowerAmbition | undefined): { opportunities: number; complications: number; deficit: number; spent: { opportunities: number; complications: number }; full: { opportunities: number; complications: number } } {
   const full = directorBudget(ctx, a);
   const d = ctx.s.director.budgetSpent;
   const same = d.quarter === quarterKey(ctx.date);

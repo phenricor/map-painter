@@ -282,6 +282,13 @@ export function loanInterest(ctx: Ctx, id: StateId): number {
   return r2(t);
 }
 
+/** what the loans a state took cost it this month */
+export function loanDebt(ctx: Ctx, id: StateId): number {
+  let t = 0;
+  for (const l of ctx.s.power?.trade.levers ?? []) if (l.to === id && l.kind === 'loan') t += ((l.amount ?? 0) * (l.rate ?? 0.05)) / 12;
+  return r2(t);
+}
+
 function newLever(ctx: Ctx, l: Omit<TradeLever, 'id' | 'since'>): TradeLever {
   const T = ctx.s.power.trade;
   const lever: TradeLever = { ...l, id: `tl${++T.seq}`, since: ctx.turn };

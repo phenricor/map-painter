@@ -1,5 +1,6 @@
 // Heuristic state AI (docs/03 § 10): utility scoring, no LLM.
 // score = w.ambition × progress + w.security × threat reduction + w.opportunism × weakness − cost − risk × (1 − riskTolerance)
+import { levyReliability } from '../systems/classes';
 import { hegemonyFxOf } from '../systems/subgroups';
 import { grudgeFxOf } from '../systems/grudge';
 import { lawFxOf, lawLock, missingRequirement } from '../systems/lawbook';
@@ -113,7 +114,7 @@ function military(ctx: Ctx, id: StateId): void {
   const share = [0.18, 0.3, 0.45][st.budgetPriorities.army] + (ctx.atWar(id) ? 0.15 : 0);
   const cap = stateCapacity(ctx, id);
   const cb = ctx.bal.capacity;
-  const manpower = ctx.population(id) * ctx.bal.economy.manpowerPerHead * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id)) * Math.max(0.3, 1 + grudgeFxOf(ctx, id, 'manpower') / 100);
+  const manpower = ctx.population(id) * ctx.bal.economy.manpowerPerHead * (cb.manpowerBase + (1 - cb.manpowerBase) * cap) * (st.army.mobilized ? 1.5 : 1) * (1 + techBonus(ctx, id, 'armyCap')) * (st.politics ? (ctx.bal.factions.manpowerByConscription[st.reforms.conscription ?? 1] ?? 1) : 1) * (1 + barracksManpower(ctx, id)) * Math.max(0.3, 1 + grudgeFxOf(ctx, id, 'manpower') / 100) * (ctx.s.power ? levyReliability(ctx, id) : 1); // spec 0.30.0 PRV-9
   // spec 0.10.0 gue-4: a treaty's limit caps the army (a secret rearmament ignores it)
   const limit = armyCap(ctx, id);
   const target = Math.min(manpower, (income * share) / Math.max(0.005, perK), limit ?? Infinity);

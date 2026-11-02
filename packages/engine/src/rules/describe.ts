@@ -242,10 +242,22 @@ export function describeEffect(e: unknown, ctx: Ctx, scope: string, b: Bindings)
       return `Valor de ${ctx.s.exterior.colonies[String(a[0])]?.name ?? a[0]} ${sign(n(1))}`;
     case 'exterior.power':
       return `${ctx.s.exterior.powers[String(a[0])]?.name ?? a[0]}: atitude ${sign(n(2))}`;
-    case 'ambition.addMilestone':
-      return 'Novo marco na ambição';
-    case 'ambition.addAntagonist':
-      return 'Novo antagonista';
+    case 'localgov.relation':
+      return `Governo local de ${pn(0)}: centro ${sign(n(1))}, povo ${sign(n(2))}`;
+    case 'localgov.siege':
+      return `Estado de sítio na região de ${pn(0)}`;
+    case 'trade.factor':
+      return `Força comercial de ${ctx.stateName(String(a[0]))} em ${ctx.content.tradeRegions.find((r) => r.id === String(a[1]))?.name ?? a[1]} ${sign(n(2))} por ${n(3)} meses`;
+    case 'trade.tariffWar':
+      return `Guerra tarifária: ${ctx.stateName(String(a[0]))} contra ${ctx.stateName(String(a[1]))}`;
+    case 'ambition.partition':
+      return `Partilha da área em zonas entre os rivais`;
+    case 'ambition.neutralize':
+      return `A área fica neutralizada por 20 anos`;
+    case 'ambition.renounce':
+      return `${ctx.stateName(String(a[0]))} renuncia à ambição sobre a área`;
+    case 'ambition.declare':
+      return `${ctx.stateName(String(a[0]))} declara uma ambição`;
     case 'event.schedule':
       return 'Desdobramentos nos próximos meses';
     case 'politics.grudge':

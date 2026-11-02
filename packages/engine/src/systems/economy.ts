@@ -1,4 +1,10 @@
 // Economy (docs/03 § 2): production, revenue, expenses, debt, investments, population.
+import { eliteExemption } from './classes';
+import { efficiency, stateEfficiency } from './localgov';
+import { regionPrograms, reliefCosts } from './relief';
+import { subregionOf } from './regions';
+import { leverCosts, loanDebt, loanInterest, tradeIncome } from './trade';
+import { ambitionCost } from './ambitions';
 import { decide, noteBudget, noteDebtRoll, workYield } from './review';
 import { grudgeFx, grudgeFxOf } from './grudge';
 import { programEfficiency, programInterest, programMobilization } from './government';
@@ -118,9 +124,30 @@ export function stateCapacity(ctx: Ctx, id: StateId): number {
   const admin = ctx.s.states[id]?.tech.admin ?? 0;
   const hit = m.get(id);
   if (hit && hit.rail === rail && hit.provs === provs && hit.admin === admin) return hit.v;
-  const v = stateCapacityParts(ctx, id).value;
+  // spec 0.30.0 ADM-5: the capacity is carried by the local governments (efficiency relative to its reference)
+  const v = Math.max(0.05, Math.min(1, stateCapacityParts(ctx, id).value * efficiencyFactor(ctx, id)));
   m.set(id, { v, rail, provs, admin });
   return v;
+}
+
+/** spec 0.30.0 ADM-5: the local governments' efficiency, relative to its reference (1 = as before 0.30) */
+export function efficiencyFactor(ctx: Ctx, id: StateId): number {
+  if (!ctx.s.power || !Object.keys(ctx.s.power.localGov).length) return 1;
+  const L = ctx.bal.power.localgov;
+  return Math.max(L.effFloor, Math.min(L.effCeil, stateEfficiency(ctx, id) / L.effRef));
+}
+
+/** spec 0.30.0 PRV-8: the elite's exempt share of the tax base, weighed by people */
+export function eliteShare(ctx: Ctx, id: StateId): number {
+  if (!ctx.s.power) return 0;
+  let w = 0;
+  let t = 0;
+  for (const pid of ctx.provincesOf(id)) {
+    const p = ctx.s.provinces[pid];
+    w += p.population;
+    t += p.population * eliteExemption(ctx, pid);
+  }
+  return w > 0 ? t / w : 0;
 }
 
 /** spec 0.7.0 chn-1: the share of taxes and customs a state actually collects */
@@ -348,7 +375,7 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     }
     const lawRevenue = (1 + lawFxOf(ctx, id, 'revenue') / 100) * (1 + (gfx.revenue ?? 0) / 100);
     const scale = b.moneyScale / 12;
-    let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax')) * lawRevenue;
+    let tax = prod * b.taxRate[st.taxLevel] * eff * scale * (1 + techBonus(ctx, id, 'tax')) * lawRevenue * (1 - eliteShare(ctx, id));
     // a shipping company carries more trade through the ports (spec 0.5.0 eco-6)
     let tariffs = portProd * b.tariffRate[st.tariffLevel] * scale * 2 * reach * (1 + concessionBonus(ctx, id, 'tariff')) * (1 + (gfx.tariffRevenue ?? 0) / 100);
     // spec 0.10.0 pib-4/pib-11: with the markets, customs are levied on what is imported (at a rate per state set
@@ -397,7 +424,10 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
       }
     // spec 0.15.0 pur-3: what the contract workers abroad send home
     const remit = st.remittances ?? 0;
-    const income = tax + tariffs + colonies + tribute + opium + treatyGot + remit;
+    // spec 0.30.0 COM-4: the trade income (shares × volume × margin); interest on the loans the state made
+    const trade = ctx.s.power ? tradeIncome(ctx, id) : 0;
+    const loansIn = ctx.s.power ? loanInterest(ctx, id) : 0;
+    const income = tax + tariffs + colonies + tribute + opium + treatyGot + remit + trade + loansIn;
 
     // expenses
     const wage = wageFactor(ctx, id);
@@ -431,13 +461,22 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     // spec 0.15.0 pur-2: a Técnicos focus costs techCost times as much
     const focusWeight = focusRegions(ctx, id).reduce((t, r) => t + (regionPurpose(ctx, id, r) === 'tech' ? ctx.bal.population.purpose.techCost : 1), 0);
     const immigration = focusWeight * Math.max(0, income - treatyGot - remit) * ctx.bal.population.policy.focusCost + treatyPaid;
-    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons + immigration;
+    // spec 0.30.0: the regional programs (PRV-10/11), the trade levers (COM-6), the loans owed (COM-7), the ambitions
+    // over capacity (AMB-5)
+    const progs = ctx.s.power ? reliefCosts(ctx, id) : { works: 0, relief: 0 };
+    const levers = ctx.s.power ? leverCosts(ctx, id) : { subsidies: 0, bounties: 0 };
+    const loansOut = ctx.s.power ? loanDebt(ctx, id) : 0;
+    const ambOver = ctx.s.power ? ambitionCost(ctx, id).money : 0;
+    const powerCost = progs.works + progs.relief + levers.subsidies + levers.bounties + loansOut + ambOver;
+    const expenses = armyCost + navyCost + admin + interest + social + relief + contracts.guarantee + contracts.remit + tributePaid + allot + garrisons + immigration + powerCost;
     st.income = round2(income);
     st.expenses = round2(expenses);
     st.incomeBreakdown = { impostos: round2(tax), tarifas: round2(tariffs), colonias: round2(colonies), tributos: round2(tribute) };
     if (opium) st.incomeBreakdown.opio = round2(opium);
     if (treatyGot) st.incomeBreakdown.imigracao = round2(treatyGot);
     if (remit) st.incomeBreakdown.remessas_do_exterior = round2(remit);
+    if (trade) st.incomeBreakdown.comercio = round2(trade);
+    if (loansIn) st.incomeBreakdown.juros_recebidos = round2(loansIn);
     st.expenseBreakdown = { exercito: round2(armyCost), marinha: round2(navyCost), administracao: round2(admin), juros: round2(interest), social: round2(social) };
     if (relief) st.expenseBreakdown.socorro = round2(relief);
     if (garrisons) st.expenseBreakdown.guarnicoes = round2(garrisons);
@@ -446,6 +485,10 @@ export function computeEconomy(ctx: Ctx, dryRun = false, only?: StateId): void {
     if (contracts.remit) st.expenseBreakdown.remessas = round2(contracts.remit);
     if (tributePaid) st.expenseBreakdown.tributo = round2(tributePaid);
     if (allot) st.expenseBreakdown.obras = round2(allot);
+    if (progs.works + progs.relief) st.expenseBreakdown.programas_regionais = round2(progs.works + progs.relief);
+    if (levers.subsidies + levers.bounties) st.expenseBreakdown.alavancas = round2(levers.subsidies + levers.bounties);
+    if (loansOut) st.expenseBreakdown.juros_emprestimos = round2(loansOut);
+    if (ambOver) st.expenseBreakdown.ambicoes_extra = round2(ambOver);
     if (dryRun) continue;
 
     const net = income - expenses;
@@ -932,7 +975,13 @@ function developmentYearly(ctx: Ctx): void {
     if (p.industry + p.infrastructure > p.development / 2 && p.development < 20 && rng.chance(0.08)) p.development++;
     // literacy diffusion with public education, as far as the treasury pays teachers per inhabitant
     if (st) {
-      const edu = ((st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015) * schoolMeans(ctx, p.owner) + lawFxOf(ctx, p.owner, 'literacy') / 100;
+      // spec 0.30.0 ADM-5/ADM-13: the local government applies the school laws (efficiency); a deal with the notables
+      // freezes them in the region
+      const prog = ctx.s.power ? regionPrograms(ctx, p.owner, subregionOf(ctx, pid)) : undefined;
+      const frozen = prog?.dealUntil !== undefined && prog.dealUntil > ctx.turn;
+      const L = ctx.bal.power.localgov;
+      const apply = ctx.s.power && Object.keys(ctx.s.power.localGov).length ? Math.max(L.effFloor, Math.min(L.effCeil, efficiency(ctx, pid) / L.effRef)) : 1;
+      const edu = frozen ? 0 : (((st.reforms.public_education ?? 0) * 0.004 + st.budgetPriorities.education * 0.0015) * schoolMeans(ctx, p.owner) + lawFxOf(ctx, p.owner, 'literacy') / 100) * apply;
       p.literacy = Math.min(0.98, p.literacy + edu + 0.0015);
     }
   }

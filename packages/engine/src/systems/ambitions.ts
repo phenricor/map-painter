@@ -2,7 +2,9 @@
 // progress is a measure the engine computes the same way for everyone (the thermometer); ambitions in the same field
 // on overlapping areas are rivals; success and failure are decided in January; capacity is free up to the league's
 // number and costlier after it; a yearly table says where ambition is worth it (the same for the player and the AI).
-import type { AmbitionDef, AmbitionField, AreaRef, PowerAmbition, StateId } from '@mp/shared';
+import { needGovernment } from './parliament';
+import { appointHeadOfGovernment } from './statecraft';
+import type { AmbitionDef, AmbitionField, AreaRef, PowerAmbition, StateId, Theme } from '@mp/shared';
 import { AMBITION_FIELDS, FIELD_PT } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { areaContinent, areaName, areaOwners, areaProvinces, areasOverlap, continentOf, sameArea, tradeRegionZones } from './areas';
@@ -24,6 +26,19 @@ export function ambitionsOf(ctx: Ctx, id: StateId, all = false): PowerAmbition[]
 export function activeAmbitions(ctx: Ctx): PowerAmbition[] {
   return (ctx.s.power?.ambitions ?? []).filter((a) => a.status === 'active');
 }
+/** the ambition the Director serves: the player's most advanced active one */
+export function leadAmbition(ctx: Ctx, id: StateId): PowerAmbition | undefined {
+  return ambitionsOf(ctx, id).sort((a, b) => b.progress - a.progress || (a.id < b.id ? -1 : 1))[0];
+}
+/** the Director's themes for an ambition's field (the reserve templates are tagged by theme) */
+export const FIELD_THEMES: Record<AmbitionField, Theme[]> = {
+  territorial: ['expansion', 'unification'],
+  influence: ['hegemony', 'dynastic'],
+  commercial: ['industrialization', 'reform'],
+  colonial: ['colonial'],
+  naval: ['naval'],
+  ascent: ['hegemony', 'reform'],
+};
 export function ambitionById(ctx: Ctx, aid: string): PowerAmbition | undefined {
   return ctx.s.power?.ambitions.find((a) => a.id === aid);
 }
@@ -359,7 +374,11 @@ export function failAmbition(ctx: Ctx, aid: string, why: string, winner?: StateI
   // AMB-11: a territorial ambition lost to someone becomes a revenge (the area tops the table)
   if (a.field === 'territorial') st.flags[`revenge:${a.area.scale}:${a.area.id}`] = ctx.turn + 12 * k.revengeYears;
   // AMB-11: the government may fall
-  if (st.stability - k.failStability * mult < k.govFallStability) st.flags.gov_crisis = ctx.turn;
+  if (st.stability - k.failStability * mult < k.govFallStability) {
+    // parliamentary regime: the cabinet falls and a new one is formed; court regime: the head of government is replaced
+    if (st.parliament) needGovernment(ctx, id, `o fracasso de “${a.title}” derruba o gabinete`);
+    else if (st.politics) appointHeadOfGovernment(ctx, id);
+  }
   invalidateRivalry(ctx);
   ctx.chronicle('milestone', [id, ...(winner ? [winner] : [])], `${st.name} fracassa: ${a.title} (${why}).`, { ambition: a.id, failed: true }, ctx.isPlayer(id) ? 3 : 2);
   if (ctx.isPlayer(id) && !ctx.s.meta.observer) {

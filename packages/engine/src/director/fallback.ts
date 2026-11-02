@@ -3,7 +3,9 @@
 // $TARGET_PROVINCE the antagonist's, $RULER/$HEIR/$MINISTER by office), a template may ask conditions of each slot
 // (`requires`) and the kinds of movement it speaks of (`movementKinds`), and the trigger of the call picks the family
 // of templates first (a defeat brings revanche, reform or armed neutrality, not a colonial charter).
-import type { Ambition, DirectorTrigger, StateId } from '@mp/shared';
+import type { DirectorTrigger, PowerAmbition, StateId } from '@mp/shared';
+import { FIELD_THEMES, leadAmbition, rivalAmbitions } from '../systems/ambitions';
+import { areaProvinces } from '../systems/areas';
 import type { Ctx } from '../ctx';
 import type { ProposalItem } from './validate';
 import { validateItem, worldIndex, signature } from './validate';
@@ -11,13 +13,6 @@ import type { GeneratorTemplate } from '@mp/content';
 import { prestigeRanking } from '../systems/rank';
 import { evaluate, type Bindings } from '../rules/evaluate';
 import { releaseTarget } from '../rules/effects';
-
-/** province ids mentioned anywhere in a condition */
-function provincesIn(c: unknown, out: Set<string>): void {
-  if (Array.isArray(c)) c.forEach((x) => provincesIn(x, out));
-  else if (typeof c === 'string' && c.startsWith('PROV_')) out.add(c);
-  else if (typeof c === 'string' && c.includes('province.PROV_')) out.add(c.split('.')[1]);
-}
 
 export interface Slots {
   $PROVINCE?: string;
@@ -77,7 +72,7 @@ export function triggerFamily(t: Pick<DirectorTrigger, 'kind' | 'detail'> | unde
 export interface FillContext {
   ctx: Ctx;
   player: StateId;
-  amb: Ambition | undefined;
+  amb: PowerAmbition | undefined;
   /** the state that beat the player most recently (defeat family) */
   victor?: StateId;
   ranking: StateId[];
@@ -85,11 +80,9 @@ export interface FillContext {
   milestoneProvinces: string[];
 }
 
-export function fillContext(ctx: Ctx, player: StateId, amb: Ambition | undefined): FillContext {
-  const next = amb?.milestones.find((m) => !m.achievedOn);
-  const provs = new Set<string>();
-  if (next) provincesIn(next.condition, provs);
-  const milestoneProvinces = [...provs].map((p) => ctx.resolveProvince(p)).filter((p) => ctx.s.provinces[p]).sort();
+export function fillContext(ctx: Ctx, player: StateId, amb: PowerAmbition | undefined): FillContext {
+  // spec 0.30.0: the provinces at stake are those of the lead ambition's area (land areas only)
+  const milestoneProvinces = amb && amb.area.scale !== 'trade' && amb.area.scale !== 'sea' && amb.area.scale !== 'league' ? areaProvinces(ctx, amb.area).filter((p) => ctx.s.provinces[p]).sort() : [];
   const others = ctx.liveStates().filter((x) => x !== player && ctx.s.states[x].tier !== 'insurgent' && !ctx.s.states[x].flags.rebel && ctx.s.states[x].flags.native === undefined);
   const byRel = others.slice().sort((a, b) => ctx.relation(player, a) - ctx.relation(player, b) || (a < b ? -1 : 1));
   let victor: StateId | undefined;
@@ -117,7 +110,7 @@ function candidates(f: FillContext, slot: string, filled: Slots, t: GeneratorTem
   const usedStates = new Set([filled.$ANTAGONIST, filled.$RIVAL, filled.$ALLY].filter(Boolean));
   switch (slot) {
     case 'ANTAGONIST': {
-      const ants = (f.amb?.antagonists ?? []).map((a) => a.state).filter((x): x is string => !!x && ctx.exists(x) && x !== player);
+      const ants = [...new Set(f.amb ? rivalAmbitions(ctx, f.amb).map((a) => a.owner) : [])].filter((x) => ctx.exists(x) && x !== player);
       ants.sort((a, b) => f.ranking.indexOf(a) - f.ranking.indexOf(b));
       const neigh = ctx.neighbors(player);
       const near = new Set(ctx.horizon(player));
@@ -186,7 +179,7 @@ function candidates(f: FillContext, slot: string, filled: Slots, t: GeneratorTem
 }
 
 /** Fills the slots a template needs, honouring its per-slot conditions; undefined when one cannot be filled. */
-export function fillTemplateSlots(ctx: Ctx, t: GeneratorTemplate, f: FillContext = fillContext(ctx, ctx.player, ctx.s.ambitions.player.find((a) => a.status === 'active'))): Slots | undefined {
+export function fillTemplateSlots(ctx: Ctx, t: GeneratorTemplate, f: FillContext = fillContext(ctx, ctx.player, leadAmbition(ctx, ctx.player))): Slots | undefined {
   const req = (t.requires ?? {}) as Record<string, unknown>;
   const needed = new Set([...t.slots, ...Object.keys(req).filter((k) => k !== 'THIS')]);
   const order = SLOT_ORDER.filter((s) => needed.has(s));
@@ -220,7 +213,7 @@ export function fillTemplateSlots(ctx: Ctx, t: GeneratorTemplate, f: FillContext
 }
 
 /** The slots of the classic generator (kept for callers that want a picture of the player's anchors). */
-export function fillSlots(ctx: Ctx, player: StateId, amb: Ambition | undefined): Slots {
+export function fillSlots(ctx: Ctx, player: StateId, amb: PowerAmbition | undefined): Slots {
   const f = fillContext(ctx, player, amb);
   const any: GeneratorTemplate = { id: 'any', kind: 'opportunity', themes: [], title: '', text: '', slots: [], choices: [] };
   const out: Slots = {};
@@ -258,13 +251,13 @@ function bindDeep(v: unknown, slots: Slots, player: StateId): unknown {
 }
 
 /** Produces fallback proposal items for this call, already validated. */
-export function fallbackProposals(ctx: Ctx, amb: Ambition | undefined, budget: { opportunities: number; complications: number }, trigger?: Pick<DirectorTrigger, 'kind' | 'detail'>): ProposalItem[] {
+export function fallbackProposals(ctx: Ctx, amb: PowerAmbition | undefined, budget: { opportunities: number; complications: number }, trigger?: Pick<DirectorTrigger, 'kind' | 'detail'>): ProposalItem[] {
   const player = ctx.player;
   const templates = ctx.content.generators as GeneratorTemplate[];
   if (!templates.length) return [];
   const f = fillContext(ctx, player, amb);
   const rng = ctx.rng('director/fallback');
-  const themes = new Set(amb?.themes ?? []);
+  const themes = new Set(amb ? FIELD_THEMES[amb.field] : []);
   const family = triggerFamily(trigger);
   const idx = worldIndex(ctx);
   const out: ProposalItem[] = [];

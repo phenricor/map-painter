@@ -2,6 +2,7 @@
 // the terms of an imposed peace) waits for its answer. Accepted — it applies, as before. Refused — sanctions at once
 // (relations by the relation before, infamy, an embargo on income), a casus belli for every power that voted it, and
 // a coalition only if the powers decide it ([INVARIANTE] docs/03 § 5.3: never an automatic war).
+import { omissionPenalty } from './congress-power';
 import type { Congress, CongressProposal, CongressRuling, PeaceTerm, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { pushSystemEvent } from './events';
@@ -232,6 +233,12 @@ export function rulingsMonthly(ctx: Ctx): void {
         else defyRuling(ctx, c);
       } else if (ctx.turn >= r.deadline) acceptRuling(ctx, c, true);
       continue;
+    }
+    // spec 0.30.0 CON-7: refused and nobody enforced it in time — the world members that voted it pay for the omission
+    if (c.status === 'defied' && !r.war && !r.omitted && r.until !== undefined && ctx.turn >= r.until - b.cbMonths + ctx.bal.power.congress.enforceMonths && ctx.s.power) {
+      r.omitted = true;
+      omissionPenalty(ctx, c);
+      addCohesion(ctx, c.area ?? 'europe', -ctx.bal.power.congress.omissionCohesion);
     }
     // a coalition: never in the month of the refusal, never automatic — the powers decide (cgr-3)
     if (c.status !== 'defied' || r.war || !r.until || ctx.turn >= r.until || ctx.turn <= r.until - b.cbMonths || !ctx.exists(r.obligated)) continue;

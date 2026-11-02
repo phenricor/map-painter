@@ -1,6 +1,7 @@
 // Director agenda, triggers, LLM request emission and proposal intake (docs/04 § 1, § 4, § 8, § 10).
 import type { LlmFallbackReason, StateId } from '@mp/shared';
 import { quarterKey } from '@mp/shared';
+import { ambitionsOf, bandOf, declareAmbition, leadAmbition } from '../systems/ambitions';
 import { addMemoryNotes } from '../systems/memory';
 import type { Ctx } from '../ctx';
 import { buildBriefing } from './briefing';
@@ -61,7 +62,7 @@ export function directorMonthly(ctx: Ctx): void {
   d.nextScheduledTurn = ctx.turn + (PACE[ctx.s.settings.directorPace] ?? 3);
   // evt-10: without an active ambition the Director keeps working in "reconstruction" mode once the player has had
   // one (failed, abandoned, achieved, or lost with the state); before the first is declared it waits
-  if (!amb && !ctx.s.ambitions.player.length) return;
+  if (!amb && !ambitionsOf(ctx, player, true).length) return;
   ctx.s.director.lastWhy = whyNow(ctx, amb, triggers.map((t) => t.kind));
   if (llmEnabled(ctx)) {
     const since = Number(ctx.s.worldFlags.director_last_call ?? 0);
@@ -77,17 +78,16 @@ export function directorMonthly(ctx: Ctx): void {
   }
 }
 
-/** the ambition the Director serves: the most recent active one (ui-1) */
+/** the ambition the Director serves: the player's most advanced active one (spec 0.30.0) */
 function playerAmbition(ctx: Ctx) {
-  return ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+  return leadAmbition(ctx, ctx.player);
 }
 
 const TRIGGER_PT: Record<string, string> = {
   ambition_set: 'ambição declarada',
   ambition_failed: 'ambição fracassada',
-  milestone: 'marco alcançado',
-  milestone_impossible: 'marco tornado impossível',
-  milestone_rewritten: 'marco reescrito',
+  ambition_achieved: 'ambição alcançada',
+  league_change: 'mudança de liga',
   congress: 'congresso aberto',
   election: 'eleições',
   nation_formed: 'nação formada',
@@ -105,12 +105,12 @@ const TRIGGER_PT: Record<string, string> = {
   rejected: 'proposta da IA recusada',
 };
 
-/** evt-12: "Por que agora" — the milestone the Director works on and the triggers behind this call, in words */
+/** evt-12: "Por que agora" — the ambition the Director works on and the triggers behind this call, in words */
 export function whyNow(ctx: Ctx, amb: ReturnType<typeof playerAmbition>, triggers: string[]): string {
   const parts: string[] = [];
-  const next = amb?.milestones.find((m) => !m.achievedOn && m.requires.every((r) => amb.milestones.find((x) => x.id === r)?.achievedOn));
-  if (amb && next) parts.push(`marco “${next.title}” (${amb.title})`);
-  else if (!amb) parts.push('sem ambição ativa, o Diretor reconstrói');
+  const BAND_PT = { advancing: 'avança', risk: 'em risco', lost: 'perdendo' } as const;
+  if (amb) parts.push(`${amb.title} (${Math.round(amb.progress * 100)}%, ${BAND_PT[bandOf(ctx, amb)]})`);
+  else parts.push('sem ambição ativa, o Diretor reconstrói');
   const kinds = [...new Set(triggers)].map((k) => TRIGGER_PT[k] ?? k.replace(/_/g, ' '));
   parts.push(kinds.length ? `gatilho: ${kinds.join(', ')}` : 'agenda do trimestre');
   return `${parts.join(' · ')}.`;
@@ -128,7 +128,7 @@ export const FALLBACK_PT: Record<LlmFallbackReason, string> = {
 
 function runFallback(ctx: Ctx, why: string, detail?: string, noAi?: { reason: LlmFallbackReason; detail?: string; keepWhy?: boolean }): void {
   const amb = playerAmbition(ctx);
-  if (!amb && !ctx.s.ambitions.player.length) return;
+  if (!amb && !ambitionsOf(ctx, ctx.player, true).length) return;
   const budget = quarterBudget(ctx, amb);
   const items = fallbackProposals(ctx, amb, budget, { kind: why, detail });
   // the weight of what is delivered counts against the quarter (evt-12)
@@ -174,8 +174,9 @@ export function intakeProposal(ctx: Ctx, requestId: string, raw: unknown): Valid
     if (def && n.reason && ctx.exists(n.state) && !ctx.isPlayer(n.state)) {
       ctx.s.director.nudgesThisQuarter++;
       const st = ctx.s.states[n.state];
-      st.strategy = { ...def.strategy, align: [...def.strategy.align], contain: [...def.strategy.contain] };
-      ctx.chronicle('news', [n.state], `${st.name} muda de rumo: ${def.title}.`, { nudge: n.ambition, reason: n.reason }, 1);
+      // spec 0.30.0: a nudge is the AI declaring one of its content ambitions — the engine checks reach and capacity
+      const r = declareAmbition(ctx, n.state, def.field, def.area, def.variant ?? 'gain', { title: def.title, text: def.text, historical: def.historical, pretext: def.pretext, quiet: true });
+      if (r.ok) ctx.chronicle('news', [n.state], `${st.name} muda de rumo: ${def.title}.`, { nudge: n.ambition, reason: n.reason }, 1);
     }
   }
   // campaign memory proposed by the Director (validated and capped by the engine)

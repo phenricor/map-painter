@@ -10,7 +10,7 @@ import { clampTalksShift, describeTerms, sideOf } from './systems/war';
 import { interlocutors } from './systems/audience';
 import { populationView, provincePopulation } from './populationViews';
 import { automationView } from './systems/automation';
-import type { Ambition, BillDraft, EditorOp, GameState, LawId, LlmRequest, OrderDraft, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
+import type { BillDraft, EditorOp, GameState, LawId, LlmRequest, OrderDraft, PlayerAction, Settings, StateId, WarGoalKind } from '@mp/shared';
 import { Ctx, type TickerItem } from './ctx';
 import { debtView } from './systems/debt';
 import { taxPreview, worksPlanner } from './economyViews';
@@ -22,6 +22,9 @@ import { deserialize, serialize, type SaveFile } from './state/save';
 import { applyEditorOp } from './systems/editor';
 import { hashState } from './state/hash';
 import * as V from './views';
+import * as P from './views-power';
+import { ambitionsOf } from './systems/ambitions';
+import type { AccordForm } from './systems/accords';
 import { immersionAlerts, petitionsView, royalView, scenesView } from './views-immersion';
 import * as R from './views-resources';
 import * as T from './views-research';
@@ -37,13 +40,12 @@ import { disloyaltyCost, warBond } from './systems/loyalty';
 import { audienceKey, audienceTopics, clampReplyDelta, concessionsCheck, concessionsValue } from './systems/audience';
 import { dealCheck, dealMenu, politicsAudienceContext } from './systems/factions';
 import { courtView } from './systems/statecraft';
-import { ambitionPathView, cabinetView, lawDetailView, minutesView } from './cabinetViews';
+import { cabinetView, lawDetailView, minutesView } from './cabinetViews';
 import { TREATY_PT } from './rules/describe';
 import { agendaMenu, agendaPreview, askLabelPt, counterOfferPreview, packageAsks } from './systems/agenda';
 import { INTEGRATION_LEVELS, INTEGRATION_PT, abdicationCost, powerConcerns } from './systems/integration';
 import type { Concession, DiploActionKind, PeaceTerm } from '@mp/shared';
 import { acceptance, provincePrice } from './systems/diplomacy';
-import { compileCondition, DslError } from './rules/compile';
 import { worldIndex } from './director/validate';
 import { buildBriefing, anchorIds } from './director/briefing';
 import { attitude } from './systems/diplomacy';
@@ -339,9 +341,6 @@ export class GameHost {
   crisisOutcomes(playId: string) {
     return crisisOutcomes(this.state, playId, this.state.meta.playerState);
   }
-  interestOptions() {
-    return V.interestOptions(this.state);
-  }
   cessionOptions(target: StateId) {
     return V.cessionOptions(this.state, target);
   }
@@ -415,10 +414,6 @@ export class GameHost {
   lawDetail(law: LawId) {
     return lawDetailView(this.state, law);
   }
-  /** spec 0.8.0 amb-5: the road to the player's ambition */
-  ambitionPath() {
-    return ambitionPathView(this.state);
-  }
   /** the court of the player's state: ruler, heir, head of government and the moves on them (spec 0.5.0 pol-9) */
   court() {
     const id = this.state.meta.playerState;
@@ -436,8 +431,39 @@ export class GameHost {
   wars() {
     return V.warsView(this.state);
   }
+  /** spec 0.30.0: the player's ambitions — the declared, the available table, the blocked */
   ambitions() {
-    return V.ambitionView(this.state);
+    return P.ambitionsView(this.state);
+  }
+  ambitionDetail(id: string) {
+    return P.ambitionDetailView(this.state, id);
+  }
+  /** spec 0.30.0 AMB-13: the other side's valuation of a sphere accord, before proposing */
+  accordPreview(target: StateId, form: AccordForm, mine?: string, theirs?: string, pay?: number) {
+    return P.accordPreview(this.state, target, form, mine, theirs, pay);
+  }
+  /** spec 0.30.0 LIG: the championship — tables of the three leagues and the player's standing */
+  league() {
+    return P.leagueView(this.state);
+  }
+  leagueCountry(id: StateId) {
+    return P.leagueCountryView(this.state, id);
+  }
+  /** spec 0.30.0 PRV/ADM: a region of a state (classes, metrics, local government, programs) */
+  region(region: string, owner?: StateId) {
+    return P.regionView(this.state, region, owner);
+  }
+  regionOfProvince(pid: string) {
+    return P.regionOfProvince(this.state, pid);
+  }
+  localGovLens() {
+    return P.localGovLens(this.state);
+  }
+  tradeLens() {
+    return P.tradeLens(this.state);
+  }
+  tradeRegion(id: string) {
+    return P.tradeRegionView(this.state, id);
   }
   events() {
     return V.eventsView(this.state);
@@ -516,9 +542,6 @@ export class GameHost {
   /** spec 0.10.0 riv-5 */
   rivalsView() {
     return V.rivalsView(this.state);
-  }
-  rivalCandidates() {
-    return V.rivalCandidates(this.state);
   }
   /** spec 0.7.0 rel-10 */
   relationWhy(target: StateId) {
@@ -694,7 +717,6 @@ export class GameHost {
             : topic === 'open_agenda'
               ? `: ${packageAsks(params).map((a) => askLabelPt(ctx, a)).join(' + ') || 'a definir'}`
               : '';
-    const amb = s.ambitions.ai[target];
     const att = attitude(ctx, target, player);
     return {
       date: formatDatePt(s.meta.date),
@@ -717,7 +739,7 @@ export class GameHost {
       relations: Math.round(ctx.relation(player, target)),
       playerTreasury: Math.round(s.states[player]?.treasury ?? 0),
       attitude: att.attitude,
-      interests: [amb ? `Inclinação: ${amb.title}.` : '', ...(amb?.redLines ?? []).map((r) => `Linha vermelha: ${r.description}`)].filter(Boolean).join(' '),
+      interests: ambitionsOf(ctx, target).map((a) => `Ambição: ${a.title} (${Math.round(a.progress * 100)}%).`).join(' '),
       memory: (ch?.memory ?? []).filter((m) => m.withState === player).slice(-10).map((m) => `${formatDatePt(m.date)} (${m.kind}): ${m.summary}`),
       usedArguments: this.usedArguments(target),
       campaignMemory: memoryBlock(ctx, [...(ch ? [`character:${ch.id}`] : []), `state:${target}`, `state:${player}`, 'thread'], 5),
@@ -728,40 +750,6 @@ export class GameHost {
        * engine tools (spec 0.10.0 llm-3) the snapshot is not needed and stays home */
       world: withWorld ? V.worldFacts(s) : undefined,
     };
-  }
-
-  /** Context for compiling a free-text ambition (docs/04 § 2, PROMPTS.md § 1.2). */
-  compileContext(text: string) {
-    const b = this.briefing();
-    const s = this.state;
-    const ctx = new Ctx(s);
-    const player = s.meta.playerState;
-    return {
-      text,
-      state: player,
-      stateName: s.states[player]?.name ?? player,
-      date: formatDatePt(s.meta.date),
-      dateShort: { ...s.meta.date },
-      worldSummary: b.stable,
-      anchors: anchorIds(ctx, player),
-      nations: ctx.content.nations.map((n) => ({ id: n.id, name: n.name, formable: n.formable })),
-      model: s.settings.models.director,
-    };
-  }
-
-  /** Validates a player-written or LLM-compiled ambition (DSL compile, docs/04 § 2). */
-  validateAmbition(a: Ambition): { ok: boolean; errors: string[] } {
-    const idx = worldIndex(new Ctx(this.state));
-    const errors: string[] = [];
-    if (a.milestones.length < 2 || a.milestones.length > 7) errors.push('A ambição precisa de 2 a 7 marcos.');
-    for (const m of a.milestones) {
-      try {
-        compileCondition(m.condition, idx, { forbidRandom: true, allowPlaceholders: true });
-      } catch (e) {
-        errors.push(`${m.title}: ${(e as DslError).message}`);
-      }
-    }
-    return { ok: errors.length === 0, errors };
   }
 }
 

@@ -1437,7 +1437,9 @@ export interface Congress {
   started: GameDate;
   /** spec 0.6.2: 'awaiting' — adopted, waiting for the obliged party's answer; 'defied' — refused by it */
   status: 'open' | 'succeeded' | 'failed' | 'awaiting' | 'defied';
-  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic' | 'settlement' | 'union';
+  kind: 'oriental_crisis' | 'infamy' | 'war' | 'generic' | 'settlement' | 'union' | 'spheres';
+  /** spec 0.30.0 CON-6: kind 'spheres' — the area two world members' ambitions dispute */
+  sphere?: import('./power').AreaRef;
   /** state(s) under scrutiny */
   subject?: StateId;
   proposals: CongressProposal[];
@@ -1476,6 +1478,8 @@ export interface CongressRuling {
   until?: number;
   /** the war that enforces it, once a coalition declares one */
   war?: string;
+  /** spec 0.30.0 CON-7: the omission was charged (nobody enforced it in time) */
+  omitted?: boolean;
 }
 /** A congress settlement guaranteed by its members (docs/DECISIONS "Congressos"): an aggression by a bound state
  * against a protected party within the term calls the guarantors into a coalition. */

@@ -133,7 +133,7 @@ function enemyTerms(ctx: Ctx, w: War, me: StateId, side: Side, x: StateId) {
       const to = recipient(pid);
       if (to && (leader || myBloc.has(ctx.s.provinces[pid].controller))) add({ kind: 'province', province: pid, to }, 'goal', ctx.provinceName(pid), `objetivo · ${provDetail(pid, to)}`, to);
     }
-    if (leader && goal.kind === 'humiliate') add({ kind: 'humiliate' }, 'goal', 'Humilhação', 'objetivo · prestígio dele para você');
+    if (leader && goal.kind === 'humiliate') add({ kind: 'humiliate' }, 'goal', 'Humilhação', 'objetivo · prestígio dele para você · ele renuncia às ambições rivais das suas');
     if (leader && goal.kind === 'vassalize' && !termInvalid(ctx, w, side, me, { kind: 'vassalize' })) add({ kind: 'vassalize' }, 'goal', 'Vassalização', 'objetivo · passa a seguir sua política externa');
   }
   // occupied by the side
@@ -162,7 +162,7 @@ function enemyTerms(ctx: Ctx, w: War, me: StateId, side: Side, x: StateId) {
   const X = ctx.s.states[x];
   if (X) {
     for (const y of [0.5, 1, 2, 3]) add({ kind: 'indemnity', years: y }, 'money', `Indenização de ${money(Math.max(5, X.income * 12 * y))}`, `${y === 0.5 ? 'meio ano' : y === 1 ? 'um ano' : `${y} anos`} da renda de ${ctx.stateName(x)}`);
-    if (leader) add({ kind: 'humiliate' }, 'money', 'Humilhação', `+${Math.round(Math.min(20, X.prestige * 0.2))} de prestígio`);
+    if (leader) add({ kind: 'humiliate' }, 'money', 'Humilhação', `+${Math.round(Math.min(20, X.prestige * 0.2))} de prestígio · renúncia às ambições rivais`);
     if (leader && debtTransferAmount(ctx, me, x) > 0) add({ kind: 'debt_transfer' }, 'money', 'Assumir sua dívida', `≈ ${money(debtTransferAmount(ctx, me, x))}`);
   }
   // treaties and limits (the leader only)

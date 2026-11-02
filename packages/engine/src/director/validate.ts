@@ -2,6 +2,7 @@
 // INVARIANT: no path lets LLM output change state without passing through validateProposal.
 import type { CommitmentClause, GameEvent, ProposalRecord, StateId, Theme } from '@mp/shared';
 import { THEMES, sortedIds } from '@mp/shared';
+import { leadAmbition } from '../systems/ambitions';
 import type { Ctx } from '../ctx';
 import { compileCondition, compileEffects, DslError, type WorldIndex } from '../rules/compile';
 import { quarterBudget, spendBudget } from './budget';
@@ -191,7 +192,7 @@ export function validateProposal(ctx: Ctx, raw: unknown): ValidationResult {
   const idx = worldIndex(ctx);
   // the most recent active ambition (ui-1); none → reconstruction mode, base budget. The budget is the quarter's,
   // minus what the Director already spent in it (evt-12)
-  const amb = ctx.s.ambitions.player.filter((a) => a.status === 'active').at(-1);
+  const amb = leadAmbition(ctx, ctx.player);
   const budget = quarterBudget(ctx, amb);
   const lists: [ProposalItem[] | undefined, 'opportunity' | 'complication' | 'twist'][] = [
     [p.opportunities, 'opportunity'],

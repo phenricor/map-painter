@@ -6,7 +6,7 @@ import { moveOpinion } from '../systems/opinion';
 import { openScriptedCrisis } from '../systems/crises';
 import { parseFlagSpec } from '../systems/identity';
 import { grantResearch } from '../systems/research';
-import type { BillDraft, CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
+import type { AmbitionField, AreaScale, BillDraft, CasusBelliType, Government, GroupType, Ideology, LawId, MovementGoal, MovementKind, ReformId, StateId, TechArea, TreatyType, WarGoalKind } from '@mp/shared';
 import { dissolveParty, groupById, lawLevel, lawMax, lawMin, newParty, partyById, setLaw, shiftClout, splitGroup, transformGroup } from '../systems/factions';
 import { addMonths, normalizeCbType, normalizeWarGoal, sortedIds } from '@mp/shared';
 import type { Ctx } from '../ctx';
@@ -19,7 +19,11 @@ import { declareWar, startCivilWar } from '../systems/war';
 import { addCohesion, convokeCongress } from '../systems/congress';
 import { setGovernment } from '../systems/politics';
 import { congressPlan, convokePlanned, mediate } from '../systems/mediation';
-import { nativeOf } from '../systems/regions';
+import { nativeOf, subregionOf } from '../systems/regions';
+import { localGovOf, setSiege } from '../systems/localgov';
+import { setTariffWar } from '../systems/trade';
+import { declareAmbition } from '../systems/ambitions';
+import { imposeRenunciation, neutralizeArea, partitionArea } from '../systems/congress-power';
 import { homeArea, provinceDef } from '../systems/colonize';
 import { killShare, settlePeople } from '../systems/population';
 import { checkDraft, openBill, swayBill } from '../systems/bills';
@@ -516,24 +520,44 @@ export function applyEffect(e: unknown, ctx: Ctx, scope: StateId, b: Bindings, o
       if (p) p.attitude[String(a[1])] = clamp((p.attitude[String(a[1])] ?? 0) + num(2), -100, 100);
       return;
     }
-    case 'ambition.addMilestone': {
-      const amb = s.ambitions.player.find((x) => x.status === 'active');
-      const spec = a[0] as Record<string, unknown>;
-      if (amb && spec && Array.isArray(spec.condition))
-        amb.milestones.splice(Math.max(0, amb.milestones.length - 1), 0, {
-          id: String(spec.id ?? `m${ctx.turn}`),
-          title: String(spec.title ?? 'Novo marco'),
-          description: String(spec.description ?? ''),
-          condition: spec.condition as never,
-          requires: [],
-          hint: String(spec.hint ?? ''),
-        });
+    // spec 0.30.0 MIN-5: narrative hooks into the power structures (the engine keeps every rule)
+    case 'localgov.relation': {
+      const p = prov(0);
+      const lg = p ? localGovOf(ctx, p.owner, subregionOf(ctx, String(a[0]))) : undefined;
+      if (lg) {
+        lg.relCenter = clamp(lg.relCenter + num(1), -100, 100);
+        lg.relPop = clamp(lg.relPop + num(2), -100, 100);
+      }
       return;
     }
-    case 'ambition.addAntagonist': {
-      const amb = s.ambitions.player.find((x) => x.status === 'active');
-      const spec = a[0] as Record<string, unknown>;
-      if (amb && spec) amb.antagonists.push({ state: spec.state as string, movement: spec.movement as string, character: spec.character as string, why: String(spec.why ?? '') });
+    case 'localgov.siege': {
+      const p = prov(0);
+      if (p) setSiege(ctx, p.owner, subregionOf(ctx, String(a[0])), true);
+      return;
+    }
+    case 'trade.factor': {
+      const who = String(a[0]);
+      const region = String(a[1]);
+      if (ctx.exists(who) && ctx.content.tradeRegions.some((r) => r.id === region))
+        ctx.s.power.trade.boosts.push({ by: who, region, force: num(2), until: ctx.turn + Math.max(1, Math.round(num(3))) });
+      return;
+    }
+    case 'trade.tariffWar':
+      setTariffWar(ctx, String(a[0]), String(a[1]), true);
+      return;
+    case 'ambition.partition':
+      partitionArea(ctx, { scale: String(a[0]) as AreaScale, id: String(a[1]) }, opts.label ?? 'decisão de congresso');
+      return;
+    case 'ambition.neutralize':
+      neutralizeArea(ctx, { scale: String(a[0]) as AreaScale, id: String(a[1]) }, opts.label ?? 'decisão de congresso');
+      return;
+    case 'ambition.renounce':
+      imposeRenunciation(ctx, String(a[0]), { scale: String(a[1]) as AreaScale, id: String(a[2]) }, `renúncia imposta: ${opts.label ?? 'congresso'}`);
+      return;
+    case 'ambition.declare': {
+      const spec = (a[1] ?? {}) as { field?: string; area?: { scale?: string; id?: string }; variant?: string };
+      if (spec.field && spec.area?.scale && spec.area.id)
+        declareAmbition(ctx, String(a[0]), spec.field as AmbitionField, { scale: spec.area.scale as AreaScale, id: spec.area.id }, spec.variant === 'keep' ? 'keep' : 'gain');
       return;
     }
     case 'event.schedule': {

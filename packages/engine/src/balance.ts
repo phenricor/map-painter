@@ -2088,7 +2088,10 @@ export const DEFAULT_BALANCE = {
       // PRV-7: status → voice, recruitment trust and tension
       voice: { dominant: 1, accepted: 1, tolerated: 0.5, discriminated: 0 },
       trust: { dominant: 1, accepted: 1, tolerated: 0.7, discriminated: 0.4 },
-      tension: { dominant: 0, accepted: 0, tolerated: 6, discriminated: 22 },
+      // the tension is in unrest points for a fully foreign province, before regional autonomy (ADM-11)
+      tension: { dominant: 0, accepted: 0, tolerated: 20, discriminated: 40 },
+      // the same for religion, as a multiplier of the old tolerance term
+      faith: { dominant: 0, accepted: 0.3, tolerated: 1, discriminated: 1.6 },
       // PRV-8: the elite's exemption at taxation 0 (it shrinks to none at the top level)
       exemption: 0.5,
       // PRV-9: the manpower reference share of peasants and workers
@@ -2105,6 +2108,8 @@ export const DEFAULT_BALANCE = {
       popTopLoyalty: 30, popSatisfaction: 20, popElected: 15, popForeignAppointee: -15,
       centerAligned: 40, centerUnaligned: -30,
       forceUnrest: 30, voiceLegitimacy: 20, unrestPerRelPop: 0.1,
+      // ADM-5: the efficiency that leaves the state's capacity as it was before 0.30, and the factor's bounds
+      effRef: 0.8, effFloor: 0.45, effCeil: 1.2,
       regionBase: 60, regionUnrest: 1.2, regionRelPop: 0.2, regionAligned: 8,
       nationalWeight: 0.4, nationalShift: 24,
       dealRelCenter: 30, dealYears: 5, dealCost: 3,

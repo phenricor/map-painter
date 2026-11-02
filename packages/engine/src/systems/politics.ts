@@ -1,4 +1,8 @@
 // Internal politics (docs/03 § 3): stability, legitimacy, unrest, movements, revolts, reforms, regimes.
+import { religionStatus, statusMix } from './classes';
+import { adminUnrest, regionsStabilityTerm, voicePressure } from './localgov';
+import { programUnrest } from './relief';
+import { ambitionStabilityTerm } from './ambitions';
 import { ambitionsOf } from './ambitions';
 import { noteDrift } from './review';
 import { hegemonyFxOf, hegemonyParts } from './subgroups';
@@ -68,6 +72,7 @@ function avgUnrest(ctx: Ctx, id: StateId): number {
 }
 
 export function politicsMonthly(ctx: Ctx): void {
+  const CB = ctx.bal.power.classes;
   const rng = ctx.rng('politics');
   const crisis = ctx.s.worldFlags.crisis_active !== undefined;
   for (const id of ctx.liveStates()) {
@@ -92,8 +97,13 @@ export function politicsMonthly(ctx: Ctx): void {
       let foreign = 0;
       for (const c in p.cultures) if (!accepted.has(c)) foreign += Math.round(p.cultures[c] * 10000);
       foreign /= 10000;
-      const otherRel = 1 - (p.religions[st.stateReligion] ?? 0);
-      let target = foreign * Math.max(5, 35 - 8 * (st.reforms.regional_autonomy ?? 0)) + otherRel * Math.max(0, 25 * (1 - st.tolerance / 100) - 5 * (st.reforms.religious_tolerance ?? 0)) * relUnrest;
+      // spec 0.30.0 PRV-7/ADM-11: the tension of culture and religion follows the status the state gives each one
+      const mix = statusMix(ctx, pid);
+      let faith = 0;
+      for (const r of Object.keys(p.religions).sort()) faith += p.religions[r] * CB.faith[religionStatus(ctx, id, r)];
+      let target = mix.tension * Math.max(0.15, 1 - 0.23 * (st.reforms.regional_autonomy ?? 0)) + faith * Math.max(0, 25 * (1 - st.tolerance / 100) - 5 * (st.reforms.religious_tolerance ?? 0)) * relUnrest;
+      // spec 0.30.0 ADM-6/ADM-11, PRV-10/11, ADM-13: the classes' force, the local government, the regional programs
+      target += adminUnrest(ctx, pid) + programUnrest(ctx, pid);
       if (st.taxLevel === 'high' && st.highTaxMonths > ctx.bal.economy.highTaxUnrestMonths && p.development < 8) target += 10;
       target += st.warExhaustion * 0.15 + (crisis ? 6 * Math.min(1, p.industry / 3) : 0);
       if (p.controller !== p.owner) target += 15;
@@ -120,7 +130,6 @@ export function politicsMonthly(ctx: Ctx): void {
     st.legitimacy = clamp(st.legitimacy + clamp((leg.target - st.legitimacy) * 0.05, -1, 1), 0, 100);
     if (ctx.isPlayer(id)) noteDrift(ctx, 'legitimacy', st.legitimacy - legBefore, leg.parts);
     // stability (INVARIANT: +2/month recovery when negative and at peace)
-    const unrest = avgUnrest(ctx, id);
     let movementPressure = 0;
     for (const mid of st.movements) {
       const m = ctx.s.movements[mid];
@@ -131,7 +140,9 @@ export function politicsMonthly(ctx: Ctx): void {
       movimentos: -movementPressure,
       base: 15,
       exaustao: -st.warExhaustion * 0.5,
-      agitacao: -unrest * 0.6,
+      // spec 0.30.0 ADM-12: the regions (their stability, weighed by people) replace the raw unrest; failed ambitions
+      regioes: regionsStabilityTerm(ctx, id),
+      ambicoes: ambitionStabilityTerm(ctx, id),
       impostos: st.taxLevel === 'high' ? -8 : st.taxLevel === 'low' ? 4 : 0,
       crise: crisis ? -12 : 0,
       guerra: atWar ? -5 : 0,
@@ -209,6 +220,11 @@ export function legitimacyBreakdown(ctx: Ctx, id: StateId, over: { ideology?: Id
   const cb = ctx.bal.court;
   if (esteem !== undefined && esteem >= cb.esteemHigh) parts['estima pública alta'] = cb.legitHigh;
   else if (esteem !== undefined && esteem <= cb.esteemLow) parts['estima pública baixa'] = -cb.legitLow;
+  // spec 0.30.0 ADM-6: the voice of the unsatisfied who can vote weighs on legitimacy
+  if (ctx.s.power) {
+    const voice = voicePressure(ctx, id);
+    if (voice > 0.005) parts['voz dos insatisfeitos'] = -ctx.bal.power.localgov.voiceLegitimacy * voice;
+  }
   for (const k of Object.keys(parts)) parts[k] = Math.round(parts[k] * 10) / 10;
   return { parts, target: clamp(Object.values(parts).reduce((a, v) => a + v, 0), 0, 100) };
 }

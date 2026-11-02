@@ -2,6 +2,7 @@
 // industry and services); each sector has its productivity; the GDP is the sum of the value added. It grows from the
 // same roots as the production of 0.9.2 (people, development, industry, infrastructure, railways) and adds land, mines
 // and the inputs industry needs. The state's taxes come from it (pib-4), less the subsistence farming no tax reaches.
+import { worksBoost } from './relief';
 import type { Province, ProvinceId, StateId } from '@mp/shared';
 import type { Ctx } from '../ctx';
 import { mineFactor } from './concessions';
@@ -156,11 +157,12 @@ interface ProvEntry {
 }
 const memo = new WeakMap<Province, ProvEntry>();
 
-function dragOf(ctx: Ctx, p: Province): number {
+function dragOf(ctx: Ctx, p: Province, pid: ProvinceId): number {
   const b = ctx.bal.population;
   const occupied = p.controller !== p.owner ? 0.4 : 1;
   const poor = 1 - b.productionPerPoverty * Math.max(0, (p.poverty ?? 0) - b.povertyEffectFrom);
-  return occupied * (1 - p.unrest / 250) * poor;
+  // spec 0.30.0 PRV-10: public works lift the region's output while they last
+  return occupied * (1 - p.unrest / 250) * poor * (ctx.s.power ? worksBoost(ctx, pid) : 1);
 }
 
 function scaled(g: ProvinceGdp, f: number): ProvinceGdp {
@@ -171,8 +173,8 @@ function scaled(g: ProvinceGdp, f: number): ProvinceGdp {
 /** pib-1/pib-2/pib-3: the value added of a province, by sector */
 export function provinceGdp(ctx: Ctx, pid: ProvinceId, opts: { inputs?: number; prov?: Province; rail?: number } = {}): ProvinceGdp {
   const p = opts.prov ?? ctx.s.provinces[pid];
-  if (opts.prov || opts.rail !== undefined || opts.inputs !== undefined) return scaled(baseGdp(ctx, pid, p, opts), dragOf(ctx, p));
-  return scaled(provinceGdpBase(ctx, pid), dragOf(ctx, p));
+  if (opts.prov || opts.rail !== undefined || opts.inputs !== undefined) return scaled(baseGdp(ctx, pid, p, opts), dragOf(ctx, p, pid));
+  return scaled(provinceGdpBase(ctx, pid), dragOf(ctx, p, pid));
 }
 
 /** the memoized value added before the month's drags: what does not hang on the head count is kept per province
@@ -221,13 +223,13 @@ function provinceGdpMemo(ctx: Ctx, pid: ProvinceId, p: Province): ProvinceGdp {
 
 /** the value added by sector without building a new object: the memoized base and the month's drag */
 export function provinceVa(ctx: Ctx, pid: ProvinceId): { base: ProvinceGdp; drag: number } {
-  return { base: provinceGdpBase(ctx, pid), drag: dragOf(ctx, ctx.s.provinces[pid]) };
+  return { base: provinceGdpBase(ctx, pid), drag: dragOf(ctx, ctx.s.provinces[pid], pid) };
 }
 
 /** pib-4: what the taxes reach in a province (value added less subsistence), without building the parts */
 export function provinceTaxable(ctx: Ctx, pid: ProvinceId): number {
   const g = provinceGdpBase(ctx, pid);
-  return (g.total - g.subsistence) * dragOf(ctx, ctx.s.provinces[pid]);
+  return (g.total - g.subsistence) * dragOf(ctx, ctx.s.provinces[pid], pid);
 }
 
 function baseGdp(ctx: Ctx, pid: ProvinceId, p: Province, opts: { inputs?: number; rail?: number }): ProvinceGdp {
@@ -300,7 +302,7 @@ export function taxableWithRail(ctx: Ctx, pid: ProvinceId, rail: number): number
   const r0 = K.net.has(pid) ? 1 + K.railBonus : 1;
   const g = provinceGdpBase(ctx, pid);
   const extra = rail === r0 ? 0 : (g.va.ind + g.va.serv) * (rail / r0 - 1);
-  return (g.total - g.subsistence + extra) * dragOf(ctx, p);
+  return (g.total - g.subsistence + extra) * dragOf(ctx, p, pid);
 }
 
 export interface StateGdp {
@@ -326,7 +328,7 @@ export function stateGdp(ctx: Ctx, id: StateId): StateGdp {
   let pop = 0;
   for (const pid of ctx.provincesOf(id)) {
     const g = provinceGdpBase(ctx, pid);
-    const d = dragOf(ctx, ctx.s.provinces[pid]);
+    const d = dragOf(ctx, ctx.s.provinces[pid], pid);
     out.total += g.total * d;
     const tx = (g.total - g.subsistence) * d;
     out.taxable += tx;
