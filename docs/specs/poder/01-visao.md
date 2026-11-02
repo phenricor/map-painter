@@ -333,6 +333,8 @@ Cada métrica **tem que** puxar um índice que o jogador e a IA queiram.
 
 ## 6. Ordem de construção sugerida
 
+> Sessão 7, em discussão (rodada 1).
+
 As especificações são escritas na ordem pedida (Ambição primeiro), mas a **implementação** depende dos dados:
 
 1. **Ambição + Liga** com os dados que já existem. A Comercial é medida provisoriamente pelas exportações de `markets.ts`; o resto já é mensurável hoje (províncias, esferas, frotas, colônias).
@@ -362,7 +364,9 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 
 ## 8. Matriz de alavancas (checagem da regra de operabilidade)
 
-> Em discussão. ✅ cumpre a regra; ⚠️ lacuna, com proposta.
+> **Fechada.** ✅ cumpre a regra.
+>
+> Alavancas acrescentadas para fechar as lacunas: **obras públicas** (produção, miséria; encerrar de repente custa caro); **socorro e subsídio de alimentos** (cestas, miséria; cortar custa caro); **concessão local** e **visita oficial** (relação governo local ↔ população). **Exceção estrutural:** escolaridade e infraestrutura dispensam alavanca rápida, mas a consequência delas precisa ter uma (lei de imprensa, leis de exceção).
 
 | Contexto | Métrica | Rápida (≤ 1 ano) | Lenta | Como piorar por decisão própria | |
 |---|---|---|---|---|---|
@@ -373,17 +377,17 @@ Cada fase entrega jogo funcionando, com o adaptador mantendo o resto intacto.
 | Liga | prova de mérito | tratado entre iguais | vitória com mérito, domínio do continente | — | ✅ |
 | Congressos | resultado de um congresso | corredores (favores, subsídios), propor, boicotar, convocar | pontuação de poder (peso do voto) | congresso convocado que fracassa, votar contra interesse vital alheio | ✅ |
 | Congressos | coesão do Concerto | executar decisões adotadas | — | omissão na execução | ✅ |
-| Província | produção | ⚠️ falta | investimento (indústria, minas, ferrovia) | tarifa errada, guerra | ⚠️ |
+| Província | produção | obras públicas | investimento (indústria, minas, ferrovia) | tarifa errada, guerra, encerrar obras de repente | ✅ |
 | Província | tributação | alíquota e lei fiscal | burocracia, escolaridade, governo local | taxar demais, isentar a elite | ✅ |
 | Província | mão de obra | lei de recrutamento, mobilização | população, status de etnia | discriminar, recrutar demais | ✅ |
-| Província | cestas (satisfação) | importar (tarifa baixa) | produção, comércio | tarifa do grão, exportar grão na escassez | ⚠️ (falta alavanca rápida positiva direta) |
-| Província | miséria | ⚠️ falta | produção, qualidade de vida, emigração | impostos regressivos, tarifa do grão | ⚠️ |
-| Província | escolaridade | — (estrutural) | escolas, universidade, lei de educação | cortar o orçamento de educação | ⚠️ (só lenta) |
-| Província | infraestrutura | — (estrutural) | obras | abandonar a manutenção | ⚠️ (só lenta) |
+| Província | cestas (satisfação) | socorro e subsídio de alimentos, importar (tarifa baixa) | produção, comércio | tarifa do grão, cortar o socorro, exportar grão na escassez | ✅ |
+| Província | miséria | obras públicas, socorro | produção, qualidade de vida, emigração | impostos regressivos, tarifa do grão, encerrar obras de repente | ✅ |
+| Província | escolaridade | — (estrutural; a consequência tem alavanca rápida: lei de imprensa, leis de exceção) | escolas, universidade, lei de educação | cortar o orçamento de educação | ✅ (exceção estrutural) |
+| Província | infraestrutura | — (estrutural) | obras | abandonar a manutenção | ✅ (exceção estrutural) |
 | Província | status de etnia e religião | lei (Política) | — | discriminar | ✅ |
 | Província | composição de classes | abolição (lei) | indústria, escolas, êxodo rural | — | ✅ |
 | Administração | alinhamento centro ↔ local | trocar governador, negociar com notáveis | mudar o modo do governo local | demitir um eleito, estado de sítio | ✅ |
-| Administração | relação local ↔ população | ⚠️ só negativa (estado de sítio) | modo eleito | estado de sítio, governador impopular | ⚠️ |
+| Administração | relação local ↔ população | concessão local, visita oficial | modo eleito | estado de sítio, governador impopular, retirar uma concessão | ✅ |
 | Administração | eficiência (capacidade do Estado) | acordo com notáveis | funcionários, modo nomeado | corrupção tolerada, notáveis em excesso | ✅ |
 | Administração | estabilidade | (agregada) | (agregada) | — | ✅ |
 | Comércio | participação numa região | subsídio a linha, prêmio de exportação, tratado | portos, frota, companhia com carta régia, empréstimo | abrir cedo demais, guerra tarifária | ✅ |
